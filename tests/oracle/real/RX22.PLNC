@@ -1,0 +1,14 @@
+MODULE rx22
+% INPUT of a REAL, one line that the routine refuses (#INRE). Run with the line of RX22 in
+% tests/host/e2e_host.c (ORACLE_INPUT, one form per line).
+INTEGER ARRAY : stack(0:300)
+REAL : x
+INTEGER : got, i
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 1:1 DO
+    INPUT(1,'F12.2',x) =: got
+    OUTPUT(1,'E16.9',x) ; OUTPUT(1,'I4',got) ; OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

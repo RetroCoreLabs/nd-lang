@@ -94,7 +94,8 @@ static const char *fail_word = "FAILED ";
  * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
  * belongs here too, or this comment must say why not. Not in either list: a probe with
  * a diagnostic (the harness makes no .out for it) and the probes that print a REAL
- * through INPUT of a REAL or `**` on a REAL (BUGS.md H21). BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
+ * through `**` on a REAL (BUGS.md H21). Here and not there: the probes of INPUT of a REAL
+ * (RX03, RX05, RX20 to RX22; RX04 is refused as RA03), with the line each one reads. BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
  * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
     P("be/BE01"),
@@ -424,6 +425,18 @@ static const program programs[] = {
     P("real/RO02"),
     P("real/RO03"),
     P("real/RO04"),
+    /* INPUT of a REAL: #INRE of runtime/planc_real_in.c (BUGS.md H21). The line typed is the
+     * one the probe was run with in the real chain (ORACLE_INPUT). RX21 and RX22: the routine
+     * leaves with K set (no number, and a character after the number). */
+    {"real/RX03", 0, 0, NULL, NULL, "12.5"},
+    /* not here: RX04 (INPUT into a WRITE parameter whose argument is an array element: the
+     * argument is refused for every type, as RA03, docs/host/design.md 8) */
+    {"real/RX05", 0, 0, NULL, NULL, "-3.5"},
+    {"real/RX20", 0, 0, NULL, NULL,
+     "12.5\n-3.5\n  .5\n1.5E-3\n1.5E80\n1.5E-80\n+7.0\n1.5D2\n1.5+2\n1234567.8901\n3.14159265\n"
+     "-0.0\n0.12345678901234567890123\n12345678901234567890.5\n1.5E3  \n  -2.5E+1"},
+    {"real/RX21", 0, 0, NULL, NULL, "abc"},
+    {"real/RX22", 0, 0, NULL, NULL, "12.5x"},
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

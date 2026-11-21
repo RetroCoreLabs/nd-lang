@@ -55,7 +55,8 @@
  *   - REAL is carried by the float word of the ND-500 in a uint32_t, and every operation on
  *     it is a call of the runtime's own float arithmetic (runtime/planc_real.c); a host
  *     float is never used (BUGS.md B3, B4). Refused by name: REAL8 and REAL PRECISION
- *     (the front end), `**` on a REAL, INPUT of a REAL.
+ *     (the front end), `**` on a REAL, INPUT into a REAL8; INPUT of a REAL typed without a
+ *     point stops the program (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
  *     this file gets would be the ND-100's (src/driver/planc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
@@ -2153,17 +2154,19 @@ static void gen_output(cg *g, const ir_stmt *s)
      * text the same way, a number with no value - #INI4 leaves the number read in the
      * third word, R.44B, and the code behind the call moves it into its place. */
     int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
-    int in_int = s->kind == IRS_INPUT_INT;
+    /* #INI4 and #INRE both leave the number in the value slot R.44B; for #INRE it is a double
+     * and the REAL is its high word, the four bytes the code behind the call reads */
+    int in_int = s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_REAL;
     int sub = 0;
     txt dev;
     txt val;
     txt d[3];
     ir_expr fmt;
 
-    if (s->kind == IRS_INPUT_REAL)
+    if (s->kind == IRS_INPUT_REAL && (s->wide_real || !s->e2 || s->e2->size != 4))
     {
-        /* also reached through IRX_IO_VALUE: INPUT(...) =: n */
-        refuse(g, "INPUT of a REAL (the library routine #INRE is not ported: BUGS.md H21)");
+        /* a REAL8 place: F DCONV R.44B,D1 behind the call; REAL8 is not built on the host */
+        refuse(g, "INPUT into a REAL8 (REAL8 on the host back end, BUGS.md H21)");
         return;
     }
     dev = val = mk("0u");
@@ -2212,6 +2215,7 @@ static void gen_output(cg *g, const ir_stmt *s)
     }
     out(g, "    planc_%s(B);\n",
         s->kind == IRS_INPUT_INT     ? "ini4"
+        : s->kind == IRS_INPUT_REAL  ? "inre"
         : s->kind == IRS_INPUT_TEXT  ? "inby"
         : is_text                    ? "utby"
         : s->kind == IRS_OUTPUT_BOOL ? "utbo"
@@ -2356,8 +2360,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         gen_output(g, s);
         return;
     case IRS_INPUT_REAL:
-        /* #INRE has not been read from the library (BUGS.md H21) */
-        refuse(g, "INPUT of a REAL (the library routine #INRE is not ported: BUGS.md H21)");
+        gen_output(g, s);
         return;
     case IRS_ASM:
         /* ND-500 instructions cannot run in a native program (BUGS.md A1: whether the host

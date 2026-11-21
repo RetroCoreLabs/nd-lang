@@ -574,6 +574,37 @@ uint32_t planc_star_field(uint32_t dev, uint32_t width);
 int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decimals, uint32_t hi,
                    uint32_t lo, uint32_t *count);
 
+/**
+ * @brief #INRE - INPUT(device, format, REAL) (planc_io.c, the body in planc_real_in.c).
+ * @param pb the caller's B; the block is at its B.10B as for OUTPUT. The double read goes
+ * into the value slot R.44B (the REAL is its high word), W1 is the number of bytes read.
+ */
+void planc_inre(uint32_t pb);
+
+/**
+ * @brief The body of #INRE (planc_real_in.c, U 0817 to 09AB of probe RX03's domain).
+ * @param dev the device. @param width the field width (16 when the format gives none).
+ * @param inbyt the byte reader of U 0E73 (planc_lib_inbyt; a unit test gives its own).
+ * @param hi gets the high word of the double. @param lo gets its low word.
+ * @param w1 gets W1: the bytes read, or with K the character the routine stopped at.
+ * @return 1 normal, 0 K set by the routine's own test, -1 K from the monitor call.
+ */
+int planc_real_in(uint32_t dev, uint32_t width, int (*inbyt)(uint32_t), uint32_t *hi, uint32_t *lo,
+                  uint32_t *w1);
+
+/** @brief One byte for #INRE (U 0E73): #INBYT of planc_io.c; -1 with planc_k set. */
+int planc_lib_inbyt(uint32_t dev);
+
+/**
+ * @brief The 64-bit number high:low times ten (#UTRE U 0C01, #INRE U 0F55: the same code).
+ * @return 0 where the routine leaves with RETK (the product does not fit 64 bits), else 1.
+ */
+int planc_real_mul10(uint32_t *h, uint32_t *l);
+
+/** @brief The library's powers of ten 10**0 to 10**76 as doubles (#UTRE data 069C of RL12,
+ * #INRE data 05FC of RX03). */
+extern const uint64_t planc_real_pow10[77];
+
 /* For the runtime itself and its tests. */
 
 /**

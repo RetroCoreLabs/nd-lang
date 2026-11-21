@@ -51,8 +51,9 @@
 #define K_TEN  UINT64_C(0x4110000000000000) /* 0688: 10.0 */
 #define K_MAX  UINT64_C(0x7F586F329C466457) /* 0690: the largest value that is printed */
 
-/* The powers of ten, data 069C on: 10**0 to 10**76, eight bytes each. */
-static const uint64_t pow10_tab[77] = {
+/* The powers of ten, data 069C on: 10**0 to 10**76, eight bytes each. #INRE uses the same table
+ * (domain of probe RX03, data 05FC: the same 77 entries, byte for byte). */
+const uint64_t planc_real_pow10[77] = {
     UINT64_C(0x4040000000000000), /* 10**0 */
     UINT64_C(0x4110000000000000), /* 10**1 */
     UINT64_C(0x41E4000000000000), /* 10**2 */
@@ -187,7 +188,7 @@ static void shift64(uint32_t *h, uint32_t *l, int32_t count)
  *   0x19999999 (the digits are cut to 28 bits after each step, and the first number is at
  *   most 0x10000000), so the test is not reached; a carry out stops the program.
  */
-static int mul10(uint32_t *h, uint32_t *l)
+int planc_real_mul10(uint32_t *h, uint32_t *l)
 {
     uint32_t hh = *h;
     uint32_t ll = *l;
@@ -269,7 +270,7 @@ static uint32_t spasr(uint32_t dev, uint32_t width, uint32_t sign, uint32_t need
 static int put_digit(uint32_t dev, uint32_t *h, uint32_t *l, uint32_t *count)
 {
     uint32_t d;
-    if (!mul10(h, l))
+    if (!planc_real_mul10(h, l))
     {
         return 0;
     }
@@ -436,11 +437,11 @@ static void scale_number(scaled *sc, int32_t dec, int is_f)
     sc->exp10 = w3;
     if (w3 >= 0)
     {
-        sc->v = planc_fx_div(sc->v, pow10_tab[w3], 1);
+        sc->v = planc_fx_div(sc->v, planc_real_pow10[w3], 1);
     }
     else
     {
-        sc->v = planc_fx_mul(sc->v, pow10_tab[-w3], 1);
+        sc->v = planc_fx_mul(sc->v, planc_real_pow10[-w3], 1);
     }
     if (dcmp(sc->v, K_TENTH) < 0)
     {
@@ -461,7 +462,7 @@ static void scale_number(scaled *sc, int32_t dec, int is_f)
     }
     if (w4 >= 0 && w4 < 20)
     {
-        uint64_t d4 = planc_fx_div(K_HALF, pow10_tab[w4], 1);
+        uint64_t d4 = planc_fx_div(K_HALF, planc_real_pow10[w4], 1);
         sc->v = planc_fx_add(d4, sc->v, 1);
         if (dcmp(sc->v, K_ONE) >= 0)
         {

@@ -845,3 +845,60 @@ end:
     }
     ret((uint32_t)count);
 }
+
+/* LIB U 0E73 of the domain of probe RX03, called by #INRE: the same as #INBYT above (one
+ * byte through monitor call 1B, AND 177B; -1 with K set when the call came back with K). */
+int planc_lib_inbyt(uint32_t dev)
+{
+    return inbyt(dev);
+}
+
+/*
+ * #INRE - INPUT of a REAL (U 0542 and U 07A6 to 0815 of the domain of probe RX03; the rest
+ * of the body is planc_real_in.c, which says where every step comes from).
+ *      U 07AC  idx = lowest index + 1; the width = #GETNO from idx (U 0E12, getno_adv
+ *              here: the same code)
+ *      U 07D3  the letter AND 337B: E, or F, with a width that is not 0: the width stays and
+ *              the number after the next character is read (#GETNO, B.70B), which nothing
+ *              uses after; any other letter, or a width of 0: the width is 16 (and B.70B 6)
+ *      U 0555  the body, then (U 0561 to 0566) the eight bytes of the double it gives go into
+ *              the caller's value slot R.44B and W1 into R.60B. The REAL is the high word: the
+ *              code behind the call reads four bytes at R.44B (F MOVE), so the double is cut,
+ *              not rounded.
+ * K set (IF K RET, U 055E): nothing is stored, W1 is what the body left in it.
+ */
+void planc_inre(uint32_t pb)
+{
+    parameters p = fetch(pb);
+    uint32_t idx = p.fmt_lo + 1u;
+    uint32_t width = getno_adv(&p, &idx);
+    uint32_t letter = planc_ld1(p.fmt + p.fmt_lo) & 0xDFu;
+    uint32_t hi = 0u;
+    uint32_t lo = 0u;
+    uint32_t w1 = 0u;
+    int r;
+    if ((letter == 'E' || letter == 'F') && width != 0u)
+    {
+        idx++;                      /* U 07FF: W INCR B.6C */
+        (void)getno_adv(&p, &idx); /* U 0809: the decimals into B.70B, never read again */
+    }
+    else
+    {
+        width = 16u; /* U 07F7 */
+    }
+    r = planc_real_in(p.dev, width, planc_lib_inbyt, &hi, &lo, &w1);
+    if (r < 0)
+    {
+        return; /* K from the monitor call (inbyt set it) */
+    }
+    if (r == 0)
+    {
+        planc_w1 = w1; /* the body left with K set by its own test */
+        planc_k = 1;
+        return;
+    }
+    planc_st4(p.at, hi);
+    planc_st4(p.at + 4u, lo);
+    planc_st4(p.at + 12u, w1); /* W1 =: B.30B of the wrapper: R.60B of the caller */
+    ret(w1);
+}

@@ -2406,7 +2406,8 @@ with another representation, against 1400 rows measured on nd500x, and `#UTRE` a
 printed lines of the real runs); `e2e_host` has `real/RL12`, `RP01` to `RP05`, `RA01`, `RA02`,
 `RX02`, `RL20`, `RL22` and the new `RO01` to `RO04` (about 3000 lines of `#UTRE` output for 160
 values in 28 formats, and REAL arithmetic in loops, overflow, underflow and division by zero);
-`tutorial_host` passes `ch17/T1701`, `T1703`, `T1706`, `T1707`.
+`tutorial_host` passes `ch17/T1701`, `T1703`, `T1705`, `T1706`, `T1707`. INPUT of a REAL: `#INRE` in
+`runtime/planc_real_in.c` (item 3).
 
 **Open, each refused or stopped by name (none prints a guessed value):**
 
@@ -2420,9 +2421,20 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
    gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
    microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
-3. **INPUT of a REAL** (`T1705`, `RX03` to `RX05`): `#INRE` is not ported. Its machine code was
-   read as far as the entry (U 0542, then 07A6); the decimal reader is large and nd500-dis loses
-   its place inside it (a jump table and `ENTD` at 094A), so it needs a second pass by hand.
+3. **INPUT of a REAL: a number typed without a point** (`#INRE`, ported 2026-11-21 to
+   `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
+   routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
+   `e2e_host` `RX03`, `RX05`, `RX20` to `RX22` (`RX04` is refused as `RA03`), `tutorial_host` `ch17/T1705`). When no point was
+   read the routine takes the digits after the point from `B.114B` (U 08E1, B.4CB of the frame of
+   U 07A6, at R + 210B of the caller), a word only the point sets (U 08CA). For such a line the
+   value comes from what an earlier routine left in that stack word: under nd500x it was 0 in every
+   run so far (a first run of probe RX20 on 2026-11-21, before it was cut to forms with a point: `12`, `-3`, `1E3`
+   and a 24-digit number read right after OUTPUT calls), but the host does not keep the frames of
+   the library routines, so the host stops the program there by name instead of reading a word it
+   does not hold. To build: either keep the library frames on the host stack, or measure what every
+   library routine leaves at that depth. Also not reached by any line, and stopping by name: a carry
+   or overflow out of the high word in U 0F3A (the unknown bit 3 of the status register, as item 6).
+   The register F1 is taken as the high word of D1 for `F1 NEG` at U 092A, as `F1 ABS` in `#UTRE`.
 4. **A REAL that does not fit the INTEGER** (`r CONVERT INTEGER` with 40000.0 into INTEGER2, or 1.0E10
    into INTEGER4): the manual says "may cause integer overflow" and names no value (15.2). nd500x
    leaves the low bits for a small excess and the largest or smallest word for a large one (the

@@ -15,6 +15,8 @@
  *      in the table and the place is named (BUGS.md H21).
  *   3. The real PLANC-LIB-F00 routine #UTRE: the OUTPUT texts of tests/oracle/real RL12,
  *      tests/tutorial/ch17 and tests/host/probes HSR01 are what the real program printed.
+ *   4. The real routine #INRE (runtime/planc_real_in.c): what the real programs RX20, RX21
+ *      and RX22 printed for the lines typed (W1 and the value through #UTRE).
  */
 #include "planc_rt.h"
 
@@ -750,6 +752,92 @@ static void test_output(void)
     CHECK(says("F8.3", ratio(5, 2), "   2.500"));
 }
 
+/* ---- #INRE -------------------------------------------------------------------------------- */
+
+/* The bytes the routine reads: one line with its carriage return, as nd500x hands a typed
+ * line to the program (planc_io.c, the notes on INPUT). */
+static const char *feed;
+
+static int feed_byte(uint32_t dev)
+{
+    (void)dev;
+    if (*feed == 0)
+    {
+        return -1;
+    }
+    return (int)(uint8_t)*feed++;
+}
+
+typedef struct
+{
+    const char *line;  /* what was typed, the carriage return follows          */
+    uint32_t width;    /* the field width of the format                         */
+    int ok;            /* 1: the routine came back with K clear                 */
+    uint32_t w1;       /* W1: the bytes read, or with K the character           */
+    const char *shown; /* OUTPUT(1,'E16.9',x) of the value, or NULL with K      */
+} in_row;
+
+/*
+ * What the real programs printed (tests/oracle/real RX20 with 'F12.2' and 'F40.0', RX21,
+ * RX22; the lines typed are those of tests/host/e2e_host.c). The value is printed with
+ * #UTRE, with the low word of the double #INRE gave as the word behind the REAL: the real
+ * OUTPUT read the same word (the eighth to tenth digits of 3.14159265 show it).
+ */
+static const in_row in_rows[] = {
+    {"12.5", 12u, 1, 5u, " 1.250000000E+01"},
+    {"-3.5", 12u, 1, 5u, "-3.500000000E+00"},
+    {"  .5", 12u, 1, 5u, " 5.000000000E-01"},
+    {"1.5E-3", 12u, 1, 7u, " 1.500000000E-03"},
+    {"1.5E80", 12u, 1, 7u, " ***************"},
+    {"1.5E-80", 12u, 1, 8u, " 0.000000000E+00"},
+    {"+7.0", 12u, 1, 5u, " 7.000000000E+00"},
+    {"1.5D2", 12u, 1, 6u, " 1.500000000E+02"},
+    {"1.5+2", 12u, 1, 6u, " 1.500000000E+02"},
+    {"1234567.8901", 12u, 1, 13u, " 1.234567890E+06"},
+    {"3.14159265", 12u, 1, 11u, " 3.141592650E+00"},
+    {"-0.0", 12u, 1, 5u, " 0.000000000E+00"},
+    {"0.12345678901234567890123", 40u, 1, 26u, " 1.234567890E-01"},
+    {"12345678901234567890.5", 40u, 1, 23u, " 1.234567890E+17"},
+    {"1.5E3  ", 40u, 1, 8u, " ***************"},
+    {"  -2.5E+1", 40u, 1, 10u, "-2.500000000E+01"},
+    {"abc", 12u, 0, 98u, NULL},   /* RX21: K, W1 = 'b', the character 073F stopped at */
+    {"12.5x", 12u, 0, 0xFFFFFFFFu, NULL}, /* RX22: K, W1 = -1 (the carriage return) */
+};
+
+static void test_input(void)
+{
+    size_t i;
+    char line[64];
+    for (i = 0; i < sizeof in_rows / sizeof in_rows[0]; i++)
+    {
+        const in_row *r = &in_rows[i];
+        uint32_t hi = 0u;
+        uint32_t lo = 0u;
+        uint32_t w1 = 0u;
+        int got;
+        snprintf(line, sizeof line, "%s\r", r->line);
+        feed = line;
+        got = planc_real_in(1u, r->width, feed_byte, &hi, &lo, &w1);
+        CHECK(got == r->ok);
+        CHECK(w1 == r->w1);
+        if (got != r->ok || w1 != r->w1)
+        {
+            printf("  #INRE of \"%s\": gave %d, W1 %u; the real routine %d, W1 %u\n", r->line,
+                   got, (unsigned)w1, r->ok, (unsigned)r->w1);
+        }
+        if (r->shown != NULL && got == 1)
+        {
+            const char *s = out_real("E16.9", hi, lo);
+            CHECK(strcmp(s, r->shown) == 0);
+            if (strcmp(s, r->shown) != 0)
+            {
+                printf("  #INRE of \"%s\": %08X %08X prints \"%s\", the real program \"%s\"\n",
+                       r->line, (unsigned)hi, (unsigned)lo, s, r->shown);
+            }
+        }
+    }
+}
+
 int main(void)
 {
     planc_start();
@@ -757,6 +845,7 @@ int main(void)
     area = planc_place(8192u);
     test_manual();
     test_output();
+    test_input();
     test_measured_rows();
     test_conversions();
     test_against_reference();
