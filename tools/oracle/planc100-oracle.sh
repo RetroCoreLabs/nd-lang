@@ -208,6 +208,7 @@ cleanup() {
     # read afterwards (nd100x BUGS.md D5: the gate run of 2026-11-22 kept session.log only).
     if [ "$status" -ne 0 ] && [ -n "${OUTS[0]:-}" ] && [ -d "${OUTS[0]}" ] && [ -f "$RUN/emulator.err" ]; then
         cp "$RUN/emulator.err" "${OUTS[0]}/emulator.err" 2>/dev/null
+        [ -f "$RUN/input-trace.txt" ] && cp "$RUN/input-trace.txt" "${OUTS[0]}/input-trace.txt" 2>/dev/null
     fi
     if [ "$ND100_KEEP" = "1" ]; then
         echo "planc100-oracle: run directory kept: $RUN" >&2
@@ -454,7 +455,10 @@ if [ -n "${ND100_DEBUG_PORT:-}" ]; then
     RUN_TIMEOUT="${ND100_DEBUG_RUN_TIMEOUT:-3600}"
     TOTAL=$(( TOTAL + ${ND100_DEBUG_WAIT:-600} + RUN_TIMEOUT ))
 fi
-( cd "$RUN" && exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
+# ND100X_INPUT_TRACE: nd100x writes each console byte at each step it passes (read, queued, taken
+# by the CPU, or dropped and why; nd100x src/devices/terminal/device_terminal.h). Kept on a
+# failure with emulator.err (cleanup), for nd100x BUGS.md D5. An nd100x without the trace ignores it.
+( cd "$RUN" && ND100X_INPUT_TRACE="$RUN/input-trace.txt" exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
 PID=$!
 T0=$SECONDS
 # defined before its first use, the wait for a debugger client below: used before, it was
