@@ -26,9 +26,6 @@ left are faults of our compiler and gaps.
    REFERENCE(S)`. Ours: `not compiled yet: an inline assembly instruction of a form that was
    not measured (BUGS.md A1)`. The real text is known (it is in the `.diag`), but we do not
    give it.
-4. **`ch19/T1901F`: our ND-100 build refuses the file routines.** Five lines (13, 17, 23,
-   24, 31) give `not compiled yet: this standard routine`. F compiled it with no message and
-   it ran (`T1901F.out`). The ND-500 build of `T1901` compiles.
 ## C. Gaps a new PLANC user would hit (from `index.md`, "To come", not re-checked)
 
 - Routine families, `ALIAS`, `INLINE`/`STANDARD`/`SPECIAL`/`REFERENCE` routines, nested

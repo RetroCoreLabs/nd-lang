@@ -73,7 +73,7 @@ run on this lane, and are to be filled in when they can:
 - **Files** (chapter 19). Run on nd500x and under SINTRAN III (two places where they differ,
   `BUGS.md` B10). Not run: the access codes `RW`, `RC`, `WC`, `D`, `DC`, the default file type,
   a file name with a user, reading numbers other than whole numbers from a file. Our compiler
-  builds the file routines for the ND-500 and the host, not yet for the ND-100.
+  builds the file routines for the ND-500 and the host; for the ND-100 it builds `OPEN` and `CLOSE`.
 - **Inline assembly** (chapter 20). Only the forms in the measurement documents; the rest is
   refused by our compiler (`BUGS.md` A1).
 - **The other machines** (chapter 21). Eight differences were run on PLANC-100 F. Written

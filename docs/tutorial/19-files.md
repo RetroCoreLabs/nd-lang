@@ -582,9 +582,9 @@ general is in chapter 21.
   printed. `T1905` and `T1907` are built too, but they are on `tests/tutorial/OPEN` and
   `tests/tutorial/HOST-OPEN`: their `.out` is the SINTRAN III text, and nd500x (and our host
   runtime, which prints what nd500x prints) differs in the two places above (`BUGS.md` B10).
-  For the ND-100, `planc --target 100` still refuses the file routines of `T1901F` with
-  `not compiled yet: this standard routine` (lines 13, 17, 23, 24 and 31); F compiled it with no
-  message.
+  For the ND-100, `planc --target 100` compiles `T1901F` with no message, as F does: `OPEN` and
+  `CLOSE` become calls of the library routines `5OPFI` and `5CLFI`, the same code PLANC-100 F
+  makes (probes `FO1` and `FO2`).
 
 ## What to carry away
 
