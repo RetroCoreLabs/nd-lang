@@ -8,8 +8,8 @@
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
-const { Client } = require('../nd100debug/dap_lib');
+const { spawn } = require('child_process');
+const { Client, onPath } = require('../nd100debug/dap_lib');
 
 // The names of what is missing for a run (NOT RUN, exit 77, when not empty).
 function missingTools() {
@@ -17,7 +17,7 @@ function missingTools() {
     for (const v of ['ND500X', 'SINTRAN_ROOT', 'NDLINK_PLANC_LIB']) {
         if (!process.env[v] || !fs.existsSync(process.env[v])) missing.push(v);
     }
-    if (spawnSync(process.env.ND500_AS || 'nd500-as', ['--help'], { input: '', encoding: 'utf8' }).error) missing.push('nd500-as');
+    if (!onPath(process.env.ND500_AS || 'nd500-as')) missing.push('nd500-as');
     if (process.platform === 'win32') missing.push('Linux (planc-run --on 500)');
     return missing;
 }

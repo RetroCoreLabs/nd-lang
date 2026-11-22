@@ -7,7 +7,19 @@
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
+
+// Is the program there (a path, or a name found on PATH)? It is looked up, not run: nd500-as takes "--help" as an option it
+// does not stop on and writes an empty a.out into the current folder (measured 2026-11-22; two a.out files appeared in the
+// repository root that way).
+function onPath(tool) {
+    if (tool.includes('/')) return fs.existsSync(tool);
+    const dirs = (process.env.PATH || '').split(path.delimiter);
+    for (let i = 0; i < dirs.length; i++) {
+        if (dirs[i] !== '' && fs.existsSync(path.join(dirs[i], tool))) return true;
+    }
+    return false;
+}
 
 // The tools a run needs; the names of those missing, for a NOT RUN line (exit 77).
 function missingTools() {
@@ -16,7 +28,7 @@ function missingTools() {
     if (!readable(process.env.ND100X)) missing.push('ND100X');
     if (!readable(process.env.ND100_IMAGE)) missing.push('ND100_IMAGE');
     for (const tool of [process.env.ND100_AS || 'nd100-as', 'ndtool', 'bash']) {
-        if (spawnSync(tool, ['--help'], { input: '', encoding: 'utf8' }).error) missing.push(tool);
+        if (!onPath(tool)) missing.push(tool);
     }
     if (process.platform === 'win32') missing.push('Linux (planc-run --on 100)');
     return missing;
@@ -156,4 +168,4 @@ function dec(v) {
     return v === undefined ? undefined : Number(String(v).split(' ')[0]);
 }
 
-module.exports = { missingTools, checker, Client, startRun, lineOf, snapshot, dec };
+module.exports = { onPath, missingTools, checker, Client, startRun, lineOf, snapshot, dec };
