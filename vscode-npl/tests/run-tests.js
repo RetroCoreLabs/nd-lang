@@ -479,6 +479,13 @@ function runOn100Checks() {
     check(al.mapFile === '/tmp/w/N100A.srcmap' && al.sourceFile === '/p/N100A.PLNC' && al.programFromFirstStop === true, 'attach, Linux: ' + JSON.stringify(al));
     const aw = run.plancAttachArguments(drive('E') + '\\p\\N100A.PLNC', '/tmp/w', true);
     check(aw.mapFile === '/tmp/w/N100A.srcmap' && aw.sourceFile === mnt('e') + '/p/N100A.PLNC', 'attach, Windows: ' + JSON.stringify(aw));
+    // debugging on the ND-500: the same places for --debug and --work; the map is WORK/NAME.map (src/run/planc_run.c map_path)
+    const d5 = run.debugOn500Command('/p/BE01.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, false, 4512, '/tmp/w');
+    check(d5.args.join(' ') === '--on 500 --debug 4512 --work /tmp/w -I /p /p/BE01.PLNC', 'ND-500 debug, Linux: ' + d5.args.join(' '));
+    const d5w = run.debugOn500Command(drive('E') + '\\p\\BE01.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, true, 4512, '/tmp/w');
+    check(d5w.command === 'wsl.exe' && d5w.args.join(' ') === '-- /b/planc-run --on 500 --debug 4512 --work /tmp/w -I ' + mnt('e') + '/p ' + mnt('e') + '/p/BE01.PLNC', 'ND-500 debug, Windows: ' + d5w.args.join(' '));
+    const a5 = run.plancAttachArguments500(drive('E') + '\\p\\BE01.PLNC', '/tmp/w', true);
+    check(a5.mapFile === '/tmp/w/BE01.map' && a5.sourceFile === mnt('e') + '/p/BE01.PLNC' && a5.programFromFirstStop === undefined, 'ND-500 attach, Windows: ' + JSON.stringify(a5));
     check(run.windowsPath(mnt('e') + '/p/N100A.PLNC') === drive('E') + '\\p\\N100A.PLNC' && run.windowsPath('/tmp/x') === '/tmp/x', 'windowsPath');
     const moved = run.changePaths({ seq: 3, body: { stackFrames: [{ line: 12, source: { path: mnt('e') + '/p/A.PLNC', name: 'A.PLNC' } }] }, arguments: { sourceFile: mnt('e') + '/p/A.PLNC', mapFile: '/tmp/w/A.srcmap' } }, run.windowsPath);
     check(moved.body.stackFrames[0].source.path === drive('E') + '\\p\\A.PLNC' && moved.body.stackFrames[0].source.name === 'A.PLNC' &&

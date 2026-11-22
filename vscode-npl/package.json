@@ -434,6 +434,11 @@
         "icon": "$(debug-alt)"
       },
       {
+        "command": "ndl.planc.debugOn500",
+        "title": "NDL: PLANC: debug on the ND-500",
+        "icon": "$(debug-alt)"
+      },
+      {
         "command": "ndl.planc.runOnAll",
         "title": "NDL: PLANC: run on all three (PC, ND-500, ND-100) and compare",
         "icon": "$(run-all)"
@@ -632,7 +637,7 @@
       },
       {
         "type": "planc",
-        "label": "PLANC on the ND-100 (SINTRAN III in nd100x)",
+        "label": "PLANC on the ND-100 (nd100x) or the ND-500 (nd500x)",
         "languages": [
           "planc"
         ],
@@ -649,8 +654,17 @@
               },
               "port": {
                 "type": "number",
-                "description": "The port the debugger of nd100x listens on.",
+                "description": "The port the debugger of the emulator (nd100x or nd500x) listens on.",
                 "default": 4712
+              },
+              "machine": {
+                "type": "string",
+                "enum": [
+                  "100",
+                  "500"
+                ],
+                "description": "The machine: 100 debugs under SINTRAN III on nd100x, 500 under nd500x (planc-run --on 500 --debug builds with the line entries, links with the source map and starts nd500x with its debugger).",
+                "default": "100"
               }
             }
           }

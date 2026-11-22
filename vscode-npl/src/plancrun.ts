@@ -227,6 +227,27 @@ export function plancAttachArguments(file: string, work: string, windows: boolea
     return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.srcmap'), sourceFile: windows ? wslPath(file) : file, programFromFirstStop: true };
 }
 
+// ---- debugging on the ND-500 -----------------------------------------------------------------------------------------------
+//
+// planc-run --on 500 --debug PORT --work WORK builds the program with -g, links it with ndlink -m WORK/NAME.map (the source
+// map, src/ndlink/srcmap.h) and starts nd500x with --dap PORT --dap-wait: nothing runs until the client has attached and sent
+// configurationDone. It says "planc-run: attach now" on its standard error before nd500x starts (src/run/planc_run.c).
+
+// The command line of a debug run on the ND-500: the one of run on ND-500, with --debug and --work in front of the folders.
+export function debugOn500Command(file: string, includePaths: string[], tools: Nd500Tools, windows: boolean, port: number, work: string): RunCommand {
+    const line = runOn500Command(file, includePaths, tools, windows);
+    const at = line.args.indexOf('-I');
+    line.args.splice(at, 0, '--debug', String(port), '--work', work);
+    return line;
+}
+
+// The attach request of an ND-500 debug session (libdap reads mapFile and sourceFile; nd500x src/debugger/dap_adapter.c loads
+// the map): the map planc-run writes into WORK and the source as planc-run was given it.
+export function plancAttachArguments500(file: string, work: string, windows: boolean): { mapFile: string; sourceFile: string } {
+    const name = path.basename(file).replace(/\.[^.]*$/, '');
+    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.map'), sourceFile: windows ? wslPath(file) : file };
+}
+
 // The Windows path of a WSL path under /mnt/<drive>/ (the reverse of wslPath); any other path is given back as it is.
 export function windowsPath(p: string): string {
     const m = /^\/mnt\/([a-z])\/(.*)$/.exec(p);

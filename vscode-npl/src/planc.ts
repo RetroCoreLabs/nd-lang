@@ -21,7 +21,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as childProcess from 'child_process';
 import * as net from 'net';
-import { RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, plancAttachArguments, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
+import { RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, debugOn500Command, plancAttachArguments, plancAttachArguments500,runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -224,10 +224,13 @@ class PlancDebugConfigurationProvider implements vscode.DebugConfigurationProvid
                 void vscode.window.showInformationMessage('PLANC: open the PLANC file to debug first.');
                 return undefined;
             }
+            // F5 with no launch.json: the machine of the setting planc.target
+            const on500 = plancTarget() === 500;
             config.type = 'planc';
             config.request = 'attach';
-            config.name = 'Debug PLANC on the ND-100';
+            config.name = on500 ? 'Debug PLANC on the ND-500' : 'Debug PLANC on the ND-100';
             config.sourceFile = editor.document.uri.fsPath;
+            config.machine = on500 ? '500' : '100';
         }
         config.port = config.port ?? 4712;
         return config;
@@ -282,11 +285,12 @@ class PlancDebugSession implements vscode.DebugAdapter {
 // How long the boot and the load may take before planc-run says "attach now" (the tests wait as long: tests/nd100debug/dap_lib.js)
 const ATTACH_WAIT_SECONDS = 900;
 
-// Waits until the text planc-run wrote to its standard error has a line that starts with "planc100-oracle: attach now"
-// (tools/oracle/planc100-oracle.sh); false when it does not come in `seconds` or planc-run ended.
-async function attachNow(said: () => string, seconds: number, gone: () => boolean): Promise<boolean> {
+// Waits until the text planc-run wrote to its standard error has a line that matches `ready`: "planc100-oracle: attach now"
+// on the ND-100 (tools/oracle/planc100-oracle.sh), "planc-run: attach now" on the ND-500 (src/run/planc_run.c); false when it
+// does not come in `seconds` or planc-run ended.
+async function attachNow(said: () => string, ready: RegExp, seconds: number, gone: () => boolean): Promise<boolean> {
     const end = Date.now() + seconds * 1000;
-    while (!/^planc100-oracle: attach now/m.test(said())) {
+    while (!ready.test(said())) {
         if (gone() || Date.now() > end) return false;
         await new Promise((r) => setTimeout(r, 200));
     }
@@ -313,19 +317,34 @@ class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
         const file: string | undefined = cfg.sourceFile;
         const port: number = cfg.port ?? 4712;
         if (file === undefined) return undefined;
-        const run = emulatorRun('PLANC: debug on the ND-100', 'nd100-as and nd100x');
+        // the machine: "500" debugs under nd500x, anything else (the old configurations have no machine) under nd100x
+        const on500 = String(cfg.machine ?? '100') === '500';
+        const emulator = on500 ? 'nd500x' : 'nd100x';
+        const run = on500 ? emulatorRun('PLANC: debug on the ND-500', 'nd500-as and nd500x')
+            : emulatorRun('PLANC: debug on the ND-100', 'nd100-as and nd100x');
         if (run === undefined) return undefined;
         const windows = process.platform === 'win32';
         const c = vscode.workspace.getConfiguration('planc');
         const work = debugWork(windows);
-        const line = debugOn100Command(file, plancIncludePaths(), {
-            run,
-            planc: windows ? undefined : plancCommand(),
-            nd100x: c.get<string>('nd100.nd100x', ''),
-            image: c.get<string>('nd100.image', ''),
-            assembler: c.get<string>('nd100.assembler', ''),
-            inputs: c.get<string[]>('nd100.input', [])
-        }, windows, port, work);
+        const line = on500
+            ? debugOn500Command(file, plancIncludePaths(), {
+                run,
+                planc: windows ? undefined : plancCommand(),
+                nd500x: c.get<string>('nd500.nd500x', ''),
+                sintranRoot: c.get<string>('nd500.sintranRoot', ''),
+                plancLib: c.get<string>('nd500.plancLib', ''),
+                assembler: c.get<string>('nd500.assembler', ''),
+                libraries: c.get<string[]>('nd500.libraries', []),
+                inputs: c.get<string[]>('nd500.input', [])
+            }, windows, port, work)
+            : debugOn100Command(file, plancIncludePaths(), {
+                run,
+                planc: windows ? undefined : plancCommand(),
+                nd100x: c.get<string>('nd100.nd100x', ''),
+                image: c.get<string>('nd100.image', ''),
+                assembler: c.get<string>('nd100.assembler', ''),
+                inputs: c.get<string[]>('nd100.input', [])
+            }, windows, port, work);
         const out = vscode.window.createOutputChannel('PLANC debug');
         out.show(true);
         out.appendLine('> ' + line.command + ' ' + line.args.join(' '));
@@ -340,18 +359,19 @@ class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
         proc.on('error', (e: Error) => { gone = true; out.appendLine('planc-run could not be started: ' + e.message); });
         proc.on('exit', (code) => { gone = true; plancRuns.delete(session.id); out.appendLine('planc-run ended with ' + String(code)); });
         // the boot of SINTRAN and the load take minutes; a line that STARTS with the words (planc-run's first line quotes them)
-        if (!(await attachNow(() => said, ATTACH_WAIT_SECONDS, () => gone))) {
+        if (!(await attachNow(() => said, on500 ? /^planc-run: attach now/m : /^planc100-oracle: attach now/m, ATTACH_WAIT_SECONDS, () => gone))) {
             if (!gone) proc.kill();
             void vscode.window.showErrorMessage('PLANC: planc-run never said "attach now" (see the output "PLANC debug").');
             return undefined;
         }
         const socket = await connectPort(port, 180, () => gone);
         if (socket === undefined) {
-            void vscode.window.showErrorMessage('PLANC: the debugger of nd100x did not come up on port ' + port + ' (see the output "PLANC debug").');
+            void vscode.window.showErrorMessage('PLANC: the debugger of ' + emulator + ' did not come up on port ' + port + ' (see the output "PLANC debug").');
             proc.kill();
             return undefined;
         }
-        return new vscode.DebugAdapterInlineImplementation(new PlancDebugSession(socket, plancAttachArguments(file, work, windows), windows));
+        const attach = on500 ? plancAttachArguments500(file, work, windows) : plancAttachArguments(file, work, windows);
+        return new vscode.DebugAdapterInlineImplementation(new PlancDebugSession(socket, attach, windows));
     }
 }
 
@@ -361,6 +381,14 @@ async function debugOn100(): Promise<void> {
     if (file === undefined) return;
     await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
         { type: 'planc', request: 'attach', name: 'Debug PLANC on the ND-100', sourceFile: file });
+}
+
+// PLANC: debug on the ND-500, for the file that is open.
+async function debugOn500(): Promise<void> {
+    const file = await plancFileFor('PLANC: debug on the ND-500');
+    if (file === undefined) return;
+    await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
+        { type: 'planc', request: 'attach', name: 'Debug PLANC on the ND-500', sourceFile: file, machine: '500', port: 4512 });
 }
 
 // The output panel "PLANC run" of run on all three. Every run writes into it AS IT HAPPENS: which machine starts, what the
@@ -545,6 +573,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         vscode.commands.registerCommand('ndl.planc.runOn100', runOn100),
         vscode.commands.registerCommand('ndl.planc.runOnAll', runOnAll),
         vscode.commands.registerCommand('ndl.planc.debugOn100', debugOn100),
+        vscode.commands.registerCommand('ndl.planc.debugOn500', debugOn500),
         vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
         // every stop lights the code of the stopped line in the assembly views beside the source (asmlink.ts)
