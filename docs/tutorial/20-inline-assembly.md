@@ -639,11 +639,11 @@ language is the same, as long as the program does not use a `$*` line.
   name (`BUGS.md` A1). On the ND-500 the programs `T2001` to `T2005` and `T2015` are built
   and pass `tutorial_nd500`. The host back end refuses every `$*` line, so they are on
   `HOST-OPEN`. For `T2006`, which has only messages, the unit case
-  `diag_text.messages_match_tutorial_without_output` holds that ours gives the same. `T2007`
-  and `T2016` are on `tests/tutorial/TEXT-OPEN`: ours cannot tell a word that is no instruction from
-  an instruction that was not measured, so it gives no `NOT RECOGNIZED` message and refuses
-  the line by name (`BUGS.md` A1). The ND-100 programs are not run by any
-  of the tutorial gates.
+  `diag_text.messages_match_tutorial_without_output` holds that ours gives the same. For `T2007`
+  and `T2016` ours gives the same `OPERATION   NOT RECOGNIZED` messages as G, on the same lines.
+  The ND-100 programs are not run by any of the tutorial gates; by hand, ours refuses the line
+  of `T2015F` (`not compiled yet: an inline assembly instruction of a form that was not
+  measured`) where F says `ILL. REFERENCE(S)`.
 - **A `$*` outside a routine, and a `$*` line that is not at the start of the line.**
   Not run.
 

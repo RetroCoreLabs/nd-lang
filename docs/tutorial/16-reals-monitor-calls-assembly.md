@@ -205,8 +205,9 @@ sent with OutMessage
 
 The emulator answers the monitor calls itself; there is no real SINTRAN behind it. It
 answers only some of them. Chapter 18 measures more of them, names and parameters, and shows
-a failing call reaching an `ON ROUTINEERROR` handler. Files, reading from terminals, timing
-and other programs **could not be run here**, and nothing is claimed about them.
+a failing call reaching an `ON ROUTINEERROR` handler. Chapter 19 runs files, on nd500x and
+under SINTRAN III. Reading from terminals, timing and other programs **could not be run
+here**, and nothing is claimed about them.
 
 For real work you need the SINTRAN III Monitor Calls manual for the list of calls and their
 parameters, and a real SINTRAN to try them on.
@@ -252,23 +253,23 @@ ENDMODULE
 - It ties the program to one machine. The line above means nothing on an ND-100. Put such
   lines inside `$IF $TARGET-MACHINE = 500 $THEN` (chapter 15).
 - The compiler keeps values in registers between statements, and it does not know what your
-  instructions do to them. This tutorial has not measured which registers may be used
-  freely.
+  instructions do to them. Chapter 20 shows what was measured: the compiler forgets what it
+  held in registers before a `$*` line and loads a value again after it.
 - The manual says the inline assembler is "90 - 95 percent" like the real one, that record
   components cannot be reached with the dot, and that a PLANC name can clash with an
   instruction name (RM 10.19).
 
 ### What could not be checked
 
-One line was run. Nothing else about inline assembly was measured: not the instructions
-that are missing, not labels, not what the ND-100 and MC68000 forms do. Those two machines
-have no test lane here at all.
+Only this one line is run in this chapter. Chapter 20 runs more ND-500 forms and the ND-100
+forms on PLANC-100 F, and chapter 21 runs ND-100 programs. The MC68000 form has no test
+lane here at all.
 
 ## The end of the tour
 
-That is the whole language: sixteen chapters, from `Hello, world!` to the machine's own
-instructions. Chapters 17 (real numbers) and 18 (monitor calls) measure two of the thin
-parts of this chapter further. Three things are worth carrying away.
+That is the whole tour of the language: sixteen chapters, from `Hello, world!` to the
+machine's own instructions. Chapters 17 to 21 go deeper into the thin parts: real numbers,
+monitor calls, files, inline assembly and the ND-100. Three things are worth carrying away.
 
 1. **Read from left to right.** A value is worked out and flows on - into a place (`=:`),
    into a routine (the in-value), into the next operator.

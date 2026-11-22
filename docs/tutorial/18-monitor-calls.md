@@ -18,7 +18,8 @@ A call needs two files of the SINTRAN III Monitor Call Package: the names file (
 form) and the library with the routine `#MON_P`. The plain set-up of this tutorial has
 neither (chapter 16). The programs here were run with a copy of the SINTRAN root that has
 both, and a linker job that loads the library. In the list of programs they are marked
-`needs=moncalls`; `tests/tutorial/run.sh` says how that root is named.
+`needs=moncalls`; `tests/tutorial/run.sh` says how that root is named. Our own compiler finds
+the names file with `-I tests/tutorial/ch18` (chapter 1, "Compiling and running it yourself").
 
 There is **no real SINTRAN** behind the calls. The emulator answers the calls itself, and it
 answers only some. Where this chapter says "the call did X", it means: in this emulator.

@@ -576,13 +576,15 @@ general is in chapter 21.
 - **Reading and writing numbers other than whole numbers and text.** Only `A` and `I`
   were run on files; `F`, `E`, `D` and `L` work the same way on the terminal (chapters 4 and
   17) but were not run on a file.
-- **Our own compiler.** It does **not** build the file routines yet. `planc` refuses by name
-  `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the random forms of `OUTPUT` and `INPUT`
-  (`BUGS.md` B10, part 1), so `T1901` to `T1905` and `T1907` are on `tests/tutorial/OPEN` and
-  `tests/tutorial/HOST-OPEN`. `T1906`, which uses monitor calls only, passes both gates,
-  `tutorial_nd500` and `tutorial_host`: what our program prints is what the real one printed.
-  `T1905` and `T1907` would also differ when built, because their `.out` is the SINTRAN III
-  text and the gate runs on nd500x (`BUGS.md` B10, part 2).
+- **Our own compiler.** For the ND-500 and the host it builds the file routines (`BUGS.md`
+  B10). `T1901` to `T1906` compile with `-I tests/tutorial/ch18` (chapter 1) and pass both
+  gates, `tutorial_nd500` and `tutorial_host`: what our program prints is what the real one
+  printed. `T1905` and `T1907` are built too, but they are on `tests/tutorial/OPEN` and
+  `tests/tutorial/HOST-OPEN`: their `.out` is the SINTRAN III text, and nd500x (and our host
+  runtime, which prints what nd500x prints) differs in the two places above (`BUGS.md` B10).
+  For the ND-100, `planc --target 100` still refuses the file routines of `T1901F` with
+  `not compiled yet: this standard routine` (lines 13, 17, 23, 24 and 31); F compiled it with no
+  message.
 
 ## What to carry away
 
