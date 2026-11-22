@@ -123,6 +123,27 @@ void cmd_kill(mac_state *st, const char *args)
             {
                 mac_sym *dead = *pp;
                 *pp = dead->next;
+                /* A killed symbol that was still undefined takes its forward references with it: the words that used it keep
+                 * what was stored, and a later symbol of the same name does not fill them in. Measured on the real MAC
+                 * (tests/npl/probes/KP06.mac, "JMP LBLAB" then ")KILL LBLAB" and a new LBLAB: the real object leaves the
+                 * JMP as 124000). The chains are keyed by the symbol's address, so a chain left behind was taken over
+                 * by whichever new symbol the allocator put at the same address (it was, in the WebAssembly build). */
+                for (pending **cp = &g_pending; *cp != NULL; cp = &(*cp)->next)
+                {
+                    if ((*cp)->sym == dead)
+                    {
+                        pending *gone = *cp;
+                        *cp = gone->next;
+                        for (mac_fixup *f = gone->chain; f != NULL;)
+                        {
+                            mac_fixup *fnext = f->next;
+                            free(f);
+                            f = fnext;
+                        }
+                        free(gone);
+                        break;
+                    }
+                }
                 free(dead);
                 break;
             }

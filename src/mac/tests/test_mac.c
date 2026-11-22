@@ -699,6 +699,31 @@ static void test_commands(void)
     mac_line(&st, "A1");
     check_word(")KILL then redefine         ", st.mem[01000], 6);
 
+    /* )KILL of a symbol that is still undefined drops its forward references: the JMP keeps its stored word and the new
+     * LBLAB does not fill it in (the real MAC, tests/npl/probes/KP06.mac: the JMP stays 124000). The chain must be gone,
+     * not merely unreachable: chains are keyed by the symbol's address, and a new symbol at the same address took over a
+     * chain left behind (the WebAssembly build did). */
+    fresh(&st);
+    st.loc = 0;
+    mac_line(&st, "JMP LBLAB");
+    mac_line(&st, ")KILL LBLAB");
+    {
+        bool left = false;
+        for (pending *p = g_pending; p != NULL; p = p->next)
+        {
+            bool known = false;
+            for (mac_sym *s = st.symtab; s != NULL; s = s->next)
+            {
+                known = known || s == p->sym;
+            }
+            left = left || !known;
+        }
+        check_true(")KILL drops the chain       ", !left);
+    }
+    mac_line(&st, "LBLAB=*");
+    mac_line(&st, "SAA 1");
+    check_word(")KILL forward JMP unfilled  ", st.mem[0], 0124000);
+
     /* )PCL expunges every symbol defined after the named one */
     fresh(&st);
     st.loc = 02000;
