@@ -140,9 +140,13 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
       stop): not tested in tests/vscode (needs nd100x and the pack in that VS Code instance).
 - [ ] 2f nd100x BUGS.md D4: `setBreakpoints` with an empty list (clearing a file's breakpoints) answers
       "Command failed". Also nd100x D3: a step's temporary breakpoints stay armed when a user breakpoint ends it.
-- [ ] 2g Changed values marked when the program stops: the registers and variables that changed since the
-      last stop, with the old value (owner 2026-11-22: early). A comparison from stop to stop in nd100x's
-      debugger; needs no step-back records (docs/step-back-design-2026-11-22.md section 7).
+- [ ] 2g Changed values marked when the program stops (owner 2026-11-22: early). VS Code marks a value that
+      differs from the last stop by itself, keyed by scope and variable name; nd100x keeps the names, so the
+      registers are marked (measured: planc_dap_100 checks that the 272 names stay and P changes over a step).
+      Left: (1) the PLANC variables are not shown at all - nd100x has a Locals scope only for C debug
+      information; the source map needs each variable's name, address and type from planc, and nd100x a
+      scope that reads them; (2) the old value beside the new one, if the owner wants it (VS Code shows only
+      the colour).
 - [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing

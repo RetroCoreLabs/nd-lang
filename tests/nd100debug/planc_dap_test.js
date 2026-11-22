@@ -124,6 +124,30 @@ async function lineOf(c, threadId) {
     return { line: f ? f.line : undefined, file: f && f.source ? f.source.path || f.source.name : undefined, pc: f && f.instructionPointerReference };
 }
 
+// Every variable of the top frame, two levels deep, keyed the way VS Code keys them: the scope's name, then the names on the way
+// down ("Registers/P"). VS Code marks a value as changed (the colour debugView.valueChangedHighlight) when the variable with the
+// same key had another value at the last stop: its key is `variable:<parent key>:<name>`, and a scope's key is
+// `scope:<name>:<index>`, with no frame number in it (read in the VS Code workbench code, 2026-11-22). So the marking works when
+// the names stay the same from stop to stop; nothing has to be sent for it.
+async function snapshot(c, threadId) {
+    const st = await c.request('stackTrace', { threadId });
+    const frame = st.body.stackFrames[0];
+    const out = new Map();
+    if (!frame) return out;
+    const scopes = await c.request('scopes', { frameId: frame.id });
+    for (const s of (scopes.body && scopes.body.scopes) || []) {
+        const vars = await c.request('variables', { variablesReference: s.variablesReference });
+        for (const v of (vars.body && vars.body.variables) || []) {
+            out.set(s.name + '/' + v.name, v.value);
+            if (v.variablesReference > 0) {
+                const kids = await c.request('variables', { variablesReference: v.variablesReference });
+                for (const k of (kids.body && kids.body.variables) || []) out.set(s.name + '/' + v.name + '/' + k.name, k.value);
+            }
+        }
+    }
+    return out;
+}
+
 async function main() {
     const c = new Client(await connect());
     const init = await c.request('initialize', { adapterID: 'nd100x', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path' });
@@ -144,6 +168,7 @@ async function main() {
     const at = await lineOf(c, tid);
     console.log('stopped: ' + hit.body.reason + ' at line ' + at.line + ' (' + at.pc + ')');
     check(at.line === 12 && at.file === src, 'stopped on ' + at.file + ':' + at.line + ', expected ' + src + ':12');
+    let before = await snapshot(c, tid);
     for (const want of [13, 14]) {
         const r = await c.request('next', { threadId: tid });
         check(r.success, 'next failed: ' + JSON.stringify(r));
@@ -152,6 +177,18 @@ async function main() {
         console.log('next: ' + st.body.reason + ' at line ' + now.line + ' (' + now.pc + ')');
         check(st.body.reason === 'step', 'next stopped for reason ' + st.body.reason + ', expected step');
         check(now.line === want && now.file === src, 'next stopped on ' + now.file + ':' + now.line + ', expected line ' + want);
+        // changed values: the same names at both stops, so VS Code can compare them, and the program counter differs
+        const after = await snapshot(c, st.body.threadId || tid);
+        const gone = [...before.keys()].filter((k) => !after.has(k));
+        const added = [...after.keys()].filter((k) => !before.has(k));
+        const changed = [...after.keys()].filter((k) => before.has(k) && before.get(k) !== after.get(k));
+        console.log('variables at line ' + want + ': ' + after.size + ', changed: ' + changed.join(' '));
+        check(before.size > 0, 'no variables at the stop before line ' + want);
+        check(gone.length === 0 && added.length === 0, 'the variable names differ from the last stop: gone ' + gone.join(' ') + ', new ' + added.join(' '));
+        // the register P itself, a child of a scope ("CPU Registers/P"), not the P bit of STS ("CPU Registers/STS/P")
+        const pc = [...after.keys()].find((k) => /^[^/]+\/P$/.test(k));
+        check(pc !== undefined && changed.includes(pc), 'no P register among the variables, or it did not change: ' + pc);
+        before = after;
     }
     await c.request('setBreakpoints', { source: { path: src }, breakpoints: [] });
     await c.request('continue', { threadId: tid });
