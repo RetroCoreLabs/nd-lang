@@ -1,4 +1,4 @@
-# Types for the debugger (planc -g, ND-100)
+# Types for the debugger (planc -g, ND-100 and ND-500)
 
 `planc -g --target 100` writes, for every data-element of a module and every named local of a
 routine, a text that says what the value is and how it lies in memory. The front end makes it
@@ -25,6 +25,44 @@ Locals and Globals views to their elements and components.
 | `desc TYPE` | a parameter that is an array or BYTES: three words, the WORD address index 0 would have, the lowest and the highest index (`docs/be-nd100/data-patterns.md` 2.4) |
 | `ptr TYPE(LO:HI)` | an array declared inside a routine: one frame word that holds the WORD address index 0 would have |
 | `ref TYPE` | a record parameter: one word that holds the WORD address of the record |
+| `real N` | a REAL in the machine's own float format, N bytes: `real 6` the REAL of PLANC-100 (three words), `real 4` and `real 8` the REAL and REAL8 of PLANC-500. A REAL8 of the ND-100 is refused by the compiler (BUGS.md nd100 D45) and has no text |
+
+## The ND-500
+
+`planc -g --target 500` writes the same texts (the back end puts them in the stabs, `ndlink -m` copies
+them into the `GLOBAL` and `LOCAL` lines of the map, nd500x reads memory by them in
+`map_add_typed`, its `src/debugger/dap_adapter.c`). Where the two machines differ:
+
+- a word is 4 bytes and an address is a BYTE address. `desc TYPE` is three 32-bit words: the BYTE
+  address index 0 would have, the lowest and the highest index; `ref TYPE` is one 32-bit word that
+  holds the BYTE address of the record. Measured on the listings of the real PLANC-500 G
+  (`docs/be-nd500/code-patterns.md` 1.5 and 3.4, probes GEN08 and GEN35): `BY BMOVE descriptor,R.24B:S,14B`
+  for an array, `W2 =: R.24B:S` with the address for a record.
+- an array or BYTES declared inside a routine lies in the frame itself, its lowest index first
+  (GEN35: `loc(1:4)` at B.24B, passed on as `B.20B`, 1, 4), so it has the text of an array of the
+  module; there is no `ptr`.
+- BYTES never has an unused byte in front of it (`fe_bytes_pad` is the ND-100's), so there is no `+1`.
+
+## REAL
+
+The value shown is the exact decimal of the bits, worked out with whole numbers (a sum of digits in
+base 10^9), never through a host float: the value is a whole number times a power of two, and a
+negative power of two 2^-k is 5^k / 10^k, so the decimal has at most k digits behind the point.
+The bit layouts are those of the emulators' own float code:
+
+- ND-500 (nd500x `src/cpu/float_exact.h`, from ND-05.009.4 7.2.5 and 7.2.6): the sign, a 9-bit
+  exponent with bias 256, then 22 (REAL) or 54 (REAL8) mantissa bits behind an implicit 1; value =
+  +/- 0.1mmm... * 2^(e - 256); exponent 0 is exactly zero. Shown by `nd500_fx_text`.
+- ND-100 (nd100x `src/cpu/float.c`, `mkfp48`): word 0 the sign (bit 15) and the exponent (bias
+  16384), words 1 and 2 a mantissa m of 32 bits; value = +/- m / 2^32 * 2^(e - 16384); m = 0 is
+  zero. Shown by `float48_text`.
+
+The text is written out (`-1.5`, `0.0999999940395355224609375`, the REAL nearest 0.1 on the
+ND-500). What is lost: a value with more than 40 significant digits shows its first 40, CUT (not
+rounded), and `...` behind them (`0.8333333333333333425851918718763045035302...` for the REAL8
+2.5 / 3.0); a value whose power of ten is below -20 or 40 and up is written `d.ddd...e+N`
+(`5.948657475401129076232271243478769037937...e+4931`, the largest ND-100 REAL). The bits
+themselves are always there: the variable's memory reference is its address.
 
 A component of a record lies OFF bytes from the record's start. For BYTES with an odd lowest index
 inside a record, OFF is the byte of the lowest index (the unused byte lies in front of it,
@@ -58,10 +96,21 @@ A component of a RECORD PACKED is shown without its sign: `bits` is the bits as 
 
 ## Checked
 
+ND-500: `tests/nd500debug/planc_dap_views_test.js` (ctest `planc_dap_views_*_500`): BE35 (records,
+arrays of records, the record parameter R of GETV at the address of R1 and of RA(3), the array of
+records LA in a frame), BE14 (RECORD PACKED, BYTES of the module, the BYTES NM and SH in a frame),
+DBR1 (an INTEGER ARRAY part and BYTES as parameters through their descriptors, a record parameter,
+an array and BYTES in a frame, REAL and REAL8 of the module and of a routine: each REAL against the
+exact decimal of the bits `readMemory` gives and against the print). Every element of a simple
+array is read back with `readMemory` too.
+
+ND-100:
+
 `tests/nd100debug/planc_dap_views_test.js` (ctest `planc_dap_views_*_100`) stops each probe on a line
 and compares every value shown with the source and the real program's print, and every array
 element with `readMemory`: DA3, BE14, DR3 (one dimension, records, descriptors), DM1 (two
 dimensions in the module, an array of pointers), LV3 (two dimensions and BYTES inside a routine),
 DA10 (BYTES of two dimensions with the unused byte), PKN7 (rows of bits), DRD10 (BYTES with an odd
 lowest index in a record), DBV1 and DBV2 (variants, pointers in the module and in a routine,
-`at ^1`, NIL).
+`at ^1`, NIL), RH01 (REAL in a routine and in the module, each against the three words
+`readMemory` gives and the print).

@@ -5,12 +5,15 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is BE35 or BE14: which probe, which lines and which values (the table `cases` below). planc -g writes the type
+// CASE is BE35, BE14 or DBR1: which probe, which lines and which values (the table `cases` below). planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), ndlink -m puts it in the
 // GLOBAL and LOCAL lines of the map, nd500x reads memory by it. The values expected are read off the source text and
 // what the real compiler's program printed (OUT_FILE); the address of each array element is checked against the
-// address of its array plus the element size, and a pointer variable against the address of what it points to. The
-// program then runs to its end and prints what OUT_FILE holds.
+// address of its array plus the element size and read back from memory (readMemory) element by element, a pointer
+// variable against the address of what it points to, a record parameter against the address of the record passed, and a
+// REAL against the exact decimal of the bits readMemory gives (worked out here with whole numbers by the layout of
+// ND-05.009.4 7.2.5) and against what the program printed. The program then runs to its end and prints what OUT_FILE
+// holds.
 //
 // Needs what planc_dap_test.js needs; without it: NOT RUN, exit 77. The port is ND500_DEBUG_TEST_PORT, default 4594.
 'use strict';
@@ -34,6 +37,28 @@ const each = (prefix, lo, values) => Object.assign({}, ...values.map((v, i) => (
 const cases = {
     BE35: {
         stops: [
+            // `getv` (line 19) called from line 67 with r1 after setv(r1, 4): R is a record parameter, passed as the
+            // address of R1 (docs/be-nd500/code-patterns.md 3.4); R.V(2:5) = 11 22 400 33, R.H(2) = 4, R.NM(4) = 68, K = 4
+            {
+                line: 19,
+                frames: [['GETV', 19], ['MAIN', 67]],
+                want: Object.assign({ 'Locals/K': 4, 'Locals/R/H/[2]': 4, 'Locals/R/NM/[4]': 68, 'Locals/R/NM/[1]': 66 },
+                    each('Locals/R/V', 2, [11, 22, 400, 33])),
+                count: { 'Locals/R': 6, 'Locals/R/V': 4 },
+                arrays: [['Locals/R/V', 4], ['Locals/R/NM', 1]],
+                pointers: [],
+                same: [['Locals/R', 'Globals/R1']],
+            },
+            // the same line called from line 85 with ra(3), which holds a copy of r1 (line 83)
+            {
+                line: 19,
+                frames: [['GETV', 19], ['MAIN', 85]],
+                want: Object.assign({ 'Locals/K': 4, 'Locals/R/H/[2]': 4 }, each('Locals/R/V', 2, [11, 22, 400, 33])),
+                count: { 'Locals/R': 6 },
+                arrays: [['Locals/R/V', 4]],
+                pointers: [],
+                same: [['Locals/R', 'Globals/RA/[3]']],
+            },
             // `locals` (line 87), after the main program has filled R1, RA and R2: R1.V(2:5) = 11 22 400 33 (lines 47,
             // 49, 63 setv(r1,4), 59 rp.v(5)), R1.H(2) = 4 (setv), R1.NM(1) = 66, NM(4) = 68 (setv: 64 + 4); RA(i).A = 7i,
             // .B = i (byte), .C = -i, .V(3) = i + 40, then r1 =: ra(3); R2 = RA(1); X = 55 (line 60), I = 2 (line 75); RP is
@@ -54,13 +79,15 @@ const cases = {
                 pointers: [['Globals/RP', 'Globals/RA/[2]']],
             },
             // `p(la(0).v(4))` (line 41) in LOCALS, called from line 87: LR.V(2:5) = 12 13 14 15 (line 31), LR.A = 27
-            // (line 33, printed 27), K = 1 (line 38)
+            // (line 33, printed 27), K = 1 (line 38); LA, an array of records in the frame: LA(0) = LR (line 40),
+            // LA(1).A = 8, LA(1).V(3) = 9 (lines 36, 37; printed 24 = 7 + 8 + 9)
             {
                 line: 41,
                 frames: [['LOCALS', 41], ['MAIN', 87]],
-                want: Object.assign({ 'Locals/LR/A': 27, 'Locals/K': 1 }, each('Locals/LR/V', 2, [12, 13, 14, 15])),
-                count: { 'Locals/LR': 6, 'Locals/LR/V': 4 },
-                arrays: [['Locals/LR/V', 4]],
+                want: Object.assign({ 'Locals/LR/A': 27, 'Locals/K': 1, 'Locals/LA/[0]/A': 27, 'Locals/LA/[1]/A': 8,
+                    'Locals/LA/[1]/V/[3]': 9 }, each('Locals/LR/V', 2, [12, 13, 14, 15]), each('Locals/LA/[0]/V', 2, [12, 13, 14, 15])),
+                count: { 'Locals/LR': 6, 'Locals/LR/V': 4, 'Locals/LA': 2, 'Locals/LA/[1]': 6 },
+                arrays: [['Locals/LR/V', 4], ['Locals/LA', 36], ['Locals/LA/[0]/V', 4]],
                 pointers: [],
             },
         ],
@@ -82,11 +109,95 @@ const cases = {
                 arrays: [['Globals/S', 1], ['Globals/T', 1], ['Globals/HA', 2]],
                 pointers: [],
             },
+            // `OUTPUT(1,'A4',t)` (line 37) in LOC, called from line 61: NM, BYTES in the frame, = S = 'UVWXYZ' (line
+            // 34), SH = 'xy' (line 32, printed), T = 'UVWX' (line 36, printed)
+            {
+                line: 37,
+                frames: [['LOC', 37], ['MAIN', 61]],
+                want: Object.assign({}, each('Locals/NM', 0, chars('UVWXYZ')), each('Locals/SH', 1, chars('xy')),
+                    each('Globals/T', 1, chars('UVWX'))),
+                count: { 'Locals/NM': 6, 'Locals/SH': 2 },
+                arrays: [['Locals/NM', 1], ['Locals/SH', 1]],
+                pointers: [],
+            },
+        ],
+    },
+    DBR1: {
+        stops: [
+            // `t + s(1) + r.a RETURN` (line 24) in PAR, called from line 53 with ia(2:3), tx and g1: V is the part
+            // ia(2:3) = 20 30 through its descriptor, S = tx = 'abcdef', R = g1 = (1000, -7, 'pqr') passed as its
+            // address, T = 50 (printed 1148 = 50 + 'b' + 1000)
+            {
+                line: 24,
+                frames: [['PAR', 24], ['MAIN', 53]],
+                want: Object.assign({ 'Locals/T': 50, 'Locals/R/A': 1000, 'Locals/R/C': -7 },
+                    each('Locals/V', 2, [20, 30]), each('Locals/S', 0, chars('abcdef')), each('Locals/R/NM', 1, chars('pqr'))),
+                count: { 'Locals/V': 2, 'Locals/S': 6, 'Locals/R': 3, 'Locals/R/NM': 3 },
+                arrays: [['Locals/V', 4], ['Locals/S', 1], ['Locals/R/NM', 1], ['Globals/IA', 4]],
+                pointers: [],
+                same: [['Locals/R', 'Globals/G1'], ['Locals/V/[2]', 'Globals/IA/[2]'], ['Locals/S', 'Globals/TX']],
+            },
+            // `p(la(2) + la(4))` (line 41) in LOC, called from line 54: LA(2:4) = 22 33 44 in the frame, LB = 'xyz',
+            // LR = -0.375 * 4.0 (printed -1.5000), LD = 2.5 / 3.0 as a REAL8 (printed 0.833333); GR = 0.1 (printed
+            // 0.1000), GD = 2.5 (printed 2.5000)
+            {
+                line: 41,
+                frames: [['LOC', 41], ['MAIN', 54]],
+                want: Object.assign({ 'Locals/LR': -1.5, 'Globals/GD': 2.5 }, each('Locals/LA', 2, [22, 33, 44]),
+                    each('Locals/LB', 1, chars('xyz'))),
+                count: { 'Locals/LA': 3, 'Locals/LB': 3 },
+                arrays: [['Locals/LA', 4], ['Locals/LB', 1]],
+                pointers: [],
+                reals: [['Locals/LR', 4, -1.5, 0.00005], ['Locals/LD', 8, 0.833333, 0.0000005],
+                    ['Globals/GR', 4, 0.1, 0.00005], ['Globals/GD', 8, 2.5, 0.00005]],
+            },
         ],
     },
 };
 
+// The exact decimal of an ND-500 REAL (4 bytes) or REAL8 (8 bytes) as they lie in memory, high byte first: sign, a
+// 9-bit exponent with bias 256, 22 or 54 mantissa bits behind an implicit 1, value = +/- 0.1mmm... * 2**(e - 256), and
+// exponent 0 exactly zero (ND-05.009.4 7.2.5, 7.2.6). Worked out with whole numbers (BigInt), never a host float; the
+// text in the form nd500x writes it (src/cpu/float_exact.h, nd500_fx_text): at most 40 significant digits, more cut and
+// marked "...", a value far from 1 as d.ddd...e+N.
+function nd500Real(bytes, dbl) {
+    let bits = 0n;
+    for (const b of bytes) bits = (bits << 8n) | BigInt(b);
+    const mb = dbl ? 54n : 22n;
+    const neg = ((bits >> (mb + 9n)) & 1n) === 1n;
+    const e = Number((bits >> mb) & 0x1FFn);
+    if (e === 0) return '0';
+    const sig = (1n << mb) | (bits & ((1n << mb) - 1n));
+    const scale = e - 256 - Number(mb + 1n);
+    let point = 0;
+    let n;
+    if (scale >= 0) n = sig << BigInt(scale);
+    else { point = -scale; n = sig * 5n ** BigInt(point); }
+    let d = n.toString();
+    while (point > 0 && d.length > 1 && d.endsWith('0')) { d = d.slice(0, -1); point--; }
+    let sd = d.length;
+    while (sd > 1 && d[sd - 1] === '0') sd--;
+    const e10 = d.length - point - 1;
+    const sign = neg ? '-' : '';
+    if (e10 >= -20 && e10 < 40) {
+        // written out, digits past the first 40 cut (they all lie behind the point)
+        const cut = sd > 40 ? '...' : '';
+        if (cut) { point -= d.length - 40; d = d.slice(0, 40); }
+        if (point === 0) return sign + d + cut;
+        if (d.length > point) return sign + d.slice(0, d.length - point) + '.' + d.slice(d.length - point) + cut;
+        return sign + '0.' + '0'.repeat(point - d.length) + d + cut;
+    }
+    const shown = Math.min(sd, 40);
+    return sign + d[0] + (shown > 1 ? '.' + d.slice(1, shown) : '') + (sd > shown ? '...' : '') + 'e' + (e10 >= 0 ? '+' : '') + e10;
+}
+
 const port = Number(process.env.ND500_DEBUG_TEST_PORT || 4594);
+
+// n bytes of memory at the address a variable shows (its memoryReference)
+async function readBytes(c, mem, n) {
+    const r = await c.request('readMemory', { memoryReference: '0x' + (Number(mem) >>> 0).toString(16), count: n });
+    return r.success && r.body && r.body.data ? Buffer.from(r.body.data, 'base64') : Buffer.alloc(0);
+}
 const cs = cases[which];
 if (!cs) {
     console.log('planc_dap_views_test: no case ' + which);
@@ -164,6 +275,34 @@ async function main() {
             });
             check(a !== undefined && kids.length > 0 && bad === 0, p + ': ' + bad + ' of ' + kids.length +
                 ' elements not at the address of the array + index * ' + esize);
+            // a simple element read back from memory: a byte 0..255, 2 and 4 bytes signed, high byte first
+            if (a !== undefined && kids.length > 0 && (esize === 1 || esize === 2 || esize === 4)) {
+                const data = await readBytes(c, a.mem, kids.length * esize);
+                let differ = 0;
+                kids.forEach((k, i) => {
+                    let m = 0;
+                    for (let j = 0; j < esize; j++) m = m * 256 + data[i * esize + j];
+                    if (esize === 2 && m >= 0x8000) m -= 0x10000;
+                    if (esize === 4 && m >= 0x80000000) m -= 0x100000000;
+                    if (data.length !== kids.length * esize || dec(vars.get(k).value) !== m) differ++;
+                });
+                check(differ === 0, p + ': ' + differ + ' of ' + kids.length + ' elements differ from what readMemory gives');
+            }
+        }
+        for (const [p, target] of stop.same || []) {
+            const v = vars.get(p);
+            const to = vars.get(target);
+            check(v !== undefined && to !== undefined && Number(v.mem) === Number(to.mem),
+                p + ' is at ' + (v && v.mem) + ', expected the address of ' + target + ' ' + (to && to.mem));
+        }
+        for (const [p, bytes, printed, tol] of stop.reals || []) {
+            const v = vars.get(p);
+            const data = v !== undefined ? await readBytes(c, v.mem, bytes) : Buffer.alloc(0);
+            const exact = data.length === bytes ? nd500Real(data, bytes === 8) : '(not read)';
+            console.log(p + ' = ' + (v && v.value) + ', bits 0x' + data.toString('hex') + ' = ' + exact);
+            check(v !== undefined && v.value === exact, p + ' = ' + (v && v.value) + ', the bits in memory are ' + exact);
+            check(v !== undefined && Math.abs(Number(String(v.value).replace('...', '')) - printed) <= tol,
+                p + ' = ' + (v && v.value) + ', the program printed ' + printed);
         }
         for (const [p, target] of stop.pointers) {
             const v = vars.get(p);

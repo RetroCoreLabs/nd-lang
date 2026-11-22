@@ -1333,6 +1333,28 @@ static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, in
         buf[at] = '\0';
         return dbg_put(buf, n, "word");
     }
+    if (t->kind == TY_REAL)
+    {
+        /* a floating value, in the machine's own format (docs/debug-types.md, "real N"): the
+         * ND-500 REAL of 4 bytes and REAL8 of 8 (ND-05.009.4 7.2.5), the ND-100 REAL of three
+         * words (6 bytes, real_type_here). A REAL8 of the ND-100 is refused by the compiler
+         * (BUGS.md nd100 D45) and has no text. */
+        uint32_t rs = 0;
+        if (lw->res->opt.data_layout == 100)
+        {
+            rs = t->bits != 64 ? 6u : 0u;
+        }
+        else
+        {
+            rs = t->bits == 64 ? 8u : 4u;
+        }
+        if (rs == 0 || (esize != 0 && esize != rs))
+        {
+            return 0;
+        }
+        snprintf(tmp, sizeof tmp, "real %" PRIu32, rs);
+        return dbg_put(buf, n, tmp);
+    }
     size = esize;
     if (size == 0)
     {
@@ -9414,20 +9436,34 @@ static void lower_local(lowerer *lw, const fe_node *d)
     }
     f = add_fsym(lw, y, F_SLOT, frame_alloc(lw, size * y->count, align));
     f->dims = dims;
-    if (dims.ndims == 0 && y->count == 1 && y->name != NULL)
+    /* for a debugger (ir.h, ir_frame_name), appended so the list is in the order of the
+     * declarations: a simple value, a record, a pointer, and here (not the ND-100, whose
+     * arrays went to lower_local_array_100 above) an array or BYTES too. It lies in the frame
+     * itself, its lowest index first (PLANC-500 G: `loc(1:4)` at B.24B,
+     * docs/be-nd500/code-patterns.md 3.4, probe GEN35), so its text is that of an array of
+     * the module. An array whose type has no text gets no name: its size alone would be read
+     * as one value. */
+    if (y->name != NULL && ((dims.ndims == 0 && y->count == 1) ||
+                            (dims.ndims > 0 && y->type != NULL && y->type->kind == TY_ARRAY)))
     {
-        /* for a debugger (ir.h, ir_frame_name): appended, so the list is in the order of the
-         * declarations */
-        ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+        const char *dt = NULL;
+        ir_frame_name *nm;
         ir_frame_name **at = &lw->routine->names;
+        if (y->type != NULL && (y->type->kind == TY_RECORD || y->type->kind == TY_POINTER ||
+                                y->type->kind == TY_ARRAY || y->type->kind == TY_REAL))
+        {
+            dt = dbg_type_of(lw, "", y->type, y, "");
+            if (dt == NULL && dims.ndims > 0)
+            {
+                return;
+            }
+        }
+        nm = fe_alloc(lw->res, sizeof *nm);
         memset(nm, 0, sizeof *nm);
         nm->name = y->name;
         nm->offset = f->offset;
-        nm->size = size;
-        if (y->type != NULL && (y->type->kind == TY_RECORD || y->type->kind == TY_POINTER))
-        {
-            nm->dbg_type = dbg_type_of(lw, "", y->type, y, "");
-        }
+        nm->size = size * y->count;
+        nm->dbg_type = dt;
         while (*at != NULL)
         {
             at = &(*at)->next;
@@ -10948,9 +10984,10 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->in_real = ri->sig.in_real;
         out->out_real = ri->sig.out_real;
         {
-            /* the parameters that are a value in their slot (F_SLOT in find_fsym: no array, no
-             * record, no STANDARD routine), for a debugger (ir.h, ir_frame_name); the locals
-             * follow them in lower_local_decl */
+            /* the parameters, for a debugger (ir.h, ir_frame_name): a value in its slot (F_SLOT
+             * in find_fsym), an array or BYTES by its descriptor, a record by the word that holds
+             * its address; none for a STANDARD routine. The locals follow them in
+             * lower_local_decl */
             int k;
             ir_frame_name **at = &out->names;
             for (k = 0; k < ri->sig.nparams && (uint32_t)k < r->nformals; k++)
@@ -10965,9 +11002,12 @@ static void lower_routine(lowerer *lw, rinfo *ri)
                 if (ri->sig.is_desc[k] || ri->sig.is_rec[k])
                 {
                     /* an array or BYTES: the three words of its descriptor (address for
-                     * index 0, lowest, highest index; CP 1.5); a record: the word that holds
-                     * its address (CP 3.4). ND-100 only: the debugger that reads it. */
-                    if (lw->res->opt.data_layout != 100 || ft == NULL ||
+                     * index 0, lowest, highest index); a record: the word that holds its
+                     * address. ND-100: words of 2 bytes, WORD addresses (CP 1.5, CP 3.4);
+                     * ND-500: words of 4 bytes, BYTE addresses (PLANC-500 G, probes GEN35,
+                     * GEN08: docs/be-nd500/code-patterns.md 1.5 and 3.4). The same texts,
+                     * read by the debugger of each machine (docs/debug-types.md). */
+                    if (ft == NULL ||
                         (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
                                                 ft->kind != TY_ARRAY || ft->base == NULL ||
                                                 /* a row of bits: what its descriptor holds

@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2): which probe,
+// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2, RH01): which probe,
 // which line and which values. planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), aout2brf -S puts it in
 // the GLOBAL and LOCAL lines, nd100x reads memory by it. The values expected are read off the source text and what the
@@ -153,7 +153,47 @@ const cases = {
                ['Locals/IP', 'Globals/X', 'address']],
         nil: ['Globals/N1/NEXT', 'Locals/LN/NEXT/IND/NEXT'],
     },
+    // RH01: r1 at `OUTPUT(1,'F8.2',b)` (line 15): the REALs of the routine A = 3.0 * 6.0 = 18, B = 3.0 + 3.0 = 6 and G
+    // = A (line 12) of the module; K = 6 (line 14). Printed 6.00, 6 and 18.00
+    RH01: {
+        line: 15,
+        want: { 'Locals/A': 18, 'Locals/B': 6, 'Locals/K': 6, 'Globals/G': 18 },
+        count: {},
+        arrays: [],
+        reals: [['Locals/A', 18, 0.005], ['Locals/B', 6, 0.005], ['Globals/G', 18, 0.005]],
+    },
 };
+
+// The exact decimal of a REAL of PLANC-100 as it lies in memory: three words, high byte first; word 0 the sign (bit
+// 15) and the exponent (bias 16384), words 1 and 2 a mantissa m of 32 bits, value = +/- m / 2**32 * 2**(e - 16384), m
+// = 0 zero (nd100x src/cpu/float.c, mkfp48). Worked out with whole numbers (BigInt), never a host float, in the form
+// nd100x writes it (float48_text): at most 40 significant digits, more cut and marked "...", a value far from 1 as
+// d.ddd...e+N.
+function nd100Real(b) {
+    const w0 = (b[0] << 8) | b[1];
+    const m = (BigInt((b[2] << 8) | b[3]) << 16n) | BigInt((b[4] << 8) | b[5]);
+    if (m === 0n) return '0';
+    const scale = (w0 & 0x7FFF) - 16384 - 32;
+    let point = 0;
+    let n;
+    if (scale >= 0) n = m << BigInt(scale);
+    else { point = -scale; n = m * 5n ** BigInt(point); }
+    let d = n.toString();
+    while (point > 0 && d.length > 1 && d.endsWith('0')) { d = d.slice(0, -1); point--; }
+    let sd = d.length;
+    while (sd > 1 && d[sd - 1] === '0') sd--;
+    const e10 = d.length - point - 1;
+    const sign = (w0 & 0x8000) ? '-' : '';
+    if (e10 >= -20 && e10 < 40) {
+        const cut = sd > 40 ? '...' : '';
+        if (cut) { point -= d.length - 40; d = d.slice(0, 40); }
+        if (point === 0) return sign + d + cut;
+        if (d.length > point) return sign + d.slice(0, d.length - point) + '.' + d.slice(d.length - point) + cut;
+        return sign + '0.' + '0'.repeat(point - d.length) + d + cut;
+    }
+    const shown = Math.min(sd, 40);
+    return sign + d[0] + (shown > 1 ? '.' + d.slice(1, shown) : '') + (sd > shown ? '...' : '') + 'e' + (e10 >= 0 ? '+' : '') + e10;
+}
 const cs = cases[which];
 if (!cs) {
     console.log('no case ' + which + ' (' + Object.keys(cases).join(', ') + ')');
@@ -308,6 +348,20 @@ async function main() {
         const x = v.get(p);
         const want = addressOf(v.get(target));
         check(x !== undefined && /^[0-7]+$/.test(x.value) && parseInt(x.value, 8) === want, p + ' is ' + (x ? x.value : 'missing') + ', the address of ' + target + ' is ' + want.toString(8));
+    }
+    // a REAL: the text shown is the exact decimal of the three words readMemory gives at its address, and near what the
+    // program printed
+    for (const [p, printed, tol] of cs.reals || []) {
+        const x = v.get(p);
+        let exact = '(not read)';
+        if (x !== undefined && x.memoryReference !== undefined) {
+            const r = await c.request('readMemory', { memoryReference: 'dspace:0x' + Number(x.memoryReference).toString(16), count: 6 });
+            const data = r.body && r.body.data ? Buffer.from(r.body.data, 'base64') : Buffer.alloc(0);
+            if (data.length >= 6) exact = nd100Real(data) + ' (words ' + [0, 2, 4].map((k) => ((data[k] << 8) | data[k + 1]).toString(8)).join(' ') + ')';
+        }
+        console.log(p + ' = ' + (x && x.value) + ', memory ' + exact);
+        check(x !== undefined && exact.split(' ')[0] === x.value, p + ' = ' + (x && x.value) + ', the words in memory are ' + exact);
+        check(x !== undefined && Math.abs(Number(String(x.value).replace('...', '')) - printed) <= tol, p + ' = ' + (x && x.value) + ', the program printed ' + printed);
     }
     for (const p of cs.nil || []) {
         const x = v.get(p);

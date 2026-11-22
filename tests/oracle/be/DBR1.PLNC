@@ -1,0 +1,56 @@
+MODULE dbr1
+% For the debugger (BUGS.md P5): REAL and REAL8 of the module and of a routine, an array and
+% BYTES declared in a routine, an array, BYTES and a record as parameters.
+INTEGER ARRAY : stack(0:400)
+TYPE rec = RECORD
+  INTEGER : a
+  INTEGER2 : c
+  BYTES : nm(1:3)
+ENDRECORD
+REAL : gr
+REAL8 : gd
+rec : g1
+INTEGER ARRAY : ia(1:4) := (10, 20, 30, 40)
+BYTES : tx(0:5) := 'abcdef'
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY, BYTES, rec) : par(v, s, r)
+  INTEGER : k, t
+  0 =: t
+  FOR k IN v DO
+    t + v(k) =: t
+  ENDFOR
+  t + s(1) + r.a RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  REAL : lr
+  REAL8 : ld
+  INTEGER ARRAY : la(2:4)
+  BYTES : lb(1:3)
+  INTEGER : k
+  FOR k IN 2:4 DO
+    k * 11 =: la(k)
+  ENDFOR
+  'xyz' =: lb
+  -0.375 =: lr
+  lr * 4.0 =: lr
+  gd / 3.0 =: ld
+  OUTPUT(1,'F10.4',lr)
+  OUTPUT(1,'F12.6',ld)
+  p(la(2) + la(4))
+  p(lb(2))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0.1 =: gr
+2.5 =: gd
+1000 =: g1.a
+-7 =: g1.c
+'pqr' =: g1.nm
+OUTPUT(1,'F10.4',gr)
+OUTPUT(1,'F10.4',gd)
+p(par(ia(2:3), tx, g1))
+loc
+ENDROUTINE
+ENDMODULE

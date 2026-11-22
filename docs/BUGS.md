@@ -4762,18 +4762,32 @@ inside, the local record LR of LOCALS, element addresses, RP = the address of RA
 `planc_dap_views_BE14_500` (46 checks: PR, the RECORD PACKED QR with its INTEGER at byte 1, S, T,
 U, HA); every value agrees with what the program prints.
 
+**Built 2026-11-23:** arrays and BYTES declared in a routine, array, BYTES and record parameters,
+and REAL. An array or BYTES in a routine lies in the frame itself on the ND-500 (PLANC-500 G, probe
+GEN35) and gets the text of an array of the module (`lower_local`); a parameter gets `desc` or
+`ref` as on the ND-100, read by nd500x as 32-bit words with BYTE addresses (measured in the real
+compiler's listings, docs/be-nd500/code-patterns.md 1.5 and 3.4). A REAL has the text `real N`
+(`real 4`, `real 8` on the ND-500, `real 6` on the ND-100), shown by nd500x (`nd500_fx_text`) and
+nd100x (`float48_text`) as the exact decimal of its bits, worked out with whole numbers from the
+layout of the emulators' own float code; past 40 significant digits the digits are cut and `...`
+says so (docs/debug-types.md, "REAL"). Gates: `planc_dap_views_BE35_500` 102 checks (GETV's R at
+the address of R1 and of RA(3), LA in LOCALS), `planc_dap_views_BE14_500` 69 checks (NM, SH in
+LOC), the new probe `planc_dap_views_DBR1_500` 60 checks (tests/oracle/be/DBR1, its output from
+the real PLANC-500 G: an INTEGER ARRAY part and BYTES through their descriptors, a record
+parameter, LA and LB in a frame, REAL and REAL8 of the module and of a routine, each REAL against
+the exact decimal of the bits readMemory gives and against the print); every element of a simple
+array is read back with readMemory. `planc_dap_views_RH01_100`: REAL on the ND-100. Unit tests of
+the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 texts).
+
 Still missing:
 
-1. No name at all, so nothing to show, on the ND-500 for: an array or BYTES declared inside a
-   routine (BE14 `nm`, `sh`; BE35 `la`; `lower_local` in src/fe/lower.c adds a frame name only
-   when `dims.ndims == 0`), and an array, BYTES or record PARAMETER (AP01 `s`, `v`; BE35 `r`:
-   the parameter loop of src/fe/lower.c skips `is_desc`/`is_rec` when the layout is not 100).
-   Needs a front-end change, and first a measurement of how PLANC-500 passes them (the
-   `desc`/`ref` texts are ND-100 forms: WORD addresses).
-2. The type text does not tell an INTEGER from a REAL of the same size: a REAL shows as a whole
-   number (`4 bytes`), a REAL8 as its bytes in hex. Needs a front-end change.
-3. A routine inside a routine (ENTD) has no frame of its own: the stack shows it in place of the
+1. A routine inside a routine (ENTD) has no frame of its own: the stack shows it in place of the
    routine around it, and that routine's caller follows. Not measured.
-4. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
+2. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
    one program (BE01: B 0x08000004 in MAIN, 0x0800001C in LOC). A routine with its own stack
    (INISTACK in a routine, ENTM) has not been measured.
+3. A logpoint (`{NAME}` in its message) reads a name of the map by nd500x's `map_type_of`
+   (src/debugger/dap_adapter.c), which knows whole numbers of 1, 2 and 4 bytes only: a REAL
+   (`real 4`, `real 8`) gets no value there. Before 2026-11-23 a REAL was `4 bytes` and was shown
+   as a whole number, which was wrong. Not built: the logpoint text has to go through
+   `nd500_fx_text` the same way the Locals view does.
