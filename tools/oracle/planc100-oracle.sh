@@ -200,8 +200,15 @@ stop_emulator() {
     PID=""; EMU=""
 }
 cleanup() {
+    local status=$?
     stop_emulator
     exec 3>&- 2>/dev/null
+    # A failed run keeps what nd100x wrote to its standard error next to the session log (the
+    # image copy is not kept: it is large). Without it a stall in the console input could not be
+    # read afterwards (nd100x BUGS.md D5: the gate run of 2026-11-22 kept session.log only).
+    if [ "$status" -ne 0 ] && [ -n "${OUTS[0]:-}" ] && [ -d "${OUTS[0]}" ] && [ -f "$RUN/emulator.err" ]; then
+        cp "$RUN/emulator.err" "${OUTS[0]}/emulator.err" 2>/dev/null
+    fi
     if [ "$ND100_KEEP" = "1" ]; then
         echo "planc100-oracle: run directory kept: $RUN" >&2
     else
