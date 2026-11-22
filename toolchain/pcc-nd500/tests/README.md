@@ -21,6 +21,7 @@ Everything else below is run by hand.
 | `1_compiler/` | 34 C files compile to a non-empty `.s` file | `cd tests/1_compiler && ./run_tests.sh` | No |
 | `asm_generated/` | Hand-written ND-500 instruction tests assemble, link and can be read by `nd500-dump` | `cd tests/asm_generated && ./run_tests.sh` | No |
 | `assembler/map_files/` | `nd500-as -am` map file output (8 checks) | `tests/assembler/map_files/run_tests.sh` | No |
+| `assembler/stabs/` | The `.stabs`, `.stabd` and `.stabn` entries in the symbol table are big-endian like every other entry (string index, line number, value; the value of a `.stabd` is the text offset) | `tests/assembler/stabs/run_tests.sh` | No |
 | `tools/sintran_tests/` | Five small `.s` files for comparing `nd500-as` output with the original SINTRAN assembler | Nothing runs them; see its README | No |
 
 Details for each group are in [1_compiler/README.md](1_compiler/README.md),

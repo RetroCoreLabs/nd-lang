@@ -65,6 +65,8 @@ int file_nr;
 	unsigned char n_other_val;
 	unsigned short n_desc_val;
 	unsigned int n_value_val;
+	unsigned char desc_be[2];	/* n_desc, big-endian in the intermediate file */
+	unsigned char value_be[4];	/* n_value, big-endian in the intermediate file */
 	char *current_file = NULL;
 	struct c_source_map *entry;
 
@@ -75,10 +77,13 @@ int file_nr;
 			break;
 		if (!i_get(&n_other_val, sizeof(n_other_val)))
 			break;
-		if (!i_get(&n_desc_val, sizeof(n_desc_val)))
+		if (!i_get(desc_be, sizeof(desc_be)))
 			break;
-		if (!i_get(&n_value_val, sizeof(n_value_val)))
+		if (!i_get(value_be, sizeof(value_be)))
 			break;
+		/* same byte order as mk_stab_table() reads: ND-500 (big-endian) */
+		n_desc_val = aout_be_get16(desc_be);
+		n_value_val = aout_be_get32(value_be);
 
 		/* Process stab based on type */
 		if (stab_type == 'S') {  /* .stabs - has string */

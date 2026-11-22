@@ -151,7 +151,19 @@ struct xnode *xn_desc;
 	clr_to_xnode(xn_other);
 	put_expr (STABFILE,xn_desc, T_S_INT, 2, NOT_PCREL);	/* n_desc */
 	clear_xnodes();
-	lit_add ( STABFILE, sizeof(int), &(SEG_SIZE(C_SEG)) );	/* n_value */
+	/*
+	 * n_value of a .stabd is the location counter of the text segment.
+	 * Every other number in the stab intermediate file comes from
+	 * v_str_cvt(), which writes it in ND-500 byte order (big-endian), and
+	 * mk_stab_table() reads all of them that way. So the location counter
+	 * goes in as 4 big-endian bytes too, never as the host's own int.
+	 */
+	{
+	    unsigned char dot_be[4];
+
+	    aout_be_put32(dot_be, (uint32_t)SEG_SIZE(C_SEG));
+	    lit_add(STABFILE, sizeof(dot_be), dot_be);		/* n_value */
+	}
 	seg_info.sym_tab_entries++;
 }
 
@@ -248,6 +260,8 @@ FILE *obj_fptr;
 {
     struct nlist stab;
     char stab_type;		/* read type of stab 'S' 'N' or 'D' */
+    unsigned char desc_be[2];	/* n_desc as it is in the intermediate file */
+    unsigned char value_be[4];	/* n_value as it is in the intermediate file */
     char *stabstr = NULL;	/* Points to saved .stabs string */
 
 #   ifdef DEBUG
@@ -261,14 +275,21 @@ FILE *obj_fptr;
 	    crash_error("mk_stab_table(): can't get stab.n_type");
 	if (!i_get(&stab.n_other, sizeof(stab.n_other)))	/* expr2 */
 	    crash_error("mk_stab_table(): can't get stab.n_other");
-	if (!i_get(&stab.n_desc, sizeof(stab.n_desc)))		/* expr3 */
+	/*
+	 * n_desc and n_value are in ND-500 byte order (big-endian) in the
+	 * intermediate file: v_str_cvt() for expressions, stabd() for the
+	 * location counter. Read them as bytes and turn them into numbers.
+	 */
+	if (!i_get(desc_be, sizeof(desc_be)))			/* expr3 */
 	    crash_error("mk_stab_table(): can't get stab.n_desc");
 	/*
 	 * All stab entries have an n_value: stabs, stabn have explicit
 	 * expr4, stabd has implicit location counter value sent by Pass 1.
 	 */
-	if (!i_get(&stab.n_value, sizeof(stab.n_value)))	/* expr4 */
+	if (!i_get(value_be, sizeof(value_be)))			/* expr4 */
 	    crash_error("mk_stab_table(): can't get stab.n_value");
+	stab.n_desc = (short)aout_be_get16(desc_be);
+	stab.n_value = aout_be_get32(value_be);
 
 	switch (stab_type) {
 	case 'S':			/* .stabs */
@@ -282,7 +303,11 @@ FILE *obj_fptr;
 	default:
 	    crash_error("mk_stab_tab(): bad intfile stab type \\0%o",stab_type);
 	}
-	/* Write stab entry in disk format (12 bytes, no n_hash) */
+	/*
+	 * Write the stab entry in disk format: 12 bytes, no n_hash, every
+	 * field big-endian like the symbols of mk_symbol_table() and as
+	 * nd500-ld reads them (aout_unpack_nlist).
+	 */
 	{
 	    struct nlist_ondisk disk_stab;
 	    disk_stab.n_strx = stab.n_un.n_strx;
@@ -294,7 +319,12 @@ FILE *obj_fptr;
 	    fprintf(stderr, "[AS-DEBUG] Writing stab: type=%c strx=%d n_type=0x%02x n_value=0x%08x (disk_size=%d)\n",
 		    stab_type, disk_stab.n_strx, disk_stab.n_type, disk_stab.n_value, NLIST_SIZE);
 #endif
-	    fwrite(&disk_stab, NLIST_SIZE, 1, obj_fptr);
+	    {
+		unsigned char stabbuf[AOUT_NLIST_DISK_SIZE];
+
+		aout_pack_nlist(stabbuf, &disk_stab);
+		fwrite(stabbuf, AOUT_NLIST_DISK_SIZE, 1, obj_fptr);
+	    }
 	}
     }
 #   ifdef DEBUG
