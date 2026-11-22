@@ -5,7 +5,8 @@
 #
 # BUILD_DIR   an existing or new CMake build directory (default: ./build-gates beside the
 #             sources). The sources are the directory this script lives in, one level up.
-# --nd100     also run e2e_nd100 (about 14 minutes; needs nd100x and a pack image).
+# --nd100     also run e2e_nd100 and tutorial_nd100 (about 14 minutes and one more boot;
+#             both need nd100x and a pack image).
 #
 # The gates need files that are not in the repository (docs/repo-hygiene.md). Each variable
 # below has a default that fits the usual machine (docs/handoff-2026-10-13.md, "Gate
@@ -68,7 +69,7 @@ echo "gates: the whole tree built (exit 0)"
 cd "$build" || exit 3
 filter='npl|mac'
 if [ $with_nd100 -eq 0 ]; then
-    filter="$filter|e2e_nd100"
+    filter="$filter|e2e_nd100|tutorial_nd100"
 fi
 log="$build.ctest.log"
 ctest -E "$filter" -j3 -V </dev/null > "$log" 2>&1
@@ -80,7 +81,7 @@ skipped=$(grep -cE "Skipped" "$log")
 grep -E "NOT RUN" "$log" | sed 's/^[0-9]*: *//' | sort -u
 grep -E "tests passed|tests failed" "$log"
 if [ $with_nd100 -eq 0 ]; then
-    echo "gates: e2e_nd100 was NOT RUN (use --nd100; about 14 minutes)"
+    echo "gates: e2e_nd100 and tutorial_nd100 were NOT RUN (use --nd100; about 14 minutes and one more boot)"
 fi
 echo "gates: full log $log"
 if [ $rc -ne 0 ]; then

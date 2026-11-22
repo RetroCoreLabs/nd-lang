@@ -4,8 +4,9 @@
 # Beside each lie NAME.diag (the messages of F) and, for a program that compiled, loaded and
 # ran, NAME.out. They were made with tools/oracle/run-probes100.sh. A line that ends with
 # same=PATH is a copy of that MANIFEST program (the same source, run on the other compiler);
-# fill-chapters.py fails when the two sources differ.
-ch19/T1901F same=ch19/T1901
+# fill-chapters.py fails when the two sources differ. A field libs=LIB1,LIB2 names the libraries
+# the real program was loaded with in front of PLANC-1BANK (tutorial_nd100 loads ours with them).
+ch19/T1901F same=ch19/T1901 libs=MON-CALL-1B-A00
 ch20/T2011F
 ch20/T2012F
 ch20/T2013F

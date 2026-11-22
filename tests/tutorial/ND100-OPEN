@@ -1,0 +1,4 @@
+# The programs of tests/tutorial/ND100 that do not pass the gate tutorial_nd100 yet
+# (tests/tutorial/nd100-gate.sh). One line a program: its path as in ND100, then the BUGS.md
+# entry and the cause. A program on this list that starts to pass fails the gate until its line
+# is taken out; a program that fails and is not on this list fails the gate.

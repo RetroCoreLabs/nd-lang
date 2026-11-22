@@ -103,6 +103,15 @@ add_subdirectory(src/run)
 add_subdirectory(src/brf)
 add_subdirectory(tests/bytes)
 add_subdirectory(src/be-nd100)
+# The tutorial programs run on the real PLANC-100 F (tests/tutorial/ND100), built by our tool
+# chain and run under SINTRAN on nd100x; output against the real .out (tests/tutorial/nd100-gate.sh).
+# Programs that do not pass yet: tests/tutorial/ND100-OPEN, each with its BUGS.md entry. Needs what
+# e2e_nd100 needs (ND100X, ND100_IMAGE, nd100-as, ndtool); without them NOT RUN (exit 77, "Skipped").
+add_test(NAME tutorial_nd100
+         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial/nd100-gate.sh
+                 $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
+                 ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
+set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
 
