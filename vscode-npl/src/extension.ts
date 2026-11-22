@@ -440,11 +440,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 await startServer();
             }
         }),
-        vscode.commands.registerCommand('npl.compile', () => runCommand('compile')),
-        vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
-        vscode.commands.registerCommand('npl.run', () => runCommand('run')),
-        vscode.commands.registerCommand('npl.showMac', () => showBeside(macPreview, 'mac')),
-        vscode.commands.registerCommand('npl.showListing', () => showBeside(listingPreview, 'maclist')),
+        vscode.commands.registerCommand('ndl.npl.compile', () => runCommand('compile')),
+        vscode.commands.registerCommand('ndl.npl.assemble', () => runCommand('assemble')),
+        vscode.commands.registerCommand('ndl.npl.run', () => runCommand('run')),
+        vscode.commands.registerCommand('ndl.npl.showMac', () => showBeside(macPreview, 'mac')),
+        vscode.commands.registerCommand('ndl.npl.showListing', () => showBeside(listingPreview, 'maclist')),
         vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, macPreview),
         vscode.workspace.registerTextDocumentContentProvider(LISTING_SCHEME, listingPreview),
         vscode.workspace.onDidChangeTextDocument((e) => {

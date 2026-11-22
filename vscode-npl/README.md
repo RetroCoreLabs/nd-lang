@@ -35,14 +35,14 @@ a file of that language is open.
 
 | Command | Button | What it does | Needs |
 |---|---|---|---|
-| PLANC: run on PC | play | Compiles the file to C, builds it with your C compiler and runs it in a terminal. It prints what the real PLANC-500 program prints on the ND-500. | a C compiler (see Dependencies) |
-| PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
-| PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
-| PLANC: debug on the ND-100 (F5, debug type `planc`) | | The same run with the debugger of nd100x on: breakpoints and stepping on PLANC lines, the assembly view follows the stopped line. See "Debugging PLANC on the ND-100". | the ND-100 tools; tried on Linux / WSL |
-| PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
-| PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
-| PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
-| PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds, made with `planc -g --emit c`: its `#line` lines give the same highlight as the assembly views. | nothing extra |
+| NDL: PLANC: run on PC | play | Compiles the file to C, builds it with your C compiler and runs it in a terminal. It prints what the real PLANC-500 program prints on the ND-500. | a C compiler (see Dependencies) |
+| NDL: PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
+| NDL: PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
+| NDL: PLANC: debug on the ND-100 (F5, debug type `planc`) | | The same run with the debugger of nd100x on: breakpoints and stepping on PLANC lines, the assembly view follows the stopped line. See "Debugging PLANC on the ND-100". | the ND-100 tools; tried on Linux / WSL |
+| NDL: PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
+| NDL: PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
+| NDL: PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
+| NDL: PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds, made with `planc -g --emit c`: its `#line` lines give the same highlight as the assembly views. | nothing extra |
 
 Errors appear in the **Problems panel** (`Ctrl+Shift+M`) while you type, from `planc --lsp`. `F8` / `Shift+F8` go to
 the next / previous error. Hover over a keyword for its explanation.
@@ -54,8 +54,8 @@ the lines of the settings `planc.nd500.input` and `planc.nd100.input`.
 
 | Command | Button | What it does | Needs |
 |---|---|---|---|
-| C: show ND-100 assembly beside | yes | Compiles the saved C file with the ND-100 C compiler, stopped at assembly text, and shows the text in a read-only view beside the C file. Made again each time you save. | WSL on Windows, the ND-100 C compiler |
-| C: show ND-500 assembly beside | yes | The same with the ND-500 C compiler (pcc-nd500). | WSL on Windows, the ND-500 C compiler |
+| NDL: C: show ND-100 assembly beside | yes | Compiles the saved C file with the ND-100 C compiler, stopped at assembly text, and shows the text in a read-only view beside the C file. Made again each time you save. | WSL on Windows, the ND-100 C compiler |
+| NDL: C: show ND-500 assembly beside | yes | The same with the ND-500 C compiler (pcc-nd500). | WSL on Windows, the ND-500 C compiler |
 
 The compiler's errors and warnings go to the **Problems panel** with their line, marked "ND-100 C" or "ND-500 C". When
 the compiler writes no assembly, the view shows its messages and the command line it ran.
@@ -84,13 +84,13 @@ Which views have it:
 
 | View | Line information | Highlight |
 |---|---|---|
-| PLANC: show ND-100 assembly beside | `planc -g --target 100`: `.stabn 68,0,LINE,LgN` | yes |
-| C: show ND-100 assembly beside | `nd100-nd-bsd-pcc -g -S`: `.stabn 68,0,LINE,LLn`, LINE in decimal | yes |
-| C: show ND-500 assembly beside | `nd500-cc -g -S`: `.stabd 0104,0,LINE`, LINE in **octal** | yes |
-| PLANC: show ND-500 assembly beside | `planc -g --target 500`: `.stabd 0104,0,LINE`, LINE in **octal** (the form of `nd500-cc`) | yes |
-| PLANC: show C code for the PC beside | `planc -g --emit c`: `#line N "FILE"` in front of every C line of source line N | yes |
-| NPL: show MAC text beside | none in the MAC text (it is the text of the real compiler); `npl --map=FILE` writes the NPL line of every MAC line into a file of its own, and the view reads it | yes |
-| NPL: show address listing beside | each row of `mac -L` starts with `FILE:LINE`, the MAC line it came from, and that line has its NPL line from the map | yes |
+| NDL: PLANC: show ND-100 assembly beside | `planc -g --target 100`: `.stabn 68,0,LINE,LgN` | yes |
+| NDL: C: show ND-100 assembly beside | `nd100-nd-bsd-pcc -g -S`: `.stabn 68,0,LINE,LLn`, LINE in decimal | yes |
+| NDL: C: show ND-500 assembly beside | `nd500-cc -g -S`: `.stabd 0104,0,LINE`, LINE in **octal** | yes |
+| NDL: PLANC: show ND-500 assembly beside | `planc -g --target 500`: `.stabd 0104,0,LINE`, LINE in **octal** (the form of `nd500-cc`) | yes |
+| NDL: PLANC: show C code for the PC beside | `planc -g --emit c`: `#line N "FILE"` in front of every C line of source line N | yes |
+| NDL: NPL: show MAC text beside | none in the MAC text (it is the text of the real compiler); `npl --map=FILE` writes the NPL line of every MAC line into a file of its own, and the view reads it | yes |
+| NDL: NPL: show address listing beside | each row of `mac -L` starts with `FILE:LINE`, the MAC line it came from, and that line has its NPL line from the map | yes |
 
 How the lines are matched: the code of source line N is the assembly from a mark of line N to the line before the next
 mark. One source line can have several marks (the line of a FOR: its start, and its step at the end of the loop), so several pieces of assembly. Code
@@ -132,11 +132,11 @@ taken those tools away from the file.
 
 | Command | Button | What it does |
 |---|---|---|
-| NPL: show MAC text beside | yes | The MAC text the compiler writes for the text in the editor, in a read-only view. Updated 250 ms after you stop typing, saved or not. Errors stand at the top as `%` comment lines. |
-| NPL: show address listing beside | yes | The address listing (`mac -L`): for each MAC line the octal address, the octal words, the characters of a text string, the symbol and the statement. |
-| NPL: compile | | `npl --messages=modern --map=NAME.map NAME.npl NAME.mac`; writes `NAME.mac` and `NAME.map` next to the source. |
-| NPL: assemble (compile first for an NPL file) | | then `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap ...`; writes `NAME.bpun` and `NAME.srcmap`. |
-| NPL: run in nd100x (compile and assemble first) | | then `nd100x --boot=bpun --image=NAME.bpun` in a terminal. |
+| NDL: NPL: show MAC text beside | yes | The MAC text the compiler writes for the text in the editor, in a read-only view. Updated 250 ms after you stop typing, saved or not. Errors stand at the top as `%` comment lines. |
+| NDL: NPL: show address listing beside | yes | The address listing (`mac -L`): for each MAC line the octal address, the octal words, the characters of a text string, the symbol and the statement. |
+| NDL: NPL: compile | | `npl --messages=modern --map=NAME.map NAME.npl NAME.mac`; writes `NAME.mac` and `NAME.map` next to the source. |
+| NDL: NPL: assemble (compile first for an NPL file) | | then `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap ...`; writes `NAME.bpun` and `NAME.srcmap`. |
+| NDL: NPL: run in nd100x (compile and assemble first) | | then `nd100x --boot=bpun --image=NAME.bpun` in a terminal. |
 | F5 (debug type `npl`) | | compiles, assembles, starts nd100x with its debugger and connects: breakpoints and stepping on NPL lines. See "Debugging NPL in nd100x". |
 
 The three NPL steps are also tasks of the type `npl` (`{"type": "npl", "command": "compile", "file": "${file}"}` in
@@ -146,7 +146,7 @@ The three NPL steps are also tasks of the type `npl` (`{"type": "npl", "command"
 
 | Command | Button | What it does |
 |---|---|---|
-| ND-lang: settings | gear | The compilers, assemblers, emulators and paths the extension uses, in one window, each with Browse and Check. See "How to configure". |
+| NDL: settings | gear | The compilers, assemblers, emulators and paths the extension uses, in one window, each with Browse and Check. See "How to configure". |
 
 ## Dependencies
 

@@ -15,7 +15,7 @@ const maps = new Map<string, { version: number; map: AsmLineMap }>(); // view UR
 const given = new Map<string, { text: string; map: AsmLineMap }>(); // view URI -> the text made and its list of lines
 let lit: vscode.TextEditorDecorationType | undefined;
 // What the last setDecorations of the highlight put in each editor: its document URI and view column -> the version of the
-// document at that moment and the lit lines, first and last, counted from 1. Read only by the command nd-lang.litLines,
+// document at that moment and the lit lines, first and last, counted from 1. Read only by the command ndl.litLines,
 // which the test in tests/vscode/suite.js uses to see what the extension lit; the highlight itself does not use it.
 const litNow = new Map<string, { version: number; lines: number[][] }>();
 
@@ -146,7 +146,7 @@ export function activateAsmLink(context: vscode.ExtensionContext): void {
     context.subscriptions.push(lit,
         // for the test only (tests/vscode/suite.js): in every visible editor, the lines the highlight was last set to, the
         // document version then, and the version now
-        vscode.commands.registerCommand('nd-lang.litLines', () => {
+        vscode.commands.registerCommand('ndl.litLines', () => {
             const out: { uri: string; viewColumn: number | undefined; version: number; setAtVersion: number; lines: number[][] }[] = [];
             const editors = vscode.window.visibleTextEditors;
             for (let i = 0; i < editors.length; i++) {

@@ -48,11 +48,11 @@ exports.run = async function run() {
     }
     check(ext.isActive, 'the extension is active');
     const commands = await vscode.commands.getCommands(true);
-    check(commands.includes('npl.showMac'), 'the command npl.showMac is registered');
-    check(commands.includes('npl.compile') && commands.includes('npl.assemble') && commands.includes('npl.run'), 'compile, assemble and run are registered');
+    check(commands.includes('ndl.npl.showMac'), 'the command npl.showMac is registered');
+    check(commands.includes('ndl.npl.compile') && commands.includes('ndl.npl.assemble') && commands.includes('ndl.npl.run'), 'compile, assemble and run are registered');
 
     // 2. the preview opens beside, with the MAC text
-    await vscode.commands.executeCommand('npl.showMac');
+    await vscode.commands.executeCommand('ndl.npl.showMac');
     const preview = await until(() => previewEditor(), 8000);
     check(preview !== undefined, 'a preview tab opens');
     if (preview === undefined) throw new Error('no preview');
@@ -93,7 +93,7 @@ exports.run = async function run() {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     const doc2 = await vscode.workspace.openTextDocument(file);
     const src2 = await vscode.window.showTextDocument(doc2, vscode.ViewColumn.One);
-    await vscode.commands.executeCommand('npl.showMac');
+    await vscode.commands.executeCommand('ndl.npl.showMac');
     const prev2 = await until(() => previewEditor(), 8000);
     check(prev2 !== undefined, 'with position left a preview tab opens');
     if (prev2 !== undefined) {
@@ -109,8 +109,8 @@ exports.run = async function run() {
     await vscode.workspace.getConfiguration('npl').update('preview.position', 'right', vscode.ConfigurationTarget.Global);
     const doc3 = await vscode.workspace.openTextDocument(file);
     await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
-    check(commands.includes('npl.showListing'), 'the command npl.showListing is registered');
-    await vscode.commands.executeCommand('npl.showListing');
+    check(commands.includes('ndl.npl.showListing'), 'the command npl.showListing is registered');
+    await vscode.commands.executeCommand('ndl.npl.showListing');
     const lst = await until(() => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-lst'), 8000);
     check(lst !== undefined, 'a listing tab opens');
     if (lst !== undefined) {
@@ -126,7 +126,7 @@ exports.run = async function run() {
 
     // 8. both previews open at once, several edits in a row
     await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
-    await vscode.commands.executeCommand('npl.showMac');
+    await vscode.commands.executeCommand('ndl.npl.showMac');
     const docOf = (scheme) => vscode.workspace.textDocuments.find((d) => d.uri.scheme === scheme);
     await until(() => (docOf('npl-mac') && docOf('npl-lst') ? true : undefined), 8000);
     check(docOf('npl-mac') !== undefined && docOf('npl-lst') !== undefined, 'the MAC tab and the listing tab are open together');
@@ -178,7 +178,7 @@ exports.run = async function run() {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
         const sample = await vscode.workspace.openTextDocument(path.join(ext.extensionPath, 'examples', 'strings.npl'));
         await vscode.window.showTextDocument(sample, vscode.ViewColumn.One);
-        await vscode.commands.executeCommand('npl.showListing');
+        await vscode.commands.executeCommand('ndl.npl.showListing');
         const view = await until(() => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-lst'), 8000);
         const text = view && await until(() => (view.document.getText().includes('|HELLO, ND-10|') ? view.document.getText() : undefined), 8000);
         check(text !== undefined, 'the example with strings: the text has an ascii column');
@@ -201,8 +201,8 @@ exports.run = async function run() {
         fs.writeFileSync(nplFile, 'SUBR S\nINTEGER V\nS: A:=V\nEXIT\nRBUS\n');
         const nplDoc = await vscode.workspace.openTextDocument(nplFile);
         await vscode.window.showTextDocument(nplDoc, vscode.ViewColumn.One);
-        await vscode.commands.executeCommand('npl.showListing');
-        await vscode.commands.executeCommand('npl.showMac');
+        await vscode.commands.executeCommand('ndl.npl.showListing');
+        await vscode.commands.executeCommand('ndl.npl.showMac');
         await until(() => (vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-lst' && d.getText().includes('LDA')) ? true : undefined), 8000);
         await until(() => (vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-mac' && d.getText().includes(')FILL')) ? true : undefined), 8000);
 
@@ -271,7 +271,7 @@ exports.run = async function run() {
         check(wd !== undefined && wd.length === 1 && wcode === 'NPL026', 'the wide number gives one problem, code NPL026: ' + JSON.stringify((wd || []).map((d) => d.code && d.code.value !== undefined ? d.code.value : d.code)));
         check(w0 !== undefined && w0.severity === vscode.DiagnosticSeverity.Warning, 'it is a warning, not an error (severity ' + (w0 && w0.severity) + ')');
         check(w0 !== undefined && wdoc.getText(w0.range).startsWith('123442342323442'), 'the warning is on the number: ' + JSON.stringify(w0 && wdoc.getText(w0.range)));
-        await vscode.commands.executeCommand('npl.showMac');
+        await vscode.commands.executeCommand('ndl.npl.showMac');
         const wmac = await until(() => {
             const d = vscode.workspace.textDocuments.find((x) => x.uri.scheme === 'npl-mac' && /LDA\s+\(123442/.test(x.getText()));
             return d ? d.getText() : undefined;
@@ -281,16 +281,16 @@ exports.run = async function run() {
     }
 
     // 15. the highlight between a PLANC file and its ND-100, ND-500 and C views (asmlink.ts), both ways. The lit lines are
-    // read back with the command nd-lang.litLines; what they must be comes from buildAsmLineMap on the text the view shows.
+    // read back with the command ndl.litLines; what they must be comes from buildAsmLineMap on the text the view shows.
     // planc is the one of the extension (bin/<platform>-<arch>) or the one on the PATH.
     {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
         const { buildAsmLineMap } = require(path.join(ext.extensionPath, 'out', 'asmlines.js'));
         const t0201 = await vscode.workspace.openTextDocument(path.join(ext.extensionPath, '..', 'tests', 'tutorial', 'ch02', 'T0201.PLNC'));
         const src = await vscode.window.showTextDocument(t0201, vscode.ViewColumn.One);
-        await vscode.commands.executeCommand('planc.show100');
-        await vscode.commands.executeCommand('planc.show500');
-        await vscode.commands.executeCommand('planc.showC');
+        await vscode.commands.executeCommand('ndl.planc.show100');
+        await vscode.commands.executeCommand('ndl.planc.show500');
+        await vscode.commands.executeCommand('ndl.planc.showC');
         // the commands open each view beside the source, in the same group; put them side by side, as the owner had them
         const kinds = ['planc-nd100', 'planc-nd500', 'planc-c'];
         for (let i = 0; i < kinds.length; i++) {
@@ -300,7 +300,7 @@ exports.run = async function run() {
         const viewOf = (scheme) => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === scheme);
         const ready = await until(() => (['planc-nd100', 'planc-nd500', 'planc-c'].every((s) => viewOf(s) && /\.stab|#line/.test(viewOf(s).document.getText())) ? true : undefined), 15000);
         check(ready === true, 'the ND-100, ND-500 and C views of T0201 open with their line marks: ' + JSON.stringify(['planc-nd100', 'planc-nd500', 'planc-c'].map((s) => (viewOf(s) ? viewOf(s).document.getText().slice(0, 200) : 'no view'))));
-        const lit = async () => (await vscode.commands.executeCommand('nd-lang.litLines')) || [];
+        const lit = async () => (await vscode.commands.executeCommand('ndl.litLines')) || [];
         const litOf = (all, uri) => all.find((x) => x.uri === uri.toString());
         const want = (scheme, line) => {
             const v = viewOf(scheme);

@@ -341,153 +341,153 @@
     "menus": {
       "editor/title": [
         {
-          "command": "planc.runOnHost",
+          "command": "ndl.planc.runOnHost",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "planc.runOn500",
+          "command": "ndl.planc.runOn500",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "planc.runOn100",
+          "command": "ndl.planc.runOn100",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "planc.runOnAll",
+          "command": "ndl.planc.runOnAll",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "npl.showMac",
+          "command": "ndl.npl.showMac",
           "when": "resourceLangId == npl",
           "group": "navigation"
         },
         {
-          "command": "npl.showListing",
+          "command": "ndl.npl.showListing",
           "when": "resourceLangId == npl",
           "group": "navigation"
         },
         {
-          "command": "planc.show500",
+          "command": "ndl.planc.show500",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "planc.show100",
+          "command": "ndl.planc.show100",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "planc.showC",
+          "command": "ndl.planc.showC",
           "when": "resourceLangId == planc",
           "group": "navigation"
         },
         {
-          "command": "ndlang.c.show100",
+          "command": "ndl.c.show100",
           "when": "resourceLangId == c && config.ndlang.c.ndFolder",
           "group": "navigation"
         },
         {
-          "command": "ndlang.c.show500",
+          "command": "ndl.c.show500",
           "when": "resourceLangId == c && config.ndlang.c.ndFolder",
           "group": "navigation"
         },
         {
-          "command": "ndlang.settings",
+          "command": "ndl.settings",
           "when": "resourceLangId == planc || resourceLangId == npl || resourceLangId == mac || (resourceLangId == c && config.ndlang.c.ndFolder)",
           "group": "navigation@99"
         }
       ],
       "commandPalette": [
         {
-          "command": "ndlang.c.show100",
+          "command": "ndl.c.show100",
           "when": "resourceLangId == c && config.ndlang.c.ndFolder"
         },
         {
-          "command": "ndlang.c.show500",
+          "command": "ndl.c.show500",
           "when": "resourceLangId == c && config.ndlang.c.ndFolder"
         }
       ]
     },
     "commands": [
       {
-        "command": "planc.runOnHost",
-        "title": "PLANC: run on PC",
+        "command": "ndl.planc.runOnHost",
+        "title": "NDL: PLANC: run on PC",
         "icon": "$(play)"
       },
       {
-        "command": "planc.runOn500",
-        "title": "PLANC: run on ND-500",
+        "command": "ndl.planc.runOn500",
+        "title": "NDL: PLANC: run on ND-500",
         "icon": "$(server-process)"
       },
       {
-        "command": "planc.runOn100",
-        "title": "PLANC: run on ND-100",
+        "command": "ndl.planc.runOn100",
+        "title": "NDL: PLANC: run on ND-100",
         "icon": "$(server-environment)"
       },
       {
-        "command": "planc.debugOn100",
-        "title": "PLANC: debug on the ND-100",
+        "command": "ndl.planc.debugOn100",
+        "title": "NDL: PLANC: debug on the ND-100",
         "icon": "$(debug-alt)"
       },
       {
-        "command": "planc.runOnAll",
-        "title": "PLANC: run on all three (PC, ND-500, ND-100) and compare",
+        "command": "ndl.planc.runOnAll",
+        "title": "NDL: PLANC: run on all three (PC, ND-500, ND-100) and compare",
         "icon": "$(run-all)"
       },
       {
-        "command": "npl.showMac",
-        "title": "NPL: show MAC text beside",
+        "command": "ndl.npl.showMac",
+        "title": "NDL: NPL: show MAC text beside",
         "icon": "$(open-preview)"
       },
       {
-        "command": "npl.showListing",
-        "title": "NPL: show address listing beside",
+        "command": "ndl.npl.showListing",
+        "title": "NDL: NPL: show address listing beside",
         "icon": "$(list-ordered)"
       },
       {
-        "command": "npl.compile",
-        "title": "NPL: compile"
+        "command": "ndl.npl.compile",
+        "title": "NDL: NPL: compile"
       },
       {
-        "command": "npl.assemble",
-        "title": "NPL: assemble (compile first for an NPL file)"
+        "command": "ndl.npl.assemble",
+        "title": "NDL: NPL: assemble (compile first for an NPL file)"
       },
       {
-        "command": "npl.run",
-        "title": "NPL: run in nd100x (compile and assemble first)"
+        "command": "ndl.npl.run",
+        "title": "NDL: NPL: run in nd100x (compile and assemble first)"
       },
       {
-        "command": "planc.show500",
-        "title": "PLANC: show ND-500 assembly beside",
+        "command": "ndl.planc.show500",
+        "title": "NDL: PLANC: show ND-500 assembly beside",
         "icon": "$(file-code)"
       },
       {
-        "command": "planc.show100",
-        "title": "PLANC: show ND-100 assembly beside",
+        "command": "ndl.planc.show100",
+        "title": "NDL: PLANC: show ND-100 assembly beside",
         "icon": "$(file-binary)"
       },
       {
-        "command": "planc.showC",
-        "title": "PLANC: show C code for the PC beside",
+        "command": "ndl.planc.showC",
+        "title": "NDL: PLANC: show C code for the PC beside",
         "icon": "$(code)"
       },
       {
-        "command": "ndlang.settings",
-        "title": "ND-lang: settings (compilers, assemblers, emulators and paths)",
+        "command": "ndl.settings",
+        "title": "NDL: settings (compilers, assemblers, emulators and paths)",
         "icon": "$(gear)"
       },
       {
-        "command": "ndlang.c.show100",
-        "title": "C: show ND-100 assembly beside",
+        "command": "ndl.c.show100",
+        "title": "NDL: C: show ND-100 assembly beside",
         "icon": "$(file-binary)"
       },
       {
-        "command": "ndlang.c.show500",
-        "title": "C: show ND-500 assembly beside",
+        "command": "ndl.c.show500",
+        "title": "NDL: C: show ND-500 assembly beside",
         "icon": "$(file-code)"
       }
     ],

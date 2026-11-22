@@ -678,7 +678,7 @@ function settingsWindowChecks() {
     check(run.pickedToWsl('E' + ':' + BS + 'p' + BS + 'B.IMG') === '/' + 'mnt' + '/e/p/B.IMG', 'settings window: a file on a drive gives the folder WSL mounts it at');
     // every setting the window shows has a heading: the package must list the command and every setting must be readable
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-    check(pkg.contributes.commands.some((c) => c.command === 'ndlang.settings'), 'settings window: the command is in the package');
+    check(pkg.contributes.commands.some((c) => c.command === 'ndl.settings'), 'settings window: the command is in the package');
 
     // the window's own table (src/settingsmodel.ts): every setting of package.json has a group and a label
     const sm = require('../out/settingsmodel.js');

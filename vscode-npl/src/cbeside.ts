@@ -130,8 +130,8 @@ export function activateNdC(context: vscode.ExtensionContext): void {
         context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
     }
     context.subscriptions.push(
-        vscode.commands.registerCommand('ndlang.c.show100', () => showBeside(0)),
-        vscode.commands.registerCommand('ndlang.c.show500', () => showBeside(1)),
+        vscode.commands.registerCommand('ndl.c.show100', () => showBeside(0)),
+        vscode.commands.registerCommand('ndl.c.show500', () => showBeside(1)),
         vscode.workspace.onDidSaveTextDocument((d) => {
             for (let i = 0; i < previews.length; i++) previews[i].refresh(d.uri);
         }));

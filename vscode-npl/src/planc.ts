@@ -512,9 +512,9 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         for (let i = 0; i < plancPreviews.length; i++) plancPreviews[i].refresh(d.uri);
     };
     context.subscriptions.push(
-        vscode.commands.registerCommand('planc.show500', () => showPlancBeside(0)),
-        vscode.commands.registerCommand('planc.show100', () => showPlancBeside(1)),
-        vscode.commands.registerCommand('planc.showC', () => showPlancBeside(2)),
+        vscode.commands.registerCommand('ndl.planc.show500', () => showPlancBeside(0)),
+        vscode.commands.registerCommand('ndl.planc.show100', () => showPlancBeside(1)),
+        vscode.commands.registerCommand('ndl.planc.showC', () => showPlancBeside(2)),
         vscode.workspace.onDidChangeTextDocument((e) => refreshAll(e.document)),
         // a restored view shows its text as soon as the PLANC file it belongs to is open
         vscode.workspace.onDidOpenTextDocument(refreshAll),
@@ -524,11 +524,11 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
             const docs = vscode.workspace.textDocuments;
             for (let i = 0; i < docs.length; i++) refreshAll(docs[i]);
         }));
-    context.subscriptions.push(vscode.commands.registerCommand('planc.runOnHost', runOnHost),
-        vscode.commands.registerCommand('planc.runOn500', runOn500),
-        vscode.commands.registerCommand('planc.runOn100', runOn100),
-        vscode.commands.registerCommand('planc.runOnAll', runOnAll),
-        vscode.commands.registerCommand('planc.debugOn100', debugOn100),
+    context.subscriptions.push(vscode.commands.registerCommand('ndl.planc.runOnHost', runOnHost),
+        vscode.commands.registerCommand('ndl.planc.runOn500', runOn500),
+        vscode.commands.registerCommand('ndl.planc.runOn100', runOn100),
+        vscode.commands.registerCommand('ndl.planc.runOnAll', runOnAll),
+        vscode.commands.registerCommand('ndl.planc.debugOn100', debugOn100),
         vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
         // every stop lights the code of the stopped line in the assembly views beside the source (asmlink.ts)

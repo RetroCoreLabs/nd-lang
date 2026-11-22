@@ -1,4 +1,4 @@
-// "ND-lang: settings" - one window for every program, file and folder the extension uses, grouped by what it is for
+// "NDL: settings" - one window for every program, file and folder the extension uses, grouped by what it is for
 // (NPL, MAC, PLANC, run on the PC, the ND-500 and ND-100 runs inside WSL, the C compilers).
 //
 // The groups, labels, the check of each path and what Save writes are in settingsmodel.ts (no VS Code there, so the
@@ -21,7 +21,7 @@ let panel: vscode.WebviewPanel | undefined;
 let distroCache: string | undefined | null = null;   // null: not asked yet; undefined: WSL did not answer
 
 export function registerSettingsWindow(context: vscode.ExtensionContext): void {
-    context.subscriptions.push(vscode.commands.registerCommand('ndlang.settings', () => openSettings(context)));
+    context.subscriptions.push(vscode.commands.registerCommand('ndl.settings', () => openSettings(context)));
 }
 
 // The name of the distribution wsl.exe starts (its WSL share is \\wsl.localhost\<name>). Asked once per session.
