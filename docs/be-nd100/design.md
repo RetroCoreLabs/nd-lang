@@ -268,12 +268,15 @@ What was measured (2026-10-20):
   line, the form pcc-nd500 writes; with `--emit c` it writes `#line N "file"` in front of every
   C line (src/be-nd500/emit.c, src/be-c/emit_c.c).
 
-Not measured, not built (`PLAN.md` E18): the addresses of the map are those of `nd100-ld`'s
-layout of an a.out file. A program of the real chain is the `:PROG` that the BRF-LINKER makes
-with the runtime library under SINTRAN, and its addresses are the linker's. Until the map is
-made from the link map of that linker (or the runtime library is linked by `nd100-ld`), the
-map does not fit a PLANC program that runs under SINTRAN, and the debugger of nd100x
-(`--boot=bpun` / `aout`, no SINTRAN) cannot run it at all.
+The map of a program under SINTRAN: `aout2brf -S NAME.srcmap [-b BASE]` writes the rows nd100-ld -m
+writes (`FILE:LINE -> ADDRESS`, `FUNC:NAME -> ADDRESS`; the line is the stab's name when it is a
+number, else the high byte of its type, as in nd100-ld/src/map.c) from the stabs of the object, at
+the unit's offsets plus BASE (`aout2brf_srcmap`). The BRF-LINKER loads the first unit at 0 and the
+next at the `FREE: P` start it printed after the LOAD before (measured for one unit and the library
+behind it, docs/measurements/nd100-debug-path-2026-11-21.md; src/brf/loadlog.h reads it).
+`planc-run --on 100` writes the map at 0 and checks the load log after the load; `--debug PORT`
+starts nd100x with its debugger, which then stops the program on its source lines
+(ctest `planc_dap_100`).
 
 ## 8. Not measured, not built
 

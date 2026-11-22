@@ -469,6 +469,20 @@ function runOn100Checks() {
     check(w.command === 'wsl.exe' && w.args.join(' ') === '-- /b/planc-run --on 100 --nd100x /e/nd100x --image /i/PACK.IMG --input 7 -I ' + mnt('e') + '/p ' + mnt('e') + '/p/HELLO.PLNC', 'ND-100, Windows: the arguments: ' + w.args.join(' '));
     const l = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: [] }, false);
     check(l.command === '/b/planc-run' && l.args.join(' ') === '--on 100 -I /p /p/HELLO.PLNC', 'ND-100, Linux: ' + l.args.join(' '));
+    // debugging on the ND-100: --debug and --work in front of the folders and the source; the attach request names the map
+    // planc-run writes into the work folder and the source as planc-run was given it
+    const dl = run.debugOn100Command('/p/N100A.PLNC', [], { run: '/b/planc-run', inputs: ['7'] }, false, 4712, '/tmp/w');
+    check(dl.args.join(' ') === '--on 100 --input 7 --debug 4712 --work /tmp/w -I /p /p/N100A.PLNC', 'ND-100 debug, Linux: ' + dl.args.join(' '));
+    const dw = run.debugOn100Command(drive('E') + '\\p\\N100A.PLNC', [], { run: '/b/planc-run', inputs: [] }, true, 4712, '/tmp/w');
+    check(dw.command === 'wsl.exe' && dw.args.join(' ') === '-- /b/planc-run --on 100 --debug 4712 --work /tmp/w -I ' + mnt('e') + '/p ' + mnt('e') + '/p/N100A.PLNC', 'ND-100 debug, Windows: ' + dw.args.join(' '));
+    const al = run.plancAttachArguments('/p/N100A.PLNC', '/tmp/w', false);
+    check(al.mapFile === '/tmp/w/N100A.srcmap' && al.sourceFile === '/p/N100A.PLNC' && al.programFromFirstStop === true, 'attach, Linux: ' + JSON.stringify(al));
+    const aw = run.plancAttachArguments(drive('E') + '\\p\\N100A.PLNC', '/tmp/w', true);
+    check(aw.mapFile === '/tmp/w/N100A.srcmap' && aw.sourceFile === mnt('e') + '/p/N100A.PLNC', 'attach, Windows: ' + JSON.stringify(aw));
+    check(run.windowsPath(mnt('e') + '/p/N100A.PLNC') === drive('E') + '\\p\\N100A.PLNC' && run.windowsPath('/tmp/x') === '/tmp/x', 'windowsPath');
+    const moved = run.changePaths({ seq: 3, body: { stackFrames: [{ line: 12, source: { path: mnt('e') + '/p/A.PLNC', name: 'A.PLNC' } }] }, arguments: { sourceFile: mnt('e') + '/p/A.PLNC', mapFile: '/tmp/w/A.srcmap' } }, run.windowsPath);
+    check(moved.body.stackFrames[0].source.path === drive('E') + '\\p\\A.PLNC' && moved.body.stackFrames[0].source.name === 'A.PLNC' &&
+        moved.arguments.sourceFile === drive('E') + '\\p\\A.PLNC' && moved.arguments.mapFile === '/tmp/w/A.srcmap' && moved.seq === 3, 'changePaths: ' + JSON.stringify(moved));
 
     const windows = process.platform === 'win32';
     const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');

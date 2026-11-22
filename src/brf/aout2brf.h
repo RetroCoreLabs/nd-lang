@@ -174,4 +174,22 @@ enum aout16_type
  */
 uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, size_t why_size);
 
+/**
+ * @brief The source map of an nd100-as object, in the form the debugger of nd100x reads (its
+ *        libsymbols mapfile.c and srcmap_debug.c) and nd100-ld -m writes:
+ *        "FILE:LINE -> ADDRESS" for every line stab (planc -g, `.stabn 68,0,LINE,Lgn`) and
+ *        "FUNC:NAME -> ADDRESS" for every global symbol of the text (NAME without one leading
+ *        underscore). ADDRESS is six octal digits: the stab's value (the word offset in the
+ *        unit) plus `base`, the address the linker loads the unit at. FILE is the name of the
+ *        last source-file stab (64H or 84H) in front of the line, "?" when there is none. The
+ *        object is checked as aout2brf checks it.
+ * @param obj       the object
+ * @param len       its length in bytes
+ * @param base      the load address of the unit, in words
+ * @param why       out: a message when the call fails
+ * @param why_size  the size of `why` in bytes
+ * @return the map text (the caller frees it), or NULL with a message in `why`.
+ */
+char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, size_t why_size);
+
 #endif /* NDBRF_AOUT2BRF_H */

@@ -29,9 +29,14 @@
  *
  * --on 100: the program runs on the ND-100, under SINTRAN III on the emulator nd100x (POSIX
  *   only, as for 500):
- *   1. planc --target 100  FILE.PLNC   -> WORK/NAME.100.s
+ *   1. planc --target 100 -g  FILE.PLNC   -> WORK/NAME.100.s (-g: the line entries; the
+ *                                            object without them is the same, design.md 7b)
  *   2. nd100-as -u         WORK/NAME.100.s -> WORK/NAME.100.o
- *   3. aout2brf            WORK/NAME.100.o -> WORK/NAME.BRF
+ *   3. aout2brf -S         WORK/NAME.100.o -> WORK/NAME.BRF and WORK/NAME.srcmap, the source
+ *      map for the debugger of nd100x at load address 0: the unit is the first the
+ *      BRF-LINKER loads, and the first unit is loaded at 0. After the load, the address is
+ *      read again off the linker's load.log (brf_load_base, src/brf/loadlog.h); a run whose
+ *      unit was loaded elsewhere is refused with status 6, the map would be wrong.
  *   4. tools/oracle/planc100-oracle.sh boots SINTRAN from a copy of the pack image, puts the
  *      object on it, loads it with the REAL BRF-LINKER and the real PLANC-1BANK library, runs
  *      the program and writes what it printed to output.txt; that is printed here.
@@ -66,6 +71,12 @@
  *                                                 and PLANC-1BANK; only read, the script
  *                                                 works on a copy)
  *   --input LINE      as for 500
+ *   --debug PORT      nd100x is started with its debugger on PORT (-d -p PORT). The CPU waits
+ *                     at address 0 until a debug client connects (attach with mapFile
+ *                     WORK/NAME.srcmap, sourceFile FILE.PLNC, programFromFirstStop: the
+ *                     program whose breakpoint stops first is the one the session follows)
+ *                     and continues; then SINTRAN boots, the program is loaded and started
+ *                     as without --debug. The attach arguments are printed on stderr.
  *
  * WORK: --work DIR, or the folder planc-run in the temporary folder (TMPDIR, TEMP or TMP;
  * /tmp when none is set). The files there are written again on every run and kept after
@@ -95,6 +106,7 @@
 #include <unistd.h>
 #endif
 
+#include "loadlog.h"
 #include "nd500log.h"
 #include "runcmd.h"
 #ifndef _WIN32
@@ -148,15 +160,17 @@ typedef struct
     const char *nd100_as;
     const char *nd100x;
     const char *image;
+    const char *debug; /* --debug PORT: nd100x with its debugger on PORT */
 } run_options;
 
 static void usage(void)
 {
-    fputs("usage: planc-run [--on host|500] [-I DIR]... [--work DIR] [--planc PATH] FILE.PLNC\n"
+    fputs("usage: planc-run [--on host|500|100] [-I DIR]... [--work DIR] [--planc PATH] FILE.PLNC\n"
           "  host: [--cc PATH] [--runtime DIR] [--lib FILE]\n"
           "  500:  [--as PATH] [--ndlink PATH] [--nd500x PATH] [--sintran-root DIR] [--user NAME]\n"
           "        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS]\n"
           "  100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]...\n"
+          "        [--debug PORT]\n"
           "  compiles FILE.PLNC and runs it\n",
           stderr);
 }
@@ -224,6 +238,7 @@ static int read_options(int argc, char **argv, run_options *o)
             {"--nd100-as", offsetof(run_options, nd100_as)},
             {"--nd100x", offsetof(run_options, nd100x)},
             {"--image", offsetof(run_options, image)},
+            {"--debug", offsetof(run_options, debug)},
         };
         const char *a = argv[i];
         size_t k;
@@ -837,9 +852,12 @@ static int set_env(const char *name, const char *value)
 
 static int run_on_100(const run_options *o)
 {
-    static const char *const target_100[] = {"--target", "100", NULL};
+    static const char *const target_100[] = {"--target", "100", "-g", NULL};
     char name[256];
     char work[1024];
+    char map_path[1400];
+    char load_log[1500];
+    unsigned base = 0;
     char s_path[1400];
     char o_path[1400];
     char brf_path[1400];
@@ -894,6 +912,8 @@ static int run_on_100(const run_options *o)
     snprintf(out_dir, sizeof out_dir, "%s/%s.100", work, name);
     snprintf(nd100_work, sizeof nd100_work, "%s/nd100", work);
     snprintf(log_path, sizeof log_path, "%s/%s.100.log", work, name);
+    snprintf(map_path, sizeof map_path, "%s/%s.srcmap", work, name);
+    snprintf(load_log, sizeof load_log, "%s/load.log", out_dir);
 
     /* 1. PLANC to ND-100 assembly */
     rc = compile_step(o, target_100, s_path);
@@ -924,6 +944,8 @@ static int run_on_100(const run_options *o)
     argv[na++] = o_path;
     argv[na++] = "-o";
     argv[na++] = brf_path;
+    argv[na++] = "-S";
+    argv[na++] = map_path;
     argv[na] = NULL;
     rc = step(argv, 4);
     if (rc == 4)
@@ -948,7 +970,8 @@ static int run_on_100(const run_options *o)
     input[at] = '\0';
     if (set_env("ND100X", o->nd100x) != 0 || set_env("ND100_IMAGE", o->image) != 0 ||
         set_env("ND100_WORK", nd100_work) != 0 || set_env("ORACLE_NO_LISTS", "1") != 0 ||
-        set_env("ORACLE_INPUT", input) != 0 || make_folder(nd100_work) != 0)
+        set_env("ORACLE_INPUT", input) != 0 || make_folder(nd100_work) != 0 ||
+        (o->debug != NULL && set_env("ND100_DEBUG_PORT", o->debug) != 0))
     {
         fprintf(stderr, "planc-run: cannot set up the session (environment or %s)\n", nd100_work);
         return 5;
@@ -961,7 +984,45 @@ static int run_on_100(const run_options *o)
     argv[na] = NULL;
     fprintf(stderr, "planc-run: SINTRAN boots on nd100x (this takes a while); its log is %s\n",
             log_path);
+    if (o->debug != NULL)
+    {
+        /* what a debug client sends in its attach request (nd100x src/debugger/debugger.c,
+         * cmd_attach_callback; libdap dap_server_cmds.c reads the fields) */
+        fprintf(stderr,
+                "planc-run: the debugger of nd100x listens on port %s; attach with "
+                "{\"mapFile\": \"%s\", \"sourceFile\": \"%s\", \"programFromFirstStop\": true}, "
+                "then continue\n",
+                o->debug, map_path, o->source);
+    }
     status = exit_code(runcmd_to_log(argv, log_path, NULL));
+    /* the map holds the addresses of a unit loaded at 0; the linker's own text says where it
+     * was loaded (no FREE line in front of the first LOAD: 0) */
+    text = read_all(load_log);
+    /* the SINTRAN name the script gives the unit: upper case, any other sign than a letter,
+     * a digit or '-' made '-' (planc100-oracle.sh, "SINTRAN file names") */
+    for (i = 0; name[i] != '\0'; i++)
+    {
+        char c = name[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            c = (char)(c - 'a' + 'A');
+        }
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-'))
+        {
+            c = '-';
+        }
+        name[i] = c;
+    }
+    if (text != NULL && (brf_load_base(text, name, &base) != 0 || base != 0))
+    {
+        fprintf(stderr,
+                "planc-run: %s does not show the unit %s loaded at 0 (%s): the source map %s "
+                "is wrong for this run\n",
+                load_log, name, base != 0 ? "loaded elsewhere" : "no LOAD line", map_path);
+        free(text);
+        return 6;
+    }
+    free(text);
     /* 5. what the program printed */
     snprintf(output, sizeof output, "%s/output.txt", out_dir);
     text = read_all(output);

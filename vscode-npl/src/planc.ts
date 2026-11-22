@@ -12,7 +12,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { registerAsmLink } from './asmlink';
+import { registerAsmLink, showStoppedLine } from './asmlink';
 import {
     LanguageClient,
     LanguageClientOptions,
@@ -20,7 +20,8 @@ import {
     TransportKind
 } from 'vscode-languageclient/node';
 import * as childProcess from 'child_process';
-import { RunCommand, RunResult, allThreeReport, bundledRuntime, runnable, runOn100Command, runOn500Command, runOnHostCommand } from './plancrun';
+import * as net from 'net';
+import { RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, plancAttachArguments, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -194,6 +195,156 @@ async function runOn100(): Promise<void> {
     const file = await plancFileFor('PLANC: run on ND-100');
     const line = file !== undefined ? nd100Line(file, 'PLANC: run on ND-100') : undefined;
     if (file !== undefined && line !== undefined) await runInTerminal('runOn100', 'run on ND-100', file, line);
+}
+
+// ---- PLANC: debug on the ND-100 (debug type planc) ------------------------------------------------------------------------
+//
+// F5 on a PLANC file, or the command: planc-run --on 100 --debug PORT (plancrun.ts, debugOn100Command) builds the program with
+// the line entries, writes its source map and starts nd100x with its debugger on PORT; this session connects to that port and
+// sends attach with the map (plancAttachArguments). The debug adapter is the one inside nd100x, as for NPL; the session below
+// only carries the messages between VS Code and that port, changes the file paths on the way on Windows (the debugger runs in
+// WSL and knows the WSL paths), and sends continue after configurationDone: with its debugger on, nd100x holds the CPU at
+// address 0 until it is told to go, and SINTRAN then boots, the program is loaded and started.
+
+const plancRuns = new Map<string, childProcess.ChildProcess>(); // debug session id -> its planc-run
+
+// The work folder of a debug run, on the system planc-run runs on: inside WSL on Windows (the pack image is copied there; a
+// folder on the Windows disk would make that slow).
+function debugWork(windows: boolean): string {
+    return windows ? '/tmp/planc-debug-vscode' : path.join(os.tmpdir(), 'planc-debug-vscode');
+}
+
+class PlancDebugConfigurationProvider implements vscode.DebugConfigurationProvider {
+    resolveDebugConfiguration(folder: vscode.WorkspaceFolder | undefined, config: vscode.DebugConfiguration): vscode.ProviderResult<vscode.DebugConfiguration> {
+        if (!config.type && !config.request && !config.name) {
+            const editor = vscode.window.activeTextEditor;
+            if (editor === undefined || editor.document.languageId !== 'planc') {
+                void vscode.window.showInformationMessage('PLANC: open the PLANC file to debug first.');
+                return undefined;
+            }
+            config.type = 'planc';
+            config.request = 'attach';
+            config.name = 'Debug PLANC on the ND-100';
+            config.sourceFile = editor.document.uri.fsPath;
+        }
+        config.port = config.port ?? 4712;
+        return config;
+    }
+}
+
+// Carries the messages between VS Code and the debugger of nd100x (Content-Length framed JSON on the socket).
+class PlancDebugSession implements vscode.DebugAdapter {
+    private readonly emitter = new vscode.EventEmitter<vscode.DebugProtocolMessage>();
+    readonly onDidSendMessage = this.emitter.event;
+    private buf = Buffer.alloc(0);
+    private configurationDone = -1;
+
+    constructor(private readonly socket: net.Socket, private readonly attach: Record<string, unknown>, private readonly windows: boolean) {
+        socket.on('data', (d: Buffer) => this.received(d));
+        socket.on('close', () => this.emitter.fire({ type: 'event', event: 'terminated', seq: 0 } as vscode.DebugProtocolMessage));
+    }
+
+    private received(d: Buffer): void {
+        this.buf = Buffer.concat([this.buf, d]);
+        for (;;) {
+            const split = this.buf.indexOf('\r\n\r\n');
+            if (split < 0) return;
+            const m = /Content-Length: (\d+)/i.exec(this.buf.subarray(0, split).toString());
+            if (m === null) { this.buf = this.buf.subarray(split + 4); continue; }
+            const n = Number(m[1]);
+            if (this.buf.length < split + 4 + n) return;
+            const msg = JSON.parse(this.buf.subarray(split + 4, split + 4 + n).toString('utf8')) as Record<string, unknown>;
+            this.buf = this.buf.subarray(split + 4 + n);
+            if (msg.type === 'response' && msg.request_seq === this.configurationDone) {
+                // the CPU waits at address 0: let it go once the breakpoints are set (seq 0: its answer is not passed on)
+                this.write({ seq: 0, type: 'request', command: 'continue', arguments: { threadId: 1 } });
+            }
+            if (msg.type === 'response' && msg.request_seq === 0) continue;
+            this.emitter.fire((this.windows ? changePaths(msg, windowsPath) : msg) as vscode.DebugProtocolMessage);
+        }
+    }
+
+    private write(msg: unknown): void {
+        const b = Buffer.from(JSON.stringify(msg), 'utf8');
+        this.socket.write(Buffer.concat([Buffer.from('Content-Length: ' + b.length + '\r\n\r\n'), b]));
+    }
+
+    handleMessage(message: vscode.DebugProtocolMessage): void {
+        const msg = message as Record<string, unknown>;
+        if (msg.type === 'request' && msg.command === 'attach') {
+            msg.arguments = { ...(msg.arguments as Record<string, unknown>), ...this.attach };
+        }
+        if (msg.type === 'request' && msg.command === 'configurationDone') this.configurationDone = msg.seq as number;
+        this.write(this.windows ? changePaths(msg, wslPath) : msg);
+    }
+
+    dispose(): void {
+        this.socket.destroy();
+        this.emitter.dispose();
+    }
+}
+
+// Connects to the port, trying for `seconds` (planc-run compiles and copies the pack image before nd100x listens).
+async function connectPort(port: number, seconds: number, gone: () => boolean): Promise<net.Socket | undefined> {
+    for (let tries = 0; tries < seconds * 10 && !gone(); tries++) {
+        const s = await new Promise<net.Socket | undefined>((resolve) => {
+            const c = net.connect(port, '127.0.0.1');
+            c.on('connect', () => resolve(c));
+            c.on('error', () => resolve(undefined));
+        });
+        if (s !== undefined) return s;
+        await new Promise((r) => setTimeout(r, 100));
+    }
+    return undefined;
+}
+
+class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
+    async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor | undefined> {
+        const cfg = session.configuration;
+        const file: string | undefined = cfg.sourceFile;
+        const port: number = cfg.port ?? 4712;
+        if (file === undefined) return undefined;
+        const run = emulatorRun('PLANC: debug on the ND-100', 'nd100-as and nd100x');
+        if (run === undefined) return undefined;
+        const windows = process.platform === 'win32';
+        const c = vscode.workspace.getConfiguration('planc');
+        const work = debugWork(windows);
+        const line = debugOn100Command(file, plancIncludePaths(), {
+            run,
+            planc: windows ? undefined : plancCommand(),
+            nd100x: c.get<string>('nd100.nd100x', ''),
+            image: c.get<string>('nd100.image', ''),
+            assembler: c.get<string>('nd100.assembler', ''),
+            inputs: c.get<string[]>('nd100.input', [])
+        }, windows, port, work);
+        const out = vscode.window.createOutputChannel('PLANC debug');
+        out.show(true);
+        out.appendLine('> ' + line.command + ' ' + line.args.join(' '));
+        // a process group of its own (Linux): the stop of the session sends SIGTERM to the whole group, so the script under
+        // planc-run gets it too and stops the nd100x it started, by that one's PID (tools/oracle/planc100-oracle.sh, cleanup)
+        const proc = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'], detached: !windows });
+        plancRuns.set(session.id, proc);
+        let gone = false;
+        proc.stdout?.on('data', (d: Buffer) => out.append(d.toString('latin1')));
+        proc.stderr?.on('data', (d: Buffer) => out.append(d.toString('latin1')));
+        proc.on('error', (e: Error) => { gone = true; out.appendLine('planc-run could not be started: ' + e.message); });
+        proc.on('exit', (code) => { gone = true; plancRuns.delete(session.id); out.appendLine('planc-run ended with ' + String(code)); });
+        const socket = await connectPort(port, 180, () => gone);
+        if (socket === undefined) {
+            void vscode.window.showErrorMessage('PLANC: the debugger of nd100x did not come up on port ' + port + ' (see the output "PLANC debug").');
+            proc.kill();
+            return undefined;
+        }
+        return new vscode.DebugAdapterInlineImplementation(new PlancDebugSession(socket, plancAttachArguments(file, work, windows), windows));
+    }
+}
+
+// PLANC: debug on the ND-100, for the file that is open.
+async function debugOn100(): Promise<void> {
+    const file = await plancFileFor('PLANC: debug on the ND-100');
+    if (file === undefined) return;
+    await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
+        { type: 'planc', request: 'attach', name: 'Debug PLANC on the ND-100', sourceFile: file });
 }
 
 // The output panel "PLANC run" of run on all three. Every run writes into it AS IT HAPPENS: which machine starts, what the
@@ -376,7 +527,33 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
     context.subscriptions.push(vscode.commands.registerCommand('planc.runOnHost', runOnHost),
         vscode.commands.registerCommand('planc.runOn500', runOn500),
         vscode.commands.registerCommand('planc.runOn100', runOn100),
-        vscode.commands.registerCommand('planc.runOnAll', runOnAll));
+        vscode.commands.registerCommand('planc.runOnAll', runOnAll),
+        vscode.commands.registerCommand('planc.debugOn100', debugOn100),
+        vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
+        vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
+        // every stop lights the code of the stopped line in the assembly views beside the source (asmlink.ts)
+        vscode.debug.registerDebugAdapterTrackerFactory('planc', {
+            createDebugAdapterTracker: (session) => ({
+                onDidSendMessage: (m: { type?: string; event?: string; body?: { threadId?: number } }) => {
+                    if (m.type !== 'event' || m.event !== 'stopped') return;
+                    void Promise.resolve(session.customRequest('stackTrace', { threadId: m.body?.threadId ?? 1, startFrame: 0, levels: 1 }))
+                        .then((st: { stackFrames?: { line: number; source?: { path?: string } }[] }) => {
+                            const f = st.stackFrames?.[0];
+                            if (f?.source?.path !== undefined) showStoppedLine(vscode.Uri.file(f.source.path), f.line);
+                        }, () => undefined);
+                }
+            })
+        }),
+        vscode.debug.onDidTerminateDebugSession((s) => {
+            // the planc-run this session started; it stops the nd100x it started by that one's PID
+            const proc = plancRuns.get(s.id);
+            if (proc !== undefined) {
+                // the group of the planc-run this session started (its PID, see the spawn); on Windows wsl.exe itself
+                if (process.platform !== 'win32' && proc.pid !== undefined && proc.exitCode === null) process.kill(-proc.pid, 'SIGTERM');
+                else proc.kill();
+                plancRuns.delete(s.id);
+            }
+        }));
     // The server gets its settings once, when it starts, so a change of any of them means a new server.
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async (event) => {

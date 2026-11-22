@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "aout2brf.h"
+#include "loadlog.h"
 #include "brf.h"
 
 static int failed, cases;
@@ -535,6 +536,77 @@ static void test_convert_line_stabs(void)
     free(brf_g);
 }
 
+/* The source map of the start of N100A as planc -g and nd100-as write it (nd100-dump -s of
+ * N100A.o, docs/measurements/nd100-debug-path-2026-11-21.md section 1): MAIN at 470, line 5 at
+ * 470, line 12 at 540. The line is the stab's name when that is a number (line 300 below has
+ * the high byte 2CH), else the high byte of the type (the unnamed stab: line 7). With base 1241
+ * every address moves by 1241. */
+static void test_srcmap(void)
+{
+    static const uint16_t text[0600] = {0};
+    static const uint16_t rel[0600] = {0};
+    static const char *const names[] = {"N100A.PLNC", "N100A.PLNC", "_MAIN", "_MAIN", "5",
+                                        "6", "", "12", "_5INIT", "300"};
+    static const unsigned types[] = {0x64, 0x64, 0x22, 0x2a, 0x544, 0x644, 0x744, 0xc44, 0x20,
+                                     0x2c44};
+    static const unsigned values[] = {0, 0, 0470, 0, 0470, 0477, 0501, 0540, 0, 0557};
+    static const char want0[] = "# Source map for nd100x DAP debugger\n"
+                                "# Format: filename:line -> address\n"
+                                "FUNC:MAIN -> 000470\n"
+                                "N100A.PLNC:5 -> 000470\n"
+                                "N100A.PLNC:6 -> 000477\n"
+                                "N100A.PLNC:7 -> 000501\n"
+                                "N100A.PLNC:12 -> 000540\n"
+                                "N100A.PLNC:300 -> 000557\n";
+    static const char want1241[] = "# Source map for nd100x DAP debugger\n"
+                                   "# Format: filename:line -> address\n"
+                                   "FUNC:MAIN -> 001731\n"
+                                   "N100A.PLNC:5 -> 001731\n"
+                                   "N100A.PLNC:6 -> 001740\n"
+                                   "N100A.PLNC:7 -> 001742\n"
+                                   "N100A.PLNC:12 -> 002001\n"
+                                   "N100A.PLNC:300 -> 002020\n";
+    obj o;
+    char why[300] = "";
+    char *map;
+
+    make_obj(&o, text, rel, 0600, names, types, values, 10, 0);
+    map = aout2brf_srcmap(o.b, o.n, 0, why, sizeof why);
+    CHECK(map != NULL && strcmp(map, want0) == 0);
+    if (map != NULL && strcmp(map, want0) != 0)
+    {
+        printf("%s", map);
+    }
+    free(map);
+    map = aout2brf_srcmap(o.b, o.n, 01241, why, sizeof why);
+    CHECK(map != NULL && strcmp(map, want1241) == 0);
+    free(map);
+    /* not an object: refused with the converter's reason */
+    map = aout2brf_srcmap((const uint8_t *)"xx", 2, 0, why, sizeof why);
+    CHECK(map == NULL && strstr(why, "407B") != NULL);
+}
+
+/* The load address off the BRF-LINKER's console text: the load.log of N100A as the oracle
+ * recorded it (docs/measurements/nd100-debug-path-2026-11-21.md section 2), and a second unit
+ * behind it. */
+static void test_load_base(void)
+{
+    static const char log[] = "Brl: PROGRAM-FILE \"N100A\"\r\n"
+                              "Brl: LOAD N100A\r\n"
+                              "FREE: P 001241-177777\r\n"
+                              "Brl: LOAD N100B\r\n"
+                              "FREE: P 002000-177777\r\n"
+                              "Brl: LIBRARY-MODE ON\r\n"
+                              "Brl: LOAD PLANC-1BANK-F00\r\n"
+                              "FREE: P 004307-177777\r\n";
+    unsigned base = 99;
+    CHECK(brf_load_base(log, "N100A", &base) == 0 && base == 0);
+    CHECK(brf_load_base(log, "N100B", &base) == 0 && base == 01241);
+    CHECK(brf_load_base(log, "PLANC-1BANK-F00", &base) == 0 && base == 02000);
+    CHECK(brf_load_base(log, "N100", &base) == -1);         /* the whole name only */
+    CHECK(brf_load_base("FREE: P x\nBrl: LOAD A\n", "A", &base) == -1); /* unreadable FREE */
+}
+
 /* nd100-as numbers the symbols of an object in the 12 bits of the relocation word and writes
  * the wrong symbol above 4095 without a message (measured on CHATSV with the line entries of
  * planc -g); the converter refuses such an object. */
@@ -611,6 +683,8 @@ int main(void)
         {"a moved entry is SRL, ENTR, SRL and loads at the moved address",
          test_convert_moved_entry},
         {"the source stabs of planc -g leave the BRF file as it is", test_convert_line_stabs},
+        {"the source map of the line stabs, at base 0 and moved by a base", test_srcmap},
+        {"the load address of a unit off the linker's console text", test_load_base},
         {"an object with more than 4096 symbols is refused", test_convert_too_many_symbols},
         {"the converter refuses what BRF cannot carry", test_convert_refuses}};
     size_t i;

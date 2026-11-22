@@ -51,6 +51,9 @@
 #   ORACLE_PUT       files put on the pack copy where they are named, before the $INCLUDE files
 #                    are looked for: USER/NAME:TYPE=HOSTFILE, separated by blanks
 #   ORACLE_NO_RUN    1 = build the program and do not start it
+#   ND100_DEBUG_PORT start nd100x with its debugger on this port (-d -p PORT); the boot
+#                    waits for a debug client to continue the CPU (ND100_DEBUG_WAIT s,
+#                    default 600), the run stage waits ND100_DEBUG_RUN_TIMEOUT s (3600)
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #
 # Each output directory receives:
@@ -427,7 +430,19 @@ exec 3<>"$FIFO"          # held open so the emulator never reads end of file on 
 
 NPROBE=${#NAMES[@]}
 TOTAL=$(( ND100_BOOT_TIMEOUT + NPROBE * 3 * ORACLE_TIMEOUT + 120 ))
-( cd "$RUN" && exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe < keys.fifo > session.log 2> emulator.err ) &
+# ND100_DEBUG_PORT: nd100x is started with its debugger on that port (-d -p PORT). With -d the
+# CPU waits at address 0 until a debug client connects and continues, so the boot clock starts
+# at the first character on the console, and the client gets ND100_DEBUG_WAIT seconds for that.
+# The run stage then waits ND100_DEBUG_RUN_TIMEOUT seconds for the program, which stops at
+# breakpoints for as long as the person at the debugger likes.
+DBG=()
+RUN_TIMEOUT="$ORACLE_TIMEOUT"
+if [ -n "${ND100_DEBUG_PORT:-}" ]; then
+    DBG=(-d -p "$ND100_DEBUG_PORT")
+    RUN_TIMEOUT="${ND100_DEBUG_RUN_TIMEOUT:-3600}"
+    TOTAL=$(( TOTAL + ${ND100_DEBUG_WAIT:-600} + RUN_TIMEOUT ))
+fi
+( cd "$RUN" && exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
 PID=$!
 T0=$SECONDS
 # the nd100x process itself is the one child of that timeout(1)
@@ -437,6 +452,14 @@ while [ -z "$EMU" ] && [ $n -lt 50 ]; do
     [ -z "$EMU" ] && sleep 0.1
     n=$((n+1))
 done
+if [ -n "${ND100_DEBUG_PORT:-}" ]; then
+    echo "planc100-oracle: the debugger of nd100x waits for a client on port $ND100_DEBUG_PORT" >&2
+    n=0
+    while [ ! -s "$LOG" ] && alive && [ $n -lt $(( ${ND100_DEBUG_WAIT:-600} * 10 )) ]; do
+        sleep 0.1; n=$((n+1))
+    done
+    T0=$SECONDS
+fi
 
 MARK=0
 clean_keepcr() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g'; }
@@ -681,7 +704,7 @@ for n in "${NAMES[@]}"; do
         send "$n"
         # the text typed at this program: its "%in=TEXT" field, else ORACLE_INPUT
         if [ -n "${U_INPUT[$i]}" ]; then sleep 0.5; printf '%s\r' "${U_INPUT[$i]}" >&3; fi
-        if wait_prompt "@" "$ORACLE_TIMEOUT"; then
+        if wait_prompt "@" "$RUN_TIMEOUT"; then
             S_RUN[$i]="run: ok"
         else
             S_RUN[$i]="run: failed (no SINTRAN prompt after $ORACLE_TIMEOUT s, see run.log)"

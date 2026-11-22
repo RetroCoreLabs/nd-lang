@@ -38,6 +38,7 @@ a file of that language is open.
 | PLANC: run on PC | play | Compiles the file to C, builds it with your C compiler and runs it in a terminal. It prints what the real PLANC-500 program prints on the ND-500. | a C compiler (see Dependencies) |
 | PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
 | PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
+| PLANC: debug on the ND-100 (F5, debug type `planc`) | | The same run with the debugger of nd100x on: breakpoints and stepping on PLANC lines, the assembly view follows the stopped line. See "Debugging PLANC on the ND-100". | the ND-100 tools; tried on Linux / WSL |
 | PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
 | PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
 | PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
@@ -329,6 +330,31 @@ Needs an nd100x built **with the debugger**, from the `main` branch of nd100x wi
 The session test has only been run on Linux (WSL); the Windows builds of nd100x list `-d` in `--help` but have not been
 tried with it. A source map names the file with the path `npl` was given and the debugger reads it back, so one system
 must see all the paths. Set `npl.tools.nd100x` to that program.
+
+## Debugging PLANC on the ND-100
+
+F5 on a PLANC file (debug type `planc`), or **PLANC: debug on the ND-100**, runs the program under SINTRAN III on nd100x
+with the debugger of nd100x on, and stops on your breakpoints in the PLANC source. What happens:
+
+1. `planc-run --on 100 --debug PORT` compiles the file with the line entries (`planc --target 100 -g`), assembles it,
+   makes the BRF object and the source map (`aout2brf -S`: each source line and the address of its first word),
+   and starts nd100x with its debugger on PORT (default 4712, attribute `port`). The CPU waits at address 0.
+2. VS Code connects and attaches with that map, the source, and "the program of the first stop": from the first
+   breakpoint that stops on, breakpoints and steps belong to that program only (its level and page table), so a step
+   does not end in SINTRAN or in another program.
+3. The extension tells the CPU to go: SINTRAN boots (about half a minute), the program is loaded with the real
+   BRF-LINKER and PLANC-1BANK, and started. It stops on the first breakpoint it reaches.
+4. On every stop the ND-100 assembly view beside the source (PLANC: show ND-100 assembly beside) lights the code of the
+   stopped line, as the cursor does.
+
+The addresses: the map holds the offsets in the unit plus where the linker put it. The program is the first unit the
+BRF-LINKER loads, and the first unit is loaded at 0 (measured, `docs/measurements/nd100-debug-path-2026-11-21.md`);
+after the load `planc-run` reads the linker's own text again and stops with an error if the unit was put elsewhere.
+What the program prints is in the output "PLANC debug". The settings are those of run on ND-100 (`planc.nd100.*`).
+
+Limits: Linux, or VS Code in WSL, is the way that was tried (one breakpoint and two steps, `tests/nd100debug/`). On
+Windows the session goes through `wsl.exe` and changes the file paths between the Windows and the WSL form; that was
+not tried. One source file only, as for run on ND-100.
 
 ## Questions and problems
 

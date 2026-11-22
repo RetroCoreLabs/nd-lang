@@ -55,8 +55,18 @@ const drivenBy = new Map<string, string>();
 function fromSource(source: vscode.TextEditor): void {
     const key = source.document.uri.toString();
     drivenBy.set(key, key);
-    const line = source.selection.active.line + 1;
     setLit(source, []); // a highlight set from a view goes when the cursor is in the source again
+    lightViews(key, source.selection.active.line + 1);
+}
+
+// The debugger stopped on `line` (counted from 1) of the source `sourceUri`: its code is lit in every visible view of that
+// source, as when the cursor is put on that line (planc.ts calls it on every stop of a PLANC debug session).
+export function showStoppedLine(sourceUri: vscode.Uri, line: number): void {
+    lightViews(sourceUri.toString(), line);
+}
+
+// light up the code of source line `line` in every visible view of the source `key` (its URI as text)
+function lightViews(key: string, line: number): void {
     const editors = vscode.window.visibleTextEditors;
     for (let i = 0; i < editors.length; i++) {
         const e = editors[i];

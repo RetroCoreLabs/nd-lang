@@ -33,7 +33,8 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
-    "onCommand:ndlang.settings"
+    "onCommand:ndlang.settings",
+    "onDebugResolve:planc"
   ],
   "contributes": {
     "languages": [
@@ -428,6 +429,11 @@
         "icon": "$(server-environment)"
       },
       {
+        "command": "planc.debugOn100",
+        "title": "PLANC: debug on the ND-100",
+        "icon": "$(debug-alt)"
+      },
+      {
         "command": "planc.runOnAll",
         "title": "PLANC: run on all three (PC, ND-500, ND-100) and compare",
         "icon": "$(run-all)"
@@ -620,6 +626,52 @@
               "sourceFile": "^\"\\${file}\"",
               "stopOnEntry": true,
               "build": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "planc",
+        "label": "PLANC on the ND-100 (SINTRAN III in nd100x)",
+        "languages": [
+          "planc"
+        ],
+        "configurationAttributes": {
+          "attach": {
+            "required": [
+              "sourceFile"
+            ],
+            "properties": {
+              "sourceFile": {
+                "type": "string",
+                "description": "The PLANC source. planc-run --on 100 --debug builds it with the line entries, boots SINTRAN III on nd100x with its debugger on, loads the program with the real BRF-LINKER and starts it.",
+                "default": "${file}"
+              },
+              "port": {
+                "type": "number",
+                "description": "The port the debugger of nd100x listens on.",
+                "default": 4712
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "planc",
+            "request": "attach",
+            "name": "Debug PLANC on the ND-100",
+            "sourceFile": "${file}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "PLANC: debug on the ND-100",
+            "description": "Build the open PLANC file, run it under SINTRAN III on nd100x and debug it",
+            "body": {
+              "type": "planc",
+              "request": "attach",
+              "name": "Debug PLANC on the ND-100",
+              "sourceFile": "^\"${file}\""
             }
           }
         ]

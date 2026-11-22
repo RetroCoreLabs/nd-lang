@@ -5,6 +5,7 @@
 add_library(ndbrf STATIC
   brf.c
   aout2brf.c
+  loadlog.c
 )
 target_include_directories(ndbrf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 

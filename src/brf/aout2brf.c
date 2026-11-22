@@ -385,3 +385,91 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     *out_len = cv.w.len;
     return cv.w.data;
 }
+
+/* Adds text to the growing map; returns -1 when memory runs out. */
+static int map_add(char **buf, size_t *len, size_t *cap, const char *text)
+{
+    size_t n = strlen(text);
+    if (*len + n + 1 > *cap)
+    {
+        size_t want = (*cap ? *cap * 2 : 1024) + n;
+        char *grown = (char *)realloc(*buf, want);
+        if (grown == NULL)
+        {
+            return -1;
+        }
+        *buf = grown;
+        *cap = want;
+    }
+    memcpy(*buf + *len, text, n + 1);
+    *len += n;
+    return 0;
+}
+
+char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, size_t why_size)
+{
+    conv cv;
+    char *map = NULL;
+    size_t mlen = 0;
+    size_t mcap = 0;
+    const char *file = "?";
+    char row[400];
+    unsigned i;
+    int bad = 0;
+
+    memset(&cv, 0, sizeof cv);
+    cv.obj = obj;
+    cv.len = len;
+    cv.why = why;
+    cv.why_size = why_size;
+    if (read_header(&cv) != 0 || read_symbols(&cv) != 0)
+    {
+        free(cv.syms);
+        free(cv.run);
+        return NULL;
+    }
+    /* the comment lines nd100-ld -m writes at the top of its .srcmap (nd100-ld/src/map.c) */
+    bad |= map_add(&map, &mlen, &mcap,
+                   "# Source map for nd100x DAP debugger\n# Format: filename:line -> address\n");
+    for (i = 0; i < cv.nsyms && !bad; i++)
+    {
+        const sym *y = &cv.syms[i];
+        unsigned low = y->type & 0xffu;
+        unsigned addr = (base + y->value) & 0177777u;
+        if (low == AOUT16_N_SO || low == AOUT16_N_SOL)
+        {
+            /* the source file of the line entries that follow it */
+            if (y->name[0] != '\0')
+            {
+                file = y->name;
+            }
+        }
+        else if (low == AOUT16_N_SLINE)
+        {
+            /* the line is the stab's name when that starts with a digit, else the high byte of
+             * the type word: the rule of nd100-ld -m (nd100-ld/src/map.c, N_SLINE) */
+            unsigned line = (y->name[0] >= '0' && y->name[0] <= '9')
+                                ? (unsigned)strtoul(y->name, NULL, 10)
+                                : (y->type >> 8) & 0xffu;
+            snprintf(row, sizeof row, "%s:%u -> %06o\n", file, line, addr);
+            bad |= map_add(&map, &mlen, &mcap, row);
+        }
+        else if (y->type == (AOUT16_N_TEXT | AOUT16_N_EXT))
+        {
+            /* a global routine: its name without one leading underscore, as nd100-ld -m and
+             * the BRF unit name it */
+            snprintf(row, sizeof row, "FUNC:%s -> %06o\n",
+                     y->name[0] == '_' ? y->name + 1 : y->name, addr);
+            bad |= map_add(&map, &mlen, &mcap, row);
+        }
+    }
+    free(cv.syms);
+    free(cv.run);
+    if (bad)
+    {
+        free(map);
+        snprintf(why, why_size, "out of memory");
+        return NULL;
+    }
+    return map;
+}

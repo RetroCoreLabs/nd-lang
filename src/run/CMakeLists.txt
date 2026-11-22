@@ -2,6 +2,7 @@
 # Its default tools are the ones this build makes and finds; each can be given on its
 # command line instead. No path is written into the source.
 add_executable(planc_run planc_run.c)
+target_link_libraries(planc_run PRIVATE ndbrf)
 set_target_properties(planc_run PROPERTIES OUTPUT_NAME planc-run)
 add_dependencies(planc_run planc_driver planc ndlink aout2brf)
 target_compile_definitions(planc_run PRIVATE
@@ -33,3 +34,17 @@ set_tests_properties(planc_run_500 PROPERTIES SKIP_RETURN_CODE 77)
 # ND100_IMAGE, nd100-as, ndtool, bash); without it NOT RUN (77, Skipped). One boot per probe.
 add_test(NAME planc_run_100 COMMAND planc_run_tests 100)
 set_tests_properties(planc_run_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+
+# A PLANC program debugged on the ND-100 through the debug protocol (tests/nd100debug/
+# planc_dap_test.js): planc-run --on 100 --debug PORT, a breakpoint on a source line, two
+# steps, then the program's output. Needs node and what planc_run_100 needs; without them
+# NOT RUN (77, Skipped).
+find_program(NODE_EXECUTABLE node)
+if(NODE_EXECUTABLE)
+  add_test(NAME planc_dap_100
+           COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_test.js
+                   $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/N100A.PLNC
+                   ${CMAKE_SOURCE_DIR}/tests/oracle100/N100A.out
+                   ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_100)
+  set_tests_properties(planc_dap_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+endif()

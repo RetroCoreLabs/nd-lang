@@ -137,18 +137,16 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
       breakpoint on the first instruction of a `:PROG` (entered by a level switch) is missed; (3) `launch`
       on an attached, running machine crashes (signal 11); (4) a way to load a map without `launch`
       before the boot (e.g. attach with a map file), so that the session can start after log in.
-- [ ] 2b The line table for a SINTRAN program: `aout2brf -S NAME.srcmap` writes `FILE:LINE -> OFFSET`
-      from the line stabs of the object (the offsets `nd100-dump -s` shows); `planc-run --on 100` adds the
-      unit's load address, read from BRF-LINKER's `FREE: P lo-hi` line before that unit's LOAD in load.log
-      (0 for the first unit), and writes the map beside the program. Unit test: the map of N100A against
-      the measured table; one run with two units to measure the second unit's base.
-- [ ] 2c A debug mode of the ND-100 run: `planc-run --on 100 --debug PORT` starts nd100x with `-d -p PORT`,
-      waits for the client before the boot, then logs in and starts the program as now. The extension's
-      F5 (debug type `planc`) builds with `-g`, starts that, sends `launch` with the `:PROG`, the map and
-      the source, and continues; breakpoints are set after the program is started (needs 2a(1) to be safe).
-- [ ] 2d Stepping moves the assembly highlight: the stopped line from the debugger drives
-      vscode-npl/src/asmlines.ts as the cursor does. Test in vscode-npl/tests: one PLANC program stopped on
-      line 12 and stepped two lines (the measured session, scripted).
+- [ ] 2b-rest The second unit's load address is not measured: a program of two units (the oracle's
+      `A.PLNC+B.PLNC` form) to see that the second LOAD goes to the `FREE: P` start of the first
+      (src/brf/loadlog.h reads it so; planc-run loads one unit only and refuses a base other than 0).
+- [ ] 2c-rest The F5 session (debug type `planc`, vscode-npl/src/planc.ts) is built and its parts are
+      checked by npm test, but it was not run in VS Code: the session test (tests/nd100debug) is a
+      script client. On Windows (wsl.exe, the paths changed between the two forms) not tried at all.
+- [ ] 2d-rest The stopped line lights the ND-100 assembly view (asmlink.ts `showStoppedLine`, called on each
+      stop): not tested in tests/vscode (needs nd100x and the pack in that VS Code instance).
+- [ ] 2f nd100x: `setBreakpoints` with an empty list (clearing a file's breakpoints) answers
+      "Command failed" (measured in the planc_dap_100 session); its repository.
 - [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing

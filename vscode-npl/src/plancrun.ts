@@ -201,3 +201,47 @@ export function runnable(file: string): string {
     }
     return file;
 }
+
+// ---- debugging on the ND-100 -----------------------------------------------------------------------------------------------
+//
+// planc-run --on 100 --debug PORT --work WORK starts nd100x with its debugger on PORT; the CPU waits at address 0 until the
+// client attaches and continues, then SINTRAN boots and the program is loaded and started (src/run/planc_run.c). planc-run
+// writes the source map WORK/NAME.srcmap before the boot (aout2brf -S); the attach request names it, the source, and
+// programFromFirstStop: the breakpoints follow the program (level and page table) of the first breakpoint that stops
+// (nd100x src/cpu/cpu_bkpt.c).
+
+// The command line of a debug run: the one of run on ND-100, with --debug and --work in front of the source.
+export function debugOn100Command(file: string, includePaths: string[], tools: Nd100Tools, windows: boolean, port: number, work: string): RunCommand {
+    const line = runOn100Command(file, includePaths, tools, windows);
+    // the -I folders and the source are the last arguments; --debug and --work go in front of them
+    const at = line.args.indexOf('-I');
+    line.args.splice(at, 0, '--debug', String(port), '--work', work);
+    return line;
+}
+
+// What the attach request of a PLANC debug session carries (nd100x cmd_attach_callback): the map planc-run writes into WORK,
+// the source as planc-run was given it (the map names that path), and the program from the first stop. work is a path of the
+// system planc-run runs on (inside WSL on Windows).
+export function plancAttachArguments(file: string, work: string, windows: boolean): { mapFile: string; sourceFile: string; programFromFirstStop: boolean } {
+    const name = path.basename(file).replace(/\.[^.]*$/, '');
+    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.srcmap'), sourceFile: windows ? wslPath(file) : file, programFromFirstStop: true };
+}
+
+// The Windows path of a WSL path under /mnt/<drive>/ (the reverse of wslPath); any other path is given back as it is.
+export function windowsPath(p: string): string {
+    const m = /^\/mnt\/([a-z])\/(.*)$/.exec(p);
+    return m === null ? p : m[1].toUpperCase() + ':\\' + m[2].replace(/\//g, '\\');
+}
+
+// A debug message with every file path in it changed by `change`: the values of the fields "path" and "sourceFile" anywhere in
+// the message. On Windows the debugger in WSL knows the source by its WSL path and VS Code by its Windows path; the session
+// changes each message on its way (planc.ts, the debug adapter that stands between them).
+export function changePaths(message: unknown, change: (p: string) => string): unknown {
+    if (Array.isArray(message)) return message.map((m) => changePaths(m, change));
+    if (message === null || typeof message !== 'object') return message;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(message as Record<string, unknown>)) {
+        out[k] = (k === 'path' || k === 'sourceFile') && typeof v === 'string' ? change(v) : changePaths(v, change);
+    }
+    return out;
+}
