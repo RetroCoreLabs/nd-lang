@@ -765,6 +765,17 @@ A line that holds `MODULE` and nothing else (or `MODULE ;`) gives `IDENTIFIER AL
 taken as its own name - and no other message; the module stays open. Probes `pre/CSX16` to `CSX19`, `CSX07`;
 `docs/measurements/csx-constant-name-2026-10-19.md`. **Ours:** the same since 2026-10-19. PLANC-100 F not measured.
 
+### 4.17 The warning FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION looks at one part of the list at a time (PLANC-100 F only)
+F warns once for EACH range of two constants whose first is not below the second (`1:1`, `3:1`, `REVERSE 3:1`),
+whatever else stands in the list: `FOR i IN 1:3,5:5` runs four times and `FOR i IN 3:1,5,6` twice, and both
+get the warning; `2:1,1:1` gets it twice. A list of ONE value gets it too, a constant or a data-element
+(`IN 5`, `IN n`), and that loop does run once; two values (`5,6`) do not. `3:1` runs no round at all, which the
+text "maximum 1" does not say. `0:-5` is read with `:-` as one symbol (`EXPECTS "DO" ILLEGAL SYNTAX ":-"`), so
+the range is `0` alone and gets the warning. PLANC-500 G gives no message for any of these (tests/oracle/be BE09
+line 180, tests/tutorial/ch21/T2105). Probes tests/oracle100-fe ZF1 to ZF8, ZH1 to ZH8;
+`docs/measurements/for-max-one-2026-11-22.md`. **Ours:** the same since 2026-11-22 (ZF5's last message: BUGS.md
+B11).
+
 ---
 
 ## 5. The real linker (ND Linker B01) against its manual and itself

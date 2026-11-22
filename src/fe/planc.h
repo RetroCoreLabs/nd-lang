@@ -459,7 +459,12 @@ typedef enum
     PLANC_D_DIVIDE_BY_ZERO,           /* "ATTEMPT TO DIVIDE BY ZERO": in a number expression */
     PLANC_D_TOO_MANY_OPERANDS,        /* "TOO MANY OPERANDS": more operands than the instruction
                                          takes */
-    PLANC_D_MISSING_OPERANDS          /* "MISSING OPERAND(S)": fewer than it needs */
+    PLANC_D_MISSING_OPERANDS,         /* "MISSING OPERAND(S)": fewer than it needs */
+    /* PLANC-100 F only (PLANC-500 G gives nothing for the same source: tests/oracle/be BE09,
+     * tests/tutorial/ch21/T2105). docs/measurements/for-max-one-2026-11-22.md */
+    PLANC_D_FOR_MAX_ONE /* warning "FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION": a range of
+                           two constants whose first is not below the second, or a FOR
+                           over one single value */
 } planc_diag_id;
 
 typedef struct

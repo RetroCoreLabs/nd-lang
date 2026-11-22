@@ -5860,6 +5860,50 @@ static fe_node *parse_if_statement(parser *p)
     return n;
 }
 
+/* PLANC-100 F: the warning FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION at the line of the FOR,
+ * given after the message EXPECTS "DO" when there is one (probe ZF5). Measured
+ * (docs/measurements/for-max-one-2026-11-22.md; probes XF13, BE09 of tests/oracle100, ZF1 to
+ * ZF8, ZH1 to ZH8):
+ *   - one warning for EACH range in the list whose two bounds are constants and the first is
+ *     not below the second: 1:1, 2:1, 3:1, REVERSE 3:1, REVERSE 1:1, 3:1,5 and 1:3,5:5 one
+ *     warning, 2:1,1:1 two; n:n (a data-element) none, 1:3 and REVERSE 1:3 none;
+ *   - one warning when the list is a single value, constant or not (IN 5, IN 0, IN n); none
+ *     for two values (5,6 and 5,n) and none for an array (BE09 line 121, FOR i IN arr).
+ * A set as the single value is not measured; it is treated like the array (no warning).
+ * PLANC-500 G gives none of these (tests/oracle/be BE09 line 180, tests/tutorial/ch21/T2105).
+ * Not measured: the warning when check_for gave an error, so none is given then. */
+static void for_max_one(parser *p, const fe_node *n, const planc_token *t)
+{
+    uint32_t i;
+    if (p->res->opt.target_machine != 100)
+    {
+        return;
+    }
+    if (n->nkids == 2 && n->kids[1] && n->kids[1]->kind != N_RANGE)
+    {
+        const fe_node *v = n->kids[1];
+        const fe_type *ty = v->type;
+        if (!(ty && (ty->kind == TY_SET || ty->kind == TY_ARRAY)))
+        {
+            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_FOR_MAX_ONE,
+                    planc_message_text(PLANC_D_FOR_MAX_ONE));
+        }
+        return;
+    }
+    for (i = 1; i < n->nkids; i++)
+    {
+        fe_node *r = n->kids[i];
+        int32_t lo;
+        int32_t hi;
+        if (r && r->kind == N_RANGE && r->nkids == 2 && r->kids[0] && r->kids[1] &&
+            eval(p->lay, r->kids[0], &lo) == 1 && eval(p->lay, r->kids[1], &hi) == 1 && lo >= hi)
+        {
+            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_FOR_MAX_ONE,
+                    planc_message_text(PLANC_D_FOR_MAX_ONE));
+        }
+    }
+}
+
 static fe_node *parse_for_statement(parser *p, const planc_token *t)
 {
     fe_node *n;
@@ -5906,6 +5950,7 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
     else
     {
         expect_kw(p, PLANC_KW_DO);
+        for_max_one(p, n, t);
     }
     p->loops++; /* the body and the EXIT groups */
     add(p, n, parse_statements(p));

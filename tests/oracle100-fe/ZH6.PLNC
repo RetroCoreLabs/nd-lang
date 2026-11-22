@@ -1,0 +1,11 @@
+MODULE m
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+PROGRAM : main
+  INISTACK stack
+  3 =: n
+  FOR i IN 1:1,2 DO
+    OUTPUT(1,'A','x$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

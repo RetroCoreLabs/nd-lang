@@ -534,6 +534,15 @@ both machines (a fault of the library, `docs/real-compiler-faults.md` 6.3); the 
 nd500x and the host because the bytes before the array differ. (5) ndmonlib's 54B DeleteFile builds the host path from the name alone (`mon_build_host_path`, current directory), while OpenFile and CreateFile put the file under the SINTRAN root and user: on the host `GUEST/NAME:TYPE` finds a file made by CreateFile, on nd500x nothing does (code 46). This is why `H01` to `H07` run twice only on the host (ndmonlib is not this repository's; not changed). (6) Everything under part 3 "still not known" is
 still not known; the host copies nd500x, so it gives the same answers as nd500x and not SINTRAN III's.
 
+## B11 - `FOR i IN 0:-5 DO` on PLANC-100 F: the last of four messages is missing (found 2026-11-22)
+
+Probe `tests/oracle100-fe/ZF5`. The real compiler reads `:-` as one symbol and gives
+`EXPECTS "DO" ILLEGAL SYNTAX ":-"`, the warning `FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION`,
+`ILLEGAL SYNTAX ":-"` (all line 6) and `EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR"` (line 8). Ours gives the
+first three, word for word, and not the fourth. The fourth says the real compiler took the body behind
+the lost `DO` as a `DO ... ENDDO` loop; how it gets there was not measured. ZF5 is not in the folder's
+MANIFEST for this reason. Fault noted in `real-compiler-faults.md` 4.17.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
@@ -612,6 +621,9 @@ measured", or the back end's own text), nothing dropped:
   the line); ours refuses the one-operand COPY;
 - the order of two mistakes inside ONE instruction is not measured (`LDA zz,Y`, `LDA 8,Y`): ours reports the
   one met first from the left;
+- a `$*` line outside a routine: PLANC-100 F gives `MISPLACED STATEMENT ""` and then still reads the line
+  (`ILL. REFERENCE(S)` for `W1 := n`, tests/oracle100-fe FASM2, FASM5); ours gives neither. The two probes
+  are not in that folder's MANIFEST for this reason;
 - the host (the ND-500 paragraph below).
 
 **Built 2026-10-14 and 2026-10-19** for PLANC-500 G's measured forms (`src/fe/asm500.inc`; every rule and

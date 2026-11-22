@@ -164,6 +164,11 @@ static const a1_mnemonic a1_table[] = {
     {"LEAVE", 0, A1_REF},
     {"CALL", 0, A1_REF},
     {"RET", 0, A1_REF},
+    /* ND-500 register names: ILL. REFERENCE(S) bare and with ":= n", ":= 5", ":= zz" (not
+     * declared), "+ 1", "=: m" behind them (tests/oracle100-fe FASM1 to FASM5; probes ZG2 to
+     * ZG6 and ZG8, docs/measurements/inline-asm100-2026-10-18.md section 4) */
+    {"W1", 0, A1_REF},
+    {"W2", 0, A1_REF},
     {"ROT", 0, A1_INS},
     {"STS", 0, A1_INS}};
 
@@ -618,12 +623,43 @@ static int a1_div(parser *p, const planc_token *t, const char *s, const char *e,
 
 /* An instruction of class A1_REF or A1_INS: the word is none of the instructions; the operand
  * must be one of the shapes that were measured behind such a word: nothing, a number, a
- * declared name (IM.., IQ.., IA18). Always returns 1. */
+ * declared name (IM.., IQ.., IA18). Behind an A1_REF word also ":=", "=:" or "+", blanks,
+ * and one name (declared or not) or one octal number: ILL. REFERENCE(S) all the same
+ * (FASM1 to FASM5; probes ZG1 to ZG8, NOSUCH := n is ZG1 and NOSUCH =: m is ZG7).
+ * Always returns 1. */
 static int a1_not_an_instruction(parser *p, const planc_token *t, const char *s, const char *e,
                                  const a1_mnemonic *m)
 {
     int shape_ok = s >= e;
 
+    if (!shape_ok && m->cls == A1_REF &&
+        ((e - s >= 2 && ((s[0] == ':' && s[1] == '=') || (s[0] == '=' && s[1] == ':'))) ||
+         s[0] == '+'))
+    {
+        /* the operator, blanks, then one word or one number that ends the instruction */
+        const char *q = s + (s[0] == '+' ? 1 : 2);
+        size_t k = 0;
+        while (q < e && a1_is_blank(*q))
+        {
+            q++;
+        }
+        if (q < e && a1_is_alpha(*q))
+        {
+            char w2[64];
+            k = a1_word(q, e, w2, sizeof w2);
+        }
+        else
+        {
+            while (q + k < e && q[k] >= '0' && q[k] <= '7')
+            {
+                k++;
+            }
+        }
+        if (k > 0 && q + k == e)
+        {
+            return a1_error(p, t, PLANC_D_ILL_REFERENCE);
+        }
+    }
     if (!shape_ok)
     {
         size_t k;

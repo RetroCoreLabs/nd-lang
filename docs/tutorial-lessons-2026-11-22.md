@@ -11,21 +11,11 @@ left are faults of our compiler and gaps.
 
 ## A. Our compiler and tools
 
-1. **The ND-100 tutorial programs are held by no gate.** `tests/tutorial/ND100` is read only
-   by `fill-chapters.py`; no test compares our `--target 100` messages or output with the
-   `*F.diag` / `*F.out` files. Checked by searching `src`, `tests`, `tools` and `CMakeLists.txt`
-   for `ND100` and `T2015F`. Two differences were found by hand (items 2 and 3), so a gate
-   would catch something today.
-2. **`ch21/T2105F`: we give 2 of the real 3 messages.** PLANC-100 F also gives
-   `15/MAIN *** WARNING - FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION` for `FOR i IN 3:1`
-   (line 15). Ours stops after the two `CASE` errors. With the `CASE` made complete in a
-   copy, ours refuses the `CASE` on the ND-100 (`BUGS.md` D41), so whether our ND-100 front
-   end gives this warning at all is **not verified**. G gives no message for the same source
-   (`ch21/T2105.diag`).
-3. **`ch20/T2015F`: ours refuses, F gives a message.** F: `8/MAIN *** ERROR - ILL.
-   REFERENCE(S)`. Ours: `not compiled yet: an inline assembly instruction of a form that was
-   not measured (BUGS.md A1)`. The real text is known (it is in the `.diag`), but we do not
-   give it.
+1. **Our ND-100 messages for the tutorial are held by no gate.** `tutorial_nd100`
+   (`tests/tutorial/nd100-gate.sh`) compares the output of the 11 programs that have a `*F.out`;
+   no test compares our `--target 100` messages with the `*F.diag` files (T2014F, T2015F,
+   T2105F, T2106F were checked by hand on 2026-11-22).
+
 ## C. Gaps a new PLANC user would hit (from `index.md`, "To come", not re-checked)
 
 - Routine families, `ALIAS`, `INLINE`/`STANDARD`/`SPECIAL`/`REFERENCE` routines, nested

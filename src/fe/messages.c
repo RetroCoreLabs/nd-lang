@@ -165,6 +165,9 @@ static const planc_message table[] = {
      "An instruction of a line of inline assembly (ND-500) has more operands than it takes."},
     {PLANC_D_MISSING_OPERANDS, "PLANC070", "MISSING OPERAND(S)",
      "An instruction of a line of inline assembly (ND-500) has fewer operands than it needs."},
+    {PLANC_D_FOR_MAX_ONE, "PLANC071", "FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION",
+     "The FOR loop runs at most once: a range whose first bound is not below the last, or a "
+     "single value (PLANC-100)."},
 };
 
 const planc_message *planc_messages(size_t *count)
