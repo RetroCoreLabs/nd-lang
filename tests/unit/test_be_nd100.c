@@ -251,6 +251,80 @@ static void t_line_entries(void)
     planc_source_free(src);
 }
 
+/* planc -g --target 100 of probe `probe` (tests/oracle100), or NULL */
+static char *compile_probe_g(const char *probe)
+{
+    planc_options opt;
+    char name[32];
+    char *text = probe_text(probe);
+    planc_source *src;
+    planc_result *res;
+    const ir_unit *unit;
+    const char *why = NULL;
+    char *as = NULL;
+    CHECK(text != NULL);
+    if (!text)
+    {
+        return NULL;
+    }
+    snprintf(name, sizeof name, "%s.PLNC", probe);
+    src = planc_source_from_buffer(name, text, strlen(text));
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = 100;
+    opt.data_layout = 100;
+    res = planc_analyse(src, &opt);
+    unit = planc_lower(res);
+    CHECK(unit != NULL);
+    if (unit)
+    {
+        as = nd100_emit_g(unit, NULL, &why, name);
+    }
+    CHECK(as != NULL);
+    planc_free(res);
+    planc_source_free(src);
+    free(text);
+    return as;
+}
+
+/* planc -g: the type and layout of each data-element and local, for the debugger
+ * (docs/debug-types.md), from the front end's layout. BE14: a record, a RECORD PACKED (Q1 is
+ * the top 8 bits of its first word), BYTES with an odd lowest index (+1: the first byte is the
+ * second of its word), local BYTES (the frame word holds the address for index 0). DA3: array
+ * and BYTES parameters (three words of a descriptor at B-122, -121, -120). DR3: a record
+ * parameter (a word with its address) and a record in the frame. LY4: an array of packed
+ * records. */
+static void t_debug_types(void)
+{
+    static const char *const want[][2] = {
+        {"BE14", "\t.stabs \"PR:{8;K1@0:word,K2@2:word,K4@4:word,K5@6:word}\",0x26,0,0,Lv2\n"},
+        {"BE14", "\t.stabs \"QR:{6;Q1@0:bits(8:8),Q2@2:word,Q4@4:word}\",0x26,0,0,Lv3\n"},
+        {"BE14", "\t.stabs \"T:byte(1:4)+1\",0x26,0,0,Lv5\n"},
+        {"BE14", "\t.stabs \"HA:word(1:3)\",0x26,0,0,Lv8\n"},
+        {"BE14", "\t.stabs \"LOC:NM:ptr byte(0:5)\",0x80,0,0,-122\n"},
+        {"BE14", "\t.stabs \"LOC:SH:ptr byte(1:2)\",0x80,0,0,-121\n"},
+        {"DA3", "\t.stabs \"EL:V:desc word\",0x80,0,0,-122\n"},
+        {"DA3", "\t.stabs \"AT:B:desc byte\",0x80,0,0,-122\n"},
+        {"DA3", "\t.stabs \"S:byte(0:9)\",0x26,0,0,Lv3\n"},
+        {"DR3", "\t.stabs \"LREC:R:ref {6;CA@0:word,CB@2:word,CC@4:word}\",0x80,0,0,-121\n"},
+        {"DR3", "\t.stabs \"LREC:LR:{6;CA@0:word,CB@2:word,CC@4:word}\",0x80,0,0,-119\n"},
+        {"LY4", "\t.stabs \"A6:{4;A@0:word,B@2:bits(15:1),C@2:bits(12:3)}(1:3)\",0x26,0,0,Lv12\n"},
+    };
+    size_t i;
+    for (i = 0; i < sizeof want / sizeof want[0]; i++)
+    {
+        char *as = compile_probe_g(want[i][0]);
+        if (as)
+        {
+            if (strstr(as, want[i][1]) == NULL)
+            {
+                printf("    %s: no line %s", want[i][0], want[i][1]);
+                ptest_failed_checks++;
+            }
+            free(as);
+        }
+    }
+}
+
 /* OPEN in a routine of its own (tests/oracle100 FO2, real code 470-514): an ordinary call of
  * 5OPFI - the three texts as descriptors in words 7, 12 and 15 of the new element, nothing
  * stored for the WRITE file number, JPL I (5OPFI ; JPL I (5ERET, then the copy back
@@ -301,6 +375,7 @@ static void t_file_size_refused(void)
 }
 
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
+                                     {"be_nd100.debug_types", t_debug_types},
                                      {"be_nd100.input_int_value", t_input_int_value},
                                      {"be_nd100.input_text_value", t_input_text_value},
                                      {"be_nd100.input_frame", t_input_frame},

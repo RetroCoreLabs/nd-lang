@@ -62,6 +62,9 @@ struct ir_var
     int32_t lower;      /* arrays: the lowest index of the first dimension */
     uint32_t count;     /* arrays: number of elements; 1 otherwise */
     int is_array;
+    const char *dbg_type; /* planc -g, for a debugger only: the type and layout of the
+                                   data-element as text (docs/debug-types.md), or NULL: the
+                                   back end then writes what the sizes say */
     const uint8_t *init; /* start value image, size bytes, or NULL: zero-filled */
     int exported;        /* named in EXPORT: other modules reach it under `name`
                                    (CP 1.6: a DDF group in the real compiler's object) */
@@ -997,6 +1000,8 @@ struct ir_frame_name
     const char *name;     /* upper case, as in the source */
     uint32_t offset;      /* byte offset from the frame base, as the IRX_LOCAL of it */
     uint32_t size;        /* bytes */
+    const char *dbg_type; /* the type and layout as text (docs/debug-types.md), or NULL:
+                                   one plain word. Its words lie at offset, offset + 2, ... */
     ir_frame_name *next;  /* in the order of the declarations */
 };
 

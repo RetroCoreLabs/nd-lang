@@ -1120,6 +1120,165 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
     return 0;
 }
 
+/* ---- planc -g: the type of a data-element as text, for a debugger (docs/debug-types.md) -- */
+
+/* At most this many characters, so that a line of the source map stays inside the 512 bytes
+ * nd100x reads a line in (libsymbols, srcmap_debug.c) */
+#define DBG_TYPE_MAX 400
+
+static int dbg_put(char *buf, size_t *n, const char *text)
+{
+    size_t k = strlen(text);
+    if (*n + k >= DBG_TYPE_MAX)
+    {
+        return 0;
+    }
+    memcpy(buf + *n, text, k + 1);
+    *n += k;
+    return 1;
+}
+
+/* The bytes of one element of the array y as the front end placed it (the unused byte in front
+ * of BYTES taken off: fe_bytes_pad), or 0 when y has no place of its own. */
+static uint32_t dbg_elem_size(const lowerer *lw, const fe_sym *y)
+{
+    uint32_t pad;
+    if (y == NULL || !y->placed || y->count == 0)
+    {
+        return 0;
+    }
+    pad = fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y);
+    return (y->size - pad) / y->count;
+}
+
+/* The text of type t, for a data-element or component whose bounds are those of y (the sym that
+ * holds them; NULL: no bounds). 0 when the type has a part that has no text: an array of more
+ * than one dimension, of bits, of BYTES with an unused byte inside a record, or a size that is
+ * not known. Sizes and offsets are the front end's layout (fe_sym.size and offset, the element
+ * table of the layout, storage_of). esize: the bytes of a simple type as the place it lies in
+ * gives them (a component, an element of a placed array); 0: from the type. */
+static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, int in_record,
+                        uint32_t esize, char *buf, size_t *n)
+{
+    char tmp[64];
+    uint32_t size;
+    uint32_t align;
+    if (t == NULL)
+    {
+        return 0;
+    }
+    if (t->kind == TY_ARRAY)
+    {
+        if (y == NULL || y->nbounds != 1 || t->base == NULL || t->base->kind == TY_ARRAY ||
+            (t->packed && t->base->kind == TY_BOOLEAN))
+        {
+            return 0;
+        }
+        if (in_record && fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y) != 0)
+        {
+            return 0;
+        }
+        if (!dbg_type_put(lw, t->base, NULL, in_record, dbg_elem_size(lw, y), buf, n))
+        {
+            return 0;
+        }
+        snprintf(tmp, sizeof tmp, "(%" PRId32 ":%" PRId32 ")", y->bound_lo[0], y->bound_hi[0]);
+        return dbg_put(buf, n, tmp);
+    }
+    if (t->kind == TY_RECORD)
+    {
+        const fe_sym *f;
+        int first = 1;
+        if (t->rec_size == 0 || t->base != NULL)
+        {
+            return 0; /* a variant: where the components of its base lie is not written here */
+        }
+        snprintf(tmp, sizeof tmp, "{%" PRIu32 ";", t->rec_size);
+        if (!dbg_put(buf, n, tmp))
+        {
+            return 0;
+        }
+        for (f = t->fields; f != NULL; f = f->next)
+        {
+            if (f->name == NULL)
+            {
+                continue;
+            }
+            if (!first && !dbg_put(buf, n, ","))
+            {
+                return 0;
+            }
+            first = 0;
+            if (!dbg_put(buf, n, f->name))
+            {
+                return 0;
+            }
+            if (f->bit_width != 0)
+            {
+                /* bits of the pack word (one word on the ND-100) that starts at `offset`,
+                 * bit_first counted from its bottom bit (fe_internal.h, SY_FIELD) */
+                snprintf(tmp, sizeof tmp, "@%" PRIu32 ":bits(%u:%u)", f->offset,
+                         (unsigned)f->bit_first, (unsigned)f->bit_width);
+                if (!dbg_put(buf, n, tmp))
+                {
+                    return 0;
+                }
+                continue;
+            }
+            snprintf(tmp, sizeof tmp, "@%" PRIu32 ":", f->offset);
+            if (!dbg_put(buf, n, tmp) || !dbg_type_put(lw, f->type, f, 1, f->count == 1 ? f->size : 0, buf, n))
+            {
+                return 0;
+            }
+        }
+        return dbg_put(buf, n, "}");
+    }
+    size = esize;
+    if (size == 0)
+    {
+        /* an element of an array that has no place of its own (a parameter, a local): the
+         * element table of the layout; a data-element: its storage */
+        scalar s;
+        if (y == NULL && elem_scalar_of(lw, t, &s))
+        {
+            size = s.size;
+        }
+        else if (!storage_of(lw, t, &size, &align))
+        {
+            return 0;
+        }
+    }
+    if (size == 0)
+    {
+        return 0;
+    }
+    if (size == 1 || size == 2)
+    {
+        return dbg_put(buf, n, size == 1 ? "byte" : "word");
+    }
+    snprintf(tmp, sizeof tmp, "%" PRIu32 " bytes", size);
+    return dbg_put(buf, n, tmp);
+}
+
+/* The text of a data-element's type behind `prefix` ("", "desc ", "ref ", "ptr "), with
+ * `suffix` after it, kept in the result; NULL when it has none (dbg_type_put). */
+static const char *dbg_type_of(const lowerer *lw, const char *prefix, const fe_type *t,
+                               const fe_sym *y, const char *suffix)
+{
+    char buf[DBG_TYPE_MAX];
+    size_t n = 0;
+    char *keep;
+    buf[0] = '\0';
+    if (!dbg_put(buf, &n, prefix) || !dbg_type_put(lw, t, y, 0, 0, buf, &n) ||
+        !dbg_put(buf, &n, suffix))
+    {
+        return NULL;
+    }
+    keep = fe_alloc(lw->res, n + 1);
+    memcpy(keep, buf, n + 1);
+    return keep;
+}
+
 static uint32_t align_up(uint32_t at, uint32_t align)
 {
     return (at + align - 1u) / align * align;
@@ -9049,6 +9208,27 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
         link = &(*link)->next;
     }
     *link = a;
+    if (dims->ndims == 1 && y->name != NULL)
+    {
+        /* for a debugger (ir.h, ir_frame_name): the frame word that holds the address for
+         * index 0 (`origin` above), and the array's type */
+        const char *dt = dbg_type_of(lw, "ptr ", y->type, y, "");
+        if (dt != NULL)
+        {
+            ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+            ir_frame_name **at = &lw->routine->names;
+            memset(nm, 0, sizeof *nm);
+            nm->name = y->name;
+            nm->offset = f->offset;
+            nm->size = 2;
+            nm->dbg_type = dt;
+            while (*at != NULL)
+            {
+                at = &(*at)->next;
+            }
+            *at = nm;
+        }
+    }
 }
 
 /* A data-element declared inside a routine: room in the frame (CP 2.3). */
@@ -9144,6 +9324,10 @@ static void lower_local(lowerer *lw, const fe_node *d)
         nm->name = y->name;
         nm->offset = f->offset;
         nm->size = size;
+        if (y->type != NULL && y->type->kind == TY_RECORD)
+        {
+            nm->dbg_type = dbg_type_of(lw, "", y->type, y, "");
+        }
         while (*at != NULL)
         {
             at = &(*at)->next;
@@ -10671,16 +10855,37 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             ir_frame_name **at = &out->names;
             for (k = 0; k < ri->sig.nparams && (uint32_t)k < r->nformals; k++)
             {
-                if (ri->sig.is_desc[k] || ri->sig.is_rec[k] || ri->sig.standard ||
-                    r->formals[k] == NULL || r->formals[k]->name == NULL)
+                const char *dt = NULL;
+                const fe_type *ft;
+                if (ri->sig.standard || r->formals[k] == NULL || r->formals[k]->name == NULL)
                 {
                     continue;
+                }
+                ft = r->formals[k]->type;
+                if (ri->sig.is_desc[k] || ri->sig.is_rec[k])
+                {
+                    /* an array or BYTES: the three words of its descriptor (address for
+                     * index 0, lowest, highest index; CP 1.5); a record: the word that holds
+                     * its address (CP 3.4). ND-100 only: the debugger that reads it. */
+                    if (lw->res->opt.data_layout != 100 || ft == NULL ||
+                        (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
+                                                ft->kind != TY_ARRAY || ft->base == NULL)))
+                    {
+                        continue;
+                    }
+                    dt = ri->sig.is_desc[k] ? dbg_type_of(lw, "desc ", ft->base, NULL, "")
+                                            : dbg_type_of(lw, "ref ", ft, NULL, "");
+                    if (dt == NULL)
+                    {
+                        continue;
+                    }
                 }
                 ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
                 memset(nm, 0, sizeof *nm);
                 nm->name = r->formals[k]->name;
                 nm->offset = ri->sig.offset[k];
                 nm->size = ri->sig.size[k];
+                nm->dbg_type = dt;
                 *at = nm;
                 at = &nm->next;
             }
@@ -11233,6 +11438,10 @@ static const fe_node *place_data_var(lowerer *lw, const fe_node *d, fe_sym *y, i
     }
     v->is_array = y->type && y->type->kind == TY_ARRAY;
     v->is_record = y->type && y->type->kind == TY_RECORD; /* ir.h: for the ND-100 */
+    /* for a debugger (ir.h, ir_var.dbg_type): "+1" behind an array whose first element is the
+     * second byte of its first word (fe_bytes_pad) */
+    v->dbg_type = dbg_type_of(lw, "", y->type, y,
+                              fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y) ? "+1" : "");
     if (y->offset + y->size > u->data_size)
     {
         u->data_size = y->offset + y->size;

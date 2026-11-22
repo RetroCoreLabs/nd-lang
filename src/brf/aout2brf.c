@@ -468,7 +468,7 @@ char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, 
     size_t mlen = 0;
     size_t mcap = 0;
     const char *file = "?";
-    char row[400];
+    char row[512]; /* a line of the map: nd100x reads at most 512 bytes of one (libsymbols) */
     unsigned i;
     int bad = 0;
 

@@ -3565,10 +3565,11 @@ static void dbg_names(emitter *em, size_t at)
 
 /*
  * -g: the stabs of a routine for the debugger's view of its variables (aout2brf.h,
- * AOUT16_N_FUN and AOUT16_N_LSYM): the routine's name at its label, then each named local that
- * is no array (ir_frame_name) with the B displacement this back end gave its word
- * (frame_peek: "LDA ,B d" reaches it). A local that is not one word, or that the B register
- * does not reach, is left out. Call it after print_routine, when the frame is laid out.
+ * AOUT16_N_FUN and AOUT16_N_LSYM): the routine's name at its label, then each named local
+ * (ir_frame_name) with its type (docs/debug-types.md; "word" when the front end gave none) and
+ * the B displacement this back end gave its first word (frame_peek: "LDA ,B d" reaches it). A
+ * local without a type that is not one word, or one whose words the B register does not reach
+ * one after the other, is left out. Call it after print_routine, when the frame is laid out.
  */
 static void dbg_routine(emitter *em, const ir_routine *rt, const char *label)
 {
@@ -3581,7 +3582,9 @@ static void dbg_routine(emitter *em, const ir_routine *rt, const char *label)
     for (nm = rt->names; nm != NULL; nm = nm->next)
     {
         int d;
-        if (nm->size != 2)
+        uint32_t k;
+        int whole = 1;
+        if (nm->dbg_type == NULL && nm->size != 2)
         {
             continue;
         }
@@ -3590,7 +3593,21 @@ static void dbg_routine(emitter *em, const ir_routine *rt, const char *label)
         {
             continue;
         }
-        out(em, "\t.stabs \"%s:%s:word\",0x80,0,0,%d\n", rt->name, nm->name, d);
+        /* a local of several words (a descriptor, a record): the debugger reads them at
+         * B + d, B + d + 1, ... - written only when that is where they lie */
+        for (k = 1; k < (nm->size + 1u) / 2u; k++)
+        {
+            if (frame_peek(em, (int64_t)nm->offset + (2 * (int64_t)k)) != d + (int)k)
+            {
+                whole = 0;
+            }
+        }
+        if (!whole)
+        {
+            continue;
+        }
+        out(em, "\t.stabs \"%s:%s:%s\",0x80,0,0,%d\n", rt->name, nm->name,
+            nm->dbg_type != NULL ? nm->dbg_type : "word", d);
     }
 }
 
@@ -3871,7 +3888,12 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
             {
                 snprintf(kind, sizeof kind, "%u bytes", esz);
             }
-            if (v->is_array)
+            if (v->dbg_type != NULL)
+            {
+                /* the type and layout from the front end (ir.h, ir_var.dbg_type) */
+                out(em, "\t.stabs \"%s:%s\",0x26,0,0,Lv%d\n", v->name, v->dbg_type, (int)i);
+            }
+            else if (v->is_array)
             {
                 out(em, "\t.stabs \"%s:%s(%" PRId32 ":%" PRId64 ")\",0x26,0,0,Lv%d\n", v->name, kind,
                     v->lower, (int64_t)v->lower + (int64_t)v->count - 1, (int)i);

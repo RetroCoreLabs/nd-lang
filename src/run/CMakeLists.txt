@@ -55,4 +55,17 @@ if(NODE_EXECUTABLE)
                    ${CMAKE_SOURCE_DIR}/tests/oracle100/BE01.out
                    ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_locals_100)
   set_tests_properties(planc_dap_locals_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+  # Arrays, records and descriptors opened in the Locals and Globals scopes
+  # (planc_dap_views_test.js; each probe on a port of its own, so they can run side by side)
+  set(_views_port 4793)
+  foreach(_probe DA3 BE14 DR3)
+    add_test(NAME planc_dap_views_${_probe}_100
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_views_test.js
+                     ${_probe} $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/${_probe}.PLNC
+                     ${CMAKE_SOURCE_DIR}/tests/oracle100/${_probe}.out
+                     ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_views_${_probe}_100)
+    set_tests_properties(planc_dap_views_${_probe}_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200
+                         ENVIRONMENT "ND100_DEBUG_TEST_PORT=${_views_port}")
+    math(EXPR _views_port "${_views_port} + 1")
+  endforeach()
 endif()
