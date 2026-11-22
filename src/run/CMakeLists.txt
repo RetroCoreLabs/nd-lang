@@ -55,6 +55,14 @@ if(NODE_EXECUTABLE)
                    ${CMAKE_SOURCE_DIR}/tests/oracle100/BE01.out
                    ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_locals_100)
   set_tests_properties(planc_dap_locals_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+  # A PLANC program debugged on the ND-500 under nd500x (tests/nd500debug/planc_dap_test.js,
+  # BE01, port 4593): needs what planc_run_500 needs; without it NOT RUN (77, Skipped).
+  add_test(NAME planc_dap_500
+           COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd500debug/planc_dap_test.js
+                   $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle/be/BE01.PLNC
+                   ${CMAKE_SOURCE_DIR}/tests/oracle/be/BE01.out
+                   ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_500)
+  set_tests_properties(planc_dap_500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
   # Arrays, records and descriptors opened in the Locals and Globals scopes
   # (planc_dap_views_test.js; each probe on a port of its own, so they can run side by side)
   set(_views_port 4793)

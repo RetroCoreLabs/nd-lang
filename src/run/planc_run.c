@@ -24,6 +24,11 @@
  *      printed here.
  *   The same five steps as the gate src/ndlink/tests/e2e_nd500.c, which compares the output
  *   of every probe with what the REAL compiler's and linker's program printed.
+ *   With --debug PORT: step 1 with -g, step 3 with -m WORK/NAME.map (the source map of the
+ *   domain, src/ndlink/srcmap.h), and step 4 with --dap PORT --dap-wait: nd500x starts
+ *   nothing until a debug client has attached on PORT (attach with mapFile WORK/NAME.map)
+ *   and sent configurationDone. The line "planc-run: attach now" comes on stderr when
+ *   nd500x is started; the attach arguments are on the line before it.
  *   LIMIT: the program does not read from this terminal: it reads the --input lines and then
  *   EXIT, as under the oracle harness.
  *
@@ -662,6 +667,8 @@ static int readable(const char *path)
 static int run_on_500(const run_options *o)
 {
     static const char *const target_500[] = {"--target", "500", NULL};
+    static const char *const target_500_g[] = {"--target", "500", "-g", NULL};
+    char map_path[1400]; /* --debug: the source map, ndlink -m */
     char name[256];
     char work[1024];
     char s_path[1400];
@@ -723,7 +730,8 @@ static int run_on_500(const run_options *o)
     snprintf(err_path, sizeof err_path, "%s/%s.500.err", work, name);
 
     /* 1. PLANC to ND-500 assembly */
-    rc = compile_step(o, target_500, s_path);
+    snprintf(map_path, sizeof map_path, "%s/%s.map", work, name);
+    rc = compile_step(o, o->debug != NULL ? target_500_g : target_500, s_path);
     if (rc != 0)
     {
         return rc;
@@ -750,6 +758,11 @@ static int run_on_500(const run_options *o)
      *    given them: docs/measurements/backend-2026-10-11.md 1.19) */
     na = 0;
     argv[na++] = o->ndlink;
+    if (o->debug != NULL)
+    {
+        argv[na++] = "-m";
+        argv[na++] = map_path;
+    }
     argv[na++] = "-o";
     argv[na++] = dom_path;
     argv[na++] = o_path;
@@ -820,6 +833,21 @@ static int run_on_500(const run_options *o)
     argv[na++] = o->user;
     argv[na++] = "--sintran-root";
     argv[na++] = root;
+    if (o->debug != NULL)
+    {
+        argv[na++] = "--dap";
+        argv[na++] = o->debug;
+        argv[na++] = "--dap-wait";
+        /* what a debug client sends in its attach request (libdap dap_server_cmds.c reads
+         * the fields; nd500x src/debugger/dap_adapter.c dap_load_map loads the map) */
+        fprintf(stderr,
+                "planc-run: the debugger of nd500x listens on port %s; attach with "
+                "{\"mapFile\": \"%s\", \"sourceFile\": \"%s\"}; the program starts after "
+                "configurationDone\n",
+                o->debug, map_path, o->source);
+        fputs("planc-run: attach now\n", stderr);
+        fflush(stderr);
+    }
     argv[na] = NULL;
     memset(&io, 0, sizeof io);
     io.in_path = in_path;

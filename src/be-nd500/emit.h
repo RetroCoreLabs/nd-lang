@@ -35,6 +35,27 @@ char *nd500_emit(const ir_unit *unit, size_t *len);
 char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug);
 
 /**
+ * @brief The same as nd500_emit_g() with `debug` 1, and the stabs a debugger needs to name
+ *        what it shows (src/ndlink writes them into the source map of the domain, ndlink -m):
+ *
+ *          .stabs "SOURCE",0144,0,0,0          N_SO (100): the source file, at the top
+ *          .stabs "NAME",044,0,0,LABEL          N_FUN (36): a routine, at its entry
+ *          .stabs "NAME:TYPE",0200,0,0,OFFSET   N_LSYM (128): a named local of that routine,
+ *                                               at B + OFFSET (ir_frame_name)
+ *          .stabs "NAME:TYPE",046,0,0,LABEL     N_STSYM (38): a data-element of the module
+ *
+ *        TYPE is the text of ir_var.dbg_type / ir_frame_name.dbg_type, or, when the front end
+ *        gave none, "byte", "word" or "N bytes" from the size. A stab is a symbol of the
+ *        object, no byte of its text or data: the text and data are those of nd500_emit().
+ *
+ * @param unit    the first unit from the front end; not changed.
+ * @param len     if not NULL, gets the length of the text without the closing NUL.
+ * @param source  the source file as the N_SO stab names it; NULL: nd500_emit_g(unit, len, 1).
+ * @return as nd500_emit().
+ */
+char *nd500_emit_src(const ir_unit *unit, size_t *len, const char *source);
+
+/**
  * @brief The same as nd500_emit(), and the facts of the register memory are added to
  *        `facts` while the text is written (src/ir/ir_facts.h): for `planc --emit c`,
  *        which throws the text away.

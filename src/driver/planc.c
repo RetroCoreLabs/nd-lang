@@ -387,7 +387,8 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
     else
     {
         assembly = c->opt.data_layout == 100 ? nd100_emit_g(unit, assembly_len, &why, c->debug ? c->in_path : NULL)
-                                             : nd500_emit_g(unit, assembly_len, c->debug);
+                                             : c->debug ? nd500_emit_src(unit, assembly_len, c->in_path)
+                                                        : nd500_emit_g(unit, assembly_len, 0);
     }
     if (assembly == NULL)
     {

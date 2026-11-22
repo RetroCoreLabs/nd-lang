@@ -1094,8 +1094,9 @@ static item *items_append(items *out, report *r)
 }
 
 /* A line that starts with '.': .text and .data switch the part, the .byte / .long lines of
- * a written-out jump get their length, .globl and .stabd (the line entry of planc -g,
- * emit.c debug_line; a symbol of the object, no byte of the text) have none, any other
+ * a written-out jump get their length, .globl, .stabd (the line entry of planc -g,
+ * emit.c debug_line) and .stabs (the names of planc -g, emit.c dbg_routine_names; each a
+ * symbol of the object, no byte of the text) have none, any other
  * directive in the text part is refused.
  * Returns -1 after a message, else 0. */
 static int scan_directive(item *it, span s, int *in_text, report *r)
@@ -1124,7 +1125,8 @@ static int scan_directive(item *it, span s, int *in_text, report *r)
         it->kind = K_CODE;
         it->size = count * (is(d, ".long") ? 4 : 1);
     }
-    else if (*in_text && !is(d, ".globl") && !is(d, ".stabd"))
+    else if (*in_text && !is(d, ".globl") && !is(d, ".stabd") &&
+             !is(d, ".stabs"))
     {
         fail(r, it->line, it->line_len,
              "nd500 back end, jump sizes: a directive in the text part "

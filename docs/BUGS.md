@@ -4742,3 +4742,19 @@ and program file are the real compiler's (e2e_nd100).
 
 Measured after the fix: `planc_dap_locals_100` passes (Locals P=4 X=4 Y=5 Z=3, the program ends
 with BE01.out), `planc_dap_100` passes (23 checks); nd100x 107 of 107.
+
+## P5 - Debugging a PLANC program on the ND-500: what is still missing (OPEN, found 2026-11-22)
+
+`planc-run --on 500 --debug PORT` (planc -g, ndlink -m, nd500x --dap PORT --dap-wait) gives a
+breakpoint on a source line, next / stepIn / stepOut by source line, Locals of a routine, Globals of
+the module, logpoints and the end of the program as "exited" + "terminated"; the gate is
+`planc_dap_500` (tests/nd500debug/planc_dap_test.js, BE01, 22 checks). Still missing:
+
+1. The stack trace has one frame, the PC's: nd500x does not walk the frames (PREVB in the frame,
+   CP 2.3) to the callers. Its frame name is the DOM symbol with a wrong offset (nd500x
+   docs/DAP_BUG_REPORTS.md BUG-3).
+2. A value is shown only for the types `byte`, `word` and `4 bytes` and one-dimension arrays of
+   them; any other type text (records, REAL, descriptors) shows its address and the type text.
+3. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
+   one program (BE01: B 0x08000004 in MAIN, 0x0800001C in LOC). A routine with its own stack
+   (INISTACK in a routine, ENTM) has not been measured.

@@ -6,6 +6,7 @@
 add_library(ndlinklib STATIC
   nrf.c
   aout.c
+  srcmap.c
   aorder.c
   emitnrf.c
   link.c

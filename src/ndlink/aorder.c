@@ -315,15 +315,20 @@ static int aout_read_marks(struct aout_order_list *ld)
         uint32_t number = 0;
         int half;
 
-        if (aout_symbol_at(f, i, &s) != 0)
+        int named = aout_symbol_at(f, i, &s) == 0;
+
+        /* A debugger symbol is no part of the link, and one may have no name at all: the
+         * line entry .stabd of planc -g has name offset 0 (measured: nd500-as object of
+         * N100A, 2026-11-22). aout_symbol_at sets the type before it looks at the name. */
+        if ((s.type & AOUT_N_STAB) != 0)
+        {
+            continue;
+        }
+        if (!named)
         {
             aorder_fail(ld, "%s: symbol %" PRIu64 " has its name outside the string table", name,
                         (uint64_t)i);
             return -1;
-        }
-        if ((s.type & AOUT_N_STAB) != 0)
-        {
-            continue;
         }
         half = aout_sync_mark(s.name, &number);
         if (half == 0)

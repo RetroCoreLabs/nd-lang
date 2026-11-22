@@ -188,6 +188,8 @@ typedef struct
     int64_t pend_last; /* the literal pooled last into pend_text (pool_text) */
     int debug;         /* -g: a line entry in front of the code of each source line */
     uint32_t dbg_last; /* -g: the line of the entry written last (0: none yet in this piece) */
+    const char *dbg_src; /* nd500_emit_src: the source file of the N_SO stab, or NULL: no
+                            name stabs (emit.h) */
     char *pend_desc;   /* its descriptors */
     size_t pend_desc_len, pend_desc_cap;
     uint8_t *text_done;  /* per string literal of the module: 1 when its
@@ -2526,6 +2528,79 @@ static void emit_global_decls(emitter *em, const ir_unit *unit)
 }
 
 /* One module: its data, then its routines. */
+/*
+ * nd500_emit_src: the type text of a stab (emit.h) when the front end gave none - what the
+ * size says: "byte", "word" or "N bytes", the words of src/fe/lower.c dbg_type_put.
+ */
+static void dbg_size_type(uint32_t size, char *buf, size_t cap)
+{
+    if (size == 1 || size == 2)
+    {
+        snprintf(buf, cap, "%s", size == 1 ? "byte" : "word");
+    }
+    else
+    {
+        snprintf(buf, cap, "%" PRIu32 " bytes", size);
+    }
+}
+
+/* nd500_emit_src: the N_STSYM stab of every data-element that has its place in this module
+ * (not IMPORTed, not a nameless constant), with "(LO:HI)" behind the type of an array of one
+ * dimension. Written behind all of the module, where every label it names is defined. */
+static void dbg_module_vars(emitter *em, const ir_unit *unit)
+{
+    size_t i;
+    if (em->dbg_src == NULL)
+    {
+        return;
+    }
+    out(em, "        .data\n");
+    for (i = 0; i < unit->nvars; i++)
+    {
+        const ir_var *v = &unit->vars[i];
+        char label[160];
+        char type[64];
+        if (v->external || v->nameless || v->name == NULL)
+        {
+            continue;
+        }
+        if (v->dbg_type == NULL)
+        {
+            dbg_size_type(v->is_array ? v->elem_size : v->size, type, sizeof type);
+            if (v->is_array && v->elem_size != 0 && v->count != 0)
+            {
+                size_t n = strlen(type);
+                snprintf(type + n, sizeof type - n, "(%" PRId32 ":%" PRId64 ")", v->lower,
+                         (int64_t)v->lower + (int64_t)v->count - 1);
+            }
+        }
+        out(em, "\t.stabs\t\"%s:%s\",046,0,0,%s\n", v->name,
+            v->dbg_type != NULL ? v->dbg_type : type, var_name(em, v, label, sizeof label));
+    }
+}
+
+/* nd500_emit_src: the N_FUN stab of a routine at its entry label, and the N_LSYM stab of
+ * each named local of its frame (ir_routine.names): NAME:TYPE at B + offset. */
+static void dbg_routine_names(emitter *em, const ir_routine *rt, const char *label)
+{
+    const ir_frame_name *nm;
+    if (em->dbg_src == NULL || rt->name == NULL)
+    {
+        return;
+    }
+    out(em, "\t.stabs\t\"%s\",044,0,0,%s\n", rt->name, label);
+    for (nm = rt->names; nm != NULL; nm = nm->next)
+    {
+        char type[64];
+        if (nm->dbg_type == NULL)
+        {
+            dbg_size_type(nm->size, type, sizeof type);
+        }
+        out(em, "\t.stabs\t\"%s:%s\",0200,0,0,%" PRIu32 "\n", nm->name,
+            nm->dbg_type != NULL ? nm->dbg_type : type, nm->offset);
+    }
+}
+
 static void emit_unit(emitter *em, const ir_unit *unit)
 {
     size_t r;
@@ -2551,6 +2626,11 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         snprintf(em->pp, sizeof em->pp, "p_");
     }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n", unit->module);
+    if (em->dbg_src != NULL && em->module == 0)
+    {
+        /* nd500_emit_src: N_SO, the source file the line entries are lines of */
+        out(em, "\t.stabs\t\"%s\",0144,0,0,0\n", em->dbg_src);
+    }
     emit_global_decls(em, unit);
     emit_data(em, 0);
     /*
@@ -2610,6 +2690,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         grow(&em->text, &em->len, &em->cap, em->late, em->late_len);
         em->late_len = 0;
     }
+    dbg_module_vars(em, unit);
     em->string_base += unit->nstrings;
     em->module++;
 }
@@ -2794,6 +2875,11 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         out(em, "        .globl planc_start\n");
         out(em, "planc_start:\n");
         out(em, "%s%s:\n", em->pp, rt->name);
+        {
+            char lab[160];
+            snprintf(lab, sizeof lab, "%s%s", em->pp, rt->name);
+            dbg_routine_names(em, rt, lab);
+        }
         /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
@@ -2816,6 +2902,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         {
             char own[160]; /* own_routine_name: an operator name is spelt out */
             out(em, "%s:\n", own_routine_name(em, rt->name, own, sizeof own));
+            dbg_routine_names(em, rt, own);
         }
         if (rt->stack)
         {
@@ -2930,6 +3017,7 @@ static void free_after_limit(emitter *em)
 
 /* nd500_emit_g (emit.h): -g for this run, read after the memset of the emitter */
 static int run_debug;
+static const char *run_source; /* nd500_emit_src (emit.h), read like run_debug */
 
 char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug)
 {
@@ -2937,6 +3025,15 @@ char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug)
     run_debug = debug;
     text = nd500_emit(unit, len);
     run_debug = 0;
+    return text;
+}
+
+char *nd500_emit_src(const ir_unit *unit, size_t *len, const char *source)
+{
+    char *text;
+    run_source = source;
+    text = nd500_emit_g(unit, len, 1);
+    run_source = NULL;
     return text;
 }
 
@@ -2955,6 +3052,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     run_len = len;
     memset(em, 0, sizeof *em);
     em->debug = run_debug;
+    em->dbg_src = run_debug ? run_source : NULL;
     sym_em = em;
     limit_line = 0;
     if (setjmp(limit_way_back))

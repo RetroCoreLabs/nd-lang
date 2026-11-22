@@ -2,7 +2,7 @@
  * main.c - the ndlink command.
  *
  *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
- *            -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
+ *            [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
  *
  * The files are loaded in the order they are written, the way one would type them to the
@@ -14,6 +14,10 @@
  *
  * Which of the two kinds an object is, is seen from its first four bytes (aout.h), not
  * from its name.
+ *
+ * -m SOURCE.MAP: the source map of the domain for the debugger of nd500x - the line entries
+ * and the names of every nd500-as object made with planc -g, at the addresses they were
+ * loaded at (srcmap.h). An NRF object adds nothing to it.
  *
  * The order of the -l options matters, as the order of SPECIAL-LOAD lines does for the
  * real linker: a library is gone through when it is named, and a module is taken only if
@@ -65,6 +69,7 @@
 #include "link.h"
 #include "linkinfo.h"
 #include "nrf.h"
+#include "srcmap.h"
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
 static uint8_t *read_file(const char *path, size_t *len)
@@ -241,6 +246,7 @@ static void usage(void)
           "  OBJECT          an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
           "  --language NAME the language nd500-as objects count as; PLANC if not given\n"
           "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
+          "  -m SOURCE.MAP   also write the source map of the domain (planc -g objects)\n"
           "  --table-segment N, --file-segment N\n"
           "                  the segments of the real linker that show in the link\n"
           "                  information: its symbol table (0) and the domain file (1),\n"
@@ -254,6 +260,7 @@ static void usage(void)
 struct options
 {
     const char *out_path;
+    const char *map_path; /* -m: the source map, or NULL */
     int verbose;
     int nfiles;
     int emit_nrf;     /* --emit-nrf: write the NRF module of one nd500-as object */
@@ -277,6 +284,15 @@ static int parse_options(int argc, char **argv, struct options *opt)
                 return 1;
             }
             opt->out_path = argv[i];
+        }
+        else if (strcmp(argv[i], "-m") == 0)
+        {
+            if (++i >= argc)
+            {
+                usage();
+                return 1;
+            }
+            opt->map_path = argv[i];
         }
         else if (strcmp(argv[i], "--emit-nrf") == 0)
         {
@@ -361,7 +377,7 @@ static int parse_options(int argc, char **argv, struct options *opt)
 }
 
 /* Second pass: load the files in order. Returns 0, or 1 (the exit code) after the message. */
-static int load_files(ndl_linker *l, int argc, char **argv, unsigned language)
+static int load_files(ndl_linker *l, int argc, char **argv, unsigned language, FILE *map)
 {
     int i;
     for (i = 1; i < argc; i++)
@@ -373,7 +389,8 @@ static int load_files(ndl_linker *l, int argc, char **argv, unsigned language)
         int r;
 
         if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0 ||
-            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
+            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0 ||
+            strcmp(argv[i], "-m") == 0)
         {
             i++;
             continue;
@@ -402,7 +419,22 @@ static int load_files(ndl_linker *l, int argc, char **argv, unsigned language)
                 free(buf);
                 return 1;
             }
+            /* -m: where ndl_load_aout puts the text and the data (link.c: the data
+             * address moved up to NDL_DATA_ALIGNMENT, the program address as it is) */
+            uint32_t text_base = ndl_program_address(l);
+            uint32_t data_base = (ndl_data_address(l) + (NDL_DATA_ALIGNMENT - 1u)) &
+                                 ~(uint32_t)(NDL_DATA_ALIGNMENT - 1u);
             r = ndl_load_aout(l, path, buf, len, language);
+            if (r == 0 && map != NULL)
+            {
+                const char *why = "";
+                if (ndl_srcmap_object(map, buf, len, text_base, data_base, &why) < 0)
+                {
+                    fprintf(stderr, "ndlink: %s: no source map: %s\n", path, why);
+                    free(buf);
+                    return 1;
+                }
+            }
         }
         else
         {
@@ -467,7 +499,8 @@ static int emit_nrf_file(int argc, char **argv, const struct options *opt)
     for (i = 1; i < argc; i++)
     {
         if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0 ||
-            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
+            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0 ||
+            strcmp(argv[i], "-m") == 0)
         {
             i++;
         }
@@ -517,8 +550,10 @@ int main(int argc, char **argv)
     struct options opt;
     ndl_linker *l;
     ndl_domain d;
+    FILE *map = NULL; /* -m */
 
     opt.out_path = NULL;
+    opt.map_path = NULL;
     opt.verbose = 0;
     opt.nfiles = 0;
     opt.emit_nrf = 0;
@@ -548,8 +583,32 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    if (load_files(l, argc, argv, opt.language) != 0)
+    if (opt.map_path != NULL)
     {
+        map = fopen(opt.map_path, "w");
+        if (map == NULL)
+        {
+            fprintf(stderr, "ndlink: cannot write %s\n", opt.map_path);
+            ndl_destroy(l);
+            return 1;
+        }
+        fprintf(map, "; source map of %s, written by ndlink -m (src/ndlink/srcmap.h)\n",
+                opt.out_path);
+    }
+    if (load_files(l, argc, argv, opt.language, map) != 0)
+    {
+        if (map != NULL)
+        {
+            fclose(map);
+            remove(opt.map_path);
+        }
+        ndl_destroy(l);
+        return 1;
+    }
+    if (map != NULL && fclose(map) != 0)
+    {
+        fprintf(stderr, "ndlink: write to %s failed\n", opt.map_path);
+        remove(opt.map_path);
         ndl_destroy(l);
         return 1;
     }
