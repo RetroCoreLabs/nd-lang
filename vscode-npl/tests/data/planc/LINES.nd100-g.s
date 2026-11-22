@@ -1,13 +1,24 @@
 # module LINES: ND-100 code for nd100-as, written by planc
 	.text
+	.globl _5ENTR
+	.globl _5LEAV
+	.globl _5UTBY
+	.globl _5ERET
+	.globl _5UTI4
+	.globl _MAIN
+	.globl _5INIT
+	.globl _5QUIT
 	.stabs "LINES.PLNC",100,0,0,Lgso
 Lgso:
 	.file "LINES.PLNC"
 Lv0:			# STACK
+	.stabs "STACK:word(0:300)",0x26,0,0,Lv0
 	.space 301
 Lv1:			# N
+	.stabs "N:word",0x26,0,0,Lv1
 	.space 1
 Lv2:			# TOTAL
+	.stabs "TOTAL:word",0x26,0,0,Lv2
 	.space 1
 Lr0:			# TWICE
 Ll0:
@@ -21,6 +32,7 @@ Lg0:
 	jpl i Lp1
 Lp0:	.word _5ENTR
 Lp1:	.word _5LEAV
+	.stabs "TWICE",0x24,0,0,Lr0
 Lr1:			# SHOW
 Ll3:
 	copy ad1 sl dx
@@ -74,6 +86,7 @@ Lp7:	.word _5ERET
 Lp8:	.word Lt2
 Lp9:	.word _5UTI4
 Lp10:	.word _5LEAV
+	.stabs "SHOW",0x24,0,0,Lr1
 Lt0:
 	.word 0x4100
 Lt1:
@@ -135,3 +148,4 @@ Lp14:	.word Lr0
 Lp15:	.word _5ERET
 Lp16:	.word Lr1
 Lp17:	.word _5QUIT
+	.stabs "MAIN",0x24,0,0,_MAIN

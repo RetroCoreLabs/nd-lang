@@ -1,7 +1,7 @@
 // planc_dap_test.js - a PLANC program debugged on the ND-100, under SINTRAN III on nd100x, through
 // the debug protocol (DAP): planc-run --on 100 --debug PORT boots and runs tests/oracle100/N100A.PLNC,
 // this client attaches with the source map planc-run wrote, sets a breakpoint on source line 12,
-// continues, and steps over two lines.
+// waits for the program to reach it, and steps over two lines.
 //
 //   node planc_dap_test.js PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
@@ -15,9 +15,7 @@
 // The port is ND100_DEBUG_TEST_PORT, default 4791.
 'use strict';
 const fs = require('fs');
-const net = require('net');
-const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { missingTools, checker, startRun, lineOf, snapshot, dec } = require('./dap_lib');
 
 const [plancRun, source, outFile, work] = process.argv.slice(2);
 if (!plancRun || !source || !outFile || !work) {
@@ -25,131 +23,19 @@ if (!plancRun || !source || !outFile || !work) {
     process.exit(2);
 }
 const port = Number(process.env.ND100_DEBUG_TEST_PORT || 4791);
-const missing = [];
-const readable = (p) => p && fs.existsSync(p);
-if (!readable(process.env.ND100X)) missing.push('ND100X');
-if (!readable(process.env.ND100_IMAGE)) missing.push('ND100_IMAGE');
-for (const tool of [process.env.ND100_AS || 'nd100-as', 'ndtool', 'bash']) {
-    if (spawnSync(tool, ['--help'], { input: '', encoding: 'utf8' }).error) missing.push(tool);
-}
-if (process.platform === 'win32') missing.push('Linux (planc-run --on 100)');
+const missing = missingTools();
 if (missing.length > 0) {
     console.log('NOT RUN: planc_dap_test needs ' + missing.join(', '));
     process.exit(77);
 }
-
-let checks = 0;
-let failed = 0;
-function check(cond, text) {
-    checks++;
-    if (!cond) {
-        failed++;
-        console.log('FAIL ' + text);
-    }
-}
-
-// The debug protocol on a socket: Content-Length framed JSON, as VS Code speaks it.
-class Client {
-    constructor(socket) {
-        this.socket = socket;
-        this.buf = Buffer.alloc(0);
-        this.msgs = [];
-        this.seq = 1;
-        this.wake = null;
-        socket.on('data', (d) => {
-            this.buf = Buffer.concat([this.buf, d]);
-            for (;;) {
-                const split = this.buf.indexOf('\r\n\r\n');
-                if (split < 0) break;
-                const n = Number(/Content-Length: (\d+)/i.exec(this.buf.slice(0, split).toString())[1]);
-                if (this.buf.length < split + 4 + n) break;
-                const m = JSON.parse(this.buf.slice(split + 4, split + 4 + n).toString('utf8'));
-                if (process.env.DAP_TRACE) console.log('<< ' + JSON.stringify(m).slice(0, 400));
-                this.msgs.push(m);
-                this.buf = this.buf.slice(split + 4 + n);
-                if (this.wake) this.wake();
-            }
-        });
-    }
-    send(command, args) {
-        const seq = this.seq++;
-        const b = Buffer.from(JSON.stringify({ seq, type: 'request', command, arguments: args || {} }), 'utf8');
-        if (process.env.DAP_TRACE) console.log('>> ' + command + ' ' + JSON.stringify(args || {}));
-        this.socket.write(Buffer.concat([Buffer.from('Content-Length: ' + b.length + '\r\n\r\n'), b]));
-        return seq;
-    }
-    async until(test, what, ms) {
-        const end = Date.now() + (ms || 15000);
-        for (;;) {
-            const i = this.msgs.findIndex(test);
-            if (i >= 0) return this.msgs.splice(i, 1)[0];
-            if (Date.now() > end) throw new Error('no ' + what);
-            await new Promise((resolve) => { this.wake = resolve; setTimeout(resolve, 50); });
-        }
-    }
-    async request(command, args, ms) {
-        const seq = this.send(command, args);
-        return this.until((m) => m.type === 'response' && m.request_seq === seq, command, ms);
-    }
-}
-
-fs.mkdirSync(work, { recursive: true });
-const src = path.resolve(source);
-const map = path.join(work, path.basename(src).replace(/\.[^.]*$/, '') + '.srcmap');
-let said = '';
-let printed = '';
-const run = spawn(plancRun, ['--on', '100', '--debug', String(port), '--work', work, src], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-run.stdout.on('data', (d) => { printed += d.toString(); });
-run.stderr.on('data', (d) => { said += d.toString(); });
-const ended = new Promise((resolve) => run.on('exit', (code) => resolve(code)));
-
-async function connect() {
-    // planc-run compiles, copies the pack and starts nd100x first: up to two minutes
-    for (let tries = 0; tries < 1200; tries++) {
-        const s = await new Promise((resolve) => {
-            const c = net.connect(port, '127.0.0.1');
-            c.on('connect', () => resolve(c));
-            c.on('error', () => resolve(null));
-        });
-        if (s) return s;
-        if (run.exitCode !== null) break;
-        await new Promise((r) => setTimeout(r, 100));
-    }
-    throw new Error('nd100x did not listen on port ' + port);
-}
-
-async function lineOf(c, threadId) {
-    const st = await c.request('stackTrace', { threadId });
-    const f = st.body.stackFrames[0];
-    return { line: f ? f.line : undefined, file: f && f.source ? f.source.path || f.source.name : undefined, pc: f && f.instructionPointerReference };
-}
-
-// Every variable of the top frame, two levels deep, keyed the way VS Code keys them: the scope's name, then the names on the way
-// down ("Registers/P"). VS Code marks a value as changed (the colour debugView.valueChangedHighlight) when the variable with the
-// same key had another value at the last stop: its key is `variable:<parent key>:<name>`, and a scope's key is
-// `scope:<name>:<index>`, with no frame number in it (read in the VS Code workbench code, 2026-11-22). So the marking works when
-// the names stay the same from stop to stop; nothing has to be sent for it.
-async function snapshot(c, threadId) {
-    const st = await c.request('stackTrace', { threadId });
-    const frame = st.body.stackFrames[0];
-    const out = new Map();
-    if (!frame) return out;
-    const scopes = await c.request('scopes', { frameId: frame.id });
-    for (const s of (scopes.body && scopes.body.scopes) || []) {
-        const vars = await c.request('variables', { variablesReference: s.variablesReference });
-        for (const v of (vars.body && vars.body.variables) || []) {
-            out.set(s.name + '/' + v.name, v.value);
-            if (v.variablesReference > 0) {
-                const kids = await c.request('variables', { variablesReference: v.variablesReference });
-                for (const k of (kids.body && kids.body.variables) || []) out.set(s.name + '/' + v.name + '/' + k.name, k.value);
-            }
-        }
-    }
-    return out;
-}
+const t = checker();
+const check = t.check;
+const run = startRun(plancRun, source, work, port);
+const src = run.src;
+const map = run.map;
 
 async function main() {
-    const c = new Client(await connect());
+    const c = await run.connect();
     const init = await c.request('initialize', { adapterID: 'nd100x', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path' });
     check(init.success, 'initialize failed');
     check(fs.existsSync(map), 'planc-run wrote no source map ' + map);
@@ -159,9 +45,7 @@ async function main() {
     check(bp.success && bp.body.breakpoints.length === 1 && bp.body.breakpoints[0].verified, 'the breakpoint on line 12 is not verified: ' + JSON.stringify(bp.body));
     await c.request('configurationDone');
     c.msgs = c.msgs.filter((m) => !(m.type === 'event' && m.event === 'stopped'));
-    const cont = await c.request('continue', { threadId: 1 });
-    check(cont.success, 'continue failed');
-    // the boot, the log in, the load and the start of the program: minutes
+    // the machine runs (it booted before the attach); the program starts after configurationDone
     const hit = await c.until((m) => m.type === 'event' && m.event === 'stopped', 'stop at the breakpoint on line 12', 600000);
     const tid = hit.body.threadId || 1;
     check(hit.body.reason === 'breakpoint', 'stopped for reason ' + hit.body.reason + ', expected breakpoint');
@@ -171,7 +55,6 @@ async function main() {
     let before = await snapshot(c, tid);
     // the module's variables (Globals, from the GLOBAL lines of the source map): at line 12 a is 7, b 300, and c
     // holds b - a of line 10, 293; the value nd100x shows is "DECIMAL (OCTAL)"
-    const dec = (v) => (v === undefined ? undefined : Number(String(v).split(' ')[0]));
     check(dec(before.get('Globals/A')) === 7 && dec(before.get('Globals/B')) === 300 && dec(before.get('Globals/C')) === 293,
         'Globals at line 12: A ' + before.get('Globals/A') + ', B ' + before.get('Globals/B') + ', C ' + before.get('Globals/C') + ', expected 7, 300, 293');
     // STACK (0:300) opens to its 301 elements, [0] to [300]
@@ -205,23 +88,17 @@ async function main() {
     }
     await c.request('setBreakpoints', { source: { path: src }, breakpoints: [] });
     await c.request('continue', { threadId: tid });
-    const code = await Promise.race([ended, new Promise((r) => setTimeout(() => r('timeout'), 300000))]);
+    const code = await Promise.race([run.ended, new Promise((r) => setTimeout(() => r('timeout'), 300000))]);
     check(code === 0, 'planc-run ended with ' + code);
     const want = fs.readFileSync(outFile, 'latin1').replace(/\r/g, '');
-    check(printed.replace(/\r/g, '') === want, 'the program printed\n' + printed + '\nexpected\n' + want);
+    check(run.printed.replace(/\r/g, '') === want, 'the program printed\n' + run.printed + '\nexpected\n' + want);
     try { await c.request('disconnect', {}, 3000); } catch (e) { /* nd100x is gone with planc-run */ }
     c.socket.destroy();
 }
 
 main().catch((e) => { check(false, e.message); }).finally(async () => {
-    if (run.exitCode === null) {
-        // planc-run was started here, as the leader of a process group of its own: SIGTERM to that
-        // group (its PID) reaches the script under it, which stops
-        // nd100x by the PIDs it recorded when it gets the signal
-        process.kill(-run.pid, 'SIGTERM');
-        await ended;
-    }
-    if (failed) console.log('--- planc-run said:\n' + said);
-    console.log(checks + ' checks, ' + failed + ' failed');
-    process.exit(failed ? 1 : 0);
+    await run.stop();
+    if (t.failed) console.log('--- planc-run said:\n' + run.said);
+    console.log(t.checks + ' checks, ' + t.failed + ' failed');
+    process.exit(t.failed ? 1 : 0);
 });

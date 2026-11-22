@@ -129,11 +129,6 @@ static int read_symbols(conv *cv)
     {
         FAIL(cv, "out of memory");
     }
-    if (cv->nsyms > AOUT16_MAX_SYMBOLS)
-    {
-        FAIL(cv, "the object has %u symbols; nd100-as numbers them in 12 bits and writes the wrong"
-             " symbol into a relocation word above %u", cv->nsyms, AOUT16_MAX_SYMBOLS);
-    }
     syms = cv->syms;
     for (i = 0; i < cv->nsyms; i++)
     {
@@ -146,6 +141,17 @@ static int read_symbols(conv *cv)
         syms[i].name = (const char *)obj + cv->str_at + strx;
         syms[i].type = rd16(e + AOUT16_SYM_TYPE);
         syms[i].value = rd16(e + AOUT16_SYM_VALUE);
+        /* a relocation word names an undefined symbol by its number in 12 bits: nd100-as writes
+         * the wrong symbol, without a message, for one numbered 4096 or more (measured on
+         * CHATSV). Other symbols are never named that way, so there may be more of them (the
+         * line entries of planc -g; planc names every undefined one first, emit100.c
+         * dbg_names). */
+        if (i >= AOUT16_MAX_SYMBOLS && syms[i].type == (AOUT16_N_UNDF | AOUT16_N_EXT))
+        {
+            FAIL(cv, "the undefined symbol %s has the number %u; nd100-as numbers them in 12 bits"
+                 " and writes the wrong symbol into a relocation word above %u", syms[i].name, i,
+                 AOUT16_MAX_SYMBOLS - 1u);
+        }
         if (syms[i].type == AOUT16_N_MAIN)
         {
             if (cv->main_name != NULL)
@@ -160,7 +166,8 @@ static int read_symbols(conv *cv)
             cv->nmoved++; /* looked up by name where the entry is written */
         }
         else if ((syms[i].type & 0xffu) == AOUT16_N_SO || (syms[i].type & 0xffu) == AOUT16_N_SOL ||
-                 (syms[i].type & 0xffu) == AOUT16_N_SLINE || syms[i].type == AOUT16_N_STSYM)
+                 (syms[i].type & 0xffu) == AOUT16_N_SLINE || syms[i].type == AOUT16_N_STSYM ||
+                 syms[i].type == AOUT16_N_FUN || syms[i].type == AOUT16_N_LSYM)
         {
             /* planc -g: source file and line entries, for the debugger only */
         }
@@ -406,6 +413,54 @@ static int map_add(char **buf, size_t *len, size_t *cap, const char *text)
     return 0;
 }
 
+/* Does an N_FUN stab (planc -g) stand at this text word? */
+static int has_fun_at(const conv *cv, unsigned value)
+{
+    unsigned i;
+    for (i = 0; i < cv->nsyms; i++)
+    {
+        if (cv->syms[i].type == AOUT16_N_FUN && cv->syms[i].value == value)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The CODE line of a source line's address: "CODE:ADDRESS -> W1 W2 ..." (octal), the first words
+ * of the text from text word `at` on that are loaded as they are (relocation word 0, or only an
+ * 8-bit displacement against the text: emit_text_word), at most AOUT16_CODE_WORDS, ended by the
+ * first word the linker changes. nd100x compares them with the words in memory when a breakpoint
+ * at that address stops, so a stop counts only in this program: SINTRAN runs other programs at
+ * the same virtual addresses on the same level with the same PCR (docs/BUGS.md P4). No line when
+ * the first word is changed by the linker. */
+static int code_row(const conv *cv, unsigned at, unsigned addr, char **map, size_t *mlen,
+                    size_t *mcap)
+{
+    char row[160];
+    size_t n;
+    unsigned k;
+
+    n = (size_t)snprintf(row, sizeof row, "CODE:%06o ->", addr);
+    for (k = 0; k < AOUT16_CODE_WORDS && at + k < cv->ntext; k++)
+    {
+        unsigned i = at + k;
+        unsigned rel = rd16(cv->obj + cv->rel_at + ((size_t)AOUT16_WORD_BYTES * i));
+        if (!(rel == 0 || ((rel & AOUT16_REL_8) && (rel & AOUT16_REL_MASK) == AOUT16_REL_TEXT)))
+        {
+            break;
+        }
+        n += (size_t)snprintf(row + n, sizeof row - n, " %06o",
+                              rd16(cv->obj + cv->text_at + ((size_t)AOUT16_WORD_BYTES * i)));
+    }
+    if (k == 0)
+    {
+        return 0;
+    }
+    snprintf(row + n, sizeof row - n, "\n");
+    return map_add(map, mlen, mcap, row);
+}
+
 char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, size_t why_size)
 {
     conv cv;
@@ -453,6 +508,20 @@ char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, 
                                 : (y->type >> 8) & 0xffu;
             snprintf(row, sizeof row, "%s:%u -> %06o\n", file, line, addr);
             bad |= map_add(&map, &mlen, &mcap, row);
+            bad |= code_row(&cv, y->value, addr, &map, &mlen, &mcap);
+        }
+        else if (y->type == AOUT16_N_FUN)
+        {
+            /* a routine by its PLANC name at its first word (planc -g) */
+            snprintf(row, sizeof row, "FUNC:%s -> %06o\n", y->name, addr);
+            bad |= map_add(&map, &mlen, &mcap, row);
+        }
+        else if (y->type == AOUT16_N_LSYM)
+        {
+            /* "ROUTINE:NAME:TYPE" and the B displacement of the local's word, a number with sign
+             * (the base is not added: it is no address) */
+            snprintf(row, sizeof row, "LOCAL:%s -> %d\n", y->name, (int)(int16_t)y->value);
+            bad |= map_add(&map, &mlen, &mcap, row);
         }
         else if (y->type == AOUT16_N_STSYM)
         {
@@ -461,9 +530,10 @@ char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, 
             snprintf(row, sizeof row, "GLOBAL:%s -> %06o\n", y->name, addr);
             bad |= map_add(&map, &mlen, &mcap, row);
         }
-        else if (y->type == (AOUT16_N_TEXT | AOUT16_N_EXT))
+        else if (y->type == (AOUT16_N_TEXT | AOUT16_N_EXT) && !has_fun_at(&cv, y->value))
         {
-            /* a global routine: its name without one leading underscore, as nd100-ld -m and
+            /* a global routine (one that has no N_FUN stab of planc -g at the same word; with it,
+             * the stab's name is the FUNC line, the name the LOCAL lines use): its name without one leading underscore, as nd100-ld -m and
              * the BRF unit name it */
             snprintf(row, sizeof row, "FUNC:%s -> %06o\n",
                      y->name[0] == '_' ? y->name + 1 : y->name, addr);

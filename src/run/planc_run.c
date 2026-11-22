@@ -71,12 +71,15 @@
  *                                                 and PLANC-1BANK; only read, the script
  *                                                 works on a copy)
  *   --input LINE      as for 500
- *   --debug PORT      nd100x is started with its debugger on PORT (-d -p PORT). The CPU waits
- *                     at address 0 until a debug client connects (attach with mapFile
- *                     WORK/NAME.srcmap, sourceFile FILE.PLNC, programFromFirstStop: the
- *                     program whose breakpoint stops first is the one the session follows)
- *                     and continues; then SINTRAN boots, the program is loaded and started
- *                     as without --debug. The attach arguments are printed on stderr.
+ *   --debug PORT      nd100x is started with its debugger on PORT (--debugger-no-pause -p
+ *                     PORT). SINTRAN boots and the program is loaded as without --debug; then
+ *                     the line "planc100-oracle: attach now" comes on stderr, a debug client
+ *                     attaches (mapFile WORK/NAME.srcmap, sourceFile FILE.PLNC,
+ *                     programFromFirstStop: the program whose breakpoint stops first is the
+ *                     one the session follows) and the program starts when the client has
+ *                     sent configurationDone. Attaching before that line would let a
+ *                     breakpoint stop in SINTRAN's boot (BUGS.md P4). The attach arguments
+ *                     are printed on stderr.
  *
  * WORK: --work DIR, or the folder planc-run in the temporary folder (TMPDIR, TEMP or TMP;
  * /tmp when none is set). The files there are written again on every run and kept after
@@ -103,6 +106,7 @@
 #else
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
@@ -867,6 +871,7 @@ static int run_on_100(const run_options *o)
     char output[1500];
     char summary[1500];
     char input[2048];
+    char notice[16]; /* --debug: the descriptor number of a copy of stderr (ND100_DEBUG_NOTICE_FD) */
     const char *argv[16];
     size_t at = 0;
     char *text;
@@ -968,10 +973,26 @@ static int run_on_100(const run_options *o)
                                o->input[i]);
     }
     input[at] = '\0';
+    /* --debug: where the script writes "attach now" - a copy of the standard error of this
+     * process, which the client reads (the script's own output goes to the log). A descriptor
+     * the script inherits, not /proc/PID/fd/2: when stderr is a socket (node gives its children
+     * sockets) that path cannot be opened (ENXIO, measured). Descriptor 9 or above: dup(2) gave 3,
+     * which the script reopens on the emulator's keyboard fifo (exec 3<>"$FIFO"), so the notice
+     * went to the emulator (measured). --on 100 runs on Linux only. */
+    notice[0] = '\0';
+    if (o->debug != NULL)
+    {
+        int keep = fcntl(2, F_DUPFD, 9);
+        if (keep >= 0)
+        {
+            snprintf(notice, sizeof notice, "%d", keep);
+        }
+    }
     if (set_env("ND100X", o->nd100x) != 0 || set_env("ND100_IMAGE", o->image) != 0 ||
         set_env("ND100_WORK", nd100_work) != 0 || set_env("ORACLE_NO_LISTS", "1") != 0 ||
         set_env("ORACLE_INPUT", input) != 0 || make_folder(nd100_work) != 0 ||
-        (o->debug != NULL && set_env("ND100_DEBUG_PORT", o->debug) != 0))
+        (o->debug != NULL && set_env("ND100_DEBUG_PORT", o->debug) != 0) ||
+        (o->debug != NULL && notice[0] != '\0' && set_env("ND100_DEBUG_NOTICE_FD", notice) != 0))
     {
         fprintf(stderr, "planc-run: cannot set up the session (environment or %s)\n", nd100_work);
         return 5;
@@ -989,9 +1010,10 @@ static int run_on_100(const run_options *o)
         /* what a debug client sends in its attach request (nd100x src/debugger/debugger.c,
          * cmd_attach_callback; libdap dap_server_cmds.c reads the fields) */
         fprintf(stderr,
-                "planc-run: the debugger of nd100x listens on port %s; attach with "
-                "{\"mapFile\": \"%s\", \"sourceFile\": \"%s\", \"programFromFirstStop\": true}, "
-                "then continue\n",
+                "planc-run: the debugger of nd100x will listen on port %s; when the line "
+                "\"planc100-oracle: attach now\" comes (after the boot and the load), attach with "
+                "{\"mapFile\": \"%s\", \"sourceFile\": \"%s\", \"programFromFirstStop\": true}; "
+                "the program starts after configurationDone\n",
                 o->debug, map_path, o->source);
     }
     status = exit_code(runcmd_to_log(argv, log_path, NULL));

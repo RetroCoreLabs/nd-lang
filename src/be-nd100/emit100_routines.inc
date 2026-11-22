@@ -2099,6 +2099,11 @@ static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
     }
     out(em, "Lr%d:\t\t\t# %s\n", (int)(rt - em->unit->routines), rt->name ? rt->name : "");
     print_routine(em);
+    {
+        char label[24];
+        snprintf(label, sizeof label, "Lr%d", (int)(rt - em->unit->routines));
+        dbg_routine(em, rt, label);
+    }
     print_texts(em);
     start = routine_end(em, start);
     finish_routine(em);

@@ -467,7 +467,6 @@ typedef struct
     const char *dbg_src;
     uint32_t dbg_pending; /* the line of the statement that has not made a line yet */
     int dbg_n;            /* the number of the next Lg label */
-    int dbg_vars;         /* -g: the data-element stabs written (each one is a symbol of the object) */
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -3455,30 +3454,143 @@ static void settle(emitter *em, int64_t start)
 
 /* -g: the symbols of the object. nd100-as keeps the number of an undefined symbol in 12 bits of
  * the relocation word (bits 15..4, src/brf/aout2brf.h), and writes the wrong symbol, without a
- * message, when the table is longer (measured on CHATSV: 4172 symbols, a REF to XMPFREA came
- * out as MEMBERL). Every line entry is a symbol, so the text is refused when the entries and
- * the names the text uses could fill the table. The names are counted as every word that starts
- * with an underscore, which is more than the symbols there are (an upper bound). */
+ * message, when that number is 4096 or more (measured on CHATSV: 4172 symbols, a REF to XMPFREA
+ * came out as MEMBERL). nd100-as numbers the symbols in the order it first meets them
+ * (symbol.c, aout16.c sym_remap), and every line entry and every variable stab is a symbol. So
+ * with -g every name the text uses (a word that starts with an underscore) is named once with
+ * `.globl` right after `.text` (`at`), in front of every stab: the undefined ones then have the
+ * lowest numbers, whatever the number of entries behind them. Only names are refused: more
+ * than 4096 of them cannot all have a number. Each of these names is global already (an entry
+ * of this unit, a routine or data-element of another, a library routine); `.globl` changes
+ * nothing for them but their place in the table. aout2brf refuses an object in which an
+ * undefined symbol has a number of 4096 or more. */
 #define NDAS_MAX_SYMBOLS 4096
-static void dbg_check(emitter *em)
+static void dbg_names(emitter *em, size_t at)
 {
-    size_t i;
+    char *head = NULL;
+    size_t hlen = 0;
+    size_t hcap = 0;
     size_t names = 0;
+    size_t i = 0;
+    int in_comment = 0;
+    int in_string = 0;
+
     if (em->dbg_src == NULL || em->why != NULL)
     {
         return;
     }
-    for (i = 0; i + 1 < em->len; i++)
+    for (i = at; i < em->len; i++)
     {
-        if (em->out[i + 1] == '_' && em->out[i] != '_' && !isalnum((unsigned char)em->out[i]))
+        char c = em->out[i];
+        if (c == '\n')
         {
-            names++;
+            in_comment = 0;
+            in_string = 0;
+            continue;
+        }
+        if (c == '"' && !in_comment)
+        {
+            in_string = !in_string; /* the text of .stabs and .file: names in it are no symbols */
+            continue;
+        }
+        if (c == '#' && !in_string)
+        {
+            in_comment = 1; /* a comment to the end of the line: no symbol */
+        }
+        if (in_comment || in_string || c != '_' || (i > at && (em->out[i - 1] == '_' ||
+                                                  isalnum((unsigned char)em->out[i - 1]))))
+        {
+            continue;
+        }
+        {
+            size_t n = 1;
+            size_t k;
+            int seen = 0;
+            while (i + n < em->len &&
+                   (em->out[i + n] == '_' || isalnum((unsigned char)em->out[i + n])))
+            {
+                n++;
+            }
+            /* a name already in the list: "\t.globl NAME\n" */
+            for (k = 0; k + 8 + n < hlen + 1 && !seen; k++)
+            {
+                if (memcmp(head + k, "\t.globl ", 8) == 0 && memcmp(head + k + 8, em->out + i, n) == 0 &&
+                    head[k + 8 + n] == '\n')
+                {
+                    seen = 1;
+                }
+            }
+            if (!seen)
+            {
+                if (hlen + n + 10 > hcap)
+                {
+                    size_t want = (hcap ? hcap * 2 : 1024) + n + 10;
+                    char *grown = (char *)realloc(head, want);
+                    if (grown == NULL)
+                    {
+                        free(head);
+                        em->why = "out of memory";
+                        return;
+                    }
+                    head = grown;
+                    hcap = want;
+                }
+                memcpy(head + hlen, "\t.globl ", 8);
+                memcpy(head + hlen + 8, em->out + i, n);
+                head[hlen + 8 + n] = '\n';
+                hlen += n + 9;
+                names++;
+            }
+            i += n - 1;
         }
     }
-    if ((size_t)em->dbg_n + (size_t)em->dbg_vars + names + 2 > NDAS_MAX_SYMBOLS)
+    if (names > NDAS_MAX_SYMBOLS)
     {
-        em->why = "-g: more line entries than nd100-as can number (4096 symbols in an object, "
+        free(head);
+        em->why = "-g: more names than nd100-as can number (4096 undefined symbols in an object, "
                   "12 bits in the relocation word); compile this module without -g";
+        return;
+    }
+    if (hlen > 0)
+    {
+        out(em, "%*s", (int)hlen, ""); /* room at the end, then the text moves up */
+        if (em->why == NULL)
+        {
+            memmove(em->out + at + hlen, em->out + at, em->len - hlen - at);
+            memcpy(em->out + at, head, hlen);
+        }
+    }
+    free(head);
+}
+
+/*
+ * -g: the stabs of a routine for the debugger's view of its variables (aout2brf.h,
+ * AOUT16_N_FUN and AOUT16_N_LSYM): the routine's name at its label, then each named local that
+ * is no array (ir_frame_name) with the B displacement this back end gave its word
+ * (frame_peek: "LDA ,B d" reaches it). A local that is not one word, or that the B register
+ * does not reach, is left out. Call it after print_routine, when the frame is laid out.
+ */
+static void dbg_routine(emitter *em, const ir_routine *rt, const char *label)
+{
+    const ir_frame_name *nm;
+    if (em->dbg_src == NULL || em->why != NULL || rt->name == NULL)
+    {
+        return;
+    }
+    out(em, "\t.stabs \"%s\",0x24,0,0,%s\n", rt->name, label);
+    for (nm = rt->names; nm != NULL; nm = nm->next)
+    {
+        int d;
+        if (nm->size != 2)
+        {
+            continue;
+        }
+        d = frame_peek(em, (int64_t)nm->offset);
+        if (d == FRAME_NONE)
+        {
+            continue;
+        }
+        out(em, "\t.stabs \"%s:%s:word\",0x80,0,0,%d\n", rt->name, nm->name, d);
     }
 }
 
@@ -3493,7 +3605,7 @@ static void print_routine(emitter *em)
         if (em->dbg_src != NULL && it->dbgline != 0 && it->dbgline != last_line)
         {
             /* one entry for the first instruction of a run of one source line: every entry is
-             * a symbol of the object, and nd100-as numbers symbols in 12 bits (dbg_check) */
+             * a symbol of the object, and nd100-as numbers symbols in 12 bits (dbg_names) */
             last_line = it->dbgline;
             /* the form of ccom -g: N_SLINE (68) with the address given by a label */
             out(em, "\t.stabn 68,0,%u,Lg%d\nLg%d:\n", (unsigned)it->dbgline, em->dbg_n,
@@ -3768,7 +3880,6 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
             {
                 out(em, "\t.stabs \"%s:%s\",0x26,0,0,Lv%d\n", v->name, kind, (int)i);
             }
-            em->dbg_vars++;
         }
         if (v->init == NULL)
         {
@@ -3880,6 +3991,7 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
     out(em, "\t.stabs \"%s\",0x2a,0,0,0\n", main_name);
     out(em, "%s:\n", main_name);
     print_routine(em);
+    dbg_routine(em, rt, main_name);
     print_texts(em); /* the texts of the main program; those of a routine stand
                                    after that routine (N100E 550-555) */
     /* ROUND TWELVE (D2, probe EN1): a routine may be written behind the main program; it is
@@ -4000,6 +4112,7 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
 {
     emitter em;
     size_t i;
+    size_t names_at = 0; /* -g: where dbg_names puts the .globl list */
     int64_t data_words;
     int64_t placed = 0;  /* words of data-elements written (emit_data) */
     uint32_t bodies = 0; /* routines with a body written so far */
@@ -4018,6 +4131,7 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
+    names_at = em.len; /* -g: the .globl list of every name goes here (dbg_names) */
     if (em.dbg_src != NULL)
     {
         /* the source file of the line entries, in the form of ccom -g (N_SO 100, then the file) */
@@ -4077,7 +4191,7 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
     /* every data-element must have been written: one the front end counts behind more
      * routines than this back end wrote would be left out without a word */
     check_data_written(&em, unit, bodies);
-    dbg_check(&em);
+    dbg_names(&em, names_at);
     emit_free(&em);
     if (em.why)
     {

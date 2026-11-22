@@ -47,4 +47,12 @@ if(NODE_EXECUTABLE)
                    ${CMAKE_SOURCE_DIR}/tests/oracle100/N100A.out
                    ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_100)
   set_tests_properties(planc_dap_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+  # The parameters and locals of a routine in the Locals scope (planc_dap_locals_test.js, BE01,
+  # its own port 4792 so it can run beside planc_dap_100)
+  add_test(NAME planc_dap_locals_100
+           COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_locals_test.js
+                   $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/BE01.PLNC
+                   ${CMAKE_SOURCE_DIR}/tests/oracle100/BE01.out
+                   ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_locals_100)
+  set_tests_properties(planc_dap_locals_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 endif()

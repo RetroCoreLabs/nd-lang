@@ -51,9 +51,11 @@
 #   ORACLE_PUT       files put on the pack copy where they are named, before the $INCLUDE files
 #                    are looked for: USER/NAME:TYPE=HOSTFILE, separated by blanks
 #   ORACLE_NO_RUN    1 = build the program and do not start it
-#   ND100_DEBUG_PORT start nd100x with its debugger on this port (-d -p PORT); the boot
-#                    waits for a debug client to continue the CPU (ND100_DEBUG_WAIT s,
-#                    default 600), the run stage waits ND100_DEBUG_RUN_TIMEOUT s (3600)
+#   ND100_DEBUG_PORT start nd100x with its debugger on this port (--debugger-no-pause -p
+#                    PORT); SINTRAN boots and the program is loaded as without it, then
+#                    the script says "attach now" and waits for a debug client to finish its
+#                    set-up (ND100_DEBUG_WAIT s, default 600) before it starts the program; the
+#                    run stage waits ND100_DEBUG_RUN_TIMEOUT s (3600)
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #
 # Each output directory receives:
@@ -430,21 +432,28 @@ exec 3<>"$FIFO"          # held open so the emulator never reads end of file on 
 
 NPROBE=${#NAMES[@]}
 TOTAL=$(( ND100_BOOT_TIMEOUT + NPROBE * 3 * ORACLE_TIMEOUT + 120 ))
-# ND100_DEBUG_PORT: nd100x is started with its debugger on that port (-d -p PORT). With -d the
-# CPU waits at address 0 until a debug client connects and continues, so the boot clock starts
-# at the first character on the console, and the client gets ND100_DEBUG_WAIT seconds for that.
-# The run stage then waits ND100_DEBUG_RUN_TIMEOUT seconds for the program, which stops at
-# breakpoints for as long as the person at the debugger likes.
+# ND100_DEBUG_PORT: nd100x is started with its debugger on that port and the CPU running
+# (--debugger-no-pause -p PORT). The client attaches AFTER the boot and the load, when the
+# script says so, and the program is started only when nd100x says the client is set up
+# ("nd100x: debug client configured" in emulator.err, after configurationDone). Why: nd100x
+# ties the breakpoints to the program of the first stop (programFromFirstStop), and during the
+# boot SINTRAN runs code at the program's addresses (BUGS.md P4). The run stage then waits
+# ND100_DEBUG_RUN_TIMEOUT seconds for the program, which stops at breakpoints for as long as
+# the person at the debugger likes.
 DBG=()
 RUN_TIMEOUT="$ORACLE_TIMEOUT"
 if [ -n "${ND100_DEBUG_PORT:-}" ]; then
-    DBG=(-d -p "$ND100_DEBUG_PORT")
+    DBG=(--debugger-no-pause -p "$ND100_DEBUG_PORT")
     RUN_TIMEOUT="${ND100_DEBUG_RUN_TIMEOUT:-3600}"
     TOTAL=$(( TOTAL + ${ND100_DEBUG_WAIT:-600} + RUN_TIMEOUT ))
 fi
 ( cd "$RUN" && exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
 PID=$!
 T0=$SECONDS
+# defined before its first use, the wait for a debugger client below: used before, it was
+# "command not found" there, that wait ended at once and the boot time ran while the client
+# had the machine stopped
+alive() { [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; }
 # the nd100x process itself is the one child of that timeout(1)
 n=0
 while [ -z "$EMU" ] && [ $n -lt 50 ]; do
@@ -452,14 +461,6 @@ while [ -z "$EMU" ] && [ $n -lt 50 ]; do
     [ -z "$EMU" ] && sleep 0.1
     n=$((n+1))
 done
-if [ -n "${ND100_DEBUG_PORT:-}" ]; then
-    echo "planc100-oracle: the debugger of nd100x waits for a client on port $ND100_DEBUG_PORT" >&2
-    n=0
-    while [ ! -s "$LOG" ] && alive && [ $n -lt $(( ${ND100_DEBUG_WAIT:-600} * 10 )) ]; do
-        sleep 0.1; n=$((n+1))
-    done
-    T0=$SECONDS
-fi
 
 MARK=0
 clean_keepcr() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g'; }
@@ -472,7 +473,6 @@ slice() { tail -c +$(( $1 + 1 )) "$LOG" | head -c $(( $2 - $1 )) | clean; }
 # does: text in front of a carriage return that is not the end of the line is dropped.
 slice_over() { tail -c +$(( $1 + 1 )) "$LOG" | head -c $(( $2 - $1 )) | clean_keepcr | sed -e 's/\r*$//' -e 's/^.*\r//'; }
 send() { MARK=$(logsize); printf '%s\r' "$1" >&3; }
-alive() { [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; }
 
 # wait_prompt PROMPT SECONDS [REGEX]
 # Returns 0 when the screen text since the last send ENDS with a new line and PROMPT, and has
@@ -700,6 +700,24 @@ for n in "${NAMES[@]}"; do
         # server) is built and not started
         S_RUN[$i]="run: not started (ORACLE_NO_RUN or %norun)"
     elif [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
+        if [ -n "${ND100_DEBUG_PORT:-}" ]; then
+            # the client attaches now, after the boot and the load (BUGS.md P4); the program
+            # starts when nd100x has the client's breakpoints
+            # also to planc-run's standard error, a descriptor it hands down by number
+            # (ND100_DEBUG_NOTICE_FD): this script's own output goes to planc-run's log, which
+            # the client does not read
+            echo "planc100-oracle: attach now: the debugger of nd100x listens on port $ND100_DEBUG_PORT" >&2
+            case "${ND100_DEBUG_NOTICE_FD:-}" in
+            [0-9]*) echo "planc100-oracle: attach now: the debugger of nd100x listens on port $ND100_DEBUG_PORT" >&"$ND100_DEBUG_NOTICE_FD" ;;
+            esac
+            w=0
+            while ! grep -q "^nd100x: debug client configured" "$RUN/emulator.err" 2>/dev/null &&
+                  alive && [ $w -lt $(( ${ND100_DEBUG_WAIT:-600} * 10 )) ]; do
+                sleep 0.1; w=$((w+1))
+            done
+            grep -q "^nd100x: debug client configured" "$RUN/emulator.err" 2>/dev/null ||
+                echo "planc100-oracle: no debug client set up in ${ND100_DEBUG_WAIT:-600} s; the program runs without one" >&2
+        fi
         r0=$(logsize)
         send "$n"
         # the text typed at this program: its "%in=TEXT" field, else ORACLE_INPUT

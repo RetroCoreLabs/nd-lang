@@ -4658,3 +4658,71 @@ own, the ND-500 back end in front of INIT / ENTM. The step and test of a FOR loo
 Without -g no text changes: every one of the 2809 corpus sources that compile for the ND-500 and 2258 for
 the ND-100 gives, with -g and the line entries taken out, the text without -g byte for byte. Unit tests
 `be_nd100.line_entries`, `be_nd500.line_entries`; `LINES.nd100-g.s` saved again from the fixed compiler.
+
+## P4 - Debugging a PLANC program on the ND-100: a breakpoint can stop in SINTRAN's boot instead of the program (FIXED 2026-11-22)
+
+`planc-run --on 100 --debug PORT` starts nd100x with its debugger waiting for a client before the
+boot, and the client attaches and sets its breakpoints at once. nd100x ties breakpoints to one
+program by "the first stop" (attach argument `programFromFirstStop`): the level and page table of the
+first breakpoint that stops become the program's. During the boot, code of SINTRAN runs at the same
+virtual addresses as the program, so the first stop can be SINTRAN's.
+
+Measured: `planc_dap_locals_100` (tests/oracle100/BE01.PLNC, breakpoint on line 34, address 611B)
+stopped at 611B with B = 10574B, before the program was loaded; SINTRAN then gave no ENTER prompt in
+180 s. `planc_dap_100` (N100A, line 12, address 160B) passes only because 160B is not reached during
+the boot. F5 in VS Code does the same as the tests.
+
+A second fault in the same path, fixed with this entry: `tools/oracle/planc100-oracle.sh` used
+`alive` in the wait for a debug client before the function was defined ("command not found"), so the
+wait ended at once and the boot time ran while the client had the machine stopped.
+
+Tried: boot, log in and load first; then tell the client to attach (`planc100-oracle: attach now`,
+written to a copy of planc-run's standard error on descriptor 9 or above), wait until nd100x says
+the client has finished its set-up (`nd100x: debug client configured`), and only then start the
+program. `planc_dap_100` now passes (23 checks). It does NOT fix BE01, so the cause is not the boot
+alone.
+
+Measured on BE01 with the attach after the load (four runs, 2026-11-22):
+
+- run 1 and 2: stop at 611B, B = 10574B, all four locals 0; after `continue` the program did not end
+  in 300 s in run 1, it ended with the right output in run 2;
+- run 3: stop at 611B, B = 10574B. Level 1 has PCR 041606B (PT 1, APT 3, ring 2) and PTM set. The
+  words at B - 122 through the APT (`dspace:0x1102@1`) are 0 0 0 0 0, through the PT
+  (`ispace:0x1102@1`) 000001 120617 170733 146156 173777 - neither holds 4 4 5 3, which the program
+  stores there (`sta ,b -120` ... in BE01.100.s) and prints correctly;
+- run 4: no stop at all in 600 s.
+
+- run 5: stop at 611B, B = 10574B. The code at LOC's start, 600B (0x180), through level 1's PT is
+  hex cc4f cc62 0807 3b8e b072; BE01.100.o has cd67 ba0a 0005 4986 0988 there (`copy ad1 sl dx`,
+  `jpl i`, 5, `lda ,b -122`, `sta ,b -120`).
+
+So the stop is NOT in BE01 (proved by run 5): the breakpoint matches the virtual address 611B on
+level 1 in whatever program runs there, and the first such stop ties the session to that program.
+B = 10574B in every stop, before and after the load, points the same way.
+
+The fix, in three parts:
+
+- `aout2brf -S` writes after each source line a `CODE:ADDRESS -> W1 W2 ...` line: up to four words of
+  the program's code from that address on, those the linker loads as they are (`code_row`,
+  src/brf/aout2brf.c; test `test_srcmap`).
+- nd100x's libsymbols reads the CODE lines (`symbols_find_code`), and its plain line reader now skips
+  GLOBAL and CODE lines (a GLOBAL line had been read as a source file named GLOBAL).
+- nd100x gives each source-line breakpoint those words (`bkpt_manager_expect_code`) and counts a hit
+  only when memory, read through the page table the level fetches with, holds them
+  (`entry_code_matches`, src/cpu/cpu_bkpt.c).
+
+A fourth fault came out on the way: nd100x refused `setBreakpoints` with an empty list ("Missing
+required breakpoint information") and kept the old breakpoints, so after `continue` the program
+stopped at line 34 again on the next call of LOC and never ended. VS Code sends that empty list when
+the last breakpoint of a file is removed. nd100x now clears them.
+
+A fifth came out in the gates: with the stabs of routines and locals, `planc -g` refused CHATSV ("more
+line entries than nd100-as can number"). The limit was counted over every symbol, but only an
+undefined symbol is named by its number in a relocation word (12 bits; nd100-as `relwrd`, numbers in
+the order the assembler first meets a name). Now planc -g names every name of the text once with
+`.globl` right after `.text` (emit100.c `dbg_names`), so those have the lowest numbers, and aout2brf
+refuses only an undefined symbol numbered 4096 or more. CHATSV -g: 98 names, 3719 stabs; its object
+and program file are the real compiler's (e2e_nd100).
+
+Measured after the fix: `planc_dap_locals_100` passes (Locals P=4 X=4 Y=5 Z=3, the program ends
+with BE01.out), `planc_dap_100` passes (23 checks); nd100x 107 of 107.

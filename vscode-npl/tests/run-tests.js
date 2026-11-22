@@ -570,15 +570,16 @@ function asmLineMapChecks() {
     const p100text = fs.readFileSync(path.join(data, 'planc', 'LINES.nd100-g.s'), 'latin1');
     const p100 = a.buildAsmLineMap('planc-nd100', p100text);
     cases('map PLANC ND-100', p100,
-        [[6, [[18, 21]]],               // @ * 2 RETURN, up to the pointer words Lp0
-         [10, [[30, 34]]],              // IF ... THEN: the test only
-         [12, [[50, 53]]],              // ENDIF: its mark and the labels behind the IF, no instruction
-         [11, [[35, 49]]], [13, [[54, 68]]], [21, [[105, 111]]],
-         [20, [[100, 104], [112, 119]]],// FOR: the start, and the step and test of the loop up to the mark of ENDFOR
-         [22, [[120, 124]]],            // ENDFOR: its mark and the labels behind the loop
-         [17, [[88, 96]]],              // INISTACK stack: SAX 0, the call of 5INIT and its five words
+        [[6, [[29, 32]]],               // @ * 2 RETURN, up to the pointer words Lp0
+         [10, [[42, 46]]],              // IF ... THEN: the test only
+         [12, [[62, 65]]],              // ENDIF: its mark and the labels behind the IF, no instruction
+         [11, [[47, 61]]], [13, [[66, 80]]], [21, [[118, 124]]],
+         [20, [[113, 117], [125, 132]]],// FOR: the start, and the step and test of the loop up to the mark of ENDFOR
+         [22, [[133, 137]]],            // ENDFOR: its mark and the labels behind the loop
+         [17, [[101, 109]]],             // INISTACK stack: SAX 0, the call of 5INIT and its five words
          [19, []]],                     // an empty line
-        [[14, 0], [26, 0], [22, 0], [87, 0], [90, 17], [37, 11], [106, 21], [114, 20], [122, 22]]);
+        // the .globl list of the names (planc -g puts it first) and the .stabs lines of the variables (0x26) and the routines (0x24) belong to no source line
+        [[3, 0], [25, 0], [15, 0], [35, 0], [38, 0], [33, 0], [100, 0], [103, 17], [49, 11], [119, 21], [127, 20], [135, 22]]);
     // planc -g on the ND-500 (planc -g LINES.PLNC): ".stabd 0104,0,LINE" with LINE in octal; nd500-as assembles the text
     const p500text = fs.readFileSync(path.join(data, 'planc', 'LINES.nd500-g.s'), 'latin1');
     const p500 = a.buildAsmLineMap('planc-nd500', p500text);

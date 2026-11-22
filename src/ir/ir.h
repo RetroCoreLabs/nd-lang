@@ -986,6 +986,20 @@ struct ir_local_array
     ir_local_array *next; /* in the order of the declarations */
 };
 
+/*
+ * A named local of a routine that is no array: where it lies in the frame, for a debugger's
+ * view of the variables (planc -g; the ND-100 back end writes it as a stab, aout2brf -S as a
+ * LOCAL line of the source map). Nothing is compiled from it.
+ */
+typedef struct ir_frame_name ir_frame_name;
+struct ir_frame_name
+{
+    const char *name;     /* upper case, as in the source */
+    uint32_t offset;      /* byte offset from the frame base, as the IRX_LOCAL of it */
+    uint32_t size;        /* bytes */
+    ir_frame_name *next;  /* in the order of the declarations */
+};
+
 struct ir_routine
 {
     const char *name;     /* upper case */
@@ -1061,6 +1075,11 @@ struct ir_routine
     ir_local_array *arrays; /* ND-100 only: the arrays and BYTES declared in this
                                    routine, in the order of the declarations (see
                                    ir_local_array), or NULL */
+    ir_frame_name *names;   /* the named locals of the frame that are no array, in the order
+                                   of the declarations, or NULL: for a debugger only (planc -g),
+                                   no back end needs it to compile. For a routine declared inside
+                                   another one they are on the OUTERMOST routine, whose frame
+                                   they lie in. */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the

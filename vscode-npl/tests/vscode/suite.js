@@ -208,11 +208,12 @@ exports.run = async function run() {
 
         const t1 = await until(async () => { const t = await hoverText(nplDoc.uri, 1, 3); return /INTEGER/.test(t) ? t : undefined; }, 8000);
         check(t1 !== undefined, 'hover on INTEGER in NPL source gives text: ' + JSON.stringify((t1 || '').slice(0, 120)));
-        const macDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-mac');
+        // the MAC text of hover.npl, the one waited for above: other MAC text tabs of earlier steps can still be open
+        const macDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-mac' && d.getText().includes(')FILL'));
         const fillLine = macDoc.getText().split('\n').findIndex((l) => l.startsWith(')FILL'));
         const t2 = await hoverText(macDoc.uri, fillLine, 2);
         check(/FILL/.test(t2) && t2.length > 100, 'hover on )FILL in the MAC text tab gives the command text: ' + JSON.stringify(t2.slice(0, 120)));
-        const lstDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-lst');
+        const lstDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-lst' && d.getText().includes(')KILL'));
         const lines = lstDoc.getText().split('\n');
         const killLine = lines.findIndex((l) => l.includes(')KILL'));
         const t3 = await hoverText(lstDoc.uri, killLine, lines[killLine].indexOf(')KILL') + 2);
@@ -331,20 +332,20 @@ exports.run = async function run() {
         };
         if (ready === true) {
             const first = await inSource(7, 'line 7, 30 =: pears');
-            check(JSON.stringify(litOf(first, viewOf('planc-nd100').document.uri).lines) === '[[29,32]]', 'ND-100: line 7 is lines 29-32 (.stabn 68,0,7 .. sta i Lp2)');
+            check(JSON.stringify(litOf(first, viewOf('planc-nd100').document.uri).lines) === '[[38,41]]', 'ND-100: line 7 is lines 38-41 (.stabn 68,0,7 .. sta i Lp2)');
             check(JSON.stringify(litOf(first, viewOf('planc-nd500').document.uri).lines) === '[[26,27]]', 'ND-500: line 7 is lines 26-27 (.stabd 0104,0,07, w move $30,d_PEARS)');
             await inSource(8, 'line 8');
-            // the cursor in the ND-100 view on saa 30 (line 31): the source lights line 7, the view its whole code
+            // the cursor in the ND-100 view on saa 30 (line 40; the .globl list of the names and the .stabs lines of the three data-elements stand above it): the source lights line 7, the view its whole code
             const v100 = viewOf('planc-nd100');
             const ved = await vscode.window.showTextDocument(v100.document, v100.viewColumn);
-            ved.selection = new vscode.Selection(30, 1, 30, 1);
+            ved.selection = new vscode.Selection(39, 1, 39, 1);
             await sleep(700);
             const fromView = await lit();
-            console.log('lit, cursor on ND-100 view line 31: ' + JSON.stringify(fromView));
+            console.log('lit, cursor on ND-100 view line 40: ' + JSON.stringify(fromView));
             const s = litOf(fromView, t0201.uri);
             check(s !== undefined && JSON.stringify(s.lines) === '[[7,7]]', 'cursor in the ND-100 view on saa 30: the source lights line 7: ' + JSON.stringify(s && s.lines));
             const own = litOf(fromView, v100.document.uri);
-            check(own !== undefined && JSON.stringify(own.lines) === '[[29,32]]', 'and the view lights the whole code of line 7: ' + JSON.stringify(own && own.lines));
+            check(own !== undefined && JSON.stringify(own.lines) === '[[38,41]]', 'and the view lights the whole code of line 7: ' + JSON.stringify(own && own.lines));
             await inSource(11, 'back in the source, line 11');
             await inSource(7, 'line 7 again');
             // a change of the source makes the views again (planc.ts); the highlight must follow the new text
@@ -388,7 +389,7 @@ exports.run = async function run() {
             // and every view must be lit on its new text
             const v1 = viewOf('planc-nd100');
             const ved1 = await vscode.window.showTextDocument(v1.document, v1.viewColumn);
-            ved1.selection = new vscode.Selection(30, 1, 30, 1);
+            ved1.selection = new vscode.Selection(39, 1, 39, 1);
             await sleep(500);
             const e5 = new vscode.WorkspaceEdit();
             e5.insert(t0201.uri, new vscode.Position(9, 0), '  1 =: pears\n'); // below the source cursor (line 7)

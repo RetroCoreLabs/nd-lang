@@ -203,8 +203,10 @@ async function runOn100(): Promise<void> {
 // the line entries, writes its source map and starts nd100x with its debugger on PORT; this session connects to that port and
 // sends attach with the map (plancAttachArguments). The debug adapter is the one inside nd100x, as for NPL; the session below
 // only carries the messages between VS Code and that port, changes the file paths on the way on Windows (the debugger runs in
-// WSL and knows the WSL paths), and sends continue after configurationDone: with its debugger on, nd100x holds the CPU at
-// address 0 until it is told to go, and SINTRAN then boots, the program is loaded and started.
+// WSL and knows the WSL paths). The session connects only when planc-run says "planc100-oracle: attach now" on its standard
+// error: SINTRAN has booted and the program is loaded by then (nd100x runs with --debugger-no-pause), and the script starts the
+// program after nd100x says the client sent configurationDone. Attached before the boot, a breakpoint stopped in SINTRAN's
+// code at the program's addresses (docs/BUGS.md P4).
 
 const plancRuns = new Map<string, childProcess.ChildProcess>(); // debug session id -> its planc-run
 
@@ -237,7 +239,6 @@ class PlancDebugSession implements vscode.DebugAdapter {
     private readonly emitter = new vscode.EventEmitter<vscode.DebugProtocolMessage>();
     readonly onDidSendMessage = this.emitter.event;
     private buf = Buffer.alloc(0);
-    private configurationDone = -1;
 
     constructor(private readonly socket: net.Socket, private readonly attach: Record<string, unknown>, private readonly windows: boolean) {
         socket.on('data', (d: Buffer) => this.received(d));
@@ -255,11 +256,6 @@ class PlancDebugSession implements vscode.DebugAdapter {
             if (this.buf.length < split + 4 + n) return;
             const msg = JSON.parse(this.buf.subarray(split + 4, split + 4 + n).toString('utf8')) as Record<string, unknown>;
             this.buf = this.buf.subarray(split + 4 + n);
-            if (msg.type === 'response' && msg.request_seq === this.configurationDone) {
-                // the CPU waits at address 0: let it go once the breakpoints are set (seq 0: its answer is not passed on)
-                this.write({ seq: 0, type: 'request', command: 'continue', arguments: { threadId: 1 } });
-            }
-            if (msg.type === 'response' && msg.request_seq === 0) continue;
             this.emitter.fire((this.windows ? changePaths(msg, windowsPath) : msg) as vscode.DebugProtocolMessage);
         }
     }
@@ -274,7 +270,6 @@ class PlancDebugSession implements vscode.DebugAdapter {
         if (msg.type === 'request' && msg.command === 'attach') {
             msg.arguments = { ...(msg.arguments as Record<string, unknown>), ...this.attach };
         }
-        if (msg.type === 'request' && msg.command === 'configurationDone') this.configurationDone = msg.seq as number;
         this.write(this.windows ? changePaths(msg, wslPath) : msg);
     }
 
@@ -282,6 +277,20 @@ class PlancDebugSession implements vscode.DebugAdapter {
         this.socket.destroy();
         this.emitter.dispose();
     }
+}
+
+// How long the boot and the load may take before planc-run says "attach now" (the tests wait as long: tests/nd100debug/dap_lib.js)
+const ATTACH_WAIT_SECONDS = 900;
+
+// Waits until the text planc-run wrote to its standard error has a line that starts with "planc100-oracle: attach now"
+// (tools/oracle/planc100-oracle.sh); false when it does not come in `seconds` or planc-run ended.
+async function attachNow(said: () => string, seconds: number, gone: () => boolean): Promise<boolean> {
+    const end = Date.now() + seconds * 1000;
+    while (!/^planc100-oracle: attach now/m.test(said())) {
+        if (gone() || Date.now() > end) return false;
+        await new Promise((r) => setTimeout(r, 200));
+    }
+    return true;
 }
 
 // Connects to the port, trying for `seconds` (planc-run compiles and copies the pack image before nd100x listens).
@@ -325,10 +334,17 @@ class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
         const proc = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'], detached: !windows });
         plancRuns.set(session.id, proc);
         let gone = false;
+        let said = '';
         proc.stdout?.on('data', (d: Buffer) => out.append(d.toString('latin1')));
-        proc.stderr?.on('data', (d: Buffer) => out.append(d.toString('latin1')));
+        proc.stderr?.on('data', (d: Buffer) => { const s = d.toString('latin1'); said += s; out.append(s); });
         proc.on('error', (e: Error) => { gone = true; out.appendLine('planc-run could not be started: ' + e.message); });
         proc.on('exit', (code) => { gone = true; plancRuns.delete(session.id); out.appendLine('planc-run ended with ' + String(code)); });
+        // the boot of SINTRAN and the load take minutes; a line that STARTS with the words (planc-run's first line quotes them)
+        if (!(await attachNow(() => said, ATTACH_WAIT_SECONDS, () => gone))) {
+            if (!gone) proc.kill();
+            void vscode.window.showErrorMessage('PLANC: planc-run never said "attach now" (see the output "PLANC debug").');
+            return undefined;
+        }
         const socket = await connectPort(port, 180, () => gone);
         if (socket === undefined) {
             void vscode.window.showErrorMessage('PLANC: the debugger of nd100x did not come up on port ' + port + ' (see the output "PLANC debug").');

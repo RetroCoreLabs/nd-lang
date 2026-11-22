@@ -120,6 +120,15 @@ enum aout16_type
  * its bounds; the IR holds sizes, not the PLANC type). Passed over for the BRF file; the source
  * map gets `GLOBAL:NAME:TYPE -> ADDRESS` for the nd100x debugger. */
 #define AOUT16_N_STSYM 0x26u
+/* The stabs of a routine that `planc -g` writes for the debugger: N_FUN (24H) with the routine's
+ * name at its label, and N_LSYM (80H) for each named one-word local, "ROUTINE:NAME:word" with the
+ * B displacement of its word as the value (a number, not an address):
+ *     .stabs "SUM",0x24,0,0,Lr2
+ *     .stabs "SUM:TOTAL:word",0x80,0,0,-170
+ * Passed over for the BRF file; the source map gets FUNC:ROUTINE -> ADDRESS and
+ * LOCAL:ROUTINE:NAME:word -> DISPLACEMENT (decimal, with sign), the lines nd100x reads. */
+#define AOUT16_N_FUN   0x24u
+#define AOUT16_N_LSYM  0x80u
 
 /*
  * The relocation word of one text word (the AOUT16_REL_ constants):
@@ -140,6 +149,10 @@ enum aout16_type
 #define AOUT16_REL_ABS    012u     /* absolute (refused here)                                */
 #define AOUT16_REL_UNDEXT 014u     /* an undefined external symbol; the symbol number says which */
 #define AOUT16_REL_SYMBOL_SHIFT 4u /* bits 15..4: the number of the symbol                  */
+
+/* The most words a CODE line of the source map holds (aout2brf_srcmap): the words nd100x
+ * compares with memory at a breakpoint stop, to know the stop is in this program. */
+#define AOUT16_CODE_WORDS 4u
 /* The symbols an object can name in a relocation word: 12 bits. nd100-as writes the number modulo this,
  * without a message (measured with the line entries of planc -g, CHATSV). */
 #define AOUT16_MAX_SYMBOLS 4096u

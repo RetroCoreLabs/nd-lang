@@ -147,9 +147,11 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
       aout2brf -S a GLOBAL line, nd100x reads it; planc_dap_100 checks A, B, C and that C is marked).
       A BYTE data-element takes a whole word and is stored with STA (measured: `65 =: x` is `saa 65;
       sta i`), so it is shown as a word, rightly; one-byte elements only occur in BYTES arrays.
-      Left: (1) the elements of an array (only its type and address are shown); (2) the variables of a
-      routine's frame (B-relative, LOCAL lines); (3) the old value beside the new one, if the owner wants it
-      (VS Code shows only the colour).
+      The elements of a word array are shown under it (planc_dap_100: STACK has 301). A routine's
+      parameters and scalar locals are shown in Locals (planc -g writes their B displacements, aout2brf -S
+      LOCAL lines; planc_dap_locals_100: BE01's LOC has P=4 X=4 Y=5 Z=3).
+      Left: (1) arrays, records and descriptor parameters in Locals (only word scalars now); (2) the old
+      value beside the new one, if the owner wants it (VS Code shows only the colour).
 - [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing

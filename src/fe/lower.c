@@ -9111,6 +9111,22 @@ static void lower_local(lowerer *lw, const fe_node *d)
     }
     f = add_fsym(lw, y, F_SLOT, frame_alloc(lw, size * y->count, align));
     f->dims = dims;
+    if (dims.ndims == 0 && y->count == 1 && y->name != NULL)
+    {
+        /* for a debugger (ir.h, ir_frame_name): appended, so the list is in the order of the
+         * declarations */
+        ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+        ir_frame_name **at = &lw->routine->names;
+        memset(nm, 0, sizeof *nm);
+        nm->name = y->name;
+        nm->offset = f->offset;
+        nm->size = size;
+        while (*at != NULL)
+        {
+            at = &(*at)->next;
+        }
+        *at = nm;
+    }
 }
 
 /* "NEW array-type (lo:hi) =: array-pointer" (the measured order is in lower_desc_store): the
@@ -10624,6 +10640,28 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->out_size = ri->sig.out_size;
         out->in_real = ri->sig.in_real;
         out->out_real = ri->sig.out_real;
+        {
+            /* the parameters that are a value in their slot (F_SLOT in find_fsym: no array, no
+             * record, no STANDARD routine), for a debugger (ir.h, ir_frame_name); the locals
+             * follow them in lower_local_decl */
+            int k;
+            ir_frame_name **at = &out->names;
+            for (k = 0; k < ri->sig.nparams && (uint32_t)k < r->nformals; k++)
+            {
+                if (ri->sig.is_desc[k] || ri->sig.is_rec[k] || ri->sig.standard ||
+                    r->formals[k] == NULL || r->formals[k]->name == NULL)
+                {
+                    continue;
+                }
+                ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+                memset(nm, 0, sizeof *nm);
+                nm->name = r->formals[k]->name;
+                nm->offset = ri->sig.offset[k];
+                nm->size = ri->sig.size[k];
+                *at = nm;
+                at = &nm->next;
+            }
+        }
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;

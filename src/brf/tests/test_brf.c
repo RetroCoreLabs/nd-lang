@@ -543,8 +543,8 @@ static void test_convert_line_stabs(void)
  * every address moves by 1241. */
 static void test_srcmap(void)
 {
-    static const uint16_t text[0600] = {0};
-    static const uint16_t rel[0600] = {0};
+    static uint16_t text[0600];
+    static uint16_t rel[0600];
     static const char *const names[] = {"N100A.PLNC", "N100A.PLNC", "_MAIN", "_MAIN", "5",
                                         "6", "", "12", "_5INIT", "300"};
     static const unsigned types[] = {0x64, 0x64, 0x22, 0x2a, 0x544, 0x644, 0x744, 0xc44, 0x20,
@@ -554,22 +554,41 @@ static void test_srcmap(void)
                                 "# Format: filename:line -> address\n"
                                 "FUNC:MAIN -> 000470\n"
                                 "N100A.PLNC:5 -> 000470\n"
+                                "CODE:000470 -> 146117 134412\n"
                                 "N100A.PLNC:6 -> 000477\n"
+                                "CODE:000477 -> 000000 000000 000000 000000\n"
                                 "N100A.PLNC:7 -> 000501\n"
+                                "CODE:000501 -> 000000 000000 000000 000000\n"
                                 "N100A.PLNC:12 -> 000540\n"
-                                "N100A.PLNC:300 -> 000557\n";
+                                "CODE:000540 -> 044606 124003 000000 000000\n"
+                                "N100A.PLNC:300 -> 000557\n"
+                                "CODE:000557 -> 000000 000000 000000 000000\n";
     static const char want1241[] = "# Source map for nd100x DAP debugger\n"
                                    "# Format: filename:line -> address\n"
                                    "FUNC:MAIN -> 001731\n"
                                    "N100A.PLNC:5 -> 001731\n"
+                                   "CODE:001731 -> 146117 134412\n"
                                    "N100A.PLNC:6 -> 001740\n"
+                                   "CODE:001740 -> 000000 000000 000000 000000\n"
                                    "N100A.PLNC:7 -> 001742\n"
+                                   "CODE:001742 -> 000000 000000 000000 000000\n"
                                    "N100A.PLNC:12 -> 002001\n"
-                                   "N100A.PLNC:300 -> 002020\n";
+                                   "CODE:002001 -> 044606 124003 000000 000000\n"
+                                   "N100A.PLNC:300 -> 002020\n"
+                                   "CODE:002020 -> 000000 000000 000000 000000\n";
     obj o;
     char why[300] = "";
     char *map;
 
+    /* the words of the CODE lines: at line 5 two words, then a word the linker fills (a
+     * reference to symbol 0) ends the line; at line 12 a jump with an 8-bit displacement against
+     * the text is loaded as it is, so it stays in the line. The words do not move with the base. */
+    text[0470] = 0146117;
+    text[0471] = 0134412;
+    rel[0472] = 014;
+    text[0540] = 0044606;
+    text[0541] = 0124003;
+    rel[0541] = 005;
     make_obj(&o, text, rel, 0600, names, types, values, 10, 0);
     map = aout2brf_srcmap(o.b, o.n, 0, why, sizeof why);
     CHECK(map != NULL && strcmp(map, want0) == 0);
@@ -580,6 +599,10 @@ static void test_srcmap(void)
     free(map);
     map = aout2brf_srcmap(o.b, o.n, 01241, why, sizeof why);
     CHECK(map != NULL && strcmp(map, want1241) == 0);
+    if (map != NULL && strcmp(map, want1241) != 0)
+    {
+        printf("%s", map);
+    }
     free(map);
     /* not an object: refused with the converter's reason */
     map = aout2brf_srcmap((const uint8_t *)"xx", 2, 0, why, sizeof why);
@@ -607,9 +630,10 @@ static void test_load_base(void)
     CHECK(brf_load_base("FREE: P x\nBrl: LOAD A\n", "A", &base) == -1); /* unreadable FREE */
 }
 
-/* nd100-as numbers the symbols of an object in the 12 bits of the relocation word and writes
+/* nd100-as names an undefined symbol in a relocation word by its number in 12 bits and writes
  * the wrong symbol above 4095 without a message (measured on CHATSV with the line entries of
- * planc -g); the converter refuses such an object. */
+ * planc -g); the converter refuses an object with an undefined symbol numbered 4096 or more.
+ * More symbols of other kinds are taken: the line entries are never named in a relocation. */
 static void test_convert_too_many_symbols(void)
 {
     static const uint16_t text[1] = {0};
@@ -626,8 +650,33 @@ static void test_convert_too_many_symbols(void)
         types[i] = 0x22;
         values[i] = 0;
     }
+    /* 4096 line entries, then an undefined symbol numbered 4096: refused */
+    for (i = 0; i < 4096; i++)
+    {
+        names[i] = "5";
+        types[i] = 0x544;
+    }
+    names[4096] = "_EXT";
+    types[4096] = 0x20;
     make_obj(&o, text, rel, 1, names, types, values, 4097, 0);
     expect_refused(__LINE__, &o, "12 bits");
+    /* the undefined symbol first, then the 4096 line entries: taken */
+    names[0] = "_EXT";
+    types[0] = 0x20;
+    names[4096] = "5";
+    types[4096] = 0x544;
+    make_obj(&o, text, rel, 1, names, types, values, 4097, 0);
+    {
+        size_t n = 0;
+        char why[300] = "";
+        uint8_t *b = aout2brf(o.b, o.n, &n, why, sizeof why);
+        CHECK(b != NULL);
+        if (b == NULL)
+        {
+            printf("refused: %s\n", why);
+        }
+        free(b);
+    }
 }
 
 /* What the converter cannot carry into BRF is refused, with the reason. */
