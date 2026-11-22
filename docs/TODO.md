@@ -130,13 +130,6 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
   linker's (first unit at 0, MAIN 470 = its offset in the object); a source breakpoint stops the program
   under SINTRAN when nd100x is given the map by `launch` before the boot; stepping and breakpoints do not
   know which program runs, so a step ends in another program when SINTRAN switches.
-- [ ] 2a In nd100x (its repository; the owner or its session): (1) a breakpoint and a step belong to one
-      program: stop only when the level and the page table of the running level (PIL and the PCR page-table
-      field) are those the program had when the session began (or that a launch argument names);
-      a step that leaves the program runs until the program is back, at the next line; (2) find why a
-      breakpoint on the first instruction of a `:PROG` (entered by a level switch) is missed; (3) `launch`
-      on an attached, running machine crashes (signal 11); (4) a way to load a map without `launch`
-      before the boot (e.g. attach with a map file), so that the session can start after log in.
 - [ ] 2b-rest The second unit's load address is not measured: a program of two units (the oracle's
       `A.PLNC+B.PLNC` form) to see that the second LOAD goes to the `FREE: P` start of the first
       (src/brf/loadlog.h reads it so; planc-run loads one unit only and refuses a base other than 0).
@@ -145,8 +138,11 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
       script client. On Windows (wsl.exe, the paths changed between the two forms) not tried at all.
 - [ ] 2d-rest The stopped line lights the ND-100 assembly view (asmlink.ts `showStoppedLine`, called on each
       stop): not tested in tests/vscode (needs nd100x and the pack in that VS Code instance).
-- [ ] 2f nd100x: `setBreakpoints` with an empty list (clearing a file's breakpoints) answers
-      "Command failed" (measured in the planc_dap_100 session); its repository.
+- [ ] 2f nd100x BUGS.md D4: `setBreakpoints` with an empty list (clearing a file's breakpoints) answers
+      "Command failed". Also nd100x D3: a step's temporary breakpoints stay armed when a user breakpoint ends it.
+- [ ] 2g Changed values marked when the program stops: the registers and variables that changed since the
+      last stop, with the old value (owner 2026-11-22: early). A comparison from stop to stop in nd100x's
+      debugger; needs no step-back records (docs/step-back-design-2026-11-22.md section 7).
 - [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing
@@ -157,7 +153,15 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
 
 - [ ] 4.1 The tree for the editor: trivia, ranges, error nodes, round trip (H2); recovery so a broken file still gives a tree (H3;
       Q13 decides how far).
-- [ ] 4.2 Go to definition, references, rename, completion, signature help, formatting (H4).
+- [ ] 4.2 The same editor features in every ND language (owner 2026-11-22; the rule and the measured table:
+      `docs/editor-features.md`). The gaps, each with a test on a real file:
+      - all languages: find references, rename, signature help, workspace symbol search, formatting;
+      - PLANC: completion, quick fixes, a colouring test; NPL: semantic colouring, the 2 colouring faults (P1);
+      - MAC and the MAC listing: errors while typing, completion, go to definition, outline (a MAC language
+        server, or mac --lsp); a colouring test for the listing;
+      - ND-100 and ND-500 assembly: errors while typing, completion, go to definition, outline (an assembler
+        language server or the assemblers' messages);
+      - ND C: errors while typing, hover, completion, go to definition, outline (ours, beside VS Code's C).
 - [ ] 4.3 The lint rules not yet built (H5).
 - [ ] 4.4 The message table also feeds the language server and the docs (C16 rest).
 - Done when: one unit test for each feature, and the owner has used them on a tutorial program.
@@ -167,7 +171,13 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
 - [ ] 5.1 PC: `#line` and gdb, stop on a PLANC line (H7). The quickest of the three.
 - [ ] 5.2 ND-500: a map loader in nd500x (its repository), a line table from planc through ndlink, a debug type for PLANC
       (phase 4c; Q18 decides the way).
-- [ ] 5.3 ND-100: the `:PROG` under SINTRAN, the map moved by the load address (E18).
+- 5.3 ND-100: built (phase 3b part 2); what is left is listed there.
+- [ ] 5.4 Lessons from the tutorial programs (owner 2026-11-22: early): the tested programs of `tests/tutorial`
+      become lessons with runnable code blocks and exercises checked by tests, in VS Code first and on a web
+      page later (`docs/asm-editor-study-2026-11-22.md`, part 2).
+- [ ] 5.5 The compilers built as WebAssembly in CI (owner 2026-11-22: early): npl, mac and planc built for WASI
+      in a CI job that runs their tests, so nothing that works only on one system creeps in. Shipping them in the
+      extension waits for phase 8b.
 - Done when: F5 stops on the first PLANC line and steps two lines, on each machine.
 
 ## Phase 6 - Messages the same as the real compilers' (fidelity)
@@ -198,6 +208,28 @@ Not needed to write and run programs; needed for "the same compiler".
 - [ ] 8.3 PLANC user documentation (H6); NPL training chapters (phase 10); the tutorial on GitHub Pages (G6, Q16).
 - [ ] 8.4 Repository sweep (J6). Also: the root holds two stray folders, one named after a drive and one after a Windows home path with its slashes lost (seen 2026-11-02, not made
       by this session; look before deleting).
+
+## Phase 8b - Windows, Mac and the web (owner 2026-11-22: only when everything else works)
+
+- [ ] 8b.1 npl, mac and planc inside the extension as WebAssembly, so they run on every system with nothing to
+      install. The C compilers (nd100 pcc, pcc-nd500) and their tools are too big for that now: they stay
+      outside, and getting them to run on Windows and Mac is its own job.
+- [ ] 8b.2 One toolchain for the ND-100 and one for the ND-500 (compiler, assembler, linker, tools together).
+- [ ] 8b.3 The Windows route of the extension (wsl.exe, paths between the two forms) tested end to end.
+- [ ] 8b.4 A web page where one edits any ND language and sees its output, as the views in VS Code do. Learn
+      from asm-editor (`docs/asm-editor-study-2026-11-22.md`): the emulator in a background worker, one debug
+      interface shaped like DAP for both VS Code and the page, the language servers built to WebAssembly.
+      asm-editor is AGPL: ideas, not code.
+
+## Phase 8c - Step back in the debugger (owner 2026-11-22: after everything else)
+
+Design: `docs/step-back-design-2026-11-22.md`. The owner's answers: step past an effect that left the machine
+(a printed character, a written disc sector, a sent frame) and mark it; a budget of 64 MB, changeable per debug
+session; nd100x first, nd500x after. Not yet answered (section 10 of the design): whether forward steps after a
+step back replay the record or run the machine; recording from attach or from the first stop; per-device records.
+- [ ] 8c.1 nd100x: a record of old values per instruction, switched off at no measurable cost without a debugger.
+- [ ] 8c.2 libdap: stepBack and reverseContinue (today named but not built).
+- [ ] 8c.3 nd500x, with both CPUs stopped together for a step back.
 
 ## Phase 9 - SIMULA: a new compiler, as documented in NDInsight
 
