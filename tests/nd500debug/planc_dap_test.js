@@ -8,6 +8,9 @@
 // Expected, read off the source text of BE01 (the line numbers are its lines):
 //   41  a breakpoint after r1(7): the stop, the frame MAIN, Globals G = 7
 //   42  `next` from 41; a `next` from 42 runs the call r3(1,g,3) and ends on 43 with G = 173
+//   25  `IF n <= 1` in FACT, six stops (fact(6) down to fact(1)): then seven frames, FACT with N = 1 to 6 (each
+//       frame's Locals at its own B) on lines 25, 26, ..., and MAIN on the line of `fact(6) =: h`; every frame name is
+//       "ROUTINE +OFFSET @PC" with OFFSET = PC - the FUNC address of the map
 //   59  `loc(4) =: g`: a breakpoint; `stepIn` ends in the routine LOC, whose frame base B is read before and after: the
 //       way B moves on a call is printed and checked against the rule of nd500x's step over and out
 //   34  `y + z RETURN` in LOC: a breakpoint; Locals P = 4, X = 4, Y = 5, Z = 3 (lines 31 to 33)
@@ -43,6 +46,21 @@ let run = null;
 async function regB(c, tid) {
     const all = await snapshot(c, tid);
     return parseInt(all.get('Addressing/B') || all.get('Core/B') || all.get('Integer Registers/B'), 16);
+}
+
+// Is the frame's name "ROUTINE +OFFSET @PC" with OFFSET = PC - the FUNC address of ROUTINE in the source map (ndlink -m)?
+let mapFuncs = null;
+function frameNameOk(frame, routine) {
+    if (mapFuncs === null) {
+        mapFuncs = new Map();
+        for (const l of fs.readFileSync(run.map, 'latin1').split('\n')) {
+            const m = /^FUNC:(\S+) -> 0x([0-9A-Fa-f]+)/.exec(l);
+            if (m) mapFuncs.set(m[1], parseInt(m[2], 16));
+        }
+    }
+    const m = /^(\S+)\s+\+(\d+) @/.exec(frame.name);
+    const pc = Number(frame.instructionPointerReference);
+    return m !== null && m[1] === routine && mapFuncs.has(routine) && Number(m[2]) === pc - mapFuncs.get(routine);
 }
 
 async function stopAfter(c, what, ms) {
@@ -87,6 +105,37 @@ async function main() {
     vars = await snapshot(c, tid);
     check(dec(vars.get('Globals/G')) === 173, 'Globals/G at line 43: ' + vars.get('Globals/G') + ', expected 173');
 
+    // 25: `IF n <= 1` in FACT, reached first by `fact(6) =: h`; after five more stops n is 1 and the stack holds six
+    // frames of FACT (N = 1 to 6, each caller on line 26, `n * fact(n-1)`) and MAIN on the line of `fact(6) =: h`.
+    // Every frame's Locals are read at that frame's B (its PREVB chain).
+    const factLine = fs.readFileSync(src, 'latin1').split('\n').findIndex((l) => /^fact\(6\) =: h/.test(l.trim())) + 1;
+    await c.request('setBreakpoints', { source: { path: src }, breakpoints: [{ line: 25 }, { line: 59 }, logpoint] });
+    for (let n = 6; n >= 1; n--) {
+        await c.request('continue', { threadId: tid });
+        hit = await stopAfter(c, 'stop at the breakpoint on line 25');
+        at = await lineOf(c, tid);
+        check(at.line === 25, 'stopped on line ' + at.line + ', expected 25 (FACT, n = ' + n + ')');
+    }
+    st = await c.request('stackTrace', { threadId: tid });
+    const frames = st.body.stackFrames;
+    console.log('stack in FACT(1): ' + frames.map((f) => f.name.replace(/\s+/g, ' ') + ' line ' + f.line).join(' | '));
+    check(frames.length === 7, frames.length + ' frames in FACT(1), expected 7 (FACT x6, MAIN)');
+    for (let k = 0; k < frames.length && k < 7; k++) {
+        const want = k < 6 ? 'FACT' : 'MAIN';
+        const wantLine = k === 0 ? 25 : k < 6 ? 26 : factLine;
+        check(frameNameOk(frames[k], want), 'frame ' + k + ' is "' + frames[k].name + '" at ' + frames[k].instructionPointerReference +
+            ', expected ' + want + ' +OFFSET, the offset from its FUNC address in the map');
+        check(frames[k].line === wantLine, 'frame ' + k + ' on line ' + frames[k].line + ', expected ' + wantLine);
+        if (k < 6) {
+            const sc = await c.request('scopes', { frameId: frames[k].id });
+            const ls = sc.body.scopes.find((s) => s.name === 'Locals');
+            const lv = ls ? await c.request('variables', { variablesReference: ls.variablesReference }) : null;
+            const nv = lv && lv.body.variables.find((v) => v.name === 'N');
+            check(nv && dec(nv.value) === k + 1, 'frame ' + k + ' Locals N = ' + (nv && nv.value) + ', expected ' + (k + 1));
+        }
+    }
+    await c.request('setBreakpoints', { source: { path: src }, breakpoints: [{ line: 59 }, logpoint] });
+
     // 59: into LOC; which way B moves on the call
     await c.request('continue', { threadId: tid });
     hit = await stopAfter(c, 'stop at the breakpoint on line 59');
@@ -102,6 +151,10 @@ async function main() {
         ', B in LOC 0x' + bLoc.toString(16) + ' (' + (bLoc > bMain ? 'up' : bLoc < bMain ? 'down' : 'same') + ')');
     check(/^LOC\b/.test(st.body.stackFrames[0].name) && at.line >= 28 && at.line <= 34,
         'stepIn ended in ' + st.body.stackFrames[0].name + ' line ' + at.line + ', expected LOC lines 28 to 34');
+    // the frame name counts its offset from the entry of LOC, not from address 0 (nd500x BUG-3); the caller is MAIN on 59
+    check(frameNameOk(st.body.stackFrames[0], 'LOC'), 'the frame name is "' + st.body.stackFrames[0].name + '", expected LOC +OFFSET from its entry');
+    check(st.body.stackFrames.length === 2 && /^MAIN\b/.test(st.body.stackFrames[1].name) && st.body.stackFrames[1].line === 59,
+        'the frames in LOC: ' + JSON.stringify(st.body.stackFrames.map((f) => [f.name, f.line])) + ', expected LOC, then MAIN on line 59');
     check(bLoc > bMain, 'B moved from 0x' + bMain.toString(16) + ' to 0x' + bLoc.toString(16) + ' on the call: nd500x steps assume a callee has the higher B');
 
     // 34: the Locals of LOC

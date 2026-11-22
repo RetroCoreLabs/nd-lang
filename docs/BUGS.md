@@ -4748,13 +4748,32 @@ with BE01.out), `planc_dap_100` passes (23 checks); nd100x 107 of 107.
 `planc-run --on 500 --debug PORT` (planc -g, ndlink -m, nd500x --dap PORT --dap-wait) gives a
 breakpoint on a source line, next / stepIn / stepOut by source line, Locals of a routine, Globals of
 the module, logpoints and the end of the program as "exited" + "terminated"; the gate is
-`planc_dap_500` (tests/nd500debug/planc_dap_test.js, BE01, 22 checks). Still missing:
+`planc_dap_500` (tests/nd500debug/planc_dap_test.js, BE01, 51 checks).
 
-1. The stack trace has one frame, the PC's: nd500x does not walk the frames (PREVB in the frame,
-   CP 2.3) to the callers. Its frame name is the DOM symbol with a wrong offset (nd500x
-   docs/DAP_BUG_REPORTS.md BUG-3).
-2. A value is shown only for the types `byte`, `word` and `4 bytes` and one-dimension arrays of
-   them; any other type text (records, REAL, descriptors) shows its address and the type text.
-3. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
+**Built 2026-11-22:** the call chain and typed values. nd500x walks the frames by PREVB (B+0) and
+RETA (B+4), as its ENTS writes them (src/cpu/instructions/CALL/Ents.c); measured on BE01: in
+fact(1) seven frames, FACT with N = 1 to 6 each read at its own B, and MAIN on line 51, where the
+walk ends (which of its end rules stops it at MAIN was not read out). Each frame's Locals are those of its own frame base. A frame name
+is "ROUTINE +OFFSET @PC" with the offset from the routine's FUNC address of the map (BUG-3 of
+nd500x). Records, arrays of records, arrays and BYTES inside records open to their components and
+elements by the type text the front end already writes for the ND-500 (the back end and ndlink -m
+carry it unchanged); gates `planc_dap_views_BE35_500` (56 checks: R1, R2, RA(1:3) with V, H, NM
+inside, the local record LR of LOCALS, element addresses, RP = the address of RA(2)) and
+`planc_dap_views_BE14_500` (46 checks: PR, the RECORD PACKED QR with its INTEGER at byte 1, S, T,
+U, HA); every value agrees with what the program prints.
+
+Still missing:
+
+1. No name at all, so nothing to show, on the ND-500 for: an array or BYTES declared inside a
+   routine (BE14 `nm`, `sh`; BE35 `la`; `lower_local` in src/fe/lower.c adds a frame name only
+   when `dims.ndims == 0`), and an array, BYTES or record PARAMETER (AP01 `s`, `v`; BE35 `r`:
+   the parameter loop of src/fe/lower.c skips `is_desc`/`is_rec` when the layout is not 100).
+   Needs a front-end change, and first a measurement of how PLANC-500 passes them (the
+   `desc`/`ref` texts are ND-100 forms: WORD addresses).
+2. The type text does not tell an INTEGER from a REAL of the same size: a REAL shows as a whole
+   number (`4 bytes`), a REAL8 as its bytes in hex. Needs a front-end change.
+3. A routine inside a routine (ENTD) has no frame of its own: the stack shows it in place of the
+   routine around it, and that routine's caller follows. Not measured.
+4. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
    one program (BE01: B 0x08000004 in MAIN, 0x0800001C in LOC). A routine with its own stack
    (INISTACK in a routine, ENTM) has not been measured.
