@@ -4634,7 +4634,14 @@ static ir_expr *lower_call(lowerer *lw, const fe_node *n)
  *   variables, INTEGER2 and an array element as the file number), FI09, FI10.
  * Limit: the file number of OPEN must be a data-element of four bytes (an INTEGER2 gets an
  *   H WCONV copy-back in the real object; the general WRITE rule refuses it by name). The
- *   ND-100 was not measured. The host back end refuses a unit that uses them (planc.c).
+ *   host back end refuses a unit that uses them (planc.c).
+ * ND-100: PLANC-100 F makes OPEN and CLOSE ordinary calls too, of 5OPFI and 5CLFI in
+ *   PLANC-1BANK (the '#' of the PLANC-LIB name is a '5'): the file number a WRITE parameter
+ *   in word 6 of the new element (nothing stored before the call, LDX ,B -176 ; LDA ,X 6 ;
+ *   STA place after JPL I (5ERET), the three texts as descriptors in words 7, 12 and 15 (octal);
+ *   CLOSE the number by value in word 6 (tests/oracle100 FO2, real object
+ *   tests/nd100-golden/FO2.BRF). FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record
+ *   number were not measured on the ND-100 and are refused there by name.
  *   SINTRAN III and nd500x differ for FILESIZE after random writes and for CLOSE of a
  *   number that was never opened (BUGS.md B10, docs/real-compiler-faults.md).
  */
@@ -4676,6 +4683,7 @@ static int is_file_call(const fe_node *n)
 static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
 {
     const file_routine *fr = NULL;
+    const char *lib;
     fe_type *tv;
     fe_type *ti;
     fe_type *tw;
@@ -4695,9 +4703,16 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
             fr = &file_routines[i];
         }
     }
-    if (!fr || lw->res->opt.data_layout == 100)
+    if (!fr)
     {
         refuse(lw, n, "this standard routine");
+        return NULL;
+    }
+    if (lw->res->opt.data_layout == 100 && strcmp(fr->key, "OPEN") != 0 &&
+        strcmp(fr->key, "CLOSE") != 0)
+    {
+        refuse(lw, n, "FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number on the "
+                      "ND-100 (not measured on PLANC-100 F)");
         return NULL;
     }
     tv = fe_alloc(lw->res, sizeof *tv);
@@ -4729,10 +4744,17 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
         rt->params[i] = fr->params[i] == 'W' ? tw : fr->params[i] == 'B' ? ta : ti;
     }
     lay_out_signature(lw, rt, frame_head(lw), &sig);
+    /* the symbol in the library of the target: "#OPFI" in PLANC-LIB, "5OPFI" in PLANC-1BANK
+     * (FO2) */
+    lib = fr->lib;
+    if (lw->res->opt.data_layout == 100)
+    {
+        lib = strcmp(fr->key, "OPEN") == 0 ? "5OPFI" : "5CLFI";
+    }
     for (i = 0; i < lw->unit->nroutines; i++)
     {
         if (lw->unit->routines[i].external && lw->unit->routines[i].alias &&
-            strcmp(lw->unit->routines[i].alias, fr->lib) == 0)
+            strcmp(lw->unit->routines[i].alias, lib) == 0)
         {
             callee = &lw->unit->routines[i];
         }
@@ -4742,7 +4764,8 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
         callee = &lw->unit->routines[lw->unit->nroutines++];
         memset(callee, 0, sizeof *callee);
         callee->name = fr->lib + 1;
-        callee->alias = fr->lib;
+        callee->alias = lib;
+        callee->library = 1;
         callee->external = 1;
         callee->in_slot = -1;
         callee->in_size = sig.in_size;

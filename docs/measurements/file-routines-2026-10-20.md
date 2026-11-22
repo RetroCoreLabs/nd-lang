@@ -31,7 +31,7 @@ Built: all of the table. Our objects equal the real ones in all eleven probes (`
 real program prints (`tutorial_nd500`).
 
 Refused by name, not measured: a file number of OPEN that is not a data-element of four bytes or an INTEGER2
-data-element of the module; the ND-100 target; the host back end (`not compiled yet: the file standard routines on
+data-element of the module; on the ND-100 FILESIZE, BLOCKSIZE and the random OUTPUT / INPUT (section ND-100); the host back end (`not compiled yet: the file standard routines on
 the host back end (BUGS.md B10)`).
 
 ## nd500x against SINTRAN III
@@ -40,3 +40,25 @@ the host back end (BUGS.md B10)`).
 opened: code 90 on nd500x, no error on SINTRAN III) print different text on the two lanes although the object is the
 same. They stay in `tests/tutorial/OPEN` with that cause; `docs/real-compiler-faults.md` section 6, `BUGS.md` B10
 part 2. nd500x was not changed.
+
+## ND-100: OPEN and CLOSE on PLANC-100 F (measured 2026-11-22)
+
+Two probes run through the real PLANC-100 F, the real BRF-LINKER and PLANC-1BANK under SINTRAN III on nd100x
+(`tools/oracle/run-probes100.sh`): `tests/oracle100/FO1` (the program of `ch19/T1901F`, loaded with
+`MON-CALL-1B-A00` for its `CreateFile`; it prints `T1901F.out`) and `FO2` (OPEN and CLOSE in routines of their
+own). The real objects and program files are `tests/nd100-golden/FO1.*`, `FO2.*`. Both compile with 0
+diagnostics. Read from the real code listing of FO2 (octal word addresses of the linker's listing):
+
+| Source | Library routine | What the real code does | Words |
+|---|---|---|---|
+| `OPEN(f,'W','FO2DATA','DATA')` | `5OPFI` | an ordinary call: nothing stored for the WRITE `f`; the three texts as descriptors (`SAA 0 ; SWAP CLD SA DD ; LDT * ; STF ,X 7`, then `,X 12`, `,X 15`); `JPL I (5OPFI ; JPL I (5ERET`; then `LDX ,B -176 ; LDA ,X 6 ; STA I f` | 470-514 |
+| `OPEN(fa(2),'R',nm,'DATA')` | `5OPFI` | the BYTES variable as its descriptor (`SAA 7 ; COPY SA DD ; SAA 1 ; LDT * ; STF ,X 12`); the copy back `SAX 2 ; STA ,X I fa` | 535-563 |
+| `CLOSE(f)` | `5CLFI` | `LDA I f ; LDX ,B -176 ; STA ,X 6 ; JPL I (5CLFI ; JPL I (5ERET` | 601-607 |
+| `CLOSE(fa(2))` | `5CLFI` | `SAX 2 ; LDA ,X I fa`, then the same | 617-626 |
+| `CLOSE(77)` | `5CLFI` | `SAA 115` (77 decimal), then the same | 636-644 |
+
+So on the ND-100 the library name is the PLANC-LIB name with `5` for `#`, and the call is laid out like any
+other. Built in `lower_file_call` (`src/fe/lower.c`; the routine is marked `library`, `src/ir/ir.h`) and
+`routine_word` (`src/be-nd100/emit100_routines.inc`). `e2e_nd100`: FO1 and FO2 are the real object and program
+file, byte for byte, and print the same. FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number were not
+run on PLANC-100 F and stay refused there by name. Nothing odd was seen in the real compiler for these.

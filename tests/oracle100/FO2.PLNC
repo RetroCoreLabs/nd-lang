@@ -1,0 +1,38 @@
+MODULE fo2
+% OPEN and CLOSE in routines of their own: constants, a BYTES name, a variable, a constant and
+% an array element as the file number.
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER ARRAY : fa(0:3)
+BYTES : nm(1:7) := 'FO2DATA'
+ROUTINE VOID,VOID : op
+  OPEN(f,'W','FO2DATA','DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : op2
+  OPEN(fa(2),'R',nm,'DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : c1
+  CLOSE(f)
+ENDROUTINE
+ROUTINE VOID,VOID : c2
+  CLOSE(fa(2))
+ENDROUTINE
+ROUTINE VOID,VOID : c3
+  CLOSE(77)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','error$')
+  ENDON
+  op
+  OUTPUT(1,'A','opened$')
+  c1
+  OUTPUT(1,'A','closed$')
+  op2
+  OUTPUT(1,'A','opened again$')
+  c2
+  c3
+  OUTPUT(1,'A','done$')
+ENDROUTINE
+ENDMODULE

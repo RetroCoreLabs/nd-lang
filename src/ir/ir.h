@@ -1051,7 +1051,11 @@ struct ir_routine
                                    exports it under `name` (CP 1.6: a REF group) */
     const char *alias;      /* the ALIAS text of the declaration, or NULL (see
                                    ir_var.alias) */
-    int standard;           /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
+    int library;            /* a routine of the runtime library the front end calls by
+                                   itself (the file standard routines, lower_file_call):
+                                   `alias` is its symbol exactly as the library defines it
+                                   ("#OPFI" in PLANC-LIB, "5OPFI" in PLANC-1BANK) */
+    int standard;         /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds
                                    that address, and no IF K RET follows the call */

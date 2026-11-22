@@ -251,9 +251,61 @@ static void t_line_entries(void)
     planc_source_free(src);
 }
 
+/* OPEN in a routine of its own (tests/oracle100 FO2, real code 470-514): an ordinary call of
+ * 5OPFI - the three texts as descriptors in words 7, 12 and 15 of the new element, nothing
+ * stored for the WRITE file number, JPL I (5OPFI ; JPL I (5ERET, then the copy back
+ * LDX ,B -176 ; LDA ,X 6 ; STA I f. The text is decimal. */
+static void t_file_open(void)
+{
+    char *as = compile_probe("FO2");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("FO2", as,
+               "\tldx ,b -126\n\tstf ,x 7\n\tsaa 6\n\tswap cld sa dd\n\tldt Lp2\n\tstf ,x 10\n"
+               "\tsaa 3\n\tswap cld sa dd\n\tldt Lp3\n\tstf ,x 13\n\tjpl i Lp4\n\tjpl i Lp5\n"
+               "\tldx ,b -126\n\tlda ,x 6\n\tsta i Lp6\n\tjpl i Lp7\n");
+    CHECK(strstr(as, "Lp4:\t.word _5OPFI\n") != NULL);
+    CHECK(strstr(as, "_#OPFI") == NULL);
+    free(as);
+}
+
+/* CLOSE(f) (FO2 601-607): the number by value in word 6, JPL I (5CLFI ; JPL I (5ERET; and
+ * CLOSE(77) (636-644): SAA 77 ; LDX ,B -176 ; STA ,X 6. */
+static void t_file_close(void)
+{
+    char *as = compile_probe("FO2");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("FO2", as,
+               "\tlda i Lp17\n\tldx ,b -126\n\tsta ,x 6\n\tjpl i Lp18\n\tjpl i Lp19\n"
+               "\tjpl i Lp20\nLp16:\t.word _5ENTR\nLp17:\t.word Lv1\nLp18:\t.word _5CLFI\n");
+    expect_run("FO2", as, "\tsaa 77\n\tldx ,b -126\n\tsta ,x 6\n");
+    free(as);
+}
+
+/* FILESIZE was not measured on PLANC-100 F: refused by name, not compiled as on the ND-500. */
+static void t_file_size_refused(void)
+{
+    const char *why = NULL;
+    char *as = compile100("FSZ", "MODULE fsz\nINTEGER ARRAY : stack(0:300)\nINTEGER : f, n\n"
+                                 "PROGRAM : main\nINISTACK stack\nFILESIZE(f) =: n\n"
+                                 "ENDROUTINE\nENDMODULE\n",
+                          &why);
+    CHECK(as == NULL);
+    CHECK(why != NULL && strstr(why, "FILESIZE, BLOCKSIZE") != NULL);
+    free(as);
+}
+
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.input_int_value", t_input_int_value},
                                      {"be_nd100.input_text_value", t_input_text_value},
                                      {"be_nd100.input_frame", t_input_frame},
                                      {"be_nd100.input_refused", t_input_refused},
+                                     {"be_nd100.file_open", t_file_open},
+                                     {"be_nd100.file_close", t_file_close},
+                                     {"be_nd100.file_size_refused", t_file_size_refused},
                                      {NULL, NULL}};

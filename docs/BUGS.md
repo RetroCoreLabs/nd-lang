@@ -470,7 +470,11 @@ random `OUTPUT(f, record, array)` and `INPUT(f, record, array)` are calls of the
 (`docs/measurements/file-routines-2026-10-20.md`); `ch19/T1901` to `T1904` print what the real program
 prints on nd500x. Still refused by name, not measured: a file number of OPEN that is neither a
 four-byte data-element nor an INTEGER2 data-element of the module (an INTEGER2 array element, a BYTE);
-the ND-100 (`not compiled yet: this standard routine`). (Until the host part below, the host back end said `not compiled yet: the file
+on the ND-100 `FILESIZE`, `BLOCKSIZE` and the random `OUTPUT` / `INPUT` (`not compiled yet: FILESIZE, BLOCKSIZE
+and OUTPUT / INPUT with a record number on the ND-100 (not measured on PLANC-100 F)`). **ND-100 OPEN and CLOSE built
+2026-11-22:** PLANC-100 F calls `5OPFI` and `5CLFI` of PLANC-1BANK as ordinary routines; `tests/oracle100` `FO1` (the
+program of `ch19/T1901F`) and `FO2` are byte for byte the real object and program file in `e2e_nd100`
+(`docs/measurements/file-routines-2026-10-20.md`, section ND-100). (Until the host part below, the host back end said `not compiled yet: the file
 standard routines on the host back end (BUGS.md B10)`.)
 
 **Host part, built 2026-10-20** (`runtime/planc_filelib.c`; `docs/measurements/file-routines-host-2026-10-20.md`).

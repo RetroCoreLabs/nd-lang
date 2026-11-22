@@ -188,6 +188,13 @@ static int routine_word(emitter *em, const ir_routine *rt)
     /* an imported routine: its name, a REF group at the word - "addone(gw) =: k" is ...
      * JPL I * with REF ADDONE there (tests/oracle100 MA1, listing 535 and 675;
      * emit100_mod.inc) */
+    if (rt->external && rt->library && rt->alias != NULL)
+    {
+        /* a routine of PLANC-1BANK the front end calls by itself: its symbol, a REF
+         * group at the word ("REF 5OPFI", "REF 5CLFI": tests/oracle100 FO2, real
+         * object 521 and 612) */
+        return library(em, rt->alias);
+    }
     if (rt->external)
     {
         char nm[MOD_NAME_MAX + 2];
