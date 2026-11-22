@@ -1,0 +1,36 @@
+MODULE dbv2
+INTEGER ARRAY : stack(0:300)
+TYPE vehicle = RECORD
+  INTEGER : wheels, weight
+ENDRECORD
+TYPE bus = vehicle RECORD
+  INTEGER : seats
+ENDRECORD
+TYPE node = RECORD
+  INTEGER : val
+  node POINTER : next
+ENDRECORD
+node : n1
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : loc(k)
+  bus : lb
+  node : ln
+  node POINTER : lp
+  INTEGER POINTER : ip
+  k =: lb.wheels
+  k * 100 =: lb.weight
+  k + 40 =: lb.seats
+  k + 1 =: ln.val
+  ADDR(n1) =: ln.next
+  ADDR(ln) =: lp
+  ADDR(x) =: ip
+  lp.val + lp.next.val + IND(ip) + lb.seats RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+33 =: n1.val
+NIL =: n1.next
+5 =: x
+OUTPUT(1,'I6',loc(7))
+ENDROUTINE
+ENDMODULE

@@ -63,10 +63,23 @@ if(NODE_EXECUTABLE)
                    ${CMAKE_SOURCE_DIR}/tests/oracle/be/BE01.out
                    ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_500)
   set_tests_properties(planc_dap_500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+  # Records, arrays of records, BYTES and the call chain on the ND-500
+  # (tests/nd500debug/planc_dap_views_test.js; each probe on a port of its own, from 4594)
+  set(_views500_port 4594)
+  foreach(_probe BE35 BE14)
+    add_test(NAME planc_dap_views_${_probe}_500
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd500debug/planc_dap_views_test.js
+                     ${_probe} $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle/be/${_probe}.PLNC
+                     ${CMAKE_SOURCE_DIR}/tests/oracle/be/${_probe}.out
+                     ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_views_${_probe}_500)
+    set_tests_properties(planc_dap_views_${_probe}_500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900
+                         ENVIRONMENT "ND500_DEBUG_TEST_PORT=${_views500_port}")
+    math(EXPR _views500_port "${_views500_port} + 1")
+  endforeach()
   # Arrays, records and descriptors opened in the Locals and Globals scopes
   # (planc_dap_views_test.js; each probe on a port of its own, so they can run side by side)
   set(_views_port 4793)
-  foreach(_probe DA3 BE14 DR3)
+  foreach(_probe DA3 BE14 DR3 DM1 LV3 DA10 PKN7 DRD10 DBV1 DBV2)
     add_test(NAME planc_dap_views_${_probe}_100
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_views_test.js
                      ${_probe} $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/${_probe}.PLNC

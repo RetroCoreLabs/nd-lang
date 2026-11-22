@@ -1,14 +1,18 @@
-// planc_dap_views_test.js - arrays, records and descriptors in the debugger's Locals and Globals, on the ND-100:
-// planc-run --on 100 --debug PORT runs a probe of tests/oracle100 under SINTRAN III on nd100x, this client attaches with
-// the source map, stops on a line and opens every array and record in the Locals and Globals scopes.
+// planc_dap_views_test.js - arrays, records, descriptors and pointers in the debugger's Locals and Globals, on the
+// ND-100: planc-run --on 100 --debug PORT runs a probe of tests/oracle100 under SINTRAN III on nd100x, this client
+// attaches with the source map, stops on a line and opens every array, record and pointer in the Locals and Globals
+// scopes, five levels deep.
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is DA3, BE14 or DR3: which probe, which line and which values (the table `cases` below). planc -g writes the type
+// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2): which probe,
+// which line and which values. planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), aout2brf -S puts it in
 // the GLOBAL and LOCAL lines, nd100x reads memory by it. The values expected are read off the source text and what the
-// real compiler's program printed (OUT_FILE); every array is also read back from memory (readMemory at the address the
-// debugger shows) and must agree word by word. The program then runs to its end and prints what OUT_FILE holds.
+// real compiler's program printed (OUT_FILE); every array (one and two dimensions, rows of bits, BYTES in a record) is
+// also read back from memory (readMemory at the address the debugger shows) and must agree element by element, and
+// every pointer must hold the address the debugger shows for what it points at. The program then runs to its end and
+// prints what OUT_FILE holds.
 //
 // Needs what planc_dap_test.js needs; without it: NOT RUN, exit 77. The port is ND100_DEBUG_TEST_PORT, default 4793.
 'use strict';
@@ -63,10 +67,96 @@ const cases = {
         count: { 'Locals/R': 3, 'Locals/LR': 3, 'Globals/R1': 3, 'Globals/R2': 3 },
         arrays: [],
     },
+    // DM1 at its last OUTPUT (line 40): M(0:2,0:3) with m(1,2) 7 and m(2,1) 8 (printed 7, 8), M1(1:3,1:4) with
+    // m1(3,4) 8 (x, printed 8 before), PA(1) points at X, which is 3 (MAXINDEX(m,2), printed last)
+    DM1: {
+        line: 40,
+        want: { 'Globals/M/[1]/[2]': 7, 'Globals/M/[2]/[1]': 8, 'Globals/M1/[3]/[4]': 8, 'Globals/X': 3,
+                'Globals/PA/[1]/IND': 3 },
+        count: { 'Globals/M': 3, 'Globals/M/[0]': 4, 'Globals/M1': 3, 'Globals/M1/[3]': 4, 'Globals/PA': 3,
+                 'Globals/PA/[1]': 1 },
+        arrays: [],
+        grids: [['Globals/M', 2], ['Globals/M1', 2]],
+        same: [['Globals/PA/[1]', 'Globals/X', 'address']],
+    },
+    // LV3: two(3) (line 23) at its RETURN (line 19): M(1:2,1:3) with m(2,3) 5 and m(1,3) 3 (j), TB(0:1,0:2) with
+    // tb(1,2) 'c' and tb(0,2) 'd', OB(1:4) 'a' and 'b' at 1 and 4, NG(-2) 9, NG(0) 3; the sum 414 is printed
+    LV3: {
+        line: 19,
+        want: { 'Locals/J': 3, 'Locals/M/[2]/[3]': 5, 'Locals/M/[1]/[3]': 3, 'Locals/TB/[1]/[2]': 99, 'Locals/TB/[0]/[2]': 100,
+                'Locals/OB/[1]': 97, 'Locals/OB/[4]': 98, 'Locals/NG/[-2]': 9, 'Locals/NG/[0]': 3 },
+        count: { 'Locals/M': 2, 'Locals/M/[1]': 3, 'Locals/TB': 2, 'Locals/TB/[0]': 3, 'Locals/OB': 4, 'Locals/NG': 5 },
+        arrays: [['Locals/OB', 1], ['Locals/NG', 2]],
+        grids: [['Locals/M', 2], ['Locals/TB', 1]],
+    },
+    // DA10 at line 48, after the stores of lines 39 to 45: C2(1:3,1:4) (its lowest index, 1 * 4 + 1, is odd: one unused
+    // byte in front) with 'e' at (1,1), 'f' at (3,4), 'g' at (2,3) (printed 306, their sum); C3(0:1,1:3) with 'h' at
+    // (0,1) and 'i' at (1,3) (printed 209); B1 'acdb' (printed)
+    DA10: {
+        line: 48,
+        want: Object.assign(
+            { 'Globals/C2/[1]/[1]': 101, 'Globals/C2/[3]/[4]': 102, 'Globals/C2/[2]/[3]': 103, 'Globals/C3/[0]/[1]': 104,
+              'Globals/C3/[1]/[3]': 105 },
+            ...chars('acdb').map((v, i) => ({ ['Globals/B1/[' + (i + 1) + ']']: v }))),
+        count: { 'Globals/C2': 3, 'Globals/C2/[1]': 4, 'Globals/C3': 2, 'Globals/C3/[1]': 3 },
+        arrays: [['Globals/B1', 1]],
+        grids: [['Globals/C2', 1], ['Globals/C3', 1]],
+    },
+    // PKN7 at line 26: PS, PJ and PK as their start values (printed by lines 11 to 22: TFTTFFFT, TTFFTFTFFT, TFTTT),
+    // PG(17:40) with 17, 32 and 40 set (lines 23 to 25; printed 17 32 40 by the loop of line 26)
+    PKN7: {
+        line: 26,
+        want: Object.assign({},
+            ...[...'TFTTFFFT'].map((c, i) => ({ ['Globals/PS/[' + i + ']']: c === 'T' ? 1 : 0 })),
+            ...[...'TTFFTFTFFT'].map((c, i) => ({ ['Globals/PJ/[' + (i + 3) + ']']: c === 'T' ? 1 : 0 })),
+            ...[...'TFTTT'].map((c, i) => ({ ['Globals/PK/[' + (i + 14) + ']']: c === 'T' ? 1 : 0 })),
+            ...Array.from({ length: 24 }, (_, i) => ({ ['Globals/PG/[' + (i + 17) + ']']: [17, 32, 40].includes(i + 17) ? 1 : 0 }))),
+        count: { 'Globals/PS': 8, 'Globals/PJ': 10, 'Globals/PK': 5, 'Globals/PG': 24 },
+        arrays: [],
+        bits: ['Globals/PS', 'Globals/PJ', 'Globals/PK', 'Globals/PG'],
+    },
+    // DRD10 at line 20: O1.OB(1:4) is BYTES with an odd lowest index inside a record, OB(2) 66 (printed twice), OC 5
+    // (printed)
+    DRD10: {
+        line: 20,
+        want: { 'Globals/O1/OB/[2]': 66, 'Globals/O1/OC': 5 },
+        count: { 'Globals/O1': 3, 'Globals/O1/OB': 4 },
+        arrays: [],
+        // the bytes of OB read from memory: the record's first word + 3 bytes (its offset), element 1 first
+        recbytes: [['Globals/O1', 'OB', 3, 1, 4]],
+    },
+    // DBV1 at its first OUTPUT (line 35): the variant B9 (6, 12000, 48: the base record's WHEELS and WEIGHT, then SEATS;
+    // printed 48, 6 and 12000 through BP and B9), BIKE (2, 15); NP points at N1 (11), N1.NEXT at N2 (22), N2.NEXT is
+    // NIL; IP points at X (77); all printed
+    DBV1: {
+        line: 35,
+        want: { 'Globals/B9/WHEELS': 6, 'Globals/B9/WEIGHT': 12000, 'Globals/B9/SEATS': 48, 'Globals/BIKE/WHEELS': 2,
+                'Globals/BIKE/WEIGHT': 15, 'Globals/NP/IND/VAL': 11, 'Globals/NP/IND/NEXT/IND/VAL': 22, 'Globals/N1/VAL': 11,
+                'Globals/N1/NEXT/IND/VAL': 22,
+                'Globals/IP/IND': 77, 'Globals/X': 77, 'Globals/BP/IND/SEATS': 48, 'Globals/BP/IND/WHEELS': 6 },
+        count: { 'Globals/B9': 3, 'Globals/NP/IND': 2, 'Globals/N2/NEXT': 0 },
+        arrays: [],
+        same: [['Globals/NP', 'Globals/N1', 'address'], ['Globals/N1/NEXT', 'Globals/N2', 'address'],
+               ['Globals/IP', 'Globals/X', 'address'], ['Globals/BP', 'Globals/B9', 'address']],
+        nil: ['Globals/N2/NEXT', 'Globals/N1/NEXT/IND/NEXT'],
+    },
+    // DBV2: loc(7) (line 34) at its RETURN (line 27): the local variant LB (7, 700, 47), LN (8, points at N1), LP points
+    // at LN, IP at X (5); N1 is (33, NIL). The sum 8 + 33 + 5 + 47 = 93 is printed
+    DBV2: {
+        line: 27,
+        want: { 'Locals/K': 7, 'Locals/LB/WHEELS': 7, 'Locals/LB/WEIGHT': 700, 'Locals/LB/SEATS': 47, 'Locals/LN/VAL': 8,
+                'Locals/LN/NEXT/IND/VAL': 33, 'Locals/LP/IND/VAL': 8, 'Locals/LP/IND/NEXT/IND/VAL': 33, 'Locals/IP/IND': 5,
+                'Globals/N1/VAL': 33, 'Globals/X': 5 },
+        count: { 'Locals/LB': 3, 'Locals/LN': 2, 'Locals/LP/IND': 2 },
+        arrays: [],
+        same: [['Locals/LN/NEXT', 'Globals/N1', 'address'], ['Locals/LP', 'Locals/LN', 'address'],
+               ['Locals/IP', 'Globals/X', 'address']],
+        nil: ['Globals/N1/NEXT', 'Locals/LN/NEXT/IND/NEXT'],
+    },
 };
 const cs = cases[which];
 if (!cs) {
-    console.log('no case ' + which + ' (DA3, BE14, DR3)');
+    console.log('no case ' + which + ' (' + Object.keys(cases).join(', ') + ')');
     process.exit(2);
 }
 const port = Number(process.env.ND100_DEBUG_TEST_PORT || 4793);
@@ -80,7 +170,7 @@ const check = t.check;
 const run = startRun(plancRun, source, work, port);
 const src = run.src;
 
-// Every variable of every scope and everything under it, three levels deep: path -> the variable
+// Every variable of every scope and everything under it, five levels deep: path -> the variable
 async function tree(c, threadId) {
     const st = await c.request('stackTrace', { threadId });
     const out = new Map();
@@ -90,7 +180,7 @@ async function tree(c, threadId) {
         const r = await c.request('variables', { variablesReference: ref });
         for (const v of (r.body && r.body.variables) || []) {
             out.set(at + '/' + v.name, v);
-            if (v.variablesReference > 0 && depth < 3) await walk(v.variablesReference, at + '/' + v.name, depth + 1);
+            if (v.variablesReference > 0 && depth < 5) await walk(v.variablesReference, at + '/' + v.name, depth + 1);
         }
     };
     const scopes = await c.request('scopes', { frameId: frame.id });
@@ -148,8 +238,83 @@ async function main() {
             check(shown !== undefined && dec(shown.value) === mem, path + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + mem);
         }
     }
+    // the words from word address `word` on, as bytes (high byte of a word first)
+    const readBytes = async (word, count) => {
+        const r = await c.request('readMemory', { memoryReference: 'dspace:0x' + word.toString(16), count: count + (count % 2) });
+        return r.body && r.body.data ? Buffer.from(r.body.data, 'base64') : Buffer.alloc(0);
+    };
+    const boundsOf = (x) => x && /\((-?\d+):(-?\d+)\) at ([0-7]+)/.exec(x.value);
+    // an array of two dimensions read back from memory: element (i,j) lies (i - lo1) * (length of a row) + (j - lo2)
+    // elements behind the first, rows one behind the other (docs/debug-types.md). A data-element shows its first word,
+    // its first element one byte in when its type ends in "+1"; a local array (ptr) shows the address for (0,0).
+    for (const [path, es] of cs.grids || []) {
+        const a = v.get(path);
+        const m = boundsOf(a);
+        const row = m && boundsOf(v.get(path + '/[' + m[1] + ']'));
+        check(m && row, path + ' or its first row shows no bounds: ' + (a ? a.value : 'missing'));
+        if (!m || !row) continue;
+        const [lo1, hi1, lo2, hi2] = [Number(m[1]), Number(m[2]), Number(row[1]), Number(row[2])];
+        const n2 = hi2 - lo2 + 1;
+        const ptr = /\bptr\b/.test(a.type);
+        const first = ptr ? ((lo1 * n2) + lo2) * es : (/\+1$/.test(a.type) ? 1 : 0);
+        const data = await readBytes(parseInt(m[3], 8), first + ((hi1 - lo1 + 1) * n2 * es) + 1);
+        for (let i = lo1; i <= hi1; i++) {
+            for (let j = lo2; j <= hi2; j++) {
+                const b = first + ((((i - lo1) * n2) + (j - lo2)) * es);
+                const mem = es === 1 ? data[b] : ((data[b] << 8) | data[b + 1]) << 16 >> 16;
+                const shown = v.get(path + '/[' + i + ']/[' + j + ']');
+                check(shown !== undefined && dec(shown.value) === mem, path + '/[' + i + ']/[' + j + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + mem);
+            }
+        }
+    }
+    // a row of bits read back from memory: element i is bit F + (i - LO) from the top bit of the first byte, F the
+    // number behind "+" in its type
+    for (const path of cs.bits || []) {
+        const a = v.get(path);
+        const m = boundsOf(a);
+        const f = a && /\+(\d+)$/.exec(a.type);
+        check(m && f, path + ' shows no bounds or no first bit: ' + (a ? a.value + ' [' + a.type + ']' : 'missing'));
+        if (!m || !f) continue;
+        const lo = Number(m[1]);
+        const hi = Number(m[2]);
+        const data = await readBytes(parseInt(m[3], 8), Math.ceil((Number(f[1]) + hi - lo + 1) / 8) + 1);
+        for (let k = lo; k <= hi; k++) {
+            const bit = Number(f[1]) + k - lo;
+            const mem = (data[bit >> 3] >> (7 - (bit & 7))) & 1;
+            const shown = v.get(path + '/[' + k + ']');
+            check(shown !== undefined && dec(shown.value) === mem, path + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + mem);
+        }
+    }
+    // BYTES inside a record read back from memory: [record, component, offset in bytes, lowest, highest index]
+    for (const [path, comp, off, lo, hi] of cs.recbytes || []) {
+        const a = v.get(path);
+        const m = a && /record at ([0-7]+)/.exec(a.value);
+        check(m, path + ' shows no address: ' + (a ? a.value : 'missing'));
+        if (!m) continue;
+        const data = await readBytes(parseInt(m[1], 8), off + hi - lo + 2);
+        for (let k = lo; k <= hi; k++) {
+            const shown = v.get(path + '/' + comp + '/[' + k + ']');
+            check(shown !== undefined && dec(shown.value) === data[off + k - lo], path + '/' + comp + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + data[off + k - lo]);
+        }
+    }
+    // a pointer's value (a word address, octal) is the address of what it points at: the record's "record at" address,
+    // or the memoryReference of a plain word
+    const addressOf = (x) => {
+        const m = x && /record at ([0-7]+)/.exec(x.value);
+        if (m) return parseInt(m[1], 8);
+        return x && x.memoryReference !== undefined ? Number(x.memoryReference) : NaN;
+    };
+    for (const [p, target] of cs.same || []) {
+        const x = v.get(p);
+        const want = addressOf(v.get(target));
+        check(x !== undefined && /^[0-7]+$/.test(x.value) && parseInt(x.value, 8) === want, p + ' is ' + (x ? x.value : 'missing') + ', the address of ' + target + ' is ' + want.toString(8));
+    }
+    for (const p of cs.nil || []) {
+        const x = v.get(p);
+        check(x !== undefined && x.value === 'NIL' && !x.variablesReference, p + ' is ' + (x ? x.value : 'missing') + ', expected NIL');
+    }
     if (t.failed) {
-        for (const [k, x] of v) console.log(k + ' = ' + x.value + '   [' + x.type + ']');
+        for (const [k, x] of v) console.log(k + ' = ' + x.value + '   [' + x.type + ']' + (x.memoryReference !== undefined ? ' @' + x.memoryReference : ''));
     }
     await c.request('setBreakpoints', { source: { path: src }, breakpoints: [] });
     await c.request('continue', { threadId: tid });

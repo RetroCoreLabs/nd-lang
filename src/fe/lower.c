@@ -1151,12 +1151,133 @@ static uint32_t dbg_elem_size(const lowerer *lw, const fe_sym *y)
     return (y->size - pad) / y->count;
 }
 
+/* The records whose text is being written, innermost last: a pointer to one of them is written
+ * "at ^K" (K counted from the innermost, 1), so a record that points at itself has a text of
+ * its own size (docs/debug-types.md). One compile writes one text at a time. */
+#define DBG_OPEN_MAX 16
+static const fe_type *dbg_open[DBG_OPEN_MAX];
+static int dbg_nopen;
+
+static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, int in_record,
+                        uint32_t esize, char *buf, size_t *n);
+
+/* The text of the array t that is dimension `dim` of y (0: the first). The element of
+ * dimension dim is t->base; for a dimension before the last that is the array of the next
+ * dimension (one TY_ARRAY per dimension, fe_internal.h). Rows lie one behind the other, the
+ * last index counting fastest (data-patterns.md 2.15, record-patterns.md 2.2; fe_bytes_pad
+ * counts the lowest index the same way), so the text is the element first, then the bounds of
+ * the last dimension, ..., then those of the first: "word(0:3)(0:2)" is m(0:2,0:3). */
+static int dbg_array_put(const lowerer *lw, const fe_type *t, const fe_sym *y, int dim,
+                         int in_record, char *buf, size_t *n)
+{
+    char tmp[64];
+    const target_layout *L = fe_layout(lw->res->opt.data_layout);
+    if (y == NULL || t == NULL || t->kind != TY_ARRAY || t->base == NULL || y->nbounds < 1 ||
+        y->nbounds > 2 || dim >= (int)y->nbounds)
+    {
+        return 0;
+    }
+    if (dim == 0 && t->packed && t->base->kind == TY_BOOLEAN)
+    {
+        /* a row of bits (fe_bit_element in layout.inc): element i is the bit F + (i - LO)
+         * counted from the top bit of the first byte of the array, F the bit of LO */
+        uint32_t byte;
+        uint32_t bit;
+        if (y->nbounds != 1 || !fe_bit_element(L, y, y->bound_lo[0], &byte, &bit))
+        {
+            return 0;
+        }
+        snprintf(tmp, sizeof tmp, "bit(%" PRId32 ":%" PRId32 ")+%" PRIu32, y->bound_lo[0],
+                 y->bound_hi[0], (8u * byte) + bit);
+        return dbg_put(buf, n, tmp);
+    }
+    if (dim + 1 < (int)y->nbounds)
+    {
+        if (t->base->kind != TY_ARRAY ||
+            !dbg_array_put(lw, t->base, y, dim + 1, in_record, buf, n))
+        {
+            return 0;
+        }
+    }
+    else if (t->base->kind == TY_ARRAY ||
+             !dbg_type_put(lw, t->base, NULL, in_record,
+                           in_record ? (y->count ? y->size / y->count : 0) : dbg_elem_size(lw, y),
+                           buf, n))
+    {
+        /* in a record the size of a component has no unused byte in it (layout_record) */
+        return 0;
+    }
+    snprintf(tmp, sizeof tmp, "(%" PRId32 ":%" PRId32 ")", y->bound_lo[dim], y->bound_hi[dim]);
+    return dbg_put(buf, n, tmp);
+}
+
+/* The record t: "{SIZE;NAME@OFF:TYPE,...}". A variant has the components of its base record
+ * at the front of its own list (record_make_fields in parse.c), each with the offset the layout
+ * gave it, so it is written like any record. */
+static int dbg_record_put(const lowerer *lw, const fe_type *t, char *buf, size_t *n)
+{
+    char tmp[64];
+    const fe_sym *f;
+    int first = 1;
+    if (t->rec_size == 0)
+    {
+        return 0;
+    }
+    snprintf(tmp, sizeof tmp, "{%" PRIu32 ";", t->rec_size);
+    if (!dbg_put(buf, n, tmp))
+    {
+        return 0;
+    }
+    for (f = t->fields; f != NULL; f = f->next)
+    {
+        if (f->name == NULL)
+        {
+            continue;
+        }
+        if (!f->placed)
+        {
+            return 0;
+        }
+        if (!first && !dbg_put(buf, n, ","))
+        {
+            return 0;
+        }
+        first = 0;
+        if (!dbg_put(buf, n, f->name))
+        {
+            return 0;
+        }
+        if (f->bit_width != 0)
+        {
+            /* bits of the pack word (one word on the ND-100) that starts at `offset`,
+             * bit_first counted from its bottom bit (fe_internal.h, SY_FIELD) */
+            snprintf(tmp, sizeof tmp, "@%" PRIu32 ":bits(%u:%u)", f->offset,
+                     (unsigned)f->bit_first, (unsigned)f->bit_width);
+            if (!dbg_put(buf, n, tmp))
+            {
+                return 0;
+            }
+            continue;
+        }
+        /* BYTES with an odd lowest index: the offset is the byte of the lowest index, the
+         * unused byte lies in front of it (layout_record in layout.inc, probe DRD10), so a
+         * component has no "+1" */
+        snprintf(tmp, sizeof tmp, "@%" PRIu32 ":", f->offset);
+        if (!dbg_put(buf, n, tmp) ||
+            !dbg_type_put(lw, f->type, f, 1, f->count == 1 ? f->size : 0, buf, n))
+        {
+            return 0;
+        }
+    }
+    return dbg_put(buf, n, "}");
+}
+
 /* The text of type t, for a data-element or component whose bounds are those of y (the sym that
  * holds them; NULL: no bounds). 0 when the type has a part that has no text: an array of more
- * than one dimension, of bits, of BYTES with an unused byte inside a record, or a size that is
- * not known. Sizes and offsets are the front end's layout (fe_sym.size and offset, the element
- * table of the layout, storage_of). esize: the bytes of a simple type as the place it lies in
- * gives them (a component, an element of a placed array); 0: from the type. */
+ * than two dimensions or without bounds, or a size that is not known. Sizes and offsets are the
+ * front end's layout (fe_sym.size and offset, the element table of the layout, storage_of).
+ * esize: the bytes of a simple type as the place it lies in gives them (a component, an element
+ * of a placed array); 0: from the type. */
 static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, int in_record,
                         uint32_t esize, char *buf, size_t *n)
 {
@@ -1169,69 +1290,48 @@ static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, in
     }
     if (t->kind == TY_ARRAY)
     {
-        if (y == NULL || y->nbounds != 1 || t->base == NULL || t->base->kind == TY_ARRAY ||
-            (t->packed && t->base->kind == TY_BOOLEAN))
-        {
-            return 0;
-        }
-        if (in_record && fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y) != 0)
-        {
-            return 0;
-        }
-        if (!dbg_type_put(lw, t->base, NULL, in_record, dbg_elem_size(lw, y), buf, n))
-        {
-            return 0;
-        }
-        snprintf(tmp, sizeof tmp, "(%" PRId32 ":%" PRId32 ")", y->bound_lo[0], y->bound_hi[0]);
-        return dbg_put(buf, n, tmp);
+        return dbg_array_put(lw, t, y, 0, in_record, buf, n);
     }
     if (t->kind == TY_RECORD)
     {
-        const fe_sym *f;
-        int first = 1;
-        if (t->rec_size == 0 || t->base != NULL)
-        {
-            return 0; /* a variant: where the components of its base lie is not written here */
-        }
-        snprintf(tmp, sizeof tmp, "{%" PRIu32 ";", t->rec_size);
-        if (!dbg_put(buf, n, tmp))
+        int ok;
+        if (dbg_nopen >= DBG_OPEN_MAX)
         {
             return 0;
         }
-        for (f = t->fields; f != NULL; f = f->next)
+        dbg_open[dbg_nopen++] = t;
+        ok = dbg_record_put(lw, t, buf, n);
+        dbg_nopen--;
+        return ok;
+    }
+    if (t->kind == TY_POINTER && t->base != NULL && t->base->kind != TY_ARRAY &&
+        storage_of(lw, t, &size, &align) && size == 2)
+    {
+        /* a pointer: one word, the WORD address of what it points at, NIL 0
+         * (record-patterns.md 1.1, 1.4). A pointer to an array is three words (data-patterns.md
+         * section 5) and is written below by its size only. */
+        size_t at = *n;
+        int k;
+        if (t->base->kind == TY_RECORD)
         {
-            if (f->name == NULL)
+            for (k = dbg_nopen - 1; k >= 0; k--)
             {
-                continue;
-            }
-            if (!first && !dbg_put(buf, n, ","))
-            {
-                return 0;
-            }
-            first = 0;
-            if (!dbg_put(buf, n, f->name))
-            {
-                return 0;
-            }
-            if (f->bit_width != 0)
-            {
-                /* bits of the pack word (one word on the ND-100) that starts at `offset`,
-                 * bit_first counted from its bottom bit (fe_internal.h, SY_FIELD) */
-                snprintf(tmp, sizeof tmp, "@%" PRIu32 ":bits(%u:%u)", f->offset,
-                         (unsigned)f->bit_first, (unsigned)f->bit_width);
-                if (!dbg_put(buf, n, tmp))
+                if (dbg_open[k] == t->base ||
+                    (t->base->fields != NULL && dbg_open[k]->fields == t->base->fields))
                 {
-                    return 0;
+                    snprintf(tmp, sizeof tmp, "at ^%d", dbg_nopen - k);
+                    return dbg_put(buf, n, tmp);
                 }
-                continue;
-            }
-            snprintf(tmp, sizeof tmp, "@%" PRIu32 ":", f->offset);
-            if (!dbg_put(buf, n, tmp) || !dbg_type_put(lw, f->type, f, 1, f->count == 1 ? f->size : 0, buf, n))
-            {
-                return 0;
             }
         }
-        return dbg_put(buf, n, "}");
+        if (dbg_put(buf, n, "at ") && dbg_type_put(lw, t->base, NULL, 0, 0, buf, n))
+        {
+            return 1;
+        }
+        /* what it points at has no text: the word itself */
+        *n = at;
+        buf[at] = '\0';
+        return dbg_put(buf, n, "word");
     }
     size = esize;
     if (size == 0)
@@ -9208,7 +9308,7 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
         link = &(*link)->next;
     }
     *link = a;
-    if (dims->ndims == 1 && y->name != NULL)
+    if ((dims->ndims == 1 || dims->ndims == 2) && y->name != NULL)
     {
         /* for a debugger (ir.h, ir_frame_name): the frame word that holds the address for
          * index 0 (`origin` above), and the array's type */
@@ -9324,7 +9424,7 @@ static void lower_local(lowerer *lw, const fe_node *d)
         nm->name = y->name;
         nm->offset = f->offset;
         nm->size = size;
-        if (y->type != NULL && y->type->kind == TY_RECORD)
+        if (y->type != NULL && (y->type->kind == TY_RECORD || y->type->kind == TY_POINTER))
         {
             nm->dbg_type = dbg_type_of(lw, "", y->type, y, "");
         }
@@ -10869,7 +10969,10 @@ static void lower_routine(lowerer *lw, rinfo *ri)
                      * its address (CP 3.4). ND-100 only: the debugger that reads it. */
                     if (lw->res->opt.data_layout != 100 || ft == NULL ||
                         (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
-                                                ft->kind != TY_ARRAY || ft->base == NULL)))
+                                                ft->kind != TY_ARRAY || ft->base == NULL ||
+                                                /* a row of bits: what its descriptor holds
+                                                 * was not measured */
+                                                (ft->packed && ft->base->kind == TY_BOOLEAN))))
                     {
                         continue;
                     }
