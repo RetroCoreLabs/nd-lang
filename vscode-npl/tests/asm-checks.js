@@ -90,6 +90,32 @@ module.exports = async function asmChecks(check) {
     check(hld && hld.start === 4 && hld.end === 6, 'ND-500: the hover of := covers the two characters');
     check(Object.values(w500).every((w) => w.full || /No description/.test(w.md)), 'ND-500: a word without a description says so');
 
+    // ---- the outline (src/asmoutline.ts): the labels of a saved compiler output, listed by hand from the file
+    const o = require('../out/asmoutline.js');
+    const said = (f, lang) => o.asmLabels(fs.readFileSync(path.join(__dirname, 'data', f), 'latin1'), lang);
+    const p500 = said('planc/LINES.nd500-g.s', 'nd500asm');
+    const want500 = 'd_STACK:3 planc_sto0_d:4 planc_eno0_d:6 d_N:7 planc_sto1_d:8 planc_eno1_d:10 d_TOTAL:11 planc_sto2_d:12 planc_eno2_d:14 '
+        + 'planc_sync0_d:15 planc_sync0_t:17 p_TWICE:18 planc_late0_b0_t:20 planc_sync1_t:25 p_SHOW:26 planc_late1_b0_t:28 L1:41 L0:42 '
+        + 'planc_sync2_t:51 planc_start:53 p_MAIN:54 planc_late2_b3_t:57 L4:62 L5:72 L2:73 L3:74 planc_sync3_t:80 planc_sync1_d:82 s_1:83 '
+        + 's_0:85 vd_0:88 vd_1:89 s_2:90 vd_2:93 planc_sync2_d:94 planc_sync3_d:95 planc_text_end:97 planc_data_end:99';
+    const got500 = p500.map((a) => a.name + ':' + (a.line + 1)).join(' ');
+    check(got500 === want500, 'ND-500 outline of planc/LINES.nd500-g.s: ' + got500);
+    const tw = p500.find((a) => a.name === 'p_TWICE');
+    check(tw && tw.start === 0 && tw.end === 7 && tw.lastLine === 18, 'ND-500 outline: p_TWICE covers lines 18-19 (the next label is on line 20): ' + JSON.stringify(tw));
+    const c100 = said('c/lines.nd100-g.s', 'nd100asm').map((a) => a.name + ':' + (a.line + 1));
+    check(c100.join(' ') === 'LL10:2 LL11:18 _twice:24 L250:30 LL12:34 LL13:37 L249:39 L253:40 LL14:42 LL15:49 L251:51 _sum:60 L258:66 LL16:70 LL17:73 '
+        + 'L257:75 L261:76 LL18:78 LL19:81 LL20:85 L267:89 L260:95 LL21:97 LL22:100 LL23:103 L262:110 LL24:112 LL25:118 L269:121 LL26:123 L271:132 '
+        + 'LL27:134 LL28:137 L263:139 L265:146 LL29:148 L273:150 L264:156 LL30:158 L275:169 LL31:171 LL32:177 L259:179 LL33:184',
+        'ND-100 outline of c/lines.nd100-g.s: ' + c100.join(' '));
+    const c500 = said('c/lines.nd500-g.s', 'nd500asm').map((a) => a.name + ':' + (a.line + 1)).join(' ');
+    check(c500 === 'LL0:4 _twice:21 L12:30 _sum:36 L17:48 L18:59 L19:65 L15:67 L16:71 L20:73 L21:81 L14:87', 'ND-500 outline of c/lines.nd500-g.s: ' + c500);
+    // the lexer rules: comments, strings, ; and the ND-500 size after :
+    const names = (t, lang) => o.asmLabels(t, lang).map((a) => a.name + '@' + a.line + '.' + a.start).join(' ');
+    check(names('a: b: nop # c:\n\t.stabs "x:F1",36 ; d: jmp e\n// f:\n"q r": nop\n\tlda x:\n', 'nd100asm') === 'a@0.0 b@0.3 d@1.20 q r@3.1',
+        'ND-100 outline: labels after labels and ;, none in a comment, a string or an operand: ' + names('a: b: nop # c:\n\t.stabs "x:F1",36 ; d: jmp e\n// f:\n"q r": nop\n\tlda x:\n', 'nd100asm'));
+    check(names('w:w move\n/* a:\n b: */ c: ret\n$x.1: nop\nd:=b.4\n', 'nd500asm') === 'c@2.7 $x.1@3.0',
+        'ND-500 outline: no label before a size letter or =, none in /* */: ' + names('w:w move\n/* a:\n b: */ c: ret\n$x.1: nop\nd:=b.4\n', 'nd500asm'));
+
     // ---- the grammars on the saved output of the compilers
     const vsctm = require('vscode-textmate');
     const oniguruma = require('vscode-oniguruma');

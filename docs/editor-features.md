@@ -29,7 +29,7 @@ quick fixes and workspace symbol search.
 | Signature help | no | no | no | no | no | no | no |
 | Go to definition | yes | yes | no | no | no | no | no (ours) |
 | Find references | no | no | no | no | no | no | no |
-| Outline (symbols) | yes | yes | no | no | no | no | no (ours) |
+| Outline (symbols) | yes | yes | no | no | yes (labels) | yes (labels) | no (ours) |
 | Rename | no | no | no | no | no | no | no |
 | Workspace symbol search | no | no | no | no | no | no | no |
 | Folding | VS Code indent folding only (not measured) | same | same | same | same | same | VS Code C |
@@ -63,6 +63,10 @@ quick fixes and workspace symbol search.
 - PLANC and MAC-listing grammars: no test found that checks them.
 - nd100asm / nd500asm: tests/asm-checks.js - every instruction has a hover, hover text equals the source, saved .s
   output in tests/data coloured with no unknown word: pass. No language server for either.
+- nd100asm / nd500asm outline: src/asmoutline.ts lists every label (the lexer rules of nd100-as aslex.l and nd500-as lex.l, as
+  in the grammars), registered as the document symbols of both languages in src/extension.ts. tests/asm-checks.js compares the
+  labels of planc/LINES.nd500-g.s, c/lines.nd500-g.s and c/lines.nd100-g.s with lists taken from the files, and checks
+  comments, strings, ";" and the ND-500 size letter after ":": pass. The provider itself is not run inside VS Code.
 - ND C: src/cbeside.ts fills a diagnostics set from the ND C compilers when a view is made or the file saved; run-tests.js
   parseCProblems on tests/data/c/*-errors.txt: pass. Not measured inside VS Code.
 - Not measured: anything inside a running VS Code (extension not installed by rule); WASM and nd100x debug tests not run.

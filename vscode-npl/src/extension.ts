@@ -22,6 +22,7 @@ import { Kind, buildCommand, debugCommand, listingOwners, nplPreview, previewCom
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { AsmLanguage, asmHoverFor, loadAsmWords } from './asmhover';
+import { asmLabels } from './asmoutline';
 import { activatePlanc, deactivatePlanc } from './planc';
 import { activateNdC } from './cbeside';
 import { activateAsmLink, giveLineMap, registerGivenLink } from './asmlink';
@@ -395,6 +396,21 @@ function registerHovers(context: vscode.ExtensionContext): void {
             }
         });
         context.subscriptions.push(vscode.languages.registerHoverProvider(language, provide((line, ch) => asmHoverFor(line, ch, language, words))));
+        // the outline: every label of the file (src/asmoutline.ts), each covering its lines up to the next label
+        context.subscriptions.push(vscode.languages.registerDocumentSymbolProvider(language, {
+            provideDocumentSymbols(document) {
+                const symbols: vscode.DocumentSymbol[] = [];
+                const labels = asmLabels(document.getText(), language);
+                for (let k = 0; k < labels.length; k++) {
+                    const a = labels[k];
+                    const last = Math.min(a.lastLine, document.lineCount - 1);
+                    const range = new vscode.Range(a.line, 0, last, document.lineAt(last).text.length);
+                    const name = new vscode.Range(a.line, a.start, a.line, a.end);
+                    symbols.push(new vscode.DocumentSymbol(a.name, '', vscode.SymbolKind.Function, range, name));
+                }
+                return symbols;
+            }
+        }));
     }
 }
 
