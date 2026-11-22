@@ -113,6 +113,13 @@ enum aout16_type
 #define AOUT16_N_SO    0x64u
 #define AOUT16_N_SOL   0x84u
 #define AOUT16_N_SLINE 0x44u
+/* The stab of a data-element of the module that `planc -g` writes (N_STSYM of the stabs format,
+ * 26H: a static symbol in data), placed at the element's label:
+ *     .stabs "NAME:TYPE",0x26,0,0,Lv3
+ * NAME is the PLANC name, TYPE what the back end knows of it (word, byte, N bytes, an array with
+ * its bounds; the IR holds sizes, not the PLANC type). Passed over for the BRF file; the source
+ * map gets `GLOBAL:NAME:TYPE -> ADDRESS` for the nd100x debugger. */
+#define AOUT16_N_STSYM 0x26u
 
 /*
  * The relocation word of one text word (the AOUT16_REL_ constants):

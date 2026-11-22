@@ -160,7 +160,7 @@ static int read_symbols(conv *cv)
             cv->nmoved++; /* looked up by name where the entry is written */
         }
         else if ((syms[i].type & 0xffu) == AOUT16_N_SO || (syms[i].type & 0xffu) == AOUT16_N_SOL ||
-                 (syms[i].type & 0xffu) == AOUT16_N_SLINE)
+                 (syms[i].type & 0xffu) == AOUT16_N_SLINE || syms[i].type == AOUT16_N_STSYM)
         {
             /* planc -g: source file and line entries, for the debugger only */
         }
@@ -452,6 +452,13 @@ char *aout2brf_srcmap(const uint8_t *obj, size_t len, unsigned base, char *why, 
                                 ? (unsigned)strtoul(y->name, NULL, 10)
                                 : (y->type >> 8) & 0xffu;
             snprintf(row, sizeof row, "%s:%u -> %06o\n", file, line, addr);
+            bad |= map_add(&map, &mlen, &mcap, row);
+        }
+        else if (y->type == AOUT16_N_STSYM)
+        {
+            /* a data-element of the module: "NAME:TYPE" at its address, for the debugger's view of
+             * the variables (nd100x libsymbols, srcmap_debug.c) */
+            snprintf(row, sizeof row, "GLOBAL:%s -> %06o\n", y->name, addr);
             bad |= map_add(&map, &mlen, &mcap, row);
         }
         else if (y->type == (AOUT16_N_TEXT | AOUT16_N_EXT))

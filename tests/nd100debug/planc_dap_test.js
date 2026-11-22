@@ -169,6 +169,15 @@ async function main() {
     console.log('stopped: ' + hit.body.reason + ' at line ' + at.line + ' (' + at.pc + ')');
     check(at.line === 12 && at.file === src, 'stopped on ' + at.file + ':' + at.line + ', expected ' + src + ':12');
     let before = await snapshot(c, tid);
+    // the module's variables (Globals, from the GLOBAL lines of the source map): at line 12 a is 7, b 300, and c
+    // holds b - a of line 10, 293; the value nd100x shows is "DECIMAL (OCTAL)"
+    const dec = (v) => (v === undefined ? undefined : Number(String(v).split(' ')[0]));
+    check(dec(before.get('Globals/A')) === 7 && dec(before.get('Globals/B')) === 300 && dec(before.get('Globals/C')) === 293,
+        'Globals at line 12: A ' + before.get('Globals/A') + ', B ' + before.get('Globals/B') + ', C ' + before.get('Globals/C') + ', expected 7, 300, 293');
+    // STACK (0:300) opens to its 301 elements, [0] to [300]
+    const stackKeys = [...before.keys()].filter((k) => k.startsWith('Globals/STACK/'));
+    check(stackKeys.length === 301 && before.has('Globals/STACK/[0]') && before.has('Globals/STACK/[300]'),
+        'Globals/STACK has ' + stackKeys.length + ' elements, expected 301 ([0] to [300])');
     for (const want of [13, 14]) {
         const r = await c.request('next', { threadId: tid });
         check(r.success, 'next failed: ' + JSON.stringify(r));
@@ -188,6 +197,10 @@ async function main() {
         // the register P itself, a child of a scope ("CPU Registers/P"), not the P bit of STS ("CPU Registers/STS/P")
         const pc = [...after.keys()].find((k) => /^[^/]+\/P$/.test(k));
         check(pc !== undefined && changed.includes(pc), 'no P register among the variables, or it did not change: ' + pc);
+        if (want === 13) {
+            // line 12 was `a * b =: c`: c is 2100 now, and marked as changed
+            check(dec(after.get('Globals/C')) === 2100 && changed.includes('Globals/C'), 'Globals/C after line 12: ' + after.get('Globals/C') + ', expected 2100, changed');
+        }
         before = after;
     }
     await c.request('setBreakpoints', { source: { path: src }, breakpoints: [] });

@@ -143,10 +143,13 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
 - [ ] 2g Changed values marked when the program stops (owner 2026-11-22: early). VS Code marks a value that
       differs from the last stop by itself, keyed by scope and variable name; nd100x keeps the names, so the
       registers are marked (measured: planc_dap_100 checks that the 272 names stay and P changes over a step).
-      Left: (1) the PLANC variables are not shown at all - nd100x has a Locals scope only for C debug
-      information; the source map needs each variable's name, address and type from planc, and nd100x a
-      scope that reads them; (2) the old value beside the new one, if the owner wants it (VS Code shows only
-      the colour).
+      The module's data-elements are shown in a Globals scope (planc -g writes a stab per element,
+      aout2brf -S a GLOBAL line, nd100x reads it; planc_dap_100 checks A, B, C and that C is marked).
+      A BYTE data-element takes a whole word and is stored with STA (measured: `65 =: x` is `saa 65;
+      sta i`), so it is shown as a word, rightly; one-byte elements only occur in BYTES arrays.
+      Left: (1) the elements of an array (only its type and address are shown); (2) the variables of a
+      routine's frame (B-relative, LOCAL lines); (3) the old value beside the new one, if the owner wants it
+      (VS Code shows only the colour).
 - [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing

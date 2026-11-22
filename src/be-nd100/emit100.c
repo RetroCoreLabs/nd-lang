@@ -467,6 +467,7 @@ typedef struct
     const char *dbg_src;
     uint32_t dbg_pending; /* the line of the statement that has not made a line yet */
     int dbg_n;            /* the number of the next Lg label */
+    int dbg_vars;         /* -g: the data-element stabs written (each one is a symbol of the object) */
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -3474,7 +3475,7 @@ static void dbg_check(emitter *em)
             names++;
         }
     }
-    if ((size_t)em->dbg_n + names + 2 > NDAS_MAX_SYMBOLS)
+    if ((size_t)em->dbg_n + (size_t)em->dbg_vars + names + 2 > NDAS_MAX_SYMBOLS)
     {
         em->why = "-g: more line entries than nd100-as can number (4096 symbols in an object, "
                   "12 bits in the relocation word); compile this module without -g";
@@ -3739,6 +3740,36 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
             }
         }
         out(em, "Lv%d:\t\t\t# %s\n", (int)i, v->name ? v->name : "");
+        if (em->dbg_src != NULL && v->name != NULL)
+        {
+            /* -g: the name and what is known of the element, for the debugger's view of the
+             * variables (aout2brf.h, AOUT16_N_STSYM). The IR holds sizes, not the PLANC type, so
+             * the type says the size: word, byte, N bytes, or an array of those with its bounds. */
+            char kind[48];
+            unsigned esz = v->elem_size;
+            if (esz == 0)
+            {
+                snprintf(kind, sizeof kind, "bit");
+            }
+            else if (esz == 1 || esz == 2)
+            {
+                snprintf(kind, sizeof kind, "%s", esz == 1 ? "byte" : "word");
+            }
+            else
+            {
+                snprintf(kind, sizeof kind, "%u bytes", esz);
+            }
+            if (v->is_array)
+            {
+                out(em, "\t.stabs \"%s:%s(%" PRId32 ":%" PRId64 ")\",0x26,0,0,Lv%d\n", v->name, kind,
+                    v->lower, (int64_t)v->lower + (int64_t)v->count - 1, (int)i);
+            }
+            else
+            {
+                out(em, "\t.stabs \"%s:%s\",0x26,0,0,Lv%d\n", v->name, kind, (int)i);
+            }
+            em->dbg_vars++;
+        }
         if (v->init == NULL)
         {
             out(em, "\t.space %" PRId64 "\n", words);
