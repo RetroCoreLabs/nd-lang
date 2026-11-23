@@ -17,7 +17,7 @@
 // Needs what planc_dap_test.js needs; without it: NOT RUN, exit 77. The port is ND100_DEBUG_TEST_PORT, default 4793.
 'use strict';
 const fs = require('fs');
-const { missingTools, checker, startRun, lineOf, dec } = require('./dap_lib');
+const { missingTools, checker, startRun, lineOf, dec, num } = require('./dap_lib');
 
 const [which, plancRun, source, outFile, work] = process.argv.slice(2);
 if (!which || !plancRun || !source || !outFile || !work) {
@@ -238,7 +238,8 @@ async function main() {
     const c = await run.connect();
     const init = await c.request('initialize', { adapterID: 'nd100x', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path' });
     check(init.success, 'initialize failed');
-    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src, programFromFirstStop: true });
+    // decimal: the checks below compare signed values (the radix checks are in planc_dap_test.js)
+    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src, programFromFirstStop: true, radix: 'decimal' });
     check(attach.success, 'attach failed: ' + JSON.stringify(attach));
     const bp = await c.request('setBreakpoints', { source: { path: src }, breakpoints: [{ line: cs.line }] });
     check(bp.success && bp.body.breakpoints.length === 1 && bp.body.breakpoints[0].verified,
@@ -259,16 +260,16 @@ async function main() {
         const kids = [...v.keys()].filter((k) => k.startsWith(path + '/') && k.split('/').length === path.split('/').length + 1);
         check(kids.length === n, path + ' opens to ' + kids.length + ' children, expected ' + n);
     }
-    // each array read back from memory: the address in its value ("(LO:HI) at OOOOOO", a word address), the elements
+    // each array read back from memory: the address in its value ("(LO:HI) at ADDR", a word address in the radix), the elements
     // from the lowest index on, byte k of the area at byte (k + pad); the words of the reply high byte first
     for (const [path, es] of cs.arrays) {
         const a = v.get(path);
-        const m = a && /\((-?\d+):(-?\d+)\) at ([0-7]+)/.exec(a.value);
+        const m = a && /\((-?\d+):(-?\d+)\) at ([0-9A-F]+[BH]?)/.exec(a.value);
         check(m, path + ' shows no bounds and address: ' + (a ? a.value : 'missing'));
         if (!m) continue;
         const lo = Number(m[1]);
         const hi = Number(m[2]);
-        const word = parseInt(m[3], 8);
+        const word = num(m[3]);
         // a local array or a descriptor shows the address for index 0, a data-element its first word
         const zero = /\bptr\b|\bdesc\b/.test(a.type) ? 0 : (es === 1 ? lo - (lo % 2) : lo);
         const fromByte = (lo - zero) * es;
@@ -287,7 +288,7 @@ async function main() {
         const r = await c.request('readMemory', { memoryReference: 'dspace:0x' + word.toString(16), count: count + (count % 2) });
         return r.body && r.body.data ? Buffer.from(r.body.data, 'base64') : Buffer.alloc(0);
     };
-    const boundsOf = (x) => x && /\((-?\d+):(-?\d+)\) at ([0-7]+)/.exec(x.value);
+    const boundsOf = (x) => x && /\((-?\d+):(-?\d+)\) at ([0-9A-F]+[BH]?)/.exec(x.value);
     // an array of two dimensions read back from memory: element (i,j) lies (i - lo1) * (length of a row) + (j - lo2)
     // elements behind the first, rows one behind the other (docs/debug-types.md). A data-element shows its first word,
     // its first element one byte in when its type ends in "+1"; a local array (ptr) shows the address for (0,0).
@@ -301,7 +302,7 @@ async function main() {
         const n2 = hi2 - lo2 + 1;
         const ptr = /\bptr\b/.test(a.type);
         const first = ptr ? ((lo1 * n2) + lo2) * es : (/\+1$/.test(a.type) ? 1 : 0);
-        const data = await readBytes(parseInt(m[3], 8), first + ((hi1 - lo1 + 1) * n2 * es) + 1);
+        const data = await readBytes(num(m[3]), first + ((hi1 - lo1 + 1) * n2 * es) + 1);
         for (let i = lo1; i <= hi1; i++) {
             for (let j = lo2; j <= hi2; j++) {
                 const b = first + ((((i - lo1) * n2) + (j - lo2)) * es);
@@ -321,7 +322,7 @@ async function main() {
         if (!m || !f) continue;
         const lo = Number(m[1]);
         const hi = Number(m[2]);
-        const data = await readBytes(parseInt(m[3], 8), Math.ceil((Number(f[1]) + hi - lo + 1) / 8) + 1);
+        const data = await readBytes(num(m[3]), Math.ceil((Number(f[1]) + hi - lo + 1) / 8) + 1);
         for (let k = lo; k <= hi; k++) {
             const bit = Number(f[1]) + k - lo;
             const mem = (data[bit >> 3] >> (7 - (bit & 7))) & 1;
@@ -332,26 +333,26 @@ async function main() {
     // BYTES inside a record read back from memory: [record, component, offset in bytes, lowest, highest index]
     for (const [path, comp, off, lo, hi] of cs.recbytes || []) {
         const a = v.get(path);
-        const m = a && /record at ([0-7]+)/.exec(a.value);
+        const m = a && /record at ([0-9A-F]+[BH]?)/.exec(a.value);
         check(m, path + ' shows no address: ' + (a ? a.value : 'missing'));
         if (!m) continue;
-        const data = await readBytes(parseInt(m[1], 8), off + hi - lo + 2);
+        const data = await readBytes(num(m[1]), off + hi - lo + 2);
         for (let k = lo; k <= hi; k++) {
             const shown = v.get(path + '/' + comp + '/[' + k + ']');
             check(shown !== undefined && dec(shown.value) === data[off + k - lo], path + '/' + comp + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + data[off + k - lo]);
         }
     }
-    // a pointer's value (a word address, octal) is the address of what it points at: the record's "record at" address,
+    // a pointer's value (a word address, in the radix) is the address of what it points at: the record's "record at" address,
     // or the memoryReference of a plain word
     const addressOf = (x) => {
-        const m = x && /record at ([0-7]+)/.exec(x.value);
-        if (m) return parseInt(m[1], 8);
+        const m = x && /record at ([0-9A-F]+[BH]?)/.exec(x.value);
+        if (m) return num(m[1]);
         return x && x.memoryReference !== undefined ? Number(x.memoryReference) : NaN;
     };
     for (const [p, target] of cs.same || []) {
         const x = v.get(p);
         const want = addressOf(v.get(target));
-        check(x !== undefined && /^[0-7]+$/.test(x.value) && parseInt(x.value, 8) === want, p + ' is ' + (x ? x.value : 'missing') + ', the address of ' + target + ' is ' + want.toString(8));
+        check(x !== undefined && num(x.value) === want, p + ' is ' + (x ? x.value : 'missing') + ', the address of ' + target + ' is ' + want.toString(8));
     }
     // a REAL: the text shown is the exact decimal of the three words readMemory gives at its address, and near what the
     // program printed

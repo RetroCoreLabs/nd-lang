@@ -219,12 +219,28 @@ export function debugOn100Command(file: string, includePaths: string[], tools: N
     return line;
 }
 
+// The radix the debuggers show whole numbers in (setting ndlang.debug.radix, the attach argument "radix" of nd100x and
+// nd500x; docs/debug-types.md "Radix"): octal as the ND tools print them (177773B), decimal (-5) or hex (0FFFBH).
+export type DebugRadix = 'octal' | 'decimal' | 'hex';
+export const DEBUG_RADIXES: DebugRadix[] = ['octal', 'decimal', 'hex'];
+
+// The radix of a setting value: octal, decimal or hex; anything else is the default, octal.
+export function debugRadix(value: unknown): DebugRadix {
+    return value === 'decimal' || value === 'hex' ? value : 'octal';
+}
+
+// The debug-console command that switches a running session to `radix` (nd100x and nd500x read it from an evaluate request
+// with context "repl" and answer "radix <word>").
+export function radixConsoleCommand(radix: DebugRadix): { expression: string; context: string } {
+    return { expression: 'radix ' + radix, context: 'repl' };
+}
+
 // What the attach request of a PLANC debug session carries (nd100x cmd_attach_callback): the map planc-run writes into WORK,
-// the source as planc-run was given it (the map names that path), and the program from the first stop. work is a path of the
-// system planc-run runs on (inside WSL on Windows).
-export function plancAttachArguments(file: string, work: string, windows: boolean): { mapFile: string; sourceFile: string; programFromFirstStop: boolean } {
+// the source as planc-run was given it (the map names that path), the program from the first stop, and the radix. work is a
+// path of the system planc-run runs on (inside WSL on Windows).
+export function plancAttachArguments(file: string, work: string, windows: boolean, radix: DebugRadix = 'octal'): { mapFile: string; sourceFile: string; programFromFirstStop: boolean; radix: DebugRadix } {
     const name = path.basename(file).replace(/\.[^.]*$/, '');
-    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.srcmap'), sourceFile: windows ? wslPath(file) : file, programFromFirstStop: true };
+    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.srcmap'), sourceFile: windows ? wslPath(file) : file, programFromFirstStop: true, radix };
 }
 
 // ---- debugging on the ND-500 -----------------------------------------------------------------------------------------------
@@ -241,11 +257,11 @@ export function debugOn500Command(file: string, includePaths: string[], tools: N
     return line;
 }
 
-// The attach request of an ND-500 debug session (libdap reads mapFile and sourceFile; nd500x src/debugger/dap_adapter.c loads
-// the map): the map planc-run writes into WORK and the source as planc-run was given it.
-export function plancAttachArguments500(file: string, work: string, windows: boolean): { mapFile: string; sourceFile: string } {
+// The attach request of an ND-500 debug session (libdap reads mapFile, sourceFile and radix; nd500x src/debugger/dap_adapter.c
+// loads the map): the map planc-run writes into WORK, the source as planc-run was given it, and the radix.
+export function plancAttachArguments500(file: string, work: string, windows: boolean, radix: DebugRadix = 'octal'): { mapFile: string; sourceFile: string; radix: DebugRadix } {
     const name = path.basename(file).replace(/\.[^.]*$/, '');
-    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.map'), sourceFile: windows ? wslPath(file) : file };
+    return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.map'), sourceFile: windows ? wslPath(file) : file, radix };
 }
 
 // The Windows path of a WSL path under /mnt/<drive>/ (the reverse of wslPath); any other path is given back as it is.

@@ -79,6 +79,52 @@ Element k of an array lies at byte `2 * (address for index 0) + k * (bytes of an
 byte 0 of a word is its high byte. For BYTES that is the rule of `data-patterns.md` 2.7 ("the
 byte of index k is byte k counted from the address word").
 
+## Radix
+
+Every whole number the debuggers of nd100x and nd500x show - variable values, array elements,
+registers, addresses in values ("at", "@", "record at"), frame names ("NAME +OFFSET @ADDRESS"),
+evaluate results, the stop text, logpoint `{NAME}` values - is written in one radix. The default
+is octal, as the real ND tools print numbers (measured: PLANC-500 trap text
+`AT ADDR. 01000337725B`, ND-500 monitor `L 1000001522B`, ND-100 `PC=037613`).
+
+| radix | ND-100 (nd100x) | ND-500 (nd500x) |
+|---|---|---|
+| octal (default) | digits and `B`, zero-filled to the width the ND-100 prints: a word 6 digits (`177773B`), a byte 3 (`141B`) | digits and `B`, no leading zeros, as the ND-500 monitor prints (`37777777773B`) |
+| decimal | plain, signed where the value is signed (`-5`) | the same |
+| hex | digits and `H`, zero-filled (a word 4 digits), `0` in front when the first digit is a letter (`0FFFBH`) | digits and `H`, no leading zeros, `0` in front of a letter (`0FFFFFFFBH`) |
+
+Where the real tools differ: the PLANC-500 trap text fills an address to 11 digits, the ND-500
+monitor does not; nd500x follows the monitor for every number. Octal and hex show the bits, so an
+INTEGER -5 is `177773B` on the ND-100; decimal shows it signed. A register is unsigned in every
+radix.
+
+Not in the radix: a REAL (always decimal, above); index bounds and element names (`(1:10)`,
+`[3]`), which are written as in the program; the bit and level numbers in the status and level
+views (`Ring[0]`, the STS flags); the bytes of a value of another size on the ND-500 (`0x...`, its
+bytes as they lie); the disassembly; `memoryReference` and the other DAP ids, which are not shown
+text.
+
+The radix is chosen four ways:
+
+- the launch or attach argument `"radix": "octal" | "decimal" | "hex"` (an unknown word fails the
+  request); the VS Code setting `ndlang.debug.radix` sends it for both machines;
+- the custom DAP request `setRadix {"radix": ...}` (success with an empty body, or a failure for
+  an unknown word); the MCP tool `debug_set_radix` sends it;
+- the debug-console command `radix octal|decimal|hex` (an evaluate request with context `repl`;
+  `radix` alone reports the radix); the VS Code command "NDL: debugger radix" sends it;
+- a variables or evaluate request with `format: {"hex": true}` (VS Code "View as hex") is answered
+  in hex, the session keeping its radix. Both emulators say `supportsValueFormattingOptions`.
+
+After a switch the emulator sends the `invalidated` event (areas `variables`, `stacks`), and VS
+Code asks for the views again. A number typed into setVariable or evaluate may be written `22B`,
+`12H`, `0x12`, `022` (octal) or `18`.
+
+Checked: `tests/nd100debug/dap_lib.js` `checkRadixes`, run by `planc_dap_100` and `planc_dap_500`
+at their first stop: every variable two levels deep and every frame name read in octal, decimal
+and hex must say the same values, the switches go through setRadix and the console command, an
+unknown radix is refused, `format: {"hex": true}` gives the hex text for one request. nd500x
+`test/test_dap_adapter.c` `test_radix` checks the forms of one value in the three radixes.
+
 ## What has no text yet
 
 A data-element or local whose type has a part below gets the old text (its size only) or no

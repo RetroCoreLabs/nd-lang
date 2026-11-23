@@ -54,6 +54,7 @@ export const SETTINGS: Record<string, SettingInfo> = {
     'npl.tools.mac': { group: 'mac', label: 'MAC assembler', kind: 'program', bundled: 'mac', onPath: 'mac', empty: 'the mac program inside the package; when the package has none, mac on the PATH' },
     'planc.serverPath': { group: 'planc', label: 'PLANC compiler', kind: 'program', bundled: 'planc', onPath: 'planc', empty: 'the planc program inside the package; when the package has none, planc on the PATH' },
     'planc.target': { group: 'planc', label: 'Machine the source is checked for', kind: 'choice' },
+    'ndlang.debug.radix': { group: 'planc', label: 'Debugger radix (octal, decimal or hex)', kind: 'choice' },
     'planc.includePaths': { group: 'planc', label: 'Folders for $INCLUDE files', kind: 'folders', empty: 'only the folder of the file itself' },
     'planc.tools.run': { group: 'pc', label: 'Run program (planc-run)', kind: 'program', bundled: 'planc-run', onPath: 'planc-run', empty: 'the planc-run program inside the package; when the package has none, planc-run on the PATH' },
     'planc.tools.cc': { group: 'pc', label: 'C compiler for the PC', kind: 'program', empty: 'gcc on the PATH' },

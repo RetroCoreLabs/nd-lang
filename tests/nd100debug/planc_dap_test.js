@@ -15,7 +15,7 @@
 // The port is ND100_DEBUG_TEST_PORT, default 4791.
 'use strict';
 const fs = require('fs');
-const { missingTools, checker, startRun, lineOf, snapshot, dec } = require('./dap_lib');
+const { missingTools, checker, startRun, lineOf, snapshot, dec, checkRadixes } = require('./dap_lib');
 
 const [plancRun, source, outFile, work] = process.argv.slice(2);
 if (!plancRun || !source || !outFile || !work) {
@@ -54,9 +54,15 @@ async function main() {
     check(at.line === 12 && at.file === src, 'stopped on ' + at.file + ':' + at.line + ', expected ' + src + ':12');
     let before = await snapshot(c, tid);
     // the module's variables (Globals, from the GLOBAL lines of the source map): at line 12 a is 7, b 300, and c
-    // holds b - a of line 10, 293; the value nd100x shows is "DECIMAL (OCTAL)"
+    // holds b - a of line 10, 293; the attach names no radix, so nd100x shows them in octal, a word as 6 digits and B
     check(dec(before.get('Globals/A')) === 7 && dec(before.get('Globals/B')) === 300 && dec(before.get('Globals/C')) === 293,
         'Globals at line 12: A ' + before.get('Globals/A') + ', B ' + before.get('Globals/B') + ', C ' + before.get('Globals/C') + ', expected 7, 300, 293');
+    check(before.get('Globals/A') === '000007B' && before.get('Globals/B') === '000454B' && before.get('Globals/C') === '000445B',
+        'Globals at line 12 in the default radix: A ' + before.get('Globals/A') + ', B ' + before.get('Globals/B') + ', C ' + before.get('Globals/C') + ', expected 000007B, 000454B, 000445B');
+    // the same values in octal, decimal and hex, switched in the session three ways (setRadix, the console command, format hex)
+    const radixViews = await checkRadixes(c, tid, check, 'octal');
+    check(radixViews.decimal.vars.get('Globals/B') === '300' && radixViews.hex.vars.get('Globals/B') === '012CH',
+        'Globals/B in decimal ' + radixViews.decimal.vars.get('Globals/B') + ', in hex ' + radixViews.hex.vars.get('Globals/B') + ', expected 300 and 012CH');
     // STACK (0:300) opens to its 301 elements, [0] to [300]
     const stackKeys = [...before.keys()].filter((k) => k.startsWith('Globals/STACK/'));
     check(stackKeys.length === 301 && before.has('Globals/STACK/[0]') && before.has('Globals/STACK/[300]'),

@@ -277,7 +277,8 @@ async function main() {
     const c = await run.connect();
     const init = await c.request('initialize', { adapterID: 'nd500x', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path' });
     check(init.success, 'initialize failed');
-    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src });
+    // decimal: the checks below compare signed values (the radix checks are in planc_dap_test.js)
+    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src, radix: 'decimal' });
     check(attach.success, 'attach failed: ' + JSON.stringify(attach));
     const bps = [...new Set(cs.stops.map((s) => s.line))].map((line) => ({ line }));
     if (cs.logpoint) bps.push({ line: cs.logpoint.line, logMessage: cs.logpoint.message });

@@ -275,6 +275,21 @@
           "default": "right",
           "description": "Where NPL: show MAC text beside opens the MAC text: to the right or to the left of the NPL file."
         },
+        "ndlang.debug.radix": {
+          "type": "string",
+          "enum": [
+            "octal",
+            "decimal",
+            "hex"
+          ],
+          "enumDescriptions": [
+            "Octal with the B suffix, as the ND tools print numbers: 177773B (ND-100 words with leading zeros, ND-500 without)",
+            "Decimal, signed where the value is signed: -5",
+            "Hex with the H suffix, ND style: 0FFFBH"
+          ],
+          "default": "octal",
+          "description": "The radix the PLANC debugger shows whole numbers in on the ND-100 and the ND-500 (variables, registers, addresses, frame names, logpoints). A REAL is always decimal. NDL: debugger radix switches a running session."
+        },
         "npl.debug.port": {
           "type": "number",
           "default": 4711,
@@ -437,6 +452,10 @@
         "command": "ndl.planc.debugOn500",
         "title": "NDL: PLANC: debug on the ND-500",
         "icon": "$(debug-alt)"
+      },
+      {
+        "command": "ndl.debug.radix",
+        "title": "NDL: debugger radix (octal, decimal or hex)"
       },
       {
         "command": "ndl.planc.runOnAll",

@@ -36,7 +36,8 @@ async function main() {
     check(init.success, 'initialize failed');
     const mapText = fs.existsSync(run.map) ? fs.readFileSync(run.map, 'latin1') : '';
     check(/^LOCAL:LOC:X:word -> -?\d+$/m.test(mapText), 'the source map has no LOCAL line for X of LOC');
-    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src, programFromFirstStop: true });
+    // decimal: the checks below compare signed values (the radix checks are in planc_dap_test.js)
+    const attach = await c.request('attach', { mapFile: run.map, sourceFile: src, programFromFirstStop: true, radix: 'decimal' });
     check(attach.success, 'attach failed: ' + JSON.stringify(attach));
     const bp = await c.request('setBreakpoints', { source: { path: src }, breakpoints: [{ line: 34 }] });
     check(bp.success && bp.body.breakpoints.length === 1 && bp.body.breakpoints[0].verified, 'the breakpoint on line 34 is not verified: ' + JSON.stringify(bp.body));

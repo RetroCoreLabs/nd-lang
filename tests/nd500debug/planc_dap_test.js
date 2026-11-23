@@ -15,7 +15,7 @@
 //       way B moves on a call is printed and checked against the rule of nd500x's step over and out
 //   34  `y + z RETURN` in LOC: a breakpoint; Locals P = 4, X = 4, Y = 5, Z = 3 (lines 31 to 33)
 //       `stepOut` ends on line 60, in MAIN, with G = 8 (loc(4) = 4 + 1 + 3)
-//   60  a logpoint "g at 60 = {G}": says "g at 60 = 8 (10)" and does not stop
+//   60  a logpoint "g at 60 = {G}": says "g at 60 = 10B" (8, in the default radix octal) and does not stop
 // The program then runs to its end: the events "exited" (code 0) and "terminated", and what it printed is OUT_FILE,
 // the output of the real PLANC-500 compiler's program.
 //
@@ -25,7 +25,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { checker, lineOf, snapshot, dec } = require('../nd100debug/dap_lib');
+const { checker, lineOf, snapshot, dec, num, checkRadixes } = require('../nd100debug/dap_lib');
 const { missingTools, portFree, startRun } = require('./dap500_lib');
 
 const [plancRun, source, outFile, work] = process.argv.slice(2);
@@ -45,7 +45,7 @@ let run = null;
 
 async function regB(c, tid) {
     const all = await snapshot(c, tid);
-    return parseInt(all.get('Addressing/B') || all.get('Core/B') || all.get('Integer Registers/B'), 16);
+    return num(all.get('Addressing/B') || all.get('Core/B') || all.get('Integer Registers/B'));
 }
 
 // Is the frame's name "ROUTINE +OFFSET @PC" with OFFSET = PC - the FUNC address of ROUTINE in the source map (ndlink -m)?
@@ -58,9 +58,10 @@ function frameNameOk(frame, routine) {
             if (m) mapFuncs.set(m[1], parseInt(m[2], 16));
         }
     }
-    const m = /^(\S+)\s+\+(\d+) @/.exec(frame.name);
+    // "NAME +OFFSET @ADDRESS", the numbers in the session's radix (num)
+    const m = /^(\S+)\s+\+([0-9A-F]+[BH]?) @/.exec(frame.name);
     const pc = Number(frame.instructionPointerReference);
-    return m !== null && m[1] === routine && mapFuncs.has(routine) && Number(m[2]) === pc - mapFuncs.get(routine);
+    return m !== null && m[1] === routine && mapFuncs.has(routine) && num(m[2]) === pc - mapFuncs.get(routine);
 }
 
 async function stopAfter(c, what, ms) {
@@ -93,6 +94,10 @@ async function main() {
     check(/^MAIN\b/.test(st.body.stackFrames[0].name), 'the frame is ' + st.body.stackFrames[0].name + ', expected MAIN');
     let vars = await snapshot(c, tid);
     check(dec(vars.get('Globals/G')) === 7, 'Globals/G at line 41: ' + vars.get('Globals/G') + ', expected 7');
+    // the attach names no radix: octal, as the ND-500 monitor prints a number (no leading zeros, B)
+    check(vars.get('Globals/G') === '7B', 'Globals/G at line 41 in the default radix: ' + vars.get('Globals/G') + ', expected 7B');
+    // the same values in octal, decimal and hex, switched in the session three ways (setRadix, the console command, format hex)
+    await checkRadixes(c, tid, check, 'octal');
 
     // 41 -> 42 -> 43: the second step runs the call r3(1,g,3)
     for (const want of [42, 43]) {
@@ -181,7 +186,7 @@ async function main() {
     check(dec(vars.get('Globals/G')) === 8, 'Globals/G at line 60: ' + vars.get('Globals/G') + ', expected 8');
     const log = await c.until((m) => m.type === 'event' && m.event === 'output' && /g at 60 = /.test(m.body.output), 'the logpoint text', 30000);
     console.log('logpoint: ' + log.body.output.trim());
-    check(/^g at 60 = 8 \(10\)/.test(log.body.output), 'the logpoint said ' + JSON.stringify(log.body.output) + ', expected g at 60 = 8 (10)');
+    check(/^g at 60 = 10B\s*$/.test(log.body.output), 'the logpoint said ' + JSON.stringify(log.body.output) + ', expected g at 60 = 10B');
 
     // the end
     c.msgs = c.msgs.filter((m) => !(m.type === 'event' && m.event === 'stopped'));

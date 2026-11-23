@@ -163,9 +163,118 @@ async function snapshot(c, threadId) {
     return out;
 }
 
-// The number nd100x shows first in a value, "DECIMAL (OCTAL)"
-function dec(v) {
-    return v === undefined ? undefined : Number(String(v).split(' ')[0]);
+// A whole number as the debuggers show it (docs/debug-types.md, "Radix"): digits with the B suffix are octal (177773B), with
+// the H suffix hex (0FFFBH), plain digits decimal (-5). NaN for any other text. Octal and hex are the value's bits, so a
+// negative INTEGER reads back as its unsigned bits there; a check of a signed value runs the session in decimal.
+function num(t) {
+    const s = String(t);
+    if (/^[0-7]+B$/.test(s)) return parseInt(s.slice(0, -1), 8);
+    if (/^[0-9][0-9A-F]*H$/.test(s)) return parseInt(s.slice(0, -1), 16);
+    if (/^-?[0-9]+$/.test(s)) return Number(s);
+    // a REAL is always decimal (and so is any number with a fraction or an exponent)
+    if (/^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$/.test(s)) return Number(s);
+    return NaN;
 }
 
-module.exports = { onPath, missingTools, checker, Client, startRun, lineOf, snapshot, dec };
+// The number a debugger shows first in a value ("7", "000007B", "141B 'a'", "(1:10) at 001234B" gives NaN), in the radix it
+// is written in (num)
+function dec(v) {
+    return v === undefined ? undefined : num(String(v).split(' ')[0]);
+}
+
+// The address in "(LO:HI) at ADDR" / "record at ADDR" / "@ADDR" text, in the radix it is written in; undefined when none
+function addrIn(v, word) {
+    const m = v === undefined ? null : new RegExp(word + ' ?([0-9A-F]+[BH]?)(?![0-9A-Z])').exec(String(v));
+    return m ? num(m[1]) : undefined;
+}
+
+// Two texts of one view in two radixes agree: the same words between the numbers, and each number the same value. A
+// decimal number below zero is the signed reading of the bits the other radix shows, of 8, 16 or 32 bits.
+function sameInRadix(a, b) {
+    const split = (t) => String(t).split(/([\s()[\]@:=,'+]+)/);
+    const ta = split(a);
+    const tb = split(b);
+    if (ta.length !== tb.length) return false;
+    for (let i = 0; i < ta.length; i++) {
+        const x = num(ta[i]);
+        const y = num(tb[i]);
+        if (Number.isNaN(x) || Number.isNaN(y)) {
+            if (ta[i] !== tb[i]) return false;
+            continue;
+        }
+        const lo = Math.min(x, y);
+        const hi = Math.max(x, y);
+        if (!(x === y || (lo < 0 && [256, 65536, 4294967296].includes(hi - lo)))) return false;
+    }
+    return true;
+}
+
+// The radix check of one stop: the views read in the session's radix (`first`, octal by default), then switched with the
+// setRadix request to decimal, with the debug-console command "radix hex", and back to `first` with setRadix; each switch
+// answers success and sends "invalidated". Every variable two levels deep (snapshot) and every frame name must say the same
+// value in all three, a variables request with format {hex: true} must give the hex text while the session is not in hex,
+// and the console command "radix" must report the radix. `check` is the test's checker.
+async function checkRadixes(c, threadId, check, first) {
+    const frames = async () => ((await c.request('stackTrace', { threadId })).body.stackFrames || []).map((f) => f.name);
+    const invalidated = async (what) => {
+        const ev = await c.until((m) => m.type === 'event' && m.event === 'invalidated', 'invalidated after ' + what, 15000);
+        check(ev.body && Array.isArray(ev.body.areas) && ev.body.areas.includes('variables'), what + ': invalidated names no variables: ' + JSON.stringify(ev.body));
+    };
+    const views = {};
+    views[first] = { vars: await snapshot(c, threadId), frames: await frames() };
+    const r1 = await c.request('setRadix', { radix: 'decimal' });
+    check(r1.success, 'setRadix decimal failed: ' + JSON.stringify(r1));
+    await invalidated('setRadix decimal');
+    views.decimal = { vars: await snapshot(c, threadId), frames: await frames() };
+    const st = await c.request('stackTrace', { threadId });
+    const frameId = st.body.stackFrames[0].id;
+    const r2 = await c.request('evaluate', { expression: 'radix hex', context: 'repl', frameId });
+    check(r2.success && r2.body.result === 'radix hex', 'the console command "radix hex" said ' + JSON.stringify(r2.body));
+    await invalidated('radix hex');
+    views.hex = { vars: await snapshot(c, threadId), frames: await frames() };
+    const bad = await c.request('setRadix', { radix: 'roman' });
+    check(!bad.success, 'setRadix roman was accepted');
+    const r3 = await c.request('setRadix', { radix: first });
+    check(r3.success, 'setRadix ' + first + ' failed: ' + JSON.stringify(r3));
+    await invalidated('setRadix ' + first);
+    const r4 = await c.request('evaluate', { expression: 'radix', context: 'repl', frameId });
+    check(r4.success && r4.body.result === 'radix ' + first, 'the console command "radix" said ' + JSON.stringify(r4.body) + ', expected radix ' + first);
+    // the shown forms: octal numbers end in B, hex in H, decimal has neither
+    const regs = [...views.decimal.vars.keys()].filter((k) => /^[^/]*Reg[^/]*\/[A-Z][A-Z0-9]*$/i.test(k) && /^-?[0-9]+$/.test(views.decimal.vars.get(k)));
+    check(regs.length > 0, 'no register with a whole number among the variables: ' + [...views.decimal.vars.keys()].slice(0, 20).join(' '));
+    for (const k of regs) {
+        check(/^[0-7]+B$/.test(views.octal ? views.octal.vars.get(k) : 'x') || !views.octal, k + ' in octal is ' + (views.octal && views.octal.vars.get(k)));
+        check(/^[0-9][0-9A-F]*H$/.test(views.hex.vars.get(k)), k + ' in hex is ' + views.hex.vars.get(k));
+        check(/^-?[0-9]+$/.test(views.decimal.vars.get(k)), k + ' in decimal is ' + views.decimal.vars.get(k));
+    }
+    let compared = 0;
+    for (const [k, v] of views.decimal.vars) {
+        for (const r of [first, 'hex']) {
+            const w = views[r].vars.get(k);
+            check(w !== undefined && sameInRadix(v, w), k + ': decimal ' + JSON.stringify(v) + ', ' + r + ' ' + JSON.stringify(w));
+            compared++;
+        }
+    }
+    check(compared > 0, 'no variables to compare between the radixes');
+    for (const r of [first, 'hex']) {
+        check(views[r].frames.length === views.decimal.frames.length && views[r].frames.every((n, i) => sameInRadix(views.decimal.frames[i], n)),
+            'frame names: decimal ' + JSON.stringify(views.decimal.frames) + ', ' + r + ' ' + JSON.stringify(views[r].frames));
+    }
+    // VS Code "View as hex": one variables request with format {hex: true}, the session staying in `first`
+    const scopes = await c.request('scopes', { frameId });
+    let asHex = 0;
+    for (const s of scopes.body.scopes || []) {
+        const vars = await c.request('variables', { variablesReference: s.variablesReference, format: { hex: true } });
+        for (const v of vars.body.variables || []) {
+            const want = views.hex.vars.get(s.name + '/' + v.name);
+            check(v.value === want, s.name + '/' + v.name + ' with format hex is ' + JSON.stringify(v.value) + ', in the hex radix ' + JSON.stringify(want));
+            asHex++;
+        }
+    }
+    const back = await snapshot(c, threadId);
+    check([...back].every(([k, v]) => views[first].vars.get(k) === v), 'after format hex the session is no longer in ' + first);
+    console.log('radix: ' + compared + ' values and ' + views.decimal.frames.length + ' frame names agree in ' + first + ', decimal and hex; ' + asHex + ' read with format hex');
+    return views;
+}
+
+module.exports = { onPath, missingTools, checker, Client, startRun, lineOf, snapshot, dec, num, addrIn, sameInRadix, checkRadixes };

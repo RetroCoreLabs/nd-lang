@@ -476,7 +476,23 @@ function runOn100Checks() {
     const dw = run.debugOn100Command(drive('E') + '\\p\\N100A.PLNC', [], { run: '/b/planc-run', inputs: [] }, true, 4712, '/tmp/w');
     check(dw.command === 'wsl.exe' && dw.args.join(' ') === '-- /b/planc-run --on 100 --debug 4712 --work /tmp/w -I ' + mnt('e') + '/p ' + mnt('e') + '/p/N100A.PLNC', 'ND-100 debug, Windows: ' + dw.args.join(' '));
     const al = run.plancAttachArguments('/p/N100A.PLNC', '/tmp/w', false);
-    check(al.mapFile === '/tmp/w/N100A.srcmap' && al.sourceFile === '/p/N100A.PLNC' && al.programFromFirstStop === true, 'attach, Linux: ' + JSON.stringify(al));
+    check(al.mapFile === '/tmp/w/N100A.srcmap' && al.sourceFile === '/p/N100A.PLNC' && al.programFromFirstStop === true && al.radix === 'octal', 'attach, Linux: ' + JSON.stringify(al));
+    // the radix (setting ndlang.debug.radix): sent as "radix" in the attach of both machines, octal unless the setting says decimal or hex
+    for (const r of ['octal', 'decimal', 'hex']) {
+        check(run.debugRadix(r) === r, 'debugRadix ' + r + ': ' + run.debugRadix(r));
+        check(run.plancAttachArguments('/p/N100A.PLNC', '/tmp/w', false, run.debugRadix(r)).radix === r, 'ND-100 attach radix ' + r);
+        check(run.plancAttachArguments500('/p/BE01.PLNC', '/tmp/w', false, run.debugRadix(r)).radix === r, 'ND-500 attach radix ' + r);
+        const cmd = run.radixConsoleCommand(r);
+        check(cmd.expression === 'radix ' + r && cmd.context === 'repl', 'radix console command ' + r + ': ' + JSON.stringify(cmd));
+    }
+    check(run.debugRadix(undefined) === 'octal' && run.debugRadix('roman') === 'octal' && run.debugRadix('') === 'octal', 'debugRadix: anything else is octal');
+    check(run.DEBUG_RADIXES.join(' ') === 'octal decimal hex', 'DEBUG_RADIXES: ' + run.DEBUG_RADIXES.join(' '));
+    {
+        const pkg = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'package.json'), 'utf8'));
+        const setting = pkg.contributes.configuration.properties['ndlang.debug.radix'];
+        check(setting && setting.default === 'octal' && setting.enum.join(' ') === 'octal decimal hex', 'setting ndlang.debug.radix: ' + JSON.stringify(setting));
+        check(pkg.contributes.commands.some((c) => c.command === 'ndl.debug.radix' && /^NDL: debugger radix/.test(c.title)), 'command ndl.debug.radix is not contributed');
+    }
     const aw = run.plancAttachArguments(drive('E') + '\\p\\N100A.PLNC', '/tmp/w', true);
     check(aw.mapFile === '/tmp/w/N100A.srcmap' && aw.sourceFile === mnt('e') + '/p/N100A.PLNC', 'attach, Windows: ' + JSON.stringify(aw));
     // debugging on the ND-500: the same places for --debug and --work; the map is WORK/NAME.map (src/run/planc_run.c map_path)

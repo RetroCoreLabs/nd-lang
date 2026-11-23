@@ -21,7 +21,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as childProcess from 'child_process';
 import * as net from 'net';
-import { RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, debugOn500Command, plancAttachArguments, plancAttachArguments500,runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
+import { DEBUG_RADIXES, RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, debugOn500Command, debugRadix, plancAttachArguments, plancAttachArguments500, radixConsoleCommand, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -370,7 +370,8 @@ class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
             proc.kill();
             return undefined;
         }
-        const attach = on500 ? plancAttachArguments500(file, work, windows) : plancAttachArguments(file, work, windows);
+        const radix = debugRadix(vscode.workspace.getConfiguration('ndlang').get('debug.radix'));
+        const attach = on500 ? plancAttachArguments500(file, work, windows, radix) : plancAttachArguments(file, work, windows, radix);
         return new vscode.DebugAdapterInlineImplementation(new PlancDebugSession(socket, attach, windows));
     }
 }
@@ -574,6 +575,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         vscode.commands.registerCommand('ndl.planc.runOnAll', runOnAll),
         vscode.commands.registerCommand('ndl.planc.debugOn100', debugOn100),
         vscode.commands.registerCommand('ndl.planc.debugOn500', debugOn500),
+        vscode.commands.registerCommand('ndl.debug.radix', switchRadix),
         vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
         // every stop lights the code of the stopped line in the assembly views beside the source (asmlink.ts)
@@ -613,4 +615,24 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
 
 export async function deactivatePlanc(): Promise<void> {
     await stopServer();
+}
+
+// NDL: debugger radix - picks octal, decimal or hex and switches the running PLANC debug session to it with the debug-console
+// command "radix <word>" (radixConsoleCommand; nd100x and nd500x send "invalidated" and VS Code reads the views again). The
+// setting ndlang.debug.radix is the radix a new session starts in; this command changes only the running session.
+async function switchRadix(): Promise<void> {
+    const session = vscode.debug.activeDebugSession;
+    if (session === undefined || session.type !== 'planc') {
+        void vscode.window.showErrorMessage('NDL: debugger radix: no PLANC debug session is running.');
+        return;
+    }
+    const pick = await vscode.window.showQuickPick(DEBUG_RADIXES.map((r) => ({ label: r, description: r === 'octal' ? '177773B, as the ND tools print numbers' : r === 'decimal' ? '-5' : '0FFFBH' })),
+        { placeHolder: 'The radix the debugger shows whole numbers in' });
+    if (pick === undefined) return;
+    try {
+        const r = await session.customRequest('evaluate', radixConsoleCommand(debugRadix(pick.label)));
+        vscode.window.setStatusBarMessage('NDL debugger: ' + String(r && r.result), 5000);
+    } catch (e) {
+        void vscode.window.showErrorMessage('NDL: debugger radix: ' + String(e));
+    }
 }
