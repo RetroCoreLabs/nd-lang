@@ -31,7 +31,7 @@ Built: all of the table. Our objects equal the real ones in all eleven probes (`
 real program prints (`tutorial_nd500`).
 
 Refused by name, not measured: a file number of OPEN that is not a data-element of four bytes or an INTEGER2
-data-element of the module; on the ND-100 FILESIZE, BLOCKSIZE and the random OUTPUT / INPUT (section ND-100); the host back end (`not compiled yet: the file standard routines on
+data-element of the module; on the ND-100 the random OUTPUT / INPUT of an array that is not BYTES (section ND-100); the host back end (`not compiled yet: the file standard routines on
 the host back end (BUGS.md B10)`).
 
 ## nd500x against SINTRAN III
@@ -60,5 +60,30 @@ diagnostics. Read from the real code listing of FO2 (octal word addresses of the
 So on the ND-100 the library name is the PLANC-LIB name with `5` for `#`, and the call is laid out like any
 other. Built in `lower_file_call` (`src/fe/lower.c`; the routine is marked `library`, `src/ir/ir.h`) and
 `routine_word` (`src/be-nd100/emit100_routines.inc`). `e2e_nd100`: FO1 and FO2 are the real object and program
-file, byte for byte, and print the same. FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number were not
-run on PLANC-100 F and stay refused there by name. Nothing odd was seen in the real compiler for these.
+file, byte for byte, and print the same.
+
+## ND-100: FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number on PLANC-100 F (measured 2026-11-23)
+
+Three probes through the real PLANC-100 F, BRF-LINKER and PLANC-1BANK on nd100x (`tools/oracle/run-probes100.sh`,
+FO3 and FO4 loaded with `MON-CALL-1B-A00` for their `CreateFile`): `tests/oracle100/FO3` (FILESIZE, BLOCKSIZE),
+`FO4` (OUTPUT and INPUT with a record number), `FO5` (the same with an INTEGER ARRAY). The real objects and program
+files of FO3 and FO4 are `tests/nd100-golden/FO3.*`, `FO4.*`. Read from the real code listings (octal word
+addresses):
+
+| Source | Library routine | What the real code does | Words |
+|---|---|---|---|
+| `FILESIZE(f) =: n` | `5FILO` | `LDA I f ; LDX ,B -176 ; STA ,X 6 ; JPL I (5FILO ; JPL I (5ERET ; COPY SD DA ; STA I n`: the size comes back in A,D, 32 bits | FO3 650-660 |
+| `FILESIZE(fa(2)) =: big` (INTEGER4) | `5FILO` | `SAX 2 ; LDA ,X I fa`, the same call, then `STD I big` | FO3 671-701 |
+| `512 BLOCKSIZE(f)` | `5BLACK` | the number in word 6, then the in-value in A (`LDA *` of a word 512), `JPL I (5BLACK ; JPL I (5ERET` | FO3 712-727 |
+| `bs BLOCKSIZE(fa(2))` | `5BLACK` | the number in word 6, `LDA I bs`, the same call | FO3 732-750 |
+| `OUTPUT(f,2,rec) =: n` | `5UTFI` | `LDA I f ; LDX ,B -176 ; STA ,X 6 ; SAA 2 ; STA ,X 7 ; SAA 17 ; SWAP CLD SA DD ; LDT * ; STF ,X 10 ; JPL I (5UTFI ; JPL I (5ERET ; STA I n`: the count in A | FO4 627-644 |
+| `OUTPUT(f,r,w)` | `5UTFI` | `LDA I r ; STA ,X 7`, no store of the count | FO4 656-672 |
+| `INPUT(f,2,got) =: n`, `INPUT(f,r,w)` | `5INFI` | the same as OUTPUT | FO4 704-756 |
+
+So these are ordinary calls like OPEN and CLOSE, and every word is 16 bits except the out-value of 5FILO.
+`e2e_nd100`: FO3 and FO4 are the real object and program file, byte for byte, and print the same (FO4 prints
+the text it wrote back from records 2 and 1). PLANC-100 F refuses an INTEGER ARRAY as the array of OUTPUT / INPUT
+with a record number (`FO5`: `ILLEGAL DATA TYPE "OUTPUT"` and `"INPUT"`); ours refuses that form by name, it does
+not give the message (BUGS.md nd100 D47).
+
+ Nothing odd was seen in the real compiler for these.

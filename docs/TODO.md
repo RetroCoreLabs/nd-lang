@@ -86,8 +86,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] C1 PC: `r ** n` and `D FCONR` (B4; T1601, T1704, T1708 - both need the FPU hardware, BUGS.md H21 items 2 and 5; T1702, T1705 pass); the programs in
       `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14, A15, A17), inline assembly
       (A18), T1406 (A22).
-- [ ] C2 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md D46), FILESIZE, BLOCKSIZE and record-number
-      INPUT/OUTPUT (OPEN and CLOSE are built), records and arrays behind addresses (E2b), arrays of records in routines
+- [ ] C2 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md D46), the message for the record-number
+      INPUT/OUTPUT of an INTEGER ARRAY (D47), records and arrays behind addresses (E2b), arrays of records in routines
       (E7), routines inside routines (E10), two-bank code (E15).
 - [ ] C3 ND-500: REAL leftovers (B3), D5 (RK19), the inline assembly forms still refused (D4), the 5 objects that differ
       (NH01, NH02, NH04, NH06, SQ25).

@@ -1,0 +1,63 @@
+MODULE fo4
+% OUTPUT and INPUT with a record number in routines of their own: the number a constant and a
+% variable, the count stored and not stored. (PLANC-100 F refuses an INTEGER ARRAY there with
+% ILLEGAL DATA TYPE, measured.)
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : zero := 0, one := 1
+BOOLEAN : failed
+INTEGER : f, n, r
+BYTES : rec(0:15) := 'ABCDEFGHIJKLMNOP'
+BYTES : got(0:15)
+BYTES : w(0:15)
+ROUTINE VOID,VOID : mk
+  MONITOR_CALL('CreateFile','FO4DATA:DATA',zero,one)
+ENDROUTINE
+ROUTINE VOID,VOID : op
+  OPEN(f,'WX','FO4DATA','DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : o1
+  OUTPUT(f,2,rec) =: n
+ENDROUTINE
+ROUTINE VOID,VOID : o2
+  OUTPUT(f,r,w)
+ENDROUTINE
+ROUTINE VOID,VOID : i1
+  INPUT(f,2,got) =: n
+ENDROUTINE
+ROUTINE VOID,VOID : i2
+  INPUT(f,r,w)
+ENDROUTINE
+ROUTINE VOID,VOID : c1
+  CLOSE(f)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','error$')
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  op
+  IF failed THEN
+    mk
+    op
+  ENDIF
+  o1
+  OUTPUT(1,'I',n)
+  OUTPUT(1,'A','$')
+  1 =: r
+  '0123456789abcdef' =: w
+  o2
+  i1
+  OUTPUT(1,'I',n)
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A',got)
+  OUTPUT(1,'A','$')
+  '................' =: w
+  i2
+  OUTPUT(1,'A',w)
+  OUTPUT(1,'A','$')
+  c1
+  OUTPUT(1,'A','done$')
+ENDROUTINE
+ENDMODULE

@@ -25,8 +25,14 @@ static char *compile100(const char *name, const char *text, const char **why)
     const ir_unit *unit;
     char *as = NULL;
     static char diag[256];
+    static char incdir[1024];
 
     memset(&opt, 0, sizeof opt);
+    /* the include folder of e2e_nd100 (-I tests/corpus/include): MON-CALL-NAMES for the
+     * MONITOR_CALL of the probes FO3 and FO4 */
+    snprintf(incdir, sizeof incdir, "%s/corpus/include", PLANC_TEST_DATA_DIR);
+    opt.include = test_include;
+    opt.include_user = incdir;
     opt.target_machine = 100;
     opt.data_layout = 100;
     res = planc_analyse(src, &opt);
@@ -361,16 +367,75 @@ static void t_file_close(void)
     free(as);
 }
 
-/* FILESIZE was not measured on PLANC-100 F: refused by name, not compiled as on the ND-500. */
-static void t_file_size_refused(void)
+/* FILESIZE (tests/oracle100 FO3, real code 650-660 and 671-701): an ordinary call of 5FILO, the
+ * number by value in word 6; the size comes back in A,D: COPY SD DA ; STA for an INTEGER, STD
+ * for an INTEGER4. */
+static void t_file_size(void)
+{
+    char *as = compile_probe("FO3");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("FO3", as,
+               "\tldx ,b -126\n\tsta ,x 6\n\tjpl i Lp25\n\tjpl i Lp26\n\tcopy sd da\n"
+               "\tsta i Lp27\n");
+    expect_run("FO3", as, "\tjpl i Lp31\n\tjpl i Lp32\n\tstd i Lp33\n");
+    CHECK(strstr(as, "Lp25:\t.word _5FILO\n") != NULL);
+    free(as);
+}
+
+/* n BLOCKSIZE(f) (FO3 712-727 and 732-750): the number in word 6, then the in-value in A,
+ * JPL I (5BLACK ; JPL I (5ERET. */
+static void t_file_blocksize(void)
+{
+    char *as = compile_probe("FO3");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("FO3", as,
+               "\tsta ,x 6\n\tlda Lp37\n\tjpl i Lp38\n\tjpl i Lp39\n\tjpl i Lp40\n"
+               "Lp35:\t.word _5ENTR\nLp36:\t.word Lv3\nLp37:\t.word 512\nLp38:\t.word _5BLACK\n");
+    expect_run("FO3", as, "\tsta ,x 6\n\tlda i Lp43\n\tjpl i Lp44\n");
+    free(as);
+}
+
+/* OUTPUT and INPUT with a record number (tests/oracle100 FO4, real code 627-653 and 704-730):
+ * the file number in word 6, the record number in word 7, the BYTES descriptor in words 8 to
+ * 10 (decimal), JPL I (5UTFI or (5INFI ; JPL I (5ERET; the count in A, stored when it is used. */
+static void t_file_random_io(void)
+{
+    char *as = compile_probe("FO4");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("FO4", as,
+               "\tsta ,x 7\n\tsaa 15\n\tswap cld sa dd\n\tldt Lp18\n\tstf ,x 8\n"
+               "\tjpl i Lp19\n\tjpl i Lp20\n\tsta i Lp21\n");
+    CHECK(strstr(as, "Lp19:\t.word _5UTFI\n") != NULL);
+    CHECK(strstr(as, "Lp33:\t.word _5INFI\n") != NULL);
+    CHECK(strstr(as, "_#UTFI") == NULL && strstr(as, "_#INFI") == NULL);
+    free(as);
+}
+
+/* OUTPUT / INPUT with a record number of an INTEGER ARRAY: PLANC-100 F gives ILLEGAL DATA TYPE
+ * "OUTPUT" and "INPUT" (tests/oracle100 FO5.diag); ours refuses it by name. */
+static void t_file_random_int_array_refused(void)
 {
     const char *why = NULL;
-    char *as = compile100("FSZ", "MODULE fsz\nINTEGER ARRAY : stack(0:300)\nINTEGER : f, n\n"
-                                 "PROGRAM : main\nINISTACK stack\nFILESIZE(f) =: n\n"
-                                 "ENDROUTINE\nENDMODULE\n",
-                          &why);
+    char *text = probe_text("FO5");
+    char *as;
+    CHECK(text != NULL);
+    if (!text)
+    {
+        return;
+    }
+    as = compile100("FO5", text, &why);
+    free(text);
     CHECK(as == NULL);
-    CHECK(why != NULL && strstr(why, "FILESIZE, BLOCKSIZE") != NULL);
+    CHECK(why != NULL && strstr(why, "array that is not BYTES") != NULL);
     free(as);
 }
 
@@ -382,5 +447,9 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.input_refused", t_input_refused},
                                      {"be_nd100.file_open", t_file_open},
                                      {"be_nd100.file_close", t_file_close},
-                                     {"be_nd100.file_size_refused", t_file_size_refused},
+                                     {"be_nd100.file_size", t_file_size},
+                                     {"be_nd100.file_blocksize", t_file_blocksize},
+                                     {"be_nd100.file_random_io", t_file_random_io},
+                                     {"be_nd100.file_random_int_array_refused",
+                                      t_file_random_int_array_refused},
                                      {NULL, NULL}};

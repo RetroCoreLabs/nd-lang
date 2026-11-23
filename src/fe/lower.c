@@ -4961,7 +4961,12 @@ static ir_expr *lower_call(lowerer *lw, const fe_node *n)
  *   STA place after JPL I (5ERET), the three texts as descriptors in words 7, 12 and 15 (octal);
  *   CLOSE the number by value in word 6 (tests/oracle100 FO2, real object
  *   tests/nd100-golden/FO2.BRF). FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record
- *   number were not measured on the ND-100 and are refused there by name.
+ *   number are ordinary calls of 5FILO, 5BLACK, 5UTFI and 5INFI the same way: the file number
+ *   in word 6, the record number in word 7, the BYTES descriptor in words 10-12 (octal); the
+ *   in-value of BLOCKSIZE in A after the parameters; the count of 5UTFI / 5INFI in A; the
+ *   size of 5FILO in A,D, 32 bits (tests/oracle100 FO3, FO4; real objects in
+ *   tests/nd100-golden). PLANC-100 F refuses an INTEGER ARRAY as the array of OUTPUT / INPUT
+ *   with a record number: ILLEGAL DATA TYPE (measured on the first FO4, 2026-11-23).
  *   SINTRAN III and nd500x differ for FILESIZE after random writes and for CLOSE of a
  *   number that was never opened (BUGS.md B10, docs/real-compiler-faults.md).
  */
@@ -5028,11 +5033,14 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this standard routine");
         return NULL;
     }
-    if (lw->res->opt.data_layout == 100 && strcmp(fr->key, "OPEN") != 0 &&
-        strcmp(fr->key, "CLOSE") != 0)
+    if (lw->res->opt.data_layout == 100 && strcmp(fr->params, "IIB") == 0 && n->kids[2]->type &&
+        n->kids[2]->type->kind == TY_ARRAY && n->kids[2]->type->base &&
+        n->kids[2]->type->base->kind != TY_BYTE)
     {
-        refuse(lw, n, "FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number on the "
-                      "ND-100 (not measured on PLANC-100 F)");
+        /* PLANC-100 F: ILLEGAL DATA TYPE "OUTPUT" / "INPUT" for an INTEGER ARRAY
+         * (tests/oracle100 FO5); the message itself is not given here (BUGS.md nd100 D47) */
+        refuse(lw, n, "OUTPUT / INPUT with a record number of an array that is not BYTES "
+                      "(PLANC-100 F: ILLEGAL DATA TYPE)");
         return NULL;
     }
     tv = fe_alloc(lw->res, sizeof *tv);
@@ -5057,6 +5065,16 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
     rt->kind = TY_ROUTINE;
     rt->in = fr->in ? ti : tv;
     rt->out = fr->out ? ti : tv;
+    if (fr->out && lw->res->opt.data_layout == 100 && strcmp(fr->key, "FILESIZE") == 0)
+    {
+        /* PLANC-100 F: 5FILO gives the size in A,D (32 bits): COPY SD DA ; STA n for an
+         * INTEGER, STD big for an INTEGER4 (tests/oracle100 FO3) */
+        fe_type *t4 = fe_alloc(lw->res, sizeof *t4);
+        memset(t4, 0, sizeof *t4);
+        t4->kind = TY_INTEGER;
+        t4->bits = 32;
+        rt->out = t4;
+    }
     rt->nparams = (int)len;
     rt->params = fe_alloc(lw->res, len * sizeof *rt->params);
     for (i = 0; i < len; i++)
@@ -5069,7 +5087,10 @@ static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
     lib = fr->lib;
     if (lw->res->opt.data_layout == 100)
     {
-        lib = strcmp(fr->key, "OPEN") == 0 ? "5OPFI" : "5CLFI";
+        char *l = fe_alloc(lw->res, strlen(fr->lib) + 1);
+        strcpy(l, fr->lib);
+        l[0] = '5';
+        lib = l;
     }
     for (i = 0; i < lw->unit->nroutines; i++)
     {

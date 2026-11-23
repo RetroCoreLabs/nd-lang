@@ -78,8 +78,9 @@
 
 static const char *const must[] = {
     "HELLO",
-    /* OPEN and CLOSE: ordinary calls of 5OPFI and 5CLFI (lower_file_call) */
-    "FO1%MON-CALL-1B-A00", "FO2",
+    /* OPEN, CLOSE, FILESIZE, BLOCKSIZE and OUTPUT / INPUT with a record number: ordinary calls
+     * of 5OPFI, 5CLFI, 5FILO, 5BLACK, 5UTFI and 5INFI (lower_file_call) */
+    "FO1%MON-CALL-1B-A00", "FO2", "FO3%MON-CALL-1B-A00", "FO4%MON-CALL-1B-A00",
     /* $DATE (BUGS.md B6): the real objects hold "JUNE 8, 1988", the date of the SINTRAN
      * clock of the oracle machine; main sets SOURCE_DATE_EPOCH to that day for the compile */
     "DT01", "DT02", "DT03",

@@ -1,0 +1,17 @@
+MODULE fo5
+% OUTPUT and INPUT with a record number of an INTEGER ARRAY: PLANC-100 F refuses both.
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+INTEGER ARRAY : w(0:7)
+ROUTINE VOID,VOID : o2
+  OUTPUT(f,1,w) =: n
+ENDROUTINE
+ROUTINE VOID,VOID : i2
+  INPUT(f,1,w)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  o2
+  i2
+ENDROUTINE
+ENDMODULE

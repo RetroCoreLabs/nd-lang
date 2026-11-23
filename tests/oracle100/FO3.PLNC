@@ -1,0 +1,67 @@
+MODULE fo3
+% FILESIZE and BLOCKSIZE in routines of their own: the file number in a variable and in an
+% array element; the size stored into an INTEGER and into an INTEGER4; the block size a
+% constant and a variable.
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : zero := 0
+BOOLEAN : failed
+INTEGER : f, n, bs
+INTEGER4 : big
+INTEGER ARRAY : fa(0:3)
+ROUTINE VOID,VOID : mk
+  MONITOR_CALL('CreateFile','FO3DATA:DATA',zero,zero)
+ENDROUTINE
+ROUTINE VOID,VOID : op
+  OPEN(f,'W','FO3DATA','DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : op2
+  OPEN(fa(2),'R','FO3DATA','DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : s1
+  FILESIZE(f) =: n
+ENDROUTINE
+ROUTINE VOID,VOID : s2
+  FILESIZE(fa(2)) =: big
+ENDROUTINE
+ROUTINE VOID,VOID : b1
+  512 BLOCKSIZE(f)
+ENDROUTINE
+ROUTINE VOID,VOID : b2
+  bs BLOCKSIZE(fa(2))
+ENDROUTINE
+ROUTINE VOID,VOID : c1
+  CLOSE(f)
+ENDROUTINE
+ROUTINE VOID,VOID : c2
+  CLOSE(fa(2))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','error$')
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  op
+  IF failed THEN
+    mk
+    op
+  ENDIF
+  OUTPUT(f,'A','some text for the size$')
+  s1
+  OUTPUT(1,'I',n)
+  OUTPUT(1,'A','$')
+  b1
+  OUTPUT(1,'A','block$')
+  c1
+  op2
+  s2
+  OUTPUT(1,'I',big)
+  OUTPUT(1,'A','$')
+  256 =: bs
+  b2
+  OUTPUT(1,'A','block again$')
+  c2
+  OUTPUT(1,'A','done$')
+ENDROUTINE
+ENDMODULE
