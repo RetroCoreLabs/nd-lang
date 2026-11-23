@@ -10,6 +10,7 @@
 //                         the assembler knows, directives.c: the directives) by --import-nd100as
 //   ND-500 word table     data/asm/nd500-as-table.json, read out of the nd500-as source (instrtab.h, oprndtab.h,
 //                         literals.h, lex.l) and nd500x (docs/instructions/instructions.json) by --import-nd500as
+//   ND-500 descriptions   the "manual" key of the same file: ND-05.009.4 ND-500 Reference Manual, by --import-nd500-manual
 //
 // The assembler sources are not part of this repository, so the two tables are read once with --import-* and kept
 // in data/asm; every entry carries the file and line it came from. The normal run needs only this repository.
@@ -20,6 +21,9 @@
 //   node scripts/gen-asm.js --import-nd100as DIR  DIR = the nd100-as source folder (nd100-instr.awk, directives.c)
 //   node scripts/gen-asm.js --import-nd500as DIR --nd500x DIR2
 //                                                 DIR = pcc-nd500/src/nd500-as, DIR2 = the nd500x repository
+//   node scripts/gen-asm.js --import-nd500-manual FILE
+//                                                 FILE = the ND-500 Reference Manual ND-05.009.4 as Markdown (NDInsight
+//                                                 Reference-Manuals); adds its instruction texts to nd500-as-table.json
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -118,6 +122,107 @@ function importNd500as(dir, nd500x) {
     console.log('nd500-as: ' + instructions.length + ' instructions, ' + directives.length + ' directives');
 }
 
+// ---- import: the ND-500 Reference Manual ------------------------------------------------------------------------------
+// The text of each instruction comes from the ND-500 Reference Manual ND-05.009.4 (the Markdown copy in the NDInsight
+// repository, Reference-Manuals/ND-05.009.4 EN ND-500 Reference Manual.md). An nd500-as instruction gets the sections
+// whose "Assembly notation" table lists its name, so the manual itself says which section is which instruction.
+// (nd500x docs/instructions/MANUAL_SECTION_MAPPING.json is not used: it gives sections that do not match the manual,
+// e.g. sqrt 12.20 where the manual has 12.4 Square root, ret 13.8 where 13.8 is Call subroutine absolute.)
+// Writes the key "manual" into data/asm/nd500-as-table.json and leaves the rest of the table as it is.
+const MANUAL500 = 'ND-05.009.4 ND-500 Reference Manual';
+function importNd500Manual(manualFile) {
+    const t = JSON.parse(fs.readFileSync(T500, 'utf8'));
+    const all = lines(manualFile);
+    const plain = (s) => s.replace(/\\</g, '<').replace(/\\>/g, '>').replace(/\\_/g, '_').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+    // the headings of the instruction sections (the table of contents at the start has the same lines without a body:
+    // a heading counts only when a "Description" label follows before the next heading)
+    const heads = [];
+    all.forEach((l, i) => {
+        const m = /^#+\s*(\d+(?:\.\d+)+)\s+(.*?)\s*$/.exec(l);
+        if (m) heads.push({ line: i, section: m[1], title: plain(m[2]) });
+    });
+    const isSection = /^#+\s*\d+(?:\.\d+)+\s/;
+    function body(h) {
+        let end = all.length;
+        for (let i = h.line + 1; i < all.length; i++) if (isSection.test(all[i])) { end = i; break; }
+        return all.slice(h.line + 1, end);
+    }
+    // "Operation:" and "Description:" as **x:**, `x:` or x: ; the text runs to the next such label
+    const label = /^\s*(?:\*\*|`)?\s*(Format|Operation|Description|Trap conditions|Data status bits|Example|Examples|Note|Notes)\s*:?\s*(?:\*\*|`)?\s*:?\s*(.*)$/i;
+    // the instruction words of a Format line: the text before the first operand (< or the angle bracket or a back quote)
+    const formatWord = (l) => plain(l.replace(/`/g, '<')).split(/[<⟨]/)[0];
+    function part(b, name) {
+        let on = false;
+        const out = [];
+        for (const l of b) {
+            if (/^\s*```|^## Page \d+|^# ND-500 Reference Manual|^Norsk Data ND-05|^---\s*$|^[A-Z ,]+\s*$/.test(l)) continue;
+            const m = label.exec(l.replace(/^#+\s*/, ''));
+            if (m) {
+                if (on) break;
+                if (m[1].toLowerCase() === name) { on = true; if (m[2]) out.push(m[2]); }
+                continue;
+            }
+            if (on) out.push(l);
+        }
+        // the description ends at the first empty line after its first paragraph, or at a table
+        const text = [];
+        for (const l of out) {
+            if (/^\s*\|/.test(l)) break;
+            if (!l.trim()) { if (text.length && name !== 'operation') break; continue; }
+            text.push(l);
+        }
+        return plain(text.join(' '));
+    }
+    // every instruction section, indexed by the instruction words the manual gives for it:
+    //  - the "Assembly notation" column: "BYn +" -> "+", "B :=" -> "b:=", "GO:B" -> "go", "IF >= GO" -> "if>=go", "Fn SQRT" -> "sqrt";
+    //    when that cell is only a data type ("BIn"), the first word of the Name column ("AND bit 'and' register" -> "and")
+    //  - the Format line(s): "tn AND <operand/r/t>" -> "and", "An:= <operand/w/W>" -> "a1:=" .. "a4:="
+    //  - a heading of the form "15.17 CLINIT - Initialize local clock": "clinit"
+    const DT = /^(bin|byn|hn|wn|fn|dn|tn|bi|by|h|w|f|d|t)(\s+|$)/;
+    const norm = (c) => plain(c).toLowerCase().replace(DT, '').replace(/:[bhwfd]$/, '').replace(/\s+/g, '');
+    // "an:=" -> a1:= a2:= a3:= a4:= (n is the register number 1-4 in the manual)
+    const expand = (w) => (/^[a-z]+n(:=|=:)$/.test(w) ? [1, 2, 3, 4].map((n) => w.replace(/n(:=|=:)$/, n + '$1')) : [w]);
+    const index = {};
+    for (const h of heads) {
+        const b = body(h);
+        const description = part(b, 'description');
+        if (!description) continue;
+        const words = new Set();
+        const put = (w) => { if (w && /[a-z:=+\-*/]/.test(w)) for (const x of expand(w)) words.add(x); };
+        let inTable = false;
+        for (const l of b) {
+            const m = /^\s*\|([^|]*)\|([^|]*)\|/.exec(l);
+            if (!m) { inTable = false; continue; }
+            const cell = plain(m[1]);
+            if (/^(assembly notation|notation|name|entry point)$/i.test(cell)) { inTable = true; continue; }
+            if (!inTable || /^-+$/.test(cell) || !cell) continue;
+            if (DT.test(cell.toLowerCase()) && !norm(cell)) put(norm(plain(m[2]).split(' ')[0]));
+            else put(norm(cell));
+        }
+        let fmt = false;
+        for (const l of b) {
+            const m = label.exec(l.replace(/^#+\s*/, ''));
+            if (m) { fmt = m[1].toLowerCase() === 'format'; if (fmt && m[2]) put(norm(formatWord(m[2]))); continue; }
+            if (fmt && l.trim() && !/^\s*\|/.test(l)) put(norm(formatWord(l.replace(/^\s*-\s*/, ''))));
+        }
+        const named = /^([A-Z][A-Z0-9]*)\s+-\s/.exec(h.title);
+        if (named) words.add(named[1].toLowerCase());
+        const e = { section: h.section, title: h.title, operation: part(b, 'operation'), description, line: h.line + 1 };
+        for (const w of words) (index[w] = index[w] || []).push(e);
+    }
+    const manual = {};
+    const notFound = [];
+    for (const x of t.instructions) {
+        if (manual[x.name]) continue;
+        const hit = index[x.name];
+        if (hit) manual[x.name] = hit.map((e) => Object.assign({}, e, { source: MANUAL500 + ', section ' + e.section }));
+        else notFound.push(x.name);
+    }
+    t.manual = { source: MANUAL500 + ' (NDInsight Reference-Manuals); an instruction gets the sections whose Assembly notation table lists it', notFound, entries: manual };
+    fs.writeFileSync(T500, json(t));
+    console.log('ND-500 manual: ' + Object.keys(manual).length + ' instructions with a description; none for: ' + notFound.join(' '));
+}
+
 // ---- ND-100: hover data -----------------------------------------------------------------------------------------------
 function loadYaml(file) {
     return require('js-yaml').load(fs.readFileSync(file, 'utf8'));
@@ -130,7 +235,17 @@ function text(s) {
 
 // the nd100-as classes whose words are a part of another instruction (nd100-instr.awk: ROPARG ad1 cld ..., SHFTARG rot zin lin,
 // SHFTR shr, BSKPARG zro one ..., SKPARG eql geq ..., IDARG pl10 ...); every other class is an instruction of its own
-const MODIFIER_CLASSES = ['ROPARG', 'SHFTARG', 'SHFTR', 'BSKPARG', 'SKPARG', 'IDARG'];
+// nd100-as words that nd100-definitions and the ND manuals do not describe, with what is known and where it is written.
+// halt (0140200): no ND-100 / ND-110 manual in NDInsight lists the code 140200 (ND-06.014.2A ND-100 Reference Manual,
+// ND-06.029.1 ND-110 Instruction Set searched); nd100x gives it a meaning of its own.
+const NOT_IN_DEFINITIONS = {
+    halt: 'Code 140200 (octal). Not an instruction of the ND-100 manuals: no ND-100 or ND-110 manual lists the code 140200, ' +
+        'and nd100-definitions has no instruction for it. The nd100x emulator stops the CPU on it and takes the A register ' +
+        'as the exit code of the emulator (nd100x src/cpu/cpu_instr.c, opcode_halt and instruction_add(0140200, ...)). ' +
+        'nd100x also names the same code USER0 in its disassembler (src/cpu/cpu_disasm.c). On a real ND-100 its effect is not known.',
+};
+
+const MODIFIER_CLASSES =['ROPARG', 'SHFTARG', 'SHFTR', 'BSKPARG', 'SKPARG', 'IDARG'];
 
 function nd100Hover() {
     const table = JSON.parse(fs.readFileSync(T100, 'utf8'));
@@ -176,6 +291,16 @@ function nd100Hover() {
             }
         }
     }
+    // the one-bit fields of the instruction classes in cpu.yaml (type flag: ADC AD1 CM1 CM2 CLD of the register
+    // instructions; type assembler_flag: SHR of the shift instructions). nd100-as has these as words of their own.
+    const fieldsOf = {};
+    for (const c of cpu.instruction_classes || []) {
+        for (const op of c.operands || []) {
+            if (!op || (op.type !== 'flag' && op.type !== 'assembler_flag') || !op.name) continue;
+            const k = String(op.name).toLowerCase();
+            (fieldsOf[k] = fieldsOf[k] || []).push({ cls: c.name, bits: op.bits, text: String(op.description || '').trim().replace(/\s+/g, ' ') });
+        }
+    }
     const regByCode = {};
     for (const r of cpu.registers || []) if (r.code !== undefined) regByCode[r.code] = r;
     const internal = {};
@@ -207,6 +332,13 @@ function nd100Hover() {
         } else if (optionsOf[k]) {
             md += optionsOf[k].map((o) => '- ' + o.instr + ' ' + o.op + ' = ' + o.value + ': ' + String(o.text).trim()).join('\n') + '\n\n';
             md += '_From nd100-definitions (the enum of the instruction operand); word from ' + w.source + '_';
+            full = true;
+        } else if (fieldsOf[k]) {
+            md += fieldsOf[k].map((f) => '- ' + f.cls + ', bit ' + f.bits + ': ' + f.text).join('\n') + '\n\n';
+            md += '_From nd100-definitions specs/cpu.yaml (the instruction class field ' + k.toUpperCase() + '); word from ' + w.source + '_';
+            full = true;
+        } else if (NOT_IN_DEFINITIONS[k]) {
+            md += NOT_IN_DEFINITIONS[k] + '\n\n_Word from ' + w.source + '_';
             full = true;
         }
         if (!full) md += '_No description in nd100-definitions. Word from ' + w.source + '_';
@@ -310,26 +442,38 @@ function nd500Hover() {
         return c ? 'nd500x class ' + c.class + ', ' + c.opcodes.length + ' opcode' + (c.opcodes.length === 1 ? '' : 's') + ' (' + t.nd500x.source + ')' : '';
     };
     const groups = {};
-    const add = (key, kind, line) => {
-        const g = groups[key] || (groups[key] = { kind, lines: [] });
+    // the text of the ND-500 Reference Manual (data/asm/nd500-as-table.json "manual", read by --import-nd500-manual):
+    // each section once per word, before the nd500-as forms
+    const manual = (t.manual && t.manual.entries) || {};
+    const add = (key, kind, line, name) => {
+        const g = groups[key] || (groups[key] = { kind, lines: [], sections: [] });
         if (!g.lines.includes(line)) g.lines.push(line);
+        for (const e of manual[name] || []) if (!g.sections.some((x) => x.section === e.section)) g.sections.push(e);
     };
+    const section = (e) => '**' + e.section + ' ' + e.title + '**' + (e.operation ? '\n\nOperation: ' + e.operation : '') + '\n\n' + e.description +
+        '\n\n_From ' + e.source + '_';
     for (const x of t.instructions) {
         const sp = splitName(x.name);
         const entry = form(x) + (cls(x.name) ? '\n  ' + cls(x.name) : '');
         if (sp.group === 'if') {
-            add('if', 'condition', entry);
-            add(sp.end, 'condition', entry);
+            add('if', 'condition', entry, x.name);
+            add(sp.end, 'condition', entry, x.name);
         } else if (sp.group === 'reg') {
-            add(sp.reg, 'register', entry);
-            add(sp.op, 'operator', entry);
+            add(sp.reg, 'register', entry, x.name);
+            add(sp.op, 'operator', entry, x.name);
         } else {
-            add(x.name, /^[-+*/]$/.test(x.name) ? 'operator' : 'instruction', entry);
+            add(x.name, /^[-+*/]$/.test(x.name) ? 'operator' : 'instruction', entry, x.name);
         }
     }
     const out = {};
     for (const [k, g] of Object.entries(groups)) {
-        out[k] = { kind: g.kind, full: false, md: '**' + k + '**  nd500-as\n\n' + g.lines.join('\n\n') + '\n\n_No description found in the sources; the forms are what nd500-as accepts._' };
+        const full = g.sections.length > 0;
+        out[k] = {
+            kind: g.kind,
+            full,
+            md: '**' + k + '**  nd500-as\n\n' + (full ? g.sections.map(section).join('\n\n') + '\n\nForms nd500-as accepts:\n\n' : '') + g.lines.join('\n\n') +
+                (full ? '' : '\n\n_No description found in the sources (no section of ' + MANUAL500 + ' lists this word); the forms are what nd500-as accepts._'),
+        };
     }
     for (const [p, w] of Object.entries(DTS)) {
         const d = def[p];
@@ -429,6 +573,8 @@ function outputs() {
 
 if (arg('--import-nd100as')) {
     importNd100as(arg('--import-nd100as'));
+} else if (arg('--import-nd500-manual')) {
+    importNd500Manual(arg('--import-nd500-manual'));
 } else if (arg('--import-nd500as')) {
     importNd500as(arg('--import-nd500as'), arg('--nd500x'));
 } else {

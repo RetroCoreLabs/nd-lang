@@ -894,32 +894,32 @@
     },
     "ad1": {
       "kind": "modifier",
-      "full": false,
-      "md": "**ad1**  nd100-as ROPARG word, value 0000400 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:103_",
+      "full": true,
+      "md": "**ad1**  nd100-as ROPARG word, value 0000400 (octal)\n\n- register_arithmetic, bit 8: Also add one to destination\n- register_logical, bit 8: Also add one to destination\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field AD1); word from nd100-as/nd100-instr.awk:103_",
       "table": "nd100-as/nd100-instr.awk:103"
     },
     "adc": {
       "kind": "modifier",
-      "full": false,
-      "md": "**adc**  nd100-as ROPARG word, value 0001000 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:104_",
+      "full": true,
+      "md": "**adc**  nd100-as ROPARG word, value 0001000 (octal)\n\n- register_arithmetic, bit 9: Also addd old carry to destination\n- register_logical, bit 9: Also addd old carry to destination\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field ADC); word from nd100-as/nd100-instr.awk:104_",
       "table": "nd100-as/nd100-instr.awk:104"
     },
     "cld": {
       "kind": "modifier",
-      "full": false,
-      "md": "**cld**  nd100-as ROPARG word, value 0000100 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:105_",
+      "full": true,
+      "md": "**cld**  nd100-as ROPARG word, value 0000100 (octal)\n\n- register_arithmetic, bit 6: Clear destination before operation\n- register_logical, bit 6: Clear destination before operation\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field CLD); word from nd100-as/nd100-instr.awk:105_",
       "table": "nd100-as/nd100-instr.awk:105"
     },
     "cm1": {
       "kind": "modifier",
-      "full": false,
-      "md": "**cm1**  nd100-as ROPARG word, value 0000200 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:106_",
+      "full": true,
+      "md": "**cm1**  nd100-as ROPARG word, value 0000200 (octal)\n\n- register_arithmetic, bit 7: Use one's complement of source\n- register_logical, bit 7: Use one's complement of source\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field CM1); word from nd100-as/nd100-instr.awk:106_",
       "table": "nd100-as/nd100-instr.awk:106"
     },
     "cm2": {
       "kind": "modifier",
-      "full": false,
-      "md": "**cm2**  nd100-as ROPARG word, value 0000600 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:107_",
+      "full": true,
+      "md": "**cm2**  nd100-as ROPARG word, value 0000600 (octal)\n\n- register_arithmetic, bit 8-7: Two's complement (CM1 AD1)\n- register_logical, bit 8-7: Two's complement (CM1 AD1)\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field CM2); word from nd100-as/nd100-instr.awk:107_",
       "table": "nd100-as/nd100-instr.awk:107"
     },
     "sd": {
@@ -1026,8 +1026,8 @@
     },
     "shr": {
       "kind": "modifier",
-      "full": false,
-      "md": "**shr**  nd100-as SHFTR word, value 0000200 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:150_",
+      "full": true,
+      "md": "**shr**  nd100-as SHFTR word, value 0000200 (octal)\n\n- shift_instructions, bit 0: This a feature of the assembler. This mnemonic can be used to specify shift right, so that instead of calculating the 2's complement for the number of right shifts required, SHR can be used.\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field SHR); word from nd100-as/nd100-instr.awk:150_",
       "table": "nd100-as/nd100-instr.awk:150"
     },
     "zro": {
@@ -1272,8 +1272,8 @@
     },
     "halt": {
       "kind": "instruction",
-      "full": false,
-      "md": "**halt**  nd100-as NOARG word, value 0140200 (octal)\n\n_No description in nd100-definitions. Word from nd100-as/nd100-instr.awk:282_",
+      "full": true,
+      "md": "**halt**  nd100-as NOARG word, value 0140200 (octal)\n\nCode 140200 (octal). Not an instruction of the ND-100 manuals: no ND-100 or ND-110 manual lists the code 140200, and nd100-definitions has no instruction for it. The nd100x emulator stops the CPU on it and takes the A register as the exit code of the emulator (nd100x src/cpu/cpu_instr.c, opcode_halt and instruction_add(0140200, ...)). nd100x also names the same code USER0 in its disassembler (src/cpu/cpu_disasm.c). On a real ND-100 its effect is not known.\n\n_Word from nd100-as/nd100-instr.awk:282_",
       "table": "nd100-as/nd100-instr.awk:282"
     },
     ".text": {

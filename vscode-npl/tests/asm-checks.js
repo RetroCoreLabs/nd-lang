@@ -63,6 +63,25 @@ module.exports = async function asmChecks(check) {
     const hu = h.asmHoverFor('\tLDA ,b 4', 2, 'nd100asm', w100);
     check(hu && hu.markdown === hl.markdown, 'ND-100: an upper-case LDA gets the same hover');
 
+    // the sub-instruction words of the register instructions and SHR: the text of their field in cpu.yaml
+    // (instruction_classes register_arithmetic / register_logical and the shift class), one check per word
+    const cpu = yaml.load(fs.readFileSync(path.join(defs, 'cpu.yaml'), 'utf8')).metadata;
+    const fieldText = (name) => {
+        for (const c of cpu.instruction_classes) for (const op of c.operands || []) if (op && op.name === name && op.type !== 'enum') return String(op.description).trim();
+        return '';
+    };
+    for (const [word, line, at] of [['ad1', '\tradd ad1 sa dd', 6], ['adc', '\tradd adc sa dd', 6], ['cld', '\tradd cld sa dd', 6],
+        ['cm1', '\tradd cm1 sa dd', 6], ['cm2', '\tradd cm2 sa dd', 6], ['shr', '\tsha shr 3', 6]]) {
+        const want = fieldText(word.toUpperCase());
+        const hit = h.asmHoverFor(line, at, 'nd100asm', w100);
+        check(want && hit && hit.markdown.includes(want) && hit.markdown.includes('specs/cpu.yaml') && !/No description/.test(hit.markdown),
+            'ND-100: the hover of ' + word + ' is its field text of cpu.yaml "' + want + '": ' + (hit && hit.markdown));
+    }
+    // HALT 140200: in no ND manual; what nd100-as and nd100x make of it
+    const hh = h.asmHoverFor('\thalt', 2, 'nd100asm', w100);
+    check(hh && hh.markdown.includes('nd100x src/cpu/cpu_instr.c') && hh.markdown.includes('A register') && !/No description/.test(hh.markdown),
+        'ND-100: the hover of halt says what nd100x does with 140200 and where that is written: ' + (hh && hh.markdown));
+
     // ---- ND-500: every instruction of nd500-as on each of its words
     const t500 = JSON.parse(fs.readFileSync(path.join(ext, 'data', 'asm', 'nd500-as-table.json'), 'utf8'));
     missing = [];
@@ -89,6 +108,28 @@ module.exports = async function asmChecks(check) {
     const hld = h.asmHoverFor('\tw1 := b.24', 5, 'nd500asm', w500);
     check(hld && hld.start === 4 && hld.end === 6, 'ND-500: the hover of := covers the two characters');
     check(Object.values(w500).every((w) => w.full || /No description/.test(w.md)), 'ND-500: a word without a description says so');
+
+    // the text of the ND-500 Reference Manual: every nd500-as instruction the manual describes has that description in
+    // the hover of each of its words, with the section number
+    const man = (t500.manual && t500.manual.entries) || {};
+    missing = [];
+    for (const x of t500.instructions) {
+        if (!man[x.name]) continue;
+        let line, at;
+        let m = /^if(.*?)(go|ret)$/.exec(x.name);
+        if (m) { line = 'if ' + m[1] + ' ' + m[2] + ' L1'; at = [0, line.indexOf(m[2])]; }
+        else if ((m = /^(.+?)(:=|=:)$/.exec(x.name))) { line = m[1] + ' ' + m[2] + ' b.8'; at = [0, m[1].length + 1]; }
+        else { line = 'w ' + x.name + ' b.8'; at = [2]; }
+        for (const a of at) {
+            const hit = h.asmHoverFor(line, a, 'nd500asm', w500);
+            for (const e of man[x.name]) if (!hit || !hit.markdown.includes(e.description) || !hit.markdown.includes('section ' + e.section)) missing.push(x.name + '@' + a);
+        }
+    }
+    check(Object.keys(man).length > 200 && missing.length === 0, 'ND-500: an instruction without its ND-500 Reference Manual text: ' + missing.join(' ') + ' (' + Object.keys(man).length + ' described)');
+    const hq = h.asmHoverFor('\tf1 sqrt b.8', 4, 'nd500asm', w500);
+    check(hq && hq.markdown.includes('12.4 Square root') && hq.markdown.includes('A negative argument is illegal'), 'ND-500: the hover of sqrt is section 12.4 of the manual: ' + (hq && hq.markdown));
+    const nf = (t500.manual && t500.manual.notFound) || [];
+    check(t500.manual && nf.every((n) => t500.instructions.some((x) => x.name === n) && !man[n]), 'ND-500: the instructions the manual does not describe are listed: ' + nf.join(' '));
 
     // ---- the outline (src/asmoutline.ts): the labels of a saved compiler output, listed by hand from the file
     const o = require('../out/asmoutline.js');
