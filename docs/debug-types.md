@@ -107,7 +107,9 @@ text.
 The radix is chosen four ways:
 
 - the launch or attach argument `"radix": "octal" | "decimal" | "hex"` (an unknown word fails the
-  request); the VS Code setting `ndlang.debug.radix` sends it for both machines;
+  request); the VS Code setting `ndlang.debug.radix` sends it for both machines, in the attach of
+  a PLANC session and in the launch of an NPL session (`radix` in launch.json wins over the
+  setting; `nplDebugRadix` in `vscode-npl/src/tasks.ts`);
 - the custom DAP request `setRadix {"radix": ...}` (success with an empty body, or a failure for
   an unknown word); the MCP tool `debug_set_radix` sends it;
 - the debug-console command `radix octal|decimal|hex` (an evaluate request with context `repl`;
@@ -124,6 +126,38 @@ at their first stop: every variable two levels deep and every frame name read in
 and hex must say the same values, the switches go through setRadix and the console command, an
 unknown radix is refused, `format: {"hex": true}` gives the hex text for one request. nd500x
 `test/test_dap_adapter.c` `test_radix` checks the forms of one value in the three radixes.
+
+The ND-500 double registers D1-D4 (the Float scope, and `regs` in the monitor) are a REAL8 made of
+E:A and are shown as the exact decimal of their bits (`nd500_fx_text`), as a REAL8 variable is:
+E1:A1 = 3F499999 9999999A hex is `0.07187500000000000138777878078144567552953...` (a host `%f`
+gave `0.071875`). Checked: nd500x `test/test_dap_adapter.c` (D1 against the E1 and A1 rows of
+the same scope), `test/test_monitor_radix.c`.
+
+### The emulators' own console output
+
+The same forms (one shared text: nd100x `src/ndlib/nd_radix.h` `nd_num_text`, used by the
+debugger and the shell; nd500x `src/machine/debug_api.c` `nd500_num_text`, used by the DAP adapter
+and the monitor) are used for the numbers the emulators print on their console:
+
+| output | default | switched by | checked by |
+|---|---|---|---|
+| nd100x shell (`--monitor`): `SHOW-REGISTERS`, "Starting at", "Loaded. Action= ... P set to" | octal (`177773B`; was `0o177773`) | `--radix=octal\|decimal\|hex`, shell command `RADIX [OCTAL\|DECIMAL\|HEX]` (`RA`) | nd100x `tests/test_shell.c` `test_radix` |
+| nd500x monitor: `regs`, the echo of `set`, the dumps `m`, `mp`, `m!` (address and bytes), `status` | octal (`1000437234B`, bytes `110 105`; was `0x08023E9C`, `48 45`) | `--radix octal\|decimal\|hex`, `set radix ...` | nd500x `test/test_monitor_radix.c` |
+
+Nothing parses these lines (searched 2026-11-23 in nd-lang `tools/`, `tests/`, `src/run`,
+`vscode-npl`, and in the tests and tools of nd100x and nd500x), so the default became octal. Kept
+as they were, because something reads them or because they are not changed yet:
+
+- the nd100x `-t` trace line (`cpu.c`, `%06o` without `B`): read by nd-lang
+  `tools/oracle/nd100-diff/trace-model-check.py` and nd100x `tests/test_fpp32_instr.py`;
+- the nd500x run markers `-- NAME placed (... start 0x...)`, `-- program exited (N instructions)`
+  and the `[STOP]` / `[TRAP]` lines: read by `tools/oracle/planc500-oracle.sh` and
+  `tests/common/nd500log.h` (the text, and the decimal instruction count);
+- in nd500x, the numbers typed to the monitor and the operands in the disassembly still follow
+  the input radix, decimal by default (`--radix` and `set radix` switch both it and the printed
+  radix); the other monitor commands (`bp`, `wp`, `showmmu`, `stackframe`, `msym`, `memmap`, ...)
+  still print `0x...`; the nd100x screen menu and the CPU log lines still print `%06o` and
+  `0x...`.
 
 ## What has no text yet
 

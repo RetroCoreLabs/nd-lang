@@ -190,6 +190,7 @@ function testTasks() {
     check(r.command === 'nd100x' && r.args.join(' ') === '--boot=bpun --image=/w/ex.bpun', 'run command line: ' + r.args.join(' '));
     const d = tasks.debugCommand('/w/ex.bpun', 4711, 'nd100x');
     check(d.command === 'nd100x' && d.args.join(' ') === '--boot=bpun --image=/w/ex.bpun -d -p 4711', 'debug command line: ' + d.args.join(' '));
+    check(tasks.nplDebugRadix(undefined, 'hex') === 'hex' && tasks.nplDebugRadix('decimal', 'hex') === 'decimal' && tasks.nplDebugRadix(undefined, undefined) === 'octal' && tasks.nplDebugRadix('roman', 'x') === 'octal', 'NPL debug radix: launch.json, then the setting, then octal');
     check(tasks.steps('run', 'x.npl').join() === 'compile,assemble,run' && tasks.steps('run', 'x.mac').join() === 'assemble,run' && tasks.steps('compile', 'x.mac').join() === 'compile', 'the steps of the commands');
     check(tasks.outputs('C:\\w\\ex.NPL').bpun === 'C:\\w\\ex.bpun', 'the outputs stand next to the source, with a Windows path');
 

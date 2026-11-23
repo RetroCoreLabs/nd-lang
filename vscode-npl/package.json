@@ -621,6 +621,11 @@
                 "type": "number",
                 "description": "The port the debugger of nd100x listens on.",
                 "default": 4711
+              },
+              "radix": {
+                "type": "string",
+                "enum": ["octal", "decimal", "hex"],
+                "description": "The radix the debugger shows whole numbers in. Left out: the setting ndlang.debug.radix (octal by default)."
               }
             }
           }

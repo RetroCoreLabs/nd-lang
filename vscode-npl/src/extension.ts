@@ -18,7 +18,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as net from 'net';
 import * as childProcess from 'child_process';
-import { Kind, buildCommand, debugCommand, listingOwners, nplPreview, previewCommand, steps } from './tasks';
+import { Kind, buildCommand, debugCommand, nplDebugRadix, listingOwners, nplPreview, previewCommand, steps } from './tasks';
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { AsmLanguage, asmHoverFor, loadAsmWords } from './asmhover';
@@ -187,6 +187,8 @@ class NplDebugConfigurationProvider implements vscode.DebugConfigurationProvider
         config.program = config.program ?? '${fileDirname}/${fileBasenameNoExtension}.bpun';
         config.mapFile = config.mapFile ?? '${fileDirname}/${fileBasenameNoExtension}.srcmap';
         config.port = config.port ?? vscode.workspace.getConfiguration('npl').get<number>('debug.port', 4711);
+        // nd100x reads "radix" from the launch request, as it does from a PLANC session's attach
+        config.radix = nplDebugRadix(config.radix, vscode.workspace.getConfiguration('ndlang').get('debug.radix'));
         return config;
     }
 }

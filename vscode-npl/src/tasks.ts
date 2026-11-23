@@ -71,6 +71,13 @@ export function debugCommand(bpun: string, port: number, nd100x: string): Comman
     return { command: nd100x, args: ['--boot=bpun', '--image=' + bpun, '-d', '-p', String(port)] };
 }
 
+// The radix an NPL debug session starts in (the launch argument "radix" of nd100x, docs/debug-types.md "Radix"): the value in
+// launch.json when it names one, else the setting ndlang.debug.radix, else octal as the ND tools print numbers.
+export function nplDebugRadix(configured: unknown, setting: unknown): 'octal' | 'decimal' | 'hex' {
+    const pick = (v: unknown): 'octal' | 'decimal' | 'hex' | undefined => (v === 'octal' || v === 'decimal' || v === 'hex' ? v : undefined);
+    return pick(configured) ?? pick(setting) ?? 'octal';
+}
+
 // The steps a command needs, in order: running a .npl file compiles it, assembles it and runs it.
 export function steps(kind: Kind, file: string): Kind[] {
     const npl = isNpl(file);

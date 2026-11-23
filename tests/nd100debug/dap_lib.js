@@ -240,7 +240,8 @@ async function checkRadixes(c, threadId, check, first) {
     const r4 = await c.request('evaluate', { expression: 'radix', context: 'repl', frameId });
     check(r4.success && r4.body.result === 'radix ' + first, 'the console command "radix" said ' + JSON.stringify(r4.body) + ', expected radix ' + first);
     // the shown forms: octal numbers end in B, hex in H, decimal has neither
-    const regs = [...views.decimal.vars.keys()].filter((k) => /^[^/]*Reg[^/]*\/[A-Z][A-Z0-9]*$/i.test(k) && /^-?[0-9]+$/.test(views.decimal.vars.get(k)));
+    // the ND-500 double registers D1-D4 are a REAL8 (the exact decimal, "0" or "2.5" in every radix), not a whole number
+    const regs = [...views.decimal.vars.keys()].filter((k) => /^[^/]*Reg[^/]*\/[A-Z][A-Z0-9]*$/i.test(k) && !/^Float[^/]*\/D[1-4]$/.test(k) && /^-?[0-9]+$/.test(views.decimal.vars.get(k)));
     check(regs.length > 0, 'no register with a whole number among the variables: ' + [...views.decimal.vars.keys()].slice(0, 20).join(' '));
     for (const k of regs) {
         check(/^[0-7]+B$/.test(views.octal ? views.octal.vars.get(k) : 'x') || !views.octal, k + ' in octal is ' + (views.octal && views.octal.vars.get(k)));
