@@ -24,6 +24,7 @@ Locals and Globals views to their elements and components.
 | `at TYPE` | a pointer: one word, the WORD address of a TYPE; NIL is 0 (`record-patterns.md` 1.1, 1.4). It opens to one child, `IND`, the value it points at |
 | `at ^K` | a pointer to the record it is a component of (K = 1), or to the record K - 1 records further out: `node POINTER : next` inside `node` is `at ^1`, so a record that points at itself has a text of its own size |
 | `desc TYPE` | a parameter that is an array or BYTES: three words, the WORD address index 0 would have, the lowest and the highest index (`docs/be-nd100/data-patterns.md` 2.4) |
+| `desc bit` | a BOOLEAN ARRAY PACKED parameter, ND-100 only: three words, the WORD address of the word whose top bit is index 0, the lowest and the highest index; element i is bit i counted from that top bit (word i / 16, bit i % 16). Measured on the real PLANC-100 F (probes DBK1, DBP1: the callee takes the word by `SAD ZIN SHR 4` and the bit by `SHD ZIN SHR 14`; `cnt(fb)` with `fb(1:20)` passes fb's own word, 1, 20). Opened only for a lowest index of 0 and up (a negative one was not measured) |
 | `ptr TYPE(LO:HI)` | an array declared inside a routine: one frame word that holds the WORD address index 0 would have |
 | `ref TYPE` | a record parameter: one word that holds the WORD address of the record |
 | `real N` | a REAL in the machine's own float format, N bytes: `real 6` the REAL of PLANC-100 (three words), `real 4` and `real 8` the REAL and REAL8 of PLANC-500. A REAL8 of the ND-100 is refused by the compiler (BUGS.md nd100 D45) and has no text |
@@ -169,12 +170,23 @@ line at all; nothing is guessed:
   the order of their elements in memory is measured for three only (probe DA3D: the last index
   counts fastest on PLANC-500 G and PLANC-100 F); BYTES of three dimensions on the ND-100: whether
   an unused byte lies in front of them was not measured;
-- a pointer to an array or to BYTES: three words (`data-patterns.md` section 5), what they hold
-  was not measured; shown by its size;
-- a BOOLEAN ARRAY PACKED parameter: what its descriptor holds was not measured; no line;
-- BYTES ARRAY parameters (two dimensions): our ND-100 compiler refuses that routine heading
-  ("not compiled yet: a routine with this kind of heading", `src/fe/lower.c`), and no real
-  probe shows that descriptor on the ND-100.
+- a pointer to an array or to BYTES: its three words are now measured on both machines - the
+  descriptor (the address index 0 would have, the lowest and the highest index) and NIL when
+  the FIRST word is 0 (ND-100: probe DBP1 on PLANC-100 F, `LDT address; STF I ap` stores the
+  three words, `NIL =: an` is `STZ I an`, one word; ND-500: `docs/be-nd500/code-patterns.md`
+  7.4, probe BE20 line 51 `W TEST ap` for `ap = NIL`). No text yet, because no program of ours
+  can hold one to test it on: our ND-100 back end refuses `ADDR ia =: ap` ("arithmetic on
+  32-bit values"), and on the ND-500 the real program of DBP1 did not run (BUGS.md P5);
+  shown by its size;
+- a BOOLEAN ARRAY PACKED parameter on the ND-500: the first descriptor word the real compiler
+  passes (`W2 := #DCLC++...`, probe PKA01) is not resolved by its listing; no line. On the
+  ND-100 it is `desc bit` (above);
+- BYTES ARRAY parameters (two dimensions) on the ND-100: the descriptor is measured (probe
+  DBP2 on PLANC-100 F: six words, the WORD address for (0,0), the lowest and highest first
+  index, the length of a row, the lowest and highest second index; byte `i * row + j` counted
+  from the address word - the same six as on the ND-500, probe RW03), but our ND-100 compiler
+  refuses that routine heading ("not compiled yet: a routine with this kind of heading",
+  `lay_out_signature` in `src/fe/lower.c`), so there is no program to show it in.
 
 A component of a RECORD PACKED is shown without its sign: `bits` is the bits as they are.
 
@@ -200,4 +212,5 @@ dimensions in the module, an array of pointers), LV3 (two dimensions and BYTES i
 DA10 (BYTES of two dimensions with the unused byte), PKN7 (rows of bits), DRD10 (BYTES with an odd
 lowest index in a record), DBV1 and DBV2 (variants, pointers in the module and in a routine,
 `at ^1`, NIL), RH01 (REAL in a routine and in the module, each against the three words
-`readMemory` gives and the print).
+`readMemory` gives and the print), DBK1 (a BOOLEAN ARRAY PACKED parameter, `desc bit`: every bit
+against `readMemory` at the word its descriptor names, which must be the word of the array passed).

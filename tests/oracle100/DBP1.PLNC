@@ -1,0 +1,35 @@
+MODULE dbp1
+% For the debugger (BUGS.md P5): pointers to an INTEGER array and to BYTES, one of them NIL,
+% a BOOLEAN ARRAY PACKED as a parameter.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(1:4) := (10, 20, 30, 40)
+BYTES : tx(0:5) := 'abcdef'
+INTEGER ARRAY POINTER : ap, an
+BYTES POINTER : bq
+BOOLEAN ARRAY PACKED : fa(0:15)
+BOOLEAN ARRAY PACKED : fb(1:16)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (BOOLEAN ARRAY PACKED) : cnt(b)
+  INTEGER : k, t
+  0 =: t
+  FOR k IN MININDEX(b,1):MAXINDEX(b,1) DO
+    IF b(k) THEN t * 100 + k =: t ENDIF
+  ENDFOR
+  t RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR ia =: ap
+ADDR tx =: bq
+NIL =: an
+TRUE =: fa(2)
+TRUE =: fa(9)
+TRUE =: fb(1)
+TRUE =: fb(16)
+p(IND(ap)(2) + IND(bq)(1))
+p(cnt(fa))
+p(cnt(fb))
+ENDROUTINE
+ENDMODULE

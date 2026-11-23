@@ -89,7 +89,7 @@ if(NODE_EXECUTABLE)
   # Arrays, records and descriptors opened in the Locals and Globals scopes
   # (planc_dap_views_test.js; each probe on a port of its own, so they can run side by side)
   set(_views_port 4793)
-  foreach(_probe DA3 BE14 DR3 DM1 LV3 DA10 PKN7 DRD10 DBV1 DBV2 RH01)
+  foreach(_probe DA3 BE14 DR3 DM1 LV3 DA10 PKN7 DRD10 DBV1 DBV2 RH01 DBK1)
     add_test(NAME planc_dap_views_${_probe}_100
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_views_test.js
                      ${_probe} $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/${_probe}.PLNC

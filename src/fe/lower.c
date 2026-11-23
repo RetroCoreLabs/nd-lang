@@ -10937,17 +10937,33 @@ static void dbg_param_names(lowerer *lw, const fe_node *r, rinfo *ri, ir_routine
                  * ND-500: words of 4 bytes, BYTE addresses (PLANC-500 G, probes GEN35,
                  * GEN08: docs/be-nd500/code-patterns.md 1.5 and 3.4). The same texts,
                  * read by the debugger of each machine (docs/debug-types.md). */
+                int bits = ft != NULL && ft->kind == TY_ARRAY && ft->base != NULL &&
+                           ft->packed && ft->base->kind == TY_BOOLEAN;
                 if (ft == NULL ||
                     (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
                                             ft->kind != TY_ARRAY || ft->base == NULL ||
-                                            /* a row of bits: what its descriptor holds
-                                             * was not measured */
-                                            (ft->packed && ft->base->kind == TY_BOOLEAN))))
+                                            /* a row of bits: its descriptor is measured on
+                                             * the ND-100 only (below) */
+                                            (bits && lw->res->opt.data_layout != 100))))
                 {
                     continue;
                 }
-                dt = ri->sig.is_desc[k] ? dbg_type_of(lw, "desc ", ft->base, NULL, "")
-                                        : dbg_type_of(lw, "ref ", ft, NULL, "");
+                if (bits)
+                {
+                    /* BOOLEAN ARRAY PACKED on the ND-100: the three words of the
+                     * descriptor, the first the WORD address of the word whose top bit
+                     * is index 0; element i is bit i counted from there (real PLANC-100
+                     * F, probes DBK1 and DBP1: word i / 16 by SAD ZIN SHR 4, bit i % 16
+                     * by SHD ZIN SHR 14; fb(1:20) is passed as its own word, 1, 20).
+                     * The ND-500 passes a word the listing does not resolve (PKA01:
+                     * `W2 := #DCLC++...`), not measured: no text there. */
+                    dt = "desc bit";
+                }
+                else
+                {
+                    dt = ri->sig.is_desc[k] ? dbg_type_of(lw, "desc ", ft->base, NULL, "")
+                                            : dbg_type_of(lw, "ref ", ft, NULL, "");
+                }
                 if (dt == NULL)
                 {
                     continue;

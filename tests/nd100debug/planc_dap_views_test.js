@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2, RH01): which probe,
+// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2, DBK1, RH01): which probe,
 // which line and which values. planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), aout2brf -S puts it in
 // the GLOBAL and LOCAL lines, nd100x reads memory by it. The values expected are read off the source text and what the
@@ -152,6 +152,20 @@ const cases = {
         same: [['Locals/LN/NEXT', 'Globals/N1', 'address'], ['Locals/LP', 'Locals/LN', 'address'],
                ['Locals/IP', 'Globals/X', 'address']],
         nil: ['Globals/N1/NEXT', 'Locals/LN/NEXT/IND/NEXT'],
+    },
+    // DBK1 at `t RETURN` (line 15) of cnt(fa), the first call (line 23): B is the BOOLEAN ARRAY PACKED parameter,
+    // "desc bit", its descriptor the word address of FA, 0, 15 (the real PLANC-100 F passes the word whose top bit is
+    // index 0: probes DBK1, DBP1); fa(2) and fa(9) are set (lines 19, 20), so T = 2 * 100 + 9 = 209, as printed.
+    // FB(1:20) has fb(1) and fb(17) set (printed 117 for cnt(fb))
+    DBK1: {
+        line: 15,
+        want: Object.assign({ 'Locals/T': 209 },
+            ...Array.from({ length: 16 }, (_, i) => ({ ['Locals/B/[' + i + ']']: [2, 9].includes(i) ? 1 : 0 })),
+            ...Array.from({ length: 20 }, (_, i) => ({ ['Globals/FB/[' + (i + 1) + ']']: [1, 17].includes(i + 1) ? 1 : 0 }))),
+        count: { 'Locals/B': 16, 'Globals/FA': 16, 'Globals/FB': 20 },
+        arrays: [],
+        bits: ['Globals/FA', 'Globals/FB'],
+        descbits: [['Locals/B', 'Globals/FA']],
     },
     // RH01: r1 at `OUTPUT(1,'F8.2',b)` (line 15): the REALs of the routine A = 3.0 * 6.0 = 18, B = 3.0 + 3.0 = 6 and G
     // = A (line 12) of the module; K = 6 (line 14). Printed 6.00, 6 and 18.00
@@ -326,6 +340,25 @@ async function main() {
         for (let k = lo; k <= hi; k++) {
             const bit = Number(f[1]) + k - lo;
             const mem = (data[bit >> 3] >> (7 - (bit & 7))) & 1;
+            const shown = v.get(path + '/[' + k + ']');
+            check(shown !== undefined && dec(shown.value) === mem, path + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + mem);
+        }
+    }
+    // a BOOLEAN ARRAY PACKED parameter ("desc bit") read back from memory: element k is bit k counted from the top bit
+    // of the word its descriptor names (docs/debug-types.md); that word must be the one the data-element passed
+    // (the second path) shows
+    for (const [path, of] of cs.descbits || []) {
+        const a = v.get(path);
+        const m = boundsOf(a);
+        const g = boundsOf(v.get(of));
+        check(a && a.type === 'desc bit' && m, path + ' is no "desc bit" with bounds: ' + (a ? a.value + ' [' + a.type + ']' : 'missing'));
+        check(m && g && m[3] === g[3], path + ' names ' + (m ? m[3] : 'nothing') + ', ' + of + ' lies at ' + (g ? g[3] : 'nothing'));
+        if (!m) continue;
+        const lo = Number(m[1]);
+        const hi = Number(m[2]);
+        const data = await readBytes(num(m[3]), Math.ceil((hi + 1) / 8) + 1);
+        for (let k = lo; k <= hi; k++) {
+            const mem = (data[k >> 3] >> (7 - (k & 7))) & 1;
             const shown = v.get(path + '/[' + k + ']');
             check(shown !== undefined && dec(shown.value) === mem, path + '/[' + k + '] shows ' + (shown ? shown.value : 'nothing') + ', memory holds ' + mem);
         }

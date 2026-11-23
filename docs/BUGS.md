@@ -4845,9 +4845,26 @@ Still missing (A6 in docs/TODO.md):
    so there is no ND-100 test of a three-dimension array; and DBN1 is refused on the ND-100
    (a routine inside a routine with an array in the routine around it, nd100 D2), so the
    names two levels out are checked on the ND-500 only.
-3. A pointer to an array or to BYTES, a BOOLEAN ARRAY PACKED parameter, and BYTES ARRAY
-   parameters of two dimensions on the ND-100: no probe was made for these yet (docs/debug-types.md
-   "What has no text yet").
+3. Probed on the real PLANC-100 F 2026-11-23 (tests/oracle100 DBP1, DBP2, DBK1; all three
+   compiled with 0 diagnostics and ran; the layouts are in docs/debug-types.md "What has no
+   text yet"). **Built:** a BOOLEAN ARRAY PACKED parameter on the ND-100, text `desc bit`
+   (src/fe/lower.c `dbg_param_names`; nd100x opens it bit by bit), gate
+   `planc_dap_views_DBK1_100` (102 checks). **Still open:**
+   - a pointer to an array or to BYTES: the three words are measured on both machines, but
+     our ND-100 back end refuses `ADDR ia =: ap` (DBP1 line 24, "arithmetic on 32-bit
+     values"), so no ND-100 program of ours holds one; on the ND-500 our compiler takes DBP1,
+     but the real program could not be run to compare with: on 2026-11-23 every
+     `planc500-oracle.sh` run (DBP1, DBP2 and the old DBR1 alike) linked without the library
+     and stopped at its first instruction ("Invalid instruction 0x00 at PC=0x00000000"; the
+     linker's LINKER-AUTO-PLNC:JOB came out as repeated prompts in link.log), while the
+     script still reported "run: ok". Cause not found.
+   - a BOOLEAN ARRAY PACKED parameter on the ND-500: what the first descriptor word holds
+     (`W2 := #DCLC++...` in PKA01's listing) is not resolved; needs a run of the real object.
+   - BYTES ARRAY parameters of two dimensions on the ND-100: the six-word descriptor is
+     measured (DBP2), but our compiler refuses the heading (`lay_out_signature` takes the
+     six-word descriptor for the ND-500 only) and the ND-100 back end has no code for it.
+   - DBP1 and DBP2 on the ND-500: our compiler refuses DBP2 ("this form of MININDEX /
+     MAXINDEX" of the second dimension, lines 12 and 14).
 
 ## P6 - A flat start value list for an array of three dimensions is taken without a message (OPEN, found 2026-11-23)
 

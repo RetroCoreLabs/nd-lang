@@ -38,8 +38,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       one; read it, find the cause, fix it.
 - [ ] A5 The old value beside the new one when a value changed (VS Code shows only the colour) - the owner decides whether.
 - [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
-      pointers to arrays or BYTES, packed BOOLEAN parameters, two-dimension BYTES parameters (the ND-100 compiler
-      refuses those routines); arrays of more than three dimensions; our compiler does not index a three-dimension
+      pointers to arrays or BYTES (measured, probe DBP1; no ND-100 program of ours holds one, and the ND-500 oracle
+      did not run programs on 2026-11-23, BUGS.md P5 item 3); packed BOOLEAN parameters on the ND-500; two-dimension
+      BYTES parameters on the ND-100 (measured, probe DBP2; our compiler refuses the heading); arrays of more than three
+      dimensions; our compiler does not index a three-dimension
       array (probe DA3D holds the real output) and has no ND-100 test of one. Each needs a probe on the real compiler
       first.
 - [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x

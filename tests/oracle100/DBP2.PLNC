@@ -1,0 +1,29 @@
+MODULE dbp2
+% For the debugger (BUGS.md P5): BYTES of two dimensions as a parameter.
+INTEGER ARRAY : stack(0:400)
+BYTES ARRAY : bm(1:2, 0:3)
+BYTES ARRAY : bo(0:1, 1:3)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES ARRAY) : two(m)
+  INTEGER : lo1, hi2
+  MININDEX(m,1) =: lo1
+  MAXINDEX(m,2) =: hi2
+  p(m(lo1, hi2))
+  p(MININDEX(m,2) * 10 + MAXINDEX(m,1))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+#a =: bm(1,0)
+#d =: bm(1,3)
+#e =: bm(2,0)
+#h =: bm(2,3)
+#p =: bo(0,1)
+#r =: bo(0,3)
+#s =: bo(1,1)
+#u =: bo(1,3)
+two(bm)
+two(bo)
+ENDROUTINE
+ENDMODULE
