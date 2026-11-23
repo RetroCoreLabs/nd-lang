@@ -1,0 +1,14 @@
+MODULE live1
+% planc-run --terminal (src/run/test_planc_run.c, ctest planc_run_terminal_500 and
+% planc_run_terminal_100): prints a prompt, reads a number from the terminal and prints it
+% twice. The test types the number only after the prompt has been shown.
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, got
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','NUMBER? ')
+  INPUT(1,'I8',n) =: got
+  OUTPUT(1,'I',n * 2)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

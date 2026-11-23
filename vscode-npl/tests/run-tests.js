@@ -438,6 +438,12 @@ function runOn500Checks() {
     check(w.args.join(' ') === '-- /b/planc-run --on 500 --nd500x /e/nd500x -l /l/MON.NRF --input 42 -I ' + mnt('e') + '/p ' + mnt('e') + '/p/T.PLNC', 'Windows: the arguments, the source as a WSL path: ' + w.args.join(' '));
     const l = run.runOn500Command('/p/T.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, false);
     check(l.command === '/b/planc-run' && l.args.join(' ') === '--on 500 -I /p /p/T.PLNC', 'Linux: planc-run as it is: ' + l.args.join(' '));
+    // a run in a terminal of its own (PLANC: run on ND-500): with no fixed lines the program reads that terminal (--terminal); with
+    // fixed lines it reads those and --terminal is not given (planc-run refuses the two together)
+    const t5 = run.runOn500Command('/p/T.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [], terminal: true }, false);
+    check(t5.args.join(' ') === '--on 500 --terminal -I /p /p/T.PLNC', 'ND-500, the terminal: ' + t5.args.join(' '));
+    const f5 = run.runOn500Command('/p/T.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: ['42'], terminal: true }, false);
+    check(f5.args.join(' ') === '--on 500 --input 42 -I /p /p/T.PLNC', 'ND-500, fixed lines win over the terminal: ' + f5.args.join(' '));
 
     const windows = process.platform === 'win32';
     const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');
@@ -455,6 +461,14 @@ function runOn500Checks() {
         const want = fs.readFileSync(path.join(root, 'tests', 'oracle', 'be', probe + '.out'), 'latin1');
         check(r.status === 0 && r.stdout === want, probe + ' on the ND-500: printed what the real compiler' + "'" + 's program printed; status ' + r.status + ' ' + (r.stderr || ''));
     }
+    // the program reads what comes on planc-run's standard input (--terminal): tests/run/LIVE1.PLNC reads a number and prints it
+    // twice. The ctest planc_run_terminal_500 gives the line only after the prompt has come; here it is there from the start.
+    {
+        const src = path.join(root, 'tests', 'run', 'LIVE1.PLNC');
+        const line = run.runOn500Command(src, [], { run: runProgram, nd500x: env('ND500X'), sintranRoot: env('SINTRAN_ROOT'), plancLib: env('NDLINK_PLANC_LIB'), libraries: [], inputs: [], terminal: true }, windows);
+        const r = spawnSync(line.command, line.args, { encoding: 'latin1', input: '21\n' });
+        check(r.status === 0 && r.stdout === 'NUMBER? 42\n\n', 'LIVE1 on the ND-500 read 21 from the terminal; status ' + r.status + ' [' + r.stdout + '] ' + (r.stderr || ''));
+    }
     console.log('PLANC: run on ND-500 ran BE01 and BE02' + (windows ? ' through wsl.exe' : ''));
 }
 
@@ -470,6 +484,10 @@ function runOn100Checks() {
     check(w.command === 'wsl.exe' && w.args.join(' ') === '-- /b/planc-run --on 100 --nd100x /e/nd100x --image /i/PACK.IMG --input 7 -I ' + mnt('e') + '/p ' + mnt('e') + '/p/HELLO.PLNC', 'ND-100, Windows: the arguments: ' + w.args.join(' '));
     const l = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: [] }, false);
     check(l.command === '/b/planc-run' && l.args.join(' ') === '--on 100 -I /p /p/HELLO.PLNC', 'ND-100, Linux: ' + l.args.join(' '));
+    const t1 = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: [], terminal: true }, false);
+    check(t1.args.join(' ') === '--on 100 --terminal -I /p /p/HELLO.PLNC', 'ND-100, the terminal: ' + t1.args.join(' '));
+    const f1 = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: ['7'], terminal: true }, false);
+    check(f1.args.join(' ') === '--on 100 --input 7 -I /p /p/HELLO.PLNC', 'ND-100, fixed lines win over the terminal: ' + f1.args.join(' '));
     // debugging on the ND-100: --debug and --work in front of the folders and the source; the attach request names the map
     // planc-run writes into the work folder and the source as planc-run was given it
     const dl = run.debugOn100Command('/p/N100A.PLNC', [], { run: '/b/planc-run', inputs: ['7'] }, false, 4712, '/tmp/w');

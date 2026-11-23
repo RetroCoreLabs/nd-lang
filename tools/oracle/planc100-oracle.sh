@@ -57,6 +57,13 @@
 #                    set-up (ND100_DEBUG_WAIT s, default 600) before it starts the program; the
 #                    run stage waits ND100_DEBUG_RUN_TIMEOUT s (3600)
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
+#   ORACLE_LIVE      a folder (planc-run --terminal): the program reads a person's typing while it runs.
+#                    At the run stage the script writes there, each a file of one line: `keys` (the
+#                    emulator's keyboard fifo, where the typed bytes go), `log` (the session log) and
+#                    `start` (the byte of the log where the run starts, written last), then `end` (the
+#                    byte where it ended) after SINTRAN's prompt came back. The text in between is the
+#                    run.log of the batch run. ORACLE_INPUT is not typed then, and the run stage waits
+#                    ORACLE_LIVE_TIMEOUT s (3600) for the program.
 #
 # Each output directory receives:
 #   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
@@ -455,6 +462,10 @@ if [ -n "${ND100_DEBUG_PORT:-}" ]; then
     RUN_TIMEOUT="${ND100_DEBUG_RUN_TIMEOUT:-3600}"
     TOTAL=$(( TOTAL + ${ND100_DEBUG_WAIT:-600} + RUN_TIMEOUT ))
 fi
+if [ -n "${ORACLE_LIVE:-}" ]; then
+    RUN_TIMEOUT="${ORACLE_LIVE_TIMEOUT:-3600}"
+    TOTAL=$(( TOTAL + RUN_TIMEOUT ))
+fi
 # ND100X_INPUT_TRACE: nd100x writes each console byte at each step it passes (read, queued, taken
 # by the CPU, or dropped and why; nd100x src/devices/terminal/device_terminal.h). Kept on a
 # failure with emulator.err (cleanup), for nd100x BUGS.md D5. An nd100x without the trace ignores it.
@@ -730,6 +741,12 @@ for n in "${NAMES[@]}"; do
                 echo "planc100-oracle: no debug client set up in ${ND100_DEBUG_WAIT:-600} s; the program runs without one" >&2
         fi
         r0=$(logsize)
+        if [ -n "${ORACLE_LIVE:-}" ]; then
+            # planc-run --terminal: where the keys go and where the program's text starts
+            printf '%s\n' "$FIFO" > "$ORACLE_LIVE/keys"
+            printf '%s\n' "$LOG" > "$ORACLE_LIVE/log"
+            printf '%s\n' "$r0" > "$ORACLE_LIVE/start.tmp" && mv -f "$ORACLE_LIVE/start.tmp" "$ORACLE_LIVE/start"
+        fi
         send "$n"
         # the text typed at this program: its "%in=TEXT" field, else ORACLE_INPUT
         if [ -n "${U_INPUT[$i]}" ]; then sleep 0.5; printf '%s\r' "${U_INPUT[$i]}" >&3; fi
@@ -741,6 +758,9 @@ for n in "${NAMES[@]}"; do
         fi
         r1=$(logsize)
         slice "$r0" "$r1" > "$o/run.log"
+        if [ -n "${ORACLE_LIVE:-}" ]; then
+            printf '%s\n' "$r1" > "$ORACLE_LIVE/end.tmp" && mv -f "$ORACLE_LIVE/end.tmp" "$ORACLE_LIVE/end"
+        fi
     fi
     S_TIME[$i]=$(( SECONDS - tp ))
     i=$((i+1))

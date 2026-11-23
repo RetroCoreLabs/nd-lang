@@ -37,7 +37,10 @@
 #include <string.h>
 #include <time.h>
 #ifndef _WIN32
+#include <poll.h>
+#include <signal.h>
 #include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 #include "runcmd.h"
@@ -365,8 +368,155 @@ static void probe_output_100(const char *probe)
     free(got);
 }
 
+#ifndef _WIN32
+/* planc-run --terminal on one machine (ctest planc_run_terminal_500 / _100): the program of
+ * tests/run/LIVE1.PLNC prints "NUMBER? " and reads a number. planc-run is started with a pipe as
+ * its standard input and one as its standard output; the line "21" is written to it only AFTER
+ * "NUMBER? " has come out of it, so the program can only have read it from the terminal while it
+ * ran, and its prompt must have been shown before the run ended. What it printed in all must be
+ * what the same program printed with --input 21 (the fixed lines, which the gates compare with
+ * the real compiler's output). */
+static void terminal_run(const char *on, int wait_seconds)
+{
+    char src[1200];
+    char work[1200];
+    char out_path[1200];
+    char err_path[1200];
+    char what[1400];
+    const char *args[10];
+    const char *argv[10];
+    char got[4096];
+    size_t got_len = 0;
+    char *want;
+    size_t want_len = 0;
+    int to_child[2];
+    int from_child[2];
+    int prompt_seen = 0;
+    int status = -1;
+    time_t start = time(NULL);
+    pid_t pid;
+    int code;
+
+    snprintf(src, sizeof src, "%s/LIVE1.PLNC", PLANC_RUN_LIVE);
+    snprintf(work, sizeof work, "%s/work_terminal_%s", PLANC_RUN_WORK, on);
+    /* 1. the fixed lines */
+    args[0] = "--on";
+    args[1] = on;
+    args[2] = "--work";
+    args[3] = work;
+    args[4] = "--input";
+    args[5] = "21";
+    args[6] = src;
+    args[7] = NULL;
+    code = run_tool("terminal_fixed", args, out_path, err_path, sizeof out_path);
+    snprintf(what, sizeof what, "LIVE1 on %s with --input 21: planc-run ended with %d", on, code);
+    check(code == 0, what);
+    want = read_all(out_path, &want_len);
+    /* 2. --terminal, the line given while the program runs */
+    argv[0] = PLANC_RUN_EXE;
+    argv[1] = "--on";
+    argv[2] = on;
+    argv[3] = "--work";
+    argv[4] = work;
+    argv[5] = "--terminal";
+    argv[6] = src;
+    argv[7] = NULL;
+    if (pipe(to_child) != 0 || pipe(from_child) != 0)
+    {
+        check(0, "terminal: pipe");
+        free(want);
+        return;
+    }
+    fflush(stdout);
+    pid = fork();
+    if (pid == 0)
+    {
+        dup2(to_child[0], 0);
+        dup2(from_child[1], 1);
+        close(to_child[1]);
+        close(from_child[0]);
+        execv(argv[0], (char *const *)argv);
+        _exit(127);
+    }
+    close(to_child[0]);
+    close(from_child[1]);
+    for (;;)
+    {
+        struct pollfd p;
+        ssize_t n;
+        p.fd = from_child[0];
+        p.events = POLLIN;
+        p.revents = 0;
+        if (time(NULL) - start > wait_seconds)
+        {
+            kill(pid, SIGKILL); /* the planc-run this test started, by its PID */
+            break;
+        }
+        if (poll(&p, 1, 200) <= 0)
+        {
+            continue;
+        }
+        n = read(from_child[0], got + got_len, sizeof got - 1 - got_len);
+        if (n <= 0)
+        {
+            break;
+        }
+        got_len += (size_t)n;
+        got[got_len] = '\0';
+        if (!prompt_seen && strstr(got, "NUMBER? ") != NULL)
+        {
+            static const char line[] = "21\n";
+            prompt_seen = 1;
+            if (write(to_child[1], line, sizeof line - 1) < 0)
+            {
+                check(0, "terminal: write the line");
+            }
+        }
+    }
+    close(to_child[1]);
+    close(from_child[0]);
+    waitpid(pid, &status, 0);
+    printf("planc_run_terminal_%s: took %ld seconds\n", on, (long)(time(NULL) - start));
+    snprintf(what, sizeof what, "LIVE1 on %s with --terminal: the prompt was shown while the program ran", on);
+    check(prompt_seen, what);
+    snprintf(what, sizeof what, "LIVE1 on %s with --terminal: planc-run ended with %d", on, code_of(status));
+    check(code_of(status) == 0, what);
+    snprintf(what, sizeof what, "LIVE1 on %s with --terminal: printed what --input 21 printed", on);
+    check(want != NULL && want_len > 0 && got_len == want_len && memcmp(got, want, got_len) == 0, what);
+    snprintf(what, sizeof what, "LIVE1 on %s: the program read 21 (it printed 42)", on);
+    check(strstr(got, "42") != NULL, what);
+    if (want != NULL && (got_len != want_len || memcmp(got, want, got_len) != 0))
+    {
+        printf("  --input 21 printed [%s]\n  --terminal printed  [%s]\n", want, got);
+    }
+    free(want);
+}
+#endif
+
 int main(int argc, char **argv)
 {
+#ifndef _WIN32
+    if (argc > 1 && (strcmp(argv[1], "500terminal") == 0 || strcmp(argv[1], "100terminal") == 0))
+    {
+        int on500 = argv[1][0] == '5';
+        const char *need500[3] = {"ND500X", "SINTRAN_ROOT", "NDLINK_PLANC_LIB"};
+        const char *need100[2] = {"ND100X", "ND100_IMAGE"};
+        int i;
+        for (i = 0; i < (on500 ? 3 : 2); i++)
+        {
+            const char *name = on500 ? need500[i] : need100[i];
+            const char *v = getenv(name);
+            if (v == NULL || v[0] == '\0')
+            {
+                printf("planc_run_terminal: NOT RUN - %s is not set. Nothing was tested.\n", name);
+                return 77;
+            }
+        }
+        terminal_run(on500 ? "500" : "100", on500 ? 120 : 600);
+        printf("planc_run_terminal_%s: %d checks, %d failed\n", on500 ? "500" : "100", checks, failed);
+        return failed != 0 ? 1 : 0;
+    }
+#endif
     if (argc > 1 && strcmp(argv[1], "500") == 0)
     {
         const char *need[3] = {"ND500X", "SINTRAN_ROOT", "NDLINK_PLANC_LIB"};

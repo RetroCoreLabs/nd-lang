@@ -22,6 +22,7 @@ target_compile_definitions(planc_run_tests PRIVATE
   PLANC_RUN_EXE="$<TARGET_FILE:planc_run>"
   PLANC_RUN_PROBES="${CMAKE_SOURCE_DIR}/tests/oracle"
   PLANC_RUN_PROBES100="${CMAKE_SOURCE_DIR}/tests/oracle100"
+  PLANC_RUN_LIVE="${CMAKE_SOURCE_DIR}/tests/run"
   PLANC_RUN_WORK="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME planc_run COMMAND planc_run_tests)
 
@@ -34,6 +35,14 @@ set_tests_properties(planc_run_500 PROPERTIES SKIP_RETURN_CODE 77)
 # ND100_IMAGE, nd100-as, ndtool, bash); without it NOT RUN (77, Skipped). One boot per probe.
 add_test(NAME planc_run_100 COMMAND planc_run_tests 100)
 set_tests_properties(planc_run_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+
+# planc-run --terminal: the program reads a line typed while it runs (tests/run/LIVE1.PLNC); the line
+# is given only after the program's prompt has been shown. Needs what planc_run_500 / planc_run_100
+# need; without it NOT RUN (77, Skipped).
+add_test(NAME planc_run_terminal_500 COMMAND planc_run_tests 500terminal)
+set_tests_properties(planc_run_terminal_500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+add_test(NAME planc_run_terminal_100 COMMAND planc_run_tests 100terminal)
+set_tests_properties(planc_run_terminal_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 
 # A PLANC program debugged on the ND-100 through the debug protocol (tests/nd100debug/
 # planc_dap_test.js): planc-run --on 100 --debug PORT, a breakpoint on a source line, two

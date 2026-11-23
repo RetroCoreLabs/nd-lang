@@ -35,8 +35,9 @@
  *   nothing until a debug client has attached on PORT (attach with mapFile WORK/NAME.map)
  *   and sent configurationDone. The line "planc-run: attach now" comes on stderr when
  *   nd500x is started; the attach arguments are on the line before it.
- *   LIMIT: the program does not read from this terminal: it reads the --input lines and then
- *   EXIT, as under the oracle harness.
+ *   The program reads the --input lines and then EXIT, as under the oracle harness. With
+ *   --terminal (no --input) it reads this terminal instead, while it runs, and what it prints
+ *   is shown as it prints it (see "--terminal" below, before run_on_500).
  *
  * --on 100: the program runs on the ND-100, under SINTRAN III on the emulator nd100x (POSIX
  *   only, as for 500):
@@ -60,8 +61,10 @@
  *   The same steps as the gate src/be-nd100/tests/e2e_nd100.c, which compares the output of
  *   every probe with what the real PLANC-100 compiler's program printed. ONE BOOT PER RUN:
  *   this is the slow one (18 to 31 s a run, docs/TODO.md B5).
- *   LIMIT: the program does not read from this terminal: the --input lines are typed at it
- *   after it starts (ORACLE_INPUT of the script, each line ended with a carriage return).
+ *   The --input lines are typed at the program after it starts (ORACLE_INPUT of the script,
+ *   each line ended with a carriage return). With --terminal (no --input) what is typed at this
+ *   terminal goes to SINTRAN while the program runs, and its text is shown as it comes (the
+ *   script's ORACLE_LIVE notes, see "--terminal" below).
  *
  * Where the tools come from (an option wins over the environment, the environment over the
  * default; the defaults of the build are compile definitions, src/run/CMakeLists.txt):
@@ -82,6 +85,8 @@
  *   -l FILE           one more library, given to ndlink before PLANC-LIB (MON-CALL-LIB for a
  *                     program with MONITOR_CALL, as the gate gives it); may be repeated
  *   --input LINE      a line the program reads; may be repeated
+ *   --terminal        the program reads this terminal while it runs (500 and 100; not with
+ *                     --input or --debug; host: the program always reads this terminal)
  *   --timeout SECONDS how long nd500x may run      default: 120, the gate's
  *   100:
  *   --nd100-as PATH   ND100_AS                    default: nd100-as on the PATH
@@ -126,6 +131,10 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <termios.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -156,6 +165,10 @@
  * letters and digits, at most 16 characters. One name is enough: every run has a SINTRAN
  * root of its own. */
 #define DOMAIN_NAME "PLANCRUN"
+
+/* --timeout when none is given: the gate's 120 seconds. With --terminal and no --timeout a run on the ND-500 may
+ * take an hour (a person types the input); the pointer tells the two apart. */
+static const char DEFAULT_TIMEOUT[] = "120";
 
 typedef struct
 {
@@ -189,6 +202,7 @@ typedef struct
     const char *nd100x;
     const char *image;
     const char *debug; /* --debug PORT: nd100x with its debugger on PORT */
+    int terminal;      /* --terminal: 500 and 100 read this terminal while the program runs */
 } run_options;
 
 static void usage(void)
@@ -200,6 +214,7 @@ static void usage(void)
           "        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS]\n"
           "  100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]...\n"
           "        [--debug PORT]\n"
+          "  500, 100: [--terminal] the program reads this terminal while it runs (not with --input)\n"
           "  compiles FILE.PLNC and runs it\n",
           stderr);
 }
@@ -241,7 +256,7 @@ static int read_options(int argc, char **argv, run_options *o)
     o->sintran_root = env_or("SINTRAN_ROOT", NULL);
     o->user = env_or("SINTRAN_USER", "GUEST");
     o->planc_lib = env_or("NDLINK_PLANC_LIB", NULL);
-    o->timeout = "120";
+    o->timeout = DEFAULT_TIMEOUT;
     o->nd100_as = env_or("ND100_AS", "nd100-as");
     o->nd100x = env_or("ND100X", NULL);
     o->image = env_or("ND100_IMAGE", NULL);
@@ -293,6 +308,11 @@ static int read_options(int argc, char **argv, run_options *o)
         {
             continue;
         }
+        if (strcmp(a, "--terminal") == 0)
+        {
+            o->terminal = 1;
+            continue;
+        }
         if (strcmp(a, "-I") == 0 || strcmp(a, "-l") == 0 || strcmp(a, "--input") == 0)
         {
             int rc;
@@ -335,6 +355,12 @@ static int read_options(int argc, char **argv, run_options *o)
     if (o->source == NULL)
     {
         usage();
+        return -1;
+    }
+    if (o->terminal && (o->ninput > 0 || o->debug != NULL))
+    {
+        fprintf(stderr, "planc-run: --terminal is not taken with %s: the program reads either the given lines "
+                        "or this terminal\n", o->ninput > 0 ? "--input" : "--debug");
         return -1;
     }
     if (o->nsources > 1 && strcmp(o->on, "100") != 0)
@@ -745,6 +771,478 @@ static int readable(const char *path)
     return 0;
 }
 
+/* ---- --terminal: the program reads this terminal while it runs ---------------------------------
+ *
+ * Without --terminal the program reads the --input lines, typed at it by a file (500) or by the
+ * script (100), and what it printed is cut out of the emulator's log when the run is over. With
+ * --terminal planc-run stays between this terminal and the emulator while the program runs:
+ *   - what is typed here goes to the emulator's keyboard as it comes: on the ND-500 to the
+ *     standard input of nd500x --monitor, which reads the program's input from it one byte at a
+ *     time as the program asks (measured 2026-11-23: the program's prompt was in the log before
+ *     the line was given, and the line given three seconds later was read); on the ND-100 to the
+ *     keyboard fifo of the script (tools/oracle/planc100-oracle.sh, ORACLE_LIVE), a line feed made
+ *     a carriage return, as the script types its lines;
+ *   - the emulator's log is read again every 50 ms and the part of it that is the program's text
+ *     is printed here at once. That part is cut by the same rules as the batch path (nd500log.h
+ *     for 500, the run stage of the script for 100), so the text that comes is the text the batch
+ *     path prints; only a last line that is not complete and could still become the line that
+ *     ends the program's text is held back until the next look.
+ * On the ND-100 SINTRAN echoes what is typed (the echo is part of the program's text in the
+ * real compiler's outputs too, tests/oracle100/NIN1.out), so when this terminal is a terminal
+ * its own echo and line editing are turned off while the program runs: every key goes to
+ * SINTRAN as it is pressed, as on an ND terminal. On the ND-500 nd500x does not echo the
+ * program's input (measured), so there the terminal keeps its own echo and line editing. */
+
+static struct termios live_saved_tty;
+static int live_tty_changed;
+
+static void live_restore_tty(void)
+{
+    if (live_tty_changed)
+    {
+        (void)tcsetattr(0, TCSANOW, &live_saved_tty);
+        live_tty_changed = 0;
+    }
+}
+
+static void live_on_signal(int sig)
+{
+    live_restore_tty();
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+/* Keys one at a time, no echo here (the ND-100's SINTRAN echoes), when standard input is a
+ * terminal. Ctrl-C still stops planc-run (ISIG is kept). */
+static void live_keys_one_by_one(void)
+{
+    struct termios t;
+
+    if (!isatty(0) || tcgetattr(0, &live_saved_tty) != 0)
+    {
+        return;
+    }
+    t = live_saved_tty;
+    t.c_lflag &= ~(tcflag_t)(ICANON | ECHO);
+    t.c_cc[VMIN] = 1;
+    t.c_cc[VTIME] = 0;
+    if (tcsetattr(0, TCSANOW, &t) == 0)
+    {
+        live_tty_changed = 1;
+        atexit(live_restore_tty);
+        signal(SIGINT, live_on_signal);
+        signal(SIGTERM, live_on_signal);
+        signal(SIGHUP, live_on_signal);
+    }
+}
+
+/* The log text as the batch path sees it, written to out (room for n bytes): every ESC [
+ * digits-and-semicolons letter taken out, and every CR; with nul_bel also every NUL and BEL (the
+ * script's "clean" for the ND-100). An ESC sequence that is not complete at the end stops the copy
+ * there: the rest of it is not written yet. Returns the length written. */
+static size_t live_clean(const char *in, size_t n, char *out, int nul_bel)
+{
+    size_t r = 0;
+    size_t w = 0;
+
+    while (r < n)
+    {
+        if (in[r] == 0x1B)
+        {
+            size_t p = r + 1;
+            if (p >= n)
+            {
+                break;
+            }
+            if (in[p] == '[')
+            {
+                p++;
+                while (p < n && ((in[p] >= '0' && in[p] <= '9') || in[p] == ';'))
+                {
+                    p++;
+                }
+                if (p >= n)
+                {
+                    break;
+                }
+                if ((in[p] >= 'A' && in[p] <= 'Z') || (in[p] >= 'a' && in[p] <= 'z'))
+                {
+                    r = p + 1;
+                    continue;
+                }
+            }
+        }
+        if (in[r] == '\r' || (nul_bel && (in[r] == '\0' || in[r] == '\a')))
+        {
+            r++;
+            continue;
+        }
+        out[w++] = in[r++];
+    }
+    return w;
+}
+
+/* The ND-500 program's text in the cleaned log t (n bytes) so far: from *start (the byte after
+ * the line "-- PLANCRUN placed") to the value returned; the rules of nd500_program_output. *ended
+ * is 1 when the line "-- program exited" is there (the text ends in front of it). A last line that
+ * is not complete and is the start of "-- program exited" is held back. Nothing (0, 0) before the
+ * "placed" line is complete. */
+static size_t live_cut_500(const char *t, size_t n, size_t *start, int *ended)
+{
+    static const char exited[] = "-- program exited";
+    char placed[40];
+    size_t plen;
+    size_t line = 0;
+    int found = 0;
+
+    *ended = 0;
+    *start = 0;
+    plen = (size_t)snprintf(placed, sizeof placed, "-- %s placed", DOMAIN_NAME);
+    while (line < n)
+    {
+        const char *nl = memchr(t + line, '\n', n - line);
+        if (nl == NULL)
+        {
+            return 0;
+        }
+        if ((size_t)(nl - (t + line)) >= plen && strncmp(t + line, placed, plen) == 0)
+        {
+            line = (size_t)(nl - t) + 1;
+            found = 1;
+            break;
+        }
+        line = (size_t)(nl - t) + 1;
+    }
+    if (!found)
+    {
+        return 0;
+    }
+    *start = line;
+    while (line < n)
+    {
+        const char *nl = memchr(t + line, '\n', n - line);
+        size_t len = nl != NULL ? (size_t)(nl - (t + line)) : n - line;
+        size_t cmp = len < sizeof exited - 1 ? len : sizeof exited - 1;
+        if (strncmp(t + line, exited, cmp) == 0)
+        {
+            if (len >= sizeof exited - 1)
+            {
+                *ended = 1;
+                return line;
+            }
+            if (nl == NULL)
+            {
+                return line; /* may still become the line "-- program exited" */
+            }
+        }
+        if (nl == NULL)
+        {
+            return n;
+        }
+        line = (size_t)(nl - t) + 1;
+    }
+    return n;
+}
+
+/* The ND-100 program's text in the cleaned run part t (n bytes) of the session log: the script's
+ * rule (planc100-oracle.sh, output.txt): without the first line (the echo of the command) and
+ * without a last line "@" (SINTRAN's prompt after the program). Before the end (final 0) a last
+ * line "@" that is not complete is held back; the program's text may go on. From *start to the
+ * value returned. */
+static size_t live_cut_100(const char *t, size_t n, size_t *start, int final)
+{
+    const char *nl = memchr(t, '\n', n);
+    size_t last = n;
+
+    (void)final;
+    if (nl == NULL)
+    {
+        *start = 0;
+        return 0;
+    }
+    *start = (size_t)(nl - t) + 1;
+    while (last > *start && t[last - 1] != '\n')
+    {
+        last--;
+    }
+    if (n - last == 1 && t[last] == '@')
+    {
+        return last;
+    }
+    return n;
+}
+
+/* The bytes of a file from `from` on (to `to`, or to its end when `to` is (size_t)-1), in a new
+ * buffer of *n bytes; NULL when it cannot be read. */
+static char *live_read(const char *path, size_t from, size_t to, size_t *n)
+{
+    FILE *f = fopen(path, "rb");
+    char *buf;
+    long size;
+    size_t want;
+
+    *n = 0;
+    if (f == NULL)
+    {
+        return NULL;
+    }
+    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+    if (to == (size_t)-1 || to > (size_t)size)
+    {
+        to = (size_t)size;
+    }
+    want = to > from ? to - from : 0;
+    buf = malloc(want + 1);
+    if (buf == NULL || fseek(f, (long)from, SEEK_SET) != 0)
+    {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    *n = fread(buf, 1, want, f);
+    buf[*n] = '\0';
+    fclose(f);
+    return buf;
+}
+
+/* The first line of a small file the script writes (ORACLE_LIVE): 0 when it is there. */
+static int live_note(const char *dir, const char *name, char *out, size_t cap)
+{
+    char path[1400];
+    FILE *f;
+    size_t len;
+
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    f = fopen(path, "rb");
+    if (f == NULL)
+    {
+        return -1;
+    }
+    if (fgets(out, (int)cap, f) == NULL)
+    {
+        fclose(f);
+        return -1;
+    }
+    fclose(f);
+    len = strlen(out);
+    while (len > 0 && (out[len - 1] == '\n' || out[len - 1] == '\r'))
+    {
+        out[--len] = '\0';
+    }
+    return 0;
+}
+
+typedef struct
+{
+    int machine;          /* 500 or 100 */
+    const char *log_path; /* 500: the log nd500x writes; 100: the script's own output */
+    const char *err_path; /* 500: nd500x's standard error */
+    const char *live_dir; /* 100: where the script says where the program's text is (ORACLE_LIVE) */
+    unsigned time_limit;  /* 500: seconds, then nd500x is stopped; 0 none */
+    int ended;            /* out, 500: the line "-- program exited" came */
+} live_run;
+
+/* Starts argv with this terminal fed to the emulator and the program's text shown, as described
+ * above, and waits for it. Returns the wait status of argv, -1 when it could not be started. */
+static int live_go(const char *const argv[], live_run *lr)
+{
+    int keys = -1;    /* where what is typed goes */
+    int pipefd[2] = {-1, -1};
+    char pend[8192];  /* typed and not yet written (100: before the program is started) */
+    size_t npend = 0;
+    int stdin_open = 1;
+    int exit_sent = 0;
+    size_t printed = 0; /* bytes of the program's text printed here */
+    char log100[1400] = "";
+    size_t start100 = 0;
+    size_t end100 = (size_t)-1;
+    int have_start = 0;
+    int status = -1;
+    int done = 0;
+    time_t t0 = time(NULL);
+    pid_t pid;
+
+    if (lr->machine == 500 && pipe(pipefd) != 0)
+    {
+        return -1;
+    }
+    fflush(stdout);
+    fflush(stderr);
+    pid = fork();
+    if (pid < 0)
+    {
+        return -1;
+    }
+    if (pid == 0)
+    {
+        int out = open(lr->log_path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        int in = lr->machine == 500 ? pipefd[0] : open("/dev/null", O_RDONLY);
+        int err = lr->machine == 500 ? open(lr->err_path, O_WRONLY | O_CREAT | O_TRUNC, 0666) : out;
+        if (out < 0 || in < 0 || err < 0 || dup2(in, 0) < 0 || dup2(out, 1) < 0 || dup2(err, 2) < 0)
+        {
+            _exit(127);
+        }
+        if (pipefd[1] >= 0)
+        {
+            close(pipefd[1]);
+        }
+        execvp(argv[0], (char *const *)argv);
+        _exit(127);
+    }
+    if (lr->machine == 500)
+    {
+        static const char run_it[] = DOMAIN_NAME "\n";
+        close(pipefd[0]);
+        keys = pipefd[1];
+        /* the shell's first line: the name of the domain (the batch path's first line) */
+        if (write(keys, run_it, sizeof run_it - 1) < 0)
+        {
+            keys = -1;
+        }
+    }
+    else
+    {
+        live_keys_one_by_one();
+    }
+    signal(SIGPIPE, SIG_IGN);
+    lr->ended = 0;
+    while (!done)
+    {
+        struct pollfd p;
+        char *raw;
+        char *text;
+        size_t nraw;
+        size_t ntext;
+        size_t from = 0;
+        size_t upto;
+        int final = 0;
+
+        p.fd = 0;
+        p.events = POLLIN;
+        p.revents = 0;
+        if (poll(&p, stdin_open ? 1 : 0, 50) > 0 && stdin_open)
+        {
+            char buf[1024];
+            ssize_t got = read(0, buf, sizeof buf);
+            ssize_t k;
+            if (got <= 0)
+            {
+                stdin_open = 0;
+            }
+            for (k = 0; k < got && npend < sizeof pend; k++)
+            {
+                /* the ND-100's script types a carriage return at the end of a line */
+                pend[npend++] = (lr->machine == 100 && buf[k] == '\n') ? '\r' : buf[k];
+            }
+        }
+        if (lr->machine == 100 && !have_start)
+        {
+            char keys_path[1400];
+            char start[32];
+            if (live_note(lr->live_dir, "start", start, sizeof start) == 0 &&
+                live_note(lr->live_dir, "log", log100, sizeof log100) == 0 &&
+                live_note(lr->live_dir, "keys", keys_path, sizeof keys_path) == 0)
+            {
+                start100 = (size_t)strtoul(start, NULL, 10);
+                keys = open(keys_path, O_WRONLY);
+                have_start = 1;
+            }
+        }
+        if (keys >= 0 && npend > 0 && !exit_sent)
+        {
+            if (write(keys, pend, npend) < 0)
+            {
+                close(keys);
+                keys = -1;
+            }
+            npend = 0;
+        }
+        if (waitpid(pid, &status, WNOHANG) == pid)
+        {
+            final = 1;
+            done = 1;
+        }
+        if (lr->machine == 500 && !done && lr->time_limit > 0 &&
+            (unsigned)(time(NULL) - t0) >= lr->time_limit)
+        {
+            kill(pid, SIGKILL); /* the emulator this run started, by its PID */
+        }
+        /* the program's text so far */
+        if (lr->machine == 500)
+        {
+            raw = live_read(lr->log_path, 0, (size_t)-1, &nraw);
+        }
+        else if (have_start)
+        {
+            char end[32];
+            if (live_note(lr->live_dir, "end", end, sizeof end) == 0)
+            {
+                end100 = (size_t)strtoul(end, NULL, 10);
+                final = 1;
+            }
+            raw = live_read(log100, start100, end100, &nraw);
+        }
+        else
+        {
+            raw = NULL;
+        }
+        if (raw == NULL)
+        {
+            continue;
+        }
+        text = malloc(nraw + 2);
+        if (text == NULL)
+        {
+            free(raw);
+            continue;
+        }
+        ntext = live_clean(raw, nraw, text, lr->machine == 100);
+        free(raw);
+        if (lr->machine == 500)
+        {
+            upto = live_cut_500(text, ntext, &from, &lr->ended);
+        }
+        else
+        {
+            upto = live_cut_100(text, ntext, &from, final);
+            /* the script's awk ends the last line with a line feed */
+            if (final && end100 != (size_t)-1 && upto > from && text[upto - 1] != '\n' && upto == ntext)
+            {
+                text[upto++] = '\n';
+            }
+        }
+        if (upto > from + printed)
+        {
+            fwrite(text + from + printed, 1, upto - from - printed, stdout);
+            fflush(stdout);
+            printed = upto - from;
+        }
+        free(text);
+        if (lr->machine == 500 && lr->ended && !exit_sent && keys >= 0)
+        {
+            /* the program has come to its end: the shell's last line */
+            static const char leave[] = "EXIT\n";
+            if (write(keys, leave, sizeof leave - 1) < 0)
+            {
+                /* the emulator has gone: waitpid sees it */
+            }
+            close(keys);
+            keys = -1;
+            exit_sent = 1;
+        }
+    }
+    if (keys >= 0)
+    {
+        close(keys);
+    }
+    live_restore_tty();
+    return status;
+}
+
 static int run_on_500(const run_options *o)
 {
     static const char *const target_500[] = {"--target", "500", NULL};
@@ -930,6 +1428,30 @@ static int run_on_500(const run_options *o)
         fflush(stderr);
     }
     argv[na] = NULL;
+    if (o->terminal)
+    {
+        /* the program reads this terminal and its text is shown as it comes (live_go above);
+         * the time limit is the one of --timeout, else an hour: a person types the input */
+        live_run lr;
+        memset(&lr, 0, sizeof lr);
+        lr.machine = 500;
+        lr.log_path = log_path;
+        lr.err_path = err_path;
+        lr.time_limit = o->timeout == DEFAULT_TIMEOUT ? 3600u : time_limit;
+        (void)live_go(argv, &lr);
+        if (tmproot_remove(work, root) != 0)
+        {
+            fprintf(stderr, "planc-run: cannot remove the SINTRAN root %s\n", root);
+        }
+        if (!lr.ended)
+        {
+            fprintf(stderr, "planc-run: the program did not come to its end under nd500x (the log is %s, "
+                            "the emulator's messages %s)\n",
+                    log_path, err_path);
+            return 6;
+        }
+        return 0;
+    }
     memset(&io, 0, sizeof io);
     io.in_path = in_path;
     io.out_path = log_path;
@@ -1062,6 +1584,7 @@ static int run_on_100(const run_options *o)
     char output[1500];
     char summary[1500];
     char input[2048];
+    char live_dir[1400];
     char notice[16]; /* --debug: the descriptor number of a copy of stderr (ND100_DEBUG_NOTICE_FD) */
     const char *argv[16];
     size_t at = 0;
@@ -1214,6 +1737,29 @@ static int run_on_100(const run_options *o)
             snprintf(notice, sizeof notice, "%d", keep);
         }
     }
+    /* --terminal: the folder where the script writes the notes of ORACLE_LIVE, emptied first */
+    snprintf(live_dir, sizeof live_dir, "%s/%s.100.live", work, name);
+    if (o->terminal)
+    {
+        static const char *const notes[] = {"start", "log", "keys", "end"};
+        size_t k;
+        if (make_folder(live_dir) != 0)
+        {
+            fprintf(stderr, "planc-run: cannot make %s\n", live_dir);
+            return 5;
+        }
+        for (k = 0; k < sizeof notes / sizeof notes[0]; k++)
+        {
+            char note[1500];
+            snprintf(note, sizeof note, "%s/%s", live_dir, notes[k]);
+            remove(note);
+        }
+        if (set_env("ORACLE_LIVE", live_dir) != 0)
+        {
+            fprintf(stderr, "planc-run: cannot set ORACLE_LIVE\n");
+            return 5;
+        }
+    }
     if (set_env("ND100X", o->nd100x) != 0 || set_env("ND100_IMAGE", o->image) != 0 ||
         set_env("ND100_WORK", nd100_work) != 0 || set_env("ORACLE_NO_LISTS", "1") != 0 ||
         set_env("ORACLE_INPUT", input) != 0 || make_folder(nd100_work) != 0 ||
@@ -1242,7 +1788,21 @@ static int run_on_100(const run_options *o)
                 "the program starts after configurationDone\n",
                 o->debug, map_path, o->source);
     }
-    status = exit_code(runcmd_to_log(argv, log_path, NULL));
+    if (o->terminal)
+    {
+        /* the script says in this folder where the program's text is and where its keyboard is
+         * (ORACLE_LIVE); planc-run feeds this terminal to it and shows the text (live_go) */
+        live_run lr;
+        memset(&lr, 0, sizeof lr);
+        lr.machine = 100;
+        lr.log_path = log_path;
+        lr.live_dir = live_dir;
+        status = exit_code(live_go(argv, &lr));
+    }
+    else
+    {
+        status = exit_code(runcmd_to_log(argv, log_path, NULL));
+    }
     /* the map holds every unit at the address worked out above; the linker's own text says
      * where each was loaded (no FREE line in front of the first LOAD: 0) */
     text = read_all(load_log);
@@ -1277,7 +1837,10 @@ static int run_on_100(const run_options *o)
                 status, log_path);
         return status == 2 ? 5 : 6;
     }
-    fputs(text, stdout);
+    if (!o->terminal)
+    {
+        fputs(text, stdout); /* with --terminal it was shown while the program ran */
+    }
     fflush(stdout);
     free(text);
     return 0;

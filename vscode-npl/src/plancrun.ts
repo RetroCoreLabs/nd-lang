@@ -60,6 +60,7 @@ export interface Nd500Tools {
     assembler?: string;     // empty: ND500_AS, then nd500-as on the PATH
     libraries: string[];    // given with -l, before PLANC-LIB
     inputs: string[];       // the lines the program reads (--input)
+    terminal?: boolean;     // true: with no inputs the program reads the terminal while it runs (--terminal)
 }
 
 export interface Nd100Tools {
@@ -69,6 +70,7 @@ export interface Nd100Tools {
     image?: string;         // empty: ND100_IMAGE
     assembler?: string;     // empty: ND100_AS, then nd100-as on the PATH
     inputs: string[];       // the lines typed at the program (--input)
+    terminal?: boolean;     // as for Nd500Tools
 }
 
 // planc-run --on 500 for one source. windows: true on Windows, where it runs through wsl.exe and the paths of the source and of
@@ -86,6 +88,8 @@ export function runOn500Command(file: string, includePaths: string[], tools: Nd5
     opt('--as', tools.assembler);
     for (const lib of tools.libraries) opt('-l', lib);
     for (const line of tools.inputs) args.push('--input', line);
+    // no fixed lines: the program reads what is typed in the terminal of the run, as it runs (planc-run --terminal)
+    if (tools.terminal === true && tools.inputs.length === 0) args.push('--terminal');
     // the folder with the path rules of the machine the source path belongs to (Windows when windows is true), not those of
     // the machine this code runs on
     for (const dir of [(windows ? path.win32 : path.posix).dirname(file)].concat(includePaths)) {
@@ -107,6 +111,8 @@ export function runOn100Command(file: string, includePaths: string[], tools: Nd1
     opt('--image', tools.image);
     opt('--nd100-as', tools.assembler);
     for (const line of tools.inputs) args.push('--input', line);
+    // no fixed lines: the program reads what is typed in the terminal of the run, as it runs (planc-run --terminal)
+    if (tools.terminal === true && tools.inputs.length === 0) args.push('--terminal');
     // the folder with the path rules of the machine the source path belongs to (Windows when windows is true), not those of
     // the machine this code runs on
     for (const dir of [(windows ? path.win32 : path.posix).dirname(file)].concat(includePaths)) {

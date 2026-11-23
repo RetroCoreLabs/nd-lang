@@ -133,7 +133,9 @@ function emulatorRun(title: string, tools: string): string | undefined {
     return run;
 }
 
-function nd500Line(file: string, title: string): RunCommand | undefined {
+// terminal: true for a run in a terminal of its own (runInTerminal): with planc.nd500.input empty the program reads that terminal.
+// false for run on all three, which gives the programs no terminal.
+function nd500Line(file: string, title: string, terminal: boolean): RunCommand | undefined {
     const run = emulatorRun(title, 'nd500-as and nd500x');
     if (run === undefined) return undefined;
     const c = vscode.workspace.getConfiguration('planc');
@@ -147,11 +149,12 @@ function nd500Line(file: string, title: string): RunCommand | undefined {
         plancLib: c.get<string>('nd500.plancLib', ''),
         assembler: c.get<string>('nd500.assembler', ''),
         libraries: c.get<string[]>('nd500.libraries', []),
-        inputs: c.get<string[]>('nd500.input', [])
+        inputs: c.get<string[]>('nd500.input', []),
+        terminal
     }, windows);
 }
 
-function nd100Line(file: string, title: string): RunCommand | undefined {
+function nd100Line(file: string, title: string, terminal: boolean): RunCommand | undefined {
     const run = emulatorRun(title, 'nd100-as and nd100x');
     if (run === undefined) return undefined;
     const c = vscode.workspace.getConfiguration('planc');
@@ -162,11 +165,14 @@ function nd100Line(file: string, title: string): RunCommand | undefined {
         nd100x: c.get<string>('nd100.nd100x', ''),
         image: c.get<string>('nd100.image', ''),
         assembler: c.get<string>('nd100.assembler', ''),
-        inputs: c.get<string[]>('nd100.input', [])
+        inputs: c.get<string[]>('nd100.input', []),
+        terminal
     }, windows);
 }
 
-// One run in a terminal of its own: what the program prints shows there (on the PC it also reads from there).
+// One run in a terminal of its own: what the program prints shows there, and what is typed there goes to the process (the task's
+// terminal hands the keys to its standard input): on the PC the program reads it; on the ND-500 and the ND-100 planc-run --terminal
+// passes it to the emulator while the program runs (src/run/planc_run.c), unless planc.nd500.input / planc.nd100.input give fixed lines.
 async function runInTerminal(kind: string, label: string, file: string, line: RunCommand): Promise<void> {
     const task = new vscode.Task({ type: 'planc', command: kind, file }, vscode.TaskScope.Workspace,
         label + ': ' + path.basename(file), 'planc', new vscode.ProcessExecution(line.command, line.args));
@@ -184,7 +190,7 @@ async function runOnHost(): Promise<void> {
 // and the real PLANC-LIB, and runs it under nd500x in a SINTRAN root of its own.
 async function runOn500(): Promise<void> {
     const file = await plancFileFor('PLANC: run on ND-500');
-    const line = file !== undefined ? nd500Line(file, 'PLANC: run on ND-500') : undefined;
+    const line = file !== undefined ? nd500Line(file, 'PLANC: run on ND-500', true) : undefined;
     if (file !== undefined && line !== undefined) await runInTerminal('runOn500', 'run on ND-500', file, line);
 }
 
@@ -193,7 +199,7 @@ async function runOn500(): Promise<void> {
 // it. One boot per run, so it takes longer than the other two (about 20 to 30 seconds, measured 2026-11-02).
 async function runOn100(): Promise<void> {
     const file = await plancFileFor('PLANC: run on ND-100');
-    const line = file !== undefined ? nd100Line(file, 'PLANC: run on ND-100') : undefined;
+    const line = file !== undefined ? nd100Line(file, 'PLANC: run on ND-100', true) : undefined;
     if (file !== undefined && line !== undefined) await runInTerminal('runOn100', 'run on ND-100', file, line);
 }
 
@@ -492,8 +498,8 @@ async function runOnAll(): Promise<void> {
     const title = 'PLANC: run on all three';
     const file = await plancFileFor(title);
     if (file === undefined) return;
-    const l500 = nd500Line(file, title);
-    const l100 = l500 !== undefined ? nd100Line(file, title) : undefined;
+    const l500 = nd500Line(file, title, false);
+    const l100 = l500 !== undefined ? nd100Line(file, title, false) : undefined;
     if (l500 === undefined || l100 === undefined) return;
     const results: RunResult[] = [];
     const panel = runPanel();

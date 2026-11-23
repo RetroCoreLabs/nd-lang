@@ -228,7 +228,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "The lines the program reads when it runs on the ND-500, one per entry; after them it reads EXIT. The program does not read from the terminal there."
+          "description": "Fixed lines the program reads when it runs on the ND-500, one per entry; after them it reads EXIT. Empty (the default): the program reads what you type in the terminal of the run, while it runs."
         },
         "planc.nd100.nd100x": {
           "type": "string",
@@ -251,7 +251,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "The lines typed at the program after it starts on the ND-100, one per entry. The program does not read from the terminal there."
+          "description": "Fixed lines typed at the program after it starts on the ND-100, one per entry. Empty (the default): the program reads what you type in the terminal of the run, while it runs (SINTRAN echoes it, as on an ND terminal)."
         },
         "planc.includePaths": {
           "type": "array",

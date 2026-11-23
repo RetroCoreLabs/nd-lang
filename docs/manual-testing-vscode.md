@@ -59,11 +59,11 @@ button turns a picked `\\wsl.localhost\<distro>\...` file into its Linux path.
 | `planc.nd500.plancLib` | the real `PLANC-LIB.NRF`, normally in the root's `SYSTEM` folder | `NDLINK_PLANC_LIB` |
 | `planc.nd500.assembler` | `nd500-as` | `ND500_AS`, then `nd500-as` on the PATH |
 | `planc.nd500.libraries` | more `.NRF` libraries, for example `MON-CALL-LIB-A00.NRF` for a program with `MONITOR_CALL` | none |
-| `planc.nd500.input` | the lines the program reads on the ND-500, one per entry | none (the program cannot read from the terminal there) |
+| `planc.nd500.input` | fixed lines the program reads on the ND-500, one per entry | none: the program reads what you type in the terminal of the run (4.2a) |
 | `planc.nd100.nd100x` | the nd100x program, for example `~/repos/nd100x/build/bin/nd100x` | `ND100X` |
 | `planc.nd100.image` | the pack image with SINTRAN III, BRF-LINKER and PLANC-1BANK; it is only read, every run uses a copy | `ND100_IMAGE` |
 | `planc.nd100.assembler` | `nd100-as` | `ND100_AS`, then `nd100-as` on the PATH |
-| `planc.nd100.input` | the lines typed at the program on the ND-100 | none |
+| `planc.nd100.input` | fixed lines typed at the program on the ND-100 | none: the program reads what you type in the terminal of the run (4.2a) |
 | `npl.tools.nd100x` | the nd100x for NPL: run and NPL debugging | `nd100x` on the PATH |
 | `planc.target` | `100` or `500`: the machine the editor checks PLANC for, and the machine F5 debugs on | `500` |
 | `ndlang.debug.radix` | `octal`, `decimal` or `hex`: how the debugger shows whole numbers | `octal` |
@@ -100,6 +100,23 @@ With `T0201.PLNC` open:
 
 Expected on the page: the three print the same text. The PC has one line end less at the end, which the emulator shell
 prints; the page does not count that.
+
+### 4.2a A program that reads from the terminal, on the ND-500 and the ND-100
+
+Leave `planc.nd500.input` and `planc.nd100.input` empty. Open `tests/run/LIVE1.PLNC` of this repository (it prints
+`NUMBER? ` and reads a number).
+
+| Command | See | Then |
+|---|---|---|
+| `NDL: PLANC: run on ND-500` | `NUMBER? ` in the terminal of the run, before you type anything | type `21` and Enter: `42` comes, the run ends |
+| `NDL: PLANC: run on ND-100` | after the boot (18 to 31 s), `NUMBER? ` in the terminal | type `21`: the digits are echoed by SINTRAN as you type them, not by VS Code; Enter: `42` comes on the same line (`2142`, as the real ND-100 prints it, `tests/oracle100/NIN1.out`) |
+
+Also check:
+- Backspace on the ND-100 is SINTRAN's own line editing (the keys go to SINTRAN one by one).
+- Put `21` into `planc.nd500.input` (or `planc.nd100.input`) and run again: the program reads that line, nothing is
+  typed, the output is the same. The fixed lines win over the terminal.
+- `NDL: PLANC: run on all three` gives the programs no terminal: a reading program there needs the fixed lines.
+- Ctrl-C in the terminal of an ND-100 run stops it, and the terminal echoes typing again afterwards.
 
 ### 4.3 The views beside the source
 
