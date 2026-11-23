@@ -488,6 +488,8 @@ function runOn100Checks() {
     check(t1.args.join(' ') === '--on 100 --terminal -I /p /p/HELLO.PLNC', 'ND-100, the terminal: ' + t1.args.join(' '));
     const f1 = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: ['7'], terminal: true }, false);
     check(f1.args.join(' ') === '--on 100 --input 7 -I /p /p/HELLO.PLNC', 'ND-100, fixed lines win over the terminal: ' + f1.args.join(' '));
+    const k1 = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: [], terminal: true, keepMachine: true }, false);
+    check(k1.args.join(' ') === '--on 100 --terminal --keep-machine -I /p /p/HELLO.PLNC', 'ND-100, the kept machine: ' + k1.args.join(' '));
     // debugging on the ND-100: --debug and --work in front of the folders and the source; the attach request names the map
     // planc-run writes into the work folder and the source as planc-run was given it
     const dl = run.debugOn100Command('/p/N100A.PLNC', [], { run: '/b/planc-run', inputs: ['7'] }, false, 4712, '/tmp/w');

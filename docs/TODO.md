@@ -57,7 +57,11 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       `tests/tutorial/ch02/T0201.PLNC`; then remove the old `vscode/` extension folder (its `.vsix` and `node_modules`).
 - [ ] B3 The listing with addresses and symbols beside the source: whether nd100-as and nd500-as print one is not checked;
       listing rows of more than one line are read by their rule only (no NPL program in `tests/` makes one).
-- [ ] B5 The ND-100 run boots SINTRAN every time (18 to 31 s): keep one SINTRAN running between runs.
+- [ ] B5 The kept ND-100 SINTRAN (`planc-run --keep-machine`, ctest `planc_run_keep_100`) still differs from a fresh
+      boot in the date and time a program reads (the clock counts instructions; a fresh boot gives every run the same
+      time); it takes BRF objects only (no PLANC-100 compile, no `ORACLE_INCLUDE`/`ORACLE_PUT`, no `--debug`); files a
+      program writes under another user than the one it runs as are not looked for; `--terminal` on it was tried by
+      hand only (LIVE1, the same `NUMBER? 2142`), no ctest.
 - [ ] B6 The same editor features in every ND language (`docs/editor-features.md`, the measured table): find references,
       rename, signature help, workspace symbols, formatting everywhere; PLANC completion and quick fixes; NPL semantic
       colouring; MAC and the MAC listing, ND-100 and ND-500 assembly, ND C: errors while typing, completion, go to

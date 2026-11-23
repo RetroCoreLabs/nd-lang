@@ -71,6 +71,7 @@ export const SETTINGS: Record<string, SettingInfo> = {
     'planc.nd100.image': { group: 'nd100', label: 'Disk image with SINTRAN III', kind: 'file', wsl: true, empty: 'the environment variable ND100_IMAGE, read by planc-run inside WSL' },
     'planc.nd100.assembler': { group: 'nd100', label: 'ND-100 assembler (nd100-as)', kind: 'program', wsl: true, onPath: 'nd100-as', empty: 'the environment variable ND100_AS; without it, nd100-as on the PATH inside WSL' },
     'planc.nd100.input': { group: 'nd100', label: 'Input lines for the program', kind: 'lines', empty: 'nothing is typed at the program' },
+    'planc.nd100.keepMachine': { group: 'nd100', label: 'Keep one SINTRAN up between runs', kind: 'yesno' },
     'ndlang.c.nd100.compiler': { group: 'c', label: 'ND-100 C compiler', kind: 'program', wsl: true },
     'ndlang.c.nd100.assembler': { group: 'c', label: 'ND-100 assembler for C', kind: 'program', wsl: true },
     'ndlang.c.nd500.compiler': { group: 'c', label: 'ND-500 C compiler', kind: 'program', wsl: true },

@@ -369,6 +369,112 @@ static void probe_output_100(const char *probe)
 }
 
 #ifndef _WIN32
+/* planc-run --on 100 on one probe, fresh (one boot) or on the kept machine (--keep-machine);
+ * what it printed in *text, the seconds it took as the result, -1 when planc-run failed */
+static long run_100(const char *probe, int keep, const char *work, char **text, size_t *len)
+{
+    char src[1200];
+    char out_path[1200];
+    char err_path[1200];
+    char name[200];
+    const char *args[10];
+    int n = 0;
+    time_t start = time(NULL);
+    int code;
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", PLANC_RUN_PROBES100, probe);
+    snprintf(name, sizeof name, "keep100-%s-%s", keep ? "kept" : "fresh", probe);
+    args[n++] = "--on";
+    args[n++] = "100";
+    args[n++] = "--work";
+    args[n++] = work;
+    if (keep)
+    {
+        args[n++] = "--keep-machine";
+    }
+    args[n++] = src;
+    args[n] = NULL;
+    code = run_tool(name, args, out_path, err_path, sizeof out_path);
+    *text = read_all(out_path, len);
+    return code == 0 ? (long)(time(NULL) - start) : -1;
+}
+
+/* ctest planc_run_keep_100 (docs/TODO.md B5): two programs on ONE kept SINTRAN, each output byte
+ * for byte what the same program printed on a fresh boot and what the real compiler's program
+ * printed (NAME.out); the second program must not boot (it takes less than half the time of
+ * its fresh run); then the kept machine is stopped and the user's files and pages on its pack
+ * must be what they were before its boot (pack-before.txt against pack-after.txt). */
+static void keep_100(void)
+{
+    static const char *const probes[2] = {"HELLO", "N100A"};
+    char work[1200];
+    char kept[1300];
+    char cmd[3000];
+    char what[3000];
+    char *fresh[2];
+    char *got[2];
+    size_t fresh_len[2];
+    size_t got_len[2];
+    long fresh_s[2];
+    long kept_s[2];
+    int i;
+
+    snprintf(work, sizeof work, "%s/work100keep", PLANC_RUN_WORK);
+    snprintf(kept, sizeof kept, "%s/nd100-machine", work);
+    /* a machine left by an earlier, broken run of this test is stopped first */
+    snprintf(cmd, sizeof cmd, "ND100_KEEP_MACHINE='%s' bash '%s' --stop-kept; rm -rf '%s'", kept,
+             PLANC_RUN_ND100_SCRIPT, kept);
+    check(system(cmd) == 0, "keep 100: the old kept machine stopped");
+    for (i = 0; i < 2; i++)
+    {
+        fresh_s[i] = run_100(probes[i], 0, work, &fresh[i], &fresh_len[i]);
+        printf("planc_run_keep_100: %s fresh boot took %ld seconds\n", probes[i], fresh_s[i]);
+    }
+    for (i = 0; i < 2; i++)
+    {
+        kept_s[i] = run_100(probes[i], 1, work, &got[i], &got_len[i]);
+        printf("planc_run_keep_100: %s on the kept machine took %ld seconds%s\n", probes[i], kept_s[i],
+               i == 0 ? " (it boots the machine)" : "");
+    }
+    for (i = 0; i < 2; i++)
+    {
+        char want_path[1200];
+        size_t want_len = 0;
+        char *want;
+        snprintf(want_path, sizeof want_path, "%s/%s.out", PLANC_RUN_PROBES100, probes[i]);
+        want = read_all(want_path, &want_len);
+        snprintf(what, sizeof what, "keep 100: %s ran on the fresh boot and on the kept machine", probes[i]);
+        check(fresh_s[i] >= 0 && kept_s[i] >= 0, what);
+        snprintf(what, sizeof what, "keep 100: %s printed the same bytes on the kept machine as on a fresh boot",
+                 probes[i]);
+        check(fresh[i] != NULL && got[i] != NULL && fresh_len[i] == got_len[i] &&
+                  memcmp(fresh[i], got[i], got_len[i]) == 0,
+              what);
+        snprintf(what, sizeof what, "keep 100: %s printed what the real compiler's program printed", probes[i]);
+        check(want != NULL && got[i] != NULL && want_len == got_len[i] && memcmp(want, got[i], want_len) == 0,
+              what);
+        free(want);
+        free(fresh[i]);
+        free(got[i]);
+    }
+    snprintf(what, sizeof what, "keep 100: the second program did not boot (%ld s on the kept machine, %ld s fresh)",
+             kept_s[1], fresh_s[1]);
+    check(kept_s[1] >= 0 && fresh_s[1] > 0 && kept_s[1] * 2 < fresh_s[1], what);
+    /* stop it; the PIDs it recorded must be gone, and the user's part of the pack unchanged */
+    snprintf(cmd, sizeof cmd,
+             "d='%s'; p=$(cat \"$d/pids\" 2>/dev/null); ND100_KEEP_MACHINE=\"$d\" bash '%s' --stop-kept || exit 1;"
+             " for x in $p; do kill -0 $x 2>/dev/null && exit 2; done;"
+             " u=\"${ND100_USER:-NPC}\";"
+             /* the user's line of the user list, and the list of the user's files */
+             " b=$(grep -a -E \"\\] +$u +\" \"$d/pack-before.txt\"; sed -n \"/^USER: $u/,\\$p\" \"$d/pack-before.txt\");"
+             " a=$(grep -a -E \"\\] +$u +\" \"$d/pack-after.txt\"; sed -n \"/^USER: $u/,\\$p\" \"$d/pack-after.txt\");"
+             " [ -n \"$p\" ] && [ -n \"$b\" ] && [ \"$b\" = \"$a\" ] || exit 3",
+             kept, PLANC_RUN_ND100_SCRIPT);
+    snprintf(what, sizeof what, "keep 100: the kept machine stopped by its PIDs, and the user's files and "
+                                "pages on its pack as before its boot (%s)", kept);
+    check(system(cmd) == 0, what);
+}
+
 /* planc-run --terminal on one machine (ctest planc_run_terminal_500 / _100): the program of
  * tests/run/LIVE1.PLNC prints "NUMBER? " and reads a number. planc-run is started with a pipe as
  * its standard input and one as its standard output; the line "21" is written to it only AFTER
@@ -537,6 +643,27 @@ int main(int argc, char **argv)
         printf("planc_run_500: %d checks, %d failed\n", checks, failed);
         return failed != 0 ? 1 : 0;
     }
+#ifndef _WIN32
+    if (argc > 1 && strcmp(argv[1], "100keep") == 0)
+    {
+        const char *need[2] = {"ND100X", "ND100_IMAGE"};
+        int i;
+        for (i = 0; i < 2; i++)
+        {
+            const char *v = getenv(need[i]);
+            if (v == NULL || v[0] == '\0')
+            {
+                printf("planc_run_keep_100: NOT RUN - %s is not set (the setup of e2e_nd100). Nothing was "
+                       "tested.\n",
+                       need[i]);
+                return 77;
+            }
+        }
+        keep_100();
+        printf("planc_run_keep_100: %d checks, %d failed\n", checks, failed);
+        return failed != 0 ? 1 : 0;
+    }
+#endif
     if (argc > 1 && strcmp(argv[1], "100") == 0)
     {
         const char *need[2] = {"ND100X", "ND100_IMAGE"};

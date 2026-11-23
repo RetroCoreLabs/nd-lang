@@ -64,6 +64,7 @@ button turns a picked `\\wsl.localhost\<distro>\...` file into its Linux path.
 | `planc.nd100.image` | the pack image with SINTRAN III, BRF-LINKER and PLANC-1BANK; it is only read, every run uses a copy | `ND100_IMAGE` |
 | `planc.nd100.assembler` | `nd100-as` | `ND100_AS`, then `nd100-as` on the PATH |
 | `planc.nd100.input` | fixed lines typed at the program on the ND-100 | none: the program reads what you type in the terminal of the run (4.2a) |
+| `planc.nd100.keepMachine` | on (the default): run on ND-100 uses one SINTRAN that stays up between runs; off: every run boots SINTRAN | on |
 | `npl.tools.nd100x` | the nd100x for NPL: run and NPL debugging | `nd100x` on the PATH |
 | `planc.target` | `100` or `500`: the machine the editor checks PLANC for, and the machine F5 debugs on | `500` |
 | `ndlang.debug.radix` | `octal`, `decimal` or `hex`: how the debugger shows whole numbers | `octal` |
@@ -95,11 +96,24 @@ With `T0201.PLNC` open:
 |---|---|---|
 | `NDL: PLANC: run on PC` | a few seconds | in a terminal: `apples 12`, `pears 30`, `both 42` |
 | `NDL: PLANC: run on ND-500` | some seconds | the same three lines |
-| `NDL: PLANC: run on ND-100` | 18 to 31 s (SINTRAN boots for every run) | the same three lines |
+| `NDL: PLANC: run on ND-100` | the first run 18 to 41 s (it boots SINTRAN), every next run about 5 s on the same SINTRAN (`planc.nd100.keepMachine`; off: every run boots) | the same three lines |
 | `NDL: PLANC: run on all three (PC, ND-500, ND-100) and compare` | about half a minute | the panel "PLANC run" fills as each machine runs; then a page with the three outputs and, for each pair, "the same" or the first line that differs |
 
 Expected on the page: the three print the same text. The PC has one line end less at the end, which the emulator shell
 prints; the page does not count that.
+
+The SINTRAN kept up between ND-100 runs (`planc.nd100.keepMachine` on; `planc-run --keep-machine`):
+- Run on ND-100 twice: the first says "the kept SINTRAN on nd100x runs it (the first run boots it)" and takes the
+  boot; the second gives the same lines in about 5 s.
+- Every run leaves `NAME:BRF` and `NAME:PROG` under the user on the pack; they are deleted after the run, and the
+  user's files must then be those right after the first log in, or the machine is stopped and the next run boots.
+- Ctrl-C in a run stops the kept machine; the next run boots a new one.
+- It stops by itself after an hour (`ND100_KEEP_LIFE`). To stop it at once, inside WSL:
+  `ND100_KEEP_MACHINE=<work folder>/nd100-machine tools/oracle/planc100-oracle.sh --stop-kept` (the work folder is
+  `planc-run` in the temporary folder unless `--work` is given).
+- Changing `planc.nd100.nd100x` or `planc.nd100.image` makes the next run boot a new machine.
+- Not the same as a fresh boot: the date and time SINTRAN gives a program. The clock counts instructions run
+  (`rtc = ticks`), so a fresh boot gives every run the same time, and the kept machine a later time each run.
 
 ### 4.2a A program that reads from the terminal, on the ND-500 and the ND-100
 
@@ -109,7 +123,7 @@ Leave `planc.nd500.input` and `planc.nd100.input` empty. Open `tests/run/LIVE1.P
 | Command | See | Then |
 |---|---|---|
 | `NDL: PLANC: run on ND-500` | `NUMBER? ` in the terminal of the run, before you type anything | type `21` and Enter: `42` comes, the run ends |
-| `NDL: PLANC: run on ND-100` | after the boot (18 to 31 s), `NUMBER? ` in the terminal | type `21`: the digits are echoed by SINTRAN as you type them, not by VS Code; Enter: `42` comes on the same line (`2142`, as the real ND-100 prints it, `tests/oracle100/NIN1.out`) |
+| `NDL: PLANC: run on ND-100` | after the boot (18 to 41 s; a few seconds when SINTRAN is still up from the run before), `NUMBER? ` in the terminal | type `21`: the digits are echoed by SINTRAN as you type them, not by VS Code; Enter: `42` comes on the same line (`2142`, as the real ND-100 prints it, `tests/oracle100/NIN1.out`) |
 
 Also check:
 - Backspace on the ND-100 is SINTRAN's own line editing (the keys go to SINTRAN one by one).

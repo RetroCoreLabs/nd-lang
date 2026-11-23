@@ -64,6 +64,17 @@
 #                    byte where it ended) after SINTRAN's prompt came back. The text in between is the
 #                    run.log of the batch run. ORACLE_INPUT is not typed then, and the run stage waits
 #                    ORACLE_LIVE_TIMEOUT s (3600) for the program.
+#   ND100_KEEP_MACHINE  a folder: the KEPT MACHINE (planc-run --keep-machine, docs/TODO.md B5). The
+#                    first run boots SINTRAN as always, from a copy of the pack in that folder, and
+#                    the emulator stays up when the script ends; the next run with the same folder
+#                    uses that machine and does not boot (see "THE KEPT MACHINE" below). Only BRF
+#                    objects are taken then (no PLANC-100 compile, no ORACLE_PUT, ORACLE_INCLUDE or
+#                    ND100_DEBUG_PORT), and NAME.LIST/BRF/CODE/PROG are not copied out: output.txt,
+#                    load.log, run.log, summary.txt and status are written as without it.
+#   ND100_KEEP_LIFE  seconds a kept machine lives at most (default 3600); a run that finds less
+#                    than ORACLE_TIMEOUT + 60 s of it left stops it and boots a new one
+#   planc100-oracle.sh --stop-kept   stops the kept machine of ND100_KEEP_MACHINE (by the PIDs it
+#                    recorded) and writes pack-after.txt there (ndtool's list of users and files)
 #
 # Each output directory receives:
 #   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
@@ -113,6 +124,33 @@ ORACLE_LIBS="${ORACLE_LIBS:-}"
 ORACLE_NO_RUN="${ORACLE_NO_RUN:-0}"
 
 die() { echo "planc100-oracle: $*" >&2; exit 2; }
+
+KEPT="${ND100_KEEP_MACHINE:-}"
+ND100_KEEP_LIFE="${ND100_KEEP_LIFE:-3600}"
+# kept_stop DIR: stop the kept machine of DIR by the two PIDs written there when it was started
+# (timeout(1) and the nd100x under it), and nothing else
+kept_stop() {
+    local d="$1" p
+    [ -f "$d/pids" ] || return 0
+    for p in $(cat "$d/pids"); do kill "$p" 2>/dev/null; done
+    for p in $(cat "$d/pids"); do
+        n=0
+        while kill -0 "$p" 2>/dev/null && [ $n -lt 30 ]; do sleep 0.1; n=$((n+1)); done
+        kill -0 "$p" 2>/dev/null && kill -9 "$p" 2>/dev/null
+    done
+    rm -f "$d/pids"
+}
+if [ "${1:-}" = "--stop-kept" ]; then
+    [ -n "$KEPT" ] || die "--stop-kept needs ND100_KEEP_MACHINE"
+    [ -d "$KEPT" ] || exit 0
+    exec 8>"$KEPT/lock"; flock -w 600 8 || die "the kept machine in $KEPT is busy"
+    kept_stop "$KEPT"
+    if [ -f "$KEPT/pack.IMG" ]; then
+        { "$NDTOOL" -u "$KEPT/pack.IMG"; "$NDTOOL" -t -u "$ND100_USER" "$KEPT/pack.IMG"; } \
+            < /dev/null > "$KEPT/pack-after.txt" 2>&1
+    fi
+    exit 0
+fi
 
 # ---- arguments ---------------------------------------------------------------------------
 BATCH=0
@@ -184,12 +222,45 @@ done
 
 # ---- the run directory: a fresh copy of the image, never the image itself ----------------
 RUN="$ND100_WORK/run.$$"
+# THE KEPT MACHINE. RUN is then the folder of ND100_KEEP_MACHINE and outlives the script: the pack
+# copy, the session log, the keyboard fifo, the PIDs (pids), when the machine was started (born)
+# and the files of the user after the log in (baseline.txt). One script at a time uses it (flock on
+# its file lock). KEPT_UP=1: the machine of an earlier run is still there and is used.
+KEPT_UP=0
+KEPT_FAIL=0     # 1 = the kept machine is not in its known state at the end: it is stopped
+if [ -n "$KEPT" ]; then
+    RUN="$KEPT"
+    [ -z "${ORACLE_PUT:-}" ] && [ -z "${ORACLE_INCLUDE:-}" ] && [ -z "${ND100_DEBUG_PORT:-}" ] \
+        || die "ND100_KEEP_MACHINE takes no ORACLE_PUT, ORACLE_INCLUDE or ND100_DEBUG_PORT"
+    for uk in "${U_KINDS[@]}"; do
+        for k in $uk; do [ "$k" = "brf" ] || die "ND100_KEEP_MACHINE takes BRF objects only, not sources"; done
+    done
+fi
 mkdir -p "$RUN" || die "cannot create $RUN"
 IMG="$RUN/pack.IMG"
 LOG="$RUN/session.log"
 FIFO="$RUN/keys.fifo"
 PID=""
 EMU=""
+if [ -n "$KEPT" ]; then
+    exec 8>"$RUN/lock"
+    flock -w 900 8 || die "the kept machine in $RUN is busy (another run holds it)"
+    if [ -f "$RUN/pids" ] && [ -f "$RUN/born" ] && [ -f "$RUN/baseline.txt" ]; then
+        read -r PID EMU < "$RUN/pids"
+        left=$(( $(cat "$RUN/born") + ND100_KEEP_LIFE - $(date +%s) ))
+        # the same emulator, pack image and user as the machine was booted with (made-from)
+        if kill -0 "$EMU" 2>/dev/null && [ "$left" -gt $(( ORACLE_TIMEOUT + 60 )) ] &&
+           [ "$(cat "$RUN/made-from" 2>/dev/null)" = "$ND100X $ND100_IMAGE $ND100_USER" ]; then
+            KEPT_UP=1
+        fi
+    fi
+    if [ $KEPT_UP -eq 0 ]; then
+        kept_stop "$RUN"
+        PID=""; EMU=""
+        rm -f "$IMG" "$LOG" "$FIFO" "$RUN/born" "$RUN/baseline.txt" "$RUN/emulator.err" "$RUN/load.img" \
+              "$RUN/pack-before.txt" "$RUN/pack-after.txt"
+    fi
+fi
 
 stop_emulator() {
     # Only ever the two PIDs this script started: timeout(1) and the nd100x under it.
@@ -208,6 +279,16 @@ stop_emulator() {
 }
 cleanup() {
     local status=$?
+    if [ -n "$KEPT" ]; then
+        # the kept machine stays up unless it is not in its known state (or never got up)
+        exec 3>&- 2>/dev/null
+        if [ $KEPT_FAIL -eq 1 ] || [ ! -f "$RUN/baseline.txt" ]; then
+            stop_emulator
+            rm -f "$RUN/pids" "$RUN/baseline.txt"
+        fi
+        rm -rf "$RUN/out" "$RUN"/put-*.log "$RUN"/*.BRF
+        return
+    fi
     stop_emulator
     exec 3>&- 2>/dev/null
     # A failed run keeps what nd100x wrote to its standard error next to the session log (the
@@ -224,8 +305,9 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
-trap 'exit 2' INT TERM
+trap 'KEPT_FAIL=1; exit 2' INT TERM     # a kept machine stopped in the middle of a run is not kept
 
+if [ $KEPT_UP -eq 0 ]; then
 cp "$ND100_IMAGE" "$IMG" || die "cannot copy the image to $IMG"
 chmod u+w "$IMG"
 
@@ -239,6 +321,22 @@ if ! "$NDTOOL" -u "$IMG" < /dev/null 2>/dev/null | grep -a -q -E "^ *\[[0-9]+\] 
     # allows: 16 blocks, 4096 files. That raises the limit only; no pages are taken.
     "$NDTOOL" --giveobjblocks "$ND100_USER" 15 "$IMG" < /dev/null >> "$RUN/useradd.log" 2>&1 \
         || die "cannot raise the file limit of $ND100_USER (see $RUN/useradd.log)"
+fi
+if [ -n "$KEPT" ]; then
+    # the users and the files of the user as the pack copy is before its first boot, to hold
+    # against pack-after.txt (--stop-kept): what the runs left behind on the pack
+    { "$NDTOOL" -u "$IMG"; "$NDTOOL" -t -u "$ND100_USER" "$IMG"; } < /dev/null > "$RUN/pack-before.txt" 2>&1
+fi
+fi
+# PUTIMG: where the objects and sources are put. The pack copy, before the boot; on the kept
+# machine a floppy image made new for this run (the pack is in use by SINTRAN and is not touched
+# from outside), which the run stage mounts in floppy unit 0 and copies the files from.
+PUTIMG="$IMG"
+if [ -n "$KEPT" ]; then
+    PUTIMG="$RUN/load.img"
+    rm -f "$PUTIMG"
+    "$NDTOOL" --create floppy12 --name NDLRUN "$PUTIMG" < /dev/null > "$RUN/put-floppy.log" 2>&1 \
+        || die "cannot make the floppy image $PUTIMG (see $RUN/put-floppy.log)"
 fi
 
 # 1. Sources onto the pack: CR LF line ends, 7-bit, and ndtool sets even parity on the way in
@@ -273,7 +371,8 @@ for s in "${SRCS[@]}"; do
         rm -f "$o/$n.LIST" "$o/$n.BRF" "$o/$n.CODE" "$o/$n.PROG"
         if [ "${uk[$j]}" = "brf" ]; then
             # an object file is binary: no parity bit, nothing changed
-            "$NDTOOL" --put "$RUN/$n.BRF" "$ND100_USER/$n:BRF" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+            puser="$ND100_USER"; [ -n "$KEPT" ] && puser="SYSTEM"     # the floppy's one user
+            "$NDTOOL" --put "$RUN/$n.BRF" "$puser/$n:BRF" "$PUTIMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
                 || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
         else
             tr -d '\r' < "${up[$j]}" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
@@ -314,7 +413,7 @@ done
 IFS=':' read -r -a INC_DIRS <<< "${ORACLE_INCLUDE:-}"
 PACK_LIST="$RUN/pack-files.txt"
 PUT_USERS=""
-"$NDTOOL" -t "$IMG" < /dev/null 2>/dev/null > "$PACK_LIST"
+[ -z "$KEPT" ] && "$NDTOOL" -t "$IMG" < /dev/null 2>/dev/null > "$PACK_LIST"
 # ORACLE_PUT: files put on the pack copy exactly where they are named, before any $INCLUDE is
 # looked for - to measure where the compiler looks (docs/measurements/include-lookup-2026-10-20.md).
 # Entries are separated by blanks: USER/NAME:TYPE=HOSTFILE (the user must be on the pack).
@@ -419,6 +518,11 @@ done
 # rtc = ticks: the clock follows the number of instructions run, not the host's clock. The
 # start-up job's waits then pass at the emulator's speed (measured: ready for log in after
 # 7 s, against 20 s with the wall clock) and every run sees the same date and time.
+# The kept machine has a floppy drive as well: each run brings its objects on a floppy image of
+# its own (PUTIMG). The floppy is in no other way seen by SINTRAN or by the program.
+FLOPPY_INI=""
+[ -n "$KEPT" ] && FLOPPY_INI=$'\n[controller.floppy.0]\nenabled = yes\n'
+if [ $KEPT_UP -eq 0 ]; then
 cat > "$RUN/oracle.ini" <<EOF
 # Written by planc100-oracle.sh: an ND-100/CX with one SMD pack and nothing else.
 [machine]
@@ -439,11 +543,13 @@ device = smd.0.0
 
 [runtime]
 memory = 4
+$FLOPPY_INI
 EOF
 
 mkfifo "$FIFO" || die "cannot create the fifo"
 : > "$LOG"
-exec 3<>"$FIFO"          # held open so the emulator never reads end of file on its keyboard
+fi
+exec 3<>"$FIFO"         # held open so the emulator never reads end of file on its keyboard
 
 NPROBE=${#NAMES[@]}
 TOTAL=$(( ND100_BOOT_TIMEOUT + NPROBE * 3 * ORACLE_TIMEOUT + 120 ))
@@ -469,9 +575,20 @@ fi
 # ND100X_INPUT_TRACE: nd100x writes each console byte at each step it passes (read, queued, taken
 # by the CPU, or dropped and why; nd100x src/devices/terminal/device_terminal.h). Kept on a
 # failure with emulator.err (cleanup), for nd100x BUGS.md D5. An nd100x without the trace ignores it.
+T0=$SECONDS
+if [ -z "$KEPT" ]; then
 ( cd "$RUN" && ND100X_INPUT_TRACE="$RUN/input-trace.txt" exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
 PID=$!
-T0=$SECONDS
+elif [ $KEPT_UP -eq 0 ]; then
+    # the kept machine: a session of its own (setsid), its keyboard fifo opened for reading AND
+    # writing by itself, so it never reads end of file once the script that started it has
+    # ended, and no descriptor of this script (the lock 8, the fifo 3) handed down to it; it
+    # lives at most ND100_KEEP_LIFE s
+    ( exec 3>&- 8>&-; cd "$RUN" && exec setsid timeout "$ND100_KEEP_LIFE" "$ND100X" --config oracle.ini --pipe <> keys.fifo >> session.log 2>> emulator.err ) &
+    PID=$!
+    date +%s > "$RUN/born"
+    echo "$ND100X $ND100_IMAGE $ND100_USER" > "$RUN/made-from"
+fi
 # defined before its first use, the wait for a debugger client below: used before, it was
 # "command not found" there, that wait ended at once and the boot time ran while the client
 # had the machine stopped
@@ -483,6 +600,7 @@ while [ -z "$EMU" ] && [ $n -lt 50 ]; do
     [ -z "$EMU" ] && sleep 0.1
     n=$((n+1))
 done
+[ -n "$KEPT" ] && [ $KEPT_UP -eq 0 ] && echo "$PID $EMU" > "$RUN/pids"
 
 MARK=0
 clean_keepcr() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g'; }
@@ -549,6 +667,7 @@ back_to_sintran() {
 #    prints (ND100_BOOT_MARK), then for two seconds without a new character, then press ESCAPE
 #    until SINTRAN asks ENTER.
 boot_ok=0
+if [ $KEPT_UP -eq 0 ]; then
 if [ -n "$ND100_BOOT_MARK" ]; then
     while [ $(( SECONDS - T0 )) -lt "$ND100_BOOT_TIMEOUT" ] && alive; do
         clean < "$LOG" | grep -a -q -E -- "$ND100_BOOT_MARK" && break
@@ -574,7 +693,48 @@ done
 [ $boot_ok -eq 1 ] || { cp "$LOG" "${OUTS[0]}/session.log" 2>/dev/null; die "SINTRAN gave no ENTER prompt in $ND100_BOOT_TIMEOUT s (session.log kept in ${OUTS[0]})"; }
 printf '%s\r%s\r' "$ND100_USER" "$ND100_PASSWORD" >&3
 wait_prompt "@" 30 "OK" || { cp "$LOG" "${OUTS[0]}/session.log" 2>/dev/null; die "log in as $ND100_USER failed (session.log kept in ${OUTS[0]})"; }
+fi
 BOOT_S=$(( SECONDS - T0 ))
+
+# ---- the kept machine: the files of the user, and the objects in from the floppy ----------
+# kept_files: the files of the logged-in user as SINTRAN lists them, one "(DIR:USER)NAME:TYPE"
+# a line, sorted (LIST-FILES prints "FILE n : (PACK-ONE:NPC)BE01:BRF;1", measured 2026-11-23)
+kept_files() {
+    send "LIST-FILES ,TERMINAL"; wait_prompt "@" 60 || return 1
+    since_mark | sed -n 's/^FILE *[0-9]* *: *\([^;]*\);.*$/\1/p' | sort
+}
+if [ -n "$KEPT" ]; then
+    if [ $KEPT_UP -eq 0 ]; then
+        # what the user holds right after the first log in: every run must leave the pack so
+        kept_files > "$RUN/baseline.txt.tmp" || die "LIST-FILES did not come back on the kept machine"
+        mv -f "$RUN/baseline.txt.tmp" "$RUN/baseline.txt"
+    else
+        # an earlier run left SINTRAN at its prompt with the user's files as in baseline.txt:
+        # an empty line must give the "@" back, and the list must be that list
+        send ""; wait_prompt "@" 15 || { KEPT_FAIL=1; die "the kept machine does not answer; it is stopped, the next run boots a new one"; }
+        [ "$(kept_files)" = "$(cat "$RUN/baseline.txt")" ] ||
+            { KEPT_FAIL=1; die "the files of $ND100_USER on the kept machine are not those after its log in; it is stopped, the next run boots a new one"; }
+    fi
+    # the floppy of this run in unit 0: a control line on the emulator's keyboard (0xFF, the
+    # command, line feed; nd100x tools/nd100x_expect.py control_frame); nd100x answers on its
+    # standard error "[pipe-control] mount 0 'PATH' -> ok"
+    send "RELEASE-DIRECTORY NDLRUN"; wait_prompt "@" 30
+    nack=$(grep -a -c "pipe-control\] mount.*-> ok" "$RUN/emulator.err" 2>/dev/null)
+    printf '\377mount 0 %s\n' "$PUTIMG" >&3
+    n=0
+    while [ "$(grep -a -c "pipe-control\] mount.*-> ok" "$RUN/emulator.err" 2>/dev/null)" -le "$nack" ] && [ $n -lt 100 ]; do
+        sleep 0.05; n=$((n+1))
+    done
+    [ $n -lt 100 ] || { KEPT_FAIL=1; die "nd100x did not mount $PUTIMG in floppy unit 0 (see $RUN/emulator.err)"; }
+    send "ENTER-DIRECTORY ,FLOPPY-DISC-1,0"; wait_prompt "@" 30 || { KEPT_FAIL=1; die "ENTER-DIRECTORY of the floppy did not come back"; }
+    for un in "${U_NAMES[@]}"; do
+        for cn in $un; do
+            send "COPY-FILE \"$cn:BRF\",(NDLRUN:SYSTEM)$cn:BRF"; wait_prompt "@" 60 \
+                || { KEPT_FAIL=1; die "COPY-FILE of $cn:BRF from the floppy did not come back"; }
+        done
+    done
+    send "RELEASE-DIRECTORY NDLRUN"; wait_prompt "@" 30
+fi
 
 # ---- 3. the probes, one after the other in the same session ------------------------------
 LOST=0          # 1 = the session could not be brought back to the SINTRAN prompt
@@ -766,7 +926,32 @@ for n in "${NAMES[@]}"; do
     i=$((i+1))
 done
 
+# ---- 4k. the kept machine: back to the known state, and it stays up ------------------------
+# What a run leaves on the pack (measured 2026-11-23 with LIST-FILES before and after, in
+# left-behind.txt): the objects copied in (NAME:BRF) and the program file the linker writes
+# (NAME:PROG), nothing else for a program that makes no files of its own. Every file of the user
+# that is not in baseline.txt is deleted, the list is taken again and must be baseline.txt;
+# if it is not, the machine is stopped and the next run boots a new one.
+KEPT_AFTER=""
+if [ -n "$KEPT" ]; then
+    if [ $LOST -eq 1 ] || ! alive; then
+        KEPT_FAIL=1
+    else
+        KEPT_AFTER="$(kept_files)" || KEPT_FAIL=1
+        extra="$(printf '%s\n' "$KEPT_AFTER" | grep -v '^$' | grep -v -x -F -f "$RUN/baseline.txt")"
+        echo "run $(date +%s): ${extra:-nothing}" | tr '\n' ' ' >> "$RUN/left-behind.txt"; echo >> "$RUN/left-behind.txt"
+        for f in $extra; do
+            send "DELETE-FILE $f"; wait_prompt "@" 60 || KEPT_FAIL=1
+        done
+        now="$(kept_files)" || KEPT_FAIL=1
+        [ "$now" = "$(cat "$RUN/baseline.txt")" ] || KEPT_FAIL=1
+    fi
+    PIDS_USED="$PID $EMU"
+    SESSION_S=$(( SECONDS - T0 ))
+fi
+
 # ---- 4. leave SINTRAN, stop the emulator (by PID), take the files off the pack copy -------
+if [ -z "$KEPT" ]; then
 if alive && [ $LOST -eq 0 ]; then
     MARK=$(logsize); printf 'LOGOUT\r' >&3
     n=0
@@ -781,7 +966,17 @@ SESSION_S=$(( SECONDS - T0 ))
 
 mkdir -p "$RUN/out"
 "$NDTOOL" -x -o "$RUN/out" -F "$ND100_USER/*" "$IMG" < /dev/null > "$RUN/extract.log" 2>&1
+fi
 
+# on_machine OUT NAME TYPE: the file NAME:TYPE was made. Taken off the pack into OUT, or, on the
+# kept machine, seen in the user's list after the run (its files are not taken off the pack)
+on_machine() {
+    if [ -n "$KEPT" ]; then
+        printf '%s\n' "$KEPT_AFTER" | grep -q -E "^\([^:]*:$ND100_USER\)$2:$3\$"
+    else
+        [ -s "$1/$2.$3" ]
+    fi
+}
 overall=0
 i=0
 for n in "${NAMES[@]}"; do
@@ -803,12 +998,12 @@ for n in "${NAMES[@]}"; do
         else
             echo "${S_COMPILE[$i]}"
         fi
-        if [ "${S_COMPILE[$i]}" = "compile: ok" ] && [ ! -s "$o/$n.BRF" ]; then
+        if [ "${S_COMPILE[$i]}" = "compile: ok" ] && ! on_machine "$o" "$n" BRF; then
             echo "compile: failed (no BRF on the pack)"; st=1
         fi
         [ "${S_COMPILE[$i]}" = "compile: ok" ] || st=1
         if [ -n "${S_LOAD[$i]}" ]; then
-            if [ "${S_LOAD[$i]}" = "load: ok" ] && [ ! -s "$o/$n.PROG" ]; then
+            if [ "${S_LOAD[$i]}" = "load: ok" ] && ! on_machine "$o" "$n" PROG; then
                 echo "load: failed (no PROG on the pack)"; st=1
             else
                 echo "${S_LOAD[$i]}"
@@ -837,6 +1032,11 @@ done
 # the PIDs this run started, and proof that they are gone
 gone="gone"
 for p in $PIDS_USED; do kill -0 "$p" 2>/dev/null && gone="STILL RUNNING: $p"; done
+if [ -n "$KEPT" ]; then
+    # the kept machine stays up on purpose; stopped only when it is not in its known state
+    if [ $KEPT_FAIL -eq 1 ]; then gone="stopped (not in its known state; the next run boots a new one)"
+    else gone="kept running in $RUN (machine booted $([ $KEPT_UP -eq 1 ] && echo "by an earlier run" || echo "by this run"))"; fi
+fi
 
 if [ "$BATCH" -eq 1 ]; then
     echo "planc100-oracle: $NPROBE sources, boot and log in $BOOT_S s, whole session $SESSION_S s, emulator PIDs $PIDS_USED: $gone"

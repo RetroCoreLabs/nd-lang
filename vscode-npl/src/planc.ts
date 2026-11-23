@@ -166,7 +166,8 @@ function nd100Line(file: string, title: string, terminal: boolean): RunCommand |
         image: c.get<string>('nd100.image', ''),
         assembler: c.get<string>('nd100.assembler', ''),
         inputs: c.get<string[]>('nd100.input', []),
-        terminal
+        terminal,
+        keepMachine: c.get<boolean>('nd100.keepMachine', true)
     }, windows);
 }
 

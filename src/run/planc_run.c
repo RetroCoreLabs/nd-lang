@@ -104,6 +104,15 @@
  *                     sent configurationDone. Attaching before that line would let a
  *                     breakpoint stop in SINTRAN's boot (BUGS.md P4). The attach arguments
  *                     are printed on stderr.
+ *   --keep-machine    the run uses a SINTRAN that stays up between runs, in WORK/nd100-machine
+ *                     (the script's ND100_KEEP_MACHINE): the first run boots it as always, the
+ *                     next ones do not boot (about 5 s a run in place of 18 to 41 s, measured
+ *                     2026-11-23). After every run the files the run left under the user are
+ *                     deleted and the list of the user's files must be what it was after the
+ *                     first log in, or the machine is stopped and the next run boots a new
+ *                     one. It lives at most ND100_KEEP_LIFE s (3600); stop it earlier with
+ *                     ND100_KEEP_MACHINE=WORK/nd100-machine planc100-oracle.sh --stop-kept.
+ *                     Not with --debug. The gates and the oracle do not use it.
  *
  * WORK: --work DIR, or the folder planc-run in the temporary folder (TMPDIR, TEMP or TMP;
  * /tmp when none is set). The files there are written again on every run and kept after
@@ -203,6 +212,7 @@ typedef struct
     const char *image;
     const char *debug; /* --debug PORT: nd100x with its debugger on PORT */
     int terminal;      /* --terminal: 500 and 100 read this terminal while the program runs */
+    int keep_machine;  /* --keep-machine: 100 runs on the SINTRAN kept up in WORK/nd100-machine */
 } run_options;
 
 static void usage(void)
@@ -213,7 +223,7 @@ static void usage(void)
           "  500:  [--as PATH] [--ndlink PATH] [--nd500x PATH] [--sintran-root DIR] [--user NAME]\n"
           "        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS]\n"
           "  100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]...\n"
-          "        [--debug PORT]\n"
+          "        [--debug PORT] [--keep-machine]\n"
           "  500, 100: [--terminal] the program reads this terminal while it runs (not with --input)\n"
           "  compiles FILE.PLNC and runs it\n",
           stderr);
@@ -311,6 +321,11 @@ static int read_options(int argc, char **argv, run_options *o)
         if (strcmp(a, "--terminal") == 0)
         {
             o->terminal = 1;
+            continue;
+        }
+        if (strcmp(a, "--keep-machine") == 0)
+        {
+            o->keep_machine = 1;
             continue;
         }
         if (strcmp(a, "-I") == 0 || strcmp(a, "-l") == 0 || strcmp(a, "--input") == 0)
@@ -1769,13 +1784,32 @@ static int run_on_100(const run_options *o)
         fprintf(stderr, "planc-run: cannot set up the session (environment or %s)\n", nd100_work);
         return 5;
     }
+    if (o->keep_machine)
+    {
+        char kept[1500];
+        if (o->debug != NULL)
+        {
+            fprintf(stderr, "planc-run: --keep-machine is not taken with --debug: a debug run boots "
+                            "a machine of its own\n");
+            return 2;
+        }
+        snprintf(kept, sizeof kept, "%s/nd100-machine", work);
+        if (set_env("ND100_KEEP_MACHINE", kept) != 0)
+        {
+            fprintf(stderr, "planc-run: cannot set ND100_KEEP_MACHINE\n");
+            return 5;
+        }
+    }
     na = 0;
     argv[na++] = "bash";
     argv[na++] = PLANC_RUN_ND100_SCRIPT;
     argv[na++] = brf_list;
     argv[na++] = out_dir;
     argv[na] = NULL;
-    fprintf(stderr, "planc-run: SINTRAN boots on nd100x (this takes a while); its log is %s\n",
+    fprintf(stderr,
+            o->keep_machine ? "planc-run: the kept SINTRAN on nd100x runs it (the first run boots it); "
+                              "its log is %s\n"
+                            : "planc-run: SINTRAN boots on nd100x (this takes a while); its log is %s\n",
             log_path);
     if (o->debug != NULL)
     {

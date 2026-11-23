@@ -245,6 +245,11 @@
           "default": "",
           "description": "The assembler nd100-as (on Windows: inside WSL). Empty: ND100_AS, then nd100-as on the PATH."
         },
+        "planc.nd100.keepMachine": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run on ND-100 uses one SINTRAN that stays up between runs (planc-run --keep-machine): the first run boots it, the next ones take a few seconds. After every run the files it left are deleted; a machine that is not as it was after its log in is stopped and the next run boots a new one. It stops by itself after an hour. Off: every run boots SINTRAN from a copy of the pack (18 to 41 s). Debugging always boots a machine of its own."
+        },
         "planc.nd100.input": {
           "type": "array",
           "items": {
