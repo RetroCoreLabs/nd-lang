@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** R1 - the ND-500 CPU instruction tests that fail and were never on any list; then the owner tries debugging in
+**Next:** R4 - the 2,358 ND-500 cases where nd500x and RetroCore differ, by the manual; then the owner tries debugging in
 VS Code on the ND-100, the ND-500 and the PC (A2, A8).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
@@ -17,7 +17,8 @@ here; its facts go to the files above or to `docs/`.
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
 | nd100x ctest / nd500x ctest | 107 of 107 / 49 of 49 |
 | `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
-| RetroCore ND-500 instruction corpus | **36,873 of 37,858: 985 fail and 2 files do not load, none of them on any bug list (R)** |
+| RetroCore ND-500 instruction corpus | 38,619 of 38,627 (8 open, named; was 985 failing and 2 unloadable in the morning) |
+| the same corpus through nd500x | 36,269 of 38,627: 2,358 differ (R4) |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
@@ -27,19 +28,28 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## R - The ND-500 CPU instruction tests that fail (first)
 
-Found 2026-11-23 while porting the nd500x FCONR/AXI fix: RetroCore's ND-500 instruction corpus
-(`TestND500_Table13Constants.Comprehensive_Corpus_Failure_List`, the cases in `TestData/JsonTests/Comprehensive`, run
-through `CpuND500` in `Emulated.HW/ND/CPU/ND500`) has been failing in silence: 985 of 37,858 cases fail and 2 files
-(`SHIFT_sha.json`, `SHIFT_shl.json`) do not load (a generator fault: a RAM value over one byte). No bug list names them.
+Found 2026-11-23: RetroCore's ND-500 instruction corpus (`TestND500_Table13Constants.Comprehensive_Corpus_Failure_List`,
+`TestData/JsonTests/Comprehensive`, 226 files) failed in silence: the test asserted nothing while 985 cases failed. It now
+fails on any failing case; 8 are open, each named in RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`. The
+manuals are the evidence, not the microcode (owner 2026-11-23).
 
-- [ ] R1 Every failing case gets its cause and a fix at the root, or its own named entry in RetroCore's bug list. No count,
-      no tolerance, no "known" bucket: the corpus test must fail on any failing case.
-- [ ] R2 The corpus's expected values were recorded from the old CPU, not from the manual (its 104 AXI and FCONR cases did
-      not change when those instructions were fixed). Each instruction family gets expected values from ND-05.009.4 or the
-      control store; a case that only agrees with an emulator is not proof.
-- [ ] R3 Fix the generator that writes a RAM value over one byte; load the two SHIFT files.
-- [ ] R4 The same cases through nd500x; every difference to its cause. Every nd500x CPU fix goes to RetroCore with the
-      corpus run before and after.
+- [ ] R1 The 8 open cases: F acos 0.5 (4; the true value lies between two words, the manual gives no rounding rule) and
+      F atan 0.5 (4; one last bit above the true value in both emulators - every step rounds correctly, the extra bit is
+      the algorithm's own error at 23 bits: a tie in one step plus the F constant pi/6; removing it means changing the
+      algorithm, which is the owner's decision).
+- [ ] R2 The corpus's expected values came from an emulator; each instruction family gets its values checked against
+      ND-05.009.4 (the acos/atan check tool `Emulated.Tests.ND500/tools/nd500_true_value.py` is one way).
+- [ ] R5 The corpus test is `[Explicit]` (about 5.5 minutes), so the normal test run skips it: decide how it runs every time.
+- [ ] R4 nd500x on the same 38,627 cases (its `test_conformance --file F --continue`): 2,358 differ from RetroCore.
+      Each group to be decided by ND-05.009.4, then fixed in the emulator that is wrong (with the corpus run before and
+      after in both):
+      A ST bit 1 (privileged instructions allowed) set in 1,278 cases - nd500x resets with it set (`src/cpu/cpu.c`),
+      RetroCore with it clear; B CALLG 108 (nd500x traps: instruction sequence); C P=: 108 (the case sets `p` and `pc`
+      apart, nd500x has one register - corpus or runner); D TEMM1=:/TEMM2=: 216 (reset value FFFFFFFF against 0);
+      E SFILL/SFILLN 192 (nd500x sets descriptor range); F SMOVE/SMOVN of F elements 308 (nd500x copies 1 byte of 4);
+      G SSKIP/SCHPAR 72 (Z/S); H ADD/PSUM 25 (carry); I HCONV 5 (S); J F SWAP of registers 24; K INTR 0.5 4 (the
+      rounding of a half); L ENTT/RETT 10 (nd500x writes extra trap data); BMOVE prints "Invalid data type 4" 280 times
+      and still passes.
 
 ## A - Finish the debugger and hand it over (now)
 
