@@ -208,6 +208,11 @@ if [ "$status" -eq 0 ]; then
         # The program stopped on a trap (a protect violation: a read outside its domain,
         # as SINTRAN III stops it; BUGS.md H18). What it printed up to there is its output.
         echo "run: trapped ($(grep -h -m1 -E 'TRAP|protection violation' "$OUT/run.log.err" "$OUT/run.log" 2>/dev/null | head -1))" >> "$OUT/summary.txt"
+    elif grep -q '\[STOP\] Invalid instruction' "$OUT/run.log"; then
+        # The emulator stopped on a word that is no instruction (at PC 0 when the domain was
+        # linked without the PLANC library, as with a SINTRAN_ROOT whose LINKER-AUTO-PLNC job
+        # does not load it). "-- program exited" follows that stop too, so it is no clean exit.
+        echo "run: failed ($(grep -o -m1 '\[STOP\] Invalid instruction[^(]*' "$OUT/run.log"))" >> "$OUT/summary.txt"; status=1
     elif grep -q '^-- program exited' "$OUT/run.log"; then
         echo "run: ok ($(grep -oE '[0-9]+ instructions' "$OUT/run.log" | head -1))" >> "$OUT/summary.txt"
     else

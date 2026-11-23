@@ -4857,7 +4857,12 @@ Still missing (A6 in docs/TODO.md):
      `planc500-oracle.sh` run (DBP1, DBP2 and the old DBR1 alike) linked without the library
      and stopped at its first instruction ("Invalid instruction 0x00 at PC=0x00000000"; the
      linker's LINKER-AUTO-PLNC:JOB came out as repeated prompts in link.log), while the
-     script still reported "run: ok". Cause not found.
+     script still reported "run: ok". Measured afterwards: this happens with the script's
+     default `SINTRAN_ROOT` (`~/ND500USERS`); with the root the gates use
+     (`~/npc-oracle-root`) DBR1 links, runs and prints its golden again. Why the default root
+     links without the library is not found (its LINKER-AUTO-PLNC job file is the same bytes
+     as the gate root's). The script now reports such a run as `run: failed` and exits 1.
+     DBP1 on the ND-500 is still to be run with the gate root.
    - a BOOLEAN ARRAY PACKED parameter on the ND-500: what the first descriptor word holds
      (`W2 := #DCLC++...` in PKA01's listing) is not resolved; needs a run of the real object.
    - BYTES ARRAY parameters of two dimensions on the ND-100: the six-word descriptor is
