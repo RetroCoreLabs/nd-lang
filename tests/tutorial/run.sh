@@ -22,7 +22,12 @@
 #
 # Include files: every *.SYMB beside the tutorial programs is copied to the user directory
 # of the SINTRAN root first, with CR LF line ends, because $INCLUDE reads them from there.
+#
+# A program whose only messages are WARNINGs is linked and run too (ORACLE_LINK_WARNINGS=1,
+# tools/oracle/planc500-oracle.sh): PLANC-500 G still writes the object, so the program has a
+# real NAME.out beside its NAME.diag.
 set -u
+export ORACLE_LINK_WARNINGS=1
 cd "$(dirname "$0")/../.."
 root="${SINTRAN_ROOT:-$HOME/ND500USERS}"
 user="${SINTRAN_USER:-GUEST}"

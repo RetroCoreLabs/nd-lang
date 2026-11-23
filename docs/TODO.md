@@ -91,7 +91,11 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       (E7), routines inside routines (E10), two-bank code (E15).
 - [ ] C3 ND-500: REAL leftovers (B3), D5 (RK19), the inline assembly forms still refused (D4), the 5 objects that differ
       (NH01, NH02, NH04, NH06, SQ25).
-- [ ] C4 The 47 tutorial programs with no output to compare: give each a real output from the real compiler.
+- [ ] C4 The 42 tutorial programs with no output to compare. 38 the real PLANC-500 G refuses with an ERROR (the
+      program is there to show the message; its .diag is the real output, checked by the unit case
+      diag_text.messages_match_tutorial_without_output, T1212 open in TEXT-OPEN). 4 compile clean and still have no
+      output: T1014 never ends, T1308 stops the compiler with no message, T1311 and T1404 do not link
+      (docs/real-compiler-faults.md). Left: decide whether those 4 need a changed program or stay as faults.
 - Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
   refused on any machine.
 
