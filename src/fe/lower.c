@@ -147,6 +147,9 @@ typedef struct
     int loop_exit;       /* label a WHILE leaves to; -1 outside a loop */
     int sub_depth;       /* > 0: inside a local subroutine */
     int in_nested;       /* > 0: inside a routine that is declared in a routine */
+    ir_routine *dbg_owner; /* the routine whose names for a debugger (ir_frame_name) a local
+                            * declaration adds to: the routine inside a routine being lowered,
+                            * NULL: lw->routine (dbg_names_of) */
     int in_handler;      /* > 0: inside ON ... ENDON */
     uint32_t leave_slot; /* inside a routine that is declared in a routine: the slot
                                    of its return address; 0 elsewhere */
@@ -1524,6 +1527,12 @@ static int decl_bounds(const fe_node *d, bounds *b)
         b->ndims++;
     }
     return 1;
+}
+
+/* The routine a local declaration gives its name for a debugger to (lowerer.dbg_owner). */
+static ir_routine *dbg_names_of(lowerer *lw)
+{
+    return lw->dbg_owner != NULL ? lw->dbg_owner : lw->routine;
 }
 
 /* ---- names -------------------------------------------------------------------------- */
@@ -9338,7 +9347,7 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
         if (dt != NULL)
         {
             ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
-            ir_frame_name **at = &lw->routine->names;
+            ir_frame_name **at = &dbg_names_of(lw)->names;
             memset(nm, 0, sizeof *nm);
             nm->name = y->name;
             nm->offset = f->offset;
@@ -9448,7 +9457,7 @@ static void lower_local(lowerer *lw, const fe_node *d)
     {
         const char *dt = NULL;
         ir_frame_name *nm;
-        ir_frame_name **at = &lw->routine->names;
+        ir_frame_name **at = &dbg_names_of(lw)->names;
         if (y->type != NULL && (y->type->kind == TY_RECORD || y->type->kind == TY_POINTER ||
                                 y->type->kind == TY_ARRAY || y->type->kind == TY_REAL))
         {
@@ -10868,6 +10877,63 @@ static void check_real_places(lowerer *lw, const fe_node *r, const ir_routine *o
     }
 }
 
+/* The parameters of routine r, for a debugger (ir.h, ir_frame_name), into out->names: a value
+ * in its slot (F_SLOT in find_fsym), an array or BYTES by its descriptor, a record by the word
+ * that holds its address; none for a STANDARD routine. The locals follow them in
+ * lower_local_decl. Also for a routine inside a routine, whose slots are in the frame of the
+ * routine around it (ri->sig is laid out from that routine's frame size). */
+static void dbg_param_names(lowerer *lw, const fe_node *r, rinfo *ri, ir_routine *out)
+{
+        /* the parameters, for a debugger (ir.h, ir_frame_name): a value in its slot (F_SLOT
+         * in find_fsym), an array or BYTES by its descriptor, a record by the word that holds
+         * its address; none for a STANDARD routine. The locals follow them in
+         * lower_local_decl */
+        int k;
+        ir_frame_name **at = &out->names;
+        for (k = 0; k < ri->sig.nparams && (uint32_t)k < r->nformals; k++)
+        {
+            const char *dt = NULL;
+            const fe_type *ft;
+            if (ri->sig.standard || r->formals[k] == NULL || r->formals[k]->name == NULL)
+            {
+                continue;
+            }
+            ft = r->formals[k]->type;
+            if (ri->sig.is_desc[k] || ri->sig.is_rec[k])
+            {
+                /* an array or BYTES: the three words of its descriptor (address for
+                 * index 0, lowest, highest index); a record: the word that holds its
+                 * address. ND-100: words of 2 bytes, WORD addresses (CP 1.5, CP 3.4);
+                 * ND-500: words of 4 bytes, BYTE addresses (PLANC-500 G, probes GEN35,
+                 * GEN08: docs/be-nd500/code-patterns.md 1.5 and 3.4). The same texts,
+                 * read by the debugger of each machine (docs/debug-types.md). */
+                if (ft == NULL ||
+                    (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
+                                            ft->kind != TY_ARRAY || ft->base == NULL ||
+                                            /* a row of bits: what its descriptor holds
+                                             * was not measured */
+                                            (ft->packed && ft->base->kind == TY_BOOLEAN))))
+                {
+                    continue;
+                }
+                dt = ri->sig.is_desc[k] ? dbg_type_of(lw, "desc ", ft->base, NULL, "")
+                                        : dbg_type_of(lw, "ref ", ft, NULL, "");
+                if (dt == NULL)
+                {
+                    continue;
+                }
+            }
+            ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+            memset(nm, 0, sizeof *nm);
+            nm->name = r->formals[k]->name;
+            nm->offset = ri->sig.offset[k];
+            nm->size = ri->sig.size[k];
+            nm->dbg_type = dt;
+            *at = nm;
+            at = &nm->next;
+        }
+}
+
 /* A routine inside a routine: a local subroutine of the frame of the one around it. */
 static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
 {
@@ -10911,6 +10977,12 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
     out->out_size = ri->sig.out_size;
     out->out_real = ri->sig.out_real;
+    /* for a debugger: its parameters, and (dbg_owner) the locals it declares; they lie in
+     * the frame of the routine around it, at B + offset like that routine's own */
+    dbg_param_names(lw, r, ri, out);
+    ir_routine *saved_owner = lw->dbg_owner;
+    const ir_routine *around = dbg_names_of(lw);
+    lw->dbg_owner = out;
     emit_jump(lw, past, r);
     s = emit(lw, IRS_SUB_ENTRY, r);
     s->label = out->sub_label;
@@ -10929,6 +11001,25 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
         out->frame_size = lw->routine->frame_size;
     }
     lw->in_nested--;
+    lw->dbg_owner = saved_owner;
+    {
+        /* then the names of the routine around it that it sees: those declared before it
+         * (all its list holds now: what comes after is added later), same frame */
+        ir_frame_name **at = &out->names;
+        const ir_frame_name *o;
+        while (*at != NULL)
+        {
+            at = &(*at)->next;
+        }
+        for (o = around->names; o != NULL; o = o->next)
+        {
+            ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+            *nm = *o;
+            nm->next = NULL;
+            *at = nm;
+            at = &nm->next;
+        }
+    }
     lw->leave_slot = saved_leave; /* 0 at depth 1; at depth 2 the slot of the routine around */
     lw->loop_exit = saved_exit;
     lw->sub_depth = saved_depth;
@@ -10983,56 +11074,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->out_size = ri->sig.out_size;
         out->in_real = ri->sig.in_real;
         out->out_real = ri->sig.out_real;
-        {
-            /* the parameters, for a debugger (ir.h, ir_frame_name): a value in its slot (F_SLOT
-             * in find_fsym), an array or BYTES by its descriptor, a record by the word that holds
-             * its address; none for a STANDARD routine. The locals follow them in
-             * lower_local_decl */
-            int k;
-            ir_frame_name **at = &out->names;
-            for (k = 0; k < ri->sig.nparams && (uint32_t)k < r->nformals; k++)
-            {
-                const char *dt = NULL;
-                const fe_type *ft;
-                if (ri->sig.standard || r->formals[k] == NULL || r->formals[k]->name == NULL)
-                {
-                    continue;
-                }
-                ft = r->formals[k]->type;
-                if (ri->sig.is_desc[k] || ri->sig.is_rec[k])
-                {
-                    /* an array or BYTES: the three words of its descriptor (address for
-                     * index 0, lowest, highest index); a record: the word that holds its
-                     * address. ND-100: words of 2 bytes, WORD addresses (CP 1.5, CP 3.4);
-                     * ND-500: words of 4 bytes, BYTE addresses (PLANC-500 G, probes GEN35,
-                     * GEN08: docs/be-nd500/code-patterns.md 1.5 and 3.4). The same texts,
-                     * read by the debugger of each machine (docs/debug-types.md). */
-                    if (ft == NULL ||
-                        (ri->sig.is_desc[k] && (ri->sig.is_desc[k] != 1 ||
-                                                ft->kind != TY_ARRAY || ft->base == NULL ||
-                                                /* a row of bits: what its descriptor holds
-                                                 * was not measured */
-                                                (ft->packed && ft->base->kind == TY_BOOLEAN))))
-                    {
-                        continue;
-                    }
-                    dt = ri->sig.is_desc[k] ? dbg_type_of(lw, "desc ", ft->base, NULL, "")
-                                            : dbg_type_of(lw, "ref ", ft, NULL, "");
-                    if (dt == NULL)
-                    {
-                        continue;
-                    }
-                }
-                ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
-                memset(nm, 0, sizeof *nm);
-                nm->name = r->formals[k]->name;
-                nm->offset = ri->sig.offset[k];
-                nm->size = ri->sig.size[k];
-                nm->dbg_type = dt;
-                *at = nm;
-                at = &nm->next;
-            }
-        }
+        dbg_param_names(lw, r, ri, out);
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;

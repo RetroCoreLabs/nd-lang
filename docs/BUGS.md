@@ -4779,15 +4779,44 @@ the exact decimal of the bits readMemory gives and against the print); every ele
 array is read back with readMemory. `planc_dap_views_RH01_100`: REAL on the ND-100. Unit tests of
 the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 texts).
 
+**Built 2026-11-23, later:** routines inside a routine, the step rule, and REAL in a logpoint.
+
+- A routine inside a routine (ENTD, PLANC-500 G: docs/be-nd500/code-patterns.md 2.4) is a frame
+  of the stack trace. The ND-500 back end now writes its name (`.stabs` N_FUN at its ENTD label,
+  src/be-nd500/emit.c `nested_enter`) and the front end its parameters, its own locals and the
+  names of the routine around it declared before it, all at B + offset of that routine's frame
+  (src/fe/lower.c `dbg_param_names`, `lowerer.dbg_owner`). nd500x finds its caller in the slot
+  that the `L =: B.x` after the ENTD names, in the same frame (src/debugger/dap_adapter.c
+  `map_nested_return`). Gate `planc_dap_views_BE15_500` (24 checks): ADD called by NEST, then
+  twice by TWICE, the chains ADD-NEST-MAIN and ADD-TWICE-NEST-MAIN with the line of each, K, M
+  and ACC in ADD's Locals against what the program computes.
+- The step rule is now the depth of the call chain (the frames the stack trace shows), not B:
+  over = as deep as at the start or less, out = less. B alone was wrong for a routine inside a
+  routine (same B as the routine around it: stepOut from ADD would have run on to MAIN; this
+  was reasoned from the code, the old binary was not run on BE15) and is not safe for a
+  routine with INISTACK (ENTM: B is the bottom of its own stack array, src/cpu/instructions/
+  CALL/Entm.c, so it lies wherever that array lies in the data). Gates: BE15 (stepOut ADD to
+  NEST line 34 and to TWICE line 29, next ADD 25 -> 26 -> TWICE 30), `planc_dap_views_BE28_500`
+  (15 checks; OS has INISTACK stk2: next over DBL, stepOut to MAIN line 50, stepIn into DBL,
+  stepOut back to OS line 25), `planc_dap_500` (BE01, 51 checks) unchanged. Not measured: a
+  program whose own-stack array lies BELOW the caller's B (in BE28 stk2 is declared after
+  stack, so B rose there too); the new rule does not look at B, so the order does not matter
+  to it.
+- A logpoint `{NAME}` of a REAL (`real 4`, `real 8`) gives the same text as the Variables view
+  (`map_real_text`, shared by both). Gate `planc_dap_views_DBR1_500` 61 checks: a logpoint on
+  line 42 with LR, LD, GR and GD, each equal to the view's text, which is checked against the
+  bits readMemory gives.
+- nd100x said nothing to the client for a logpoint: it did not stop (right) but wrote the
+  message only to its own log (src/cpu/cpu_bkpt.c), though it announces supportsLogPoints. Now
+  the message goes to the debugger (`bkpt_set_log_hook`), which replaces each `{NAME}` (a Local
+  of the routine of the PC, a Global; a word, a byte or a `real 6`) by the text the Variables
+  view shows (`scalar_value_text`, shared by both) and sends it as an output event. Gate
+  `planc_dap_views_RH01_100`: a logpoint on line 16 with A, B, K and G.
+
 Still missing:
 
-1. A routine inside a routine (ENTD) has no frame of its own: the stack shows it in place of the
-   routine around it, and that routine's caller follows. Not measured.
-2. The step rule takes "a frame that called this one" as "B lower than at the start", measured on
-   one program (BE01: B 0x08000004 in MAIN, 0x0800001C in LOC). A routine with its own stack
-   (INISTACK in a routine, ENTM) has not been measured.
-3. A logpoint (`{NAME}` in its message) reads a name of the map by nd500x's `map_type_of`
-   (src/debugger/dap_adapter.c), which knows whole numbers of 1, 2 and 4 bytes only: a REAL
-   (`real 4`, `real 8`) gets no value there. Before 2026-11-23 a REAL was `4 bytes` and was shown
-   as a whole number, which was wrong. Not built: the logpoint text has to go through
-   `nd500_fx_text` the same way the Locals view does.
+1. A routine inside a routine inside a routine: it gets its own names and those of the routine
+   directly around it, not those of the routine around that one (`lower_routine_inside` copies
+   one level). Not built.
+2. A two-dimension array in a routine on the ND-500 (BE15 `GRID`, measured: 0 children)
+   does not open to its elements; why was not read. Not built.

@@ -2017,6 +2017,8 @@ static uint32_t inner_fe_end(const ir_stmt *s, uint32_t around)
     return around;
 }
 
+static void dbg_routine_names(emitter *em, const ir_routine *rt, const char *label);
+
 /* The entry of a routine declared inside a routine: opens its pool of temporaries and
  * writes its label and ENTD. */
 static void nested_enter(emitter *em, const ir_stmt *s)
@@ -2059,6 +2061,17 @@ static void nested_enter(emitter *em, const ir_stmt *s)
     forget_everything(em);
     rm->go_pos = -1;
     out(em, "L%d:\n", em->label_base + s->label);
+    {
+        /* for a debugger: the routine's name at its ENTD and its parameters and locals,
+         * which lie in the frame of the routine around it (dbg_routine_names) */
+        char lab[32];
+        const ir_routine *in = nested_of(em, s->slot);
+        snprintf(lab, sizeof lab, "L%d", em->label_base + s->label);
+        if (in != NULL)
+        {
+            dbg_routine_names(em, in, lab);
+        }
+    }
     out(em, "        entd\n");
     out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
 }

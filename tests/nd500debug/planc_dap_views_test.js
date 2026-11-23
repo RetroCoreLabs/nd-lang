@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is BE35, BE14 or DBR1: which probe, which lines and which values (the table `cases` below). planc -g writes the type
+// CASE is BE35, BE14, DBR1, BE15 or BE28: which probe, which lines and which values (the table `cases` below). planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), ndlink -m puts it in the
 // GLOBAL and LOCAL lines of the map, nd500x reads memory by it. The values expected are read off the source text and
 // what the real compiler's program printed (OUT_FILE); the address of each array element is checked against the
@@ -152,6 +152,44 @@ const cases = {
                     ['Globals/GR', 4, 0.1, 0.00005], ['Globals/GD', 8, 2.5, 0.00005]],
             },
         ],
+        // a logpoint on line 42 (`p(lb(2))`, still in LOC, nothing of these changed since line 41): each {NAME} must be
+        // the text the Variables view showed for it on line 41, which is checked there against the bits in memory
+        logpoint: { line: 42, message: 'LR={LR} LD={LD} GR={GR} GD={GD}',
+            from: [['LR', 'Locals/LR'], ['LD', 'Locals/LD'], ['GR', 'Globals/GR'], ['GD', 'Globals/GD']] },
+    },
+    // BE15: routines inside the routine NEST (PLANC-500 G makes no frame for them: ENTD, the return address kept in a
+    // slot of NEST's frame, docs/be-nd500/code-patterns.md 2.4). ADD on `acc + k * m =: acc` (line 25) three times:
+    // called by NEST on line 33 (add(10)), then by TWICE on lines 28 and 29 (add(1), add(2)), TWICE called by NEST on
+    // line 36; NEST called by MAIN on line 76 (p(nest(3))). ACC before each: 0, 30, 33; the program
+    // prints 546 = grid(2,1) * 100 + grid(1,2) + twice = 500 + 7 + (30 + 3 + 6)
+    BE15: {
+        stops: [
+            // the Locals of ADD: its parameter K, then M, ACC and GRID of NEST (declared before ADD), all in NEST's
+            // frame; the same places as NEST's own Locals one frame down (`same`)
+            { line: 25, frames: [['ADD', 25], ['NEST', 33], ['MAIN', 76]], want: { 'Locals/K': 10, 'Locals/M': 3, 'Locals/ACC': 0 },
+                count: {}, arrays: [], pointers: [],
+                // out of ADD (no frame of its own) back to NEST: the next line of NEST
+                steps: [['stepOut', [['NEST', 34], ['MAIN', 76]]]] },
+            { line: 25, frames: [['ADD', 25], ['TWICE', 28], ['NEST', 36], ['MAIN', 76]],
+                want: { 'Locals/K': 1, 'Locals/M': 3, 'Locals/ACC': 30 }, count: {}, arrays: [], pointers: [],
+                steps: [['stepOut', [['TWICE', 29], ['NEST', 36], ['MAIN', 76]]]] },
+            { line: 25, frames: [['ADD', 25], ['TWICE', 29], ['NEST', 36], ['MAIN', 76]],
+                want: { 'Locals/K': 2, 'Locals/M': 3, 'Locals/ACC': 33 }, count: {}, arrays: [], pointers: [],
+                // next stays in ADD (its ENDROUTINE line), the next one goes on in TWICE
+                steps: [['next', [['ADD', 26], ['TWICE', 29], ['NEST', 36], ['MAIN', 76]]],
+                    ['next', [['TWICE', 30], ['NEST', 36], ['MAIN', 76]]]] },
+        ],
+    },
+    // BE28: OS has a stack of its own (INISTACK stk2: ENTM, its B is the bottom of stk2, docs/be-nd500/code-patterns.md
+    // 2.1, probe GEN34). On `dbl(p) =: loc` (line 24) for os(3) (MAIN line 49) and os(5) (line 50): next goes over the
+    // call of DBL, stepIn goes into it, stepOut comes back to the next line of the caller
+    BE28: {
+        stops: [
+            { line: 24, frames: [['OS', 24], ['MAIN', 49]], want: { 'Locals/P': 3 }, count: {}, arrays: [], pointers: [],
+                steps: [['next', [['OS', 25], ['MAIN', 49]]], ['stepOut', [['MAIN', 50]]]] },
+            { line: 24, frames: [['OS', 24], ['MAIN', 50]], want: { 'Locals/P': 5 }, count: {}, arrays: [], pointers: [],
+                steps: [['stepIn', [['DBL', 6], ['OS', 24], ['MAIN', 50]]], ['stepOut', [['OS', 25], ['MAIN', 50]]]] },
+        ],
     },
 };
 
@@ -241,7 +279,10 @@ async function main() {
     check(init.success, 'initialize failed');
     const attach = await c.request('attach', { mapFile: run.map, sourceFile: src });
     check(attach.success, 'attach failed: ' + JSON.stringify(attach));
-    const bp = await c.request('setBreakpoints', { source: { path: src }, breakpoints: cs.stops.map((s) => ({ line: s.line })) });
+    const bps = [...new Set(cs.stops.map((s) => s.line))].map((line) => ({ line }));
+    if (cs.logpoint) bps.push({ line: cs.logpoint.line, logMessage: cs.logpoint.message });
+    const seen = new Map();   // the Variables view's text of every variable, by path, at the stop where it was shown
+    const bp = await c.request('setBreakpoints', { source: { path: src }, breakpoints: bps });
     check(bp.success && bp.body.breakpoints.every((b) => b.verified), 'the breakpoints are not verified: ' + JSON.stringify(bp.body));
     await c.request('configurationDone');
     let tid = 1;
@@ -256,6 +297,7 @@ async function main() {
         check(JSON.stringify(fr) === JSON.stringify(stop.frames), 'the frames on line ' + stop.line + ' are ' + JSON.stringify(fr) +
             ', expected ' + JSON.stringify(stop.frames));
         const vars = await walk(c, st.body.stackFrames[0].id, 4);
+        for (const [k, v] of vars) seen.set(k, v.value);
         let shown = 0;
         for (const [p, want] of Object.entries(stop.want)) {
             const v = vars.get(p);
@@ -311,7 +353,26 @@ async function main() {
                 p + ' = ' + (v && v.value) + ', expected the address of ' + target + ' ' + (to && to.mem));
         }
         console.log('line ' + stop.line + ': ' + shown + ' values checked, ' + vars.size + ' variables shown');
+        // steps from this stop: each must stop with the call chain given (routine, line of each frame)
+        for (const [kind, want] of stop.steps || []) {
+            await c.request(kind, { threadId: tid });
+            await c.until((m) => m.type === 'event' && m.event === 'stopped', kind + ' from line ' + stop.line, 300000);
+            const sst = await c.request('stackTrace', { threadId: tid });
+            const got = sst.body.stackFrames.map((f) => [f.name.split(/\s+/)[0], f.line]);
+            console.log(kind + ': ' + JSON.stringify(got));
+            check(JSON.stringify(got) === JSON.stringify(want), kind + ' from line ' + stop.line + ' stopped in ' +
+                JSON.stringify(got) + ', expected ' + JSON.stringify(want));
+        }
         await c.request('continue', { threadId: tid });
+    }
+    if (cs.logpoint) {
+        const lp = cs.logpoint;
+        const head = lp.message.split('=')[0] + '=';
+        const log = await c.until((m) => m.type === 'event' && m.event === 'output' && m.body.output.startsWith(head),
+            'the logpoint text', 300000);
+        const want = lp.from.reduce((txt, [n, path]) => txt.replace('{' + n + '}', String(seen.get(path))), lp.message);
+        console.log('logpoint: ' + log.body.output.trim() + ' (the Variables view: ' + want + ')');
+        check(log.body.output.trim() === want, 'the logpoint said ' + JSON.stringify(log.body.output) + ', expected ' + want);
     }
     const code = await Promise.race([run.ended, new Promise((r) => setTimeout(() => r('timeout'), 300000))]);
     check(code === 0, 'planc-run ended with ' + code);

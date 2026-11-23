@@ -161,6 +161,10 @@ const cases = {
         count: {},
         arrays: [],
         reals: [['Locals/A', 18, 0.005], ['Locals/B', 6, 0.005], ['Globals/G', 18, 0.005]],
+        // a logpoint on line 16 (`OUTPUT(1,'I4',k)`, nothing of these changed since line 15): each {NAME} must be the
+        // text the Variables view showed for it on line 15 (the REALs there checked against the words in memory)
+        logpoint: { line: 16, message: 'A={A} B={B} K={K} G={G}',
+            from: [['A', 'Locals/A'], ['B', 'Locals/B'], ['K', 'Locals/K'], ['G', 'Globals/G']] },
     },
 };
 
@@ -370,8 +374,17 @@ async function main() {
     if (t.failed) {
         for (const [k, x] of v) console.log(k + ' = ' + x.value + '   [' + x.type + ']' + (x.memoryReference !== undefined ? ' @' + x.memoryReference : ''));
     }
-    await c.request('setBreakpoints', { source: { path: src }, breakpoints: [] });
+    const lp = cs.logpoint;
+    await c.request('setBreakpoints', { source: { path: src }, breakpoints: lp ? [{ line: lp.line, logMessage: lp.message }] : [] });
     await c.request('continue', { threadId: tid });
+    if (lp) {
+        const head = lp.message.split('=')[0] + '=';
+        const log = await c.until((m) => m.type === 'event' && m.event === 'output' && m.body.output.startsWith(head),
+            'the logpoint text', 300000);
+        const want = lp.from.reduce((txt, [n, path]) => txt.replace('{' + n + '}', String(v.get(path) && v.get(path).value)), lp.message);
+        console.log('logpoint: ' + log.body.output.trim() + ' (the Variables view: ' + want + ')');
+        check(log.body.output.trim() === want, 'the logpoint said ' + JSON.stringify(log.body.output) + ', expected ' + want);
+    }
     const code = await Promise.race([run.ended, new Promise((r) => setTimeout(() => r('timeout'), 300000))]);
     check(code === 0, 'planc-run ended with ' + code);
     const out = fs.readFileSync(outFile, 'latin1').replace(/\r/g, '');
