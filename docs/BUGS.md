@@ -4617,17 +4617,23 @@ Left, with the reason:
   `xmk_open_port` (9), `enqueue` (8), `xmk_send` (7).
 - `runtime/ndlibscreen/vt100.c`, `vt_read_key` (120 lines, the escape-sequence reader).
 
-## P1 - npl --tokens puts a `#` name at the end of a line on the next line (OPEN, found 2026-11-02)
+## P1 - npl --tokens puts a `#` name at the end of a line on the next line (FIXED 2026-11-23)
 
-What: in `tests/npl/probes/Y703-HS-A-END.npl` (line 2 `A:=#A`) and `Y718-HS-2H-EOL.npl`, `npl --tokens` gives the `#A`
-at the end of line 2 the line 3, column 3 to 5 - on top of `RBUS` there. The compiled output is not touched; only the token
-list for the editor is wrong.
-Seen by: `vscode-npl/tests/grammar-test.js` (`npm test`, one check failed: "number: 2 coloured differently from the
-compiler") with `npl.exe` built 2026-11-02 from the tree at d03dd0a7 and later. With the `npl.exe` that was in `build/win`
-before (built on a date that was not checked) the same test passed (360 checks, 0 failed, the same day). The last change to
-`src/npl` is d03dd0a7 (2026-10-31), so it is the likely place; NOT VERIFIED.
-Where to look: the place where `npl --tokens` takes the line of a token, for a `#` name read up to the end of the line (the
-scanner might read the line end before the token is written; a guess, not checked).
+What: in `tests/npl/probes/Y703-HS-A-END.npl` (line 2 `A:=#A`) and `Y718-HS-2H-EOL.npl`, `npl --tokens` gave the `#A`
+at the end of line 2 the line 3, column 3 to 5 - on top of `RBUS` there. The compiled output was not touched; only the token
+list for the editor was wrong. Seen by `vscode-npl/tests/run-tests.js` (the grammar check: "number: 2 coloured differently
+from the compiler").
+
+The cause: d03dd0a7 made the scanner set the line of a `#` constant that reads past the line end to the next line
+(`k->line = line + 1` in the `#` branch of the scanner in `src/npl/npl.c`), because the real compiler names that next line
+in an error at the constant (measured Y702, Y711). The token had one line field for both uses, and `npl_tokens_json` printed
+that field, so the editor got the line of the error message, not the line the text is on.
+
+The fix: each token keeps a second line, `src_line`, the line its text starts on, set once in `tok_new` and never moved;
+`npl_tokens_json` prints it. The line for errors is unchanged, so the compiled output stays the same.
+Test: `tests/npl/test_npl.c`, in `test_tokens_and_names`, `SUBR S / A:=#A / RBUS` must give a number token on line 2,
+columns 3 to 5, and nothing at line 3 column 3 (2 checks failed before the fix, 0 after). `npl_unit_tests` 3051 checks,
+1475 probes equal; ctest `-R npl` 4 of 4 passed; `run-tests.js` on Windows 641 checks, 0 failed (1 failed before).
 
 ## P2 - Three Linux-only end-to-end tests do not compile on Windows (OPEN, found 2026-11-03)
 

@@ -55,7 +55,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 - [ ] B1 The owner opens a `.PLNC` file with an error in VS Code (Problems panel), and runs "run on all three" on
       `tests/tutorial/ch02/T0201.PLNC`; then remove the old `vscode/` extension folder (its `.vsix` and `node_modules`).
-- [ ] B2 BUGS.md P1: `npl --tokens` puts a `#` name at the end of a line on the next line.
 - [ ] B3 The listing with addresses and symbols beside the source: whether nd100-as and nd500-as print one is not checked;
       listing rows of more than one line are read by their rule only (no NPL program in `tests/` makes one).
 - [ ] B4 The program reads from the terminal on the ND-500 and the ND-100 (today the lines of `planc.nd500.input` and

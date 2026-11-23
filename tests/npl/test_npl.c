@@ -312,6 +312,18 @@ static void test_tokens_and_names(void)
         free(t);
     }
 
+    /* #A at the end of a line (probe Y703): the compiler counts it to the next line for its error messages, but the
+     * text is on line 2, columns 3 to 5, and the editor colours it there (BUGS.md P1) */
+    t = npl_tokens_json("SUBR S\nA:=#A\nRBUS\n", 18);
+    CHECK(t != NULL, "npl_tokens_json gave nothing for #A");
+    if (t)
+    {
+        CHECK(strstr(t, "{\"line\":2,\"col\":3,\"end\":5,\"class\":\"number\"}") != NULL,
+              "#A at the end of line 2 is not a number token on line 2: %s", t);
+        CHECK(strstr(t, "{\"line\":3,\"col\":3,") == NULL, "#A is given to line 3: %s", t);
+        free(t);
+    }
+
     memset(&r, 0, sizeof r);
     (void)npl_compile(
         SRC, sizeof SRC - 1,

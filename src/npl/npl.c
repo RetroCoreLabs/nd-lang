@@ -176,7 +176,8 @@ enum
 typedef struct
 {
     int type;
-    int line; /* 1-based source line */
+    int line; /* 1-based source line; the line the compiler counts the token to (a #A at a line end: the next one) */
+    int src_line; /* 1-based line the text of the token starts on, for the editor (npl --tokens) */
     int col,
         ecol; /* start and end column in the line (0-based, end exclusive); the text of a MAC line or command runs to the end of the line */
     long val; /* TK_NUM */
@@ -227,6 +228,7 @@ static Tok *tok_new(Toks *ts, int type, int line)
     memset(k, 0, sizeof *k);
     k->type = type;
     k->line = line;
+    k->src_line = line;
     k->col = ts->pcol;
     k->ecol = -1;
     return k;
@@ -2340,7 +2342,7 @@ char *npl_tokens_json(const char *src, size_t len)
             continue;
         }
         snprintf(num, sizeof num,
-                 "%s{\"line\":%d,\"col\":%d,\"end\":%d,\"class\":", first ? "\n" : ",\n", t->line,
+                 "%s{\"line\":%d,\"col\":%d,\"end\":%d,\"class\":", first ? "\n" : ",\n", t->src_line,
                  t->col, end);
         buf_str(&b, num);
         grammar_string(&b, cls);
