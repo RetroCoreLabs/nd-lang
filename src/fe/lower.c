@@ -131,6 +131,15 @@ typedef struct rctx
     size_t capsyms;
 } rctx;
 
+/* One routine around a routine inside a routine, for a debugger: the routine whose names
+ * (ir_frame_name) the inner one also sees, and the one around that (NULL: none). A routine
+ * C in B in A sees B's names and A's; all lie in A's frame, at B + offset (lower_routine_inside). */
+struct dbg_level
+{
+    const ir_routine *owner;
+    const struct dbg_level *up;
+};
+
 typedef struct
 {
     planc_result *res;
@@ -150,7 +159,10 @@ typedef struct
     ir_routine *dbg_owner; /* the routine whose names for a debugger (ir_frame_name) a local
                             * declaration adds to: the routine inside a routine being lowered,
                             * NULL: lw->routine (dbg_names_of) */
-    int in_handler;      /* > 0: inside ON ... ENDON */
+    const struct dbg_level *dbg_around;  /* the routines around the routine inside a routine
+                                         * being lowered, innermost first (dbg_level); NULL:
+                                         * none */
+    int in_handler;     /* > 0: inside ON ... ENDON */
     uint32_t leave_slot; /* inside a routine that is declared in a routine: the slot
                                    of its return address; 0 elsewhere */
     int on_error;        /* 1 + label of the ON ROUTINEERROR handler in force, or 0 */
@@ -1175,10 +1187,28 @@ static int dbg_array_put(const lowerer *lw, const fe_type *t, const fe_sym *y, i
 {
     char tmp[64];
     const target_layout *L = fe_layout(lw->res->opt.data_layout);
+    /* at most three dimensions: their order in memory is measured for three (probe DA3D on
+     * PLANC-500 G and PLANC-100: the last index counts fastest); more have no text */
     if (y == NULL || t == NULL || t->kind != TY_ARRAY || t->base == NULL || y->nbounds < 1 ||
-        y->nbounds > 2 || dim >= (int)y->nbounds)
+        y->nbounds > 3 || dim >= (int)y->nbounds)
     {
         return 0;
+    }
+    if (dim == 0 && y->nbounds > 2 && lw->res->opt.data_layout == 100)
+    {
+        /* BYTES of three dimensions on the ND-100: whether an unused byte lies in front of
+         * them (fe_bytes_pad) is measured for one and two dimensions only */
+        const fe_type *e = t;
+        uint32_t es = 0;
+        uint32_t ea = 0;
+        while (e != NULL && e->kind == TY_ARRAY)
+        {
+            e = e->base;
+        }
+        if (e == NULL || !storage_of(lw, e, &es, &ea) || es == 1)
+        {
+            return 0;
+        }
     }
     if (dim == 0 && t->packed && t->base->kind == TY_BOOLEAN)
     {
@@ -1277,7 +1307,7 @@ static int dbg_record_put(const lowerer *lw, const fe_type *t, char *buf, size_t
 
 /* The text of type t, for a data-element or component whose bounds are those of y (the sym that
  * holds them; NULL: no bounds). 0 when the type has a part that has no text: an array of more
- * than two dimensions or without bounds, or a size that is not known. Sizes and offsets are the
+ * than three dimensions or without bounds, or a size that is not known. Sizes and offsets are the
  * front end's layout (fe_sym.size and offset, the element table of the layout, storage_of).
  * esize: the bytes of a simple type as the place it lies in gives them (a component, an element
  * of a placed array); 0: from the type. */
@@ -10981,7 +11011,10 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
      * the frame of the routine around it, at B + offset like that routine's own */
     dbg_param_names(lw, r, ri, out);
     ir_routine *saved_owner = lw->dbg_owner;
-    const ir_routine *around = dbg_names_of(lw);
+    struct dbg_level level;
+    level.owner = dbg_names_of(lw);
+    level.up = lw->dbg_around;
+    lw->dbg_around = &level;
     lw->dbg_owner = out;
     emit_jump(lw, past, r);
     s = emit(lw, IRS_SUB_ENTRY, r);
@@ -11002,22 +11035,31 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     }
     lw->in_nested--;
     lw->dbg_owner = saved_owner;
+    lw->dbg_around = level.up;
     {
-        /* then the names of the routine around it that it sees: those declared before it
-         * (all its list holds now: what comes after is added later), same frame */
+        /* then the names of the routines around it that it sees: those of the routine
+         * directly around it declared before it (all its list holds now: what comes after is
+         * added later), then those of the routine around that one, and so on out to the
+         * outermost. A routine around it that is itself inside a routine gets the names of
+         * its own outer routines only when it ends, so each level is copied from its own
+         * list, not from the one around it. Same frame for all of them. */
         ir_frame_name **at = &out->names;
+        const struct dbg_level *lv;
         const ir_frame_name *o;
         while (*at != NULL)
         {
             at = &(*at)->next;
         }
-        for (o = around->names; o != NULL; o = o->next)
+        for (lv = &level; lv != NULL; lv = lv->up)
         {
-            ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
-            *nm = *o;
-            nm->next = NULL;
-            *at = nm;
-            at = &nm->next;
+            for (o = lv->owner->names; o != NULL; o = o->next)
+            {
+                ir_frame_name *nm = fe_alloc(lw->res, sizeof *nm);
+                *nm = *o;
+                nm->next = NULL;
+                *at = nm;
+                at = &nm->next;
+            }
         }
     }
     lw->leave_slot = saved_leave; /* 0 at depth 1; at depth 2 the slot of the routine around */

@@ -19,6 +19,7 @@ Locals and Globals views to their elements and components.
 | `TYPE(LO:HI)` | an array of one dimension, the element of the lowest index first |
 | `TYPE(LO:HI)+1` | the same, with the first element in the second byte of the first word: BYTES with an odd lowest index (`fe_bytes_pad`) |
 | `TYPE(LO2:HI2)(LO1:HI1)` | an array of two dimensions, `m(LO1:HI1,LO2:HI2)`: the last group is the FIRST dimension, its element a row; rows lie one behind the other, the last index counting fastest (`data-patterns.md` 2.15, `record-patterns.md` 2.2). With `+1` behind it: BYTES whose lowest index, counted as `LO1 * (HI2 - LO2 + 1) + LO2`, is odd (`fe_bytes_pad`) |
+| `TYPE(LO3:HI3)(LO2:HI2)(LO1:HI1)` | an array of three dimensions, `c(LO1:HI1,LO2:HI2,LO3:HI3)`, read the same way: the last group the first dimension, its element the array of the two groups before it; the last index counts fastest (probe DA3D, PLANC-500 G and PLANC-100 F). No text for more than three dimensions, nor for BYTES of three on the ND-100 |
 | `bit(LO:HI)+F` | BOOLEAN ARRAY PACKED: element i is bit `F + (i - LO)` counted from the TOP bit of the array's first byte (bit 0 the top bit of byte 0, bit 8 the top bit of byte 1); F is the bit of LO (`fe_bit_element` in `src/fe/layout.inc`, measured with PKL1, PKM9) |
 | `at TYPE` | a pointer: one word, the WORD address of a TYPE; NIL is 0 (`record-patterns.md` 1.1, 1.4). It opens to one child, `IND`, the value it points at |
 | `at ^K` | a pointer to the record it is a component of (K = 1), or to the record K - 1 records further out: `node POINTER : next` inside `node` is `at ^1`, so a record that points at itself has a text of its own size |
@@ -164,7 +165,10 @@ as they were, because something reads them or because they are not changed yet:
 A data-element or local whose type has a part below gets the old text (its size only) or no
 line at all; nothing is guessed:
 
-- arrays of more than two dimensions: the front end keeps the bounds of two (`fe_sym.bound_lo[2]`);
+- arrays of more than three dimensions: the front end keeps their bounds (`FE_MAX_BOUNDS`), but
+  the order of their elements in memory is measured for three only (probe DA3D: the last index
+  counts fastest on PLANC-500 G and PLANC-100 F); BYTES of three dimensions on the ND-100: whether
+  an unused byte lies in front of them was not measured;
 - a pointer to an array or to BYTES: three words (`data-patterns.md` section 5), what they hold
   was not measured; shown by its size;
 - a BOOLEAN ARRAY PACKED parameter: what its descriptor holds was not measured; no line;
@@ -179,6 +183,9 @@ A component of a RECORD PACKED is shown without its sign: `bits` is the bits as 
 ND-500: `tests/nd500debug/planc_dap_views_test.js` (ctest `planc_dap_views_*_500`): BE35 (records,
 arrays of records, the record parameter R of GETV at the address of R1 and of RA(3), the array of
 records LA in a frame), BE14 (RECORD PACKED, BYTES of the module, the BYTES NM and SH in a frame),
+DBN1 (a routine inside a routine inside a routine sees the names of both routines around it; a
+two-dimension array GRID in a frame, row by row), DA3E (an array of three dimensions in the module,
+`4 bytes(1:3)(0:2)(0:1)`, opened down to its elements),
 DBR1 (an INTEGER ARRAY part and BYTES as parameters through their descriptors, a record parameter,
 an array and BYTES in a frame, REAL and REAL8 of the module and of a routine: each REAL against the
 exact decimal of the bits `readMemory` gives and against the print). Every element of a simple

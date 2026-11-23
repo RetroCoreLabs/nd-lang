@@ -37,10 +37,11 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       repeat it). The console input trace (`ND100X_INPUT_TRACE`, kept by `planc100-oracle.sh` on a failure) shows the next
       one; read it, find the cause, fix it.
 - [ ] A5 The old value beside the new one when a value changed (VS Code shows only the colour) - the owner decides whether.
-- [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5): arrays of more than two
-      dimensions, pointers to arrays or BYTES, packed BOOLEAN parameters, two-dimension BYTES parameters (the ND-100
-      compiler refuses those routines); a routine two levels deep does not see the outermost routine's names; a
-      two-dimension array in an ND-500 routine does not open. Each needs a probe on the real compiler first.
+- [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
+      pointers to arrays or BYTES, packed BOOLEAN parameters, two-dimension BYTES parameters (the ND-100 compiler
+      refuses those routines); arrays of more than three dimensions; our compiler does not index a three-dimension
+      array (probe DA3D holds the real output) and has no ND-100 test of one. Each needs a probe on the real compiler
+      first.
 - [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
       1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
       other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count

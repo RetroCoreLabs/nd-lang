@@ -76,7 +76,7 @@ if(NODE_EXECUTABLE)
   # Records, arrays of records, BYTES and the call chain on the ND-500
   # (tests/nd500debug/planc_dap_views_test.js; each probe on a port of its own, from 4594)
   set(_views500_port 4594)
-  foreach(_probe BE35 BE14 DBR1 BE15 BE28)
+  foreach(_probe BE35 BE14 DBR1 BE15 BE28 DBN1 DA3E)
     add_test(NAME planc_dap_views_${_probe}_500
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd500debug/planc_dap_views_test.js
                      ${_probe} $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle/be/${_probe}.PLNC

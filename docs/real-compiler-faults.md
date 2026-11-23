@@ -860,3 +860,10 @@ These come up in the same entries but the entries do not call them faults:
 - `STL19`: `bit_position(n)` with a plain INTEGER prints INVALID PARAMETER LIST "BIT_POSITI", the word cut to ten letters; `bit_size(n)` and `size(n)` take the same text without a message.
 - `STD06`: `2 mod 3 =: n` with `INTEGER : mod` declared gives EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD". Not built; `docs/BUGS.md` A6.
 - `CSX22`, `CSX28`: before the module, `7 RETURN` gives MISPLACED STATEMENT and ILLEGAL DATA TYPE with no warning, and `7 OUTPUT` gives EXPECTS "(" with no warning; but `7 ELSE`, `7 ENDIF`, `7 FOR`, `7 CASE`, `7 WHILE`, `7 ROUTINE` all give the warning first (`CSX23` to `CSX27`, `CSX29`). Only ELSE and ENDIF are built; `docs/BUGS.md` B2.
+
+## Start values of an array of three dimensions (2026-11-23)
+
+- PLANC-500 G and PLANC-100 F, `tests/oracle/be/DA3E` (first form, not kept): `INTEGER ARRAY ARRAY ARRAY :
+  cube(0:1,0:2,1:3) := (1,2,...,777)`, one flat list of 18 values, gives ILLEGAL SYNTAX "" and INCONSISTENT
+  DIMENSIONS "CUBE". The form both take is one list per dimension: `(((1,2,3),(11,12,13),(21,22,23)),(...))`
+  (the probe as it is now). Our front end takes the flat list without a message: `docs/BUGS.md` P6.

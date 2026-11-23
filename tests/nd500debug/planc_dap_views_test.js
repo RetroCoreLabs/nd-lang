@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is BE35, BE14, DBR1, BE15 or BE28: which probe, which lines and which values (the table `cases` below). planc -g writes the type
+// CASE is BE35, BE14, DBR1, BE15, BE28, DBN1 or DA3E: which probe, which lines and which values (the table `cases` below). planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), ndlink -m puts it in the
 // GLOBAL and LOCAL lines of the map, nd500x reads memory by it. The values expected are read off the source text and
 // what the real compiler's program printed (OUT_FILE); the address of each array element is checked against the
@@ -178,6 +178,40 @@ const cases = {
                 // next stays in ADD (its ENDROUTINE line), the next one goes on in TWICE
                 steps: [['next', [['ADD', 26], ['TWICE', 29], ['NEST', 36], ['MAIN', 76]]],
                     ['next', [['TWICE', 30], ['NEST', 36], ['MAIN', 76]]]] },
+        ],
+    },
+    // DBN1: INNER inside MID inside OUTER (no frame of its own for either, ENTD: docs/be-nd500/code-patterns.md 2.4);
+    // the real PLANC-500 G and PLANC-100 both print 6 73. INNER sees its J, MID's K and MK, and OUTER's M, ACC and
+    // GRID, all in OUTER's frame. mid(10) (line 22): MK = 20; inner(10) (line 17): ACC = 0 + 10*3 + 20 = 50, then
+    // grid(1,2) = grid(2,1) + 10 = 15; inner(1) (line 18): ACC = 50 + 3 + 20 = 73, grid(1,2) = 6. GRID(1:2,0:2) is a
+    // two-dimension array in a frame: rows of 3 * 4 bytes one behind the other
+    DBN1: {
+        stops: [
+            { line: 14, frames: [['INNER', 14], ['MID', 17], ['OUTER', 22], ['MAIN', 28]],
+                want: { 'Locals/J': 10, 'Locals/K': 10, 'Locals/MK': 20, 'Locals/M': 3, 'Locals/ACC': 50, 'Locals/GRID/[2]/[1]': 5 },
+                count: { 'Locals/GRID': 2, 'Locals/GRID/[2]': 3 }, arrays: [['Locals/GRID/[2]', 4]], pointers: [] },
+            { line: 14, frames: [['INNER', 14], ['MID', 18], ['OUTER', 22], ['MAIN', 28]],
+                want: { 'Locals/J': 1, 'Locals/K': 10, 'Locals/MK': 20, 'Locals/ACC': 73, 'Locals/GRID/[1]/[2]': 15 },
+                count: {}, arrays: [], pointers: [] },
+            // OUTER after mid(10): its own Locals, GRID opened row by row; each row 12 bytes behind the one before
+            { line: 23, frames: [['OUTER', 23], ['MAIN', 28]],
+                want: { 'Locals/M': 3, 'Locals/ACC': 73, 'Locals/GRID/[1]/[2]': 6, 'Locals/GRID/[2]/[1]': 5 },
+                count: { 'Locals/GRID': 2, 'Locals/GRID/[1]': 3, 'Locals/GRID/[2]': 3 },
+                arrays: [['Locals/GRID', 12], ['Locals/GRID/[1]', 4], ['Locals/GRID/[2]', 4]], pointers: [] },
+        ],
+    },
+    // DA3E: CUBE(0:1,0:2,1:3), an INTEGER array of three dimensions with a start value, one list per dimension (a
+    // flat list of 18 is refused by PLANC-500 G and PLANC-100 F: INCONSISTENT DIMENSIONS). The last index counts
+    // fastest (probe DA3D, both real compilers): CUBE(i) is 3 * 3 * 4 = 36 bytes, CUBE(i,j) 12, an element 4
+    DA3E: {
+        stops: [
+            { line: 11, frames: [['MAIN', 11]],
+                want: Object.assign({ 'Globals/G': 18 }, each('Globals/CUBE/[0]/[0]', 1, [1, 2, 3]),
+                    each('Globals/CUBE/[0]/[2]', 1, [21, 22, 23]), each('Globals/CUBE/[1]/[1]', 1, [111, 112, 113]),
+                    each('Globals/CUBE/[1]/[2]', 1, [121, 122, 777])),
+                count: { 'Globals/CUBE': 2, 'Globals/CUBE/[0]': 3, 'Globals/CUBE/[1]/[2]': 3 },
+                arrays: [['Globals/CUBE', 36], ['Globals/CUBE/[0]', 12], ['Globals/CUBE/[1]', 12],
+                    ['Globals/CUBE/[0]/[1]', 4], ['Globals/CUBE/[1]/[2]', 4]], pointers: [] },
         ],
     },
     // BE28: OS has a stack of its own (INISTACK stk2: ENTM, its B is the bottom of stk2, docs/be-nd500/code-patterns.md

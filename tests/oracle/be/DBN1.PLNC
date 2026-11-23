@@ -1,0 +1,31 @@
+MODULE dbn1
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : outer(m)
+  INTEGER : acc
+  INTEGER ARRAY ARRAY : grid(1:2,0:2)
+  ROUTINE VOID,VOID (INTEGER) : mid(k)
+    INTEGER : mk
+    ROUTINE VOID,VOID (INTEGER) : inner(j)
+      acc + j * m + mk =: acc
+      grid(2,1) + j =: grid(1,2)
+    ENDROUTINE
+    k * 2 =: mk
+    inner(k)
+    inner(1)
+  ENDROUTINE
+  0 =: acc
+  5 =: grid(2,1)
+  mid(10)
+  p(grid(1,2))
+  acc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(3) =: g
+p(g)
+ENDROUTINE
+ENDMODULE

@@ -4812,11 +4812,47 @@ the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 t
   of the routine of the PC, a Global; a word, a byte or a `real 6`) by the text the Variables
   view shows (`scalar_value_text`, shared by both) and sends it as an output event. Gate
   `planc_dap_views_RH01_100`: a logpoint on line 16 with A, B, K and G.
+**Built 2026-11-23, later still:** names two levels out, arrays of two and three dimensions.
 
-Still missing:
+- A routine inside a routine inside a routine now sees the names of every routine around it,
+  out to the outermost: `lower_routine_inside` keeps a chain of the routines around it
+  (`lowerer.dbg_around`) and copies each level's own list. Before, it copied only the list of
+  the routine directly around it, which gets the names of its own outer routine only when it
+  ends. Probe `tests/oracle/be/DBN1` (INNER in MID in OUTER; PLANC-500 G and PLANC-100 F both
+  print 6 73). Gate `planc_dap_views_DBN1_500` (38 checks): the chain INNER-MID-OUTER-MAIN with
+  the line of each, J, MID's K and MK, OUTER's M, ACC and GRID in INNER's Locals.
+- An array of two or three dimensions now opens on the ND-500: nd500x read only one bounds
+  group of the type text, so `4 bytes(0:2)(1:2)` had no reader (BE15 GRID, 0 children). It now
+  reads one group per dimension (`map_ty_parse_strip` in src/debugger/dap_adapter.c of nd500x;
+  an element of the array is the text without its last group). The order of the elements in
+  memory for three dimensions is measured: probe `tests/oracle/be/DA3D` on PLANC-500 G and
+  PLANC-100 F prints the 18 elements of cube(0:1,0:2,1:3) through a one-dimension equivalence,
+  the last index counting fastest, as for two. The front end keeps up to `FE_MAX_BOUNDS` (8)
+  bounds per symbol, and writes the type text for up to three dimensions (more: not measured,
+  no text; BYTES of three dimensions on the ND-100: whether an unused byte lies in front was
+  not measured, no text). Gates: `planc_dap_views_DBN1_500` GRID in a frame (rows 12 bytes
+  apart, each element read back with readMemory), `planc_dap_views_DA3E_500` (30 checks, the
+  module array CUBE(0:1,0:2,1:3) with a start value, every row against readMemory).
 
-1. A routine inside a routine inside a routine: it gets its own names and those of the routine
-   directly around it, not those of the routine around that one (`lower_routine_inside` copies
-   one level). Not built.
-2. A two-dimension array in a routine on the ND-500 (BE15 `GRID`, measured: 0 children)
-   does not open to its elements; why was not read. Not built.
+Still missing (A6 in docs/TODO.md):
+
+1. Our compiler does not index an array of three dimensions (DA3D line 14: "this kind of
+   array or this number of indexes", `MAX_DIMS` 2 in `lower_index`), nor reads one through an
+   equivalence (DA3D line 20: "an array whose bounds are not known here", the module's
+   `gdims` of CUBE are empty because `decl_bounds` stops at two). DA3D holds the real
+   compilers' output to build it against. Not built.
+2. On the ND-100 our compiler refuses the start value of DA3E ("this kind of start value"),
+   so there is no ND-100 test of a three-dimension array; and DBN1 is refused on the ND-100
+   (a routine inside a routine with an array in the routine around it, nd100 D2), so the
+   names two levels out are checked on the ND-500 only.
+3. A pointer to an array or to BYTES, a BOOLEAN ARRAY PACKED parameter, and BYTES ARRAY
+   parameters of two dimensions on the ND-100: no probe was made for these yet (docs/debug-types.md
+   "What has no text yet").
+
+## P6 - A flat start value list for an array of three dimensions is taken without a message (OPEN, found 2026-11-23)
+
+`INTEGER ARRAY ARRAY ARRAY : cube(0:1,0:2,1:3) := (1,2,...,777)` with 18 values in one list: PLANC-500
+G and PLANC-100 F both give ILLEGAL SYNTAX "" and INCONSISTENT DIMENSIONS "CUBE" on that line
+(docs/real-compiler-faults.md, "Start values of an array of three dimensions"); our front end
+compiles it on the ND-500 with no message. The form one list per dimension is taken by all three.
+Not built: what the real compilers say for a list of two dimensions given flat was not probed.

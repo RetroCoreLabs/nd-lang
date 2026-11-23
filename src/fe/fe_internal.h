@@ -237,6 +237,11 @@ void fe_keep(planc_result *res, void *block);
 
 typedef struct fe_type fe_type;
 typedef struct fe_sym fe_sym;
+
+/* The dimensions of an array whose bounds a symbol keeps (fe_sym.bound_lo). Three
+ * dimensions are measured on PLANC-500 G and PLANC-100 (probe DA3D: the last index counts
+ * fastest, as with two); more are kept, their order in memory is not measured. */
+#define FE_MAX_BOUNDS 8
 typedef struct fe_node fe_node;
 
 typedef enum
@@ -409,15 +414,17 @@ struct fe_sym
                                 place with; NULL: none, or the right side was no name */
     int formal;      /* SY_VAR: a formal parameter of a routine */
     /* SY_VAR, SY_FIELD that are arrays: the bounds written in the declaration - the lowest
-     * and the highest index of the first two dimensions - when every one of them is known
-     * at compile time. `nbounds` is the number of dimensions; 0: no array, more than two
-     * dimensions, or a bound that is not known. The lowering needs them for an array that
+     * and the highest index of each dimension, the first one first - when every one of them
+     * is known at compile time. `nbounds` is the number of dimensions; 0: no array, more than
+     * FE_MAX_BOUNDS dimensions, or a bound that is not known. The lowering indexes arrays of
+     * at most two (MAX_DIMS in lower.c); the debugger's type text has at most three
+     * (dbg_array_put). The lowering needs them for an array that
      * is a component of a record (CP 7.2): a component has no declaration node of its own
      * left when the record type is done. An array that takes its size from its start value
      * is counted from 0 (probe GEN03). */
     int nbounds;
-    int32_t bound_lo[2];
-    int32_t bound_hi[2];
+    int32_t bound_lo[FE_MAX_BOUNDS];
+    int32_t bound_hi[FE_MAX_BOUNDS];
     fe_macro *macro;     /* SY_MACRO: the body */
     fe_sym *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
     fe_sym *using_field; /* SY_USING: the component */

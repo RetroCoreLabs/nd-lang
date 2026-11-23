@@ -4469,8 +4469,8 @@ static void declare_bounds(parser *p, decl_state *s)
                 hi >= lo)
             {
                 y->count *= (uint32_t)(hi - lo) + 1u;
-                if (dim < 2)
-                { /* kept for the lowering */
+                if (dim < FE_MAX_BOUNDS)
+                { /* kept for the lowering and the debugger's type text */
                     y->bound_lo[dim] = lo;
                     y->bound_hi[dim] = hi;
                 }
@@ -4508,7 +4508,7 @@ static void declare_bounds(parser *p, decl_state *s)
             error_syntax(p);
             y->pending = 2;
         }
-        y->nbounds = known && dim <= 2 ? dim : 0;
+        y->nbounds = known && dim <= FE_MAX_BOUNDS ? dim : 0;
     }
 }
 
