@@ -152,3 +152,17 @@ add_executable(host_term_tests test_term.c)
 target_link_libraries(host_term_tests PRIVATE planc)
 add_test(NAME host_unit_term COMMAND host_term_tests)
 set_tests_properties(host_unit_term PROPERTIES SKIP_RETURN_CODE 77)
+
+# A PLANC program debugged on the PC with gdb (tests/host/gdb_host.sh): planc-run --on host
+# --debug PORT runs it under gdbserver; gdb in batch mode stops on a PLANC line and checks
+# the call chain and two values. Only where gdb, gdbserver and a POSIX shell are found.
+if(NOT WIN32)
+  find_program(PLANC_GDB gdb)
+  find_program(PLANC_GDBSERVER gdbserver)
+  if(PLANC_GDB AND PLANC_GDBSERVER)
+    add_test(NAME gdb_host
+             COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/gdb_host.sh $<TARGET_FILE:planc_run>
+                     ${PLANC_GDB} ${CMAKE_CURRENT_BINARY_DIR}/gdb_host 4631)
+    set_tests_properties(gdb_host PROPERTIES ENVIRONMENT "GDBSERVER=${PLANC_GDBSERVER}" TIMEOUT 120)
+  endif()
+endif()

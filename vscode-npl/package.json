@@ -179,6 +179,16 @@
           "default": "gcc",
           "description": "The C compiler PLANC: run on PC builds the program with. It must be the kind the runtime library was built with: MinGW gcc (w64devkit) for the Windows package, gcc for Linux."
         },
+        "planc.tools.gdb": {
+          "type": "string",
+          "default": "",
+          "description": "The gdb that PLANC: debug on PC uses. Empty: the gdb in the folder of planc.tools.cc when that is a path (w64devkit has gdb.exe beside gcc.exe), else gdb on the PATH."
+        },
+        "planc.tools.gdbserver": {
+          "type": "string",
+          "default": "",
+          "description": "The gdbserver the program runs under in PLANC: debug on PC. Empty: the gdbserver in the folder of planc.tools.cc when that is a path, else gdbserver on the PATH."
+        },
         "planc.wsl.runProgram": {
           "type": "string",
           "default": "",
@@ -454,6 +464,11 @@
         "icon": "$(debug-alt)"
       },
       {
+        "command": "ndl.planc.debugOnPc",
+        "title": "NDL: PLANC: debug on PC (gdb)",
+        "icon": "$(debug-alt)"
+      },
+      {
         "command": "ndl.debug.radix",
         "title": "NDL: debugger radix (octal, decimal or hex)"
       },
@@ -685,9 +700,10 @@
                 "type": "string",
                 "enum": [
                   "100",
-                  "500"
+                  "500",
+                  "host"
                 ],
-                "description": "The machine: 100 debugs under SINTRAN III on nd100x, 500 under nd500x (planc-run --on 500 --debug builds with the line entries, links with the source map and starts nd500x with its debugger).",
+                "description": "The machine: 100 debugs under SINTRAN III on nd100x, 500 under nd500x (planc-run --on 500 --debug builds with the line entries, links with the source map and starts nd500x with its debugger), host on this PC with gdb (planc-run --on host --debug builds with -g and starts gdbserver; the session is one of VS Code's C debugger, cppdbg, which needs the extension ms-vscode.cpptools).",
                 "default": "100"
               }
             }
@@ -710,6 +726,17 @@
               "request": "attach",
               "name": "Debug PLANC on the ND-100",
               "sourceFile": "^\"${file}\""
+            }
+          },
+          {
+            "label": "PLANC: debug on the PC (gdb)",
+            "description": "Build the open PLANC file for this PC with -g and debug it with gdb (needs ms-vscode.cpptools)",
+            "body": {
+              "type": "planc",
+              "request": "attach",
+              "name": "Debug PLANC on the PC",
+              "sourceFile": "^\"${file}\"",
+              "machine": "host"
             }
           }
         ]

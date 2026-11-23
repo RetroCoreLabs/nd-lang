@@ -504,6 +504,30 @@ function runOn100Checks() {
     const a5 = run.plancAttachArguments500(drive('E') + '\\p\\BE01.PLNC', '/tmp/w', true);
     check(a5.mapFile === '/tmp/w/BE01.map' && a5.sourceFile === mnt('e') + '/p/BE01.PLNC' && a5.programFromFirstStop === undefined, 'ND-500 attach, Windows: ' + JSON.stringify(a5));
     check(run.windowsPath(mnt('e') + '/p/N100A.PLNC') === drive('E') + '\\p\\N100A.PLNC' && run.windowsPath('/tmp/x') === '/tmp/x', 'windowsPath');
+    // debugging on the PC: gdb and gdbserver beside a C compiler given as a path, the settings first, else the bare names
+    const wcc = drive('C') + '\\w64devkit\\bin\\gcc.exe';
+    const tw = run.hostDebugTools(wcc, '', '', true);
+    check(tw.gdb === drive('C') + '\\w64devkit\\bin\\gdb.exe' && tw.gdbserver === drive('C') + '\\w64devkit\\bin\\gdbserver.exe', 'PC debug tools, Windows: ' + JSON.stringify(tw));
+    const tl = run.hostDebugTools('gcc', '', '', false);
+    check(tl.gdb === 'gdb' && tl.gdbserver === 'gdbserver', 'PC debug tools, Linux PATH: ' + JSON.stringify(tl));
+    const tp = run.hostDebugTools('/usr/bin/gcc', '/opt/gdb', ' ', false);
+    check(tp.gdb === '/opt/gdb' && tp.gdbserver === '/usr/bin/gdbserver', 'PC debug tools, settings: ' + JSON.stringify(tp));
+    // the command line: --debug, --work and --gdbserver in front of the folders (src/run/planc_run.c reads them on host)
+    const dh = run.debugOnHostCommand('/p/T1002.PLNC', [], { run: '/b/planc-run', planc: '/b/planc', cc: 'gcc' }, 'gdbserver', 4613, '/tmp/pc');
+    check(dh.command === '/b/planc-run' && dh.args.join(' ') === '--on host --planc /b/planc --cc gcc --debug 4613 --work /tmp/pc --gdbserver gdbserver -I /p /p/T1002.PLNC', 'PC debug line: ' + dh.args.join(' '));
+    check(run.hostProgram('/p/T1002.PLNC', '/tmp/pc', false) === '/tmp/pc/T1002' &&
+        run.hostProgram(drive('E') + '\\p\\T1002.PLNC', drive('C') + '\\t\\pc', true) === drive('C') + '\\t\\pc\\T1002.exe', 'PC debug program');
+    // gdbserver's own line (measured: "Listening on port 4631"), not a port that only starts the same
+    check(run.gdbserverListening('Process /tmp/pc/T1002 created; pid = 7\nListening on port 4613\n', 4613) &&
+        !run.gdbserverListening('Listening on port 46130\n', 4613) && !run.gdbserverListening('planc-run: the program waits for gdb on port 4613', 4613), 'gdbserver listening');
+    const cd = run.cppdbgConfiguration('/p/T1002.PLNC', '/tmp/pc/T1002', 'gdb', 4613);
+    check(cd.type === 'cppdbg' && cd.request === 'launch' && cd.MIMode === 'gdb' && cd.miDebuggerPath === 'gdb' &&
+        cd.miDebuggerServerAddress === 'localhost:4613' && cd.program === '/tmp/pc/T1002' && cd.stopAtEntry === false, 'cppdbg configuration: ' + JSON.stringify(cd));
+    {
+        const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+        const planc = pkg.contributes.debuggers.find((d) => d.type === 'planc');
+        check(planc.configurationAttributes.attach.properties.machine.enum.includes('host'), 'debug type planc has no machine host');
+        check(pkg.contributes.commands.some((c) => c.command === 'ndl.planc.debugOnPc'), 'command ndl.planc.debugOnPc is not contributed');    }
     const moved = run.changePaths({ seq: 3, body: { stackFrames: [{ line: 12, source: { path: mnt('e') + '/p/A.PLNC', name: 'A.PLNC' } }] }, arguments: { sourceFile: mnt('e') + '/p/A.PLNC', mapFile: '/tmp/w/A.srcmap' } }, run.windowsPath);
     check(moved.body.stackFrames[0].source.path === drive('E') + '\\p\\A.PLNC' && moved.body.stackFrames[0].source.name === 'A.PLNC' &&
         moved.arguments.sourceFile === drive('E') + '\\p\\A.PLNC' && moved.arguments.mapFile === '/tmp/w/A.srcmap' && moved.seq === 3, 'changePaths: ' + JSON.stringify(moved));

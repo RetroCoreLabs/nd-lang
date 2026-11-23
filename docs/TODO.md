@@ -36,17 +36,17 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A3 nd100x BUGS.md D5: console text sometimes never reaches SINTRAN, with or without the debugger (66 runs did not
       repeat it). The console input trace (`ND100X_INPUT_TRACE`, kept by `planc100-oracle.sh` on a failure) shows the next
       one; read it, find the cause, fix it.
-- [ ] A4 nd100x BUGS.md D3: a step's temporary breakpoints stay armed when a user breakpoint ends the step.
 - [ ] A5 The old value beside the new one when a value changed (VS Code shows only the colour) - the owner decides whether.
 - [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5): arrays of more than two
       dimensions, pointers to arrays or BYTES, packed BOOLEAN parameters, two-dimension BYTES parameters (the ND-100
       compiler refuses those routines); a routine two levels deep does not see the outermost routine's names; a
       two-dimension array in an ND-500 routine does not open. Each needs a probe on the real compiler first.
-- [ ] A7 nd500x monitor in the radix: typed numbers are read as decimal, the disassembly operands are decimal, `bp`, `wp`,
-      `showmmu`, `stackframe`, `msym`, `memmap` print `0x...` (scripts that type numbers must be changed with it).
-- [ ] A8 PC debugging: `#line` and gdb, stop on a PLANC line (H7).
-- [ ] A9 The second unit's load address on the ND-100 is not measured: a program of two units (`A.PLNC+B.PLNC`) to see that
-      the second LOAD goes to the `FREE: P` start of the first (`src/brf/loadlog.h`; planc-run loads one unit only).
+- [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
+      1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
+      other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count
+      of a paged segment (fixed 50 and 100, "Approximate") instead of reading it; an NDIX kernel init file with bare decimal
+      numbers would now be read as octal (none found in the WSL home).
+- [ ] A8 PC debugging in VS Code, by a person: `NDL: PLANC: debug on PC (gdb)` on Windows (w64devkit gdb 17.2) and Linux, the steps of `docs/manual-testing-vscode.md` 4.7. The command line part is built and tested (`gdb_host` ctest: stop on a PLANC line, call chain, two values); the VS Code session (cppdbg) has had no run yet.
 
 ## B - The editor
 

@@ -11,6 +11,12 @@
  *   The same three steps as the gate tests/host/e2e_host.c, which compares the output of
  *   every probe with what the real PLANC-500 program printed on the ND-500. That gate is the
  *   evidence that the output is the ND-500's; this program adds nothing to it.
+ *   With --debug PORT: step 1 with -g (the #line lines and the DATA / LOCALS views a C
+ *   debugger shows, src/be-c/emit_c.c), step 2 with -g -O0, and step 3 under gdbserver on
+ *   localhost:PORT: the program waits at its first instruction until gdb has connected
+ *   ("file WORK/NAME", "target remote localhost:PORT") and continues. gdbserver says
+ *   "Listening on port PORT" on stderr when it is ready. The program still uses this
+ *   terminal. tests/host/gdb_host.sh checks it with gdb in batch mode.
  *
  * --on 500: the program runs on the ND-500, under the emulator nd500x (POSIX only: the
  *   assembler and the emulator are built for Linux, and the SINTRAN root is linked):
@@ -37,11 +43,17 @@
  *   1. planc --target 100 -g  FILE.PLNC   -> WORK/NAME.100.s (-g: the line entries; the
  *                                            object without them is the same, design.md 7b)
  *   2. nd100-as -u         WORK/NAME.100.s -> WORK/NAME.100.o
- *   3. aout2brf -S         WORK/NAME.100.o -> WORK/NAME.BRF and WORK/NAME.srcmap, the source
- *      map for the debugger of nd100x at load address 0: the unit is the first the
- *      BRF-LINKER loads, and the first unit is loaded at 0. After the load, the address is
- *      read again off the linker's load.log (brf_load_base, src/brf/loadlog.h); a run whose
- *      unit was loaded elsewhere is refused with status 6, the map would be wrong.
+ *   3. aout2brf -S -b BASE WORK/NAME.100.o -> WORK/NAME.BRF and the source map of the unit
+ *      for the debugger of nd100x at the address the BRF-LINKER loads it at. A program of
+ *      several units is given as several source files, the one with the main program first:
+ *      steps 1 to 3 are made for each, the linker loads them in that order, and their maps
+ *      are joined into WORK/NAME.srcmap (NAME of the first). The first unit is loaded at 0,
+ *      every next one at the first free word behind the one before: measured with MA1 + MA2
+ *      (docs/measurements/nd100-two-units-2026-11-23.md), "LOAD MA1" then "FREE: P 001004",
+ *      and MA2's first word (GV) at 1004. So BASE is the sum of the lengths of the units in
+ *      front (the words of their BRF, brf_load_image). After the load, every address is read
+ *      again off the linker's load.log (brf_load_base, src/brf/loadlog.h); a run where a unit
+ *      was loaded elsewhere is refused with status 6, the map would be wrong.
  *   4. tools/oracle/planc100-oracle.sh boots SINTRAN from a copy of the pack image, puts the
  *      object on it, loads it with the REAL BRF-LINKER and the real PLANC-1BANK library, runs
  *      the program and writes what it printed to output.txt; that is printed here.
@@ -58,6 +70,8 @@
  *   --cc PATH         the C compiler              default: the one CMake found for this build
  *   --runtime DIR     the folder with planc_rt.h  default: runtime/ of this source tree
  *   --lib FILE        libplanc                    default: the one this build made
+ *   --debug PORT      run under gdbserver on localhost:PORT (see --on host above)
+ *   --gdbserver PATH  GDBSERVER                   default: gdbserver on the PATH
  *   500:
  *   --as PATH         ND500_AS                    default: nd500-as on the PATH
  *   --ndlink PATH                                 default: the one this build made
@@ -115,6 +129,7 @@
 #include <unistd.h>
 #endif
 
+#include "brf.h"
 #include "loadlog.h"
 #include "nd500log.h"
 #include "runcmd.h"
@@ -133,6 +148,7 @@
 #endif
 
 #define MAX_INCLUDE 16
+#define MAX_UNITS 8 /* source files of one program (--on 100) */
 #define MAX_LIBS 8
 #define MAX_INPUT 32
 
@@ -148,11 +164,14 @@ typedef struct
     int ninclude;
     const char *work;
     const char *planc;
-    const char *source;
+    const char *source; /* the first of sources: the one with the main program */
+    const char *sources[MAX_UNITS];
+    int nsources;
     /* host */
     const char *cc;
     const char *runtime;
     const char *lib;
+    const char *gdbserver; /* --debug PORT on host: the program runs under this gdbserver */
     /* 500 */
     const char *as;
     const char *ndlink;
@@ -175,7 +194,8 @@ typedef struct
 static void usage(void)
 {
     fputs("usage: planc-run [--on host|500|100] [-I DIR]... [--work DIR] [--planc PATH] FILE.PLNC\n"
-          "  host: [--cc PATH] [--runtime DIR] [--lib FILE]\n"
+          "       100 also: FILE.PLNC OTHER.PLNC... (the units of one program, the main one first)\n"
+          "  host: [--cc PATH] [--runtime DIR] [--lib FILE] [--debug PORT] [--gdbserver PATH]\n"
           "  500:  [--as PATH] [--ndlink PATH] [--nd500x PATH] [--sintran-root DIR] [--user NAME]\n"
           "        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS]\n"
           "  100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]...\n"
@@ -212,6 +232,7 @@ static int read_options(int argc, char **argv, run_options *o)
     o->on = "host";
     o->planc = PLANC_RUN_PLANC;
     o->cc = PLANC_RUN_CC;
+    o->gdbserver = env_or("GDBSERVER", "gdbserver");
     o->runtime = PLANC_RUN_RUNTIME_INCLUDE;
     o->lib = PLANC_RUN_RUNTIME_LIB;
     o->as = env_or("ND500_AS", "nd500-as");
@@ -237,6 +258,7 @@ static int read_options(int argc, char **argv, run_options *o)
             {"--cc", offsetof(run_options, cc)},
             {"--runtime", offsetof(run_options, runtime)},
             {"--lib", offsetof(run_options, lib)},
+            {"--gdbserver", offsetof(run_options, gdbserver)},
             {"--as", offsetof(run_options, as)},
             {"--ndlink", offsetof(run_options, ndlink)},
             {"--nd500x", offsetof(run_options, nd500x)},
@@ -304,16 +326,22 @@ static int read_options(int argc, char **argv, run_options *o)
             usage();
             return -1;
         }
-        if (o->source != NULL)
+        if (add_to(o->sources, &o->nsources, MAX_UNITS, a, "source files") != 0)
         {
-            fprintf(stderr, "planc-run: one source file only (%s and %s)\n", o->source, a);
             return -1;
         }
-        o->source = a;
+        o->source = o->sources[0];
     }
     if (o->source == NULL)
     {
         usage();
+        return -1;
+    }
+    if (o->nsources > 1 && strcmp(o->on, "100") != 0)
+    {
+        fprintf(stderr, "planc-run: more than one source file is a program of several units, "
+                        "built for --on 100 only (%s and %s)\n",
+                o->sources[0], o->sources[1]);
         return -1;
     }
     return 0;
@@ -434,7 +462,8 @@ static int step(const char *const *argv, int failed)
 
 /* planc on the source with the -I folders and the arguments in `extra` (NULL-ended), into
  * `out`. 0, or 3 / 5. planc's messages go to this terminal as they are. */
-static int compile_step(const run_options *o, const char *const *extra, const char *out)
+static int compile_step(const run_options *o, const char *source, const char *const *extra,
+                        const char *out)
 {
     const char *argv[MAX_INCLUDE * 2 + 16];
     int na = 0;
@@ -450,7 +479,7 @@ static int compile_step(const run_options *o, const char *const *extra, const ch
         argv[na++] = "-I";
         argv[na++] = o->include[i];
     }
-    argv[na++] = o->source;
+    argv[na++] = source;
     argv[na++] = "-o";
     argv[na++] = out;
     argv[na] = NULL;
@@ -460,6 +489,9 @@ static int compile_step(const run_options *o, const char *const *extra, const ch
 static int run_on_host(const run_options *o)
 {
     static const char *const emit_c[] = {"--emit", "c", NULL};
+    /* --debug: the #line lines and the DATA / LOCALS views of src/be-c (emit_c.c, -g) */
+    static const char *const emit_c_g[] = {"--emit", "c", "-g", NULL};
+    char listen[64]; /* --debug: the address gdbserver listens on */
     char name[256];
     char work[1024];
     char c_path[1400];
@@ -480,7 +512,7 @@ static int run_on_host(const run_options *o)
     snprintf(exe_path, sizeof exe_path, "%s/%s%s", work, name, EXE_SUFFIX);
 
     /* 1. PLANC to C */
-    rc = compile_step(o, emit_c, c_path);
+    rc = compile_step(o, o->source, o->debug != NULL ? emit_c_g : emit_c, c_path);
     if (rc != 0)
     {
         return rc;
@@ -491,6 +523,13 @@ static int run_on_host(const run_options *o)
     na = 0;
     argv[na++] = o->cc;
     argv[na++] = "-std=c99";
+    if (o->debug != NULL)
+    {
+        /* the debug information, and no optimisation: every C line keeps its code, so a
+         * PLANC line keeps the place a breakpoint stops at */
+        argv[na++] = "-g";
+        argv[na++] = "-O0";
+    }
     argv[na++] = runtime_include;
     argv[na++] = c_path;
     argv[na++] = o->lib;
@@ -511,9 +550,25 @@ static int run_on_host(const run_options *o)
         return rc;
     }
 
-    /* 3. run it, with this terminal */
-    argv[0] = exe_path;
-    argv[1] = NULL;
+    /* 3. run it, with this terminal. --debug: under gdbserver, which starts the program
+     * stopped at its first instruction and waits for gdb on PORT ("target remote
+     * localhost:PORT" with the program file WORK/NAME); it runs on when gdb continues */
+    na = 0;
+    if (o->debug != NULL)
+    {
+        snprintf(listen, sizeof listen, "localhost:%s", o->debug);
+        argv[na++] = o->gdbserver;
+        argv[na++] = listen;
+        fprintf(stderr,
+                "planc-run: the program waits for gdb on port %s; in gdb: file %s, then "
+                "target remote localhost:%s\n",
+                o->debug, exe_path, o->debug);
+        /* no "attach now" of our own here: gdbserver writes "Listening on port PORT" on
+         * stderr when it does listen, and that line is the one to wait for */
+        fflush(stderr);
+    }
+    argv[na++] = exe_path;
+    argv[na] = NULL;
     status = runcmd(argv, NULL);
     if (status == -1 || exit_code(status) == -1)
     {
@@ -587,6 +642,32 @@ static char *read_all(const char *path)
         buf[n] = '\0';
     }
     return buf;
+}
+
+/* The whole file as bytes (malloc) and its length in bytes into *len, or NULL. */
+static uint8_t *read_bytes(const char *path, size_t *len)
+{
+    char *text = read_all(path);
+    FILE *f;
+    long n;
+
+    if (text == NULL)
+    {
+        return NULL;
+    }
+    f = fopen(path, "rb");
+    if (f == NULL || fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) < 0)
+    {
+        if (f != NULL)
+        {
+            fclose(f);
+        }
+        free(text);
+        return NULL;
+    }
+    fclose(f);
+    *len = (size_t)n;
+    return (uint8_t *)text;
 }
 
 /* The SINTRAN root of this run, as the gate makes it (e2e_nd500.c, make_private_root):
@@ -731,7 +812,7 @@ static int run_on_500(const run_options *o)
 
     /* 1. PLANC to ND-500 assembly */
     snprintf(map_path, sizeof map_path, "%s/%s.map", work, name);
-    rc = compile_step(o, o->debug != NULL ? target_500_g : target_500, s_path);
+    rc = compile_step(o, o->source, o->debug != NULL ? target_500_g : target_500, s_path);
     if (rc != 0)
     {
         return rc;
@@ -882,6 +963,82 @@ static int set_env(const char *name, const char *value)
     return setenv(name, value, 1) == 0 ? 0 : -1;
 }
 
+/* The SINTRAN name the script gives a unit: upper case, any other sign than a letter, a digit
+ * or '-' made '-' (planc100-oracle.sh, "SINTRAN file names"). */
+static void sintran_name(const char *name, char *out, size_t cap)
+{
+    size_t i;
+
+    for (i = 0; name[i] != '\0' && i + 1 < cap; i++)
+    {
+        char c = name[i];
+        if (c >= 'a' && c <= 'z')
+        {
+            c = (char)(c - 'a' + 'A');
+        }
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-'))
+        {
+            c = '-';
+        }
+        out[i] = c;
+    }
+    out[i] = '\0';
+}
+
+/* Puts the text of the file `from` at the end of the file `to`. 0, or -1. */
+static int append_file(const char *to, const char *from)
+{
+    char *text = read_all(from);
+    FILE *f;
+    int rc = -1;
+
+    if (text == NULL)
+    {
+        return -1;
+    }
+    f = fopen(to, "ab");
+    if (f != NULL)
+    {
+        size_t n = strlen(text);
+        rc = fwrite(text, 1, n, f) == n ? 0 : -1;
+        if (fclose(f) != 0)
+        {
+            rc = -1;
+        }
+    }
+    free(text);
+    return rc;
+}
+
+/* The number of words the unit of a BRF file takes when it is loaded: the words of its image
+ * (brf_load_image). The next unit is loaded behind them (measured, the comment at the top). */
+static int unit_length(const char *brf, unsigned *length)
+{
+    char why[256];
+    brf_image img;
+    size_t len = 0;
+    uint8_t *data = read_bytes(brf, &len);
+    int rc;
+
+    memset(&img, 0, sizeof img);
+    if (data == NULL)
+    {
+        return -1;
+    }
+    rc = brf_load_image(data, len, &img, why, sizeof why);
+    if (rc == 0)
+    {
+        *length = (unsigned)img.nwords;
+    }
+    else
+    {
+        fprintf(stderr, "planc-run: %s: %s\n", brf, why);
+    }
+    brf_free_image(&img);
+    free(data);
+    return rc;
+}
+
 static int run_on_100(const run_options *o)
 {
     static const char *const target_100[] = {"--target", "100", "-g", NULL};
@@ -889,7 +1046,13 @@ static int run_on_100(const run_options *o)
     char work[1024];
     char map_path[1400];
     char load_log[1500];
+    char brf_list[MAX_UNITS * 1400 + MAX_UNITS]; /* the BRF files joined with "+" (the script's form) */
+    char units[MAX_UNITS][256];                  /* their SINTRAN names, as LOAD gives them */
+    unsigned bases[MAX_UNITS];                   /* where each was put in the map */
     unsigned base = 0;
+    unsigned length = 0;
+    unsigned loaded = 0;
+    int u;
     char s_path[1400];
     char o_path[1400];
     char brf_path[1400];
@@ -938,57 +1101,92 @@ static int run_on_100(const run_options *o)
     {
         return rc;
     }
-    snprintf(s_path, sizeof s_path, "%s/%s.100.s", work, name);
-    snprintf(o_path, sizeof o_path, "%s/%s.100.o", work, name);
-    /* the script takes the SINTRAN name of the program from this file's name */
-    snprintf(brf_path, sizeof brf_path, "%s/%s.BRF", work, name);
     snprintf(out_dir, sizeof out_dir, "%s/%s.100", work, name);
     snprintf(nd100_work, sizeof nd100_work, "%s/nd100", work);
     snprintf(log_path, sizeof log_path, "%s/%s.100.log", work, name);
     snprintf(map_path, sizeof map_path, "%s/%s.srcmap", work, name);
     snprintf(load_log, sizeof load_log, "%s/load.log", out_dir);
+    brf_list[0] = '\0';
+    remove(map_path);
 
-    /* 1. PLANC to ND-100 assembly */
-    rc = compile_step(o, target_100, s_path);
-    if (rc != 0)
+    for (u = 0; u < o->nsources; u++)
     {
-        return rc;
+        char unit_name[256];
+        char unit_map[1400];
+        char base_text[16];
+
+        base_name(o->sources[u], unit_name, sizeof unit_name);
+        snprintf(s_path, sizeof s_path, "%s/%s.100.s", work, unit_name);
+        snprintf(o_path, sizeof o_path, "%s/%s.100.o", work, unit_name);
+        /* the script takes the SINTRAN name of the program from the first file's name */
+        snprintf(brf_path, sizeof brf_path, "%s/%s.BRF", work, unit_name);
+        snprintf(unit_map, sizeof unit_map, "%s/%s.unit.srcmap", work, unit_name);
+        sintran_name(unit_name, units[u], sizeof units[u]);
+        bases[u] = base;
+        snprintf(base_text, sizeof base_text, "%o", base);
+
+        /* 1. PLANC to ND-100 assembly */
+        rc = compile_step(o, o->sources[u], target_100, s_path);
+        if (rc != 0)
+        {
+            return rc;
+        }
+        /* 2. assemble (-u, as the gate does) */
+        na = 0;
+        argv[na++] = o->nd100_as;
+        argv[na++] = "-u";
+        argv[na++] = "-o";
+        argv[na++] = o_path;
+        argv[na++] = s_path;
+        argv[na] = NULL;
+        rc = step(argv, 4);
+        if (rc == 4)
+        {
+            fprintf(stderr, "planc-run: nd100-as did not take %s (a fault of planc)\n", s_path);
+        }
+        if (rc != 0)
+        {
+            return rc;
+        }
+        /* 3. the a.out object to BRF, and the unit's map at the address it is loaded at */
+        na = 0;
+        argv[na++] = PLANC_RUN_AOUT2BRF;
+        argv[na++] = o_path;
+        argv[na++] = "-o";
+        argv[na++] = brf_path;
+        argv[na++] = "-S";
+        argv[na++] = unit_map;
+        argv[na++] = "-b";
+        argv[na++] = base_text;
+        argv[na] = NULL;
+        rc = step(argv, 4);
+        if (rc == 4)
+        {
+            fprintf(stderr, "planc-run: aout2brf did not take %s\n", o_path);
+        }
+        if (rc != 0)
+        {
+            return rc;
+        }
+        if (append_file(map_path, unit_map) != 0 || unit_length(brf_path, &length) != 0)
+        {
+            fprintf(stderr, "planc-run: cannot read %s or %s, or write %s\n", brf_path, unit_map,
+                    map_path);
+            return 5;
+        }
+        base += length;
+        if (strlen(brf_list) + strlen(brf_path) + 2 >= sizeof brf_list)
+        {
+            fprintf(stderr, "planc-run: the paths of the units are too long\n");
+            return 5;
+        }
+        if (u > 0)
+        {
+            strcat(brf_list, "+");
+        }
+        strcat(brf_list, brf_path);
     }
-    /* 2. assemble (-u, as the gate does) */
-    na = 0;
-    argv[na++] = o->nd100_as;
-    argv[na++] = "-u";
-    argv[na++] = "-o";
-    argv[na++] = o_path;
-    argv[na++] = s_path;
-    argv[na] = NULL;
-    rc = step(argv, 4);
-    if (rc == 4)
-    {
-        fprintf(stderr, "planc-run: nd100-as did not take %s (a fault of planc)\n", s_path);
-    }
-    if (rc != 0)
-    {
-        return rc;
-    }
-    /* 3. the a.out object to BRF */
-    na = 0;
-    argv[na++] = PLANC_RUN_AOUT2BRF;
-    argv[na++] = o_path;
-    argv[na++] = "-o";
-    argv[na++] = brf_path;
-    argv[na++] = "-S";
-    argv[na++] = map_path;
-    argv[na] = NULL;
-    rc = step(argv, 4);
-    if (rc == 4)
-    {
-        fprintf(stderr, "planc-run: aout2brf did not take %s\n", o_path);
-    }
-    if (rc != 0)
-    {
-        return rc;
-    }
+
     /* 4. the session. The script reads its settings from the environment: the emulator, the
      *    image, a work folder of this run's own (the copy of the pack and the fifo; the
      *    script's default is one folder for everybody), no listings (the gate's choice:
@@ -1028,7 +1226,7 @@ static int run_on_100(const run_options *o)
     na = 0;
     argv[na++] = "bash";
     argv[na++] = PLANC_RUN_ND100_SCRIPT;
-    argv[na++] = brf_path;
+    argv[na++] = brf_list;
     argv[na++] = out_dir;
     argv[na] = NULL;
     fprintf(stderr, "planc-run: SINTRAN boots on nd100x (this takes a while); its log is %s\n",
@@ -1045,32 +1243,20 @@ static int run_on_100(const run_options *o)
                 o->debug, map_path, o->source);
     }
     status = exit_code(runcmd_to_log(argv, log_path, NULL));
-    /* the map holds the addresses of a unit loaded at 0; the linker's own text says where it
-     * was loaded (no FREE line in front of the first LOAD: 0) */
+    /* the map holds every unit at the address worked out above; the linker's own text says
+     * where each was loaded (no FREE line in front of the first LOAD: 0) */
     text = read_all(load_log);
-    /* the SINTRAN name the script gives the unit: upper case, any other sign than a letter,
-     * a digit or '-' made '-' (planc100-oracle.sh, "SINTRAN file names") */
-    for (i = 0; name[i] != '\0'; i++)
+    for (u = 0; text != NULL && u < o->nsources; u++)
     {
-        char c = name[i];
-        if (c >= 'a' && c <= 'z')
+        if (brf_load_base(text, units[u], &loaded) != 0 || loaded != bases[u])
         {
-            c = (char)(c - 'a' + 'A');
+            fprintf(stderr,
+                    "planc-run: %s does not show the unit %s loaded at %06o (%s %06o): the source "
+                    "map %s is wrong for this run\n",
+                    load_log, units[u], bases[u], "loaded at", loaded, map_path);
+            free(text);
+            return 6;
         }
-        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-'))
-        {
-            c = '-';
-        }
-        name[i] = c;
-    }
-    if (text != NULL && (brf_load_base(text, name, &base) != 0 || base != 0))
-    {
-        fprintf(stderr,
-                "planc-run: %s does not show the unit %s loaded at 0 (%s): the source map %s "
-                "is wrong for this run\n",
-                load_log, name, base != 0 ? "loaded elsewhere" : "no LOAD line", map_path);
-        free(text);
-        return 6;
     }
     free(text);
     /* 5. what the program printed */

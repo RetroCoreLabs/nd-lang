@@ -164,7 +164,45 @@ During a stopped session (4.4 or 4.5):
 See: the same value in all three forms, never a different number. A REAL stays decimal in every radix. Set
 `ndlang.debug.radix` and start a new session: it starts in that radix.
 
-### 4.7 NPL
+### 4.7 Debugging a PLANC program on the PC (gdb)
+
+The program is built for this PC (the C back end, `planc -g --emit c`, then the C compiler with `-g -O0`) and runs
+under `gdbserver`; VS Code's own C debugger starts `gdb`, which connects to it. What you need besides section 1:
+
+| Part | Where it comes from |
+|---|---|
+| the extension "C/C++" (`ms-vscode.cpptools`) | the VS Code marketplace; its debugger (type `cppdbg`) drives gdb |
+| `gdb` and `gdbserver` | Windows: w64devkit has both beside `gcc.exe` (measured: GNU gdb 17.2); Linux: the system's (measured on Ubuntu 22.04 in WSL: gdb 12.1, `/usr/bin/gdbserver`) |
+
+Settings: `planc.tools.gdb` and `planc.tools.gdbserver`. Left empty, the extension takes the two programs from the folder
+of `planc.tools.cc` when that setting is a full path, else the names on the PATH.
+
+Why not the debug protocol built into gdb (`gdb -i dap`): it needs gdb 14 or later with Python, and neither gdb above
+has it (gdb 12.1 answers "Interpreter \`dap' unrecognized", the w64devkit gdb 17.2 "Python scripting is not supported
+in this copy of GDB"). The C/C++ extension works with both.
+
+1. Open `tests/tutorial/ch10/T1002.PLNC`. A breakpoint on line 14 (`@ + k RETURN`, inside the routine `plus`).
+2. Run `NDL: PLANC: debug on PC (gdb)`. (In `launch.json`: the snippet "PLANC: debug on the PC (gdb)", a `planc`
+   configuration with `"machine": "host"`; F5 with no `launch.json` still follows `planc.target`, 500 or 100.)
+3. The output "PLANC debug" shows the planc-run command line and gdbserver's "Listening on port 4613"; then the
+   debug session starts.
+
+See:
+- The stop on line 14 of the `.PLNC` file. The Call Stack: `p0_PLUS` on line 14, `p0_MAIN` on line 24, `main` in the
+  C file.
+- In Variables, open `LOCALS`: `K = 4` (line 24 calls `10 plus(4)`). Open `DATA`: `N = 8` and the array `STACK`. In the
+  Debug Console `-exec print LOCALS->K` answers 4.
+- Continue: the stop again on line 14 (line 25 calls `plus` too). Remove the breakpoint and continue: the program ends;
+  its output in "PLANC debug" is `    10    20     8    10    14    14`, the same as `tests/tutorial/ch10/T1002.out`.
+
+What the names are: the C code keeps all PLANC data in one block of memory in the ND-500's byte order and reaches it by
+number, so `-g` adds two views a debugger can read: `DATA`, the data-elements of the module, and `LOCALS`, the named
+locals and parameters of the routine (`src/be-c/emit_c.c`, "-g: the names a C debugger shows"). Limits: an array shows
+from C element `[0]`, which is the PLANC element of the lowest index; a REAL, a record or a set shows as raw bytes; the
+in-value `@` and the frame head (the first 20 bytes) have no name (`pad0`). The other C variables (`B`, `R`, `t`, `rg`)
+are the compiler's own. The program reads nothing: its input is closed.
+
+### 4.8 NPL
 
 Open an `.npl` file. `NDL: NPL: compile`, `NDL: NPL: assemble`, `NDL: NPL: run in nd100x`; F5 with the launch
 configuration "Debug NPL in nd100x" stops on entry (`stopOnEntry`). The debugger shows numbers in the radix of

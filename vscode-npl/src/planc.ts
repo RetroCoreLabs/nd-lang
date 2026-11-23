@@ -21,7 +21,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as childProcess from 'child_process';
 import * as net from 'net';
-import { DEBUG_RADIXES, RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, debugOn100Command, debugOn500Command, debugRadix, plancAttachArguments, plancAttachArguments500, radixConsoleCommand, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
+import { DEBUG_RADIXES, RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, cppdbgConfiguration, debugOn100Command, debugOn500Command, debugOnHostCommand, debugRadix, gdbserverListening, hostDebugTools, hostProgram, plancAttachArguments, plancAttachArguments500, radixConsoleCommand, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -232,6 +232,12 @@ class PlancDebugConfigurationProvider implements vscode.DebugConfigurationProvid
             config.sourceFile = editor.document.uri.fsPath;
             config.machine = on500 ? '500' : '100';
         }
+        if (String(config.machine) === 'host') {
+            // the PC: no session of this type; debugOnPc builds, starts gdbserver and opens a cppdbg session
+            const file = typeof config.sourceFile === 'string' ? config.sourceFile : vscode.window.activeTextEditor?.document.uri.fsPath;
+            void debugOnPc(file, typeof config.port === 'number' ? config.port : PC_DEBUG_PORT);
+            return undefined;
+        }
         config.port = config.port ?? 4712;
         return config;
     }
@@ -382,6 +388,62 @@ async function debugOn100(): Promise<void> {
     if (file === undefined) return;
     await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
         { type: 'planc', request: 'attach', name: 'Debug PLANC on the ND-100', sourceFile: file });
+}
+
+// ---- PLANC: debug on the PC ----------------------------------------------------------------------------------------------
+//
+// planc-run --on host --debug PORT (plancrun.ts, debugOnHostCommand) builds the program with planc -g and cc -g -O0 and starts it
+// under gdbserver; when gdbserver says it listens, a session of VS Code's own C debugger (cppdbg, extension ms-vscode.cpptools)
+// starts gdb, which connects to it (cppdbgConfiguration; why not gdb -i dap: see plancrun.ts). The program's output goes to
+// the output "PLANC debug"; it reads nothing (its standard input is closed).
+
+const PC_DEBUG_NAME = 'Debug PLANC on the PC';
+const PC_DEBUG_PORT = 4613;
+let pcRun: childProcess.ChildProcess | undefined; // the planc-run of the PC debug session
+
+async function debugOnPc(sourceFile?: string, port: number = PC_DEBUG_PORT): Promise<void> {
+    const file = sourceFile ?? (await plancFileFor('PLANC: debug on the PC'));
+    if (file === undefined) return;
+    if (vscode.extensions.getExtension('ms-vscode.cpptools') === undefined) {
+        void vscode.window.showErrorMessage('PLANC: debug on the PC needs the C/C++ extension (ms-vscode.cpptools): its debugger drives gdb.');
+        return;
+    }
+    if (pcRun !== undefined && pcRun.exitCode === null) {
+        void vscode.window.showErrorMessage('PLANC: a debug session on the PC is running already.');
+        return;
+    }
+    const windows = process.platform === 'win32';
+    const c = vscode.workspace.getConfiguration('planc');
+    const cc = c.get<string>('tools.cc', 'gcc').trim() || 'gcc';
+    const tools = hostDebugTools(cc, c.get<string>('tools.gdb', ''), c.get<string>('tools.gdbserver', ''), windows);
+    const work = path.join(os.tmpdir(), 'planc-debug-pc');
+    const line = debugOnHostCommand(file, plancIncludePaths(), {
+        run: plancTool('tools.run', 'planc-run'), planc: plancCommand(), cc, runtime: bundledRuntime(extensionPath)
+    }, tools.gdbserver, port, work);
+    const out = vscode.window.createOutputChannel('PLANC debug');
+    out.show(true);
+    out.appendLine('> ' + line.command + ' ' + line.args.join(' '));
+    const proc = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    pcRun = proc;
+    let gone = false;
+    let said = '';
+    proc.stdout?.on('data', (d: Buffer) => out.append(d.toString('latin1')));
+    proc.stderr?.on('data', (d: Buffer) => { const s = d.toString('latin1'); said += s; out.append(s); });
+    proc.on('error', (e: Error) => { gone = true; out.appendLine('planc-run could not be started: ' + e.message); });
+    proc.on('exit', (code) => { gone = true; out.appendLine('planc-run ended with ' + String(code)); });
+    // the compile and the C build take seconds; gdbserver's own line says when it listens
+    const end = Date.now() + 120 * 1000;
+    while (!gdbserverListening(said, port)) {
+        if (gone || Date.now() > end) {
+            if (!gone) proc.kill();
+            void vscode.window.showErrorMessage('PLANC: gdbserver did not say it listens on port ' + port + ' (see the output "PLANC debug").');
+            return;
+        }
+        await new Promise((r) => setTimeout(r, 200));
+    }
+    const started = await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
+        cppdbgConfiguration(file, hostProgram(file, work, windows), tools.gdb, port) as vscode.DebugConfiguration);
+    if (!started && proc.exitCode === null) proc.kill();
 }
 
 // PLANC: debug on the ND-500, for the file that is open.
@@ -575,6 +637,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         vscode.commands.registerCommand('ndl.planc.runOnAll', runOnAll),
         vscode.commands.registerCommand('ndl.planc.debugOn100', debugOn100),
         vscode.commands.registerCommand('ndl.planc.debugOn500', debugOn500),
+        vscode.commands.registerCommand('ndl.planc.debugOnPc', () => debugOnPc()),
         vscode.commands.registerCommand('ndl.debug.radix', switchRadix),
         vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
@@ -592,6 +655,12 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
             })
         }),
         vscode.debug.onDidTerminateDebugSession((s) => {
+            // the PC: gdb ends the program when the session stops, and gdbserver and planc-run end with it; one still
+            // running (the session never connected) is stopped here
+            if (s.type === 'cppdbg' && s.name === PC_DEBUG_NAME && pcRun !== undefined) {
+                if (pcRun.exitCode === null) pcRun.kill();
+                pcRun = undefined;
+            }
             // the planc-run this session started; it stops the nd100x it started by that one's PID
             const proc = plancRuns.get(s.id);
             if (proc !== undefined) {

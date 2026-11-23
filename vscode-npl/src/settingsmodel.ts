@@ -58,6 +58,8 @@ export const SETTINGS: Record<string, SettingInfo> = {
     'planc.includePaths': { group: 'planc', label: 'Folders for $INCLUDE files', kind: 'folders', empty: 'only the folder of the file itself' },
     'planc.tools.run': { group: 'pc', label: 'Run program (planc-run)', kind: 'program', bundled: 'planc-run', onPath: 'planc-run', empty: 'the planc-run program inside the package; when the package has none, planc-run on the PATH' },
     'planc.tools.cc': { group: 'pc', label: 'C compiler for the PC', kind: 'program', empty: 'gcc on the PATH' },
+    'planc.tools.gdb': { group: 'pc', label: 'gdb for debugging on the PC', kind: 'program', onPath: 'gdb', empty: 'the gdb beside the C compiler when that is a path; else gdb on the PATH' },
+    'planc.tools.gdbserver': { group: 'pc', label: 'gdbserver for debugging on the PC', kind: 'program', onPath: 'gdbserver', empty: 'the gdbserver beside the C compiler when that is a path; else gdbserver on the PATH' },
     'planc.wsl.runProgram': { group: 'wsl', label: 'Run program inside WSL (planc-run)', kind: 'file', wsl: true, empty: 'nothing: the ND-500 and ND-100 runs cannot start on Windows without it' },
     'planc.nd500.nd500x': { group: 'nd500', label: 'ND-500 emulator (nd500x)', kind: 'program', wsl: true, empty: 'the environment variable ND500X, read by planc-run inside WSL' },
     'planc.nd500.sintranRoot': { group: 'nd500', label: 'SINTRAN folder', kind: 'folder', wsl: true, empty: 'the environment variable SINTRAN_ROOT, read by planc-run inside WSL' },

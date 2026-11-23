@@ -282,3 +282,70 @@ export function changePaths(message: unknown, change: (p: string) => string): un
     }
     return out;
 }
+
+// ---- debugging on the PC ----------------------------------------------------------------------------------------------------
+//
+// planc-run --on host --debug PORT --work WORK builds the program with planc -g (the #line lines, and the views DATA and
+// LOCALS of the module's data and a routine's named locals, src/be-c/emit_c.c) and cc -g -O0, and starts it under gdbserver on
+// localhost:PORT; gdbserver says "Listening on port PORT" on its standard error when it is ready (src/run/planc_run.c). VS
+// Code's own C debugger (the cppdbg type of the extension ms-vscode.cpptools) then starts gdb, which connects there. Why
+// cppdbg and not the debug protocol inside gdb (gdb -i dap): that needs gdb 14 or later built with Python, and neither gdb
+// that was measured has it - gdb 12.1 of Ubuntu 22.04 says "Interpreter `dap' unrecognized", gdb 17.2 of w64devkit says
+// "Python scripting is not supported in this copy of GDB" (2026-11-23). cppdbg drives both through gdb's machine interface.
+
+export interface HostDebugTools {
+    gdb: string;        // the gdb VS Code's C debugger starts
+    gdbserver: string;  // the gdbserver planc-run starts the program under
+}
+
+// gdb and gdbserver: the settings when set; else, when the C compiler is a path (w64devkit: C:\...\bin\gcc.exe), the programs
+// in the same folder (w64devkit has gdb.exe and gdbserver.exe beside gcc.exe); else the bare names (the PATH).
+export function hostDebugTools(cc: string, gdbSetting: string, gdbserverSetting: string, windows: boolean): HostDebugTools {
+    const exe = windows ? '.exe' : '';
+    const folder = /[\\/]/.test(cc) ? (windows ? path.win32.dirname(cc) : path.posix.dirname(cc)) : '';
+    const beside = (name: string) => (folder === '' ? name + exe : (windows ? path.win32.join(folder, name + exe) : path.posix.join(folder, name)));
+    return {
+        gdb: gdbSetting.trim() !== '' ? gdbSetting.trim() : beside('gdb'),
+        gdbserver: gdbserverSetting.trim() !== '' ? gdbserverSetting.trim() : beside('gdbserver')
+    };
+}
+
+// The command line of a debug run on the PC: the one of run on PC, with --debug, --work and --gdbserver in front of the folders.
+export function debugOnHostCommand(file: string, includePaths: string[], tools: RunTools, gdbserver: string, port: number, work: string): RunCommand {
+    const line = runOnHostCommand(file, includePaths, tools);
+    const at = line.args.indexOf('-I');
+    line.args.splice(at, 0, '--debug', String(port), '--work', work, '--gdbserver', gdbserver);
+    return line;
+}
+
+// The program planc-run builds: WORK/NAME, NAME the file name of the source without its extension (base_name in
+// src/run/planc_run.c), with .exe on Windows.
+export function hostProgram(file: string, work: string, windows: boolean): string {
+    const name = path.basename(file.replace(/\\/g, '/')).replace(/\.[^.]*$/, '');
+    return windows ? path.win32.join(work, name + '.exe') : path.posix.join(work, name);
+}
+
+// The line on gdbserver's standard error that says it listens on `port`.
+export function gdbserverListening(said: string, port: number): boolean {
+    return new RegExp('^Listening on port ' + port + '\\b', 'm').test(said);
+}
+
+// The debug configuration of VS Code's C debugger for a program that waits under gdbserver on localhost:PORT. gdb loads the
+// program file for its symbols and connects; the program is already started (by gdbserver), so stopAtEntry is false and it
+// runs to the first breakpoint. The variables view shows DATA (the module's data) and LOCALS (the named locals of the routine)
+// as structs; the PLANC lines come from the #line lines, so breakpoints are set in the .PLNC file itself.
+export function cppdbgConfiguration(file: string, program: string, gdb: string, port: number): Record<string, unknown> {
+    return {
+        type: 'cppdbg',
+        request: 'launch',
+        name: 'Debug PLANC on the PC',
+        program,
+        cwd: path.dirname(program),
+        MIMode: 'gdb',
+        miDebuggerPath: gdb,
+        miDebuggerServerAddress: 'localhost:' + port,
+        stopAtEntry: false,
+        externalConsole: false,
+        plancSourceFile: file
+    };
+}

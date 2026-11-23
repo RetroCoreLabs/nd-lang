@@ -55,6 +55,16 @@ if(NODE_EXECUTABLE)
                    ${CMAKE_SOURCE_DIR}/tests/oracle100/BE01.out
                    ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_locals_100)
   set_tests_properties(planc_dap_locals_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
+  # A program of two units (MA1 + MA2): a breakpoint in the second unit, loaded behind the first
+  # (planc_dap_units_test.js, port 4810: 4793 to 4803 are the views probes below)
+  add_test(NAME planc_dap_units_100
+           COMMAND ${NODE_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/nd100debug/planc_dap_units_test.js
+                   $<TARGET_FILE:planc_run> ${CMAKE_SOURCE_DIR}/tests/oracle100/MA1.PLNC
+                   ${CMAKE_SOURCE_DIR}/tests/oracle100/MA2.PLNC
+                   ${CMAKE_SOURCE_DIR}/tests/oracle100/MA1.out
+                   ${CMAKE_CURRENT_BINARY_DIR}/planc_dap_units_100)
+  set_tests_properties(planc_dap_units_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200
+                       ENVIRONMENT "ND100_DEBUG_TEST_PORT=4810")
   # A PLANC program debugged on the ND-500 under nd500x (tests/nd500debug/planc_dap_test.js,
   # BE01, port 4593): needs what planc_run_500 needs; without it NOT RUN (77, Skipped).
   add_test(NAME planc_dap_500

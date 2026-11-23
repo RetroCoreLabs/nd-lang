@@ -94,12 +94,13 @@ class Client {
 
 // Starts planc-run --on 100 --debug PORT on SOURCE, as the leader of a process group of its own (stop() sends SIGTERM to
 // that group; the script under planc-run stops nd100x by the PIDs it recorded). Gives the run's state: map (the source map
-// planc-run writes), printed, said, ended (a promise of the exit code), connect(), stop().
-function startRun(plancRun, source, work, port) {
+// planc-run writes), printed, said, ended (a promise of the exit code), connect(), stop(). OTHERS: the source files of the
+// other units of the program, loaded behind SOURCE (planc-run takes them after it; the map holds them all).
+function startRun(plancRun, source, work, port, others = []) {
     fs.mkdirSync(work, { recursive: true });
     const src = path.resolve(source);
     const r = { src, map: path.join(work, path.basename(src).replace(/\.[^.]*$/, '') + '.srcmap'), printed: '', said: '' };
-    const run = spawn(plancRun, ['--on', '100', '--debug', String(port), '--work', work, src], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const run = spawn(plancRun, ['--on', '100', '--debug', String(port), '--work', work, src, ...others.map((o) => path.resolve(o))], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     run.stdout.on('data', (d) => { r.printed += d.toString(); });
     run.stderr.on('data', (d) => { r.said += d.toString(); });
     r.ended = new Promise((resolve) => run.on('exit', (code) => resolve(code)));

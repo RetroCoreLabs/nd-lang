@@ -149,7 +149,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | H4 | Editor features: references, rename, completion, signature help, formatting | one unit test each |
 | H5 | The `planc --lint` rules not yet built | each rule with a test |
 | H6 | User documentation in `docs/plugin/` | written |
-| H7 | Host debugging with `#line` and gdb | a test stops on a PLANC line |
+| H7 | Host debugging: the VS Code session on the PC (`docs/TODO.md` A8); `#line`, the DATA and LOCALS views and `planc-run --on host --debug` are built, ctest `gdb_host` | the owner has stopped on a PLANC line in VS Code on the PC |
 | H8 | ND-500 / ND-100 debugging: built (F5 on both machines); what is left is `docs/TODO.md` part A | the owner has stepped a program on each machine in VS Code |
 | H9 | Run one program from the command line and from the editor: `planc-run --on host` (or `500`, `100`) `FILE.PLNC` (on the code of `e2e_host`, `e2e_nd500`, `e2e_nd100`), and the editor commands run on PC, run on ND-500, run on ND-100, run on all three with the outputs side by side (`docs/TODO.md` B1) | a tutorial program prints the same text on the three machines from the editor |
 

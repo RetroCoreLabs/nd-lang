@@ -43,6 +43,39 @@ static const char lines_g[] = "MODULE lines\n"                         /* 1 */
                               "ENDROUTINE\n"                           /* 25 */
                               "ENDMODULE\n";                           /* 26 */
 
+/* Takes out of a -g C text what only the debugger views add: each block from a line
+ * "/" "* -g: " to the line "};" (with the empty line in front of it), and each line that
+ * declares or sets DATA or LOCALS. */
+static void strip_views(char *t)
+{
+    char *p = t;
+    while (*p)
+    {
+        char *eol = strchr(p, '\n');
+        char *next = eol ? eol + 1 : p + strlen(p);
+        if (strncmp(p, "/* -g: ", 7) == 0)
+        {
+            char *end = strstr(p, "\n};\n");
+            char *from = (p > t + 1 && p[-1] == '\n' && p[-2] == '\n') ? p - 1 : p;
+            if (end == NULL)
+            {
+                return;
+            }
+            memmove(from, end + 4, strlen(end + 4) + 1);
+            p = from;
+            continue;
+        }
+        if (strncmp(p, "    LOCALS = ", 13) == 0 || strncmp(p, "    DATA = ", 11) == 0 ||
+            strncmp(p, "    struct planc_dbg_", 21) == 0 || strncmp(p, "    (void)LOCALS;", 17) == 0 ||
+            strncmp(p, "    (void)DATA;", 15) == 0)
+        {
+            memmove(p, next, strlen(next) + 1);
+            continue;
+        }
+        p = next;
+    }
+}
+
 static void t_line_marks(void)
 {
     planc_source *src = planc_source_from_buffer("LINES.PLNC", lines_g, strlen(lines_g));
@@ -117,6 +150,11 @@ static void t_line_marks(void)
             char *eol = strchr(w, '\n');
             memmove(w, eol + 1, strlen(eol + 1) + 1);
         }
+        /* and the views of the debugger (emit_c.c, "-g: the names a C debugger shows"):
+         * the struct types, the pointers DATA and LOCALS and the lines that set them */
+        CHECK(strstr(with, "struct planc_dbg_d0 *DATA = 0;") != NULL);
+        CHECK(strstr(with, "    int32_t TOTAL;\n") != NULL);
+        strip_views(with);
         CHECK_STR(with, plain);
     }
     free(with);

@@ -126,6 +126,8 @@ typedef struct
     uint32_t line_last;      /* the source line of the last line mark in the body, 0: none */
     size_t nl_pos;           /* the newlines of text[0 .. nl_pos) are counted ... */
     size_t nl_count;         /* ... and there are this many */
+    int dbg_locals;          /* -g: the routine being written has the pointer LOCALS */
+    int dbg_data;            /* -g: the module being written has the pointer DATA */
 } cg;
 
 /* ---- the register memory of the real compiler (ir_facts.h) ---------------------------
@@ -2619,6 +2621,287 @@ static void gen_statement(cg *g, const ir_stmt *s)
     }
 }
 
+
+/* ---- -g: the names a C debugger shows ----------------------------------------------
+ *
+ * The C text keeps every data-element in the address space planc_mem, in the byte order
+ * of the ND-500 (planc_rt.h, planc_ld4), and reaches it by number (D0 + 0x4b4u, B + 20u):
+ * gdb has no name for any of them. With -g each module gets a C struct type that lays
+ * its data-elements out at their offsets, and each routine with named locals one that
+ * lays out its frame (ir_routine.names, the same list the ND-100 and ND-500 back ends
+ * write as stabs). The struct is marked big-endian (GCC's scalar_storage_order, which
+ * gcc writes as DW_AT_endianity and gdb reads), so gdb shows the number the ND-500 would
+ * hold. Two pointers of these types are the view: DATA, the module's data at planc_mem +
+ * D<m>, and LOCALS, the frame at planc_mem + B. planc_mem may move when it grows
+ * (planc_place, realloc), so the two are set again at the start of every source line
+ * (put_body); nothing is compiled from them, they are only read by a debugger.
+ *
+ * What a member is: a 4, 2 or 1 byte value an int32_t, int16_t or uint8_t; an array of
+ * such values a C array whose element [0] is the PLANC element of the lowest index; a
+ * parameter that is an array (desc) three uint32_t (address, lowest, highest index); a
+ * pointer or a record parameter (at, ref) one uint32_t, the address; anything else - a
+ * REAL, a record, a set - the raw bytes, uint8_t[size]: gdb has no type for a float of the
+ * ND-500 (docs/debug-types.md "REAL" says what the bits mean). */
+
+typedef struct
+{
+    const char *name;
+    const char *type; /* dbg_type, or NULL */
+    uint32_t offset;
+    uint32_t size;
+    uint32_t elem;  /* the bytes of one element of an array whose type is known; 0: none */
+    uint32_t count; /* its elements */
+} dbg_member;
+
+/* The C type of a value of `bytes` bytes, or NULL for a size that has none. */
+static const char *dbg_scalar(uint32_t bytes)
+{
+    return bytes == 4u ? "int32_t" : bytes == 2u ? "int16_t" : bytes == 1u ? "uint8_t" : NULL;
+}
+
+/* 1 when the text says the value is a plain whole number (docs/debug-types.md: word,
+ * byte, N bytes) or is NULL (one plain word). */
+static int dbg_plain(const char *t)
+{
+    char *end = NULL;
+    if (t == NULL || strcmp(t, "word") == 0 || strcmp(t, "byte") == 0)
+    {
+        return 1;
+    }
+    (void)strtoul(t, &end, 10);
+    return end != t && strcmp(end, " bytes") == 0;
+}
+
+/* For a frame name with an array text "word(LO:HI)" or "byte(LO:HI)": the elements and the
+ * bytes of one into *count and *elem. 0 when the text is another one. */
+static int dbg_frame_array(const char *t, uint32_t size, uint32_t *elem, uint32_t *count)
+{
+    const char *open = t ? strchr(t, '(') : NULL;
+    long lo;
+    long hi;
+    char *end = NULL;
+    size_t head = open ? (size_t)(open - t) : 0;
+    if (open == NULL || head != 4 || !(strncmp(t, "word", 4) == 0 || strncmp(t, "byte", 4) == 0))
+    {
+        return 0;
+    }
+    lo = strtol(open + 1, &end, 10);
+    if (end == open + 1 || *end != ':')
+    {
+        return 0;
+    }
+    open = end + 1;
+    hi = strtol(open, &end, 10);
+    if (end == open || strcmp(end, ")") != 0 || hi < lo)
+    {
+        return 0;
+    }
+    *count = (uint32_t)(hi - lo + 1);
+    if (size % *count != 0 || dbg_scalar(size / *count) == NULL)
+    {
+        return 0;
+    }
+    *elem = size / *count;
+    return 1;
+}
+
+/* Writes `struct TAG { ... };` for the members m[0 .. n) (sorted here by offset); a member
+ * that overlaps the one before it is left out, and the bytes between two are a padN
+ * array. 0 when no member was written (then nothing is). */
+static int dbg_struct(cg *g, const char *tag, dbg_member *m, size_t n)
+{
+    size_t i;
+    size_t j;
+    uint32_t at = 0;
+    int pads = 0;
+    int written = 0;
+    char name[128];
+
+    for (i = 1; i < n; i++) /* insertion sort by offset; the lists are short */
+    {
+        dbg_member x = m[i];
+        for (j = i; j > 0 && m[j - 1].offset > x.offset; j--)
+        {
+            m[j] = m[j - 1];
+        }
+        m[j] = x;
+    }
+    for (i = 0; i < n; i++)
+    {
+        if (m[i].size == 0 || (written && m[i].offset < at))
+        {
+            m[i].size = 0; /* left out: not compared as a name below */
+            continue;
+        }
+        if (!written)
+        {
+            out(g, "struct __attribute__((packed, scalar_storage_order(\"big-endian\"))) %s\n{\n",
+                tag);
+        }
+        written = 1;
+        if (m[i].offset > at)
+        {
+            out(g, "    uint8_t pad%d[%" PRIu64 "];\n", pads++, (uint64_t)(m[i].offset - at));
+        }
+        cname(m[i].name, name, sizeof name);
+        for (j = 0; j < i; j++) /* the same name twice (a routine inside another one) */
+        {
+            if (m[j].size != 0 && strcmp(m[j].name, m[i].name) == 0)
+            {
+                size_t l = strlen(name);
+                snprintf(name + l, sizeof name - l, "_%" PRIu64, (uint64_t)m[i].offset);
+                break;
+            }
+        }
+        if (m[i].elem != 0)
+        {
+            out(g, "    %s %s[%" PRIu64 "];\n", dbg_scalar(m[i].elem), name, (uint64_t)m[i].count);
+        }
+        else if (dbg_plain(m[i].type) && dbg_scalar(m[i].size) != NULL)
+        {
+            out(g, "    %s %s;\n", dbg_scalar(m[i].size), name);
+        }
+        else if (m[i].type != NULL && strncmp(m[i].type, "desc ", 5) == 0 && m[i].size == 12u)
+        {
+            out(g, "    uint32_t %s[3];\n", name);
+        }
+        else if (m[i].type != NULL &&
+                 (strncmp(m[i].type, "at ", 3) == 0 || strncmp(m[i].type, "ref ", 4) == 0) &&
+                 m[i].size == 4u)
+        {
+            out(g, "    uint32_t %s;\n", name);
+        }
+        else
+        {
+            out(g, "    uint8_t %s[%" PRIu64 "];\n", name, (uint64_t)m[i].size);
+        }
+        at = m[i].offset + m[i].size;
+    }
+    if (written)
+    {
+        out(g, "};\n");
+    }
+    return written;
+}
+
+/* -g: 1 when module u has a data-element that dbg_data_struct writes a member for (the
+ * first one it takes is always written), so the struct and DATA exist. */
+static int dbg_has_data(const ir_unit *u)
+{
+    size_t i;
+    for (i = 0; i < u->nvars; i++)
+    {
+        if (!u->vars[i].external && !u->vars[i].nameless && u->vars[i].name != NULL &&
+            u->vars[i].size != 0)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* -g: the struct of the data of module u (`struct planc_dbg_dM`). Sets g->dbg_data. */
+static void dbg_data_struct(cg *g, const ir_unit *u)
+{
+    dbg_member *m = u->nvars ? (dbg_member *)calloc(u->nvars, sizeof *m) : NULL;
+    size_t n = 0;
+    size_t i;
+    char tag[64];
+
+    g->dbg_data = 0;
+    if (m == NULL)
+    {
+        return;
+    }
+    for (i = 0; i < u->nvars; i++)
+    {
+        const ir_var *v = &u->vars[i];
+        if (v->external || v->nameless || v->name == NULL)
+        {
+            continue;
+        }
+        m[n].name = v->name;
+        m[n].type = v->dbg_type;
+        m[n].offset = v->offset;
+        m[n].size = v->size;
+        if (v->is_array && dbg_scalar(v->elem_size) != NULL && v->count != 0 &&
+            v->count * v->elem_size == v->size &&
+            !(v->dbg_type != NULL && strncmp(v->dbg_type, "real", 4) == 0) &&
+            !(v->dbg_type != NULL && v->dbg_type[0] == '{'))
+        {
+            m[n].elem = v->elem_size;
+            m[n].count = v->count;
+        }
+        n++;
+    }
+    snprintf(tag, sizeof tag, "planc_dbg_d%d", g->module);
+    out(g, "/* -g: the data of module %s as a debugger shows it (DATA in every routine) */\n",
+        u->module);
+    g->dbg_data = dbg_struct(g, tag, m, n);
+    free(m);
+}
+
+/* -g: the struct of the frame of rt (`struct planc_dbg_FN`). Sets g->dbg_locals. */
+static void dbg_frame_struct(cg *g, const ir_routine *rt, const char *fn)
+{
+    const ir_frame_name *f;
+    dbg_member *m;
+    size_t n = 0;
+    char tag[160];
+
+    g->dbg_locals = 0;
+    for (f = rt->names; f; f = f->next)
+    {
+        n++;
+    }
+    if (n == 0)
+    {
+        return;
+    }
+    m = (dbg_member *)calloc(n, sizeof *m);
+    if (m == NULL)
+    {
+        return;
+    }
+    n = 0;
+    for (f = rt->names; f; f = f->next)
+    {
+        m[n].name = f->name;
+        m[n].type = f->dbg_type;
+        m[n].offset = f->offset;
+        m[n].size = f->size;
+        if (!dbg_frame_array(f->dbg_type, f->size, &m[n].elem, &m[n].count))
+        {
+            m[n].elem = m[n].count = 0;
+        }
+        n++;
+    }
+    snprintf(tag, sizeof tag, "planc_dbg_%s", fn);
+    out(g, "\n/* -g: the named locals of %s %s as a debugger shows them (LOCALS) */\n",
+        rt->is_main ? "PROGRAM" : "ROUTINE", rt->name);
+    g->dbg_locals = dbg_struct(g, tag, m, n);
+    free(m);
+}
+
+/* -g: the line that sets DATA and LOCALS (see the head of this section). The cast names
+ * the struct: GCC warns (-Wscalar-storage-order) when a void * is given to a pointer to a
+ * big-endian struct. */
+static void dbg_refresh(cg *g)
+{
+    char fn[128];
+    out(g, "   ");
+    if (g->dbg_locals)
+    {
+        out(g, " LOCALS = (struct planc_dbg_%s *)(planc_mem + B);",
+            fn_name(g, g->rt, fn, sizeof fn));
+    }
+    if (g->dbg_data)
+    {
+        out(g, " DATA = (struct planc_dbg_d%d *)(planc_mem + D%d);", g->module, g->module);
+    }
+    out(g, "\n");
+}
+
 /* ---- one routine -------------------------------------------------------------------- */
 
 /* -g: the line `#line K "C FILE"`, K the number of the line after it in the C text: the
@@ -2650,6 +2933,7 @@ static void put_body(cg *g, const char *body)
 {
     const char *p = body;
     uint32_t line = 0; /* -g: the source line of the lines being copied, 0: none yet */
+    int refresh_due = 0; /* -g: DATA and LOCALS are to be set in front of the next kept line */
     while (*p)
     {
         const char *nl = strchr(p, '\n');
@@ -2660,7 +2944,19 @@ static void put_body(cg *g, const char *body)
              * it is not copied, the lines after it get their #line here */
             line = (uint32_t)strtoul(p + 1, NULL, 10);
             p += n;
+            /* -g: DATA and LOCALS, set again for this source line (dbg_refresh), in front
+             * of its first line that is kept: a source line whose lines are all dropped
+             * labels gets no C line of its own, as without the views */
+            refresh_due = line != 0 && (g->dbg_locals || g->dbg_data);
             continue;
+        }
+        if (refresh_due && *p != '\001')
+        {
+            /* -g: in front of a code line, not of a label: a goto to the label would pass
+             * it by */
+            out(g, "#line %" PRIu32 " %s\n", line, g->line_source);
+            dbg_refresh(g);
+            refresh_due = 0;
         }
         if (line != 0 && !(*p == '\001' && !label_kept(g, p)))
         {
@@ -2712,6 +3008,16 @@ static void routine_locals(cg *g, const ir_routine *rt)
         out(g, "    uint32_t fw[%" PRIu64 "] = { 0 };\n", (uint64_t)g->word_end);
     }
     out(g, "    (void)B;\n    (void)R;\n    (void)ret;\n");
+    if (g->dbg_locals) /* -g: the view of the frame for a debugger (dbg_frame_struct) */
+    {
+        char fn[128];
+        out(g, "    struct planc_dbg_%s *LOCALS = 0;\n    (void)LOCALS;\n",
+            fn_name(g, rt, fn, sizeof fn));
+    }
+    if (g->dbg_data) /* -g: the view of the module's data (dbg_data_struct) */
+    {
+        out(g, "    struct planc_dbg_d%d *DATA = 0;\n    (void)DATA;\n", g->module);
+    }
     if (rt->exported || rt->is_main)
     {
         out(g, "    planc_place_all();\n");
@@ -2867,6 +3173,10 @@ static void emit_routine(cg *g, const ir_routine *rt)
     demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
 
     fn_name(g, rt, name, sizeof name);
+    if (g->line_source != NULL)
+    {
+        dbg_frame_struct(g, rt, name);
+    }
     out(g, "\n/* %s %s (line %" PRIu64 ") */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
         (uint64_t)(rt->body ? rt->body->line : 0));
     out(g, "%svoid %s(uint32_t pb)\n{\n", rt->exported ? "" : "static ", name);
@@ -2885,6 +3195,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
     if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
     {
         out(g, "    planc_st%d(B + %" PRId64 "u, planc_w1);\n", rt->in_size, (int64_t)rt->in_slot);
+    }
+    if (g->dbg_locals || g->dbg_data)
+    {
+        /* -g: DATA and LOCALS once the frame is there, so a breakpoint on the first source
+         * line, which stops in front of that line's own dbg_refresh, sees them set */
+        dbg_refresh(g);
     }
     put_body(g, body);
     free(body);
@@ -3015,6 +3331,10 @@ static void emit_declarations(cg *g, const ir_unit *u)
 
     out(g, "\n/* ---- module %s ---- */\n", u->module);
     out(g, "static uint32_t D%d;           /* where the data of the module lies */\n", g->module);
+    if (g->line_source != NULL)
+    {
+        dbg_data_struct(g, u);
+    }
     for (i = 0; i < u->nvars; i++)
     {
         const ir_var *v = &u->vars[i];
@@ -3231,6 +3551,7 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
     for (u = unit, g->module = 0; u; u = u->next, g->module++)
     {
         g->unit = u;
+        g->dbg_data = g->line_source != NULL && dbg_has_data(u);
         for (i = 0; i < u->nvars; i++)
         {
             const ir_var *v = &u->vars[i];
