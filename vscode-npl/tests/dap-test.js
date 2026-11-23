@@ -28,6 +28,12 @@ if (!npl || !mac || !nd100x) {
     process.exit(2);
 }
 const seen = (p) => p;
+// A value as the debugger prints it in its radix: 000001B octal, 0FFH hex, else decimal.
+function ndValue(t) {
+    if (/^[0-7]+B$/.test(t)) return parseInt(t.slice(0, -1), 8);
+    if (/^[0-9][0-9A-F]*H$/.test(t)) return parseInt(t.slice(0, -1), 16);
+    return Number(t);
+}
 
 let checks = 0;
 let failed = 0;
@@ -148,7 +154,7 @@ async function main() {
     if (regs) {
         const vars = await c.request('variables', { variablesReference: regs.variablesReference });
         const a = vars.body.variables.find((v) => v.name === 'A');
-        check(a !== undefined && Number(a.value) === 1, 'A should be 1 at the first stop on line 4, is ' + (a && a.value));
+        check(a !== undefined && ndValue(a.value) === 1, 'A should be 1 at the first stop on line 4, is ' + (a && a.value));
     }
     // single steps: from the breakpoint on line 4 (A=1, A<5 so GO L1) the next line is 3, then 4 again with A=2
     const regA = async (frameId) => {
@@ -156,7 +162,7 @@ async function main() {
         const rs = sc.body.scopes.find((s) => /regist/i.test(s.name));
         const vs = rs ? await c.request('variables', { variablesReference: rs.variablesReference }) : { body: { variables: [] } };
         const v = vs.body.variables.find((x) => x.name === 'A');
-        return v ? Number(v.value) : undefined;
+        return v ? ndValue(v.value) : undefined;
     };
     for (const [command, line, a] of [['next', 3, 1], ['next', 4, 2], ['stepIn', 3, 2], ['next', 4, 3]]) {
         const r = await c.request(command, { threadId: hit.body.threadId || 1 });
