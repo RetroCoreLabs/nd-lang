@@ -36,7 +36,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A3 nd100x BUGS.md D5: console text sometimes never reaches SINTRAN, with or without the debugger (66 runs did not
       repeat it). The console input trace (`ND100X_INPUT_TRACE`, kept by `planc100-oracle.sh` on a failure) shows the next
       one; read it, find the cause, fix it.
-- [ ] A5 The old value beside the new one when a value changed (VS Code shows only the colour) - the owner decides whether.
 - [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
       pointers to arrays or BYTES (measured, probe DBP1; no ND-100 program of ours holds one, and the ND-500 oracle
       did not run programs on 2026-11-23, BUGS.md P5 item 3); packed BOOLEAN parameters on the ND-500; two-dimension
@@ -147,7 +146,7 @@ compiler is TPH SIMULA (ND 10058), ND-100 only; none of the NDInsight pages has 
 
 | Waits on | Todos |
 |---|---|
-| owner questions | Q3/Q4 and Q7 (E17, D8), Q6 (F6), Q13 (H3), Q16 (G6), Q9 to Q11 (J5); A5 above |
+| owner questions | Q3/Q4 and Q7 (E17, D8), Q6 (F6), Q13 (H3), Q16 (G6), Q9 to Q11 (J5) |
 | the XMSG hold | I1, I2, E16 |
 | a real ND-5000 | I3 |
 | only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7, J3 |
