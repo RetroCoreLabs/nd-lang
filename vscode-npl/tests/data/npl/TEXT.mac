@@ -1,0 +1,11 @@
+
+LMSG1=*
+'$-- MEMTOF-100 Sintran VSX/L--$'
+LMSG2=*
+'$ Insert a new F O R M A T T E D   diskette and'
+LMSG3=*
+'$ type one character to continue...'
+%
+)LINE
+%
+

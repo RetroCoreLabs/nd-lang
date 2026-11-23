@@ -723,6 +723,35 @@ function asmLineMapChecks() {
         }
         fs.rmSync(dir, { recursive: true, force: true });
     }
+    // Listing rows of more than one line: TEXT.npl is lines 27 to 29 of the real SINTRAN source PH-P2-MEMTOF.NPL (NDInsight
+    // SINTRAN/NPL-SOURCE/NPL), without the address column of that listing. Each text is one MAC line of 16, 24 and 18 words,
+    // the same sizes the real listing shows (LMSG1 at 030256, LMSG2 at 030276, LMSG3 at 030326, LMSG4 at 030350); mac -L puts
+    // six words in a row, so the rows go on in 2, 3 and 2 more lines that have no place, only an address. Made the same way
+    // as LINES: npl --messages=modern --map=TEXT.map - < TEXT.npl > TEXT.mac, and mac -L TEXT.lst of the view text.
+    const textMac = fs.readFileSync(path.join(nplDir, 'TEXT.mac'), 'latin1');
+    const textMap = fs.readFileSync(path.join(nplDir, 'TEXT.map'), 'latin1');
+    const textView = t.nplPreview(textMac, '', textMap);
+    const textLst = fs.readFileSync(path.join(nplDir, 'TEXT.lst'), 'latin1');
+    check(/^ {17}000006  /.test(textLst.split('\n')[4]) && /^ {17}000042  /.test(textLst.split('\n')[10]), 'map NPL text: TEXT.lst has rows that go on (lines 5 and 11)');
+    cases('map NPL text listing', a.buildGivenLineMap(t.listingOwners(textLst, textView.owners)),
+        [[1, [[3, 6]]],                  // LMSG1=* and its text in three rows
+         [2, [[7, 11]]],                 // LMSG2=* and its text in four rows
+         [3, [[12, 15]]]],               // LMSG3=* and its text in three rows
+        [[1, 0], [2, 0], [5, 1], [6, 1], [11, 2], [15, 3], [16, 0]]);
+    if (fs.existsSync(npl) || npl === 'npl') {
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'npl-text-test-'));
+        const r = spawnSync(npl, ['--messages=modern', '--map=' + path.join(dir, 'TEXT.map'), '-'],
+            { input: fs.readFileSync(path.join(nplDir, 'TEXT.npl'), 'latin1'), encoding: 'latin1' });
+        const now = fs.existsSync(path.join(dir, 'TEXT.map')) ? fs.readFileSync(path.join(dir, 'TEXT.map'), 'latin1') : '';
+        check(r.status === 0 && r.stdout.replace(/\r/g, '') === textMac && now === textMap, 'map NPL text: npl writes TEXT.mac and TEXT.map as saved (status ' + r.status + ')');
+        if (fs.existsSync(mac) || mac === 'mac') {
+            fs.writeFileSync(path.join(dir, 'VIEW.mac'), textView.text, 'latin1');
+            const m = spawnSync(mac, ['-L', 'TEXT.lst', 'VIEW.mac'], { cwd: dir, encoding: 'latin1' });
+            const lstNow = fs.existsSync(path.join(dir, 'TEXT.lst')) ? fs.readFileSync(path.join(dir, 'TEXT.lst'), 'latin1').replace(/\r/g, '') : '';
+            check(m.status === 0 && lstNow === textLst, 'map NPL text: mac -L writes TEXT.lst as saved (status ' + m.status + ')');
+        }
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
     // planc of this repository still writes the same marks for LINES.PLNC, on both machines and in the C text
     if (fs.existsSync(planc) || planc === 'planc') {
         const saved = [['LINES.nd100-g.s', ['-g', '--target', '100'], p100text], ['LINES.nd500-g.s', ['-g', '--target', '500'], p500text],
@@ -936,10 +965,72 @@ function cChecks() {
     }
 }
 
+// The ND-500 address listing (src/asmlisting.ts) of tests/data/planc/LINES.nd500-g.s, from the map and the object nd500-as
+// wrote for it, saved as LINES.nd500-g.map and LINES.nd500-g.o (nd500-as -am -o LINES.nd500-g.o LINES.nd500-g.s). The
+// expected rows are read off those files: the map gives the addresses, the object gives the bytes (ents $24:w at 000000 is
+// b8 cf 00 00 00 18 in the object, 270 317 000 000 000 030 in octal), and nd500-dis of the object shows the same
+// instructions in the same order.
+function nd500ListingChecks() {
+    const l = require('../out/asmlisting.js');
+    const a = require('../out/asmlines.js');
+    const dir = path.join(__dirname, 'data', 'planc');
+    const asm = fs.readFileSync(path.join(dir, 'LINES.nd500-g.s'), 'latin1');
+    const map = fs.readFileSync(path.join(dir, 'LINES.nd500-g.map'), 'latin1');
+    const obj = fs.readFileSync(path.join(dir, 'LINES.nd500-g.o'));
+    const rows = l.nd500MapRows(map, 'LINES.nd500-g.s');
+    check(rows.length === 52, 'ND-500 listing: 52 map rows name the assembly file (' + rows.length + ')');
+    check(l.nd500TextSegment(obj).length === 154, 'ND-500 listing: the text segment of the object is 154 bytes');
+    check(l.nd500TextSegment(new Uint8Array(40)) === undefined, 'ND-500 listing: bytes that are not an a.out give no text segment');
+    const got = l.nd500Listing(asm, map, obj, 'LINES.nd500-g.s');
+    const lines = got.text.split('\n');
+    check(got.asmLines.length === lines.length - 1, 'ND-500 listing: one assembly line for every listing line (' + got.asmLines.length + ')');
+    const row = (asmLine) => lines[got.asmLines.indexOf(asmLine)] || '';
+    // place (19 wide here: up to LINES.nd500-g.s:105), address, the bytes (31 wide), the symbol (16 wide), the statement
+    const make = (place, addr, bytes, label, rest) => (place.padEnd(19) + ' ' + addr + '  ' + bytes.padEnd(31) + ' ' + label.padEnd(16) + ' ' + rest).trimEnd();
+    const want = [
+        [19, make('LINES.nd500-g.s:19', '000000', '', 'p_TWICE', '')],               // a label: no bytes, the line after it has them
+        [21, make('LINES.nd500-g.s:21', '000000', '270 317 000 000 000 030', '', 'ents $24:w')],
+        [23, make('LINES.nd500-g.s:23', '000006', '040 105', '', 'w1 =: b.20')],
+        [26, make('LINES.nd500-g.s:26', '000012', '200', '', 'ret')],
+        [44, make('LINES.nd500-g.s:44', '000064', '', 'L1', '')]];
+    for (let i = 0; i < want.length; i++) check(row(want[i][0]) === want[i][1], 'ND-500 listing: line ' + want[i][0] + ' is "' + want[i][1] + '" ("' + row(want[i][0]) + '")');
+    // by bmove vd_0,r.24,$12 at 000033 runs up to 000044, 9 bytes: a second row with the address 000043 and the last byte
+    const at = got.asmLines.indexOf(39);
+    check(lines[at] === make('LINES.nd500-g.s:39', '000033', '375 040 304 000 000 004 304 206', '', 'by bmove vd_0,r.24,$12') &&
+        lines[at + 1] === ''.padEnd(19) + ' 000043  014' && got.asmLines[at + 1] === 39,
+        'ND-500 listing: a 9 byte line goes on in a second row (' + JSON.stringify(lines.slice(at, at + 2)) + ')');
+    // the bytes of all rows together are the text segment, in order
+    let all = '';
+    for (let i = 2; i < lines.length; i++) { const m = /^.{20}[0-7]{6}  ((?:[0-7]{3} ?)*)/.exec(lines[i]); if (m !== null) all += m[1].replace(/ /g, ''); }
+    let whole = '';
+    const t = l.nd500TextSegment(obj);
+    for (let i = 0; i < t.length; i++) whole += t[i].toString(8).padStart(3, '0');
+    check(all === whole, 'ND-500 listing: the rows hold every byte of the text segment once, in order');
+    // the highlight: a listing line belongs to the PLANC line of its assembly line in the ND-500 view
+    const view = a.buildAsmLineMap('planc-nd500', asm);
+    const owners = l.nd500ListingOwners(got.asmLines, view);
+    check(owners[got.asmLines.indexOf(25)] === 6 && owners[at] === 11 && owners[at + 1] === 11 && owners[0] === 0 && owners[got.asmLines.indexOf(21)] === 0,
+        'ND-500 listing: rows belong to the PLANC lines of their assembly lines (' + [owners[got.asmLines.indexOf(25)], owners[at], owners[at + 1], owners[0]] + ')');
+    // nd500-as, when it can be started, still writes the saved map and object
+    const windows = process.platform === 'win32';
+    const probe = windows ? spawnSync('wsl.exe', ['-e', 'sh', '-c', 'command -v nd500-as'], { encoding: 'utf8' }) : spawnSync('sh', ['-c', 'command -v nd500-as'], { encoding: 'utf8' });
+    if (probe.status !== 0) { console.log('(ND-500 listing: nd500-as not found' + (windows ? ' inside WSL' : '') + ', not run)'); return; }
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'nd500-lst-test-'));
+    fs.writeFileSync(path.join(tmp, 'LINES.nd500-g.s'), asm, 'latin1');
+    const line = l.nd500AssembleCommand('nd500-as', 'LINES.nd500-g', tmp, windows);
+    const r = spawnSync(line.command, line.args, { cwd: line.cwd, encoding: 'latin1' });
+    const mapNow = fs.existsSync(path.join(tmp, 'LINES.nd500-g.map')) ? fs.readFileSync(path.join(tmp, 'LINES.nd500-g.map'), 'latin1') : '';
+    const objNow = fs.existsSync(path.join(tmp, 'LINES.nd500-g.o')) ? fs.readFileSync(path.join(tmp, 'LINES.nd500-g.o')) : Buffer.alloc(0);
+    check(r.status === 0 && mapNow === map.replace(/\r/g, '') && objNow.equals(obj), 'ND-500 listing: nd500-as -am writes LINES.nd500-g.map and .o as saved (status ' + r.status + ')');
+    // wsl.exe can hold its current folder for a moment after it ends (EBUSY on Windows): tried again
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+}
+
 main().then(() => require('./asm-checks.js')(check)).then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
     hoverChecks();
     cChecks();
     asmLineMapChecks();
+    nd500ListingChecks();
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 }, (error) => {

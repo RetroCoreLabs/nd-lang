@@ -1,0 +1,3 @@
+   INTEGER LMSG1:=  '$-- MEMTOF-100 Sintran VSX/L--$'
+   INTEGER LMSG2:=  '$ Insert a new F O R M A T T E D   diskette and'
+   INTEGER LMSG3:=  '$ type one character to continue...'

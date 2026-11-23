@@ -55,8 +55,14 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 - [ ] B1 The owner opens a `.PLNC` file with an error in VS Code (Problems panel), and runs "run on all three" on
       `tests/tutorial/ch02/T0201.PLNC`; then remove the old `vscode/` extension folder (its `.vsix` and `node_modules`).
-- [ ] B3 The listing with addresses and symbols beside the source: whether nd100-as and nd500-as print one is not checked;
-      listing rows of more than one line are read by their rule only (no NPL program in `tests/` makes one).
+- [ ] B3 The ND-100 listing with addresses beside the PLANC (and C) source. Neither assembler prints a listing (read in their
+      source, run 2026-11-23): nd500-as and nd100-as only write a line-to-address map with `-am`. The ND-500 listing is
+      built from that map and the object (`PLANC: show ND-500 listing beside`, `vscode-npl/src/asmlisting.ts`). The ND-100
+      map cannot be used: on `vscode-npl/tests/data/planc/LINES.nd100-g.s` (`nd100-as -u -am`) the first instruction, line
+      25, is at 000457 (behind 301+1+1 words of `.space`), and the map gives 000457 to line 12, a label line; the rows checked by hand
+      (lines 25, 31, 38, 44, 49) are all 13 lines early. Needs a fix in nd100-as (`ofile.c`, the line number it writes) - not in this
+      repository. Also open: the ND-500 listing for the C views (`C: show ND-500 assembly beside`), and the symbols of
+      the object's symbol table (the listing shows the labels of the source lines only).
 - [ ] B5 The kept ND-100 SINTRAN (`planc-run --keep-machine`, ctest `planc_run_keep_100`) still differs from a fresh
       boot in the date and time a program reads (the clock counts instructions; a fresh boot gives every run the same
       time); it takes BRF objects only (no PLANC-100 compile, no `ORACLE_INCLUDE`/`ORACLE_PUT`, no `--debug`); files a

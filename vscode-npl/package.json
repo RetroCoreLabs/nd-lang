@@ -510,6 +510,10 @@
         "icon": "$(file-code)"
       },
       {
+        "command": "ndl.planc.show500Listing",
+        "title": "NDL: PLANC: show ND-500 listing beside (addresses and bytes from nd500-as)"
+      },
+      {
         "command": "ndl.planc.show100",
         "title": "NDL: PLANC: show ND-100 assembly beside",
         "icon": "$(file-binary)"

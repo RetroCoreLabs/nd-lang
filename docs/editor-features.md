@@ -69,4 +69,10 @@ quick fixes and workspace symbol search.
   comments, strings, ";" and the ND-500 size letter after ":": pass. The provider itself is not run inside VS Code.
 - ND C: src/cbeside.ts fills a diagnostics set from the ND C compilers when a view is made or the file saved; run-tests.js
   parseCProblems on tests/data/c/*-errors.txt: pass. Not measured inside VS Code.
+- ND-500 address listing (PLANC: show ND-500 listing beside, src/asmlisting.ts): a plain text view with the address and
+  bytes of every line of the text segment, from the map of nd500-as -am and the text segment of its object; highlight both
+  ways through the .stabd marks of the ND-500 view. run-tests.js nd500ListingChecks on planc/LINES.nd500-g.s with the
+  saved .map and .o (rows, a row that goes on, every byte once, owners, nd500-as still writes the same files): pass. No
+  colouring, hover or other feature on it. There is no ND-100 listing: the map of nd100-as -am names the wrong lines
+  (docs/TODO.md B3).
 - Not measured: anything inside a running VS Code (extension not installed by rule); WASM and nd100x debug tests not run.

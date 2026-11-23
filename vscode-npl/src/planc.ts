@@ -12,7 +12,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { registerAsmLink, showStoppedLine } from './asmlink';
+import { giveLineMap, registerAsmLink, registerGivenLink, showStoppedLine } from './asmlink';
+import { buildAsmLineMap } from './asmlines';
+import { nd500AssembleCommand, nd500Listing, nd500ListingOwners } from './asmlisting';
 import {
     LanguageClient,
     LanguageClientOptions,
@@ -611,6 +613,96 @@ async function showPlancBeside(index: number): Promise<void> {
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
 }
 
+// ---- The ND-500 address listing beside the PLANC file (asmlisting.ts) ----------------------------------------------------------
+// The ND-500 assembly of the view above (planc -g --target 500) is assembled with nd500-as -am in a temporary folder; its map
+// gives the address of every line of the text segment and its object the bytes. The assembler is the setting
+// planc.nd500.assembler (on Windows a path inside WSL, started through wsl.exe), else nd500-as on the PATH. The highlight
+// gives every listing line the PLANC line of the assembly line it shows (asmlink.ts, giveLineMap).
+const LISTING_500_SCHEME = 'planc-nd500-lst';
+
+function nd500Assembler(): string {
+    return vscode.workspace.getConfiguration('planc').get<string>('nd500.assembler', '').trim() || 'nd500-as';
+}
+
+// What the listing is made from: the assembly text, the map, the object and the name nd500-as was given; or, as a string,
+// the text to show instead (the messages of planc or of nd500-as).
+interface Nd500Assembled { asm: string; map: string; obj: Buffer; name: string }
+
+async function nd500ListingOf(source: vscode.TextDocument): Promise<Nd500Assembled | string> {
+    const asm = await plancOutput(PLANC_VIEWS[0], source);
+    if (/^# ND-500 assembly: planc refused/.test(asm)) return asm;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planc-lst-'));
+    const name = (path.basename(source.uri.path).replace(/\.[^.]*$/, '') || 'UNTITLED') + '.nd500';
+    fs.writeFileSync(path.join(dir, name + '.s'), asm, 'latin1');
+    const line = nd500AssembleCommand(nd500Assembler(), name, dir, process.platform === 'win32');
+    return new Promise<Nd500Assembled | string>((resolve) => {
+        childProcess.execFile(line.command, line.args, { cwd: line.cwd, encoding: 'latin1', windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+            try {
+                const map = path.join(dir, name + '.map');
+                const obj = path.join(dir, name + '.o');
+                if (err !== null || !fs.existsSync(map) || !fs.existsSync(obj)) {
+                    // nd500-as prints a [MAP-DEBUG] line on standard error for every map row (pass2.c); they are left out
+                    const said = (String(stderr) + String(stdout)).split('\n').filter((l) => !/^\[MAP-DEBUG\]/.test(l)).join('\n');
+                    resolve('# ND-500 listing: nd500-as wrote no map or object (' + (err !== null ? err.message.split('\n')[0] : 'no output') + ')\n' +
+                        '# ' + line.command + ' ' + line.args.join(' ') + '\n' + said);
+                    return;
+                }
+                resolve({ asm, map: fs.readFileSync(map, 'latin1'), obj: fs.readFileSync(obj), name: name + '.s' });
+            } finally {
+                // wsl.exe can hold its current folder for a moment after it ends (EBUSY on Windows): tried again
+                fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+            }
+        });
+    });
+}
+
+class Nd500ListingPreview implements vscode.TextDocumentContentProvider {
+    private readonly changed = new vscode.EventEmitter<vscode.Uri>();
+    readonly onDidChange = this.changed.event;
+    private readonly timers = new Map<string, NodeJS.Timeout>();
+
+    uriFor(source: vscode.Uri): vscode.Uri {
+        const name = path.basename(source.path).replace(/\.[^.]*$/, '') + '.nd500.lst';
+        return vscode.Uri.from({ scheme: LISTING_500_SCHEME, path: '/' + name, query: source.toString() });
+    }
+
+    refresh(source: vscode.Uri): void {
+        const key = source.toString();
+        if (!vscode.workspace.textDocuments.some((d) => d.uri.scheme === LISTING_500_SCHEME && d.uri.query === key)) return;
+        const old = this.timers.get(key);
+        if (old !== undefined) clearTimeout(old);
+        this.timers.set(key, setTimeout(() => {
+            this.timers.delete(key);
+            this.changed.fire(this.uriFor(source));
+        }, 250));
+    }
+
+    async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
+        const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.query);
+        if (doc === undefined) return '# the PLANC file is not open any more\n';
+        const made = await nd500ListingOf(doc);
+        if (typeof made === 'string') {
+            giveLineMap(uri.toString(), made, []);
+            return made;
+        }
+        const listing = nd500Listing(made.asm, made.map, made.obj, made.name);
+        giveLineMap(uri.toString(), listing.text, nd500ListingOwners(listing.asmLines, buildAsmLineMap('planc-nd500', made.asm)));
+        return listing.text;
+    }
+}
+
+const nd500ListingPreview = new Nd500ListingPreview();
+
+async function showNd500Listing(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (editor === undefined || editor.document.languageId !== 'planc') {
+        void vscode.window.showWarningMessage('PLANC: open a PLANC file first.');
+        return;
+    }
+    const doc = await vscode.workspace.openTextDocument(nd500ListingPreview.uriFor(editor.document.uri));
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
+}
+
 export async function activatePlanc(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
     for (let i = 0; i < PLANC_VIEWS.length; i++) {
@@ -621,14 +713,19 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         if (p.view.scheme === 'planc-c') registerAsmLink(p.view.scheme, 'planc-c');
         context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
     }
+    // the ND-500 listing has no marks in its text: its maker hands over the PLANC line of each of its lines
+    registerGivenLink(LISTING_500_SCHEME);
     const refreshAll = (d: vscode.TextDocument): void => {
         if (d.languageId !== 'planc') return;
         for (let i = 0; i < plancPreviews.length; i++) plancPreviews[i].refresh(d.uri);
+        nd500ListingPreview.refresh(d.uri);
     };
     context.subscriptions.push(
         vscode.commands.registerCommand('ndl.planc.show500', () => showPlancBeside(0)),
         vscode.commands.registerCommand('ndl.planc.show100', () => showPlancBeside(1)),
         vscode.commands.registerCommand('ndl.planc.showC', () => showPlancBeside(2)),
+        vscode.commands.registerCommand('ndl.planc.show500Listing', showNd500Listing),
+        vscode.workspace.registerTextDocumentContentProvider(LISTING_500_SCHEME, nd500ListingPreview),
         vscode.workspace.onDidChangeTextDocument((e) => refreshAll(e.document)),
         // a restored view shows its text as soon as the PLANC file it belongs to is open
         vscode.workspace.onDidOpenTextDocument(refreshAll),
