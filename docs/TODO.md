@@ -1,7 +1,7 @@
 # TODO - the order of the work
 
-**Next:** rebuild the gate emulators with the radix commits, run the full gates once more, push nd-lang (the emulator and
-libdap pushes wait for the owner's OK); then the owner tries debugging in VS Code on the ND-100 and the ND-500 (A2).
+**Next:** R1 - the ND-500 CPU instruction tests that fail and were never on any list; then the owner tries debugging in
+VS Code on the ND-100, the ND-500 and the PC (A2, A8).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md`
@@ -12,12 +12,12 @@ here; its facts go to the files above or to `docs/`.
 
 | Gate | Result |
 |---|---|
-| `tools/run-gates.sh --nd100` | 52 of 52 on 2026-11-23 (tree 80f4566c, before the radix commits; `e2e_nd100` 4342 s). The run before it, 37 of 39, had 2 red from nd100x BUGS D5 (console text never reached SINTRAN), which did not come back |
-| `planc_unit_tests` | 228 of 228 |
-| debugger tests (`planc_dap_*`, 19: ND-100 and ND-500) | all pass, run one by one with node |
-| nd100x ctest / nd500x ctest | 107 of 107 / 48 of 48 |
-| `tutorial_nd100` (new) | 11 of 11 programs print what the real PLANC-100 F program printed |
-| `vscode-npl` `tests/run-tests.js` | 631 of 632; the red one is BUGS.md P1 (NPL tokens) |
+| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-23 (tree 45470ff4); later commits by the gates without the ND-100 part (58 of 58) |
+| `planc_unit_tests` | 231 of 231 |
+| debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
+| nd100x ctest / nd500x ctest | 107 of 107 / 49 of 49 |
+| `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
+| RetroCore ND-500 instruction corpus | **36,873 of 37,858: 985 fail and 2 files do not load, none of them on any bug list (R)** |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
@@ -25,11 +25,24 @@ the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, s
 with arrays, records, descriptors, BYTES, pointers and REALs, logpoints); numbers in octal by default with decimal and hex
 selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`, the MCP tool `debug_set_radix`).
 
+## R - The ND-500 CPU instruction tests that fail (first)
+
+Found 2026-11-23 while porting the nd500x FCONR/AXI fix: RetroCore's ND-500 instruction corpus
+(`TestND500_Table13Constants.Comprehensive_Corpus_Failure_List`, the cases in `TestData/JsonTests/Comprehensive`, run
+through `CpuND500` in `Emulated.HW/ND/CPU/ND500`) has been failing in silence: 985 of 37,858 cases fail and 2 files
+(`SHIFT_sha.json`, `SHIFT_shl.json`) do not load (a generator fault: a RAM value over one byte). No bug list names them.
+
+- [ ] R1 Every failing case gets its cause and a fix at the root, or its own named entry in RetroCore's bug list. No count,
+      no tolerance, no "known" bucket: the corpus test must fail on any failing case.
+- [ ] R2 The corpus's expected values were recorded from the old CPU, not from the manual (its 104 AXI and FCONR cases did
+      not change when those instructions were fixed). Each instruction family gets expected values from ND-05.009.4 or the
+      control store; a case that only agrees with an emulator is not proof.
+- [ ] R3 Fix the generator that writes a RAM value over one byte; load the two SHIFT files.
+- [ ] R4 The same cases through nd500x; every difference to its cause. Every nd500x CPU fix goes to RetroCore with the
+      corpus run before and after.
+
 ## A - Finish the debugger and hand it over (now)
 
-- [ ] A1 The full gates on the tree with the radix commits; then push nd-lang. Waiting for the owner's OK: push nd100x, nd500x, pcc-nd500 and
-      libdap (libdap holds the radix commit both emulators point at; the MCP server copy under the Emulators sync folder gets
-      it only by the owner's sync).
 - [ ] A2 The owner runs F5 in VS Code: on the ND-100 and the ND-500, through the Windows route (wsl.exe, the paths between
       the two forms; not tried), the stopped line lit in the assembly view (`asmlink.ts showStoppedLine`, not tested in
       `tests/vscode`), the radix command.
