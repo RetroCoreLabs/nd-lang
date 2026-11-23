@@ -4645,6 +4645,15 @@ GUEST. `e2e_chat_host` now makes its root with `tmproot.h` and removes it after 
 **Open.** The Windows branch of `e2e_host` still runs in the shared directory (the POSIX
 branch uses `tmproot.h`; the Windows branch has no equivalent yet).
 
+### H23 - T1014 on the host: the frames past the stack leave the program's storage (OPEN, 2026-11-23)
+`ch10/T1014` has a `.out` since P7 (recorded on nd500x, where the ND-500 builds the frames past
+TOS over the data after the stack and the program ends). Run natively by `tutorial_host` it stops
+with `planc runtime: the program used 4 byte(s) at address 288H, which is outside its storage
+(274H bytes)`: on the host the data after the stack array is laid out differently, so the same
+overrun runs off the end of the storage instead of into other variables. What the frames write
+over on nd500x, and so what the host would have to do to print the same text, was not traced.
+On `tests/tutorial/HOST-OPEN`.
+
 ## S5 - runtime, be-c, brf, lint, lsp: functions still over 100 lines or over 6 parameters (house rule 7.1, opened 2026-10-21)
 
 Split this round (pure moves, same output): `monp_inner`, `planc_mon_call`, `planc_uti4`,
@@ -4931,7 +4940,7 @@ G and PLANC-100 F both give ILLEGAL SYNTAX "" and INCONSISTENT DIMENSIONS "CUBE"
 compiles it on the ND-500 with no message. The form one list per dimension is taken by all three.
 Not built: what the real compilers say for a list of two dimensions given flat was not probed.
 
-## P7 - nd500x: ENTS past the top of the stack does nothing, so `ch10/T1014` loops for ever (OPEN, found 2026-11-23)
+## P7 - nd500x: ENTS past the top of the stack does nothing, so `ch10/T1014` loops for ever (OPEN, fix in nd500x not committed; found 2026-11-23)
 Measured with an instruction trace of the T1014 run (`tools/oracle/planc500-oracle.sh`, `TRACEF`).
 The main program's `INIT` gives the stack 364B bytes, TOS = 0x08000108. At the 36th level of
 `depth(40)` the `ENTS #34B` at 0x08000004 needs B.SP = 0x080000F4 + 34B = 0x08000110, which is past
@@ -4947,9 +4956,35 @@ The only ignorable condition named as turning its instruction into a no-op is IO
 disabled STO should leave the ENTS to build its frame past TOS (the program then writes over
 `guard2` and what follows, which is what the chapter wants to show). nd500x does the opposite.
 
-Not fixed: the manual text is not enough to change ENTS. What the real CPU does is in the ENTS
-microcode (MICRO-5800-B30 ENTS_* words cited in `Ents.c`) and is not read yet; and which trap
-SINTRAN enables for a PLANC program (OTE bit of STO) is not measured either. An earlier change to
-STO handling broke a working compile (comment in nd500x `src/cpu/instruction_helpers.c`), so it
-needs the microcode first and a unit test in nd500x that fails before. Until then T1014 has no
-output and stays on the C4 list.
+What the ND-500 microcode does, read word by word in the real control store CONT-STORE-10611
+(ENTS = opcode 270B -> entry 000324B; ENTSN 000326B joins the same words at 002416B):
+
+    000324B  AM#37 = 0 ?  (the "inside a CALL" interlock)              -> 002415B
+    002415B  AM#34 := the stack demand operand
+    002416B  DP := B + 8
+    002417B  read 4 bytes at DP (old B.SP = the new B)
+    002420B  AM#34 := new B + demand
+    002421B  AM#34 - TOS, condition = carry (carry when AM#34 >= TOS, unsigned)
+    002422B  S1 := S1 AND NOT bit 27 (clear STO); no carry -> 002425B
+    002423B  TE AND bit 27, condition = zero
+    002424B  S1 := S1 OR bit 27 (set STO); zero (STO not enabled) -> 002425B, else -> 000627B (trap entry)
+    002425B  AM#33 := new B, and the frame build goes on (002426B..002454B: PREVB, RETA, SP, N,
+             argument addresses, B := AM#33 at 002444B, L at 002447B/002454B)
+
+So with STO enabled ENTS traps before it writes anything, and with STO not enabled it sets the STO
+status bit and builds the frame past TOS, exactly like any other ENTS. That agrees with the manual
+text above. The test for overflow (`>=` TOS) was already right in nd500x.
+
+Fixed in nd500x (not committed): `Ents.c` and `Entsn.c` follow those words - on overflow they set
+STO and return only when STO is enabled (OTE or MTE, the same test `raise_trap` makes, now one
+function `nd500_ignorable_trap_enabled` in `src/cpu/cpu.c`); otherwise they build the frame and
+leave STO set (the clear at the end is skipped on the overflow path, as 002422B/002424B do).
+Unit test: `test/test_stack_overflow.c` tests 7 and 8 (6 checks failed before, all pass after).
+Not measured: which trap enables SINTRAN gives a PLANC program; the T1014 run shows STO is not
+enabled there, since the frame is now built and the program ends.
+
+T1014 now ends: its `.out` was recorded with `tests/tutorial/run.sh`. It prints
+`5 calls deep:     5`, then `40 calls deep: /100000/0` and the program exits after 2501
+instructions without the guard lines - the frames past TOS write over the data after the stack.
+What exactly they overwrite to give that text and the early exit was not traced. OPEN until the
+nd500x change is committed.

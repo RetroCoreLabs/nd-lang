@@ -333,13 +333,20 @@ ENDMODULE
      21 LINES COMPILED.       0 DIAGNOSTICS.
 ```
 
-The compiler has nothing to say. When it was run, the program printed its first line, with
-the answer 5, and then never finished: the harness stopped it when its time limit of 40
-seconds was up, so there is no output file to show. Nothing reported that the stack was
-full. The manual says as much: the error condition `STACKERROR` is "not implemented"
-(RM 6.8). The endless loop itself comes from the emulator, not from the program: when the
-stack is full, its routine entry does nothing and the routine runs on in its caller's
-space (`BUGS.md` P7). Make the stack array generous.
+The compiler has nothing to say. Run under the emulator, the program prints:
+
+<!-- file: ch10/T1014.out -->
+```text
+5 calls deep:     5
+40 calls deep: /100000/0
+```
+
+The 5-deep call gives 5. The 40-deep call runs past the end of the stack array: the
+ND-500 sets its stack overflow status bit and, since no trap is switched on for it, builds
+the routine's frame anyway, over whatever follows the stack. The second number comes out
+as nonsense and the program stops before it prints the guard array. Nothing reported that
+the stack was full. The manual says as much: the error condition `STACKERROR` is "not
+implemented" (RM 6.8). Make the stack array generous.
 
 ### What to notice: no name hides another
 

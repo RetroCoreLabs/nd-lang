@@ -13,7 +13,6 @@
 #   - every program whose .diag holds an ERROR (they show the message). A program with
 #     WARNINGs only is linked and run (run.sh sets ORACLE_LINK_WARNINGS=1) and has a .out
 #     (T0204, T0211, T0309, T0506, T0910; T0910 prints nothing, its .out is empty);
-#   - T1014: the stack array is too small; the run did not end within the time limit;
 #   - T1308: the compiler stops without any message (the .diag is empty);
 #   - T1404, T1311: the link fails (see the .link file).
 # T1509 prints the date of the compilation: its .out was made on 2026-10-12, so the gate

@@ -130,11 +130,12 @@ call the handler after the call - behind `CALL #NEW`, `#DEMAND` and `#DISPOSE` i
 Both of our back ends write the same since 2026-10-14. An earlier form of the program stored through the `NIL`
 pointer (`made =: q.num`) 1000 times with no trap (emulator only).
 
-### 9. A stack array that is too small: the run never ends
+### 9. A stack array that is too small: no message, a wrong answer
 
 `ch10/T1014`: `stack(0:60)` and a routine that calls itself 40 deep. The program prints the
-result of a 5-deep call and then does not come back; the harness stopped it at its time
-limit (40 s). No message. What it overwrote was not looked at. `STACKERROR` is "not
+result of a 5-deep call, then `/100000/0` for the 40-deep one, and stops before its last lines.
+No message. The frames are built past the end of the stack (the ND-500 does that when stack
+overflow is not switched on, `docs/BUGS.md` P7). What they overwrote was not looked at. `STACKERROR` is "not
 implemented" (RM 6.8).
 
 ### 10. A wrong type in an `IMPORT` is not caught, also inside one file

@@ -247,9 +247,10 @@ void planc_sfill_wide(uint32_t target, uint32_t target_len, uint32_t size, uint3
  * linker makes it (table 10 of ND5: STO is of the kind that can be ignored): the
  * program goes on and writes over what lies behind the stack. The host does the same;
  * only a write outside the whole address space stops the program.
- * (Seen on the real tool chain: a stack array that is too small, and the run never
- * ends, with no message - tutorial program ch10/T1014, docs/tutorial/new-findings.md
- * A 9. Do not add a stack test here: docs/host/design.md 3, last paragraph.)
+ * (Seen on the real tool chain: a stack array that is too small gives no message and a
+ * wrong answer - tutorial program ch10/T1014, docs/tutorial/new-findings.md A 9; the
+ * ND-500 control store builds the frame past TOS when STO is off, docs/BUGS.md P7.
+ * Do not add a stack test here: docs/host/design.md 3, last paragraph.)
  */
 
 /* INIT bottom, demand of the main program, size of the stack (ND5 "Initialize stack"):
