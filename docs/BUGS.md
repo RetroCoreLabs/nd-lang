@@ -5014,8 +5014,9 @@ program execution". NOT in the manual, so OPEN:
 2. INIT and ENTM compare `bottom + main demand` with `bottom + total demand` as unsigned 32-bit sums.
    13.9 and 13.10 compare the two DEMANDS ("greater than or equal to"); 6.5.3.1 even says "greater
    than". The two agree unless a sum passes 2**32; when one does, the code and the manual's text
-   differ. Kept as it is pending the owner's decision (the owner's order was "re-check, keep the
-   fixes"); written here so it is not lost.
+   differ. Owner's decision 2026-11-23: keep the sums. We believe the microcode carries corrections
+   that the manual's text was never updated for; this is a belief, not a measurement (no working
+   microcode CPU exists to run it on).
 3. ENTS/ENTSN: that the `>= TOS` test is unsigned is not stated.
 4. ENTM: that the test comes before the old TOS is saved is not stated.
 The code comments in both emulators now quote the manual and name these four as not documented.
