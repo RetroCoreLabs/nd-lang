@@ -274,8 +274,9 @@ On the fixed emulator the text routine's `D` results equal the manual's rounding
 `T1704`, `T1708` are open with REAL8; the host back end builds no `REAL` yet):** `n CONVERT REAL`,
 `+ - * /`, `ABS`, `**`, the comparisons, `CONVERT INTEGER`, literals and the `F`, `E` and `D` formats
 print values that look right. Two results are written
-down as measured and NOT judged: in `T1704`, `1/3` in REAL8 prints `0.333333373069763183`,
-which is right to 8 digits only, and REAL and REAL8 give different digits; in `T1706` a REAL divided by a REAL zero printed 1.000 (the value x already had) when the real
+down as measured and NOT judged: in `T1704`, `1/3` in REAL8 prints `0.333333313465118408`
+(the same as REAL, since OUTPUT goes through `D FCONR`; until the nd500x rounding fix of
+2026-11-23, H21 item 5, it printed `0.333333373069763183`); in `T1706` a REAL divided by a REAL zero printed 1.000 (the value x already had) when the real
 build ran on the old nd500x; on the fixed nd500x (2026-10-19, short constants and divide by zero,
 `docs/measurements/nd500x-real-literal-fault-2026-10-19.md`) it stores the largest value and `F8.3`
 prints stars, as ND-05.009.4 section 6.5.1 says. `T1706.out` was recorded again.
@@ -2462,7 +2463,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`: `RD56`, `RD57`,
    `RD59`, `RD66` to `RD69`, `RD72`, `RD73`); `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
-   compile and run but differ from the real run by item 5.
+   pass `tutorial_host` since the nd500x fix of item 5 (2026-11-23).
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
    gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
    microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
@@ -2476,7 +2477,13 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    FPU's double-to-single convert with rounding, the same step as `D FCONR` (item 5). So the F result
    needs two things the host does not know: the rounding of the FPU's double multiply (NEC-01 page 69
    breaks off at "In multiplications, some...") and item 5. The delayed conditions of 1575B to 1602B
-   (Micro Program Guide 9.2) were not worked through word by word. Still refused by name.
+   (Micro Program Guide 9.2) were not worked through word by word. Still refused by name on the host.
+   **nd500x changed 2026-11-23** (owner's order): its `AXI` used a host `pow()` on host doubles and a
+   host float cast; it now runs the loop above (reciprocal first for a negative n, then square and
+   multiply in double with the same `nd500_fx_mul` / `nd500_fx_div` its `D MUL` / `D DIV` use, then
+   the convert of item 5; the last, unused square is not formed). The multiply rounding question
+   stays open for nd500x as for the host. `T1704` prints `3 ** 2: 9.000` as before; it stays in
+   `tests/tutorial/HOST-OPEN` for this item only.
 3. **INPUT of a REAL: a number typed without a point** (`#INRE`, ported 2026-11-21 to
    `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
@@ -2513,9 +2520,18 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    "Rounding is performed in accordance with the IEEE proposed standard for Floating Point Arithmetic
    concerning addition, subtraction and conversion instructions." Round to nearest at the bit after the
    last bit kept is what 7.2.7 and the host do, not what nd500x does; the course does not show the FPU's
-   data path bit by bit, so this supports the host, it does not prove it. The goldens of T1601 and T1708
-   are nd500x's run; whether to record them again is the owner's question. To close: the FPU board's
-   drawings (the rounding logic of `EX,DTOFR`), or a run on a real ND-500.
+   data path bit by bit, so this supports the host, it does not prove it. To close for good: the FPU
+   board's drawings (the rounding logic of `EX,DTOFR`), or a run on a real ND-500.
+   **nd500x fixed 2026-11-23** (owner's decision: follow 7.2.7 and NEC-01 page 69). The old code went
+   through a host double (53 of the 55 significant bits) and a host float (rounds at the 24th bit,
+   then cut to 23), so it was not simply one bit low: 1/3, whose bit after the 23rd is 0, came out
+   rounded UP (0x3FD55556). nd500x now rounds once by 7.2.7 (`nd500_fx_d_to_f`; unit test
+   `test/test_fconr_axi.c` in nd500x, 11 of 52 checks fail on the old code, all pass on the new).
+   Recorded again with the oracle scripts: `ch16/T1601.out` (`1.000000E-03` -> `9.999999E-04`),
+   `ch17/T1708.out` (`p15: 0.3333333731` -> `0.3333333135`), `ch17/T1704.out` (the two REAL8 lines,
+   `0.333333373069763183` -> `0.333333313465118408` and `3.33333373069763E-01` ->
+   `3.33333313465118E-01`). No other golden of `tests/oracle` or `tests/tutorial` changed by this.
+   T1601 and T1708 left `tests/tutorial/HOST-OPEN`.
 6. **In `#UTRE` two places were not reached by any value and stop the program by name:** a 64-bit
    shift of 32 bits or more (U 0B84; it goes through `W SHL x,0x20`, a shift by the size of the
    operand, an illegal operand value in the manual), and a carry out of the high word of the

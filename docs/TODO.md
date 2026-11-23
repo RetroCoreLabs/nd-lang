@@ -82,7 +82,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## C - What a normal program hits: the back-end gaps
 
-- [ ] C1 PC: `r ** n` and `D FCONR` (B4; T1601, T1704, T1708 - both need the FPU hardware, BUGS.md H21 items 2 and 5; T1702, T1705 pass); the programs in
+- [ ] C1 PC: `r ** n` (B4; T1704 - the FPU double multiply rounding, BUGS.md H21 item 2; T1601, T1702, T1705, T1708 pass); the programs in
       `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14, A15, A17), inline assembly
       (A18), T1406 (A22).
 - [ ] C2 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md D46), the message for the record-number

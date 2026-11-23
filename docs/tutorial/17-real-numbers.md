@@ -278,9 +278,9 @@ ENDMODULE
 <!-- file: ch17/T1704.out -->
 ```text
 REAL   1/3:   0.333333313465118408
-REAL8  1/3:   0.333333373069763183
+REAL8  1/3:   0.333333313465118408
 REAL   1/3:   3.33333313465118E-01
-REAL8  1/3:   3.33333373069763E-01
+REAL8  1/3:   3.33333313465118E-01
 REAL   *3:    1.000000000000000003
 REAL8  *3:    1.000000000000000003
 3 ** 2:        9.000
@@ -289,11 +289,13 @@ REAL8  *3:    1.000000000000000003
 What the output shows, and what it does not:
 
 - `**` on a real works: 3 ** 2 is `9.000`.
-- Both thirds are right in about the first 7 digits (`0.3333333`) and different after that.
-  The `REAL` result `0.33333331...` and the `REAL8` result `0.33333337...` are not the same.
+- Both thirds are right in about the first 7 digits (`0.3333333`) and print the same.
   A `REAL8` that holds about 15 digits (as the manual says) would give
-  `0.333333333333333`. **This result is not that.** It is not known whether the compiler or
-  the emulator's floating point is the cause (`BUGS.md` B3 has this result).
+  `0.333333333333333`. **This result is not that:** `OUTPUT` of a `REAL8` turns it into a
+  `REAL` first (`D FCONR`, rounded as ND-05.009.4 7.2.7 says), so only the digits of a `REAL`
+  are printed (`real-compiler-faults.md` 1.37). Recorded again 2026-11-23, after the
+  emulator's rounding of that step was fixed; before, the `REAL8` line printed
+  `0.333333373069763183`, one unit higher in the last bit (`BUGS.md` H21 item 5).
 - The digits far out in the line (`...465118408`, the `...000003` of the last two lines)
   are what the print routine writes when asked for more places than the number has. Do not
   take them as part of the value.
@@ -336,7 +338,7 @@ ENDMODULE
 size of p6:    4
 size of p15:   8
 p6:    0.3333333135
-p15:   0.3333333731
+p15:   0.3333333135
 ```
 
 `REAL PRECISION (6)` takes 4 bytes, like `REAL`, and `REAL PRECISION (15)` takes 8, like

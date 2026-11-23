@@ -104,11 +104,15 @@ every real literal came out wrong (`BUGS.md` B3). The error was found and fixed 
 
 <!-- file: ch16/T1601.out -->
 ```text
-    19.635     3.500  1.000000E-03  big
+    19.635     3.500  9.999999E-04  big
 ```
 
 The area of a circle of radius 2.5 with `pi` 3.14159 is 19.635, 7 halved is 3.5, one
-thousandth is `1.000000E-03`, and 19.635 is more than 19.0. How the compiler turns the text of
+thousandth prints as `9.999999E-04`, and 19.635 is more than 19.0. The thousandth is a
+`REAL8`; `OUTPUT` turns it into a `REAL` first and rounds it the way the ND-500 manual says
+(ND-05.009.4 7.2.7), and the nearest `REAL` to one thousandth lies just under it. Recorded
+again 2026-11-23, after the emulator's rounding of that step was fixed to follow the manual
+(`BUGS.md` H21 item 5). How the compiler turns the text of
 a literal into bits (cut to 32 bits in a statement, rounded in a start value, at most 17
 digits read) is in chapter 17.
 

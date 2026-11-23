@@ -889,8 +889,9 @@ static void test_double_forms(void)
     CHECK(planc_d_from_f(0x3FD55555u) == UINT64_C(0x3FD5555500000000));
 
     /* D FCONR of 1/3: 23 significant bits end on a 1 (s23), the bit after (s24) is 0, so
-     * 7.2.7 adds nothing: 0x3FD55555. nd500x gives 0x3FD55556 here (the tutorial program
-     * ch17/T1708 printed 0.3333333731, the word one higher: BUGS.md H21 item 5). */
+     * 7.2.7 adds nothing: 0x3FD55555. nd500x gave 0x3FD55556 here until 2026-11-23 (BUGS.md
+     * H21 item 5); fixed to the manual, it gives 0x3FD55555 and ch17/T1708 prints
+     * 0.3333333135. */
     CHECK(planc_d_to_f(third) == 0x3FD55555u);
     CHECK(planc_d_to_f(one) == 0x40400000u);
 
