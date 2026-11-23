@@ -2484,6 +2484,16 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    the convert of item 5; the last, unused square is not formed). The multiply rounding question
    stays open for nd500x as for the host. `T1704` prints `3 ** 2: 9.000` as before; it stays in
    `tests/tutorial/HOST-OPEN` for this item only.
+   **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the
+   behaviour is kept).** The manual supports: n = 0 gives one (12.1 "When <i> is zero, the result is
+   one"); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the
+   largest value with the sign of the result (6.5.1 FO); the result is rounded by the 7.2.7 rule. NOT
+   in the manual, so OPEN: the square-and-multiply loop, working in double for an F operand, the
+   reciprocal first for a negative n, and one rounding to single at the end - the manual gives no
+   algorithm for AXI, so the last bit of `F AXI` for a large n is not settled by it. The comments in
+   nd500x `src/cpu/instructions/ARITHMETIC/Axi.c` and RetroCore `Instructions/ARITHMETIC/Axi.cs` now
+   say this instead of citing the control store as proof. `D FCONR` (item 5) is fully covered by
+   15.3 ("The result is rounded") and the 7.2.7 rule.
 3. **INPUT of a REAL: a number typed without a point** (`#INRE`, ported 2026-11-21 to
    `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
@@ -4988,3 +4998,24 @@ T1014 now ends: its `.out` was recorded with `tests/tutorial/run.sh`. It prints
 instructions without the guard lines - the frames past TOS write over the data after the stack.
 What exactly they overwrite to give that text and the early exit was not traced. OPEN until the
 nd500x change is committed.
+
+**Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the fixes
+are kept).** For ENTS, ENTSN, INIT and ENTM (nd500x e3828d9, 6a84e40; RetroCore 69864fd89,
+c5946d920, 2e85364d6) the manual supports: the ENTS/ENTSN test, 13.10 "There will be a stack
+overflow trap condition if B + <stack demand> is greater than or equal to TOS"; STO cleared and set
+by each of them, 6.5.3.1 "The STO status bit is set/reset for each ENTS, ENTSN, ENTB, INIT, ENTM and
+GETB instruction"; the frame or stack still built when STO is not enabled, Table 10 (STO is an
+Ignorable trap) with 6.1 "Ignorable trap conditions ... may be disabled and will have no effect on
+program execution". NOT in the manual, so OPEN:
+1. With STO ENABLED the instruction writes nothing before the trap. 6.5.7 gives STO the timing
+   "During", which for "call, enter, and return instructions" allows them to be "partially executed
+   before the trap occurs" with destinations of "unpredictable values" - the manual does not say
+   nothing is written.
+2. INIT and ENTM compare `bottom + main demand` with `bottom + total demand` as unsigned 32-bit sums.
+   13.9 and 13.10 compare the two DEMANDS ("greater than or equal to"); 6.5.3.1 even says "greater
+   than". The two agree unless a sum passes 2**32; when one does, the code and the manual's text
+   differ. Kept as it is pending the owner's decision (the owner's order was "re-check, keep the
+   fixes"); written here so it is not lost.
+3. ENTS/ENTSN: that the `>= TOS` test is unsigned is not stated.
+4. ENTM: that the test comes before the old TOS is saved is not stated.
+The code comments in both emulators now quote the manual and name these four as not documented.
