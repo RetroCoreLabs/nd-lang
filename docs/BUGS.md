@@ -2465,6 +2465,17 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
    gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
    microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
+   **Read 2026-11-23** in the real ND-500 control store CONT-STORE-10611 (our disassembly of it in the
+   ND500UC repository, `docs/MC/CONT-STORE-10611.md`; entry of `F AXI` 225B, of `D AXI` 226B, as the
+   RetroCore opcode map gives them): `F AXI` jumps to 1553B and works in DOUBLE all the way. n = 0
+   gives 1.0 (1614B), a = 0 gives 0 (1613B); otherwise it squares and multiplies with the FPU's double
+   multiply (`DOUBLE EX,MUL` at 1565B and 1571B, bit 0 of n tested with `AND BM#0`, n shifted with
+   `EX,SHL`); a negative n takes the divide sequence 1604B to 1610B (`ARMULA`, `BRMULP`, `APIMULA`,
+   `PPIMULP`, `APIMUL`: the table reciprocal of NEC-01's DIVIDE); the end is `EX?20` at 1603B, the
+   FPU's double-to-single convert with rounding, the same step as `D FCONR` (item 5). So the F result
+   needs two things the host does not know: the rounding of the FPU's double multiply (NEC-01 page 69
+   breaks off at "In multiplications, some...") and item 5. The delayed conditions of 1575B to 1602B
+   (Micro Program Guide 9.2) were not worked through word by word. Still refused by name.
 3. **INPUT of a REAL: a number typed without a point** (`#INRE`, ported 2026-11-21 to
    `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
@@ -2493,8 +2504,17 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    `9.999999E-04`, the nd500x run printed `1.000000E-03`) and `ch17/T1708` (1/3, the same bit
    pattern: host `0.3333333135`, nd500x `0.3333333731`, one unit of the last place higher). Both are
    in `tests/tutorial/HOST-OPEN`. Which of the two a real ND-500 gives is not known: the microcode of
-   `D FCONR` was not read, and agreeing with nd500x is not proof. To close: read the D FCONR
-   microcode, or a run on a real ND-500.
+   `D FCONR` was not read, and agreeing with nd500x is not proof. **Read 2026-11-23: there is no
+   `D FCONR` microcode to read.** Its entry in CONT-STORE-10611 (441B, then 2766B to 2773B) fetches the
+   double and hands it to the FPU in one word (2767B, `TYP,F DOUBLE EX?20` = `EX,DTOFR`, "double to
+   single convert with rounding", Micro Program Guide ND-05.012.01 lines 465 and 504), then stores
+   `XRESM`. The rounding is done by FPU hardware. The only text on it, the ND-500 course NEC-01 page 69:
+   "Rounding is performed in accordance with the IEEE proposed standard for Floating Point Arithmetic
+   concerning addition, subtraction and conversion instructions." Round to nearest at the bit after the
+   last bit kept is what 7.2.7 and the host do, not what nd500x does; the course does not show the FPU's
+   data path bit by bit, so this supports the host, it does not prove it. The goldens of T1601 and T1708
+   are nd500x's run; whether to record them again is the owner's question. To close: the FPU board's
+   drawings (the rounding logic of `EX,DTOFR`), or a run on a real ND-500.
 6. **In `#UTRE` two places were not reached by any value and stop the program by name:** a 64-bit
    shift of 32 bits or more (U 0B84; it goes through `W SHL x,0x20`, a shift by the size of the
    operand, an illegal operand value in the manual), and a carry out of the high word of the
