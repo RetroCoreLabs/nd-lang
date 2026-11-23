@@ -64,7 +64,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       rename, signature help, workspace symbols, formatting everywhere; PLANC completion and quick fixes; NPL semantic
       colouring; MAC and the MAC listing, ND-100 and ND-500 assembly, ND C: errors while typing, completion, go to
       definition, outline.
-- [ ] B7 Assembly hover: 14 nd500-as instructions have no section in the ND-500 Reference Manual copy (`notFound` in
+- [ ] B7 Assembly hover: 13 nd500-as instructions have no section in the ND-500 Reference Manual copy (`notFound` in
       `vscode-npl/data/asm/nd500-as-table.json`: `if><go`, `if>>=go`, `if<<=go`, `a1=:`..`e4=:`, `wdus`, `ps:=`); what
       `halt` (140200) does on a real ND-100 is not known (no manual lists it); nd100-definitions has CM2 as CM1 AD1 in
       cpu.yaml but as CM1 ADC in radd.yaml.
