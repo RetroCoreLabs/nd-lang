@@ -86,7 +86,9 @@ export function runOn500Command(file: string, includePaths: string[], tools: Nd5
     opt('--as', tools.assembler);
     for (const lib of tools.libraries) opt('-l', lib);
     for (const line of tools.inputs) args.push('--input', line);
-    for (const dir of [path.dirname(file)].concat(includePaths)) {
+    // the folder with the path rules of the machine the source path belongs to (Windows when windows is true), not those of
+    // the machine this code runs on
+    for (const dir of [(windows ? path.win32 : path.posix).dirname(file)].concat(includePaths)) {
         args.push('-I', p(dir));
     }
     args.push(p(file));
@@ -105,7 +107,9 @@ export function runOn100Command(file: string, includePaths: string[], tools: Nd1
     opt('--image', tools.image);
     opt('--nd100-as', tools.assembler);
     for (const line of tools.inputs) args.push('--input', line);
-    for (const dir of [path.dirname(file)].concat(includePaths)) {
+    // the folder with the path rules of the machine the source path belongs to (Windows when windows is true), not those of
+    // the machine this code runs on
+    for (const dir of [(windows ? path.win32 : path.posix).dirname(file)].concat(includePaths)) {
         args.push('-I', p(dir));
     }
     args.push(p(file));
@@ -239,7 +243,7 @@ export function radixConsoleCommand(radix: DebugRadix): { expression: string; co
 // the source as planc-run was given it (the map names that path), the program from the first stop, and the radix. work is a
 // path of the system planc-run runs on (inside WSL on Windows).
 export function plancAttachArguments(file: string, work: string, windows: boolean, radix: DebugRadix = 'octal'): { mapFile: string; sourceFile: string; programFromFirstStop: boolean; radix: DebugRadix } {
-    const name = path.basename(file).replace(/\.[^.]*$/, '');
+    const name = (windows ? path.win32 : path.posix).basename(file).replace(/\.[^.]*$/, '');
     return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.srcmap'), sourceFile: windows ? wslPath(file) : file, programFromFirstStop: true, radix };
 }
 
@@ -260,7 +264,7 @@ export function debugOn500Command(file: string, includePaths: string[], tools: N
 // The attach request of an ND-500 debug session (libdap reads mapFile, sourceFile and radix; nd500x src/debugger/dap_adapter.c
 // loads the map): the map planc-run writes into WORK, the source as planc-run was given it, and the radix.
 export function plancAttachArguments500(file: string, work: string, windows: boolean, radix: DebugRadix = 'octal'): { mapFile: string; sourceFile: string; radix: DebugRadix } {
-    const name = path.basename(file).replace(/\.[^.]*$/, '');
+    const name = (windows ? path.win32 : path.posix).basename(file).replace(/\.[^.]*$/, '');
     return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.map'), sourceFile: windows ? wslPath(file) : file, radix };
 }
 

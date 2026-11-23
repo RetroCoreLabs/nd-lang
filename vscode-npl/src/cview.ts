@@ -30,7 +30,8 @@ export function cAssemblyCommand(compiler: string, file: string, dir: string, wi
 
 // The name of the .s file the compiler writes for this C file: the file name with .s for the last ending.
 export function cAssemblyName(file: string): string {
-    return path.basename(file).replace(/\.[^.]*$/, '') + '.s';
+    // both separators: the C file can be a Windows path or a Linux path, whichever machine this code runs on
+    return path.posix.basename(file.replace(/\\/g, '/')).replace(/\.[^.]*$/, '') + '.s';
 }
 
 export interface CProblem {

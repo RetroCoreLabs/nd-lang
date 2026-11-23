@@ -632,31 +632,36 @@ function asmLineMapChecks() {
     const p500text = fs.readFileSync(path.join(data, 'planc', 'LINES.nd500-g.s'), 'latin1');
     const p500 = a.buildAsmLineMap('planc-nd500', p500text);
     cases('map PLANC ND-500', p500,
-        [[6, [[22, 24]]],               // @ * 2 RETURN, up to the order mark planc_sync1_t in front of the next routine
-         [10, [[30, 32]]], [11, [[33, 39]]],
-         [12, [[40, 42]]],              // ENDIF (mark 014): the labels behind the IF
-         [13, [[43, 50]]],              // the last OUTPUT and the RET of ENDROUTINE, up to planc_sync2_t
-         [17, [[55, 57]]],              // INISTACK stack (mark 021): INIT
-         [18, [[58, 59]]], [20, [[60, 62], [69, 70]]], [21, [[63, 68]]],
-         [22, [[71, 74]]],              // ENDFOR (mark 026): the labels behind the loop
-         [23, [[75, 79]]],              // total show, and the end of the program, up to planc_sync3_t
+        [[6, [[24, 26]]],               // @ * 2 RETURN, up to the order mark planc_sync1_t in front of the next routine
+         [10, [[33, 35]]], [11, [[36, 42]]],
+         [12, [[43, 45]]],              // ENDIF (mark 014): the labels behind the IF
+         [13, [[46, 53]]],              // the last OUTPUT and the RET of ENDROUTINE, up to planc_sync2_t
+         [17, [[59, 61]]],              // INISTACK stack (mark 021): INIT
+         [18, [[62, 63]]], [20, [[64, 66], [73, 74]]], [21, [[67, 72]]],
+         [22, [[75, 78]]],              // ENDFOR (mark 026): the labels behind the loop
+         [23, [[79, 83]]],              // total show, and the end of the program, up to planc_sync3_t
          [19, []]],                     // an empty line
-        [[19, 0], [21, 0], [27, 0],     // ENTS and the store of the in-value, before the first mark of a routine
-         [51, 0], [80, 0], [81, 0], [56, 17], [70, 20], [77, 23]]);
+        [[21, 0], [23, 0], [30, 0],     // ENTS and the store of the in-value, before the first mark of a routine
+         // the .stabs lines of the source file, the routines (044) and the variables (046) belong to no source line
+         [2, 0], [20, 0], [29, 0], [58, 0], [101, 0], [102, 0], [103, 0],
+         [54, 0], [84, 0], [85, 0], [60, 17], [74, 20], [81, 23]]);
     // planc -g --emit c LINES.PLNC -o LINES.host-g.c: "#line N" in front of every C line of source line N, and after each
     // routine body and after INISTACK a #line back to the C file, which names the line after itself
     const hosttext = fs.readFileSync(path.join(data, 'planc', 'LINES.host-g.c'), 'latin1');
     const host = a.buildAsmLineMap('planc-c', hosttext);
     cases('map PLANC C', host,
-        [[17, [[137, 138]]],             // INISTACK stack: the one line planc_init
-         [11, [[77, 98]]],               // the OUTPUT: eleven C lines, each with its own #line, one range
-         [12, [[99, 100]]],              // ENDIF: the label J1 the IF jumps to
-         [20, [[142, 145], [166, 169]]], // FOR: the start and the label, and the step and test of the loop
-         [21, [[146, 165]]], [23, [[170, 179]]],
+        [[17, [[160, 161]]],             // INISTACK stack: the one line planc_init
+         [11, [[94, 117]]],              // the OUTPUT: eleven C lines and the line that sets DATA, each with its own #line, one range
+         [12, [[118, 119]]],              // ENDIF: the label J1 the IF jumps to
+         [20, [[168, 173], [196, 201]]], // FOR: the start and the label, and the step and test of the loop
+         [21, [[174, 195]]], [23, [[202, 213]]],
          [22, []],                       // ENDFOR: only labels no goto names, which the C text leaves out
          [19, []]],                      // an empty line
-        [[74, 0], [59, 0], [60, 0], [120, 0], [139, 0], [181, 0], // the routine heads, and the lines back to the C file
-         [76, 10], [153, 21], [138, 17], [100, 12]]);
+        [[88, 0], [71, 0], [72, 0], [141, 0], [162, 0], [215, 0], // the routine heads, and the lines back to the C file
+         // -g: the DATA line once the frame is there, and the one after INISTACK, belong to no source line; the DATA line
+         // in front of the first code line of a source line belongs to that line
+         [56, 0], [89, 0], [163, 0], [91, 10], [95, 11],
+         [93, 10], [183, 21], [161, 17], [119, 12]]);
     // NPL: npl --messages=modern --map=LINES.map - < LINES.npl > LINES.mac (tests/data/npl), and mac -L of the text the view
     // shows (the MAC text without its empty first line and the %, )LINE, % end; saved as VIEW.mac) into LINES.lst
     const t = require('../out/tasks.js');

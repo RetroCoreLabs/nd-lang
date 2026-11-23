@@ -1,4 +1,5 @@
 # ND-500 code for PLANC module LINES - made by the new PLANC compiler
+	.stabs	"LINES.PLNC",0144,0,0,0
         .data
 d_STACK:
 planc_sto0_d:
@@ -16,6 +17,7 @@ planc_sync0_d:
         .text
 planc_sync0_t:
 p_TWICE:
+	.stabs	"TWICE",044,0,0,p_TWICE
         ents $24:w
 planc_late0_b0_t:
         w1 =: b.20
@@ -24,6 +26,7 @@ planc_late0_b0_t:
         ret
 planc_sync1_t:
 p_SHOW:
+	.stabs	"SHOW",044,0,0,p_SHOW
         ents $24:w
 planc_late1_b0_t:
         w1 =: b.20
@@ -52,6 +55,7 @@ planc_sync2_t:
         .globl planc_start
 planc_start:
 p_MAIN:
+	.stabs	"MAIN",044,0,0,p_MAIN
 	.stabd	0104,0,021
         init d_STACK,$20:w,$1204:h
 planc_late2_b3_t:
@@ -93,6 +97,10 @@ s_2:
 vd_2:   .long s_2, 0, 1
 planc_sync2_d:
 planc_sync3_d:
+        .data
+	.stabs	"STACK:4 bytes(0:300)",046,0,0,d_STACK
+	.stabs	"N:4 bytes",046,0,0,d_N
+	.stabs	"TOTAL:4 bytes",046,0,0,d_TOTAL
         .text
 planc_text_end:
         .data

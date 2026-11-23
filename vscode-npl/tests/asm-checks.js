@@ -94,14 +94,14 @@ module.exports = async function asmChecks(check) {
     const o = require('../out/asmoutline.js');
     const said = (f, lang) => o.asmLabels(fs.readFileSync(path.join(__dirname, 'data', f), 'latin1'), lang);
     const p500 = said('planc/LINES.nd500-g.s', 'nd500asm');
-    const want500 = 'd_STACK:3 planc_sto0_d:4 planc_eno0_d:6 d_N:7 planc_sto1_d:8 planc_eno1_d:10 d_TOTAL:11 planc_sto2_d:12 planc_eno2_d:14 '
-        + 'planc_sync0_d:15 planc_sync0_t:17 p_TWICE:18 planc_late0_b0_t:20 planc_sync1_t:25 p_SHOW:26 planc_late1_b0_t:28 L1:41 L0:42 '
-        + 'planc_sync2_t:51 planc_start:53 p_MAIN:54 planc_late2_b3_t:57 L4:62 L5:72 L2:73 L3:74 planc_sync3_t:80 planc_sync1_d:82 s_1:83 '
-        + 's_0:85 vd_0:88 vd_1:89 s_2:90 vd_2:93 planc_sync2_d:94 planc_sync3_d:95 planc_text_end:97 planc_data_end:99';
+    const want500 = 'd_STACK:4 planc_sto0_d:5 planc_eno0_d:7 d_N:8 planc_sto1_d:9 planc_eno1_d:11 d_TOTAL:12 planc_sto2_d:13 planc_eno2_d:15 '
+        + 'planc_sync0_d:16 planc_sync0_t:18 p_TWICE:19 planc_late0_b0_t:22 planc_sync1_t:27 p_SHOW:28 planc_late1_b0_t:31 L1:44 L0:45 '
+        + 'planc_sync2_t:54 planc_start:56 p_MAIN:57 planc_late2_b3_t:61 L4:66 L5:76 L2:77 L3:78 planc_sync3_t:84 planc_sync1_d:86 s_1:87 '
+        + 's_0:89 vd_0:92 vd_1:93 s_2:94 vd_2:97 planc_sync2_d:98 planc_sync3_d:99 planc_text_end:105 planc_data_end:107';
     const got500 = p500.map((a) => a.name + ':' + (a.line + 1)).join(' ');
     check(got500 === want500, 'ND-500 outline of planc/LINES.nd500-g.s: ' + got500);
     const tw = p500.find((a) => a.name === 'p_TWICE');
-    check(tw && tw.start === 0 && tw.end === 7 && tw.lastLine === 18, 'ND-500 outline: p_TWICE covers lines 18-19 (the next label is on line 20): ' + JSON.stringify(tw));
+    check(tw && tw.start === 0 && tw.end === 7 && tw.lastLine === 20, 'ND-500 outline: p_TWICE covers lines 19-21 (the next label is on line 22): ' + JSON.stringify(tw));
     const c100 = said('c/lines.nd100-g.s', 'nd100asm').map((a) => a.name + ':' + (a.line + 1));
     check(c100.join(' ') === 'LL10:2 LL11:18 _twice:24 L250:30 LL12:34 LL13:37 L249:39 L253:40 LL14:42 LL15:49 L251:51 _sum:60 L258:66 LL16:70 LL17:73 '
         + 'L257:75 L261:76 LL18:78 LL19:81 LL20:85 L267:89 L260:95 LL21:97 LL22:100 LL23:103 L262:110 LL24:112 LL25:118 L269:121 LL26:123 L271:132 '
