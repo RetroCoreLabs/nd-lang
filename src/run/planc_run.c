@@ -47,7 +47,7 @@
  *      the program and writes what it printed to output.txt; that is printed here.
  *   The same steps as the gate src/be-nd100/tests/e2e_nd100.c, which compares the output of
  *   every probe with what the real PLANC-100 compiler's program printed. ONE BOOT PER RUN:
- *   this is the slow one (measured in docs/TODO.md phase 2).
+ *   this is the slow one (18 to 31 s a run, docs/TODO.md B5).
  *   LIMIT: the program does not read from this terminal: the --input lines are typed at it
  *   after it starts (ORACLE_INPUT of the script, each line ended with a carriage return).
  *

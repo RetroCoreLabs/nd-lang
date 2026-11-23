@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** the order is now in `docs/TODO.md` (owner 2026-11-02: editor and running programs first). H1 (PLANC errors in VS Code) and H9 (run one program on the PC, the ND-500 and the ND-100 from the editor) are built (2026-11-02, extension 0.5.0); what is left of them is items 1.x and 2.x there. The front-end fidelity work (phase K, phase C) comes after the back-end gaps that real programs meet.
+**Next:** the order is in `docs/TODO.md` (2026-11-23: finish and hand over the debugger, part A; then the editor, part B; then the back-end gaps a real program meets, part C). The front-end fidelity work (phase K, phase C) comes after those.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -150,8 +150,8 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | H5 | The `planc --lint` rules not yet built | each rule with a test |
 | H6 | User documentation in `docs/plugin/` | written |
 | H7 | Host debugging with `#line` and gdb | a test stops on a PLANC line |
-| H8 | ND-500 / ND-100 debugging - **blocked on Q18** | - |
-| H9 | Run one program from the command line and from the editor: `planc-run --on host` (or `500`, `100`) `FILE.PLNC` (on the code of `e2e_host`, `e2e_nd500`, `e2e_nd100`), and the editor commands run on PC, run on ND-500, run on ND-100, run on all three with the outputs side by side (`docs/TODO.md` phase 2) | a tutorial program prints the same text on the three machines from the editor |
+| H8 | ND-500 / ND-100 debugging: built (F5 on both machines); what is left is `docs/TODO.md` part A | the owner has stepped a program on each machine in VS Code |
+| H9 | Run one program from the command line and from the editor: `planc-run --on host` (or `500`, `100`) `FILE.PLNC` (on the code of `e2e_host`, `e2e_nd500`, `e2e_nd100`), and the editor commands run on PC, run on ND-500, run on ND-100, run on all three with the outputs side by side (`docs/TODO.md` B1) | a tutorial program prints the same text on the three machines from the editor |
 
 ### Phase I - Chat on three machines (on hold: XMSG)
 
@@ -183,11 +183,12 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | - |
 | Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | - |
 | Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
-| Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H8 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
 
 Answered: Q12 - inline assembly on the host works like the oracle (2026-10-14); Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
-text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`.
+text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`; Q18 - VS Code talks to
+each emulator's own debugger directly, no adapter of ours (built that way on the ND-100 and then the ND-500, 2026-11-22; the
+owner may still change it); radix - numbers in octal by default, decimal and hex selectable (owner, 2026-11-23).
 
 ## Rules for this repository
 

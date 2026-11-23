@@ -300,7 +300,7 @@ snapshot + replay (C) out.
 ## 10. Questions only the owner can answer
 
 Answered by the owner on 2026-11-22:
-- **When:** step back waits until everything else is done (`docs/TODO.md` phase 8c).
+- **When:** step back waits until everything else is done (`docs/TODO.md` G2).
 - **Effects that left the machine:** step past them and mark them.
 - **Depth:** a 64 MB budget, changeable per debug session.
 - **Order:** nd100x first, nd500x after.
