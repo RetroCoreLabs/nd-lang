@@ -298,7 +298,7 @@ export interface HostDebugTools {
     gdbserver: string;  // the gdbserver planc-run starts the program under
 }
 
-// gdb and gdbserver: the settings when set; else, when the C compiler is a path (w64devkit: C:\...\bin\gcc.exe), the programs
+// gdb and gdbserver: the settings when set; else, when the C compiler is a path (w64devkit: its bin\gcc.exe), the programs
 // in the same folder (w64devkit has gdb.exe and gdbserver.exe beside gcc.exe); else the bare names (the PATH).
 export function hostDebugTools(cc: string, gdbSetting: string, gdbserverSetting: string, windows: boolean): HostDebugTools {
     const exe = windows ? '.exe' : '';
