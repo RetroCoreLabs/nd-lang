@@ -342,8 +342,9 @@ ENDMODULE
 For the second one the compiler printed nothing at all, not even its last line, so its file
 of messages is empty; the emulator reported a memory fault inside the compiler. In every case
 that was tried, `ABS` of a set failed like this when a text had been used as a *value*
-earlier in the module, and worked when it came before all such texts. Whether the fault is
-in the compiler or in the emulator is not known (`new-findings.md`, finding 5). The program
+earlier in the module, and worked when it came before all such texts. The fault is the
+compiler's: it reads a word past the end of one of its own table entries, and whether that
+word happens to be zero depends on what was in memory before (`real-compiler-faults.md` 4.1). The program
 `T1307` above therefore takes its three `ABS` values first and prints afterwards.
 
 ## FOR over a set
@@ -495,5 +496,7 @@ Undefined entries: 1
 ```
 
    The object file asks for a routine *without a name*, which no library has
-   (`new-findings.md`, finding 7). Give `IN` a set data-element on its right, not a set
+   (`new-findings.md`, finding 7). The compiler reads that name through an empty pointer; on
+   an emulator that stops a read of address zero, as the machine does, the compiler now stops
+   with no last line instead (`real-compiler-faults.md` 4.10). Give `IN` a set data-element on its right, not a set
    expression.

@@ -692,7 +692,9 @@ the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/i
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)
-`ABS set =: n` stops PLANC-500 G with no summary line (nd500x prints `[MMU] TRAP: No data capability! domain=1 segment=17`) when a text literal was used as a VALUE earlier in the module (third parameter of an `OUTPUT`). A text used as a format does no harm. `ch13/T1308` stops, `ch13/T1309` (two lines swapped) works. Whether the fault is the compiler's or the emulator's is not known. `docs/tutorial/new-findings.md` A.5; `docs/measurements/frontend-2026-10-12.md` 10; the skill file. **Ours:** the entries do not say.
+`ABS set =: n` stops PLANC-500 G with no summary line (nd500x prints `[MMU] TRAP: No data capability! domain=1 segment=17 vaddr=0x8800B780`) when a text literal was used as a VALUE earlier in the module (third parameter of an `OUTPUT`). A text used as a format does no harm. `ch13/T1308` stops, `ch13/T1309` (two lines swapped) works. `docs/tutorial/new-findings.md` A.5; `docs/measurements/frontend-2026-10-12.md` 10. **Ours:** the entries do not say.
+
+**Cause (traced 2026-11-23, compile of T1308 against T1309 under nd500x):** the compiler's own fault, a read past the end of one of its table nodes. It takes a node of 7 words (28 bytes; the size is in bits 7-15 of the node's second word) and marks it kind 4 (bits 28-31). The routine at 0x0801A533 then reads word 9 of that node (`W MOVE R.44B,B.34B` at 0x0801A578) and uses it as an index into the table at 0x0800B780 (`W MOVE $1000133600B(R2),B.34B` at 0x0801A5B0). Word 9 lies outside the 7-word node and is never written for it. In T1309 the node comes fresh from the end of the compiler's pool, word 9 is 0, and the compile works by chance. In T1308 the node is taken again from the free list (the search at 0x0800B8E4 finds the 7-word node 0x0801716C), word 9 still holds 0x20000000 from an earlier use, the index makes the address 0x8800B780 in segment 17, and the compiler leaves through its own exit. Every instruction in that chain (allocation, field stores, the read) was read in the trace; none of them is one nd500x is known to get wrong. So no emulator fix and no program change: `T1308` is in the tutorial to show the failure.
 
 ### 4.2 An array named `input` (ND-500)
 `INTEGER ARRAY : input := (42, 7, 19)` gives the warning for a taken name and `MISPLACED STATEMENT ""` (`ch12/T1211`). Followed by `FOR i IN input DO` the compiler ends with its own trap, twice: `ND 500 TRAP NO. 00000007633B AT ADDR. 01000327565B`, and no summary line (`ch12/T1212`). `docs/tutorial/new-findings.md` A.6. **Ours:** not copied (`docs/comment-audit-2026-10-12.md`, `parse.c` `name_token`).
@@ -730,8 +732,12 @@ Tutorial program `ch12/T1212`: after `INTEGER ARRAY : input := (42, 7, 19, 3, 25
 Whether the trap is the compiler's own or the emulator's is not known (as 4.1). **Ours:** gives the first two
 messages and no trap; the program is on `tests/tutorial/TEXT-OPEN`.
 
-### 4.10 `x IN (set OR set)` makes an object that cannot be linked (ND-500) - not a crash, section not sure
-Compiles with `0 DIAGNOSTICS`, but the object refers to a symbol with an EMPTY name, and the linker reports one undefined entry. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). Probe `ch13/T1311`. `docs/tutorial/new-findings.md` A.7 (the object was not taken apart). **Ours:** the entry does not say.
+### 4.10 `x IN (set OR set)`: the compiler follows a zero name pointer (ND-500)
+Probe `ch13/T1311`. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). `docs/tutorial/new-findings.md` A.7. **Ours:** the entry does not say.
+
+What is seen depends on the emulator. Before nd500x trapped a read of segment 0 (BUGS.md H18) the compile ended with `0 DIAGNOSTICS` and the object referred to a symbol with an EMPTY name, which the linker reported as one undefined entry (`T1311.link`). Now the compile stops with no summary line (nd500x: `No data capability! domain=1 segment=0 vaddr=0x00000024` and more).
+
+**Cause (traced 2026-11-23):** when the compiler writes the reference for the `IN` of a set expression, it takes the name node of the routine to call from word +6 of a node (`W MOVE R.6B,B.54B` at 0x0801ACD6 and again at 0x0801AD64). That word is 0 in both nodes it looks at. It then reads the name through that zero pointer (`W2 GETBF R.44B,$36B,$2B` at 0x0801AE45 with R = 0). Reading through address 0 is the compiler's mistake; the empty name in the old object was what the old nd500x gave for that read. Which compiler step should have filled word +6 was not traced. No emulator fix and no program change: `T1311` is in the tutorial to show the failure.
 
 ### 4.12 `d IN (odds OR evens)` in a routine: the compiler stops after the line (ND-500)
 Probe `be/NH05` (a parameter `d` tested against the union of two set data-elements of `INTEGER RANGE (0:20) SET`, in a plain
@@ -841,7 +847,7 @@ These come up in the same entries but the entries do not call them faults:
 - `PKU02`: `n :=: v.py` leaves `n` as it was - real, manual and ours agree (`:=:` is not an exchange). `BUGS.md` A2.
 - `IN03`: `INPUT` into an INTEGER value parameter is refused with `ILLEGAL DATA TYPE "INPUT"`. `BUGS.md` T1 records it as a measured message (ours says "not compiled yet"), not as a fault.
 - `ON OVERFLOW` on the ND-500 compiles to a handler nothing calls: "by design, no fault of either compiler" (traps are off by default). `docs/be-nd100/nd100-vs-nd500.md` 3.6.
-- A stack array that is too small: the program never ends with no message (`ch10/T1014`); the manual says `STACKERROR` is "not implemented" (RM 6.8).
+- A stack array that is too small: the program never ends with no message (`ch10/T1014`); the manual says `STACKERROR` is "not implemented" (RM 6.8). Traced 2026-11-23: the endless loop is made by nd500x, not by the compiler. Its ENTS does nothing when the stack is full and STack Overflow is not enabled, so the routine runs on in its caller's frame and calls itself with the same argument for ever; the ND-500 manual makes STO an ignorable condition with "no effect on program execution". `docs/BUGS.md` P7.
 - A wrong type in an `IMPORT` inside one file is not caught (`ch14/T1406`); the manual compares the pair only when both modules are nested in another (RM 8.3).
 - `ERRETURN` with no handler: the ND-500 main program goes on, the ND-100 stops with a message (`BE04`; `nd100-vs-nd500.md` 3.4). Not compared with the manual there.
 

@@ -93,8 +93,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] C4 The 42 tutorial programs with no output to compare. 38 the real PLANC-500 G refuses with an ERROR (the
       program is there to show the message; its .diag is the real output, checked by the unit case
       diag_text.messages_match_tutorial_without_output, T1212 open in TEXT-OPEN). 4 compile clean and still have no
-      output: T1014 never ends, T1308 stops the compiler with no message, T1311 and T1404 do not link
-      (docs/real-compiler-faults.md). Left: decide whether those 4 need a changed program or stay as faults.
+      output, each traced 2026-11-23: T1404 is meant not to link (it shows the linker's message); T1308 and
+      T1311 are real-compiler faults with the exact step found (real-compiler-faults.md 4.1, 4.10), so no
+      changed program; T1014 never ends because nd500x's ENTS does nothing on a full stack (BUGS.md P7).
+      Left: P7 - read the ENTS microcode, fix nd500x with a unit test, then record T1014's output.
 - Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
   refused on any machine.
 

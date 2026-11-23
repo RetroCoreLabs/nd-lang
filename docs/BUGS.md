@@ -4914,3 +4914,26 @@ G and PLANC-100 F both give ILLEGAL SYNTAX "" and INCONSISTENT DIMENSIONS "CUBE"
 (docs/real-compiler-faults.md, "Start values of an array of three dimensions"); our front end
 compiles it on the ND-500 with no message. The form one list per dimension is taken by all three.
 Not built: what the real compilers say for a list of two dimensions given flat was not probed.
+
+## P7 - nd500x: ENTS past the top of the stack does nothing, so `ch10/T1014` loops for ever (OPEN, found 2026-11-23)
+Measured with an instruction trace of the T1014 run (`tools/oracle/planc500-oracle.sh`, `TRACEF`).
+The main program's `INIT` gives the stack 364B bytes, TOS = 0x08000108. At the 36th level of
+`depth(40)` the `ENTS #34B` at 0x08000004 needs B.SP = 0x080000F4 + 34B = 0x08000110, which is past
+TOS, so nd500x raises STack Overflow (`src/cpu/instructions/CALL/Ents.c`, the check before the frame
+is built). No handler is enabled for it, and `nd500_instr_Ents` returns before it builds the frame:
+B stays the caller's, L is not loaded, and the routine body runs on in the CALLER's frame. There
+`n - 1` is the same value again, so it calls `depth` with the same argument, the ENTS overflows
+again, and the program never ends (trace lines: B stays 0x080000D8, n stays 0x23 / 0x22).
+
+What the manual says (ND-05.009.4, 6.5.3 and 6.5.3.1): STO is an IGNORABLE trap condition, and
+"ignorable trap conditions ... may be disabled and will have no effect on program execution".
+The only ignorable condition named as turning its instruction into a no-op is IOV. By that text a
+disabled STO should leave the ENTS to build its frame past TOS (the program then writes over
+`guard2` and what follows, which is what the chapter wants to show). nd500x does the opposite.
+
+Not fixed: the manual text is not enough to change ENTS. What the real CPU does is in the ENTS
+microcode (MICRO-5800-B30 ENTS_* words cited in `Ents.c`) and is not read yet; and which trap
+SINTRAN enables for a PLANC program (OTE bit of STO) is not measured either. An earlier change to
+STO handling broke a working compile (comment in nd500x `src/cpu/instruction_helpers.c`), so it
+needs the microcode first and a unit test in nd500x that fails before. Until then T1014 has no
+output and stays on the C4 list.

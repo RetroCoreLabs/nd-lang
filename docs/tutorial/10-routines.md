@@ -337,7 +337,9 @@ The compiler has nothing to say. When it was run, the program printed its first 
 the answer 5, and then never finished: the harness stopped it when its time limit of 40
 seconds was up, so there is no output file to show. Nothing reported that the stack was
 full. The manual says as much: the error condition `STACKERROR` is "not implemented"
-(RM 6.8). Make the stack array generous.
+(RM 6.8). The endless loop itself comes from the emulator, not from the program: when the
+stack is full, its routine entry does nothing and the routine runs on in its caller's
+space (`BUGS.md` P7). Make the stack array generous.
 
 ### What to notice: no name hides another
 
