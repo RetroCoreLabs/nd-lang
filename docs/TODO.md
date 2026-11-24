@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** R4 - the 2,358 ND-500 cases where nd500x and RetroCore differ, by the manual; then the owner tries debugging in
+**Next:** R6 - the Table 13 exception, so BE22 and T1307 pass again; then the owner tries debugging in
 VS Code on the ND-100, the ND-500 and the PC (A2, A8).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
@@ -17,8 +17,9 @@ here; its facts go to the files above or to `docs/`.
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
 | nd100x ctest / nd500x ctest | 107 of 107 / 49 of 49 |
 | `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
-| RetroCore ND-500 instruction corpus | 38,619 of 38,627 (8 open, named; was 985 failing and 2 unloadable in the morning) |
-| the same corpus through nd500x | 36,269 of 38,627: 2,358 differ (R4) |
+| RetroCore ND-500 suite, both corpora in it | 2537 passed, 0 failed, 15 skipped (2026-11-24) |
+| the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
+| `tools/run-gates.sh --nd100` on the new nd500x | 58 of 60 on 2026-11-24: BE22, T1307 fail (R6) |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
@@ -33,23 +34,22 @@ Found 2026-11-23: RetroCore's ND-500 instruction corpus (`TestND500_Table13Const
 fails on any failing case; 8 are open, each named in RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`. The
 manuals are the evidence, not the microcode (owner 2026-11-23).
 
-- [ ] R1 The 8 open cases: F acos 0.5 (4; the true value lies between two words, the manual gives no rounding rule) and
-      F atan 0.5 (4; one last bit above the true value in both emulators - every step rounds correctly, the extra bit is
-      the algorithm's own error at 23 bits: a tie in one step plus the F constant pi/6; removing it means changing the
-      algorithm, which is the owner's decision).
-- [ ] R2 The corpus's expected values came from an emulator; each instruction family gets its values checked against
-      ND-05.009.4 (the acos/atan check tool `Emulated.Tests.ND500/tools/nd500_true_value.py` is one way).
-- [ ] R5 The corpus test is `[Explicit]` (about 5.5 minutes), so the normal test run skips it: decide how it runs every time.
-- [ ] R4 nd500x on the same 38,627 cases (its `test_conformance --file F --continue`): 2,358 differ from RetroCore.
-      Each group to be decided by ND-05.009.4, then fixed in the emulator that is wrong (with the corpus run before and
-      after in both):
-      A ST bit 1 (privileged instructions allowed) set in 1,278 cases - nd500x resets with it set (`src/cpu/cpu.c`),
-      RetroCore with it clear; B CALLG 108 (nd500x traps: instruction sequence); C P=: 108 (the case sets `p` and `pc`
-      apart, nd500x has one register - corpus or runner); D TEMM1=:/TEMM2=: 216 (reset value FFFFFFFF against 0);
-      E SFILL/SFILLN 192 (nd500x sets descriptor range); F SMOVE/SMOVN of F elements 308 (nd500x copies 1 byte of 4);
-      G SSKIP/SCHPAR 72 (Z/S); H ADD/PSUM 25 (carry); I HCONV 5 (S); J F SWAP of registers 24; K INTR 0.5 4 (the
-      rounding of a half); L ENTT/RETT 10 (nd500x writes extra trap data); BMOVE prints "Invalid data type 4" 280 times
-      and still passes.
+Since 2026-11-24 both corpora (Comprehensive and FloatMath) run in every normal RetroCore test run and pass in full.
+Replayed through nd500x, 0 of 42,787 cases differ. The record of every fix is in CORPUS-FAILURES.md.
+
+- [ ] R6 Table 13 exception (owner 2026-11-24): a byte instruction may take a 2-byte constant in both emulators, against
+      ND-05.009.4 Table 13, because the real PLANC-500 G compiler writes `BY := 128` that way (`06 CE 00 80`; nd-lang
+      BE22, T1307). Being built; then BE22 and T1307 must pass again.
+- [ ] R7 Check against a working ND-500 / ND-5000 microcode CPU, once one exists (owner 2026-11-24), every point
+      decided without hardware:
+      - the Table 13 exception above;
+      - INCR carry: the manual contradicts itself (Appendix I says always cleared; 10.19 says set when -1 is
+        incremented). Both emulators follow 10.19;
+      - math functions giving the true value rounded once by 7.2.7, and that rule used for rounding to a whole number
+        (INTR, WCONR, BYCONR, HCONR);
+      - the points the manual leaves open, which are not tested: C/O after a float divide by zero, ENTT as a CALL target,
+        the state after SCHPAR with an illegal mode, HCONV overflow, SCOPA/SCOPT outside a string, POLY overflow at a
+        middle step.
 
 ## A - Finish the debugger and hand it over (now)
 
