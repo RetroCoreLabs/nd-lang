@@ -126,8 +126,9 @@ Replayed through nd500x, 0 of 42,787 cases differ. The record of every fix is in
 
 ## E - Linker and tools
 
-- [ ] E0 A GitHub Actions run failed (owner 2026-11-24): https://github.com/RetroCoreLabs/nd-lang/actions/runs/45398790236
-      - read its log, find the cause, fix it at the root, and see the workflow green. Not analysed yet.
+- [ ] E0 Every GitHub Actions workflow fails when it runs (owner 2026-11-24): https://github.com/RetroCoreLabs/nd-lang/actions
+      (one example: runs/45398790236). For each workflow: read its log, find the cause, fix it at the root, and see it
+      green on GitHub. Not analysed yet.
 
 - [ ] E1 `ndlink_unit` on Windows (F5).
 - [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
