@@ -8,6 +8,17 @@ in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
 **HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, Q19, Q20) until the owner
 says he is involved.
 
+## C3 - half done (2026-11-24), not in the tree
+
+PD6 (NH01, NH02, NH04, NH06). Tried and reverted, nothing committed: `lower.c` `set_relation` keeps a worked-out
+one-word side as a value (no `new_local`); the back end (`setrel_setup`) works it out into a register BEFORE
+`set_regs_free` (a held register is skipped there), clears the flag, takes the count, then a pool word for the right
+side and one for the left, stores, then clears the count; the C back end compares the two words. With that NH06 had the
+real frame (flag B.54B, count B.60B, operands B.64B/B.70B, ENTS 74B) and the real registers in lines 12 and 13. Still
+different: line 14, second side - real W1, ours W2. The stamps the set loop leaves on W1..W3 (`set_stamps_put_back`,
+"order W2, W1, W3") do not give W1 there; that rule must be measured again. Then NH01, NH02, NH04, SQ25.
+Baseline at HEAD: bytes_nd500, e2e_nd500, tutorial_nd500 pass; planc_unit_tests 231 of 231.
+
 ## Goal
 
 A new PLANC compiler in C: one front end for compiler, linter and language server; back ends for the ND-500, the ND-100
