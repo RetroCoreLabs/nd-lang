@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** R6 - the Table 13 exception, so BE22 and T1307 pass again; then the owner tries debugging in
+**Next:** the owner tries debugging in
 VS Code on the ND-100, the ND-500 and the PC (A2, A8).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
@@ -15,11 +15,11 @@ here; its facts go to the files above or to `docs/`.
 | `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-23 (tree 45470ff4); later commits by the gates without the ND-100 part (58 of 58) |
 | `planc_unit_tests` | 231 of 231 |
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
-| nd100x ctest / nd500x ctest | 107 of 107 / 49 of 49 |
+| nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
 | `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
 | RetroCore ND-500 suite, both corpora in it | 2537 passed, 0 failed, 15 skipped (2026-11-24) |
 | the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
-| `tools/run-gates.sh --nd100` on the new nd500x | 58 of 60 on 2026-11-24: BE22, T1307 fail (R6) |
+| `tools/run-gates.sh --nd100` on the new nd500x | 58 of 60 on 2026-11-24; the 2 (BE22, T1307) pass after the Table 13 exception, by `ctest -R 'e2e_nd500\|tutorial_nd500'` |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
@@ -27,22 +27,16 @@ the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, s
 with arrays, records, descriptors, BYTES, pointers and REALs, logpoints); numbers in octal by default with decimal and hex
 selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`, the MCP tool `debug_set_radix`).
 
-## R - The ND-500 CPU instruction tests that fail (first)
+## R - The ND-500 CPU instruction tests
 
-Found 2026-11-23: RetroCore's ND-500 instruction corpus (`TestND500_Table13Constants.Comprehensive_Corpus_Failure_List`,
-`TestData/JsonTests/Comprehensive`, 226 files) failed in silence: the test asserted nothing while 985 cases failed. It now
-fails on any failing case; 8 are open, each named in RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`. The
-manuals are the evidence, not the microcode (owner 2026-11-23).
-
-Since 2026-11-24 both corpora (Comprehensive and FloatMath) run in every normal RetroCore test run and pass in full.
+Found 2026-11-23: RetroCore's ND-500 instruction corpus failed in silence (985 cases). Since 2026-11-24 both corpora (Comprehensive and FloatMath) run in every normal RetroCore test run and pass in full.
 Replayed through nd500x, 0 of 42,787 cases differ. The record of every fix is in CORPUS-FAILURES.md.
 
-- [ ] R6 Table 13 exception (owner 2026-11-24): a byte instruction may take a 2-byte constant in both emulators, against
-      ND-05.009.4 Table 13, because the real PLANC-500 G compiler writes `BY := 128` that way (`06 CE 00 80`; nd-lang
-      BE22, T1307). Being built; then BE22 and T1307 must pass again.
 - [ ] R7 Check against a working ND-500 / ND-5000 microcode CPU, once one exists (owner 2026-11-24), every point
       decided without hardware:
-      - the Table 13 exception above;
+      - Table 13 exception: a byte instruction takes the low byte of a 2-byte constant in both emulators (nd500x
+        d5f94b2), against Table 13, because the real PLANC-500 G compiler writes `BY := 128` as `06 CE 00 80` (BE22,
+        T1307);
       - INCR carry: the manual contradicts itself (Appendix I says always cleared; 10.19 says set when -1 is
         incremented). Both emulators follow 10.19;
       - math functions giving the true value rounded once by 7.2.7, and that rule used for rounding to a whole number
@@ -118,8 +112,7 @@ Replayed through nd500x, 0 of 42,787 cases differ. The record of every fix is in
       diag_text.messages_match_tutorial_without_output, T1212 open in TEXT-OPEN). 3 compile clean and still have no
       output, each traced 2026-11-23: T1404 is meant not to link (it shows the linker's message); T1308 and
       T1311 are real-compiler faults with the exact step found (real-compiler-faults.md 4.1, 4.10), so no
-      changed program; T1014 now ends and has its output (nd500x ENTS fixed from the microcode, BUGS.md P7).
-      Left: P7 - commit the nd500x ENTS/ENTSN change.
+      changed program; T1014 now ends and has its output (nd500x ENTS, BUGS.md P7).
 - Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
   refused on any machine.
 
