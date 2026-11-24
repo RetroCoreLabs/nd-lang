@@ -126,6 +126,9 @@ Replayed through nd500x, 0 of 42,787 cases differ. The record of every fix is in
 
 ## E - Linker and tools
 
+- [ ] E0 A GitHub Actions run failed (owner 2026-11-24): https://github.com/RetroCoreLabs/nd-lang/actions/runs/45398790236
+      - read its log, find the cause, fix it at the root, and see the workflow green. Not analysed yet.
+
 - [ ] E1 `ndlink_unit` on Windows (F5).
 - [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
 - [ ] E3 nd500x file calls as SINTRAN III (G7, its repository): T1905, T1907.
