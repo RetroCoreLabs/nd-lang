@@ -4193,11 +4193,43 @@ static int set_side_is_addr(const ir_expr *p)
     return p->kind == IRX_ADDR;
 }
 
+/*
+ * A RECORD INSIDE AN ELEMENT OF AN ARRAY OF RECORDS AS THE LEFT SIDE (probe RK19)
+ *
+ * Rule: the side is IRX_ADDR over IRX_AT (the component's offset) over IRX_ADDR over the
+ *   element of an array of records of the module. The address is taken again inside the
+ *   loop, at its head, in fixed registers: the offset of the element into W3, the element
+ *   through BY RLADDR, the inner record through BY2 LADDR, stored into a word of the frame;
+ *   the count then goes to W4 and the value of the right side to BY2:
+ *       top: W3 := off ; BY RLADDR rb(W3) ; BY2 LADDR R.4B ; W2 =: B.tmp ; W4 := B.idx ;
+ *            BY1 := IND(B.tmp)(W4) ; BY2 := a(W4) ; BY1 COMP BY2
+ *   A data-element index is worked out before the flag is cleared (W2 := k; W2 * 14B),
+ *   saved into a word of the frame once the flag is cleared, and the loop loads it with
+ *   W3 := B.save - the rule of an element side (RK04 to RK06, RK12).
+ * Evidence: RK19 line 19 (number index, `=`) and line 20 (data-element index, `><`).
+ * Limit: measured only with this side on the LEFT and a plain record of the module on the
+ *   right (setrel_setup stops every other mix with limit_hit).
+ */
+static const ir_expr *addr_side_elem(const ir_expr *p)
+{
+    const ir_expr *pl = p->kind == IRX_ADDR ? p->a : NULL;
+    if (pl && pl->kind == IRX_AT && pl->shape == 1 && pl->a && pl->a->kind == IRX_ADDR && pl->a->a &&
+        pl->a->a->kind == IRX_ELEM && pl->a->a->a->kind == IRX_VAR)
+    {
+        return pl->a->a;
+    }
+    return NULL;
+}
+
 /* Is the place of the inner record one of the measured kinds (see above)? */
 static int addr_side_known(const ir_expr *p)
 {
     const ir_expr *pl = p->a;
     if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
+    {
+        return 1;
+    }
+    if (addr_side_elem(p))
     {
         return 1;
     }
@@ -4485,10 +4517,21 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
          * module or of the frame, or behind a word that holds an address (a pointer of the
          * module or the frame, a record parameter). A record inside an element of an array
          * of records (RK19) takes other registers and is not built. */
+        const ir_expr *xa = addr_side_elem(e->a);
         if ((aa && !addr_side_known(e->a)) || (ab && !addr_side_known(e->b)))
         {
+            limit_hit("a record inside a place of this kind in a whole-record compare (not "
+                      "measured)");
+        }
+        /* RK19 measured this side on the left with a record of the module on the right */
+        if (addr_side_elem(e->b) || (xa && (e->b->kind != IRX_VAR || ss->sub)))
+        {
             limit_hit("a record inside an element of an array of records in a whole-record "
-                      "compare (BUGS.md T8: RK19 shows other registers)");
+                      "compare, beside this other side (BUGS.md T8: only RK19 is measured)");
+        }
+        if (xa && xa->b->kind != IRX_CONST)
+        {
+            va = 1;
         }
         if ((ea || eb) && ss->sub)
         {
@@ -4502,7 +4545,7 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
         }
         if (va)
         {
-            eval(em, e->a->b, &ss->sv[0]);
+            eval(em, xa ? xa->b : e->a->b, &ss->sv[0]);
         }
         if (vb)
         {
@@ -4520,7 +4563,8 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
     }
     ss->idx = temp_take(em, 4);
     setrel_worked_store(em, e, ss, wr);
-    if (e->a->kind == IRX_ELEM && e->a->b->kind != IRX_CONST)
+    if ((e->a->kind == IRX_ELEM && e->a->b->kind != IRX_CONST) ||
+        (addr_side_elem(e->a) && addr_side_elem(e->a)->b->kind != IRX_CONST))
     {
         if (ss->sv[0].kind != V_REG)
         {
@@ -4557,6 +4601,8 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
     }
 }
 
+static void setrel_loop_tail(emitter *em, const ir_expr *e, setrel_state *ss);
+
 /* setrel_code: the loop over the bytes of the two sets. */
 static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
 {
@@ -4572,6 +4618,39 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
      * the loop below; whether W4 and the entries "last stored with 0 / 1" go too is not
      * measured. */
     forget(rm, E_R);
+    if (addr_side_elem(e->a))
+    {
+        /* RK19 lines 19 and 20 (see addr_side_elem) */
+        const ir_expr *el = addr_side_elem(e->a);
+        char at[96];
+        if (el->b->kind == IRX_CONST)
+        {
+            out(em, "        w3 := $%" PRId64 "\n", (int64_t)el->b->value);
+        }
+        else
+        {
+            out(em, "        w3 := b.%d\n", ss->sv_tmp[0]);
+        }
+        set_stamp(em, E_W1 + 2);
+        set_text_at(el, 0, 3, at, sizeof at);
+        out(em, "        by rladdr %s\n", at);
+        out(em, "        by2 laddr r.%" PRId64 "\n", (int64_t)e->a->a->value);
+        out(em, "        w2 =: b.%d\n", ss->tmp);
+        set_stamp(em, E_W1 + 1);
+        forget(rm, E_R);
+        ss->cnt = 4;
+        ss->rv = 2;
+        ss->count_in_w2 = 0;
+        out(em, "        w4 := b.%d\n", ss->idx);
+        set_stamp(em, E_W1 + 3);
+        set_text_at(e->a, ss->tmp, 4, ta, sizeof ta);
+        out(em, "        by1 := %s\n", ta);
+        set_text_at(e->b, ss->tmp, 4, tb, sizeof tb);
+        out(em, "        by2 := %s\n", tb);
+        out(em, "        by1 comp r2\n");
+        setrel_loop_tail(em, e, ss);
+        return;
+    }
     set_side_load(em, e->a, ss->tmp, 2);
     if (set_side_is_addr(e->a))
     {
@@ -4672,6 +4751,12 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
         out(em, "        %s\n", ss->op == 2 ? "by3 and r1" : "by1 and r3");
     }
     out(em, "        by1 comp r%d\n", ss->rv);
+    setrel_loop_tail(em, e, ss);
+}
+
+/* setrel_loop: from the jump behind the compare to the LOOPI. */
+static void setrel_loop_tail(emitter *em, const ir_expr *e, setrel_state *ss)
+{
     if (!ss->kform)
     {
         out(em, "        if >< go %s\n", ss->fail);

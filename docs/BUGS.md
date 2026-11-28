@@ -4336,11 +4336,13 @@ equal to PLANC-500 G; `src/fe/lower.c` `record_operand`, `src/be-nd500/regs.inc`
 **Built 2026-10-21** (PLAN.md D5, `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in
 the frame (`RK09`, `RK15`), a record inside a record of the module, the frame or behind a pointer, also at
 offset 0 and as a parameter component (`RK10`, `RK11`, `RK13`, `RK14`, `RK16`, `RK17`, `RK18`), and an
-element with a data-element index beside `><` (`RK12`); all equal to PLANC-500 G. Still refused by name,
-probe `RK19` (real result kept, not in `MATCH`): a record inside an ELEMENT of an array of records
-(`rb(2).q = a`). The real compiler uses other registers there (count in W4, value of the right side in
-BY2, the address of the element through `BY RLADDR rb(W3)` first) and the rule behind the choice of
-registers was not worked out from one probe. Ordering forms between records are `ILLEGAL DATA TYPE`
+element with a data-element index beside `><` (`RK12`); all equal to PLANC-500 G. **Built 2026-11-28:**
+a record inside an ELEMENT of an array of records on the left, a record of the module on the right
+(`rb(2).q = a`, `rb(k).q >< a`; probe `RK19`, in `MATCH` and both e2e gates): the address is taken
+again at the head of the loop in fixed registers (`W3 := off; BY RLADDR rb(W3); BY2 LADDR R.4B;
+W2 =: B.tmp`), the count in W4, the right side in BY2 (`src/be-nd500/regs.inc`, `addr_side_elem`;
+faults 2.41). Still refused by name: such a side on the right, or beside any other right side (not
+measured). Ordering forms between records are `ILLEGAL DATA TYPE`
 (`RK01`), so none is open.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
