@@ -669,6 +669,34 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
     return r->text;
 }
 
+/* 1 when the line names a temporary of the frame by its offset while the body is written
+ * ("b.N" with N from TEMP_VIRTUAL up). */
+static int d8_line_has_temp(const char *line)
+{
+    const char *p = line;
+    while ((p = strstr(p, "b.")) != NULL)
+    {
+        uint64_t n = 0;
+        const char *q = p + 2;
+        int digits = 0;
+        int word_start = p == line || !((p[-1] >= 'a' && p[-1] <= 'z') ||
+                                        (p[-1] >= 'A' && p[-1] <= 'Z') ||
+                                        (p[-1] >= '0' && p[-1] <= '9') || p[-1] == '_');
+        while (*q >= '0' && *q <= '9')
+        {
+            n = (n * 10) + (uint64_t)(*q - '0');
+            q++;
+            digits++;
+        }
+        if (word_start && digits && n >= TEMP_VIRTUAL)
+        {
+            return 1;
+        }
+        p += 2;
+    }
+    return 0;
+}
+
 static void out(emitter *em, const char *fmt, ...)
 {
     char line[512];
@@ -691,6 +719,16 @@ static void out(emitter *em, const char *fmt, ...)
         if (n > 0 && line[n - 1] == '\n')
         {
             line[n - 1] = 0;
+        }
+        if (d8_line_has_temp(line))
+        {
+            /* a temporary of the frame has no true offset yet (TEMP_VIRTUAL): the line stays
+             * text, and frame_rewrite_text writes its bytes once the offset is put in (RS33:
+             * "st8(1.25)" is D MOVE <double>,B.24B with B.24B a temporary) */
+            grow(&em->text, &em->len, &em->cap, line, strlen(line));
+            grow(&em->text, &em->len, &em->cap, "\n", 1);
+            em->pos++;
+            return;
         }
         bytes = raw_d8_line(line, &raw);
         if (!bytes)
@@ -1784,7 +1822,7 @@ static void hidden_take(emitter *em, const ir_stmt *s)
  * that was given a temporary. Gives em->raw back. */
 /* The same for one piece of text (the routines declared inside the routine go through
  * here first, the rest of the body second: emit_unit). Gives nothing back. */
-static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *text, size_t len)
+static void frame_rewrite_piece(emitter *em, const ir_routine *rt, const char *text, size_t len)
 {
     const char *p = text;
     const char *end = p + len;
@@ -1872,6 +1910,58 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
     {
         grow(&em->text, &em->len, &em->cap, run, (size_t)(end - run));
     }
+}
+
+/* frame_rewrite_piece over the text, and a line with an 8-byte REAL8 constant that out()
+ * kept as text (it names a temporary, d8_line_has_temp) is written as its bytes once its
+ * offsets are true. */
+static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *text, size_t len)
+{
+    const char *p = text;
+    const char *end = text + len;
+    const char *run = text;
+    while (p && p < end)
+    {
+        const char *eol = memchr(p, '\n', (size_t)(end - p));
+        const char *next = eol ? eol + 1 : end;
+        size_t llen = (size_t)((eol ? eol : end) - p);
+        char probe[512];
+        if (llen < sizeof probe && memchr(p, '$', llen) != NULL)
+        {
+            memcpy(probe, p, llen);
+            probe[llen] = 0;
+            if (strstr(probe, "$d8:") != NULL && d8_line_has_temp(probe))
+            {
+                size_t at;
+                rawbuf raw;
+                const char *bytes;
+                char line[512];
+                frame_rewrite_piece(em, rt, run, (size_t)(p - run));
+                at = em->len;
+                frame_rewrite_piece(em, rt, p, llen);
+                if (em->len - at >= sizeof line)
+                {
+                    limit_hit("an assembler line is longer than its buffer");
+                }
+                memcpy(line, em->text + at, em->len - at);
+                line[em->len - at] = 0;
+                em->len = at;
+                bytes = raw_d8_line(line, &raw);
+                if (!bytes)
+                {
+                    char what[600];
+                    snprintf(what, sizeof what,
+                             "a REAL8 constant in this form of instruction (BUGS.md B3): %.200s",
+                             line);
+                    limit_hit(what);
+                }
+                grow(&em->text, &em->len, &em->cap, bytes, strlen(bytes));
+                run = next;
+            }
+        }
+        p = next;
+    }
+    frame_rewrite_piece(em, rt, run, (size_t)(end - run));
 }
 
 static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)

@@ -1,0 +1,22 @@
+MODULE rk22
+% PLAN.md D5: the record inside an element beside a record component of a record of the module
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+outer ARRAY : rb(1:3)
+pair : a
+INTEGER : k := 2
+outer : w
+PROGRAM : main
+  INISTACK stack
+  1 =: w.q.f ; 2 =: w.q.g
+  1 =: rb(2).q.f ; 3 =: rb(2).q.g
+  OUTPUT(1,'L',rb(2).q = w.q)
+  OUTPUT(1,'L',w.q >< rb(k).q)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,12 @@
+MODULE rs35
+% RS34 line 8 without the names: which "(" is ILLEGAL SYNTAX?
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE STANDARD INTEGER,VOID (INTEGER) : sj
+  OUTPUT(1,'I4',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+b sj
+ENDROUTINE
+ENDMODULE

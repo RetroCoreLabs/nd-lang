@@ -450,6 +450,7 @@ static const program programs[] = {
     P("be/RK17"),
     P("be/RK18"),
     P("be/RK19"),
+    P("be/RK20"),
     P("be/RW01"),
     /* ADDR of an element or a component in the forms PLAN.md D11 measured */
     P("be/AE10"),
@@ -757,6 +758,9 @@ static const program programs[] = {
     P("real/RA03"),
     P("real/RX01"),
     P("real/RX02"),
+    /* :=: with the left value in no register: prints 5.000 twice on the nd500x measured 2026-11-28
+     * (RX06.out made again by the oracle; the old 0.000 was an nd500x fault, BUGS.md B3) */
+    P("real/RX06"),
     /* REAL literals and start values on the fixed nd500x: the printed values are right
      * (BUGS.md B3, third slice) */
     P("real/RL20"),
@@ -815,6 +819,8 @@ static const program programs[] = {
     P("real/RC20"),
     P("real/RS30"),
     P("real/RS31"),
+    /* an 8-byte REAL8 constant as a parameter of a STANDARD routine (RS33) */
+    P("real/RS33"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

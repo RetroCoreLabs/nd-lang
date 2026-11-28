@@ -365,6 +365,9 @@ static const program programs[] = {
     P("be/RK17"),
     P("be/RK18"),
     P("be/RK19"),
+    P("be/RK20"),
+    /* IF NOT on a set relation inside AND and OR (SQ28) */
+    P("dcl/SQ28"),
     P("be/RW01"),
     /* ADDR of an element or a component in the forms PLAN.md D11 measured */
     P("be/AE10"),

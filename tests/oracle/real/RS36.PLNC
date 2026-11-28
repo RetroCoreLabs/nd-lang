@@ -1,0 +1,13 @@
+MODULE rs36
+% RS34 line 8 with two parameters of other types and other names
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+REAL : r
+ROUTINE STANDARD INTEGER,VOID (REAL, INTEGER) : sk(qq, zz)
+  OUTPUT(1,'I4',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+b sk(r, a)
+ENDROUTINE
+ENDMODULE

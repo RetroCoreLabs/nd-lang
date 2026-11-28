@@ -147,11 +147,7 @@ value in no register (RX06, RX08, RX10, RX11: below), REAL and REAL8 components 
 place (RC20 to RC23, also INPUT into them), REAL through STANDARD routines (RS30: an address, no
 conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). **Open, by name,
 with the real results kept (unmanifested):** `REAL PRECISION (v)` and `REAL PRECISION (1.5)`: the
-real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the messages
-after `ILLEGAL DATA TYPE` on a STANDARD routine with an in-value AND a parameter list (RS34 line 8:
-`ILLEGAL SYNTAX "("`, `"X"`, then `ILLEGAL DATA TYPE "SJ"` at the call; RS34 is not in MANIFEST);
-an 8-byte REAL8 constant as a parameter of a STANDARD routine (RS33: `D MOVE <double>,B.18B`) needs the
-raw-bytes writer (`emit.c`, `out`) to wait for the frame offset of the temporary; the cross-type
+real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the cross-type
 store or argument of the value of a CALL, of an element of a parameter array and of a component of a
 packed record is refused by name (not measured); a negative underflow beside a REAL8 (not
 measured). Facts found on the way: the integer operand of a REAL8 constant is decided on the cut
@@ -160,6 +156,18 @@ constant 1 for a parameter is `F MOVE $1` and 0 is `F STZ`. **Built 2026-11-28:*
 PERMITTED WITHIN MODULES` for `$REAL-PRECISION` inside a module or one of its routines (RD58,
 RD60), and `ILLEGAL DATA TYPE "<in-type>"` for an in-value on a STANDARD routine (RS32; RS34 line 5);
 RD58, RD60 and RS32 are in `tests/oracle/MANIFEST` and match word for word (faults 2.40).
+**Built 2026-11-28 (C3):** the messages behind that `ILLEGAL DATA TYPE` when the heading has a
+parameter list: the routine is declared with no parameters, the list of names is `ILLEGAL SYNTAX
+"("` and `"<first name>"`, the names are not declared, a call with arguments is `ILLEGAL DATA TYPE
+"<routine>"` (RS34 line 8, RS35 to RS37, all in MANIFEST; faults 2.42). An 8-byte REAL8 constant as
+a parameter of a STANDARD routine (RS33: `D MOVE <double>,B.24B`, in MATCH and `e2e_nd500`): the
+raw-bytes writer (`emit.c`, `out`) now keeps such a line as text while its temporary has no offset,
+and `frame_rewrite_text` writes its bytes once the offset is put in. **RX06 and RX08 under nd500x,
+measured again 2026-11-28:** RX06 prints `5.000` twice (right) on the current nd500x, and its object
+is the same as the stored golden; the stored `RX06.out` with 0.000 was made by an older nd500x and
+has been made again by the oracle (RX06 is in `e2e_nd500` now). Which nd500x change mended it was not
+looked for. RX08 prints `0   0`, which is right (it prints `n`, which is never set), and equals its
+stored `.out`. Still open: RD51, the cross-type forms below, REAL8 on the host and the ND-100.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -218,10 +226,9 @@ a :=: b` loads `a` into F1 because F1 is the register that holds `b` (the last s
 naming `b`): the left value goes into the register that holds the place it is swapped with, when
 there is one of the same file. The INTEGER twin does the same (RX10: `a =: b; a :=: b` is
 `W1 := a; W SWAP b,W1`, where the stamp rule alone gave W2): it was not a REAL fault, the
-stamp rule did not know this case (`swap_hint`, `src/be-nd500/regs.inc`). **Not known:** the
-programs of RX06 and RX08 print 0.000 where b should be the old a, under nd500x (the object is
-`F SWAP`; whether the compiler, the library or the emulator is wrong was not found; nd500x is
-not edited here).
+stamp rule did not know this case (`swap_hint`, `src/be-nd500/regs.inc`). The 0.000 that RX06
+printed under nd500x in 2026-10 is gone on the nd500x of 2026-11-28 (5.000 twice, the same object;
+see the C3 paragraph above).
 
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
@@ -4341,8 +4348,13 @@ a record inside an ELEMENT of an array of records on the left, a record of the m
 (`rb(2).q = a`, `rb(k).q >< a`; probe `RK19`, in `MATCH` and both e2e gates): the address is taken
 again at the head of the loop in fixed registers (`W3 := off; BY RLADDR rb(W3); BY2 LADDR R.4B;
 W2 =: B.tmp`), the count in W4, the right side in BY2 (`src/be-nd500/regs.inc`, `addr_side_elem`;
-faults 2.41). Still refused by name: such a side on the right, or beside any other right side (not
-measured). Ordering forms between records are `ILLEGAL DATA TYPE`
+faults 2.41). **Built 2026-11-28 (C3):** such a side on the RIGHT with a record of the module on
+the left (`a = rb(2).q`, `a >< rb(k).q`; probe `be/RK20`, prints `TF`, in MATCH, `e2e_nd500` and
+`e2e_host`): `W2 := count; BY1 := a(W2); W2 := off; BY RLADDR rb(W2); BY4 LADDR R.4B; W4 =: B.tmp;
+W3 := count; BY3 := IND(B.tmp)(W3); BY1 COMP BY3`, with a data-element index saved as for RK19
+(`src/be-nd500/regs.inc`, `setrel_loop`). **Measured, not built, refused by name:** `be/RK21` (such a
+side on both sides, prints `TF`) and `be/RK22` (beside a component of a record of the module, prints
+`FT`); their real listings are in `tests/bytes/golden`, they are not in MATCH. Ordering forms between records are `ILLEGAL DATA TYPE`
 (`RK01`), so none is open.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):

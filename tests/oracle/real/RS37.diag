@@ -1,0 +1,5 @@
+      5  *** ERROR   - ILLEGAL DATA TYPE "INTEGER"
+      5/SJ  *** ERROR   - ILLEGAL SYNTAX "("
+      5/SJ  *** ERROR   - ILLEGAL SYNTAX "X"
+      6/SJ  *** ERROR   - ILLEGAL SYNTAX "X"
+     12 LINES COMPILED.       4 DIAGNOSTICS.

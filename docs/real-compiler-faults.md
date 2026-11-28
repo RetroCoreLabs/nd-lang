@@ -568,13 +568,19 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** PLANC-500 G answers `$REAL-PRECISION n` inside a module, in its data part or inside a routine, with `COMMAND NOT PERMITTED WITHIN MODULES` and goes on; only between modules is the line taken. A STANDARD routine with any in-type but VOID (`ROUTINE STANDARD REAL,REAL : si4`, also INTEGER and REAL8) is `ILLEGAL DATA TYPE "<in-type>"` on the heading; the calls of that routine get no message.
 - **Why strange:** the manual (RM 11039-11049) does not say where the command may stand, and says nothing against an in-value on a STANDARD routine, which a plain routine has.
 - **Probes:** `real/RD58` lines 6, 8, 22, `real/RD60` line 11, `real/RS32` lines 6, 9, 12, `real/RS34` line 5. **Recorded:** `docs/measurements/real8-2026-10-19.md`; `BUGS.md` B3.
-- **Ours:** copied (`src/fe/directives.inc`, `in_module`; `src/fe/parse.c`, `parse_routine_type`). With a parameter list behind such a heading the real compiler gives more messages (RS34 line 8) that are not copied; RS34 is not in `tests/oracle/MANIFEST`.
+- **Ours:** copied (`src/fe/directives.inc`, `in_module`; `src/fe/parse.c`, `parse_routine_type`). What a parameter list behind such a heading does is fault 2.42.
 
 ### 2.41 The address of a record inside an element is taken again for every byte of a compare (ND-500)
 - **Real:** `rb(2).q = a` and `rb(k).q >< a` (a record inside an element of an array of records, compared with a record of the module): PLANC-500 G puts `W3 := offset; BY RLADDR rb(W3); BY2 LADDR R.4B; W2 =: B.tmp` INSIDE the byte loop, before the load of the count, so the address of the element and of the inner record is worked out again for each byte. The count is then in W4 and the right side's byte in BY2; a data-element index is worked out once before the loop and kept in a word of the frame.
 - **Why strange:** the address does not change in the loop; working it out once in front of it would do.
-- **Probes:** `be/RK19` lines 19 and 20. **Recorded:** `BUGS.md` T8.
+- **Probes:** `be/RK19` lines 19 and 20; the same inside the loop with the side on the RIGHT (`be/RK20`, copied) and on both sides or beside a component (`be/RK21`, `be/RK22`, measured 2026-11-28, not built). **Recorded:** `BUGS.md` T8.
 - **Ours:** copied (`src/be-nd500/regs.inc`, `addr_side_elem`, `setrel_loop`).
+
+### 2.42 A STANDARD routine with an in-value loses its parameters (ND-500)
+- **Real:** after `ILLEGAL DATA TYPE "<in-type>"` on `ROUTINE STANDARD INTEGER,VOID (INTEGER) : sj(x)` (fault 2.40), PLANC-500 G reads the list of parameter types with no message but declares the routine with NO parameters. The list of names behind the routine's name is then `ILLEGAL SYNTAX "("` and `ILLEGAL SYNTAX "<first name>"` (with two names only the first is named) and the rest of the line is dropped; the names are not declared, so a use of one in the body is `ILLEGAL SYNTAX "<name>"`; a call with arguments is `ILLEGAL DATA TYPE "<routine>"`, one message for the statement. Without a list of names (`... (INTEGER) : sj`, called as `b sj`) there is no message beyond the first.
+- **Why strange:** the parameter list is read and thrown away; one wrong in-type turns into messages on the names, the body and every call.
+- **Probes:** `real/RS34` lines 8 and 14, `real/RS35` (no names), `real/RS36` lines 6 and 11 (two names), `real/RS37` lines 5 and 6 (a name used in the body), measured 2026-11-28. **Recorded:** `BUGS.md` B3.
+- **Ours:** copied (`src/fe/parse.c`: `parse_routine_type` sets `params_dropped`, `routine_formal_names` gives the two messages, `infix_call_step` the message at the call).
 
 ## 3. The real library and compiler against the manual
 

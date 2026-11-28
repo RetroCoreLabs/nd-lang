@@ -1,0 +1,21 @@
+MODULE rk21
+% PLAN.md D5: the record inside an element on BOTH sides of a whole-record compare
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+outer ARRAY : rb(1:3)
+pair : a
+INTEGER : k := 2
+PROGRAM : main
+  INISTACK stack
+  1 =: rb(1).q.f ; 2 =: rb(1).q.g
+  1 =: rb(2).q.f ; 2 =: rb(2).q.g
+  OUTPUT(1,'L',rb(1).q = rb(2).q)
+  OUTPUT(1,'L',rb(k).q >< rb(1).q)
+ENDROUTINE
+ENDMODULE

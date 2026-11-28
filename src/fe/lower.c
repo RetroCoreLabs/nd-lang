@@ -4748,16 +4748,6 @@ static int lower_standard_arg(lowerer *lw, const fe_type *rt, const signature *s
                 return -1;
             }
         }
-        if (a->e && a->e->kind == IRX_CONST && a->e->real == IR_REAL_D && a->e->hi)
-        {
-            /* the 8-byte constant goes into a temporary of the frame, and the back end writes
-             * such an instruction as bytes before the temporary has its offset (emit.c, out) */
-            refuse(lw, arg,
-                   "an 8-byte REAL8 constant as a parameter of a STANDARD routine (the temporary "
-                   "of the frame has no offset yet when the instruction is written as bytes; "
-                   "probe RS33)");
-            return -1;
-        }
     }
     else
     {

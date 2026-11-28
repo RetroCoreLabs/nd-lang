@@ -292,6 +292,8 @@ struct fe_type
     fe_type **params;
     int nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
     int mods;        /* MOD_ bits */
+    int params_dropped; /* a STANDARD routine with an in-value: its parameter list is read and
+                         * dropped (parse_routine_type, RS35) */
     int range_known; /* INTEGER RANGE: lo and hi are known at compile time */
     int32_t lo;
     int32_t hi;

@@ -1,0 +1,11 @@
+MODULE rs37
+% RS34 line 8, the routine not called: is ILLEGAL DATA TYPE "SJ" a message of the call only?
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE STANDARD INTEGER,VOID (INTEGER) : sj(x)
+  OUTPUT(1,'I4',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

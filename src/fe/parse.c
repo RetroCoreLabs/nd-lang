@@ -1762,6 +1762,7 @@ static fe_type *parse_routine_type(parser *p)
                                                     message. What the real compiler's
                                                     limit is, is not measured. */
     int n = 0;
+    int in_refused = 0; /* a STANDARD routine with an in-value: ILLEGAL DATA TYPE given */
 
     for (;;)
     {
@@ -1793,15 +1794,19 @@ static fe_type *parse_routine_type(parser *p)
         /* PLANC-500 G: a STANDARD routine takes no in-value. Any in-type but VOID is
          * ILLEGAL DATA TYPE "<the in-type as written>" on the heading, and the routine is
          * still declared: the calls get no message (probes RS32 for REAL and REAL8, RS34
-         * for INTEGER; docs/real-compiler-faults.md). The heading is read on. With a
-         * parameter list behind it the real compiler gives more messages (RS34 line 8,
-         * not copied: the probe is not in tests/oracle/MANIFEST). */
+         * for INTEGER; docs/real-compiler-faults.md). The heading is read on, but the
+         * routine is declared with NO parameters: the list of parameter types is read
+         * with no message, and a list of names behind the routine's name is then ILLEGAL
+         * SYNTAX "(" and "<first name>", a name of the list used in the body is not
+         * declared, and a call with arguments is ILLEGAL DATA TYPE "<routine>" (RS34 line 8,
+         * RS35 to RS37). */
         if ((t->mods & MOD_STANDARD) && t->in && t->in->kind != TY_VOID && !was_failed &&
             p->lay->machine != 100)
         {
             p->failed = 0;
             error_named(p, in_tok, PLANC_D_ILLEGAL_DATA_TYPE);
             p->failed = 0;
+            in_refused = 1;
         }
     }
     expect_punct(p, ',');
@@ -1817,6 +1822,11 @@ static fe_type *parse_routine_type(parser *p)
             }
         } while (accept_punct(p, ','));
         expect_punct(p, ')');
+    }
+    if (in_refused)
+    {
+        n = 0; /* the routine has no parameters (RS35) */
+        t->params_dropped = 1;
     }
     t->nparams = n;
     if (n)
@@ -3741,6 +3751,16 @@ static expr_step infix_call_step(parser *p, int min, const planc_token *t, fe_sy
     {
         parse_args(p, call);
     }
+    else if (y->type->params_dropped && is_punct(p, '('))
+    {
+        /* a call with arguments of a STANDARD routine whose parameter list was dropped
+         * (parse_routine_type): ILLEGAL DATA TYPE "<routine>", one message for the
+         * statement (RS34 line 14, RS36 line 11). The same message as for a routine
+         * without parameters written with "(" in front of a value (TYP08); the infix form of
+         * an ordinary routine without parameters is not measured. */
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        return ES_BREAK;
+    }
     if (y->std && strcmp(y->key, "IN") == 0)
     {
         call->type = &p->ty_bool; /* RM 6565: IN gives a BOOLEAN */
@@ -4113,6 +4133,27 @@ static void routine_formal_names(parser *p, const fe_type *rt, const planc_token
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
                     planc_message_text(PLANC_D_INISTACK_MISSING));
+        }
+        while (!is_eos(p))
+        {
+            next(p);
+        }
+    }
+    else if (rt->params_dropped && is_punct(p, '('))
+    {
+        /* A STANDARD routine with an in-value has no parameters (parse_routine_type): its
+         * list of names is ILLEGAL SYNTAX "(" and ILLEGAL SYNTAX "<first name>", whatever
+         * the number of names, and the rest of the heading line is dropped. The names are
+         * not declared. PLANC-500 G, probes RS34 line 8 (one name), RS36 (two names: only
+         * the first is named), RS37. */
+        int k;
+        for (k = 0; k < 2 && !is_eos(p); k++)
+        {
+            char buf[160];
+            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX),
+                     tok_name(tk(p)));
+            diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+            next(p);
         }
         while (!is_eos(p))
         {
