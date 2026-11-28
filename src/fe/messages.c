@@ -168,6 +168,9 @@ static const planc_message table[] = {
     {PLANC_D_FOR_MAX_ONE, "PLANC071", "FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION",
      "The FOR loop runs at most once: a range whose first bound is not below the last, or a "
      "single value (PLANC-100)."},
+    {PLANC_D_NOT_PERMITTED_IN_MODULE, "PLANC072", "COMMAND NOT PERMITTED WITHIN MODULES",
+     "A compiler command that may stand only between modules ($REAL-PRECISION) is given inside "
+     "a module (PLANC-500)."},
 };
 
 const planc_message *planc_messages(size_t *count)

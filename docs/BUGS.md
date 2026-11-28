@@ -147,17 +147,19 @@ value in no register (RX06, RX08, RX10, RX11: below), REAL and REAL8 components 
 place (RC20 to RC23, also INPUT into them), REAL through STANDARD routines (RS30: an address, no
 conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). **Open, by name,
 with the real results kept (unmanifested):** `REAL PRECISION (v)` and `REAL PRECISION (1.5)`: the
-real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the message
-`COMMAND NOT PERMITTED WITHIN MODULES` for `$REAL-PRECISION` inside a module (RD58, RD60) and
-`ILLEGAL DATA TYPE "<type>"` for any in-value on a STANDARD routine (RS32, RS34; with parameters a
-cascade follows) are not in the message table, so those programs are refused by name or compiled;
+real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the messages
+after `ILLEGAL DATA TYPE` on a STANDARD routine with an in-value AND a parameter list (RS34 line 8:
+`ILLEGAL SYNTAX "("`, `"X"`, then `ILLEGAL DATA TYPE "SJ"` at the call; RS34 is not in MANIFEST);
 an 8-byte REAL8 constant as a parameter of a STANDARD routine (RS33: `D MOVE <double>,B.18B`) needs the
 raw-bytes writer (`emit.c`, `out`) to wait for the frame offset of the temporary; the cross-type
 store or argument of the value of a CALL, of an element of a parameter array and of a component of a
 packed record is refused by name (not measured); a negative underflow beside a REAL8 (not
 measured). Facts found on the way: the integer operand of a REAL8 constant is decided on the cut
 word (faults 1.42), the fold has no message for a division by zero (faults 1.43), a REAL
-constant 1 for a parameter is `F MOVE $1` and 0 is `F STZ`.
+constant 1 for a parameter is `F MOVE $1` and 0 is `F STZ`. **Built 2026-11-28:** `COMMAND NOT
+PERMITTED WITHIN MODULES` for `$REAL-PRECISION` inside a module or one of its routines (RD58,
+RD60), and `ILLEGAL DATA TYPE "<in-type>"` for an in-value on a STANDARD routine (RS32; RS34 line 5);
+RD58, RD60 and RS32 are in `tests/oracle/MANIFEST` and match word for word (faults 2.40).
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in

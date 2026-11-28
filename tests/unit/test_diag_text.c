@@ -800,17 +800,18 @@ static void t_commands_that_change_code_fail_the_compile(void)
 }
 
 /* $REAL-PRECISION inside a module is COMMAND NOT PERMITTED WITHIN MODULES on the real
- * compiler (probes RD58, RD60). That message is not built: the compile is refused by name,
- * and the same line in front of the module is taken. */
+ * compiler (probes RD58, RD60), in the data part and inside a routine (RD58 line 22): one
+ * message each, from the front end. */
 static void t_real_precision_inside_a_module_is_refused(void)
 {
     size_t front = 99;
     int compiled = -1;
     CHECK(compile_says("MODULE cmd\n$REAL-PRECISION 15\nINTEGER ARRAY : stack(0:300)\n"
                        "INTEGER : n, m\nPROGRAM : main\n  INISTACK stack\n  20 =: n\n"
+                       "$REAL-PRECISION 7\n"
                        "  n + 1 =: m\n  OUTPUT(1,'I4',m)\nENDROUTINE\nENDMODULE\n",
-                       0, "not compiled yet: $REAL-PRECISION inside a module", &front,
-                       &compiled));
+                       0, "COMMAND NOT PERMITTED WITHIN MODULES", &front, &compiled));
+    CHECK(front == 2);
     CHECK(compiled == 0);
 }
 

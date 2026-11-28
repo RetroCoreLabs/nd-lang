@@ -993,6 +993,21 @@ static void kill_command(parser *p)
  * Believed before: "everything that lands in the default branch is read and then
  * ignored, with no message" - that was the code, and it compiled a program with a "$*"
  * line into something else without a word. */
+/* Is the cursor inside a module: in its data part or in one of its routines? A routine
+ * pushes a scope of the kind SC_OUTER, so the scopes are walked up to the module. */
+static int in_module(const parser *p)
+{
+    const scope *s;
+    for (s = p->sc; s != NULL; s = s->up)
+    {
+        if (s->kind == SC_MODULE)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* size exemption: opcode table */
 static int command(parser *p)
 {
@@ -1146,7 +1161,7 @@ static int command(parser *p)
      * REAL, REAL PRECISION (6), a REAL literal, a named REAL constant); 7 and less change
      * nothing (RD54, RD65). A later 7 does not take it back (RD68, RD72), and the line
      * stands between modules, not inside one (RD58, RD60: COMMAND NOT PERMITTED WITHIN
-     * MODULES, a message this compiler does not have: refused). Without a number the
+     * MODULES, inside a routine too, RD58 line 22). Without a number the
      * real compiler answers "?" and stops (CMD27): refused. PLANC-100 F was not probed
      * for the effect: refused as before. */
     case PLANC_CMD_REAL_PRECISION:
@@ -1170,11 +1185,12 @@ static int command(parser *p)
         {
             fe_refuse(p->res, t, "$REAL-PRECISION without a plain number (not measured)");
         }
-        else if (p->sc->kind != SC_OUTER)
+        else if (in_module(p))
         {
-            fe_refuse(p->res, t,
-                      "$REAL-PRECISION inside a module (the real compiler says COMMAND NOT "
-                      "PERMITTED WITHIN MODULES, probes RD58 and RD60; the message is not built)");
+            /* PLANC-500 G, probes RD58 and RD60: one message per line, the number is
+             * not taken, the compile goes on. */
+            command_error(p, t, PLANC_D_NOT_PERMITTED_IN_MODULE,
+                          planc_message_text(PLANC_D_NOT_PERMITTED_IN_MODULE));
         }
         else if (value >= 8)
         {

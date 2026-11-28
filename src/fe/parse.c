@@ -1786,7 +1786,24 @@ static fe_type *parse_routine_type(parser *p)
             break;
         }
     }
-    t->in = parse_type(p);
+    {
+        const planc_token *in_tok = tk(p);
+        int was_failed = p->failed;
+        t->in = parse_type(p);
+        /* PLANC-500 G: a STANDARD routine takes no in-value. Any in-type but VOID is
+         * ILLEGAL DATA TYPE "<the in-type as written>" on the heading, and the routine is
+         * still declared: the calls get no message (probes RS32 for REAL and REAL8, RS34
+         * for INTEGER; docs/real-compiler-faults.md). The heading is read on. With a
+         * parameter list behind it the real compiler gives more messages (RS34 line 8,
+         * not copied: the probe is not in tests/oracle/MANIFEST). */
+        if ((t->mods & MOD_STANDARD) && t->in && t->in->kind != TY_VOID && !was_failed &&
+            p->lay->machine != 100)
+        {
+            p->failed = 0;
+            error_named(p, in_tok, PLANC_D_ILLEGAL_DATA_TYPE);
+            p->failed = 0;
+        }
+    }
     expect_punct(p, ',');
     t->out = parse_type(p);
     if (accept_punct(p, '('))

@@ -564,6 +564,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `dcl/SQ25` line 9. **Recorded:** `BUGS.md` A3.
 - **Ours:** copied (`src/be-nd500/regs.inc`, `val_jump`, case `IRX_BNOT`).
 
+### 2.40 `$REAL-PRECISION` inside a module is an error, and a STANDARD routine takes no in-value (ND-500)
+- **Real:** PLANC-500 G answers `$REAL-PRECISION n` inside a module, in its data part or inside a routine, with `COMMAND NOT PERMITTED WITHIN MODULES` and goes on; only between modules is the line taken. A STANDARD routine with any in-type but VOID (`ROUTINE STANDARD REAL,REAL : si4`, also INTEGER and REAL8) is `ILLEGAL DATA TYPE "<in-type>"` on the heading; the calls of that routine get no message.
+- **Why strange:** the manual (RM 11039-11049) does not say where the command may stand, and says nothing against an in-value on a STANDARD routine, which a plain routine has.
+- **Probes:** `real/RD58` lines 6, 8, 22, `real/RD60` line 11, `real/RS32` lines 6, 9, 12, `real/RS34` line 5. **Recorded:** `docs/measurements/real8-2026-10-19.md`; `BUGS.md` B3.
+- **Ours:** copied (`src/fe/directives.inc`, `in_module`; `src/fe/parse.c`, `parse_routine_type`). With a parameter list behind such a heading the real compiler gives more messages (RS34 line 8) that are not copied; RS34 is not in `tests/oracle/MANIFEST`.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

@@ -464,7 +464,10 @@ typedef enum
      * tests/tutorial/ch21/T2105). docs/measurements/for-max-one-2026-11-22.md */
     PLANC_D_FOR_MAX_ONE /* warning "FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION": a range of
                            two constants whose first is not below the second, or a FOR
-                           over one single value */
+                           over one single value */,
+    /* PLANC-500 G: a compiler command that may stand only between modules, given inside
+     * one ($REAL-PRECISION: probes RD58, RD60) */
+    PLANC_D_NOT_PERMITTED_IN_MODULE /* "COMMAND NOT PERMITTED WITHIN MODULES" */
 } planc_diag_id;
 
 typedef struct
