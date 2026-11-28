@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** P1.2 (the full gate run, under way), then phase 3 C3 (the REAL leftovers); phase 2 waits on the owner, P1.1 on the GitHub billing.
+**Next:** phase 3 C3 (the REAL leftovers, RK19, inline assembly); phase 2 waits on the owner.
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md`
@@ -20,20 +20,12 @@ above or to `docs/`.
 | RetroCore ND-500 suite, both corpora in it | 2538 passed, 0 failed, 15 skipped (2026-11-24) |
 | the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
-| GitHub Actions | the repository is public since 2026-11-28 (owner), so jobs run again; first runs being watched (P1.1) |
+| GitHub Actions | build (Linux, Windows, macOS, WASI, VS Code extension) and docs site green on 2026-11-28; the repository is public since that day (owner) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
 the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, steps, the call chain, Locals and Globals
 with arrays, records, descriptors, BYTES, pointers and REALs, logpoints); numbers in octal by default with decimal and hex
 selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`, the MCP tool `debug_set_radix`).
-
-## Phase 1 - Green everywhere (first)
-
-- [ ] P1.1 GitHub Actions (https://github.com/RetroCoreLabs/nd-lang/actions): since 2026-11-23 GitHub starts no job at
-      all ("recent account payments have failed or your spending limit needs to be increased") - the owner's billing.
-      The two real faults before that are fixed and checked locally: the docs site (six documents not in the site
-      policy, f525cf8c) and the macOS tests (a GCC-only attribute in the `-g` C output, 3ed580e1). Left: once jobs run
-      again, watch both workflows go green.
 
 ## Phase 2 - The owner tries it (needs the owner)
 
