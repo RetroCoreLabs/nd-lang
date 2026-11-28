@@ -41,7 +41,11 @@
  * OPERAND, BAD NUMBER, ATTEMPT TO DIVIDE BY ZERO (asm500_expr.inc), ILLEGAL REFERENCE(S),
  * OPERATION   UPON WRONG DATA TYPE, ILLEGAL GO DESTINATION (ASM15).
  *
- * NOT BUILT, each refused by name: LOOPI LOOPD LOOP, IF ST GO, F and D
+ * loop       W LOOPI name,name,label and W LOOPD name,name,label   (ASL01, ASL02: short and
+ *            long jump back)
+ *
+ * NOT BUILT, each refused by name: LOOP, LOOPI and LOOPD of the other letters or with other
+ * operands, IF ST GO, F and D
  * registers with the operators, the special registers, a number as a place that is written to,
  * "%" comments, blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
@@ -515,16 +519,37 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
     int k;
     int rc;
 
-    if (strncmp(w2, "LOOP", 4) == 0)
+    /* W LOOPI and W LOOPD with a label behind two data-elements: the same instruction as a
+     * FOR loop, an opcode, the two operands and a jump counted from the first byte of the
+     * instruction (probe tests/oracle/pre ASL01 on PLANC-500 G: "W LOOPI n,m,top" is BF,
+     * the operands, -6B; "W LOOPD" is FD 25, ..., -7B). The jump pass sizes it as the
+     * loops it makes itself (src/be-nd500/jumps.c). LOOP, the other letters and other
+     * operands are not measured. */
+    int is_loop = strcmp(w2, "LOOPI") == 0 || strcmp(w2, "LOOPD") == 0;
+    if (strncmp(w2, "LOOP", 4) == 0 && (!is_loop || letter != A5L_W))
     {
         return a5_refused(c->p, c->t,
-                          "LOOPI, LOOPD or LOOP in an inline assembly line (the size of its "
-                          "jump is not measured, BUGS.md A1)");
+                          "LOOP, or LOOPI or LOOPD of a type other than W, in an inline assembly "
+                          "line (the size of its jump is not measured, BUGS.md A1)");
     }
     rc = a5_operand_list(c, v, r, op, &nops);
     if (rc)
     {
         return rc;
+    }
+    if (is_loop)
+    {
+        if (nops != 3 || op[0].kind != A5_NAME || op[1].kind != A5_NAME ||
+            op[2].kind != A5_LABEL)
+        {
+            return a5_refused(c->p, c->t,
+                              "W LOOPI or W LOOPD with operands other than two data-elements "
+                              "and a label (not measured, BUGS.md A1)");
+        }
+        add(c->p, c->line, a5_node(c->p, strcmp(w2, "LOOPI") == 0 ? "w loopi %1,%2,%L"
+                                                                    : "w loopd %1,%2,%L",
+                                   op, nops));
+        return 0;
     }
     for (k = 0; k < nops; k++)
     {

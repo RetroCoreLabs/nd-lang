@@ -582,6 +582,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `real/RS34` lines 8 and 14, `real/RS35` (no names), `real/RS36` lines 6 and 11 (two names), `real/RS37` lines 5 and 6 (a name used in the body), measured 2026-11-28. **Recorded:** `BUGS.md` B3.
 - **Ours:** copied (`src/fe/parse.c`: `parse_routine_type` sets `params_dropped`, `routine_formal_names` gives the two messages, `infix_call_step` the message at the call).
 
+### 2.43 `REAL PRECISION` with a value that is not constant leaves its `)` to be a name (ND-500)
+- **Real:** `REAL PRECISION (m) : qv` (m an INTEGER variable) is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME`, and `REAL PRECISION (1.5) : qr` is `ILLEGAL DATA TYPE ""`. In both the `)` is not read: the declaration then says `EXPECTS ":" ILLEGAL SYNTAX ")"`, takes `)` as the name with the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED ")"`, gives `ILLEGAL SYNTAX ":"` for the colon, and reads the name behind it as a new statement: `NOT PREVIOUSLY DECLARED "QV"`, then `EXPECTS ":" ILLEGAL SYNTAX "END OF STATEMENT"` and the warning for `"END OF STATEMENT"`. Seven messages for each line.
+- **Why strange:** one bad value in a bracket becomes seven messages, two of them about a `)` and an end of line taken as names; the data-element is never declared.
+- **Probes:** `real/RD51` lines 10 and 11 (measured 2026-10-19, in `tests/oracle/MANIFEST` since 2026-11-28). Other kinds of value (a call, an expression with a variable) and the same inside a routine are not measured. **Recorded:** `BUGS.md` B3.
+- **Ours:** copied (`src/fe/parse.c`: `parse_real_type` gives the message and leaves the `)`, sets `resume`; `module_item_other` drops the `:`). A value of another kind is still refused by name.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

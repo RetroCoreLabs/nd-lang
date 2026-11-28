@@ -1979,18 +1979,44 @@ static fe_type *parse_real_type(parser *p)
          * from 8 on; zero and a negative number give the 4-byte REAL, no message (probes
          * tests/oracle/real RD50, RD51, RD52 on PLANC-500 G: the size of the data-element
          * that follows). The number is a constant expression, also a named constant or a
-         * sum (RD52); a value that is not constant is a message of the real compiler,
-         * which is not copied (refused by name). */
+         * sum (RD52); a variable or a REAL number is a cascade of messages, copied below
+         * (RD51; faults 2.43). */
         fe_node *prec;
+        const planc_token *at;
         int32_t digits = 0;
         expect_punct(p, '(');
+        at = tk(p);
         prec = parse_expr(p, 2);
-        expect_punct(p, ')');
         if (eval(p->lay, prec, &digits) != 1)
         {
-            fe_refuse(p->res, tk(p), "REAL PRECISION with a value that is not a constant integer");
+            /* The real compiler gives UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME for a
+             * variable and ILLEGAL DATA TYPE "" for a REAL number, leaves the ")" unread and
+             * goes on with the declaration: EXPECTS ":" ILLEGAL SYNTAX ")", ")" declared as
+             * a name, and the rest of the line as a new statement (probe tests/oracle/real
+             * RD51 lines 10 and 11, 14 messages; faults 2.43). Other kinds of value are not
+             * measured. */
+            if (prec && prec->kind == N_REAL)
+            {
+                char buf[80];
+                snprintf(buf, sizeof buf, "%s \"\"",
+                         planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE));
+                error_text_at_force(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+            }
+            else if (prec && prec->kind == N_NAME)
+            {
+                error_text_at_force(p, at, PLANC_D_UNABLE_TO_EVALUATE,
+                                    planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
+            }
+            else
+            {
+                fe_refuse(p->res, tk(p),
+                          "REAL PRECISION with a value that is not a constant integer");
+            }
+            p->resume = 1; /* the ":" after the ")" name: module_item_other */
+            return ty;
         }
-        else if (digits >= 8 && p->lay->machine != 100)
+        expect_punct(p, ')');
+        if (digits >= 8 && p->lay->machine != 100)
         {
             /* (PLANC-100 F was not probed: its REAL PRECISION stays as it was) */
             ty->bits = 64;
@@ -7677,13 +7703,16 @@ static void misplaced_statement(parser *p, const planc_token *t)
 
 static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
 {
-    if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ)
+    if (t->kind == PLANC_TOK_OP && (t->sub == PLANC_OP_EQ || (t->sub == PLANC_OP_COLON && p->resume)))
     {
         /* "=" where a statement should start: only the "=" is dropped and what
              * follows is read as the next statement. Seen after CONSTANT and TYPE with a
              * name that is taken - "CONSTANT x1 = 3" is the error for the name, then
              * ILLEGAL SYNTAX "=", then MISPLACED STATEMENT "" for the 3 (probes DCL42,
-             * DCL62). Other operators in this place are not measured. */
+             * DCL62). The same for ":" behind the ")" that a REAL PRECISION with a value
+             * that is not constant leaves unread (probe RD51 lines 10 and 11: ILLEGAL
+             * SYNTAX ":", then the name behind it starts the next statement). Other
+             * operators in this place are not measured. */
         error_syntax(p);
         next(p);
         return MI_NEXT;

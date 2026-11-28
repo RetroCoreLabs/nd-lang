@@ -1393,6 +1393,7 @@ real/R8X07
 real/R8X08
 real/R8X09
 real/RD61
+real/RD51
 real/RD58
 real/RD60
 real/RS32
@@ -1708,6 +1709,8 @@ pre/ASJ20
 pre/ASJ21
 pre/ASJ22
 pre/ASJ24
+pre/ASL01
+pre/ASL02
 dcl/STI03
 dcl/STI07
 dcl/STI11

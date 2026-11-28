@@ -1,0 +1,19 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+PROGRAM : main
+LABEL : top, dn
+  INISTACK stack
+  0 =: n
+  5 =: m
+  0 =: s
+top : s + 1 =: s
+$* W LOOPI n,m,top
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I4',n)
+  9 =: n
+  3 =: m
+dn : s + 10 =: s
+$* W LOOPD n,m,dn
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -167,7 +167,19 @@ measured again 2026-11-28:** RX06 prints `5.000` twice (right) on the current nd
 is the same as the stored golden; the stored `RX06.out` with 0.000 was made by an older nd500x and
 has been made again by the oracle (RX06 is in `e2e_nd500` now). Which nd500x change mended it was not
 looked for. RX08 prints `0   0`, which is right (it prints `n`, which is never set), and equals its
-stored `.out`. Still open: RD51, the cross-type forms below, REAL8 on the host and the ND-100.
+stored `.out`. **Built 2026-11-28 (C3): RD51**, the 14 messages of `REAL PRECISION (m)` and `REAL PRECISION
+(1.5)` (the `)` is left unread and taken as a name, the `:` is dropped, the name behind it starts a new
+statement; in MANIFEST, faults 2.43). **Cross-type forms measured 2026-11-28, NOT built (probes
+`real/RD90`, `real/RD91`, the real `.diag` and `.out` beside them, in no list):** PLANC-500 G takes them all
+with no message and the programs print the right values. The value of a CALL: `f4 =: d` is `CALL f4; IF K RET;
+F DCONV F1,D2; D2 =: d`, `f8 =: r` is `... D FCONR D1,F2; F2 =: r`; as an argument the same with
+`D2 =: R.24B:S` / `F2 =: R.24B:S`. An element of a parameter array: `a(1) =: d` is `W1 := 1B; F DCONV
+IND(B.24B)(W1),D1; D1 =: d`, `b(1) =: r` is `W2 := 1B; D FCONR IND(B.40B)(W2),F2; F2 =: r`; as an argument
+`W3 ... D3` and `W2 ... F1`. Which register the real compiler takes differs from line to line (W1/D1, W2/F2,
+W3/D3, W2/F1 in RD90 lines 21 to 24), and the rule for it is not worked out, so ours still refuses these by
+name. A REAL and a REAL8 in a `RECORD PACKED` lie at offsets 4 and 8 behind an INTEGER, as in a record that is
+not packed (RD91: `F DCONV R.4B:S,d`, `D FCONR R.10B:S,r`); ours refuses the packed layout with a REAL in it
+(BUGS.md A2) before the store is reached. Still open: REAL8 on the host and the ND-100.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -669,7 +681,9 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 measured", or the text of the back end):
 - `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, `W STZ 5`;
   `real-compiler-faults.md` 1.29, 1.47): nd500-as ends with a fault on `w1 =: $5` and has no length for the rest;
-- `LOOPI`, `LOOPD`, `LOOP` (the size of their jump is not measured); `IF ST GO` and `IF -ST GO` (the real compiler
+- `LOOP`, and `LOOPI` and `LOOPD` of the letters H, BY, F, D or with operands other than two data-elements
+  and a label (`W LOOPI n,m,lab` and `W LOOPD n,m,lab` are built since 2026-11-28: probes ASL01 and ASL02, the
+  short and the long jump back, in MATCH and `e2e_nd500`; the bytes are those of a FOR loop); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); `F1 := n` and `D1 := n` (the operators on F
   and D registers); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
