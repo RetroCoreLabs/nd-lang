@@ -72,6 +72,8 @@ SECTIONS = [
         ("VS Code extension", [
             "vscode-npl/README.md",
             "vscode-npl/CHANGELOG.md",
+            "docs/editor-features.md",
+            "docs/manual-testing-vscode.md",
         ]),
     ]),
     ("Tutorials", [
@@ -94,6 +96,7 @@ SECTIONS = [
             "docs/ir.md",
             "docs/algorithms.md",
             "docs/formats-code-map.md",
+            "docs/debug-types.md",
         ]),
         ("ND-500 back end", ["docs/be-nd500/*.md"]),
         ("ND-100 back end", ["docs/be-nd100/design.md", "docs/be-nd100/*.md"]),
@@ -135,6 +138,9 @@ SECTIONS = [
             "docs/plan-archive-*.md",
             "docs/comment-audit-*.md",
             "docs/ndinsight-*.md",
+            "docs/asm-editor-study-*.md",
+            "docs/step-back-design-*.md",
+            "docs/tutorial-lessons-*.md",
         ]),
     ]),
 ]
