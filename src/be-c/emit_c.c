@@ -1373,6 +1373,13 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     }
 }
 
+/* A side of IRX_SETREL that is not a place: a set of one word worked out (ir.h). */
+static int setrel_side_worked(const ir_expr *p)
+{
+    return p->kind != IRX_VAR && p->kind != IRX_LOCAL && p->kind != IRX_AT && p->kind != IRX_ELEM &&
+           p->kind != IRX_ADDR;
+}
+
 /* gen_node: relations and set operations. *done is 0 when the kind is not one of these. */
 static txt gen_node_rel(cg *g, const ir_expr *e, int *done)
 {
@@ -1399,6 +1406,32 @@ static txt gen_node_rel(cg *g, const ir_expr *e, int *done)
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);
+        if (setrel_side_worked(e->a) || setrel_side_worked(e->b))
+        {
+            /* a set of one word worked out by AND, OR, XOR or NOT is a value, not a place
+             * (src/fe/lower.c, set_relation): the two words are compared as bits. With
+             * x = the left word and y = the right: = and >< compare them; a <= b is "no bit
+             * of x outside y"; a < b also needs x >< y; >= and > the same the other way. */
+            txt sa = gen_node(g, e->a);
+            txt sb = gen_node(g, e->b);
+            int swap = e->value == 4 || e->value == 5;
+            const char *x = swap ? sb.s : sa.s;
+            const char *y = swap ? sa.s : sb.s;
+            if (e->value == 0 || e->value == 1)
+            {
+                out(g, "    %s = (%s) %s (%s) ? 1u : 0u;\n", r.s, x, e->value ? "!=" : "==", y);
+            }
+            else if (e->value == 2 || e->value == 4)
+            {
+                out(g, "    %s = ((%s) & ~(%s)) == 0u ? 1u : 0u;\n", r.s, x, y);
+            }
+            else
+            {
+                out(g, "    %s = ((%s) & ~(%s)) == 0u && (%s) != (%s) ? 1u : 0u;\n", r.s, x, y, x,
+                    y);
+            }
+            return r;
+        }
         {
             /* a record behind an address (a record parameter, a pointer) is IRX_AT: the
              * address is the content of its word, not the place of the side itself */

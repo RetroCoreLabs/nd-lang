@@ -3278,6 +3278,8 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
 static void val_place(emitter *em, value *v, const ir_expr *e);
 static int val_copy(emitter *em, const ir_expr *e);
 
+static int set_side_worked(const ir_expr *p);
+
 /* Is the expression worked out here from start to end, with no call in it? Then it can be
  * worked out late - after R is loaded for a parameter block (probe DCL04 line 8). */
 static int plain_expr(const ir_expr *e)
@@ -3306,7 +3308,8 @@ static int plain_expr(const ir_expr *e)
         return plain_expr(e->a); /* is loaded for OUTPUT (tests/oracle/dcl PKR01 62B) */
     case IRX_BITELEM:
         return plain_expr(e->b);
-    case IRX_SETREL:  /* two places; the loop has no call (BE21, BE22) */
+    case IRX_SETREL: /* two places or sets worked out of places; the loop has no call (BE21, BE22, NH06) */
+        return (!set_side_worked(e->a) || plain_expr(e->a)) && (!set_side_worked(e->b) || plain_expr(e->b));
     case IRX_TEXTREL: /* two descriptors and BY SCOPA; no call (TR01) */
         return 1;
     case IRX_REL: /* probe BE07 line 91 */
@@ -4257,13 +4260,19 @@ static void set_text_at(const ir_expr *p, int tmp, int reg, char *buf, size_t ca
     operand_fits(snprintf(buf, cap, "%s(r%d)", base, reg), cap);
 }
 
-/* W1..W3 are used by the loop: what they hold is saved or forgotten. */
+/* W1..W3 are used by the loop: what they hold is saved or forgotten. A register marked in
+ * use holds a side that was worked out first (setrel_setup) and is stored into its word of
+ * the pool before the loop starts: it is left as it is. */
 static void set_regs_free(emitter *em)
 {
     struct regmem *rm = rm_of(em);
     int i;
     for (i = E_W1; i <= E_W1 + 2; i++)
     {
+        if (rm->busy[i])
+        {
+            continue;
+        }
         savrg(em, i);
         forget(rm, i);
         rm->busy[i] = 0;
@@ -4365,11 +4374,84 @@ typedef struct
     char end[24];
     char skip[24];
     const char *fail; /* where a byte that differs jumps to */
+    ir_expr side[2];  /* the word of the pool of a side that was worked out (a, b) */
 } setrel_state;
 
-/* setrel_code: the labels, the indexes of the sides and the word of the count. */
-static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
+/* A side of a set relation that is not a place: a set of one word worked out by AND, OR,
+ * XOR or NOT (src/fe/lower.c, set_relation). */
+static int set_side_worked(const ir_expr *p)
 {
+    return p->kind != IRX_VAR && p->kind != IRX_LOCAL && p->kind != IRX_AT && p->kind != IRX_ELEM &&
+           p->kind != IRX_ADDR;
+}
+
+/*
+ * A SIDE OF A SET RELATION THAT IS WORKED OUT FIRST (probes tests/oracle/be NH01 to NH06)
+ *
+ * Rule: a side that is not a place ("(odds OR evens) = odds") is worked out into a register
+ *   before anything else, the left side first; the register is held. Then the flag is
+ *   cleared and the word of the count is taken; then each held register is stored into a
+ *   temporary of the pool of its own, taken as it is stored, in the order of the REGISTER
+ *   NUMBERS (not of the sides), and only then is the count cleared. The loop reads the side
+ *   from its word:
+ *       W4 := odds ; W4 OR evens ; W1 := evens ; W1 OR odds
+ *       W STZ flag ; W1 =: B.64B ; W4 =: B.70B ; W STZ B.60B (the count)
+ *       W2 := B.60B ; BY1 := B.70B(W2) ; BY3 := B.64B(W2) ...
+ *   and with the left side in W1, the right in W2: W1 =: B.74B ; W2 =: B.100B.
+ * Evidence: NH06 lines 12 to 14 (flag B.54B, count B.60B, operands B.64B and B.70B); NH02
+ *   line 13 (left W1 =: B.74B, right W2 =: B.100B);
+ *   docs/measurements/set-relation-worked-side-2026-11-28.md (the same frame order with flag
+ *   B.100B, count B.104B, operand B.110B).
+ */
+static void setrel_worked_store(emitter *em, ir_expr *e, setrel_state *ss, const int wr[2])
+{
+    struct regmem *rm = rm_of(em);
+    int n;
+    for (n = 0; n < 2; n++)
+    {
+        /* the lower register first; with one side worked out only that one */
+        int k = (wr[0] && wr[1]) ? ((wr[0] < wr[1]) == (n == 0) ? 0 : 1) : (wr[0] ? 0 : 1);
+        if (wr[k] && (n == 0 || (wr[0] && wr[1])))
+        {
+            int t = temp_take(em, 4);
+            out(em, "        w%d =: b.%d\n", ORD(wr[k]), t);
+            rm->busy[wr[k]] = 0;
+            memset(&ss->side[k], 0, sizeof ss->side[k]);
+            ss->side[k].kind = IRX_LOCAL;
+            ss->side[k].size = 4;
+            ss->side[k].value = t;
+            if (k == 0)
+            {
+                e->a = &ss->side[0];
+            }
+            else
+            {
+                e->b = &ss->side[1];
+            }
+        }
+    }
+}
+
+/* setrel_code: the labels, the indexes of the sides and the word of the count. */
+static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
+{
+    int wr[2] = {0, 0};
+    {
+        const ir_expr *sd[2];
+        int k;
+        sd[0] = e->a;
+        sd[1] = e->b;
+        for (k = 0; k < 2; k++)
+        {
+            if (set_side_worked(sd[k]))
+            {
+                value v;
+                eval(em, sd[k], &v);
+                wr[k] = load_value(em, &v, 0);
+                rm_of(em)->busy[wr[k]] = 1;
+            }
+        }
+    }
     snprintf(ss->top, sizeof ss->top, "M%d", own_label(em));
     snprintf(ss->mid, sizeof ss->mid, "M%d", own_label(em));
     snprintf(ss->end, sizeof ss->end, "M%d", own_label(em));
@@ -4437,6 +4519,7 @@ static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
         ss->fail = ss->when ? ss->skip : ss->target;
     }
     ss->idx = temp_take(em, 4);
+    setrel_worked_store(em, e, ss, wr);
     if (e->a->kind == IRX_ELEM && e->a->b->kind != IRX_CONST)
     {
         if (ss->sv[0].kind != V_REG)
@@ -4641,6 +4724,34 @@ static void setrel_exit(emitter *em, const ir_expr *e, setrel_state *ss)
     }
     else
     {
+        /* W1, W2, W3 in that order: the value that comes after W4 goes to W1, then W2,
+         * then W3 (docs/measurements/set-relation-worked-side-2026-11-28.md section 2: W4,
+         * W1, W2, W3 behind a relation of two sets as a value; NH06 line 14: the second
+         * worked-out side in W1).
+         * The three stamps the loop left are given out again in that order. */
+        int64_t st[3];
+        int i;
+        int j;
+        for (i = 0; i < 3; i++)
+        {
+            st[i] = set_stamps[E_W1 + i];
+        }
+        for (i = 0; i < 3; i++)
+        {
+            for (j = i + 1; j < 3; j++)
+            {
+                if (st[j] < st[i])
+                {
+                    int64_t x = st[i];
+                    st[i] = st[j];
+                    st[j] = x;
+                }
+            }
+        }
+        for (i = 0; i < 3; i++)
+        {
+            set_stamps[E_W1 + i] = st[i];
+        }
         set_stamps_put_back(em, E_W1, E_W1 + 2);
     }
     if (ss->flag >= 0)
@@ -4679,6 +4790,7 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
                         label_state *ls, int when)
 {
     setrel_state ss;
+    ir_expr ec = *e; /* setrel_setup puts a side that was worked out into a word of the pool */
 
     ss.flag = flag;
     ss.target = target;
@@ -4694,9 +4806,9 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     ss.var_idx = 0;
     ss.sv_tmp[0] = 0;
     ss.sv_tmp[1] = 0;
-    setrel_setup(em, e, &ss);
-    setrel_loop(em, e, &ss);
-    setrel_exit(em, e, &ss);
+    setrel_setup(em, &ec, &ss);
+    setrel_loop(em, &ec, &ss);
+    setrel_exit(em, &ec, &ss);
 }
 
 /*
@@ -8352,6 +8464,15 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         }
         return;
     case IRX_BNOT:
+        if (e->a->kind == IRX_SETREL)
+        {
+            /* NOT in front of a relation between sets is not folded into the jump: the
+             * relation is worked out as a value into its flag word, the flag is loaded,
+             * inverted and tested (probe tests/oracle/dcl SQ25 line 9: W STZ B.24B; the
+             * loop; W SET1 B.24B; W4 := B.24B; BI4 INV; W TEST W4; IF = GO). A NOT in
+             * front of any other relation is folded (the jump is turned round). */
+            break;
+        }
         val_jump(em, e->a, target, ls, !when);
         return;
     case IRX_AND:

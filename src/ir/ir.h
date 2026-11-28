@@ -428,7 +428,10 @@ typedef enum
                        (src/be-nd500/regs.inc, val_textrel). */
     IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; the ND-100 does
                        not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
-                       the bytes of the two sets lie, in the order the source wrote them
+                       the bytes of the two sets lie, in the order the source wrote them; a
+                       set of one word worked out by AND, OR, XOR or NOT is that expression
+                       itself, a value of 4 bytes (the ND-500 back end stores it into a word
+                       of the pool beside the flag and the count, probe tests/oracle/be NH06)
                        (for two RECORDS compared as a whole, ND-500 layout only, a side may
                        also be IRX_AT over the word that holds the record's address - a
                        record parameter or a pointer data-element of the module - or an

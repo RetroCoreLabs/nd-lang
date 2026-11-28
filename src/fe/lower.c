@@ -5582,20 +5582,10 @@ static ir_expr *set_relation(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
-    /* a set of one word that was worked out ("week AND v = u") is a value, not a place:
-     * it goes into a word of the frame first, as for the test of a member (set_bit) */
-    if (a->kind != IRX_VAR && a->kind != IRX_LOCAL)
-    {
-        ir_expr *slot = new_local(lw, frame_alloc(lw, 4, 4), 4);
-        emit_store(lw, a, slot, n);
-        a = slot;
-    }
-    if (b->kind != IRX_VAR && b->kind != IRX_LOCAL)
-    {
-        ir_expr *slot = new_local(lw, frame_alloc(lw, 4, 4), 4);
-        emit_store(lw, b, slot, n);
-        b = slot;
-    }
+    /* A set of one word that was worked out ("week AND v = u") stays a value: the back end
+     * works it out into a register and stores it into a temporary of the pool in front of
+     * the loop, beside the flag and the count (ir.h, IRX_SETREL; probe tests/oracle/be NH06).
+     * A constant set is a place already (set_constant). */
     e = new_expr(lw, IRX_SETREL, 4);
     e->a = a;
     e->b = b;

@@ -461,7 +461,11 @@ be/RW07
 be/RW08
 be/FX01
 be/FX02
+be/NH01
+be/NH02
 be/NH03
+be/NH04
+be/NH06
 dcl/SL01
 dcl/SL02
 dcl/SL03
@@ -664,6 +668,7 @@ dcl/SQ21
 dcl/SQ22
 dcl/SQ23
 dcl/SQ24
+dcl/SQ25
 dcl/SQ26
 dcl/SL08
 dcl/SM08

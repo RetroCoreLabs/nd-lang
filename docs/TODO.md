@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** P1.2 (the full gate run, under way), then phase 3 C3; phase 2 waits on the owner, P1.1 on the GitHub billing.
+**Next:** P1.2 (the full gate run, under way), then phase 3 C3 (the REAL leftovers); phase 2 waits on the owner, P1.1 on the GitHub billing.
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md`
@@ -12,7 +12,7 @@ above or to `docs/`.
 
 | Gate | Result |
 |---|---|
-| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-23 (tree 45470ff4); on the new nd500x 58 of 60 on 2026-11-24, the 2 (BE22, T1307) pass since the Table 13 exception by `ctest -R 'e2e_nd500\|tutorial_nd500'` - no full run since (P1.2) |
+| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-28 (tree e0519a9c, nd500x with the Table 13 exception) |
 | `planc_unit_tests` | 231 of 231 |
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
 | nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
@@ -20,7 +20,7 @@ above or to `docs/`.
 | RetroCore ND-500 suite, both corpora in it | 2538 passed, 0 failed, 15 skipped (2026-11-24) |
 | the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
-| GitHub Actions | no job starts since 2026-11-23: account billing (P1.1) |
+| GitHub Actions | the repository is public since 2026-11-28 (owner), so jobs run again; first runs being watched (P1.1) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
 the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, steps, the call chain, Locals and Globals
@@ -34,8 +34,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       The two real faults before that are fixed and checked locally: the docs site (six documents not in the site
       policy, f525cf8c) and the macOS tests (a GCC-only attribute in the `-g` C output, 3ed580e1). Left: once jobs run
       again, watch both workflows go green.
-- [ ] P1.2 One full `tools/run-gates.sh --nd100` on today's nd500x (after the Table 13 exception, nd500x d5f94b2) and
-      write the count in the state table.
 
 ## Phase 2 - The owner tries it (needs the owner)
 
@@ -50,11 +48,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## Phase 3 - What a normal program hits: the back-end gaps
 
-- [ ] C3 ND-500: the 5 objects that differ from the real PLANC-500 G (NH01, NH02, NH04, NH06, SQ25). NH06's cause is
-      found and a half-built fix is described in `docs/PLAN.md` under C3 (set relation with one side worked out first:
-      the real compiler keeps it in a register and stores right side, then left side, into pool words; the register
-      choice after a set compare must be measured again). Then the REAL leftovers (B3), D5 (RK19), the inline assembly
-      forms still refused (D4).
+- [ ] C3 ND-500: the REAL leftovers (B3), D5 (RK19), the inline assembly forms still refused (D4). (The 5 objects
+      that differed from the real PLANC-500 G are the real object since 2026-11-28: BUGS.md PD6, A3.)
 - [ ] C1 PC: `r ** n` (B4; T1704 - the FPU double multiply rounding, BUGS.md H21 item 2; T1601, T1702, T1705, T1708
       pass); the programs in `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14,
       A15, A17), inline assembly (A18), T1406 (A22); T1014 on the PC runs past its storage (H23).

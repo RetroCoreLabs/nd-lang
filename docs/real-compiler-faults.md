@@ -552,6 +552,18 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `oracle100/CW6`, `CW7`, `CX1` to `CX9`, `CY1` to `CYT`, `CZ1` to `CZM`, `CU1` to `CUF`, `CV1` to `CV8`, `ES3`. **Recorded:** `docs/measurements/case-integer-nd100-2026-10-21.md`; `docs/be-nd100/case-patterns.md` sections 5 and 6; `BUGS.md` D41.
 - **Ours:** copied (`src/be-nd100/emit100_case.inc`, `src/fe/lower.c` `case_int_kind`), the warning too (`src/fe/parse.c` `case_worked_out_100`). `k - 0` is refused by name.
 
+### 2.38 A worked-out side of a set relation is stored in the order of the register numbers (ND-500)
+- **Real:** PLANC-500 G works a side that is not a place (`(odds OR evens) = odds`) into a register first, the left side before the right, holds it, clears the flag, takes the count word, and then stores each held register into a new word of the pool of temporaries in the order of the REGISTER NUMBERS, not of the sides: with the left side in W4 and the right in W1 the right side gets the lower word (`W1 =: B.64B; W4 =: B.70B`), with the left in W1 and the right in W2 the left side does (`W1 =: B.74B; W2 =: B.100B`). Only then is the count cleared. The sides are always read through those words, never from the registers.
+- **Why strange:** the value is in a register already and is stored only to be read back byte by byte; which side lies lower in the frame depends on which register the allocator happened to give.
+- **Probes:** `be/NH06` lines 12 to 14, `be/NH02` line 13, `be/NH01`, `be/NH04`. **Recorded:** `docs/measurements/set-relation-worked-side-2026-11-28.md`; `BUGS.md` PD6.
+- **Ours:** copied (`src/be-nd500/regs.inc`, `setrel_worked_store`).
+
+### 2.39 NOT in front of a relation between sets is not folded into the jump (ND-500)
+- **Real:** `IF NOT d = e THEN` with two sets: PLANC-500 G works the relation out as a value into a flag word (the whole compare loop with `W SET1 flag`), then `W4 := flag; BI4 INV; W TEST W4; IF = GO`. A NOT in front of any other relation turns the jump round and writes no flag.
+- **Why strange:** the loop could jump straight to the ELSE place, as it does without the NOT; the flag word, the load, the invert and the test are extra code.
+- **Probes:** `dcl/SQ25` line 9. **Recorded:** `BUGS.md` A3.
+- **Ours:** copied (`src/be-nd500/regs.inc`, `val_jump`, case `IRX_BNOT`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

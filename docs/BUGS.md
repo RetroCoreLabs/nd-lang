@@ -945,7 +945,7 @@ Not measured: TRUE stored into an element of a row of bits straight behind a TRU
 into a component (does PLANC-100 F leave out the `SAA 1`?) - ours always writes it; a
 negative index (PLANC-100 F warns `NEGATIVE BOUND ILLEGAL` at the declaration).
 
-### A3 - A set whose member range starts at 1 (FIXED 2026-10-19, one case open)
+### A3 - A set whose member range starts at 1 (FIXED 2026-10-19; SQ25 fixed 2026-11-28; PLANC-100 F open)
 
 `INTEGER RANGE (1:20) SET` is taken by the real compiler without a message and is laid out and
 worked exactly as a range from 0: 4 bytes, the value v is bit v from the top, `NOT` turns all 32
@@ -960,8 +960,9 @@ SM01 and SM07 are the real object and domain byte for byte.
 now. The cause was not a frame gap: the real compiler takes the RESULT of a set operator first and the COUNT behind it
 (ours: count first), and the count is free again behind its loop. And the size of a set is a power of two of bytes (4, 8,
 16, 32; ours had whole words, 12 bytes for 65 to 96 members). SQ01 to SQ24, SQ26, SQ27 are the real object.
-**Open:** SQ25, `IF NOT d = e` between two sets: the real compiler works the relation out as a value (flag, count, `W4 INV`,
-test); ours folds the NOT into the jump (`tests/bytes/OPEN`). The same on PLANC-100 F is not built: sets
+**Fixed 2026-11-28:** SQ25, `IF NOT d = e` between two sets: the real compiler works the relation out as a value (flag,
+count, `BI4 INV`, test); ours folded the NOT into the jump. Now copied (`val_jump`, `real-compiler-faults.md` 2.39); SQ25
+is the real object. **Open:** the same on PLANC-100 F is not built: sets
 are still refused there by the lowering (the front end takes them; `set_word` is 0 for that machine).
 
 ### A6 - A predeclared name that was declared again keeps its old meaning in the real compiler
@@ -4548,7 +4549,14 @@ address register). Objects and whole domains equal to the real ones.
 and no golden object, and is not in MANIFEST). Other widths of a component as the NUMBER, and a component as the
 number of an element whose index is worked out, were not measured.
 
-### PD6 - A relation between sets of which one side is worked out first: the words of the operands (OPEN, found 2026-10-18 by PLAN.md D12)
+### PD6 - A relation between sets of which one side is worked out first: the words of the operands (FIXED 2026-11-28, found 2026-10-18 by PLAN.md D12)
+
+**Fixed 2026-11-28:** `set_relation` (`src/fe/lower.c`) keeps a worked-out side as a value; `setrel_setup` and
+`setrel_worked_store` (`src/be-nd500/regs.inc`) work it into a held register first, clear the flag, take the count,
+store the held registers into new words of the pool in the order of the register numbers (NH02 settles the open
+question below: it follows the registers, not the sides), then clear the count. Behind the loop the registers come
+back in the order W1, W2, W3 (it was W2, W1, W3). Measured: `docs/measurements/set-relation-worked-side-2026-11-28.md`;
+`real-compiler-faults.md` 2.38. NH01, NH02, NH04, NH06 are the real object. The history follows.
 
 Probes `be/NH06` (plain routine: `(odds OR evens) = odds`, `odds = (odds AND evens)`, `(odds OR evens) = (evens OR odds)`),
 `be/NH01`, `be/NH02`, `be/NH04` (the same relation in a routine and in a routine inside it, followed by a FOR). Sets of

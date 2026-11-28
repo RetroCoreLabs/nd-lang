@@ -9,8 +9,3 @@
 # bytes in hexadecimal, - for none (or >target/>target for an address field); the BUGS.md
 # entry. Such a probe is held to exactly these places: any other byte fails the test
 # (tests/bytes/bytes_nd500.c, "the exact places of a written difference").
-be/NH01 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
-be/NH02 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
-be/NH04 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
-be/NH06 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
-dcl/SQ25 NOT in front of a relation between sets is worked out as a value (flag in a word, W4 INV, test); ours folds it into the jump (BUGS.md A3)
