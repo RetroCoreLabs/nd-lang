@@ -27,6 +27,34 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* -g: the types of the named views DATA and LOCALS that the C back end writes for a
+ * debugger (src/be-c/emit_c.c, "-g: the names a C debugger shows"). The ND-500 keeps its
+ * numbers big-endian. GCC can mark a struct big-endian (scalar_storage_order, written as
+ * DW_AT_endianity, which gdb reads), so there a member is a plain number and gdb shows the
+ * value the ND-500 holds. clang has no such attribute (it rejects it: -Wunknown-attributes);
+ * there a member is a struct of its bytes in ND-500 order, so the debugger shows the true
+ * bytes and never a number read in the wrong byte order. */
+#if defined(__GNUC__) && !defined(__clang__)
+#define PLANC_DBG_VIEW __attribute__((packed, scalar_storage_order("big-endian")))
+typedef int32_t planc_dbg_i32;
+typedef int16_t planc_dbg_i16;
+typedef uint32_t planc_dbg_u32;
+#else
+#define PLANC_DBG_VIEW __attribute__((packed))
+typedef struct
+{
+    uint8_t be[4]; /* big-endian: be[0] is the high byte */
+} planc_dbg_i32;
+typedef struct
+{
+    uint8_t be[2]; /* big-endian: be[0] is the high byte */
+} planc_dbg_i16;
+typedef struct
+{
+    uint8_t be[4]; /* big-endian: be[0] is the high byte */
+} planc_dbg_u32;
+#endif
+
 /* ---- the address space -------------------------------------------------------------- */
 
 /* All storage a PLANC program can address. A PLANC address is an offset into it; it is

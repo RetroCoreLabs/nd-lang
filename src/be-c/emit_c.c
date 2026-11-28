@@ -2629,17 +2629,19 @@ static void gen_statement(cg *g, const ir_stmt *s)
  * gdb has no name for any of them. With -g each module gets a C struct type that lays
  * its data-elements out at their offsets, and each routine with named locals one that
  * lays out its frame (ir_routine.names, the same list the ND-100 and ND-500 back ends
- * write as stabs). The struct is marked big-endian (GCC's scalar_storage_order, which
- * gcc writes as DW_AT_endianity and gdb reads), so gdb shows the number the ND-500 would
- * hold. Two pointers of these types are the view: DATA, the module's data at planc_mem +
+ * write as stabs). The struct is marked big-endian (PLANC_DBG_VIEW in planc_rt.h: GCC's
+ * scalar_storage_order, which gcc writes as DW_AT_endianity and gdb reads), so gdb shows
+ * the number the ND-500 would hold. clang has no such attribute: there planc_rt.h makes
+ * planc_dbg_i32, planc_dbg_i16 and planc_dbg_u32 structs of the bytes in ND-500 order, so
+ * the debugger shows the true bytes and never a number in the wrong byte order. Two pointers of these types are the view: DATA, the module's data at planc_mem +
  * D<m>, and LOCALS, the frame at planc_mem + B. planc_mem may move when it grows
  * (planc_place, realloc), so the two are set again at the start of every source line
  * (put_body); nothing is compiled from them, they are only read by a debugger.
  *
- * What a member is: a 4, 2 or 1 byte value an int32_t, int16_t or uint8_t; an array of
+ * What a member is: a 4, 2 or 1 byte value a planc_dbg_i32, planc_dbg_i16 or uint8_t; an array of
  * such values a C array whose element [0] is the PLANC element of the lowest index; a
- * parameter that is an array (desc) three uint32_t (address, lowest, highest index); a
- * pointer or a record parameter (at, ref) one uint32_t, the address; anything else - a
+ * parameter that is an array (desc) three planc_dbg_u32 (address, lowest, highest index); a
+ * pointer or a record parameter (at, ref) one planc_dbg_u32, the address; anything else - a
  * REAL, a record, a set - the raw bytes, uint8_t[size]: gdb has no type for a float of the
  * ND-500 (docs/debug-types.md "REAL" says what the bits mean). */
 
@@ -2656,7 +2658,7 @@ typedef struct
 /* The C type of a value of `bytes` bytes, or NULL for a size that has none. */
 static const char *dbg_scalar(uint32_t bytes)
 {
-    return bytes == 4u ? "int32_t" : bytes == 2u ? "int16_t" : bytes == 1u ? "uint8_t" : NULL;
+    return bytes == 4u ? "planc_dbg_i32" : bytes == 2u ? "planc_dbg_i16" : bytes == 1u ? "uint8_t" : NULL;
 }
 
 /* 1 when the text says the value is a plain whole number (docs/debug-types.md: word,
@@ -2735,7 +2737,7 @@ static int dbg_struct(cg *g, const char *tag, dbg_member *m, size_t n)
         }
         if (!written)
         {
-            out(g, "struct __attribute__((packed, scalar_storage_order(\"big-endian\"))) %s\n{\n",
+            out(g, "struct PLANC_DBG_VIEW %s\n{\n",
                 tag);
         }
         written = 1;
@@ -2763,13 +2765,13 @@ static int dbg_struct(cg *g, const char *tag, dbg_member *m, size_t n)
         }
         else if (m[i].type != NULL && strncmp(m[i].type, "desc ", 5) == 0 && m[i].size == 12u)
         {
-            out(g, "    uint32_t %s[3];\n", name);
+            out(g, "    planc_dbg_u32 %s[3];\n", name);
         }
         else if (m[i].type != NULL &&
                  (strncmp(m[i].type, "at ", 3) == 0 || strncmp(m[i].type, "ref ", 4) == 0) &&
                  m[i].size == 4u)
         {
-            out(g, "    uint32_t %s;\n", name);
+            out(g, "    planc_dbg_u32 %s;\n", name);
         }
         else
         {

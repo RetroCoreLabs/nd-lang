@@ -153,7 +153,8 @@ static void t_line_marks(void)
         /* and the views of the debugger (emit_c.c, "-g: the names a C debugger shows"):
          * the struct types, the pointers DATA and LOCALS and the lines that set them */
         CHECK(strstr(with, "struct planc_dbg_d0 *DATA = 0;") != NULL);
-        CHECK(strstr(with, "    int32_t TOTAL;\n") != NULL);
+        CHECK(strstr(with, "    planc_dbg_i32 TOTAL;\n") != NULL);
+        CHECK(strstr(with, "struct PLANC_DBG_VIEW planc_dbg_d0\n") != NULL);
         strip_views(with);
         CHECK_STR(with, plain);
     }

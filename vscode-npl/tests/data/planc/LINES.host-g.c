@@ -8,11 +8,11 @@ static void planc_place_all(void);
 /* ---- module LINES ---- */
 static uint32_t D0;           /* where the data of the module lies */
 /* -g: the data of module LINES as a debugger shows it (DATA in every routine) */
-struct __attribute__((packed, scalar_storage_order("big-endian"))) planc_dbg_d0
+struct PLANC_DBG_VIEW planc_dbg_d0
 {
-    int32_t STACK[301];
-    int32_t N;
-    int32_t TOTAL;
+    planc_dbg_i32 STACK[301];
+    planc_dbg_i32 N;
+    planc_dbg_i32 TOTAL;
 };
 static const uint8_t S0_0[4] = {
     32, 98, 105, 103
