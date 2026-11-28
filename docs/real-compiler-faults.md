@@ -561,7 +561,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 ### 2.39 NOT in front of a relation between sets is not folded into the jump (ND-500)
 - **Real:** `IF NOT d = e THEN` with two sets: PLANC-500 G works the relation out as a value into a flag word (the whole compare loop with `W SET1 flag`), then `W4 := flag; BI4 INV; W TEST W4; IF = GO`. A NOT in front of any other relation turns the jump round and writes no flag.
 - **Why strange:** the loop could jump straight to the ELSE place, as it does without the NOT; the flag word, the load, the invert and the test are extra code.
-- **Probes:** `dcl/SQ25` line 9. **Recorded:** `BUGS.md` A3.
+- **Probes:** `dcl/SQ25` line 9; inside AND and OR the same, on either side, with `=` and `><` (`dcl/SQ28` lines 10 to 13, measured 2026-11-28). **Recorded:** `BUGS.md` A3.
 - **Ours:** copied (`src/be-nd500/regs.inc`, `val_jump`, case `IRX_BNOT`).
 
 ### 2.40 `$REAL-PRECISION` inside a module is an error, and a STANDARD routine takes no in-value (ND-500)

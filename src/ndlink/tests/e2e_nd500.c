@@ -884,6 +884,7 @@ static const program programs[] = {
     P("dcl/SQ25"),
     P("dcl/SQ26"),
     P("dcl/SQ27"),
+    P("dcl/SQ28"),
     P("be/CS01"),
     P("be/CS02"),
     P("be/CS03"),
