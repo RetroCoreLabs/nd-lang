@@ -1,0 +1,19 @@
+MODULE r8n10
+% REAL8 on the ND-100: negation, ABS, **
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.5 =: d
+-d =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+ABS e =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+d ** 2 =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+3 =: n
+d ** n =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

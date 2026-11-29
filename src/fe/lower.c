@@ -3358,10 +3358,11 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     if (lw->res->opt.data_layout == 100 && real_type_here(lw, et))
     {
         /* the ND-100 REAL ARRAY of the module: an element is three words (RH03). The array
-         * as a parameter, in a routine and with two dimensions stay refused. */
+         * as a parameter, in a routine and with two dimensions stay refused. An element of a
+         * REAL8 ARRAY is four words (tests/oracle100 R8N07: w(1) is LDA (w) ; AAA 4). */
         memset(&s, 0, sizeof s);
-        s.is_real = IR_REAL_F;
-        s.size = real_size(lw);
+        s.is_real = (uint8_t)real_class_here(lw, et);
+        s.size = s.is_real == IR_REAL_D ? 8 : real_size(lw);
     }
     else if (!elem_scalar_or_real(lw, et, &s))
     {
@@ -4184,6 +4185,17 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         memset(&s, 0, sizeof s);
         s.is_real = (uint8_t)real_class(lw, fld->type);
         s.size = s.is_real == IR_REAL_D ? 8 : 4;
+        note_real(lw, s.is_real);
+    }
+    else if (lw->res->opt.data_layout == 100 && real_class_here(lw, fld->type) == IR_REAL_D &&
+             !fld->bit_width)
+    {
+        /* ND-100: a REAL8 component, four words at the offset the layout gave (probe
+         * tests/oracle100 R8N08: p.x of "INTEGER : k ; REAL8 : x" is word 1); the back end
+         * takes the forms measured (emit100_real8.inc) */
+        memset(&s, 0, sizeof s);
+        s.is_real = IR_REAL_D;
+        s.size = 8;
         note_real(lw, s.is_real);
     }
     else if (!scalar_of(lw, fld->type, &s))
@@ -9475,6 +9487,15 @@ static void lower_local(lowerer *lw, const fe_node *d)
         size = 6;
         align = 2;
     }
+    else if (lw->res->opt.data_layout == 100 && y->kind == SY_VAR && y->count == 1 &&
+             y->type && y->type->kind == TY_REAL && y->type->bits == 64)
+    {
+        /* the REAL8 of the ND-100: four words of the frame (tests/oracle100 R8N05: the locals
+         * a and b of p at -172B and -166B; emit100_real8.inc) */
+        real_local = 1;
+        size = 8;
+        align = 2;
+    }
     if (y->kind != SY_VAR || (!real_local && !storage_of(lw, y->type, &size, &align)) ||
         y->count == 0 || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
     {
@@ -11998,6 +12019,42 @@ static int fill_real_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
     return 1;
 }
 
+/* The start value of a REAL8 on the ND-100: the four words of nd100_real_wide, the form a
+ * REAL8 has in memory (tests/oracle100 R8N09: "REAL8 : d := 1.5, e := 0.1" is 040140 0 0 0 and
+ * 037546 063146 063146 063146 in the object). A minus in front sets the sign bit. */
+static int fill_real8_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
+{
+    int neg = 0;
+    uint16_t w[4];
+    int r;
+    int k;
+
+    if (init->kind == N_UNARY && init->op == PLANC_OP_MINUS && init->nkids == 1)
+    {
+        neg = 1;
+        init = init->kids[0];
+    }
+    if (init->kind != N_REAL)
+    {
+        return 0;
+    }
+    r = nd100_real_wide(lw->res->tokens[init->tok].text, neg, w);
+    if (r < 0)
+    {
+        refuse(lw, init, "a REAL8 literal outside the range derived on the ND-100 (BUGS.md nd100 D45)");
+        return 1;
+    }
+    if (r == 0)
+    {
+        return 0;
+    }
+    for (k = 0; k < 4; k++)
+    {
+        put_be(image + 2 * k, 2, w[k]);
+    }
+    return 1;
+}
+
 /* The image of the start value of a data-element. */
 static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_node *init)
 {
@@ -12033,6 +12090,14 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
              y->type->bits != 64 && y->count == 1 && v->size == 6)
     {
         if (!fill_real_init_100(lw, init, image))
+        {
+            refuse(lw, init, "this kind of start value");
+        }
+    }
+    else if (lw->res->opt.data_layout == 100 && y->type && y->type->kind == TY_REAL &&
+             y->type->bits == 64 && y->count == 1 && v->size == 8)
+    {
+        if (!fill_real8_init_100(lw, init, image))
         {
             refuse(lw, init, "this kind of start value");
         }

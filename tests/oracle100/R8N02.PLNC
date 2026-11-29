@@ -1,0 +1,14 @@
+MODULE r8n02
+% REAL8 on the ND-100: divide
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e, f
+PROGRAM : main
+INISTACK stack
+7.5 =: d
+2.5 =: e
+d / e =: f
+OUTPUT(1,'F8.3',f) ; OUTPUT(1,'A','$')
+f / d * e =: f
+OUTPUT(1,'F8.3',f) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

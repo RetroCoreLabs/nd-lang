@@ -1,0 +1,21 @@
+MODULE r8n04
+% REAL8 on the ND-100: a right operand that is worked out first
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e, f, g
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.5 =: d
+2.5 =: e
+4.0 =: f
+d - (e * f) =: g
+OUTPUT(1,'F8.3',g) ; OUTPUT(1,'A','$')
+3 =: n
+d + (n CONVERT REAL8) =: g
+OUTPUT(1,'F8.3',g) ; OUTPUT(1,'A','$')
+(d + e) * (f - d) =: g
+OUTPUT(1,'F8.3',g) ; OUTPUT(1,'A','$')
+IF d < e + f THEN OUTPUT(1,'A','Y') ENDIF
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

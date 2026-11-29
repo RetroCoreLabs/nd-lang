@@ -1,0 +1,17 @@
+MODULE r8n08
+% REAL8 on the ND-100: record components
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt : p
+REAL8 : d
+PROGRAM : main
+INISTACK stack
+3 =: p.k
+1.75 =: p.x
+p.x + p.x =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'F8.3',p.x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

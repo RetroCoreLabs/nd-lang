@@ -20,11 +20,14 @@
  *                      the right operand's address goes to X+6, the left one's in A; the
  *                      result's address comes back in A and is kept in a word of the frame
  *                      for the copy. - * / are 5DSUB, 5DMUL, 5DDIV by the same rule (RD01
- *                      for 5DSUB and 5DMUL; 5DDIV by name in the library, not measured, so
- *                      it is refused)
+ *                      for 5DSUB and 5DMUL; R8N02 for 5DDIV: "d / e", "f / d * e")
  *   OUTPUT(1,'F8.3',d) (10)  the head as for a REAL (X+6 to X+11), then LDA (d) ; STA ,X 12 ;
  *                      JPL I (5UTRE ; JPL I (5ERET: the library gets the address of d itself,
  *                      no 5RCVD
+ *
+ * The second slice (R8N02 to R8N11; docs/measurements/real8-nd100-2026-11-29.md section 4):
+ * /, all six relations, a right operand worked out first, locals, elements of a REAL8 ARRAY
+ * of the module, a record component, -d, ABS d and d ** k; each is copied where it is made.
  *
  * Everything else that touches a REAL8 is refused by name in r8_statement: no statement with a
  * REAL8 in it reaches the code of the 48-bit REAL (emit100_real.inc), which would treat the
@@ -65,7 +68,83 @@ static int r8_in(const ir_expr *e)
 static int r8_is_var(const ir_expr *e)
 {
     return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->shape == 0 &&
-           e->var != NULL && !e->var->external && e->size == 8;
+           e->var != NULL && !e->var->external && e->size == 8 && e->value == 0 &&
+           !e->var->is_record && !e->var->is_array;
+}
+
+/* A REAL8 component of a record data-element of the module, at word w = value / 2 from 1 to
+ * 127 (R8N08: p.x at word 1). */
+static int r8_is_comp(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->size == 8 &&
+           e->var != NULL && !e->var->external && e->var->is_record && !e->var->is_array &&
+           e->value > 0 && e->value % 2 == 0 && e->value / 2 <= 127;
+}
+
+/* A REAL8 local of a routine: four words of the frame (R8N05). */
+static int r8_is_local(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_LOCAL && e->real == IR_REAL_D && e->size == 8 &&
+           e->shape == 0 && !e->addr_slot && !e->in_record;
+}
+
+/* A REAL8 place that is an operand as it is: a data-element of the module or a local. */
+static int r8_is_place(const ir_expr *e)
+{
+    return r8_is_var(e) || r8_is_local(e);
+}
+
+/* An element of a REAL8 ARRAY of the module with the lowest index 0 and a 16-bit index
+ * (R8N07). */
+static int r8_is_elem(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_ELEM && e->real == IR_REAL_D && e->size == 8 &&
+           e->a != NULL && e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_array &&
+           !e->a->var->external && e->a->var->lower == 0 && e->a->value == 0 &&
+           index_16(e->b) != NULL && !has_store(index_16(e->b));
+}
+
+/* An element whose index is a constant k with 4k in the range of AAA; *k gets it. */
+static int r8_elem_const(const ir_expr *e, int32_t *k)
+{
+    return r8_is_elem(e) && is_const(index_16(e->b), k) && *k >= 0 && *k <= 31;
+}
+
+/* The address of an element into A (R8N07):
+ *   w(0)   LDA (w)                        (line 12, the same word of the list as for w)
+ *   w(k)   LDA (w) ; AAA 4k               (lines 12 to 14)
+ *   w(i)   i in A ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t   (line 12) */
+static void r8_elem_addr(emitter *em, const ir_expr *x)
+{
+    int32_t k;
+    if (r8_elem_const(x, &k))
+    {
+        ref(em, "lda", address_of(em, x->a->var));
+        if (k != 0)
+        {
+            insn(em, "aaa %d", (int)(4 * k));
+        }
+        em->a_var = NULL;
+        return;
+    }
+    {
+        int t;
+        eval(em, index_16(x->b));
+        insn(em, "sha 2");
+        em->a_var = NULL;
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        ref(em, "lda", address_of(em, x->a->var));
+        insn(em, "add ,b %d", t);
+        temp_put(em);
+        em->a_var = NULL;
+    }
+}
+
+/* An operand whose address is put into A as it is: a place or an element. */
+static int r8_is_opnd(const ir_expr *e)
+{
+    return r8_is_place(e) || r8_is_elem(e) || r8_is_comp(e);
 }
 
 /* A REAL8 literal with its four words (src/fe/lower.c coerce_real_const). */
@@ -76,7 +155,7 @@ static int r8_is_lit(const ir_expr *e)
 
 /* The four words of d are copied from where the word `src_t` of the frame points (src_t != 0)
  * or from the data-element `src` (R8N01 line 8, line 9). */
-static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var *dst)
+static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var *dst, int dst_t)
 {
     int l;
     insn(em, "sax 3");
@@ -90,7 +169,14 @@ static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var
     {
         ref(em, "lda ,x i", address_of(em, src));
     }
-    ref(em, "sta ,x i", address_of(em, dst));
+    if (dst_t)
+    {
+        insn(em, "sta ,x i ,b %d", dst_t); /* R8N07 line 13 */
+    }
+    else
+    {
+        ref(em, "sta ,x i", address_of(em, dst));
+    }
     insn(em, "aax -2");
     jump(em, l);
     set_last_jax(em, "jpc"); /* written as JPC; rec_check sees to it that it is short */
@@ -118,9 +204,14 @@ static int r8_value_ok(const ir_expr *e)
     case IRX_ADD:
     case IRX_SUB:
     case IRX_MUL:
-        /* the left operand a data-element or a value worked out, the right a data-element
-         * (RD01 line 15: "f * d - e"); a worked-out right operand is not measured */
-        return (r8_is_var(e->a) || r8_value_ok(e->a)) && r8_is_var(e->b);
+    case IRX_DIV:
+        /* each operand a data-element, a local or a value worked out first (RD01 line 15:
+         * "f * d - e"; R8N04: a right operand worked out; R8N05: locals) */
+        return (r8_is_opnd(e->a) || r8_value_ok(e->a)) && (r8_is_opnd(e->b) || r8_value_ok(e->b));
+    case IRX_POW:
+        /* d ** k, d a data-element, k an INTEGER of 16 bits (R8N10 lines 12, 15) */
+        return r8_is_var(e->a) && e->b != NULL && e->b->size == 2 && !e->b->real &&
+               !has_store(e->b);
     case IRX_ITOR:
         /* n CONVERT REAL8, n of 16 bits (RD01 lines 11, 12) */
         return e->a != NULL && e->a->size == 2 && !e->a->real && !has_store(e->a);
@@ -130,6 +221,83 @@ static int r8_value_ok(const ir_expr *e)
     default:
         return 0;
     }
+}
+
+static void r8_value(emitter *em, const ir_expr *e);
+static void r8_forget(emitter *em);
+
+/* A value worked out by the library (its address in A) is copied into four words of the frame
+ * (COPY SA DX ; LDF ,X 0 ; STF ,B s ; LDA ,X 3 ; STA ,B s+3; RD01 line 15). Returns s. */
+static int r8_value_kept(emitter *em, const ir_expr *e)
+{
+    int s;
+    r8_value(em, e);
+    s = slot_get(em, 4);
+    insn(em, "copy sa dx");
+    insn(em, "ldf ,x 0");
+    insn(em, "stf ,b %d", s);
+    insn(em, "lda ,x 3");
+    insn(em, "sta ,b %d", s + 3);
+    em->xk = XK_NONE;
+    em->x_frees = 0;
+    em->a_var = NULL;
+    em->t_var = NULL;
+    em->f_var = NULL;
+    return s;
+}
+
+/* The address of an operand into A: a data-element LDA (d), a value kept in the frame
+ * COPY SB DA ; AAA s. */
+static void r8_operand_addr(emitter *em, const ir_expr *x, int s)
+{
+    if (s == 0 && r8_is_local(x))
+    {
+        s = frame_at(em, x->value); /* R8N05 lines 8, 9, 10 */
+    }
+    if (s != 0)
+    {
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", s);
+        em->a_var = NULL;
+    }
+    else if (r8_is_comp(x))
+    {
+        ref(em, "lda", address_of(em, x->var)); /* LDA (p) ; AAA w (R8N08 lines 14, 15) */
+        insn(em, "aaa %d", (int)(x->value / 2));
+        em->a_var = NULL;
+    }
+    else if (r8_is_elem(x))
+    {
+        r8_elem_addr(em, x);
+    }
+    else
+    {
+        r8_lda_addr(em, x->var);
+    }
+}
+
+/* The two operands of a library call (5DADD 5DSUB 5DMUL 5DDIV 5DCMP): a left operand that is
+ * worked out first, then a right one that is worked out (each kept in four words of the
+ * frame, the second in the next free four words), then the right operand's address to X+6
+ * and the left one's in A (R8N01 line 9; RD01 line 15; R8N04 lines 11, 14, 16, 17:
+ * "d - (e * f)" is e * f, kept at s, COPY SB DA ; AAA s ; LDX ,B -176 ; STA ,X 6 ; LDA (d) ;
+ * JPL I (5DSUB). *sa and *sb are the frame words of the values kept (0: none). */
+static void r8_operands(emitter *em, const ir_expr *a, const ir_expr *b, int *sa, int *sb)
+{
+    *sa = 0;
+    *sb = 0;
+    if (!r8_is_opnd(a))
+    {
+        *sa = r8_value_kept(em, a);
+    }
+    if (!r8_is_opnd(b))
+    {
+        *sb = r8_value_kept(em, b);
+    }
+    r8_operand_addr(em, b, *sb);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM);
+    r8_operand_addr(em, a, *sa);
 }
 
 /* A REAL8 value worked out by the library: the address of its four words comes back in A
@@ -146,6 +314,7 @@ static void r8_value(emitter *em, const ir_expr *e)
 {
     const char *lib;
     int s = 0;
+    int t = 0;
     if (em->why)
     {
         return;
@@ -168,49 +337,40 @@ static void r8_value(emitter *em, const ir_expr *e)
         em->t_var = NULL;
         em->f_var = NULL;
         return;
+    case IRX_POW:
+        /* d ** k (R8N10 lines 12, 15): k in A (SAA 2; or nothing when A holds n), LDX ,B -176 ;
+         * STA ,X 6 - the value, not an address - then LDA (d) ; JPL I (5DXI ; JPL I (5ERET */
+        eval(em, e->b);
+        need_x(em);
+        insn(em, "sta ,x %d", X_PARAM);
+        r8_lda_addr(em, e->a->var);
+        ref(em, "jpl i", library(em, "5DXI"));
+        error_exit(em, e->handler);
+        r8_forget(em);
+        return;
     case IRX_ADD:
         lib = "5DADD";
         break;
     case IRX_SUB:
         lib = "5DSUB";
         break;
+    case IRX_DIV:
+        lib = "5DDIV"; /* R8N02 lines 9 and 11 */
+        break;
     default: /* IRX_MUL, by r8_value_ok */
         lib = "5DMUL";
         break;
     }
-    if (!r8_is_var(e->a))
-    {
-        r8_value(em, e->a);
-        s = slot_get(em, 4);
-        insn(em, "copy sa dx");
-        insn(em, "ldf ,x 0");
-        insn(em, "stf ,b %d", s);
-        insn(em, "lda ,x 3");
-        insn(em, "sta ,b %d", s + 3);
-        em->xk = XK_NONE;
-        em->x_frees = 0;
-        em->a_var = NULL;
-        em->t_var = NULL;
-        em->f_var = NULL;
-    }
-    r8_lda_addr(em, e->b->var);
-    need_x(em);
-    insn(em, "sta ,x %d", X_PARAM);
-    if (s != 0)
-    {
-        insn(em, "copy sb da");
-        insn(em, "aaa %d", s);
-        em->a_var = NULL;
-    }
-    else
-    {
-        r8_lda_addr(em, e->a->var);
-    }
+    r8_operands(em, e->a, e->b, &s, &t);
     ref(em, "jpl i", library(em, lib));
     error_exit(em, e->handler);
     if (s != 0)
     {
         slot_free(em, s);
+    }
+    if (t != 0)
+    {
+        slot_free(em, t);
     }
     em->a_var = NULL;
     em->t_var = NULL;
@@ -229,26 +389,282 @@ static void r8_value_store(emitter *em, const ir_expr *v, const ir_var *dst)
     }
     t = temp_get(em);
     insn(em, "sta ,b %d", t);
-    r8_copy_loop(em, NULL, t, dst);
+    r8_copy_loop(em, NULL, t, dst, 0);
     temp_put(em);
 }
 
-/* A relation between two REAL8 data-elements: LDA (b) ; X+6 ; LDA (a) ; JPL I (5DCMP ; JPL I
+/* "LDF lit": the first three words of a REAL8 literal, one entry of four words in the list;
+ * returns the entry for the LDA of the fourth (r8_lda_lit4). */
+static int r8_ldf_lit(emitter *em, const ir_expr *lit, size_t *first)
+{
+    char w[4][28];
+    int k;
+    int pool;
+    for (k = 0; k < 4; k++)
+    {
+        check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)lit->wide[k]), sizeof w[k]);
+    }
+    pool = content_of4(em, w[0], w[1], w[2], w[3]);
+    ref(em, "ldf", pool);
+    *first = em->nitems - 1;
+    return pool;
+}
+
+/* "LDA lit+3": the fourth word of the entry r8_ldf_lit used. */
+static void r8_lda_lit4(emitter *em, int pool, size_t first)
+{
+    ref(em, "lda", pool);
+    em->items[em->nitems - 1].share = (int)first + 1;
+    em->items[em->nitems - 1].half = 3;
+}
+
+static void r8_forget(emitter *em)
+{
+    em->xk = XK_NONE;
+    em->x_frees = 0;
+    em->a_var = NULL;
+    em->t_var = NULL;
+    em->f_var = NULL;
+}
+
+/* "v =: w(x)" (R8N07):
+ *   a literal into w(0)   as into a data-element: LDX (w) ; LDF lit ; STF ,X 0 ; ... (line 9)
+ *   a literal into w(i)   i in A ; SHA 2 ; LDX (w) ; RADD SA DX ; LDF lit ; STF ,X 0 ; LDA
+ *                         lit+3 ; STA ,X 3 (line 11)
+ *   a value into w(k)     the value, STA ,B t ; LDA (w) ; AAA 4k ; STA ,B t2, the copy loop
+ *                         from ,X I ,B t to ,X I ,B t2 (line 12)
+ * The other forms were not measured. */
+static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
+{
+    int32_t k;
+    int is_k = r8_elem_const(p, &k);
+    if (r8_is_lit(v) && (!is_k || k == 0))
+    {
+        size_t first;
+        int pool;
+        if (is_k)
+        {
+            ref(em, "ldx", address_of(em, p->a->var));
+        }
+        else
+        {
+            eval(em, index_16(p->b));
+            insn(em, "sha 2");
+            ref(em, "ldx", address_of(em, p->a->var));
+            insn(em, "radd sa dx");
+        }
+        pool = r8_ldf_lit(em, v, &first);
+        insn(em, "stf ,x 0");
+        r8_lda_lit4(em, pool, first);
+        insn(em, "sta ,x 3");
+        r8_forget(em);
+        return;
+    }
+    if (r8_value_ok(v) && is_k && k != 0)
+    {
+        int t;
+        int t2;
+        r8_value(em, v);
+        if (em->why)
+        {
+            return;
+        }
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_elem_addr(em, p);
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        r8_copy_loop(em, NULL, t, NULL, t2);
+        temp_put(em);
+        temp_put(em);
+        return;
+    }
+    refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
+}
+
+/* "v =: p", p a data-element of the module or a local:
+ *   a literal into a data-element  LDX (d) ; LDF lit ; STF ,X 0 ; LDA lit+3 ; STA ,X 3 (R8N01 7)
+ *   a literal into a local         LDF lit ; STF ,B s ; LDA lit+3 ; STA ,B s+3 (R8N05 7)
+ *   a data-element into one        the copy loop (R8N01 8)
+ *   a local into a data-element    LDX (d) ; LDF ,B s ; STF ,X 0 ; LDA ,B s+3 ; STA ,X 3
+ *                                  (R8N05 11)
+ *   a value into a data-element    the value, STA ,B t, the copy loop from ,X I ,B t (R8N01 9)
+ *   a value into a local           the value, COPY SA DX ; LDF ,X 0 ; STF ,B s ; LDA ,X 3 ;
+ *                                  STA ,B s+3 (R8N05 8, 9) */
+static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
+{
+    int pl = r8_is_local(p) ? frame_at(em, p->value) : 0;
+    int32_t k;
+    if (r8_is_elem(p))
+    {
+        r8_store_elem(em, v, p);
+        return;
+    }
+    if (r8_is_comp(p))
+    {
+        /* 1.75 =: p.x (R8N08 line 13): X the address of p (no LDX when X holds it from the
+         * line before, rec_x), LDF lit ; STF ,X w ; LDA lit+3 ; STA ,X w+3. A value worked
+         * out into a component was not measured. */
+        comp c;
+        size_t first;
+        int pool;
+        int w = (int)(p->value / 2);
+        if (!r8_is_lit(v))
+        {
+            refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
+            return;
+        }
+        memset(&c, 0, sizeof c);
+        c.kind = RC_MODULE;
+        c.var = p->var;
+        rec_x(em, &c);
+        pool = r8_ldf_lit(em, v, &first);
+        insn(em, "stf ,x %d", w);
+        r8_lda_lit4(em, pool, first);
+        insn(em, "sta ,x %d", w + 3);
+        r8_forget(em);
+        return;
+    }
+    if (r8_elem_const(v, &k) && pl == 0)
+    {
+        /* w(1) =: d (R8N07 line 14): LDA (w) ; AAA 4 ; STA ,B t, the copy loop from ,X I ,B t */
+        int t;
+        r8_elem_addr(em, v);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_copy_loop(em, NULL, t, p->var, 0);
+        temp_put(em);
+        return;
+    }
+    if (r8_is_lit(v))
+    {
+        size_t first;
+        int pool;
+        if (pl == 0)
+        {
+            ref(em, "ldx", address_of(em, p->var));
+        }
+        pool = r8_ldf_lit(em, v, &first);
+        if (pl == 0)
+        {
+            insn(em, "stf ,x 0");
+        }
+        else
+        {
+            insn(em, "stf ,b %d", pl);
+        }
+        r8_lda_lit4(em, pool, first);
+        if (pl == 0)
+        {
+            insn(em, "sta ,x 3");
+        }
+        else
+        {
+            insn(em, "sta ,b %d", pl + 3);
+        }
+        r8_forget(em);
+        return;
+    }
+    if (r8_is_var(v) && pl == 0)
+    {
+        if (v->var == p->var)
+        {
+            refuse(em, "a REAL8 stored into itself on the ND-100 (not measured)");
+            return;
+        }
+        r8_copy_loop(em, v->var, 0, p->var, 0);
+        return;
+    }
+    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) && r8_is_var(v->a) && pl == 0)
+    {
+        /* -d =: e, ABS d =: e (R8N10 lines 8, 10): LDX (d) ; LDD ,X 0, the sign turned
+         * (SKP DA EQL ; BSET BCM 170 DA) or cleared (BSET ZRO 170 DA), STD ,B s ; LDD ,X 2 ;
+         * STD ,B s+2, then the four words of s into e as from a local. The sign is left alone
+         * when word 0 is zero (a zero REAL8), as for the REAL (RF03 540). */
+        int t = slot_get(em, 4);
+        ref(em, "ldx", address_of(em, v->a->var));
+        insn(em, "ldd ,x 0");
+        if (v->kind == IRX_NEG)
+        {
+            insn(em, "skp da eql");
+            insn(em, "bset bcm 120 da");
+        }
+        else
+        {
+            insn(em, "bset zro 120 da");
+        }
+        insn(em, "std ,b %d", t);
+        insn(em, "ldd ,x 2");
+        insn(em, "std ,b %d", t + 2);
+        ref(em, "ldx", address_of(em, p->var));
+        insn(em, "ldf ,b %d", t);
+        insn(em, "stf ,x 0");
+        insn(em, "lda ,b %d", t + 3);
+        insn(em, "sta ,x 3");
+        slot_free(em, t);
+        r8_forget(em);
+        return;
+    }
+    if (r8_is_local(v) && pl == 0)
+    {
+        int vl = frame_at(em, v->value);
+        ref(em, "ldx", address_of(em, p->var));
+        insn(em, "ldf ,b %d", vl);
+        insn(em, "stf ,x 0");
+        insn(em, "lda ,b %d", vl + 3);
+        insn(em, "sta ,x 3");
+        r8_forget(em);
+        return;
+    }
+    if (r8_value_ok(v))
+    {
+        if (pl == 0)
+        {
+            r8_value_store(em, v, p->var);
+            return;
+        }
+        r8_value(em, v);
+        if (em->why)
+        {
+            return;
+        }
+        insn(em, "copy sa dx");
+        insn(em, "ldf ,x 0");
+        insn(em, "stf ,b %d", pl);
+        insn(em, "lda ,x 3");
+        insn(em, "sta ,b %d", pl + 3);
+        r8_forget(em);
+        return;
+    }
+    refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
+}
+
+/* A relation between two REAL8 data-elements:LDA (b) ; X+6 ; LDA (a) ; JPL I (5DCMP ; JPL I
  * (5ERET, then the jump on A as on an INTEGER compared with 0 (RD01 line 17: "IF d < e" is
- * ... 5DCMP ; ERET ; JAP over the THEN part). */
+ * ... 5DCMP ; ERET ; JAP over the THEN part). Every relation is that jump on A (R8N03: = is
+ * JAF, >< JAZ, <= SKP GRE SA ; JMP, > SKP LST SA ; JMP, >= JAN, < JAP over the THEN part;
+ * the program prints ADEHI, so A is 0 for equal operands, negative when the left one is the
+ * smaller). Operands worked out first as for + (R8N04 line 17). */
 static int r8_cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    /* only "<" was measured: what 5DCMP leaves in A for equal operands is not known */
-    if (e == NULL || e->kind != IRX_REL || e->cmp != IRC_LT || !r8_is_var(e->a) || !r8_is_var(e->b))
+    int sa;
+    int sb;
+    if (e == NULL || e->kind != IRX_REL ||
+        !(r8_is_opnd(e->a) || r8_value_ok(e->a)) || !(r8_is_opnd(e->b) || r8_value_ok(e->b)))
     {
         return 0;
     }
-    r8_lda_addr(em, e->b->var);
-    need_x(em);
-    insn(em, "sta ,x %d", X_PARAM);
-    r8_lda_addr(em, e->a->var);
+    r8_operands(em, e->a, e->b, &sa, &sb);
     ref(em, "jpl i", library(em, "5DCMP"));
     error_exit(em, e->handler);
+    if (sa != 0)
+    {
+        slot_free(em, sa);
+    }
+    if (sb != 0)
+    {
+        slot_free(em, sb);
+    }
     em->a_var = NULL;
     em->t_var = NULL;
     em->f_var = NULL;
@@ -265,53 +681,10 @@ static int r8_statement(emitter *em, const ir_stmt *s)
     {
         return 0;
     }
-    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && r8_is_var(e->b))
+    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && r8_is_opnd(e->b))
     {
-        const ir_var *d = e->b->var;
-        if (r8_is_lit(e->a))
-        {
-            /* R8N01 line 7 */
-            char w[4][28];
-            int k;
-            int pool;
-            size_t first;
-            for (k = 0; k < 4; k++)
-            {
-                check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)e->a->wide[k]),
-                          sizeof w[k]);
-            }
-            ref(em, "ldx", address_of(em, d));
-            pool = content_of4(em, w[0], w[1], w[2], w[3]);
-            ref(em, "ldf", pool);
-            first = em->nitems - 1;
-            insn(em, "stf ,x 0");
-            ref(em, "lda", pool);
-            em->items[em->nitems - 1].share = (int)first + 1;
-            em->items[em->nitems - 1].half = 3;
-            insn(em, "sta ,x 3");
-            em->xk = XK_NONE;
-            em->x_frees = 0;
-            em->a_var = NULL;
-            em->t_var = NULL;
-            em->f_var = NULL;
-            return 1;
-        }
-        if (r8_is_var(e->a))
-        {
-            /* R8N01 line 8 */
-            if (e->a->var == d)
-            {
-                refuse(em, "a REAL8 stored into itself on the ND-100 (not measured)");
-                return 1;
-            }
-            r8_copy_loop(em, e->a->var, 0, d);
-            return 1;
-        }
-        if (r8_value_ok(e->a))
-        {
-            r8_value_store(em, e->a, d);
-            return 1;
-        }
+        r8_store(em, e->a, e->b);
+        return 1;
     }
     if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && e->b != NULL &&
         e->b->kind == IRX_VAR && e->b->shape == 0 && e->b->var != NULL && !e->b->var->external &&
@@ -353,8 +726,8 @@ static int r8_statement(emitter *em, const ir_stmt *s)
         return 1;
     }
     if (s->kind == IRS_OUTPUT_REAL && !r8_in(s->e) &&
-        (r8_is_var(s->e2) ||
-         (s->e2 != NULL && s->e2->kind == IRX_DTOF && r8_is_var(s->e2->a))))
+        (r8_is_opnd(s->e2) ||
+         (s->e2 != NULL && s->e2->kind == IRX_DTOF && r8_is_opnd(s->e2->a))))
     {
         /* R8N01 line 10. The front end puts the conversion to a REAL in front of the value,
          * as PLANC-500 G converts it (D FCONR); PLANC-100 F gives 5UTRE the four words
@@ -365,8 +738,7 @@ static int r8_statement(emitter *em, const ir_stmt *s)
         {
             return 1;
         }
-        ref(em, "lda", address_of(em, v->var));
-        em->a_var = NULL;
+        r8_operand_addr(em, v, 0); /* a local: COPY SB DA ; AAA s (R8N05 line 10) */
         need_x(em);
         insn(em, "sta ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, "5UTRE"));

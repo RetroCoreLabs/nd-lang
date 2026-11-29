@@ -1,0 +1,22 @@
+MODULE r8n11
+% REAL8 on the ND-100: literals turned into words
+INTEGER ARRAY : stack(0:300)
+REAL8 : d
+PROGRAM : main
+INISTACK stack
+0.1 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+-2.5 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+1.0E10 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+0.0 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+3.14159265358979 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+1.0E-20 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+123456789.0 =: d
+OUTPUT(1,'D20.12',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,9 @@
+MODULE r8n09
+% REAL8 on the ND-100: start values
+INTEGER ARRAY : stack(0:300)
+REAL8 : d := 1.5, e := 0.1
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

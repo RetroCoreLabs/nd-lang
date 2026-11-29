@@ -1,0 +1,24 @@
+MODULE r8n03
+% REAL8 on the ND-100: every relation, with the operands less, equal and greater
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e, f
+PROGRAM : main
+INISTACK stack
+1.5 =: d
+1.5 =: e
+2.5 =: f
+IF d = e THEN OUTPUT(1,'A','A') ENDIF
+IF d = f THEN OUTPUT(1,'A','B') ENDIF
+IF d >< e THEN OUTPUT(1,'A','C') ENDIF
+IF d >< f THEN OUTPUT(1,'A','D') ENDIF
+IF d <= e THEN OUTPUT(1,'A','E') ENDIF
+IF f <= d THEN OUTPUT(1,'A','F') ENDIF
+IF d > e THEN OUTPUT(1,'A','G') ENDIF
+IF f > d THEN OUTPUT(1,'A','H') ENDIF
+IF d >= e THEN OUTPUT(1,'A','I') ENDIF
+IF d >= f THEN OUTPUT(1,'A','J') ENDIF
+IF d < e THEN OUTPUT(1,'A','K') ENDIF
+IF f < d THEN OUTPUT(1,'A','L') ENDIF
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

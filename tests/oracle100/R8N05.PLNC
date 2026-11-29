@@ -1,0 +1,19 @@
+MODULE r8n05
+% REAL8 on the ND-100: locals of a routine
+INTEGER ARRAY : stack(0:300)
+REAL8 : d
+ROUTINE VOID,VOID : p
+  REAL8 : a, b
+  1.25 =: a
+  a + d =: b
+  b * a =: a
+  OUTPUT(1,'F8.3',a) ; OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+  a =: d
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2.0 =: d
+p
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
