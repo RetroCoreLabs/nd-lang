@@ -204,6 +204,12 @@ static const program programs[] = {
     P("dcl/DCL02"),
     P("dcl/DCL04"),
     P("dcl/DCL07"),
+    /* one number over another of another type or size: the bytes read and written with the
+     * equivalence's own type (DCL09, EQR1 to EQR3; the real PLANC-500 G's output) */
+    P("dcl/DCL09"),
+    P("dcl/EQR1"),
+    P("dcl/EQR2"),
+    P("dcl/EQR3"),
     P("dcl/DCL10"),
     P("dcl/DCL13"),
     P("dcl/DCL15"),

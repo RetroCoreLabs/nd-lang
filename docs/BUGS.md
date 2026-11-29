@@ -5202,8 +5202,15 @@ Still missing (A6 in docs/TODO.md):
    fastest) and compiles an equivalence of the module (`lower_equivalence`: "= other" takes
    no place, its uses are the bytes of the other one, read with its own type and bounds,
    `module_dims`). Before, no equivalence of the module was compiled at all: DCL09 `e1 = i2`
-   was refused too, and an equivalence of another element type or size (DCL09 `REAL : rl2 =
-   i2`) stays refused by name ("not measured"). DA3D prints the real output on the PC, the
+   was refused too. **Built 2026-11-29, later:** an equivalence of one number over another of
+   another type or size (DCL09 `REAL : rl2 = i2`) is compiled as both real compilers do it:
+   the bytes of the other one, read and written with the equivalence's own type and size,
+   also past its end (probes tests/oracle/dcl EQR1 to EQR3 and tests/oracle100 the same, from
+   both real compilers; docs/real-compiler-faults.md "An equivalence of another type or
+   size"). DCL09 and EQR1 to EQR3 are in e2e_host and e2e_nd500; on the ND-100 our three
+   programs, loaded by the real BRF-LINKER, print the real output (checked by hand with
+   planc100-oracle.sh, see item 4 for why they are not in e2e_nd100). Arrays of another
+   element type stay refused by name. DA3D prints the real output on the PC, the
    ND-500 and the ND-100 (e2e_host, e2e_nd500; tests/oracle100/DA3D from the real PLANC-100 F
    by run-probes100.sh). Gates: `planc_dap_views_DA3D_500` and `planc_dap_views_DA3D_100`,
    CUBE filled by the program, every element against the real print. Not measured: the code
@@ -5237,6 +5244,19 @@ Still missing (A6 in docs/TODO.md):
      six-word descriptor for the ND-500 only) and the ND-100 back end has no code for it.
    - DBP1 and DBP2 on the ND-500: our compiler refuses DBP2 ("this form of MININDEX /
      MAXINDEX" of the second dimension, lines 12 and 14).
+4. **OPEN (found 2026-11-29):** on the ND-100 the object of an equivalence is not the real
+   one. PLANC-100 F keeps one word with the address of a data-element per NAME: with
+   `INTEGER : k = r` the real object of tests/oracle100 EQR2 has the word "LR 456" twice (one
+   for `k`, one for `r`, the second placed where `r` is first used), and EQR1, EQR3 the same
+   for `rl2` and `d`. Our ND-100 back end keys that word by the data-element it lies on
+   (`address_of` in src/be-nd100/emit100.c, `content_of` on the text "Lv<n>"), and the use of
+   an equivalence is an IRX_VAR of the other one's entry, so both names share one word: our
+   objects are one word short (tools/oracle/nd100-diff/cmp.sh EQR1, EQR2, EQR3: DIFFERENT,
+   753 words against 754, 600 against 601, 632 against 633). The output is the real one.
+   Not in e2e_nd100 for that reason (its `must` list compares objects). Fix: the use must
+   say which name it came through (a mark on the IR place, or an entry of its own in
+   ir_unit.vars that lies on the other one), and address_of must key on the name; DA3D's
+   `flat = cube` has the same shape and was never compared at object level either.
 
 ## P6 - A flat start value list for an array of three dimensions is taken without a message (OPEN, found 2026-11-23)
 

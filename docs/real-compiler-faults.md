@@ -963,6 +963,25 @@ These come up in the same entries but the entries do not call them faults:
   DIMENSIONS "CUBE". The form both take is one list per dimension: `(((1,2,3),(11,12,13),(21,22,23)),(...))`
   (the probe as it is now). Our front end takes the flat list without a message: `docs/BUGS.md` P6.
 
+## An equivalence of another type or size (DCL09, 2026-11-29)
+
+- **Real, both compilers:** `REAL : rl2 = i2` over an INTEGER, `INTEGER : k = r` over a REAL and `REAL8 : d = i2`
+  over an INTEGER are taken with 0 DIAGNOSTICS. The bytes where the other data-element starts are read and written with
+  the equivalence's own type and size, nothing converted, and a bigger type runs on into the data-elements declared after
+  it. PLANC-500 G, listing of `tests/oracle/dcl/EQR1`: `F MOVE` from and to the address of `i2` (#DCLC-20B). PLANC-100 F
+  (`tests/oracle100/EQR1`): `1.5 =: rl2` sets `i2`, `i3`, `i4` to 16385 -16384 0 (the three words of the REAL); `-2.25`
+  gives -16382 -28672 0; `REAL8 : d = i2` with `0.5 =: d` sets four words, 16384 0 0 0 (`EQR3`).
+- **Odd, ND-100 (`EQR2`):** with `REAL : r := 1.0` and `INTEGER : k = r`, `3 =: k` puts 3 into the first word of the
+  REAL (its sign and exponent word, which was 040001B); the program then prints r as 4.000000, as if the exponent were
+  counted in fourteen bits with the 040000B offset wrapping round. Whether that is the PLANC-1BANK output routine, the
+  floating-point instructions or nd100x is not known (nd100x only, no real ND-100).
+- **Odd, ND-100 (`EQR3`):** 0.5 as a REAL8 is the four words 040000B 0 0 0, where the REAL 1.5 is 040001B 140000B 0:
+  the top bit of the mantissa of a REAL8 is not stored. Measured only; the REAL8 format is not decoded further here.
+- **Odd, ND-100 object (`EQR2`):** the word that holds the address of `r` and `k` (the same address, 456) is there
+  twice in the real object: PLANC-100 F keeps one address word per data-element NAME, not per address. Ours has one;
+  `docs/BUGS.md` P5 item 4.
+- **Ours:** the same output on the PC, the ND-500 and the ND-100 (`lower_equivalence`, `src/fe/lower.c`).
+
 ### INPUT on the ND-100: three forms measured 2026-11-29 (not faults, the shapes)
 - **Real:** `INPUT(1,'I4',ia(i))` is the head of OUTPUT, `JPL I (5INI4 ; JPL I (5ERET ; STA ,B t ; LDX ,B -176 ; LDD ,X 12 ; COPY SD DA ; LDX I i ; STA ,X I ia` (NIN6). Into an INTEGER4: `LDD ,X 12 ; STD I q`, no `COPY SD DA` (NIN7). Into a REAL8: the address of the REAL8 at X+12 and `5INRE`, and NOTHING stored behind the call - no word for the count of characters, which `5INI4` always gets (NIN8).
 - **Odd:** the word for A behind `5INI4` is taken even when nothing uses it, as before (NIN1 to NIN4); behind `5INRE` it is not.

@@ -12393,11 +12393,19 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
  * Evidence: tests/oracle/be DA3D, "INTEGER ARRAY : flat(0:17) = cube" over
  *   cube(0:1,0:2,1:3): PLANC-500 G and PLANC-100 F print the 18 elements of cube in
  *   memory order through flat (DA3D.out); tests/oracle/dcl DCL09 "INTEGER : e1 = i2".
+ * One number over another of another type or size (DCL09 "REAL : rl2 = i2"): both
+ *   real compilers read and write the bytes where the other one starts with the
+ *   equivalence's own type and size, nothing converted, also past the other one's end
+ *   into the data-elements that follow. Measured on PLANC-500 G under nd500x and
+ *   PLANC-100 F under nd100x (tests/oracle/dcl EQR1 to EQR3, tests/oracle100 the same):
+ *   the ND-500 listing of EQR1 has F MOVE to and from the address of i2; on the ND-100
+ *   "1.5 =: rl2" over INTEGER i2 sets i2, i3 and i4 to the three words of the REAL
+ *   (16385 -16384 0), and REAL8 over i2 sets four words. So the use is the other one's
+ *   entry with the equivalence's own size and REAL mark (docs/real-compiler-faults.md).
  * Limit - REFUSED by name: an equivalence whose element is not of the same kind and size
- *   as the other one's, whose size is not the other one's, over a record or BYTES with an
- *   unused byte in front (ND-100), an exported one, or more than sixteen in a module.
- *   How the real compilers read the bytes of another type (DCL09 "REAL : rl2 = i2") is
- *   not measured here.
+ *   as the other one's when either is an array or not a number, whose size is not the
+ *   other one's (arrays), over a record or BYTES with an unused byte in front (ND-100),
+ *   an exported one, or more than sixteen in a module.
  */
 static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
 {
@@ -12411,11 +12419,28 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
     uint32_t al;
     bounds dims;
 
-    if (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
-        ge->kind == TY_RECORD || ye->kind != ge->kind || !storage_of(lw, ye, &ys, &al) ||
-        !storage_of(lw, ge, &gs, &al) || ys != gs || y->count == 0 ||
-        (uint64_t)ys * y->count != (uint64_t)gs * g->count || fe_bytes_pad(L, y) ||
-        fe_bytes_pad(L, g) || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
+    /* One number over another (INTEGER or REAL of any size, neither an array): the
+     * bytes of the other one are read and written with the equivalence's own type and
+     * size from the other one's first byte on, also past its end (tests/oracle/dcl
+     * EQR1 to EQR3, below). */
+    int scalar_view = gv && g->kind == SY_VAR && ye && ge && array_dims(y->type) == 0 &&
+                      array_dims(g->type) == 0 &&
+                      (ye->kind == TY_INTEGER || ye->kind == TY_REAL) &&
+                      (ge->kind == TY_INTEGER || ge->kind == TY_REAL);
+
+    if (!scalar_view &&
+        (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
+         ge->kind == TY_RECORD || ye->kind != ge->kind || !storage_of(lw, ye, &ys, &al) ||
+         !storage_of(lw, ge, &gs, &al) || ys != gs || y->count == 0 ||
+         (uint64_t)ys * y->count != (uint64_t)gs * g->count))
+    {
+        refuse(lw, d,
+               "an equivalence of another type or size than the data-element it lies on "
+               "(not measured)");
+        return;
+    }
+    if (fe_bytes_pad(L, y) || fe_bytes_pad(L, g) || !decl_bounds(d, &dims) ||
+        dims.ndims != array_dims(y->type))
     {
         refuse(lw, d,
                "an equivalence of another type or size than the data-element it lies on "

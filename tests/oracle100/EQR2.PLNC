@@ -1,0 +1,13 @@
+MODULE eqr2
+INTEGER ARRAY : stack(0:300)
+REAL : r := 1.0
+INTEGER : k1 := 9
+INTEGER : k = r
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',k)
+3 =: k
+OUTPUT(1,'F14.6',r)
+OUTPUT(1,'I8',k1)
+ENDROUTINE
+ENDMODULE

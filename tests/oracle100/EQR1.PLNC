@@ -1,0 +1,22 @@
+MODULE eqr1
+INTEGER ARRAY : stack(0:300)
+INTEGER : i2 := 45
+INTEGER : i3 := 1
+INTEGER : i4 := 2
+INTEGER : i5 := 3
+REAL : rl2 = i2
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'F14.6',rl2)
+1.5 =: rl2
+OUTPUT(1,'I8',i2)
+OUTPUT(1,'I8',i3)
+OUTPUT(1,'I8',i4)
+OUTPUT(1,'I8',i5)
+-2.25 =: rl2
+OUTPUT(1,'I8',i2)
+OUTPUT(1,'I8',i3)
+OUTPUT(1,'I8',i4)
+OUTPUT(1,'F14.6',rl2)
+ENDROUTINE
+ENDMODULE
