@@ -7192,6 +7192,13 @@ static void call_finish(emitter *em, const ir_expr *e, value *res, call_state *c
     if (res)
     {
         take(em, res, REGFIRST(e->real), (int)e->size);
+        if (e->real)
+        {
+            /* the floating out-value: F1 (D1) is stamped as W1 is for an integer one, so
+             * the next floating register given out is the next one (probe RD90 lines 29
+             * and 30: "f4 =: d" is CALL f4; F DCONV F1,D2, "f8 =: r" is D FCONR D1,F2) */
+            rm->stamp[REGFIRST(e->real)] = em->pos;
+        }
     }
     /*
      * THE OUT-VALUE OF A NARROW ROUTINE IS TRUSTED (card Q1B; owner rule 2026-10-13)

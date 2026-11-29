@@ -169,17 +169,20 @@ has been made again by the oracle (RX06 is in `e2e_nd500` now). Which nd500x cha
 looked for. RX08 prints `0   0`, which is right (it prints `n`, which is never set), and equals its
 stored `.out`. **Built 2026-11-28 (C3): RD51**, the 14 messages of `REAL PRECISION (m)` and `REAL PRECISION
 (1.5)` (the `)` is left unread and taken as a name, the `:` is dropped, the name behind it starts a new
-statement; in MANIFEST, faults 2.43). **Cross-type forms measured 2026-11-28, NOT built (probes
-`real/RD90`, `real/RD91`, the real `.diag` and `.out` beside them, in no list):** PLANC-500 G takes them all
+statement; in MANIFEST, faults 2.43). **Cross-type forms built 2026-11-29 (probes `real/RD90` to `real/RD94`, in `tests/bytes/MATCH`
+and `e2e_nd500`, byte for byte the real object and the same output):** PLANC-500 G takes them all
 with no message and the programs print the right values. The value of a CALL: `f4 =: d` is `CALL f4; IF K RET;
 F DCONV F1,D2; D2 =: d`, `f8 =: r` is `... D FCONR D1,F2; F2 =: r`; as an argument the same with
 `D2 =: R.24B:S` / `F2 =: R.24B:S`. An element of a parameter array: `a(1) =: d` is `W1 := 1B; F DCONV
 IND(B.24B)(W1),D1; D1 =: d`, `b(1) =: r` is `W2 := 1B; D FCONR IND(B.40B)(W2),F2; F2 =: r`; as an argument
-`W3 ... D3` and `W2 ... F1`. Which register the real compiler takes differs from line to line (W1/D1, W2/F2,
-W3/D3, W2/F1 in RD90 lines 21 to 24), and the rule for it is not worked out, so ours still refuses these by
-name. A REAL and a REAL8 in a `RECORD PACKED` lie at offsets 4 and 8 behind an INTEGER, as in a record that is
-not packed (RD91: `F DCONV R.4B:S,d`, `D FCONR R.10B:S,r`); ours refuses the packed layout with a REAL in it
-(BUGS.md A2) before the store is reached. Still open: REAL8 on the host and the ND-100.
+`W3 ... D3` and `W2 ... F1`. The registers (W1/D1, W2/F2, W3/D3, W2/F1 in RD90 lines 21 to 24) are the
+usual stamp rule of GIREG with D1-D4 the same entries as F1-F4 and a CALL saving every register; the one
+thing that was missing in ours: the floating out-value of a CALL stamps F1 (D1) as an integer one stamps W1,
+so the conversion goes to the next register (RD90 line 29, RD93, RD94; `src/be-nd500/regs.inc`, call_finish). A REAL and a REAL8 in a `RECORD PACKED` lie at offsets 4 and 8 behind an INTEGER, as in a record that is
+not packed (RD91: `F DCONV R.4B:S,d`, `D FCONR R.10B:S,r`); RD92 places them behind a BOOLEAN and a range: a REAL is a
+whole pack word from the next byte (R.1B), a REAL8 is placed as an array (R.6B, the next component a new
+word); built in `src/fe/layout.inc` pack_width, ND-500 only (the ND-100 is refused by name, not measured).
+Still open: a store used as the value of the other type (`show8(r =: s)`, refused by name). Still open: REAL8 on the host and the ND-100.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -740,6 +743,8 @@ host back end). Measurements with every probe line: `docs/measurements/packed-20
   size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
   the rule and the ranges that stay refused);
 - 8, 16 or 32 bits `=` a component that starts on a byte: A18.
+- a REAL (a whole pack word from the next byte) and a REAL8 (placed as an array) in a packed record
+  (probes `real/RD91`, `RD92`, 2026-11-29; BUGS.md B3). Not on the ND-100: refused, not measured.
 
 **Built, the native program** (`src/be-c/packed.inc`, included by `emit_c.c`): the same two
 places, each as the same step on the byte array - the pack word read and written as four

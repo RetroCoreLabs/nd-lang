@@ -812,6 +812,13 @@ static const program programs[] = {
     P("real/RD86"),
     P("real/RD87"),
     P("real/RD88"),
+    /* a REAL beside a REAL8: the value of a CALL, an element of an array parameter, a
+     * component of a packed record (RD90 to RD94) */
+    P("real/RD90"),
+    P("real/RD91"),
+    P("real/RD92"),
+    P("real/RD93"),
+    P("real/RD94"),
     /* the fold of REAL literals (RL28) */
     P("real/RL28"),
     /* REAL and REAL8 components of records, STANDARD routines, routine pointers and a routine inside a

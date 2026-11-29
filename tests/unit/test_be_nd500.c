@@ -431,17 +431,17 @@ static void t_output_text(void)
                                             "        if k ret\n");
 }
 
-/* The value of a call of a REAL8 routine stored into a REAL is refused: the lowering must give no unit and
- * a "not compiled yet" message on that line. Why: the real compiler converts (D FCONR), and
- * only the stores of data-elements, words of the frame, elements and operations were measured (RD62, RD82, BUGS.md
- * B3). A conversion that compiles to a plausible number with no oracle match is the one
- * outcome nobody would catch. */
+/* A store used as the value of a REAL8 argument, from a REAL, is refused: the lowering must give no
+ * unit and a "not compiled yet" message on that line. Why: the real compiler would convert (F DCONV),
+ * and that form was not measured (the value of a CALL, an element of an array parameter and a
+ * component of a packed record are: RD90 to RD94, BUGS.md B3). A conversion that compiles to a
+ * plausible number with no oracle match is the one outcome nobody would catch. */
 static void t_refuses_what_it_cannot_compile(void)
 {
     static const char src[] =
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : s\n"
-        "ROUTINE VOID,REAL8 : f\n  0.5 RETURN\nENDROUTINE\n"
-        "PROGRAM : main\nINISTACK stack\nf =: s\nENDROUTINE\nENDMODULE\n";
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r, s\nREAL8 : d\n"
+        "ROUTINE VOID,VOID (REAL8) : show8(x)\nENDROUTINE\n"
+        "PROGRAM : main\nINISTACK stack\nshow8(r =: s)\nENDROUTINE\nENDMODULE\n";
     planc_source *s = planc_source_from_buffer("refuse", src, sizeof src - 1);
     planc_result *res = planc_analyse(s, NULL);
     size_t n;

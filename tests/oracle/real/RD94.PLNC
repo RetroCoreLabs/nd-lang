@@ -1,0 +1,18 @@
+MODULE rd94
+% across REAL and REAL8: the value of a CALL converted by a store that is itself a value
+INTEGER ARRAY : stack(0:300)
+REAL : s, t
+REAL8 : d, e
+ROUTINE VOID,REAL8 : f8
+  0.5 RETURN
+ENDROUTINE
+ROUTINE VOID,REAL : f4
+  0.25 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f8 =: s =: t
+f4 =: d =: e
+OUTPUT(1,'F8.3',s) ; OUTPUT(1,'F8.3',t) ; OUTPUT(1,'F8.3',d) ; OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

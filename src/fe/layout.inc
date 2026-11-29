@@ -499,6 +499,24 @@ static int pack_width(const target_layout *L, const fe_type *t)
             return -1;
         }
         return 32;
+    case TY_REAL:
+        /*
+         * A REAL IN A PACKED RECORD IS A WHOLE WORD, A REAL8 IS PLACED AS AN ARRAY (ND-500)
+         *
+         * Rule: a REAL takes 32 bits, so it starts a new pack word at the next byte when the
+         *   word in use has bits taken, and is reached as plain bytes (rule 5 of
+         *   layout_record). A REAL8 starts at the next byte and the next component starts a
+         *   new pack word behind it (rule 3).
+         * Evidence: PLANC-500 G, tests/oracle/real RD91 (INTEGER, REAL, REAL8: R.4B and
+         *   R.10B) and RD92 (BOOLEAN, REAL, RANGE (0:7), REAL8, BOOLEAN, REAL: F MOVE ..,R.1B;
+         *   PUTBF R.5B,35B,3B; D MOVE ..,R.6B; F MOVE ..,R.17B).
+         * Limit: the ND-100 is not measured: refused.
+         */
+        if (L->machine == 100)
+        {
+            return -1;
+        }
+        return t->bits == 64 ? 0 : 32;
     case TY_ARRAY:
     case TY_RECORD:
         return 0;

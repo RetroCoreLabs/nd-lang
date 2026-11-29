@@ -941,8 +941,14 @@ static int real_store_place(const ir_expr *e)
  * floating type (probe RD82: + - * / negation ABS). */
 static int real_store_operation(const ir_expr *e)
 {
+    /* the value of a CALL and an element of an array parameter take the same way: the
+     * conversion into a register, then the store (probe RD90: "f4 =: d" is CALL f4; IF K
+     * RET; F DCONV F1,D2; D2 =: d, "a(1) =: d" is W1 := 1B; F DCONV IND(B.24B)(W1),D1;
+     * D1 =: d) */
     return e && (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
-                 e->kind == IRX_DIV || e->kind == IRX_NEG || e->kind == IRX_ABS);
+                 e->kind == IRX_DIV || e->kind == IRX_NEG || e->kind == IRX_ABS ||
+                 e->kind == IRX_CALL ||
+                 (e->kind == IRX_ELEM && e->a && e->a->kind == IRX_DESC));
 }
 
 /*

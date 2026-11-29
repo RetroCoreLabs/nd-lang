@@ -1,0 +1,26 @@
+MODULE rd92
+% a REAL and a REAL8 in a packed record behind a BOOLEAN and a range: where they lie
+INTEGER ARRAY : stack(0:300)
+TYPE pr = RECORD PACKED
+  BOOLEAN : b
+  REAL : cx
+  INTEGER RANGE (0:7) : k
+  REAL8 : cy
+  BOOLEAN : c
+  REAL : cz
+ENDRECORD
+pr : q
+REAL : r
+REAL8 : d
+PROGRAM : main
+INISTACK stack
+1.5 =: q.cx
+2.5 =: q.cy
+0.5 =: q.cz
+3 =: q.k
+q.cx =: d
+q.cy =: r
+q.cz + r =: r
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'F8.3',r) ; OUTPUT(1,'I4',q.k) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
