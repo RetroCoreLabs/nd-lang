@@ -2417,7 +2417,8 @@ repository, the line `[ENTF] Using fixed data area at B=0x%08X, args=%u, ret=0x%
 emulator trace output, not the program's nor SINTRAN's, and it is in `T1106.out` because the
 oracle script keeps the emulator's whole console. That is a defect of nd500x (a trace line on
 the program's console) and is not fixed in this repository; the host does not print it.
-Even with that text gone the line stays different: `01000000103` is the return address
+**2026-11-30:** nd500x 85c2af6 prints the line only when the trace is on, and `T1106.out` was made
+again with `tests/tutorial/run.sh` (no `[ENTF]` text now). Still the line stays different on the host: `01000000103` is the return address
 `0x08000043` in the linked domain, which the host program does not have. T1106 stays on
 `HOST-OPEN` under this entry.
 

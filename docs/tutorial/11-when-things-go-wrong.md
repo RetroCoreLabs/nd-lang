@@ -338,12 +338,12 @@ ENDMODULE
 <!-- file: ch11/T1106.out -->
 ```text
 before the ASSERT
-ASSERT VIOLATION AT 01000000103[ENTF] Using fixed data area at B=0x08000530, args=0, ret=0x08000043
+ASSERT VIOLATION AT 01000000103
 ```
 
 The program's own part of that line is `ASSERT VIOLATION AT ` and eleven octal digits, an
-address in the program (`docs/host/measurements.md`, section 5). The text from `[ENTF]` on is the emulator
-talking, not the program. "after the ASSERT" was never printed.
+address in the program (`docs/host/measurements.md`, section 5). Until 2026-11-30 the emulator nd500x
+added a debug line of its own behind it; it no longer does. "after the ASSERT" was never printed.
 
 ## Why ON OVERFLOW never runs
 

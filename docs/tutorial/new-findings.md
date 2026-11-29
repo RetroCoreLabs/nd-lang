@@ -235,7 +235,7 @@ second call) prints 14 (`ch10/T1002`).
 | `'I4$'` prints as `'I4'` | `ch04/T0406` |
 | `AL17` of an 18-character text: the first 17 characters, then a blank and 16 asterisks | seen while writing `ch13/T1302`; `ch04/T0403` has the `AL3` case |
 | Devices 0 and 2 print on the terminal like device 1 (**emulator only**) | `ch04/T0411` |
-| A failed `ASSERT` without a handler: the log holds `ASSERT VIOLATION AT 01000000103` and, on the same line, nd500x's own `[ENTF] Using fixed data area ...` (the emulator's text is in the `.out`) | `ch11/T1106` |
+| A failed `ASSERT` without a handler: the log holds `ASSERT VIOLATION AT 01000000103` (until 2026-11-30 nd500x added its own `[ENTF]` debug line behind it; nd500x 85c2af6 prints it only with the trace on) | `ch11/T1106` |
 
 ## F. Not followed up
 
