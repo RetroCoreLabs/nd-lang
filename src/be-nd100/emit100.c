@@ -875,6 +875,7 @@ static int real_no_call(const ir_expr *e);
 static void real_store(emitter *em, const ir_expr *st);
 static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static void statement_output_real(emitter *em, const ir_stmt *s);
+static int r8_statement(emitter *em, const ir_stmt *s); /* emit100_real8.inc */
 static void statement_output_text(emitter *em, const ir_stmt *s);
 static void input_int(emitter *em, const ir_stmt *s, int value);
 static void input_text(emitter *em, const ir_stmt *s);
@@ -3344,6 +3345,10 @@ static void statement(emitter *em, const ir_stmt *s)
     on_statement_start(em, s); /* emit100_on.inc: the words of the stack element */
     pair_t_drop(em);           /* emit100_pair.inc: no T that waits goes over a statement */
     statement_incr_flag(em, s);
+    if (r8_statement(em, s)) /* a REAL8 in the statement: emit100_real8.inc */
+    {
+        return;
+    }
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -3757,6 +3762,10 @@ static void print_routine(emitter *em)
 /* ---- REAL: T,A,D, LDF STF FAD FSB FMU FDV ------------------------------------------------ */
 
 #include "emit100_real.inc"
+
+/* ---- REAL8: four words, the 5D... routines of the library -------------------------------- */
+
+#include "emit100_real8.inc"
 
 /* ---- a WRITE parameter copied back into an element or a component ------------------------ */
 

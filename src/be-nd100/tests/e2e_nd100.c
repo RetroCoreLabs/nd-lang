@@ -187,6 +187,10 @@ static const char *const must[] = {
     "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05", "RM01", "RM02", "RM03", "RM04", "RM05",
     "RM08", "RH02", "RH04", "RN01", "RN02", "RN03", "RN04", "RP01", "RP05", "RH03", "RQ01",
     "RQ02", "RM06", "RK01",
+    /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
+     * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
+     * an INTEGER and a REAL, OUTPUT (R8N01, RD01) */
+    "R8N01", "RD01",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

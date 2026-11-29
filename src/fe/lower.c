@@ -626,20 +626,26 @@ static int real_type_here(const lowerer *lw, const fe_type *t)
 {
     if (lw->res->opt.data_layout == 100)
     {
-        /* the ND-100 has the 32-bit REAL only (REAL8 is refused by name, BUGS.md nd100 D45) */
-        return t && t->kind == TY_REAL && t->bits != 64;
+        /* the ND-100: REAL (three words) and REAL8 (four words, the 5RCVD form; probes
+         * tests/oracle100 R8N01, RD01; BUGS.md B3). The ND-100 back end builds the REAL8
+         * forms that were measured and refuses the rest by name (emit100_real8.inc). */
+        return t && t->kind == TY_REAL;
     }
     /* the ND-500: REAL and REAL8 (BUGS.md B3) */
     return real_type(lw, t);
 }
 
-/* The class of a REAL where real_type_here() said yes: the ND-100 has IR_REAL_F only (three
- * words), the ND-500 asks real_class(). */
+/* The class of a REAL where real_type_here() said yes: on the ND-100 IR_REAL_F for a REAL (three
+ * words) and IR_REAL_D for a REAL8 (four words), the ND-500 asks real_class(). */
 static int real_class_here(const lowerer *lw, const fe_type *t)
 {
     if (lw->res->opt.data_layout == 100)
     {
-        return real_type_here(lw, t) ? IR_REAL_F : 0;
+        if (!real_type_here(lw, t))
+        {
+            return 0;
+        }
+        return t->bits == 64 ? IR_REAL_D : IR_REAL_F;
     }
     return real_class(lw, t);
 }
@@ -906,6 +912,23 @@ static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int
     if (!e || !e->real || !want || e->real == want)
     {
         return e;
+    }
+    if (want == IR_REAL_D && e->kind == IRX_CONST && lw->res->opt.data_layout == 100)
+    {
+        /* the ND-100: a REAL literal where a REAL8 is wanted is the four words of the 5RCVD
+         * form (probe tests/oracle100 R8N01: "1.5 =: d" stores 040140 0 0 0, the words that
+         * nd100_real_wide makes for OUTPUT of the literal) */
+        ir_expr *c;
+        if (!e->has_wide)
+        {
+            refuse(lw, n, "a REAL8 literal outside the range derived on the ND-100 (BUGS.md nd100 D45)");
+            return NULL;
+        }
+        c = new_real_cls(lw, IRX_CONST, IR_REAL_D);
+        c->has_wide = 1;
+        memcpy(c->wide, e->wide, sizeof c->wide);
+        c->hi = 2; /* the four words are in `wide` */
+        return c;
     }
     if (want == IR_REAL_D && e->kind == IRX_CONST && literal_double(lw, n, &d, allow_name))
     {
@@ -1389,8 +1412,8 @@ static int dbg_type_put(const lowerer *lw, const fe_type *t, const fe_sym *y, in
     {
         /* a floating value, in the machine's own format (docs/debug-types.md, "real N"): the
          * ND-500 REAL of 4 bytes and REAL8 of 8 (ND-05.009.4 7.2.5), the ND-100 REAL of three
-         * words (6 bytes, real_type_here). A REAL8 of the ND-100 is refused by the compiler
-         * (BUGS.md nd100 D45) and has no text. */
+         * words (6 bytes, real_type_here). A REAL8 of the ND-100 (four words, the 5RCVD form)
+         * has no debugger text yet (BUGS.md B3). */
         uint32_t rs = 0;
         if (lw->res->opt.data_layout == 100)
         {
@@ -5837,11 +5860,12 @@ static ir_expr *convert_real(lowerer *lw, const fe_node *n, ir_expr *a, const fe
         c->a = a;
         return c;
     }
-    if (real_type(lw, to) && a->real && real_class(lw, to) != a->real)
+    if (real_type_here(lw, to) && a->real && real_class_here(lw, to) != a->real)
     {
-        /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62) */
+        /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62); on the ND-100
+         * 5RCVD and 5DCVR (tests/oracle100 RD01, emit100_real8.inc) */
         ir_expr *c = new_real_cls(lw, a->real == IR_REAL_F ? IRX_FTOD : IRX_DTOF,
-                                  real_class(lw, to));
+                                  real_class_here(lw, to));
         c->a = a;
         return c;
     }

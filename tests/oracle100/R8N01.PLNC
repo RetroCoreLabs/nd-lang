@@ -1,0 +1,12 @@
+MODULE r8n01
+% REAL8 on the ND-100: a literal store, a copy, an add, OUTPUT
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+PROGRAM : main
+INISTACK stack
+1.5 =: d
+d =: e
+d + e =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

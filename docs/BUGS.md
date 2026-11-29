@@ -191,14 +191,23 @@ host back end, built 2026-11-29:** a REAL8 parameter in its 8-byte slot, a REAL8
 (`planc_d1` of `runtime/planc_core.c`); `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`,
 `RD88`, `RD90` to `RD95` print on the host what the real ND-500 program prints (`e2e_host`). Still open on the
 host: `R8A03` (a WRITE parameter whose argument is not a plain data-element, refused for every type) and `RD87`
-(a REAL as the argument of a WRITE or READ WRITE parameter of REAL8). Still open: REAL8 on the ND-100 (not
-measured; BUGS.md nd100 D45 and PLAN B6). **On the ND-100 the cross-type forms of RD90 and RD95 are refused by
-name (2026-11-29):** the value of a CALL, an element of an array parameter and a store as the REAL beside a
-REAL8 are taken by `real_store_operation` for PLANC-500 G only; for machine 100 they return "not measured".
-The real PLANC-100 F takes RD90 with no message and the program prints `1.500 2.500 / 1.500 / 2.500 / 0.250 /
-0.750 / 0.250 0.750` (`tests/oracle100/RD90.PLNC`, `.diag`, `.out`, run 2026-11-29 with
-`tools/oracle/run-probes100.sh`); its object is not read. Ours stops each line by name, and the ND-100 back end
-refuses a REAL8 routine heading too.
+(a REAL as the argument of a WRITE or READ WRITE parameter of REAL8).
+
+**REAL8 on the ND-100, first slice built 2026-11-29 (probes `tests/oracle100` `R8N01` and `RD01`, the real
+objects in `tests/nd100-golden`, ours byte for byte the same; in the `must` list of `e2e_nd100`;
+`docs/measurements/real8-nd100-2026-11-29.md`):** a REAL8 is four words in memory in the 55-bit form of 5RCVD
+(1.5 is `040140 0 0 0`), with no registers: every operation is a call of the library with addresses, and the
+library gives back the address of its own four words in A. Built (`src/be-nd100/emit100_real8.inc`): a REAL
+literal stored into a REAL8 data-element of the module, a copy, `+ - *` of two data-elements, a worked-out left
+operand, the relation `<` (5DCMP), `n CONVERT REAL8` (5ICVD), `r CONVERT REAL8` (5RCVD), `d CONVERT REAL`
+(5DCVR), `d CONVERT INTEGER` into a 16-bit data-element (5DCVI), OUTPUT. **Still refused by name on the
+ND-100** (`this form of REAL8 on the ND-100 (not measured, BUGS.md B3)`): `/` (not measured), the relations
+other than `<` (only `<` was measured: what 5DCMP leaves in A for the others is not), a worked-out right operand, locals, parameters, in-values and out-values (RD90 and RD95: `a routine with this kind of heading`,
+`a store of this kind of REAL into a REAL8 (not measured)` and the other way), arrays, records, start values (`this kind of start value`), INPUT, `**`, negation, `ABS`, and
+the cross-type forms of RD90 and RD95 (the value of a CALL, an element of an array parameter and a store as
+the REAL beside a REAL8: `real_store_operation` takes them for PLANC-500 G only). The real PLANC-100 F takes
+RD90 and RD95 with no message; their output is in `tests/oracle100/RD90.out` and `RD95.out` (run 2026-11-29
+with `tools/oracle/run-probes100.sh`); their code lists are not read yet.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
