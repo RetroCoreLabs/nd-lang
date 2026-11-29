@@ -1052,6 +1052,71 @@ static void rec_velem_load(emitter *em, const comp *c)
     insn(em, "lda ,x %d", c->k);
 }
 
+/*
+ * TWO COMPONENTS OF ELEMENTS OF AN ARRAY OF RECORDS, BOTH WITH A WORKED-OUT INDEX, ADDED
+ *
+ * Rule: "a(i).cb + a(i - 1).ca" works both indexes out first, the left one, then the right
+ *   one, each multiplied and saved in a word of the stack element; then T takes the left
+ *   one, X the address, LDA the component, and the same for the right one with ADD:
+ *       LDA ,B i ; SHA 1 ; STA ,B t1 ; LDA ,B i ; AAA -1 ; SHA 1 ; STA ,B t2 ;
+ *       LDT ,B t1 ; LDX ,B a ; RADD ST DX ; LDA ,X 1 ;
+ *       LDT ,B t2 ; LDX ,B a ; RADD ST DX ; ADD ,X 0
+ * Evidence: PLANC-100 F, tests/oracle100 LRA6 line 11 (a an array of records of two words
+ *   that is a parameter, real code 471-522) and LRA5 line 14 ("ga(i,j).ca + ra(i,j).cb",
+ *   ga of the module, ra of the routine: the same, with LDX of the word of the list for ga).
+ *   The same line goes on with a sum on the left: "... + ra(1,j).ca" is the sum saved,
+ *   STA ,B t1, the index into t2, then LDA ,B t1 ; LDT ,B t2 ; LDX ,B ra ; RADD ST DX ;
+ *   ADD ,X 0 (LRA5 real code 567-600).
+ * Limit: "+" only, records of more than one word; on the left an element as above or a sum,
+ *   difference or product. Every other pair is refused by binary_early.
+ */
+static int rec_velem_pair(emitter *em, int kind, const ir_expr *a, const ir_expr *b)
+{
+    comp ca;
+    comp cb;
+    int t1;
+    int t2;
+    int left_elem;
+    if (kind != IRX_ADD || !rec_comp(em, b, &cb, 0) || !cb.velem || cb.re.rs == 1)
+    {
+        return 0;
+    }
+    left_elem = rec_comp(em, a, &ca, 0) && ca.velem;
+    if (left_elem ? ca.re.rs == 1
+                  : (a == NULL || a->size != 2 || has_store(a) ||
+                     (a->kind != IRX_ADD && a->kind != IRX_SUB && a->kind != IRX_MUL)))
+    {
+        return 0;
+    }
+    if (left_elem ? !rec_velem_index(em, &ca.re) : (eval(em, a), em->why != NULL))
+    {
+        return 1;
+    }
+    t1 = temp_get(em);
+    insn(em, "sta ,b %d", t1);
+    if (rec_velem_index(em, &cb.re))
+    {
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        if (left_elem)
+        {
+            insn(em, "ldt ,b %d", t1);
+            rec_velem_x(em, &ca.re, 1);
+            insn(em, "lda ,x %d", ca.k);
+        }
+        else
+        {
+            insn(em, "lda ,b %d", t1);
+        }
+        insn(em, "ldt ,b %d", t2);
+        rec_velem_x(em, &cb.re, 1);
+        insn(em, "add ,x %d", cb.k);
+        temp_put(em);
+    }
+    temp_put(em);
+    return 1;
+}
+
 /* 1 if the value of a store can be loaded after the index of the place (a constant, a
  * data-element, a component reached without A); 0 for a sum, difference or product that
  * waits; -1 for anything else. */

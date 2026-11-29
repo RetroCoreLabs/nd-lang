@@ -496,7 +496,12 @@ static int is_rladdr(const ir_expr *x)
     p = x->a;
     if (p->kind == IRX_ELEM)
     {
-        return p->size == 1 && (p->a->kind == IRX_VAR || p->a->kind == IRX_LOCAL) &&
+        /* (an array of records that is a parameter: the address for index 0 is the first
+         * word of its descriptor - BY RLADDR IND(B.24B)(W2), tests/oracle/be RAR2 line 10
+         * and RAR4 lines 10 and 11) */
+        return p->size == 1 &&
+               (p->a->kind == IRX_VAR || p->a->kind == IRX_LOCAL ||
+                (p->a->kind == IRX_DESC && !p->a->var)) &&
                p->a->shape == 0;
     }
     return x->rec_addr && ((p->kind == IRX_VAR && p->shape == 1) || p->kind == IRX_LOCAL ||
@@ -1694,6 +1699,10 @@ static void asm_rladdr_elem(emitter *em, const ir_expr *q, value *inner)
     if (q->a->kind == IRX_VAR)
     {
         sym_text(q->a, tmp, sizeof tmp);
+    }
+    else if (q->a->kind == IRX_DESC)
+    {
+        snprintf(tmp, sizeof tmp, "ind(b.%" PRId64 ")", (int64_t)q->a->value);
     }
     else
     {

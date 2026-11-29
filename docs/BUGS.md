@@ -189,9 +189,12 @@ s; F DCONV F1,D2; D2 =: d`, `show8(r =: s)` the same with `D2 =: R.24B:S`, `d =:
 D FCONR D1,F2; F2 =: r`; the same as the value of RETURN (`src/fe/lower.c`, real_store_operation). **REAL8 on the
 host back end, built 2026-11-29:** a REAL8 parameter in its 8-byte slot, a REAL8 in-value and out-value in D1
 (`planc_d1` of `runtime/planc_core.c`); `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`,
-`RD88`, `RD90` to `RD95` print on the host what the real ND-500 program prints (`e2e_host`). Still open on the
-host: `R8A03` (a WRITE parameter whose argument is not a plain data-element, refused for every type) and `RD87`
-(a REAL as the argument of a WRITE or READ WRITE parameter of REAL8).
+`RD88`, `RD90` to `RD95` print on the host what the real ND-500 program prints (`e2e_host`). **Built the same day
+on the host** (`src/be-c/emit_c.c`, `gen_call_copy_back`; both in `e2e_host`): `R8A03`, a REAL8 array element as a
+WRITE argument - the real code works the index out AFTER the call (`CALL ...; W2 := 2B; R := B.10B:S; D MOVE
+R.24B:S,m(W2)`, real line 31), and so does ours; an element of another size as a WRITE argument stays refused (not
+measured, RA03). `RD87`, a REAL for a REAL8 WRITE or READ WRITE parameter and the other way: one conversion on each
+way, `F DCONV r,D1; D1 =: R.24B:S` before the call and `D FCONR R.24B:S,r` or `F DCONV R.24B:S,d` after it.
 
 **REAL8 on the ND-100, built 2026-11-29 in two slices (probes `tests/oracle100` `R8N01` to `R8N11` and `RD01`,
 the real objects in `tests/nd100-golden`, ours byte for byte the same; in the `must` list of `e2e_nd100`;
@@ -2529,9 +2532,8 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    `RD01`, `RD50`, `RD52` to `RD55`, `RD62`, `RD65`, `RD70`, `RD71`, `RD82`, `RD86`), `tutorial_host`
    `ch17/T1702`. Built 2026-11-29: a REAL8 parameter (its 8-byte slot), in-value and out-value
    (D1, `planc_d1`): `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`, `RD88`,
-   `RD90` to `RD95` in `e2e_host`. Still refused by name by `src/be-c/emit_c.c`: `R8A03` (a WRITE
-   parameter whose argument is not a plain data-element, every type), `RD87` (a REAL argument of a
-   REAL8 WRITE or READ WRITE parameter, the conversion on the way back); INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
+   `RD90` to `RD95` in `e2e_host`; `R8A03` and `RD87` the same day (B3). Still refused by name by
+   `src/be-c/emit_c.c`: INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
    OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`: `RD56`, `RD57`,
    `RD59`, `RD66` to `RD69`, `RD72`, `RD73`); `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
@@ -4337,7 +4339,7 @@ compared word for word in `tests/unit/test_diag_text.c`, FI12 through `tests/ora
 another element type (REAL, INTEGER4, a record) was not measured; on the ND-100 the lowering still refuses it
 by name.
 
-### D48 - Probes measured 2026-11-29 for E7, E2b and INPUT that ours did not compile (OPEN: LRA3, LRA4)
+### D48 - Probes measured 2026-11-29 for E7, E2b and INPUT that ours did not compile (FIXED 2026-11-29)
 
 Each is in `tests/oracle100` with the real `.diag` and `.out`, and the real object and program are in
 `tests/nd100-golden`, so the golden sweep (`tools/oracle/nd100-diff/sweep.sh`) lists every one by name until it is
@@ -4359,13 +4361,28 @@ INPUT section):
 - **LRA2** a whole element of an array of records in a routine copied: `SAX 2 ; LDD I ,B ,X -170 ; SAX 6 ; STD I ,B ,X
   -170`.
 
-**Still open, refused by name:**
-- **LRA3** an array of records with two dimensions in a routine (`ra(2,3).cb`): the front end (`record_where` in
-  `src/fe/lower.c`) does not take it, for the ND-500 too. Real output 12.
-- **LRA4** an array of records as a parameter (`ROUTINE VOID,INTEGER (prec ARRAY) : rr(a)`): the front end refuses the
-  heading, for the ND-500 too. Real output 11.
-To close: the front end first, with the same probe on PLANC-500 G (`run-probes.sh`) so the ND-500 code is measured too,
-then the ND-100 back end.
+**Built 2026-11-29, second round** (each probe on both machines; ND-500 bytes equal to the real PLANC-500 G object,
+`tests/bytes/MATCH` `be/RAR1` to `be/RAR4`, the same output on the host, `e2e_host`; ND-100 objects equal to the real
+PLANC-100 F object, `tests/nd100-golden`, in the list of `e2e_nd100`):
+- **LRA3 / be RAR1** an array of records with two dimensions in a routine, constant indexes. Cause: `record_elem_where`
+  in `src/fe/lower.c` took one dimension only. Fix: the index of two dimensions as for an array of words
+  (`dims_index`). The ND-500 has `W2 := 110B; BY RLADDR B.-4B(W2)`, a negative B displacement of five bytes that the
+  length table of `src/be-nd500/jumps.c` did not know (nd500-as: `b.-4(r2)` is DD and four bytes); the ND-100 has
+  `LDX ,B -170 ; AAX 22 ; STA ,X 1`.
+- **LRA4 / be RAR2** an array of records as a parameter, constant indexes. Cause: the heading took a descriptor only for
+  an array of scalars, and `is_rladdr` of the ND-500 back end knew no descriptor as the base. Fix: the descriptor of
+  three words for an array of records too (`record_array_argument`), the element through its first word: ND-500
+  `W2 := 20B; BY RLADDR IND(B.24B)(W2)`.
+- **LRA5 / be RAR3** two dimensions with worked-out indexes, in a routine and of the module. ND-100: the index in 16
+  bits, `LDA ,B i ; MPY (word) ; ADD ,B j ; SHA 1` (`record_index2_100`); the sum of two such components, and a sum
+  plus one (`rec_velem_pair`, `src/be-nd100/emit100_rec.inc`).
+- **LRA6 / be RAR4** an array of records as a parameter with worked-out indexes: `a(i).cb + a(i - 1).ca` is both
+  indexes into words of the stack element first, then the two loads.
+- **LRA7** the length of a row of an array of records with two dimensions is ONE word of the list per array, shared by
+  all its uses; a second array of the same length has its own word.
+
+**Still open, refused by name:** an array of records with two dimensions as a parameter; an array of records declared
+in a routine on the ND-100 passed as an argument; two such components with another operator than `+`.
 - Not measured, refused by name in `reca_velem_binop`: such an element on the left of `/` or of a relation, MOD, a BYTES
   element as an operand, a record of one word as an operand; a store into an array in a record of one word.
 

@@ -1,0 +1,21 @@
+MODULE rar3
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+prec ARRAY ARRAY : ga(1:2,0:3)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : rr(i, j)
+  prec ARRAY ARRAY : ra(1:2,1:3)
+  i + j =: ra(i,j).cb
+  4 =: ra(1,j).ca
+  i =: ga(i,j).ca
+  ga(i,j).ca + ra(i,j).cb + ra(1,j).ca RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rr(2,3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

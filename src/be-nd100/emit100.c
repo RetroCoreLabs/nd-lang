@@ -846,6 +846,7 @@ static int rec_velem_operand(const ir_expr *e);
 /* the kind for reca_velem_binop of the two sides of a relation */
 #define RECA_REL (-1)
 static int reca_velem_binop(emitter *em, int kind, const ir_expr *a, const ir_expr *b);
+static int rec_velem_pair(emitter *em, int kind, const ir_expr *a, const ir_expr *b);
 static void rec_operand(emitter *em, const char *op, const ir_expr *e);
 static int rec_is_address(const ir_expr *e, int slot_is_address);
 static void rec_addr_eval(emitter *em, const ir_expr *e);
@@ -1526,6 +1527,11 @@ static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const i
     }
     /* (n + 1) + ar(i).bi(2), ar(i).bi(2) - (n - 1): DRU2, DRU5 to DRU7 (emit100_rec.inc) */
     if (!is_simple(em, a) && !is_simple(em, b) && reca_velem_binop(em, e->kind, a, b))
+    {
+        return 1;
+    }
+    /* a(i).cb + a(i - 1).ca, and a sum + ra(1,j).ca: tests/oracle100 LRA6, LRA5 */
+    if (rec_velem_operand(b) && !is_simple(em, a) && rec_velem_pair(em, e->kind, a, b))
     {
         return 1;
     }

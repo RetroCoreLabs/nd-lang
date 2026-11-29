@@ -45,8 +45,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] C1 PC: `r ** n` (B4; T1704 - the FPU double multiply rounding, BUGS.md H21 item 2; T1601, T1702, T1705, T1708
       pass); the programs in `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14,
       A15, A17), inline assembly (A18), T1406 (A22); T1014 on the PC runs past its storage (H23).
-- [ ] C2 ND-100: REAL leftovers (B6; REAL8: what BUGS.md B3 lists as refused on the ND-100), the INPUT forms still refused (BUGS.md D46), arrays of records in routines with two dimensions or as a parameter (BUGS.md D48: LRA3, LRA4)
-      (E7), routines inside routines (E10).
+- [ ] C2 ND-100: REAL leftovers (B6; REAL8: what BUGS.md B3 lists as refused on the ND-100), the INPUT forms still refused (BUGS.md D46)
+      and routines inside routines (E10).
 - [ ] C4 The 41 tutorial programs with no output to compare. 38 the real PLANC-500 G refuses with an ERROR (the
       program is there to show the message; its .diag is the real output, checked by the unit case
       diag_text.messages_match_tutorial_without_output, T1212 open in TEXT-OPEN). 3 compile clean and still have no

@@ -1,0 +1,19 @@
+MODULE lra6
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+prec ARRAY : ga(1:4)
+INTEGER : x
+ROUTINE VOID,INTEGER (prec ARRAY, INTEGER) : rr(a, i)
+  i + 10 =: a(i).cb
+  a(i).cb + a(i - 1).ca RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+6 =: ga(2).ca
+rr(ga, 3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

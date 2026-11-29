@@ -2170,6 +2170,15 @@ static txt gen_call_standard(cg *g, const ir_expr *e, txt in_value)
     return r;
 }
 
+/* A WRITE or READ WRITE argument that is a REAL of the other floating type than the
+ * parameter: the slot is 8 bytes for a REAL8, 4 for a REAL (probe real/RD87; the same test
+ * as arg_mixed of src/be-nd500/regs.inc). */
+static int arg_mixed(const ir_arg *a)
+{
+    return (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) && a->e && a->e->real &&
+           a->e->real != (a->size == 8 ? IR_REAL_D : IR_REAL_F);
+}
+
 /* gen_call: the values that need code are worked out before the parameter block is touched.
  * Returns 1 when a parameter is copied back after the call. */
 static int gen_call_prepare(cg *g, const ir_expr *e, int *have, txt *value, txt (*desc)[3])
@@ -2186,8 +2195,22 @@ static int gen_call_prepare(cg *g, const ir_expr *e, int *have, txt *value, txt 
             build_sub_array(g, a->e, desc[i]);
             have[i] = 1;
         }
-        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
-            (a->e->real == IR_REAL_D || !is_operand(a->e, a->size)))
+        if (a->mode == IRA_READWRITE && arg_mixed(a))
+        {
+            /* READ WRITE of the other floating type: the value is converted into the slot's
+             * type first, F DCONV r,D1; D1 =: R.24B:S (PLANC-500 G, probe real/RD87) */
+            if (a->size == 8)
+            {
+                value[i] = mk("planc_d_from_f(%s)", operand(g, a->e, 4).s);
+            }
+            else
+            {
+                value[i] = mk("planc_d_to_f(%s)", operand(g, a->e, 8).s);
+            }
+            have[i] = 1;
+        }
+        else if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
+                 (a->e->real == IR_REAL_D || !is_operand(a->e, a->size)))
         {
             value[i] = gen(g, a->e);
             have[i] = 1;
@@ -2223,7 +2246,7 @@ static void gen_call_store_args(cg *g, const ir_expr *e, int *have, txt *value, 
         {
             continue;
         }
-        else if (a->size == 8 && a->e->real == IR_REAL_D && have[i])
+        else if (a->size == 8 && (a->e->real == IR_REAL_D || arg_mixed(a)) && have[i])
         {
             store(g, 8, slot, value[i].s); /* D1 =: R.x: the 8-byte slot of a REAL8 */
         }
@@ -2263,6 +2286,34 @@ static void gen_call_copy_back(cg *g, const ir_expr *e)
         const ir_arg *a = &e->args[i];
         if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
         {
+            continue;
+        }
+        if (arg_mixed(a) && (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL))
+        {
+            /* the slot of the other floating type goes back with one conversion:
+             * R := B.10B; D FCONR R.24B:S,r  or  F DCONV R.24B:S,d (probe real/RD87) */
+            if (a->size == 8)
+            {
+                out(g, "    planc_st4(%s, planc_d_to_f(planc_ld8(%s + %" PRIu64 "u)));\n",
+                    direct_addr(g, a->e).s, base, (uint64_t)a->offset);
+            }
+            else
+            {
+                out(g, "    planc_st8(%s, planc_d_from_f(planc_ld4(%s + %" PRIu64 "u)));\n",
+                    direct_addr(g, a->e).s, base, (uint64_t)a->offset);
+            }
+            continue;
+        }
+        if (a->e->kind == IRX_ELEM && a->e->size == a->size && a->size == 8)
+        {
+            /* an element of an array: its index is worked out AFTER the call, and the slot
+             * is moved into it - "seven(m(i, j))" with a REAL8 WRITE parameter is CALL ...;
+             * W2 := index; R := B.10B:S; D MOVE R.24B:S,m(W2) (PLANC-500 G, probe
+             * real/R8A03 line 31). Measured for REAL8 elements only; the other sizes are
+             * not measured and stay refused. */
+            prep pr = place_prepare(g, a->e);
+            out(g, "    planc_st%d(%s, planc_ld%d(%s + %" PRIu64 "u));\n", a->size,
+                place_addr(g, a->e, pr).s, a->size, base, (uint64_t)a->offset);
             continue;
         }
         if (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL)

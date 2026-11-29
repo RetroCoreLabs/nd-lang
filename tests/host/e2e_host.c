@@ -436,10 +436,10 @@ static const program programs[] = {
     /* REAL8 on the host (BUGS.md H21): the D arithmetic of runtime/planc_real.c in the
      * 64-bit word, W DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR (the
      * probes of docs/measurements/real8-2026-10-19.md 1), a REAL8 parameter in its 8-byte
-     * slot and a REAL8 in-value and out-value in D1 (planc_d1). Not here, each refused by name:
-     * R8A03 (a WRITE parameter whose argument is not a plain data-element, refused for every
-     * type as RA03), RD87 (a REAL as the argument of a WRITE or READ WRITE parameter of REAL8:
-     * the conversion on the way back is not built on the host),
+     * slot and a REAL8 in-value and out-value in D1 (planc_d1), a REAL8 element as a WRITE
+     * argument (R8A03: the index worked out after the call), a REAL for a REAL8 WRITE or READ
+     * WRITE parameter and the other way (RD87: one conversion on each way). Not here, each
+     * refused by name:
      * R8X01, RD63 (`**`), R8X03 to R8X05, RD74 (INPUT
      * into a REAL8), RD56, RD57, RD59, RD66 to RD69, RD72, RD73 (OUTPUT of the eight bytes
      * behind $REAL-PRECISION 8 or more). */
@@ -469,6 +469,8 @@ static const program programs[] = {
     P("real/RD82"),
     P("real/RD86"),
     P("real/R8A02"),
+    P("real/R8A03"),
+    P("real/RD87"),
     P("real/R8P01"),
     P("real/R8P02"),
     P("real/R8P03"),
@@ -522,6 +524,12 @@ static const program programs[] = {
     P("be/PKU07"),
     P("be/PKU08"),
     P("be/PKU09"),
+    /* arrays of records with two dimensions in a routine, and an array of records as a
+     * parameter (BUGS.md D48) */
+    P("be/RAR1"),
+    P("be/RAR2"),
+    P("be/RAR3"),
+    P("be/RAR4"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"),
     H("HST02"),

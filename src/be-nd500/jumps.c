@@ -312,7 +312,14 @@ static int cut_index(span *s)
  *   the kind "w1 := b.252" 2 bytes, "w1 := b.256" 4 bytes, "h1 := $65535" 4 bytes,
  *   "by1 := $255" 3 bytes). tests/bytes/lengths_nd500.c checks all of it again on every
  *   probe.
- * Limit: anything not in the table - a negative displacement from B, a displacement above
+ *     b.n, b.n(rN)  n below 0                   5   (C3 / DD and four bytes: nd500-as
+ *                                                   for b.-4, b.-4(r2) and b.-129(r2),
+ *                                                   assembled 2026-11-29; PLANC-500 G has
+ *                                                   BY RLADDR B.37777777774B(W2), seven
+ *                                                   bytes, for an element of an array of
+ *                                                   records with two dimensions in a
+ *                                                   routine, tests/oracle/be RAR1 line 10)
+ * Limit: anything not in the table - a displacement above
  *   65535, "r.n(rN)" (nd500-as refuses it), a constant where the instruction writes a
  *   result - gives -1, and the caller stops with the line. `cls` is the data type of
  *   the operand: 'B', 'H', 'W'; 'D' a place that is written to or an address (no
@@ -452,6 +459,10 @@ static int operand_length(span op, char cls)
         if (number(t, &v) != t.n)
         {
             return -1;
+        }
+        if (v < 0 && op.p[0] == 'b')
+        {
+            return 5; /* b.-n and b.-n(rN): C3 / DD and four bytes (see the table above) */
         }
         if (indexed)
         {

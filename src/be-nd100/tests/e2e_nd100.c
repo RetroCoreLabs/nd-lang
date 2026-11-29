@@ -551,6 +551,10 @@ static const char *const must_object[] = {
     "LX3", "LX5", "LX5M", "LXR1", "LXC", "LRA1",
     /* a whole element of an array of records in a routine copied: SAX ; LDD I ,B ,X (LRA2) */
     "LRA2",
+    /* arrays of records with two dimensions in a routine and of the module, constant and
+     * worked-out indexes, one list word for the length of a row per array (LRA3, LRA5, LRA7);
+     * an array of records as a parameter, constant and worked-out indexes (LRA4, LRA6) */
+    "LRA3", "LRA4", "LRA5", "LRA6", "LRA7",
     /* the pair that held the left operand of a 32-bit *, / or MOD stays taken to the end of the
      * statement, so the product and the index of the target element go to the next words (LX2P,
      * LX2M and QS01 to QS32; BUGS.md nd100 D13c, docs/measurements/product-slot-nd100-2026-10-21.md)

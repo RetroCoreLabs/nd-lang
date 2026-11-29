@@ -1848,8 +1848,13 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             }
         }
         else if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 &&
-                 elem_scalar_or_real(lw, pt->base, &s))
+                 (elem_scalar_or_real(lw, pt->base, &s) ||
+                  (pt->base && pt->base->kind == TY_RECORD && pt->base->rec_size)))
         {
+            /* (an ARRAY of records is passed with the same three-word descriptor: the
+             * address for index 0, the lowest and the highest index - PLANC-500 G, probe
+             * tests/oracle/be RAR2: W1 := address; W1 =: R.24B:S; W SET1 R.30B:S;
+             * W MOVE 4B,R.34B:S; and PLANC-100 F, tests/oracle100 LRA4) */
             at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)desc;
@@ -3517,51 +3522,162 @@ static int is_ind_call(const fe_node *n)
 static void record_through(lowerer *lw, recloc *loc);
 static ir_expr *record_block(lowerer *lw, const recloc *loc);
 
+/*
+ * THE INDEX OF AN ELEMENT OF AN ARRAY OF RECORDS WITH TWO DIMENSIONS, ON THE ND-100
+ *
+ * Rule: first * length of the second dimension + second, worked out in 16 bits (one word)
+ *   and widened after; a constant first index is multiplied when the program is compiled,
+ *   two constants are one constant.
+ * Evidence: PLANC-100 F, tests/oracle100 LRA5 with ra(1:2,1:3) and ga(1:2,0:3), records of
+ *   two words: "ra(i,j)" is LDA ,B i ; MPY (a word with 3) ; ADD ,B j ; SHA 1, "ga(i,j)"
+ *   LDA ,B i ; SHA 2 ; ADD ,B j ; SHA 1, "ra(1,j)" SAA 3 ; ADD ,B j ; SHA 1; LRA3, both
+ *   constant: "ra(2,3).cb" is AAX 22.
+ * Limit: INTEGER indexes (one word); an index of another size is refused.
+ */
+static ir_expr *record_index2_100(lowerer *lw, const fe_node *n, const bounds *dims,
+                                  int32_t *origin_out)
+{
+    ir_expr *first = lower_expr(lw, n->kids[1]);
+    ir_expr *second = lower_expr(lw, n->kids[2]);
+    int32_t len = dims->hi[1] - dims->lo[1] + 1;
+    ir_expr *index;
+
+    if (!first || !second || (first->kind != IRX_CONST && first->size != 2) ||
+        (second->kind != IRX_CONST && second->size != 2))
+    {
+        return NULL;
+    }
+    *origin_out = (dims->lo[0] * len) + dims->lo[1];
+    if (first->kind == IRX_CONST && second->kind == IRX_CONST)
+    {
+        return new_const(lw, (int32_t)(int16_t)(uint16_t)(((uint32_t)first->value * (uint32_t)len) +
+                                                          (uint32_t)second->value));
+    }
+    if (first->kind == IRX_CONST)
+    {
+        first = new_const(lw, (int32_t)(int16_t)(uint16_t)((uint32_t)first->value * (uint32_t)len));
+        first->size = 2;
+    }
+    else
+    {
+        /* the length is ONE word of the list for each array, shared by all its uses, like a
+         * named constant (tests/oracle100 LRA7: ra(1:2,1:3) and rb(0:1,1:3) in one routine,
+         * each element "MPY" of its own word with 3 - ra's six uses one word, rb's another).
+         * The array's name is the key; two arrays of one name in two routines were not
+         * measured. */
+        ir_expr *c = new_const(lw, len);
+        c->size = 2;
+        c->cname = n->kids[0]->sym->name; /* ir.h: only the ND-100 back end reads it */
+        first = binary(lw, n, IRX_MUL, first, c);
+    }
+    if (second->kind == IRX_CONST)
+    {
+        second->size = 2;
+    }
+    index = binary(lw, n, IRX_ADD, first, second);
+    return fit(lw, index, 4);
+}
+
 /* record_where for an element of an array of records: name ( index ). 0 without a message if
  * it is not one that is built. */
 static int record_elem_where(lowerer *lw, const fe_node *n, recloc *loc)
 {
     fsym *f;
 
-    /* an element of an array of records: name ( index ). Its address is the address
-     * the array would have for index 0 plus index * size of the record; the real
+    /* an element of an array of records: name ( index { , index } ). Its address is the
+     * address the array would have for index 0 plus index * size of the record; the real
      * compiler multiplies the index and takes the address with a byte instruction, so
      * that the index is not scaled again (CP 7.2 lines 31 and 36: W2 * 40B,
-     * BY4 LADDR ra(W2)). Arrays of the module and of the frame with one dimension;
-     * an array of records as a parameter is not measured. */
-    const fe_node *arr = n->nkids == 2 ? n->kids[0] : NULL;
+     * BY4 LADDR ra(W2)). Arrays of the module and of the frame with one or two dimensions
+     * (two: the index is first * length of the second dimension + second, as for an
+     * array of words, dims_index - PLANC-500 G tests/oracle/be RAR1: "ra(2,3).cb" with
+     * ra(1:2,1:3) of 8-byte records is W2 := 110B; BY RLADDR B.-4B(W2); PLANC-100 F
+     * tests/oracle100 LRA3: LDX ,B -170 ; AAX 22 ; STA ,X 1), and an array parameter of
+     * one dimension (its descriptor holds the address for index 0 - PLANC-500 G
+     * tests/oracle/be RAR2: W2 := 20B; BY RLADDR IND(B.24B)(W2); PLANC-100 F LRA4). */
+    const fe_node *arr = n->nkids >= 2 ? n->kids[0] : NULL;
     const fe_sym *y = arr && arr->kind == N_NAME ? arr->sym : NULL;
     const bounds *dims = NULL;
     uint32_t rs = n->type->rec_size;
+    int nidx = (int)n->nkids - 1;
+    int32_t origin = 0;
+    int k;
     ir_expr *base;
     ir_expr *index;
     ir_expr *el;
-    if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 1 || !rs || !n->kids[1] || n->kids[1]->kind == N_RANGE)
+    if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY || nidx < 1 ||
+        nidx > 2 || array_dims(y->type) != nidx || !rs)
     {
         return 0;
+    }
+    for (k = 1; k <= nidx; k++)
+    {
+        if (!n->kids[k] || n->kids[k]->kind == N_RANGE)
+        {
+            return 0;
+        }
     }
     f = find_fsym(lw, y);
-    if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
+    if (f && f->kind == F_DESC)
     {
-        return 0;
+        if (nidx != 1 || f->desc2 || f->one_word ||
+            desc_array_index(lw, n, f, &base, &index) || !index)
+        {
+            return 0;
+        }
     }
-    if (f)
+    else
     {
-        dims = &f->dims;
-    }
-    else if (var_of(lw, y))
-    {
-        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
-    }
-    if (!dims || dims->ndims != 1)
-    {
-        return 0;
-    }
-    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
-    if (!index)
-    {
-        return 0;
+        if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
+        {
+            return 0;
+        }
+        if (f)
+        {
+            dims = &f->dims;
+        }
+        else if (var_of(lw, y))
+        {
+            dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        }
+        if (!dims || dims->ndims != nidx)
+        {
+            return 0;
+        }
+        if (nidx == 2 && lw->res->opt.data_layout == 100)
+        {
+            index = record_index2_100(lw, n, dims, &origin);
+        }
+        else
+        {
+            index = dims_index(lw, n, dims, nidx, &origin);
+        }
+        if (!index)
+        {
+            return 0;
+        }
+        if (f && f->kind == F_PTR)
+        {
+            /* THE ND-100, an array of records declared in a routine (E7): the word of the
+             * frame holds the address for index 0, so the lowest index is not taken off
+             * here (the same as an array of words, field_elem_place and the element
+             * code) */
+            base = new_expr(lw, IRX_DESC, 4);
+            base->value = (int32_t)f->offset;
+        }
+        else if (f)
+        {
+            base = new_local(lw, f->offset, 1);
+        }
+        else
+        {
+            base = new_expr(lw, IRX_VAR, 1);
+            base->var = var_of(lw, y);
+        }
+        if (!(f && f->kind == F_PTR))
+        {
+            base->value -= origin * (int32_t)rs;
+        }
     }
     /* A constant index is multiplied when the program is compiled, like every
      * arithmetic between constants in PLANC-500 G (fold_constants): "ra(2).c" with a
@@ -3575,27 +3691,6 @@ static int record_elem_where(lowerer *lw, const fe_node *n, recloc *loc)
     else
     {
         index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
-    }
-    if (f && f->kind == F_PTR)
-    {
-        /* THE ND-100, an array of records declared in a routine (E7): the word of the
-         * frame holds the address for index 0, so the lowest index is not taken off
-         * here (the same as an array of words, field_elem_place and the element code) */
-        base = new_expr(lw, IRX_DESC, 4);
-        base->value = (int32_t)f->offset;
-    }
-    else if (f)
-    {
-        base = new_local(lw, f->offset, 1);
-    }
-    else
-    {
-        base = new_expr(lw, IRX_VAR, 1);
-        base->var = var_of(lw, y);
-    }
-    if (!(f && f->kind == F_PTR))
-    {
-        base->value -= dims->lo[0] * (int32_t)rs;
     }
     el = new_expr(lw, IRX_ELEM, 1);
     el->a = base;
@@ -4371,6 +4466,57 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
     }
 }
 
+/*
+ * A WHOLE ARRAY OF RECORDS (ONE DIMENSION) AS THE ARGUMENT OF AN ARRAY PARAMETER
+ *
+ * Rule: the descriptor is the one of an array of words: the address the array would have
+ *   for index 0 (the address of the array less lowest index * size of a record), the
+ *   lowest and the highest index.
+ * Evidence: PLANC-500 G, tests/oracle/be RAR2 line 16, "rr(ga)" with ga(1:4) of a record
+ *   of 8 bytes: W1 := address of ga less 10B; R := B.10B:S; W1 =: R.24B:S;
+ *   W SET1 R.30B:S; W MOVE 4B,R.34B:S. PLANC-100 F: tests/oracle100 LRA4.
+ * Limit: an array of the module and an array of the frame (ND-500 layout); an array of
+ *   records declared in a routine on the ND-100 and an array parameter passed on are not
+ *   measured and are refused.
+ */
+static ir_expr *record_array_argument(lowerer *lw, const fe_node *n)
+{
+    const fe_sym *y = n->sym;
+    fsym *f = find_fsym(lw, y);
+    const bounds *dims = NULL;
+    uint32_t rs = y->type->base->rec_size;
+    ir_expr *e;
+
+    if (f && f->kind == F_SLOT)
+    {
+        dims = &f->dims;
+    }
+    else if (!f && var_of(lw, y))
+    {
+        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+    }
+    if (!dims || dims->ndims != 1)
+    {
+        refuse(lw, n, "this kind of array of records as a parameter (not measured)");
+        return NULL;
+    }
+    e = new_expr(lw, IRX_ADDR_ARR, 4);
+    if (f)
+    {
+        e->a = new_local(lw, f->offset, 1);
+    }
+    else
+    {
+        e->a = new_expr(lw, IRX_VAR, 1);
+        e->a->var = var_of(lw, y);
+    }
+    e->lo = dims->lo[0];
+    e->hi = dims->hi[0];
+    /* the first word of a descriptor is the address for index 0 (CP 1.5) */
+    e->a->value -= e->lo * (int32_t)rs;
+    return e;
+}
+
 /* An array or BYTES as an argument or as the text of OUTPUT: a string literal, an array
  * data-element, or an array parameter passed on (CP 3.4). */
 static ir_expr *array_argument(lowerer *lw, const fe_node *n)
@@ -4406,6 +4552,12 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return e;
     }
     y = n && n->kind == N_NAME ? n->sym : NULL;
+    if (y && y->kind == SY_VAR && y->type && y->type->kind == TY_ARRAY &&
+        array_dims(y->type) == 1 && y->type->base && y->type->base->kind == TY_RECORD &&
+        y->type->base->rec_size)
+    {
+        return record_array_argument(lw, n);
+    }
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
         array_dims(y->type) != 1 || !elem_scalar_or_real(lw, y->type->base, &s))
     {
