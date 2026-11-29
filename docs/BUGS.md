@@ -3616,6 +3616,7 @@ KGH stay the real objects. `real-compiler-faults.md` 1.20. **Two parts stay open
   ND-100 divide, or a probe that makes RDIV overflow with other values (only possible at run time,
   through `5IDV` of a compiled program, which runs on nd100x, an emulator).
 - A divisor of -2147483648: the real compiler never finishes (KGF); ours gives the quotient, 0 or 1.
+  PLANC-500 G (measured 2026-11-30 on nd500x, the emulator) gives the quotient and finishes: 7 / -2147483648 is 0, -2147483648 / -2147483648 is 1, -7 / -2147483648 is 0, 7 MOD -2147483648 is 7, all worked out while compiling (`W STZ`, `W SET1`, `W MOVE 7B`), 0 diagnostics, printed 0 1 0 7. Ours was not run on these four lines. Whether ours should copy the PLANC-100 F loop is the owner's decision; ours is not changed. `real-compiler-faults.md` 4.8.
 
 The entry as it was:
 

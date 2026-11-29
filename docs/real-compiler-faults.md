@@ -809,7 +809,7 @@ Declaring `NIL`, `TRUE`, `OVERFLOW`, `POINTERERROR`, `RANGEERROR`, `ROUTINEERROR
 8 errors, then it never finishes. CHATXMS is a fragment (it uses a type from another file), so errors are right; the hang is the odd part. `docs/chat/status.md` (the PLANC-100 F table). **Ours:** the same first message.
 
 ### 4.8 PLANC-100 F never finishes a constant divided by -2147483648
-The loop at 3331B of its `5IDV` copy does not end. Probe `oracle100/KGF` (on no list). `BUGS.md` D25; `docs/be-nd100/const-patterns.md`. **Ours:** gives the quotient, 0 or 1.
+The loop at 3331B of its `5IDV` copy does not end. Probe `oracle100/KGF` (on no list). `BUGS.md` D25; `docs/be-nd100/const-patterns.md`. **Ours:** gives the quotient, 0 or 1. **PLANC-500 G, measured 2026-11-30** (nd500x, the emulator; `planc500-oracle.sh` with the gate root `~/npc-oracle-root`): it does not loop or refuse. It works the division out while compiling and stores the quotient: `7 / (-2147483647 - 1)` is `W STZ` (0), `(-2147483647 - 1) / (-2147483647 - 1)` is `W SET1` (1), `-7 / (-2147483647 - 1)` is `W STZ` (0), `7 MOD (-2147483647 - 1)` is `W MOVE 7B` (7); 0 DIAGNOSTICS, the program prints `0 1 0 7` (KGF itself on PLANC-500 G: `W STZ`, prints 0). Source of the four-line probe (KGF5): KGF's frame with those four lines, each followed by `OUTPUT(1,'I12',l4)`.
 
 ### 4.9 An include file without `$EOF` - not sure it is a fault
 The real compiler never comes back from an include file that does not end with `$EOF` (the source ends there). `docs/measurements/frontend-2026-10-12.md` 7; `docs/tutorial/15-compiler-commands.md`. **Ours:** does the same.
