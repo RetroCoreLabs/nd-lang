@@ -594,6 +594,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `pre/ASC01`, `pre/ASC02` (2026-11-29, in `tests/bytes/MATCH`). A `%` behind a string is not measured.
 - **Ours:** copied (`src/fe/asm500.inc`, parse_asm500). A string before the `%` is still refused by name.
 
+### 2.45 A data-element named `R` is the register R in a `$*` operand (ND-500)
+- **Real:** with `REAL : r, s, t`, the lines `$* F1 := r`, `$* F2 * r` and `$* F2 - r` are each `SYNTAX ERROR IN GENERAL OPERAND`; the lines with `s` and `t` compile. The same program with the data-element called `q` compiles with no message and prints `3.750 0.833 1.667`. The same with D registers and REAL8 (ASP07).
+- **Why strange:** a declared PLANC name is hidden by the name of a register; the message does not say which name.
+- **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29). Other register names (`B`, `L`, `TOS`) as data-element names are not measured. **Recorded:** `BUGS.md` A1.
+- **Ours:** not copied: the F and D registers with operators are still refused by name.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

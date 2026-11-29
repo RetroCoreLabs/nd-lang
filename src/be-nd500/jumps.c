@@ -616,10 +616,15 @@ static const form register_forms[] = {
 #include "jumps_forms.inc"
 
 /* The loops: the opcode has the same length in the short and in the long form
- * (W LOOPI is BF / E1, W LOOPD is FD 25 / FD 2A, H LOOPI is FC DF / FD 1F ...). */
+ * (W LOOPI is BF / E1, W LOOPD is FD 25 / FD 2A, H LOOPI is FC DF / FD 1F ...).
+ * F and D, and LOOP with its three operands (count, step, limit), read from nd500-as
+ * (2026-11-29): F LOOPI FD 1C, D LOOPI FD 1D, F LOOPD FD 26, D LOOPD FD 27, LOOP BY FD 2D,
+ * H FD 2E, W FD 2F, F FD 30, D FD 31; the real objects of probes ASP01 to ASP05
+ * (tests/oracle/pre) are matched by tests/bytes. */
 static const form loop_forms[] = {
-    {"loopi", {0, 2, 2, 1}, "DT", NULL},
-    {"loopd", {0, 2, 2, 2}, "DT", NULL},
+    {"loopi", {0, 2, 2, 1, 2, 2}, "DT", NULL},
+    {"loopd", {0, 2, 2, 2, 2, 2}, "DT", NULL},
+    {"loop", {0, 2, 2, 2, 2, 2}, "DTT", NULL},
 };
 
 /* "X := operand" and "X =: operand" for the registers that have no number */

@@ -746,6 +746,12 @@ static const program programs[] = {
     /* "%" comments on a $* line (ASC01, ASC02) */
     P("pre/ASC01"),
     P("pre/ASC02"),
+    /* LOOP, and LOOPI and LOOPD of every letter (ASP01 to ASP05) */
+    P("pre/ASP01"),
+    P("pre/ASP02"),
+    P("pre/ASP03"),
+    P("pre/ASP04"),
+    P("pre/ASP05"),
     /* 32-bit REAL: arithmetic, CONVERT and OUTPUT of a REAL with no REAL literal; the
      * printed values are right (3.5, 7, 9, -7, 0), BUGS.md B3 */
     P("real/RL12"),
@@ -816,12 +822,13 @@ static const program programs[] = {
     P("real/RD87"),
     P("real/RD88"),
     /* a REAL beside a REAL8: the value of a CALL, an element of an array parameter, a
-     * component of a packed record (RD90 to RD94) */
+     * component of a packed record, a store (RD90 to RD95) */
     P("real/RD90"),
     P("real/RD91"),
     P("real/RD92"),
     P("real/RD93"),
     P("real/RD94"),
+    P("real/RD95"),
     /* the fold of REAL literals (RL28) */
     P("real/RL28"),
     /* REAL and REAL8 components of records, STANDARD routines, routine pointers and a routine inside a

@@ -841,7 +841,7 @@ static ir_expr *new_real8_const(lowerer *lw, const nd_double *d)
 }
 
 static int real_store_place(const ir_expr *e);
-static int real_store_operation(const ir_expr *e);
+static int real_store_operation(const lowerer *lw, const ir_expr *e);
 static int fold_real(lowerer *lw, const fe_node *n, nd_double *d);
 
 /* The double of a REAL literal node, or of the minus of one. 0: the node is anything else. */
@@ -911,7 +911,7 @@ static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int
     {
         return new_real8_const(lw, &d);
     }
-    if (e->kind == IRX_CONST || real_store_place(e) || real_store_operation(e))
+    if (e->kind == IRX_CONST || real_store_place(e) || real_store_operation(lw, e))
     {
         /* a variable, an element, an operation or a named constant of the other class is
          * converted into a register: F DCONV x,Dn or D FCONR x,Fn, then the store or the move
@@ -939,16 +939,29 @@ static int real_store_place(const ir_expr *e)
 
 /* An operation whose result is converted into a register before it is stored in the other
  * floating type (probe RD82: + - * / negation ABS). */
-static int real_store_operation(const ir_expr *e)
+static int real_store_operation(const lowerer *lw, const ir_expr *e)
 {
     /* the value of a CALL and an element of an array parameter take the same way: the
      * conversion into a register, then the store (probe RD90: "f4 =: d" is CALL f4; IF K
      * RET; F DCONV F1,D2; D2 =: d, "a(1) =: d" is W1 := 1B; F DCONV IND(B.24B)(W1),D1;
-     * D1 =: d) */
+     * D1 =: d). Measured on PLANC-500 G only: on the ND-100 (machine 100) the value of a
+     * CALL, an element of an array parameter and a store are refused by name until they are
+     * measured there (tests/oracle100 RD90 holds the real PLANC-100 F output; BUGS.md B3) */
+    if (e && lw->res->opt.data_layout == 100 &&
+        (e->kind == IRX_CALL || e->kind == IRX_STORE ||
+         (e->kind == IRX_ELEM && e->a && e->a->kind == IRX_DESC)))
+    {
+        return 0;
+    }
     return e && (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
                  e->kind == IRX_DIV || e->kind == IRX_NEG || e->kind == IRX_ABS ||
                  e->kind == IRX_CALL ||
-                 (e->kind == IRX_ELEM && e->a && e->a->kind == IRX_DESC));
+                 (e->kind == IRX_ELEM && e->a && e->a->kind == IRX_DESC) ||
+                 /* a store into a data-element of its own type, used as the value of the
+                  * other one (probe RD95: "r =: s =: d" is F1 := r; F1 =: s; F DCONV F1,D2;
+                  * D2 =: d, "show8(r =: s)" the same with D2 =: R.24B:S) */
+                 (e->kind == IRX_STORE && real_store_place(e->b) && e->a &&
+                  e->a->real == e->real));
 }
 
 /*
@@ -6732,7 +6745,7 @@ static int store_real_conversion(lowerer *lw, const fe_node *n, ir_expr *place, 
             c->shape = 1; /* the conversion of the store itself (ir.h, IRX_FTOD) */
             value = c;
         }
-        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(lw, value))
         {
             ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
             c->a = value;
@@ -6758,7 +6771,7 @@ static int store_real_conversion(lowerer *lw, const fe_node *n, ir_expr *place, 
             c->shape = 1; /* the conversion of the store itself (ir.h, IRX_DTOF) */
             value = c;
         }
-        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(lw, value))
         {
             ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
             c->a = value;
@@ -9912,6 +9925,31 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         ir_expr *o[4] = {NULL, NULL, NULL, NULL};
         uint32_t j;
         ir_stmt *s;
+        /* the data-elements of a loop have the type of its letter (probes ASP02 to ASP05:
+         * INTEGER2 for H, INTEGER1 for BY, REAL for F, REAL8 for D); every other instruction
+         * takes INTEGER data-elements only (other types not measured) */
+        uint32_t want = 4;
+        int want_real = 0;
+        if (strstr(ins->text, " loop") != NULL)
+        {
+            if (strncmp(ins->text, "h ", 2) == 0)
+            {
+                want = 2;
+            }
+            else if (strncmp(ins->text, "by ", 3) == 0)
+            {
+                want = 1;
+            }
+            else if (strncmp(ins->text, "f ", 2) == 0)
+            {
+                want_real = IR_REAL_F;
+            }
+            else if (strncmp(ins->text, "d ", 2) == 0)
+            {
+                want = 8;
+                want_real = IR_REAL_D;
+            }
+        }
         for (j = 0; j < ins->nkids && j < 4; j++)
         {
             o[j] = lower_place(lw, ins->kids[j]);
@@ -9919,8 +9957,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             {
                 return;
             }
-            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != 4 ||
-                o[j]->is_bool)
+            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != want ||
+                o[j]->is_bool || o[j]->real != want_real)
             {
                 refuse(lw, ins->kids[j],
                        "an operand of an inline assembly line that is not an INTEGER "
@@ -10903,6 +10941,10 @@ static void check_real_places(lowerer *lw, const fe_node *r, const ir_routine *o
     {
         const int real_incr = st->kind == IRS_EVAL && st->e && st->e->real &&
                               (st->e->kind == IRX_INCR || st->e->kind == IRX_DECR);
+        if (st->kind == IRS_ASM)
+        {
+            continue; /* the REAL operands of an F or D loop (lower_asm_statement) */
+        }
         if ((!real_incr && real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN)) ||
             real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL || st->kind == IRS_INPUT_REAL))
         {

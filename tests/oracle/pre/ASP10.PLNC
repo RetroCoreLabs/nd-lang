@@ -1,0 +1,12 @@
+MODULE assembly
+% a string before a "%" on a $* line
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  0 =: n
+$* W1 := 'A' % a comment
+$* W1 =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

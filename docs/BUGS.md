@@ -182,7 +182,23 @@ so the conversion goes to the next register (RD90 line 29, RD93, RD94; `src/be-n
 not packed (RD91: `F DCONV R.4B:S,d`, `D FCONR R.10B:S,r`); RD92 places them behind a BOOLEAN and a range: a REAL is a
 whole pack word from the next byte (R.1B), a REAL8 is placed as an array (R.6B, the next component a new
 word); built in `src/fe/layout.inc` pack_width, ND-500 only (the ND-100 is refused by name, not measured).
-Still open: a store used as the value of the other type (`show8(r =: s)`, refused by name). Still open: REAL8 on the host and the ND-100.
+**A store used as the value of the other type, built 2026-11-29 (probe `real/RD95`, in `tests/bytes/MATCH`,
+`e2e_nd500` and `e2e_host`, byte for byte the real object and the same output):** the store is made first in the
+register of its own type, then that register is converted, as for an operation: `r =: s =: d` is `F1 := r; F1 =:
+s; F DCONV F1,D2; D2 =: d`, `show8(r =: s)` the same with `D2 =: R.24B:S`, `d =: e =: r` is `D1 := d; D1 =: e;
+D FCONR D1,F2; F2 =: r`; the same as the value of RETURN (`src/fe/lower.c`, real_store_operation). **REAL8 on the
+host back end, built 2026-11-29:** a REAL8 parameter in its 8-byte slot, a REAL8 in-value and out-value in D1
+(`planc_d1` of `runtime/planc_core.c`); `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`,
+`RD88`, `RD90` to `RD95` print on the host what the real ND-500 program prints (`e2e_host`). Still open on the
+host: `R8A03` (a WRITE parameter whose argument is not a plain data-element, refused for every type) and `RD87`
+(a REAL as the argument of a WRITE or READ WRITE parameter of REAL8). Still open: REAL8 on the ND-100 (not
+measured; BUGS.md nd100 D45 and PLAN B6). **On the ND-100 the cross-type forms of RD90 and RD95 are refused by
+name (2026-11-29):** the value of a CALL, an element of an array parameter and a store as the REAL beside a
+REAL8 are taken by `real_store_operation` for PLANC-500 G only; for machine 100 they return "not measured".
+The real PLANC-100 F takes RD90 with no message and the program prints `1.500 2.500 / 1.500 / 2.500 / 0.250 /
+0.750 / 0.250 0.750` (`tests/oracle100/RD90.PLNC`, `.diag`, `.out`, run 2026-11-29 with
+`tools/oracle/run-probes100.sh`); its object is not read. Ours stops each line by name, and the ND-100 back end
+refuses a REAL8 routine heading too.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -682,17 +698,28 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, `W STZ 5`;
+- `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, ASP11 with
+  `W STZ 6` too, the program runs and m stays 0; `W STZ 5`;
   `real-compiler-faults.md` 1.29, 1.47): nd500-as ends with a fault on `w1 =: $5` and has no length for the rest;
-- `LOOP`, and `LOOPI` and `LOOPD` of the letters H, BY, F, D or with operands other than two data-elements
-  and a label (`W LOOPI n,m,lab` and `W LOOPD n,m,lab` are built since 2026-11-28: probes ASL01 and ASL02, the
-  short and the long jump back, in MATCH and `e2e_nd500`; the bytes are those of a FOR loop); `IF ST GO` and `IF -ST GO` (the real compiler
+- `LOOP`, `LOOPI` and `LOOPD` with operands other than data-elements and a label (built: `W LOOPI` and
+  `W LOOPD`, ASL01 and ASL02, 2026-11-28; built 2026-11-29: `W LOOP n,k,m,lab` with count, step and limit,
+  ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,
+  REAL8, ASP02 to ASP05; all in MATCH and `e2e_nd500`, the real object and the same output; the opcodes
+  from nd500-as, `src/be-nd500/jumps.c` loop_forms. Not built: `LOOP` of the other letters (nd500-as has
+  them, FD 2D to FD 31, not measured on the real compiler) and the long jump back of an F or D loop or of
+  `LOOP`); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); `F1 := n` and `D1 := n` (the operators on F
-  and D registers); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  and D registers; measured 2026-11-29, ASP06, ASP07, ASP12: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`,
+  `F2 / s`, `F3 := F2`, `F3 + F2` and the same with D on REAL8 compile, and a data-element named `R` is the
+  register R there, `SYNTAX ERROR IN GENERAL OPERAND`, `real-compiler-faults.md` 2.45; not built); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
-  them, none of them is built); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
-- an operand that is a BYTES, a record or an array element (a place with an index is not built); (`%` comments are built: ASC01, ASC02, real-compiler-faults.md 2.44);
+  them, none of them is built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
+  `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
+- an operand that is a BYTES, a record or an array element (a place with an index is not built; measured
+  2026-11-29, ASP09: `W1 := a(2)` is SYNTAX ERROR IN GENERAL OPERAND, `BY1 := t` with t a BYTES and `BY1 =: n`
+  compile; ours refuses both); a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours
+  refuses it by name); (`%` comments are built: ASC01, ASC02, real-compiler-faults.md 2.44);
   quotes; a register inside a number expression (`W1+1` is BAD OPERAND, `1+W1` ILLEGAL EXPRESSION);
   a name together with an operator and a mistake in one operand, or declared and undeclared names together (the
   order of the messages is not measured); a blank inside a word where the real compiler takes it (`W 1 := n`, `IFKGO`,
@@ -2485,10 +2512,11 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    `OUTPUT` through `D FCONR d,F1` (real-compiler-faults 1.37). Tests: `host_unit_real`
    (`test_double_forms`), `e2e_host` (`R8A01`, `R8L01` to `R8L04`, `R8L07` to `R8L13`, `R8X02`,
    `RD01`, `RD50`, `RD52` to `RD55`, `RD62`, `RD65`, `RD70`, `RD71`, `RD82`, `RD86`), `tutorial_host`
-   `ch17/T1702`. Still refused by name by `src/be-c/emit_c.c`, none measured or built: a REAL8
-   parameter, in-value or out-value (they go in D1 or an 8-byte slot, the host hands over the 32-bit
-   W1 only: `R8A02`, `R8A03`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`, `RD87`,
-   `RD88`); INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
+   `ch17/T1702`. Built 2026-11-29: a REAL8 parameter (its 8-byte slot), in-value and out-value
+   (D1, `planc_d1`): `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`, `RD88`,
+   `RD90` to `RD95` in `e2e_host`. Still refused by name by `src/be-c/emit_c.c`: `R8A03` (a WRITE
+   parameter whose argument is not a plain data-element, every type), `RD87` (a REAL argument of a
+   REAL8 WRITE or READ WRITE parameter, the conversion on the way back); INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
    OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`: `RD56`, `RD57`,
    `RD59`, `RD66` to `RD69`, `RD72`, `RD73`); `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`

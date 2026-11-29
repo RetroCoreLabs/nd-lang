@@ -42,9 +42,10 @@
  * OPERATION   UPON WRONG DATA TYPE, ILLEGAL GO DESTINATION (ASM15).
  *
  * loop       W LOOPI name,name,label and W LOOPD name,name,label   (ASL01, ASL02: short and
- *            long jump back)
+ *            long jump back); LOOPI and LOOPD of H, BY, F and D on data-elements of that type
+ *            (ASP02 to ASP05); W LOOP name,name,name,label (ASP01)
  *
- * NOT BUILT, each refused by name: LOOP, LOOPI and LOOPD of the other letters or with other
+ * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
  * registers with the operators, the special registers, a number as a place that is written to,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
@@ -526,29 +527,48 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      * loops it makes itself (src/be-nd500/jumps.c). LOOP, the other letters and other
      * operands are not measured. */
     int is_loop = strcmp(w2, "LOOPI") == 0 || strcmp(w2, "LOOPD") == 0;
-    if (strncmp(w2, "LOOP", 4) == 0 && (!is_loop || letter != A5L_W))
+    int is_loop4 = strcmp(w2, "LOOP") == 0;
+    if (is_loop4 && letter != A5L_W)
     {
         return a5_refused(c->p, c->t,
-                          "LOOP, or LOOPI or LOOPD of a type other than W, in an inline assembly "
-                          "line (the size of its jump is not measured, BUGS.md A1)");
+                          "LOOP of a type other than W in an inline assembly line (not measured, "
+                          "BUGS.md A1)");
     }
     rc = a5_operand_list(c, v, r, op, &nops);
     if (rc)
     {
         return rc;
     }
-    if (is_loop)
+    if (is_loop || is_loop4)
     {
-        if (nops != 3 || op[0].kind != A5_NAME || op[1].kind != A5_NAME ||
-            op[2].kind != A5_LABEL)
+        /* LOOPI and LOOPD of every letter (H, BY, F, D as W: probes ASP02 to ASP05) and LOOP
+         * with three data-elements (ASP01): the opcode, the data-elements and the jump */
+        int want = is_loop4 ? 4 : 3;
+        int k2;
+        char lw[4];
+        for (k2 = 0; first[k2] && k2 < 3; k2++)
+        {
+            lw[k2] = (char)(first[k2] - 'A' + 'a');
+        }
+        lw[k2] = 0;
+        if (nops != want || op[want - 1].kind != A5_LABEL)
         {
             return a5_refused(c->p, c->t,
-                              "W LOOPI or W LOOPD with operands other than two data-elements "
+                              "LOOPI, LOOPD or LOOP with operands other than data-elements "
                               "and a label (not measured, BUGS.md A1)");
         }
-        add(c->p, c->line, a5_node(c->p, strcmp(w2, "LOOPI") == 0 ? "w loopi %1,%2,%L"
-                                                                    : "w loopd %1,%2,%L",
-                                   op, nops));
+        for (k2 = 0; k2 < want - 1; k2++)
+        {
+            if (op[k2].kind != A5_NAME)
+            {
+                return a5_refused(c->p, c->t,
+                                  "LOOPI, LOOPD or LOOP with operands other than data-elements "
+                                  "and a label (not measured, BUGS.md A1)");
+            }
+        }
+        snprintf(buf, sizeof buf, is_loop4 ? "%s loop %%1,%%2,%%3,%%L" : "%s %s %%1,%%2,%%L", lw,
+                 strcmp(w2, "LOOPI") == 0 ? "loopi" : "loopd");
+        add(c->p, c->line, a5_node(c->p, buf, op, nops));
         return 0;
     }
     for (k = 0; k < nops; k++)

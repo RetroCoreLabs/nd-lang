@@ -1,0 +1,21 @@
+MODULE assembly
+% D LOOPI and D LOOPD on REAL8 data-elements
+INTEGER ARRAY : stack(0:300)
+REAL8 : n, m
+INTEGER : s
+PROGRAM : main
+LABEL : top, dn
+  INISTACK stack
+  0.0 =: n
+  5.0 =: m
+  0 =: s
+top : s + 1 =: s
+$* D LOOPI n,m,top
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'F8.3',n)
+  9.0 =: n
+  3.0 =: m
+dn : s + 10 =: s
+$* D LOOPD n,m,dn
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'F8.3',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

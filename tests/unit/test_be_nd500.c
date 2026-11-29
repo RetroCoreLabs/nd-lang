@@ -431,17 +431,17 @@ static void t_output_text(void)
                                             "        if k ret\n");
 }
 
-/* A store used as the value of a REAL8 argument, from a REAL, is refused: the lowering must give no
+/* A power used as the value of a REAL8 argument, from a REAL, is refused: the lowering must give no
  * unit and a "not compiled yet" message on that line. Why: the real compiler would convert (F DCONV),
- * and that form was not measured (the value of a CALL, an element of an array parameter and a
- * component of a packed record are: RD90 to RD94, BUGS.md B3). A conversion that compiles to a
+ * and that form was not measured (a store, the value of a CALL, an element of an array parameter and a
+ * component of a packed record are: RD90 to RD95, BUGS.md B3). A conversion that compiles to a
  * plausible number with no oracle match is the one outcome nobody would catch. */
 static void t_refuses_what_it_cannot_compile(void)
 {
     static const char src[] =
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r, s\nREAL8 : d\n"
         "ROUTINE VOID,VOID (REAL8) : show8(x)\nENDROUTINE\n"
-        "PROGRAM : main\nINISTACK stack\nshow8(r =: s)\nENDROUTINE\nENDMODULE\n";
+        "PROGRAM : main\nINISTACK stack\nshow8(r ** 2)\nENDROUTINE\nENDMODULE\n";
     planc_source *s = planc_source_from_buffer("refuse", src, sizeof src - 1);
     planc_result *res = planc_analyse(s, NULL);
     size_t n;

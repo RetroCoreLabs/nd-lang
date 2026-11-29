@@ -71,6 +71,9 @@ extern uint32_t planc_mem_top;
  * in-value, the out-value and the error value; W2 and W3 are parameters of two library
  * routines; TOS is the top of the stack in use; K is the flag an error exit sets. */
 extern uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+/* D1: the in-value and the out-value of a routine whose value is a REAL8 (the 64-bit word
+ * of the ND-500 double, docs/measurements/real8-2026-10-19.md 3) */
+extern uint64_t planc_d1;
 extern int planc_k;
 
 /**

@@ -1,0 +1,24 @@
+MODULE assembly
+% F registers with the operators
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+PROGRAM : main
+  INISTACK stack
+  1.5 =: r
+  2.25 =: s
+$* F1 := r
+$* F1 + s
+$* F1 =: t
+  OUTPUT(1,'F8.3',t)
+$* F2 := s
+$* F2 * r
+$* F2 - r
+$* F2 / s
+$* F2 =: t
+  OUTPUT(1,'F8.3',t)
+$* F3 := F2
+$* F3 + F2
+$* F3 =: t
+  OUTPUT(1,'F8.3',t) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

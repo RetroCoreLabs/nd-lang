@@ -1,0 +1,16 @@
+MODULE assembly
+% W LOOP with four operands: count, step, limit, label
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, k, m, s
+PROGRAM : main
+LABEL : top
+  INISTACK stack
+  0 =: n
+  2 =: k
+  9 =: m
+  0 =: s
+top : s + 1 =: s
+$* W LOOP n,k,m,top
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

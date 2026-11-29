@@ -1,0 +1,19 @@
+MODULE assembly
+% operands that are elements and BYTES
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(0:4)
+BYTES : t(0:7)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  7 =: a(2)
+  'ABCDEFGH' =: t
+$* W1 := a(2)
+$* W1 =: n
+  OUTPUT(1,'I4',n)
+$* BY1 := t
+$* W1 := 0
+$* BY1 =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -58,8 +58,8 @@
  *     the 64-bit double of the ND-500 in a uint64_t (dt[n], planc_ld8/planc_st8), with the
  *     D routines of the same file (planc_d_*): + - * /, NEG, ABS, the relations, INCR,
  *     DECR, W/H/BY DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR.
- *     Refused by name: `**` on a REAL or REAL8, INPUT into a REAL8, a REAL8 parameter,
- *     in-value or out-value, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
+ *     A REAL8 in-value and out-value go in planc_d1 (D1), a REAL8 parameter in its 8-byte
+ *     slot. Refused by name: `**` on a REAL or REAL8, INPUT into a REAL8, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
  *     served from a register; INPUT of a REAL typed without a point stops the program
  *     (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
@@ -1629,9 +1629,8 @@ static txt gen_node(cg *g, const ir_expr *e)
         case IRX_INCR:
         case IRX_DECR:
             break;
-        case IRX_CALL:
-            refuse(g, "a REAL8 out-value (the D1 register of a call; BUGS.md H21)");
-            return mk("0u");
+        case IRX_CALL: /* the out-value in D1 (planc_d1) */
+            break;
         default:
             refuse(g, "this kind of REAL8 expression (BUGS.md H21)");
             return mk("0u");
@@ -2187,7 +2186,8 @@ static int gen_call_prepare(cg *g, const ir_expr *e, int *have, txt *value, txt 
             build_sub_array(g, a->e, desc[i]);
             have[i] = 1;
         }
-        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && !is_operand(a->e, a->size))
+        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
+            (a->e->real == IR_REAL_D || !is_operand(a->e, a->size)))
         {
             value[i] = gen(g, a->e);
             have[i] = 1;
@@ -2222,6 +2222,10 @@ static void gen_call_store_args(cg *g, const ir_expr *e, int *have, txt *value, 
         else if (a->mode == IRA_WRITE)
         {
             continue;
+        }
+        else if (a->size == 8 && a->e->real == IR_REAL_D && have[i])
+        {
+            store(g, 8, slot, value[i].s); /* D1 =: R.x: the 8-byte slot of a REAL8 */
         }
         else if (a->size != 1 && a->size != 2 && a->size != 4)
         {
@@ -2288,23 +2292,13 @@ static txt gen_call(cg *g, const ir_expr *e)
         refuse(g, "a call with this many parameters");
         return mk("0u");
     }
+    /* A REAL8 goes to a routine in D1 (in-value, out-value: planc_d1) or in an 8-byte slot
+     * of the parameter block (D1 =: R.x, real8-2026-10-19.md 3); a REAL8 value is always
+     * worked out into a dt[n] here, never written as an operand text */
+    if (callee->standard && (callee->in_real == IR_REAL_D || callee->out_real == IR_REAL_D))
     {
-        /* A REAL8 goes to a routine in D1 (in-value) or in an 8-byte slot; neither the D1
-         * hand-over nor the 8-byte slot is built on the host (BUGS.md H21) */
-        int i;
-        int wide = callee && (callee->in_real == IR_REAL_D || callee->out_real == IR_REAL_D);
-        for (i = 0; i < e->nargs; i++)
-        {
-            if (e->args[i].e && e->args[i].e->real == IR_REAL_D)
-            {
-                wide = 1;
-            }
-        }
-        if (wide)
-        {
-            refuse(g, "a REAL8 parameter, in-value or out-value (BUGS.md H21)");
-            return mk("0u");
-        }
+        refuse(g, "a STANDARD routine with a REAL8 in-value or out-value (not measured)");
+        return mk("0u");
     }
     in_value = pointer = mk("0u");
     /* through a routine pointer: a pointer that needs code is worked out first */
@@ -2313,7 +2307,7 @@ static txt gen_call(cg *g, const ir_expr *e)
         pointer = gen(g, e->b);
     }
     /* the in-value first, as it is written first */
-    if (e->a && !is_operand(e->a, callee->in_size))
+    if (e->a && (e->a->real == IR_REAL_D || !is_operand(e->a, callee->in_size)))
     {
         in_value = gen(g, e->a);
     }
@@ -2335,7 +2329,11 @@ static txt gen_call(cg *g, const ir_expr *e)
         out(g, "    R = planc_ld4(B + 8u);\n"); /* R := B.10B: the next frame */
     }
     gen_call_store_args(g, e, have, value, desc);
-    if (e->a)
+    if (e->a && callee->in_real == IR_REAL_D)
+    {
+        out(g, "    planc_d1 = %s;\n", in_value.s); /* the in-value in D1 */
+    }
+    else if (e->a)
     {
         out(g, "    planc_w1 = %s;\n",
             is_operand(e->a, callee->in_size) ? operand(g, e->a, callee->in_size).s : in_value.s);
@@ -2354,8 +2352,16 @@ static txt gen_call(cg *g, const ir_expr *e)
         out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
     }
     after_call(g, e->handler, e->leave_slot);
-    r = new_temp(g);
-    out(g, "    %s = planc_w1;\n", r.s); /* the out-value, as the routine left W1 */
+    if (callee->out_real == IR_REAL_D)
+    {
+        r = temp_of(g, e);
+        out(g, "    %s = planc_d1;\n", r.s); /* the out-value, as the routine left D1 */
+    }
+    else
+    {
+        r = new_temp(g);
+        out(g, "    %s = planc_w1;\n", r.s); /* the out-value, as the routine left W1 */
+    }
     if (copy_back)
     {
         gen_call_copy_back(g, e);
@@ -2489,7 +2495,8 @@ static void gen_return_stmt(cg *g, const ir_stmt *s)
 {
     if (s->e)
     {
-        out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
+        /* the value of RETURN: D1 for a REAL8, W1 (F1) for the rest */
+        out(g, "    planc_%s = %s;\n", s->e->real == IR_REAL_D ? "d1" : "w1", gen(g, s->e).s);
     }
     /* RETURN in the main program is monitor call 0, as at its ENDROUTINE - not a RET
      * (docs/measurements/backend-2026-10-11.md 1.15) */
@@ -3221,13 +3228,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
         free(body);
         return;
     }
-    if (rt->in_real == IR_REAL_D || rt->out_real == IR_REAL_D)
+    if (!rt->is_main && rt->in_slot >= 0 && rt->in_real == IR_REAL_D)
     {
-        /* the in-value and the out-value of a REAL8 are in D1 (real8-2026-10-19.md 3);
-         * planc_w1 is the 32-bit W1 (BUGS.md H21) */
-        refuse(g, "a routine with a REAL8 in-value or out-value (BUGS.md H21)");
+        /* D1 =: B.x - a REAL8 in-value (real8-2026-10-19.md 3) */
+        out(g, "    planc_st8(B + %" PRId64 "u, planc_d1);\n", (int64_t)rt->in_slot);
     }
-    if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
+    else if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
     {
         out(g, "    planc_st%d(B + %" PRId64 "u, planc_w1);\n", rt->in_size, (int64_t)rt->in_slot);
     }

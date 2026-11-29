@@ -15,6 +15,7 @@
 uint8_t *planc_mem;
 uint32_t planc_mem_top;
 uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+uint64_t planc_d1;
 int planc_k;
 
 static uint32_t mem_room; /* bytes allocated for planc_mem */

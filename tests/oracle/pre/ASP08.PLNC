@@ -1,0 +1,16 @@
+MODULE assembly
+% the special registers
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k, j
+PROGRAM : main
+  INISTACK stack
+  0 =: n
+$* TOS =: n
+$* L =: m
+$* B =: k
+$* R =: j
+$* W1 := TOS
+$* W1 =: n
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

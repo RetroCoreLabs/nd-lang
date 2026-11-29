@@ -435,9 +435,12 @@ static const program programs[] = {
     P("real/RO04"),
     /* REAL8 on the host (BUGS.md H21): the D arithmetic of runtime/planc_real.c in the
      * 64-bit word, W DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR (the
-     * probes of docs/measurements/real8-2026-10-19.md 1). Not here, each refused by name:
-     * R8A02, R8A03, R8P01 to R8P05, RD64, RD80, RD81, RD83 to RD85, RD87, RD88 (a REAL8
-     * parameter, in-value or out-value), R8X01, RD63 (`**`), R8X03 to R8X05, RD74 (INPUT
+     * probes of docs/measurements/real8-2026-10-19.md 1), a REAL8 parameter in its 8-byte
+     * slot and a REAL8 in-value and out-value in D1 (planc_d1). Not here, each refused by name:
+     * R8A03 (a WRITE parameter whose argument is not a plain data-element, refused for every
+     * type as RA03), RD87 (a REAL as the argument of a WRITE or READ WRITE parameter of REAL8:
+     * the conversion on the way back is not built on the host),
+     * R8X01, RD63 (`**`), R8X03 to R8X05, RD74 (INPUT
      * into a REAL8), RD56, RD57, RD59, RD66 to RD69, RD72, RD73 (OUTPUT of the eight bytes
      * behind $REAL-PRECISION 8 or more). */
     P("real/R8A01"),
@@ -465,6 +468,25 @@ static const program programs[] = {
     P("real/RD71"),
     P("real/RD82"),
     P("real/RD86"),
+    P("real/R8A02"),
+    P("real/R8P01"),
+    P("real/R8P02"),
+    P("real/R8P03"),
+    P("real/R8P04"),
+    P("real/R8P05"),
+    P("real/RD64"),
+    P("real/RD80"),
+    P("real/RD81"),
+    P("real/RD83"),
+    P("real/RD84"),
+    P("real/RD85"),
+    P("real/RD88"),
+    P("real/RD90"),
+    P("real/RD91"),
+    P("real/RD92"),
+    P("real/RD93"),
+    P("real/RD94"),
+    P("real/RD95"),
     /* INPUT of a REAL: #INRE of runtime/planc_real_in.c (BUGS.md H21). The line typed is the
      * one the probe was run with in the real chain (ORACLE_INPUT). RX21 and RX22: the routine
      * leaves with K set (no number, and a character after the number). */
