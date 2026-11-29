@@ -1904,6 +1904,25 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
                    "out-value that is not one word or 32 bits (not measured, BUGS.md nd100 D2)");
         return start;
     }
+    /* RULE: a routine inside this inner routine is written in front of it, the innermost
+     * first, each a local subroutine of the same outermost frame.
+     * WHY: NR4 (outer, mid inside it, inner inside mid): inner at 474 with its return word
+     * -171, mid at 504 with its return word -172, outer at 513; mid calls inner with "JPL I
+     * inner ; JMP I ,B -172", and the word of that call is in the list behind mid (512). */
+    for (s = sub_entry->next; s != end && !em->why; s = s->next)
+    {
+        const ir_stmt *iend;
+        const ir_routine *inner = sub_region(em, rt, s, &iend);
+        if (inner != NULL)
+        {
+            start = emit_sub(em, rt, inner, s->next, iend, start);
+            s = iend;
+        }
+    }
+    if (em->why)
+    {
+        return start;
+    }
     if (!begin_routine(em, rt))
     {
         return start;
@@ -1940,6 +1959,12 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
     }
     for (s = sub_entry->next; s != end && !em->why; s = s->next)
     {
+        const ir_stmt *skip = sub_skip(em, rt, s);
+        if (skip != NULL)
+        { /* a routine inside this one: written in front of it, above */
+            s = skip;
+            continue;
+        }
         if (s == last)
         {
             /* the return the front end puts at the end: written only when control can

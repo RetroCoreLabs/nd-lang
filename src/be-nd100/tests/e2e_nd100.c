@@ -579,8 +579,9 @@ static const char *const must_object[] = {
      * the routine inside a routine with an array, a BYTES, an INTEGER4 parameter and value and
      * a call of the outer routine (NR1 to NR3, NR5 to NR9; docs/measurements/
      * pointer-calls-nd100-2026-10-19.md). NQ8 and NQA are wrong code of the real compiler
-     * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4 is refused. */
-    "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR5", "NR6", "NR7",
+     * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4: a routine inside a
+     * routine inside a routine, the innermost code first. */
+    "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR4", "NR5", "NR6", "NR7",
     "NR8", "NR9",
     /* INPUT (emit100_input.inc; BUGS.md nd100 D46): 5INI4 into a 16-bit INTEGER and 5INBY
      * into a BYTES, of the module and of the frame, and the value of INPUT stored into an

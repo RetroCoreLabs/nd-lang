@@ -30,7 +30,7 @@ as NP2, NP4, NP5, NP7 (`real-compiler-faults.md` 1.21).
 | NR8 | an INTEGER4 parameter, no value | the real object |
 | NR2, NR9 | an INTEGER4 value (with an INTEGER4 parameter; with an INTEGER parameter) | the real object |
 | NR3 | the inner routine calls the OUTER routine (`JPL I` through the address word, as any other call) | the real object |
-| NR4 | a routine inside a routine inside a routine: innermost code first, then the middle one, then the outer one; the link words of the three are -171, -172 and the outer frame | measured, refused by name |
+| NR4 | a routine inside a routine inside a routine: innermost code first, then the middle one, then the outer one; the link words of the three are -171, -172 and the outer frame | built 2026-11-29, the real object |
 
 Rules: an array or BYTES argument of an inner routine is `... LDT * ; STF ,B d` into the frame of the outer routine (the same three
 words as for an ordinary routine, but through B and not through X: NR1 511); a 32-bit argument is `STD ,B d`; a 32-bit out-value is in A,D
@@ -44,4 +44,4 @@ self call only outside an inner routine.
 
 Not measured, still refused by name: a text as the argument of an inner routine, a WRITE or READ WRITE 32-bit parameter and a 32-bit
 in-value of an inner routine, a handler, a FOR over a list, a local array or a store into BYTES in a routine that has an inner routine,
-ERRETURN, MONITOR_CALL, a routine inside a routine inside a routine (NR4: measured, not built).
+ERRETURN, MONITOR_CALL.

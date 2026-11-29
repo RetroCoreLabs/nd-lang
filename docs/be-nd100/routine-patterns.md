@@ -329,9 +329,11 @@ NA2  outer(n) with inner(a, b) : a - b RETURN ; inner(n, 2) RETURN
   inner routine may call the outer one (`JPL I` through the address word, then `JMP I ,B t`).
 - Not measured, refused by name: a handler, a FOR over a list or a local array in a routine
   that has an inner routine; ERRETURN and `MONITOR_CALL` inside the inner routine; a text, a
-  32-bit WRITE parameter or a 32-bit in-value of the inner routine. A routine inside a routine
-  inside a routine (NR4) is measured - the innermost code comes first, then the middle one,
-  then the outer one - and not built.
+  32-bit WRITE parameter or a 32-bit in-value of the inner routine.
+- A routine inside a routine inside a routine (NR4, built 2026-11-29): the innermost code comes
+  first (474, return word -171), then the middle one (504, return word -172), then the outer
+  one (513). The middle one calls the innermost with `JPL I inner ; JMP I ,B -172`, and the
+  word of that call is in the list behind the middle one (512).
 
 ## 11. A call through a routine pointer (probes NP1 to NP8)
 

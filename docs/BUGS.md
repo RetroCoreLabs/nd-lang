@@ -2948,8 +2948,10 @@ behind the main program is BUILT (EN1, EN7).
   ND-100 for it). `emit_sub` and `emit_subs` in `emit100_routines.inc`. **Still refused,
   each by name:** a handler, a FOR over a list, a local array or a value of a store into BYTES
   in a routine that has an inner routine; ERRETURN and MONITOR_CALL inside the inner routine;
-  a text, a WRITE 32-bit parameter or a 32-bit in-value of the inner routine; a routine inside
-  a routine inside a routine (NR4 measured, not built). **Round fourteen (2026-10-19, E10):
+  a text, a WRITE 32-bit parameter or a 32-bit in-value of the inner routine. **Built
+  2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
+  inside a routine, the innermost code first, each a local subroutine of the outermost frame
+  (`emit_sub` in `src/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):
   BUILT, the real object, probes NR1 to NR3 and NR5 to NR9:** an array or BYTES parameter, an
   INTEGER4 parameter and out-value, the outer routine called from the inner one
   (`docs/measurements/pointer-calls-nd100-2026-10-19.md` section 2); that call had been
