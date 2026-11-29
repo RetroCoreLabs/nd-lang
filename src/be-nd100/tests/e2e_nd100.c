@@ -471,7 +471,7 @@ static const char *const must_object[] = {
      * The highest index of an array argument has one word of a list per array (PW1), also
      * behind a list (PW2): bound_word in emit100.c, BUGS.md nd100 D24 */
     "KG1", "KG2", "KG3", "KG4", "KG5", "KG6", "KG7", "KG8", "KG9", "KGA", "KGB", "KGC", "KGD",
-    "KGE", "KGH", "KGI", "PW1", "PW2",
+    "KGE", "KGH", "KGI", "KGJ", "PW1", "PW2",
     /* round twelve, the edges of the rules of round eleven (BUGS.md nd100 D43;
      * docs/be-nd100/byte-rules.md section 7; tools/oracle/probes100/genp13.py makes every
      * probe, and each family there is a scan of one number, of which the edge and one value
@@ -602,15 +602,13 @@ static const char *const must_object[] = {
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program
      * printed another number in another session - so no output can be compared */
 };
-/* THE WRITTEN DIFFERENCE, BUGS.md nd100 D25: the real compiler works a division
- * between constants out with its own copy of the library routine 5IDV, which gives
- * another value than the quotient for the dividend -2147483648 and a divisor of 32768 or
- * more in size ("-2147483648 / 65536" is -1 there). Ours gives the quotient
- * (src/fe/fold100.inc, fold100_div), the object differs for good, and with
- * E2E100_LOAD_ALL our program must print tests/oracle100/KGJ.manual. */
-/* RC03 (D12) and ELA (D26) were written differences until 2026-11-29; ours now copies the
- * real compiler there and both are on the list above. */
-static const char *const open_object[] = {"KGJ"};
+/* Written differences: a probe whose object differs from the real one for good, with its
+ * BUGS.md entry in open_cause; with E2E100_LOAD_ALL our program must print NAME.manual.
+ * None at the moment: RC03 (D12), ELA (D26) and KGJ (D25) were until 2026-11-29; ours now
+ * copies the real compiler there (for KGJ it runs the real compiler's 5IDV word by word
+ * between constants, src/fe/fold100.inc, fold100_div) and all three are on the lists
+ * above. The NULL ends the list. */
+static const char *const open_object[] = {NULL};
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
  * without a main program that is no part of a probe program has nothing to be loaded
  * with. CHATLIB is the library module of the chat system (the NDInsight repository,
@@ -695,10 +693,7 @@ static const char *const open_d1[] = {/* none open for D1 at the moment. The NUL
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    if (strcmp(name, "KGJ") == 0)
-    {
-        return "D25";
-    }
+    (void)name; /* none open for another cause at the moment */
     return "D1";
 }
 /* room for this many probes in the tables of main() */
@@ -791,7 +786,7 @@ static unsigned char *slurp(const char *dir, const char *name, const char *ext, 
     {
         for (i = 0; i < sizeof open_object / sizeof open_object[0]; i++)
         {
-            if (strcmp(name, open_object[i]) == 0)
+            if (open_object[i] != NULL && strcmp(name, open_object[i]) == 0)
             {
                 ext = ".manual";
             }
@@ -1322,6 +1317,10 @@ static const char *loaded_probe(size_t i, int *is_open)
     {
         nopen--; /* the NULL that ends the list */
     }
+    while (nopn > 0 && open_object[nopn - 1] == NULL)
+    {
+        nopn--; /* the NULL that ends the list */
+    }
     *is_open = i >= nmust + nobj;
     if (i < nmust)
     {
@@ -1486,6 +1485,10 @@ static void report_designed_objects(const char *as, int *failed)
     size_t nopn = sizeof open_object / sizeof open_object[0];
     int same_objects = 0;
     int open_objects = 0;
+    while (nopn > 0 && open_object[nopn - 1] == NULL)
+    {
+        nopn--; /* the NULL that ends the list */
+    }
     for (i = 0; i < nobj + nopn; i++)
     {
         const char *name = i < nobj ? must_object[i] : open_object[i - nobj];

@@ -104,8 +104,8 @@
  *       end works it out as PLANC-100 F does (src/fe/fold100.inc; fold_constants in
  *       lower.c), and what comes is the one constant. What this file does with a
  *       constant 0 beside a value ("a + 0") is in binary().
- *   D25 a division between constants where PLANC-100 F's own routine is wrong: ours is
- *       the quotient and the object differs for good (probe KGJ).
+ *   D25 (fixed) a division between constants where PLANC-100 F's own routine is wrong:
+ *       the front end runs that routine word by word (fold100_div; probe KGJ).
  *   D2  of routines only one-word values are done (see REFUSED above); the frame is laid
  *       out per machine by the front end (lower.c, "THE FRAME PER MACHINE").
  *   D3  the eight zero words in front of the main program are written because the real

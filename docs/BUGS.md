@@ -3476,8 +3476,8 @@ are worked out per machine in `src/fe/fold100.inc` (`fold_constants` in
 `src/fe/lower.c` calls it for the ND-100 layout): a division is what the compiler's own
 copy of the library routine `5IDV` gives (`7 / 0` is 1, `2147483647 / 0` is 65535), MOD
 is `a - (a / b) * b` (`7 MOD 0` is 7), the exponent of `**` is 16 bits, the count of
-SHIFT 6 bits. Sixteen of the probes are the real object and stand on `must_object` of
-`e2e_nd100`; KGJ is the written difference D25; KGF is on no list (the real compiler
+SHIFT 6 bits. Seventeen of the probes are the real object and stand on `must_object` of
+`e2e_nd100`, KGJ too since 2026-11-29 (D25); KGF is on no list (the real compiler
 never finishes on it). The ND-500 text and the host C text of every probe, corpus
 program and chat source are the same with and without the change (1694 outputs
 compared on one snapshot). The chat sources CHATKT and CHATTST no longer stop here.
@@ -3566,10 +3566,27 @@ with a saved index is the rule of `elem_store` (D13; probes EL3, EL4).
   described operand for 16-bit values in `cond_jump` and `binary` of `emit100.c`.
 CHATARR is on no list of the gate until it matches.
 
-### D25 - A division between constants where PLANC-100 F is wrong: ours gives the quotient
+### D25 - A division between constants where PLANC-100 F is wrong (FIXED 2026-11-29: ours runs its routine)
 
-**A written difference, open for good. Probe KGJ** (`open_object` of `e2e_nd100`; with
-`E2E100_LOAD_ALL` our program is run and must print `tests/oracle100/KGJ.manual`).
+**Fixed 2026-11-29** under the rule "copy the real compiler". `fold100_div` in `src/fe/fold100.inc`
+runs the real `5IDV` (file words 3607B to 3770B of `tests/nd100-golden/LH.PROG`) instruction by
+instruction with 16-bit words: the RDIV way, its three-step redo on an overflow, and the
+shift-and-subtract loop, which a divisor of 0 takes too (the old `fold100_div_zero` is that loop).
+KGJ is the real object and prints the real values (-1, -1, -65536, -1, 1, -2147418112); it is on
+`must_object` of `e2e_nd100` and `tests/oracle100/KGJ.manual` is gone. KG1, KG2, KG3, KGA, KGD,
+KGH stay the real objects. `real-compiler-faults.md` 1.20. **Two parts stay open:**
+- What `RDIV` leaves in A and D on an overflow: ND-06.014 page 3-46 sets Z and leaves A and D blank
+  in its table (checked on the scan), the ND-110 manual ND-06.029 gives "-". The routine uses them in
+  one case only, the first RDIV of the redo for -2147483648 / 1 and / -1. Ours keeps the low 16 bits
+  of the quotient and the remainder; that gives the measured -2147483648 for both (KGA, KGD), but it
+  is taken from those two measurements, not from the manual. To close: the microprogram of the
+  ND-100 divide, or a probe that makes RDIV overflow with other values (only possible at run time,
+  through `5IDV` of a compiled program, which runs on nd100x, an emulator).
+- A divisor of -2147483648: the real compiler never finishes (KGF); ours gives the quotient, 0 or 1.
+
+The entry as it was:
+
+**A written difference until 2026-11-29. Probe KGJ.**
 PLANC-100 F works a division between constants out with its own copy of the library
 routine `5IDV` (D22). For the dividend -2147483648 and a divisor of 32768 or more in
 size that routine does not give the quotient: `(-2147483647 - 1) / 65536` is -1,
