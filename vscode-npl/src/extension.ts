@@ -23,6 +23,9 @@ import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { AsmLanguage, asmHoverFor, loadAsmWords } from './asmhover';
 import { asmLabels } from './asmoutline';
+import { asmNameAt, asmDefinition, asmUses, asmRenameOk, asmCompletions } from './asmrefs';
+import { asmCheckCommand, asmProblems } from './asmcheck';
+import { MacKind, macNameAt, macDefinitions, macDefinitionOf, macUses, macRenameOk, macProblems, macCompletions } from './macrefs';
 import { activatePlanc, deactivatePlanc } from './planc';
 import { activateNdC } from './cbeside';
 import { activateAsmLink, giveLineMap, registerGivenLink } from './asmlink';
@@ -413,6 +416,95 @@ function registerHovers(context: vscode.ExtensionContext): void {
                 return symbols;
             }
         }));
+        // completion: the words of the assembler and the labels of the file (src/asmrefs.ts asmCompletions)
+        context.subscriptions.push(vscode.languages.registerCompletionItemProvider(language, {
+            provideCompletionItems(document) {
+                const kinds: Record<string, vscode.CompletionItemKind> = {
+                    instruction: vscode.CompletionItemKind.Keyword, directive: vscode.CompletionItemKind.Keyword,
+                    register: vscode.CompletionItemKind.Variable, label: vscode.CompletionItemKind.Reference
+                };
+                return asmCompletions(document.getText(), language, words).map((c) => {
+                    const item = new vscode.CompletionItem(c.label, kinds[c.kind] ?? vscode.CompletionItemKind.Operator);
+                    item.detail = c.kind;
+                    return item;
+                });
+            }
+        }));
+        // errors while typing: the text assembled by nd100-as or nd500-as in a temporary folder (src/asmcheck.ts)
+        {
+            const problems = vscode.languages.createDiagnosticCollection(language);
+            const timers = new Map<string, NodeJS.Timeout>();
+            context.subscriptions.push(problems);
+            const machine = language === 'nd100asm' ? 'nd100' : 'nd500';
+            const check = (document: vscode.TextDocument) => {
+                if (document.languageId !== language) return;
+                const text = document.getText();
+                const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'asm-check-'));
+                const src = path.join(dir, 'check.s');
+                fs.writeFileSync(src, text, 'latin1');
+                const fallback = machine + '-as';
+                const assembler = vscode.workspace.getConfiguration('ndlang').get<string>('c.' + machine + '.assembler', fallback).trim() || fallback;
+                const line = asmCheckCommand(assembler, language, src, dir, process.platform === 'win32');
+                childProcess.execFile(line.command, line.args, { cwd: line.cwd, timeout: 10000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1', windowsHide: true }, (error, stdout, stderr) => {
+                    fs.rmSync(dir, { recursive: true, force: true });
+                    const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                    if (error !== null && typeof code === 'string') return; // the assembler could not be run
+                    const lines = text.replace(/\r/g, '').split('\n');
+                    problems.set(document.uri, asmProblems(String(stdout) + String(stderr), language).map((p) => {
+                        const n = Math.max(0, Math.min(p.line, lines.length - 1));
+                        const d = new vscode.Diagnostic(new vscode.Range(n, 0, n, lines[n].length), p.message,
+                            p.error ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
+                        d.source = machine + '-as';
+                        return d;
+                    }));
+                });
+            };
+            const later = (document: vscode.TextDocument) => {
+                if (document.languageId !== language) return;
+                const key = document.uri.toString();
+                const t = timers.get(key);
+                if (t !== undefined) clearTimeout(t);
+                timers.set(key, setTimeout(() => { timers.delete(key); check(document); }, 600));
+            };
+            context.subscriptions.push(
+                vscode.workspace.onDidOpenTextDocument(check),
+                vscode.workspace.onDidChangeTextDocument((e) => later(e.document)),
+                vscode.workspace.onDidCloseTextDocument((d) => problems.delete(d.uri))
+            );
+            for (const d of vscode.workspace.textDocuments) check(d);
+        }
+        // go to definition, find references and rename of a label, inside the file (src/asmrefs.ts)
+        const at = (document: vscode.TextDocument, position: vscode.Position) =>
+            asmNameAt(document.getText(), language, position.line, position.character);
+        const range = (u: { line: number; start: number; end: number }) => new vscode.Range(u.line, u.start, u.line, u.end);
+        context.subscriptions.push(vscode.languages.registerDefinitionProvider(language, {
+            provideDefinition(document, position) {
+                const u = at(document, position);
+                const d = u && asmDefinition(document.getText(), language, u.name);
+                return d ? new vscode.Location(document.uri, range(d)) : undefined;
+            }
+        }));
+        context.subscriptions.push(vscode.languages.registerReferenceProvider(language, {
+            provideReferences(document, position) {
+                const u = at(document, position);
+                return u ? asmUses(document.getText(), language, u.name).map((x) => new vscode.Location(document.uri, range(x))) : [];
+            }
+        }));
+        context.subscriptions.push(vscode.languages.registerRenameProvider(language, {
+            prepareRename(document, position) {
+                const u = at(document, position);
+                if (!u || !asmDefinition(document.getText(), language, u.name)) throw new Error('not a label of this file');
+                return range(u);
+            },
+            provideRenameEdits(document, position, newName) {
+                const u = at(document, position);
+                const text = document.getText();
+                if (!u || !asmRenameOk(text, language, u.name, newName)) throw new Error('"' + newName + '" is no free label name here');
+                const edit = new vscode.WorkspaceEdit();
+                for (const x of asmUses(text, language, u.name)) edit.replace(document.uri, range(x), newName);
+                return edit;
+            }
+        }));
     }
 }
 
@@ -421,6 +513,106 @@ function registerHovers(context: vscode.ExtensionContext): void {
 // The light bulb (Ctrl+.) on an error offers the fixes of src/fixes.ts, the ones that are certain; the code of the compiler's message says which error it is.
 
 function registerFixes(context: vscode.ExtensionContext): void {
+    // MAC source: errors while typing. The text goes to a file in a temporary folder and our mac assembles it with -u (the
+    // messages with their line, and the symbols still undefined at the end); src/macrefs.ts macProblems reads what it says.
+    {
+        const problems = vscode.languages.createDiagnosticCollection('mac');
+        const timers = new Map<string, NodeJS.Timeout>();
+        context.subscriptions.push(problems);
+        const check = (document: vscode.TextDocument) => {
+            if (document.languageId !== 'mac') return;
+            const text = document.getText();
+            const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-check-'));
+            const src = path.join(dir, path.basename(document.uri.path) || 'TEXT.mac');
+            fs.writeFileSync(src, text, 'latin1');
+            const tool = toolCommand('tools.mac', 'mac');
+            childProcess.execFile(tool, ['-u', src], { cwd: dir, timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' }, (error, stdout, stderr) => {
+                fs.rmSync(dir, { recursive: true, force: true });
+                const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                if (error !== null && typeof code === 'string') return; // mac could not be run: nothing to say about the text
+                problems.set(document.uri, macProblems(String(stdout) + String(stderr), src, text).map((p) => {
+                    const d = new vscode.Diagnostic(new vscode.Range(p.line, p.start, p.line, p.end), p.message,
+                        p.error ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
+                    d.source = 'mac';
+                    return d;
+                }));
+            });
+        };
+        const later = (document: vscode.TextDocument) => {
+            if (document.languageId !== 'mac') return;
+            const key = document.uri.toString();
+            const t = timers.get(key);
+            if (t !== undefined) clearTimeout(t);
+            timers.set(key, setTimeout(() => { timers.delete(key); check(document); }, 400));
+        };
+        context.subscriptions.push(
+            vscode.workspace.onDidOpenTextDocument(check),
+            vscode.workspace.onDidChangeTextDocument((e) => later(e.document)),
+            vscode.workspace.onDidCloseTextDocument((d) => problems.delete(d.uri))
+        );
+        for (const d of vscode.workspace.textDocuments) check(d);
+    }
+
+    // MAC source and the MAC listing: outline, go to definition and find references of the symbols of the file, rename in the
+    // source (src/macrefs.ts). The listing is made by mac -L and is not edited, so it gets no rename.
+    for (const [language, kind] of [['mac', 'mac'], ['maclist', 'listing']] as Array<[string, MacKind]>) {
+        const range = (u: { line: number; start: number; end: number }) => new vscode.Range(u.line, u.start, u.line, u.end);
+        context.subscriptions.push(vscode.languages.registerDocumentSymbolProvider(language, {
+            provideDocumentSymbols(document) {
+                return macDefinitions(document.getText(), kind).map((d) => new vscode.DocumentSymbol(d.name, '', vscode.SymbolKind.Constant, range(d), range(d)));
+            }
+        }));
+        context.subscriptions.push(vscode.languages.registerDefinitionProvider(language, {
+            provideDefinition(document, position) {
+                const text = document.getText();
+                const u = macNameAt(text, position.line, position.character, kind);
+                const d = u && macDefinitionOf(text, u.name, kind);
+                return d ? new vscode.Location(document.uri, range(d)) : undefined;
+            }
+        }));
+        context.subscriptions.push(vscode.languages.registerReferenceProvider(language, {
+            provideReferences(document, position) {
+                const text = document.getText();
+                const u = macNameAt(text, position.line, position.character, kind);
+                return u ? macUses(text, u.name, kind).map((x) => new vscode.Location(document.uri, range(x))) : [];
+            }
+        }));
+        if (kind !== 'mac') continue;
+        // completion: the ) commands, the permanent symbols (data/mac-symbols.json, as hover reads them) and the file's symbols
+        const macHelp = loadHelp((name) => {
+            try {
+                return fs.readFileSync(path.join(context.extensionPath, 'data', name), 'utf8');
+            } catch {
+                return undefined;
+            }
+        });
+        context.subscriptions.push(vscode.languages.registerCompletionItemProvider(language, {
+            provideCompletionItems(document) {
+                return macCompletions(document.getText(), Object.keys(macHelp.symbols), Object.keys(macHelp.commands)).map((c) => {
+                    const item = new vscode.CompletionItem(c.label, c.kind === 'defined' ? vscode.CompletionItemKind.Constant : vscode.CompletionItemKind.Keyword);
+                    item.detail = c.kind === 'defined' ? 'a symbol of this file' : c.kind === 'command' ? 'a MAC command' : 'a permanent symbol of MAC';
+                    return item;
+                });
+            }
+        }));
+        context.subscriptions.push(vscode.languages.registerRenameProvider(language, {
+            prepareRename(document, position) {
+                const text = document.getText();
+                const u = macNameAt(text, position.line, position.character);
+                if (!u || !macDefinitionOf(text, u.name)) throw new Error('not a symbol this file defines');
+                return range(u);
+            },
+            provideRenameEdits(document, position, newName) {
+                const text = document.getText();
+                const u = macNameAt(text, position.line, position.character);
+                if (!u || !macRenameOk(text, u.name, newName)) throw new Error('"' + newName + '" is no free MAC name here (five characters at most)');
+                const edit = new vscode.WorkspaceEdit();
+                for (const x of macUses(text, u.name)) edit.replace(document.uri, range(x), newName);
+                return edit;
+            }
+        }));
+    }
+
     context.subscriptions.push(vscode.languages.registerCodeActionsProvider('npl', {
         provideCodeActions(document, _range, ctx) {
             const lines = document.getText().replace(/\r/g, '').split('\n');

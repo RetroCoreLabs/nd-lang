@@ -454,6 +454,7 @@ void assemble_stmt(mac_state *st, char *stmt)
                  * being defined before mac_check_undefined_opcodes runs.     */
                 ls = sym_intern(st, op);
                 ls->used_as_opcode = true;
+                sym_note_use(st, ls);
             }
         }
     }
@@ -504,6 +505,7 @@ void assemble_stmt(mac_state *st, char *stmt)
              * A real forward ref clears this by being defined; if still
              * undefined at end, mac_check_undefined_opcodes() hard-errors.   */
             oper.undef->used_as_operand = true;
+            sym_note_use(st, oper.undef);
             return;
         }
 
@@ -580,6 +582,7 @@ void assemble_stmt(mac_state *st, char *stmt)
              * three ROBJ error exits landed on RFN itself - see mac.h note */
             pending_add(oper.undef, here, here, MAC_FIX_PREL8, oper.disp, 1);
             oper.undef->used_as_operand = true; /* undefined JUMP8 target */
+            sym_note_use(st, oper.undef);
             return;
         }
         int disp = (int)oper.disp - (int)here;
@@ -608,6 +611,7 @@ void assemble_stmt(mac_state *st, char *stmt)
              * "SAT STR1" (the STR->XTR rename casualty) -> silently SAT 0.
              * Errors at end of assembly if still undefined.                  */
             uo->used_as_operand = true;
+            sym_note_use(st, uo);
             return;
         }
         emit(st, (uint16_t)(opc + (arg & 0x00FF)));

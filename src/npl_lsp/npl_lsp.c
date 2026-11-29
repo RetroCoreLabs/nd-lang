@@ -25,6 +25,8 @@
 #define ERR_INVALID_REQUEST  (-32600)
 #define ERR_METHOD_NOT_FOUND (-32601)
 #define ERR_NOT_INITIALIZED  (-32002)
+#define ERR_INVALID_PARAMS   (-32602)
+#define ERR_INTERNAL         (-32603)
 
 typedef struct
 {
@@ -780,6 +782,331 @@ static void do_definition(npl_lsp *s, const json_value *id, const json_value *pa
     npl_result_free(&r);
 }
 
+/* The name tokens of the document as the compiler's lexer reads them (npl_tokens_json, class "name"; comments, strings and
+ * MAC lines are no names), each with the record its key refers to on its line (find_name, the question definition asks).
+ * Calls `each` for every token whose record is `def`. Returns 0 when the tokens could not be read. */
+typedef void (*use_fn)(void *ctx, int line1, int col0, int end0);
+
+static int each_use(const document *d, const npl_result *r, const npl_sym *def, use_fn each, void *ctx)
+{
+    char *tj = npl_tokens_json(d->text, d->len);
+    json_value *t = tj ? json_parse(tj, strlen(tj), NULL, NULL) : NULL;
+    size_t i;
+    free(tj);
+    if (t == NULL || t->type != JSON_ARRAY)
+    {
+        json_free(t);
+        return 0;
+    }
+    for (i = 0; i < t->count; i++)
+    {
+        const json_value *k = t->items[i];
+        const char *cls = json_str(json_get(k, "class"));
+        long line, col, end;
+        char key[8];
+        size_t n;
+        size_t ls;
+        if (cls == NULL || strcmp(cls, "name") != 0 || !json_integer(json_get(k, "line"), &line) ||
+            !json_integer(json_get(k, "col"), &col) || !json_integer(json_get(k, "end"), &end) || end <= col)
+        {
+            continue;
+        }
+        ls = line_start(d, line - 1);
+        for (n = 0; n < 5 && n < (size_t)(end - col) && ls + (size_t)col + n < d->len; n++)
+        {
+            key[n] = (char)toupper((unsigned char)d->text[ls + (size_t)col + n]);
+        }
+        key[n] = 0;
+        if (find_name(r, key, (int)line) == def)
+        {
+            each(ctx, (int)line, (int)col, (int)end);
+        }
+    }
+    json_free(t);
+    return 1;
+}
+
+/* SEMANTIC TOKENS. The legend (its order is the number sent for each token): MUST STAY IN STEP with semantic_type and
+ * with do_initialize. */
+static const char *const legend_types[] = {"keyword", "type", "variable", "number", "string", "operator", "macro", "property"};
+
+/* The legend number of a class of npl_tokens_json, or -1 for a class not sent. */
+static int semantic_type(const char *cls)
+{
+    if (strcmp(cls, "word:type") == 0)
+    {
+        return 1;
+    }
+    if (strncmp(cls, "word:", 5) == 0)
+    {
+        return 0; /* word:declaration, word:control, word:operator */
+    }
+    if (strcmp(cls, "name") == 0)
+    {
+        return 2;
+    }
+    if (strcmp(cls, "number") == 0 || strcmp(cls, "float") == 0)
+    {
+        return 3;
+    }
+    if (strcmp(cls, "string") == 0 || strcmp(cls, "quote") == 0)
+    {
+        return 4;
+    }
+    if (strcmp(cls, "operator") == 0)
+    {
+        return 5;
+    }
+    if (strcmp(cls, "command") == 0 || strcmp(cls, "commandArg") == 0 || strcmp(cls, "mac") == 0)
+    {
+        return 6;
+    }
+    if (strcmp(cls, "register") == 0)
+    {
+        return 7;
+    }
+    return -1;
+}
+
+/* textDocument/semanticTokens/full: the tokens of the compiler's own lexer (npl_tokens_json, the same classes the colouring
+ * grammar is tested against), five numbers each: line and start relative to the token before, length, legend number, 0. A
+ * token that runs to the end of its line (end -1) gets the rest of the line. A token over several lines is not made by the
+ * lexer (each has one line). */
+static void do_semantic_tokens(npl_lsp *s, const json_value *id, const json_value *params,
+                               npl_lsp_out *o)
+{
+    document *d = request_document(s, params);
+    char *tj;
+    json_value *t;
+    sbuf b;
+    size_t i;
+    long prev_line = 0, prev_col = 0;
+    int n = 0;
+
+    if (d == NULL)
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    tj = npl_tokens_json(d->text, d->len);
+    t = tj ? json_parse(tj, strlen(tj), NULL, NULL) : NULL;
+    free(tj);
+    if (t == NULL || t->type != JSON_ARRAY)
+    {
+        json_free(t);
+        reply_error(o, id, ERR_INTERNAL, "the tokens of the document could not be read");
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"data\":[");
+    for (i = 0; i < t->count; i++)
+    {
+        const json_value *k = t->items[i];
+        const char *cls = json_str(json_get(k, "class"));
+        long line, col, end, l0;
+        int type;
+        if (cls == NULL || (type = semantic_type(cls)) < 0 || !json_integer(json_get(k, "line"), &line) ||
+            !json_integer(json_get(k, "col"), &col) || !json_integer(json_get(k, "end"), &end))
+        {
+            continue;
+        }
+        l0 = line - 1;
+        if (end < 0)
+        {
+            end = line_length(d, l0);
+        }
+        if (end <= col)
+        {
+            continue;
+        }
+        sbuf_addf(&b, "%s%ld,%ld,%ld,%d,0", n++ ? "," : "", l0 - prev_line, l0 == prev_line ? col - prev_col : col,
+                  end - col, type);
+        prev_line = l0;
+        prev_col = col;
+    }
+    sbuf_adds(&b, "]}");
+    json_free(t);
+    reply_result(o, id, b.failed ? "null" : b.data);
+    sbuf_free(&b);
+}
+
+typedef struct
+{
+    sbuf *b;
+    const document *d;
+    const char *new_name; /* rename: the text of every edit; NULL for references */
+    int n;
+} use_out;
+
+static void write_use(void *ctx, int line1, int col0, int end0)
+{
+    use_out *u = ctx;
+    if (u->n++)
+    {
+        sbuf_addc(u->b, ',');
+    }
+    if (u->new_name == NULL)
+    {
+        sbuf_adds(u->b, "{\"uri\":");
+        json_write_cstring(u->b, u->d->uri);
+        sbuf_adds(u->b, ",\"range\":");
+    }
+    else
+    {
+        sbuf_adds(u->b, "{\"range\":");
+    }
+    sbuf_addf(u->b, "{\"start\":{\"line\":%d,\"character\":%d},\"end\":{\"line\":%d,\"character\":%d}}", line1 - 1,
+              col0, line1 - 1, end0);
+    if (u->new_name != NULL)
+    {
+        sbuf_adds(u->b, ",\"newText\":");
+        json_write_cstring(u->b, u->new_name);
+    }
+    sbuf_addc(u->b, '}');
+}
+
+/* textDocument/references: every name of the document that refers to the same record as the name under the cursor (the
+ * record definition finds, cut to five characters, a name of the SUBR before a global one). Only the open document. */
+static void do_references(npl_lsp *s, const json_value *id, const json_value *params,
+                          npl_lsp_out *o)
+{
+    document *d = request_document(s, params);
+    long line, character;
+    char key[8];
+    npl_result r;
+    const npl_sym *def;
+    sbuf b;
+    use_out u;
+
+    if (d == NULL || !request_position(params, &line, &character) ||
+        name_at(d, line, character, key, NULL, NULL) == 0)
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    compile_document(d, &r);
+    def = find_name(&r, key, (int)line + 1);
+    if (def == NULL)
+    {
+        reply_result(o, id, "[]");
+        npl_result_free(&r);
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_addc(&b, '[');
+    u.b = &b;
+    u.d = d;
+    u.new_name = NULL;
+    u.n = 0;
+    if (!each_use(d, &r, def, write_use, &u))
+    {
+        sbuf_free(&b);
+        npl_result_free(&r);
+        reply_error(o, id, ERR_INTERNAL, "the tokens of the document could not be read");
+        return;
+    }
+    sbuf_addc(&b, ']');
+    reply_result(o, id, b.failed ? "null" : b.data);
+    sbuf_free(&b);
+    npl_result_free(&r);
+}
+
+static int find_word(const char *key, size_t len, npl_word *out);
+
+/* textDocument/rename: the same names as references, each replaced by the new name. Refused (an error answer): a place
+ * with no name the compiler entered; a new name that is not letters and digits starting with a letter, that is a reserved
+ * word or a register of NPL, or whose first five letters (all the compiler keeps) are those of a name the compiler entered
+ * already. */
+static void do_rename(npl_lsp *s, const json_value *id, const json_value *params, npl_lsp_out *o)
+{
+    document *d = request_document(s, params);
+    const char *nn = json_str(json_get(params, "newName"));
+    long line, character;
+    char key[8], nkey[8];
+    npl_result r;
+    const npl_sym *def;
+    sbuf b;
+    use_out u;
+    size_t i, len;
+    npl_word w;
+
+    if (d == NULL || !request_position(params, &line, &character) ||
+        name_at(d, line, character, key, NULL, NULL) == 0 || nn == NULL)
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, "no name at this place");
+        return;
+    }
+    len = strlen(nn);
+    if (len == 0 || !isalpha((unsigned char)nn[0]))
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, "a name of NPL starts with a letter");
+        return;
+    }
+    for (i = 0; i < len; i++)
+    {
+        if (!isalnum((unsigned char)nn[i]))
+        {
+            reply_error(o, id, ERR_INVALID_PARAMS, "a name of NPL is letters and digits only");
+            return;
+        }
+    }
+    for (i = 0; i < 5 && i < len; i++)
+    {
+        nkey[i] = (char)toupper((unsigned char)nn[i]);
+    }
+    nkey[i] = 0;
+    if (find_word(nkey, len, &w))
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, "the new name is a word of NPL");
+        return;
+    }
+    for (i = 0; i < npl_register_count(); i++)
+    {
+        if (strcmp(npl_register_at(i), nkey) == 0)
+        {
+            reply_error(o, id, ERR_INVALID_PARAMS, "the new name is a register");
+            return;
+        }
+    }
+    compile_document(d, &r);
+    def = find_name(&r, key, (int)line + 1);
+    if (def == NULL)
+    {
+        npl_result_free(&r);
+        reply_error(o, id, ERR_INVALID_PARAMS, "the compiler entered no such name");
+        return;
+    }
+    for (i = 0; i < r.nsyms; i++)
+    {
+        if (strcmp(r.syms[i].name, nkey) == 0 && strcmp(nkey, key) != 0)
+        {
+            npl_result_free(&r);
+            reply_error(o, id, ERR_INVALID_PARAMS,
+                        "the first five letters of the new name are those of a name already entered");
+            return;
+        }
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"changes\":{");
+    json_write_cstring(&b, d->uri);
+    sbuf_adds(&b, ":[");
+    u.b = &b;
+    u.d = d;
+    u.new_name = nn;
+    u.n = 0;
+    if (!each_use(d, &r, def, write_use, &u))
+    {
+        sbuf_free(&b);
+        npl_result_free(&r);
+        reply_error(o, id, ERR_INTERNAL, "the tokens of the document could not be read");
+        return;
+    }
+    sbuf_adds(&b, "]}}");
+    reply_result(o, id, b.failed ? "null" : b.data);
+    sbuf_free(&b);
+    npl_result_free(&r);
+}
+
 /* A reserved word of NPL whose first five letters are `key` (a word of five letters or more matches every longer name that
  * starts with it, a shorter word only the whole name). */
 static int find_word(const char *key, size_t len, npl_word *out)
@@ -973,12 +1300,26 @@ static void do_initialize(npl_lsp *s, const json_value *id, npl_lsp_out *o)
      * MUST STAY IN STEP: what is offered here and what npl_lsp_handle answers. A capability added here without its branch
      * there makes the editor ask for something that gets MethodNotFound; do_did_change refuses a change with a range
      * because of the 1. */
-    reply_result(
-        o, id,
-        "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1},"
-        "\"documentSymbolProvider\":true,\"definitionProvider\":true,\"hoverProvider\":true,"
-        "\"completionProvider\":{\"triggerCharacters\":[]}},"
-        "\"serverInfo\":{\"name\":\"" SERVER_NAME "\",\"version\":\"" SERVER_VERSION "\"}}");
+    sbuf b;
+    size_t i;
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1},"
+                  "\"documentSymbolProvider\":true,\"definitionProvider\":true,\"hoverProvider\":true,"
+                  "\"referencesProvider\":true,\"renameProvider\":true,"
+                  "\"completionProvider\":{\"triggerCharacters\":[]},"
+                  "\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[");
+    for (i = 0; i < sizeof legend_types / sizeof legend_types[0]; i++)
+    {
+        if (i)
+        {
+            sbuf_addc(&b, ',');
+        }
+        json_write_cstring(&b, legend_types[i]);
+    }
+    sbuf_adds(&b, "],\"tokenModifiers\":[]},\"full\":true}},"
+                  "\"serverInfo\":{\"name\":\"" SERVER_NAME "\",\"version\":\"" SERVER_VERSION "\"}}");
+    reply_result(o, id, b.failed ? "null" : b.data);
+    sbuf_free(&b);
     s->initialized = 1;
 }
 
@@ -1246,6 +1587,18 @@ void npl_lsp_handle(npl_lsp *s, const char *message, size_t len, npl_lsp_out *ou
     else if (strcmp(method, "textDocument/hover") == 0 && is_request)
     {
         do_hover(s, id, params, out);
+    }
+    else if (strcmp(method, "textDocument/semanticTokens/full") == 0 && is_request)
+    {
+        do_semantic_tokens(s, id, params, out);
+    }
+    else if (strcmp(method, "textDocument/references") == 0 && is_request)
+    {
+        do_references(s, id, params, out);
+    }
+    else if (strcmp(method, "textDocument/rename") == 0 && is_request)
+    {
+        do_rename(s, id, params, out);
     }
     else if (strcmp(method, "textDocument/completion") == 0 && is_request)
     {

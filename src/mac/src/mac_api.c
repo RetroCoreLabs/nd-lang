@@ -264,6 +264,15 @@ int mac_check_undefined_opcodes(mac_state *st)
          *     of a defined instruction (e.g. "SAT STR1" -> silently SAT 0,
          *     the STR->XTR rename casualty). Both are silent-miscompile bugs
          *     that the golden ADDRESS dumps cannot see (word count unchanged). */
+        /* the message names the place of the first use (mac.h, use_line), not
+         * the end of the source, where the check runs */
+        const char *save_file = st->cur_file;
+        int save_line = st->cur_line;
+        if (s->use_line != 0)
+        {
+            st->cur_file = s->use_file;
+            st->cur_line = s->use_line;
+        }
         if (s->used_as_opcode)
         {
             mac_err(st, "undefined instruction:", s->name);
@@ -274,6 +283,8 @@ int mac_check_undefined_opcodes(mac_state *st)
             mac_err(st, "undefined operand:", s->name);
             n++;
         }
+        st->cur_file = save_file;
+        st->cur_line = save_line;
     }
     return n;
 }

@@ -58,8 +58,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
       pointers to arrays or BYTES (measured, probe DBP1; no ND-100 program of ours holds one, BUGS.md P5 item 3); packed
       BOOLEAN parameters on the ND-500; two-dimension BYTES parameters on the ND-100 (measured, probe DBP2; our compiler
-      refuses the heading); arrays of more than three dimensions; the ND-100 object of an equivalence (one address word
-      per name, BUGS.md P5 item 4). Each needs a probe on the real compiler first. A3 and A7
+      refuses the heading); arrays of more than three dimensions. Each needs a probe on the real compiler first. A3 and A7
       are changes in the nd100x and nd500x repositories, which this repository's work does not touch without the owner.
 - [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
       1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
@@ -70,10 +69,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 ## Phase 5 - The editor
 
 - [ ] B6 The same editor features in every ND language (`docs/editor-features.md`, the measured table): find references
-      and rename everywhere but PLANC (PLANC: in the open document only); signature help, workspace symbols, formatting
-      everywhere; PLANC completion and quick fixes; NPL semantic
-      colouring; MAC and the MAC listing, ND-100 and ND-500 assembly, ND C: errors while typing, completion, go to
-      definition, outline.
+      and rename in ND C (the others: in one file or the open document only; the MAC listing has no rename, see
+      docs/editor-features.md); signature help everywhere but PLANC; workspace symbols and formatting everywhere; PLANC
+      quick fixes; errors while typing in the MAC listing and in ND C (now on save only); completion everywhere but
+      NPL and PLANC; ND C: go to definition and outline.
 - [ ] B3 The ND-100 listing with addresses beside the PLANC (and C) source. Neither assembler prints a listing: nd500-as
       and nd100-as only write a line-to-address map with `-am`. The ND-500 listing is built from that map and the object
       (`vscode-npl/src/asmlisting.ts`). The ND-100 map is 13 lines early (on `vscode-npl/tests/data/planc/LINES.nd100-g.s`

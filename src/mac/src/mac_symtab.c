@@ -165,6 +165,24 @@ void pending_add(mac_sym *sym, uint16_t addr, uint16_t pc,
 /* diagnostics                                                             */
 /* ---------------------------------------------------------------------- */
 
+/* The place of the first use of a still-undefined symbol (mac.h, use_line). */
+void sym_note_use(mac_state *st, mac_sym *sym)
+{
+    size_t n;
+    if (sym->use_line != 0 || st->cur_file == NULL || st->cur_line <= 0)
+    {
+        return;
+    }
+    n = strlen(st->cur_file);
+    if (n >= sizeof sym->use_file)
+    {
+        n = sizeof sym->use_file - 1;
+    }
+    memcpy(sym->use_file, st->cur_file, n);
+    sym->use_file[n] = 0;
+    sym->use_line = st->cur_line;
+}
+
 void mac_err(mac_state *st, const char *msg, const char *detail)
 {
     st->errors++;

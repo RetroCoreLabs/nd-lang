@@ -111,6 +111,14 @@ typedef struct mac_sym
                                                marks (used only in "MARK conditionals
                                                or bare mark-declaration lines, never as
                                                an instruction operand) never set it.    */
+    int            use_line;              /**< the line of the FIRST use that set
+                                               used_as_opcode or used_as_operand (0:
+                                               none), and use_file its file: the end
+                                               of assembly names that place in its
+                                               message (mac_check_undefined_opcodes),
+                                               so an editor can mark the use. The real
+                                               MAC prints no place for it.            */
+    char           use_file[64];
     struct mac_sym *next;
 } mac_sym;
 

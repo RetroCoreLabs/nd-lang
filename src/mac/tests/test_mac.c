@@ -1921,6 +1921,20 @@ static void test_undefined_operand_guard(void)
     check_int("SAT undef: swept as error    ", mac_check_undefined_opcodes(&st), 1);
     check_true("SAT undef: st.errors set     ", st.errors > 0);
 
+    /* ---- the place of the first use is kept for the message (mac.h use_line):
+     *      the check runs at the end, where the line of the source is gone ---- */
+    fresh(&st);
+    st.cur_file = "UNDEF.MAC";
+    st.cur_line = 4;
+    mac_line(&st, "SAT ZZZUNDEF");
+    mac_line(&st, "SAT ZZZUNDEF");
+    {
+        mac_sym *u = sym_intern(&st, "ZZZUNDEF");
+        check_int("undef: line of the first use  ", u->use_line, 5);
+        check_true("undef: file of the first use  ", strcmp(u->use_file, "UNDEF.MAC") == 0);
+    }
+    st.cur_file = NULL;
+
     /* ---- MRI (STT ,B) undefined operand -> hard error ---------------- */
     fresh(&st);
     mac_line(&st, "STT ZZZUNDEF,B");

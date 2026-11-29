@@ -165,6 +165,12 @@ class Server {
         this.send({ jsonrpc: '2.0', id, method, params });
         return (await this.until((m) => m.id === id, method)).result;
     }
+    // the whole answer, with `error` when the server refused
+    async requestRaw(method, params) {
+        const id = this.nextId++;
+        this.send({ jsonrpc: '2.0', id, method, params });
+        return await this.until((m) => m.id === id, method);
+    }
     async open(uri, text) {
         this.send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: this.language, version: 1, text } } });
         return (await this.until((m) => m.method === 'textDocument/publishDiagnostics' && m.params.uri === uri, 'publishDiagnostics')).params.diagnostics;
@@ -259,6 +265,44 @@ async function main() {
     const comp = await server.request('textDocument/completion', { textDocument: { uri }, position: { line: 5, character: 0 } });
     check(comp && comp.items.some((i) => i.label === 'LOCV') && comp.items.some((i) => i.label === 'INTEGER'), 'completion offers LOCV and INTEGER');
 
+    // ---- find references and rename (npl_lsp.c do_references, do_rename) on the saved file tests/data/npl/LINES.npl; the
+    // places are read off the file by hand (line:character, both from 0)
+    check(caps.referencesProvider && caps.renameProvider, 'the server offers find references and rename');
+    const luri = 'file:///LINES.npl';
+    await server.open(luri, fs.readFileSync(path.join(__dirname, 'data', 'npl', 'LINES.npl'), 'latin1'));
+    const at = (a) => (Array.isArray(a) ? a.map((l) => l.range.start.line + ':' + l.range.start.character + '-' + l.range.end.character).join(' ') : String(a));
+    const rv = await server.request('textDocument/references', { textDocument: { uri: luri }, position: { line: 7, character: 6 }, context: { includeDeclaration: true } });
+    check(at(rv) === '1:8-9 5:5-6 7:6-7', 'NPL references of V in LINES.npl (from "MIN V"): ' + at(rv));
+    const rt = await server.request('textDocument/references', { textDocument: { uri: luri }, position: { line: 10, character: 6 }, context: { includeDeclaration: true } });
+    check(at(rt) === '2:14-17 10:5-8', 'NPL references of TAB in LINES.npl: ' + at(rt));
+    const rl = await server.request('textDocument/references', { textDocument: { uri }, position: { line: 4, character: 8 }, context: { includeDeclaration: true } });
+    check(at(rl) === '3:8-12 4:7-11', 'NPL references of the SUBR local LOCV: ' + at(rl));
+    const rn = await server.request('textDocument/rename', { textDocument: { uri: luri }, position: { line: 5, character: 5 }, newName: 'COUNT' });
+    const edits = rn && rn.changes && rn.changes[luri];
+    check(Array.isArray(edits) && at(edits) === '1:8-9 5:5-6 7:6-7' && edits.every((e) => e.newText === 'COUNT'), 'NPL rename of V to COUNT edits its three places: ' + JSON.stringify(rn));
+    // semantic colouring (npl_lsp.c do_semantic_tokens) on LINES.npl: the first tokens read by hand, and every token the same
+    // place and length as npl --tokens gives
+    const legend = caps.semanticTokensProvider && caps.semanticTokensProvider.legend && caps.semanticTokensProvider.legend.tokenTypes;
+    check(Array.isArray(legend) && legend.includes('keyword') && legend.includes('variable'), 'the NPL server offers semantic colouring with a legend: ' + JSON.stringify(legend));
+    const st = await server.request('textDocument/semanticTokens/full', { textDocument: { uri: luri } });
+    const toks = [];
+    for (let i = 0, l = 0, c = 0; st && i + 4 < st.data.length; i += 5) {
+        l += st.data[i];
+        c = st.data[i] ? st.data[i + 1] : c + st.data[i + 1];
+        toks.push(l + ':' + c + '+' + st.data[i + 2] + '=' + legend[st.data[i + 3]]);
+    }
+    const head = toks.slice(0, 4).join(' ');
+    check(head === '0:0+4=keyword 0:5+1=variable 1:0+7=type 1:8+1=variable', 'NPL semantic tokens of "SUBR S" and "INTEGER V": ' + head);
+    check(toks.includes('5:2+1=property') && toks.includes('5:5+1=variable'), 'NPL semantic tokens: in "A:=V" A is a register, V a name: ' + toks.filter((t) => t.startsWith('5:')).join(' '));
+    const lex = JSON.parse(spawnSync(npl, ['--tokens', path.join(__dirname, 'data', 'npl', 'LINES.npl')], { encoding: 'latin1' }).stdout || '[]');
+    const lexPos = lex.map((k) => (k.line - 1) + ':' + k.col).join(' ');
+    check(toks.map((t) => t.split('+')[0]).join(' ') === lexPos, 'NPL semantic tokens stand where npl --tokens has its tokens');
+
+    for (const bad of ['TAB', 'INTEG', '9X', 'A']) {
+        const e = await server.requestRaw('textDocument/rename', { textDocument: { uri: luri }, position: { line: 5, character: 5 }, newName: bad });
+        check(e && e.error, 'NPL rename of V to ' + bad + ' is refused (a name already entered, a word, not a name, a register): ' + JSON.stringify(e));
+    }
+
     await server.close();
 }
 
@@ -300,6 +344,48 @@ async function plancChecks() {
     const edits = ren && ren.changes && ren.changes[uri] ? ren.changes[uri] : [];
     const renLines = edits.map((e) => e.range.start.line + 1 + ':' + (e.range.start.character + 1) + '=' + e.newText).join(' ');
     check(renLines === '5:11=e9 9:15=e9 10:6=e9', 'PLANC rename of e1 in DCL09: ' + renLines);
+
+    // completion on a real probe, tests/oracle/be/BE15.PLNC, read by hand: on line 25 (inside ADD, inside NEST) the names
+    // of ADD (k), of NEST declared before line 25 (m, acc, grid, add), of the module (stack, color, red .. pink, w, n,
+    // p, slot, nest) and the reserved words; not la and lb (SLOT's), not v (P's), not twice (declared after line 25)
+    const be15 = path.join(root, 'tests', 'oracle', 'be', 'BE15.PLNC');
+    const curi = 'file:///probe/BE15.PLNC';
+    await server.open(curi, fs.readFileSync(be15, 'latin1'));
+    const cl = await server.request('textDocument/completion', { textDocument: { uri: curi }, position: { line: 24, character: 4 } });
+    const labels = cl && Array.isArray(cl.items) ? cl.items.map((i) => i.label) : [];
+    const has = (n) => labels.includes(n);
+    const want = ['k', 'm', 'acc', 'grid', 'add', 'stack', 'color', 'red', 'pink', 'w', 'n', 'p', 'slot', 'nest', 'ROUTINE', 'ENDROUTINE', 'INTEGER'];
+    const notWanted = ['la', 'lb', 'v', 'twice', 'main'];
+    check(want.every(has) && !notWanted.some(has), 'PLANC completion in ADD of BE15 line 25: missing ' + want.filter((n) => !has(n)).join(',') + '; wrongly offered ' + notWanted.filter(has).join(','));
+    const accItem = cl && cl.items.find((i) => i.label === 'acc');
+    check(accItem && accItem.detail === 'INTEGER : acc', 'PLANC completion: acc shows its declaration: ' + JSON.stringify(accItem));
+    const cm = await server.request('textDocument/completion', { textDocument: { uri: curi }, position: { line: 39, character: 0 } });
+    const ml = cm && Array.isArray(cm.items) ? cm.items.map((i) => i.label) : [];
+    check(ml.includes('twice') === false && ml.includes('acc') === false && ml.includes('nest') && ml.includes('main'), 'PLANC completion in MAIN (line 40): no names of NEST, but nest and main');
+
+    // signature help on the real probe tests/oracle/be/BE01.PLNC (lines and characters from 0, read by hand)
+    const be01 = path.join(root, 'tests', 'oracle', 'be', 'BE01.PLNC');
+    const suri = 'file:///probe/BE01.PLNC';
+    await server.open(suri, fs.readFileSync(be01, 'latin1'));
+    const sig = async (l, c) => {
+        const h = await server.request('textDocument/signatureHelp', { textDocument: { uri: suri }, position: { line: l, character: c } });
+        return h ? h.signatures[0].label + ' #' + h.activeParameter : 'null';
+    };
+    const r3 = 'ROUTINE VOID,VOID (INTEGER,INTEGER,INTEGER) : r3(p,q,r)';
+    const sb = 'ROUTINE VOID,INTEGER (INTEGER,INTEGER) : sub(p,q)';
+    const cases = [
+        [41, 7, r3 + ' #2'], // r3(1,g,|3)
+        [45, 18, sb + ' #0'], // OUTPUT(1,'I8',sub(|3,10))
+        [45, 10, 'null'], // inside the string of OUTPUT, a standard routine
+        [54, 10, sb + ' #1'], // sub(sub(9,|1), ...): the inner call
+        [54, 13, sb + ' #1'], // sub(sub(9,1), |sub(5,2)): the outer call
+        [52, 9, 'ROUTINE VOID,INTEGER (INTEGER) : fact(n) #0'], // sub(fact(|4), 4 twice)
+        [37, 2, 'null'], // r0, no brackets
+    ];
+    for (const [l, c, want] of cases) {
+        const got = await sig(l, c);
+        check(got === want, 'PLANC signature help in BE01 at ' + l + ':' + c + ': ' + got + ' (want ' + want + ')');
+    }
     await server.close();
 }
 
@@ -345,6 +431,68 @@ function hoverChecks() {
     check(none === undefined, 'nothing is shown on an empty line');
     const noData = hover.hoverFor(')FILL', 1, text, 'mac', hover.EMPTY_HELP);
     check(noData !== undefined && /MAC command/.test(noData.markdown), 'without data files a ) command still gets a line, no failure');
+
+    // MAC outline, definition, references, rename (src/macrefs.ts) on the saved NPL output tests/data/npl/LINES.mac;
+    // the answers are read off the file by hand (line:column, lines from 1)
+    {
+        const mr = require('../out/macrefs.js');
+        const mtext = fs.readFileSync(path.join(__dirname, 'data', 'npl', 'LINES.mac'), 'latin1');
+        const pos = (a) => a.map((u) => u.name + '@' + (u.line + 1) + ':' + u.start).join(' ');
+        const outline = pos(mr.macDefinitions(mtext));
+        check(outline === 'V@2:0 TAB@3:0 ,0001@16:14 ,0003@20:14 ,0002@23:14 ,0004@25:14 ,0005@32:14', 'MAC outline of LINES.mac: ' + outline);
+        const rv = pos(mr.macUses(mtext, 'V'));
+        check(rv === 'V@2:0 V@17:14 V@21:14 V@34:6', 'MAC references of V in LINES.mac (also in )KILL): ' + rv);
+        const rt = pos(mr.macUses(mtext, 'TAB'));
+        check(rt === 'TAB@3:0 TAB@29:14 TAB@34:8', 'MAC references of TAB in LINES.mac ("(TAB" after ",X I"): ' + rt);
+        const r1 = pos(mr.macUses(mtext, ',0001'));
+        check(r1 === ',0001@16:14 ,0001@22:14 ,0001@35:6', 'MAC references of ,0001 in LINES.mac: ' + r1);
+        check(mr.macUses(mtext, 'LDA').length === 0 && mr.macUses(mtext, ',X').length === 0, 'MAC: LDA and ,X are defined nowhere in the file, so no references (LDA ,X is no label: a blank before the comma)');
+        const at21 = mr.macNameAt(mtext, 20, 15);
+        const dv = at21 && mr.macDefinitionOf(mtext, at21.name);
+        check(dv && dv.line === 1 && dv.start === 0, 'MAC: the definition of V from "MIN V" on line 21 is line 2: ' + JSON.stringify(dv));
+        check(mr.macDefinitionOf('RBLOAD=5\nLDA BLOAD\n', 'BLOAD') && mr.macDefinitionOf('RBLOAD=5\nLDA BLOAD\n', 'BLOAD').name === 'RBLOAD',
+            'MAC: a symbol is known by its last five characters (BLOAD is RBLOAD, mac_symtab.c sym_norm)');
+        const lab = pos(mr.macDefinitions("MSG,\t'HI'\nX=1;Y=2 % Z=3\nLDA Y\n"));
+        check(lab === 'MSG@1:0 X@2:0 Y@2:4', 'MAC: NAME, is a label, ; starts a statement, nothing after %: ' + lab);
+        check(mr.macRenameOk(mtext, 'V', 'W') && !mr.macRenameOk(mtext, 'V', 'TAB') && !mr.macRenameOk(mtext, 'V', 'LDA') && !mr.macRenameOk(mtext, 'V', 'LONGER')
+            && !mr.macRenameOk(mtext, 'V', '12') && !mr.macRenameOk(mtext, 'LDA', 'W'),
+            'MAC rename: a free name is taken; a name of the file, more than five characters, a number and a symbol not defined here are refused');
+        // errors while typing (macProblems on what the real build of our mac says with -u): none on LINES.mac; on a text with
+        // two undefined operands and an undefined instruction and operand, each name marked on its own line
+        {
+            const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mac-check-test-'));
+            const said = (t) => {
+                const f = path.join(tmp, 'T.mac');
+                fs.writeFileSync(f, t, 'latin1');
+                const r = spawnSync(mac, ['-u', f], { encoding: 'latin1' });
+                return mr.macProblems((r.stdout || '') + (r.stderr || ''), f, t).map((p) => (p.line + 1) + ':' + p.start + '-' + p.end + (p.error ? ' E ' : ' W ') + p.message).sort().join(' | ');
+            };
+            const good = said(mtext);
+            check(good === '', 'MAC errors while typing: none on LINES.mac: ' + good);
+            const bad = said('V=*;0\nLDA W\nSAT ZZ\nFOO BAR\n)FILL\n');
+            check(bad === '2:4-5 E undefined operand: W | 3:4-6 E undefined operand: ZZ | 4:0-3 W undefined: FOO | 4:4-7 W undefined: BAR',
+                'MAC errors while typing: the undefined operands W (line 2) and ZZ (line 3) are errors at the name, FOO and BAR undefined: ' + bad);
+            fs.rmSync(tmp, { recursive: true, force: true });
+        }
+        // completion (macCompletions): the commands and permanent symbols of the help data and the symbols of LINES.mac, once each
+        {
+            const mc = mr.macCompletions(mtext, Object.keys(help.symbols), Object.keys(help.commands));
+            const kd = (n) => (mc.find((c) => c.label === n) || {}).kind;
+            check(kd(')FILL') === 'command' && kd('LDA') === 'symbol' && kd('V') === 'defined' && kd(',0001') === 'defined' && kd('TAB') === 'defined',
+                'MAC completion offers )FILL, LDA, V, ,0001 and TAB: ' + [kd(')FILL'), kd('LDA'), kd('V'), kd(',0001'), kd('TAB')].join(','));
+            check(mc.length === Object.keys(help.symbols).length + Object.keys(help.commands).length + 7, 'MAC completion: the help words and the 7 symbols of LINES.mac: ' + mc.length);
+        }
+        // the MAC listing tests/data/npl/LINES.lst (mac -L): the symbol column (82) defines, the statement column (91) is read
+        const ltext = fs.readFileSync(path.join(__dirname, 'data', 'npl', 'LINES.lst'), 'latin1');
+        const lout = pos(mr.macDefinitions(ltext, 'listing'));
+        check(lout === 'V@3:82 TAB@4:82 ,0001@17:91 ,0003@21:91 ,0002@24:91 ,0004@26:91 ,0005@33:91', 'MAC listing outline of LINES.lst: ' + lout);
+        const lv = pos(mr.macUses(ltext, 'V', 'listing'));
+        check(lv === 'V@3:82 V@18:98 V@22:98 V@35:97', 'MAC listing references of V in LINES.lst (no word, address or ascii column): ' + lv);
+        const lt = pos(mr.macUses(ltext, 'TAB', 'listing'));
+        check(lt === 'TAB@4:82 TAB@30:108 TAB@35:99', 'MAC listing references of TAB in LINES.lst: ' + lt);
+        const ld = mr.macDefinitionOf(ltext, 'V', 'listing');
+        check(ld && ld.line === 2 && ld.start === 82, 'MAC listing: V is defined in the symbol column of row 3: ' + JSON.stringify(ld));
+    }
 
     // the listing: columns, words, symbols
     const lst = [

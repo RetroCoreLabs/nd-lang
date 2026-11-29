@@ -15,8 +15,8 @@
  *   - that the server reports every malformed token where the compiler driver gives
  *     up after four (decided 2026-10-12; lint_analyse in src/lint/lint.c). No case
  *     opens a document with five ILLEGAL CHARACTER errors in a row;
- *   - anything about completion: it is not built, and unknown_methods only checks that
- *     a request nobody knows gets MethodNotFound;
+ *   - completion inside USING, and completion of the components behind a record and
+ *     ".": neither is built (server.c visible_at);
  *   - find all references and rename across files (an included file, another module):
  *     the server looks in the open document only.
  */
@@ -248,6 +248,10 @@ static void initialize_says_what_the_server_can_do(void)
           json_get(caps, "referencesProvider")->boolean == 1);
     CHECK(json_get(caps, "renameProvider") != NULL &&
           json_get(caps, "renameProvider")->boolean == 1);
+    CHECK(json_get(caps, "completionProvider") != NULL &&
+          json_get(caps, "completionProvider")->type == JSON_OBJECT);
+    CHECK(json_get(caps, "signatureHelpProvider") != NULL &&
+          json_get(caps, "signatureHelpProvider")->type == JSON_OBJECT);
     CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")), "planc");
     json_free(v);
 
@@ -903,14 +907,14 @@ static void unknown_methods(void)
         return;
     }
     /* A request: MethodNotFound (-32601), with the id it came with. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/completion\",\"params\":{}}",
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/formatting\",\"params\":{}}",
          &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32601);
     CHECK_STR(json_str(json_get(v, "id")), "q-1");
     CHECK_STR(json_str(json_get(json_get(v, "error"), "message")),
-              "Method not found: textDocument/completion");
+              "Method not found: textDocument/formatting");
     json_free(v);
     /* An id with a fraction comes back with the digits it had. */
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":1.50,\"method\":\"$/unknown\"}", &out);

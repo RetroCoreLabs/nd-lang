@@ -77,6 +77,7 @@ extern litref  *g_litrefs;  /* literal references awaiting )FILL           */
 void        sym_norm(const char *in, char *out);
 mac_sym    *sym_find(mac_state *st, const char *name);
 mac_sym    *sym_intern(mac_state *st, const char *name);
+void        sym_note_use(mac_state *st, mac_sym *sym);
 void        sym_resolve_fixups(mac_state *st, mac_sym *sym, mac_fixup **head);
 mac_fixup **pending_chain_for(mac_sym *sym);
 void        pending_add(mac_sym *sym, uint16_t addr, uint16_t pc,

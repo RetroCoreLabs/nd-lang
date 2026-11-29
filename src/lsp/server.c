@@ -11,6 +11,10 @@
  *     textDocument/publishDiagnostics     sent after every open and change
  *     textDocument/semanticTokens/full    from the token list of the front end
  *     textDocument/hover, definition, documentSymbol
+ *     textDocument/completion             the reserved words and the names that can be
+ *                                         named at the place (visible_at)
+ *     textDocument/signatureHelp          the declaration of the routine of the call
+ *                                         the place is in, and which argument
  *     textDocument/references, rename     the names of this document bound to the
  *                                    declaration (write_uses; planc_symbol_at on each)
  *                                         from the symbols of the front end (planc.h:
@@ -25,7 +29,9 @@
  *
  * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
  * MethodNotFound, and the capabilities do not offer them:
- *     completion                     not built
+ *     formatting,
+ *     code actions, folding,
+ *     workspace symbols              not built
  *     incremental changes            only whole-document sync (do_did_change)
  *     semantic tokens by kind        every name is "variable" (token_type)
  *     cancelling, progress, a
@@ -749,7 +755,9 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
     sbuf_adds(&b, legend_json);
     sbuf_adds(&b, ",\"full\":true},\"hoverProvider\":true,\"definitionProvider\":true,"
                   "\"documentSymbolProvider\":true,\"referencesProvider\":true,"
-                  "\"renameProvider\":true},\"serverInfo\":{\"name\":\"" SERVER_NAME
+                  "\"renameProvider\":true,\"completionProvider\":{\"triggerCharacters\":[]},"
+                  "\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]}},"
+                  "\"serverInfo\":{\"name\":\"" SERVER_NAME
                   "\",\"version\":\"" SERVER_VERSION "\"}}");
     reply_result(o, id, b.data);
     sbuf_free(&b);
@@ -1663,6 +1671,342 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out)
     sbuf_free(&m);
 }
 
+/* The CompletionItemKind (LSP 3.17) of a declaration. */
+static int completion_kind(planc_symbol_kind k)
+{
+    switch (k)
+    {
+    case PLANC_SYM_MODULE:
+        return 9; /* Module */
+    case PLANC_SYM_ROUTINE:
+    case PLANC_SYM_PROGRAM:
+    case PLANC_SYM_MACRO:
+        return 3; /* Function */
+    case PLANC_SYM_CONSTANT:
+        return 21; /* Constant */
+    case PLANC_SYM_TYPE:
+        return 22; /* Struct */
+    case PLANC_SYM_ENUM_VALUE:
+        return 20; /* EnumMember */
+    case PLANC_SYM_LABEL:
+        return 18; /* Reference */
+    default:
+        return 6; /* Variable */
+    }
+}
+
+/* Can the declaration `y` be named at byte `offset` of the open document?
+ * RULE: it is declared in front of the place (PLANC wants a name declared before it is
+ *   used; a routine used before its body is predeclared with "?", and that entry is in
+ *   front), and every module, routine or program it is declared in holds the place. A
+ *   component of a record (its parent is a TYPE, or it is a FIELD) is not offered: it is
+ *   named behind a record and ".", not alone.
+ * WHY: the scope rules of RM 8.1 (a name is known in the block it is declared in, from
+ *   its declaration on).
+ *   A value of an enumeration is offered: its parent is the TYPE, and the TYPE's
+ *   place decides.
+ * LIMIT: the offsets of an included file cannot be compared with a place of the open
+ *   document, so a name declared in an included file is offered without the order
+ *   check, and a parent that lies in an included file is taken to hold the place.
+ *   USING is not looked at: a component named alone inside USING is not offered. */
+static int visible_at(const planc_result *res, const planc_symbol_info *y, uint32_t offset)
+{
+    planc_symbol_info p;
+    int32_t up = y->parent;
+    int guard = 64;
+    if (y->kind == PLANC_SYM_FIELD)
+    {
+        return 0;
+    }
+    if (y->file == 0 && !y->from_macro && y->name_offset >= offset)
+    {
+        return 0;
+    }
+    while (up >= 0 && guard-- > 0)
+    {
+        if (!planc_symbol_get(res, (size_t)up, &p))
+        {
+            return 0;
+        }
+        if (p.kind == PLANC_SYM_TYPE && y->kind != PLANC_SYM_ENUM_VALUE)
+        {
+            return 0;
+        }
+        if (p.kind != PLANC_SYM_TYPE && p.file == 0 && !p.from_macro &&
+            (offset < p.decl_offset ||
+             (p.decl_length != 0 && offset > p.decl_offset + p.decl_length)))
+        {
+            return 0;
+        }
+        up = p.parent;
+    }
+    return 1;
+}
+
+/* Two names the same but for the case of the letters (PLANC does not tell them apart). */
+static int same_name(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++)
+    {
+        if (toupper((unsigned char)*a) != toupper((unsigned char)*b))
+        {
+            return 0;
+        }
+    }
+    return *a == *b;
+}
+
+/* textDocument/completion: the reserved words of PLANC (RM 3389-3407, the table of the
+ * front end) and every name declared in front of the place that can be named there
+ * (visible_at). A name declared twice ("?" and the real one) is offered once. The
+ * answer is a CompletionList that is complete (isIncomplete false). */
+static void do_completion(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
+{
+    long line = 0;
+    long character = 0;
+    document *d = position_params(s, id, params, 1, &line, &character, o);
+    analysis a;
+    planc_symbol_info y, z;
+    uint32_t offset;
+    sbuf b;
+    size_t i, j, n;
+    int first = 1;
+    int kw;
+
+    if (d == NULL)
+    {
+        return;
+    }
+    if (!position_offset(d, line, character, &offset))
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    if (!analyse_document(s, d, &a))
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"isIncomplete\":false,\"items\":[");
+    for (kw = 1; kw < (int)PLANC_KW_COUNT; kw++)
+    {
+        const char *w = planc_keyword_name((planc_keyword)kw);
+        if (w == NULL || w[0] == 0)
+        {
+            continue;
+        }
+        if (!first)
+        {
+            sbuf_addc(&b, ',');
+        }
+        first = 0;
+        sbuf_adds(&b, "{\"label\":");
+        json_write_cstring(&b, w);
+        sbuf_adds(&b, ",\"kind\":14}"); /* Keyword */
+    }
+    n = planc_symbol_count(a.res);
+    for (i = 0; i < n; i++)
+    {
+        int seen = 0;
+        if (!planc_symbol_get(a.res, i, &y) || y.name == NULL || y.name[0] == 0 ||
+            !visible_at(a.res, &y, offset))
+        {
+            continue;
+        }
+        for (j = 0; j < i && !seen; j++)
+        {
+            if (planc_symbol_get(a.res, j, &z) && z.name != NULL && same_name(z.name, y.name) &&
+                visible_at(a.res, &z, offset))
+            {
+                seen = 1;
+            }
+        }
+        if (seen)
+        {
+            continue;
+        }
+        if (!first)
+        {
+            sbuf_addc(&b, ',');
+        }
+        first = 0;
+        sbuf_adds(&b, "{\"label\":");
+        json_write_cstring(&b, y.name);
+        sbuf_addf(&b, ",\"kind\":%d", completion_kind(y.kind));
+        if (y.type_text != NULL)
+        {
+            sbuf_adds(&b, ",\"detail\":");
+            json_write_cstring(&b, y.type_text);
+        }
+        sbuf_addc(&b, '}');
+    }
+    sbuf_adds(&b, "]}");
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+    analysis_free(&a);
+}
+
+/* textDocument/signatureHelp: in the brackets of a call of a routine declared in the
+ * source, the declaration of that routine (type_text, as hover shows it) and which
+ * argument the place is in.
+ * RULE: going back from the place, the "(" that is not closed before the place, with a
+ *   name right in front of it, is the call; the commas between that "(" and the place
+ *   that stand in no inner bracket and no string count the argument. The name must be
+ *   bound to a ROUTINE (planc_symbol_at): an array element "a(1)" and a standard routine
+ *   (OUTPUT, which has no declaration in the source) give null.
+ * LIMIT: the brackets are counted in the text of the line of the place and the lines in
+ *   front of it, with '...' strings skipped and % comments of a line skipped; text that
+ *   $IF leaves out is counted too. The parameter list is given as one label, without
+ *   the ranges of the single parameters. */
+static void do_signature_help(lsp_server *s, const json_value *id, const json_value *params,
+                              lsp_out *o)
+{
+    long line = 0;
+    long character = 0;
+    document *d = position_params(s, id, params, 1, &line, &character, o);
+    analysis a;
+    planc_symbol_info y;
+    uint32_t offset, p, name_end;
+    int depth = 0, args = 0, found = 0;
+    int32_t index;
+    sbuf b;
+
+    if (d == NULL)
+    {
+        return;
+    }
+    if (!position_offset(d, line, character, &offset))
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    /* back from the place to the "(" of the call; a quote toggles a string (PLANC has
+     * no other quote), so the line is read from its start to find which quotes are
+     * open: simple and enough for one line, a string never goes over a line end */
+    for (p = offset; p > 0 && !found;)
+    {
+        uint32_t ls = p, k;
+        int inq = 0;
+        uint32_t cut;
+        while (ls > 0 && (d->text[ls - 1] & 0x7F) != '\n' && (d->text[ls - 1] & 0x7F) != '\r')
+        {
+            ls--;
+        }
+        /* a % outside a string ends the code of the line (a comment) */
+        cut = p;
+        for (k = ls; k < p; k++)
+        {
+            char c = (char)(d->text[k] & 0x7F);
+            if (c == '\'')
+            {
+                inq = !inq;
+            }
+            else if (c == '%' && !inq)
+            {
+                cut = k;
+                break;
+            }
+        }
+        /* inq now says whether the place itself lies in a string (when no % cut the
+         * line): the backward walk starts in that state */
+        if (cut != p)
+        {
+            inq = 0;
+        }
+        for (k = cut; k > ls && !found; k--)
+        {
+            char c = (char)(d->text[k - 1] & 0x7F);
+            if (c == '\'')
+            {
+                inq = !inq;
+            }
+            else if (!inq && c == ')')
+            {
+                depth++;
+            }
+            else if (!inq && c == '(')
+            {
+                if (depth == 0)
+                {
+                    found = 1;
+                    p = k - 1;
+                    break;
+                }
+                depth--;
+            }
+            else if (!inq && c == ',' && depth == 0)
+            {
+                args++;
+            }
+        }
+        if (!found)
+        {
+            /* the line before: past its line end */
+            if (ls == 0)
+            {
+                break;
+            }
+            p = ls - 1;
+            if ((d->text[p] & 0x7F) == '\n' && p > 0 && (d->text[p - 1] & 0x7F) == '\r')
+            {
+                p--;
+            }
+        }
+    }
+    if (!found)
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    name_end = p;
+    while (name_end > 0 &&
+           ((d->text[name_end - 1] & 0x7F) == ' ' || (d->text[name_end - 1] & 0x7F) == '\t'))
+    {
+        name_end--;
+    }
+    if (name_end == 0 || !(isalnum((unsigned char)(d->text[name_end - 1] & 0x7F)) ||
+                           (d->text[name_end - 1] & 0x7F) == '_'))
+    {
+        reply_result(o, id, "null");
+        return;
+    }
+    if (!analyse_document(s, d, &a))
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    index = planc_symbol_at(a.res, 0, name_end - 1);
+    if (index < 0 || !planc_symbol_get(a.res, (size_t)index, &y) || y.kind != PLANC_SYM_ROUTINE ||
+        y.type_text == NULL)
+    {
+        reply_result(o, id, "null");
+        analysis_free(&a);
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"signatures\":[{\"label\":");
+    json_write_cstring(&b, y.type_text);
+    sbuf_addf(&b, "}],\"activeSignature\":0,\"activeParameter\":%d}", args);
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+    analysis_free(&a);
+}
+
 /* textDocument/semanticTokens/full: find the document, then send its tokens. */
 static void do_semantic_tokens(lsp_server *s, const json_value *id, const json_value *params,
                                lsp_out *out)
@@ -1812,12 +2156,25 @@ static void dispatch_method(lsp_server *s, const char *method, const json_value 
             do_rename(s, id, params, out);
         }
     }
+    else if (strcmp(method, "textDocument/completion") == 0)
+    {
+        if (is_request)
+        {
+            do_completion(s, id, params, out);
+        }
+    }
+    else if (strcmp(method, "textDocument/signatureHelp") == 0)
+    {
+        if (is_request)
+        {
+            do_signature_help(s, id, params, out);
+        }
+    }
     else if (is_request)
     {
         /* Also for a request that starts with "$/", as the protocol asks (from memory
          * of the specification's text, not looked up: docs/tools/lsp-notes.md section
-         * 3). This is where completion ends up: it is not built (the note WHAT IS
-         * NOT IN at the top). */
+         * 3). This is where the requests of WHAT IS NOT IN at the top end up. */
         sbuf_addf(&m, "Method not found: %s", method);
         reply_error(out, id, ERR_METHOD_NOT_FOUND, m.failed ? "Method not found" : m.data);
     }
