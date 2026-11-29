@@ -3052,6 +3052,18 @@ static void prefix_args_checks(parser *p, fe_node *call, const fe_sym *y, const 
          * parameter and the ND-100 are not measured and stay refused there. */
         error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
     }
+    if (y->std && (strcmp(y->key, "OUTPUT") == 0 || strcmp(y->key, "INPUT") == 0) && call->nkids == 3 &&
+        call->kids[1] && call->kids[1]->kind != N_STRING && call->kids[2] &&
+        call->kids[2]->type && call->kids[2]->type->kind == TY_ARRAY &&
+        call->kids[2]->type->base && call->kids[2]->type->base->kind == TY_INTEGER &&
+        call->kids[1]->type && call->kids[1]->type->kind != TY_ARRAY && !p->failed)
+    {
+        /* OUTPUT / INPUT with a record number of an INTEGER ARRAY: PLANC-100 F and PLANC-500 G
+         * both give ILLEGAL DATA TYPE "OUTPUT" / "INPUT" on the line of the call (probes
+         * tests/oracle100 FO5 and tests/oracle/file FI12; BUGS.md nd100 D47). Arrays of other
+         * element types were not measured; on the ND-100 the lowering refuses them by name. */
+        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
     if (y->std && strcmp(y->key, "MONITOR_CA") == 0 && call->nkids && call->kids[0] &&
         call->kids[0]->kind == N_STRING && !p->failed)
     {

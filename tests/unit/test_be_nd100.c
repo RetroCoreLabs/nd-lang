@@ -464,7 +464,8 @@ static void t_file_random_io(void)
 }
 
 /* OUTPUT / INPUT with a record number of an INTEGER ARRAY: PLANC-100 F gives ILLEGAL DATA TYPE
- * "OUTPUT" and "INPUT" (tests/oracle100 FO5.diag); ours refuses it by name. */
+ * "OUTPUT" and "INPUT" (tests/oracle100 FO5.diag); so does ours, from the front end (the
+ * message texts are checked word for word in test_diag_text.c). */
 static void t_file_random_int_array_refused(void)
 {
     const char *why = NULL;
@@ -478,7 +479,7 @@ static void t_file_random_int_array_refused(void)
     as = compile100("FO5", text, &why);
     free(text);
     CHECK(as == NULL);
-    CHECK(why != NULL && strstr(why, "array that is not BYTES") != NULL);
+    CHECK(why != NULL && strstr(why, "ILLEGAL DATA TYPE") != NULL);
     free(as);
 }
 

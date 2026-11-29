@@ -526,7 +526,7 @@ random `OUTPUT(f, record, array)` and `INPUT(f, record, array)` are calls of the
 (`docs/measurements/file-routines-2026-10-20.md`); `ch19/T1901` to `T1904` print what the real program
 prints on nd500x. Still refused by name, not measured: a file number of OPEN that is neither a
 four-byte data-element nor an INTEGER2 data-element of the module (an INTEGER2 array element, a BYTE);
-on the ND-100 the random `OUTPUT` / `INPUT` of an array that is not BYTES (D47). **ND-100 FILESIZE, BLOCKSIZE and
+the random `OUTPUT` / `INPUT` of an array that is neither BYTES nor INTEGER (an INTEGER ARRAY is ILLEGAL DATA TYPE on both machines, D47). **ND-100 FILESIZE, BLOCKSIZE and
 the random OUTPUT / INPUT built 2026-11-23:** calls of `5FILO`, `5BLACK`, `5UTFI`, `5INFI`, the size of `5FILO` in
 A,D (32 bits); `tests/oracle100` `FO3` and `FO4` are byte for byte the real object and program file in `e2e_nd100`. **ND-100 OPEN and CLOSE built
 2026-11-22:** PLANC-100 F calls `5OPFI` and `5CLFI` of PLANC-1BANK as ordinary routines; `tests/oracle100` `FO1` (the
@@ -4291,14 +4291,16 @@ component, a part of a BYTES, a parameter, an imported data-element; INPUT of a 
 data-element of the module (inside an expression, into a local); the value of OUTPUT on the ND-100. To close: a probe per
 form through `planc100-oracle.sh` with `%in=`, then the code.
 
-### D47 - OUTPUT / INPUT with a record number of an INTEGER ARRAY on the ND-100: refused by name, the real message not given (OPEN, 2026-11-23)
+### D47 - OUTPUT / INPUT with a record number of an INTEGER ARRAY (FIXED 2026-11-29)
 
-PLANC-100 F gives `ILLEGAL DATA TYPE "OUTPUT"` and `ILLEGAL DATA TYPE "INPUT"` for `OUTPUT(f,1,w)` and
-`INPUT(f,1,w)` when `w` is an INTEGER ARRAY (`tests/oracle100/FO5.PLNC`, `FO5.diag` from `run-probes100.sh`). Ours
-refuses the form by name in `lower_file_call` (`src/fe/lower.c`: `OUTPUT / INPUT with a record number of an array
-that is not BYTES (PLANC-100 F: ILLEGAL DATA TYPE)`), unit case `be_nd100.file_random_int_array_refused`; it does
-not give the real message at the real column. On the ND-500 the same form was not measured: ours compiles it there.
-To close: give the message from the front end, as for the other ILLEGAL DATA TYPE cases, and measure the ND-500.
+PLANC-100 F and PLANC-500 G both give `ILLEGAL DATA TYPE "OUTPUT"` and `ILLEGAL DATA TYPE "INPUT"` on the
+line of `OUTPUT(f,1,w)` and `INPUT(f,1,w)` when `w` is an INTEGER ARRAY (`tests/oracle100/FO5`, made with
+`run-probes100.sh`; `tests/oracle/file/FI12`, the same program, made with `run-probes.sh`). Ours gave no
+message: on the ND-100 the lowering refused the form by name, on the ND-500 ours compiled it. Fixed in the
+front end (`src/fe/parse.c`, after the check of INPUT into a value parameter), for both machines. FO5 is
+compared word for word in `tests/unit/test_diag_text.c`, FI12 through `tests/oracle/MANIFEST`. An array of
+another element type (REAL, INTEGER4, a record) was not measured; on the ND-100 the lowering still refuses it
+by name.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

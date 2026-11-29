@@ -605,6 +605,9 @@ static void t_texts_match_planc100(void)
         compared += same == 1;
     }
     fclose(m);
+    /* OUTPUT / INPUT with a record number of an INTEGER ARRAY: ILLEGAL DATA TYPE "OUTPUT"
+     * and "INPUT" (tests/oracle100 FO5, made with run-probes100.sh; BUGS.md nd100 D47) */
+    CHECK(compare_probe_in("oracle100", 100, "FO5", 1, 0, 1) == 1);
     printf("    message texts, PLANC-100 F: %d probes match word for word\n", compared);
     CHECK(compared >= 18); /* the list was found and read, as the 50 above */
 }
