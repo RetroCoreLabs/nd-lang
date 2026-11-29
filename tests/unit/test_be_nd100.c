@@ -483,6 +483,34 @@ static void t_file_random_int_array_refused(void)
     free(as);
 }
 
+/* A data-element of the module as the index inside a record of an array of records whose
+ * index is worked out (tests/oracle100 DRQ1, real code 1424-1452): the inner index is
+ * loaded twice, into T for a word load and into X for a BYTES store, as PLANC-100 F does
+ * (docs/real-compiler-faults.md 2.29). */
+static void t_velem_var_inner_index(void)
+{
+    const char *why = NULL;
+    char *text = probe_text("DRQ1");
+    char *as;
+    CHECK(text != NULL);
+    if (!text)
+    {
+        return;
+    }
+    as = compile100("DRQ1", text, &why);
+    free(text);
+    CHECK(as != NULL);
+    if (!as)
+    {
+        return;
+    }
+    CHECK(strstr(as, "\tldt i Lp39\n\tldt ,b -122\n\tldx Lp31\n\tradd st dx\n\tldt i Lp39\n"
+                     "\taax 3\n\tradd st dx\n\tlda ,x 0\n") != NULL);
+    CHECK(strstr(as, "\tldx i Lp39\n\tldt Lp31\n\tldx ,b -122\n\tradd sx dt\n\taat 1\n"
+                     "\tldx i Lp39\n\tsbyt\n") != NULL);
+    free(as);
+}
+
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.debug_types", t_debug_types},
                                      {"be_nd100.input_int_value", t_input_int_value},
@@ -497,6 +525,7 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.file_size", t_file_size},
                                      {"be_nd100.file_blocksize", t_file_blocksize},
                                      {"be_nd100.file_random_io", t_file_random_io},
+                                     {"be_nd100.velem_var_inner_index", t_velem_var_inner_index},
                                      {"be_nd100.file_random_int_array_refused",
                                       t_file_random_int_array_refused},
                                      {NULL, NULL}};

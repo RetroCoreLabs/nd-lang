@@ -3250,9 +3250,13 @@ DF1 are the real compiler's object and program file.
   records (E2b; DRD3, DRD4, DRP1 to DRP6, DRQ2 to DRQ4, DRT1;
   `docs/measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md`), with a text
   moved into or OUTPUT of such BYTES (not in an element whose index is worked out).
-  **Still refused, each by name:** a variable index inside the record when the index of the
-  record is worked out (DRQ1, DRT2: measured, the real compiler loads the inner index twice,
-  `real-compiler-faults.md` 2.29); an element of the array of records worked out as an
+  **Built 2026-11-29 (DRQ1, in `e2e_nd100`, object and program file equal):** in an element
+  whose index is worked out, a data-element of the module as the index inside the record, for
+  a word load and a BYTES store (the real compiler loads the inner index twice,
+  `real-compiler-faults.md` 2.29), and a word of one such element stored into another.
+  **Still refused, each by name:** in such an element, a word store and a BYTES load with a
+  data-element as the inner index (not measured), and a text moved into its whole BYTES
+  (DRT2: measured, not built); an element of the array of records worked out as an
   operand of an operator whose left side is not a data-element; a record of one word with an
   array in it; an array inside a record that is behind an address worked out (a call); a
   record inside a record behind an address or in a routine; OUTPUT of BYTES inside a record

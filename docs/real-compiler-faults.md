@@ -511,7 +511,9 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
   (`rec_velem_keeps_a` for a data-element of the module only; not in an element with a constant index; not for BYTES).
 - **Real:** the index of the element of an array of records that is worked out and then an index inside the record that is a
   variable: `ar(2).bi(j)` loads `LDT I j` once for nothing, and again after the product (`LDT I j ; LDT ,B t ; LDX * ; RADD ST
-  DX ; LDT I j ; AAX 3 ; RADD ST DX`, probe `DRQ1`). **Ours:** refuses it by name.
+  DX ; LDT I j ; AAX 3 ; RADD ST DX`, probe `DRQ1`). A BYTES store does the same with X: `LDX I j ; LDT * ; LDX ,B t ;
+  RADD SX DT ; AAT 1 ; LDX I j ; SBYT`. **Ours:** copies both (`reca_velem_load`, `reca_velem_set` in
+  `src/be-nd100/emit100_rec.inc`); `DRQ1` is the real object byte for byte.
 
 ### 2.30 `REAL PRECISION (n)`: 7 or less is a REAL, 8 or more a REAL8, and 0 or a negative number gives no message (ND-500)
 - **Real:** the data-element after `REAL PRECISION (n)` has 4 bytes for n = 1, 5, 6, 7, 0 and -3, and 8 bytes for n = 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 40 and 100; no message for any of them (`RD50`, `RD51`). A constant expression is taken: a named constant and `3+4` (`RD52`); a variable is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME` and a cascade of messages, a real number `ILLEGAL DATA TYPE` (`RD51`). The same threshold holds for an array, a parameter and a local (`RD52`). The directive `$REAL-PRECISION 15` makes a plain `REAL` 8 bytes (`RD53`: the three data-elements lie at 2264B, 2274B, 2300B).

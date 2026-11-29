@@ -1281,7 +1281,10 @@ static int reca_operand(const emitter *em, const ir_expr *e)
  *             AAX inner index
  *     BYTES   SAX inner index ; LDT * array ; LDX ,B t (COPY SA DX from A) ; RADD SX DT ;
  *             AAT words in the record ; SAX inner index        (DRQ1 1075-1121, DRD4 616-630)
- * Each AAX / AAT is left out when its number is 0. */
+ * Each AAX / AAT is left out when its number is 0.
+ * The index inside the record a data-element of the module (el->rvar_idx; DRQ1, real code
+ * 1424-1452): the word form adds it through T after the AAX of the words in the record,
+ * "LDT I j ; AAX 3 ; RADD ST DX", and the BYTES form has "LDX I j" in place of each "SAX c". */
 static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
 {
     int32_t c = 0;
@@ -1289,7 +1292,14 @@ static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
     c = (int16_t)c;
     if (el->bytes)
     {
-        insn(em, "sax %d", (int)c);
+        if (el->rvar_idx)
+        {
+            op_simple(em, "ldx", el->idx);
+        }
+        else
+        {
+            insn(em, "sax %d", (int)c);
+        }
         reca_arr_t(em, el);
         if (!from_a)
         {
@@ -1304,7 +1314,14 @@ static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
         {
             insn(em, "aat %d", el->rk);
         }
-        insn(em, "sax %d", (int)c);
+        if (el->rvar_idx)
+        {
+            op_simple(em, "ldx", el->idx);
+        }
+        else
+        {
+            insn(em, "sax %d", (int)c);
+        }
         return;
     }
     if (!from_a)
@@ -1313,6 +1330,16 @@ static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
     }
     reca_arr_x(em, el);
     insn(em, !from_a ? "radd st dx" : "radd sa dx");
+    if (el->rvar_idx)
+    {
+        op_simple(em, "ldt", el->idx);
+        if (el->rk != 0)
+        {
+            insn(em, "aax %d", el->rk);
+        }
+        insn(em, "radd st dx");
+        return;
+    }
     if (el->rk != 0)
     {
         insn(em, "aax %d", el->rk);
@@ -1333,12 +1360,26 @@ static int reca_velem_index(emitter *em, const elem *el)
 static void reca_velem_load(emitter *em, const elem *el)
 {
     int t;
+    if (el->rvar_idx && el->bytes)
+    {
+        refuse(em, "a BYTES element inside an element of an array of records loaded, both "
+                   "indexes data-elements (not measured; BUGS.md nd100 D15)");
+        return;
+    }
     if (!reca_velem_index(em, el))
     {
         return;
     }
     t = temp_get(em);
     insn(em, "sta ,b %d", t);
+    if (el->rvar_idx)
+    {
+        /* PLANC-100 F loads the inner index into T once for nothing before the product is
+         * taken back: "ar(i).bi(j) =: x" is LDA I i ; MPY * ; STA ,B t ; LDT I j ; LDT ,B t ;
+         * LDX * ; RADD ST DX ; LDT I j ; AAX 3 ; RADD ST DX ; LDA ,X 0 (DRQ1 1424-1436;
+         * docs/real-compiler-faults.md 2.29) */
+        op_simple(em, "ldt", el->idx);
+    }
     reca_velem_set(em, el, t, 0);
     temp_put(em);
     insn(em, el->bytes ? "lbyt" : "lda ,x 0");
@@ -1352,10 +1393,55 @@ static void reca_velem_store(emitter *em, const ir_expr *value, const elem *el)
     int t1 = 0;
     int t2 = 0;
 
+    if (!el->bytes && !el->rvar_idx && value->kind == IRX_ELEM && value->size == 2 && value->a &&
+        value->a->kind == IRX_AT)
+    {
+        /* a word of an array inside an element of an array of records stored into another,
+         * both elements with an index worked out, both inner indexes constants: both
+         * products first, each into a word of the stack element, then the load and the
+         * store: "ar(i).bi(1) =: ar(i).bi(3)" is LDA I i ; MPY * ; STA ,B t1 ; LDA I i ;
+         * MPY * ; STA ,B t2 ; LDT ,B t1 ; LDX * ; RADD ST DX ; AAX 3 ; AAX 1 ; LDA ,X 0 ;
+         * LDT ,B t2 ; LDX * ; RADD ST DX ; AAX 3 ; AAX 3 ; STA ,X 0 (tests/oracle100 DRQ1,
+         * real code 1517-1540) */
+        elem src;
+        if (!elem_of(em, value, &src))
+        {
+            return;
+        }
+        if (src.rsrc == RS_VELEM && !src.bytes && !src.rvar_idx)
+        {
+            if (!reca_velem_index(em, &src))
+            {
+                return;
+            }
+            t1 = temp_get(em);
+            insn(em, "sta ,b %d", t1);
+            if (reca_velem_index(em, el))
+            {
+                t2 = temp_get(em);
+                insn(em, "sta ,b %d", t2);
+                reca_velem_set(em, &src, t1, 0);
+                insn(em, "lda ,x 0");
+                reca_velem_set(em, el, t2, 0);
+                insn(em, "sta ,x 0");
+                temp_put(em);
+            }
+            temp_put(em);
+            return;
+        }
+    }
     if (simple < 0)
     {
         refuse(em, "this value stored into an array inside an element of an array of records "
                    "(BUGS.md nd100 D15)");
+        return;
+    }
+    if (el->rvar_idx && (!el->bytes || !is_global(em, value)))
+    {
+        /* measured: a data-element of the module stored into BYTES (DRQ1 1440-1452) */
+        refuse(em, "a store into an array inside an element of an array of records, both "
+                   "indexes data-elements, other than a data-element of the module into BYTES "
+                   "(not measured; BUGS.md nd100 D15)");
         return;
     }
     if (is_const(value, &v) && (int16_t)v == 0)

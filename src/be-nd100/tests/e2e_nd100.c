@@ -143,6 +143,9 @@ static const char *const must[] = {
      * out saves the product with STA ,B and takes it back with LDT ,B, also for a load
      * (words with a constant index inside the record, DRQ3; BYTES, DRQ4) */
     "DRD4", "DRQ2", "DRQ3", "DRQ4",
+    /* a data-element of the module as the index inside the record of such an element: a
+     * word load and a BYTES store; a word of one such element stored into another (DRQ1) */
+    "DRQ1",
     /* a text moved into BYTES inside a record and OUTPUT of them, behind a pointer, as a
      * record parameter, in a local record and in an element with a constant index (DRT1) */
     "DRT1",

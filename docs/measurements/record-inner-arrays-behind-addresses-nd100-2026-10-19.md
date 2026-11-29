@@ -14,7 +14,7 @@ Measured 2026-10-19 on the real PLANC-100 F, BRF-LINKER and PLANC-1BANK (`tools/
 | DRD4, DRQ2 | an element of an array of records of the module, a constant index of the record; word and BYTES, constant and variable index inside, relations, element to element | yes |
 | DRQ3 | the index of the record worked out (`ar(i)`, `ar(i + 1)`, `ar(i - 1)`, `ar(j)`), a word with a constant index inside: load, store of a constant, a data-element, a sum, the constant 0, as a left and right operand | yes |
 | DRQ4 | the same for BYTES | yes |
-| DRQ1 | everything of DRQ2 to DRQ4 and a variable index inside the record with the index of the record worked out | no (refused by name, see 4) |
+| DRQ1 | everything of DRQ2 to DRQ4 and a variable index inside the record with the index of the record worked out | yes, since 2026-11-29 (see 4) |
 | DRT1 | a text moved into, and OUTPUT of, BYTES inside a record: pointer, parameter, local, constant element | yes |
 | DRT2 | the same with the index of the element worked out | no (refused by name) |
 | LX3 | an array of 3-word records in a routine | yes |
@@ -71,8 +71,11 @@ AAT 1`. A lowest index above 0 was not measured. Index of the element worked out
 
 ## 4. Not built, refused by name (BUGS.md nd100 D15)
 
-- A variable index inside the record when the index of the record is worked out (DRQ1, DRT2): the real compiler loads `LDT
-  I j` twice (`real-compiler-faults.md` 2.29). Refused: `an index inside the record that is no constant ...`.
+- A variable index inside the record when the index of the record is worked out (DRQ1): the real compiler loads `LDT
+  I j` twice (`real-compiler-faults.md` 2.29). Built 2026-11-29 for a word load (real code 1424-1436) and a BYTES store
+  (`... LDA I x ; LDX I j ; LDT * ; LDX ,B t ; RADD SX DT ; AAT 1 ; LDX I j ; SBYT`, 1440-1452), and a word of one such
+  element into another (both products first, into two words of the stack element, 1517-1540). DRT2 (a text into the
+  whole BYTES of such an element) is still refused.
 - An array of records element as an operand with the element's index worked out in an operator whose left side is not a data-
   element (E1, DRB3), the address of an element of an array in a routine (`ADDR(ra(1))`), a whole element copy of a routine
   array, and a record array of two dimensions in a routine: refused.

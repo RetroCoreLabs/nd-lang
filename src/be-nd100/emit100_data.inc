@@ -430,6 +430,8 @@ typedef struct
                            RS_LOCAL: the B displacement of the start of the record */
     const ir_expr *ridx; /* RS_VELEM: the index of the record in the array, 16 bits */
     int rrs;             /* RS_VELEM: the words of one record */
+    int rvar_idx;        /* RS_VELEM: the index inside the record is a data-element of the
+                            module (DRQ1 1424-1452), not a constant */
     int rframe;          /* RS_RELEM, RS_VELEM: the array of records is declared in a routine:
                             its address for index 0 is the frame word rdesc, not `word` */
     int rdesc;
@@ -630,12 +632,24 @@ static int elem_of_in_record(emitter *em, const ir_expr *base, elem *el)
         /* an index that is worked out: DRD4, DRQ1, words with a constant inner index
              * only; BYTES, a variable inner index and the operand forms were measured
              * (DRQ1) and are not built */
+        if (rs >= 2 && !is_const(el->idx, &icv) && is_global(em, el->idx))
+        {
+            /* a data-element of the module as the index inside the record: measured for a
+             * word load and a BYTES store (DRQ1 1424-1452); reca_velem_load and
+             * reca_velem_store refuse the other two */
+            el->rsrc = RS_VELEM;
+            el->rrs = rs;
+            el->ridx = ridx;
+            el->rvar_idx = 1;
+            break;
+        }
         if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
             (el->bytes && (int16_t)icv == 0) || rs < 2)
         {
-            refuse(em, "an index inside the record that is no constant (or is 0 for BYTES), "
-                       "of an array inside an element of an array of records whose index "
-                       "is worked out (measured in DRQ1, not built; BUGS.md nd100 D15)");
+            refuse(em, "an index inside the record that is neither a constant (not 0 for BYTES) "
+                       "nor a data-element of the module, of an array inside an element of an "
+                       "array of records whose index is worked out (not measured; BUGS.md "
+                       "nd100 D15)");
             return 0;
         }
         el->rsrc = RS_VELEM;
