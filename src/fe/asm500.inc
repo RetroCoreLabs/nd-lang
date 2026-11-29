@@ -47,7 +47,7 @@
  * NOT BUILT, each refused by name: LOOP, LOOPI and LOOPD of the other letters or with other
  * operands, IF ST GO, F and D
  * registers with the operators, the special registers, a number as a place that is written to,
- * "%" comments, blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
+ * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
 
@@ -625,7 +625,7 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     }
     for (r = s; r < e; r++)
     {
-        if (*r == '%' || *r == '"' || *r == '\'')
+        if (*r == '%' || *r == '"' || *r == '\'') /* '%': only behind a string, see parse_asm500 */
         {
             return a5_refused(p, t, A1_NOT_MEASURED);
         }
@@ -702,6 +702,21 @@ static fe_node *parse_asm500(parser *p, const planc_token *t, fe_node *line)
                   "real compiler takes the next line as its text, BUGS.md A1)");
         next(p);
         return NULL;
+    }
+    {
+        /* '%' starts a comment that ends the line: a second '%' does not end it, and a ';'
+         * behind it is in the comment too (PLANC-500 G, probes tests/oracle/pre ASC01, ASC02;
+         * real-compiler-faults.md 2.44). A string before the '%' is not measured: the line is
+         * left whole and a5_instruction refuses the string (and the '%' in it). */
+        const char *pct = s;
+        while (pct < end && *pct != '%' && *pct != '"' && *pct != '\'')
+        {
+            pct++;
+        }
+        if (pct < end && *pct == '%')
+        {
+            end = pct;
+        }
     }
     while (s <= end)
     {

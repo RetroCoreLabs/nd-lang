@@ -588,6 +588,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `real/RD51` lines 10 and 11 (measured 2026-10-19, in `tests/oracle/MANIFEST` since 2026-11-28). Other kinds of value (a call, an expression with a variable) and the same inside a routine are not measured. **Recorded:** `BUGS.md` B3.
 - **Ours:** copied (`src/fe/parse.c`: `parse_real_type` gives the message and leaves the `)`, sets `resume`; `module_item_other` drops the `:`). A value of another kind is still refused by name.
 
+### 2.44 A `%` comment on a `$*` line ends only at the end of the line (ND-500)
+- **Real:** on a `$*` line a `%` starts a comment that runs to the end of the line. A second `%` does not end it (`W1 =: m %store it% W ADD2 n,m` is only `W1 =: m`), and a `;` behind it is in the comment too (`W1 := n % a comment ; W1 =: m` is only `W1 := n`). A line that is only a comment is nothing.
+- **Why strange:** in PLANC text a comment ends at the next `%`; here it does not. The ND-100 compiler does the same on its `$*` lines (IO22).
+- **Probes:** `pre/ASC01`, `pre/ASC02` (2026-11-29, in `tests/bytes/MATCH`). A `%` behind a string is not measured.
+- **Ours:** copied (`src/fe/asm500.inc`, parse_asm500). A string before the `%` is still refused by name.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

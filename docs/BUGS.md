@@ -692,7 +692,7 @@ measured", or the text of the back end):
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them, none of them is built); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
-- an operand that is a BYTES, a record or an array element (a place with an index is not built); `%` comments;
+- an operand that is a BYTES, a record or an array element (a place with an index is not built); (`%` comments are built: ASC01, ASC02, real-compiler-faults.md 2.44);
   quotes; a register inside a number expression (`W1+1` is BAD OPERAND, `1+W1` ILLEGAL EXPRESSION);
   a name together with an operator and a mistake in one operand, or declared and undeclared names together (the
   order of the messages is not measured); a blank inside a word where the real compiler takes it (`W 1 := n`, `IFKGO`,

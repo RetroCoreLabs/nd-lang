@@ -743,6 +743,9 @@ static const program programs[] = {
     P("pre/ASZ21"),
     P("pre/ASZ22"),
     P("pre/ASZ25"),
+    /* "%" comments on a $* line (ASC01, ASC02) */
+    P("pre/ASC01"),
+    P("pre/ASC02"),
     /* 32-bit REAL: arithmetic, CONVERT and OUTPUT of a REAL with no REAL literal; the
      * printed values are right (3.5, 7, 9, -7, 0), BUGS.md B3 */
     P("real/RL12"),
