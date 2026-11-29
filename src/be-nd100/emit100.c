@@ -876,6 +876,17 @@ static void real_store(emitter *em, const ir_expr *st);
 static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static void statement_output_real(emitter *em, const ir_stmt *s);
 static int r8_statement(emitter *em, const ir_stmt *s); /* emit100_real8.inc */
+/* emit100_real8.inc: a REAL8 as an argument, an in-value, an out-value and in a conversion to
+ * a REAL (R8N06, RD90) */
+static int r8_is_opnd(const ir_expr *e);
+static int real_call_ok(const ir_expr *e); /* emit100_real.inc */
+static void r8_operand_addr(emitter *em, const ir_expr *x, int s);
+static int r8_value_ok(const ir_expr *e);
+static int r8_value_kept(emitter *em, const ir_expr *e);
+static int r8_has_call(const ir_expr *e);
+static int r8_dtof_ok(const ir_expr *e);
+static void r8_dtof(emitter *em, const ir_expr *e);
+static void r8_return(emitter *em, const ir_expr *e);
 static void statement_output_text(emitter *em, const ir_stmt *s);
 static void input_int(emitter *em, const ir_stmt *s, int value);
 static void input_text(emitter *em, const ir_stmt *s);

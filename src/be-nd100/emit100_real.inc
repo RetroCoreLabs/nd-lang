@@ -90,6 +90,16 @@ static int real_lit_zero(const ir_expr *e)
  * element is three words, so the index into X is three times the index. */
 static int real_is_elem(const ir_expr *e)
 {
+    int32_t k;
+    if (e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
+        e->a->kind == IRX_DESC && e->a->var == NULL && index_16(e->b) != NULL &&
+        is_const(index_16(e->b), &k))
+    {
+        /* an element of a REAL ARRAY parameter with a constant index: SAX 3k ; LDF ,X I ,B d,
+         * d the first word of the descriptor (tests/oracle100 RD90: "a(1) =: d" is SAX 3 ;
+         * LDF ,X I ,B -172 ; JPL I (5RCVD). A worked-out index was not measured. */
+        return 1;
+    }
     return e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
            e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_array &&
            e->a->value % 6 == 0 && index_16(e->b) != NULL;
@@ -123,7 +133,7 @@ static int real_elem_prep(emitter *em, const ir_expr *e, elem *el, int keep_in_a
     {
         return 0;
     }
-    if (el->through_frame || el->rec || el->bytes)
+    if ((el->through_frame && !is_const(el->idx, &k)) || el->rec || el->bytes)
     {
         refuse(em, "an element of a REAL array of this kind (BUGS.md nd100 D45)");
         return 0;
@@ -241,6 +251,8 @@ static int real_has_store(const ir_expr *e)
         return real_has_store(e->a);
     case IRX_ITOR:
         return has_store(e->a);
+    case IRX_DTOF:
+        return !r8_dtof_ok(e); /* a REAL8 made a REAL: 5DCVR (emit100_real8.inc) */
     default:
         return 1;
     }
@@ -263,6 +275,8 @@ static int real_no_call(const ir_expr *e)
     case IRX_NEG:
     case IRX_ABS:
         return real_no_call(e->a);
+    case IRX_DTOF:
+        return r8_dtof_ok(e) && !r8_has_call(e->a);
     default:
         return !real_has_store(e);
     }
@@ -787,6 +801,9 @@ static void real_eval(emitter *em, const ir_expr *e)
     case IRX_ITOR:
         eval(em, e->a);
         insn(em, "nlz 16"); /* NLZ 20 octal (RF02 507) */
+        break;
+    case IRX_DTOF:
+        r8_dtof(em, e); /* emit100_real8.inc: the address of the four words, 5DCVR (RD90) */
         break;
     default:
         refuse(em, "this kind of REAL value");

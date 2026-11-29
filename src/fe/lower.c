@@ -77,6 +77,7 @@ typedef struct
     int one_word;    /* F_DESC: the parameter of a STANDARD routine, ONE word (the address
                       * for index 0) and not three (probe SA01) */
     int desc2;       /* F_DESC: a BYTES ARRAY, two dimensions: six words (probe RW03) */
+    int std_ref;     /* F_REF: the parameter of a STANDARD routine */
 } fsym;
 
 /* Where the parameters of a routine lie - the same for the routine and for its callers. */
@@ -88,6 +89,10 @@ typedef struct
     uint8_t is_desc[MAX_PARAMS]; /* 1: an array, 2: a BYTES ARRAY of two dimensions (24 bytes) */
     uint8_t is_rec[MAX_PARAMS]; /* a record: the slot is a word that holds the
                                            address of the record (CP 3.4 line 34) */
+    uint8_t is_ref8[MAX_PARAMS]; /* ND-100 layout, a REAL8: the slot is ONE word that holds
+                                           the address of the four words (probe
+                                           tests/oracle100 R8N06: "show(a)" is LDA (a) ;
+                                           STA ,X 6); size[] stays 8, the size of the value */
     /* the in-value / out-value is a record of this many bytes, passed as its address in W1
      * (CP 3.4 line 36, CP 3.5 line 38); 0: it is not */
     uint32_t in_rec;
@@ -967,15 +972,10 @@ static int real_store_operation(const lowerer *lw, const ir_expr *e)
     /* the value of a CALL and an element of an array parameter take the same way: the
      * conversion into a register, then the store (probe RD90: "f4 =: d" is CALL f4; IF K
      * RET; F DCONV F1,D2; D2 =: d, "a(1) =: d" is W1 := 1B; F DCONV IND(B.24B)(W1),D1;
-     * D1 =: d). Measured on PLANC-500 G only: on the ND-100 (machine 100) the value of a
-     * CALL, an element of an array parameter and a store are refused by name until they are
-     * measured there (tests/oracle100 RD90 holds the real PLANC-100 F output; BUGS.md B3) */
-    if (e && lw->res->opt.data_layout == 100 &&
-        (e->kind == IRX_CALL || e->kind == IRX_STORE ||
-         (e->kind == IRX_ELEM && e->a && e->a->kind == IRX_DESC)))
-    {
-        return 0;
-    }
+     * D1 =: d). PLANC-100 F takes the same forms (tests/oracle100 RD90, RD95: "f4 =: d" is
+     * JPL I (f4 ; JPL I (5ERET ; JPL I (5RCVD ; JPL I (5ERET and the copy loop); the ND-100
+     * back end refuses by name what it does not build of them (BUGS.md B3) */
+    (void)lw;
     return e && (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
                  e->kind == IRX_DIV || e->kind == IRX_NEG || e->kind == IRX_ABS ||
                  e->kind == IRX_CALL ||
@@ -1041,10 +1041,12 @@ static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
  * set `real` on what they make ask for this; every other path still refuses a REAL. */
 static int elem_scalar_or_real(const lowerer *lw, const fe_type *t, scalar *s)
 {
-    if (real_type(lw, t))
+    /* the ND-100 too: a REAL ARRAY and a REAL8 ARRAY as a parameter are three words, the
+     * descriptor (tests/oracle100 RD90: "pa(a, b)" has a at -172, b at -167) */
+    if (real_class_here(lw, t))
     {
         memset(s, 0, sizeof *s);
-        s->is_real = (uint8_t)real_class(lw, t);
+        s->is_real = (uint8_t)real_class_here(lw, t);
         s->size = fe_layout(lw->res->opt.data_layout)
                       ->element[s->is_real == IR_REAL_D ? LK_REAL8 : LK_REAL];
         return s->size != 0;
@@ -1677,10 +1679,13 @@ static fsym *find_fsym(lowerer *lw, const fe_sym *y)
             lw->cx = cx;
             f = add_fsym(lw, y,
                          cx->info->sig.is_desc[k]                            ? F_DESC
-                         : cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
-                                                                             : F_SLOT,
+                         : cx->info->sig.standard || cx->info->sig.is_rec[k] ||
+                                 cx->info->sig.is_ref8[k]
+                             ? F_REF
+                             : F_SLOT,
                          cx->info->sig.offset[k]);
             f->one_word = cx->info->sig.standard && cx->info->sig.is_desc[k];
+            f->std_ref = cx->info->sig.standard;
             f->desc2 = cx->info->sig.is_desc[k] == 2;
             lw->cx = saved;
             return f;
@@ -1872,7 +1877,17 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)rsz;
-            at += rsz;
+            if (lw->res->opt.data_layout == 100 && rsz == 8u)
+            {
+                /* PLANC-100 F: a REAL8 parameter is one word, the address of the four words
+                 * (R8N06: in "plus(x, y)" x is at -172, y at -171) */
+                sig->is_ref8[i] = 1;
+                at += addr;
+            }
+            else
+            {
+                at += rsz;
+            }
         }
         else if (pt && pt->kind == TY_RECORD && pt->rec_size)
         {
@@ -1964,6 +1979,14 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             size = sig->out_size; /* room for the wider of the two; see the note in
                                            docs/measurements/backend-2026-10-11.md */
+        }
+        if (lw->res->opt.data_layout == 100 && size == 8u)
+        {
+            /* PLANC-100 F: a REAL8 in-value or out-value is the address of the four words,
+             * and its slot is one word (R8N06: "twice" stores the in-value at -172 and keeps
+             * its result at -171; RD90: "f8" keeps it at -171; "plus(x, y)" has x at -172,
+             * y at -171, the slot at -170, the result at -167) */
+            size = addr;
         }
         at = align_up(at, slot_align(lw, size));
         sig->value_slot = (int32_t)at;
@@ -3033,7 +3056,9 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     }
     f = find_fsym(lw, y);
     if (is_real && f &&
-        ((f->kind != F_SLOT && (f->kind != F_REF || lw->res->opt.data_layout == 100)) ||
+        ((f->kind != F_SLOT &&
+          (f->kind != F_REF ||
+           (lw->res->opt.data_layout == 100 && !(is_real == IR_REAL_D && !f->std_ref)))) ||
          f->dims.ndims))
     {
         return NULL; /* a REAL that is no slot of the frame, and no address of a STANDARD routine (RS30) */
@@ -3041,7 +3066,8 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     if (f && f->kind == F_REF)
     {
         /* a parameter of a STANDARD routine: reached through the address in its slot
-         * (CP 3.5: W1 := IND(B.24B)) */
+         * (CP 3.5: W1 := IND(B.24B)); on the ND-100 a REAL8 parameter of any routine too
+         * (R8N06) */
         e = new_expr(lw, IRX_AT, s.size);
         e->a = new_local(lw, f->offset, 4);
         e->a->addr_slot = 1; /* ir.h: the slot is an address */
@@ -4313,6 +4339,16 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         if (lw->cx && lw->cx->info->sig.in_size)
         {
             scalar s;
+            if (lw->cx->info->sig.in_real == IR_REAL_D && lw->res->opt.data_layout == 100)
+            {
+                /* PLANC-100 F: the slot holds the address of the four words (R8N06) */
+                e = new_expr(lw, IRX_AT, 8);
+                e->a = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
+                e->a->addr_slot = 1; /* ir.h: the slot is an address */
+                e->real = IR_REAL_D;
+                note_real(lw, e->real);
+                return e;
+            }
             if (lw->cx->info->sig.in_real)
             {
                 e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot,
@@ -4885,9 +4921,10 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
     {
         a->mode = IRA_VALUE;
         a->e = lower_expr(lw, arg);
-        if (a->e && real_type(lw, pt))
+        if (a->e && real_class_here(lw, pt))
         {
-            a->e = coerce_real_const(lw, arg, a->e, real_class(lw, pt), 2);
+            /* the ND-100 too: "show8(f4)" converts the REAL (tests/oracle100 RD90) */
+            a->e = coerce_real_const(lw, arg, a->e, real_class_here(lw, pt), 2);
         }
         a->e = fit(lw, a->e, a->size);
     }
@@ -11067,7 +11104,7 @@ static void dbg_param_names(lowerer *lw, const fe_node *r, rinfo *ri, ir_routine
             memset(nm, 0, sizeof *nm);
             nm->name = r->formals[k]->name;
             nm->offset = ri->sig.offset[k];
-            nm->size = ri->sig.size[k];
+            nm->size = ri->sig.is_ref8[k] ? 2u : ri->sig.size[k];
             nm->dbg_type = dt;
             *at = nm;
             at = &nm->next;

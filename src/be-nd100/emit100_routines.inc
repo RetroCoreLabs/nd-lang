@@ -469,6 +469,8 @@ typedef struct
     int in_last;
     int out_temp;
     int save; /* the out-value waits in a word while the parameters are copied back */
+    int r8_kept[8]; /* the four words of a REAL8 argument worked out, given back after the call */
+    int nr8;
 } call_state;
 
 /* The checks in front of a call; returns 1 when the call is done or refused.
@@ -562,12 +564,26 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
                    "BUGS.md nd100 D45)");
         return 1;
     }
+    /* A REAL8 in-value or out-value (emit100_real8.inc; R8N06): the address of the four
+     * words, in A. An in-value that is worked out first was not measured. */
+    if ((callee->in_size == 8 || callee->out_size == 8) && nested)
+    {
+        refuse(em, "a REAL8 in-value or out-value of a routine inside a routine (not measured, "
+                   "BUGS.md B3)");
+        return 1;
+    }
+    if (in != NULL && callee->in_size == 8 && !(callee->in_real == IR_REAL_D && r8_is_opnd(in)))
+    {
+        refuse(em, "a REAL8 in-value that is worked out first (not measured, BUGS.md B3)");
+        return 1;
+    }
     if ((callee->out_size != 0 && callee->out_size != 2 && callee->out_size != 4 &&
-         !(callee->out_size == 6 && callee->out_real)) ||
+         !(callee->out_size == 6 && callee->out_real) &&
+         !(callee->out_size == 8 && callee->out_real == IR_REAL_D)) ||
         (in != NULL && callee->in_size == 6 &&
          !(callee->in_real && in->real && in->size == 6 && real_no_call(in))) ||
         (in != NULL && callee->in_size == 4 && !(in->size == 4 && long_is_value(in))) ||
-        (in != NULL && callee->in_size != 4 && callee->in_size != 6 &&
+        (in != NULL && callee->in_size != 4 && callee->in_size != 6 && callee->in_size != 8 &&
          (callee->in_size != 2 || (in->size != 2 && !rec_is_address(in, 1)))))
     {
         refuse(em, "a call with an in-value or out-value that is not one word, a 32-bit "
@@ -581,6 +597,22 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
  * Split out of call_routine(); the code is unchanged. */
 static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *st)
 {
+    /* A REAL8 parameter: ONE word of the new stack element, the address of the four words
+     * (R8N06: "plus(a, b)" is LDA (a) ; LDX ,B -176 ; STA ,X 6 ; LDA (b) ; STA ,X 7). A value
+     * worked out is kept in four words of the frame first (RD90: "show8(f4)"). */
+    if (a->size == 8 && a->e != NULL && a->e->real == IR_REAL_D)
+    {
+        if (nested || a->mode != IRA_VALUE || a->offset % 2u != 0 ||
+            a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u ||
+            !(r8_is_opnd(a->e) ||
+              (r8_value_ok(a->e) && (st->stored == 0 || !r8_has_call(a->e)))))
+        {
+            refuse(em, "a REAL8 parameter of this kind on the ND-100 (not measured, BUGS.md B3)");
+            return 1;
+        }
+        st->stored++;
+        return 0;
+    }
     /* A REAL parameter: three words of the new stack element, written with STF ,X k from T,A,D
      * and, for a WRITE parameter, read back with LDF ,X k (RH02). */
     if (a->size == 6 && a->e != NULL && a->e->real)
@@ -602,8 +634,16 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
             }
             st->nback++;
         }
-        else if (a->mode != IRA_VALUE || !real_no_call(a->e))
+        else if (a->mode != IRA_VALUE ||
+                 (!real_no_call(a->e) &&
+                  !(a->e->kind == IRX_DTOF && r8_dtof_ok(a->e) && st->stored == 0) &&
+                  !(a->e->kind == IRX_CALL && real_call_ok(a->e) && st->stored == 0)))
         {
+            /* (a REAL call as the first argument: RD95 "show4(g4)" is JPL I (g4 ; JPL I
+             * (5ERET ; LDX ,B -176 ; STF ,X 6) */
+            /* (a REAL8 made a REAL with a call in it, as the first argument: RD90
+             * "show4(f8)" is JPL I (f8 ; JPL I (5ERET ; JPL I (5DCVR ; JPL I (5ERET ; LDX ,B
+             * -176 ; STF ,X 6) */
             refuse(em, "a REAL parameter with a call in it (not measured, BUGS.md nd100 D45)");
             return 1;
         }
@@ -719,7 +759,11 @@ static void call_in_value(emitter *em, const ir_expr *e, call_state *st)
     const ir_routine *callee = e->callee;
     const ir_expr *in = e->a;
 
-    if (in != NULL && callee->in_size == 6)
+    if (in != NULL && callee->in_size == 8)
+    {
+        st->in_last = 1; /* a REAL8: its address last, "a twice" is LDA (a) ; JPL I (R8N06) */
+    }
+    else if (in != NULL && callee->in_size == 6)
     {
         /* a REAL in-value: a data-element or a literal is loaded last, anything else is
          * worked out first and waits in three words if arguments follow (RH02: `g f2` is LDF I
@@ -800,6 +844,33 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
             em->desc_b = nested ? frame_at(em, (int64_t)a->offset) : 0;
             desc_arg(em, a->e, k);
             em->desc_b = 0;
+            st->stored++;
+            continue;
+        }
+        if (a->size == 8 && a->e != NULL && a->e->real == IR_REAL_D)
+        {
+            /* the address of the four words (R8N06; RD90: a value worked out is kept in four
+             * words of the frame, COPY SA DX ; LDF ,X 0 ; STF ,B s ; LDA ,X 3 ; STA ,B s+3 ;
+             * COPY SB DA ; AAA s ; LDX ,B -176 ; STA ,X 6) */
+            em->block_at = k;
+            if (r8_is_opnd(a->e))
+            {
+                r8_operand_addr(em, a->e, 0);
+            }
+            else
+            {
+                int s8 = r8_value_kept(em, a->e);
+                insn(em, "copy sb da");
+                insn(em, "aaa %d", s8);
+                em->a_var = NULL;
+                if (st->nr8 < (int)(sizeof st->r8_kept / sizeof st->r8_kept[0]))
+                {
+                    st->r8_kept[st->nr8++] = s8;
+                }
+            }
+            em->block_at = 0;
+            need_x(em);
+            insn(em, "sta ,x %d", k);
             st->stored++;
             continue;
         }
@@ -896,7 +967,11 @@ static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
     }
     else if (st->in_last)
     {
-        if (callee->in_size == 6)
+        if (callee->in_size == 8)
+        {
+            r8_operand_addr(em, in, 0);
+        }
+        else if (callee->in_size == 6)
         {
             real_eval(em, in);
         }
@@ -968,6 +1043,12 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
     int i;
 
     st->save = callee->out_size != 0 && (st->nback != 0 || st->bump != 0);
+    if (st->save && callee->out_size == 8)
+    {
+        refuse(em, "a REAL8 out-value with WRITE parameters or inside an argument (not "
+                   "measured, BUGS.md B3)");
+        return;
+    }
     if (st->save && callee->out_size == 6)
     {
         st->out_temp = slot_get(em, 3);
@@ -1145,6 +1226,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     if (call_jump(em, e))
     {
         return;
+    }
+    while (st.nr8 > 0)
+    {
+        slot_free(em, st.r8_kept[--st.nr8]);
     }
 
     /* 6, 7 */
@@ -1367,6 +1452,10 @@ static void routine_return(emitter *em, const ir_stmt *s)
         if (out_size == 4 && s->e->size == 4 && long_is_value(s->e))
         {
             long_eval(em, s->e);
+        }
+        else if (out_size == 8 && s->e->real == IR_REAL_D && em->sub == NULL)
+        {
+            r8_return(em, s->e); /* the address of four words of the frame (emit100_real8.inc) */
         }
         else if (out_size == 6 && s->e->real && s->e->size == 6 && em->sub == NULL)
         {
@@ -2044,9 +2133,10 @@ static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
         return start;
     }
     if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4 &&
-         !(rt->in_size == 6 && rt->in_real)) ||
+         !(rt->in_size == 6 && rt->in_real) && !(rt->in_size == 8 && rt->in_real == IR_REAL_D)) ||
         (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4 &&
-         !(rt->out_size == 6 && rt->out_real)))
+         !(rt->out_size == 6 && rt->out_real) &&
+         !(rt->out_size == 8 && rt->out_real == IR_REAL_D)))
     {
         refuse(em, "a routine with an in-value or out-value that is not one word, a 32-bit "
                    "value or a REAL");

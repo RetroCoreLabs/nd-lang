@@ -29,6 +29,10 @@
  * /, all six relations, a right operand worked out first, locals, elements of a REAL8 ARRAY
  * of the module, a record component, -d, ABS d and d ** k; each is copied where it is made.
  *
+ * The third slice (R8N06, RD90, RD95; the measurement, section 6): a REAL8 parameter, in-value
+ * and out-value are each the ADDRESS of the four words, one word; a call, a REAL ARRAY or REAL8
+ * ARRAY parameter and a store used as a value beside the other floating type.
+ *
  * Everything else that touches a REAL8 is refused by name in r8_statement: no statement with a
  * REAL8 in it reaches the code of the 48-bit REAL (emit100_real.inc), which would treat the
  * four words as three.
@@ -96,8 +100,23 @@ static int r8_is_place(const ir_expr *e)
 
 /* An element of a REAL8 ARRAY of the module with the lowest index 0 and a 16-bit index
  * (R8N07). */
+/* An element of a REAL8 ARRAY parameter with a constant index (r8_is_elem): its address is
+ * the first word of the descriptor + 4k (tests/oracle100 RD90: "b(1) =: r" is LDA ,B -167 ;
+ * AAA 4 ; JPL I (5DCVR). A worked-out index was not measured. */
+static int r8_is_pelem(const ir_expr *e)
+{
+    int32_t k;
+    return e != NULL && e->kind == IRX_ELEM && e->real == IR_REAL_D && e->size == 8 &&
+           e->a != NULL && e->a->kind == IRX_DESC && e->a->var == NULL && index_16(e->b) != NULL &&
+           is_const(index_16(e->b), &k) && k >= 0 && k <= 31;
+}
+
 static int r8_is_elem(const ir_expr *e)
 {
+    if (r8_is_pelem(e))
+    {
+        return 1;
+    }
     return e != NULL && e->kind == IRX_ELEM && e->real == IR_REAL_D && e->size == 8 &&
            e->a != NULL && e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_array &&
            !e->a->var->external && e->a->var->lower == 0 && e->a->value == 0 &&
@@ -117,6 +136,16 @@ static int r8_elem_const(const ir_expr *e, int32_t *k)
 static void r8_elem_addr(emitter *em, const ir_expr *x)
 {
     int32_t k;
+    if (r8_is_pelem(x) && r8_elem_const(x, &k))
+    {
+        insn(em, "lda ,b %d", frame_at(em, x->a->value));
+        if (k != 0)
+        {
+            insn(em, "aaa %d", (int)(4 * k));
+        }
+        em->a_var = NULL;
+        return;
+    }
     if (r8_elem_const(x, &k))
     {
         ref(em, "lda", address_of(em, x->a->var));
@@ -141,10 +170,91 @@ static void r8_elem_addr(emitter *em, const ir_expr *x)
     }
 }
 
-/* An operand whose address is put into A as it is: a place or an element. */
+/* A REAL8 parameter or in-value of the routine: its word of the frame holds the ADDRESS of
+ * the four words (R8N06: in "plus(x, y)" x + y is LDA ,B -171 ; LDX ,B -176 ; STA ,X 6 ; LDA
+ * ,B -172 ; JPL I (5DADD; "twice" starts STA ,B -172 and @ + @ is LDA ,B -172 twice). */
+static int r8_is_ref(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_AT && e->real == IR_REAL_D && e->size == 8 &&
+           e->a != NULL && e->a->kind == IRX_LOCAL && e->a->addr_slot;
+}
+
+/* An operand whose address is put into A as it is: a place, an element, a component or a
+ * parameter. */
 static int r8_is_opnd(const ir_expr *e)
 {
-    return r8_is_place(e) || r8_is_elem(e) || r8_is_comp(e);
+    return r8_is_place(e) || r8_is_elem(e) || r8_is_comp(e) || r8_is_ref(e);
+}
+
+/* 1: a call of a routine of the module is in e (it moves FREES; a call of the library does
+ * not). */
+static int r8_has_call(const ir_expr *e)
+{
+    int i;
+    if (e == NULL)
+    {
+        return 0;
+    }
+    if (e->kind == IRX_CALL)
+    {
+        return 1;
+    }
+    if (r8_has_call(e->a) || r8_has_call(e->b) || r8_has_call(e->c))
+    {
+        return 1;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        if (r8_has_call(e->args[i].e))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 1: the in-value and the arguments of the call e are of the kinds the call of a routine
+ * takes with REAL8 (call_check_arg in emit100_routines.inc): a REAL8 parameter an operand or
+ * a value worked out, a REAL8 in-value an operand, and no REAL8 anywhere else but in a
+ * REAL argument made from it (5DCVR, RD90). */
+static int r8_call_parts_ok(const ir_expr *e)
+{
+    int i;
+    if (e->a != NULL &&
+        (e->callee != NULL && e->callee->in_size == 8 ? !r8_is_opnd(e->a) : r8_in(e->a)))
+    {
+        return 0;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        const ir_arg *a = &e->args[i];
+        if (a->e == NULL)
+        {
+            continue;
+        }
+        if (a->size == 8 && a->e->real == IR_REAL_D)
+        {
+            if (!r8_is_opnd(a->e) && !r8_value_ok(a->e))
+            {
+                return 0;
+            }
+        }
+        else if (!(a->size == 6 && a->e->real == IR_REAL_F) && r8_in(a->e))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* A call of a routine of the module whose out-value is a REAL8: the address of its four
+ * words comes back in A (R8N06: "plus(a, b) =: c" is ... JPL I (plus ; JPL I (5ERET ; STA ,B
+ * -172 and the copy loop). */
+static int r8_call_ok(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_CALL && e->callee != NULL && e->b == NULL &&
+           !e->callee->standard && e->callee->outer == NULL && e->callee->out_size == 8 &&
+           e->callee->out_real == IR_REAL_D && r8_call_parts_ok(e);
 }
 
 /* A REAL8 literal with its four words (src/fe/lower.c coerce_real_const). */
@@ -192,6 +302,17 @@ static void r8_lda_addr(emitter *em, const ir_var *v)
     em->a_var = NULL;
 }
 
+/* A REAL data-element stored into another one, used as the value of a REAL8 (tests/oracle100
+ * RD95: "show8(r =: s)" is LDF I (r ; STF I (s ; JPL I (5RCVD ; JPL I (5ERET and the value
+ * kept; "r =: s RETURN" in a routine with a REAL8 out-value the same). Other places were not
+ * measured. */
+static int r8_real_store_value(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_STORE && e->real == IR_REAL_F && e->a != NULL &&
+           e->b != NULL && e->a->kind == IRX_VAR && e->b->kind == IRX_VAR &&
+           real_is_place(e->a) && real_is_place(e->b) && e->a->var != e->b->var;
+}
+
 /* 1: e is a REAL8 value that r8_value can work out (its address comes back in A). */
 static int r8_value_ok(const ir_expr *e)
 {
@@ -216,8 +337,12 @@ static int r8_value_ok(const ir_expr *e)
         /* n CONVERT REAL8, n of 16 bits (RD01 lines 11, 12) */
         return e->a != NULL && e->a->size == 2 && !e->a->real && !has_store(e->a);
     case IRX_FTOD:
-        /* r CONVERT REAL8 (RD01 line 22) */
-        return e->a != NULL && e->a->real == IR_REAL_F && !real_has_store(e->a);
+        /* r CONVERT REAL8 (RD01 line 22); a REAL call made a REAL8 (RD90: "f4 =: d" is JPL
+         * I (f4 ; JPL I (5ERET ; JPL I (5RCVD ; JPL I (5ERET) */
+        return e->a != NULL && e->a->real == IR_REAL_F &&
+               (!real_has_store(e->a) || r8_real_store_value(e->a));
+    case IRX_CALL:
+        return r8_call_ok(e);
     default:
         return 0;
     }
@@ -258,6 +383,11 @@ static void r8_operand_addr(emitter *em, const ir_expr *x, int s)
     {
         insn(em, "copy sb da");
         insn(em, "aaa %d", s);
+        em->a_var = NULL;
+    }
+    else if (r8_is_ref(x))
+    {
+        insn(em, "lda ,b %d", frame_at(em, x->a->value)); /* the word holds the address (R8N06) */
         em->a_var = NULL;
     }
     else if (r8_is_comp(x))
@@ -321,6 +451,10 @@ static void r8_value(emitter *em, const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CALL:
+        call_routine(em, e, 1); /* the address comes back in A (R8N06) */
+        r8_forget(em);
+        return;
     case IRX_ITOR:
         eval(em, e->a);
         insn(em, ".word " WORD_SAD_SHR_16);
@@ -330,7 +464,14 @@ static void r8_value(emitter *em, const ir_expr *e)
         em->a_var = NULL;
         return;
     case IRX_FTOD:
-        real_eval(em, e->a);
+        if (r8_real_store_value(e->a))
+        {
+            real_store(em, e->a); /* the value stays in T,A,D (RD95) */
+        }
+        else
+        {
+            real_eval(em, e->a);
+        }
         ref(em, "jpl i", library(em, "5RCVD"));
         error_exit(em, e->handler);
         em->a_var = NULL;
@@ -438,13 +579,23 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
 {
     int32_t k;
     int is_k = r8_elem_const(p, &k);
-    if (r8_is_lit(v) && (!is_k || k == 0))
+    if (r8_is_pelem(p))
+    {
+        refuse(em, "a store into an element of a REAL8 ARRAY parameter on the ND-100 (not "
+                   "measured, BUGS.md B3)");
+        return;
+    }
+    if (r8_is_lit(v))
     {
         size_t first;
         int pool;
         if (is_k)
         {
             ref(em, "ldx", address_of(em, p->a->var));
+            if (k != 0)
+            {
+                insn(em, "aax %d", (int)(4 * k)); /* RD90 line 35: "0.75 =: w(1)" */
+            }
         }
         else
         {
@@ -495,6 +646,11 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
 {
     int pl = r8_is_local(p) ? frame_at(em, p->value) : 0;
     int32_t k;
+    if (r8_is_ref(p))
+    {
+        refuse(em, "a store into a REAL8 parameter on the ND-100 (not measured, BUGS.md B3)");
+        return;
+    }
     if (r8_is_elem(p))
     {
         r8_store_elem(em, v, p);
@@ -672,14 +828,125 @@ static int r8_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     return 1;
 }
 
+/* A REAL8 data-element stored into another one, used as the value of a REAL (tests/oracle100
+ * RD95: "show4(d =: e)" is the copy loop from d to e, then LDA (e) ; JPL I (5DCVR ; JPL I
+ * (5ERET; "d =: e =: r" and "d =: e RETURN" the same). Other places were not measured. */
+static int r8_store_value(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_STORE && e->real == IR_REAL_D && r8_is_var(e->a) &&
+           r8_is_var(e->b) && e->a->var != e->b->var;
+}
+
+/* 1: e is "x CONVERT REAL" (or the conversion the front end puts in front of a REAL8 where a
+ * REAL is wanted) of an operand or a value worked out. */
+static int r8_dtof_ok(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_DTOF && e->a != NULL && e->a->real == IR_REAL_D &&
+           (r8_is_opnd(e->a) || r8_value_ok(e->a) || r8_store_value(e->a));
+}
+
+/* A REAL8 made a REAL: its address in A, JPL I (5DCVR ; JPL I (5ERET; the REAL comes back
+ * in T,A,D (RD01 line 23 for a data-element; RD90: "b(1) =: r" with b a REAL8 ARRAY
+ * parameter is LDA ,B -167 ; AAA 4 ; JPL I (5DCVR ; JPL I (5ERET ; STF I (r, "f8 =: r" is JPL
+ * I (f8 ; JPL I (5ERET ; JPL I (5DCVR ; JPL I (5ERET ; STF I (r). */
+static void r8_dtof(emitter *em, const ir_expr *e)
+{
+    if (r8_store_value(e->a))
+    {
+        r8_store(em, e->a->a, e->a->b);
+        r8_lda_addr(em, e->a->b->var);
+    }
+    else if (r8_is_opnd(e->a))
+    {
+        r8_operand_addr(em, e->a, 0);
+    }
+    else
+    {
+        r8_value(em, e->a);
+    }
+    if (em->why)
+    {
+        return;
+    }
+    ref(em, "jpl i", library(em, "5DCVR"));
+    error_exit(em, e->handler);
+    r8_forget(em);
+}
+
+/* The value of RETURN in a routine with a REAL8 out-value: its four words go into four words
+ * of the frame and their address into A (R8N06: "x + y RETURN" is ... JPL I (5DADD ; JPL I
+ * (5ERET ; COPY SA DX ; LDF ,X 0 ; STF ,B s ; LDA ,X 3 ; STA ,B s+3 ; COPY SB DA ; AAA s ; JPL
+ * I (5LEAV). A literal (RD90: "2.5 RETURN") is LDD lit ; STD ,B s ; LDD lit+2 ; STD ,B s+2 ;
+ * COPY SB DA ; AAA s - two LDD of the one entry of four words, where a literal stored into a
+ * local is LDF ; STF ; LDA ; STA (R8N05). Other values were not measured. */
+static void r8_return(emitter *em, const ir_expr *e)
+{
+    int s;
+    if (r8_is_lit(e))
+    {
+        char w[4][28];
+        int k;
+        int pool;
+        size_t first;
+        for (k = 0; k < 4; k++)
+        {
+            check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)e->wide[k]), sizeof w[k]);
+        }
+        s = slot_get(em, 4);
+        pool = content_of4(em, w[0], w[1], w[2], w[3]);
+        ref(em, "ldd", pool);
+        first = em->nitems - 1;
+        insn(em, "std ,b %d", s);
+        ref(em, "ldd", pool);
+        em->items[em->nitems - 1].share = (int)first + 1;
+        em->items[em->nitems - 1].half = 2;
+        insn(em, "std ,b %d", s + 2);
+    }
+    else if (r8_value_ok(e))
+    {
+        s = r8_value_kept(em, e);
+    }
+    else
+    {
+        refuse(em, "RETURN of this REAL8 value on the ND-100 (not measured, BUGS.md B3)");
+        return;
+    }
+    if (em->why)
+    {
+        return;
+    }
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", s);
+    slot_free(em, s);
+    r8_forget(em);
+    em->d_var = NULL;
+}
+
 /* A statement with a REAL8 in it: returns 1 when it was taken here (code made, or refused by
- * name), 0 when it has no REAL8. */
+ * name), 0 when it has no REAL8 or is left to the code of a call or of RETURN, which take
+ * the REAL8 forms built here (call_check_arg, routine_return). */
 static int r8_statement(emitter *em, const ir_stmt *s)
 {
     const ir_expr *e = s->e;
     if (!r8_in(s->e) && !r8_in(s->e2) && !r8_in(s->e3) && !r8_in(s->e4))
     {
         return 0;
+    }
+    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_CALL && e->callee != NULL &&
+        e->b == NULL && !e->callee->standard && r8_call_parts_ok(e) &&
+        (e->callee->out_real != IR_REAL_D || e->callee->out_size == 8))
+    {
+        return 0; /* "show(a)" (R8N06) */
+    }
+    if (s->kind == IRS_RETURN && e != NULL && em->sub == NULL && em->rt->out_size == 8 &&
+        em->rt->out_real == IR_REAL_D && (r8_is_lit(e) || r8_value_ok(e)))
+    {
+        return 0; /* routine_return: r8_return */
+    }
+    if (s->kind == IRS_RETURN && em->sub == NULL && em->rt->out_size == 6 &&
+        em->rt->out_real == IR_REAL_F && r8_dtof_ok(e))
+    {
+        return 0; /* routine_return: real_eval, r8_dtof (RD95: "d =: e RETURN") */
     }
     if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && r8_is_opnd(e->b))
     {
@@ -688,21 +955,21 @@ static int r8_statement(emitter *em, const ir_stmt *s)
     }
     if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && e->b != NULL &&
         e->b->kind == IRX_VAR && e->b->shape == 0 && e->b->var != NULL && !e->b->var->external &&
+        e->b->real == IR_REAL_F && r8_dtof_ok(e->a))
+    {
+        /* d CONVERT REAL =: r (RD01 line 23): LDA (d) ; JPL I (5DCVR ; JPL I (5ERET ; STF
+         * I (r: the REAL comes back in T,A,D. Of a call, an element of a parameter: RD90. */
+        r8_dtof(em, e->a);
+        if (!em->why)
+        {
+            real_op(em, "stf", e->b);
+        }
+        return 1;
+    }
+    if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_STORE && e->b != NULL &&
+        e->b->kind == IRX_VAR && e->b->shape == 0 && e->b->var != NULL && !e->b->var->external &&
         e->a != NULL && r8_is_var(e->a->a))
     {
-        if (e->b->real == IR_REAL_F && e->a->kind == IRX_DTOF)
-        {
-            /* d CONVERT REAL =: r (RD01 line 23): LDA (d) ; JPL I (5DCVR ; JPL I (5ERET ; STF
-             * I (r: the REAL comes back in T,A,D */
-            r8_lda_addr(em, e->a->a->var);
-            ref(em, "jpl i", library(em, "5DCVR"));
-            error_exit(em, e->a->handler);
-            em->a_var = NULL;
-            em->t_var = NULL;
-            em->f_var = NULL;
-            real_op(em, "stf", e->b);
-            return 1;
-        }
         if (!e->b->real && e->b->size == 2 && e->a->kind == IRX_RTOI && e->a->size == 2)
         {
             /* d CONVERT INTEGER =: n (RD01 line 18): LDA (d) ; JPL I (5DCVI ; JPL I (5ERET ;

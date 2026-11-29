@@ -202,12 +202,14 @@ literal stored into a REAL8, a copy, `+ - * /` (5DADD 5DSUB 5DMUL 5DDIV) with ei
 all six relations (5DCMP), `n CONVERT REAL8` (5ICVD), `r CONVERT REAL8` (5RCVD), `d CONVERT REAL` (5DCVR),
 `d CONVERT INTEGER` into a 16-bit data-element (5DCVI), OUTPUT, locals, elements of a REAL8 ARRAY of the module
 (lowest index 0), a component of a record of the module, start values, `-d` and `ABS d` of a data-element,
-`d ** k` (5DXI). **Still refused by name on the ND-100** (`this form of REAL8 on the ND-100 (not measured,
-BUGS.md B3)` and the front end's messages): parameters, in-values and out-values (measured in R8N06, not built:
-a REAL8 parameter is the ADDRESS of the four words, one word; the in-value's address comes in A; the out-value
-is given back as an address in A), so RD90 and RD95 (`a routine with an in-value or out-value that is not one word, a 32-bit value or a REAL`); the forms named
-as not measured in section 5 of the measurement; INPUT; the cross-type forms of RD90 and RD95. The real
-PLANC-100 F takes RD90 and RD95 with no message; their output is in `tests/oracle100/RD90.out` and `RD95.out`.
+`d ** k` (5DXI). Third slice, 2026-11-29 (R8N06, RD90, RD95 in `must`; measurement section 6): parameters,
+in-value and out-value, each the ADDRESS of the four words in ONE word (the slot of the in-value and out-value
+one word too, `src/fe/lower.c` `is_ref8`), a REAL8 call as a value, a value worked out as an argument (kept in
+four words of the frame), RETURN of a value or a literal, REAL ARRAY and REAL8 ARRAY parameters with a constant
+index, a literal into `w(k)`, a REAL beside a REAL8 from a call, an element of an array parameter and a store
+used as a value. **Still refused by name on the ND-100** (`this form of REAL8 on the ND-100 (not measured,
+BUGS.md B3)`, `a REAL8 parameter of this kind ...`, `RETURN of this REAL8 value ...` and the front end's
+messages): the forms named as not measured in section 5 of the measurement; INPUT.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
