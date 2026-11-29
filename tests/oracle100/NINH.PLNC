@@ -1,0 +1,13 @@
+MODULE ninh
+% INPUT of a REAL that is a local
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : r
+  REAL : g
+  INPUT(1,'F8.3',g)
+  OUTPUT(1,'F8.3',g)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  r
+ENDROUTINE
+ENDMODULE

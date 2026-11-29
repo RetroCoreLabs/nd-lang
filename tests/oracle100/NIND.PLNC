@@ -1,0 +1,10 @@
+MODULE nind
+% INPUT of a BOOLEAN of the module
+INTEGER ARRAY : stack(0:300)
+BOOLEAN : b
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'L1',b)
+  IF b THEN OUTPUT(1,'A','y') ELSE OUTPUT(1,'A','n') ENDIF
+ENDROUTINE
+ENDMODULE

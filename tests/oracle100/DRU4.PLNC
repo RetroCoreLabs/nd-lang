@@ -1,0 +1,25 @@
+MODULE dru4
+INTEGER ARRAY : stack(0:300)
+TYPE irec = RECORD
+  INTEGER : ia
+  INTEGER ARRAY : arr(1:3)
+ENDRECORD
+TYPE orec = RECORD
+  INTEGER : oa
+  irec : inner
+ENDRECORD
+orec : r
+orec POINTER : p
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+ADDR(r) =: p
+5 =: p.inner.arr(2)
+p.inner.arr(i) =: x
+OUTPUT(1,'I6',x)
+x + 1 =: p.inner.arr(3)
+r.inner.arr(3) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

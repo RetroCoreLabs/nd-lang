@@ -1,0 +1,16 @@
+MODULE ninf
+% INPUT into a component of a record of the module
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+prec : r
+PROGRAM : main
+  INISTACK stack
+  0 =: r.ca
+  INPUT(1,'I4',r.cb)
+  OUTPUT(1,'I6',r.cb)
+  OUTPUT(1,'I6',r.ca)
+ENDROUTINE
+ENDMODULE

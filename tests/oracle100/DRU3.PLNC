@@ -1,0 +1,20 @@
+MODULE dru3
+INTEGER ARRAY : stack(0:300)
+TYPE orec = RECORD
+  INTEGER ARRAY : w(0:0)
+ENDRECORD
+orec ARRAY : ar(1:3)
+orec POINTER : p
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+7 =: ar(2).w(0)
+ar(i).w(0) =: x
+OUTPUT(1,'I6',x)
+ADDR(ar(3)) =: p
+8 =: p.w(0)
+ar(3).w(0) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

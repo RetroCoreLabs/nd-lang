@@ -221,9 +221,9 @@ static void t_input_refused(void)
          * data-element only) */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : a(0:3)\nINTEGER : i\n"
         "PROGRAM : main\nINISTACK stack\nINPUT(1,'I4',a(i + 1))\nENDROUTINE\nENDMODULE\n",
-        /* a local REAL (NIN5 measured a REAL of the module only) */
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\nREAL : r\n"
-        "INISTACK stack\nINPUT(1,'F8.3',r)\nENDROUTINE\nENDMODULE\n",
+        /* a local BOOLEAN (NIND measured a BOOLEAN of the module only) */
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\nBOOLEAN : r\n"
+        "INISTACK stack\nINPUT(1,'L1',r)\nENDROUTINE\nENDMODULE\n",
         /* the value inside an expression */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : n, g\nPROGRAM : main\n"
         "INISTACK stack\nINPUT(1,'I4',n) + 1 =: g\nENDROUTINE\nENDMODULE\n",

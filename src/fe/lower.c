@@ -7423,15 +7423,16 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             /* ND-100: a 16-bit INTEGER or an element of an INTEGER ARRAY, and an INTEGER4,
              * read by 5INI4 (tests/oracle100 NIN1, NIN3, NIN4, NIN6, NIN7); a REAL8 read by
-             * 5INRE (NIN8), a REAL through a REAL8 and 5INRE (NIN5, NIN9, NINA). A BOOLEAN
-             * was not measured (BUGS.md nd100 D46). */
+             * 5INRE (NIN8), a REAL through a REAL8 and 5INRE (NIN5, NIN9, NINA); a BOOLEAN
+             * data-element read by 5INBO (NIND; the back end takes one of the module only). */
             const fe_type *bt = base->sym->type;
             if (bt && val->kind == N_INDEX)
             {
                 bt = array_element(bt);
             }
-            if (v->is_bool || !bt ||
+            if (!bt || (v->is_bool && !(val->kind == N_NAME && bt->kind == TY_BOOLEAN)) ||
                 !(((v->size == 2 || v->size == 4) && !v->real && bt->kind == TY_INTEGER) ||
+                  (v->is_bool && bt->kind == TY_BOOLEAN) ||
                   (v->size == 8 && v->real == IR_REAL_D) ||
                   (v->size == 6 && v->real == IR_REAL_F && bt->kind == TY_REAL)))
             {

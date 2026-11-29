@@ -535,8 +535,8 @@ static const char *const must_object[] = {
      * holds the address for index 0, the elements are reached as those of the module
      * (LDX ,B ptr in place of LDX *): LX3, LXR1 in a routine, LX5 and LX5M with a 32-bit
      * component and a constant index; a 32-bit component of a local record is the STD only
-     * (LXC) */
-    "LX3", "LX5", "LX5M", "LXR1", "LXC",
+     * (LXC); ADDR of an element with a constant index, LDA ,B ptr ; AAA words (LRA1) */
+    "LX3", "LX5", "LX5M", "LXR1", "LXC", "LRA1",
     /* the pair that held the left operand of a 32-bit *, / or MOD stays taken to the end of the
      * statement, so the product and the index of the target element go to the next words (LX2P,
      * LX2M and QS01 to QS32; BUGS.md nd100 D13c, docs/measurements/product-slot-nd100-2026-10-21.md)
@@ -595,6 +595,9 @@ static const char *const must_object[] = {
      * of its line for the next one, so the text is two lines ("|", planc100-oracle.sh; NINB) */
     "NIN5%%in=0012.500|+1.25000E+01", "NIN9%%in=0012.500", "NINA%%in=+1.25000E+01",
     "NINB%%in=0012.500|0034", "NINC%%in=00340012.500",
+    /* a BOOLEAN of the module (NIND, 5INBO, one word at X+12), an INTEGER4 and a REAL that are
+     * locals (NINE: STD ,B q; NINH: LDF ,B g and STF ,B g around 5INRE) */
+    "NIND%%in=T", "NINE%%in=00070000", "NINH%%in=0012.500",
     /* the divisor taken from A behind SAD SHR 20, as PLANC-100 F does (BUGS.md nd100 D12) */
     "RC04", "RC03", "ELA"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of

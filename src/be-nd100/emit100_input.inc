@@ -30,6 +30,11 @@
  * 2; NIN2 with "ronny" prints "ronny   " and 5 (the rest of the BYTES is made blank); NIN3
  * and NIN4 with "1234abcd" read 1234 and "abcd" from the one line.
  *
+ * A BOOLEAN of the module, "INPUT(1,L1,b)" (NIND 476-512): the head, JPL I (5INBO ; JPL I
+ * (5ERET ; STA ,B t ; LDX ,B -176 ; LDA ,X 12 ; STA I b - one word at X+12, not two.
+ * An INTEGER4 that is a local (NINE 461-475): ... STA ,B t ; LDX ,B -176 ; LDD ,X 12 ; STD ,B q.
+ * A REAL that is a local (NINH 461-513): input_real, with LDF ,B g and STF ,B g.
+ *
  * An element of an INTEGER ARRAY of the module, the index a constant or a data-element (NIN6
  * 521-522, 540-541): COPY SD DA ; LDX I i ; STA ,X I ia. An INTEGER4 of the module (NIN7
  * 604-605): LDD ,X 12 ; STD I q. A REAL8: input_real8 below.
@@ -76,9 +81,17 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
         }
         is_elem = 1;
     }
+    else if (place != NULL && place->is_bool && !(place->size == 2 && !value &&
+                                                    input_module_var(place)))
+    {
+        refuse(em, "INPUT on the ND-100 into a BOOLEAN that is not a data-element of the "
+                   "module (not measured, BUGS.md nd100 D46)");
+        return;
+    }
     else if (place == NULL ||
              !((place->size == 2 && (is_global(em, place) || is_local(em, place))) ||
-               (place->size == 4 && !value && input_module_var(place))))
+               (place->size == 4 && !value && !place->real &&
+                (input_module_var(place) || place->kind == IRX_LOCAL))))
     {
         refuse(em, "INPUT on the ND-100 into a place that is not a 16-bit data-element of the "
                    "module or of the routine, or an INTEGER4 of the module (not measured, "
@@ -90,7 +103,7 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     {
         return;
     }
-    ref(em, "jpl i", library(em, "5INI4"));
+    ref(em, "jpl i", library(em, place->is_bool ? "5INBO" : "5INI4"));
     error_exit(em, s->handler); /* JPL I (5ERET, as behind 5UTI4 */
     if (em->why)
     {
@@ -101,11 +114,26 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     t = slot_get(em, 1);
     insn(em, "sta ,b %d", t);
     need_x(em);                            /* the call lost X: LDX ,B -176 (NIN1 511) */
+    if (place->is_bool)
+    {
+        insn(em, "lda ,x %d", X_PARAM + 4); /* the BOOLEAN read: one word (NIND 511) */
+        ref(em, "sta i", address_of(em, place->var));
+        slot_free(em, t);
+        return;
+    }
     insn(em, "ldd ,x %d", X_PARAM + 4);    /* the number read, two words at X+12 */
     if (place->size == 4)
     {
-        /* an INTEGER4 of the module: both words, STD I q (NIN7 604-605) */
-        ref(em, "std i", address_of(em, place->var));
+        /* an INTEGER4: both words, STD I q of the module (NIN7 604-605), STD ,B q of the
+         * frame (NINE 475) */
+        if (place->kind == IRX_LOCAL)
+        {
+            insn(em, "std ,b %d", frame_at(em, place->value));
+        }
+        else
+        {
+            ref(em, "std i", address_of(em, place->var));
+        }
         slot_free(em, t);
         return;
     }
@@ -229,7 +257,7 @@ static void input_real(emitter *em, const ir_stmt *s)
     int d;
     int t;
     if (place == NULL || place->real != IR_REAL_F || place->size != 6 ||
-        !input_module_var(place))
+        !(input_module_var(place) || place->kind == IRX_LOCAL))
     {
         refuse(em, "INPUT on the ND-100 into a REAL that is not a data-element of the module "
                    "(not measured, BUGS.md nd100 D46)");
@@ -267,7 +295,14 @@ static void input_real(emitter *em, const ir_stmt *s)
     insn(em, "lda ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5DCVR"));
     error_exit(em, s->handler);
-    ref(em, "stf i", address_of(em, place->var));
+    if (place->kind == IRX_LOCAL)
+    {
+        insn(em, "stf ,b %d", frame_at(em, place->value)); /* NINH 513: STF ,B -172 */
+    }
+    else
+    {
+        ref(em, "stf i", address_of(em, place->var));
+    }
     slot_free(em, t);
     slot_free(em, d);
 }

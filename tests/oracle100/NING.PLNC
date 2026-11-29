@@ -1,0 +1,12 @@
+MODULE ning
+% INPUT into an element whose index is worked out
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(0:3)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  1 =: i
+  INPUT(1,'I4',ia(i + 1))
+  OUTPUT(1,'I6',ia(2))
+ENDROUTINE
+ENDMODULE

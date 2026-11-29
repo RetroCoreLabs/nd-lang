@@ -1820,6 +1820,28 @@ static void rec_addr_elem(emitter *em, const ir_expr *a)
     {
         return;
     }
+    {
+        /* An element of an array of records declared in a routine (E7), a constant index:
+         *     ADDR(ra(2))     LDA ,B (the frame word: the address for index 0) ; AAA 4
+         * (index times words; probe LRA1, real code 472-473). Index 0 and an index that is
+         * worked out were not measured: refused. */
+        relem re;
+        if (el.through_frame && a->b != NULL && a->b->kind == IRX_MUL &&
+            rec_elem_parse(a, &re) && re.frame)
+        {
+            /* the index of a record arrives as "index * bytes of a record", unfolded
+             * (rec_elem_parse); a BYTES parameter (DF1) has a plain index and goes on below */
+            if (!re.cst || re.c == 0)
+            {
+                refuse(em, "the address of an element of an array of records in a routine, "
+                           "index 0 or worked out (not measured, BUGS.md nd100 D15)");
+                return;
+            }
+            insn(em, "lda ,b %d", el.d);
+            insn(em, "aaa %d", re.c);
+            return;
+        }
+    }
     if (!el.bytes && !el.through_frame && !el.rec && !is_const(el.idx, &ci))
     {
         /* The address of a word-array element of the module, the index worked out (an
