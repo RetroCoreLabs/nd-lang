@@ -7284,7 +7284,9 @@ static ir_stmt *input_field_component(lowerer *lw, const fe_node *call, int link
     {
         return NULL;
     }
-    if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
+    if ((v->size != 4 && v->real != IR_REAL_D &&
+         !(lw->res->opt.data_layout == 100 && v->size == 2 && !v->real)) ||
+        v->is_bool)
     {
         refuse(lw, val, "INPUT into a component that is not an INTEGER or a REAL (not measured)");
         return NULL;
@@ -7345,12 +7347,16 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         (val->kind != N_NAME || !val->sym || val->sym->kind != SY_VAR) &&
         !(val->kind == N_INDEX && val->nkids == 2 && val->kids[0] &&
           val->kids[0]->kind == N_NAME && val->kids[0]->sym &&
-          val->kids[0]->sym->kind == SY_VAR))
+          val->kids[0]->sym->kind == SY_VAR) &&
+        !(val->kind == N_FIELD && val->nkids >= 1 && val->kids[0] &&
+          val->kids[0]->kind == N_NAME && val->kids[0]->sym &&
+          val->kids[0]->sym->kind == SY_VAR && !is_bytes_field(val)))
     {
         /* ND-100 (PLANC-100 F): measured are a whole INTEGER, INTEGER4, REAL8 and BYTES and
          * an element of an INTEGER ARRAY of the module (tests/oracle100 NIN1 to NIN8; the
-         * back end takes the measured shapes only). A component and a part were not, and
-         * are refused (BUGS.md nd100 D46). */
+         * back end takes the measured shapes only), and a component of a named record
+         * (NINF; the back end takes an INTEGER component of a record of the module only).
+         * Other components and a part were not, and are refused (BUGS.md nd100 D46). */
         refuse(lw, val, "INPUT on the ND-100 into a component, an element or a part (not "
                         "measured, BUGS.md nd100 D46)");
         return NULL;

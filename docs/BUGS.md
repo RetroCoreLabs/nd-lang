@@ -4295,8 +4295,8 @@ are the real object, 21 open (all written differences held to exact places), `do
 **More built 2026-11-29 (second part)** (probes NIND, NINE, NINH, in `e2e_nd100` with their typed text;
 objects and output equal): a BOOLEAN of the module (`JPL I (5INBO`, then `LDA ,X 12 ; STA I b`: one word,
 not two), an INTEGER4 that is a local (`LDD ,X 12 ; STD ,B q`), a REAL that is a local (as for one of the
-module, with `LDF ,B g` and `STF ,B g`). A component (NINF) and an index that is worked out (NING) are
-measured and not built: D48.
+module, with `LDF ,B g` and `STF ,B g`). A component of a record of the module (NINF) and an index
+`i + 1` (NING) are built too: D48.
 
 **More built 2026-11-29** (probes NIN6 to NIN8, in `e2e_nd100` with their typed text; objects and
 output equal): INPUT into an element of an INTEGER ARRAY of the module with a constant or a
@@ -4337,30 +4337,56 @@ compared word for word in `tests/unit/test_diag_text.c`, FI12 through `tests/ora
 another element type (REAL, INTEGER4, a record) was not measured; on the ND-100 the lowering still refuses it
 by name.
 
-### D48 - Probes measured 2026-11-29 for E7, E2b and INPUT that ours does not compile, and one where ours writes wrong code (OPEN)
+### D48 - Probes measured 2026-11-29 for E7, E2b and INPUT that ours did not compile (OPEN: LRA3, LRA4)
 
 Each is in `tests/oracle100` with the real `.diag` and `.out`, and the real object and program are in
 `tests/nd100-golden`, so the golden sweep (`tools/oracle/nd100-diff/sweep.sh`) lists every one by name until it is
-built. None is on a list of `e2e_nd100`.
+built.
 
-- **DRU2 - ours writes WRONG code, no refusal.** `(n + 1) + ar(i).bi(2) =: x` (an element of an array of records,
-  index worked out, beside a left side that is not a data-element). The real code (DRU2 525-540): `LDA I n ; AAA 1 ;
-  STA ,B -172 ; LDA I i ; SHA 2 ; STA ,B -171 ; LDA ,B -172 ; LDT ,B -171 ; LDX * ar ; RADD ST DX ; AAX 2 ; ADD ,X 0`.
-  Ours stores both words the same, then has `LDX * ar ; RADD ST DX ; AAX 2 ; LDA ,X 0 ; ADD ,B -172`: T is never
-  loaded with the product, so X comes from whatever T held. The same for `*` (561-571). The sweep says DIFF. To
-  fix: `binary()` in `emit100.c` with `rec_velem_operand`, load the two words back (`LDA ,B t1 ; LDT ,B t2`) and
-  use the element as the operand through X, as the real code does.
-- **NINF** INPUT into a component of a record of the module: `... JPL I (5INI4 ; JPL I (5ERET ; STA ,B -172 ; LDX
-  ,B -176 ; LDD ,X 12 ; COPY SD DA ; LDX * r ; STA ,X 1` (512-517). Refused by the front end (`lower_input`).
-- **NING** INPUT into `ia(i + 1)`: the index is worked out into X BEFORE the store of A, and both are kept: `LDX I i
-  ; AAX 1 ; STA ,B -172 ; STX ,B -171 ; LDX ,B -176 ; LDD ,X 12 ; COPY SD DA ; LDX ,B -171 ; STA ,X I ia`
-  (515-525). Refused by the back end (`input_int`).
-- **LRA2** a whole element of an array of records in a routine copied (`ra(1) =: ra(3)`), **LRA3** an array of
-  records with two dimensions in a routine, **LRA4** an array of records as a parameter: refused (LRA3 and LRA4 by
-  the front end, for the ND-500 too). Real output 12, 12, 11.
-- **DRU1** a word store and a BYTES load with data-elements as both indexes (`x =: ar(i).bi(j)`, `ar(i).bs(j) =:
-  x`), **DRU3** a record of one word with an array in it, **DRU4** a record inside a record behind a pointer
-  (`p.inner.arr(i)`): refused by the back end. Real output `9 5`, `7 8`, `5 6`.
+**Built 2026-11-29** (objects equal, in `e2e_nd100`, output equal; the forms in `real-compiler-faults.md` 2.29 and the
+INPUT section):
+- **DRU2** `(n + 1) + ar(i).bi(2)` and `(n - 1) * ar(i).bi(2)`. Ours DID load T (`LDT ,B t2` in front of `LDX`); the
+  first note here said it did not, which was wrong: the code was right but in another order (the element loaded into A,
+  then `ADD ,B t1`), so the sweep said DIFF. Now as the real code: `LDA ,B t1 ; LDT ,B t2 ; LDX * ; RADD ST DX ; AAX 2 ;
+  ADD ,X 0` (`reca_velem_binop`, unit test `be_nd100.velem_binop`).
+- The forms beside it, probes made for them the same day: **DRU5** (`-` and `/` with the element on the right), **DRU6**
+  (the element on the left of `+`, `*`, `-`), **DRU7** (an inner index that is a data-element, a relation, an element
+  index `i + 1`). Ours gave DIFF for DRU5 and DRU6 and refused DRU7.
+- **DRU1** a word store and a BYTES load with data-elements as both indexes; **DRU3** a record of one word with an array
+  in it, loaded with an index that is worked out; **DRU4** an array in a record inside a record behind a pointer (the
+  front end gives it as address arithmetic: `rec_ptr_arr`).
+- **NINF** INPUT into a component of a record of the module; **NING** INPUT into `ia(i + 1)`.
+- **LRA2** a whole element of an array of records in a routine copied: `SAX 2 ; LDD I ,B ,X -170 ; SAX 6 ; STD I ,B ,X
+  -170`.
+
+**Still open, refused by name:**
+- **LRA3** an array of records with two dimensions in a routine (`ra(2,3).cb`): the front end (`record_where` in
+  `src/fe/lower.c`) does not take it, for the ND-500 too. Real output 12.
+- **LRA4** an array of records as a parameter (`ROUTINE VOID,INTEGER (prec ARRAY) : rr(a)`): the front end refuses the
+  heading, for the ND-500 too. Real output 11.
+To close: the front end first, with the same probe on PLANC-500 G (`run-probes.sh`) so the ND-500 code is measured too,
+then the ND-100 back end.
+- Not measured, refused by name in `reca_velem_binop`: such an element on the left of `/` or of a relation, MOD, a BYTES
+  element as an operand, a record of one word as an operand; a store into an array in a record of one word.
+
+### D49 - A two-bank program ($SEPARATE-DATA ON) is refused on the ND-100 (OPEN, measured 2026-11-29)
+
+PLANC-100 F compiles `tests/oracle100/TB1` (`$SEPARATE-DATA ON`), the BRF-LINKER loads it with
+`PLANC-2BANK-F00` and it prints the same as its one-bank twin `TB2` (`   7   8  14`). The real object writes
+the data in data mode and the code in program mode, each with its own address count
+(`docs/measurements/two-bank-nd100-2026-11-29.md`). Ours refuses the command by name in the front end
+(`src/fe/directives.inc`); TB1 is in `tests/nd100-golden`, so the golden sweep lists it as REFUSED until it is
+built. To close: the program and data mode groups in our BRF path (back end, `aout2brf`, `src/brf`), the load
+with `PLANC-2BANK-F00` in `e2e_nd100`, then TB1 the real object word for word. TB2 is SAME already.
+
+### D50 - An INTEGER4 as the argument of an INTEGER value parameter is refused on the ND-100 (OPEN)
+
+`tests/oracle100/BE05` line 100, `p(q)` with `INTEGER4 : q` and `ROUTINE VOID,VOID (INTEGER) : p(v)`. PLANC-100 F
+takes it without a message and passes the LOW word: right behind `q * b1 =: q` (a call of the library, then `STD I q`) it is
+`RADD CLD SD DA ; LDX ,B -176 ; STA ,X 6` (real object words 1312-1314 octal) - A := D, the low word that is still
+in D. Ours refuses `a parameter that is not one word` (`emit100_routines.inc`). Not built because ours keeps no
+record of what A and D hold after a 32-bit store, and the form with q not in A,D was not measured. To close: a probe
+with q loaded from memory, then the rule.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

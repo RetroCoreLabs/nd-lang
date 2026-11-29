@@ -843,6 +843,9 @@ static int rec_eval(emitter *em, const ir_expr *e);
 static int rec_statement(emitter *em, const ir_expr *e);
 static int rec_is_operand(const emitter *em, const ir_expr *e);
 static int rec_velem_operand(const ir_expr *e);
+/* the kind for reca_velem_binop of the two sides of a relation */
+#define RECA_REL (-1)
+static int reca_velem_binop(emitter *em, int kind, const ir_expr *a, const ir_expr *b);
 static void rec_operand(emitter *em, const char *op, const ir_expr *e);
 static int rec_is_address(const ir_expr *e, int slot_is_address);
 static void rec_addr_eval(emitter *em, const ir_expr *e);
@@ -1519,6 +1522,11 @@ static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const i
     {
         refuse(em, "a store or a call inside an arithmetic expression (the order the real "
                    "compiler works the operands out in is not measured)");
+        return 1;
+    }
+    /* (n + 1) + ar(i).bi(2), ar(i).bi(2) - (n - 1): DRU2, DRU5 to DRU7 (emit100_rec.inc) */
+    if (!is_simple(em, a) && !is_simple(em, b) && reca_velem_binop(em, e->kind, a, b))
+    {
         return 1;
     }
     if (rec_velem_operand(b) && !is_simple(em, a))
@@ -2591,6 +2599,10 @@ static void rel_operands_rest(emitter *em, const ir_expr *a, const ir_expr *b)
             insn(em, "lda ,b %d", t);
             temp_put(em);
         }
+    }
+    else if (!is_simple(em, a) && reca_velem_binop(em, RECA_REL, a, b))
+    {
+        /* IF (n - 30) > ar(i).bi(3): DRU7 (emit100_rec.inc) */
     }
     else
     {

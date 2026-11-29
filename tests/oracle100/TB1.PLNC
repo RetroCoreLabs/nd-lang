@@ -1,0 +1,19 @@
+$SEPARATE-DATA ON
+MODULE tb1
+% a two-bank program (PLANC-2BANK-F00): data, an array, a call
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(0:3)
+INTEGER : n, i
+ROUTINE INTEGER,INTEGER : twice
+  @ * 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+7 =: n
+2 =: i
+n + 1 =: ia(i)
+OUTPUT(1,'I4',n)
+OUTPUT(1,'I4',ia(2))
+OUTPUT(1,'I4',n twice)
+ENDROUTINE
+ENDMODULE

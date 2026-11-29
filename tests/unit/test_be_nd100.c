@@ -214,13 +214,37 @@ static void t_input_real(void)
     free(as);
 }
 
+/* INPUT into ia(i + 1) (NING 515-525): the index into X behind 5ERET, before the count is
+ * saved, and kept in a second word; and into a component of a record of the module (NINF
+ * 512-517): LDX * r ; STA ,X 1 */
+static void t_input_index_comp(void)
+{
+    char *as = compile_probe("NING");
+    CHECK(as != NULL);
+    if (as)
+    {
+        expect_run("NING", as,
+                   "\tldx i Lp1\n\taax 1\n\tsta ,b -122\n\tstx ,b -121\n\tldx ,b -126\n"
+                   "\tldd ,x 10\n\tcopy sd da\n\tldx ,b -121\n");
+        free(as);
+    }
+    as = compile_probe("NINF");
+    CHECK(as != NULL);
+    if (as)
+    {
+        expect_run("NINF", as, "\tldd ,x 10\n\tcopy sd da\n\tldx Lp");
+        expect_run("NINF", as, "\n\tsta ,x 1\n");
+        free(as);
+    }
+}
+
 static void t_input_refused(void)
 {
     static const char *const src[] = {
-        /* an element with an index that is worked out (NIN6 measured a constant and a
-         * data-element only) */
+        /* an element with an index that is worked out other than "i + c" (NIN6 measured a
+         * constant and a data-element, NING "i + 1") */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : a(0:3)\nINTEGER : i\n"
-        "PROGRAM : main\nINISTACK stack\nINPUT(1,'I4',a(i + 1))\nENDROUTINE\nENDMODULE\n",
+        "PROGRAM : main\nINISTACK stack\nINPUT(1,'I4',a(i * 2))\nENDROUTINE\nENDMODULE\n",
         /* a local BOOLEAN (NIND measured a BOOLEAN of the module only) */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\nBOOLEAN : r\n"
         "INISTACK stack\nINPUT(1,'L1',r)\nENDROUTINE\nENDMODULE\n",
@@ -538,6 +562,27 @@ static void t_velem_var_inner_index(void)
     free(as);
 }
 
+/* A value worked out plus or times a word of an array inside an element of an array of
+ * records whose index is worked out (tests/oracle100 DRU2, real code 524-540 and 555-570):
+ * the value and the product of the index each wait in a word of the stack element, A is
+ * loaded back from the first and the element is the operand through X. */
+static void t_velem_binop(void)
+{
+    char *as = compile_probe("DRU2");
+    CHECK(as != NULL);
+    if (!as)
+    {
+        return;
+    }
+    expect_run("DRU2", as,
+               "\taaa 1\n\tsta ,b -122\n\tlda i Lp1\n\tsha 2\n\tsta ,b -121\n"
+               "\tlda ,b -122\n\tldt ,b -121\n\tldx Lp3\n\tradd st dx\n\taax 2\n\tadd ,x 0\n");
+    expect_run("DRU2", as,
+               "\taaa -1\n\tsta ,b -122\n\tlda i Lp1\n\tsha 2\n\tsta ,b -121\n"
+               "\tlda ,b -122\n\tldt ,b -121\n\tldx Lp3\n\tradd st dx\n\taax 2\n\tmpy ,x 0\n");
+    free(as);
+}
+
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.debug_types", t_debug_types},
                                      {"be_nd100.input_int_value", t_input_int_value},
@@ -547,6 +592,7 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.input_int4", t_input_int4},
                                      {"be_nd100.input_real8", t_input_real8},
                                      {"be_nd100.input_real", t_input_real},
+                                     {"be_nd100.input_index_comp", t_input_index_comp},
                                      {"be_nd100.input_refused", t_input_refused},
                                      {"be_nd100.file_open", t_file_open},
                                      {"be_nd100.file_close", t_file_close},
@@ -554,6 +600,7 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.file_blocksize", t_file_blocksize},
                                      {"be_nd100.file_random_io", t_file_random_io},
                                      {"be_nd100.velem_var_inner_index", t_velem_var_inner_index},
+                                     {"be_nd100.velem_binop", t_velem_binop},
                                      {"be_nd100.file_random_int_array_refused",
                                       t_file_random_int_array_refused},
                                      {NULL, NULL}};

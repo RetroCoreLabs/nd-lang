@@ -146,6 +146,12 @@ static const char *const must[] = {
     /* a data-element of the module as the index inside the record of such an element: a
      * word load and a BYTES store; a word of one such element stored into another (DRQ1) */
     "DRQ1",
+    /* a value worked out and such a word with +, -, *, / and in a relation: the value
+     * waits in the stack element, the product too, A is loaded back and the element is the
+     * operand (DRU2, DRU5, DRU7); the element on the left: the product waits first (DRU6);
+     * both indexes data-elements, a word store and a BYTES load (DRU1); a record of one
+     * word (DRU3); an array in a record inside a record behind a pointer (DRU4) */
+    "DRU1", "DRU2", "DRU3", "DRU4", "DRU5", "DRU6", "DRU7",
     /* a text moved into BYTES inside a record and OUTPUT of them, behind a pointer, as a
      * record parameter, in a local record and in an element with a constant index (DRT1) */
     "DRT1",
@@ -537,6 +543,8 @@ static const char *const must_object[] = {
      * component and a constant index; a 32-bit component of a local record is the STD only
      * (LXC); ADDR of an element with a constant index, LDA ,B ptr ; AAA words (LRA1) */
     "LX3", "LX5", "LX5M", "LXR1", "LXC", "LRA1",
+    /* a whole element of an array of records in a routine copied: SAX ; LDD I ,B ,X (LRA2) */
+    "LRA2",
     /* the pair that held the left operand of a 32-bit *, / or MOD stays taken to the end of the
      * statement, so the product and the index of the target element go to the next words (LX2P,
      * LX2M and QS01 to QS32; BUGS.md nd100 D13c, docs/measurements/product-slot-nd100-2026-10-21.md)
@@ -598,6 +606,9 @@ static const char *const must_object[] = {
     /* a BOOLEAN of the module (NIND, 5INBO, one word at X+12), an INTEGER4 and a REAL that are
      * locals (NINE: STD ,B q; NINH: LDF ,B g and STF ,B g around 5INRE) */
     "NIND%%in=T", "NINE%%in=00070000", "NINH%%in=0012.500",
+    /* a component of a record of the module (NINF: LDX * r ; STA ,X 1) and an element whose
+     * index is "i + 1", worked out into X before the count is saved (NING) */
+    "NINF%%in=0042", "NING%%in=0042",
     /* the divisor taken from A behind SAD SHR 20, as PLANC-100 F does (BUGS.md nd100 D12) */
     "RC04", "RC03", "ELA"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of

@@ -62,8 +62,13 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     int t;
     int32_t k = 0;
     elem el;
+    comp rc;
     int is_elem = 0;
+    int is_comp = 0;
+    int early = 0;  /* the index "i + c" into X before the count is saved (NING) */
+    int t2 = 0;
     memset(&el, 0, sizeof el);
+    memset(&rc, 0, sizeof rc);
     if (place != NULL && place->kind == IRX_ELEM && place->size == 2 && !value)
     {
         /* an element of a word array of the module, the index a constant or a data-element
@@ -72,14 +77,32 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
         {
             return;
         }
-        if (el.bytes || el.rec || el.through_frame ||
-            (!is_const(el.idx, &k) && !is_global(em, el.idx)))
+        /* a data-element of the module plus or minus a small constant as the index
+         * (NING 515-525): LDX I i ; AAX 1 behind 5ERET, then STA ,B t ; STX ,B t2 ; LDX ,B
+         * -176 ; LDD ,X 12 ; COPY SD DA ; LDX ,B t2 ; STA ,X I ia */
+        if (!el.bytes && !el.rec && !el.through_frame && el.idx != NULL &&
+            (el.idx->kind == IRX_ADD || el.idx->kind == IRX_SUB) && el.idx->b != NULL &&
+            is_const(el.idx->b, &k) && (int16_t)k >= -128 && (int16_t)k <= 127 &&
+            is_global(em, el.idx->a))
+        {
+            early = 1;
+        }
+        else if (el.bytes || el.rec || el.through_frame ||
+                 (!is_const(el.idx, &k) && !is_global(em, el.idx)))
         {
             refuse(em, "INPUT on the ND-100 into this kind of element (not measured, BUGS.md "
                        "nd100 D46)");
             return;
         }
         is_elem = 1;
+    }
+    else if (place != NULL && place->kind == IRX_VAR && place->var != NULL &&
+             place->var->is_record && place->size == 2 && !value && !place->is_bool &&
+             !place->real && rec_comp(em, place, &rc, 0) && rc.kind == RC_MODULE)
+    {
+        /* a one-word component of a record of the module (NINF 512-517): the number into A
+         * as for a data-element, then LDX * r ; STA ,X k */
+        is_comp = 1;
     }
     else if (place != NULL && place->is_bool && !(place->size == 2 && !value &&
                                                     input_module_var(place)))
@@ -111,8 +134,17 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     }
     /* A, the number of characters read, waits in the first free word behind the locals
      * (NIN1 510, NIN4 475), also when nobody uses it (NIN3 511) */
+    if (early)
+    {
+        index_to_x(em, el.idx);
+    }
     t = slot_get(em, 1);
     insn(em, "sta ,b %d", t);
+    if (early)
+    {
+        t2 = slot_get(em, 1);
+        insn(em, "stx ,b %d", t2);
+    }
     need_x(em);                            /* the call lost X: LDX ,B -176 (NIN1 511) */
     if (place->is_bool)
     {
@@ -138,10 +170,20 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
         return;
     }
     insn(em, "copy sd da");                /* its low word into A */
-    if (is_elem)
+    if (is_elem && early)
+    {
+        insn(em, "ldx ,b %d", t2);
+        elem_op(em, "sta", &el);
+        slot_free(em, t2);
+    }
+    else if (is_elem)
     {
         index_to_x(em, el.idx);
         elem_op(em, "sta", &el);
+    }
+    else if (is_comp)
+    {
+        rec_op(em, "sta", &rc);
     }
     else if (is_local(em, place))
     {

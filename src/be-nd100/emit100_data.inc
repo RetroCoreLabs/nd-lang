@@ -644,7 +644,8 @@ static int elem_of_in_record(emitter *em, const ir_expr *base, elem *el)
             break;
         }
         if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
-            (el->bytes && (int16_t)icv == 0 && !em->text_whole) || rs < 2)
+            (el->bytes && (int16_t)icv == 0 && !em->text_whole) || rs < 1 ||
+            (rs == 1 && el->bytes))
         {
             refuse(em, "an index inside the record that is neither a constant (not 0 for BYTES) "
                        "nor a data-element of the module, of an array inside an element of an "

@@ -512,8 +512,21 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** the index of the element of an array of records that is worked out and then an index inside the record that is a
   variable: `ar(2).bi(j)` loads `LDT I j` once for nothing, and again after the product (`LDT I j ; LDT ,B t ; LDX * ; RADD ST
   DX ; LDT I j ; AAX 3 ; RADD ST DX`, probe `DRQ1`). A BYTES store does the same with X: `LDX I j ; LDT * ; LDX ,B t ;
-  RADD SX DT ; AAT 1 ; LDX I j ; SBYT`. **Ours:** copies both (`reca_velem_load`, `reca_velem_set` in
-  `src/be-nd100/emit100_rec.inc`); `DRQ1` is the real object byte for byte.
+  RADD SX DT ; AAT 1 ; LDX I j ; SBYT`. A word STORE has the same `LDT I j` for nothing, behind the load of the value
+  (`x =: ar(i).bi(j)` is `... STA ,B t ; LDA I x ; LDT I j ; LDT ,B t ; LDX * ; RADD ST DX ; LDT I j ; AAX 3 ; RADD ST DX ;
+  STA ,X 0`, probe `DRU1`), and so does such a word as the right operand of `+` (`... LDA ,B t1 ; LDT I j ; LDT ,B t2 ; ...
+  ; ADD ,X 0`, probe `DRU7`). A BYTES LOAD has no extra load: `ar(i).bs(j) =: x` is `... STA ,B t ; LDX I j ; LDT * ; LDX ,B t
+  ; RADD SX DT ; AAT 1 ; LDX I j ; LBYT` (`DRU1`), the same two `LDX I j` as the store. **Ours:** copies all of them
+  (`reca_velem_load`, `reca_velem_store`, `reca_velem_binop`, `reca_velem_set` in `src/be-nd100/emit100_rec.inc`); `DRQ1`,
+  `DRU1` and `DRU7` are the real objects byte for byte.
+- **Real:** such a word beside a value that has to be worked out keeps the product of the index in a word of the stack element
+  even where it could stay in a register, and the order depends on the side: on the right the value waits first and A is loaded
+  back (`(n + 1) + ar(i).bi(2)` is `LDA I n ; AAA 1 ; STA ,B t1 ; LDA I i ; SHA 2 ; STA ,B t2 ; LDA ,B t1 ; LDT ,B t2 ; LDX * ;
+  RADD ST DX ; AAX 2 ; ADD ,X 0`, `DRU2`); on the left the product waits first and the value is worked out behind it, and for
+  `-` the value waits too and the element is loaded (`ar(i).bi(2) - (n - 1)` is `... STA ,B t1 ; LDA I n ; AAA -1 ; STA ,B t2
+  ; LDT ,B t1 ; ... ; LDA ,X 0 ; SUB ,B t2`, `DRU6`). `/` and a relation take the element into T (`LDT ,X 0 ; RDIV ST`,
+  `LDT ,X 0 ; SKP`; `DRU5`, `DRU7`). **Ours:** copies them (`reca_velem_binop`); `DRU2`, `DRU5`, `DRU6`, `DRU7` are the real
+  objects byte for byte.
 
 ### 2.30 `REAL PRECISION (n)`: 7 or less is a REAL, 8 or more a REAL8, and 0 or a negative number gives no message (ND-500)
 - **Real:** the data-element after `REAL PRECISION (n)` has 4 bytes for n = 1, 5, 6, 7, 0 and -3, and 8 bytes for n = 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 40 and 100; no message for any of them (`RD50`, `RD51`). A constant expression is taken: a named constant and `3+4` (`RD52`); a variable is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME` and a cascade of messages, a real number `ILLEGAL DATA TYPE` (`RD51`). The same threshold holds for an array, a parameter and a local (`RD52`). The directive `$REAL-PRECISION 15` makes a plain `REAL` 8 bytes (`RD53`: the three data-elements lie at 2264B, 2274B, 2300B).
@@ -943,3 +956,9 @@ These come up in the same entries but the entries do not call them faults:
 - **Odd:** the word for A behind `5INI4` is taken even when nothing uses it, as before (NIN1 to NIN4); behind `5INRE` it is not.
 - **Probes:** `oracle100/NIN6`, `NIN7`, `NIN8`. **Recorded:** `BUGS.md` D46. A REAL (`NIN5`, 'F8.3' and 'E12.5') did not come back to SINTRAN on the oracle machine with the text typed: not measured.
 - **Ours:** the same objects and output.
+- **Real (measured later the same day):** into `ia(i + 1)` the index is worked out into X straight behind `5ERET`, BEFORE the
+  count in A is saved, and X is then saved too and loaded back for the store: `LDX I i ; AAX 1 ; STA ,B t ; STX ,B t2 ; LDX ,B
+  -176 ; LDD ,X 12 ; COPY SD DA ; LDX ,B t2 ; STA ,X I ia` (`NING`). With a constant or a plain data-element as the index the
+  index is loaded only at the store (`NIN6`). Into a component of a record of the module the number is stored through X:
+  `COPY SD DA ; LDX * r ; STA ,X 1` (`NINF`). **Ours:** the same objects and output (`input_int`,
+  `src/be-nd100/emit100_input.inc`).
