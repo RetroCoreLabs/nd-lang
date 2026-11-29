@@ -507,8 +507,15 @@ static const ir_expr *byte_elem(const ir_expr *e)
 }
 
 /* The word that holds the address index 0 of a module array would have: `off` bytes
- * from the start of the data-element, an even number. */
+ * from the start of the data-element, an even number. `equiv`: the name it is used
+ * through (ir.h, ir_expr.equiv) - an equivalence has a word of its own, as PLANC-100 F
+ * does it (content_of_name; tests/oracle100 DA3D "flat = cube"). */
 static int base_word(emitter *em, const ir_var *var, int64_t off)
+{
+    return base_word_eq(em, var, off, 0);
+}
+
+static int base_word_eq(emitter *em, const ir_var *var, int64_t off, int equiv)
 {
     char w[28];
     /* RULE: the address for index 0 of an IMPORTED array is its name, with nothing
@@ -536,6 +543,10 @@ static int base_word(emitter *em, const ir_var *var, int64_t off)
     {
         check_fit(em, snprintf(w, sizeof w, "Lv%d%+" PRId64, (int)(var - em->unit->vars), off / 2),
                   sizeof w);
+    }
+    if (equiv != 0)
+    {
+        return content_of_name(em, w, equiv);
     }
     return content_of(em, w, NULL);
 }
@@ -721,7 +732,7 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
         }
         el->rec = 1;
         el->rk = (int)(at / 2);
-        el->word = base_word(em, base->var, 0);
+        el->word = base_word_eq(em, base->var, 0, base->equiv);
         return em->why == NULL;
     }
     if (base->kind != IRX_VAR || base->var == NULL || !base->var->is_array)
@@ -739,7 +750,7 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
         refuse(em, "an element of an array of words whose address for index 0 is not a whole word");
         return 0;
     }
-    el->word = base_word(em, base->var, bytes_index0(base->value));
+    el->word = base_word_eq(em, base->var, bytes_index0(base->value), base->equiv);
     return 1;
 }
 
@@ -827,7 +838,7 @@ static void index_to_x(emitter *em, const ir_expr *idx)
         }
         else
         {
-            ref(em, "ldx i", address_of(em, idx->var));
+            ref(em, "ldx i", address_of_x(em, idx));
         }
         idx_x_is(em, idx->var);
         return;
@@ -1892,7 +1903,7 @@ static int desc_classify(emitter *em, const ir_expr *e, desc_info *di)
          * SWAP CLD SA DD ; LDT * ; AAT 1 ; STF ,X 11 */
         lo = e->lo;
         hi = e->hi;
-        word = base_word(em, e->a->var, 0);
+        word = base_word_eq(em, e->a->var, 0, e->a->equiv);
         rec_words = (int)(e->a->value / 2);
     }
     else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
@@ -1906,7 +1917,7 @@ static int desc_classify(emitter *em, const ir_expr *e, desc_info *di)
          * word of b1 at the word (tests/oracle100 DA10) */
         lo = e->lo;
         hi = e->hi;
-        word = base_word(em, e->a->var, bytes_index0(e->a->value));
+        word = base_word_eq(em, e->a->var, bytes_index0(e->a->value), e->a->equiv);
         arr = e->a->var;
     }
     else

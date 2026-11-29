@@ -501,6 +501,24 @@ static bounds *module_dims(lowerer *lw, const fe_sym *y)
     return &lw->gdims[var_of(lw, y) - lw->unit->vars];
 }
 
+/* An IRX_VAR for the data-element of the module `y` names: its entry (var_of) and, when
+ * `y` is an equivalence, which one (ir.h, ir_expr.equiv: the ND-100 back end keeps one
+ * address word per name, as PLANC-100 F does; tests/oracle100 EQR1 to EQR3, DA3D). */
+static void set_var(lowerer *lw, ir_expr *e, const fe_sym *y)
+{
+    size_t i;
+    e->var = var_of(lw, y);
+    e->equiv = 0;
+    for (i = 0; i < lw->nsame; i++)
+    {
+        if (lw->same[i].sym == y)
+        {
+            e->equiv = (uint8_t)(i + 1);
+            return;
+        }
+    }
+}
+
 static int add_string(lowerer *lw, const planc_token *t)
 {
     ir_unit *u = lw->unit;
@@ -3123,7 +3141,7 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     else if (y->count == 1 && var_of(lw, y))
     {
         e = new_expr(lw, IRX_VAR, s.size);
-        e->var = var_of(lw, y);
+        set_var(lw, e, y);
     }
     else
     {
@@ -3171,7 +3189,7 @@ static ir_expr *desc_place(lowerer *lw, const fe_node *n)
     }
     else if (y->count == 1 && var_of(lw, y))
     {
-        e->var = var_of(lw, y);
+        set_var(lw, e, y);
     }
     else
     {
@@ -3373,7 +3391,7 @@ static ir_expr *array_base(lowerer *lw, const fe_sym *y, const fsym *f, uint8_t 
     else
     {
         base = new_expr(lw, IRX_VAR, size);
-        base->var = var_of(lw, y);
+        set_var(lw, base, y);
     }
     if (!(f && f->kind == F_PTR))
     {
@@ -3707,7 +3725,7 @@ static int record_elem_where(lowerer *lw, const fe_node *n, recloc *loc)
         else
         {
             base = new_expr(lw, IRX_VAR, 1);
-            base->var = var_of(lw, y);
+            set_var(lw, base, y);
         }
         if (!(f && f->kind == F_PTR))
         {
@@ -4543,7 +4561,7 @@ static ir_expr *record_array_argument(lowerer *lw, const fe_node *n)
     else
     {
         e->a = new_expr(lw, IRX_VAR, 1);
-        e->a->var = var_of(lw, y);
+        set_var(lw, e->a, y);
     }
     e->lo = dims->lo[0];
     e->hi = dims->hi[0];
@@ -4641,7 +4659,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
     {
         ir_var *v = var_of(lw, y);
         e->a = new_expr(lw, IRX_VAR, s.size);
-        e->a->var = v;
+        set_var(lw, e->a, y);
         e->lo = v->lower;
         e->hi = v->lower + (int32_t)v->count - 1;
     }
@@ -4762,7 +4780,7 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
     else
     {
         base = new_expr(lw, IRX_VAR, 1);
-        base->var = var_of(lw, y);
+        set_var(lw, base, y);
     }
     /* the address for the element (0, 0) of the whole array */
     base->value -= (dims->lo[0] * len) + dims->lo[1];
@@ -4823,7 +4841,7 @@ static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
     else
     {
         e->a = new_expr(lw, IRX_VAR, 1);
-        e->a->var = var_of(lw, y);
+        set_var(lw, e->a, y);
     }
     /* the address for the element (0, 0) of the whole array */
     e->a->value -= (dims->lo[0] * len) + dims->lo[1];
@@ -5715,7 +5733,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
         if (!f && n->sym->placed && n->sym->count == 1 && var_of(lw, n->sym))
         {
             e = new_expr(lw, IRX_VAR, word ? 4 : 1);
-            e->var = var_of(lw, n->sym);
+            set_var(lw, e, n->sym);
             return e;
         }
         refuse(lw, n, "this kind of set data-element");

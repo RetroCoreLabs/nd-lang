@@ -437,6 +437,12 @@ static const char *const must[] = {
      * body stores a pair or a word through X beside the control variable, and T behind the end
      * of a loop (D38 edge (d)) */
     "EQ01", "EQ02", "EQ03", "EQ04", "EQ05", "EQ06", "EQ07", "EQ08", "EQ09", "EQ10", "EQ11", "EQ12",
+    /* equivalences of the module (src/fe/lower.c lower_equivalence): one number over another
+     * of another type or size, read and written with the equivalence's own type, also past
+     * its end (EQR1 to EQR3), an array of three dimensions read through an array of one
+     * (DA3D). PLANC-100 F keeps one address word per NAME, so each equivalence has its own
+     * (ir.h, ir_expr.equiv; BUGS.md P5 item 4) */
+    "EQR1", "EQR2", "EQR3", "DA3D",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

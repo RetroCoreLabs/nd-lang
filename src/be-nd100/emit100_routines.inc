@@ -93,7 +93,7 @@ static void place_op(emitter *em, const char *op, const ir_expr *x)
         return;
     }
     check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
-    ref(em, opi, address_of(em, x->var));
+    ref(em, opi, address_of_x(em, x));
 }
 
 static int is_place(const emitter *em, const ir_expr *e)

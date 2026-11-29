@@ -347,7 +347,7 @@ static void real_op(emitter *em, const char *op, const ir_expr *x)
         return;
     }
     check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
-    ref(em, opi, address_of(em, x->var));
+    ref(em, opi, address_of_x(em, x));
 }
 
 static void real_eval(emitter *em, const ir_expr *e);
@@ -1008,7 +1008,7 @@ static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
             }
             else
             {
-                ref(em, "lda i", address_of(em, e->a->var));
+                ref(em, "lda i", address_of_x(em, e->a));
             }
         }
         else

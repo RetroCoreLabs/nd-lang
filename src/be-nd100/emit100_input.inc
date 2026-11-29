@@ -149,7 +149,7 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     if (place->is_bool)
     {
         insn(em, "lda ,x %d", X_PARAM + 4); /* the BOOLEAN read: one word (NIND 511) */
-        ref(em, "sta i", address_of(em, place->var));
+        ref(em, "sta i", address_of_x(em, place));
         slot_free(em, t);
         return;
     }
@@ -164,7 +164,7 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
         }
         else
         {
-            ref(em, "std i", address_of(em, place->var));
+            ref(em, "std i", address_of_x(em, place));
         }
         slot_free(em, t);
         return;
@@ -191,7 +191,7 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     }
     else
     {
-        ref(em, "sta i", address_of(em, place->var)); /* NIN1 514: STA I n */
+        ref(em, "sta i", address_of_x(em, place)); /* NIN1 514: STA I n */
     }
     if (value)
     {
@@ -270,7 +270,7 @@ static void input_real8(emitter *em, const ir_stmt *s)
     {
         return;
     }
-    r8_lda_addr(em, place->var);
+    r8_lda_addr(em, place);
     need_x(em);
     insn(em, "sta ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5INRE"));
@@ -343,7 +343,7 @@ static void input_real(emitter *em, const ir_stmt *s)
     }
     else
     {
-        ref(em, "stf i", address_of(em, place->var));
+        ref(em, "stf i", address_of_x(em, place));
     }
     slot_free(em, t);
     slot_free(em, d);

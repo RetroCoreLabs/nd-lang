@@ -151,7 +151,7 @@ static void r8_elem_addr(emitter *em, const ir_expr *x)
     }
     if (r8_elem_const(x, &k))
     {
-        ref(em, "lda", address_of(em, x->a->var));
+        ref(em, "lda", address_of_x(em, x->a));
         if (k != 0)
         {
             insn(em, "aaa %d", (int)(4 * k));
@@ -172,7 +172,7 @@ static void r8_elem_addr(emitter *em, const ir_expr *x)
         }
         else
         {
-            ref(em, "lda", address_of(em, x->a->var));
+            ref(em, "lda", address_of_x(em, x->a));
         }
         insn(em, "add ,b %d", t);
         temp_put(em);
@@ -275,7 +275,7 @@ static int r8_is_lit(const ir_expr *e)
 
 /* The four words of d are copied from where the word `src_t` of the frame points (src_t != 0)
  * or from the data-element `src` (R8N01 line 8, line 9). */
-static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var *dst, int dst_t)
+static void r8_copy_loop(emitter *em, const ir_expr *src, int src_t, const ir_expr *dst, int dst_t)
 {
     int l;
     insn(em, "sax 3");
@@ -287,7 +287,7 @@ static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var
     }
     else
     {
-        ref(em, "lda ,x i", address_of(em, src));
+        ref(em, "lda ,x i", address_of_x(em, src));
     }
     if (dst_t)
     {
@@ -295,7 +295,7 @@ static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var
     }
     else
     {
-        ref(em, "sta ,x i", address_of(em, dst));
+        ref(em, "sta ,x i", address_of_x(em, dst));
     }
     insn(em, "aax -2");
     jump(em, l);
@@ -306,9 +306,9 @@ static void r8_copy_loop(emitter *em, const ir_var *src, int src_t, const ir_var
 }
 
 /* The address of a REAL8 data-element into A. */
-static void r8_lda_addr(emitter *em, const ir_var *v)
+static void r8_lda_addr(emitter *em, const ir_expr *v)
 {
-    ref(em, "lda", address_of(em, v));
+    ref(em, "lda", address_of_x(em, v));
     em->a_var = NULL;
 }
 
@@ -405,7 +405,7 @@ static void r8_operand_addr(emitter *em, const ir_expr *x, int s)
     }
     else if (r8_is_comp(x))
     {
-        ref(em, "lda", address_of(em, x->var)); /* LDA (p) ; AAA w (R8N08 lines 14, 15) */
+        ref(em, "lda", address_of_x(em, x)); /* LDA (p) ; AAA w (R8N08 lines 14, 15) */
         insn(em, "aaa %d", (int)(x->value / 2));
         em->a_var = NULL;
     }
@@ -415,7 +415,7 @@ static void r8_operand_addr(emitter *em, const ir_expr *x, int s)
     }
     else
     {
-        r8_lda_addr(em, x->var);
+        r8_lda_addr(em, x);
     }
 }
 
@@ -533,7 +533,7 @@ static void r8_value(emitter *em, const ir_expr *e)
 
 /* "value =: d": the value worked out (its address in A), then kept in a word of the frame
  * and copied (R8N01 line 9, RD01 lines 11 to 15, 22). */
-static void r8_value_store(emitter *em, const ir_expr *v, const ir_var *dst)
+static void r8_value_store(emitter *em, const ir_expr *v, const ir_expr *dst)
 {
     int t;
     r8_value(em, v);
@@ -604,7 +604,7 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         int pool;
         if (is_k)
         {
-            ref(em, "ldx", address_of(em, p->a->var));
+            ref(em, "ldx", address_of_x(em, p->a));
             if (k != 0)
             {
                 insn(em, "aax %d", (int)(4 * k)); /* RD90 line 35: "0.75 =: w(1)" */
@@ -614,7 +614,7 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         {
             eval(em, index_16(p->b));
             insn(em, "sha 2");
-            ref(em, "ldx", address_of(em, p->a->var));
+            ref(em, "ldx", address_of_x(em, p->a));
             insn(em, "radd sa dx");
         }
         pool = r8_ldf_lit(em, v, &first);
@@ -772,7 +772,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         }
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
-        r8_copy_loop(em, NULL, t, p->var, 0);
+        r8_copy_loop(em, NULL, t, p, 0);
         temp_put(em);
         return;
     }
@@ -782,7 +782,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         int pool;
         if (pl == 0)
         {
-            ref(em, "ldx", address_of(em, p->var));
+            ref(em, "ldx", address_of_x(em, p));
         }
         pool = r8_ldf_lit(em, v, &first);
         if (pl == 0)
@@ -812,7 +812,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
             refuse(em, "a REAL8 stored into itself on the ND-100 (not measured)");
             return;
         }
-        r8_copy_loop(em, v->var, 0, p->var, 0);
+        r8_copy_loop(em, v, 0, p, 0);
         return;
     }
     if ((v->kind == IRX_NEG || v->kind == IRX_ABS) &&
@@ -838,7 +838,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         }
         else
         {
-            ref(em, "ldx", address_of(em, v->a->var));
+            ref(em, "ldx", address_of_x(em, v->a));
             insn(em, "ldd ,x 0");
         }
         if (v->kind == IRX_NEG)
@@ -860,7 +860,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
             insn(em, "ldd ,x 2");
         }
         insn(em, "std ,b %d", t + 2);
-        ref(em, "ldx", address_of(em, p->var));
+        ref(em, "ldx", address_of_x(em, p));
         insn(em, "ldf ,b %d", t);
         insn(em, "stf ,x 0");
         insn(em, "lda ,b %d", t + 3);
@@ -883,7 +883,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
     if (r8_is_local(v) && pl == 0)
     {
         int vl = frame_at(em, v->value);
-        ref(em, "ldx", address_of(em, p->var));
+        ref(em, "ldx", address_of_x(em, p));
         insn(em, "ldf ,b %d", vl);
         insn(em, "stf ,x 0");
         insn(em, "lda ,b %d", vl + 3);
@@ -895,7 +895,7 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
     {
         if (pl == 0)
         {
-            r8_value_store(em, v, p->var);
+            r8_value_store(em, v, p);
             return;
         }
         r8_value(em, v);
@@ -973,7 +973,7 @@ static void r8_dtof(emitter *em, const ir_expr *e)
     if (r8_store_value(e->a))
     {
         r8_store(em, e->a->a, e->a->b);
-        r8_lda_addr(em, e->a->b->var);
+        r8_lda_addr(em, e->a->b);
     }
     else if (r8_is_opnd(e->a))
     {
@@ -1109,7 +1109,7 @@ static int r8_statement(emitter *em, const ir_stmt *s)
             /* d CONVERT INTEGER =: n (RD01 line 18): LDA (d) ; JPL I (5DCVI ; JPL I (5ERET ;
              * COPY SD DA ; STA I (n: the 32-bit INTEGER comes back in A,D, the low word is
              * stored */
-            r8_lda_addr(em, e->a->a->var);
+            r8_lda_addr(em, e->a->a);
             ref(em, "jpl i", library(em, "5DCVI"));
             error_exit(em, e->a->handler);
             em->a_var = NULL;
@@ -1117,7 +1117,7 @@ static int r8_statement(emitter *em, const ir_stmt *s)
             em->f_var = NULL;
             insn(em, "copy sd da");
             em->a_var = NULL;
-            ref(em, "sta i", address_of(em, e->b->var));
+            ref(em, "sta i", address_of_x(em, e->b));
             return 1;
         }
     }

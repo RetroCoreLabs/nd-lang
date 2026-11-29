@@ -93,7 +93,7 @@ static void part_arg(emitter *em, const ir_expr *e, int k)
         (e->a->value % 2 == 0 || (e->a->size == 1 && e->a->value < 0)))
     {
         /* the word with the address for index 0, as for the whole array (desc_arg) */
-        word = base_word(em, e->a->var, bytes_index0(e->a->value));
+        word = base_word_eq(em, e->a->var, bytes_index0(e->a->value), e->a->equiv);
     }
     else if (e->a->kind == IRX_DESC && e->a->var == NULL)
     {

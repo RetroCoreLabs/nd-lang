@@ -978,8 +978,10 @@ These come up in the same entries but the entries do not call them faults:
 - **Odd, ND-100 (`EQR3`):** 0.5 as a REAL8 is the four words 040000B 0 0 0, where the REAL 1.5 is 040001B 140000B 0:
   the top bit of the mantissa of a REAL8 is not stored. Measured only; the REAL8 format is not decoded further here.
 - **Odd, ND-100 object (`EQR2`):** the word that holds the address of `r` and `k` (the same address, 456) is there
-  twice in the real object: PLANC-100 F keeps one address word per data-element NAME, not per address. Ours has one;
-  `docs/BUGS.md` P5 item 4.
+  twice in the real object: PLANC-100 F keeps one address word per data-element NAME, not per address. The same in
+  `EQR1` (`rl2`), `EQR3` (`d`, also for the OUTPUT of `d`) and `DA3D` (`flat = cube`). Each word lies where its name is
+  first used. Ours since 2026-11-29 the same (`ir_expr.equiv`, `content_of_name`; `docs/BUGS.md` P5 item 4): the four
+  objects are equal to the real ones and are in e2e_nd100.
 - **Ours:** the same output on the PC, the ND-500 and the ND-100 (`lower_equivalence`, `src/fe/lower.c`).
 
 ### INPUT on the ND-100: three forms measured 2026-11-29 (not faults, the shapes)

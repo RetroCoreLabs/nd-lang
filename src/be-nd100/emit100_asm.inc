@@ -134,7 +134,7 @@ static void asm_line(emitter *em, const ir_stmt *s)
     {
         check_fit(em, snprintf(op, sizeof op, (s->slot & 2u) != 0 ? "%s ,x i" : "%s i", mn),
                   sizeof op);
-        ref(em, op, address_of(em, e->var));
+        ref(em, op, address_of_x(em, e));
     }
     else
     {

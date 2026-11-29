@@ -687,6 +687,17 @@ struct ir_expr
                                    behind that statement: a read of MAXINDEX(IND(ap),1)
                                    loads R again (probe tests/oracle/be AP04). Only the
                                    ND-500 back end reads it. */
+    uint8_t equiv;         /* IRX_VAR: 0 the use names the data-element `var` by its own
+                                   name; n > 0 it names it through the n-th equivalence of
+                                   the module ("TYPE : name = other", RM 4541): `var` is the
+                                   other one's entry, since an equivalence has no place of
+                                   its own (src/fe/lower.c lower_equivalence). Only the
+                                   ND-100 back end reads it: PLANC-100 F keeps one word with
+                                   the address of a data-element per NAME - with "INTEGER :
+                                   k = r" the object of tests/oracle100 EQR2 has the word
+                                   "LR 456" twice, one for k and one for r, each placed
+                                   where its name is first used (BUGS.md P5 item 4). The
+                                   ND-500 and C back ends ignore it. */
     uint8_t new_range;     /* IRX_STORE: 1 the store of the LOWEST bound and 2 the store of
                                    the HIGHEST bound of "NEW type (lo:hi) =: array pointer"
                                    into the temporary descriptor; the two statements stand

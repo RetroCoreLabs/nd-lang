@@ -56,7 +56,7 @@ static void fill_base(emitter *em, const ir_expr *dst, int local)
         insn(em, "ldt ,b %d", frame_at(em, dst->a->value));
         return;
     }
-    ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+    ref(em, "ldt", base_word_eq(em, dst->a->var, bytes_index0(dst->a->value), dst->a->equiv));
 }
 
 static void fill_bytes(emitter *em, const ir_expr *e)

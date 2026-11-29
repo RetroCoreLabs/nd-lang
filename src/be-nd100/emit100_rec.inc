@@ -2198,7 +2198,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
     if (a != NULL && a->kind == IRX_VAR && a->var && a->value % 2 == 0 && a->value >= 0 &&
         a->value / 2 <= 127)
     {
-        ref(em, "lda", address_of(em, a->var));
+        ref(em, "lda", address_of_x(em, a));
         if (a->value != 0)
         {
             insn(em, "aaa %d", (int)(a->value / 2));
@@ -2267,7 +2267,7 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
     if (e->kind == IRX_VAR && e->var && !e->var->external && e->var->is_record && e->value == 0)
     {
         s->kind = 'M';
-        s->word = base_word(em, e->var, e->value);
+        s->word = base_word_eq(em, e->var, e->value, e->equiv);
         return 1;
     }
     if (e->kind == IRX_LOCAL)

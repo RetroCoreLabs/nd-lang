@@ -224,7 +224,7 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
         else if (!f && var_of(lw, y) && var_of(lw, y)->elem_size == 0)
         {
             base = new_expr(lw, IRX_VAR, 1);
-            base->var = var_of(lw, y);
+            set_var(lw, base, y);
             lo = base->var->lower;
         }
         else

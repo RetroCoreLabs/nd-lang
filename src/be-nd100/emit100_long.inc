@@ -403,7 +403,7 @@ static void long_place_op(emitter *em, const char *op, const ir_expr *e)
         return;
     }
     check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
-    ref(em, opi, address_of(em, e->var));
+    ref(em, opi, address_of_x(em, e));
 }
 
 /*

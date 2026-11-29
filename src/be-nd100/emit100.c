@@ -231,6 +231,9 @@ typedef struct
                                all its users take ONE word (named_word) */
     const ir_var *tvar;     /* with cname: a stand-in data-element that T is known to hold
                                behind "LDT" of this word (content_var, regs_ref) */
+    int equiv;              /* the address of a data-element named through its n-th
+                               equivalence (ir.h, ir_expr.equiv); 0: by its own name or
+                               no address. A word of its own per name (content_of_name) */
 } content;
 
 /* A word (or pair) of a list, placed. */
@@ -694,6 +697,40 @@ static content *content_next(emitter *em)
     return &em->contents[em->ncontents];
 }
 
+/*
+ * RULE: the word with the address of a data-element is one per NAME the source uses it
+ *   by: a use through an equivalence ("INTEGER : k = r") gets a word of its own, with the
+ *   same address, placed where that name is first used.
+ * WHY: PLANC-100 F - the object of tests/oracle100 EQR2 has "LR 456" twice, one for k
+ *   and one for r; EQR1, EQR3 the same for rl2 and d, DA3D for flat (BUGS.md P5 item 4).
+ * LIMIT: the name is known for a use the front end marked (ir.h, ir_expr.equiv). An
+ *   equivalence of a record is refused by the front end (lower_equivalence), so the
+ *   record paths (emit100_rec.inc, struct comp) carry no mark.
+ */
+static int content_of_name(emitter *em, const char *w0, int equiv)
+{
+    size_t i;
+    content *c;
+    for (i = 0; i < em->ncontents; i++)
+    {
+        if (strcmp(em->contents[i].text[0], w0) == 0 && em->contents[i].bound_of == NULL &&
+            em->contents[i].cname == NULL && em->contents[i].words == 1 &&
+            em->contents[i].equiv == equiv)
+        {
+            return (int)i;
+        }
+    }
+    c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%s", w0), sizeof c->text[0]);
+    c->words = 1;
+    c->equiv = equiv;
+    return (int)em->ncontents++;
+}
+
 static int content_of(emitter *em, const char *w0, const char *w1)
 {
     size_t i;
@@ -703,6 +740,7 @@ static int content_of(emitter *em, const char *w0, const char *w1)
         if (strcmp(em->contents[i].text[0], w0) == 0 &&
             em->contents[i].bound_of == NULL && /* never the word of bound_word */
             em->contents[i].cname == NULL &&    /* nor that of a named constant */
+            em->contents[i].equiv == 0 &&       /* nor that of an equivalence */
             em->contents[i].words == (w1 ? 2 : 1) &&
             (w1 == NULL || strcmp(em->contents[i].text[1], w1) == 0))
         {
@@ -834,6 +872,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k);
 static int bytes_operand(const emitter *em, const ir_expr *e);
 static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b);
 static int base_word(emitter *em, const ir_var *var, int64_t off);
+static int base_word_eq(emitter *em, const ir_var *var, int64_t off, int equiv);
 static int64_t bytes_index0(int64_t off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
 static int bytes_rel_right(emitter *em, const ir_expr *e);
@@ -1107,6 +1146,19 @@ static int address_of(emitter *em, const ir_var *v)
     }
     check_fit(em, snprintf(w, sizeof w, "Lv%d", (int)(v - em->unit->vars)), sizeof w);
     return content_of(em, w, NULL);
+}
+
+/* The same for the data-element an IRX_VAR names, by the name it was used through: an
+ * equivalence has a word of its own (content_of_name). */
+static int address_of_x(emitter *em, const ir_expr *x)
+{
+    char w[28];
+    if (x->var->external || x->equiv == 0)
+    {
+        return address_of(em, x->var);
+    }
+    check_fit(em, snprintf(w, sizeof w, "Lv%d", (int)(x->var - em->unit->vars)), sizeof w);
+    return content_of_name(em, w, x->equiv);
 }
 
 /* A constant as one word of a list. The value is cut to its low 16 bits with no message,
@@ -1492,7 +1544,7 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
         return;
     }
     check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
-    ref(em, opi, address_of(em, x->var));
+    ref(em, opi, address_of_x(em, x));
 }
 
 static void eval(emitter *em, const ir_expr *e);
@@ -2301,7 +2353,7 @@ static void eval_var(emitter *em, const ir_expr *e)
         em->a_var = e->var;
         return;
     }
-    ref(em, "lda i", address_of(em, e->var)); /* PT 2 */
+    ref(em, "lda i", address_of_x(em, e)); /* PT 2 */
 }
 
 /* A word of the frame. Split out of eval(); the code is unchanged. */
@@ -2413,7 +2465,7 @@ static void eval(emitter *em, const ir_expr *e)
                        "of the routine");
             return;
         }
-        ref(em, "sta i", address_of(em, e->b->var)); /* PT 2: STA I * n */
+        ref(em, "sta i", address_of_x(em, e->b)); /* PT 2: STA I * n */
         break;
     case IRX_LOCAL:
         eval_local(em, e);
@@ -3149,7 +3201,7 @@ static void out_text_low_index(emitter *em, const ir_stmt *s, const ir_expr *t)
     insn(em, "saa %d", (int)t->hi);
     insn(em, "copy sa dd");
     insn(em, "saa %d", (int)t->lo);
-    ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
+    ref(em, "ldt", base_word_eq(em, t->a->var, bytes_index0(t->a->value), t->a->equiv));
     insn(em, "stf ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
@@ -3236,7 +3288,7 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         /* BYTES (0:n) inside a record of the module: "OUTPUT(1,'A5',b1.bs)" is SAA 4 ;
          * SWAP CLD SA DD ; LDT * (the record) ; AAT 1 ; STF ,X 12 (tests/oracle100
          * DRD5 525-531, DR4). A lowest index above 0 was not measured. */
-        word = base_word(em, t->a->var, 0);
+        word = base_word_eq(em, t->a->var, 0, t->a->equiv);
         rec_words = (int)(t->a->value / 2);
         high = (uint32_t)t->hi;
     }
@@ -3285,7 +3337,7 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         /* an imported BYTES the same, with REF at the word: "OUTPUT(1,'A',gbs)" is
          * SAA 5 ; SWAP CLD SA DD ; LDT * ; STF ,X 12 with REF GBS (tests/oracle100
          * MA1, listing 714-717 and 765) */
-        word = address_of(em, t->a->var);
+        word = address_of_x(em, t->a);
         high = (uint32_t)t->hi;
     }
     else

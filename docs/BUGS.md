@@ -5209,7 +5209,7 @@ Still missing (A6 in docs/TODO.md):
    both real compilers; docs/real-compiler-faults.md "An equivalence of another type or
    size"). DCL09 and EQR1 to EQR3 are in e2e_host and e2e_nd500; on the ND-100 our three
    programs, loaded by the real BRF-LINKER, print the real output (checked by hand with
-   planc100-oracle.sh, see item 4 for why they are not in e2e_nd100). Arrays of another
+   planc100-oracle.sh; since item 4 they are in e2e_nd100 too). Arrays of another
    element type stay refused by name. DA3D prints the real output on the PC, the
    ND-500 and the ND-100 (e2e_host, e2e_nd500; tests/oracle100/DA3D from the real PLANC-100 F
    by run-probes100.sh). Gates: `planc_dap_views_DA3D_500` and `planc_dap_views_DA3D_100`,
@@ -5244,8 +5244,14 @@ Still missing (A6 in docs/TODO.md):
      six-word descriptor for the ND-500 only) and the ND-100 back end has no code for it.
    - DBP1 and DBP2 on the ND-500: our compiler refuses DBP2 ("this form of MININDEX /
      MAXINDEX" of the second dimension, lines 12 and 14).
-4. **OPEN (found 2026-11-29):** on the ND-100 the object of an equivalence is not the real
-   one. PLANC-100 F keeps one word with the address of a data-element per NAME: with
+4. **Built 2026-11-29 (found the same day):** on the ND-100 the object of an equivalence
+   was not the real one. Fix: the front end marks each use made through an equivalence
+   (`set_var` in src/fe/lower.c, ir.h `ir_expr.equiv`, docs/ir.md section 0) and the ND-100
+   back end gives each name its own address word (`content_of_name`, `address_of_x`,
+   `base_word_eq` in src/be-nd100; the REAL8 copy and address helpers take the place, not
+   the entry). cmp.sh EQR1, EQR2, EQR3, DA3D: SAME against the real objects made by
+   planc100-oracle.sh (now tests/nd100-golden), and all four are in e2e_nd100. The text
+   below is what was found: PLANC-100 F keeps one word with the address of a data-element per NAME: with
    `INTEGER : k = r` the real object of tests/oracle100 EQR2 has the word "LR 456" twice (one
    for `k`, one for `r`, the second placed where `r` is first used), and EQR1, EQR3 the same
    for `rl2` and `d`. Our ND-100 back end keys that word by the data-element it lies on

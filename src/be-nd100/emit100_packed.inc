@@ -677,7 +677,7 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
                    "routine: BUGS.md nd100 D13)");
         return 0;
     }
-    el->word = base_word(em, base->var, base->value);
+    el->word = base_word_eq(em, base->var, base->value, base->equiv);
     return em->why == NULL;
 }
 

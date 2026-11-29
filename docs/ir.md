@@ -33,6 +33,14 @@ the citations. Not built yet: REAL, sets, array pointers, the textual form of se
   - places: `IRX_VAR`, `IRX_LOCAL`, `IRX_ELEM` (array element, index folded to one), `IRX_AT`
     (storage reached through an address: `IND`, pointer `.` component), `IRX_DESC` (an array
     parameter's descriptor)
+  - an **equivalence** of the module (`TYPE : name = other`, RM 4541) has no `ir_var` of its
+    own. A use of `name` is an `IRX_VAR` of `other`'s entry, with `name`'s own size, REAL mark
+    and bounds, and the mark `equiv` = n (the n-th equivalence of the module; 0 for a use by
+    the data-element's own name). Chosen over an entry of its own that lies on the other one,
+    because then every back end would have to skip such entries when it lays out, names and
+    describes data. Only the ND-100 back end reads the mark: PLANC-100 F keeps one word with
+    the address of a data-element per name (tests/oracle100 EQR1 to EQR3, DA3D); the ND-500
+    and C back ends ignore it, so their output does not change.
   - values: `IRX_CONST`, `IRX_WIDEN`, `IRX_NEG`, `IRX_ABS`, `IRX_INV`, `IRX_BNOT`, `IRX_ADD`,
     `IRX_SUB`, `IRX_MUL`, `IRX_DIV`, `IRX_MOD`, `IRX_POW`, `IRX_SHIFT`, `IRX_AND`, `IRX_OR`,
     `IRX_XOR`, `IRX_REL`, `IRX_STORE`, `IRX_CHANGE`, `IRX_INCR`, `IRX_DECR`, `IRX_CALL`,
