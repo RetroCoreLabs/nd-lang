@@ -15,6 +15,10 @@
 uint8_t *planc_mem;
 uint32_t planc_mem_top;
 uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+/* inline assembly ($*): W1..W4 in planc_aw[1..4], the result of the last COMP2 or TEST in
+ * planc_ac (1 above, 0 equal, all ones below); src/be-c/emit_c.c gen_asm */
+uint32_t planc_aw[5];
+uint32_t planc_ac;
 uint64_t planc_d1;
 int planc_k;
 

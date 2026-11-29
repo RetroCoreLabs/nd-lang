@@ -906,12 +906,36 @@ static void test_double_forms(void)
     CHECK(planc_ld8(area + 1000u) == third);
 }
 
+/* F AXI (planc_f_axi): the cases ND5 12.1 settles whatever the order of the products; the
+ * others stop the program and are not called here */
+static void test_power(void)
+{
+    uint32_t three = planc_f_from_int(4, 3);
+    uint32_t two = planc_f_from_int(4, 2);
+    uint32_t one = planc_f_from_int(4, 1);
+    CHECK(planc_f_axi(three, 0) == one);
+    CHECK(planc_f_axi(0u, 0) == one);
+    CHECK(planc_f_axi(0u, 5) == 0u);
+    CHECK(planc_f_axi(three, 1) == three);
+    CHECK(planc_f_axi(three, 2) == planc_f_from_int(4, 9));
+    CHECK(planc_f_axi(three, 3) == planc_f_from_int(4, 27));
+    CHECK(planc_f_axi(planc_f_neg(three), 3) == planc_f_from_int(4, (uint32_t)-27));
+    CHECK(planc_f_axi(planc_f_neg(three), 2) == planc_f_from_int(4, 9));
+    CHECK(planc_f_axi(three, 14) == planc_f_from_int(4, 4782969)); /* 3**14 < 2**23 */
+    CHECK(planc_f_axi(two, -3) == planc_f_div(one, planc_f_from_int(4, 8)));
+    CHECK(planc_f_axi(planc_f_div(one, two), 4) == planc_f_div(one, planc_f_from_int(4, 16)));
+    CHECK(planc_f_axi(planc_f_div(three, two), 2) ==
+          planc_f_div(planc_f_from_int(4, 9), planc_f_from_int(4, 4)));
+    CHECK(planc_f_axi(two, 120) == planc_f_mul(planc_f_axi(two, 60), planc_f_axi(two, 60)));
+}
+
 int main(void)
 {
     planc_start();
     planc_terminal_sink(catch_byte);
     area = planc_place(8192u);
     test_manual();
+    test_power();
     test_output();
     test_input();
     test_measured_rows();

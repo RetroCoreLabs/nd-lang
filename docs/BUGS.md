@@ -744,8 +744,18 @@ measured", or the text of the back end):
   `real-compiler-faults.md` 1.48); the order of two mistakes in ONE instruction is measured only for the count
   and the operands (`W STZ zz,m`);
 - a `$*` at the very end of the source with nothing behind it (not measured);
-- the host: ND-500 instructions cannot run natively; whether the host should carry them out is the owner's to
-  decide (PLAN A18; refused by name until then).
+- the host, part of it: since 2026-11-29 the host carries out the instructions the ND-500 back end writes
+  for a `$*` line on copies of W1 to W4 (`gen_asm` in `src/be-c/emit_c.c`, `planc_aw` and `planc_ac` in
+  `runtime/planc_core.c`; owner Q12, PLAN A18): `Wn` with `:=`, `=:`, `+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`,
+  `XOR`; `W STZ`, `W INCR`, `W MOVE`, `W ADD2`, `W SHA`, `W COMP2`, `W TEST`, `IF > GO`, `GO`, with the same
+  runtime routines the compiled PLANC code uses. 75 probes of `tests/oracle/pre` (ASM1, ASM3, the ASE and
+  ASC rows, ...) and the tutorial programs `ch16/T1605`, `ch20/T2001` to `T2005` and `T2015` print the
+  real program's output (`e2e_host`, `tutorial_host`); no probe with a real output prints anything else.
+  Still refused by name on the host (158 probes): every other instruction and condition (`H` and `BY`
+  registers, the typed words other than those above, LOOPI/LOOPD, the conditions other than `>`, ...);
+  a register read that no instruction of the same run of `$*` lines wrote (it holds what the compiled code
+  before the line left, which the host does not follow: 3 probes); an IF after no COMP2 or TEST of the
+  run; an operand that is no INTEGER word (3 probes).
 (The ND-100 and `ILL. REFERENCE(S)` are built since 2026-10-18, see above.)
 
 The entry as it was opened:
@@ -2556,8 +2566,16 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    host float cast; it now runs the loop above (reciprocal first for a negative n, then square and
    multiply in double with the same `nd500_fx_mul` / `nd500_fx_div` its `D MUL` / `D DIV` use, then
    the convert of item 5; the last, unused square is not formed). The multiply rounding question
-   stays open for nd500x as for the host. `T1704` prints `3 ** 2: 9.000` as before; it stays in
-   `tests/tutorial/HOST-OPEN` for this item only.
+   stays open for nd500x as for the host. `T1704` prints `3 ** 2: 9.000` as before.
+   **Built on the host 2026-11-29 for the cases the manual settles** (`planc_f_axi` in
+   `runtime/planc_real.c`, unit `host_unit_real` `test_power`): n = 0 gives one, r = 0 with n above 0
+   gives zero, and an exact power gives that power: the significand of r without its low zero bits,
+   raised to |n|, fits the 23 bits of the single (for n below 0, r is a power of two). Then every
+   partial product of any order is exact, nothing is rounded, and no algorithm can give another
+   value; the range is checked for the largest square any order forms. `T1704` passes `tutorial_host`
+   and is off `HOST-OPEN`. Every other case stops the program by name at run time: a power that needs
+   rounding (RX01's `3 ** -2`, so RX01 stays out of `e2e_host`), r = 0 with n below 0 (IOV, not
+   carried on the host), a square out of range. `**` on a REAL8 is still refused when compiling.
    **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the
    behaviour is kept).** The manual supports: n = 0 gives one (12.1 "When <i> is zero, the result is
    one"); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the

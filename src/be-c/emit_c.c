@@ -59,7 +59,8 @@
  *     D routines of the same file (planc_d_*): + - * /, NEG, ABS, the relations, INCR,
  *     DECR, W/H/BY DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR.
  *     A REAL8 in-value and out-value go in planc_d1 (D1), a REAL8 parameter in its 8-byte
- *     slot. Refused by name: `**` on a REAL or REAL8, INPUT into a REAL8, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
+ *     slot. `r ** n` on a REAL: planc_f_axi (the manual-settled cases; the rest stops the
+ *     program by name). Refused by name: `**` on a REAL8, INPUT into a REAL8, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
  *     served from a register; INPUT of a REAL typed without a point stops the program
  *     (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
@@ -128,6 +129,11 @@ typedef struct
     size_t nl_count;         /* ... and there are this many */
     int dbg_locals;          /* -g: the routine being written has the pointer LOCALS */
     int dbg_data;            /* -g: the module being written has the pointer DATA */
+    /* inline assembly (gen_asm): bit n-1 set when Wn was written by an instruction of the
+     * run of $* instructions being written (a run ends at any other statement); asm_cmp 1
+     * when the run has set the condition by COMP2 or TEST */
+    unsigned asm_known;
+    int asm_cmp;
 } cg;
 
 /* ---- the register memory of the real compiler (ir_facts.h) ---------------------------
@@ -1355,11 +1361,21 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
         {
             /* Fn AXI: the manual (ND5 12.1) says what the result is, not how the machine
              * multiplies; powers by repeated multiplication and by squaring differ in the
-             * last bit, and the microcode was not read. Refused rather than guessed. */
-            refuse(
-                g,
-                "REAL ** INTEGER (the algorithm of the AXI instruction is not known: BUGS.md H21)");
-            return mk("0u");
+             * last bit. planc_f_axi gives the value where the manual settles it (n = 0,
+             * r = 0, an exact power) and stops the program by name for every other case
+             * (runtime/planc_real.c, BUGS.md H21 item 2). A REAL8 base stays refused. */
+            if (e->size != 4 || e->b == NULL || e->b->real)
+            {
+                refuse(g, "REAL8 ** INTEGER (the algorithm of the AXI instruction is not known: "
+                          "BUGS.md H21)");
+                return mk("0u");
+            }
+            a = is_operand(e->a, 4) ? operand(g, e->a, 4) : gen(g, e->a);
+            b = is_operand(e->b, e->b->size) ? operand(g, e->b, e->b->size) : gen(g, e->b);
+            r = new_temp(g);
+            out(g, "    %s = planc_f_axi(%s, %s(%s));\n", r.s, a.s,
+                e->b->size == 1 ? "planc_s1" : e->b->size == 2 ? "planc_s2" : "planc_s4", b.s);
+            return r;
         }
         two_operands(g, e, &a, &b);
         r = new_temp(g);
@@ -2628,8 +2644,280 @@ static void gen_sub_return_stmt(cg *g, const ir_stmt *s)
         (uint64_t)s->slot); /* JUMPG B.x */
 }
 
+/*
+ * INLINE ASSEMBLY ON THE HOST ($*, format 500; PLAN.md A18, owner Q12: the host carries out
+ * the instructions the ND-500 back end writes, so the program prints what the real one does)
+ *
+ * Each IRS_ASM is one ND-500 instruction as text (src/fe/asm500.inc; "%1" to "%4" the
+ * data-elements e to e4, INTEGER words; "%L" the label). The host keeps W1 to W4 in
+ * planc_aw[1..4] and the result of the last COMP2 or TEST in planc_ac, and carries out:
+ *   wN := x    wN =: %k    wN + x   wN - x   wN * x   wN / x   wN mod x
+ *   wN and x   wN or x     wN xor x                   (x: %k, $number, or rM)
+ *   w stz %1   w incr %1   w move %1,%2 (%2 := %1)   w add2 %1,%2 (%1 := %1 + %2)
+ *   w sha rN,$n            w comp2 %1,%2   w test %1   if > go %L   go %L
+ * with the same runtime routines the compiled PLANC code uses for these instructions
+ * (W ADD and + wrap in 32 bits, planc_div, planc_mod, planc_sha). What they do, in the
+ * order of the operands, was read from the real programs of the tutorial (ch20/T2001 to
+ * T2005, T2015, ch16/T1605): W ADD2 m,k is "m + k =: m" in the real object of T2004,
+ * W MOVE n,m gives m the value of n in T2003, IF > after W COMP2 n,m jumps for n = 20 and
+ * m = 0 in T2004, and after W TEST k while k is above 0.
+ * Refused by name: a register read that no instruction of the same run of $* lines wrote
+ * (it holds what the compiled code before the line left there, which the host does not
+ * follow); IF after no COMP2 or TEST of the run; every other instruction or condition.
+ * The ND-500 back end forgets every register behind the line, so nothing compiled after
+ * it reads these copies.
+ */
+static int asm_reg(const char *p)
+{
+    return (p[0] == 'w' || p[0] == 'r') && p[1] >= '1' && p[1] <= '4' &&
+                   (p[2] == 0 || p[2] == ',' || p[2] == ' ')
+               ? p[1] - '0'
+               : 0;
+}
+
+/* The data-element %k at p (k 1 to 4: e to e4), NULL when p is no such operand. */
+static const ir_expr *asm_elem(const ir_stmt *s, const char *p)
+{
+    if (p[0] != '%' || p[1] < '1' || p[1] > '4' || (p[2] != 0 && p[2] != ','))
+    {
+        return NULL;
+    }
+    switch (p[1])
+    {
+    case '1':
+        return s->e;
+    case '2':
+        return s->e2;
+    case '3':
+        return s->e3;
+    default:
+        return s->e4;
+    }
+}
+
+/* The address of the data-element %k at p. 0 with a refusal when it is none, or not an
+ * INTEGER word of the module or the frame. */
+static int asm_place(cg *g, const ir_stmt *s, const char *p, txt *out_a)
+{
+    const ir_expr *x = asm_elem(s, p);
+    if (x != NULL && (x->kind == IRX_VAR || x->kind == IRX_LOCAL) && x->size == 4)
+    {
+        *out_a = direct_addr(g, x);
+        return 1;
+    }
+    refuse(g, "an inline assembly operand that is no INTEGER word (BUGS.md A1)");
+    return 0;
+}
+
+/* An operand of the text into C: a data-element %k, a number $n, or a register rN that the
+ * run wrote. 0 with a refusal otherwise. */
+static int asm_operand(cg *g, const ir_stmt *s, const char *p, txt *out_v)
+{
+    int r;
+    txt a;
+    if (p[0] == '%')
+    {
+        if (!asm_place(g, s, p, &a))
+        {
+            return 0;
+        }
+        *out_v = mk("planc_ld4(%s)", a.s);
+        return 1;
+    }
+    if (p[0] == '$')
+    {
+        char *end;
+        long long v = strtoll(p + 1, &end, 10);
+        if (end == p + 1 || (*end != 0 && *end != ','))
+        {
+            refuse(g, "an inline assembly number of a form not built (BUGS.md A1)");
+            return 0;
+        }
+        *out_v = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)v);
+        return 1;
+    }
+    r = asm_reg(p);
+    if (r && p[0] == 'r')
+    {
+        if (!(g->asm_known & (1u << (r - 1))))
+        {
+            refuse(g, "inline assembly reads a W register the compiled code before the line "
+                      "set (the host does not follow what it holds there: BUGS.md A1)");
+            return 0;
+        }
+        *out_v = mk("planc_aw[%d]", r);
+        return 1;
+    }
+    refuse(g, "an inline assembly operand of a form not built (BUGS.md A1)");
+    return 0;
+}
+
+/* wN OP operand: t is the text, r the register number. */
+static void gen_asm_register(cg *g, const ir_stmt *s, const char *t, int r)
+{
+    static const char *const ops[] = {":=", "=:", "+", "-", "*", "/", "mod", "and", "or", "xor"};
+    static const char *const c_op[] = {"", "", "+", "-", "*", "", "", "&", "|", "^"};
+    const size_t nops = sizeof ops / sizeof ops[0];
+    const char *q = t + 3;
+    char op[8];
+    size_t n;
+    size_t i;
+    txt a;
+    txt b;
+    for (n = 0; q[n] && q[n] != ' ' && n < sizeof op - 1; n++)
+    {
+        op[n] = q[n];
+    }
+    op[n] = 0;
+    q += n;
+    for (i = 0; i < nops && strcmp(op, ops[i]) != 0; i++)
+    {
+    }
+    if (*q != ' ' || i == nops)
+    {
+        refuse(g, "an inline assembly instruction of a form not built (BUGS.md A1)");
+        return;
+    }
+    q++;
+    if (i != 0 && !(g->asm_known & (1u << (r - 1))))
+    {
+        refuse(g, "inline assembly works on a W register the compiled code before the line "
+                  "set (the host does not follow what it holds there: BUGS.md A1)");
+        return;
+    }
+    if (i == 1)
+    {
+        if (asm_place(g, s, q, &a))
+        {
+            store(g, 4, a.s, mk("planc_aw[%d]", r).s);
+        }
+        return;
+    }
+    if (!asm_operand(g, s, q, &b))
+    {
+        return;
+    }
+    if (i == 0)
+    {
+        out(g, "    planc_aw[%d] = %s;\n", r, b.s);
+        g->asm_known |= 1u << (r - 1);
+    }
+    else if (i == 5 || i == 6)
+    {
+        out(g, "    planc_aw[%d] = planc_%s(4, planc_aw[%d], %s);\n", r, i == 5 ? "div" : "mod", r,
+            b.s);
+    }
+    else
+    {
+        out(g, "    planc_aw[%d] = planc_aw[%d] %s %s;\n", r, r, c_op[i], b.s);
+    }
+}
+
+static void gen_asm(cg *g, const ir_stmt *s)
+{
+    const char *t = s->text;
+    const char *q;
+    txt a;
+    txt b;
+    int r;
+    if (t == NULL || s->format != 500)
+    {
+        refuse(g, "an inline assembly line of the ND-100 (BUGS.md A1)");
+        return;
+    }
+    q = strchr(t, ',');
+    r = asm_reg(t);
+    if (strncmp(t, "w comp2 ", 8) != 0 && strncmp(t, "w test ", 7) != 0 && strncmp(t, "if ", 3) != 0 &&
+        strncmp(t, "go ", 3) != 0)
+    {
+        g->asm_cmp = 0; /* what any other instruction does to the condition was not read */
+    }
+    if (strcmp(t, "go %L") == 0)
+    {
+        go(g, s->label);
+    }
+    else if (strcmp(t, "if > go %L") == 0)
+    {
+        if (!g->asm_cmp)
+        {
+            refuse(g, "inline assembly IF after no COMP2 or TEST in the run (BUGS.md A1)");
+            return;
+        }
+        mark_label(g, s->label);
+        out(g, "    if ((int32_t)planc_ac > 0)\n        goto J%d;\n", s->label);
+    }
+    else if (r && t[0] == 'w' && t[2] == ' ')
+    {
+        gen_asm_register(g, s, t, r);
+    }
+    else if (strncmp(t, "w stz ", 6) == 0)
+    {
+        if (asm_place(g, s, t + 6, &a))
+        {
+            store(g, 4, a.s, "0u");
+        }
+    }
+    else if (strncmp(t, "w incr ", 7) == 0)
+    {
+        if (asm_place(g, s, t + 7, &a))
+        {
+            out(g, "    planc_st4(%s, planc_ld4(%s) + 1u);\n", a.s, a.s);
+        }
+    }
+    else if (strncmp(t, "w test ", 7) == 0)
+    {
+        if (asm_operand(g, s, t + 7, &b))
+        {
+            out(g, "    planc_ac = (int32_t)(%s) > 0 ? 1u : (int32_t)(%s) < 0 ? 0xFFFFFFFFu : 0u;\n",
+                b.s, b.s);
+            g->asm_cmp = 1;
+        }
+    }
+    else if (q != NULL && strncmp(t, "w move ", 7) == 0)
+    {
+        if (asm_operand(g, s, t + 7, &b) && asm_place(g, s, q + 1, &a))
+        {
+            store(g, 4, a.s, b.s);
+        }
+    }
+    else if (q != NULL && strncmp(t, "w add2 ", 7) == 0)
+    {
+        if (asm_place(g, s, t + 7, &a) && asm_operand(g, s, q + 1, &b))
+        {
+            out(g, "    planc_st4(%s, planc_ld4(%s) + %s);\n", a.s, a.s, b.s);
+        }
+    }
+    else if (q != NULL && strncmp(t, "w comp2 ", 8) == 0)
+    {
+        if (asm_operand(g, s, t + 8, &a) && asm_operand(g, s, q + 1, &b))
+        {
+            out(g,
+                "    planc_ac = (int32_t)(%s) > (int32_t)(%s) ? 1u : (int32_t)(%s) < (int32_t)(%s) "
+                "? 0xFFFFFFFFu : 0u;\n",
+                a.s, b.s, a.s, b.s);
+            g->asm_cmp = 1;
+        }
+    }
+    else if (q != NULL && strncmp(t, "w sha r", 7) == 0 && (r = asm_reg(t + 6)) != 0)
+    {
+        if (asm_operand(g, s, t + 6, &a) && asm_operand(g, s, q + 1, &b))
+        {
+            out(g, "    planc_aw[%d] = planc_sha(4, %s, %s);\n", r, a.s, b.s);
+        }
+    }
+    else
+    {
+        refuse(g, "an inline assembly instruction of a form not built (BUGS.md A1)");
+    }
+}
+
 static void gen_statement(cg *g, const ir_stmt *s)
 {
+    if (s->kind != IRS_ASM)
+    {
+        g->asm_known = 0u;
+        g->asm_cmp = 0;
+    }
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -2650,9 +2938,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         gen_output(g, s);
         return;
     case IRS_ASM:
-        /* ND-500 instructions cannot run in a native program (BUGS.md A1: whether the host
-         * should carry them out is the owner's to decide) */
-        refuse(g, "an inline assembly line (BUGS.md A1)");
+        gen_asm(g, s); /* the ND-500 instructions carried out on copies of W1..W4 */
         return;
     case IRS_LABEL:
         define_label(g, s->label);

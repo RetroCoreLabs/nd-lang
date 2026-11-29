@@ -746,3 +746,111 @@ uint32_t planc_d_to_f(uint64_t d)
 {
     return planc_fx_to_float(d, 1);
 }
+
+/*
+ * F AXI: r ** n, n a whole number with its sign (ND-05.009.4 12.1).
+ *
+ * The manual says what the result is, not how the machine multiplies (BUGS.md H21 item 2):
+ * powers by repeated multiplication, by squaring, in single or in double, differ in the last
+ * bit once a product has to be rounded. So this gives a value only where the manual settles
+ * it whatever the order of the products:
+ *   - n = 0: one (12.1 "When <i> is zero, the result is one");
+ *   - r = 0 and n above 0: zero (every product with a zero factor is zero, 6.5.1);
+ *   - r ** n exact: the significand of r with its low zero bits taken off, raised to |n|,
+ *     fits the 23 bits of the single, and for n below 0 that significand is 1 (r a power of
+ *     two). Then every partial product of any order is exact too (each is r ** k with k at
+ *     most |n|, so it fits both the single and the double), no step rounds, and the 7.2.7
+ *     rounding of the end leaves the exact value. The exponent of r ** (2 ** b), b the
+ *     number of bits of |n|, must lie inside the range, so that no square the machine may
+ *     form overflows or underflows either.
+ * Every other case stops the program by name rather than print a value nobody has shown
+ * to be the machine's: r = 0 with n below 0 (12.1 says IOV and the largest number; the
+ * host does not carry the IOV trap), and a power that needs rounding.
+ */
+uint32_t planc_f_axi(uint32_t a, int32_t n)
+{
+    int neg;
+    uint64_t sig;
+    int scale;
+    uint64_t odd;
+    uint64_t p;
+    uint64_t k;
+    uint64_t left;
+    int64_t e;
+    int bits;
+    big m;
+    if (n == 0)
+    {
+        return planc_f_from_int(4, 1u);
+    }
+    unpack(a, 0, &neg, &sig, &scale);
+    if (sig == 0u)
+    {
+        if (n > 0)
+        {
+            return 0u;
+        }
+        planc_stop("r ** n: r is 0 and n is below 0 (ND5 12.1 gives IOV and the largest number; "
+                   "the host does not carry the IOV trap: BUGS.md H21)");
+    }
+    odd = sig;
+    while ((odd & 1u) == 0u)
+    {
+        odd >>= 1;
+        scale++;
+    }
+    k = n < 0 ? (uint64_t)(-(int64_t)n) : (uint64_t)n;
+    if (n < 0 && odd != 1u)
+    {
+        planc_stop("r ** n: n below 0 and r not a power of two, the result needs rounding and "
+                   "the order of the products of AXI is not known (BUGS.md H21 item 2)");
+    }
+    if (n < 0)
+    {
+        scale = -scale; /* odd is 1: 1 / r is 2 ** -scale, and r ** n is (1 / r) ** |n| */
+    }
+    p = 1u;
+    for (left = odd == 1u ? 0u : k; left; left--)
+    {
+        p *= odd;
+        if (p >> 23)
+        {
+            planc_stop("r ** n: the result needs rounding and the order of the products of AXI "
+                       "is not known (BUGS.md H21 item 2)");
+        }
+    }
+    /* r ** n = p * 2 ** e; the largest square formed is r ** (2 ** bits) */
+    bits = 0;
+    for (left = k; left; left >>= 1)
+    {
+        bits++;
+    }
+    e = (int64_t)scale * (int64_t)k;
+    {
+        /* the exponent field of r ** (2 ** bits) is scale * 2**bits + L + 256 (the sum pack
+         * makes), L the length of odd ** (2 ** bits). 2**bits is at most 2 * |n| and
+         * odd ** |n| passed the 23-bit test above, so odd ** (2 ** bits) is below 2**46 and
+         * is worked out exactly. The powers between r and that square lie between the two in
+         * size, so both in the range keep every partial product in it. */
+        uint64_t sq = odd;
+        int64_t field;
+        unsigned len = 0u;
+        int i;
+        for (i = 0; i < bits; i++)
+        {
+            sq *= sq;
+        }
+        for (left = sq; left; left >>= 1)
+        {
+            len++;
+        }
+        field = ((int64_t)scale * ((int64_t)1 << bits)) + (int64_t)len + 256;
+        if (field > 511 || field < 1)
+        {
+            planc_stop("r ** n: a square of r leaves the range of the REAL (no value is "
+                       "settled for it: BUGS.md H21 item 2)");
+        }
+    }
+    m = big_from(p);
+    return (uint32_t)pack(neg && (k & 1u), &m, (int)e, 0, 0, 1);
+}

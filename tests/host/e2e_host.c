@@ -427,6 +427,22 @@ static const program programs[] = {
     /* not here: RA03 (a WRITE argument that is an array element: refused for every type,
      * docs/host/design.md 8) and RX01 (`**` on a REAL, BUGS.md H21) */
     P("real/RX02"),
+    /* inline assembly ($*) carried out on the host on copies of W1..W4 (src/be-c/emit_c.c
+     * gen_asm, PLAN.md A18): every probe of tests/oracle/pre with a real output whose
+     * instructions the host builds; the rest is refused by name (BUGS.md A1) */
+    P("pre/ASB01"), P("pre/ASB07"), P("pre/ASC01"), P("pre/ASC02"), P("pre/ASE01"), P("pre/ASE02"),
+    P("pre/ASE03"), P("pre/ASE04"), P("pre/ASE05"), P("pre/ASE06"), P("pre/ASE07"), P("pre/ASE08"),
+    P("pre/ASE09"), P("pre/ASE10"), P("pre/ASE11"), P("pre/ASE12"), P("pre/ASE13"), P("pre/ASE14"),
+    P("pre/ASE15"), P("pre/ASE16"), P("pre/ASE17"), P("pre/ASE18"), P("pre/ASE19"), P("pre/ASE20"),
+    P("pre/ASE21"), P("pre/ASE22"), P("pre/ASE23"), P("pre/ASE24"), P("pre/ASE25"), P("pre/ASE26"),
+    P("pre/ASE27"), P("pre/ASE28"), P("pre/ASE29"), P("pre/ASE30"), P("pre/ASE54"), P("pre/ASE55"),
+    P("pre/ASE56"), P("pre/ASE57"), P("pre/ASM1"), P("pre/ASM3"), P("pre/ASM6"), P("pre/ASM7"),
+    P("pre/ASM9"), P("pre/ASM10"), P("pre/ASM11"), P("pre/ASM12"), P("pre/ASM16"), P("pre/ASM17"),
+    P("pre/ASM18"), P("pre/ASM19"), P("pre/ASM20"), P("pre/ASM22"), P("pre/ASM23"), P("pre/ASM24"),
+    P("pre/ASM25"), P("pre/ASM26"), P("pre/ASM27"), P("pre/ASM28"), P("pre/ASM30"), P("pre/ASM33"),
+    P("pre/ASM34"), P("pre/ASM41"), P("pre/ASM43"), P("pre/ASM44"), P("pre/ASM45"), P("pre/ASM46"),
+    P("pre/ASM47"), P("pre/ASM48"), P("pre/ASM55"), P("pre/ASM58"), P("pre/ASM59"), P("pre/ASM61"),
+    P("pre/ASM62"), P("pre/ASM63"), P("pre/ASM64"),
     P("real/RL20"),
     P("real/RL22"),
     P("real/RO01"),

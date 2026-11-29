@@ -71,6 +71,10 @@ extern uint32_t planc_mem_top;
  * in-value, the out-value and the error value; W2 and W3 are parameters of two library
  * routines; TOS is the top of the stack in use; K is the flag an error exit sets. */
 extern uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+/** @brief Inline assembly: copies of W1..W4 (index 1 to 4) and the result of the last COMP2 or
+ * TEST (src/be-c/emit_c.c gen_asm). */
+extern uint32_t planc_aw[5];
+extern uint32_t planc_ac;
 /* D1: the in-value and the out-value of a routine whose value is a REAL8 (the 64-bit word
  * of the ND-500 double, docs/measurements/real8-2026-10-19.md 3) */
 extern uint64_t planc_d1;
@@ -598,6 +602,9 @@ uint32_t planc_f_from_int(int size, uint32_t v);
 /** @brief "r CONVERT INTEGER" into `size` bytes: the fraction dropped, the register is the
  * value cut to `size` bytes with the rest zero. */
 uint32_t planc_f_to_int(int size, uint32_t f);
+/** @brief F AXI, r ** n: the value only where ND5 12.1 settles it (n = 0, r = 0 with n above
+ * 0, an exact power); every other case stops the program by name (BUGS.md H21 item 2). */
+uint32_t planc_f_axi(uint32_t a, int32_t n);
 
 /* The REAL8 (double, 64 bits: sign, 9-bit exponent, 54 stored mantissa bits, 7.2.6) forms
  * the compiled code calls: the D instructions. The value is the raw 64-bit word, never a
