@@ -884,33 +884,47 @@ enum prog_layout
  * THE NAME IN A TWO-BANK PROGRAM FILE. In a two-bank program (header word 4 is not 177777)
  * the BRF-LINKER writes the name of the program file, then an apostrophe, into the nine zero
  * words the compiler leaves in front of the main program (AFL 11; real-compiler-faults.md
- * 2.46), high byte first: the file TB1 has "TB1'" at words 11 to 12 of the program bank, the
- * file RTB1 made from the same object "RTB1'" (measured 2026-11-29: the two files differ in
- * those bytes and nowhere else). The block ends at the start address (header word 0). The
+ * 2.46), high byte first. The block ends at the start address (header word 0). Its layout,
+ * measured 2026-11-29 in the checked-in TB1, TB3, TB4, TB5 and TB6: word 0 is 0; from byte 2
+ * the name, then an apostrophe, then zero bytes; the last word is 000047 (an apostrophe in
+ * its low byte). TB1 is 000000 052102 030447 000000 ... 000000 000047 ("TB1'"); the file
+ * RTB1 made from the same object in an e2e session has "RTB1'" there and differs nowhere
+ * else. What the linker does with a name longer than the block was not measured. The
  * one-bank files have no such text. prog_name_ok checks that the block holds the file's own
- * name, the apostrophe and zero bytes, so that two files of different names can be compared.
+ * name in that layout, so that two files of different names can be compared.
  */
 enum
 {
-    PROG_NAME_BLOCK_WORDS = 9
+    PROG_NAME_BLOCK_WORDS = 9,
+    PROG_NAME_FIRST_BYTE = 2 /* the name starts behind the zero word 0 of the block */
 };
 
-/* 1 if the name block of the two-bank program file `f` holds `name`, an apostrophe and zeros;
- * `at` gets the byte offset of the block in the file. */
+/* 1 if the name block of the two-bank program file `f` holds `name` in the measured layout
+ * above; `at` gets the byte offset of the block in the file. */
 static int prog_name_ok(const unsigned char *f, size_t n, const char *name, size_t *at)
 {
     size_t start = PROG_HEADER_WORD(f, PROG_WORD_START);
     size_t len = strlen(name);
     size_t i;
-    if (start < PROG_NAME_BLOCK_WORDS ||
-        PROG_HEADER_BYTES + (PROG_WORD_BYTES * start) > n || len + 1 > PROG_NAME_BLOCK_WORDS * 2)
+    size_t last = (PROG_NAME_BLOCK_WORDS * 2u) - 1u; /* the low byte of the last word */
+    if (start < PROG_NAME_BLOCK_WORDS || PROG_HEADER_BYTES + (PROG_WORD_BYTES * start) > n ||
+        PROG_NAME_FIRST_BYTE + len + 1 > last)
     {
         return 0;
     }
     *at = PROG_HEADER_BYTES + (PROG_WORD_BYTES * (start - PROG_NAME_BLOCK_WORDS));
-    for (i = 0; i < PROG_NAME_BLOCK_WORDS * 2u; i++)
+    for (i = 0; i <= last; i++)
     {
-        unsigned char want = i < len ? (unsigned char)name[i] : i == len ? (unsigned char)'\'' : 0;
+        size_t k = i - PROG_NAME_FIRST_BYTE; /* the place in the name, for i past byte 2 */
+        unsigned char want = 0;
+        if (i == last || (i >= PROG_NAME_FIRST_BYTE && k == len))
+        {
+            want = (unsigned char)'\'';
+        }
+        else if (i >= PROG_NAME_FIRST_BYTE && k < len)
+        {
+            want = (unsigned char)name[k];
+        }
         if (f[*at + i] != want)
         {
             return 0;
