@@ -1,0 +1,27 @@
+MODULE r8n12
+% REAL8 on the ND-100: a value into w(i), a local into a local, - and ABS of a local, ** of a local
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+REAL8 ARRAY : w(0:3)
+INTEGER : i
+ROUTINE VOID,VOID : r
+  REAL8 : a, b
+  1.5 =: a
+  a =: b
+  -b =: d
+  OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+  ABS d =: e
+  OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+  a ** 2 =: d
+  OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2.0 =: d
+0.5 =: e
+2 =: i
+d + e =: w(i)
+OUTPUT(1,'F8.3',w(2)) ; OUTPUT(1,'A','$')
+r
+ENDROUTINE
+ENDMODULE

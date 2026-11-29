@@ -194,9 +194,10 @@ static const char *const must[] = {
      * a record component (R8N08), start values (R8N09), the minus, ABS and ** (R8N10),
      * literals turned into four words (R8N11); parameters, in-value and out-value, each the
      * address of the four words (R8N06); a REAL beside a REAL8 in a call, an element of an
-     * array parameter and a store used as a value (RD90, RD95) */
+     * array parameter and a store used as a value (RD90, RD95); a value into w(i), a local
+     * into a local, - and ** of a local (R8N12) */
     "R8N01", "RD01", "R8N02", "R8N03", "R8N04", "R8N05", "R8N07", "R8N08", "R8N09", "R8N10",
-    "R8N11", "R8N06", "RD90", "RD95",
+    "R8N11", "R8N06", "RD90", "RD95", "R8N12",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

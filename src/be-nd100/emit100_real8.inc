@@ -331,7 +331,8 @@ static int r8_value_ok(const ir_expr *e)
         return (r8_is_opnd(e->a) || r8_value_ok(e->a)) && (r8_is_opnd(e->b) || r8_value_ok(e->b));
     case IRX_POW:
         /* d ** k, d a data-element, k an INTEGER of 16 bits (R8N10 lines 12, 15) */
-        return r8_is_var(e->a) && e->b != NULL && e->b->size == 2 && !e->b->real &&
+        /* of a local too: COPY SB DA ; AAA a in place of LDA (d) (R8N12 line 15) */
+        return r8_is_place(e->a) && e->b != NULL && e->b->size == 2 && !e->b->real &&
                !has_store(e->b);
     case IRX_ITOR:
         /* n CONVERT REAL8, n of 16 bits (RD01 lines 11, 12) */
@@ -484,7 +485,7 @@ static void r8_value(emitter *em, const ir_expr *e)
         eval(em, e->b);
         need_x(em);
         insn(em, "sta ,x %d", X_PARAM);
-        r8_lda_addr(em, e->a->var);
+        r8_operand_addr(em, e->a, 0);
         ref(em, "jpl i", library(em, "5DXI"));
         error_exit(em, e->handler);
         r8_forget(em);
@@ -611,6 +612,31 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
+    if (r8_value_ok(v) && !is_k)
+    {
+        /* d + e =: w(i) (R8N12 line 23): the value kept in four words s of the frame, the
+         * address of the element (i ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t) into the word t
+         * again, COPY SB DA ; AAA s ; STA ,B t2, the copy loop from ,X I ,B t2 to ,X I ,B t */
+        int s8 = r8_value_kept(em, v);
+        int t;
+        int t2;
+        if (em->why)
+        {
+            return;
+        }
+        r8_elem_addr(em, p);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", s8);
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        r8_copy_loop(em, NULL, t2, NULL, t);
+        temp_put(em);
+        temp_put(em);
+        slot_free(em, s8);
+        return;
+    }
     if (r8_value_ok(v) && is_k && k != 0)
     {
         int t;
@@ -731,15 +757,26 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_copy_loop(em, v->var, 0, p->var, 0);
         return;
     }
-    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) && r8_is_var(v->a) && pl == 0)
+    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) && (r8_is_var(v->a) || r8_is_local(v->a)) &&
+        pl == 0)
     {
+        /* of a local b (R8N12 line 11): LDD ,B b ; ... ; LDD ,B b+2 in place of LDX (d) ;
+         * LDD ,X 0 ; ... ; LDD ,X 2 */
+        int vl = r8_is_local(v->a) ? frame_at(em, v->a->value) : 0;
         /* -d =: e, ABS d =: e (R8N10 lines 8, 10): LDX (d) ; LDD ,X 0, the sign turned
          * (SKP DA EQL ; BSET BCM 170 DA) or cleared (BSET ZRO 170 DA), STD ,B s ; LDD ,X 2 ;
          * STD ,B s+2, then the four words of s into e as from a local. The sign is left alone
          * when word 0 is zero (a zero REAL8), as for the REAL (RF03 540). */
         int t = slot_get(em, 4);
-        ref(em, "ldx", address_of(em, v->a->var));
-        insn(em, "ldd ,x 0");
+        if (vl != 0)
+        {
+            insn(em, "ldd ,b %d", vl);
+        }
+        else
+        {
+            ref(em, "ldx", address_of(em, v->a->var));
+            insn(em, "ldd ,x 0");
+        }
         if (v->kind == IRX_NEG)
         {
             insn(em, "skp da eql");
@@ -750,7 +787,14 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
             insn(em, "bset zro 120 da");
         }
         insn(em, "std ,b %d", t);
-        insn(em, "ldd ,x 2");
+        if (vl != 0)
+        {
+            insn(em, "ldd ,b %d", vl + 2);
+        }
+        else
+        {
+            insn(em, "ldd ,x 2");
+        }
         insn(em, "std ,b %d", t + 2);
         ref(em, "ldx", address_of(em, p->var));
         insn(em, "ldf ,b %d", t);
@@ -758,6 +802,17 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         insn(em, "lda ,b %d", t + 3);
         insn(em, "sta ,x 3");
         slot_free(em, t);
+        r8_forget(em);
+        return;
+    }
+    if (r8_is_local(v) && pl != 0 && v->value != p->value)
+    {
+        /* a =: b, both locals (R8N12 line 10): LDF ,B a ; STF ,B b ; LDA ,B a+3 ; STA ,B b+3 */
+        int vl = frame_at(em, v->value);
+        insn(em, "ldf ,b %d", vl);
+        insn(em, "stf ,b %d", pl);
+        insn(em, "lda ,b %d", vl + 3);
+        insn(em, "sta ,b %d", pl + 3);
         r8_forget(em);
         return;
     }
