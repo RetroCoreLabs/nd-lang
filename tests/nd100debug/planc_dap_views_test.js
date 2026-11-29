@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, LV3, DA10, PKN7, DRD10, DBV1, DBV2, DBK1, RH01): which probe,
+// CASE is a key of the table `cases` below (DA3, BE14, DR3, DM1, DA3D, LV3, DA10, PKN7, DRD10, DBV1, DBV2, DBK1, RH01): which probe,
 // which line and which values. planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), aout2brf -S puts it in
 // the GLOBAL and LOCAL lines, nd100x reads memory by it. The values expected are read off the source text and what the
@@ -78,6 +78,17 @@ const cases = {
         arrays: [],
         grids: [['Globals/M', 2], ['Globals/M1', 2]],
         same: [['Globals/PA/[1]', 'Globals/X', 'address']],
+    },
+    // DA3D: CUBE(0:1,0:2,1:3), filled by the program with cube(i,j,k) in three loops and 777 =: cube(1,2,3); stopped on
+    // the first p(flat(g)) (line 20), G = 0. The values are those the real PLANC-100 F program prints through the
+    // one-dimension equivalence FLAT in memory order (DA3D.out): the last index counts fastest
+    DA3D: {
+        line: 20,
+        want: Object.assign({ 'Globals/G': 0 },
+            ...[[1, 2, 3], [11, 12, 13], [21, 22, 23], [101, 102, 103], [111, 112, 113], [121, 122, 777]].map((row, r) =>
+                Object.fromEntries(row.map((v, k) => ['Globals/CUBE/[' + Math.floor(r / 3) + ']/[' + (r % 3) + ']/[' + (k + 1) + ']', v])))),
+        count: { 'Globals/CUBE': 2, 'Globals/CUBE/[0]': 3, 'Globals/CUBE/[1]/[2]': 3 },
+        arrays: [['Globals/CUBE/[0]/[0]', 2], ['Globals/CUBE/[1]/[2]', 2]],
     },
     // LV3: two(3) (line 23) at its RETURN (line 19): M(1:2,1:3) with m(2,3) 5 and m(1,3) 3 (j), TB(0:1,0:2) with
     // tb(1,2) 'c' and tb(0,2) 'd', OB(1:4) 'a' and 'b' at 1 and 4, NG(-2) 9, NG(0) 3; the sum 414 is printed

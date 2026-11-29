@@ -5,7 +5,7 @@
 //
 //   node planc_dap_views_test.js CASE PLANC_RUN SOURCE OUT_FILE WORK_DIR
 //
-// CASE is BE35, BE14, DBR1, BE15, BE28, DBN1 or DA3E: which probe, which lines and which values (the table `cases` below). planc -g writes the type
+// CASE is BE35, BE14, DBR1, BE15, BE28, DBN1, DA3E or DA3D: which probe, which lines and which values (the table `cases` below). planc -g writes the type
 // and layout of each data-element and local from the front end's layout (docs/debug-types.md), ndlink -m puts it in the
 // GLOBAL and LOCAL lines of the map, nd500x reads memory by it. The values expected are read off the source text and
 // what the real compiler's program printed (OUT_FILE); the address of each array element is checked against the
@@ -209,6 +209,22 @@ const cases = {
                 want: Object.assign({ 'Globals/G': 18 }, each('Globals/CUBE/[0]/[0]', 1, [1, 2, 3]),
                     each('Globals/CUBE/[0]/[2]', 1, [21, 22, 23]), each('Globals/CUBE/[1]/[1]', 1, [111, 112, 113]),
                     each('Globals/CUBE/[1]/[2]', 1, [121, 122, 777])),
+                count: { 'Globals/CUBE': 2, 'Globals/CUBE/[0]': 3, 'Globals/CUBE/[1]/[2]': 3 },
+                arrays: [['Globals/CUBE', 36], ['Globals/CUBE/[0]', 12], ['Globals/CUBE/[1]', 12],
+                    ['Globals/CUBE/[0]/[1]', 4], ['Globals/CUBE/[1]/[2]', 4]], pointers: [] },
+        ],
+    },
+    // DA3D: the same CUBE(0:1,0:2,1:3), filled by the program itself with cube(i,j,k) in three loops and 777 =: cube(1,2,3)
+    // (an index of three dimensions, dims_index in src/fe/lower.c); stopped on `777 =: cube(1,2,3)` (line 18, run once:
+    // a stop inside the FOR of line 19 would come again 18 times), so cube(1,2,3) is still 123. Every other value against
+    // the real PLANC-500 G print (DA3D.out), which reads them back through FLAT in memory order
+    DA3D: {
+        stops: [
+            { line: 18, frames: [['MAIN', 18]],
+                want: Object.assign({}, each('Globals/CUBE/[0]/[0]', 1, [1, 2, 3]),
+                    each('Globals/CUBE/[0]/[1]', 1, [11, 12, 13]), each('Globals/CUBE/[0]/[2]', 1, [21, 22, 23]),
+                    each('Globals/CUBE/[1]/[0]', 1, [101, 102, 103]), each('Globals/CUBE/[1]/[1]', 1, [111, 112, 113]),
+                    each('Globals/CUBE/[1]/[2]', 1, [121, 122, 123])),
                 count: { 'Globals/CUBE': 2, 'Globals/CUBE/[0]': 3, 'Globals/CUBE/[1]/[2]': 3 },
                 arrays: [['Globals/CUBE', 36], ['Globals/CUBE/[0]', 12], ['Globals/CUBE/[1]', 12],
                     ['Globals/CUBE/[0]/[1]', 4], ['Globals/CUBE/[1]/[2]', 4]], pointers: [] },

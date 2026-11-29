@@ -58,8 +58,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
       pointers to arrays or BYTES (measured, probe DBP1; no ND-100 program of ours holds one, BUGS.md P5 item 3); packed
       BOOLEAN parameters on the ND-500; two-dimension BYTES parameters on the ND-100 (measured, probe DBP2; our compiler
-      refuses the heading); arrays of more than three dimensions; our compiler does not index a three-dimension array
-      (probe DA3D holds the real output) and has no ND-100 test of one. Each needs a probe on the real compiler first.
+      refuses the heading); arrays of more than three dimensions. Each needs a probe on the real compiler first. A3 and A7
+      are changes in the nd100x and nd500x repositories, which this repository's work does not touch without the owner.
 - [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
       1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
       other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count

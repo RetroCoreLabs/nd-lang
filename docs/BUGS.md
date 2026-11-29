@@ -5197,13 +5197,19 @@ the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 t
 
 Still missing (A6 in docs/TODO.md):
 
-1. Our compiler does not index an array of three dimensions (DA3D line 14: "this kind of
-   array or this number of indexes", `MAX_DIMS` 2 in `lower_index`), nor reads one through an
-   equivalence (DA3D line 20: "an array whose bounds are not known here", the module's
-   `gdims` of CUBE are empty because `decl_bounds` stops at two). DA3D holds the real
-   compilers' output to build it against. Not built.
-2. On the ND-100 our compiler refuses the start value of DA3E ("this kind of start value"),
-   so there is no ND-100 test of a three-dimension array; and DBN1 is refused on the ND-100
+1. **Built 2026-11-29:** our compiler indexes an array of three dimensions (`MAX_DIMS` 3 in
+   `src/fe/lower.c`; `dims_index` already summed any number of dimensions, the last index
+   fastest) and compiles an equivalence of the module (`lower_equivalence`: "= other" takes
+   no place, its uses are the bytes of the other one, read with its own type and bounds,
+   `module_dims`). Before, no equivalence of the module was compiled at all: DCL09 `e1 = i2`
+   was refused too, and an equivalence of another element type or size (DCL09 `REAL : rl2 =
+   i2`) stays refused by name ("not measured"). DA3D prints the real output on the PC, the
+   ND-500 and the ND-100 (e2e_host, e2e_nd500; tests/oracle100/DA3D from the real PLANC-100 F
+   by run-probes100.sh). Gates: `planc_dap_views_DA3D_500` and `planc_dap_views_DA3D_100`,
+   CUBE filled by the program, every element against the real print. Not measured: the code
+   the real compilers write for a three-dimension index (no listing compared; the values are).
+2. On the ND-100 our compiler refuses the start value of DA3E ("this kind of start value");
+   the three-dimension array of the ND-100 is checked with DA3D instead (item 1). DBN1 is refused on the ND-100
    (a routine inside a routine with an array in the routine around it, nd100 D2), so the
    names two levels out are checked on the ND-500 only.
 3. Probed on the real PLANC-100 F 2026-11-23 (tests/oracle100 DBP1, DBP2, DBK1; all three

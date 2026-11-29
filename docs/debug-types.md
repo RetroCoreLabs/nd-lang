@@ -197,7 +197,7 @@ arrays of records, the record parameter R of GETV at the address of R1 and of RA
 records LA in a frame), BE14 (RECORD PACKED, BYTES of the module, the BYTES NM and SH in a frame),
 DBN1 (a routine inside a routine inside a routine sees the names of both routines around it; a
 two-dimension array GRID in a frame, row by row), DA3E (an array of three dimensions in the module,
-`4 bytes(1:3)(0:2)(0:1)`, opened down to its elements),
+`4 bytes(1:3)(0:2)(0:1)`, opened down to its elements), DA3D (the same CUBE filled by the program through three indexes, every element against the real print),
 DBR1 (an INTEGER ARRAY part and BYTES as parameters through their descriptors, a record parameter,
 an array and BYTES in a frame, REAL and REAL8 of the module and of a routine: each REAL against the
 exact decimal of the bits `readMemory` gives and against the print). Every element of a simple
@@ -209,7 +209,7 @@ ND-100:
 and compares every value shown with the source and the real program's print, and every array
 element with `readMemory`: DA3, BE14, DR3 (one dimension, records, descriptors), DM1 (two
 dimensions in the module, an array of pointers), LV3 (two dimensions and BYTES inside a routine),
-DA10 (BYTES of two dimensions with the unused byte), PKN7 (rows of bits), DRD10 (BYTES with an odd
+DA10 (BYTES of two dimensions with the unused byte), DA3D (an INTEGER array of three dimensions in the module, filled through three indexes), PKN7 (rows of bits), DRD10 (BYTES with an odd
 lowest index in a record), DBV1 and DBV2 (variants, pointers in the module and in a routine,
 `at ^1`, NIL), RH01 (REAL in a routine and in the module, each against the three words
 `readMemory` gives and the print), DBK1 (a BOOLEAN ARRAY PACKED parameter, `desc bit`: every bit

@@ -38,7 +38,10 @@
 #include <string.h>
 
 #define MAX_PARAMS 64
-#define MAX_DIMS   2
+/* Arrays of up to three dimensions are indexed (dims_index): the last index counts fastest,
+ * measured for three on PLANC-500 G and PLANC-100 F (probe DA3D). More than three is not
+ * measured and stays refused. */
+#define MAX_DIMS   3
 /* The head of the frame is a matter of the machine: frame_head() and frame_errcode()
  * below ("THE FRAME PER MACHINE"). On the ND-500 they are 20 - PREVB, RETA, FREES, ERRCODE,
  * N (RM 12329-12338) - and 12 - B.14B, where a handler keeps the error value (CP 6.7). */
@@ -190,7 +193,16 @@ typedef struct
         size_t var;        /* the index in unit->vars of the first data-element */
     } again[16];
     size_t nagain;
-    uint32_t alloc_at;       /* frame_alloc: the offset it gave last, and how far the */
+    struct
+    {                      /* a data-element of the module declared "= other" (an equivalence,
+                              RM 4541): no place of its own, it lies where the other one lies
+                              (lower_data, "AN EQUIVALENCE OF THE MODULE") */
+        const fe_sym *sym; /* the symbol of the equivalence */
+        size_t var;        /* the index in unit->vars of the other data-element */
+        bounds dims;       /* its OWN bounds, for indexing */
+    } same[16];
+    size_t nsame;
+    uint32_t alloc_at;      /* frame_alloc: the offset it gave last, and how far the */
     uint32_t alloc_before;   /* frame reached just before that (note_hidden) */
     int keep_next;           /* set by set_op: the next statement made uses the words it
                                    made, so it keeps the pool of temporaries (ir.h,
@@ -463,7 +475,30 @@ static ir_var *var_of(lowerer *lw, const fe_sym *y)
             return &lw->unit->vars[lw->again[i].var];
         }
     }
+    for (i = 0; i < lw->nsame; i++) /* an equivalence: the other one (lower_data) */
+    {
+        if (lw->same[i].sym == y)
+        {
+            return &lw->unit->vars[lw->same[i].var];
+        }
+    }
     return NULL;
+}
+
+/* The bounds of a data-element of the module, for indexing: its own, also when it is an
+ * equivalence that lies in the place of another data-element of another shape (probe
+ * DA3D: "INTEGER ARRAY : flat(0:17) = cube" over cube(0:1,0:2,1:3)). */
+static bounds *module_dims(lowerer *lw, const fe_sym *y)
+{
+    size_t i;
+    for (i = 0; i < lw->nsame; i++)
+    {
+        if (lw->same[i].sym == y)
+        {
+            return &lw->same[i].dims;
+        }
+    }
+    return &lw->gdims[var_of(lw, y) - lw->unit->vars];
 }
 
 static int add_string(lowerer *lw, const planc_token *t)
@@ -3428,7 +3463,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         }
         else if (var_of(lw, y))
         {
-            dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+            dims = module_dims(lw, y);
         }
         if (!dims || dims->ndims != nidx)
         {
@@ -3638,7 +3673,7 @@ static int record_elem_where(lowerer *lw, const fe_node *n, recloc *loc)
         }
         else if (var_of(lw, y))
         {
-            dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+            dims = module_dims(lw, y);
         }
         if (!dims || dims->ndims != nidx)
         {
@@ -4493,7 +4528,7 @@ static ir_expr *record_array_argument(lowerer *lw, const fe_node *n)
     }
     else if (!f && var_of(lw, y))
     {
-        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        dims = module_dims(lw, y);
     }
     if (!dims || dims->ndims != 1)
     {
@@ -4702,7 +4737,7 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
     }
     else if (!f && var_of(lw, y))
     {
-        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        dims = module_dims(lw, y);
     }
     if (!dims || dims->ndims != 2 || lw->res->opt.data_layout == 100)
     {
@@ -4772,7 +4807,7 @@ static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
     }
     else if (!f && var_of(lw, y))
     {
-        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        dims = module_dims(lw, y);
     }
     if (!dims || dims->ndims != 2)
     {
@@ -4900,7 +4935,7 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
     }
     else if (var_of(lw, y))
     {
-        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        dims = module_dims(lw, y);
     }
     if (!dims || dim < 1 || dim > dims->ndims)
     {
@@ -12345,6 +12380,64 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
     v->init = image;
 }
 
+/*
+ * AN EQUIVALENCE OF THE MODULE
+ *
+ * Rule: "TYPE : name(bounds) = other" with other a data-element of the module declared
+ *   before it takes no place of its own (place() in layout.inc gives it none); every use
+ *   of name is a use of the bytes of other, read with name's own type and bounds. The
+ *   lowering takes other's entry (var_of) and name's own bounds (module_dims).
+ * Why: the manual - an equivalence shares the storage of the other one from its start
+ *   (RM 4541). Before, the name had no entry and every use was refused ("this kind of
+ *   data-element in an expression", "an array whose bounds are not known here").
+ * Evidence: tests/oracle/be DA3D, "INTEGER ARRAY : flat(0:17) = cube" over
+ *   cube(0:1,0:2,1:3): PLANC-500 G and PLANC-100 F print the 18 elements of cube in
+ *   memory order through flat (DA3D.out); tests/oracle/dcl DCL09 "INTEGER : e1 = i2".
+ * Limit - REFUSED by name: an equivalence whose element is not of the same kind and size
+ *   as the other one's, whose size is not the other one's, over a record or BYTES with an
+ *   unused byte in front (ND-100), an exported one, or more than sixteen in a module.
+ *   How the real compilers read the bytes of another type (DCL09 "REAL : rl2 = i2") is
+ *   not measured here.
+ */
+static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
+{
+    const fe_sym *g = y->same_as;
+    ir_var *gv = g ? var_of(lw, g) : NULL;
+    const fe_type *ye = array_element(y->type);
+    const fe_type *ge = g ? array_element(g->type) : NULL;
+    const target_layout *L = fe_layout(lw->res->opt.data_layout);
+    uint32_t ys = 0;
+    uint32_t gs = 0;
+    uint32_t al;
+    bounds dims;
+
+    if (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
+        ge->kind == TY_RECORD || ye->kind != ge->kind || !storage_of(lw, ye, &ys, &al) ||
+        !storage_of(lw, ge, &gs, &al) || ys != gs || y->count == 0 ||
+        (uint64_t)ys * y->count != (uint64_t)gs * g->count || fe_bytes_pad(L, y) ||
+        fe_bytes_pad(L, g) || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
+    {
+        refuse(lw, d,
+               "an equivalence of another type or size than the data-element it lies on "
+               "(not measured)");
+        return;
+    }
+    if (is_exported(lw, y))
+    {
+        refuse(lw, d, "an exported equivalence");
+        return;
+    }
+    if (lw->nsame >= sizeof lw->same / sizeof lw->same[0])
+    {
+        refuse(lw, d, "more than sixteen equivalences in a module");
+        return;
+    }
+    lw->same[lw->nsame].sym = y;
+    lw->same[lw->nsame].var = (size_t)(gv - lw->unit->vars);
+    lw->same[lw->nsame].dims = dims;
+    lw->nsame++;
+}
+
 static void lower_data(lowerer *lw, const fe_node *module)
 {
     planc_result *res = lw->res;
@@ -12355,6 +12448,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
     uint32_t routines_before = 0;
 
     lw->nagain = 0; /* per module: the entries name unit->vars */
+    lw->nsame = 0;
 
     /* imported data-elements get an entry too: they are used like the module's own */
     for (i = 0; i < module->nkids; i++)
@@ -12401,6 +12495,12 @@ static void lower_data(lowerer *lw, const fe_node *module)
                    "a packed data-element whose layout is not measured for this "
                    "machine (the limits are named in src/fe/layout.inc): "
                    "BUGS.md A2");
+        }
+        if (d->kind == N_DECL && d->sym && d->sym->kind == SY_VAR && d->sym->same_as &&
+            !d->sym->placed)
+        {
+            lower_equivalence(lw, d, d->sym);
+            continue;
         }
         if (d->kind != N_DECL || !d->sym || !d->sym->placed)
         {

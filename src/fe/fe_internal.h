@@ -421,7 +421,7 @@ struct fe_sym
      * and the highest index of each dimension, the first one first - when every one of them
      * is known at compile time. `nbounds` is the number of dimensions; 0: no array, more than
      * FE_MAX_BOUNDS dimensions, or a bound that is not known. The lowering indexes arrays of
-     * at most two (MAX_DIMS in lower.c); the debugger's type text has at most three
+     * at most three (MAX_DIMS in lower.c); the debugger's type text has at most three
      * (dbg_array_put). The lowering needs them for an array that
      * is a component of a record (CP 7.2): a component has no declaration node of its own
      * left when the record type is done. An array that takes its size from its start value

@@ -1,0 +1,23 @@
+MODULE da3d
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY ARRAY ARRAY : cube(0:1,0:2,1:3)
+INTEGER ARRAY : flat(0:17) = cube
+INTEGER : i, j, k, g
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:1 DO
+  FOR j IN 0:2 DO
+    FOR k IN 1:3 DO
+      i * 100 + j * 10 + k =: cube(i,j,k)
+    ENDFOR
+  ENDFOR
+ENDFOR
+777 =: cube(1,2,3)
+FOR g IN 0:17 DO
+  p(flat(g))
+ENDFOR
+ENDROUTINE
+ENDMODULE

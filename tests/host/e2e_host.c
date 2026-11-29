@@ -197,6 +197,9 @@ static const program programs[] = {
     {"filelib/H09", 1, 0, NULL, NULL, NULL},
     P("be/BE33"),
     P("be/BE35"),
+    /* an array of three dimensions, indexed and read through an equivalence (probe DA3D,
+     * the output of the real PLANC-500 G; BUGS.md P5 item 1) */
+    P("be/DA3D"),
     P("dcl/DCL01"),
     P("dcl/DCL02"),
     P("dcl/DCL04"),
