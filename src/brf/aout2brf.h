@@ -127,6 +127,15 @@ enum aout16_type
  *     .stabs "SUM:TOTAL:word",0x80,0,0,-170
  * Passed over for the BRF file; the source map gets FUNC:ROUTINE -> ADDRESS and
  * LOCAL:ROUTINE:NAME:word -> DISPLACEMENT (decimal, with sign), the lines nd100x reads. */
+/* The stab that marks a two-bank object (N_OPT of the stabs format, 3CH: "options for the
+ * compiler"), written by the ND-100 back end for $SEPARATE-DATA ON:
+ *     .stabs "two-bank",0x3c,0,0,0
+ * The data-elements and the texts are then in the data segment (.data) and the code in the
+ * text segment, and aout2brf writes the data segment in data mode (DMO) and the text in
+ * program mode (PMO), each counted from its own first word: a text address is LRP, a data
+ * address LRD (aout2brf below). No other option name is taken. */
+#define AOUT16_N_OPT        0x3cu
+#define AOUT16_OPT_TWO_BANK "two-bank"
 #define AOUT16_N_FUN   0x24u
 #define AOUT16_N_LSYM  0x80u
 
@@ -144,7 +153,9 @@ enum aout16_type
 #define AOUT16_REL_8      001u     /* bit 0: only the 8-bit displacement of the instruction */
 #define AOUT16_REL_MASK   016u     /* bits 3..1: the kind                                    */
 #define AOUT16_REL_TEXT   004u     /* the word holds a text address                          */
-#define AOUT16_REL_DATA   006u     /* a data address (refused here)                          */
+#define AOUT16_REL_DATA   006u     /* a data address: the assembler counts it from the start
+                                      of the TEXT (data word k is the text's word count + k,
+                                      measured 2026-11-29); only in a two-bank object      */
 #define AOUT16_REL_BSS    010u     /* a bss address (refused here)                           */
 #define AOUT16_REL_ABS    012u     /* absolute (refused here)                                */
 #define AOUT16_REL_UNDEXT 014u     /* an undefined external symbol; the symbol number says which */
@@ -181,8 +192,18 @@ enum aout16_type
  * "- 1": doc bug 2 of docs/ndinsight-format-review.md, wrong for PLANC-100 F units (6133 LR
  * words in 370 programs). Our output must equal the real tool's bytes, so the 1 stays.
  *
- * Everything else is refused: a data or bss segment, a zero page, an 8-bit relocation
- * against anything but the text, an absolute global symbol, an unknown symbol type.
+ * A TWO-BANK object (the stab AOUT16_N_OPT "two-bank"): BEG, LONGF, DMO, the words of the
+ * data segment, PMO, the text as above, END. A word that holds a text address is LRP, one
+ * that holds a data address LRD, each with 1 added like LR (word 1 of its area is the first).
+ * WHY: PLANC-100 F writes TB1 so (tests/oracle100 TB1: DMO, AFL 455 ..., PMO, LNF 6 for the
+ * first routine at word 1 of the program area; LRD 1 for the address of the stack, LRP 1 for
+ * the address of the routine; docs/measurements/two-bank-nd100-2026-11-29.md). The real
+ * object goes back and forth between the modes (the texts of a routine in DMO behind it);
+ * the loader puts every word at its own area's address, so the image is the same.
+ *
+ * Everything else is refused: a bss segment, a data segment without the two-bank stab, a
+ * zero page, an 8-bit relocation against anything but the text, an absolute global symbol,
+ * a global symbol in the data segment, an unknown symbol type.
  *
  * @param obj       the object
  * @param len       its length in bytes

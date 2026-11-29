@@ -74,10 +74,14 @@ enum
     BRF_LNF = 024,   /* W1 = n, then n words loaded as they are                        */
     BRF_STAMP = 030, /* not in the manual: W1 = n, then n words of text (BD 4)         */
     BRF_LONGF = 032, /* the symbols of this unit are 6 bytes, not 4                    */
-    BRF_LRP = 052,   /* one word that moves the load address on by 1 (shape table; not
-                           used by the loader here, meaning not checked)                  */
-    BRF_LRD = 053    /* the same as LRP for the load address (shape table; meaning not
-                           checked)                                                       */
+    BRF_PMO = 050,   /* program mode: what follows is loaded into the program area of a
+                           two-bank unit, at its own load address (TB1)                  */
+    BRF_DMO = 051,   /* data mode: the same for the data area                          */
+    BRF_LRP = 052,   /* load one word plus the program base: in a two-bank unit the
+                           address of a word of the program area, counted from 1 like LR
+                           (TB1: LRP 1 for the routine at the first word)                 */
+    BRF_LRD = 053    /* the same for the data area (TB1: LRD 1 for the address of the
+                           stack, the first data-element)                                 */
 };
 
 /* The most characters a symbol has: seven, in six bytes of six-bit code (RL 1311, BD 2). */
@@ -290,6 +294,14 @@ int brf_next(brf_reader *r, brf_record *rec);
  *   BRF_W_PLAIN     the word is loaded as it is                 (LF, LNF, the zeros of AFL)
  *   BRF_W_RELATIVE  the word plus the place of the unit         (LR)
  *   BRF_W_EXTERNAL  the address of the symbol `name`            (REF)
+ *   BRF_W_PROGRAM   the word plus the place of the program area (LRP, two-bank)
+ *   BRF_W_DATA      the word plus the place of the data area    (LRD, two-bank)
+ *
+ * A TWO-BANK unit (a PMO or DMO group in it, `two_bank` set) has two areas, each counted
+ * from 0: `words` is the program area, `dwords` the data area. What is loaded in program
+ * mode (PMO) goes to the program area, in data mode (DMO) to the data area, each behind
+ * what that area has already (TB1: the data, then the routine in PMO from the program
+ * area's word 1, the texts behind it in DMO from where the data had ended).
  *
  * A relative word keeps the number the file gives it, which counts the first word of the
  * unit as 1 (brf-decoded.md section 5). AFR adds to a word already loaded and leaves its
@@ -299,7 +311,9 @@ enum
 {
     BRF_W_PLAIN,
     BRF_W_RELATIVE,
-    BRF_W_EXTERNAL
+    BRF_W_EXTERNAL,
+    BRF_W_PROGRAM,
+    BRF_W_DATA
 };
 
 typedef struct
@@ -315,6 +329,8 @@ typedef struct
     uint16_t address; /* from 0; an entry in front of the unit's first
                                           word (SRL) counts down from 0 in 16 bits */
     int is_main;
+    int in_data; /* two-bank: the entry was given in data mode, its address is in the data
+                    area */
 } brf_entry;
 
 typedef struct
@@ -323,6 +339,9 @@ typedef struct
     size_t nwords;
     brf_entry *entries;
     size_t nentries;
+    int two_bank;     /* a PMO or DMO group was read */
+    brf_word *dwords; /* two-bank: the data area */
+    size_t ndwords;
 } brf_image;
 
 /**
@@ -331,7 +350,8 @@ typedef struct
  * Only BEG, LONGF, LF, LR, LNF, AFL, AFR, REF, MAIN, ENTR, END are built - the groups
  * PLANC-100 F writes for a one-bank unit that is not a library - and SRL where it only
  * moves the address an ENTR gets: words loaded behind an SRL that moved the load address
- * away from the end of the unit are refused.
+ * away from the end of the unit are refused. For a two-bank unit also PMO, DMO, LRP and
+ * LRD; there an AFR in data mode and an SRL are refused (not measured).
  *
  * @param data      the file
  * @param len       its length in bytes

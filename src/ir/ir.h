@@ -1113,6 +1113,11 @@ struct ir_unit
     int uses_file_lib;   /* the unit calls the file routines of PLANC-LIB (OPEN, CLOSE, FILESIZE,
                                    BLOCKSIZE, OUTPUT / INPUT with a record number): the ND-500
                                    and the host back end write them (BUGS.md B10) */
+    int two_bank;        /* $SEPARATE-DATA ON stood in the source (RM 10984-10996): an ND-100
+                                   program for two banks, the data in a data area of its own and the
+                                   code in a program area of its own, each counted from its first
+                                   word (docs/measurements/two-bank-nd100-2026-11-29.md). Only the
+                                   ND-100 back end reads it */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

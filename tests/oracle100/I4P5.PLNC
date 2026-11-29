@@ -1,0 +1,17 @@
+MODULE i4p5
+% a local INTEGER4 to an INTEGER parameter
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+ROUTINE VOID,VOID : r
+  INTEGER4 : lq
+  70001 =: lq
+  p(lq)
+  p(lq)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r
+ENDROUTINE
+ENDMODULE

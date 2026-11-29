@@ -18,9 +18,16 @@ DUMP = os.environ.get('BRFDUMP', 'build/src/brf/brfdump')
 
 
 def image(path):
+    # A two-bank unit (PMO, DMO groups) has a program area and a data area, each counted from
+    # 0; words go to the area of the mode in force (src/brf/brf.h). The image is the program
+    # area, then the marker word ('|', 'data area') and the data area, so one comparison
+    # covers both. LRP is the kind 'RP' (program base), LRD 'RD' (data base).
     txt = subprocess.run([DUMP, path], capture_output=True, text=True).stdout
-    words, entries = [], []
+    areas = {'P': [], 'D': []}
+    mode = 'P'
+    words, entries = areas[mode], []
     moved = None
+    two_bank = False
     for line in txt.splitlines():
         f = line.split()
         if len(f) < 4 or not f[2].isdigit():
@@ -31,6 +38,12 @@ def image(path):
             words.append(('P', int(a[0], 8)))
         elif g == 'LR':
             words.append(('R', int(a[0], 8)))
+        elif g in ('LRP', 'LRD'):
+            words.append(('RP' if g == 'LRP' else 'RD', int(a[0], 8)))
+        elif g in ('PMO', 'DMO'):
+            two_bank = True
+            mode = 'P' if g == 'PMO' else 'D'
+            words = areas[mode]
         elif g == 'REF':
             words.append(('X', a[0]))
         elif g == 'LNF':
@@ -45,7 +58,9 @@ def image(path):
             loc = (int(a[0], 8) - 1) & 0xffff
             moved = loc if loc != len(words) else None
         elif g in ('ENTR', 'MAIN'):
-            entries.append((a[0], moved if moved is not None else len(words), g))
+            entries.append((a[0], moved if moved is not None else len(words), g + (' in data' if mode == 'D' else '')))
+    if two_bank:
+        return areas['P'] + [('|', 'data area')] + areas['D'], entries
     return words, entries
 
 

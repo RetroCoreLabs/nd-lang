@@ -245,7 +245,7 @@ static uint8_t *read_file(const char *name, size_t *len)
 
 static void test_rewrite_files(void)
 {
-    static const char *const names[] = {"HELLO.BRF", "BE02.BRF", "N100A.BRF"};
+    static const char *const names[] = {"HELLO.BRF", "BE02.BRF", "N100A.BRF", "TB1.BRF"};
     size_t i;
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
     {
@@ -483,6 +483,36 @@ static void test_convert_moved_entry(void)
     free(brf);
 }
 
+/* The real two-bank object TB1 (PLANC-100 F, $SEPARATE-DATA ON) loaded into its two areas:
+ * the program area 135B words with MAIN at 21B, the data area 466B words, the first word of
+ * main's 5INIT block LRD 1 (the stack), the address of the routine LRP 1, the format words
+ * 044464 of the texts at data words 463B to 465B (the real listing TB1:CODE). */
+static void test_load_two_bank(void)
+{
+    size_t n = 0;
+    char why[300] = "";
+    brf_image img;
+    uint8_t *brf = read_file("TB1.BRF", &n);
+    if (brf == NULL)
+    {
+        return;
+    }
+    CHECK(brf_load_image(brf, n, &img, why, sizeof why) == 0);
+    CHECK(img.two_bank == 1);
+    CHECK(img.nwords == 0135 && img.ndwords == 0466);
+    if (img.nwords == 0135 && img.ndwords == 0466)
+    {
+        CHECK(img.words[024].kind == BRF_W_DATA && img.words[024].value == 1);
+        CHECK(img.words[0133].kind == BRF_W_PROGRAM && img.words[0133].value == 1);
+        CHECK(img.dwords[0463].kind == BRF_W_PLAIN && img.dwords[0463].value == 044464);
+        CHECK(img.dwords[0465].value == 044464);
+    }
+    CHECK(img.nentries == 1 && strcmp(img.entries[0].name, "MAIN") == 0 &&
+          img.entries[0].address == 021 && img.entries[0].in_data == 0);
+    brf_free_image(&img);
+    free(brf);
+}
+
 static void expect_refused(int line, obj *o, const char *part)
 {
     size_t n = 0;
@@ -706,8 +736,11 @@ static void test_convert_refuses(void)
     make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
     expect_refused(__LINE__, &o, "not handled");
     rel[1] = 0;
+    /* a header that says 3 data words with none behind it: the data segment is read since
+     * two-bank objects have one, so the object is too short (the refusal of a data segment
+     * without the two-bank stab is the case of e2e: every one-bank probe has none) */
     make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 3);
-    expect_refused(__LINE__, &o, "data or bss");
+    expect_refused(__LINE__, &o, "shorter than its header");
     make_obj(&o, text, rel, 2, n3, t_main, v0, 1, 0);
     expect_refused(__LINE__, &o, "no global symbol");
     make_obj(&o, text, rel, 2, n3, t_moved, v0, 1, 0); /* a stab that moves no entry */
@@ -734,6 +767,7 @@ int main(void)
         {"the source stabs of planc -g leave the BRF file as it is", test_convert_line_stabs},
         {"the source map of the line stabs, at base 0 and moved by a base", test_srcmap},
         {"the load address of a unit off the linker's console text", test_load_base},
+        {"a two-bank unit loads into a program area and a data area (TB1)", test_load_two_bank},
         {"an object with more than 4096 symbols is refused", test_convert_too_many_symbols},
         {"the converter refuses what BRF cannot carry", test_convert_refuses}};
     size_t i;

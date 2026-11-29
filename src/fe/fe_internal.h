@@ -115,6 +115,8 @@ struct planc_result
      * Set in leave_compile (parse.c), read in order_diagnostics (support.c); the two must
      * stay in step (docs/measurements/recovery-2026-10-15.md; PLAN.md "Decided by
      * Ronny"). */
+    int two_bank;          /* $SEPARATE-DATA ON was read for the ND-100 (directives.inc); every
+                                       unit of the file gets it (ir_unit.two_bank) */
     int quiet;             /* 1: the compile was left */
     size_t quiet_ndiags;   /* how many messages there were at that moment */
     uint16_t quiet_file;   /* the malformed token that reached the limit: */

@@ -1,0 +1,16 @@
+MODULE i4p2
+% an INTEGER4 to an INTEGER parameter, loaded from memory
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : q
+INTEGER : w
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+70000 =: q
+1 =: w
+p(q)
+p(w)
+ENDROUTINE
+ENDMODULE

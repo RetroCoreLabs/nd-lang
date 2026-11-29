@@ -1,0 +1,23 @@
+$SEPARATE-DATA ON
+MODULE tb6
+% two-bank: initialised data, data behind a routine, locals, two routines
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : sq(v)
+  INTEGER : t
+  v * v =: t
+  t RETURN
+ENDROUTINE
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+sq(ia(3)) =: x
+p(x)
+x + ia(5) =: y
+p(y)
+ENDROUTINE
+ENDMODULE

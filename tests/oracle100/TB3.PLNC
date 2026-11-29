@@ -1,0 +1,21 @@
+$SEPARATE-DATA ON
+MODULE tb3
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : rr(n)
+  prec ARRAY : ra(1:4)
+  prec POINTER : p
+  n =: ra(2).cb
+  ADDR(ra(2)) =: p
+  p.cb + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rr(5) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

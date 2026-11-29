@@ -468,6 +468,17 @@ static int add_entry(brf_image *img, const brf_record *rec, uint16_t address, ch
     return 0;
 }
 
+/* Two-bank: the area being loaded (words) and the one waiting (dwords) change places. */
+static void swap_area(brf_image *img)
+{
+    brf_word *w = img->words;
+    size_t n = img->nwords;
+    img->words = img->dwords;
+    img->nwords = img->ndwords;
+    img->dwords = w;
+    img->ndwords = n;
+}
+
 /* Sets the n words of rec that were just made room for at index at; w0 is the first word
  * of the group. */
 static void fill_words(brf_image *img, const brf_record *rec, size_t at, size_t n, unsigned w0)
@@ -488,6 +499,11 @@ static void fill_words(brf_image *img, const brf_record *rec, size_t at, size_t 
         {
             w->value = (uint16_t)w0;
             w->kind = BRF_W_RELATIVE;
+        }
+        else if (rec->control == BRF_LRP || rec->control == BRF_LRD)
+        {
+            w->value = (uint16_t)w0;
+            w->kind = rec->control == BRF_LRP ? BRF_W_PROGRAM : BRF_W_DATA;
         }
         else if (rec->control == BRF_REF)
         {
@@ -568,6 +584,10 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
      * may stand there (see BRF_SRL below). */
     int moved = 0;
     uint16_t loc = 0;
+    /* two-bank: 1 while the words go to the data area. The area being loaded is always
+     * img->words; the other one waits in img->dwords and the two are swapped at a change
+     * of mode (swap_area), and back at the END. */
+    int in_data = 0;
 
     memset(img, 0, sizeof *img);
     brf_reader_init(&r, data, len);
@@ -592,8 +612,19 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             break;
         case BRF_LF:
         case BRF_LR:
+        case BRF_LRP:
+        case BRF_LRD:
         case BRF_REF:
             n = 1;
+            break;
+        case BRF_PMO:
+        case BRF_DMO:
+            img->two_bank = 1;
+            if (in_data != (rec.control == BRF_DMO))
+            {
+                swap_area(img);
+                in_data = !in_data;
+            }
             break;
         case BRF_LNF:
             n = rec.nwords;
@@ -602,10 +633,22 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             n = w0;
             break;
         case BRF_SRL: /* see set_load_address; the check for moved words is behind this switch */
+            if (img->two_bank)
+            {
+                snprintf(why, why_size, "SRL in a two-bank unit: not built into the image loader");
+                return -1;
+            }
             loc = set_load_address(w0);
             moved = (size_t)loc != img->nwords;
             break;
         case BRF_AFR:
+            if (in_data)
+            {
+                snprintf(why, why_size,
+                         "AFR in data mode at byte %" PRIX64 "H: not built into the image loader",
+                         (uint64_t)rec.at);
+                return -1;
+            }
             if (apply_afr(img, rec.at, w0, w1, why, why_size) != 0)
             {
                 return -1;
@@ -617,8 +660,13 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             {
                 return -1;
             }
+            img->entries[img->nentries - 1].in_data = in_data;
             break;
         case BRF_END:
+            if (in_data)
+            {
+                swap_area(img); /* words is the program area again */
+            }
             if (!rec.checksum_ok)
             {
                 snprintf(why, why_size, "the checksum of the unit is wrong");
@@ -656,30 +704,51 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
 void brf_free_image(brf_image *img)
 {
     free(img->words);
+    free(img->dwords);
     free(img->entries);
     memset(img, 0, sizeof *img);
 }
 
-int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why_size)
+/* Compares one area of two images; `area` names it in the message. */
+static int same_words(const brf_word *aw, size_t an, const brf_word *bw, size_t bn,
+                      const char *area, char *why, size_t why_size)
 {
-    static const char *const kinds[] = {"plain", "relative", "external"};
+    static const char *const kinds[] = {"plain", "relative", "external", "program", "data"};
     size_t i;
-    for (i = 0; i < a->nwords && i < b->nwords; i++)
+    for (i = 0; i < an && i < bn; i++)
     {
-        const brf_word *x = &a->words[i];
-        const brf_word *y = &b->words[i];
+        const brf_word *x = &aw[i];
+        const brf_word *y = &bw[i];
         if (x->kind != y->kind || x->value != y->value || strcmp(x->name, y->name) != 0)
         {
-            snprintf(why, why_size, "word %" PRIo64 ": %s %06o %s, the other has %s %06o %s",
-                     (uint64_t)i, kinds[x->kind], (unsigned)x->value, x->name, kinds[y->kind],
-                     (unsigned)y->value, y->name);
+            snprintf(why, why_size, "%sword %" PRIo64 ": %s %06o %s, the other has %s %06o %s",
+                     area, (uint64_t)i, kinds[x->kind], (unsigned)x->value, x->name,
+                     kinds[y->kind], (unsigned)y->value, y->name);
             return 0;
         }
     }
-    if (a->nwords != b->nwords)
+    if (an != bn)
     {
-        snprintf(why, why_size, "%" PRIo64 " words, the other has %" PRIo64, (uint64_t)a->nwords,
-                 (uint64_t)b->nwords);
+        snprintf(why, why_size, "%s%" PRIo64 " words, the other has %" PRIo64, area, (uint64_t)an,
+                 (uint64_t)bn);
+        return 0;
+    }
+    return 1;
+}
+
+int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why_size)
+{
+    size_t i;
+    if (a->two_bank != b->two_bank)
+    {
+        snprintf(why, why_size, "%s unit, the other is a %s one",
+                 a->two_bank ? "a two-bank" : "a one-bank", b->two_bank ? "two-bank" : "one-bank");
+        return 0;
+    }
+    if (!same_words(a->words, a->nwords, b->words, b->nwords, a->two_bank ? "program area " : "",
+                    why, why_size) ||
+        !same_words(a->dwords, a->ndwords, b->dwords, b->ndwords, "data area ", why, why_size))
+    {
         return 0;
     }
     if (a->nentries != b->nentries)
@@ -692,7 +761,8 @@ int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why
     {
         const brf_entry *x = &a->entries[i];
         const brf_entry *y = &b->entries[i];
-        if (strcmp(x->name, y->name) != 0 || x->address != y->address || x->is_main != y->is_main)
+        if (strcmp(x->name, y->name) != 0 || x->address != y->address ||
+            x->is_main != y->is_main || x->in_data != y->in_data)
         {
             snprintf(why, why_size, "entry %s at %o, the other has %s at %o", x->name,
                      (unsigned)x->address, y->name, (unsigned)y->address);

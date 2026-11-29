@@ -1111,13 +1111,16 @@ static int command(parser *p)
     /* $SEPARATE-DATA ON: code and data for separate memory areas, an ND-100 run-time
      * option (RM 10984-10996). PLANC-100 F makes another object for it and the program
      * can no longer be loaded with the one-bank library ("Mixed one/two bank routines",
-     * probe CH01): refused for the ND-100. PLANC-500 G takes the line and writes the
-     * same object as without it, outside the module and inside (probes CMD01, CMD25
-     * against CMD10): nothing to do for the ND-500. */
+     * probe CH01). For the ND-100 the unit is marked two-bank (ir_unit.two_bank): the
+     * back end writes the data into the data area and the code into the program area
+     * (tests/oracle100 TB1, TB3 to TB6; docs/measurements/two-bank-nd100-2026-11-29.md).
+     * PLANC-500 G takes the line and writes the same object as without it, outside the
+     * module and inside (probes CMD01, CMD25 against CMD10): nothing to do for the
+     * ND-500. */
     case PLANC_CMD_SEPARATE_DATA:
         if (!command_is_off(t) && p->lay->machine == 100)
         {
-            fe_refuse(p->res, t, "$SEPARATE-DATA ON (a two-bank program for the ND-100)");
+            p->res->two_bank = 1;
         }
         next(p);
         return 1;

@@ -3903,6 +3903,15 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
         const ir_var *v = &u->vars[i];
         int64_t words = ((int64_t)v->size + 1) / 2;
         int64_t k;
+        /* a two-bank program (ir_unit.two_bank) with IMPORT or EXPORT of data: the names
+         * between two-bank modules were not measured (docs/measurements/
+         * two-bank-nd100-2026-11-29.md, "Not measured") */
+        if (u->two_bank && (v->external || v->exported) && v->after == after)
+        {
+            refuse(em, "an imported or exported data-element in a two-bank program "
+                       "($SEPARATE-DATA ON; not measured)");
+            return wrote;
+        }
         /* IMPORT: no room here, the data-element lies in another module (MA1 has no
          * word for gv; emit100_mod.inc) */
         if (v->external)
@@ -4004,6 +4013,31 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
     return wrote;
 }
 
+/*
+ * RULE: in a two-bank program ($SEPARATE-DATA ON, ir_unit.two_bank) the data-elements
+ * are written into the data area and take no words of the program area: they go into the
+ * assembler's data segment (`.data`), the code stays in the text segment. The address
+ * the routines and the main program count from is then the program area's own, which
+ * starts at 0 with the first routine. In a one-bank program the data-elements stand in
+ * the one area between the routines, and the words are counted there.
+ * WHY: PLANC-100 F writes the data-elements of TB1 in data mode (DMO, AFL 455, AFL 4,
+ * LNF 2) and the routine behind them in program mode from word 1 (PMO, LNF 6); the
+ * data-elements declared behind a routine (TB6, y behind sq) go into the data area too
+ * (tests/oracle100 TB1, TB6; docs/measurements/two-bank-nd100-2026-11-29.md).
+ * Returns the words of the program area the call took.
+ */
+static int64_t emit_data_part(emitter *em, uint32_t after, int64_t *placed)
+{
+    if (!em->unit->two_bank)
+    {
+        return emit_data(em, after, placed);
+    }
+    out(em, "\t.data\n");
+    (void)emit_data(em, after, placed);
+    out(em, "\t.text\n");
+    return 0;
+}
+
 static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
 {
     const ir_stmt *s;
@@ -4055,7 +4089,11 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
     new_item(em, IT_FRAME);
     insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
     insn(em, ".word %" PRIu64, (uint64_t)(rt->stack->size / 2u));
-    insn(em, ".word 0");
+    /* RULE: the word behind the length of the stack is 1 in a two-bank program, 0 in a
+     * one-bank one. WHY: PLANC-100 F writes 455, 1, 0 there in TB1 and TB3 to TB6 (the
+     * real listings, words 26-30 of TB1) and 455, 0, 0 in their one-bank twins TB2 and
+     * TB7. What 5INIT of PLANC-2BANK-F00 does with it was not read. */
+    insn(em, ".word %d", em->unit->two_bank ? 1 : 0);
     insn(em, ".word 0");
     array_entry(em); /* the arrays of the main program (emit100_arrays.inc) */
     if (em->sub_cum > 0)
@@ -4234,13 +4272,19 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
+    if (unit->two_bank)
+    {
+        /* the mark aout2brf reads to write the data segment in data mode and the text in
+         * program mode (src/brf/aout2brf.h, AOUT16_N_OPT) */
+        out(&em, "\t.stabs \"two-bank\",0x3c,0,0,0\n");
+    }
     names_at = em.len; /* -g: the .globl list of every name goes here (dbg_names) */
     if (em.dbg_src != NULL)
     {
         /* the source file of the line entries, in the form of ccom -g (N_SO 100, then the file) */
         out(&em, "\t.stabs \"%s\",100,0,0,Lgso\nLgso:\n\t.file \"%s\"\n", em.dbg_src, em.dbg_src);
     }
-    data_words = em.why ? 0 : emit_data(&em, 0, &placed);
+    data_words = em.why ? 0 : emit_data_part(&em, 0, &placed);
     /* the routines in the order of the source, straight after the data (BE01 460). A
      * routine inside a routine has no code of its own (ir.h, `outer`). Behind each
      * routine with a body come the data-elements declared behind it (emit_data). */
@@ -4271,14 +4315,18 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
             {
                 break;
             }
-            out(&em, "\t.space 8\n");
-            data_words = emit_main(&em, r, data_words + 8);
+            /* RULE: nine zero words in a two-bank program. WHY: PLANC-100 F writes AFL 11
+             * in program mode there in TB1 and TB3 to TB6, AFL 10 in their one-bank twins
+             * TB2 and TB7 (the real listings; TB1: MAIN at word 22 of the program area).
+             * What uses the ninth word is not known (BUGS.md nd100 D3). */
+            out(&em, "\t.space %d\n", unit->two_bank ? 9 : 8);
+            data_words = emit_main(&em, r, data_words + (unit->two_bank ? 9 : 8));
             if (!em.why)
             {
                 /* the front end counts the main program as a body: data-elements declared
                  * behind it stand behind it (probe EN7) */
                 bodies++;
-                data_words += emit_data(&em, bodies, &placed);
+                data_words += emit_data_part(&em, bodies, &placed);
             }
         }
         else if (!r->outer)
@@ -4287,7 +4335,7 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
             if (!r->external && !em.why)
             {
                 bodies++;
-                data_words += emit_data(&em, bodies, &placed);
+                data_words += emit_data_part(&em, bodies, &placed);
             }
         }
     }

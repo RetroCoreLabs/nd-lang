@@ -767,7 +767,7 @@ static void t_commands_that_change_code_fail_the_compile(void)
         {"$REAL-PRECISION\n", 0, 0},     /* CMD27: the real compiler answers "?" and stops */
         {"$DEBUG-MODE ON\n", 0, 1},      /* CMD05: DBG groups only */
         {"$SEPARATE-DATA ON\n", 0, 1},   /* CMD01: the same object */
-        {"$SEPARATE-DATA ON\n", 100, 0}, /* CH01: a two-bank object */
+        {"$SEPARATE-DATA ON\n", 100, 1}, /* CH01, TB1: a two-bank object, built (BUGS.md nd100 D49) */
         {"$SEPARATE-DATA OFF\n", 100, 1},
         {"$ND100-EXTENDED ON\n", 100, 0}, /* CH02: PERT, LEAV */
         {"$ND100-EXTENDED OFF\n", 100, 1},

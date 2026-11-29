@@ -4369,7 +4369,7 @@ then the ND-100 back end.
 - Not measured, refused by name in `reca_velem_binop`: such an element on the left of `/` or of a relation, MOD, a BYTES
   element as an operand, a record of one word as an operand; a store into an array in a record of one word.
 
-### D49 - A two-bank program ($SEPARATE-DATA ON) is refused on the ND-100 (OPEN, measured 2026-11-29)
+### D49 - A two-bank program ($SEPARATE-DATA ON) is refused on the ND-100 (FIXED 2026-11-29)
 
 PLANC-100 F compiles `tests/oracle100/TB1` (`$SEPARATE-DATA ON`), the BRF-LINKER loads it with
 `PLANC-2BANK-F00` and it prints the same as its one-bank twin `TB2` (`   7   8  14`). The real object writes
@@ -4379,7 +4379,20 @@ the data in data mode and the code in program mode, each with its own address co
 built. To close: the program and data mode groups in our BRF path (back end, `aout2brf`, `src/brf`), the load
 with `PLANC-2BANK-F00` in `e2e_nd100`, then TB1 the real object word for word. TB2 is SAME already.
 
-### D50 - An INTEGER4 as the argument of an INTEGER value parameter is refused on the ND-100 (OPEN)
+**Fixed 2026-11-29.** The front end marks the unit (`ir_unit.two_bank`); the ND-100 back end writes the
+data-elements and the texts into the assembler's data segment, the code into the text segment, nine zero words in
+front of the main program and 1 in the 5INIT block (`real-compiler-faults.md` 2.46), and the stab
+`.stabs "two-bank",0x3c,0,0,0`; `aout2brf` then writes DMO and the data, PMO and the code, a text address as LRP and
+a data address as LRD; `brf_load_image` loads the two areas apart (`brf_image.dwords`) and `imgcmp.py` does the
+same. TB1 and the new probes TB3 (records, a local array, a pointer), TB4 (strings, BYTES parameters), TB5 (a local
+BYTES, INTEGER4 data), TB6 (start values, data behind a routine, locals, two routines) are the real objects, and
+TB7, the one-bank twin of TB6, too; all are in `e2e_nd100`, loaded with `PLANC-2BANK-F00` in front of the runtime.
+ndlink is not in this path: it links ND-500 NRF; the ND-100 program is made by the real BRF-LINKER.
+Refused by name, not measured: IMPORT and EXPORT of data in a two-bank program, the table of a CASE there, an AFR
+in data mode and an SRL in a two-bank unit in the image loader; a program that makes monitor calls
+(`MON-CALL-2BANK`) and one bigger than a bank.
+
+### D50 - An INTEGER4 as the argument of an INTEGER value parameter is refused on the ND-100 (FIXED 2026-11-29)
 
 `tests/oracle100/BE05` line 100, `p(q)` with `INTEGER4 : q` and `ROUTINE VOID,VOID (INTEGER) : p(v)`. PLANC-100 F
 takes it without a message and passes the LOW word: right behind `q * b1 =: q` (a call of the library, then `STD I q`) it is
@@ -4387,6 +4400,11 @@ takes it without a message and passes the LOW word: right behind `q * b1 =: q` (
 in D. Ours refuses `a parameter that is not one word` (`emit100_routines.inc`). Not built because ours keeps no
 record of what A and D hold after a 32-bit store, and the form with q not in A,D was not measured. To close: a probe
 with q loaded from memory, then the rule.
+
+**Fixed 2026-11-29.** Probes `I4P1` to `I4P6` measured the rule (`real-compiler-faults.md` 2.47): the value is made
+in A,D as any 32-bit value - the back end's record of what the pair holds (`d_var`) already leaves out the load
+behind `STD I q` - then `COPY SD DA` and the one-word store. All six and BE05 are the real objects. Refused by name,
+not measured: the same inside a routine inside a routine.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

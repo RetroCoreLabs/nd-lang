@@ -618,6 +618,18 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29). Other register names (`B`, `L`, `TOS`) as data-element names are not measured. **Recorded:** `BUGS.md` A1.
 - **Ours:** not copied: the F and D registers with operators are still refused by name.
 
+### 2.46 A two-bank program has nine zero words in front of the main program and a 1 in the 5INIT block (ND-100)
+- **Real:** with `$SEPARATE-DATA ON` the data-elements and the texts (strings, OUTPUT formats) are written in data mode and the code in program mode, each area counted from its own first word. In front of the main program stand NINE zero words (`AFL 11`), where every one-bank object has eight (`AFL 10`); and the word behind the length of the stack in the block behind `JPL I (5INIT` is 1, where it is 0 in a one-bank object (`455, 1, 0` against `455, 0, 0`). The instructions are otherwise the same.
+- **Why strange:** the manual (RM 10984-10996) says only that code and data go into separate areas; neither the ninth word nor the 1 is written down, and what uses them is not known (`BUGS.md` nd100 D3 for the eight words).
+- **Probes:** `oracle100/TB1`, `TB3` to `TB6` (two-bank, loaded with `PLANC-2BANK-F00`) against `TB2` and `TB7` (their one-bank twins), 2026-11-29. A two-bank program loads with `PLANC-2BANK-F00` in front of `PLANC-1BANK-F00`: the one-bank library then takes nothing and the program file is the same. **Recorded:** `BUGS.md` nd100 D49, `docs/measurements/two-bank-nd100-2026-11-29.md`.
+- **Ours:** copied (`emit_data_part`, `print_texts`, `emit_unit` in `src/be-nd100`; `aout2brf` writes DMO/PMO, LRD/LRP).
+
+### 2.47 An INTEGER4 passed to an INTEGER value parameter loses its high word without a message (ND-100)
+- **Real:** `p(q)` with `INTEGER4 : q` and `ROUTINE VOID,VOID (INTEGER) : p(v)` compiles with 0 diagnostics; the value is made in A,D as any 32-bit value and the LOW word is passed: `COPY SD DA ; LDX ,B -176 ; STA ,X 6`. With q = 70000 the routine gets 4464 (70000 - 65536). When A,D already hold q (behind `STD I q`) nothing is loaded; else `LDD I q` or `LDD ,B d` first.
+- **Why strange:** a narrowing with no range check and no message; a reader of `p(q)` cannot see that the value is cut.
+- **Probes:** `oracle100/I4P1` to `I4P6` (behind a store of a constant, loaded from memory, behind a product, `q + 1`, a local, two calls in a row) and `BE05` line 100, 2026-11-29. **Recorded:** `BUGS.md` nd100 D50.
+- **Ours:** copied (`call_check_arg`, `call_args` in `src/be-nd100/emit100_routines.inc`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

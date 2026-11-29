@@ -737,6 +737,22 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         st->nback++;
         return 0;
     }
+    /* RULE: an INTEGER4 value as the argument of an INTEGER value parameter is taken
+     * without a message and the LOW word is passed: the value is made in A,D as any 32-bit
+     * value (LDD I q when the pair does not hold it already), then COPY SD DA (A := D) and
+     * the one-word store LDX ,B -176 ; STA ,X k (call_args).
+     * WHY: probes I4P1 to I4P6 (behind a store of a constant, loaded from memory, behind
+     * a product, q + 1, a local, two calls in a row) and BE05 line 100, the real objects
+     * (146115 COPY SD DA in each; BUGS.md nd100 D50).
+     * LIMIT: not inside a routine inside a routine (not measured). */
+    if (a->mode == IRA_VALUE && a->size == 2 && a->offset % 2u == 0 &&
+        a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 127u && a->e != NULL &&
+        a->e->size == 4 && !a->e->real && !rec_is_address(a->e, 1) && long_is_value(a->e) &&
+        !nested)
+    {
+        st->stored++;
+        return 0;
+    }
     /* a record parameter and a pointer got from ADDR are one word, an address, which
      * the intermediate form hands over in four bytes (emit100_rec.inc) */
     if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
@@ -892,6 +908,20 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
             em->block_at = 0;
             need_x(em);
             insn(em, "stf ,x %d", k);
+            st->stored++;
+            continue;
+        }
+        if (a->size == 2 && a->mode == IRA_VALUE && a->e != NULL && a->e->size == 4 &&
+            !a->e->real && !rec_is_address(a->e, 1) && !nested)
+        {
+            /* the low word of a 32-bit value (call_check_arg, BUGS.md nd100 D50) */
+            em->block_at = k;
+            long_eval(em, a->e);
+            em->block_at = 0;
+            insn(em, "copy sd da");
+            em->a_var = NULL;
+            need_x(em);
+            insn(em, "sta ,x %d", k);
             st->stored++;
             continue;
         }
@@ -1754,12 +1784,35 @@ static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir
 
 /* ---- one routine -------------------------------------------------------------------- */
 
+/*
+ * RULE: in a two-bank program (ir_unit.two_bank) the texts of a routine - the words of
+ * its strings and of its OUTPUT formats - go into the data area, behind what is there
+ * already, and take no words of the program area (routine_end).
+ * WHY: PLANC-100 F writes them in data mode behind the routine: the format word 044464
+ * of TB1 three times (LF in DMO, at data words 464 to 466), the strings 'abcdef',
+ * '1234', 'QRST' and the formats of TB4 (data words 464 to 474); the words of the code
+ * that reach them are LRD (tests/oracle100 TB1, TB4, the real listings).
+ * LIMIT: the table of a CASE (a word for each value, with the address of code) was not
+ * measured in a two-bank program and is refused there.
+ */
 static void print_texts(emitter *em)
 {
     size_t i;
+    int in_data = 0;
     for (i = em->first_text; i < ntexts; i++)
     {
         uint32_t k;
+        if (em->unit->two_bank && texts[i].table)
+        {
+            refuse(em, "the table of a CASE in a two-bank program ($SEPARATE-DATA ON; not "
+                       "measured)");
+            return;
+        }
+        if (em->unit->two_bank && !in_data)
+        {
+            out(em, "\t.data\n");
+            in_data = 1;
+        }
         if (texts[i].table)
         {
             /* the table of a CASE: the address of the group of each value (emit100_case.inc) */
@@ -1778,6 +1831,10 @@ static void print_texts(emitter *em)
             unsigned lo = k + 1 < texts[i].len ? (unsigned char)texts[i].text[k + 1] : 0u;
             out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
         }
+    }
+    if (in_data)
+    {
+        out(em, "\t.text\n");
     }
 }
 
@@ -1802,7 +1859,7 @@ static int64_t routine_end(const emitter *em, int64_t start)
             end = em->entries[i].addr + entry_words(em, &em->entries[i]);
         }
     }
-    for (i = em->first_text; i < ntexts; i++)
+    for (i = em->first_text; i < ntexts && !em->unit->two_bank; i++)
     {
         end += texts[i].table ? (int64_t)texts[i].len : ((int64_t)texts[i].len + 1) / 2;
     }

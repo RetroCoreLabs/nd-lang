@@ -44,8 +44,12 @@ typedef struct
     char *why;
     size_t why_size;
     unsigned ntext;
+    unsigned ndata; /* words of the data segment: only in a two-bank object */
     unsigned nsyms;
+    int two_bank;   /* a stab AOUT16_N_OPT "two-bank" (aout2brf.h) */
+    int in_data;    /* the words being written are the data segment's */
     size_t text_at;
+    size_t data_at;
     size_t rel_at;
     size_t sym_at;
     size_t str_at;
@@ -72,7 +76,6 @@ typedef struct
 static int read_header(conv *cv)
 {
     const uint8_t *obj = cv->obj;
-    unsigned ndata;
     unsigned nbss;
     unsigned nsymwords;
     unsigned nzp;
@@ -82,25 +85,22 @@ static int read_header(conv *cv)
         FAIL(cv, "not an nd100-as object file (the first word is not 407B)");
     }
     cv->ntext = rd16(obj + AOUT16_HDR_TEXT);
-    ndata = rd16(obj + AOUT16_HDR_DATA);
+    cv->ndata = rd16(obj + AOUT16_HDR_DATA);
     nbss = rd16(obj + AOUT16_HDR_BSS);
     nsymwords = rd16(obj + AOUT16_HDR_SYMS);
     nzp = rd16(obj + AOUT16_HDR_ZEROPAGE);
-    if (ndata != 0 || nbss != 0)
+    if (nbss != 0)
     {
-        FAIL(cv,
-             "the object has a data or bss segment (%u and %u words): only the text segment "
-             "is turned into BRF. A one-bank PLANC-100 unit is one area with data and code "
-             "in it, so the compiler writes everything into the text segment",
-             ndata, nbss);
+        FAIL(cv, "the object has a bss segment (%u words): PLANC-100 writes no such area", nbss);
     }
     if (nzp != 0)
     {
         FAIL(cv, "the object has a zero page (%u words)", nzp);
     }
     cv->text_at = AOUT16_HEADER_BYTES;
-    cv->rel_at = cv->text_at + ((size_t)AOUT16_WORD_BYTES * cv->ntext);
-    cv->sym_at = cv->rel_at + ((size_t)AOUT16_WORD_BYTES * cv->ntext);
+    cv->data_at = cv->text_at + ((size_t)AOUT16_WORD_BYTES * cv->ntext);
+    cv->rel_at = cv->data_at + ((size_t)AOUT16_WORD_BYTES * cv->ndata);
+    cv->sym_at = cv->rel_at + ((size_t)AOUT16_WORD_BYTES * (cv->ntext + cv->ndata));
     cv->nsyms = nsymwords / AOUT16_SYMBOL_WORDS; /* 8 bytes = 4 words each */
     cv->str_at = cv->sym_at + ((size_t)AOUT16_SYMBOL_BYTES * cv->nsyms);
     if (cv->str_at + AOUT16_STRING_FIRST_NAME > cv->len)
@@ -124,7 +124,8 @@ static int read_symbols(conv *cv)
     unsigned i;
 
     cv->syms = (sym *)calloc(cv->nsyms ? cv->nsyms : 1u, sizeof *cv->syms);
-    cv->run = (uint16_t *)malloc((cv->ntext ? cv->ntext : 1u) * sizeof *cv->run);
+    cv->run = (uint16_t *)malloc((cv->ntext + cv->ndata ? cv->ntext + cv->ndata : 1u) *
+                                 sizeof *cv->run);
     if (cv->syms == NULL || cv->run == NULL)
     {
         FAIL(cv, "out of memory");
@@ -165,6 +166,14 @@ static int read_symbols(conv *cv)
         {
             cv->nmoved++; /* looked up by name where the entry is written */
         }
+        else if (syms[i].type == AOUT16_N_OPT)
+        {
+            if (strcmp(syms[i].name, AOUT16_OPT_TWO_BANK) != 0)
+            {
+                FAIL(cv, "the option stab \"%s\" is not known", syms[i].name);
+            }
+            cv->two_bank = 1;
+        }
         else if ((syms[i].type & 0xffu) == AOUT16_N_SO || (syms[i].type & 0xffu) == AOUT16_N_SOL ||
                  (syms[i].type & 0xffu) == AOUT16_N_SLINE || syms[i].type == AOUT16_N_STSYM ||
                  syms[i].type == AOUT16_N_FUN || syms[i].type == AOUT16_N_LSYM)
@@ -182,6 +191,14 @@ static int read_symbols(conv *cv)
             FAIL(cv, "the global symbol %s is not in the text segment (type %XH)", syms[i].name,
                  syms[i].type);
         }
+    }
+    if (cv->ndata != 0 && !cv->two_bank)
+    {
+        FAIL(cv,
+             "the object has a data segment (%u words) but no two-bank stab: a one-bank "
+             "PLANC-100 unit is one area with data and code in it, so the compiler writes "
+             "everything into the text segment",
+             cv->ndata);
     }
     return 0;
 }
@@ -254,12 +271,15 @@ static int emit_entry(conv *cv, unsigned s, unsigned i)
     return 0;
 }
 
-/* Turns text word i into a loaded word, a LR group or a REF group. */
+/* Turns word i of the text, or of the data segment when cv->in_data is set, into a loaded
+ * word, a LR (LRP, LRD) group or a REF group. */
 static int emit_text_word(conv *cv, unsigned i)
 {
     const uint8_t *obj = cv->obj;
-    unsigned word = rd16(obj + cv->text_at + ((size_t)AOUT16_WORD_BYTES * i));
-    unsigned rel = rd16(obj + cv->rel_at + ((size_t)AOUT16_WORD_BYTES * i));
+    size_t from = cv->in_data ? cv->data_at : cv->text_at;
+    unsigned relno = cv->in_data ? cv->ntext + i : i; /* the relocation words: text, then data */
+    unsigned word = rd16(obj + from + ((size_t)AOUT16_WORD_BYTES * i));
+    unsigned rel = rd16(obj + cv->rel_at + ((size_t)AOUT16_WORD_BYTES * relno));
     unsigned kind = rel & AOUT16_REL_MASK;
 
     if (rel == 0 || (rel & AOUT16_REL_8))
@@ -267,7 +287,7 @@ static int emit_text_word(conv *cv, unsigned i)
         /* An instruction whose displacement is the distance to a label in the text
          * (lda label, jmp label): the distance does not change when the unit is moved,
          * so the word is loaded as it is. Against anything else it cannot be right. */
-        if ((rel & AOUT16_REL_8) && kind != AOUT16_REL_TEXT)
+        if ((rel & AOUT16_REL_8) && (kind != AOUT16_REL_TEXT || cv->in_data))
         {
             FAIL(cv,
                  "text word %oB: an 8-bit displacement relocated against something "
@@ -282,7 +302,20 @@ static int emit_text_word(conv *cv, unsigned i)
     if (kind == AOUT16_REL_TEXT)
     {
         uint16_t v = (uint16_t)(word + 1u); /* see aout2brf.h: the linker takes 1 off */
-        brf_group(&cv->w, BRF_LR, &v, 1);
+        /* two-bank: the address of a word of the program area, LRP (aout2brf.h) */
+        brf_group(&cv->w, cv->two_bank ? BRF_LRP : BRF_LR, &v, 1);
+    }
+    else if (kind == AOUT16_REL_DATA && cv->two_bank)
+    {
+        /* the assembler counts a data address from the start of the text: the data
+         * segment's word k is ntext + k; LRD counts the first word of the data area as 1 */
+        uint16_t v = (uint16_t)(word - cv->ntext + 1u);
+        if (word < cv->ntext || word > cv->ntext + cv->ndata)
+        {
+            FAIL(cv, "word %oB holds the data address %oB, which is not in the data segment", i,
+                 word);
+        }
+        brf_group(&cv->w, BRF_LRD, &v, 1);
     }
     else if (kind == AOUT16_REL_UNDEXT)
     {
@@ -323,6 +356,24 @@ static int write_unit(conv *cv)
     unsigned s;
 
     brf_begin_unit(&cv->w, 1); /* LONGF: 7-character names, as PLANC-100 writes them */
+    if (cv->two_bank)
+    {
+        /* the data area first, in data mode, then the program area in program mode, each
+         * counted from its own first word (aout2brf.h) */
+        brf_group(&cv->w, BRF_DMO, NULL, 0);
+        cv->in_data = 1;
+        for (i = 0; i < cv->ndata; i++)
+        {
+            if (emit_text_word(cv, i) != 0)
+            {
+                return -1;
+            }
+        }
+        brf_load_words(&cv->w, cv->run, cv->nrun);
+        cv->nrun = 0;
+        cv->in_data = 0;
+        brf_group(&cv->w, BRF_PMO, NULL, 0);
+    }
     for (i = 0; i <= cv->ntext; i++)
     {
         /* the entries that stand at this address */

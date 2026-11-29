@@ -12491,6 +12491,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     lw->unit = fe_alloc(res, sizeof *lw->unit);
     memset(lw->unit, 0, sizeof *lw->unit);
     lw->unit->module = res->tokens[module->tok + 1].text;
+    lw->unit->two_bank = res->two_bank;
 
     lower_exports(lw, module);
     check_imports(lw, module);

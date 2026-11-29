@@ -84,6 +84,12 @@ static const char *const must[] = {
     /* $DATE (BUGS.md B6): the real objects hold "JUNE 8, 1988", the date of the SINTRAN
      * clock of the oracle machine; main sets SOURCE_DATE_EPOCH to that day for the compile */
     "DT01", "DT02", "DT03",
+    /* two-bank programs ($SEPARATE-DATA ON, BUGS.md nd100 D49): the data in data mode, the
+     * code in program mode, loaded with PLANC-2BANK-F00 in front of the runtime (the
+     * one-bank runtime behind it then takes nothing: measured, TB1 the same program file);
+     * TB2 and TB7 are the one-bank twins of TB1 and TB6 */
+    "TB1%PLANC-2BANK-F00", "TB2", "TB3%PLANC-2BANK-F00", "TB4%PLANC-2BANK-F00",
+    "TB5%PLANC-2BANK-F00", "TB6%PLANC-2BANK-F00", "TB7",
     /* routines with parameters, an in-value, a WRITE parameter, an out-value, and a call
      * inside the number of OUTPUT, written so that nothing depends on what the real
      * compiler remembers from the statement before */
@@ -874,13 +880,57 @@ enum prog_layout
 #define PROG_HEADER_WORD(file, w)                                                                  \
     ((((size_t)(file)[(w) * PROG_WORD_BYTES]) << 8) | (file)[(w) * PROG_WORD_BYTES + 1])
 
-/* 1 if the two program files have the same header and the same program words. */
-static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, size_t nb,
-                     char *why, size_t why_size)
+/*
+ * THE NAME IN A TWO-BANK PROGRAM FILE. In a two-bank program (header word 4 is not 177777)
+ * the BRF-LINKER writes the name of the program file, then an apostrophe, into the nine zero
+ * words the compiler leaves in front of the main program (AFL 11; real-compiler-faults.md
+ * 2.46), high byte first: the file TB1 has "TB1'" at words 11 to 12 of the program bank, the
+ * file RTB1 made from the same object "RTB1'" (measured 2026-11-29: the two files differ in
+ * those bytes and nowhere else). The block ends at the start address (header word 0). The
+ * one-bank files have no such text. prog_name_ok checks that the block holds the file's own
+ * name, the apostrophe and zero bytes, so that two files of different names can be compared.
+ */
+enum
+{
+    PROG_NAME_BLOCK_WORDS = 9
+};
+
+/* 1 if the name block of the two-bank program file `f` holds `name`, an apostrophe and zeros;
+ * `at` gets the byte offset of the block in the file. */
+static int prog_name_ok(const unsigned char *f, size_t n, const char *name, size_t *at)
+{
+    size_t start = PROG_HEADER_WORD(f, PROG_WORD_START);
+    size_t len = strlen(name);
+    size_t i;
+    if (start < PROG_NAME_BLOCK_WORDS ||
+        PROG_HEADER_BYTES + (PROG_WORD_BYTES * start) > n || len + 1 > PROG_NAME_BLOCK_WORDS * 2)
+    {
+        return 0;
+    }
+    *at = PROG_HEADER_BYTES + (PROG_WORD_BYTES * (start - PROG_NAME_BLOCK_WORDS));
+    for (i = 0; i < PROG_NAME_BLOCK_WORDS * 2u; i++)
+    {
+        unsigned char want = i < len ? (unsigned char)name[i] : i == len ? (unsigned char)'\'' : 0;
+        if (f[*at + i] != want)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* 1 if the two program files have the same header and the same program words; in a
+ * two-bank file the data bank too (at byte PROG_BANK2_AT + 200H, from its first to its last
+ * address, header words 4 and 5), and the name block holds each file's own name (name_a,
+ * name_b: the names of the program files). */
+static int same_prog(const unsigned char *a, size_t na, const char *name_a, const unsigned char *b,
+                     size_t nb, const char *name_b, char *why, size_t why_size)
 {
     size_t upper;
     size_t end;
     size_t i;
+    size_t name_at = 0;
+    size_t name_end = 0;
     if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES)
     {
         snprintf(why, why_size, "a program file shorter than its header");
@@ -895,6 +945,18 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
             return 0;
         }
     }
+    if (PROG_HEADER_WORD(a, PROG_WORD_BANK2_FIRST) != 0xffffu)
+    {
+        size_t at_b = 0;
+        if (!prog_name_ok(a, na, name_a, &name_at) || !prog_name_ok(b, nb, name_b, &at_b) ||
+            at_b != name_at)
+        {
+            snprintf(why, why_size, "the name block in front of the main program does not hold "
+                                    "%s' and %s'", name_a, name_b);
+            return 0;
+        }
+        name_end = name_at + (PROG_NAME_BLOCK_WORDS * 2u);
+    }
     upper = PROG_HEADER_WORD(a, PROG_WORD_BANK1_LAST); /* header word 3: the last address used */
     end = PROG_HEADER_BYTES + PROG_WORD_BYTES * (upper + 1);
     if (end > na || end > nb)
@@ -904,11 +966,36 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
     }
     for (i = PROG_HEADER_BYTES; i < end; i++)
     {
+        if (i >= name_at && i < name_end)
+        {
+            continue; /* checked by prog_name_ok above */
+        }
         if (a[i] != b[i])
         {
             snprintf(why, why_size, "word %" PRIo64 " differs",
                      (uint64_t)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
             return 0;
+        }
+    }
+    if (PROG_HEADER_WORD(a, PROG_WORD_BANK2_FIRST) != 0xffffu)
+    {
+        size_t first = PROG_HEADER_WORD(a, PROG_WORD_BANK2_FIRST);
+        size_t last = PROG_HEADER_WORD(a, PROG_WORD_BANK2_LAST);
+        size_t from = PROG_BANK2_AT + PROG_HEADER_BYTES + (PROG_WORD_BYTES * first);
+        end = PROG_BANK2_AT + PROG_HEADER_BYTES + (PROG_WORD_BYTES * (last + 1));
+        if (last < first || end > na || end > nb)
+        {
+            snprintf(why, why_size, "a program file shorter than its data bank says");
+            return 0;
+        }
+        for (i = from; i < end; i++)
+        {
+            if (a[i] != b[i])
+            {
+                snprintf(why, why_size, "data bank word %" PRIo64 " differs",
+                         (uint64_t)((i - PROG_BANK2_AT - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
+                return 0;
+            }
         }
     }
     return 1;
@@ -1208,7 +1295,7 @@ static void check_run(const char *probe, result *r)
     if (po && pr && pg)
     {
         /* the real object, loaded now, must give the checked-in real program file */
-        if (!same_prog(pr, npr, pg, npg, why, sizeof why))
+        if (!same_prog(pr, npr, rname, pg, npg, name, why, sizeof why))
         {
             char keep[300];
             snprintf(keep, sizeof keep, "%s", why);
@@ -1220,7 +1307,7 @@ static void check_run(const char *probe, result *r)
         }
         else
         {
-            r->prog_same = same_prog(po, npo, pr, npr, why, sizeof why);
+            r->prog_same = same_prog(po, npo, oname, pr, npr, rname, why, sizeof why);
             if (!r->prog_same && r->brf_same)
             {
                 snprintf(r->note, sizeof r->note, "program file: %s", why);
