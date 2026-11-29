@@ -21,14 +21,14 @@ Both servers answered "Method not found" to signature help, folding, formatting,
 search; `npl --lsp` also to find references and rename. Updated 2026-11-29: PLANC find references and rename; later the
 same day PLANC completion and signature help; NPL find references, rename and semantic colouring; MAC and MAC listing
 outline, go to definition and find references, MAC rename and errors while typing; go to definition, find references,
-rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 817 checks, 0 failed).
+rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 checks, 0 failed). MAC and assembly completion: run-tests.js and asm-checks.js check that the words and the labels or symbols of LINES.mac, LINES.nd100-g.s and LINES.nd500-g.s are offered, each once.
 
 | Feature | NPL | PLANC | MAC | MAC listing | nd100asm | nd500asm | ND C |
 |---|---|---|---|---|---|---|---|
 | Syntax colouring | partial: 2 probes wrong (test FAILS) | yes, no test | yes | yes, no test | yes | yes | VS Code's own C grammar (not ours, not measured) |
 | Errors while typing | yes | yes | yes (our mac) | no | yes (nd100-as) | yes (nd500-as) | partial: on save / view open only |
 | Hover | yes (server + extension words) | yes (server); extension keyword hover not really tested | yes | yes | yes | yes | no (ours) |
-| Completion | yes | yes | no | no | no | no | no (ours) |
+| Completion | yes | yes | yes (commands, permanent symbols, symbols of the file) | no | yes (assembler words, labels) | yes (assembler words, labels) | no (ours) |
 | Signature help | no | yes | no | no | no | no | no |
 | Go to definition | yes | yes | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no (ours) |
 | Find references | yes (open document only) | yes (open document only) | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no |

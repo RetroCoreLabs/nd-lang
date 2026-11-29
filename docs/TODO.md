@@ -71,8 +71,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] B6 The same editor features in every ND language (`docs/editor-features.md`, the measured table): find references
       and rename in ND C (the others: in one file or the open document only; the MAC listing has no rename, see
       docs/editor-features.md); signature help everywhere but PLANC; workspace symbols and formatting everywhere; PLANC
-      quick fixes; errors while typing in the MAC listing and in ND C (now on save only); completion everywhere but
-      NPL and PLANC; ND C: go to definition and outline.
+      quick fixes; errors while typing in the MAC listing and in ND C (now on save only); completion in the MAC listing and ND C; ND C: go to definition and outline.
 - [ ] B3 The ND-100 listing with addresses beside the PLANC (and C) source. Neither assembler prints a listing: nd500-as
       and nd100-as only write a line-to-address map with `-am`. The ND-500 listing is built from that map and the object
       (`vscode-npl/src/asmlisting.ts`). The ND-100 map is 13 lines early (on `vscode-npl/tests/data/planc/LINES.nd100-g.s`
