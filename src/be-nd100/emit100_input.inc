@@ -184,9 +184,8 @@ static void input_value(emitter *em, const ir_expr *e)
  *     LDA (d) ; STA ,X 12 ; JPL I (5INRE ; JPL I (5ERET
  * Nothing is stored behind the call (no word for A, as 5INI4 has). With "000012.625" typed
  * at 'F10.3' the program prints 12.625 (NIN8.out).
- * LIMIT: a REAL8 of the module only; a REAL (NIN5: the program did not come back to SINTRAN
- * on the oracle machine), a local, an element and a component are refused by name (BUGS.md
- * nd100 D46). */
+ * LIMIT: a REAL8 of the module only; a local, an element and a component are refused by
+ * name (BUGS.md nd100 D46). A REAL: input_real below. */
 static void input_real8(emitter *em, const ir_stmt *s)
 {
     const ir_expr *place = s->e2;
@@ -206,4 +205,69 @@ static void input_real8(emitter *em, const ir_stmt *s)
     insn(em, "sta ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5INRE"));
     error_exit(em, s->handler);
+}
+
+/* INPUT of a number into a REAL data-element of the module (NIN5 503-535, NIN9, NINA; the code
+ * is BRF-LINKER's LIST-BRF-CODE). The REAL is first made a REAL8 in the stack element exactly
+ * as for OUTPUT of it (statement_output_real), 5INRE reads into those four words, and the
+ * REAL8 is made a REAL again and stored:
+ *     SAA 1 ; LDX ,B -176 ; STA ,X 6 ; SAA 3 ; SWAP CLD SA DD ; LDT * ; STF ,X 7
+ *     LDF I g ; JPL I (5RCVD ; JPL I (5ERET
+ *     COPY SA DX ; LDF ,X 0 ; STF ,B -172 ; LDA ,X 3 ; STA ,B -167
+ *     COPY SB DA ; AAA -172 ; LDX ,B -176 ; STA ,X 12 ; JPL I (5INRE ; JPL I (5ERET
+ *     STA ,B -166                  A, the number of characters read, behind the four words
+ *     LDX ,B -176 ; LDA ,X 12 ; JPL I (5DCVR ; JPL I (5ERET ; STF I g
+ * The old value of g is read and made a REAL8 although 5INRE writes over it. An INPUT of a
+ * REAL leaves nothing of its line for the next INPUT: the next one waits for a new line
+ * (NINB; docs/real-compiler-faults.md). With "0012.500" and "+1.25000E+01" typed as two
+ * lines NIN5 prints 12.500 twice.
+ * LIMIT: a REAL of the module only; a local, an element, a component and the value of INPUT
+ * are refused by name (BUGS.md nd100 D46). */
+static void input_real(emitter *em, const ir_stmt *s)
+{
+    const ir_expr *place = s->e2;
+    int d;
+    int t;
+    if (place == NULL || place->real != IR_REAL_F || place->size != 6 ||
+        !input_module_var(place))
+    {
+        refuse(em, "INPUT on the ND-100 into a REAL that is not a data-element of the module "
+                   "(not measured, BUGS.md nd100 D46)");
+        return;
+    }
+    output_head(em, s);
+    if (em->why)
+    {
+        return;
+    }
+    em->block_at = X_PARAM + 4;
+    real_eval(em, place);
+    em->block_at = 0;
+    ref(em, "jpl i", library(em, "5RCVD"));
+    error_exit(em, s->handler);
+    d = slot_get(em, 4);
+    insn(em, "copy sa dx");
+    insn(em, "ldf ,x 0");
+    insn(em, "stf ,b %d", d);
+    insn(em, "lda ,x 3");
+    insn(em, "sta ,b %d", d + 3);
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", d);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5INRE"));
+    error_exit(em, s->handler);
+    if (em->why)
+    {
+        return;
+    }
+    t = slot_get(em, 1);
+    insn(em, "sta ,b %d", t);
+    need_x(em);
+    insn(em, "lda ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5DCVR"));
+    error_exit(em, s->handler);
+    ref(em, "stf i", address_of(em, place->var));
+    slot_free(em, t);
+    slot_free(em, d);
 }

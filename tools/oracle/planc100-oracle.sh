@@ -187,7 +187,8 @@ fi
 # libraries must be on the pack. U_LIBS and U_NORUN hold them per argument.
 # A last field "%in=TEXT" is the text typed at THIS program after it starts, as ORACLE_INPUT
 # is for every program of the run (and in its place): "NIN1.PLNC%%in=21" for a program that
-# reads with INPUT and loads no library of its own. TEXT may hold no "%". U_INPUT holds it.
+# reads with INPUT and loads no library of its own. TEXT may hold no "%"; a "|" in it ends a
+# line ("%in=0012.500|+1.25000E+01" types two lines). U_INPUT holds it.
 ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=(); U_LIBS=(); U_NORUN=(); U_INPUT=()
 for s in "${SRCS[@]}"; do
     up=""; un=""; uk=""; first=1
@@ -909,7 +910,12 @@ for n in "${NAMES[@]}"; do
         fi
         send "$n"
         # the text typed at this program: its "%in=TEXT" field, else ORACLE_INPUT
-        if [ -n "${U_INPUT[$i]}" ]; then sleep 0.5; printf '%s\r' "${U_INPUT[$i]}" >&3; fi
+        # each "|" ends a line: "0012.500|+1.25000E+01" is two lines, each typed after half a
+        # second (an INPUT of a REAL leaves nothing of its line for the next INPUT: NINB)
+        if [ -n "${U_INPUT[$i]}" ]; then
+            IFS='|' read -r -a in_lines <<< "${U_INPUT[$i]}"
+            for in_line in "${in_lines[@]}"; do sleep 0.5; printf '%s\r' "$in_line" >&3; done
+        fi
         if wait_prompt "@" "$RUN_TIMEOUT"; then
             S_RUN[$i]="run: ok"
         else

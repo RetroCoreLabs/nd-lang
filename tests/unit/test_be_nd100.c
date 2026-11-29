@@ -187,6 +187,33 @@ static void t_input_real8(void)
 }
 
 /* What was not measured is refused by name (BUGS.md nd100 D46). */
+/* INPUT of a REAL of the module (tests/oracle100 NIN5 503-535): the REAL made a REAL8 in the
+ * stack element, 5INRE, the count behind the four words, then 5DCVR and STF I g. */
+static void t_input_real(void)
+{
+    const char *why = NULL;
+    char *text = probe_text("NIN5");
+    char *as;
+    CHECK(text != NULL);
+    if (!text)
+    {
+        return;
+    }
+    as = compile100("NIN5", text, &why);
+    free(text);
+    CHECK(as != NULL);
+    if (!as)
+    {
+        return;
+    }
+    CHECK(strstr(as, "\tldf i Lp2\n\tjpl i Lp3\n\tjpl i Lp4\n\tcopy sa dx\n\tldf ,x 0\n"
+                     "\tstf ,b -122\n\tlda ,x 3\n\tsta ,b -119\n\tcopy sb da\n\taaa -122\n"
+                     "\tldx ,b -126\n\tsta ,x 10\n\tjpl i Lp5\n\tjpl i Lp4\n\tsta ,b -118\n"
+                     "\tldx ,b -126\n\tlda ,x 10\n\tjpl i Lp6\n\tjpl i Lp4\n\tstf i Lp2\n") != NULL);
+    CHECK(strstr(as, "Lp5:\t.word _5INRE\n") != NULL && strstr(as, "Lp6:\t.word _5DCVR\n") != NULL);
+    free(as);
+}
+
 static void t_input_refused(void)
 {
     static const char *const src[] = {
@@ -194,8 +221,8 @@ static void t_input_refused(void)
          * data-element only) */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : a(0:3)\nINTEGER : i\n"
         "PROGRAM : main\nINISTACK stack\nINPUT(1,'I4',a(i + 1))\nENDROUTINE\nENDMODULE\n",
-        /* a REAL */
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\n"
+        /* a local REAL (NIN5 measured a REAL of the module only) */
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\nREAL : r\n"
         "INISTACK stack\nINPUT(1,'F8.3',r)\nENDROUTINE\nENDMODULE\n",
         /* the value inside an expression */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : n, g\nPROGRAM : main\n"
@@ -519,6 +546,7 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.input_elem", t_input_elem},
                                      {"be_nd100.input_int4", t_input_int4},
                                      {"be_nd100.input_real8", t_input_real8},
+                                     {"be_nd100.input_real", t_input_real},
                                      {"be_nd100.input_refused", t_input_refused},
                                      {"be_nd100.file_open", t_file_open},
                                      {"be_nd100.file_close", t_file_close},

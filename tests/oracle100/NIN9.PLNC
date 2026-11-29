@@ -1,0 +1,10 @@
+MODULE nin9
+% INPUT of a REAL, the F form alone
+INTEGER ARRAY : stack(0:300)
+REAL : g
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'F8.3',g)
+  OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE

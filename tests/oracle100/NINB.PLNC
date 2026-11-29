@@ -1,0 +1,13 @@
+MODULE ninb
+% INPUT of a REAL and then of an INTEGER from the same line
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'F8.3',g)
+  INPUT(1,'I4',n)
+  OUTPUT(1,'F8.3',g)
+  OUTPUT(1,'I6',n)
+ENDROUTINE
+ENDMODULE

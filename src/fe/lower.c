@@ -7423,8 +7423,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             /* ND-100: a 16-bit INTEGER or an element of an INTEGER ARRAY, and an INTEGER4,
              * read by 5INI4 (tests/oracle100 NIN1, NIN3, NIN4, NIN6, NIN7); a REAL8 read by
-             * 5INRE (NIN8). A REAL (NIN5 did not come back on the oracle machine) and a
-             * BOOLEAN were not measured (BUGS.md nd100 D46). */
+             * 5INRE (NIN8), a REAL through a REAL8 and 5INRE (NIN5, NIN9, NINA). A BOOLEAN
+             * was not measured (BUGS.md nd100 D46). */
             const fe_type *bt = base->sym->type;
             if (bt && val->kind == N_INDEX)
             {
@@ -7432,7 +7432,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
             }
             if (v->is_bool || !bt ||
                 !(((v->size == 2 || v->size == 4) && !v->real && bt->kind == TY_INTEGER) ||
-                  (v->size == 8 && v->real == IR_REAL_D)))
+                  (v->size == 8 && v->real == IR_REAL_D) ||
+                  (v->size == 6 && v->real == IR_REAL_F && bt->kind == TY_REAL)))
             {
                 refuse(lw, val, "INPUT on the ND-100 into a place that is not a 16-bit "
                                 "INTEGER or a BYTES (not measured, BUGS.md nd100 D46)");

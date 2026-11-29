@@ -4279,10 +4279,14 @@ are the real object, 21 open (all written differences held to exact places), `do
 output equal): INPUT into an element of an INTEGER ARRAY of the module with a constant or a
 data-element as the index (`LDX I i ; STA ,X I ia`, `SAX 1 ; STA ,X I ia`), into an INTEGER4 of the
 module (`LDD ,X 12 ; STD I q`), and into a REAL8 of the module (`LDA (d) ; STA ,X 12 ; JPL I (5INRE`,
-nothing stored behind it). INPUT of a REAL (probe NIN5, 'F8.3' and 'E12.5', typed
-`0012.500+1.25000E+01`): the real program did not come back to SINTRAN within 60 s on the oracle
-machine, so it is not measured and stays refused; a probe with one INPUT per line of text is the next
-try. The probe text must hold no blank (the oracle script splits its arguments on blanks).
+nothing stored behind it). The probe text must hold no blank (the oracle script splits its arguments
+on blanks).
+
+**INPUT of a REAL built 2026-11-29** (probes NIN5, NIN9, NINA, NINB, in `e2e_nd100`; objects and
+output equal): into a REAL of the module, through a REAL8 in the stack element as for OUTPUT of it,
+5INRE, then 5DCVR and `STF I g` (`input_real`). Why NIN5 never came back before: after an INPUT of a
+REAL the next INPUT waits for a new line (NINB; `real-compiler-faults.md` 3.19), and the oracle
+script typed one line only. `planc100-oracle.sh` now takes `|` in `%in=` as the end of a line.
 
 Built (`src/be-nd100/emit100_input.inc`), the object and program file equal the real PLANC-100 F's and the output is the same
 (`e2e_nd100`, probes `tests/oracle100` NIN1 to NIN4; each is run with its own typed text, the field `%in=TEXT` of
@@ -4294,8 +4298,8 @@ Built (`src/be-nd100/emit100_input.inc`), the object and program file equal the 
 - The value of INPUT stored straight into a data-element of the module (`INPUT(...) =: got`, the form of T0407 and T0811).
 
 Refused by name, because no probe measured them (front end `lower_input` or the back end): INPUT into an element, a
-component, a part of a BYTES, a parameter, an imported data-element; INPUT of a REAL, an INTEGER4 or a BOOLEAN (RP03 holds
-`F8.3` and `E12.5` forms; the library routine and its words were not read); the value of INPUT anywhere but stored into a
+component, a part of a BYTES, a parameter, an imported data-element; INPUT of a BOOLEAN, and of a REAL that is not a
+data-element of the module; the value of INPUT anywhere but stored into a
 data-element of the module (inside an expression, into a local); the value of OUTPUT on the ND-100. To close: a probe per
 form through `planc100-oracle.sh` with `%in=`, then the code.
 

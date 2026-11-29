@@ -1,0 +1,10 @@
+MODULE nina
+% INPUT of a REAL, the E form alone
+INTEGER ARRAY : stack(0:300)
+REAL : h
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'E12.5',h)
+  OUTPUT(1,'F8.3',h)
+ENDROUTINE
+ENDMODULE

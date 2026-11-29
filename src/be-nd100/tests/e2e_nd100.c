@@ -591,6 +591,10 @@ static const char *const must_object[] = {
     /* an element of an INTEGER ARRAY (NIN6), an INTEGER4 (NIN7, 5INI4 then STD I q) and a
      * REAL8 (NIN8, its address to 5INRE) */
     "NIN6%%in=00210034", "NIN7%%in=001701234567", "NIN8%%in=000012.625",
+    /* a REAL through a REAL8 and 5INRE (NIN5, NIN9, NINA); an INPUT of a REAL leaves nothing
+     * of its line for the next one, so the text is two lines ("|", planc100-oracle.sh; NINB) */
+    "NIN5%%in=0012.500|+1.25000E+01", "NIN9%%in=0012.500", "NINA%%in=+1.25000E+01",
+    "NINB%%in=0012.500|0034", "NINC%%in=00340012.500",
     /* the divisor taken from A behind SAD SHR 20, as PLANC-100 F does (BUGS.md nd100 D12) */
     "RC04", "RC03", "ELA"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of

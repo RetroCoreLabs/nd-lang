@@ -900,6 +900,7 @@ static void input_int(emitter *em, const ir_stmt *s, int value);
 static void input_text(emitter *em, const ir_stmt *s);
 static void input_value(emitter *em, const ir_expr *e);
 static void input_real8(emitter *em, const ir_stmt *s);
+static void input_real(emitter *em, const ir_stmt *s);
 
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
@@ -3450,6 +3451,9 @@ static void statement(emitter *em, const ir_stmt *s)
         break;
     case IRS_INPUT_INT:
         input_int(em, s, 0); /* emit100_input.inc */
+        break;
+    case IRS_INPUT_REAL:
+        input_real(em, s); /* emit100_input.inc; a REAL8 is taken by r8_statement first */
         break;
     case IRS_INPUT_TEXT:
         input_text(em, s); /* emit100_input.inc */

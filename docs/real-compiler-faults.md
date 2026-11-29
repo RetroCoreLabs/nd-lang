@@ -742,6 +742,17 @@ produce. Only a set constant (`dset (tue) =: gs`) may stand first in such a list
 the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/inner-block-2026-10-18.md`.
 **Ours:** copies the first message and the cascade of a plain type word; the ARRAY and POINTER messages are open.
 
+### 3.19 INPUT of a REAL leaves nothing of its line for the next INPUT, and reads the old value first (ND-100, PLANC-100 F with PLANC-1BANK)
+- **Real:** two INPUTs of INTEGERs or of an INTEGER and then a REAL read one typed line one after the other
+  (`NIN3`, `NINC`: `00340012.500` gives 34 and 12.500). After an INPUT of a REAL the next INPUT does not go on in the
+  same line: `INPUT(1,'F8.3',g) ; INPUT(1,'I4',n)` with `0012.5000034` typed waits for a new line (`NINB`, the
+  program was stopped after 60 s with `USER BREAK AT 11127B`); with the two numbers typed as two lines it prints
+  12.500 and 34. The same made `NIN5` (two REALs on one line) look as if it never ended. The manual does not say
+  that a REAL ends the line. The compiler also loads the old value of the REAL and makes a REAL8 of it (`LDF I g ;
+  JPL I (5RCVD`) before 5INRE writes over the four words (`NIN5` 512-535).
+- **Ours:** writes the same code (`input_real` in `src/be-nd100/emit100_input.inc`); what is typed is the library's
+  business. The oracle script takes `|` in `%in=` as the end of a line so that such programs can be run.
+
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)
