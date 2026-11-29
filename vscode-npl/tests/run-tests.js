@@ -287,6 +287,19 @@ async function plancChecks() {
     }
     check(compared >= 15, 'only ' + compared + ' PLANC probes with messages were compared');
     console.log('PLANC: ' + compared + ' probes compared with planc --lint (' + planc + ')');
+
+    // find references and rename on a real probe, tests/oracle/dcl/DCL09.PLNC: i2 is declared on line 4 (1-based),
+    // e1 and rl2 lie on it (lines 5, 6) and line 11 prints it; e1 is declared on line 5 and used on lines 9 and 10
+    const dcl09 = path.join(root, 'tests', 'oracle', 'dcl', 'DCL09.PLNC');
+    const uri = 'file:///probe/DCL09.PLNC';
+    await server.open(uri, fs.readFileSync(dcl09, 'latin1'));
+    const refs = await server.request('textDocument/references', { textDocument: { uri }, position: { line: 10, character: 14 }, context: { includeDeclaration: true } });
+    const refLines = (refs || []).map((r) => r.range.start.line + 1 + ':' + (r.range.start.character + 1)).join(' ');
+    check(refLines === '4:11 5:16 6:19 11:15', 'PLANC references of i2 in DCL09: ' + refLines);
+    const ren = await server.request('textDocument/rename', { textDocument: { uri }, position: { line: 4, character: 10 }, newName: 'e9' });
+    const edits = ren && ren.changes && ren.changes[uri] ? ren.changes[uri] : [];
+    const renLines = edits.map((e) => e.range.start.line + 1 + ':' + (e.range.start.character + 1) + '=' + e.newText).join(' ');
+    check(renLines === '5:11=e9 9:15=e9 10:6=e9', 'PLANC rename of e1 in DCL09: ' + renLines);
     await server.close();
 }
 

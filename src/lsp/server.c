@@ -11,6 +11,8 @@
  *     textDocument/publishDiagnostics     sent after every open and change
  *     textDocument/semanticTokens/full    from the token list of the front end
  *     textDocument/hover, definition, documentSymbol
+ *     textDocument/references, rename     the names of this document bound to the
+ *                                    declaration (write_uses; planc_symbol_at on each)
  *                                         from the symbols of the front end (planc.h:
  *                                         planc_symbol_count, _get, _at)
  *
@@ -23,9 +25,6 @@
  *
  * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
  * MethodNotFound, and the capabilities do not offer them:
- *     find all references, rename    need the USES of a name, which the front end does
- *                                    not hand out (docs/tools/needed-from-front-end.md
- *                                    section 2a, last line)
  *     completion                     not built
  *     incremental changes            only whole-document sync (do_did_change)
  *     semantic tokens by kind        every name is "variable" (token_type)
@@ -63,6 +62,7 @@
 #include "lint.h"
 #include "planc.h"
 
+#include <ctype.h>
 #include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
@@ -748,7 +748,8 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
                   "\"semanticTokensProvider\":{\"legend\":");
     sbuf_adds(&b, legend_json);
     sbuf_adds(&b, ",\"full\":true},\"hoverProvider\":true,\"definitionProvider\":true,"
-                  "\"documentSymbolProvider\":true},\"serverInfo\":{\"name\":\"" SERVER_NAME
+                  "\"documentSymbolProvider\":true,\"referencesProvider\":true,"
+                  "\"renameProvider\":true},\"serverInfo\":{\"name\":\"" SERVER_NAME
                   "\",\"version\":\"" SERVER_VERSION "\"}}");
     reply_result(o, id, b.data);
     sbuf_free(&b);
@@ -1437,6 +1438,187 @@ static void do_document_symbol(lsp_server *s, const json_value *id, const json_v
     analysis_free(&a);
 }
 
+/* ---- find references, rename ------------------------------------------------------- */
+
+/* Writes, comma-separated, the range of every name of this document (file 0) that the
+ * front end binds to declaration `index`: the uses, and the name in the declaration
+ * itself when `with_decl`. `as_edit` writes each as a TextEdit to `new_name`.
+ * Each name is asked of planc_symbol_at at its own offset - the same question hover and
+ * go to definition ask - so a name is a reference exactly when hover on it shows this
+ * declaration. A name the front end binds to nothing (a standard routine, text that
+ * $IF leaves out, a field name after a dot it could not type) is not one.
+ * LIMIT: only this document. A use in an included file, or in another module that
+ * imports the name, is not found. Returns the number written. */
+static size_t write_uses(sbuf *b, const document *d, const analysis *a, int32_t index,
+                         int with_decl, const char *new_name)
+{
+    size_t ntok = 0;
+    const planc_token *t = planc_tokens(a->res, &ntok);
+    planc_symbol_info y;
+    size_t i;
+    size_t n = 0;
+
+    if (!planc_symbol_get(a->res, (size_t)index, &y))
+    {
+        return 0;
+    }
+    for (i = 0; i < ntok; i++)
+    {
+        if (t[i].kind != PLANC_TOK_IDENT || t[i].file != 0 ||
+            planc_symbol_at(a->res, 0, t[i].offset) != index)
+        {
+            continue;
+        }
+        if (!with_decl && y.file == 0 && !y.from_macro && t[i].offset == y.name_offset)
+        {
+            continue;
+        }
+        if (n++)
+        {
+            sbuf_addc(b, ',');
+        }
+        if (new_name != NULL)
+        {
+            sbuf_adds(b, "{\"range\":");
+            write_name_range(b, t[i].line, t[i].column, t[i].length);
+            sbuf_adds(b, ",\"newText\":");
+            json_write_cstring(b, new_name);
+            sbuf_addc(b, '}');
+        }
+        else
+        {
+            sbuf_adds(b, "{\"uri\":");
+            json_write_cstring(b, d->uri);
+            sbuf_adds(b, ",\"range\":");
+            write_name_range(b, t[i].line, t[i].column, t[i].length);
+            sbuf_addc(b, '}');
+        }
+    }
+    return n;
+}
+
+/* textDocument/references: a Location for every name of this document bound to the
+ * declaration under the cursor (write_uses), the declaration's own name too when the
+ * request's context.includeDeclaration is true; [] when the cursor is on no name. */
+static void do_references(lsp_server *s, const json_value *id, const json_value *params,
+                          lsp_out *o)
+{
+    long line = 0;
+    long character = 0;
+    document *d = position_params(s, id, params, 1, &line, &character, o);
+    const json_value *inc;
+    analysis a;
+    planc_symbol_info y;
+    int32_t index;
+    sbuf b;
+
+    if (d == NULL)
+    {
+        return;
+    }
+    if (!analyse_document(s, d, &a))
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    inc = json_get(json_get(params, "context"), "includeDeclaration");
+    index = symbol_at_position(d, &a, line, character, &y);
+    sbuf_init(&b);
+    sbuf_addc(&b, '[');
+    if (index >= 0)
+    {
+        write_uses(&b, d, &a, index, inc != NULL && inc->type == JSON_BOOL && inc->boolean, NULL);
+    }
+    sbuf_addc(&b, ']');
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+    analysis_free(&a);
+}
+
+/* Is `name` a PLANC name: a letter, then letters, digits and "_" (RM 3801)? A new name
+ * that is a reserved word is not checked here; the diagnostics after the rename show it. */
+static int is_planc_name(const char *name)
+{
+    size_t i;
+
+    if (name == NULL || !isalpha((unsigned char)name[0]))
+    {
+        return 0;
+    }
+    for (i = 1; name[i]; i++)
+    {
+        if (!isalnum((unsigned char)name[i]) && name[i] != '_')
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* textDocument/rename: a WorkspaceEdit that writes newName over the declaration's name
+ * and every use of it in this document (write_uses). Refused (an error answer, nothing
+ * changed) when the cursor is on no name, when the declaration is not in this document
+ * (an included file, a macro call, IMPORT - its other places are not found), or when
+ * newName is not a PLANC name. */
+static void do_rename(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
+{
+    long line = 0;
+    long character = 0;
+    document *d = position_params(s, id, params, 1, &line, &character, o);
+    const char *new_name = json_str(json_get(params, "newName"));
+    analysis a;
+    planc_symbol_info y;
+    int32_t index;
+    sbuf b;
+
+    if (d == NULL)
+    {
+        return;
+    }
+    if (!is_planc_name(new_name))
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS, "rename: the new name is not a PLANC name");
+        return;
+    }
+    if (!analyse_document(s, d, &a))
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    index = symbol_at_position(d, &a, line, character, &y);
+    if (index < 0 || y.file != 0 || y.from_macro || y.imported)
+    {
+        reply_error(o, id, ERR_INVALID_PARAMS,
+                    index < 0 ? "rename: no declared name here"
+                              : "rename: the name is declared outside this document");
+        analysis_free(&a);
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"changes\":{");
+    json_write_cstring(&b, d->uri);
+    sbuf_adds(&b, ":[");
+    write_uses(&b, d, &a, index, 1, new_name);
+    sbuf_adds(&b, "]}}");
+    if (b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, b.data);
+    }
+    sbuf_free(&b);
+    analysis_free(&a);
+}
+
 /* ---- the server -------------------------------------------------------------------- */
 
 lsp_server *lsp_server_new(void)
@@ -1616,12 +1798,26 @@ static void dispatch_method(lsp_server *s, const char *method, const json_value 
             do_document_symbol(s, id, params, out);
         }
     }
+    else if (strcmp(method, "textDocument/references") == 0)
+    {
+        if (is_request)
+        {
+            do_references(s, id, params, out);
+        }
+    }
+    else if (strcmp(method, "textDocument/rename") == 0)
+    {
+        if (is_request)
+        {
+            do_rename(s, id, params, out);
+        }
+    }
     else if (is_request)
     {
         /* Also for a request that starts with "$/", as the protocol asks (from memory
          * of the specification's text, not looked up: docs/tools/lsp-notes.md section
-         * 3). This is where find all references, rename and completion end up: they
-         * are not built (the note WHAT IS NOT IN at the top). */
+         * 3). This is where completion ends up: it is not built (the note WHAT IS
+         * NOT IN at the top). */
         sbuf_addf(&m, "Method not found: %s", method);
         reply_error(out, id, ERR_METHOD_NOT_FOUND, m.failed ? "Method not found" : m.data);
     }

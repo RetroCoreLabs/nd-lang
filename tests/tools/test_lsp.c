@@ -15,8 +15,10 @@
  *   - that the server reports every malformed token where the compiler driver gives
  *     up after four (decided 2026-10-12; lint_analyse in src/lint/lint.c). No case
  *     opens a document with five ILLEGAL CHARACTER errors in a row;
- *   - anything about find all references, rename or completion: they are not built,
- *     and unknown_methods only checks that a request nobody knows gets MethodNotFound.
+ *   - anything about completion: it is not built, and unknown_methods only checks that
+ *     a request nobody knows gets MethodNotFound;
+ *   - find all references and rename across files (an included file, another module):
+ *     the server looks in the open document only.
  */
 #include "ttest.h"
 #include "json.h"
@@ -242,6 +244,10 @@ static void initialize_says_what_the_server_can_do(void)
     CHECK(json_get(caps, "documentSymbolProvider") != NULL &&
           json_get(caps, "documentSymbolProvider")->type == JSON_BOOL &&
           json_get(caps, "documentSymbolProvider")->boolean == 1);
+    CHECK(json_get(caps, "referencesProvider") != NULL &&
+          json_get(caps, "referencesProvider")->boolean == 1);
+    CHECK(json_get(caps, "renameProvider") != NULL &&
+          json_get(caps, "renameProvider")->boolean == 1);
     CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")), "planc");
     json_free(v);
 
@@ -897,14 +903,14 @@ static void unknown_methods(void)
         return;
     }
     /* A request: MethodNotFound (-32601), with the id it came with. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/rename\",\"params\":{}}",
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/completion\",\"params\":{}}",
          &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32601);
     CHECK_STR(json_str(json_get(v, "id")), "q-1");
     CHECK_STR(json_str(json_get(json_get(v, "error"), "message")),
-              "Method not found: textDocument/rename");
+              "Method not found: textDocument/completion");
     json_free(v);
     /* An id with a fraction comes back with the digits it had. */
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":1.50,\"method\":\"$/unknown\"}", &out);
@@ -1075,6 +1081,151 @@ static void definition_goes_to_the_name(void)
     v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 16, 2);
     CHECK_INT(error_code(v), 0);
     CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* Sends textDocument/references with context.includeDeclaration. */
+static json_value *ask_references(lsp_server *s, lsp_out *out, int32_t line, int32_t character,
+                                  int with_decl)
+{
+    char message[700];
+
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"textDocument/references\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":%" PRId32
+             ",\"character\":%" PRId32 "},\"context\":{\"includeDeclaration\":%s}}}",
+             SYMBOLS_URI, line, character, with_decl ? "true" : "false");
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+static void references_find_every_use(void)
+{
+    lsp_out out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
+    const json_value *r;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    /* "counter" asked at its use in the call line: the declaration (7:10), the use in
+     * bump (11:2) and the one in main (17:15), in the order of the text */
+    v = ask_references(s, &out, 17, 18, 1);
+    CHECK_INT(error_code(v), 0);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY);
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 3)
+    {
+        CHECK_STR(json_str(json_get(r->items[0], "uri")), SYMBOLS_URI);
+        check_range(json_get(r->items[0], "range"), 7, 10, 7, 17);
+        check_range(json_get(r->items[1], "range"), 11, 2, 11, 9);
+        check_range(json_get(r->items[2], "range"), 17, 15, 17, 22);
+    }
+    else
+    {
+        CHECK_INT(r ? (int32_t)r->count : -1, 3);
+    }
+    json_free(v);
+    /* the same without the declaration */
+    v = ask_references(s, &out, 7, 11, 0);
+    r = json_get(v, "result");
+    CHECK_INT(r ? (int32_t)r->count : -1, 2);
+    json_free(v);
+    /* "bump": the EXPORT list, the heading and the call */
+    v = ask_references(s, &out, 17, 1, 1);
+    r = json_get(v, "result");
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 3)
+    {
+        check_range(json_get(r->items[0], "range"), 1, 7, 1, 11);
+        check_range(json_get(r->items[1], "range"), 9, 33, 9, 37);
+        check_range(json_get(r->items[2], "range"), 17, 0, 17, 4);
+    }
+    else
+    {
+        CHECK_INT(r ? (int32_t)r->count : -1, 3);
+    }
+    json_free(v);
+    /* "num", the component, after the point */
+    v = ask_references(s, &out, 12, 12, 1);
+    r = json_get(v, "result");
+    if (r != NULL && r->type == JSON_ARRAY && r->count == 2)
+    {
+        check_range(json_get(r->items[0], "range"), 3, 12, 3, 15);
+        check_range(json_get(r->items[1], "range"), 12, 12, 12, 15);
+    }
+    else
+    {
+        CHECK_INT(r ? (int32_t)r->count : -1, 2);
+    }
+    json_free(v);
+    /* a standard routine (INISTACK): no declaration, an empty list */
+    v = ask_references(s, &out, 16, 2, 1);
+    r = json_get(v, "result");
+    CHECK(r != NULL && r->type == JSON_ARRAY && r->count == 0);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+static void rename_writes_every_use(void)
+{
+    lsp_out out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
+    const json_value *edits;
+    char message[600];
+
+    if (s == NULL)
+    {
+        return;
+    }
+    /* "loc" -> "sum": the declaration (10:12) and the three uses */
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/rename\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":12,\"character\":3},"
+             "\"newName\":\"sum\"}}",
+             SYMBOLS_URI);
+    send(s, message, &out);
+    CHECK_INT(out.n, 1);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), 0);
+    edits = json_get(json_get(json_get(v, "result"), "changes"), SYMBOLS_URI);
+    if (edits != NULL && edits->type == JSON_ARRAY && edits->count == 4)
+    {
+        check_range(json_get(edits->items[0], "range"), 10, 12, 10, 15);
+        check_range(json_get(edits->items[1], "range"), 11, 20, 11, 23);
+        check_range(json_get(edits->items[2], "range"), 12, 2, 12, 5);
+        check_range(json_get(edits->items[3], "range"), 13, 2, 13, 5);
+        CHECK_STR(json_str(json_get(edits->items[3], "newText")), "sum");
+    }
+    else
+    {
+        CHECK_INT(edits ? (int32_t)edits->count : -1, 4);
+    }
+    json_free(v);
+    /* a new name that is no PLANC name, and a place with no declared name: refused */
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"textDocument/rename\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":12,\"character\":3},"
+             "\"newName\":\"9x\"}}",
+             SYMBOLS_URI);
+    send(s, message, &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), -32602);
+    json_free(v);
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"textDocument/rename\",\"params\":{"
+             "\"textDocument\":{\"uri\":\"%s\"},\"position\":{\"line\":16,\"character\":2},"
+             "\"newName\":\"other\"}}",
+             SYMBOLS_URI);
+    send(s, message, &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), -32602);
     json_free(v);
     lsp_out_free(&out);
     lsp_server_free(s);
@@ -1540,6 +1691,8 @@ const ttest_case lsp_cases[] = {
     {"lsp.hover_shows_the_declaration", hover_shows_the_declaration},
     {"lsp.definition_goes_to_the_name", definition_goes_to_the_name},
     {"lsp.definition_in_an_included_file", definition_in_an_included_file},
+    {"lsp.references_find_every_use", references_find_every_use},
+    {"lsp.rename_writes_every_use", rename_writes_every_use},
     {"lsp.outline_is_a_tree", outline_is_a_tree},
     {"lsp.outline_of_a_broken_source", outline_of_a_broken_source},
     {"lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used},

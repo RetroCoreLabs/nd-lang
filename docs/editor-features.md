@@ -17,8 +17,8 @@ answers nothing useful counts as missing.
 
 The language servers (`planc --lsp`, `npl --lsp`) were started with no editor and sent real requests on real
 files; the features the extension gives itself were checked by `npm test` (603 checks, 1 failed: BUGS.md P1).
-Both servers answer "Method not found" to find references, rename, signature help, folding, formatting,
-quick fixes and workspace symbol search.
+Both servers answer "Method not found" to signature help, folding, formatting, quick fixes and workspace
+symbol search; `npl --lsp` also to find references and rename. Updated 2026-11-29: PLANC find references and rename.
 
 | Feature | NPL | PLANC | MAC | MAC listing | nd100asm | nd500asm | ND C |
 |---|---|---|---|---|---|---|---|
@@ -28,9 +28,9 @@ quick fixes and workspace symbol search.
 | Completion | yes | no | no | no | no | no | no (ours) |
 | Signature help | no | no | no | no | no | no | no |
 | Go to definition | yes | yes | no | no | no | no | no (ours) |
-| Find references | no | no | no | no | no | no | no |
+| Find references | no | yes (open document only) | no | no | no | no | no |
 | Outline (symbols) | yes | yes | no | no | yes (labels) | yes (labels) | no (ours) |
-| Rename | no | no | no | no | no | no | no |
+| Rename | no | yes (open document only) | no | no | no | no | no |
 | Workspace symbol search | no | no | no | no | no | no | no |
 | Folding | VS Code indent folding only (not measured) | same | same | same | same | same | VS Code C |
 | Semantic colouring | no | yes | no | no | no | no | no |
@@ -40,7 +40,7 @@ quick fixes and workspace symbol search.
 ## Evidence
 
 - initialize, planc: textDocumentSync, semanticTokensProvider (keyword, variable, number, string, comment, operator, macro),
-  hoverProvider, definitionProvider, documentSymbolProvider. Nothing else.
+  hoverProvider, definitionProvider, documentSymbolProvider, referencesProvider, renameProvider. Nothing else.
 - initialize, npl: textDocumentSync, documentSymbolProvider, definitionProvider, hoverProvider, completionProvider. Nothing else.
 - PLANC diagnostics: didOpen gives 0 diagnostics; didChange with a bad line gives C002 ILLEGAL SYNTAX ")" at line 2 etc.
   run-tests.js: 40 PLANC probes, diagnostics equal planc --lint.
@@ -50,6 +50,13 @@ quick fixes and workspace symbol search.
   locals in a routine.
 - PLANC semantic tokens: data starts MODULE=keyword, lines=variable, INTEGER/ARRAY=keyword - right.
 - PLANC completion: -32601 Method not found.
+- PLANC find references and rename (2026-11-29, src/lsp/server.c write_uses: every name of the open document the
+  front end binds to the declaration, the same question hover asks): tests/tools/test_lsp.c references_find_every_use
+  and rename_writes_every_use (a variable, a routine named in EXPORT, a record component after the point, a standard
+  routine gives none; a bad new name and a place with no declared name are refused); run-tests.js on the real probe
+  tests/oracle/dcl/DCL09.PLNC: references of i2 at 4:11 5:16 6:19 11:15, rename of e1 at 5:11 9:15 10:6: pass. Not
+  found: uses in an included file or in another module. initialize now also offers referencesProvider and
+  renameProvider.
 - NPL diagnostics: didChange with a bad line gives NPL015 and NPL009 with classic NPL-1896D text. run-tests.js compares
   probe diagnostics (code and line) with the compiler: pass.
 - NPL outline: S with V (INTEGER) and TAB (INTEGER ARRAY). Hover on V -> "**V** - INTEGER" + declaration. Definition of
