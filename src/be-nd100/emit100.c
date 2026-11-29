@@ -298,6 +298,12 @@ typedef struct
                                    program */
     int x_frees;                   /* 1: X is known to hold FREES (need_x); part of the
                                    register memory: emit100_regs.inc, regs_x */
+    int text_whole;                /* 1 while reca_text_t asks elem_of for index 0 of whole
+                                   BYTES inside a record (emit100_data.inc) */
+    int text_t;                    /* the B displacement of the word that holds the product
+                                   (index times words) of an element of an array of records
+                                   whose whole BYTES are the target of a text move, worked out
+                                   before the source (text_move, DRT2); 0 when none */
     int block_at;                  /* while an argument of a call is worked out: the X index
                                    of that argument in the new stack element; else 0 */
     /* lp_base, ll_base, lk_base are added to the numbers in the names Lp, Ll, Lk:
@@ -845,6 +851,7 @@ static int rec_index_has_store(const ir_expr *e);
 static int rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
 static int reca_text_t(emitter *em, const ir_expr *arr); /* emit100_data.inc */
+static int velem_text_prep(emitter *em, const ir_expr *e); /* emit100_data.inc */
 /* emit100_mon.inc, included further down: the words of a MONITOR_CALL parameter, used by the
  * call of a STANDARD routine (emit100_routines.inc) */
 static void mon_const(emitter *em, int32_t v);
@@ -3220,17 +3227,34 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         /* BYTES (0:n) inside a record behind a pointer, a record parameter, a local record or
          * an element of an array of records (E2b, tests/oracle100 DRT1): the same, T from
          * the pointer, the parameter word, B or the array and then AAT the words in */
+        int own_t;
+        int ok;
         if (t->hi > 127)
         {
             refuse(em, "OUTPUT of a text longer than 128 characters");
             return;
         }
-        insn(em, "saa %d", (int)t->hi);
-        insn(em, "swap cld sa dd");
-        if (!reca_text_t(em, t->a))
+        /* in an element of an array of records whose index is worked out: the product first,
+         * behind the format (tests/oracle100 DRT2, real code 557-571) */
+        own_t = velem_text_prep(em, t);
+        if (em->why)
         {
             return;
         }
+        em->text_t = own_t;
+        insn(em, "saa %d", (int)t->hi);
+        insn(em, "swap cld sa dd");
+        ok = reca_text_t(em, t->a);
+        if (own_t != 0)
+        {
+            temp_put(em);
+        }
+        em->text_t = 0;
+        if (!ok)
+        {
+            return;
+        }
+        need_x(em); /* X held the product: LDX ,B -176 again (DRT2 570) */
         insn(em, "stf ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
         error_exit(em, s->handler);

@@ -53,8 +53,26 @@ static void text_move(emitter *em, const ir_expr *st)
     /* the two descriptors, the source first: desc_arg writes each as an array argument
      * is written (emit100_data.inc; TM2 466-474: a text into a BYTES WRITE parameter is
      * SAA 1 ; SWAP CLD SA DD ; LDT * ; LDX ,B -176 ; STF ,X 6 ; LDF ,B -172 ; STF ,X 11) */
-    desc_arg(em, st->a, X_PARAM);
-    desc_arg(em, st->b, X_PARAM + 3);
+    /* whole BYTES in an element of an array of records whose index is worked out as the
+     * target: its product is worked out before the source is described, "uvwxy =:
+     * ar(i).bs" is (LDA I i) ; MPY * ; STA ,B t ; SAA 4 ; SWAP CLD SA DD ; LDT * (the text) ;
+     * LDX ,B -176 ; STF ,X 6 ; SAA 4 ; SWAP CLD SA DD ; LDT * ar ; LDX ,B t ; RADD SX DT ;
+     * AAT 1 ; LDX ,B -176 ; STF ,X 11 (tests/oracle100 DRT2, real code 526-544) */
+    {
+        int t = velem_text_prep(em, st->b);
+        if (em->why)
+        {
+            return;
+        }
+        em->text_t = t;
+        desc_arg(em, st->a, X_PARAM);
+        desc_arg(em, st->b, X_PARAM + 3);
+        if (t != 0)
+        {
+            temp_put(em);
+        }
+        em->text_t = 0;
+    }
     if (em->why)
     {
         return;

@@ -74,8 +74,10 @@ AAT 1`. A lowest index above 0 was not measured. Index of the element worked out
 - A variable index inside the record when the index of the record is worked out (DRQ1): the real compiler loads `LDT
   I j` twice (`real-compiler-faults.md` 2.29). Built 2026-11-29 for a word load (real code 1424-1436) and a BYTES store
   (`... LDA I x ; LDX I j ; LDT * ; LDX ,B t ; RADD SX DT ; AAT 1 ; LDX I j ; SBYT`, 1440-1452), and a word of one such
-  element into another (both products first, into two words of the stack element, 1517-1540). DRT2 (a text into the
-  whole BYTES of such an element) is still refused.
+  element into another (both products first, into two words of the stack element, 1517-1540). DRT2, built the same
+  day: a text into the whole BYTES of such an element works out the product before the source (`LDA I i ; MPY * ; STA
+  ,B t ; (source) STF ,X 6 ; SAA 4 ; SWAP CLD SA DD ; LDT * ar ; LDX ,B t ; RADD SX DT ; AAT 1 ; LDX ,B -176 ; STF ,X
+  11`, 524-544); OUTPUT of them works it out behind the format (557-571).
 - An array of records element as an operand with the element's index worked out in an operator whose left side is not a data-
   element (E1, DRB3), the address of an element of an array in a routine (`ADDR(ra(1))`), a whole element copy of a routine
   array, and a record array of two dimensions in a routine: refused.

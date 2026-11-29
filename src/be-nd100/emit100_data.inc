@@ -644,7 +644,7 @@ static int elem_of_in_record(emitter *em, const ir_expr *base, elem *el)
             break;
         }
         if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
-            (el->bytes && (int16_t)icv == 0) || rs < 2)
+            (el->bytes && (int16_t)icv == 0 && !em->text_whole) || rs < 2)
         {
             refuse(em, "an index inside the record that is neither a constant (not 0 for BYTES) "
                        "nor a data-element of the module, of an array inside an element of an "
@@ -1025,12 +1025,73 @@ static int reca_text_t(emitter *em, const ir_expr *arr)
     fake.size = 1;
     fake.a = (ir_expr *)arr;
     fake.b = &zero;
+    em->text_whole = 1;
     if (!elem_of(em, &fake, &el))
     {
+        em->text_whole = 0;
         return 0;
+    }
+    em->text_whole = 0;
+    if (el.rsrc == RS_VELEM)
+    {
+        /* in an element of an array of records whose index is worked out, the product is in
+         * the word em->text_t (velem_text_prep): LDT * (the array) ; LDX ,B t ; RADD SX DT ;
+         * AAT words to the BYTES (tests/oracle100 DRT2, real code 537-542 and 564-567) */
+        if (em->text_t == 0)
+        {
+            refuse(em, "whole BYTES inside an element of an array of records whose index is "
+                       "worked out, the product not worked out first (an internal error)");
+            return 0;
+        }
+        reca_arr_t(em, &el);
+        insn(em, "ldx ,b %d", em->text_t);
+        insn(em, "radd sx dt");
+        if (el.rk != 0)
+        {
+            insn(em, "aat %d", el.rk);
+        }
+        return em->why == NULL;
     }
     bytes_base(em, &el);
     return em->why == NULL;
+}
+
+static void rec_scale(emitter *em, int rs); /* emit100_rec.inc */
+
+/* 1 when e (an IRX_ADDR_ARR) is the whole BYTES inside an element of an array of records whose
+ * index is worked out; *ridx and *rs are then the index of the record and the words of one. */
+static int velem_text(const ir_expr *e, const ir_expr **ridx, int *rs)
+{
+    const ir_var *av = NULL;
+    int64_t aoff = 0;
+    int words = 0;
+    return e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_AT &&
+           e->a->shape == 1 && e->lo == 0 &&
+           reca_relem(e->a->a, &av, &aoff, &words, ridx, rs) == 2;
+}
+
+/* The product of the index of the record and its words into a new word of the stack element,
+ * for the whole BYTES e of velem_text: "LDA I i ; MPY * ; STA ,B t" (DRT2 557-561; with A known
+ * to hold i the LDA is left out, 526-527). Returns the word, or 0 when e is not such BYTES or
+ * after a refusal; the caller gives the word back with temp_put. */
+static int velem_text_prep(emitter *em, const ir_expr *e)
+{
+    const ir_expr *ridx = NULL;
+    int rs = 0;
+    int t;
+    if (!velem_text(e, &ridx, &rs))
+    {
+        return 0;
+    }
+    eval(em, ridx);
+    rec_scale(em, rs);
+    if (em->why)
+    {
+        return 0;
+    }
+    t = temp_get(em);
+    insn(em, "sta ,b %d", t);
+    return t;
 }
 
 /*
@@ -1876,7 +1937,19 @@ static void desc_emit(emitter *em, const ir_expr *e, int k, const desc_info *di)
     int local = di->local;
     int rec_other = di->rec_other;
     const ir_var *arr = di->arr;
+    int own_t = 0;
 
+    if (rec_other && em->text_t == 0)
+    {
+        /* whole BYTES in an element of an array of records whose index is worked out, as an
+         * argument (OUTPUT): the product first, then the bounds (DRT2 557-571) */
+        own_t = velem_text_prep(em, e->a == NULL ? NULL : e);
+        if (em->why)
+        {
+            return;
+        }
+        em->text_t = own_t;
+    }
     /* the bounds are 16-bit numbers on the ND-100: worked out here at that width */
     if ((int16_t)hi >= -128 && (int16_t)hi <= 127)
     {
@@ -1903,7 +1976,13 @@ static void desc_emit(emitter *em, const ir_expr *e, int k, const desc_info *di)
     }
     if (rec_other)
     {
-        if (!reca_text_t(em, e->a))
+        int ok = reca_text_t(em, e->a);
+        if (own_t != 0)
+        {
+            temp_put(em);
+            em->text_t = 0;
+        }
+        if (!ok)
         {
             return;
         }

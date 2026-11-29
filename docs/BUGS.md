@@ -3253,10 +3253,12 @@ DF1 are the real compiler's object and program file.
   **Built 2026-11-29 (DRQ1, in `e2e_nd100`, object and program file equal):** in an element
   whose index is worked out, a data-element of the module as the index inside the record, for
   a word load and a BYTES store (the real compiler loads the inner index twice,
-  `real-compiler-faults.md` 2.29), and a word of one such element stored into another.
+  `real-compiler-faults.md` 2.29), and a word of one such element stored into another; and
+  (DRT2) a text moved into the whole BYTES of such an element and OUTPUT of them: the product
+  of the index and the words of a record first, into a word of the stack element (for the move
+  before the source is described), then `LDT * ; LDX ,B t ; RADD SX DT ; AAT k`.
   **Still refused, each by name:** in such an element, a word store and a BYTES load with a
-  data-element as the inner index (not measured), and a text moved into its whole BYTES
-  (DRT2: measured, not built); an element of the array of records worked out as an
+  data-element as the inner index (not measured); an element of the array of records worked out as an
   operand of an operator whose left side is not a data-element; a record of one word with an
   array in it; an array inside a record that is behind an address worked out (a call); a
   record inside a record behind an address or in a routine; OUTPUT of BYTES inside a record
