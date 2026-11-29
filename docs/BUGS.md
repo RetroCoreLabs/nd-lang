@@ -3977,11 +3977,11 @@ INTEGER or INTEGER2, a component, an element, a call, any expression of them (`k
 constant from 128 to 255) and WRITES the object, which runs; the oracle script only stops after
 a warning, so the objects were loaded from the BRF. A compare with 255, a table of 256 words,
 signed (`GRE` and `JAN`) or by magnitude (`MGRE`) by what is in the expression
-(probes CW6, CW7, CX1 to CX9, CY1 to CYT, CZ2 to CZM, CU1 to CUF, CV1 to CV8, ES3;
+(probes CW6, CW7, CX1 to CX9, CY1 to CYT, CZ1 to CZM, CU1 to CUF, CV1 to CV8, ES3;
 `docs/be-nd100/case-patterns.md` sections 5 and 6; `docs/measurements/case-integer-nd100-2026-10-21.md`;
-`docs/real-compiler-faults.md` 2.37). **Still open, refused by name:** `k - 0` (CZ1: the
-real compiler writes no subtraction and compares by magnitude; the rule that drops a `- 0` is
-not measured for other operands), `ABS`, `SHIFT`, `XOR`, `**` or a `BYTE`, `INTEGER1`,
+`docs/real-compiler-faults.md` 2.37). **Built 2026-11-29:** `k - 0` (CZ1, the real object: no subtraction is written and the
+selector keeps the sign rule of `k`, so a range from 0 compares by magnitude; a `- 0` beside another
+operand was not measured). **Still open, refused by name:** `ABS`, `SHIFT`, `XOR`, `**` or a `BYTE`, `INTEGER1`,
 `INTEGER4` inside the selector; a range type from 2 up or above 255 as a plain selector; a
 range of values (`INCASE 250:300`) that goes outside 0 to 255 in a CASE of this kind; a
 constant selector of an enumeration. A CASE with no ELSE and an INTEGER selector is an error of

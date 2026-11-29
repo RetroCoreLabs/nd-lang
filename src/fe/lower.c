@@ -8759,7 +8759,7 @@ static int case_int_walk(const fe_node *s, int *sign)
         case PLANC_OP_MINUS:
             if (const_int(s->kids[1], &v) && v == 0)
             {
-                return 0; /* "k - 0": the real compiler writes no subtraction (CZ1) */
+                return 1; /* "k - 0": no subtraction is written and the sign stays (CZ1) */
             }
             *sign = 1; /* CY1, CZ2, CZB */
             return 1;

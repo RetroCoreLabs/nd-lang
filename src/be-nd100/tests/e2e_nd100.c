@@ -565,10 +565,10 @@ static const char *const must_object[] = {
     /* E11: a CASE whose selector is an INTEGER or an INTEGER expression - the real compiler warns
      * OUT OF RANGE, writes the object and runs it when it is linked from the BRF: a compare of
      * the selector with 255 and a table of 256 words (CW6, CW7, CX1 to CX9, CY1 to CYM, CYN,
-     * CYP to CYS, CZ2 to CZM; docs/be-nd100/case-patterns.md section 5) */
+     * CYP to CYS, CZ1 to CZM; docs/be-nd100/case-patterns.md section 5) */
     "CW6", "CW7", "CX1", "CX2", "CX4", "CX5", "CX6", "CX8", "CX9", "CY1", "CY2", "CY3", "CY4",
     "CY5", "CY6", "CY7", "CY8", "CY9", "CYA", "CYB", "CYC", "CYD", "CYF", "CYG", "CYH", "CYK",
-    "CYL", "CYM", "CYN", "CYP", "CYQ", "CYR", "CYS", "CZ2", "CZ3", "CZ4", "CZ5", "CZ6",
+    "CYL", "CYM", "CYN", "CYP", "CYQ", "CYR", "CYS", "CZ1", "CZ2", "CZ3", "CZ4", "CZ5", "CZ6",
     "CZ7", "CZ8", "CZ9", "CZA", "CZB", "CZC", "CZD", "CZE", "CZF", "CZG", "CZH", "CZI", "CZL",
     "CZM",
     /* E11: a CASE on a constant - X is loaded with the value, a value outside 0 to 255 is a
