@@ -1,0 +1,14 @@
+MODULE nin6
+% INPUT into an element of an INTEGER ARRAY of the module
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(0:3)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  2 =: i
+  INPUT(1,'I4',ia(i))
+  INPUT(1,'I4',ia(1))
+  OUTPUT(1,'I6',ia(2))
+  OUTPUT(1,'I6',ia(1))
+ENDROUTINE
+ENDMODULE

@@ -102,13 +102,16 @@ static int r8_is_place(const ir_expr *e)
  * (R8N07). */
 /* An element of a REAL8 ARRAY parameter with a constant index (r8_is_elem): its address is
  * the first word of the descriptor + 4k (tests/oracle100 RD90: "b(1) =: r" is LDA ,B -167 ;
- * AAA 4 ; JPL I (5DCVR). A worked-out index was not measured. */
+ * AAA 4 ; JPL I (5DCVR). An index that is worked out (R8N15 line 12: "a(i + 1) =: d" is
+ * LDA I i ; AAA 1 ; SHA 2 ; STA ,B t ; LDA ,B a ; ADD ,B t, as for an array of the module
+ * with LDA ,B a in place of LDA (w)); a constant index outside 0 to 31 was not measured. */
 static int r8_is_pelem(const ir_expr *e)
 {
     int32_t k;
+    const ir_expr *ix = e != NULL ? index_16(e->b) : NULL;
     return e != NULL && e->kind == IRX_ELEM && e->real == IR_REAL_D && e->size == 8 &&
-           e->a != NULL && e->a->kind == IRX_DESC && e->a->var == NULL && index_16(e->b) != NULL &&
-           is_const(index_16(e->b), &k) && k >= 0 && k <= 31;
+           e->a != NULL && e->a->kind == IRX_DESC && e->a->var == NULL && ix != NULL &&
+           (is_const(ix, &k) ? (k >= 0 && k <= 31) : !has_store(ix));
 }
 
 static int r8_is_elem(const ir_expr *e)
@@ -163,7 +166,14 @@ static void r8_elem_addr(emitter *em, const ir_expr *x)
         em->a_var = NULL;
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
-        ref(em, "lda", address_of(em, x->a->var));
+        if (r8_is_pelem(x))
+        {
+            insn(em, "lda ,b %d", frame_at(em, x->a->value)); /* R8N15 line 12 */
+        }
+        else
+        {
+            ref(em, "lda", address_of(em, x->a->var));
+        }
         insn(em, "add ,b %d", t);
         temp_put(em);
         em->a_var = NULL;
@@ -332,7 +342,9 @@ static int r8_value_ok(const ir_expr *e)
     case IRX_POW:
         /* d ** k, d a data-element, k an INTEGER of 16 bits (R8N10 lines 12, 15) */
         /* of a local too: COPY SB DA ; AAA a in place of LDA (d) (R8N12 line 15) */
-        return r8_is_place(e->a) && e->b != NULL && e->b->size == 2 && !e->b->real &&
+        /* of a parameter: LDA ,B x (R8N15 line 8) */
+        return (r8_is_place(e->a) || r8_is_ref(e->a)) && e->b != NULL && e->b->size == 2 &&
+               !e->b->real &&
                !has_store(e->b);
     case IRX_ITOR:
         /* n CONVERT REAL8, n of 16 bits (RD01 lines 11, 12) */
@@ -674,7 +686,23 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
     int32_t k;
     if (r8_is_ref(p))
     {
-        refuse(em, "a store into a REAL8 parameter on the ND-100 (not measured, BUGS.md B3)");
+        /* a literal into a REAL8 WRITE parameter x (R8N14 line 11): LDX ,B x ; LDF lit ; STF
+         * ,X 0 ; LDA lit+3 ; STA ,X 3 - as into a data-element, X from the word of the
+         * parameter. Other values were not measured. */
+        size_t first;
+        int pool;
+        if (!r8_is_lit(v))
+        {
+            refuse(em, "a store of this value into a REAL8 parameter on the ND-100 (not "
+                       "measured, BUGS.md B3)");
+            return;
+        }
+        insn(em, "ldx ,b %d", frame_at(em, p->a->value));
+        pool = r8_ldf_lit(em, v, &first);
+        insn(em, "stf ,x 0");
+        r8_lda_lit4(em, pool, first);
+        insn(em, "sta ,x 3");
+        r8_forget(em);
         return;
     }
     if (r8_is_elem(p))
@@ -691,6 +719,27 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         size_t first;
         int pool;
         int w = (int)(p->value / 2);
+        if (r8_value_ok(v) && !r8_is_lit(v))
+        {
+            /* "d + p.v =: p.v" (R8N14 line 20): the value, STA ,B t ; LDA (p) ; AAA w ; STA ,B
+             * t2, the copy loop from ,X I ,B t to ,X I ,B t2 - as for an element (R8N12) */
+            int t;
+            int t2;
+            r8_value(em, v);
+            if (em->why)
+            {
+                return;
+            }
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            r8_operand_addr(em, p, 0);
+            t2 = temp_get(em);
+            insn(em, "sta ,b %d", t2);
+            r8_copy_loop(em, NULL, t, NULL, t2);
+            temp_put(em);
+            temp_put(em);
+            return;
+        }
         if (!r8_is_lit(v))
         {
             refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
@@ -707,11 +756,20 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
-    if (r8_elem_const(v, &k) && pl == 0)
+    if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v)) && pl == 0)
     {
-        /* w(1) =: d (R8N07 line 14): LDA (w) ; AAA 4 ; STA ,B t, the copy loop from ,X I ,B t */
+        /* w(1) =: d (R8N07 line 14): LDA (w) ; AAA 4 ; STA ,B t, the copy loop from ,X I ,B t.
+         * A component the same: "p.v =: d" is LDA (p) ; AAA 1 ; STA ,B t and the loop (R8N14
+         * line 18) */
         int t;
-        r8_elem_addr(em, v);
+        if (r8_is_comp(v))
+        {
+            r8_operand_addr(em, v, 0);
+        }
+        else
+        {
+            r8_elem_addr(em, v);
+        }
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
         r8_copy_loop(em, NULL, t, p->var, 0);
@@ -757,8 +815,8 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_copy_loop(em, v->var, 0, p->var, 0);
         return;
     }
-    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) && (r8_is_var(v->a) || r8_is_local(v->a)) &&
-        pl == 0)
+    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) &&
+        (r8_is_var(v->a) || r8_is_local(v->a) || r8_is_ref(v->a)) && pl == 0)
     {
         /* of a local b (R8N12 line 11): LDD ,B b ; ... ; LDD ,B b+2 in place of LDX (d) ;
          * LDD ,X 0 ; ... ; LDD ,X 2 */
@@ -771,6 +829,12 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         if (vl != 0)
         {
             insn(em, "ldd ,b %d", vl);
+        }
+        else if (r8_is_ref(v->a))
+        {
+            /* of a parameter x (R8N13 lines 12, 14): LDX ,B x ; LDD ,X 0 ; ... ; LDD ,X 2 */
+            insn(em, "ldx ,b %d", frame_at(em, v->a->a->value));
+            insn(em, "ldd ,x 0");
         }
         else
         {
@@ -937,6 +1001,15 @@ static void r8_dtof(emitter *em, const ir_expr *e)
 static void r8_return(emitter *em, const ir_expr *e)
 {
     int s;
+    if (r8_is_var(e) || r8_is_ref(e))
+    {
+        /* a data-element or a parameter: only its address into A, no copy (R8N13: "d
+         * RETURN" is LDA (d) ; JPL I (5LEAV, "x RETURN" LDA ,B -172 ; JPL I (5LEAV) */
+        r8_operand_addr(em, e, 0);
+        r8_forget(em);
+        em->d_var = NULL;
+        return;
+    }
     if (r8_is_lit(e))
     {
         char w[4][28];
@@ -987,6 +1060,11 @@ static int r8_statement(emitter *em, const ir_stmt *s)
     {
         return 0;
     }
+    if (s->kind == IRS_INPUT_REAL)
+    {
+        input_real8(em, s); /* emit100_input.inc */
+        return 1;
+    }
     if (s->kind == IRS_EVAL && e != NULL && e->kind == IRX_CALL && e->callee != NULL &&
         e->b == NULL && !e->callee->standard && r8_call_parts_ok(e) &&
         (e->callee->out_real != IR_REAL_D || e->callee->out_size == 8))
@@ -994,7 +1072,8 @@ static int r8_statement(emitter *em, const ir_stmt *s)
         return 0; /* "show(a)" (R8N06) */
     }
     if (s->kind == IRS_RETURN && e != NULL && em->sub == NULL && em->rt->out_size == 8 &&
-        em->rt->out_real == IR_REAL_D && (r8_is_lit(e) || r8_value_ok(e)))
+        em->rt->out_real == IR_REAL_D &&
+        (r8_is_lit(e) || r8_value_ok(e) || r8_is_var(e) || r8_is_ref(e)))
     {
         return 0; /* routine_return: r8_return */
     }

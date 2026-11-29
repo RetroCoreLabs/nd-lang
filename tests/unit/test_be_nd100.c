@@ -144,13 +144,56 @@ static void t_input_frame(void)
     free(as);
 }
 
+/* INPUT into an element of an INTEGER ARRAY of the module (NIN6 513-522): 5INI4, 5ERET, the
+ * word for A, the number's low word, LDX I i ; STA ,X I ia. The text is decimal. */
+static void t_input_elem(void)
+{
+    char *as = compile_probe("NIN6");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("NIN6", as,
+               "\tjpl i Lp3\n\tjpl i Lp4\n\tsta ,b -122\n\tldx ,b -126\n\tldd ,x 10\n"
+               "\tcopy sd da\n\tldx i Lp1\n\tsta ,x i Lp5\n");
+    expect_run("NIN6", as, "\tcopy sd da\n\tsax 1\n\tsta ,x i Lp5\n");
+    free(as);
+}
+
+/* INPUT into an INTEGER4 of the module (NIN7 600-605): both words, STD I q. */
+static void t_input_int4(void)
+{
+    char *as = compile_probe("NIN7");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("NIN7", as, "\tsta ,b -122\n\tldx ,b -126\n\tldd ,x 10\n\tstd i Lp15\n");
+    free(as);
+}
+
+/* INPUT into a REAL8 of the module (NIN8 510-513): its address at X+12, 5INRE, 5ERET and
+ * nothing stored behind it. */
+static void t_input_real8(void)
+{
+    char *as = compile_probe("NIN8");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("NIN8", as, "\tlda Lp2\n\tsta ,x 10\n\tjpl i Lp3\n\tjpl i Lp4\n\tsaa 1\n");
+    CHECK(strstr(as, "Lp3:\t.word _5INRE\n") != NULL);
+    free(as);
+}
+
 /* What was not measured is refused by name (BUGS.md nd100 D46). */
 static void t_input_refused(void)
 {
     static const char *const src[] = {
-        /* an element */
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : a(0:3)\nPROGRAM : main\n"
-        "INISTACK stack\nINPUT(1,'I4',a(1))\nENDROUTINE\nENDMODULE\n",
+        /* an element with an index that is worked out (NIN6 measured a constant and a
+         * data-element only) */
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : a(0:3)\nINTEGER : i\n"
+        "PROGRAM : main\nINISTACK stack\nINPUT(1,'I4',a(i + 1))\nENDROUTINE\nENDMODULE\n",
         /* a REAL */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\n"
         "INISTACK stack\nINPUT(1,'F8.3',r)\nENDROUTINE\nENDMODULE\n",
@@ -444,6 +487,9 @@ const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
                                      {"be_nd100.input_int_value", t_input_int_value},
                                      {"be_nd100.input_text_value", t_input_text_value},
                                      {"be_nd100.input_frame", t_input_frame},
+                                     {"be_nd100.input_elem", t_input_elem},
+                                     {"be_nd100.input_int4", t_input_int4},
+                                     {"be_nd100.input_real8", t_input_real8},
                                      {"be_nd100.input_refused", t_input_refused},
                                      {"be_nd100.file_open", t_file_open},
                                      {"be_nd100.file_close", t_file_close},

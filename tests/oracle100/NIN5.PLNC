@@ -1,0 +1,13 @@
+MODULE nin5
+% INPUT of a REAL, F and E forms
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'F8.3',g)
+  INPUT(1,'E12.5',h)
+  OUTPUT(1,'F8.3',g)
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',h)
+ENDROUTINE
+ENDMODULE

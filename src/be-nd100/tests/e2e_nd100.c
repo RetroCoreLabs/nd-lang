@@ -198,6 +198,10 @@ static const char *const must[] = {
      * into a local, - and ** of a local (R8N12) */
     "R8N01", "RD01", "R8N02", "R8N03", "R8N04", "R8N05", "R8N07", "R8N08", "R8N09", "R8N10",
     "R8N11", "R8N06", "RD90", "RD95", "R8N12",
+    /* RETURN of a REAL8 data-element and parameter, - and ABS of a parameter (R8N13); a REAL8
+     * WRITE parameter and a value into a record component (R8N14); ** of a parameter and an
+     * element of an array parameter with an index worked out (R8N15) */
+    "R8N13", "R8N14", "R8N15",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -576,31 +580,26 @@ static const char *const must_object[] = {
      * into a BYTES, of the module and of the frame, and the value of INPUT stored into an
      * INTEGER. "%%in=TEXT" is the text typed at the program once it runs (no library of its
      * own; tools/oracle/planc100-oracle.sh); the .out files were made with the same text. */
-    "NIN1%%in=21", "NIN2%%in=ronny", "NIN3%%in=1234abcd", "NIN4%%in=1234abcd"
+    "NIN1%%in=21", "NIN2%%in=ronny", "NIN3%%in=1234abcd", "NIN4%%in=1234abcd",
+    /* an element of an INTEGER ARRAY (NIN6), an INTEGER4 (NIN7, 5INI4 then STD I q) and a
+     * REAL8 (NIN8, its address to 5INRE) */
+    "NIN6%%in=00210034", "NIN7%%in=001701234567", "NIN8%%in=000012.625",
+    /* the divisor taken from A behind SAD SHR 20, as PLANC-100 F does (BUGS.md nd100 D12) */
+    "RC04", "RC03", "ELA"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program
      * printed another number in another session - so no output can be compared */
 };
-/* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
- * wrong result here, so ours follows the manual and the object differs for good. "b =: c
- * ; c / c =: d" is SAD SHR 20 ; COPY SA DT ; RDIV ST in PLANC-100 F: the divisor is taken
- * from A after A was made the sign of the dividend, the division is by 0 and the program
- * prints 0. Ours loads the divisor and prints 1 (tests/oracle100/RC03.manual). The test
- * fails if the object starts to match; with E2E100_LOAD_ALL our program is run and must
- * print RC03.manual. */
-/* THE SECOND WRITTEN DIFFERENCE, BUGS.md nd100 D25: the real compiler works a division
+/* THE WRITTEN DIFFERENCE, BUGS.md nd100 D25: the real compiler works a division
  * between constants out with its own copy of the library routine 5IDV, which gives
  * another value than the quotient for the dividend -2147483648 and a divisor of 32768 or
  * more in size ("-2147483648 / 65536" is -1 there). Ours gives the quotient
  * (src/fe/fold100.inc, fold100_div), the object differs for good, and with
  * E2E100_LOAD_ALL our program must print tests/oracle100/KGJ.manual. */
-/* THE THIRD WRITTEN DIFFERENCE, BUGS.md nd100 D26: a division whose dividend is a
- * constant, a data-element or a value that lies in a word of the stack element, by a
- * BYTES element. PLANC-100 F loads the dividend again behind the LBYT, over the sign word
- * the widening left in A: "x / sb(i)" prints 3 for 70 / 67. Ours keeps the widened A in a
- * word (emit100_pair.inc) and prints tests/oracle100/ELA.manual. */
-static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
+/* RC03 (D12) and ELA (D26) were written differences until 2026-11-29; ours now copies the
+ * real compiler there and both are on the list above. */
+static const char *const open_object[] = {"KGJ"};
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
  * without a main program that is no part of a probe program has nothing to be loaded
  * with. CHATLIB is the library module of the chat system (the NDInsight repository,
@@ -685,17 +684,9 @@ static const char *const open_d1[] = {/* none open for D1 at the moment. The NUL
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    if (strcmp(name, "RC03") == 0)
-    {
-        return "D12";
-    }
     if (strcmp(name, "KGJ") == 0)
     {
         return "D25";
-    }
-    if (strcmp(name, "ELA") == 0)
-    {
-        return "D26";
     }
     return "D1";
 }

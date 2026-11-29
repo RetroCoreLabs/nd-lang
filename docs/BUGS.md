@@ -209,7 +209,11 @@ four words of the frame), RETURN of a value or a literal, REAL ARRAY and REAL8 A
 index, a literal into `w(k)`, a REAL beside a REAL8 from a call, an element of an array parameter and a store
 used as a value. **Still refused by name on the ND-100** (`this form of REAL8 on the ND-100 (not measured,
 BUGS.md B3)`, `a REAL8 parameter of this kind ...`, `RETURN of this REAL8 value ...` and the front end's
-messages): the forms named as not measured in section 5 of the measurement; INPUT.
+messages): the forms named as not measured in section 5 of the measurement. Built 2026-11-29
+(R8N13 to R8N15, NIN8; measurement section 7): RETURN of a REAL8 data-element or parameter, `-` and
+`ABS` of a parameter, `**` of a parameter, a literal into a REAL8 WRITE parameter and the call with a
+data-element as its argument, a component copied into a data-element, a value worked out into a
+component, an element of an array parameter with an index worked out, INPUT into a REAL8 of the module.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -3112,7 +3116,14 @@ at it afterwards. One probe is not a rule, so nothing was built
 address word 128 to 135 words back with one to eight short jumps between, then the rule
 in `pool_first` / `pool_last` of `src/be-nd100/emit100_regs.inc`.
 
-### D12 - `c / c` with c in A: PLANC-100 F divides by 0; ours follows the manual
+### D12 - `c / c` with c in A: PLANC-100 F divides by 0 (FIXED 2026-11-29: ours copies it)
+
+**Fixed 2026-11-29** under the rule "copy the real compiler": `binary_div` in
+`src/be-nd100/emit100.c` takes the divisor from A (`COPY SA DT`) behind `SAD SHR 20` when A
+was known to hold it before the widening. Probe RC04 (new) shows the rule is not only behind a
+store: with c loaded just before, `c / c` prints 0 and `c MOD c` 300; after `7 =: b ; b =: c`
+`c MOD c` prints 7. RC03 and RC04 are now in the lists of `e2e_nd100` that must match, objects
+and output; `real-compiler-faults.md` 1.18. The entry as it was:
 
 **A written difference, open for good. Probe RC03** (`open_object` of `e2e_nd100`).
 `300 =: b ; b =: c ; c / c =: d` prints 0 when compiled by PLANC-100 F and 1 when compiled
@@ -3565,7 +3576,29 @@ real ones, wrong or not. Which pairs go wrong was read from the routine's code a
 measured for the six lines of KGJ only. A divisor of 0 is no part of this entry: the
 manual gives it no value, and ours gives what the routine gives (D22).
 
-### D26 - A division by a BYTES element whose dividend "can be had again": PLANC-100 F divides another number; ours follows the manual
+**Looked at again 2026-11-29 (still open).** Under the rule "copy the real compiler" ours should
+give the routine's values, and the way to do it is to run the routine itself, word by word, not
+to put the six wrong answers in a table. The code was read: `tests/nd100-golden/LH.PROG` is
+byte-swapped, and `5IDV` stands at file word 3607B (the linked address plus 400B) to 3770B.
+Entry: the dividend in A,D is kept at `,B -170`/`-167`, the divisor at `-172`/`-171`.
+A divisor from -32768 to 32767 (3613-3627) goes to `RDIV ST` with the Z bit cleared first;
+when Z is set behind it (the quotient did not fit) the division is made again in three steps
+(3640-3702: the signs taken off, two `RDIV ST` on the halves, the sign put back with `BSKP ONE
+SSK`). Every other divisor goes to the shift-and-subtract loop (3703-3770), which
+`fold100_div_zero` already runs for a divisor of 0. So `-2147483648 / (-32768)` takes the FIRST
+way (its result comes from the three-step redo), which the old text above did not say. **To
+close:** write both ways in `fold100.inc` with 16-bit words as `fold100_div_zero` does,
+including what `RDIV ST` leaves in A, D and Z on an overflow (from the ND-100 manual,
+ND-06.014, not from an emulator), check them against KG1, KGA, KGD, KGH and KGJ, and move KGJ to
+the list that must match.
+
+### D26 - A division by a BYTES element whose dividend "can be had again": PLANC-100 F divides another number (FIXED 2026-11-29: ours copies it)
+
+**Fixed 2026-11-29** under the rule "copy the real compiler": `pair_arith` in
+`src/be-nd100/emit100_pair.inc` loads the dividend again behind the `LBYT`, and a constant
+dividend is widened with `SAD SHR 20` (ELA 716-717, `binary` in `emit100.c`). ELA is the real
+object word for word and prints what the real program prints; it is in the list of `e2e_nd100`
+that must match. `real-compiler-faults.md` 1.19. The entry as it was:
 
 **A written difference, open for good. Probe ELA** (`open_object` of `e2e_nd100`; with
 `E2E100_LOAD_ALL` our program is run and must print `tests/oracle100/ELA.manual`).
@@ -4233,6 +4266,15 @@ are the real object, 21 open (all written differences held to exact places), `do
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+**More built 2026-11-29** (probes NIN6 to NIN8, in `e2e_nd100` with their typed text; objects and
+output equal): INPUT into an element of an INTEGER ARRAY of the module with a constant or a
+data-element as the index (`LDX I i ; STA ,X I ia`, `SAX 1 ; STA ,X I ia`), into an INTEGER4 of the
+module (`LDD ,X 12 ; STD I q`), and into a REAL8 of the module (`LDA (d) ; STA ,X 12 ; JPL I (5INRE`,
+nothing stored behind it). INPUT of a REAL (probe NIN5, 'F8.3' and 'E12.5', typed
+`0012.500+1.25000E+01`): the real program did not come back to SINTRAN within 60 s on the oracle
+machine, so it is not measured and stays refused; a probe with one INPUT per line of text is the next
+try. The probe text must hold no blank (the oracle script splits its arguments on blanks).
 
 Built (`src/be-nd100/emit100_input.inc`), the object and program file equal the real PLANC-100 F's and the output is the same
 (`e2e_nd100`, probes `tests/oracle100` NIN1 to NIN4; each is run with its own typed text, the field `%in=TEXT` of

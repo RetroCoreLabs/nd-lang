@@ -19,8 +19,8 @@
  * every way to it, T and Z are forgotten.
  *
  * Open, each in BUGS.md section "nd100": D9 (two corners of the list rule that are not
- * measured), D12 (a result the real compiler's memory gets wrong: ours follows the
- * manual).
+ * measured). D12 (a result the real compiler's memory gets wrong) is copied since
+ * 2026-11-29: binary_div in emit100.c.
  */
 
 /* ======================================================================================

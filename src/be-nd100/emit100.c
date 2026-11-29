@@ -98,8 +98,8 @@
  *       memory change what a program computes: it forgets at everything it does not
  *       know.
  *   D9  two corners of the list rule that no probe reached (byte-rules.md 2.6).
- *   D12 "c / c" with c in A: the real compiler divides by 0; ours follows the manual and
- *       the object differs for good (probe RC03).
+ *   D12 (fixed) "c / c" with c in A: the real compiler divides by 0 and ours copies it
+ *       (binary_div; probes RC03, RC04).
  *   D22 (closed) a part between constants never comes here as an operation: the front
  *       end works it out as PLANC-100 F does (src/fe/fold100.inc; fold_constants in
  *       lower.c), and what comes is the one constant. What this file does with a
@@ -879,6 +879,7 @@ static int r8_statement(emitter *em, const ir_stmt *s); /* emit100_real8.inc */
 /* emit100_real8.inc: a REAL8 as an argument, an in-value, an out-value and in a conversion to
  * a REAL (R8N06, RD90) */
 static int r8_is_opnd(const ir_expr *e);
+static int r8_is_var(const ir_expr *e);
 static int real_call_ok(const ir_expr *e); /* emit100_real.inc */
 static void r8_operand_addr(emitter *em, const ir_expr *x, int s);
 static int r8_value_ok(const ir_expr *e);
@@ -891,6 +892,7 @@ static void statement_output_text(emitter *em, const ir_stmt *s);
 static void input_int(emitter *em, const ir_stmt *s, int value);
 static void input_text(emitter *em, const ir_stmt *s);
 static void input_value(emitter *em, const ir_expr *e);
+static void input_real8(emitter *em, const ir_stmt *s);
 
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
@@ -1597,9 +1599,12 @@ static int binary_late(emitter *em, const ir_expr *e, const ir_expr *a, const ir
                                           : PO_DIV;
         if (pair_wanted(em, po, a, b))
         {
-            /* the dividend alone says how it is made 32 bits: the rule at IRX_DIV below */
+            /* the dividend alone says how it is made 32 bits: the rule at IRX_DIV below,
+             * except that a constant dividend is widened with its sign even when the
+             * division is marked as one without sign: "100 / sb(i)" is SAA 100 ; SAD SHR
+             * 20 (ELA 716-717) */
             pair_arith(em, po, a, b,
-                       (e->no_sign || (a->nonneg && a->kind != IRX_CONST))
+                       ((e->no_sign || a->nonneg) && a->kind != IRX_CONST)
                            ? "swap cld sa dd"
                            : ".word " WORD_SAD_SHR_16);
             if (po == PO_DIV && !em->why)
@@ -1956,9 +1961,25 @@ static void binary_div(emitter *em, const ir_expr *e, const ir_expr *a, const ir
     }
     else if (is_simple(em, b))
     {
+        int b_in_a;
         eval(em, a);
+        /* A REAL-COMPILER FAULT COPIED (BUGS.md nd100 D12; real-compiler-faults.md): when
+         * the divisor is the data-element A was last known to hold, PLANC-100 F takes it
+         * from A behind the widening, which has made A the sign word of the dividend:
+         * "c / c" is LDA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST and divides by 0 (RC03
+         * 501-504; RC04 516-521 with c loaded just before, 554-557 for MOD, 613-620 with
+         * c just stored). Its register memory is not given up by SAD SHR 20 for this
+         * choice; ours writes the same and prints the same. */
+        b_in_a = place_var(em, b) != NULL && em->a_var == place_var(em, b);
         insn(em, ".word " WORD_SAD_SHR_16);
-        op_simple(em, "ldt", b); /* b / a */
+        if (b_in_a)
+        {
+            insn(em, "copy sa dt");
+        }
+        else
+        {
+            op_simple(em, "ldt", b); /* b / a */
+        }
     }
     else if (is_elem_operand(em, b))
     {

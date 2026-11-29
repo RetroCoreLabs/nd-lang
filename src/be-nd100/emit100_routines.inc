@@ -595,6 +595,12 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
 
 /* The check of one argument; returns 1 when it is refused.
  * Split out of call_routine(); the code is unchanged. */
+/* 1: a is a REAL8 argument (one word, its address: call_check_arg) */
+static int r8_arg(const ir_arg *a)
+{
+    return a->size == 8 && a->e != NULL && a->e->real == IR_REAL_D;
+}
+
 static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *st)
 {
     /* A REAL8 parameter: ONE word of the new stack element, the address of the four words
@@ -602,7 +608,12 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
      * worked out is kept in four words of the frame first (RD90: "show8(f4)"). */
     if (a->size == 8 && a->e != NULL && a->e->real == IR_REAL_D)
     {
-        if (nested || a->mode != IRA_VALUE || a->offset % 2u != 0 ||
+        /* a WRITE parameter (R8N14: "put8(d)" is LDA (d) ; LDX ,B -176 ; STA ,X 6 ; JPL I
+         * (put8, the same as a value parameter, and nothing is copied back: the routine
+         * writes the four words of d through the address) - measured for a data-element of
+         * the module only */
+        if (nested || !(a->mode == IRA_VALUE || (a->mode == IRA_WRITE && r8_is_var(a->e))) ||
+            a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u ||
             !(r8_is_opnd(a->e) ||
               (r8_value_ok(a->e) && (st->stored == 0 || !r8_has_call(a->e)))))
@@ -835,9 +846,9 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
     {
         const ir_arg *a = &e->args[i];
         int k = (int)(a->offset / 2u);
-        if (a->mode == IRA_WRITE)
+        if (a->mode == IRA_WRITE && !r8_arg(a))
         {
-            continue;
+            continue; /* a REAL8 WRITE parameter is given its address, as a value one (R8N14) */
         }
         if (a->mode == IRA_DESC)
         { /* three words: emit100_data.inc */
@@ -1066,7 +1077,8 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
     }
     for (i = 0; i < e->nargs; i++)
     {
-        if (e->args[i].mode == IRA_WRITE || e->args[i].mode == IRA_READWRITE)
+        if ((e->args[i].mode == IRA_WRITE || e->args[i].mode == IRA_READWRITE) &&
+            !r8_arg(&e->args[i]))
         {
             st->last_back = i;
         }
@@ -1074,8 +1086,10 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
     for (i = 0; i < e->nargs && !em->why; i++)
     {
         const ir_arg *a = &e->args[i];
-        if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+        if ((a->mode != IRA_WRITE && a->mode != IRA_READWRITE) || r8_arg(a))
         {
+            /* a REAL8 WRITE parameter is passed by its address and is not copied back
+             * (R8N14: nothing behind JPL I (put8 ; JPL I (5ERET) */
             continue;
         }
         if (nested)

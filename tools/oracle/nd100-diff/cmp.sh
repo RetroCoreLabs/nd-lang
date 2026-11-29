@@ -24,7 +24,10 @@ if [ -z "$src" ]; then
   [ -f "$src" ] || src=$R/tests/corpus/ndinsight/$n.PLNC
   [ -f "$src" ] || src=$WORK/p/$n.PLNC
 fi
-"$B/planc" --target 100 -I "$R/tests/corpus/include" "$src" -o "$W/$n.s" 2> "$W/$n.planc.log" || { echo "$n: planc refused: $(head -c 400 "$W/$n.planc.log")"; exit 2; }
+# $DATE: the day the real objects were made on, 1988-06-08 12:00 UTC, the date of the pack of
+# the oracle machine (tests/oracle100 DT01 to DT03), as e2e_nd100 sets it; a SOURCE_DATE_EPOCH of
+# the caller is kept
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-581774400}" "$B/planc" --target 100 -I "$R/tests/corpus/include" "$src" -o "$W/$n.s" 2> "$W/$n.planc.log" || { echo "$n: planc refused: $(head -c 400 "$W/$n.planc.log")"; exit 2; }
 nd100-as -u -o "$W/$n.o" "$W/$n.s" > "$W/$n.as.log" 2>&1 || { echo "$n: as failed: $(head -c 300 "$W/$n.as.log")"; exit 3; }
 "$B/src/brf/aout2brf" "$W/$n.o" -o "$W/O$n.BRF" 2> "$W/$n.brf.log" || { echo "$n: aout2brf failed"; exit 4; }
 real=$R/tests/nd100-golden/$n.BRF

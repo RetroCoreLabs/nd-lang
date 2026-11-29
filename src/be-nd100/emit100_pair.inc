@@ -66,14 +66,14 @@
  * It was the first difference of the chat source CHATARR against the real object, "IF
  * inBuf(textAt + i - 1) >< myName(i - 1)" (BUGS.md nd100 D24).
  *
- * WHERE OURS DOES NOT FOLLOW THE REAL COMPILER (BUGS.md nd100 D26; probe ELA): a division
- * whose dividend can "be had again" and whose divisor is a BYTES element. PLANC-100 F
- * loads the dividend again behind the LBYT - "x / sb(i)" is LDA I x ; SAD SHR 20 ; LDX I i ;
- * LDT * ; LBYT ; COPY SA DT ; LDA I x ; RDIV ST - over the sign word the widening had left
- * in A, and the program prints 3 for 70 / 67. The manual gives a division its quotient
- * (RM 6288), so ours keeps the widened A in a word like any other value (STA ,B t ; LBYT ;
- * COPY SA DT ; LDA ,B t), which is the code PLANC-100 F itself writes for "(x + 1) /
- * sb(i)" (EL8).
+ * A REAL-COMPILER FAULT COPIED (BUGS.md nd100 D26; probe ELA; real-compiler-faults.md): a
+ * division whose dividend can "be had again" and whose divisor is a BYTES element.
+ * PLANC-100 F loads the dividend again behind the LBYT - "x / sb(i)" is LDA I x ; SAD SHR
+ * 20 ; LDX I i ; LDT * ; LBYT ; COPY SA DT ; LDA I x ; RDIV ST - over the sign word the
+ * widening had left in A, and the program prints 3 for 70 / 67 (the manual, RM 6288, gives
+ * the quotient 1). Ours writes the same code and prints the same. A dividend that cannot be
+ * had again waits in a word (STA ,B t ; LBYT ; COPY SA DT ; LDA ,B t), as PLANC-100 F
+ * writes for "(x + 1) / sb(i)" (EL8).
  *
  * LIMIT: this path is taken only where pair_wanted says so - the right operand is an
  * element, or the left one is and the right one a value that has to be worked out - and
@@ -713,9 +713,9 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
     if (op == PO_DIV)
     {
         insn(em, "%s", widen);
-        /* BUGS.md nd100 D26: A is the high word of the dividend now, not the left
-         * operand: it is never "had again" (see the head comment) */
-        pair_right_to_t(em, &l, &r, 0);
+        /* BUGS.md nd100 D26: A is the high word of the dividend now, but PLANC-100 F
+         * loads the left operand again behind the LBYT all the same (ELA) */
+        pair_right_to_t(em, &l, &r, 1);
     }
     else if (r.kind == PK_VALUE)
     {

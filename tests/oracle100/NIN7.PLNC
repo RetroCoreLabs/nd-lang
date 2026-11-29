@@ -1,0 +1,17 @@
+MODULE nin7
+% INPUT into a local and an INTEGER4
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : q
+ROUTINE VOID,VOID : r
+  INTEGER : k
+  INPUT(1,'I4',k)
+  OUTPUT(1,'I6',k)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  r
+  INPUT(1,'I8',q)
+  OUTPUT(1,'I10',q)
+ENDROUTINE
+ENDMODULE

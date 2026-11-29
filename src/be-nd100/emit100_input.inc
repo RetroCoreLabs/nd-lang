@@ -30,11 +30,24 @@
  * 2; NIN2 with "ronny" prints "ronny   " and 5 (the rest of the BYTES is made blank); NIN3
  * and NIN4 with "1234abcd" read 1234 and "abcd" from the one line.
  *
+ * An element of an INTEGER ARRAY of the module, the index a constant or a data-element (NIN6
+ * 521-522, 540-541): COPY SD DA ; LDX I i ; STA ,X I ia. An INTEGER4 of the module (NIN7
+ * 604-605): LDD ,X 12 ; STD I q. A REAL8: input_real8 below.
+ *
  * LIMIT: what was measured - a whole 16-bit INTEGER and a whole BYTES of the module or of
- * the frame, the value only straight into a data-element of the module. The front end
+ * the frame, the element and the INTEGER4 above, the value only straight into a data-element
+ * of the module. The front end
  * refuses the rest on the ND-100 (src/fe/lower.c, lower_input; BUGS.md nd100 D46); what
  * reaches this file in another shape is refused here.
  */
+
+/* 1: e is a whole data-element of the module, not a record and not imported (the address
+ * word of the list is the place: STD I q, LDA (d)) */
+static int input_module_var(const ir_expr *e)
+{
+    return e->kind == IRX_VAR && e->var != NULL && e->value == 0 && !e->var->is_record &&
+           !e->var->external;
+}
 
 /* INPUT of a number into a 16-bit INTEGER. value = 1: A is left holding the number of
  * characters read (LDA ,B t, NIN1 515). */
@@ -42,10 +55,34 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
 {
     const ir_expr *place = s->e2;
     int t;
-    if (place == NULL || (!is_global(em, place) && !is_local(em, place)))
+    int32_t k = 0;
+    elem el;
+    int is_elem = 0;
+    memset(&el, 0, sizeof el);
+    if (place != NULL && place->kind == IRX_ELEM && place->size == 2 && !value)
+    {
+        /* an element of a word array of the module, the index a constant or a data-element
+         * of the module (NIN6 521-522: LDX I i ; STA ,X I ia; 540-541: SAX 1 ; STA ,X I ia) */
+        if (!elem_of(em, place, &el))
+        {
+            return;
+        }
+        if (el.bytes || el.rec || el.through_frame ||
+            (!is_const(el.idx, &k) && !is_global(em, el.idx)))
+        {
+            refuse(em, "INPUT on the ND-100 into this kind of element (not measured, BUGS.md "
+                       "nd100 D46)");
+            return;
+        }
+        is_elem = 1;
+    }
+    else if (place == NULL ||
+             !((place->size == 2 && (is_global(em, place) || is_local(em, place))) ||
+               (place->size == 4 && !value && input_module_var(place))))
     {
         refuse(em, "INPUT on the ND-100 into a place that is not a 16-bit data-element of the "
-                   "module or of the routine (not measured, BUGS.md nd100 D46)");
+                   "module or of the routine, or an INTEGER4 of the module (not measured, "
+                   "BUGS.md nd100 D46)");
         return;
     }
     output_head(em, s);
@@ -65,8 +102,20 @@ static void input_int(emitter *em, const ir_stmt *s, int value)
     insn(em, "sta ,b %d", t);
     need_x(em);                            /* the call lost X: LDX ,B -176 (NIN1 511) */
     insn(em, "ldd ,x %d", X_PARAM + 4);    /* the number read, two words at X+12 */
+    if (place->size == 4)
+    {
+        /* an INTEGER4 of the module: both words, STD I q (NIN7 604-605) */
+        ref(em, "std i", address_of(em, place->var));
+        slot_free(em, t);
+        return;
+    }
     insn(em, "copy sd da");                /* its low word into A */
-    if (is_local(em, place))
+    if (is_elem)
+    {
+        index_to_x(em, el.idx);
+        elem_op(em, "sta", &el);
+    }
+    else if (is_local(em, place))
     {
         place_op(em, "sta", place);        /* NIN4 501: STA ,B -172 */
     }
@@ -126,4 +175,35 @@ static void input_value(emitter *em, const ir_expr *e)
     {
         refuse(em, "the value of OUTPUT on the ND-100 (not measured)");
     }
+}
+
+/* INPUT of a number into a REAL8 data-element of the module (NIN8 501-513, the code is
+ * BRF-LINKER's LIST-BRF-CODE): the head of OUTPUT, then the ADDRESS of the REAL8 at X+12 and
+ * the library routine 5INRE, which writes the four words itself:
+ *     SAA 1 ; LDX ,B -176 ; STA ,X 6 ; SAA 4 ; SWAP CLD SA DD ; LDT * ; STF ,X 7
+ *     LDA (d) ; STA ,X 12 ; JPL I (5INRE ; JPL I (5ERET
+ * Nothing is stored behind the call (no word for A, as 5INI4 has). With "000012.625" typed
+ * at 'F10.3' the program prints 12.625 (NIN8.out).
+ * LIMIT: a REAL8 of the module only; a REAL (NIN5: the program did not come back to SINTRAN
+ * on the oracle machine), a local, an element and a component are refused by name (BUGS.md
+ * nd100 D46). */
+static void input_real8(emitter *em, const ir_stmt *s)
+{
+    const ir_expr *place = s->e2;
+    if (place == NULL || place->real != IR_REAL_D || !input_module_var(place))
+    {
+        refuse(em, "INPUT on the ND-100 into a REAL8 that is not a data-element of the module "
+                   "(not measured, BUGS.md nd100 D46)");
+        return;
+    }
+    output_head(em, s);
+    if (em->why)
+    {
+        return;
+    }
+    r8_lda_addr(em, place->var);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5INRE"));
+    error_exit(em, s->handler);
 }

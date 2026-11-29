@@ -1,0 +1,23 @@
+MODULE r8n14
+% REAL8 on the ND-100: a WRITE parameter, a record component
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : n
+  REAL8 : v
+ENDRECORD
+pt : p
+REAL8 : d
+ROUTINE VOID,VOID (REAL8 WRITE) : put8(x)
+  2.75 =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+put8(d)
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+1.5 =: p.v
+p.v =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+d + p.v =: p.v
+OUTPUT(1,'F8.3',p.v)
+ENDROUTINE
+ENDMODULE

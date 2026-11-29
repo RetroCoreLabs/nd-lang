@@ -7342,11 +7342,15 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     }
     val = call->kids[2];
     if (lw->res->opt.data_layout == 100 &&
-        (val->kind != N_NAME || !val->sym || val->sym->kind != SY_VAR))
+        (val->kind != N_NAME || !val->sym || val->sym->kind != SY_VAR) &&
+        !(val->kind == N_INDEX && val->nkids == 2 && val->kids[0] &&
+          val->kids[0]->kind == N_NAME && val->kids[0]->sym &&
+          val->kids[0]->sym->kind == SY_VAR))
     {
-        /* ND-100 (PLANC-100 F): measured are a whole INTEGER and a whole BYTES, of the
-         * module and of the frame (tests/oracle100 NIN1 to NIN4). A component, an element
-         * and a part were not, and are refused (BUGS.md nd100 D46). */
+        /* ND-100 (PLANC-100 F): measured are a whole INTEGER, INTEGER4, REAL8 and BYTES and
+         * an element of an INTEGER ARRAY of the module (tests/oracle100 NIN1 to NIN8; the
+         * back end takes the measured shapes only). A component and a part were not, and
+         * are refused (BUGS.md nd100 D46). */
         refuse(lw, val, "INPUT on the ND-100 into a component, an element or a part (not "
                         "measured, BUGS.md nd100 D46)");
         return NULL;
@@ -7417,10 +7421,18 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         }
         if (lw->res->opt.data_layout == 100)
         {
-            /* ND-100: a 16-bit INTEGER, read by 5INI4 (tests/oracle100 NIN1, NIN3, NIN4). A
-             * REAL, an INTEGER4 and a BOOLEAN were not measured (BUGS.md nd100 D46). */
-            if (v->size != 2 || v->real || v->is_bool || !base->sym->type ||
-                base->sym->type->kind != TY_INTEGER)
+            /* ND-100: a 16-bit INTEGER or an element of an INTEGER ARRAY, and an INTEGER4,
+             * read by 5INI4 (tests/oracle100 NIN1, NIN3, NIN4, NIN6, NIN7); a REAL8 read by
+             * 5INRE (NIN8). A REAL (NIN5 did not come back on the oracle machine) and a
+             * BOOLEAN were not measured (BUGS.md nd100 D46). */
+            const fe_type *bt = base->sym->type;
+            if (bt && val->kind == N_INDEX)
+            {
+                bt = array_element(bt);
+            }
+            if (v->is_bool || !bt ||
+                !(((v->size == 2 || v->size == 4) && !v->real && bt->kind == TY_INTEGER) ||
+                  (v->size == 8 && v->real == IR_REAL_D)))
             {
                 refuse(lw, val, "INPUT on the ND-100 into a place that is not a 16-bit "
                                 "INTEGER or a BYTES (not measured, BUGS.md nd100 D46)");

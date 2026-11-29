@@ -143,20 +143,23 @@ Sections:
 ### 1.18 `c / c` divides by 0 (ND-100)
 - **Real:** `300 =: b ; b =: c ; c / c =: d` prints 0. The code is `LDA I b ; STA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST`: the compiler thinks A holds `c` and takes the divisor from A after `SAD SHR 20` made A the sign of the dividend. Division by 0 gives 0 on the ND-100.
 - **Why wrong:** the manual gives 1.
-- **Probes:** `oracle100/RC03`. **Recorded:** `BUGS.md` D12; `docs/be-nd100/nd100-vs-nd500.md` 3a.
-- **Ours:** follows the manual (a written difference; not yet reviewed under "copy the real compiler").
+- **More (2026-11-29, probe `oracle100/RC04`):** it is not only after a store. `c / c` with c loaded just before is `LDA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST` and prints 0; `c MOD c` the same with `COPY SD DA` and prints 300 (the dividend's low word); after `7 =: b ; b =: c` `c MOD c` prints 7. The memory of the compiler is not given up by `SAD SHR 20` when it chooses where the divisor comes from.
+- **Probes:** `oracle100/RC03`, `RC04`. **Recorded:** `BUGS.md` D12; `docs/be-nd100/nd100-vs-nd500.md` 3a.
+- **Ours:** copies it since 2026-11-29 (`binary_div` in `src/be-nd100/emit100.c`): the same code and the same output.
 
 ### 1.19 A division by a BYTES element divides another number (ND-100)
 - **Real:** `70 =: x ; x / sb(i)` with `sb(i)` 67 prints 3. Behind the `LBYT` the compiler loads `x` into A again, although `SAD SHR 20` had made A the high word of the dividend: it divides `x * 65536 + x`. `100 / sb(i)` prints 33; `x MOD sb(i - 1)` prints 70 for 70 MOD 66.
 - **Why wrong:** RM 6288: a division gives its quotient - 1.
+- **More (2026-11-29):** a constant dividend over a BYTES element is widened with its sign, `SAA 100 ; SAD SHR 20` (ELA 716-717), although both operands are never negative and a division of two such data-elements is `SWAP CLD SA DD`.
 - **Probes:** `oracle100/ELA`, `EL8`. **Recorded:** `BUGS.md` D26; `docs/be-nd100/pair-patterns.md` 8.
-- **Ours:** follows the manual (a written difference).
+- **Ours:** copies it since 2026-11-29 (`emit100_pair.inc`, `pair_arith`; the widening chosen in `binary` of `emit100.c`): the same object and the same output.
 
 ### 1.20 Division of -2147483648 by a large number, between constants and in the library (ND-100)
 - **Real:** PLANC-100 F works constant divisions out with its own copy of `5IDV`, which is wrong for the dividend -2147483648 and a divisor of 32768 or more in size: `/ 65536` is -1, `/ 32768` -1, `/ (-32768)` -65536, `/ 65535` -1, `/ (-65536)` 1, `MOD 65536` -2147418112. The same `5IDV` runs in every compiled program, so programs get the same wrong results at run time.
 - **Why wrong:** RM 6288: the quotient (-32768, -65536, 65536, -32768, 32768, 0).
 - **Probes:** `oracle100/KGJ`. **Recorded:** `BUGS.md` D25; `docs/be-nd100/const-patterns.md`.
-- **Ours:** gives the quotient between constants; at run time ours calls `5IDV` like the real compiler and gets its results, "wrong or not".
+- **More (2026-11-29):** the routine's code was read from `tests/nd100-golden/LH.PROG` (the file is byte-swapped; `5IDV` lies at file word 3607B, the linked address plus 400B, to 3770B). It has two ways: a divisor from -32768 to 32767 goes to the machine's `RDIV ST` (3630-3637) and, when that overflows, to a three-step division (3640-3702); any other divisor to the shift-and-subtract loop (3703-3770). So `/ (-32768)` goes the first way, not the second: the old note "a divisor of 32768 or more in size" names the values, not the way.
+- **Ours:** gives the quotient between constants (still a difference, `BUGS.md` D25: copying it means running the routine's two ways word by word, which is not done yet); at run time ours calls `5IDV` like the real compiler and gets its results, "wrong or not".
 
 ### 1.21 The value of a call through a routine pointer is lost (ND-100)
 - **Real:** `IND(fp)(21) =: g` with `fp` a routine that doubles prints 21; `IND(fp)(21) + 1 =: g` 22; `IND(fp)(h) =: g` with h = 4 prints 4. Code: `SAA 26 ; STA I g ; ... ; JPL ,X 0`: the statement is worked out with the ARGUMENT in place of the call, and the call comes after it with its value thrown away. As an argument of another pointer call it is right (`NP6` prints 10).
@@ -921,3 +924,9 @@ These come up in the same entries but the entries do not call them faults:
   cube(0:1,0:2,1:3) := (1,2,...,777)`, one flat list of 18 values, gives ILLEGAL SYNTAX "" and INCONSISTENT
   DIMENSIONS "CUBE". The form both take is one list per dimension: `(((1,2,3),(11,12,13),(21,22,23)),(...))`
   (the probe as it is now). Our front end takes the flat list without a message: `docs/BUGS.md` P6.
+
+### INPUT on the ND-100: three forms measured 2026-11-29 (not faults, the shapes)
+- **Real:** `INPUT(1,'I4',ia(i))` is the head of OUTPUT, `JPL I (5INI4 ; JPL I (5ERET ; STA ,B t ; LDX ,B -176 ; LDD ,X 12 ; COPY SD DA ; LDX I i ; STA ,X I ia` (NIN6). Into an INTEGER4: `LDD ,X 12 ; STD I q`, no `COPY SD DA` (NIN7). Into a REAL8: the address of the REAL8 at X+12 and `5INRE`, and NOTHING stored behind the call - no word for the count of characters, which `5INI4` always gets (NIN8).
+- **Odd:** the word for A behind `5INI4` is taken even when nothing uses it, as before (NIN1 to NIN4); behind `5INRE` it is not.
+- **Probes:** `oracle100/NIN6`, `NIN7`, `NIN8`. **Recorded:** `BUGS.md` D46. A REAL (`NIN5`, 'F8.3' and 'E12.5') did not come back to SINTRAN on the oracle machine with the text typed: not measured.
+- **Ours:** the same objects and output.
