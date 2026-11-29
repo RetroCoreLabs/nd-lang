@@ -2358,6 +2358,13 @@ where the string descriptor points. A program that links `runtime/planc_monx.o` 
 a host handler that does that (Q19). Without that object 214B is still refused. The other six
 stay refused; the chat does not use them.
 
+**2026-11-29** (`docs/measurements/power-and-moncalls-2026-11-29.md`, probe MC22): under nd500x
+(lane 1, which answers with ndmonlib) 24B prints the descriptor's eight bytes, 22B prints nothing,
+162B returns status F8000072H and 214B writes no name: the mismatch of `ndmonlib-review.md`
+section 6, seen in a real PLANC-500 G program. A lane 2 run (SINTRAN III on nd100x with its
+ND-5000) was started on a private copy of `ND5000.IMG`; the terminal said `SYSTEM UNAVAILABLE` and
+no login was made, so the seven calls are still not settled and stay refused.
+
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.
@@ -2576,6 +2583,12 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    and is off `HOST-OPEN`. Every other case stops the program by name at run time: a power that needs
    rounding (RX01's `3 ** -2`, so RX01 stays out of `e2e_host`), r = 0 with n below 0 (IOV, not
    carried on the host), a square out of range. `**` on a REAL8 is still refused when compiling.
+   **Checked 2026-11-29** (`docs/measurements/power-and-moncalls-2026-11-29.md`, probes RX30, RX31):
+   PLANC-500 G makes `**` on a REAL or REAL8 one `F AXI` / `D AXI` instruction in line, no library
+   call, so there is no library routine whose steps could be ported. The values nd500x printed for
+   `3 ** -2`, `1.1 ** 7`, `0.3 ** 5` are written down there; they are nd500x's own `AXI`, not
+   evidence. Stays stopped by name until the algorithm is known from a source other than the
+   emulator.
    **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the
    behaviour is kept).** The manual supports: n = 0 gives one (12.1 "When <i> is zero, the result is
    one"); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the
@@ -4935,6 +4948,11 @@ with `planc runtime: the program used 4 byte(s) at address 288H, which is outsid
 overrun runs off the end of the storage instead of into other variables. What the frames write
 over on nd500x, and so what the host would have to do to print the same text, was not traced.
 On `tests/tutorial/HOST-OPEN`.
+Read again 2026-11-29: the real `.out` ends `40 calls deep: /100000/0` and nothing after it (no
+`the array after the stack` line), so on nd500x the frames reach past `guard2` and `i` into
+whatever the domain holds behind the module's data, and the program does not reach its end. To
+print that, the host would need the ND-500 domain's memory beyond the program's own storage,
+which a C program does not have. Not fixable in the host runtime without such a model; stays open.
 
 ## S5 - runtime, be-c, brf, lint, lsp: functions still over 100 lines or over 6 parameters (house rule 7.1, opened 2026-10-21)
 

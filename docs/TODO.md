@@ -47,12 +47,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       assembly forms still refused on the host (BUGS.md A1), T1406 (A22); T1014 on the PC runs past its storage (H23).
 - [ ] C2 ND-100: REAL leftovers (B6; REAL8: what BUGS.md B3 lists as refused on the ND-100), the INPUT forms still refused (BUGS.md D46)
       and routines inside routines (E10).
-- [ ] C4 The 41 tutorial programs with no output to compare. 38 the real PLANC-500 G refuses with an ERROR (the
-      program is there to show the message; its .diag is the real output, checked by the unit case
-      diag_text.messages_match_tutorial_without_output, T1212 open in TEXT-OPEN). 3 compile clean and still have no
-      output, each traced 2026-11-23: T1404 is meant not to link (it shows the linker's message); T1308 and
-      T1311 are real-compiler faults with the exact step found (real-compiler-faults.md 4.1, 4.10), so no
-      changed program.
 - Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
   refused on any machine.
 

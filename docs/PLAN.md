@@ -26,7 +26,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
 | `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (measured 2026-10-20) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 734 of 734 (measured 2026-10-21 after D5, 724 before) |
-| `tutorial_nd500` | 163 of 212; 2 open by name (`tests/tutorial/OPEN`: T1905, T1907, nd500x differs from SINTRAN III, BUGS.md B10), 47 have no output to compare (measured 2026-10-20) |
+| `tutorial_nd500` | 163 of 212; 2 open by name (`tests/tutorial/OPEN`: T1905, T1907, nd500x differs from SINTRAN III, BUGS.md B10), 41 have no output to compare (measured 2026-11-29: 38 the real PLANC-500 G stops with an ERROR, their `.diag` is the real output; T1308 the compiler stops without a message, T1311 and T1404 do not link, `tests/tutorial/MANIFEST` head) |
 | `e2e_host` (runs natively) | 284 of 284 (measured 2026-10-20 after the host file routines, 275 before; 15 REAL probes among them) |
 | `tutorial_host` (the tutorial, natively) | 166 of 212; 5 open by name (`tests/tutorial/HOST-OPEN`: H23, H2, H15, B10 twice), 41 have no output to compare (measured 2026-11-29) |
 | `ndlink_oracle` | 215 + 1 + 574 links (measured 2026-10-20), the real domain every byte; 3 sintran links equal but for the LINKLOCK |
