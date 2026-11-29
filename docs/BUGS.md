@@ -4341,6 +4341,13 @@ by name.
 
 ### D48 - Probes measured 2026-11-29 for E7, E2b and INPUT that ours did not compile (FIXED 2026-11-29)
 
+**Measured 2026-11-29, probe `tests/oracle100/LRA8`:** two routines, each with `prec ARRAY ARRAY :
+ra(1:2,1:3)` (one name, one row length). PLANC-100 F gives each routine its own word with the 3 in
+that routine's list (`MPY * 47` from 467 and from 550 reach 536 and 617); ours did the same already,
+since the words of the list are kept per routine. The same probe has `ra(i,j).ca - ra(i,j).cb`, which
+ours refused (nd100 D15); it is built now as the real code 573 to 614 (`rec_velem_pair` with SUB).
+LRA8 is in `e2e_nd100`.
+
 Each is in `tests/oracle100` with the real `.diag` and `.out`, and the real object and program are in
 `tests/nd100-golden`, so the golden sweep (`tools/oracle/nd100-diff/sweep.sh`) lists every one by name until it is
 built.

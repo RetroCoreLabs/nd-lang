@@ -3563,8 +3563,8 @@ static ir_expr *record_index2_100(lowerer *lw, const fe_node *n, const bounds *d
         /* the length is ONE word of the list for each array, shared by all its uses, like a
          * named constant (tests/oracle100 LRA7: ra(1:2,1:3) and rb(0:1,1:3) in one routine,
          * each element "MPY" of its own word with 3 - ra's six uses one word, rb's another).
-         * The array's name is the key; two arrays of one name in two routines were not
-         * measured. */
+         * The array's name is the key, inside one routine: two routines with an array of
+         * one name and one length each have their own word (tests/oracle100 LRA8). */
         ir_expr *c = new_const(lw, len);
         c->size = 2;
         c->cname = n->kids[0]->sym->name; /* ir.h: only the ND-100 back end reads it */

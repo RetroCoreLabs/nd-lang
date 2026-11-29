@@ -1067,8 +1067,12 @@ static void rec_velem_load(emitter *em, const comp *c)
  *   The same line goes on with a sum on the left: "... + ra(1,j).ca" is the sum saved,
  *   STA ,B t1, the index into t2, then LDA ,B t1 ; LDT ,B t2 ; LDX ,B ra ; RADD ST DX ;
  *   ADD ,X 0 (LRA5 real code 567-600).
- * Limit: "+" only, records of more than one word; on the left an element as above or a sum,
- *   difference or product. Every other pair is refused by binary_early.
+ *   "a(i,j).ca - a(i,j).cb" is the same with SUB ,X in place of ADD ,X (tests/oracle100
+ *   LRA8 line 18, real code 573-614). LRA8 also holds two routines with an array of one
+ *   name and one row length: each routine has its own word of the list for the length
+ *   (MPY * 47 from 467 and from 550 reach 536 and 617), as the lists of ours are kept.
+ * Limit: "+" and "-", records of more than one word; on the left an element as above, and
+ *   for "+" also a sum, difference or product. Every other pair is refused by binary_early.
  */
 static int rec_velem_pair(emitter *em, int kind, const ir_expr *a, const ir_expr *b)
 {
@@ -1077,11 +1081,16 @@ static int rec_velem_pair(emitter *em, int kind, const ir_expr *a, const ir_expr
     int t1;
     int t2;
     int left_elem;
-    if (kind != IRX_ADD || !rec_comp(em, b, &cb, 0) || !cb.velem || cb.re.rs == 1)
+    if ((kind != IRX_ADD && kind != IRX_SUB) || !rec_comp(em, b, &cb, 0) || !cb.velem ||
+        cb.re.rs == 1)
     {
         return 0;
     }
     left_elem = rec_comp(em, a, &ca, 0) && ca.velem;
+    if (kind == IRX_SUB && !left_elem)
+    {
+        return 0; /* a sum minus an element: not measured */
+    }
     if (left_elem ? ca.re.rs == 1
                   : (a == NULL || a->size != 2 || has_store(a) ||
                      (a->kind != IRX_ADD && a->kind != IRX_SUB && a->kind != IRX_MUL)))
@@ -1110,7 +1119,7 @@ static int rec_velem_pair(emitter *em, int kind, const ir_expr *a, const ir_expr
         }
         insn(em, "ldt ,b %d", t2);
         rec_velem_x(em, &cb.re, 1);
-        insn(em, "add ,x %d", cb.k);
+        insn(em, kind == IRX_SUB ? "sub ,x %d" : "add ,x %d", cb.k);
         temp_put(em);
     }
     temp_put(em);
