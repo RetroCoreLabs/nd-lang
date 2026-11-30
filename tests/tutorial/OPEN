@@ -3,5 +3,4 @@
 # MANIFEST, then the BUGS.md entry and the cause. A program on this list that starts to
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
-ch19/T1905 BUGS.md B10: built (the object is the real one); FILESIZE after two random writes is 2048 on nd500x, 1040 under SINTRAN III (the .out is SINTRAN III's)
 ch19/T1907 BUGS.md B10: built (the object is the real one); CLOSE of a number never opened is code 90 on nd500x, no error under SINTRAN III (the .out is SINTRAN III's)

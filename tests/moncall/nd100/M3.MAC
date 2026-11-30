@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: echo all, own terminal
-C00,    LDT     (1
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (0
         LDX     (D002
         MON     3
@@ -126,7 +130,11 @@ D002,   0
         0
 )FILL
 % ---- case 02: the user's table, every bit set
-C01,    LDT     (1
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (7
         LDX     (D012
         MON     3
@@ -148,7 +156,11 @@ D012,   177777
         177777
 )FILL
 % ---- case 03: the user's table, no bit set
-C02,    LDT     (1
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (7
         LDX     (D022
         MON     3
@@ -170,7 +182,11 @@ D022,   0
         0
 )FILL
 % ---- case 04: no echo
-C03,    LDT     (1
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (177777
         LDX     (D032
         MON     3
@@ -192,7 +208,11 @@ D032,   0
         0
 )FILL
 % ---- case 05: MAC echo
-C04,    LDT     (1
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (2
         LDX     (D042
         MON     3
@@ -214,7 +234,11 @@ D042,   0
         0
 )FILL
 % ---- case 06: strategy 8, one above the last
-C05,    LDT     (1
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (10
         LDX     (D052
         MON     3
@@ -236,7 +260,11 @@ D052,   0
         0
 )FILL
 % ---- case 07: a number with no device
-C06,    LDT     (777
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         LDA     (0
         LDX     (D062
         MON     3
@@ -258,7 +286,11 @@ D062,   0
         0
 )FILL
 % ---- case 08: device 0
-C07,    LDT     (0
+C07,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (0
         LDA     (0
         LDX     (D072
         MON     3
@@ -280,7 +312,11 @@ D072,   0
         0
 )FILL
 % ---- case 09: back to echo all
-C08,    LDT     (1
+C08,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (0
         LDX     (D082
         MON     3

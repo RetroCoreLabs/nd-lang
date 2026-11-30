@@ -4,7 +4,7 @@ STEP output rec1 bytes20
 STEP output rec3 again
    20
 STEP filesize
-    2048
+    1556
 STEP input rec1
    20
 STEP input rec2 into 8 bytes
@@ -22,7 +22,7 @@ STEP open R then output
   code   85
 STEP input rec0 sequential file
 STEP open W (sequential) then filesize, output rec
-    2048
+    1556
   code   85
 STEP close 77
 STEP end

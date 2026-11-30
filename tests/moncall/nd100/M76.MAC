@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: the scratch file, 512
-C00,    LDT     (100
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (1000
         MON     76
         JPL I   (SVN
@@ -116,7 +120,11 @@ C00,    LDT     (100
         JMP     C01
 )FILL
 % ---- case 02: size 0 (H03: 0 BLOCKSIZE)
-C01,    LDT     (100
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (0
         MON     76
         JPL I   (SVN
@@ -128,7 +136,11 @@ C01,    LDT     (100
         JMP     C02
 )FILL
 % ---- case 03: an odd size
-C02,    LDT     (100
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (1
         MON     76
         JPL I   (SVN
@@ -140,7 +152,11 @@ C02,    LDT     (100
         JMP     C03
 )FILL
 % ---- case 04: a negative size
-C03,    LDT     (100
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (177776
         MON     76
         JPL I   (SVN
@@ -152,7 +168,11 @@ C03,    LDT     (100
         JMP     C04
 )FILL
 % ---- case 05: 2048
-C04,    LDT     (100
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (4000
         MON     76
         JPL I   (SVN
@@ -164,7 +184,11 @@ C04,    LDT     (100
         JMP     C05
 )FILL
 % ---- case 06: a file number that is not open
-C05,    LDT     (101
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (101
         LDA     (1000
         MON     76
         JPL I   (SVN
@@ -176,7 +200,11 @@ C05,    LDT     (101
         JMP     C06
 )FILL
 % ---- case 07: a number with no file
-C06,    LDT     (777
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         LDA     (1000
         MON     76
         JPL I   (SVN
@@ -188,7 +216,11 @@ C06,    LDT     (777
         JMP     C07
 )FILL
 % ---- case 08: a negative number
-C07,    LDT     (177777
+C07,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177777
         LDA     (1000
         MON     76
         JPL I   (SVN
@@ -200,7 +232,11 @@ C07,    LDT     (177777
         JMP     C08
 )FILL
 % ---- case 09: back to 512
-C08,    LDT     (100
+C08,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (1000
         MON     76
         JPL I   (SVN

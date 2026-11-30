@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: own terminal, 'A' (the manual's example, p. 377)
-C00,    LDT     (1
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (101
         MON     2
         JPL I   (SVN
@@ -116,7 +120,11 @@ C00,    LDT     (1
         JMP     C01
 )FILL
 % ---- case 02: a number with no device
-C01,    LDT     (777
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         LDA     (102
         MON     2
         JPL I   (SVN
@@ -128,7 +136,11 @@ C01,    LDT     (777
         JMP     C02
 )FILL
 % ---- case 03: the scratch file: open, but not for sequential writing (MC47, MONP5)
-C02,    LDT     (100
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         LDA     (103
         MON     2
         JPL I   (SVN
@@ -140,7 +152,11 @@ C02,    LDT     (100
         JMP     C03
 )FILL
 % ---- case 04: a file number that is not open
-C03,    LDT     (101
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (101
         LDA     (104
         MON     2
         JPL I   (SVN
@@ -152,7 +168,11 @@ C03,    LDT     (101
         JMP     C04
 )FILL
 % ---- case 05: device 0
-C04,    LDT     (0
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (0
         LDA     (105
         MON     2
         JPL I   (SVN
@@ -164,7 +184,11 @@ C04,    LDT     (0
         JMP     C05
 )FILL
 % ---- case 06: a negative number
-C05,    LDT     (177777
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177777
         LDA     (106
         MON     2
         JPL I   (SVN
@@ -176,7 +200,11 @@ C05,    LDT     (177777
         JMP     C06
 )FILL
 % ---- case 07: own terminal, a value with the left byte set (which byte is written?)
-C06,    LDT     (1
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         LDA     (1102
         MON     2
         JPL I   (SVN

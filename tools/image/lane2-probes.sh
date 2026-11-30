@@ -275,6 +275,12 @@ for name in "${NAMES[@]}"; do
         ses show "$OUT" > "$d/run.txt"
         if grep -a -q -E 'PROTECT VIOLATION|Trap number' "$d/run.txt"; then
             echo "run: trapped" >> "$d/status"
+        elif grep -a -q -E '^(ERROR|FATAL|INFO) +\* .*PROMAN' "$d/run.txt"; then
+            # the ND-5000 monitor's own report ("Nucleus not started", "Error in Nucleus
+            # initialisation") came on the console during the run: seen once AFTER the program
+            # ended (docs/measurements/moncall-t2-2026-11-30.md batch 5), and it would have gone
+            # into output.txt and a golden. The run is refused, not cleaned.
+            echo "run: ND-5000 monitor report on the console (PROMAN)" >> "$d/status"
         else
             echo "run: ok" >> "$d/status"
         fi

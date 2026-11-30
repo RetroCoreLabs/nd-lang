@@ -1,0 +1,23 @@
+# Test cases of 50B OpenFile (SINTRAN III Monitor Calls ND-860228.2 EN, page 369). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M50.PLNC and
+# tests/moncall/nd100/M50.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters: (FileNo, AccessCode, FileName, FileType). A value
+# is decimal, or octal with a B; a text is 'ABC'. An output parameter's value is what the ND-500
+# probe sets it to before the call. The ND-100 form has no FileNo input (the number comes back in
+# A), so the ND-100 probe does not use the first column. Everything after # is the note.
+# The manual lists no error of its own ("Standard Error Code. See appendix A"); access codes 0 to
+# 9. A name in quotes is a new file (SINTRAN III file names). The probe's files are M50-<x>.
+# An empty name is read from the terminal (the manual), which the runners cannot type: not here.
+1  both  0  0    '"M50-A"'   'DATA'   # good input: a new file in quotes, sequential write
+2  both  0  1    'M50-A'     'DATA'   # the same file again, sequential read, while it is open for write
+3  both  0  1    'M50-NONE'  'DATA'   # a file that does not exist, no quotes
+4  both  0  2    '"M50-A"'   'DATA'   # quotes on a file that exists now
+5  both  0  2    '"M50-B"'   'SYMB'   # a new file with the default type SYMB
+6  100   0  10   'M50-B'     'SYMB'   # access code 10, one above the last (9); ND-100 only: the ND-500 gave 105B, ndmonlib cannot give it yet (ndmonlib BUGS.md M23)
+7  both  0  -1   'M50-B'     'SYMB'   # a negative access code
+8  both  0  3    'M50-B:SYMB' 'DATA'  # the type in the name and another default type
+9  both  0  1    'M50-B'     'DATA'   # the name without its type, the default type is not the file's
+10 100   0  10   '"M50-C"'   'DATA'   # access code 10 on a new file; ND-100 only: the ND-500 opened it (N, 103B), what 10 does there is not known (ndmonlib BUGS.md M23)
+11 both  0  11   'M50-NONE'  'DATA'   # access code 11 on a file that does not exist

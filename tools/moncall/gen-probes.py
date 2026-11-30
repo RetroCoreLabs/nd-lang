@@ -29,9 +29,13 @@ forms below are known; anything else stops this program with the file and the fi
                 one per parameter, each pointing to a word with the value (the MAC example's
                 PAR, DEVNO form); or loc reg_addr, one register, kind text (the MAC literal
                 'ABC', which ends with the apostrophe) or kind buffer with bytes N (N/2 words):
-                the register holds the address of the text or the words, kept behind the case
-  nd100 return: form skip_on_ok, none or no_return (the probe has both return paths either way, so it
-                shows whether the call skips)
+                the register holds the address of the text or the words, kept behind the case;
+                or loc reg_addr, kind int32: the register holds the address of a double word
+                (high word first; 221B NoOfPages); or loc reg, kind int32, regs [A, D]: the
+                double word in A (high) and D (low), loaded with LDD (221B StartAddress)
+  nd100 return: form skip_on_ok, none, no_return or no_skip (back at P+1, the registers as they
+                were; ndmonlib tools/gen_mon_calling.py) - the probe has both return paths either
+                way, so it shows whether the call skips
 
 An ND-500 output parameter (io O or IO) is set to the case's value before the call, and printed
 after it on both returns, so a value the call did not write shows as the value it was given.
@@ -45,7 +49,10 @@ Every case prints one result line (docs/plan-moncall-tests.md section 4.1), afte
 
   ND-500:  <case> <R|N> <ErrCode in octal> [<each output parameter in octal>]
                                                    R = error return (K set), N = normal
-  ND-100:  <case> <N|S> <A> <D> <T> <X>            N = back at P+1, S = skipped; octal
+  ND-100:  <case> <N|S> <A> <D> <T> <X>            N = back at P+1, S = skipped; octal;
+                                                   before the call's own loads A, D, T and X
+                                                   are all set to 123456B, so a register the
+                                                   call neither takes nor writes prints 123456
   then CR LF. What the call itself printed comes before the line.
 
 Usage:  gen-probes.py            write the probes
@@ -191,6 +198,14 @@ def gen_nd500(octal, where, data, cases):
         w = f"{where} calling.nd500.result[{j}]"
         need(j == 0 and r.get("reg") == "W1" and r.get("when") == "success", w,
              f"result reg {r.get('reg')} when {r.get('when')} is not known to gen-probes.py")
+        # A result that is also one of the call's own output parameters (1B InByte: CALLG InByte,
+        # 2, DeviceNumber, ReturnValue, and the byte in W1 as well) is the value the call writes
+        # there, already passed and printed as that parameter; the probe passes nothing more.
+        if r["name"] in names[:n]:
+            k = names.index(r["name"])
+            need(params[k].get("io", "I") in ("O", "IO") and params[k].get("when") == "success", w,
+                 f"{r['name']} is a parameter of the call but not an output written on success")
+            continue
         need(len(names) > n and r["name"] == names[n], w,
              f"{r['name']} is not parameter {n}, the one after the call's own")
         params.append({"name": r["name"], "index": n, "io": "O"})
@@ -426,13 +441,22 @@ def gen_nd100(octal, where, data, cases):
             # a register with the address of the text or the buffer, which the probe keeps
             # behind the case: a text as the MAC literal 'ABC' (MAC packs the closing apostrophe
             # too, ND-60.096.01 sec 3.2.3.7, src/mac/src/mac_stmt.c), a buffer as its words
-            need(p.get("kind") in ("text", "buffer") and len(p.get("regs", [])) == 1, w,
+            # (kind int32: the address of a double word, high word first, 221B NoOfPages)
+            need(p.get("kind") in ("text", "buffer", "int32") and len(p.get("regs", [])) == 1, w,
                  f"form loc reg_addr kind {p.get('kind')} is not known to gen-probes.py")
             reg = p["regs"][0]
             need(reg in ("A", "D", "T", "X") and reg != list_reg, w, f"register {reg} is not known to gen-probes.py")
-            need(p["kind"] == "text" or (isinstance(p.get("bytes"), int) and p["bytes"] % 2 == 0), w,
+            need(p["kind"] != "buffer" or (isinstance(p.get("bytes"), int) and p["bytes"] % 2 == 0), w,
                  "a buffer needs an even bytes:")
-            loads.append((names.index(p["name"]), reg, p["name"], p["kind"], p.get("bytes")))
+            loads.append((names.index(p["name"]), reg, p["name"],
+                          "int32addr" if p["kind"] == "int32" else p["kind"], p.get("bytes")))
+            continue
+        if p.get("loc") == "reg" and p.get("kind") == "int32":
+            # a double word in A (high) and D (low), loaded with LDD from a double word the probe
+            # keeps behind the case (221B StartAddress, the manual's LDD START)
+            need(p.get("regs") == ["A", "D"] and list_reg not in ("A", "D"), w,
+                 f"form loc reg kind int32 regs {p.get('regs')} is not known to gen-probes.py")
+            loads.append((names.index(p["name"]), "AD", p["name"], "int32", None))
             continue
         need(p.get("loc") == "reg" and p.get("kind") == "int16" and len(p.get("regs", [])) == 1, w,
              f"form loc {p.get('loc')} kind {p.get('kind')} is not known to gen-probes.py")
@@ -441,7 +465,7 @@ def gen_nd100(octal, where, data, cases):
         need(reg != list_reg, w, f"register {reg} is also the list register")
         loads.append((names.index(p["name"]), reg, p["name"], "int16", None))
     need(not list_reg or lst, f"{where} calling.nd100", "list_reg with no loc: list parameter")
-    need(blk["return"].get("form") in ("skip_on_ok", "none", "no_return"), f"{where} calling.nd100.return",
+    need(blk["return"].get("form") in ("skip_on_ok", "none", "no_return", "no_skip"), f"{where} calling.nd100.return",
          f"form {blk['return'].get('form')} is not known to gen-probes.py")
     run = [c for c in cases if c["cpus"] != "500"]
     L = []
@@ -455,13 +479,33 @@ def gen_nd100(octal, where, data, cases):
         label = f"C{k:02d}"
         nxt = f"C{k + 1:02d}" if k + 1 < len(run) else "CEND"
         out += f"% ---- case {c['num']:02d}: {c['note']}\n"
-        first = True
+        # A, D, T and X are printed after the call, so every one of them is given a known value
+        # first, 123456B (the marker of the ND-500 outputs); the call's own loads come after.
+        # A register the call does not take then prints 123456 unless the call wrote it, on
+        # every lane (SINTRAN III starts a program with D 003777 and X 027514, the nd100x
+        # shell with 0: nd-lang BUGS.md P10).
+        out += f"{label + ',':<8}LDA     (123456\n"
+        out += "        COPY    SA DD\n"
+        out += "        COPY    SA DT\n"
+        out += "        COPY    SA DX\n"
+        first = False
         data = ""
         for idx, reg, name, kind, nbytes in loads:
             v = c["vals"][idx]
             cw = f"M{octal}.cases case {c['num']}"
             lab = f"{label}," if first else ""
             first = False
+            if kind in ("int32", "int32addr"):
+                need(not isinstance(v, tuple), cw, f"{name}: a number is wanted")
+                need(-0o20000000000 <= v <= 0o37777777777, cw, f"{name} {v} is not 32 bits")
+                v &= 0o37777777777
+                if kind == "int32":
+                    out += f"{lab:<8}LDD I   (D{k:02d}{idx}\n"
+                else:
+                    out += f"{lab:<8}LD{reg}     (D{k:02d}{idx}\n"
+                data += f"{'D%02d%d,' % (k, idx):<8}{v >> 16:o}\n"
+                data += f"{'':<8}{v & 0o177777:o}\n"
+                continue
             if kind == "text":
                 need(isinstance(v, tuple) and v[0] == "S", cw, f"{name}: a text 'ABC' is wanted")
                 # MAC ends every text literal with the apostrophe, and reads none inside one:

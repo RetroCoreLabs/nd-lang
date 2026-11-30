@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: a plain text
-C00,    LDX     (D000
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDX     (D000
         MON     32
         JPL I   (SVN
         JPL I   (SVS
@@ -117,7 +121,11 @@ C00,    LDX     (D000
 D000,   'HELLO'
 )FILL
 % ---- case 02: one character
-C01,    LDX     (D010
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDX     (D010
         MON     32
         JPL I   (SVN
         JPL I   (SVS
@@ -130,7 +138,11 @@ C01,    LDX     (D010
 D010,   'A'
 )FILL
 % ---- case 03: a text with spaces
-C02,    LDX     (D020
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDX     (D020
         MON     32
         JPL I   (SVN
         JPL I   (SVS
@@ -143,7 +155,11 @@ C02,    LDX     (D020
 D020,   'AB CD EF'
 )FILL
 % ---- case 04: 72 characters
-C03,    LDX     (D030
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDX     (D030
         MON     32
         JPL I   (SVN
         JPL I   (SVS
@@ -156,7 +172,11 @@ C03,    LDX     (D030
 D030,   'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 )FILL
 % ---- case 05: the empty text: only the closing apostrophe
-C04,    LDX     (D040
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDX     (D040
         MON     32
         JPL I   (SVN
         JPL I   (SVS

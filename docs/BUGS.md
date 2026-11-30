@@ -543,8 +543,9 @@ of the real routines (read with `nd500-dis` from the linked domains of FI01, FI0
 monitor calls 50B, 43B, 62B, 76B, 120B and 117B straight into ndmonlib (`planc_mon_direct`); the refusal in
 `src/driver/planc.c` is removed. Nine programs, `tests/oracle/filelib/H01` to `H09`, print the same text on nd500x
 and on the host and are in `e2e_host` (`H08`, `H09` in `e2e_nd500` too; part 4 says why not the others); the tutorial programs `ch19/T1901` to `T1904` pass natively.
-`T1905` and `T1907` print on the host what nd500x prints (2048; code 90) and stay on `tests/tutorial/HOST-OPEN` and
-`tests/tutorial/OPEN` because the tutorial `.out` is SINTRAN III's (part 2). The formatted `OUTPUT(f,'A',...)` and
+`T1907` prints on the host what nd500x prints (code 90) and stays on `tests/tutorial/HOST-OPEN` and
+`tests/tutorial/OPEN` because the tutorial `.out` is SINTRAN III's (part 2). `T1905` passes on both since ndmonlib
+049fd15 (part 2). The formatted `OUTPUT(f,'A',...)` and
 `INPUT(f,'A40',...)` with a file number in a variable are in T1901 to T1904 and match on the host.
 
 **Part 2: two places where nd500x and SINTRAN III differ.** The real PLANC-500 G, the real
@@ -555,7 +556,7 @@ print the same on both. These two do not:
 
 | program | nd500x (lane 1) | SINTRAN III (lane 2) |
 |---|---|---|
-| `T1905`: `FILESIZE` of a file made by `CreateFile` with one page, after two random writes (the last at byte 1024, 16 bytes) | 2048 | 1040 |
+| `T1905`: `FILESIZE` of a file made by `CreateFile` with one page, after two random writes (the last at byte 1024, 16 bytes) | 2048; **1040 since ndmonlib 049fd15** (a file 221B makes holds 0 bytes, ndmonlib BUGS.md M23; nd-lang tests/moncall M221 case 03) | 1040 |
 | `T1907`: `CLOSE` of file number 77, which was never opened | the handler runs, code 90 | no error, the program goes on |
 
 The `.out` files of these two hold the SINTRAN III text. The real compiler's object (NRF) is the same
@@ -576,8 +577,11 @@ library makes no error code of its own, it returns on K; OUTPUT and INPUT ask th
 rounded up to even bytes and return the unrounded length, not the monitor's count; the record number goes
 through unchanged as BlockNo; BLOCKSIZE clears the lowest bit of its value; FILESIZE passes the monitor's number
 on; the 16 in T1905 is the length of `rec` (BYTES(0:15)) and, with `64 BLOCKSIZE`, record 16 = byte 1024 = record 2
-at the default block size 512. Still not known: every SINTRAN III answer other than T1905 and T1907 (access
-codes 10, 11 and -1, the error codes, the FILESIZE rule; nd500x answers the larger of the made size and the end
+at the default block size 512. Measured since (2026-11-30, SINTRAN III VSX/500 L on nd100x, two boots):
+`filelib/H02` - `READ` (11) and `WRITE` (10) open a file that is there, -1 is 104B (ndmonlib af07cb8 answers
+so, and H02.out is that run's text); tests/moncall M50 and M221 for the other 50B and 221B answers. Still not
+known: what a transfer through a file opened with 10 or 11 does (ndmonlib stops by name), every other
+SINTRAN III answer (the error codes, the FILESIZE rule; nd500x answers the larger of the made size and the end
 of the last write at four measured points); an empty file type, lower-case or long names; several open files
 and file numbers other than the first; a second OPEN of an open file; why a failed INPUT leaves `n` at 2; the
 routine of 73B SMAX.
@@ -5424,7 +5428,7 @@ probe asks for) at once, and the closing `EXIT` only when its run log shows `-- 
 line). Measured: the same M66 probe gives `01 N 0 5` with the runner of the commit before and
 `01 N 0 0`, equal to the golden, with the new one. ndmonlib is not changed.
 
-## P10 - moncall_nd100 (lane 3b): 1 of 16 probes equal; 14 stop at a call with no ND-100 form, M2 prints start registers (OPEN, found 2026-11-30)
+## P10 - moncall_nd100 (lane 3b): 2 of 18 probes equal; 16 stop at a call with no ND-100 form (OPEN; the start registers of M2 fixed 2026-11-30)
 
 Lane 3b (`tools/moncall/run-nd100.sh`, ctest `moncall_nd100`, needs `ND100X`): every probe in
 `tests/moncall/nd100` assembled by our MAC (`mac -b M<n>.BPUN -e START`), run in `nd100x --shell`
@@ -5446,6 +5450,11 @@ differ, for two reasons:
    call but loads only the ones the call reads. Fix in the probe: load D and X (and every register
    it prints) before the call, then make the golden again on lane 2. Not fixed by copying SINTRAN's
    start values into the shell: they are SINTRAN's, not the call's.
+   **Fixed 2026-11-30:** every case now sets A, D, T and X to 123456B before the call's own loads
+   (`gen-probes.py`), and every ND-100 golden was made again on lane 2, twice on two boots, M43 last
+   (`docs/measurements/moncall-t2-2026-11-30.md` batch 5). No result column changed; a register the
+   call does not take now prints 123456, and X moved where it holds an address in the probe. Lane 3b
+   with the nd100x build of 2026-11-30 (58f58ef and changes not committed): M0 and M2 equal; the other 16 (now with 50B and 221B) stop at reason 1.
 
 Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
 no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is

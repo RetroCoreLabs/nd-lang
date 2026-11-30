@@ -158,9 +158,14 @@ static void test_registry(void)
      * registered (mon_set_call_command); the host registers host_call_command, which runs
      * ndmonlib's mon_command_run - CREATE-FILE as SINTRAN III, anything else stops by name
      * (test_callcommand_m10). */
+    /* ndmonlib a11c971: 421B GetActiveSegment went from not implemented (a stub) to in
+     * progress. Read for the host: it answers from the domain the front end names with
+     * mon_config_set_domain; the host runtime names none, so on the host the call stops the
+     * program by name ("the front end has set no running domain") and never gives a made-up
+     * answer. */
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 47);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 19);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 168);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 20);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 167);
 }
 
 /* An integer in, an integer out. */

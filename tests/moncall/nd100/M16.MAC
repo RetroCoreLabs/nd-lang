@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: own terminal (the manual: use 1 in background programs); the type is the state of the terminal, machine-dependent
-C00,    LDT     (1
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         MON     16
         JPL I   (SVN
         JPL I   (SVS
@@ -115,7 +119,11 @@ C00,    LDT     (1
         JMP     C01
 )FILL
 % ---- case 02: device 0; the type is machine-dependent as in case 1
-C01,    LDT     (0
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (0
         MON     16
         JPL I   (SVN
         JPL I   (SVS
@@ -126,7 +134,11 @@ C01,    LDT     (0
         JMP     C02
 )FILL
 % ---- case 03: a number with no device
-C02,    LDT     (777
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         MON     16
         JPL I   (SVN
         JPL I   (SVS
@@ -137,7 +149,11 @@ C02,    LDT     (777
         JMP     C03
 )FILL
 % ---- case 04: the scratch file, a file not a terminal
-C03,    LDT     (100
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         MON     16
         JPL I   (SVN
         JPL I   (SVS
@@ -148,7 +164,11 @@ C03,    LDT     (100
         JMP     C04
 )FILL
 % ---- case 05: a file number that is not open
-C04,    LDT     (101
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (101
         MON     16
         JPL I   (SVN
         JPL I   (SVS
@@ -159,7 +179,11 @@ C04,    LDT     (101
         JMP     C05
 )FILL
 % ---- case 06: a negative number
-C05,    LDT     (177777
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177777
         MON     16
         JPL I   (SVN
         JPL I   (SVS

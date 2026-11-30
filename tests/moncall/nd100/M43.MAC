@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: a file number that is not open
-C00,    LDT     (101
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (101
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -115,7 +119,11 @@ C00,    LDT     (101
         JMP     C01
 )FILL
 % ---- case 02: a number with no device
-C01,    LDT     (777
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -126,7 +134,11 @@ C01,    LDT     (777
         JMP     C02
 )FILL
 % ---- case 03: 0
-C02,    LDT     (0
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (0
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -137,7 +149,11 @@ C02,    LDT     (0
         JMP     C03
 )FILL
 % ---- case 04: 1, the own terminal
-C03,    LDT     (1
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (1
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -148,7 +164,11 @@ C03,    LDT     (1
         JMP     C04
 )FILL
 % ---- case 05: a negative number that is not -1 or -2
-C04,    LDT     (177775
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177775
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -159,7 +179,11 @@ C04,    LDT     (177775
         JMP     C05
 )FILL
 % ---- case 06: -1: close all files not set permanently open (the manual)
-C05,    LDT     (177777
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177777
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -170,7 +194,11 @@ C05,    LDT     (177777
         JMP     C06
 )FILL
 % ---- case 07: good input: the scratch file, open at start (MONP5 test 2)
-C06,    LDT     (100
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -181,7 +209,11 @@ C06,    LDT     (100
         JMP     C07
 )FILL
 % ---- case 08: -2: close all files, the scratch file too (the manual)
-C07,    LDT     (177776
+C07,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177776
         MON     43
         JPL I   (SVN
         JPL I   (SVS
@@ -192,7 +224,11 @@ C07,    LDT     (177776
         JMP     C08
 )FILL
 % ---- case 09: the scratch file again, after cases 07 and 08 closed it (a number that was open)
-C08,    LDT     (100
+C08,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         MON     43
         JPL I   (SVN
         JPL I   (SVS

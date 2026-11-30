@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: own terminal, input, No Wait on (the manual's example)
-C00,    LDA     (P00
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P00
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -122,7 +126,11 @@ V001,   0          % IOFlag
 V002,   1          % WaitFlag
 )FILL
 % ---- case 02: own terminal, input, No Wait off again
-C01,    LDA     (P01
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P01
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -140,7 +148,11 @@ V011,   0          % IOFlag
 V012,   0          % WaitFlag
 )FILL
 % ---- case 03: own terminal, output, No Wait on
-C02,    LDA     (P02
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P02
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -158,7 +170,11 @@ V021,   1          % IOFlag
 V022,   1          % WaitFlag
 )FILL
 % ---- case 04: own terminal, output, No Wait off
-C03,    LDA     (P03
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P03
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -176,7 +192,11 @@ V031,   1          % IOFlag
 V032,   0          % WaitFlag
 )FILL
 % ---- case 05: device 0
-C04,    LDA     (P04
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P04
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -194,7 +214,11 @@ V041,   0          % IOFlag
 V042,   0          % WaitFlag
 )FILL
 % ---- case 06: a number with no device
-C05,    LDA     (P05
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P05
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -212,7 +236,11 @@ V051,   0          % IOFlag
 V052,   0          % WaitFlag
 )FILL
 % ---- case 07: the scratch file
-C06,    LDA     (P06
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P06
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -230,7 +258,11 @@ V061,   0          % IOFlag
 V062,   0          % WaitFlag
 )FILL
 % ---- case 08: a negative number
-C07,    LDA     (P07
+C07,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P07
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -248,7 +280,11 @@ V071,   0          % IOFlag
 V072,   0          % WaitFlag
 )FILL
 % ---- case 09: an IOFlag that is neither 0 nor 1
-C08,    LDA     (P08
+C08,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P08
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -266,7 +302,11 @@ V081,   2          % IOFlag
 V082,   0          % WaitFlag
 )FILL
 % ---- case 10: a flag that is neither 0 nor 1
-C09,    LDA     (P09
+C09,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P09
         MON     36
         JPL I   (SVN
         JPL I   (SVS
@@ -284,7 +324,11 @@ V091,   0          % IOFlag
 V092,   2          % WaitFlag
 )FILL
 % ---- case 11: own terminal, No Wait off, to end as it began
-C10,    LDA     (P10
+C10,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (P10
         MON     36
         JPL I   (SVN
         JPL I   (SVS

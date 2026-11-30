@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: an interactive program (the only form; no input); the user index is the slot of the user on the pack, machine-dependent
-C00,    MON     143
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        MON     143
         JPL I   (SVN
         JPL I   (SVS
         SAA     60

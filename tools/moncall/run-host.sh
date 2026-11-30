@@ -40,7 +40,23 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     # LANE2 the directory and user index 143B gave it on the lane-2 pack (0 and 11B = 9, probe
     # MC29 and the M143 lane-2 runs; the golden prints it as T, machine-dependent); without
     # the file 143B stops by name (ndmonlib mon_config.h, docs/users-json.md).
-    printf '{ "users": [ { "name": "LANE2", "directory_index": 0, "user_index": 9 } ] }\n' > "$w/run/USERS.JSON"
+    # The other users are those of the lane-2 pack, directory 0 and the slot of each
+    # (docs/measurements/moncalls-m8-2026-11-30.md section 3; M8C 13B by probe MC31): a call
+    # naming another user's file (70B DELETE-FILE (RONNY)TEST:SYMB, M70 case 22) gets the
+    # answer SINTRAN III gave only when the root knows that user, as the pack did.
+    printf '%s\n' '{ "users": [' \
+        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0 },' \
+        '  { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1 },' \
+        '  { "name": "UTILITY", "directory_index": 0, "user_index": 2 },' \
+        '  { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3 },' \
+        '  { "name": "SCRATCH", "directory_index": 0, "user_index": 4 },' \
+        '  { "name": "RT", "directory_index": 0, "user_index": 5 },' \
+        '  { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6 },' \
+        '  { "name": "RONNY", "directory_index": 0, "user_index": 7 },' \
+        '  { "name": "TEST", "directory_index": 0, "user_index": 8 },' \
+        '  { "name": "LANE2", "directory_index": 0, "user_index": 9 },' \
+        '  { "name": "M8C", "directory_index": 0, "user_index": 11 }' \
+        '] }' > "$w/run/USERS.JSON"
     # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
     # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
     # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).

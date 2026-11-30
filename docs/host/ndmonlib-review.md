@@ -36,15 +36,15 @@ Counted from `mon_registry.c` and the files, not taken from the README:
 |---|---|
 | handler files in `src/handlers` | 234 |
 | registrations in `mon_register_all_handlers` (21 `mon_register`, 213 `mon_register_ex`) | 234, no number twice, every one names a file that is there |
-| status `VALIDATED` | 45 |
-| status `IN_PROGRESS` | 21 |
-| status `NOT_IMPLEMENTED` (stubs) | 168 |
+| status `VALIDATED` | 47 |
+| status `IN_PROGRESS` | 20 |
+| status `NOT_IMPLEMENTED` (stubs) | 167 |
 
 The library says the same when asked at run time (`mon_get_total_count`,
 `mon_count_by_status`); the unit test `tests/host/test_mon_binding.c` holds it to these four
 numbers. The README's numbers (234, 45, 17, 172) were right until ndmonlib b623bfd
 (2026-11-30), where 21B, 36B, 66B and 307B got handlers (in progress); counted again at
-de96316.
+de96316, and again at c2bce3f (421B GetActiveSegment from stub to in progress at a11c971).
 
 The dispatcher never calls a stub: for status `NOT_IMPLEMENTED` it sets K through the callback,
 sets `break_requested` and returns (`mon_dispatch.c` 173-226).
@@ -386,7 +386,7 @@ error 76B itself and never calls the monitor).
 | 416B WSEGN | `416B_SaveND500Segment.c` | validated | SSSSSS, 30H | the table of open files (flushes files mapped as segments) | no: no segments | REFUSED: cannot be given |
 | 417B MXPISG | `417B_MaxPagesInMemory.c` | stub | SSSSSS, 30H | nothing (a stub: sets error -1; the dispatcher never calls it) | - | STOP: only a stub |
 | 420B GRBLK | `420B_GetUserRegisters.c` | stub | SSSSSS, 10H | nothing (a stub: sets error -1; the dispatcher never calls it) | - | STOP: only a stub |
-| 421B GASGM | `421B_GetActiveSegment.c` | stub | SSSSSS, 10H | nothing (a stub: sets error -1; the dispatcher never calls it) | - | STOP: only a stub |
+| 421B GASGM | `421B_GetActiveSegment.c` | in progress | SSSSSS, 10H | the running domain the front end names (`mon_config_set_domain`); writes the 2048-byte buffer | no: the host runtime names no domain | STOP: the program is stopped by name (no running domain set) |
 | 422B GSWSP | `422B_GetScratchSegment.c` | validated | SSSSSS, 30H | the callback `allocate_segment`, `ctx->machine` | no: no segments | REFUSED: cannot be given |
 | 423B CAPCOP | `423B_CopyCapability.c` | stub | SSSSSS, 60H | nothing (a stub: sets error -1; the dispatcher never calls it) | - | STOP: only a stub |
 | 424B CAPCLE | `424B_ClearCapability.c` | stub | SSSSSS, 20H | nothing (a stub: sets error -1; the dispatcher never calls it) | - | STOP: only a stub |

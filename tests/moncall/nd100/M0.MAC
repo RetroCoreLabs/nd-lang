@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: leave the program
-C00,    MON     0
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        MON     0
         JPL I   (SVN
         JPL I   (SVS
         SAA     60

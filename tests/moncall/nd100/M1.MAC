@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: a number with no device
-C00,    LDT     (777
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (777
         MON     1
         JPL I   (SVN
         JPL I   (SVS
@@ -115,7 +119,11 @@ C00,    LDT     (777
         JMP     C01
 )FILL
 % ---- case 02: the scratch file, open, nothing written to it by this program
-C01,    LDT     (100
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
         MON     1
         JPL I   (SVN
         JPL I   (SVS
@@ -126,7 +134,11 @@ C01,    LDT     (100
         JMP     C02
 )FILL
 % ---- case 03: a file number that is not open
-C02,    LDT     (101
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (101
         MON     1
         JPL I   (SVN
         JPL I   (SVS
@@ -137,7 +149,11 @@ C02,    LDT     (101
         JMP     C03
 )FILL
 % ---- case 04: a negative number
-C03,    LDT     (177777
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (177777
         MON     1
         JPL I   (SVN
         JPL I   (SVS

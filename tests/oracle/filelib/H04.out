@@ -11,5 +11,5 @@ STEP blocksize 100000
   code  124
 STEP out rec -1
 STEP filesize
-    2048
+    1050
 

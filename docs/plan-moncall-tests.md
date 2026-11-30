@@ -1,7 +1,7 @@
 # Plan: tests for every SINTRAN III monitor call, on four lanes
 
-Outstanding work only. Next: T2 batch 5 - 50B and 221B (the first probes that open and write
-files), then FILESIZE on a written file (section 6, "T2 left").
+Outstanding work only. Next: T2 batch 6 - FILESIZE (62B) on a file the program wrote, then 1B
+with typed input, 214B, 100B and the calls ndmonlib does not have (section 6, "T2 left").
 
 This plan is the test side of `docs/plan-monitor-calls.md` (its step M7). It says how each monitor
 call is measured on SINTRAN III, how the answer is kept, and how the same probe is checked on the
@@ -19,8 +19,8 @@ What exists (T1, 2026-11-30): `tools/moncall/gen-probes.py` (the generator), `te
 `tests/moncall/golden/` (saved by `tools/moncall/save-goldens.sh`), `tools/moncall/run-host.sh`
 and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd500`
 (`tests/moncall/CMakeLists.txt`). Measured end to end, equal on lanes 3a and 4: 2B
-(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 to 4: 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 1B (errors), 0B, 62B, 76B, 3B, 32B,
-70B (`docs/measurements/moncall-t2-2026-11-30.md`).
+(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 to 5: 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 1B (errors), 0B, 62B, 76B, 3B, 32B,
+70B, 50B, 221B (`docs/measurements/moncall-t2-2026-11-30.md`).
 
 ## 1. The four lanes
 
@@ -28,7 +28,7 @@ and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd50
 |---|---|---|---|
 | 2 | SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, private copy of `ND5000.IMG` | ND-500 (PLANC-500 G + Linker B01, `tools/image/lane2-probes.sh`) and ND-100 (FMAC-1408D + BRF-LINKER C01, `tools/image/lane2-nd100.sh`) | both runners work; 2B measured on both CPUs |
 | 3a | `nd500x --monitor` with ndmonlib | ND-500 | works; ctest `moncall_nd500` (`tools/moncall/run-nd500.sh`) |
-| 3b | `nd100x --shell` with ndmonlib, no SINTRAN | ND-100 (our MAC, BPUN tape) | runs; ctest `moncall_nd100` (`tools/moncall/run-nd100.sh`), 1 of 16 equal (BUGS.md P10) |
+| 3b | `nd100x --shell` with ndmonlib, no SINTRAN | ND-100 (our MAC, BPUN tape) | runs; ctest `moncall_nd100` (`tools/moncall/run-nd100.sh`), 2 of 18 equal (BUGS.md P10) |
 | 4 | the PC: C back end, `runtime/planc_mon_ndmon.c` with ndmonlib | ND-500 form only (owner 2026-11-30) | ctest `moncall_host` (`tools/moncall/run-host.sh`) |
 
 Lane 2 is the oracle. Lanes 3a, 3b and 4 are checked against it. Both are emulators; no real ND
@@ -116,6 +116,9 @@ Batching rules:
 
 - one batch per CPU and per state class (section 5): calls that change nothing share a boot;
   calls that change system state get a boot of their own or a batch that ends with them;
+- a probe that closes the scratch file (M43 case 08, CloseFile -2) goes last in its batch: the
+  scratch file stays closed for the rest of the login, and probes after it found file 100B not
+  open (M62, M76 case 01) or got 100B from OpenFile (M50 on the ND-100; batch 5);
 - probes that read the terminal are kept out of a batch, as `lane2-probes.sh` does for IN01-IN05,
   until the runner can type ahead for them;
 - at most three batches side by side on the machine (three ran side by side without a stall).
@@ -201,22 +204,37 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 | T6 | build all: an RT test program and the missing devices in nd100x, then every call of section 5 measured in full | about 140 | about 150 | weeks; see below |
 
-### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B, 3B, 32B, 70B; 1B error cases)
+### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B, 3B, 32B, 70B, 50B, 221B; 1B error cases)
 
 - [ ] **1B InByte with input:** device 1 and 0 need the lane-2 runner to type ahead (the error
       cases are done, batch 3); lane 3a has `ORACLE_INPUT`.
-- [ ] **50B, 221B, 43B with a file:** the first probes that open and write files. 50B's ND-100
-      FileType is a text in A (`reg_addr`), its FileNo comes back in A.
+- [ ] **50B and 221B, what is left** (ndmonlib BUGS.md M23, open): 221B gives 067B for -1 pages
+      and 075B for 7777777B pages (ndmonlib keeps no page count per user), so `M221.cases` 05 and
+      06 run in the ND-100 probes only. `M50.cases` 06 and 10 (access code 10) are answered by
+      ndmonlib af07cb8 as SINTRAN III did: mark them `both`, run M50 twice on lane 2 (ND-500) and
+      save the goldens. What a transfer through a file opened with code 10 or 11 does: measure it
+      (ndmonlib stops by name now).
+- [ ] **267B and 100B** (cases written, probes held back until measured): ND-500 lane 2 run once
+      (267B: cases 01 to 05 N 0, then case 06 stopped the program with ILLEGAL TIME PARAMETER,
+      error 12, so 06 to 08 go into probes of their own; 100B: 1013B for all four cases); the
+      ND-100 run was lost to the boot fault. A second boot on each CPU, then goldens, then 267B
+      TimeOut in ndmonlib. The cases (columns: case, CPUs, then the YAML parameters):
+      `M267.cases` (NoOfUnits, UnitType, Status): 1 both 1 2 123456B one second; 2 both 0 2
+      zero seconds; 3 both 5 1 five basic time units; 4 both 0 3 zero minutes; 5 both 0 4 zero
+      hours; 6 both 1 0 unit type 0; 7 both 1 5 unit type 5; 8 both -1 1 a negative count.
+      `M100.cases` (the RT description address): 1 both 0 the program's own; 2 500 777B; 3 500
+      1; 4 500 -1.
 - [ ] **214B, 44B, 100B, 151B, 267B, 330B** as the plan's order; 214B needs an output text form
       (`io: O`) and `reg_field` (two bytes of X) in gen-probes.py; 44B, 151B, 267B, 330B are not
       in ndmonlib (BUGS.md M12) and stay red or NOT RUN with an entry until measured.
 - [ ] **Lane-2 boot fault:** two ND-500 boots of the day stopped at `Error in Nucleus
       initialisation` when the ND-5000 monitor started (moncalls-m10 section 2; moncall-t2 batch
-      4). Cause not known; the runners fail such a run, they do not hide it.
+      4); batch 5 again on 2 of 8 ND-500 boots, once during the link and once after the program
+      ended. Cause not known; the runners fail such a run, they do not hide it.
 - [ ] **The ND-100 answers** of batches 1 to 3 (ndmonlib BUGS.md M15, M17, M18) wait for lane 3b.
 - [ ] **FILESIZE (62B) on a file the program wrote** (ndmonlib BUGS.md M16: 1556 after records 1
       and 3, 0 after a sequential open, where ndmonlib gives 2048): needs a probe that opens
-      and writes a file (50B, 120B), so after the descriptor form. `0 BLOCKSIZE` (76B size 0)
+      and writes a file (50B, then 120B or 2B), now possible: 50B is measured (batch 5). `0 BLOCKSIZE` (76B size 0)
       is fixed (batch 3); what size 0 leaves in force is not measured (M18).
 - [ ] **NDInsight schema:** 71B, 72B and 143B do not pass `mon-call.schema.json` (`source.page`
       0 or missing) - so before this stage too; not changed here.

@@ -1,0 +1,19 @@
+# Test cases of 221B CreateFile (SINTRAN III Monitor Calls ND-860228.2 EN, page 125). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M221.PLNC and
+# tests/moncall/nd100/M221.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters: (FileName, StartAddress, NoOfPages). A value is
+# decimal, or octal with a B; a text is 'ABC'. Everything after # is the note.
+# The manual: start address 0 and pages 0 make an indexed file; start address 0 and pages N a
+# contiguous file of N pages; the default type is :DATA. No error of its own is listed.
+# A start address other than 0 puts the file at that page of the pack, over whatever is there:
+# not in this list, so the pack of the run stays whole for the other probes. The probe's files are
+# M221-<x>.
+1  both  'M221-A'       0  0    # good input: an indexed file, default type
+2  both  'M221-A'       0  0    # the same file again: it is there now
+3  both  'M221-B'       0  4    # a contiguous file of 4 pages
+4  both  'M221-C:SYMB'  0  0    # a type in the name
+5  100   'M221-D'       0  -1   # a negative page count; ND-100 only: the ND-500 gave 067B, ndmonlib cannot give it yet (BUGS.md M23)
+6  100   'M221-E'       0  7777777B   # more pages than the pack has; ND-100 only: the ND-500 gave 075B, ndmonlib keeps no page count per user (BUGS.md M23)
+7  both  '"M221-F"'     0  0    # a name in quotes

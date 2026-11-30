@@ -8,9 +8,9 @@ CASE WC
 CASE RC
   open
 CASE READ
-  code   68
+  open
 CASE WRITE
-  code   68
+  open
 CASE READ-WRITE
   code   68
 CASE read
