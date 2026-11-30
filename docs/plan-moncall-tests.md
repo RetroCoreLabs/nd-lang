@@ -1,20 +1,34 @@
 # Plan: tests for every SINTRAN III monitor call, on four lanes
 
-Outstanding work only. Next: T1 (the probe format and the result line), then T2 for the 22 calls
-real programs use.
+Outstanding work only. Next: the two 2B differences T1 found (section 6, "Open from T1"), then T2
+for the 22 calls real programs use.
 
 This plan is the test side of `docs/plan-monitor-calls.md` (its step M7). It says how each monitor
 call is measured on SINTRAN III, how the answer is kept, and how the same probe is checked on the
-other lanes. No probe, script or YAML is written by this plan itself.
+other lanes.
+
+Owner decisions of 2026-11-30, built into the sections below: the calling part of each probe is
+generated from the YAML `calling:` block and the cases are written by hand (2.2); the goldens live in
+nd-lang `tests/moncall/` (3.3); the PC lane runs the ND-500 form only (1, 4.3); RT-only calls and
+calls needing hardware the machine lacks are first measured for their refusals and error answers
+only, the rest NOT RUN with the reason, and a later stage T6 builds what is missing (5, 6); edge
+values are the fixed list of 2.3, no sweeps.
+
+What exists (T1, 2026-11-30): `tools/moncall/gen-probes.py` (the generator), `tests/moncall/cases/`
+(the hand-written cases), `tests/moncall/nd500/` and `nd100/` (the generated probes),
+`tests/moncall/golden/` (saved by `tools/moncall/save-goldens.sh`), `tools/moncall/run-host.sh`
+and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd500`
+(`tests/moncall/CMakeLists.txt`). Call 2B is measured end to end:
+`docs/measurements/moncall-t1-2b-2026-11-30.md`.
 
 ## 1. The four lanes
 
 | Lane | What runs the call | CPU form | State 2026-11-30 |
 |---|---|---|---|
-| 2 | SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, private copy of `ND5000.IMG` | ND-500 (PLANC-500 G + Linker B01, `tools/image/lane2-probes.sh`) and ND-100 (FMAC-1408D + BRF-LINKER C01, `tools/image/lane2-nd100.sh`) | both runners work; ND-100 probe MONP1 only |
-| 3a | `nd500x --monitor` with ndmonlib | ND-500 | works; `planc500-oracle.sh` and the `e2e_nd500` group run programs this way |
+| 2 | SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, private copy of `ND5000.IMG` | ND-500 (PLANC-500 G + Linker B01, `tools/image/lane2-probes.sh`) and ND-100 (FMAC-1408D + BRF-LINKER C01, `tools/image/lane2-nd100.sh`) | both runners work; 2B measured on both CPUs |
+| 3a | `nd500x --monitor` with ndmonlib | ND-500 | works; ctest `moncall_nd500` (`tools/moncall/run-nd500.sh`) |
 | 3b | nd100x with ndmonlib, no SINTRAN | ND-100 | not built (plan step M6) |
-| 4 | the PC: C back end, `runtime/planc_mon_ndmon.c` with ndmonlib | ND-500 form over a byte array | works; `host_unit_mon` tests it |
+| 4 | the PC: C back end, `runtime/planc_mon_ndmon.c` with ndmonlib | ND-500 form only (owner 2026-11-30) | ctest `moncall_host` (`tools/moncall/run-host.sh`) |
 
 Lane 2 is the oracle. Lanes 3a, 3b and 4 are checked against it. Both are emulators; no real ND
 hardware is used (lane 2 is the real system software on an emulated machine).
@@ -38,12 +52,21 @@ Lane 1 (the real compilers on nd500x) is not a monitor-call oracle: it runs on n
 
 ### 2.2 Written by hand, or generated from the YAML
 
-The YAML `calling:` block says, per CPU, where each parameter goes and how the call returns. Today
-only 2B, 22B and 162B have one. Proposal (question Q1): a small generator writes the call part of
-each probe from `calling:` (the loads, the `MON`, the two return paths for the ND-100; the
-`MONITOR_CALL` with its variables for the ND-500), and a hand-written list of cases per call gives
-the inputs. A call without a `calling:` block gets a hand-written probe, and that probe's run is
-what fills in the block.
+Owner decision 2026-11-30: the calling part is generated, the cases are written by hand.
+
+- `tools/moncall/gen-probes.py` reads the call's YAML in ndmonlib (`external/ndmonlib/metadata/
+  calls`) with the helpers of ndmonlib's own generator (`tools/gen_mon_calling.py`) and writes, from
+  the `calling:` block, the loads, the `MON` and the two return paths of the ND-100 probe and the
+  `MONITOR_CALL` routine with its `ON ROUTINEERROR` for the ND-500 probe.
+- The cases are `tests/moncall/cases/M<octal>.cases`: one line per case, the CPUs it runs on, one
+  value per parameter, a note.
+- The generator knows only the forms 2B needs (ND-500 `pass: address`, `kind: int32`, return
+  `k_flag`; ND-100 `loc: reg`, `kind: int16`, return `skip_on_ok`). Any other form stops it with the
+  file and the field named. A form is added when the first call that needs it is probed (T2:
+  descriptors, lists, `reg_bytes`, `form: none`, written parameters), never guessed.
+- `moncall_gen` (ctest) fails when a probe on disk is not what the generator writes today.
+- A call without a `calling:` block gets its block in NDInsight first (owned by the ndmonlib work,
+  plan-monitor-calls.md M5); until then no probe.
 
 ### 2.3 What each probe covers
 
@@ -53,9 +76,10 @@ For every call, one test case per line of this list, each numbered so the result
 2. **Every error the manual lists** for the call. The YAML has no error list (one file in 265 has
    an `errors:` key); the errors come from the manual text of the call and Appendix A of the
    manual. A step of T2 writes them into the probe's case list, with the manual page.
-3. **Edge values:** device 0, 1 (own terminal), a number with no device (777B), a file number not
-   open (100B), a negative number, 0 and the largest count, an empty string, a string with no
-   apostrophe, a buffer one byte too short where the manual gives a size.
+3. **Edge values:** device 0, 1 (own terminal), a number with no device (777B), the scratch file
+   (100B, open), a file number not open (101B), a negative number, 0 and the largest count, an
+   empty string, a string with no apostrophe, a buffer one byte too short where the manual gives a
+   size. This fixed list only (owner 2026-11-30); no sweeps of every value.
 4. **Function codes:** each function of a multi-function call (144B, 327B, 336B, 60B and the
    others with `function_codes:`) as its own case, also one number above the last one.
 5. **ND-500 only:** the descriptor forms PLANC hands over (`BYTES`, `INTEGER`, arrays), and the
@@ -78,9 +102,10 @@ A probe prints one result line per case, the same on every lane (section 4.1).
 
 Measured: a boot and login take 19 s; a batch of 120 PLANC-100 compile-link-run probes took
 739 to 757 s, about 6 s a probe (`docs/measurements/moncalls-lane2-2026-11-30.md` section 7).
-Not measured: the same for a PLANC-500 probe (it starts the ND-500 swapper first) and for a MAC
-probe (FMAC, then BRF-LINKER). **Assumption** until measured in T1: 10 s a probe, so one batch of
-50 probes is about 9 minutes. T1 measures it and writes the number here.
+Measured in T1 with one probe each (2B): the ND-500 runner took 79 s from start to report
+(boot, login, swapper, PLANC-500 G, Linker B01, run); the ND-100 runner 33 s (boot, login,
+FMAC-1408D, BRF-LINKER C01, run). Not measured yet: the time per extra probe in a batch; T2 measures
+it with its first batch and writes it here.
 
 Batching rules:
 
@@ -92,9 +117,12 @@ Batching rules:
 
 ### 3.3 Goldens
 
-- Kept in `tests/moncall/golden/<cpu>/M<octal>.out`, made only by a script from a lane-2 run,
-  never edited by hand (the rule of `tests/oracle`). Beside it `M<octal>.files/` for the files the
-  probe made, and `M<octal>.src` naming the lane-2 run (date, pack MD5, runner commit).
+- Kept in nd-lang (owner 2026-11-30) in `tests/moncall/golden/<cpu>/M<octal>.out`, made only by
+  `tools/moncall/save-goldens.sh` from a lane-2 run, never edited by hand (the rule of
+  `tests/oracle`), with `M<octal>.src` naming the run (date, pack MD5, nd-lang commit). ndmonlib's
+  own unit tests copy the cases they need.
+- Still to add to the script (first needed by a call that writes a file, T2): `M<octal>.files/`
+  with the files the probe made, taken off the pack with `ndtool`.
 - A golden is made again only by running the script; a change in a golden goes in its own commit
   with the measurement note that explains it.
 - Every new finding goes into the YAML `calling: ... measured:` list with the golden as evidence
@@ -145,10 +173,10 @@ Counts from ndmonlib `metadata/mon_function_groups.json` (the manual's chapter 2
 | Category | Which calls (source) | What to do |
 |---|---|---|
 | Stops or leaves the program | 0B, and calls that abort or restart (from the 2.8 error-handling and 2.10 RT groups) | last case of a probe; the result is the text SINTRAN prints and the next prompt |
-| Needs hardware not on the lane-2 machine | 2.7 printer (4), 2.11 device handling (56), 2.13 data communication (11): tape, floppy, line printer, HDLC | measure only the error answers ("no such device", "not reserved") and the reserve/release of devices the machine has; the rest stays NOT RUN with the reason in the coverage report |
+| Needs hardware not on the lane-2 machine | 2.7 printer (4), 2.11 device handling (56), 2.13 data communication (11): tape, floppy, line printer, HDLC | first (owner 2026-11-30): measure only the error answers ("no such device", "not reserved") and the reserve/release of devices the machine has; the rest NOT RUN with the reason in the coverage report; full measurement in T6 |
 | Changes system state | 2.9 file system operations (32): users, directories, passwords, SET-AVAIL-like; 2.12 segment administration (27) | own batch, on its own pack copy (already private per run); the probe undoes what it did when it can; compare the files and directory listing afterwards |
 | Privileged | manual box "User RT and user SYSTEM" (43) and "User SYSTEM" (4) | run as SYSTEM in a batch of its own; one case as the work user (LANE2) to measure the refusal |
-| RT programs only | manual box "RT programs" (35), 2.10 RT program execution (30) | needs an RT program on the pack (RT-LOADER); question Q4 |
+| RT programs only | manual box "RT programs" (35), 2.10 RT program execution (30) | first (owner 2026-11-30): the refusal a background program gets, and the error answers; the rest NOT RUN with the reason; full measurement from an RT program in T6 |
 | Background programs only | manual box "Background programs" (21) | the probes are background programs already |
 | Internal use | 2.14 (3) | not probed; listed as such |
 | No box read | manual box empty in 75 YAML files (OCR) | read the manual page first, then put in a category |
@@ -160,11 +188,56 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 | Step | Calls | Count | Lane-2 probes (both CPUs) | Rough time |
 |---|---|---|---|---|
-| T1 | format, result line, compare script, one call end to end on all lanes that exist (2B) | 1 | 2 | half a day |
 | T2 | the 22 calls real programs use (`docs/measurements/ndmonlib-status-2026-11-30.md` section 3) | 22 | about 40 | 2 to 3 days |
 | T3 | the calls measured in part already: 11B 13B 21B 22B 24B 67B 100B 122B 143B 144B 162B 214B 262B 313B 320B 327B and the others of the moncalls notes | about 16 | about 30 | 2 days |
 | T4 | the rest of 2.3 to 2.6 (common, files, input/output, terminal) | about 90 | about 150 | 1 to 2 weeks |
 | T5 | 2.8 to 2.12 (errors, file system, RT, devices, segments), with section 5 | about 110 | about 150 | 2 weeks |
+
+| T6 | build all: an RT test program and the missing devices in nd100x, then every call of section 5 measured in full | about 140 | about 150 | weeks; see below |
+
+### Open from T1 (2B, `docs/measurements/moncall-t1-2b-2026-11-30.md`)
+
+- [ ] **2B device 0 on the PC:** SINTRAN III prints nothing and gives the normal return (both
+      CPUs); ndmonlib prints the byte on the terminal. Fix in ndmonlib (owned by the ndmonlib work;
+      not done here), then `moncall_host` case 05.
+- [ ] **2B device -1 on the PC:** SINTRAN III gives 127B on the ND-500 and 123B on the ND-100;
+      ndmonlib gives 123B on the ND-500. Fix in ndmonlib, then `moncall_host` case 06.
+- [ ] **Lane 3a on a current nd500x:** the nd500x binary measured (`~/repos/nd500x/build`, built
+      10:35) is older than its own commit that takes ndmonlib b5ac6ae (13:12), and answers 30B, 0
+      and 132B where SINTRAN III gives 123B. Rebuild nd500x, run `moncall_nd500`, then the two
+      differences above apply there too.
+- [ ] **Lane 2 twice:** the second run on a fresh boot (section 4.2) - result in the measurement
+      note.
+
+### T6 - build all (owner 2026-11-30)
+
+So that every call is measured in full, not only its refusals. Two parts:
+
+1. **An RT test program.** An ND-100 RT program loaded with the RT-LOADER on the lane-2 pack, that
+   runs the RT-only calls (manual box "RT programs", 2.10) and writes its result lines to a file
+   (an RT program has no terminal of its own), which the runner takes off the pack with `ndtool`.
+   Needs: the RT-LOADER commands on SINTRAN III VSX/500 L measured, a way to start it from the
+   background probe (100B StartRTProgram) and to wait for its end, and a ND-500 form where the
+   manual gives one.
+2. **The missing devices in nd100x**, each with what the calls need from it. The list comes from
+   the call YAML names, not yet read call by call in the manual; T5 makes the exact list per call.
+   nd100x today has (its `src/devices`): CDC, drum, ethernet, floppy, HDLC, line printer, paper
+   tape reader and writer, RTC, SCSI, SMD, terminal, Winchester. The lane-2 machine (`machine.ini`
+   of the runners) switches on only the SMD and the octobus.
+
+   | Device | Calls (from the YAML names) | What it needs |
+   |---|---|---|
+   | line printer | 2.7 printer calls | already in nd100x: switch it on in the lane-2 `machine.ini`, a host file to read what was printed |
+   | floppy | 144B DeviceFunction (floppy functions) | already in nd100x: switch on, a private floppy image per run |
+   | HDLC | 201B HDLCfunction, 2.13 | already in nd100x (`--hdlc` TCP bridge): a peer on the other end that answers, and a capture |
+   | magnetic tape | 144B DeviceFunction (tape functions), 266B ND500MagTape, 345B MTAFunction | not in nd100x: a tape controller with a tape image file (read, write, file marks, rewind, end of tape) |
+   | CAMAC | 147B CAMACFunction, 153B CAMACIOInstruction | not in nd100x: a CAMAC crate controller that answers its IOX addresses |
+   | graphics | 155B GraphicFunction | not in nd100x: the device the manual names for it (to read first) |
+   | PIOC | 255B PIOCCFunction | not in nd100x: the PIOC card |
+   | card reader | 2B text ("card readers") and DeviceControl | not in nd100x: a card reader with a card deck file |
+   | DMA | 333B DMAFunction | to read in the manual first: which device |
+
+   Each device gets its own plan item in nd100x when T6 starts, with its manual and its tests.
 
 Lane-2 boot time is a small part; most of the time goes in reading the manual per call, writing
 the cases, and finding out why a lane differs. Each step ends with ndmonlib fixed or the
@@ -173,9 +246,11 @@ difference in ndmonlib `docs/BUGS.md`, never with a lane left different and unna
 ## 7. Gates
 
 - **ctest, always run (no emulator):** `moncall_host` - every PLANC probe on lane 4 against its
-  golden. Uses only the repo; it fails, never skips.
+  golden. Uses only the repo; it fails, never skips. `moncall_gen` - the probes are what the
+  generator writes. Both built; `moncall_host` is red on 2B until the two ndmonlib differences of
+  section 6 are fixed.
 - **ctest, needs nd500x (`ND500X`, `SINTRAN_ROOT`):** `moncall_nd500` - lane 3a against the
-  goldens. Missing tools: `NOT RUN`, never pass, as the other oracle gates.
+  goldens. Missing tools: `NOT RUN`, never pass, as the other oracle gates. Built.
 - **ctest, needs nd100x with M6 (`ND100X`):** `moncall_nd100` - lane 3b. NOT RUN until M6 exists.
 - **Not in ctest:** lane 2 itself. It takes minutes per batch and makes the goldens; it is run by
   hand or by `tools/run-gates.sh --lane2` (new switch, like `--nd100`), which reports NOT RUN when
@@ -185,33 +260,3 @@ difference in ndmonlib `docs/BUGS.md`, never with a lane left different and unna
   ND-500 probe, cases, measured on lane 2 (date), passes on 3a / 3b / 4, BUGS.md entry. Made by the
   script, never edited by hand.
 - A call with no golden is "not measured" in the report, never "passes".
-
-## 8. Questions for the owner
-
-Q1. **Probes written by hand or made from the YAML?**
-- A (recommended): the call part generated from the `calling:` block, the cases by hand. One
-  place for the calling form, the probes cannot drift from ndmonlib's generated code. Cost: a
-  generator, and every call needs a `calling:` block first.
-- B: all by hand. Faster to start; the calling form is then written twice (probe and YAML).
-
-Q2. **Where do the goldens live?**
-- A (recommended): in nd-lang `tests/moncall/`, beside the other oracle goldens; ndmonlib's own
-  unit tests copy the cases they need. Cost: ndmonlib cannot run the full set without nd-lang.
-- B: in ndmonlib. The library carries its own proof; nd-lang reads them from the submodule.
-  Cost: lane 2's runners live in nd-lang, so a golden is made in one repo and kept in another.
-
-Q3. **Lane 4 runs ND-500 probes only, or also the ND-100 form?**
-- A (recommended): ND-500 form only. The PC binding is an ND-500 call form today; adding an ND-100
-  form to it tests nothing new for programs.
-- B: also ND-100. Covers ndmonlib's ND-100 fetch without nd100x. Cost: a second PC binding.
-
-Q4. **RT-only calls (35) and calls that need hardware the lane-2 machine does not have**
-- A (recommended): measure the refusal and the error answers only, list the rest as NOT RUN with
-  the reason. Honest and cheap.
-- B: build an RT program and add devices (tape, printer) to the lane-2 machine first. Full cover,
-  but weeks of work on nd100x devices.
-
-Q5. **Is the edge-case list in section 2.3 enough, or should every parameter also get a sweep of
-values (0, 1, -1, the largest, every bit alone)?**
-- A (recommended): the list in 2.3; sweeps only where a case shows a value matters.
-- B: full sweeps. About four times the lane-2 runs.
