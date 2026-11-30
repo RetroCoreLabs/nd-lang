@@ -71,6 +71,17 @@ emulators and for native programs.
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
       Test plan: `docs/plan-moncall-tests.md`.
 
+- [ ] **M8 (stretch, owner 2026-11-30) Monitor-call trace in the RetroCore ND-100 emulator, from the YAML.**
+      RetroCore (Azure DevOps repository, C#) has a partial debug layer that logs a MON call and its
+      parameters while real SINTRAN runs: `Emulated.HW/ND/CPU/ND100/Instructions.SystemControlInstructions.cs`
+      calls `SintranLayer.TraceMonitorCall` (filtered to MON 200B/201B unless `ND100_MON_TRACE_ALL=1`), with
+      one file per call in `Emulated.HW/ND/CPU/ND100/Sintran/` (about 14 today: 1B, 2B, 11B, 13B, 16B, 50B,
+      67B, 117B, 131B, 143B, 200B, 201B, 262B). It only describes; it never answers in SINTRAN's place.
+      Goal: every call and every function code decoded with named parameters and results, generated from
+      the YAML `calling:` blocks (nd100 part) rather than written by hand, so a full trace of a program's
+      monitor calls can be switched on. Needs the `calling:` blocks filled first (M4); RetroCore changes
+      follow its own rules (RetroCore test suite before and after) and need the owner's go-ahead to start.
+
 ## Order
 
 M2 and M3 first; measured and fixed so far: 22B, 24B, 122B, 162B, 313B, 327B function 3, 21B, 13B,
