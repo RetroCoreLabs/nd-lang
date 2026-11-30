@@ -49,9 +49,12 @@ emulators and for native programs.
 - [ ] **M4 Write down the ND-100 calling form for each call:** which register or word holds each
       parameter, the result, and the skip return. Sources: the SINTRAN III monitor call manual and the
       MON dispatch in the carved SINTRAN image, both in NDInsight.
-- [ ] **M5 ND-100 binding in ndmonlib:** fill a `MonContext` from ND-100 registers and memory, and write
-      the results and the skip return back. Unit tests with a small fake ND-100 memory.
-      Design: `docs/design-nd100-monitor-frontend.md`.
+- [ ] **M5 ND-100 binding in ndmonlib:** generated fetch and return per call and CPU from the YAML
+      `calling:` block, a shared work part, arrays by call number (owner: option A, fast). Built and
+      measured for 2B, 22B, 162B (ndmonlib dd66d52; U1 settled: success skips, error to P+1 with the
+      code in A; `docs/measurements/moncalls-nd100-first-2026-11-30.md`). Open: the ND-500 codes of
+      ndmonlib BUGS.md M10, the blocks of the 22 calls, moving the other handlers one call at a time.
+      Design and steps: `docs/design-nd100-monitor-frontend.md` sections 4.2 and 5.
 - [ ] **M6 nd100x uses ndmonlib:** its MON instruction goes through the M5 binding in place of the
       debugging shim. Then add a console mode like `nd500x --monitor`, which runs an ND-100 program with no
       SINTRAN. The owner has allowed the work in nd100x: commit there, push only when he says.

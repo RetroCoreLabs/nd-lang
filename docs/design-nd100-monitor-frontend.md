@@ -1,8 +1,10 @@
 # Design: an ND-100 front end for ndmonlib (plan step M5)
 
-Status: design only, written 2026-11-30 for `docs/plan-monitor-calls.md` step M5. No code in any
-repository was changed for it. Read on: ndmonlib at d947a73, nd100x at 321773a, nd500x and nd-lang as
-checked out the same day.
+Status: written 2026-11-30 for `docs/plan-monitor-calls.md` step M5, read on ndmonlib d947a73, nd100x
+321773a, nd500x and nd-lang as checked out that day. The same day the owner chose option A, built
+for speed (generated code, no run-time lookup); section 4.2 and section 5 now describe that, and the
+first three calls (2B, 22B, 162B) were built and measured that way (ndmonlib dd66d52,
+`docs/measurements/moncalls-nd100-first-2026-11-30.md`).
 
 How facts are marked in this document:
 
@@ -71,12 +73,11 @@ can be assumed, it has to be written per call.
   313B: chars held in A, chars before break in X, skip return; error 240 in A, no skip [NPL
   RP-P2-MONCALLS.NPL:2938-2989 via carve TASK-05-results.md]. GDEVTY: T and D results, A = 0,
   skip; error 33 in A [same].
-- **Which way round.** The manual's MAC examples all put `JMP ERROR` straight after the `MON`, and
-  the normal return after that: *the error returns to P+1, success skips to P+2* [manual p.24
-  example, and 1B, 2B, 16B, 22B, 50B, 66B, 214B, 327B YAML `mac`]. The manual's prose on the same
-  page says the opposite ("Error codes different from 0 cause skip return") [manual p.24, line 948].
-  The examples and the NPL source (skip on OK) agree with each other; the prose sentence is taken as
-  wrong. **This needs one measurement** (section 6, U1) before code depends on it.
+- **Which way round: measured.** Success skips to P+2; an error returns to P+1 with the code in A
+  [measured, `docs/measurements/moncalls-nd100-first-2026-11-30.md`: 2B and 22B, probe MONP1]. The
+  manual's MAC examples (`JMP ERROR` straight after the `MON`) [manual p.24 example, and 1B, 2B,
+  16B, 22B, 50B, 66B, 214B, 327B YAML `mac`] and the NPL source are right; the prose on page 24
+  ("Error codes different from 0 cause skip return") [manual p.24, line 948] is wrong for these calls.
 - **Error code:** in A ("Error number in register A") [manual, every MAC example read].
 - **Results:** in registers, mostly A (1B byte, 16B type, 50B file number, 66B count) [manual], but
   also X, T, D (313B, GDEVTY above) [NPL].
@@ -198,6 +199,10 @@ programs use, the ones in these lists are 1B, 3B, 32B, 43B, 50B, 66B, 214B, 221B
 
 ### 4.1 What an ND-100 front end supplies
 
+*Superseded by section 4.2 (2026-11-30):* the front end fills one `MonNd100` struct (registers, the skip,
+word reads and writes) and calls `mon_nd100_dispatch`; there is no `MonCpuOps` and no new field in
+`MonContext`. The first sketch is kept below for the record.
+
 The ND-100 front end does not pretend to be an ND-500. It gives ndmonlib two things: memory as a
 **byte** address space (so the string and buffer helpers work unchanged), and **registers**.
 
@@ -236,69 +241,93 @@ not fault (`Dbg_ReadVirtualMemoryDSpace_PIL`) [code nd100x:cpu_mms.c]; the MON p
 faulting one, because a page fault is part of what the call does. **Inference** for all of this
 paragraph: it is the plan for M6, not a reading of existing code.
 
-### 4.2 How a call's parameter layout is described
+### 4.2 Generated code per call and CPU (owner decision 2026-11-30: option A, built for speed)
 
-A **layout table**, one row per call and CPU, says for each parameter where it is and what it is.
-The handler asks for "parameter `DeviceNo`" and does not know where it came from.
+The owner chose option A and asked for speed in the CPU hot path: **no lookup by name, no string
+and no search at run time**. So the `calling:` block is not read at run time at all. A generator
+turns it into plain C, and each call is three parts:
 
-```c
-typedef enum {
-    MON_LOC_LIST,        /* ND-500 CALLG list / ND-100 list at address in a register (R3)  */
-    MON_LOC_REG,         /* value in a register (R1)                                       */
-    MON_LOC_REG_ADDR,    /* address in a register (R2)                                     */
-    MON_LOC_REG_BYTES,   /* bytes packed into registers, in the order given (R4)            */
-    MON_LOC_REG_FIELD    /* bits lo..hi of a register (R5)                                  */
-} MonParamLoc;
+| Part | Written by | What it does |
+|---|---|---|
+| `MonArgs_<n>B` | generator | a plain C struct with one field per parameter either CPU passes (32-bit values; a byte array plus a length for texts and packed bytes) |
+| fetch | generator, one per CPU, `static inline` | reads the parameters where that CPU puts them into the struct: ND-100 registers, an ND-100 list of addresses, ND-500 CALLG addresses, descriptors |
+| work | hand-written, once, shared | `mon_work_<n>B_<Name>(ctx, &args)`: does the call; never sees a register, a CALLG list or a memory layout |
+| return | generator, one per CPU, `static inline` | puts results and the error back: ND-100 skip (P+2) on success or P+1 with the code in A, or a status register; ND-500 K and W1, written parameters |
 
-typedef enum { MON_K_INT16, MON_K_INT32, MON_K_TEXT, MON_K_DESCRIPTOR, MON_K_BUFFER } MonParamKind;
-
-typedef struct {
-    const char  *name;       /* as in the YAML `parameters:` list                                */
-    MonParamLoc  loc;
-    MonParamKind kind;
-    uint8_t      io;         /* MON_IN, MON_OUT, MON_INOUT                                       */
-    uint8_t      list_index; /* MON_LOC_LIST: position in the list                               */
-    MonReg       regs[4];    /* MON_LOC_REG*: register(s); REG_BYTES: in byte order              */
-    uint8_t      bit_lo, bit_hi;   /* MON_LOC_REG_FIELD                                          */
-    uint16_t     unit_bytes; /* BUFFER: 1 (bytes) or 2 (words) per count                         */
-} MonParamLayout;
-
-typedef struct {
-    uint32_t mon_number;
-    MonCpuKind cpu;
-    uint8_t  nparams;
-    const MonParamLayout *params;
-    MonReg   list_reg;       /* ND-100 R3: register that holds the list address (A)            */
-    MonReg   result_reg;     /* where the result goes (A on the ND-100, W1 on the ND-500)      */
-    uint8_t  error_return;   /* MON_ERR_SKIP_ON_OK, MON_ERR_NONE (162B, 32B), MON_ERR_NO_RETURN (0B) */
-    MonReg   error_reg;      /* A on the ND-100                                                 */
-    const char *source;      /* where the row comes from: YAML file + manual page / NPL line   */
-} MonCallLayout;
-
-const MonCallLayout *mon_layout_get(uint32_t mon_number, MonCpuKind cpu);
-```
-
-Helpers the handlers use (they replace the raw accesses of section 3; the old ones stay as thin
-wrappers for the ND-500 while handlers move over):
+Entries for each CPU are arrays indexed directly by the call number:
 
 ```c
-int  mon_param_count(MonContext *ctx);                         /* from the layout, not the caller */
-int  mon_param_get(MonContext *ctx, const char *name, int32_t *out);   /* INT16/INT32, sign as declared */
-int  mon_param_set(MonContext *ctx, const char *name, int32_t val);
-int  mon_param_text(MonContext *ctx, const char *name, char *buf, int max);   /* ' or 0 ends; TEXT or DESCRIPTOR */
-int  mon_param_bytes(MonContext *ctx, const char *name, uint8_t *buf, int max); /* REG_BYTES, BUFFER  */
-int  mon_param_buffer_put(MonContext *ctx, const char *name, const uint8_t *src, int n);
-void mon_result(MonContext *ctx, int32_t value);               /* W1 / A by the layout            */
-void mon_result2(MonContext *ctx, const char *name, int32_t value); /* a second result (313B X)    */
-/* mon_set_error and mon_set_success stay; the dispatcher turns them into K+W1 or A+no-skip / skip. */
+/* include/ndmon/mon_calling.h (hand-written) */
+typedef struct MonNd100 {
+    void *cpu;
+    uint16_t a, d, t, x, l, b;  /* registers at the MON; the return writes the results here */
+    int skip;                   /* set by the return: 1 = go on at P+2                       */
+    uint16_t (*read_word)(void *cpu, uint16_t word_addr);       /* the program's own space  */
+    void (*write_word)(void *cpu, uint16_t word_addr, uint16_t val);
+} MonNd100;
+
+extern MonNd100Entry const mon_nd100_calls[256];   /* src/core/mon_calling_gen.c (generated) */
+extern MonNd500Entry const mon_nd500_calls[512];
+
+static inline MonResult mon_nd100_dispatch(MonContext *ctx, MonNd100 *cpu)
+{
+    if (ctx->mon_number >= 256) return mon_nd100_no_form(ctx, cpu);
+    MonNd100Entry e = mon_nd100_calls[ctx->mon_number];
+    return e ? e(ctx, cpu) : mon_nd100_no_form(ctx, cpu);   /* no form: stopped by name */
+}
 ```
 
-The dispatcher, after the handler, applies the call's return form once: ND-500 K and W1 as today;
-ND-100 `set_return(skip = !error)` and the code in A, or nothing for `MON_ERR_NONE`. No handler sets
-the skip itself.
+What the generator writes for 22B (ndmonlib dd66d52, `include/ndmon/mon_calling_gen.h`):
 
-Names as strings keep the handler readable next to the manual; a generated `enum` per call
-(`MON_50B_FileName`) does the same at no cost and is the choice in the "do now" steps.
+```c
+static inline int mon_fetch_nd100_22B(MonNd100 *c, MonArgs_22B *a)
+{
+    a->DeviceNo = c->t;
+    a->OutData[0] = (uint8_t)(c->a >> 8);  a->OutData[1] = (uint8_t)c->a;
+    a->OutData[2] = (uint8_t)(c->d >> 8);  a->OutData[3] = (uint8_t)c->d;
+    a->OutData[4] = (uint8_t)(c->l >> 8);  a->OutData[5] = (uint8_t)c->l;
+    a->OutData[6] = (uint8_t)(c->x >> 8);  a->OutData[7] = (uint8_t)c->x;
+    a->OutData_len = 8u;
+    return 0;
+}
+static inline void mon_return_nd100_22B(MonContext *ctx, MonNd100 *c, const MonArgs_22B *a, MonResult r)
+{
+    (void)a;
+    if (r == MON_SUCCESS) {
+        c->skip = 1;                       /* success: P+2 */
+    } else {
+        c->skip = 0;                       /* error: P+1, the code in A */
+        c->a = (uint16_t)ctx->error_code;
+    }
+}
+```
+
+The ND-500 fetch of the same call reads the CALLG argument count (157B below 2), the device word
+and the `[count:4][address:4]` descriptor, and copies min(count, 8) bytes into the same struct.
+
+**How this lines up with the existing ND-500 handlers.** The work part keeps using `MonContext`
+for everything that is not a parameter: `mon_set_error` / `mon_set_success` (which still call
+`set_k_flag` and `set_error_code`, so nd500x puts `error_code` in W1 as before), the file table,
+the console, `mon_request_halt`. The ND-500 fetch reads `arg_count` and `arg_addresses[]` exactly
+as the handlers did, and the ND-500 return writes W1 through `set_i1` and output parameters
+through `write_word` where the handler did. The registered handler `mon_<n>B_<Name>(ctx)` stays
+the ND-500 entry point that `mon_dispatch` (already an array indexed by number) calls; for a moved
+call it is one line, `return mon_nd500_<n>B(ctx);`. nd500x and the nd-lang host binding change
+nothing.
+
+**How the other handlers move over, one call at a time.** For each call: write its `calling:`
+block in NDInsight (sources, the ND-500 part checked against the handler), import, run
+`tools/gen_mon_calling.py`, split the handler into the one-line entry and `mon_work_*`, and run
+ndmonlib's tests, nd500x's tests and a lane-1 console probe of the call before and after (the
+answers must not change). A call that has no `calling.nd100` part has no ND-100 entry; the
+ND-100 front end stops it by name. 2B, 22B and 162B were moved this way (section 5).
+
+**What the generator knows.** Only the forms the three calls need: ND-100 `reg` (a value),
+`reg_bytes` (bytes packed in registers), `list` (a list of addresses in a register, values and a
+text with a count); ND-500 words, a descriptor, and 162B's "descriptor with two arguments, text
+and count with more"; returns `skip_on_ok`, `none` with a status register, `k_flag` with W1. Any
+other form in a block stops the generator with the file and field named; it is added when the
+first call that needs it is moved, never guessed.
 
 ### 4.3 Where the layout comes from: a `calling:` block in each call's YAML (owner decision)
 
@@ -370,11 +399,12 @@ carve address); anything inferred carries `inferred: true`; a parameter the manu
 list does not have (162B's count on the ND-100) is allowed and named in a `note`. The schema
 (`mon-call.schema.json`) gets the block as optional, so files without it still pass.
 
-**How ndmonlib uses it.** A generator in ndmonlib (`tools/gen_mon_layouts.py`, beside
-`import_mon_calls.py`) reads the imported YAML and writes `src/core/mon_layouts.c`: one
-`MonCallLayout` for each call and CPU that has a `calling:` part. The file is generated and checked
-in, so a build needs no Python. A call with no `calling:` part for the CPU has no layout, and the
-dispatcher stops it by name on that CPU ("no ND-100 calling form for 221B") - never a guess.
+**How ndmonlib uses it.** `tools/gen_mon_calling.py` in ndmonlib (beside `import_mon_calls.py`)
+reads the imported YAML and writes the code of section 4.2: `include/ndmon/mon_calling_gen.h`
+and `src/core/mon_calling_gen.c`. The files are generated and checked in, so a build needs no
+Python (`--check` says whether they are up to date). A call with no `calling:` part for a CPU has
+no entry in that CPU's array, and is stopped by name ("MON 221B: no ND-100 calling form") - never
+a guess.
 
 **How the ND-500 check works.** A second tool (`tools/check_nd500_calling.py`) and a unit test:
 
@@ -400,18 +430,18 @@ example, then an ND-100 probe (section 6).
 
 ### 4.4 How ndmonlib tells which form a call uses
 
-It does not guess from the call: the front end says which CPU it is (`MonCpuOps.kind`), and the
-layout table gives the form for that call on that CPU. The ND-100 front end fills `MonContext` with
-no `arg_addresses` at all for R1/R2/R4/R5 calls; for R3 calls the helper reads the list at the
-address in `list_reg`. **One exception to keep in mind:** some ND-100 calls take *either* a value or
-a list depending on the caller's language (the FORTRAN `IERR=PASET(APAR)` form next to MAC
-registers [NPL RP-P2-MONCALLS.NPL:1247]). Inference: the MON instruction itself is the MAC form;
-FORTRAN goes through library routines that load the registers. This is to be checked (U4).
-
+It does not guess from the call: the front end of each CPU calls its own array
+(`mon_nd100_calls[]` through `mon_nd100_dispatch`, or the ND-500 registry `mon_dispatch`), and the
+entry there is the generated fetch and return for that call on that CPU. On the ND-100 nothing
+goes through `arg_addresses`; a list call (R3) reads the list at the address in the register the
+YAML names. **One exception to keep in mind:** some ND-100 calls take *either* a value or a list
+depending on the caller's language (the FORTRAN `IERR=PASET(APAR)` form next to MAC registers [NPL
+RP-P2-MONCALLS.NPL:1247]). Inference: the MON instruction itself is the MAC form; FORTRAN goes
+through library routines that load the registers. This is to be checked (U4).
 ### 4.5 How the PC binding fits
 
 nd-lang's `runtime/planc_mon_ndmon.c` is an ND-500 form over a byte array (it runs PLANC-500's
-`#MON_P` semantics). It stays `MON_CPU_ND500` with its own `MonCpuOps` (byte array reads, W1 in a
+`#MON_P` semantics). It stays an ND-500 caller of `mon_dispatch` (byte array reads, W1 in a
 C variable). Nothing in it changes for M5. When the helpers of 4.2 exist, its "ADAPTER" for W1
 (`if (ctx.error_flag ...) planc_w1 = ...`) can go, because the dispatcher does that. A native
 *ND-100* program (PLANC-100 or NPL compiled for the host) would be a fourth user with
@@ -419,7 +449,7 @@ C variable). Nothing in it changes for M5. When the helpers of 4.2 exist, its "A
 
 ### 4.6 Options for the front end (owner request: 2 to 4 real choices)
 
-**Option A - Layout tables generated from the YAML `calling:` block; handlers use named-parameter
+**Option A (chosen by the owner 2026-11-30, as section 4.2: generated code, no run-time tables or names) - Layout tables generated from the YAML `calling:` block; handlers use named-parameter
 helpers (recommended).**
 What it means: section 4.2 and 4.3 as written. One handler per call for all CPUs; the
 difference between CPUs is data.
@@ -457,41 +487,30 @@ that can be checked, and it can be built in small steps that do not change what 
 
 ---
 
-## 5. What can be done in ndmonlib now, before nd100x uses it
+## 5. Steps
 
-Each step is small, keeps the ND-500 behaviour the same, and has its test. "Same" is proved by
-ndmonlib's unit tests (`test/unit`), nd500x's tests that use ndmonlib, and nd-lang's
-`planc_unit_tests`, `host_unit*` and `e2e_host` ctest groups, run before and after.
+Done 2026-11-30 (the quick ND-100 test the owner asked for before any large change):
 
-1. **D1 Read the MAC example of the 22 calls** and write the `calling:` blocks for them in a draft
-   (outside the YAML until the owner approves the schema). Test: none in code; each row has its
-   page. 13 rows of section 1.4 are open today.
-2. **D2 Schema for `calling:`** in NDInsight `mon-call.schema.json` (optional block) and the
-   generator `tools/gen_mon_layouts.py` in ndmonlib. Test: the generator run on the 22 drafts gives
-   a `mon_layouts.c` that compiles; a schema check fails on a block with no `source`.
-3. **D3 `MonCpuOps` and `MonContext.ops`** added, NULL for present users. `mon_read_*` helpers take
-   the old path when `ops` is NULL. Test: all existing tests unchanged, number for number.
-4. **D4 A fake ND-100 in the unit tests** (`test/unit/fake_nd100.c`): 64K words, a register set,
-   P, a skip flag; `MonCpuOps` over it; byte address = 2 x word address, left byte first. Tests of
-   the fake itself: string of `'HELLO'` read back by `mon_read_sintran_string` through it.
-5. **D5 The named helpers of 4.2** (`mon_param_get`, `mon_param_text`, `mon_param_bytes`,
-   `mon_result`) on both CPUs, with the dispatcher applying the return form. Test: each helper
-   against the fake ND-100 *and* a fake ND-500 for 2B, 1B, 22B, 162B: same handler, both forms, the
-   bytes written to the device are equal; ND-100 error gives no skip and the code in A; success
-   skips.
-6. **D6 Move handlers off raw access, one per commit**, the 22 calls first (1B, 3B, 32B, 43B, 50B,
-   66B, 214B, 221B, 70B of section 3), then 22B, 24B, 162B, 327B. Test per handler: its existing ND-500
-   test unchanged, plus an ND-100 test from the layout. 1B stops using `set_error_code` for the byte.
-7. **D7 The ND-500 check of 4.3** (`check_nd500_calling.py` and its unit test), run on the 22 calls;
-   differences into `docs/BUGS.md`. Test: the check itself fails on a planted wrong YAML row.
-8. **D8 Clean-ups that help both:** `mon_write_string` end mark per call (`'` or 0) from the layout;
-   43B skips the segment write-back when the callback is NULL (already guarded? to read); the
-   `mon_set_error` comment corrected (section 2); `mon.h` header text "ND-500 emulators" made
-   CPU-free; a call with no layout for the running CPU stops by name. Test: an ND-100 call of 221B
-   with no layout row stops with that message.
+- U1 measured with the first ND-100 lane-2 runner (`tools/image/lane2-nd100.sh`, probe
+  `tools/image/nd100-probes/MONP1.MAC`; `docs/measurements/moncalls-nd100-first-2026-11-30.md`).
+- `calling:` blocks for 2B, 22B and 162B in NDInsight (6a24a142) and ndmonlib's copy; the schema
+  takes the block as optional.
+- ndmonlib dd66d52: `mon_calling.h`, the generator `tools/gen_mon_calling.py`, the generated
+  `mon_calling_gen.h` / `mon_calling_gen.c`, 2B, 22B and 162B split into entry and work, a fake
+  ND-100 in `test/unit/test_calling.c`. ND-500 answers unchanged (section 6 of the measurement).
 
-Not now: anything in nd100x (that is M6, with the owner's leave to commit there), and the console
-mode.
+Next, each small and with its tests before and after:
+
+1. **The ND-500 error codes for the M10 cases** (ndmonlib `docs/BUGS.md` M10): a lane-2 PLANC-500
+   probe with ON ROUTINEERROR for 2B, 22B, 162B to devices 777B and 100B. Then the work part is
+   fixed once for both CPUs, or the difference is a property of the CPU and goes in the return.
+2. **The `calling:` blocks of the 22 calls real programs use** (section 1.4), the manual's MAC
+   example first, then one MONP-style ND-100 probe per block. The ND-500 part checked against the
+   handler, differences into ndmonlib `docs/BUGS.md`.
+3. **Move the handlers one call per commit** (section 4.2, "How the other handlers move over"),
+   1B, 3B, 32B, 43B, 50B, 66B, 214B, 221B, 70B first (section 3).
+4. **M6 in nd100x**: its MON instruction (console mode only) fills `MonNd100` and calls
+   `mon_nd100_dispatch`; under SINTRAN the MON instruction still traps to level 14 (U10).
 
 ---
 
@@ -499,7 +518,7 @@ mode.
 
 | # | What is not known | How to settle it |
 |---|---|---|
-| U1 | Which way the ND-100 skip goes: manual prose says error skips, manual examples and NPL say success skips (1.3). | **Lane 2 measurement:** an ND-100 MAC (or NPL) program under SINTRAN III on nd100x that does `MON 2` to a device that does not exist and to device 1, and prints which return it took. Lane 2 today only runs ND-500 programs (`lane2-probes.sh`); an ND-100 probe runner is needed - `tools/oracle/chat100-run/` already runs ND-100 programs under SINTRAN and is the place to start. |
+| U1 | **Settled 2026-11-30**: success skips, an error returns to P+1 with the code in A (2B, 22B); 143B and 162B never skip (1.3). | Measured: `docs/measurements/moncalls-nd100-first-2026-11-30.md`, probe MONP1 under SINTRAN III with `tools/image/lane2-nd100.sh`. |
 | U2 | Registers for the 13 calls marked "-" in 1.4. | Read the manual MAC examples (D1); then one ND-100 probe per call. |
 | U3 | Calls above 377B on the ND-100 (8-bit MON field). | **Carve:** how `ENT14` / `MGOTA` handles numbers above 377B, or the manual's ND-100 notes for 400B+ calls. Not needed for the 22. |
 | U4 | Whether any ND-100 call takes a parameter list in a register for one language and registers for another (4.4). | Read the MON-CALL-LIB (ND-100) routines for 56B/57B and 104B; **carve** of `GETP0` (in commoncode, not in the NPL files read here). |
