@@ -66,6 +66,7 @@ INPUT_PROBES="${INPUT_PROBES:-IN01 IN02 IN03 IN04 IN05}"
 LANE2_FILES="${LANE2_FILES:-}"
 LANE2_LINK_ALL="${LANE2_LINK_ALL:-0}"
 SES="$HERE/nd-session.sh"
+. "$HERE/lane2-lib.sh"
 T="$OUT/transcript.txt"
 
 die() { echo "lane2-probes: $*" >&2; exit 2; }
@@ -81,35 +82,7 @@ rm -f "$OUT/ND5000.IMG" "$OUT/report.txt"
 # ---- 1. pack and machine ---------------------------------------------------------------------
 cp "$ND_BASE_IMAGE" "$OUT/ND5000.IMG" || die "cannot copy the base pack"
 chmod u+w "$OUT/ND5000.IMG"
-cat > "$OUT/machine.ini" <<'EOF'
-# The machine of ND5000.ini (nd100x repository) with the SMD pack only.
-[machine]
-cpu = 100
-
-[controller.smd.0]
-enabled = yes
-disk0 = ND5000.IMG
-
-[boot]
-device = smd.0.0
-
-[mfbus]
-size      = 8
-base_page = 04100B
-
-[mfbus.part.0]
-pages   = 4096
-nd100   = yes
-nd500_p = yes
-nd500_d = yes
-
-[controller.octobus.0]
-enabled = yes
-
-[nd5000.1]
-enabled = yes
-station = 070B
-EOF
+lane2_machine_ini "$OUT"
 
 # ---- 2. the pack as the lane-1 root has it, and the probes on the work user ------------------
 # putfile HOSTFILE USER/NAME:TYPE [MD5]
@@ -147,36 +120,9 @@ for src in "$@"; do
     echo "$src" > "$OUT/$name/source-path"
 done
 
-ses() { bash "$SES" "$@" < /dev/null; }
-keep() { ses show "$OUT" >> "$T"; printf '\n' >> "$T"; }
-note() { printf '[%s]\n' "$*" >> "$T"; }
-# say PROMPT SECONDS LINE: type LINE, wait for PROMPT; the console text goes to the transcript
-say() { local rc; ses send "$OUT" "$3"; ses wait "$OUT" "$1" "$2"; rc=$?; keep; [ $rc -eq 0 ] || note "no prompt '$1' within $2 s after: $3"; return $rc; }
-seen() { ses show "$OUT" | grep -a -q -E -- "$1"; }
 
-# ---- 3. boot, SYSTEM starts the swapper, the work user logs in -----------------
-printf '\n==== boot ====\n' >> "$T"
-ses start "$OUT" 14400 >> "$T" || die "the emulator did not start"
-ses expect "$OUT" "SINTRAN III RUNNING" 180 || { ses all "$OUT" >> "$T"; ses stop "$OUT" >> "$T"; die "no SINTRAN III RUNNING in 180 s (see $T)"; }
-ses quiet "$OUT" 3 60
-ses all "$OUT" >> "$T"
-n=0; ok=0
-while [ $n -lt 10 ]; do ses keys "$OUT" '\033'; if ses expect "$OUT" "ENTER" 3; then ok=1; break; fi; n=$((n+1)); done
-[ $ok -eq 1 ] || { ses stop "$OUT" >> "$T"; die "no ENTER prompt after ESCAPE"; }
-ses keys "$OUT" 'SYSTEM\r\r'
-ses wait "$OUT" "@" 30 "OK" || { keep; ses stop "$OUT" >> "$T"; die "no log in as SYSTEM"; }
-keep
-say "ND-5000: " 120 "ND" || { ses stop "$OUT" >> "$T"; die "no ND-5000: prompt"; }
-say "ND-5000: " 300 "START-SWAPPER" || { ses stop "$OUT" >> "$T"; die "START-SWAPPER did not come back"; }
-seen "Allocating memory" || { ses stop "$OUT" >> "$T"; die "the swapper did not start (see $T)"; }
-say "@" 60 "EXIT" || { ses stop "$OUT" >> "$T"; die "no @ after the ND-500 monitor"; }
-ses send "$OUT" "LOGOUT"; ses expect "$OUT" "--EXIT--" 30; keep; sleep 1
-n=0; ok=0
-while [ $n -lt 10 ]; do ses keys "$OUT" '\033'; if ses expect "$OUT" "ENTER" 3; then ok=1; break; fi; n=$((n+1)); done
-[ $ok -eq 1 ] || { ses stop "$OUT" >> "$T"; die "no ENTER prompt after LOGOUT"; }
-ses keys "$OUT" "$U"'\r\r'
-ses wait "$OUT" "@" 30 "OK" || { keep; ses stop "$OUT" >> "$T"; die "no log in as $U"; }
-keep
+# ---- 3. boot, SYSTEM starts the swapper, the work user logs in (lane2-lib.sh) -----------
+lane2_boot_login
 
 # ---- 4. every probe --------------------------------------------------------------------------
 LINKER_ASKED=0
