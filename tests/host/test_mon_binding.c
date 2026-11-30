@@ -153,9 +153,14 @@ static void test_registry(void)
      * not reach it (-2, MC31). 144B function 0 (still in progress) reads an open file
      * through the file table and writes DeviceParam2, which #MON_P hands over as an
      * address like every other parameter. */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 46);
+    /* ndmonlib (M10): 70B CallCommand went from not implemented to validated. Read for the
+     * host: it reads one BYTES descriptor and hands the text to the runner the frontend
+     * registered (mon_set_call_command); the host registers host_call_command, which runs
+     * ndmonlib's mon_command_run - CREATE-FILE as SINTRAN III, anything else stops by name
+     * (test_callcommand_m10). */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 47);
     CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 19);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 169);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 168);
 }
 
 /* An integer in, an integer out. */
@@ -760,6 +765,58 @@ static void test_start_and_stop(void)
     remove(path);
 }
 
+/* 70B CallCommand from a PLANC program: CREATE-FILE as SINTRAN III carried it out
+ * (probes MC41 to MC44, docs/measurements/moncalls-m10-2026-11-30.md): the file is made
+ * and nothing printed; a second time FILE ALREADY EXISTS after an empty line; no error
+ * return either time. Another command stops the program by name. The text is a BYTES
+ * operand (address, lowest and highest index), the way a PLANC program hands it to #MON_P;
+ * #MON_P passes ndmonlib the descriptor [count:4][address:4] (MC22). */
+static void call_70b(const char *text)
+{
+    uint32_t op[3];
+    uint32_t n = (uint32_t)strlen(text);
+
+    put_text(text, n);
+    op[0] = TEXT;      /* the address for index 0                      */
+    op[1] = 0u;        /* the lowest index                             */
+    op[2] = n - 1u;    /* the highest index                            */
+    forget();
+    monitor_call(56u, 3u, op); /* 70B CallCommand                               */
+    planc_terminal_flush();
+}
+
+static int file_there(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+
+    if (f == NULL)
+    {
+        return 0;
+    }
+    fclose(f);
+    return 1;
+}
+
+static void test_callcommand_m10(void)
+{
+    char path[600];
+
+    mon_config_set_sintran_root(MON_TEST_ROOT);
+    mon_config_set_current_user("GUEST");
+    snprintf(path, sizeof path, "%s/GUEST/M41A.DATA", MON_TEST_ROOT);
+    remove(path);
+    call_70b("CREATE-FILE M41A:DATA,0'");
+    CHECK(planc_k == 0);
+    CHECK(nseen == 0);
+    CHECK(file_there(path));
+    call_70b("CREATE-FILE M41A:DATA,0'");
+    CHECK(planc_k == 0);
+    CHECK(strcmp(seen, "\nFILE ALREADY EXISTS\n") == 0); /* CR LF goes out as LF (runtime/planc_io.c) */
+    remove(path);
+    MUST_STOP(call_70b("DELETE-FILE M41A:DATA'"));
+    CHECK(strstr(stopped, "70B") != NULL);
+}
+
 int main(void)
 {
     /* a call before the start is caught (no storage is needed to find that out) */
@@ -781,6 +838,7 @@ int main(void)
     test_settled();
     test_counts_waiting();
     test_settled_m8();
+    test_callcommand_m10();
     test_refused();
     test_end_of_input();
     test_edges();

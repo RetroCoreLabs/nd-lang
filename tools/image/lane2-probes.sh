@@ -227,6 +227,17 @@ for name in "${NAMES[@]}"; do
     elif [ "$st" = "compile: no prompt" ]; then
         ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60; keep
     fi
+    # A compile with diagnostics is not linked, as on lane 1 (planc500-oracle.sh). PLANC-500
+    # writes an NRF even then, and the linked program runs code the compiler had refused:
+    # probe MC38 (2026-11-30) had a routine parameter named like a global ("IDENTIFIER
+    # ALREADY SPECIFIED/DECLARED") and its 122B calls wrote nothing.
+    # The first summary line counts: PLANC-500 G prints it again after EXIT, and that one
+    # said 0 DIAGNOSTICS for MC46, which had one (2026-11-30).
+    first="$(grep -m1 'LINES COMPILED\.' "$d/compile.txt")"
+    if [ "$st" = "ok" ] && ! echo "$first" | grep -q 'COMPILED\. *0 DIAGNOSTICS\.'; then
+        nd="$(echo "$first" | grep -o '[0-9]* DIAGNOSTICS\.' | sed 's/ DIAGNOSTICS\.//')"
+        st="compile: ${nd:-no summary line} diagnostics"
+    fi
     echo "$st" > "$d/status"
     [ "$st" = "ok" ] || continue
     # Linked on lane 1 means its last run says "link: ok" (summary.txt): a NAME.DOM in

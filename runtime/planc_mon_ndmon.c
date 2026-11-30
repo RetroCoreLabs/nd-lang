@@ -60,6 +60,7 @@
 
 #include <ndmon/mon.h>
 #include <ndmon/mon_clock.h>
+#include <ndmon/mon_command.h>
 #include <ndmon/mon_config.h>
 #include <ndmon/mon_file_table.h>
 #include <ndmon/mon_terminal_state.h>
@@ -546,6 +547,17 @@ static ConsoleIO console = {con_read,         con_write, con_available, NULL, NU
  * directory SCRATCH in the root for every program that runs); time 0 is the start of
  * the program, not of the system; user, root and command line are settings.
  */
+/* The runner of 70B CallCommand (ndmonlib mon_set_call_command): ndmonlib's own SINTRAN
+ * commands, measured under SINTRAN III (probes MC41 to MC44,
+ * docs/measurements/moncalls-m10-2026-11-30.md). Messages go to the console above. */
+static int host_call_command(void *cpu, void *machine, const char *command, char *why,
+                             size_t why_max)
+{
+    (void)cpu;
+    (void)machine;
+    return mon_command_run(command, why, why_max);
+}
+
 void planc_mon_start(void)
 {
     const char *s;
@@ -593,6 +605,10 @@ void planc_mon_start(void)
     ahead_head = 0u;
     ahead_n = 0u;
     mon_file_table_set_console(&console);
+
+    /* 6b. monitor call 70B CallCommand: the commands ndmonlib carries out as SINTRAN III
+     *     does (today CREATE-FILE, ndmonlib mon_command.h); any other stops the program. */
+    mon_set_call_command(host_call_command);
 
     /* 7. logical device 0, the command buffer: the line the program was started with. */
     s = getenv("PLANC_COMMAND_LINE");
