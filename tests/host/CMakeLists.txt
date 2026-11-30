@@ -19,7 +19,7 @@ target_link_libraries(host_mon_tests PRIVATE planc)
 target_include_directories(host_mon_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
 target_compile_definitions(host_mon_tests PRIVATE
   MON_TEST_ROOT="${CMAKE_CURRENT_BINARY_DIR}/mon_test_root")
-# The test writes USER-INDEXES.TXT into this root before anything else creates it.
+# The test writes USERS.JSON into this root before anything else creates it.
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mon_test_root")
 add_test(NAME host_unit_mon COMMAND host_mon_tests)
 

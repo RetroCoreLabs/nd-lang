@@ -513,7 +513,7 @@ read on 2026-10-12.
 With ndmonlib e6c1877 (2026-11-30, its BUGS.md M2 and M8;
 `docs/measurements/moncalls-m8-2026-11-30.md`) the host runtime makes 122B too (from the device
 lists SINTRAN III gave; stopped by name outside them), 143B gives the user index of
-USER-INDEXES.TXT in the SINTRAN root (stopped by name for a user not listed), 100B gives 1013B,
+USERS.JSON in the SINTRAN root (stopped by name for a user not listed; until ndmonlib ac53292 the text file USER-INDEXES.TXT), 100B gives 1013B,
 144B and 327B stop by name for the functions not measured, and 320B is registered not
 implemented. With ndmonlib 1cb5aec (`docs/measurements/moncalls-m9-2026-11-30.md`) 144B
 function 0 reads an open file as SINTRAN III does (a byte count, DeviceParam2 an output, the

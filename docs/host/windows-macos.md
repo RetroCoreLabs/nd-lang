@@ -18,7 +18,7 @@ ninja -C build\win host_unit_tests host_mon_tests host_monlib_tests host_monx_te
 
 Or `build.bat` (release into `build\win\`; `build.bat test` runs ctest) with the environment
 variable `W64DEVKIT` naming the folder w64devkit was unpacked to. The submodule must be there:
-`git submodule update --init external/ndmonlib`.
+`git submodule update --init --recursive external/ndmonlib`.
 
 What was run (Debug build, no sanitizers, in a build folder of its own):
 

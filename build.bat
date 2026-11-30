@@ -22,7 +22,7 @@ REM build\ is the folder .gitignore already names; the WSL build uses build\ its
 REM and never looks into these two.
 REM
 REM The submodule external\ndmonlib must be there:
-REM       git submodule update --init external/ndmonlib
+REM       git submodule update --init --recursive external/ndmonlib
 REM ============================================================================
 
 setlocal enableextensions enabledelayedexpansion
@@ -44,7 +44,7 @@ where ninja >nul 2>&1 || ( echo ERROR: ninja not found. Put w64devkit\bin on PAT
 
 if not exist "external\ndmonlib\CMakeLists.txt" (
     echo ERROR: the submodule external\ndmonlib is not there.
-    echo        git submodule update --init external/ndmonlib
+    echo        git submodule update --init --recursive external/ndmonlib
     exit /b 1
 )
 

@@ -56,7 +56,7 @@ jobs:
       # is read only by vscode-npl/scripts/gen-asm.js, which makes the committed
       # vscode-npl/data/asm/nd100-hover.json. No --recursive.
       - name: Initialise submodule
-        run: git submodule update --init external/ndmonlib
+        run: git submodule update --init --recursive external/ndmonlib
 
       - name: Show tool versions
         run: |
@@ -112,7 +112,7 @@ jobs:
           submodules: false
 
       - name: Initialise submodule
-        run: git submodule update --init external/ndmonlib
+        run: git submodule update --init --recursive external/ndmonlib
 
       # node runs the WebAssembly programs (node:wasi, tests/wasi-run.js of the extension)
       - name: Node
@@ -168,7 +168,7 @@ jobs:
             mingw-w64-x86_64-ninja
 
       - name: Initialise submodule
-        run: git submodule update --init external/ndmonlib
+        run: git submodule update --init --recursive external/ndmonlib
 
       - name: Show tool versions
         run: |
@@ -256,7 +256,7 @@ jobs:
       - run: python3 -m pip install pyyaml
 
       - name: Initialise submodule
-        run: git submodule update --init external/ndmonlib
+        run: git submodule update --init --recursive external/ndmonlib
 
       - name: Show tool versions
         run: |

@@ -15,7 +15,7 @@
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/external/ndmonlib/CMakeLists.txt")
   message(FATAL_ERROR
     "The submodule external/ndmonlib is not there.\n"
-    "  Fix: git submodule update --init external/ndmonlib")
+    "  Fix: git submodule update --init --recursive external/ndmonlib")
 endif()
 #
 # It also needs the compiler's extensions switched on (-std=gnu11, not -std=c11): its
@@ -47,6 +47,9 @@ add_library(planc STATIC
   planc_term.c
   planc_mon_ndmon.c
   $<TARGET_OBJECTS:mon>
+  # cJSON, which ndmonlib reads the user file USERS.JSON with: its submodule
+  # external/ndmonlib/external/cJSON, built by ndmonlib as the target cjson_objects.
+  $<TARGET_OBJECTS:cjson_objects>
 )
 add_dependencies(planc mon)
 target_include_directories(planc PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

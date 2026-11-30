@@ -37,10 +37,10 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     fi
     # the program runs in a directory of its own: the SINTRAN root ndmonlib works in. It runs
     # as the user lane 2 runs the ND-500 probes as (LANE2), and the root's user list gives
-    # LANE2 the directory and user index 143B gave it on the lane-2 pack (0 and 11B, probe
+    # LANE2 the directory and user index 143B gave it on the lane-2 pack (0 and 11B = 9, probe
     # MC29 and the M143 lane-2 runs; the golden prints it as T, machine-dependent); without
-    # the list 143B stops by name (ndmonlib mon_config.h).
-    printf 'LANE2 0 11B   # as on the lane-2 pack (143B, probe MC29)\n' > "$w/run/USER-INDEXES.TXT"
+    # the file 143B stops by name (ndmonlib mon_config.h, docs/users-json.md).
+    printf '{ "users": [ { "name": "LANE2", "directory_index": 0, "user_index": 9 } ] }\n' > "$w/run/USERS.JSON"
     # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
     # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
     # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).

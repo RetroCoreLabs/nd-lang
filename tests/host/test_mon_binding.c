@@ -464,8 +464,8 @@ static void test_counts_waiting(void)
  * docs/measurements/moncalls-m8-2026-11-30.md):
  * 143B ExecutionInfo gives the directory and user index of the user file - user M8C, in
  * slot 13B of the lane-2 pack, got 0 1 1 11 under SINTRAN III (probe MC31); ndmonlib reads
- * the indexes from USER-INDEXES.TXT in the SINTRAN root and stops the call for a user the
- * list does not name. 100B StartRTProgram from an ND-500 program: error 1013B (523), as
+ * the indexes from USERS.JSON in the SINTRAN root and stops the call for a user the
+ * file does not name (ndmonlib docs/users-json.md). 100B StartRTProgram from an ND-500 program: error 1013B (523), as
  * SINTRAN III gave (MC31). */
 static void test_settled_m8(void)
 {
@@ -474,14 +474,19 @@ static void test_settled_m8(void)
     FILE *f;
 
     mon_config_set_sintran_root(MON_TEST_ROOT);
-    snprintf(path, sizeof path, "%s/USER-INDEXES.TXT", MON_TEST_ROOT);
+    snprintf(path, sizeof path, "%s/USERS.JSON", MON_TEST_ROOT);
     f = fopen(path, "w");
     CHECK(f != NULL);
     if (f == NULL)
     {
         return;
     }
-    fputs("# name directory user\nSYSTEM 0 0\nM8C 0 13B\n", f);
+    /* M8C in slot 13B = 11 */
+    fputs("{ \"users\": [\n"
+          "  { \"name\": \"SYSTEM\", \"directory_index\": 0, \"user_index\": 0 },\n"
+          "  { \"name\": \"M8C\", \"directory_index\": 0, \"user_index\": 11 }\n"
+          "] }\n",
+          f);
     fclose(f);
     mon_config_set_current_user("M8C");
     planc_st4(CELL(0), 0xFFFFFFF9u);

@@ -116,9 +116,9 @@ if [ "$ORACLE_PERSISTENT_ROOT" != 1 ]; then
     tr -d "\r" < "$JOB_SRC" | sed "s/\$/\r/" > "$PRIVATE_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB" \
         || die "cannot copy the job file"
     # The users' directory and user indexes (MON 143B, which PLANC-500 and the linker call):
-    # ndmonlib reads them from USER-INDEXES.TXT in the root and stops the call without it.
-    if [ -f "$SINTRAN_ROOT/USER-INDEXES.TXT" ]; then
-        cp "$SINTRAN_ROOT/USER-INDEXES.TXT" "$PRIVATE_ROOT/" || die "cannot copy USER-INDEXES.TXT"
+    # ndmonlib reads them from USERS.JSON in the root and stops the call without it.
+    if [ -f "$SINTRAN_ROOT/USERS.JSON" ]; then
+        cp "$SINTRAN_ROOT/USERS.JSON" "$PRIVATE_ROOT/" || die "cannot copy USERS.JSON"
     fi
     SINTRAN_ROOT="$PRIVATE_ROOT"
 fi

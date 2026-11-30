@@ -406,18 +406,19 @@ static void test_pair(void)
     mkdir(path, 0755);
     snprintf(path, sizeof path, "%s/GUEST", root);
     mkdir(path, 0755);
-    /* The user list of the root: the client calls 143B ExecutionInfo, and ndmonlib takes
-     * the directory and user index from USER-INDEXES.TXT and stops the call for a user the
-     * list does not name (ndmonlib include/ndmon/mon_config.h). SYSTEM is directory 0,
-     * user 0 under SINTRAN III (probe MC25). */
-    snprintf(path, sizeof path, "%s/USER-INDEXES.TXT", root);
+    /* The user file of the root: the client calls 143B ExecutionInfo, and ndmonlib takes
+     * the directory and user index from USERS.JSON and stops the call for a user the
+     * file does not name (ndmonlib include/ndmon/mon_config.h, docs/users-json.md).
+     * SYSTEM is directory 0, user 0 under SINTRAN III (probe MC25). */
+    snprintf(path, sizeof path, "%s/USERS.JSON", root);
     {
         FILE *users = fopen(path, "w");
 
         CHECK(users != NULL);
         if (users)
         {
-            fputs("# name directory user\nSYSTEM 0 0\n", users);
+            fputs("{ \"users\": [ { \"name\": \"SYSTEM\", \"directory_index\": 0, \"user_index\": 0 } ] }\n",
+                  users);
             fclose(users);
         }
     }

@@ -86,7 +86,7 @@ build/src/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
 
 Linux, WSL and macOS use CMake as above. Windows:
 
-    git submodule update --init external/ndmonlib
+    git submodule update --init --recursive external/ndmonlib
     build.bat            (build.bat debug, build.bat test, build.bat clean)
 
 Every test group at once: `tools/run-gates.sh [--nd100] [BUILD_DIR]`. Exit 0 all passed, 1 a
