@@ -289,15 +289,10 @@ static void test_escape(void)
 }
 
 /* What ndmonlib cannot answer as SINTRAN III does stops the program, with the name of the
- * call. The chat client needs 66B; ndmonlib has a handler for it since b623bfd, but it
- * counts its own queue, not the terminal of the program (ndmonlib BUGS.md M7), so the host
- * refuses it (BUGS.md H1). The routines must not answer with a made-up value. */
+ * call. The routines must not answer with a made-up value. (66B is answered since ndmonlib
+ * 430df6d, BUGS.md M7 there; tests/host/test_mon_binding.c test_counts_waiting holds it.) */
 static void test_stubs_stop(void)
 {
-    planc_st4(PARAM(0), 1u);
-    MUST_STOP(call(planc_p_MON66, 0u));
-    CHECK(strstr(stopped, "66B") != NULL);
-    CHECK(strstr(stopped, "M7") != NULL);
     planc_st4(PARAM(0), 50u);
     planc_st4(PARAM(1), 1u);
     MUST_STOP(call(planc_p_MN104, 0u));

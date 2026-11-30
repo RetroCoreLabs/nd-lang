@@ -143,9 +143,12 @@ static void test_registry(void)
     /* ndmonlib de96316: 21B, 36B, 66B and 307B have handlers now (in progress) - read
      * and held to SINTRAN III below (test_settled), 66B refused (test_refused). */
     CHECK(mon_get_total_count() == 234);
+    /* ndmonlib 430df6d: 214B GetUserName and 67B OutBufferSpace went from in progress to
+     * not implemented (their answers were made up: ndmonlib BUGS.md M3,
+     * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md section 4). */
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 45);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 21);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 168);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 19);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 170);
 }
 
 /* An integer in, an integer out. */
@@ -405,10 +408,42 @@ static void test_settled(void)
     }
 }
 
+/* 313B InBufferState and 66B InBufferSpace count the bytes waiting, as SINTRAN III does:
+ * MONITOR_CALL(313B, 1, n1, n2) with "QW" typed ahead gave n1 2, n2 1 (probe MC23); 66B gave
+ * the bytes waiting and 0 when they were read (probe MC27,
+ * docs/measurements/moncalls-lane2-break-2026-11-30.md). ndmonlib BUGS.md M7. */
+static void test_counts_waiting(void)
+{
+    uint32_t op[4];
+    op[0] = CELL(0);
+    op[1] = CELL(1);
+    op[2] = CELL(2);
+    op[3] = CELL(3);
+    mon_terminal_state_reset();
+    planc_st4(CELL(0), 1u);
+    planc_st4(CELL(1), (uint32_t)-5);
+    planc_st4(CELL(2), (uint32_t)-6);
+    typed = "QW";
+    monitor_call(203u, 3u, op); /* 313B                                  */
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(1)) == 2u);
+    CHECK(planc_ld4(CELL(2)) == 1u);
+    planc_st4(CELL(1), (uint32_t)-7);
+    monitor_call(54u, 2u, op); /* 66B: the two bytes still wait           */
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(1)) == 2u);
+    monitor_call(1u, 2u, op); /* 1B reads Q                               */
+    CHECK((planc_ld4(CELL(1)) & 0x7Fu) == 'Q');
+    monitor_call(1u, 2u, op); /* 1B reads W                               */
+    CHECK((planc_ld4(CELL(1)) & 0x7Fu) == 'W');
+    monitor_call(54u, 2u, op); /* 66B: nothing waits                      */
+    CHECK(planc_ld4(CELL(1)) == 0u);
+}
+
 /* Calls that cannot be carried out stop the program and say which call it was.
  * Tested: a stub (267B), a call a native program cannot give what it needs (30B), a
  * number above the table of #MON_P (515B), and the four calls of BUGS.md H1 that
- * runtime/planc_mon_ndmon.c not_settled refuses (66B, 122B, 214B, 313B). (Input that has
+ * runtime/planc_mon_ndmon.c not_settled refuses (122B, 214B). (Input that has
  * ended is no refusal any more: test_end_of_input.) */
 static void test_refused(void)
 {
@@ -421,12 +456,6 @@ static void test_refused(void)
     op[5] = CELL(5);
     planc_st4(CELL(0), 1u);
 
-    MUST_STOP(monitor_call(54u, 2u, op)); /* 66B InBufferSpace             */
-    CHECK(strstr(stopped, "66B") != NULL);
-    CHECK(strstr(stopped, "M7") != NULL);
-    MUST_STOP(monitor_call(203u, 3u, op)); /* 313B InBufferState           */
-    CHECK(strstr(stopped, "313B") != NULL);
-    CHECK(strstr(stopped, "M7") != NULL);
     MUST_STOP(monitor_call(82u, 4u, op)); /* 122B ReserveResource          */
     CHECK(strstr(stopped, "122B") != NULL);
     CHECK(strstr(stopped, "M2") != NULL);
@@ -674,6 +703,7 @@ int main(void)
     test_text();
     test_errors();
     test_settled();
+    test_counts_waiting();
     test_refused();
     test_end_of_input();
     test_edges();

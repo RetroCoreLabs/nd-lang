@@ -329,7 +329,47 @@ static uint64_t cb_instruction_count(void *cpu)
  * Input was tried with the test hook only, never with a real terminal, a pipe or a
  * real PLANC program (review section 10; docs/host/design.md 5a).
  */
-static int ahead = -1; /* a byte already read from standard input      */
+/* The bytes already taken from standard input (or the test hook) and not yet given to
+ * the program, oldest first, after the line feed to carriage return change: the byte
+ * con_available took to answer "is a byte there?", and every byte that 66B InBufferSpace
+ * and 313B InBufferState counted (con_peek_waiting). AHEAD_MAX bounds how many can be
+ * seen waiting; how big SINTRAN III's own terminal buffer is was not measured (ndmonlib
+ * BUGS.md M7). */
+enum
+{
+    AHEAD_MAX = 4096
+};
+static uint8_t ahead_buf[AHEAD_MAX];
+static size_t ahead_head; /* index of the oldest byte                       */
+static size_t ahead_n;    /* bytes held                                      */
+
+static void ahead_push(int c)
+{
+    ahead_buf[(ahead_head + ahead_n) % AHEAD_MAX] = (uint8_t)c;
+    ahead_n++;
+}
+
+static int ahead_pop(void)
+{
+    int c;
+    if (ahead_n == 0u)
+    {
+        return -1;
+    }
+    c = ahead_buf[ahead_head];
+    ahead_head = (ahead_head + 1u) % AHEAD_MAX;
+    ahead_n--;
+    return c;
+}
+
+static int line_end_in(int c)
+{
+    if (c == 0x0A)
+    {
+        c = 0x0D;
+    }
+    return c < 0 ? -1 : (c & 0xFF);
+}
 
 static int fetch(void)
 {
@@ -343,11 +383,22 @@ static int fetch(void)
         planc_terminal_flush(); /* show what was written before waiting         */
         c = planc_term_get();   /* one reader of standard input (planc_term.h)  */
     }
-    if (c == 0x0A)
+    return line_end_in(c);
+}
+
+/* A byte that is there now, or -1; never waits. The test hook answers at once (-1 when
+ * nothing is typed); standard input is asked first whether a read would wait. */
+static int fetch_now(void)
+{
+    if (input_hook)
     {
-        c = 0x0D;
+        return line_end_in(input_hook());
     }
-    return c < 0 ? -1 : (c & 0xFF);
+    if (planc_term_pending() <= 0)
+    {
+        return -1;
+    }
+    return line_end_in(planc_term_get());
 }
 
 /*
@@ -371,8 +422,9 @@ static int eof_ahead; /* con_available met the end of input: the next
 
 static bool con_available(void *context)
 {
+    int c;
     (void)context;
-    if (ahead < 0 && !eof_ahead)
+    if (ahead_n == 0u && !eof_ahead)
     {
         /* No Wait on (36B, 307B): the question must not wait. With nothing typed the
          * answer is no, and 1B takes the error return with error 3, as SINTRAN III does
@@ -381,14 +433,18 @@ static bool con_available(void *context)
         {
             return false;
         }
-        if (ahead >= 0)
+        if (ahead_n > 0u)
         {
-            return true; /* planc_mon_input_waiting took it from the hook   */
+            return true; /* planc_mon_input_waiting took it                  */
         }
-        ahead = fetch();
-        if (ahead < 0)
+        c = fetch();
+        if (c < 0)
         {
             eof_ahead = 1;
+        }
+        else
+        {
+            ahead_push(c);
         }
     }
     return true;
@@ -398,11 +454,9 @@ static int con_read(void *context)
 {
     int c;
     (void)context;
-    if (ahead >= 0)
+    if (ahead_n > 0u)
     {
-        c = ahead;
-        ahead = -1;
-        return c;
+        return ahead_pop();
     }
     if (eof_ahead)
     {
@@ -414,26 +468,30 @@ static int con_read(void *context)
 }
 
 /* How many bytes of input are there now, without waiting (66B InBufferSpace, "the
- * current number of bytes in the input buffer"). The byte `ahead` that con_available
- * took counts. With the test hook the hook is asked for one byte and that byte is kept
- * in `ahead`. */
+ * current number of bytes in the input buffer"; 313B InBufferState). Every byte there now
+ * is taken into the read-ahead buffer and counted there; con_read gives them in order. */
 int planc_mon_input_waiting(void)
 {
-    int n = ahead >= 0 ? 1 : 0;
-    if (input_hook)
+    int c;
+    while (ahead_n < AHEAD_MAX && !eof_ahead && (c = fetch_now()) >= 0)
     {
-        if (ahead < 0)
-        {
-            int c = input_hook();
-            if (c >= 0)
-            {
-                ahead = c == 0x0A ? 0x0D : (c & 0xFF);
-                n = 1;
-            }
-        }
-        return n;
+        ahead_push(c);
     }
-    return n + planc_term_pending();
+    return (int)ahead_n;
+}
+
+/* ndmonlib's ConsoleIO peek_waiting: the bytes waiting, shown without being read. */
+static size_t con_peek_waiting(void *context, uint8_t *out, size_t max)
+{
+    size_t i;
+    size_t n;
+    (void)context;
+    n = (size_t)planc_mon_input_waiting();
+    for (i = 0u; i < n && i < max; i++)
+    {
+        out[i] = ahead_buf[(ahead_head + i) % AHEAD_MAX];
+    }
+    return n;
 }
 
 static void con_write(void *context, int ch)
@@ -450,33 +508,21 @@ static void con_write(void *context, int ch)
 static void con_discard(void *context)
 {
     (void)context;
-    if (input_hook)
-    {
-        ahead = -1;
-        while (planc_mon_input_waiting() > 0)
-        {
-            ahead = -1; /* each byte the hook has now is taken and dropped */
-        }
-        return;
-    }
-    if (!planc_term_is_keyboard())
+    if (!input_hook && !planc_term_is_keyboard())
     {
         return;
     }
-    ahead = -1;
-    while (planc_term_pending() > 0)
+    do
     {
-        if (planc_term_get() < 0)
-        {
-            break;
-        }
-    }
+        ahead_head = 0u;
+        ahead_n = 0u;
+    } while (planc_mon_input_waiting() > 0); /* each byte there now is dropped */
 }
 
 /* user_break, wait_for_input and peek_char stay NULL: they serve the emulator's run
  * loop (a break key while the program computes), which a native program does not have. */
-static ConsoleIO console = {con_read, con_write, con_available, NULL, NULL, NULL, NULL,
-                            con_discard};
+static ConsoleIO console = {con_read,         con_write, con_available, NULL, NULL, NULL, NULL,
+                            con_discard, con_peek_waiting};
 
 /* ---- start and stop ------------------------------------------------------------------
  *
@@ -544,7 +590,8 @@ void planc_mon_start(void)
     mon_terminal_state_init();
 
     /* 6. the terminal. The console pointer outlives mon_init and mon_file_table_init. */
-    ahead = -1;
+    ahead_head = 0u;
+    ahead_n = 0u;
     mon_file_table_set_console(&console);
 
     /* 7. logical device 0, the command buffer: the line the program was started with. */
@@ -658,6 +705,9 @@ static const char *cannot_supply(uint32_t number)
  * Taken off on 2026-11-30 with ndmonlib de96316, each with a test there: 22B, 24B, 162B,
  * 327B (function 3) (probes MC22, MC23, MC24, docs/measurements/moncalls-lane2-2026-11-30.md);
  * 21B, 13B, 36B and 307B (MC26, MC27, moncalls-lane2-break-2026-11-30.md).
+ * Taken off with ndmonlib 430df6d: 66B and 313B, which count the bytes waiting on the
+ * console in use (ndmonlib BUGS.md M7; MC23, MC26, MC27;
+ * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md).
  * The tests of test_refused make each call below and check it is refused by name. */
 static const char *not_settled(uint32_t number)
 {
@@ -670,10 +720,6 @@ static const char *not_settled(uint32_t number)
     case 140: /* 214B GetUserName */
         return "no form of the call from a PLANC-500 program named a user under SINTRAN "
                "III (probes MC22 to MC25; ndmonlib BUGS.md M3)";
-    case 54:  /* 66B InBufferSpace */
-    case 203: /* 313B InBufferState */
-        return "ndmonlib counts the bytes waiting in its own queue, not on the terminal of "
-               "the program, so it would answer 0 with bytes typed (ndmonlib BUGS.md M7)";
     default:
         return NULL;
     }

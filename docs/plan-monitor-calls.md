@@ -62,6 +62,9 @@ emulators and for native programs.
 M2 and M3 first; measured and fixed so far: 22B, 24B, 122B, 162B, 313B, 327B function 3, 21B, 13B,
 66B, 36B and 307B (`docs/measurements/moncalls-lane2-2026-11-30.md`, `moncalls-lane2-break-2026-11-30.md`);
 2B with a byte element measured and found right (`moncalls-2b-byte-and-13b-script-2026-11-30.md`).
-Open in ndmonlib: 313B and 66B count only its own queue (its BUGS.md M7), 122B has no device list (M2). M4 to M7 (the nd100x side) follow
+313B and 66B count the console in use since ndmonlib 430df6d; 11B and 262B measured and fixed,
+214B and 67B refused (`docs/measurements/moncalls-m7-122b-214b-2026-11-30.md`).
+Open in ndmonlib: 122B has no device list and the measurement stopped SINTRAN at 1794 (its
+BUGS.md M2); 143B user index, 144B, 327B other functions and 320B still made up (M8). M4 to M7 (the nd100x side) follow
 right after M3. The owner moved them forward on 2026-11-30, so they no longer wait for PLANC to be validated.
 The SINTRAN III runs use a private copy of ND5000.IMG.
