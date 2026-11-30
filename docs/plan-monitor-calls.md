@@ -52,12 +52,12 @@ emulators and for native programs.
       the results and the skip return back. Unit tests with a small fake ND-100 memory.
 - [ ] **M6 nd100x uses ndmonlib:** its MON instruction goes through the M5 binding in place of the
       debugging shim. Then add a console mode like `nd500x --monitor`, which runs an ND-100 program with no
-      SINTRAN. Commits in nd100x need the owner's go-ahead.
+      SINTRAN. The owner has allowed the work in nd100x: commit there, push only when he says.
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
 
 ## Order
 
-M1 to M3 can start now, and the work in ndmonlib has started for 22B, 24B and 162B. Under the plan of
-2026-10-12, M4 to M7 (the nd100x side) come after PLANC is validated on the ND-500 and the PC. That order
-is the owner's to change.
+M1 to M3 first; the work in ndmonlib has started for 22B, 24B and 162B. M4 to M7 (the nd100x side) follow
+right after M3. The owner moved them forward on 2026-11-30, so they no longer wait for PLANC to be validated.
+The SINTRAN III runs use a private copy of ND5000.IMG.
