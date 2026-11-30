@@ -130,6 +130,8 @@ SECTIONS = [
         "docs/PLAN.md",
         "docs/plan-npl-mac-editor.md",
         "docs/plan-monitor-calls.md",
+        "docs/plan-moncall-tests.md",
+        "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/task-queue.md",
         "docs/repo-hygiene.md",
