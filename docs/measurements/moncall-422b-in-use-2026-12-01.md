@@ -24,5 +24,10 @@ ILLEGAL PARAMETER at the same place. 412B in the same case is not measured and i
 
 ## Open
 
-Why COBOL-85-K01 asks for segment 2 a second time is not known. On lane 2 the COBOL run did not get
-that far: PROMAN reported "Nucleus not started" / "Error in Nucleus initialisation" at start.
+Why COBOL-85-K01 asks for segment 2 a second time is not known. The PROMAN messages ("Nucleus not
+started" / "Error in Nucleus initialisation") came from the lane-2 machine's CPU setting, not from
+COBOL (`lane2-nucleus-2026-12-01.md`). COBOL-85-K01 on lane 2 with the floppy's DESC (strings
+rewritten to `(PACK-ONE:LANE2)`): `ND COBOL-85-K01` gave NO SUCH FILE NAME while the DESC's directory
+string at byte 4000B had no apostrophe; with one added, `ND COBOL-85-K01` printed nothing in 180 s.
+How COBOL-85-K01 is installed (the floppy has no install script; NDInsight
+`Installation/Software/ND-210177/ND-210177K01/README.md`) is not known.

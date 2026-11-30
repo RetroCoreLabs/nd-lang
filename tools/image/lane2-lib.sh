@@ -12,7 +12,12 @@ lane2_machine_ini() {
     cat > "$OUT/machine.ini" <<'EOF'
 # The machine of ND5000.ini (nd100x repository) with the SMD pack only.
 [machine]
-cpu = 100
+# ND-120/CX with 32-bit floating point, as ND5000.ini. The NUCLEUS server NKSERV gives up unless
+# GetSystemInfo (MON 262B) gives CPU type 5; PROMAN then prints "Nucleus not started" (1010B:25B)
+# and "Error in Nucleus initialisation" (1050B:16B) about 90 s after boot. NDInsight
+# SINTRAN/ND5000/DOMINO-NUCLEUS-PROMAN-2026-11-04.md section 6.
+cpu = ND120CX
+fpp = 32
 
 [controller.smd.0]
 enabled = yes

@@ -227,10 +227,6 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 - [ ] **214B, 44B, 100B, 151B, 267B, 330B** as the plan's order; 214B needs an output text form
       (`io: O`) and `reg_field` (two bytes of X) in gen-probes.py; 44B, 151B, 267B, 330B are not
       in ndmonlib (BUGS.md M12) and stay red or NOT RUN with an entry until measured.
-- [ ] **Lane-2 boot fault:** two ND-500 boots of the day stopped at `Error in Nucleus
-      initialisation` when the ND-5000 monitor started (moncalls-m10 section 2; moncall-t2 batch
-      4); batch 5 again on 2 of 8 ND-500 boots, once during the link and once after the program
-      ended. Cause not known; the runners fail such a run, they do not hide it.
 - [ ] **The ND-100 answers** of batches 1 to 3 (ndmonlib BUGS.md M15, M17, M18) wait for lane 3b.
 - [ ] **FILESIZE (62B) on a file the program wrote** (ndmonlib BUGS.md M16: 1556 after records 1
       and 3, 0 after a sequential open, where ndmonlib gives 2048): needs a probe that opens
