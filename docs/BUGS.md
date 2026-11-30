@@ -4997,8 +4997,13 @@ ends, and only a directory under `ORACLE_WORK` named `npc-oracle-run.*` is ever 
 `ORACLE_PERSISTENT_ROOT=1` gives the old way. No stored probe needs a file from the persistent
 GUEST. `e2e_chat_host` now makes its root with `tmproot.h` and removes it after the pair ran.
 
-**Open.** The Windows branch of `e2e_host` still runs in the shared directory (the POSIX
-branch uses `tmproot.h`; the Windows branch has no equivalent yet).
+**Windows part closed 2026-11-30.** The Windows branch of `e2e_host` ran in the shared
+directory. With ndmonlib c2bce3f it broke: `e2e_host_g` runs filelib H01 to H07 after
+`e2e_host` in the same folder, their first step `DeleteFile('GUEST/H01DATA:DATA')` is now
+refused (a '/' is 021B ILLEGAL CHARACTER IN PARAMETER, as SINTRAN III answers 70B
+DELETE-FILE), the file of the first run stayed, and `CreateFile` gave code 62 (GitHub run
+46525015984, Build windows-x64). `tests/common/tmproot.h` now has a Win32 branch and
+`e2e_host` makes a root per program on Windows too.
 
 ### H23 - T1014 on the host: the frames past the stack leave the program's storage (OPEN, 2026-11-23)
 `ch10/T1014` has a `.out` since P7 (recorded on nd500x, where the ND-500 builds the frames past

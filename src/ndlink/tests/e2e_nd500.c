@@ -1389,9 +1389,9 @@ static int link_step(const program_paths *pp, const char *extra_lib)
  * the real one (vendor programs and libraries, only read), the user folder and the other
  * folders are new and empty. Returns 0 and fills root and dom_in, or -1 after a message. */
 #ifdef _WIN32
-/* tests/common/tmproot.h and symlink() are POSIX only, and nd500x runs on Unix: on Windows
- * check_environment() stops the test as NOT RUN before any program gets here. Reached all
- * the same, this fails, never passes. */
+/* symlink() is POSIX only, and nd500x runs on Unix: on Windows check_environment() stops
+ * the test as NOT RUN before any program gets here. Reached all the same, this fails, never
+ * passes (and tmproot_remove of tests/common/tmproot.h refuses the empty root). */
 static int make_private_root(const program_paths *pp, char *root, size_t root_size, char *dom_in,
                              size_t dom_size)
 {
@@ -1402,13 +1402,6 @@ static int make_private_root(const program_paths *pp, char *root, size_t root_si
     printf("%s %s: a private SINTRAN root needs POSIX calls (tests/common/tmproot.h)\n", fail_word,
            pp->name);
     return -1;
-}
-
-/* Nothing was made on Windows (make_private_root above makes nothing), so nothing is removed. */
-static int tmproot_remove(const char *base, const char *path)
-{
-    (void)base;
-    return path[0] == '\0' ? 0 : -1;
 }
 #else
 static int make_private_root(const program_paths *pp, char *root, size_t root_size, char *dom_in,

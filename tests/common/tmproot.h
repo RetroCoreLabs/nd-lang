@@ -11,7 +11,7 @@
  * does not start with the base directory and ".run." and has no "..", and it does not follow
  * symbolic links (a link is unlinked, never entered).
  *
- * POSIX only. The caller defines _POSIX_C_SOURCE 200809L before its first include, as for
+ * POSIX and Windows (the Win32 branch at the end of this file). On POSIX the caller defines _POSIX_C_SOURCE 200809L before its first include, as for
  * runcmd.h. Every test program finds this file through the include directory tests/common.
  */
 #ifndef TMPROOT_H
@@ -85,6 +85,88 @@ static inline int tmproot_remove_in(const char *base, const char *path, int top)
     }
     closedir(d);
     return rc | rmdir(path);
+}
+
+static inline int tmproot_remove(const char *base, const char *path)
+{
+    return tmproot_remove_in(base, path, 1);
+}
+
+#else /* _WIN32 */
+
+/* The same three routines on Windows, with the Win32 calls (MinGW). A directory entry that
+ * is a reparse point (a symbolic link or junction) is removed as the link, never entered. */
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+
+#define TMPROOT_TAG "/.run."
+
+static inline int tmproot_make(const char *base, const char *name, char *root, size_t size)
+{
+    int n = snprintf(root, size, "%s" TMPROOT_TAG "%lu.%s", base, (unsigned long)GetCurrentProcessId(), name);
+    if (n <= 0 || (size_t)n >= size)
+    {
+        return -1;
+    }
+    return CreateDirectoryA(root, NULL) ? 0 : -1;
+}
+
+static inline int tmproot_remove_in(const char *base, const char *path, int top)
+{
+    WIN32_FIND_DATAA e;
+    HANDLE h;
+    char pattern[1400];
+    char child[1400];
+    int rc = 0;
+    int n;
+
+    if (top && (strncmp(path, base, strlen(base)) != 0 ||
+                strncmp(path + strlen(base), TMPROOT_TAG, strlen(TMPROOT_TAG)) != 0 ||
+                strstr(path, "..") != NULL))
+    {
+        return -1;
+    }
+    n = snprintf(pattern, sizeof pattern, "%s/*", path);
+    if (n <= 0 || (size_t)n >= sizeof pattern)
+    {
+        return -1;
+    }
+    h = FindFirstFileA(pattern, &e);
+    if (h == INVALID_HANDLE_VALUE)
+    {
+        return -1;
+    }
+    do
+    {
+        if (strcmp(e.cFileName, ".") == 0 || strcmp(e.cFileName, "..") == 0)
+        {
+            continue;
+        }
+        n = snprintf(child, sizeof child, "%s/%s", path, e.cFileName);
+        if (n <= 0 || (size_t)n >= sizeof child)
+        {
+            rc = -1;
+            continue;
+        }
+        if ((e.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        {
+            if ((e.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+            {
+                rc |= RemoveDirectoryA(child) ? 0 : -1; /* the link itself, not its target */
+            }
+            else
+            {
+                rc |= tmproot_remove_in(base, child, 0);
+            }
+        }
+        else if (!DeleteFileA(child))
+        {
+            rc = -1;
+        }
+    } while (FindNextFileA(h, &e));
+    FindClose(h);
+    return rc | (RemoveDirectoryA(path) ? 0 : -1);
 }
 
 static inline int tmproot_remove(const char *base, const char *path)
