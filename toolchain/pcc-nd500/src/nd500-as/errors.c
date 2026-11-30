@@ -12,6 +12,7 @@
 static char *sccsid = "@(#) errors.c 3.1 87/12/15\n";
 #endif	/* lint */
 
+#include <stdarg.h>
 #include "literals.h"
 #include "externals.h"
 
@@ -95,36 +96,48 @@ err_out() {
 	warn_buf[0] = '\0';
 }
 
-warn_msg(fmt, a1, a2, a3, a4, a5, a6)
-char *fmt;	/* format for message */
+/*
+ * The three message functions below take a printf format and its
+ * arguments. They were K&R functions with six int parameters, so on a
+ * 64-bit host a pointer argument (the string of a "%s") lost its top
+ * half and fprintf read a cut address: nd500-as crashed on the first
+ * message printed in pass 2, e.g. a jump to an undefined label
+ * (p2_src passes u_err_msg). stdarg passes each argument with its own
+ * type. The prototypes are in externals.h.
+ */
+void
+warn_msg(const char *fmt, ...)
 {
-
-	char dummy[100]; /* Save space on stack for all arguements */
+	va_list ap;
 
 	chk_1st_err();	/* Heading before first warning, and check limit */
 	fprintf(stderr,"   Warning: ");
-	fprintf(stderr,fmt,a1,a2,a3,a4,a5,a6);
+	va_start(ap, fmt);
+	vfprintf(stderr, fmt, ap);
+	va_end(ap);
 }
 
-fatal_msg(fmt, a1, a2, a3, a4, a5, a6)
-char *fmt;	/* format for message */
+void
+fatal_msg(const char *fmt, ...)
 {
-
-	char dummy[100]; /* Save space on stack for all arguements */
+	va_list ap;
 
 	chk_1st_err();	/* Heading before first error message, check limit */
 	fprintf(stderr,"   Fatal:   ");
-	fprintf(stderr,fmt,a1,a2,a3,a4,a5,a6);
+	va_start(ap, fmt);
+	vfprintf(stderr, fmt, ap);
+	va_end(ap);
 }
 
-crash_error(fmt, a1, a2, a3, a4, a5, a6)
-char *fmt;	/* format for message */
+void
+crash_error(const char *fmt, ...)
 {
-
-	char dummy[100]; /* Save space on stack for all arguements */
+	va_list ap;
 
 	fprintf(stderr,"INTERNAL ERROR: ");
-	fprintf(stderr,fmt,a1,a2,a3,a4,a5,a6);
+	va_start(ap, fmt);
+	vfprintf(stderr, fmt, ap);
+	va_end(ap);
 	fprintf(stderr,"\n");
 	as_abort(1);
 }

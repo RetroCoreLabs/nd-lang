@@ -137,3 +137,10 @@ extern char *strdup();			/* duplicate string in allocated mem. */
 extern unsigned char Segment;		/* Current Segment         */
 extern unsigned int Dot[];		/* Location Counters       */
 extern unsigned char N_type[];		/* N_TYPEs of each Segment */
+
+/* ------------------------- Messages (errors.c) ----------------------------- */
+
+/* printf-style; variadic so a pointer argument keeps its full width. */
+extern void warn_msg(const char *fmt, ...);
+extern void fatal_msg(const char *fmt, ...);
+extern void crash_error(const char *fmt, ...);
