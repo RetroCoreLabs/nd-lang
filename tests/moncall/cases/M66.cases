@@ -1,0 +1,18 @@
+# Test cases of 66B InBufferSpace (SINTRAN III Monitor Calls ND-860228.2 EN, page 315). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M66.PLNC and
+# tests/moncall/nd100/M66.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters. A value is decimal, or octal with a B.
+# An output parameter value is what the ND-500 probe sets it to before the call (123456B, so a
+# value the call did not write shows). Everything after # is the note printed into the probe.
+# Parameters: (DeviceNumber, NoOfBytes). NoOfBytes comes back in W1; on the ND-500 the probe passes
+# it as a second argument, where #MON_P stores W1 on the normal return (gen-probes.py, gen_nd500).
+# The manual lists no error of its own ("Standard Error Code. See appendix A"), so the error cases
+# are the fixed edge values of docs/plan-moncall-tests.md section 2.3. Nothing is typed ahead.
+1  both  1     123456B   # good input: own terminal, nothing typed ahead
+2  both  0     123456B   # device 0
+3  both  777B  123456B   # a number with no device
+4  both  100B  123456B   # the scratch file, a file not a terminal
+5  both  101B  123456B   # a file number that is not open
+6  both  -1    123456B   # a negative number

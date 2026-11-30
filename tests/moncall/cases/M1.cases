@@ -1,0 +1,16 @@
+# Test cases of 1B InByte (SINTRAN III Monitor Calls ND-860228.2 EN, page 319). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M1.PLNC and
+# tests/moncall/nd100/M1.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters. A value is decimal, or octal with a B.
+# An output parameter value is what the ND-500 probe sets it to before the call (123456B, so a
+# value the call did not write shows). Everything after # is the note printed into the probe.
+# Parameters: (DeviceNumber, ReturnValue).
+# Only the numbers that are not a terminal: the runner cannot type ahead yet, so device 1 (the own
+# terminal) and 0 would wait for a key and are left out (docs/plan-moncall-tests.md, T2 left).
+# The manual lists no error of its own ("Standard Error Code. See appendix A").
+1  both  777B  123456B   # a number with no device
+2  both  100B  123456B   # the scratch file, open, nothing written to it by this program
+3  both  101B  123456B   # a file number that is not open
+4  both  -1    123456B   # a negative number

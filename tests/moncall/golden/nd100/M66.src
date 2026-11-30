@@ -1,0 +1,6 @@
+probe:    tests/moncall/nd100/M66.MAC
+lane:     2 (SINTRAN III VSX/500 L on nd100x, ND-100, FMAC-1408D + BRF-LINKER C01)
+runner:   tools/image/lane2-nd100.sh
+run date: 2026-11-30 16:23
+pack MD5: 7fa5fbba0c905ca2b828267d0d7e5fd8 (base pack, only read; the run used a private copy)
+nd-lang:  69b5e868 (not committed: tests/moncall/nd100/M66.MAC )

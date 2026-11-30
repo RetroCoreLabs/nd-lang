@@ -1,0 +1,17 @@
+# Test cases of 62B GetBytesInFile (SINTRAN III Monitor Calls ND-860228.2 EN, pages 224-225). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M62.PLNC and
+# tests/moncall/nd100/M62.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters: (FileNumber, NoOfBytes). A value is decimal, or octal with a B.
+# An output parameter's value is what the ND-500 probe sets it to before the call (123456B, so a
+# value the call did not write shows). Everything after # is the note printed into the probe.
+# 62B is the call behind PLANC FILESIZE (ndmonlib BUGS.md M16). The manual lists no error of its
+# own ("Standard Error Code. See appendix A"), so the error cases are the fixed edge values of
+# docs/plan-moncall-tests.md section 2.3. A file this probe opens itself waits for 50B (a text).
+1  both  100B  T123456B  # good input: the scratch file, open, nothing written to it by this program; its size is what the pack holds (machine-dependent)
+2  both  101B  123456B   # a file number that is not open
+3  both  777B  123456B   # a number with no file
+4  both  0     123456B   # 0
+5  both  1     123456B   # 1, the own terminal
+6  both  -1    123456B   # a negative number

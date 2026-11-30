@@ -19,11 +19,13 @@ forms below are known; anything else stops this program with the file and the fi
 
   nd500 params: pass address, kind int32 (an INTEGER of the probe); io I, O or IO
   nd500 return: form k_flag
+  nd500 result: one, reg W1, when success: passed as one more INTEGER after the call's own
+                parameters, where #MON_P stores W1 (see gen_nd500)
   nd100 params: loc reg, kind int16, one register of A D T X; or loc list, kind int16, with
                 list_reg one of A D T X: the register holds the address of a list of addresses,
                 one per parameter, each pointing to a word with the value (the MAC example's
                 PAR, DEVNO form)
-  nd100 return: form skip_on_ok, or none (the probe has both return paths either way, so it
+  nd100 return: form skip_on_ok, none or no_return (the probe has both return paths either way, so it
                 shows whether the call skips)
 
 An ND-500 output parameter (io O or IO) is set to the case's value before the call, and printed
@@ -125,6 +127,22 @@ def gen_nd500(octal, where, data, cases):
     need(blk["return"].get("form") == "k_flag", f"{where} calling.nd500.return", "form is not k_flag")
     n = len(params)
     outs = [i for i, p in enumerate(params) if p.get("io", "I") in ("O", "IO")]
+    # A result in W1 (calling.nd500.result, reg W1, when success): a PLANC-500 program gets it
+    # in the argument after the call's own ones. #MON_P (MON-CALL-LIB-A00) passes the monitor
+    # only the call's own arguments; when bit 3 of the call's byte in its table at data 73CH
+    # is set it stores W1 into the next argument on the normal return, and on an error return
+    # (K set) it stores nothing (MP 0B9A-0BB5, written out in runtime/planc_mon_ndmon.c,
+    # monp_inner). So the probe passes one more INTEGER, set to the case value before the
+    # call, and prints it as an output parameter.
+    for j, r in enumerate(blk.get("result") or []):
+        w = f"{where} calling.nd500.result[{j}]"
+        need(j == 0 and r.get("reg") == "W1" and r.get("when") == "success", w,
+             f"result reg {r.get('reg')} when {r.get('when')} is not known to gen-probes.py")
+        need(len(names) > n and r["name"] == names[n], w,
+             f"{r['name']} is not parameter {n}, the one after the call's own")
+        params.append({"name": r["name"], "index": n, "io": "O"})
+        outs.append(n)
+        n += 1
     ps = ", ".join(f"p{i}" for i in range(n))
     vs = ", ".join(f"v{i}" for i in range(n))
     L = []
@@ -141,8 +159,13 @@ def gen_nd500(octal, where, data, cases):
                                      + [f"s{i}" for i in outs] + [f"t{i}" for i in outs]))
     L.append("BYTES : crlf(0:1)")
     L.append("% ---- the call (generated from calling.nd500) ----")
-    L.append(f"ROUTINE VOID,VOID ({', '.join(['INTEGER'] * n)}) : mcall({ps})")
-    L.append(f"  INTEGER : {vs}")
+    # a routine with no parameters is written with no list and called by its name alone
+    # (the form of tests/oracle/be/AD02.PLNC, ROUTINE VOID,VOID : loc)
+    if n:
+        L.append(f"ROUTINE VOID,VOID ({', '.join(['INTEGER'] * n)}) : mcall({ps})")
+        L.append(f"  INTEGER : {vs}")
+    else:
+        L.append("ROUTINE VOID,VOID : mcall")
     L.append("  ON ROUTINEERROR DO")
     L.append("    1 =: mr")
     L.append("    ERRCODE =: mec")
@@ -194,7 +217,7 @@ def gen_nd500(octal, where, data, cases):
         L.append(f"% case {c['num']:02d}: {c['note']}")
         for i in outs:
             L.append(f"{1 if isinstance(c['vals'][i], tuple) else 0} =: t{i}")
-        L.append(f"mcall({', '.join(plnc_octal(v) for v in c['vals'])})")
+        L.append(f"mcall({', '.join(plnc_octal(v) for v in c['vals'])})" if n else "mcall")
         L.append(f"rep({c['num']})")
     L.append("MONITOR_CALL(0B)")
     L.append("ENDROUTINE")
@@ -333,7 +356,7 @@ def gen_nd100(octal, where, data, cases):
         need(reg != list_reg, w, f"register {reg} is also the list register")
         loads.append((names.index(p["name"]), reg, p["name"]))
     need(not list_reg or lst, f"{where} calling.nd100", "list_reg with no loc: list parameter")
-    need(blk["return"].get("form") in ("skip_on_ok", "none"), f"{where} calling.nd100.return",
+    need(blk["return"].get("form") in ("skip_on_ok", "none", "no_return"), f"{where} calling.nd100.return",
          f"form {blk['return'].get('form')} is not known to gen-probes.py")
     run = [c for c in cases if c["cpus"] != "500"]
     L = []

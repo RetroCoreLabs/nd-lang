@@ -41,7 +41,10 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     # MC29 and the M143 lane-2 runs; the golden prints it as T, machine-dependent); without
     # the list 143B stops by name (ndmonlib mon_config.h).
     printf 'LANE2 0 11B   # as on the lane-2 pack (143B, probe MC29)\n' > "$w/run/USER-INDEXES.TXT"
-    ( cd "$w/run" && PLANC_SINTRAN_USER=LANE2 timeout 60 "../$name" < /dev/null > "../printed.raw" 2> "../stderr.txt" )
+    # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
+    # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
+    # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).
+    ( cd "$w/run" && PLANC_SINTRAN_USER=LANE2 PLANC_SCRATCH_FILE=1 timeout 60 "../$name" < /dev/null > "../printed.raw" 2> "../stderr.txt" )
     rc=$?
     { tr -d '\r' < "$w/printed.raw"; printf '\n'; } > "$w/printed.txt"
     if [ $rc -ne 0 ]; then

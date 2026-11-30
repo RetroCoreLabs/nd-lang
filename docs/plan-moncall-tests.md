@@ -1,7 +1,7 @@
 # Plan: tests for every SINTRAN III monitor call, on four lanes
 
-Outstanding work only. Next: T2 batch 3 - 66B (how PLANC-500 hands back W1), then 3B, 0B, 32B,
-1B (section 6, "T2 left").
+Outstanding work only. Next: T2 batch 4 - the buffer and descriptor forms in gen-probes.py, then
+3B and 32B (section 6, "T2 left").
 
 This plan is the test side of `docs/plan-monitor-calls.md` (its step M7). It says how each monitor
 call is measured on SINTRAN III, how the answer is kept, and how the same probe is checked on the
@@ -19,7 +19,7 @@ What exists (T1, 2026-11-30): `tools/moncall/gen-probes.py` (the generator), `te
 `tests/moncall/golden/` (saved by `tools/moncall/save-goldens.sh`), `tools/moncall/run-host.sh`
 and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd500`
 (`tests/moncall/CMakeLists.txt`). Measured end to end, equal on lanes 3a and 4: 2B
-(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 and 2: 143B, 16B, 71B, 72B, 43B, 36B, 307B
+(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 to 3: 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 1B (errors), 0B, 62B, 76B
 (`docs/measurements/moncall-t2-2026-11-30.md`).
 
 ## 1. The four lanes
@@ -66,7 +66,7 @@ Owner decision 2026-11-30: the calling part is generated, the cases are written 
   `skip_on_ok` or `none`. A case value `T<n>`
   marks an ND-500 output as machine-dependent (printed `T` when written). Any other form stops it
   with the file and the field named. A form is added when the first call that needs it is probed
-  (still to add: descriptors, buffers, `reg_addr` text, W1 results, `no_return`),
+  (still to add: descriptors, buffers, `reg_addr` text; W1 results and `no_return` came with 66B and 0B),
   never guessed.
 - `moncall_gen` (ctest) fails when a probe on disk is not what the generator writes today.
 - A call without a `calling:` block gets its block in NDInsight first (owned by the ndmonlib work,
@@ -202,24 +202,24 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 | T6 | build all: an RT test program and the missing devices in nd100x, then every call of section 5 measured in full | about 140 | about 150 | weeks; see below |
 
-### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B)
+### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B; 1B error cases)
 
-- [ ] **66B InBufferSpace:** the count comes back in W1. Find out how a PLANC-500 program reads it
-      (probe MC27 passed a second argument and got the count; whether SINTRAN III writes it or the
-      library copies W1 is not known - ndmonlib BUGS.md M12) before writing the probe. Lead:
-      `moncalls-lane2-2026-11-30.md` section 4 has `#MON_P` (MON-CALL-LIB-A00) storing W1 for
-      162B, 122B and 313B in the argument after the call's own ones (inference from those
-      three); read #MON_P in the library to settle it.
 - [ ] **3B SetEcho** (a table buffer), **32B OutMessage** (a descriptor on the ND-500, text in X on
-      the ND-100), **0B ExitFromProgram** (`no_return`: the last case of a probe).
-- [ ] **1B InByte:** reads the terminal: needs the runner to type ahead, or only its error cases.
+      the ND-100): gen-probes.py forms for buffers and descriptors first.
+- [ ] **1B InByte with input:** device 1 and 0 need the runner to type ahead (the error cases are
+      done, batch 3).
+- [ ] **66B ND-100 register:** every case skipped with 0 whatever A held; T held 1 throughout.
+      A probe with T set to other devices settles whether the device is in A or T (ndmonlib
+      BUGS.md M18).
 - [ ] **50B, 221B, 43B with a file:** descriptors; the first probes that make files
       (`M<n>-...`), so the lanes 3a and 4 file comparison comes with them.
 - [ ] **214B, 44B, 70B, 100B, 151B, 267B, 330B** as the plan's order; 44B, 151B, 267B, 330B are
       not in ndmonlib (BUGS.md M12) and stay red or NOT RUN with an entry until measured.
-- [ ] **The ND-100 answers** of batches 1 and 2 (ndmonlib BUGS.md M15, M17) wait for lane 3b.
-- [ ] **FILESIZE and BLOCKSIZE** (ndmonlib BUGS.md M16, from `tests/oracle/filelib/H03` under
-      SINTRAN III): find the monitor calls the library makes, probe them here, then fix.
+- [ ] **The ND-100 answers** of batches 1 to 3 (ndmonlib BUGS.md M15, M17, M18) wait for lane 3b.
+- [ ] **FILESIZE (62B) on a file the program wrote** (ndmonlib BUGS.md M16: 1556 after records 1
+      and 3, 0 after a sequential open, where ndmonlib gives 2048): needs a probe that opens
+      and writes a file (50B, 120B), so after the descriptor form. `0 BLOCKSIZE` (76B size 0)
+      is fixed (batch 3); what size 0 leaves in force is not measured (M18).
 - [ ] **NDInsight schema:** 71B, 72B and 143B do not pass `mon-call.schema.json` (`source.page`
       0 or missing) - so before this stage too; not changed here.
 
