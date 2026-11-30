@@ -90,12 +90,13 @@ Not in scope of the script: untracked files, and `external/ndmonlib` (a submodul
 
 | entry | what is in it | which tool probably made it | tracked? |
 |---|---|---|---|
-| `C:Usersronny/` | a chain of empty folders `C:Usersronny/npc-nd100-r11-work/orc/`, 0 bytes, made 2026-10-12 15:57 | a script run from Git Bash or PowerShell that wrote `%USERPROFILE%\npc-nd100-r11-work\orc` with the backslashes lost (the name matches the work folder of the ND-100 round r11, `npc-nd100-r11-work`). Not verified which script | untracked, not ignored |
 | `SCRATCH/` | one empty folder, 2026-10-12 22:26 | the emulator, when a probe opens the file `SCRATCH64` (the comment in `.gitignore` says so; `runtime/planc_mon_ndmon.c` line 398 says ndmonlib makes a directory SCRATCH in the root) | ignored by `.gitignore` already |
 | `out/` | one empty folder `out/MX2/`, 2026-10-12 09:06 | a probe run of `MX2` (an ND-100 module probe, `docs/be-nd100/place-patterns.md`) with an output folder named `out`. Not verified which script | untracked, not ignored |
 
-All three are empty. Git does not track empty folders, so `git status` shows them only as clutter when they hold
-files. Removal and the question of ignoring `/out/` and `C:Usersronny/` are the owner's.
+Both are empty. Git does not track empty folders, so `git status` shows them only as clutter when they hold
+files. Removal and the question of ignoring `/out/` are the owner's. A third entry, a chain of empty folders named
+after the user's home folder with its backslashes lost (made 2026-10-12 by a script run from Git Bash or
+PowerShell), was deleted on 2026-11-30 at the owner's word.
 
 ## 5. Left for other cards
 

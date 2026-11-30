@@ -114,8 +114,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       packages (`docs/plan-npl-mac-editor.md` phases 4, 8, 9).
 - [ ] F2 TSS takes nd-lang as a submodule.
 - [ ] F3 PLANC user documentation (H6); NPL training chapters; the tutorial on GitHub Pages (G6, Q16).
-- [ ] F4 Repository sweep (J6). The root holds two stray folders, `C:` and `C:Usersronny` (2026-10-12, not made by these
-      sessions; look before deleting).
+- [ ] F4 Repository sweep (J6). The root holds a stray folder `C:` (2026-10-12, not made by these sessions; look before
+      deleting). A second one, named after the user's home folder, was empty and was deleted on 2026-11-30.
 
 ## Phase 9 - After everything else (owner 2026-11-22)
 
