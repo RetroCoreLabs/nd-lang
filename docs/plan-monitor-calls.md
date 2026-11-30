@@ -9,8 +9,8 @@ Outstanding work only. Next: step M2/M3 for the calls real programs use (66B, 71
   `runtime/planc_mon_ndmon.c`, which is the library routine `#MON_P` written on top of ndmonlib
   (`docs/host/design.md`, section "Monitor calls"; `docs/host/ndmonlib-review.md`).
 - **nd500x uses ndmonlib** for the `--monitor` console mode.
-- **nd100x does not use ndmonlib.** Its MON instruction has a small debugging shim of its own, and it has
-  no console mode like `nd500x --monitor`.
+- **nd100x uses ndmonlib in shell mode only** (`--shell`/`--monitor`, no SINTRAN; built 2026-11-30, M6).
+  With SINTRAN booted its MON instruction traps to level 14 for SINTRAN, as before.
 - **ndmonlib has one handler file per call, 234 of them** (`src/handlers/mon_<octal>B_<Name>.c` in the
   ndmonlib repository). Counted 2026-11-30 (`docs/measurements/ndmonlib-status-2026-11-30.md`): the
   registry says 45 validated, 17 in progress, 172 not implemented, and all 172 are stubs. Read by hand,
@@ -58,15 +58,16 @@ emulators and for native programs.
       differences with the handlers). Open: what 140002B from 162B on the ND-100 means; an ND-100 probe
       per new block; moving the other handlers one call at a time.
       Design and steps: `docs/design-nd100-monitor-frontend.md` sections 4.2 and 5.
-- [ ] **M6 nd100x uses ndmonlib, in shell mode only:** normal nd100x execution (SINTRAN booted from disk)
-      NEVER runs emulated monitor calls; the MON instruction goes to SINTRAN as on the real machine. Only
-      `nd100x --shell` (alias `--monitor`, can be combined with `--telnet`), which runs an ND-100 program
-      with no SINTRAN, sends MON through the M5 binding to ndmonlib (owner 2026-11-30). Copy how nd500x does
-      it (`src/frontend/nd500x/nd500x.c`: `monitor_mode`, the ini keys `monitor` and `telnet-port`, the
-      SINTRAN-style `@` prompt) and add a start script for the ND-100 like the owner's ND-500 one
-      (run_500.sh: cd into the users root, `--monitor --config <root>/nd500x.ini [--telnet=<port>]`).
-      nd100x already parses `--monitor`/`--shell`/`--telnet` (`src/frontend/nd100x/config.c`). The owner
-      has allowed the work in nd100x: commit there, push only when he says.
+- [ ] **M6 what is left of nd100x shell mode** (built 2026-11-30, nd100x 8b911ad, not pushed: MON goes to
+      ndmonlib only in `--shell`/`--monitor`, `src/frontend/nd100x/nd100x_ndmon.c`, test
+      `ndmon_shell_tests`; `~/run_100.sh` with `~/ND100USERS`; lane 3b `moncall_nd100`):
+      - the `@` shell itself over telnet, as nd500x serves its monitor shell; today `--telnet` serves the
+        console terminal (the program's output) and the shell reads stdin;
+      - `MON 0` ends the run by name ("no ND-100 calling form"): 0B needs its handler moved to a work part
+        and the generator to know `form: no_return`;
+      - every other call stops by name until its handler is moved (BUGS.md P10);
+      - a program that reads the terminal (1B, 66B, 313B) needs a console read and the wait (ndmonlib
+        `wait_requested`), which the shell stops by name today.
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
       Test plan: `docs/plan-moncall-tests.md`.

@@ -22,4 +22,11 @@ if(NOT WIN32)
            COMMAND bash ${CMAKE_SOURCE_DIR}/tools/moncall/run-nd500.sh
                    ${CMAKE_CURRENT_BINARY_DIR}/nd500)
   set_tests_properties(moncall_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+
+  # Lane 3b, nd100x --shell: the ND-100 probes assembled by our MAC, run with no SINTRAN, the
+  # monitor calls answered by ndmonlib. Needs ND100X; without it NOT RUN (exit 77, "Skipped").
+  add_test(NAME moncall_nd100
+           COMMAND bash ${CMAKE_SOURCE_DIR}/tools/moncall/run-nd100.sh
+                   $<TARGET_FILE:mac> ${CMAKE_CURRENT_BINARY_DIR}/nd100)
+  set_tests_properties(moncall_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 endif()

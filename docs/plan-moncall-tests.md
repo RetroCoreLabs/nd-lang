@@ -28,7 +28,7 @@ and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd50
 |---|---|---|---|
 | 2 | SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, private copy of `ND5000.IMG` | ND-500 (PLANC-500 G + Linker B01, `tools/image/lane2-probes.sh`) and ND-100 (FMAC-1408D + BRF-LINKER C01, `tools/image/lane2-nd100.sh`) | both runners work; 2B measured on both CPUs |
 | 3a | `nd500x --monitor` with ndmonlib | ND-500 | works; ctest `moncall_nd500` (`tools/moncall/run-nd500.sh`) |
-| 3b | nd100x with ndmonlib, no SINTRAN | ND-100 | not built (plan step M6) |
+| 3b | `nd100x --shell` with ndmonlib, no SINTRAN | ND-100 (our MAC, BPUN tape) | runs; ctest `moncall_nd100` (`tools/moncall/run-nd100.sh`), 1 of 16 equal (BUGS.md P10) |
 | 4 | the PC: C back end, `runtime/planc_mon_ndmon.c` with ndmonlib | ND-500 form only (owner 2026-11-30) | ctest `moncall_host` (`tools/moncall/run-host.sh`) |
 
 Lane 2 is the oracle. Lanes 3a, 3b and 4 are checked against it. Both are emulators; no real ND
@@ -265,7 +265,8 @@ difference in ndmonlib `docs/BUGS.md`, never with a lane left different and unna
   generator writes. Both built and green.
 - **ctest, needs nd500x (`ND500X`, `SINTRAN_ROOT`):** `moncall_nd500` - lane 3a against the
   goldens. Missing tools: `NOT RUN`, never pass, as the other oracle gates. Built.
-- **ctest, needs nd100x with M6 (`ND100X`):** `moncall_nd100` - lane 3b. NOT RUN until M6 exists.
+- **ctest, needs nd100x (`ND100X`, built with its external/ndmonlib):** `moncall_nd100` - lane 3b
+  against the goldens. Missing tools: `NOT RUN`. Built; red on 15 of 16 (BUGS.md P10).
 - **Not in ctest:** lane 2 itself. It takes minutes per batch and makes the goldens; it is run by
   hand or by `tools/run-gates.sh --lane2` (new switch, like `--nd100`), which reports NOT RUN when
   `ND_BASE_IMAGE` or `ND100X` is missing.

@@ -5414,3 +5414,30 @@ probe asks for) at once, and the closing `EXIT` only when its run log shows `-- 
 (`exit_after_program`; the log is written line by line with `sed -u`, nd500x flushes each shell
 line). Measured: the same M66 probe gives `01 N 0 5` with the runner of the commit before and
 `01 N 0 0`, equal to the golden, with the new one. ndmonlib is not changed.
+
+## P10 - moncall_nd100 (lane 3b): 1 of 16 probes equal; 14 stop at a call with no ND-100 form, M2 prints start registers (OPEN, found 2026-11-30)
+
+Lane 3b (`tools/moncall/run-nd100.sh`, ctest `moncall_nd100`, needs `ND100X`): every probe in
+`tests/moncall/nd100` assembled by our MAC (`mac -b M<n>.BPUN -e START`), run in `nd100x --shell`
+(no SINTRAN; MON answered by ndmonlib b62ec0a through `mon_nd100_dispatch`, plan step M6), compared
+with the golden of SINTRAN III. Run 2026-11-30 with nd100x built from the M6 change: M0 equal, 15
+differ, for two reasons:
+
+1. **14 probes stop at a call with no ND-100 calling form**: 1B, 3B, 16B, 32B, 36B, 43B, 62B, 66B,
+   70B, 71B, 72B, 76B, 143B and 307B. ndmonlib generates the ND-100 fetch and return only for calls
+   whose handler has been moved to a work part (`mon_work_<n>B_<Name>`); today that is 2B, 22B and
+   162B (`tools/gen_mon_calling.py`). nd100x stops such a call by name (`[STOP] MON 1B: no ND-100
+   calling form`), as plan step M6 says; it never guesses. Each closes when its handler is moved
+   (ndmonlib monitor-call stage 2).
+2. **M2 prints D and X, which the probe never sets.** Every case of M2 is equal in the columns the
+   call is about (the return S/N, A, T and the printed byte), and differs in D and X: SINTRAN III
+   starts the program with D = 003777 and X = 027514 (golden `tests/moncall/golden/nd100/M2.out`,
+   and lane 2 again on 2026-11-30 with the nd100x before and after M6: the same text), the shell
+   with D = 0 and X = 0. The probe (`tools/moncall/gen-probes.py`) prints every register after the
+   call but loads only the ones the call reads. Fix in the probe: load D and X (and every register
+   it prints) before the call, then make the golden again on lane 2. Not fixed by copying SINTRAN's
+   start values into the shell: they are SINTRAN's, not the call's.
+
+Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
+no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is
+how every lane 3b run ends today (M0 is equal because SINTRAN prints nothing for it either).
