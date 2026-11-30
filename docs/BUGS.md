@@ -2365,6 +2365,13 @@ section 6, seen in a real PLANC-500 G program. A lane 2 run (SINTRAN III on nd10
 ND-5000) was started on a private copy of `ND5000.IMG`; the terminal said `SYSTEM UNAVAILABLE` and
 no login was made, so the seven calls are still not settled and stay refused.
 
+**2026-11-30, lane 2 reached** (`power-and-moncalls-2026-11-29.md` section 4): after `SET-AVAIL` on the
+console the telnet terminal logs in; MC22 compiled, linked with the real `MON-CALL-LIB-A00` and ran
+under SINTRAN III. 22B and 24B print the text `ABCDEFGH`, 162B prints `ABCDE` and returns status 0;
+214B with a BYTES parameter stops with PROTECT VIOLATION (open). So ndmonlib differs from SINTRAN III
+on 22B (prints nothing), 24B (prints the descriptor) and 162B (status F8000072H); reported, ndmonlib not
+changed. 122B, 313B and 327B were not run.
+
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.

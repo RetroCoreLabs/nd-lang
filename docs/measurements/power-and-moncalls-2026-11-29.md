@@ -101,3 +101,38 @@ minute, so no login was made and the probe was not compiled there. Not found out
 pack is saved in that state or the system needs more time or a console command first. The pack
 has `PLANC-500-G00:DOM`, `LINKER-B01:DOM` and `PLANC-LIB:NRF`, and no `MON-CALL-LIB`, so calls by
 number are the ones that can be tried there.
+
+## 4. Lane 2 reached, 2026-11-30: MC22 under SINTRAN III
+
+Run by Claude. SINTRAN III VSX/500 L (the real system software) on nd100x with its ND-5000
+(both emulators: lane 2, no real ND hardware). A private copy of `ND5000.IMG` (no image called
+`SMD1.IMG` is on this machine; searched in WSL and on C:, D:, E:), with floppy and SCSI switched off
+in a copy of `config/ND5000.ini`. What made login possible: on the console, `SYSTEM` (blank
+password) and `SET-AVAIL`; after that the telnet terminal (port 9000, terminal 39) answered
+`ENTER` and took `SYSTEM`. The pack has no `MON-CALL-LIB`, so `MON-CALL-LIB-A00:NRF` (the real
+library, from the gate root `~/npc-oracle-root/SYSTEM`) was put on the copy with `ndtool --put`;
+without it `#MON_P` stays undefined and the program stops on its first call.
+
+Steps typed: `@ND-500`, `PLANC-500-G00`, `COMPILE MC22,TERMINAL,MC22:NRF` (22 lines, 0 diagnostics),
+`LINKER-B01` (asks for a terminal type: 6), `OPEN-DOMAIN "MC22"`, `LOAD MC22`,
+`LOAD (SYSTEM)MON-CALL-LIB-A00`, `CLOSE` (runs `LINKER-AUTO-PLNC:JOB`, which loads PLANC-LIB-F00),
+`EXIT`, `MC22`. Right after boot `@ND-500` answered `ND-500(0) reserved for special use`; a few
+minutes later it worked. The program printed:
+
+    22B:[ABCDEFGH]
+    24B:[ABCDEFGH]
+    162B:[ABCDE]
+    st=           0
+    PROTECT VIOLATION
+    At program address:        1      2171B
+    Logical address:          37 777777777B
+    MEMORY MANAGEMENT STATUS:  20000000010B
+    DATA  Read request
+
+Against lane 1 (ndmonlib, section 2): **22B** prints the text (ndmonlib prints nothing);
+**24B** prints the eight characters, not the descriptor's eight bytes; **162B** prints the first
+5 bytes and gives status 0 (ndmonlib leaves W1, F8000072H); **214B** with `BYTES : nm(0:31)` as
+its one parameter stops with a protect violation reading logical address 37777777777B at
+program address 2171B (not looked at further: whether that address is in the program or in
+`MON-CALL-LIB-A00`, and which parameter form 214B wants, is open). These are SINTRAN III's
+answers as far as the emulators run it right. ndmonlib is not changed here.
