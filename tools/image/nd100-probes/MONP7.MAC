@@ -1,0 +1,284 @@
+% MONP7 - ND-100 probe: 262B GetSystemInfo and 312B CheckMonCall from an ND-100 program
+% (nd-lang docs/plan-monitor-calls.md M6). 262B: the manual MAC example (A 0, X the address of a
+% 12-word buffer, JMP ERROR after the MON); what the 12 words are, and the answer for A 1 and
+% A 177777B. 312B: the carve (312B-CheckMonCall.pseudo.c): A the call number; skip with the
+% MCTAB entry in A, or no skip with A 0. Subroutines and the result line
+% (<case> <N|S> <A> <D> <T> <X> in octal) as MONP6; after a 262B case the 12 buffer words.
+START,  JMP     C00
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: RC1 = first digit of the case, A = second digit. Prints CR LF, the case, N or S and
+% A D T X in octal, then CR LF.
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RC1
+        JPL     OUT
+        LDA     RCH
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        JPL     NL
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RC1,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+
+)FILL
+% ---- case 01: MON 262, A 1: the error form: Number 1
+C00,    LDX     (BUF
+        LDA     (1
+        LDT     (0
+        MON     262
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        JPL I   (PBUF
+        JMP     C01
+)FILL
+% ---- case 02: MON 262, A 177777: Number 177777B
+C01,    LDX     (BUF
+        LDA     (177777
+        LDT     (0
+        MON     262
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JPL I   (PBUF
+        JMP     C02
+)FILL
+% ---- case 03: MON 262, A 0: the manual form: Number 0
+C02,    LDX     (BUF
+        LDA     (0
+        LDT     (0
+        MON     262
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JPL I   (PBUF
+        JMP     C03
+)FILL
+% ---- case 04: MON 312, A 312: 312B itself (MCTAB 032600B)
+C03,    LDX     (BUF
+        LDA     (312
+        LDT     (0
+        MON     312
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     64
+        JPL I   (REP
+        JMP     C04
+)FILL
+% ---- case 05: MON 312, A 310: 310B (MCTAB 0)
+C04,    LDX     (BUF
+        LDA     (310
+        LDT     (0
+        MON     312
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     65
+        JPL I   (REP
+        JMP     C05
+)FILL
+% ---- case 06: MON 312, A 0: 0B (MCTAB 032673B)
+C05,    LDX     (BUF
+        LDA     (0
+        LDT     (0
+        MON     312
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     66
+        JPL I   (REP
+        JMP     C06
+)FILL
+% ---- case 07: MON 312, A 400: 400B, above the table
+C06,    LDX     (BUF
+        LDA     (400
+        LDT     (0
+        MON     312
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     67
+        JPL I   (REP
+        JMP     C07
+)FILL
+% ---- case 08: MON 312, A 177777: 177777B
+C07,    LDX     (BUF
+        LDA     (177777
+        LDT     (0
+        MON     312
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     70
+        JPL I   (REP
+        JMP     CEND
+)FILL
+CEND,   MON     0
+% PBUF: CR LF, then the 12 words of BUF in octal
+PBUF,   COPY    SL DA
+        STA     BRET
+        JPL I   (NL
+        LDA I   (BUF+0
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+1
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+2
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+3
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+4
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+5
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+6
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+7
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+10
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+11
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+12
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (BUF+13
+        JPL I   (POCT
+        SAA     40
+        JPL I   (OUT
+        JMP I   BRET
+BRET,   0
+)FILL
+BUF,    123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+        123456
+)FILL
+

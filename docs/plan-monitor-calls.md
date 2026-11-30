@@ -73,21 +73,25 @@ emulators and for native programs.
         are from `ND5000.IMG`, users SYSTEM and UTILITY, read from a private copy). Every run stopped by
         name at a call with no ND-100 calling form, none on a page fault or a wrong instruction:
 
+        Run again 2026-11-30 with nd100x 77e9437 (RUN-PROGRAM resets the CPU before every load) and
+        ndmonlib 967346a (ND-100 forms of 0B, 312B, 262B, 12B; measured in
+        `docs/measurements/moncalls-nd100-262b-312b-2026-11-30.md`):
+
         | Program | Banks | Instructions | Stops at |
         |---|---|---|---|
-        | `M2.BPUN` (probe) | BPUN | 8555 | 0B ExitFromProgram, its last call (all 7 cases printed) |
-        | `BRF-LINKER-C01:PROG` | 2 | 13 | 312B CheckMonCall (its first call, 34B, is done) |
-        | `S3-CONFIG-E01:PROG` | 2 | 13 | 312B CheckMonCall |
-        | `ND-500-MON-J:PROG` | 2 | 13 | 312B CheckMonCall |
-        | `NOTS-SERVICE-C01:PROG` | 1 | 1775 | 312B CheckMonCall |
+        | `BRF-LINKER-C01:PROG` | 2 | 115 | 143B ExecutionInfo |
+        | `S3-CONFIG-E01:PROG` | 2 | 81 | 143B ExecutionInfo |
+        | `ND-500-MON-J:PROG` | 2 | 105 | 12B SetCommandBuffer; ND-100 form given in 967346a, not run again since |
+        | `NOTS-SERVICE-C01:PROG` | 1 | 1855 | 143B ExecutionInfo |
         | `BACKUP-SYS-I05:PROG` | 2 | 29 | 50B OpenFile |
         | `XMSG-COMMAND:PROG` | 1 | 31 | 143B ExecutionInfo |
-        | `BACKUP-SERV-I05:PROG` | 1 | 125 | 262B GetSystemInfo |
+        | `BACKUP-SERV-I05:PROG` | 1 | 459 | 143B ExecutionInfo |
 
-        Order to give ND-100 forms next, by how many real programs each one stops: **312B** (4), then
-        **0B** (every program ends with it), **50B**, **143B**, **262B**. After each, run the list again: the
-        next stop is the next item. `FMAC-1408D:PROG` on the same pack has no :PROG header (its first
-        words are not addresses) and was not run.
+        Next: **143B** (5 programs) and **50B**, both taken by other work. Not run: `FMAC-1408D:PROG` (no
+        :PROG header: "Could not load :PROG"); `DMAC-1915G.BPUN` (the loader takes start 000000B and runs
+        34610 instructions through empty memory with no stop reason; the BPUN header is not looked at).
+        No ND-100 NPL, PLANC-100 or FORTRAN compiler is on ND5000.IMG; other images not searched.
+
 - [ ] **M6b Compilers in shell mode** (owner 2026-11-30: every ND-500 compiler runs in `nd500x --monitor`;
       a call ndmonlib does not carry out stops by name and is then added). Measured by Claude 2026-11-30 with
       nd500x ec5c9aa and ndmonlib a11c971, a private root (SYSTEM of `~/ND500USERS`, the old-format domains with

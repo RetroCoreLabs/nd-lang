@@ -1,0 +1,151 @@
+% MONP8 - ND-100 probe: 12B SetCommandBuffer from an ND-100 program (nd-lang
+% docs/plan-monitor-calls.md M6; ND-500-MON-J stops at 12B in nd100x shell mode). The manual's
+% MAC example: LDA (CMND, MON 12, no JMP ERROR shown; the carve has no ND-100 worker for it.
+% What is measured: the return (N or S) and the registers. The text is not read back: 1B on
+% device 0 (the command buffer) waits for the terminal under SINTRAN III (a first version of this
+% probe hung there until ESCAPE, measured 2026-11-30).
+% Subroutines and the result line (<case> <N|S> <A> <D> <T> <X> in octal) as MONP6.
+START,  JMP     C00
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: RC1 = first digit of the case, A = second digit. Prints CR LF, the case, N or S and
+% A D T X in octal, then CR LF.
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RC1
+        JPL     OUT
+        LDA     RCH
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        JPL     NL
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RC1,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+
+)FILL
+% ---- case 01: a short text
+C00,    LDT     (123
+        LDX     (456
+        LDA     (D000
+        MON     12
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        JMP     C01
+D000,   'HELLO-THERE'
+)FILL
+% ---- case 02: 40 characters, more than the 32 of the manual
+C01,    LDT     (123
+        LDX     (456
+        LDA     (D010
+        MON     12
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JMP     C02
+D010,   'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcd'
+)FILL
+% ---- case 03: an empty text
+C02,    LDT     (123
+        LDX     (456
+        LDA     (D020
+        MON     12
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JMP     CEND
+D020,   023400
+)FILL
+CEND,   MON     0
