@@ -29,6 +29,13 @@ NAME="$(basename "$OUT")"; NAME="${NAME%.*}"; NAME="$(echo "$NAME" | tr '[:lower
 R="$WORK/root-$NAME-$$"
 rm -rf "$R"; mkdir -p "$R/GUEST"
 ln -s "$VENDOR_ROOT/SYSTEM" "$R/SYSTEM"
+# The user file of the root: the linker calls 143B ExecutionInfo, and ndmonlib takes the
+# directory and user index from USERS.JSON and stops the call for a user the file does
+# not name (ndmonlib include/ndmon/mon_config.h, docs/users-json.md). SYSTEM is directory 0,
+# user 0 under SINTRAN III (probe MC25); GUEST, the user the linker runs as here, gets 0 and
+# 11B = 9, the values of the lane-1 root's file (~/npc-oracle-root/USERS.JSON: the slot the
+# next added user gets on the lane-2 pack, probes MC29 and MC31).
+printf '{ "users": [\n  { "name": "SYSTEM", "directory_index": 0, "user_index": 0 },\n  { "name": "GUEST", "directory_index": 0, "user_index": 9 }\n] }\n' > "$R/USERS.JSON" || exit 2
 cmds="$(printf 'LINKER-B01\nOPEN-DOMAIN "%s"\n' "$NAME")"
 for f in "$@"; do
   b="$(basename "$f")"; b="${b%.*}"; b="$(echo "$b" | tr '[:lower:]' '[:upper:]')"
