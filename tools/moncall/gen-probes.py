@@ -17,14 +17,22 @@ The YAML is read with the helpers of ndmonlib's own generator (tools/gen_mon_cal
 error type and its register names), so the two read the block the same way. As there, only the
 forms below are known; anything else stops this program with the file and the field named:
 
-  nd500 params: pass address, kind int32 (an INTEGER of the probe)
+  nd500 params: pass address, kind int32 (an INTEGER of the probe); io I, O or IO
   nd500 return: form k_flag
   nd100 params: loc reg, kind int16, one register of A D T X
-  nd100 return: form skip_on_ok
+  nd100 return: form skip_on_ok, or none (the probe has both return paths either way, so it
+                shows whether the call skips)
+
+An ND-500 output parameter (io O or IO) is set to the case's value before the call, and printed
+after it on both returns, so a value the call did not write shows as the value it was given.
+A value written with a T in front (T123456B) marks the output as machine-dependent
+(docs/plan-moncall-tests.md section 4.2): the probe prints T when the call changed it and the
+octal value when it did not, so whether it was written is still compared.
 
 Every case prints one result line (docs/plan-moncall-tests.md section 4.1), after CR LF:
 
-  ND-500:  <case> <R|N> <ErrCode in octal>         R = error return (K set), N = normal
+  ND-500:  <case> <R|N> <ErrCode in octal> [<each output parameter in octal>]
+                                                   R = error return (K set), N = normal
   ND-100:  <case> <N|S> <A> <D> <T> <X>            N = back at P+1, S = skipped; octal
   then CR LF. What the call itself printed comes before the line.
 
@@ -54,6 +62,8 @@ GenError = ndgen.GenError
 
 
 def parse_value(text, where):
+    if text.startswith("T"):
+        return ("T", parse_value(text[1:], where))
     m = re.fullmatch(r"(-?)([0-7]+)B", text)
     if m:
         v = int(m.group(2), 8)
@@ -88,7 +98,12 @@ def load_call(octal):
     return where, data
 
 
+def plain(v):
+    return v[1] if isinstance(v, tuple) else v
+
+
 def plnc_octal(v):
+    v = plain(v)
     return f"-{(-v):o}B" if v < 0 else f"{v:o}B"
 
 
@@ -102,10 +117,11 @@ def gen_nd500(octal, where, data, cases):
         need(p["index"] == i, w, "index out of order")
         need(p.get("pass") == "address" and p.get("kind") == "int32", w,
              f"form pass {p.get('pass')} kind {p.get('kind')} is not known to gen-probes.py")
-        need(not p.get("io"), w, "io: O is not known to gen-probes.py")
+        need(p.get("io", "I") in ("I", "O", "IO"), w, f"io {p.get('io')} is not known to gen-probes.py")
         need(p["name"] == names[i], w, f"{p['name']} is not parameter {i} ({names[i]})")
     need(blk["return"].get("form") == "k_flag", f"{where} calling.nd500.return", "form is not k_flag")
     n = len(params)
+    outs = [i for i, p in enumerate(params) if p.get("io", "I") in ("O", "IO")]
     ps = ", ".join(f"p{i}" for i in range(n))
     vs = ", ".join(f"v{i}" for i in range(n))
     L = []
@@ -115,8 +131,11 @@ def gen_nd500(octal, where, data, cases):
     L.append(f"% (ndmonlib), the cases from tests/moncall/cases/M{octal}.cases.")
     L.append("% Each case prints CR LF, then: <case> <R|N> <ErrCode in octal>, then CR LF;")
     L.append("% R = the error return (K set, caught by ON ROUTINEERROR), N = the normal return.")
+    if outs:
+        L.append("% Then each output parameter in octal, as the call left it (set to the case value before).")
     L.append("INTEGER ARRAY : stack(0:400)")
-    L.append("INTEGER : mr, mec")
+    L.append("INTEGER : " + ", ".join(["mr", "mec"] + [f"o{i}" for i in outs]
+                                     + [f"s{i}" for i in outs] + [f"t{i}" for i in outs]))
     L.append("BYTES : crlf(0:1)")
     L.append("% ---- the call (generated from calling.nd500) ----")
     L.append(f"ROUTINE VOID,VOID ({', '.join(['INTEGER'] * n)}) : mcall({ps})")
@@ -124,12 +143,18 @@ def gen_nd500(octal, where, data, cases):
     L.append("  ON ROUTINEERROR DO")
     L.append("    1 =: mr")
     L.append("    ERRCODE =: mec")
+    for i in outs:
+        L.append(f"    v{i} =: o{i}")
     L.append("  ENDON")
     for i, p in enumerate(params):
         L.append(f"  p{i} =: v{i}   % {p['name']}")
+    for i in outs:
+        L.append(f"  p{i} =: s{i}")
     L.append("  0 =: mr")
     L.append("  0 =: mec")
-    L.append(f"  MONITOR_CALL({octal}B, {vs})")
+    L.append(f"  MONITOR_CALL({octal}B{', ' if n else ''}{vs})")
+    for i in outs:
+        L.append(f"  v{i} =: o{i}")
     L.append("ENDROUTINE")
     L.append("% ---- the result line ----")
     L.append("ROUTINE VOID,VOID (INTEGER) : rep(c)")
@@ -143,6 +168,17 @@ def gen_nd500(octal, where, data, cases):
     L.append("  ENDIF")
     L.append("  OUTPUT(1,'A1',' ')")
     L.append("  OUTPUT(1,'O6',mec)")
+    for i in outs:
+        L.append("  OUTPUT(1,'A1',' ')")
+        L.append(f"  IF t{i} = 1 THEN")
+        L.append(f"    IF o{i} = s{i} THEN")
+        L.append(f"      OUTPUT(1,'O11',o{i})")
+        L.append("    ELSE")
+        L.append("      OUTPUT(1,'A1','T')")
+        L.append("    ENDIF")
+        L.append("  ELSE")
+        L.append(f"    OUTPUT(1,'O11',o{i})")
+        L.append("  ENDIF")
     L.append("  OUTPUT(1,'A2',crlf)")
     L.append("ENDROUTINE")
     L.append("PROGRAM : main")
@@ -153,6 +189,8 @@ def gen_nd500(octal, where, data, cases):
         if c["cpus"] == "100":
             continue
         L.append(f"% case {c['num']:02d}: {c['note']}")
+        for i in outs:
+            L.append(f"{1 if isinstance(c['vals'][i], tuple) else 0} =: t{i}")
         L.append(f"mcall({', '.join(plnc_octal(v) for v in c['vals'])})")
         L.append(f"rep({c['num']})")
     L.append("MONITOR_CALL(0B)")
@@ -283,7 +321,8 @@ def gen_nd100(octal, where, data, cases):
         need(reg in ("A", "D", "T", "X"), w, f"register {reg} is not known to gen-probes.py")
         need(p["name"] in names, w, f"{p['name']} is not in parameters:")
         loads.append((names.index(p["name"]), reg, p["name"]))
-    need(blk["return"].get("form") == "skip_on_ok", f"{where} calling.nd100.return", "form is not skip_on_ok")
+    need(blk["return"].get("form") in ("skip_on_ok", "none"), f"{where} calling.nd100.return",
+         f"form {blk['return'].get('form')} is not known to gen-probes.py")
     run = [c for c in cases if c["cpus"] != "500"]
     L = []
     L.append(f"% GENERATED by tools/moncall/gen-probes.py - do not edit. {octal}B {data['name']}:")
@@ -299,6 +338,7 @@ def gen_nd100(octal, where, data, cases):
         first = True
         for idx, reg, name in loads:
             v = c["vals"][idx]
+            need(not isinstance(v, tuple), f"M{octal}.cases case {c['num']}", f"{name}: T is for ND-500 outputs only")
             need(-0o100000 <= v <= 0o177777, f"M{octal}.cases case {c['num']}", f"{name} {v} is not 16 bits")
             lab = f"{label}," if first else ""
             out += f"{lab:<8}LD{reg}     ({v & 0o177777:o}\n"

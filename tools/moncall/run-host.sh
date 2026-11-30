@@ -35,8 +35,13 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     if ! "$CC" -std=c99 -Wall -Wextra -Wpedantic -Werror "-I$RTINC" "$w/$name.c" "$RTLIB" -o "$w/$name" > "$w/cc.log" 2>&1; then
         echo "FAIL $name: the C compiler did not take the text"; cat "$w/cc.log"; fail=1; continue
     fi
-    # the program runs in an empty directory of its own: the SINTRAN root ndmonlib works in
-    ( cd "$w/run" && timeout 60 "../$name" < /dev/null > "../printed.raw" 2> "../stderr.txt" )
+    # the program runs in a directory of its own: the SINTRAN root ndmonlib works in. It runs
+    # as the user lane 2 runs the ND-500 probes as (LANE2), and the root's user list gives
+    # LANE2 the directory and user index 143B gave it on the lane-2 pack (0 and 11B, probe
+    # MC29 and the M143 lane-2 runs; the golden prints it as T, machine-dependent); without
+    # the list 143B stops by name (ndmonlib mon_config.h).
+    printf 'LANE2 0 11B   # as on the lane-2 pack (143B, probe MC29)\n' > "$w/run/USER-INDEXES.TXT"
+    ( cd "$w/run" && PLANC_SINTRAN_USER=LANE2 timeout 60 "../$name" < /dev/null > "../printed.raw" 2> "../stderr.txt" )
     rc=$?
     { tr -d '\r' < "$w/printed.raw"; printf '\n'; } > "$w/printed.txt"
     if [ $rc -ne 0 ]; then

@@ -26,6 +26,5 @@ STEP open W (sequential) then filesize, output rec
     2048
   code   85
 STEP close 77
-  code   90
 STEP end
 

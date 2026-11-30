@@ -259,11 +259,12 @@ static void test_file(void)
         planc_st4(PARAM(0), file);
         call(planc_p_MON43, 0u);
         CHECK(planc_k == 0);
-        /* the number is not open any more: 132B */
+        /* the number is not open any more: the normal return, as SINTRAN III gives from the
+         * ND-500 (tests/moncall M43 cases 01 and 09, and tests/oracle/filelib H03 and H09 run
+         * under SINTRAN III; ndmonlib BUGS.md M15) */
         planc_st4(PARAM(0), file);
         call(planc_p_MON43, 0u);
-        CHECK(planc_k == 1);
-        CHECK(planc_w1 == 90u);
+        CHECK(planc_k == 0);
     }
     f = fopen(path, "rb");
     CHECK(f != NULL);
