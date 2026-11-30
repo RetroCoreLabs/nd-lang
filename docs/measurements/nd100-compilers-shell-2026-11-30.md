@@ -111,8 +111,10 @@ registers at the MON:
 | PLANC-100-A-I01:PROG | none | 27B (no ND-100 form; section 5) |
 | COB-GEN-C00:PROG | none | 321B (no ND-100 form; section 5) |
 
-The compilers' terminal output has bit 7 set on every byte (even parity), so the shell console shows
-it garbled. Not changed here.
+The compilers' terminal output has bit 7 set on every byte (even parity), so the shell console showed
+it garbled. SINTRAN III sends terminal output with even parity in bit 7 and the terminal shows bits 0
+to 6 (ND-60.062.01, TYPRING bit 5TERM); ndmonlib 8ee1177 now clears bit 7 on terminal output unless
+8-bit output is set (336B function 12B). Section 7.
 
 ## 5. MON calls measured from an ND-100 program (probe MONPA)
 
@@ -154,3 +156,76 @@ for ever: it walks a chain of blocks starting at X = 154023B, and the size word 
 (`LDA ,X 2`) is 0, so it never moves on. 154023B is above the end of the program's image (bank 2
 ends at 045015B), in memory nothing has written. What should have set that block up (a MON call
 the program made earlier, or a part of the image not loaded) is not found yet. Open.
+
+## 7. Compilers fed from files and the terminal, compared with lane 2 (2026-11-30 and 12-01)
+
+Run by Claude. Shell: nd100x `--shell` with a private root (the programs copied page-exact, a
+USERS.JSON naming SYSTEM with directory 0 and user 0), input on stdin with LF line ends. Lane 2:
+SINTRAN III VSX/500 L on nd100x, user SYSTEM, the same programs and sources put on a private copy of
+the pack with `ndtool --put` (text files with `-p`, even parity in bit 7, as SINTRAN keeps text;
+binary :PROG files without `-p`). "Byte-equal" means `cmp` of the file the program wrote, taken back
+from the pack with `ndtool -x`.
+
+| Program | Input | Shell (nd100x 8f47732 to 86cdf74 of ndmonlib) | Lane 2 |
+|---|---|---|---|
+| FTN-2090I | `COMPILE FSRC,1,"FOBJ"`, `EXIT` (a 4-line source) | listing, `4 LINES COMPILED . OCTAL SIZE= 43`, FOBJ.BRF 136 bytes | the same; FOBJ.BRF byte-equal |
+| GPM-2365B | `Y`, `"GPMOUT"`, `GSRC`, an empty line | GPMOUT.SYMB 25 bytes, then `AMBIGUOUS FILE NAME` | the same; GPMOUT.SYMB byte-equal |
+| BASIC | `10 PRINT "HELLO"`, `20 END`, `RUN` | prints HELLO, then BYE | the same (the shell does not echo piped input) |
+| MAC-1415C | ` SAA 5`, ` JMP *`, `)9TSS` (terminal) | as lane 2 | - |
+| MAC-1415C | `)9ASSM MSRC:MAC,,"MOBJ:BRF"` | stops at 15B (no ND-100 form) | MOBJ.BRF 392 bytes |
+| NDP-COMPILER-E | none | 143B, 13B pass; then `'DDBTABLES-D/E   :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B`, leaves | lists the terminal types and asks `What is your terminal type?` |
+| PLANC-100-F00 | none | loops for ever before any MON call (section 6, below) | prints its banner, `*`, HELP and EXIT work |
+
+GPM-2365B checks the parity of what it reads: from a file written without parity it printed
+`PARITY ERROR. ? INSERTED.` for each byte. That is not a library fault: probe MONPI (below) shows that
+SINTRAN's 1B gives a file byte back as it is stored. The first lane-2 runs of NDP-COMPILER-E and
+PLANC-100-F00 used `ndtool -p` on the :PROG files, which set bit 7 on the program words; those runs
+(`ERROR 24 ... ILLEGAL INSTRUCTION`, `NO SUCH PAGE IN DATA BANK`) are void.
+
+### Probes, ND-100 programs on lane 2 (`tools/image/nd100-probes/`)
+
+Result lines: case, N (back at P+1) or S (skip), then A D T X after the call, octal.
+
+- MONPB, MONPC: 64B WarningMessage for every code 1 to 377B; the texts are ndmonlib
+  `metadata/sintran_error_texts.txt`. D holds the code; 0, 400B and 177777B print nothing.
+- MONPD: 114B GetTimeUsed: P+1, the time as a double word in A and D (0 17B, then 0 52B), T X kept.
+- MONPE: 15B (not in the manual): P+1, registers as loaded, five words written at X:
+  100 100 100 104 17. Meaning not known.
+- MONPF: 7B ReadBlock and 10B WriteBlock with 76B at 400B words: T the file, A the block, X the
+  buffer; skip on success with A, T, X kept; block 0 of a new, empty file 022B; 101B 132B; 1 133B; a
+  new file written at block 2 is 3000B bytes long (62B).
+- MONPG: 73B SetMaxBytes, A and D the last byte pointer (A high): after a close 62B gives the pointer
+  plus one (206B -> 207B, 0 -> 1, 2000B -> 2001B); 101B not open 132B.
+- MONPH: 13B ClearInBuffer: T 1 skips; T 0, 777B and 100B give 002B Bad file number at P+1.
+- MONPI: 2B to a file opened with access 0 wrote 104B 105B 305B 15B 12B (skip each time); 1B from
+  it opened with access 1 gave 104B 105B 305B 15B 12B, then 003B at P+1. A byte comes back as stored:
+  no parity is added (105B stays 105B) or checked.
+- MONPJ: 321B with the registers COB-GEN-C00 gave it (A 1, D 27B, T 0, X 337B), then MON 0 with
+  nothing printed: ` - STACK OVERFLOW AT 000021B`, back at `@`, no SINTRAN halt. The halt of section 5
+  case 12 came from what the probe did after 321B. 321B keeps no ND-100 form.
+
+27B: the 26 words of section 5 are the RT description, named in ND-60.062.01 Figure 3.3 (TLNK,
+STATE/PRIORITY, DTIM1, DTIM2, DTN1, DTN2, STADR, SEGM, DPREG to DBREG, WLNK, ACTSEG, ACTPRI, BRESLINK,
+RSEGM, BITMAP, BITM1 to BITM3, WINDOW); recorded in the 27B YAML. They are SINTRAN's own state of the
+program, so the shell has no true value to give; 27B stays a stop.
+
+PLANC-100-F00 (section 6), more found: the loop's `LDA ,X 2` is a data reference, so it goes through
+the alternative page table, the data bank (file bank 2, 0 to 045015B). The chain head 154023B is word
+027215B of that bank, in a table of addresses 150000B to 155124B, all above the end of the data
+bank's image. Under SINTRAN the program runs, so those pages hold something there; in the shell they
+are 0. The SINTRAN routine that sets up a two-bank program (2BDBRECOVER) is called in the NPL source
+in NDInsight (`SINTRAN/NPL-SOURCE/s3vs-4.symb`) but not defined there. Open.
+
+### ndmonlib calls given ND-100 forms (each: lane-2 probe, YAML in NDInsight and ndmonlib, generated code, tests)
+
+| Call | ndmonlib | NDInsight |
+|---|---|---|
+| terminal output without the parity bit (2B, 22B, 24B, 32B, 162B, 504B) | 8ee1177 | - |
+| 50B OpenFile | d5c51cf | 58e2193d |
+| 64B WarningMessage | ecc9e98 | cd193e73 |
+| 114B, 43B, 76B, 62B | 3a3e732, a9eb328, 689d6eb, f0fa497 | pushed with them |
+| 7B ReadBlock, 10B WriteBlock | 52682ee | pushed with it |
+| 73B SetMaxBytes; 7B and 10B registered IN_PROGRESS | 8f47732 | b45ba8e9 |
+| 143B ExecutionInfo (split; form measured before) | 3a2413f | cb5e07ef |
+| 13B ClearInBuffer | 86cdf74 | 5ea3654e |
+| 27B (names of the words, no form) | 5e80fc9 | de52ece7 |

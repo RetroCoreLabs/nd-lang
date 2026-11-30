@@ -1,0 +1,130 @@
+% MONPH - ND-100 probe: 13B ClearInBuffer, T the device: 01 T 1 (own terminal), 02 T 0, 03 T 777B,
+% 04 T 100B (the scratch file). D loaded 2222B and X 4444B before each call. Line: CR LF, the case,
+% ":", " N"/" S", A D T X after the call.
+START,  SAA     1
+        STA     CN
+        SAA     1
+        JPL I   (DO13
+        SAA     2
+        STA     CN
+        SAA     0
+        JPL I   (DO13
+        SAA     3
+        STA     CN
+        LDA     (777
+        JPL I   (DO13
+        SAA     4
+        STA     CN
+        LDA     (100
+        JPL I   (DO13
+        JPL I   (NL
+        MON     0
+% DO13: A the device
+DO13,   STA     DV
+        COPY    SL DA
+        STA     R13
+        JPL I   (HEAD
+        LDA     (2222
+        COPY    SA DD
+        LDA     (4444
+        COPY    SA DX
+        LDT     DV
+        SAA     0
+        MON     13
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP I   R13
+DV,     0
+R13,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

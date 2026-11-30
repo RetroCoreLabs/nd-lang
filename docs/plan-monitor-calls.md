@@ -68,6 +68,12 @@ emulators and for native programs.
       - every other call stops by name until its handler is moved (BUGS.md P10);
       - 66B and 313B, which also read the terminal, need their ND-100 forms (1B reads it since nd100x
         543eb3e: the console card's input, a wait makes the MON run again, ended input stops by name).
+      - **ND-100 compilers against lane 2** (`docs/measurements/nd100-compilers-shell-2026-11-30.md`
+        section 7): FTN-2090I and GPM-2365B write files byte-equal with lane 2, BASIC runs a program.
+        Open: MAC-1415C file assembly stops at 15B (meaning unknown); NDP-COMPILER-E needs a
+        `DDBTABLES-D/E` :VTM file the shell does not find, where lane 2 asks the terminal type;
+        PLANC-100-F00 loops on data-bank pages above its image (how SINTRAN sets them up is not
+        found); 27B and 321B stay stops.
       - **Real programs in shell mode, and where each stops** (measured by Claude 2026-11-30 on nd100x with
         2-bank :PROG support: Bank 2 behind page table 2, MON 33B/34B done on the CPU side; the :PROG files
         are from `ND5000.IMG`, users SYSTEM and UTILITY, read from a private copy). Every run stopped by

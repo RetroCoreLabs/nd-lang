@@ -1,0 +1,154 @@
+% MONPI - ND-100 probe: 1B InByte and 2B OutByte on a disk file, bit 7. A new file "MPI-A":SYMB
+% is opened for sequential write (50B access 0); 2B writes the bytes 104B ('D'), 105B ('E'),
+% 305B ('E' with bit 7), 15B, 12B; 43B closes it. It is opened again for sequential read (access
+% 1) and 1B reads 6 bytes. Lines: 01 the 2B returns (N/S and A each), 02 each 1B: N/S and A.
+START,  LDX     (FNQ
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     1
+        STA     CN
+        JPL I   (HEAD
+        LDA     (WB
+        STA     IX
+WL,     LDX     IX
+        LDA     ,X
+        LDT     FNO
+        MON     2
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN     IX
+        LDA     IX
+        SUB     (WB+5
+        JAF     WL
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        LDX     (FNP
+        LDA     (FTYP
+        SAT     1
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     2
+        STA     CN
+        JPL I   (HEAD
+        SAA     -6
+        STA     IX
+RL,     LDT     FNO
+        MON     1
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        MIN     IX
+        JMP     RL
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JPL I   (NL
+        MON     0
+IX,     0
+FNO,    0
+WB,     104
+        105
+        305
+        15
+        12
+FNQ,    '"MPI-A"'''
+FNP,    'MPI-A'''
+FTYP,   'SYMB'''
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,63 @@
+% MONPB - ND-100 probe: what 64B WarningMessage prints for every error code 1 to 377B (nd-lang
+% docs/plan-monitor-calls.md M6; GPM-2365B calls 64B after 50B gave 056B).
+% For each code N: CR LF, "E", N in six octal digits, ":", then MON 64 with A = N, then "|"
+% after the call comes back. Everything 64B prints stands between ":" and "|".
+START,  SAA     1
+        STA     N
+LOOP,   JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        LDA     N
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     N
+        MON     64
+        SAA     174
+        JPL I   (OUT
+        MIN     N
+        LDA     N
+        SUB     (400
+        JAZ     DONE
+        JMP     LOOP
+DONE,   JPL I   (NL
+        MON     0
+N,      0
+%
+% ---- subroutines and their cells (as MONP9) --------------------------------------------
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

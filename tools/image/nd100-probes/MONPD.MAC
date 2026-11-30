@@ -1,0 +1,114 @@
+% MONPD - ND-100 probe: 114B GetTimeUsed, the return and the registers. Each case: CR LF, the
+% case number, ":", MON 114 with A 1, D 123456B, T 1234B, X 4321B, then " N" (P+1) or " S"
+% (P+2) and A D T X after the call (octal). Case 02 runs after a busy loop of 177777B x 40B
+% turns, so its time is later than case 01's.
+START,  SAA     1
+        STA     CN
+        JPL     CASE
+        SAA     40
+        STA     OUTR
+BUSY,   LDX     (177777
+INNER,  AAX     -1
+        JXZ     *+2
+        JMP     INNER
+        LDA     OUTR
+        AAA     -1
+        STA     OUTR
+        JAZ     *+2
+        JMP     BUSY
+        SAA     2
+        STA     CN
+        JPL     CASE
+        JPL I   (NL
+        MON     0
+OUTR,   0
+CASE,   COPY    SL DA
+        STA     CRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     (123456
+        COPY    SA DD
+        LDT     (1234
+        LDX     (4321
+        SAA     1
+        MON     114
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   CRET
+CN,     0
+CRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

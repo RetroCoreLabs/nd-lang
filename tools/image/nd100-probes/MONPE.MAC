@@ -1,0 +1,114 @@
+% MONPE - ND-100 probe: MON 15B (not in the Monitor Calls manual), as MAC-1415C makes it in
+% nd100x shell mode (A 0, D 10B, T and X two addresses 24B words apart, 157246B and 157272B).
+% Here T = BUFT and X = BUFX, each 24B words filled with 1000B + n. After the call: " N" or " S",
+% A D T X, then the 24B words at BUFT and the 24B words at BUFX (octal).
+START,  LDA     (1000
+        STA     V
+        LDX     (BUFT
+FIL1,   LDA     V
+        STA     ,X
+        MIN     V
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFX+24
+        JAF     FIL1
+        JPL I   (NL
+        SAA     0
+        COPY    SA DD
+        SAA     10
+        COPY    SA DD
+        LDT     (BUFT
+        LDX     (BUFX
+        SAA     0
+        MON     15
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        LDA     (BUFT
+        STA     P
+DUMP,   LDA     P
+        SUB     (BUFT
+        AND     (7
+        JAF     *+2
+        JPL I   (NL
+        JPL I   (SPC
+        LDX     P
+        LDA     ,X
+        JPL I   (POCT
+        MIN     P
+        LDA     P
+        SUB     (BUFX+24
+        JAF     DUMP
+        JPL I   (NL
+        MON     0
+V,      0
+P,      0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+BUFT,   *+24/
+BUFX,   *+24/
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

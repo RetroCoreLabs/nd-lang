@@ -1,0 +1,117 @@
+% MONPC - ND-100 probe: 64B WarningMessage, the registers after the call and the codes outside
+% 1..377B. Each case: CR LF, the case number, ":", MON 64 with A = the code, D 123456B,
+% T 1234B, X 4321B, then " N" and A D T X after the call (octal). Cases: 01 056B, 02 1, 03 0,
+% 04 400B, 05 177777B.
+START,  SAA     0
+        STA     CN
+        LDA     (56
+        JPL     CASE
+        SAA     1
+        JPL     CASE
+        SAA     0
+        JPL     CASE
+        LDA     (400
+        JPL     CASE
+        LDA     (177777
+        JPL     CASE
+        JPL I   (NL
+        MON     0
+% CASE: A = the code. Prints the case line and makes the call.
+CASE,   STA     CODE
+        COPY    SL DA
+        STA     CRET
+        MIN     CN
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     (123456
+        COPY    SA DD
+        LDT     (1234
+        LDX     (4321
+        LDA     CODE
+        MON     64
+        JMP     NRM
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RD
+        STA     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        LDA     NS
+        SUB     (123
+        JAF     *+5
+        STD     RD
+        STA     RA
+        STT     RT
+        STX     RX
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   CRET
+CN,     0
+CODE,   0
+CRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
