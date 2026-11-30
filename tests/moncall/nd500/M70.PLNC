@@ -72,6 +72,54 @@ rep(11)
 % case 12: C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
 mcall('C-F M70-H:DATA,0''')
 rep(12)
+% case 13: a file for case 14
+mcall('CREATE-FILE M70-K:DATA,0''')
+rep(13)
+% case 14: delete a file that is there
+mcall('DELETE-FILE M70-K:DATA''')
+rep(14)
+% case 15: the same file again: it is gone
+mcall('DELETE-FILE M70-K:DATA''')
+rep(15)
+% case 16: two files for cases 18 to 21
+mcall('CREATE-FILE M70-LA:DATA,0''')
+rep(16)
+% case 17: 
+mcall('CREATE-FILE M70-LB:DATA,0''')
+rep(17)
+% case 18: fits M70-LA and M70-LB
+mcall('DELETE-FILE M70-L:DATA''')
+rep(18)
+% case 19: the command shortened
+mcall('DEL-FI M70-LA:DATA''')
+rep(19)
+% case 20: no type
+mcall('DELETE-FILE M70-LB''')
+rep(20)
+% case 21: the type shortened (the manual's example FILE-1:D)
+mcall('DELETE-FILE M70-LB:D''')
+rep(21)
+% case 22: a file of another user
+mcall('DELETE-FILE (RONNY)TEST:SYMB''')
+rep(22)
+% case 23: a user that does not exist
+mcall('DELETE-FILE (NOUSR)M70-K:DATA''')
+rep(23)
+% case 24: a file for cases 25 and 26
+mcall('CREATE-FILE M70-M:DATA,0''')
+rep(24)
+% case 25: a version the file does not have
+mcall('DELETE-FILE M70-M:DATA;2''')
+rep(25)
+% case 26: its version 1
+mcall('DELETE-FILE M70-M:DATA;1''')
+rep(26)
+% case 27: dots and a slash in the name
+mcall('DELETE-FILE ../M70-K:DATA''')
+rep(27)
+% case 28: a backslash in the name
+mcall('DELETE-FILE M70\K:DATA''')
+rep(28)
 MONITOR_CALL(0B)
 ENDROUTINE
 ENDMODULE

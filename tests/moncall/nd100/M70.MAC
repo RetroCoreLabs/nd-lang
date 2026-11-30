@@ -104,7 +104,11 @@ PRET,   0
 PCN,    0
 )FILL
 % ---- case 01: good input: makes the probe's file M70-A:DATA, 0 pages
-C00,    LDA     (D000
+C00,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D000
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -117,7 +121,11 @@ C00,    LDA     (D000
 D000,   'CREATE-FILE M70-A:DATA,0'
 )FILL
 % ---- case 02: the same file again: it is there now
-C01,    LDA     (D010
+C01,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D010
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -130,7 +138,11 @@ C01,    LDA     (D010
 D010,   'CREATE-FILE M70-A:DATA,0'
 )FILL
 % ---- case 03: a page count that is not a number
-C02,    LDA     (D020
+C02,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D020
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -143,7 +155,11 @@ C02,    LDA     (D020
 D020,   'CREATE-FILE M70-B:DATA,X'
 )FILL
 % ---- case 05: a command that does not exist
-C03,    LDA     (D030
+C03,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D030
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -156,7 +172,11 @@ C03,    LDA     (D030
 D030,   'XYZZY-QUUX 1'
 )FILL
 % ---- case 06: two commands start with WH: WHO-IS-ON, WHERE-IS-FILE (HELP WH,,)
-C04,    LDA     (D040
+C04,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D040
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -169,7 +189,11 @@ C04,    LDA     (D040
 D040,   'WH'
 )FILL
 % ---- case 07: each part the start of a part of CREATE-FILE, of no other command
-C05,    LDA     (D050
+C05,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D050
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -182,7 +206,11 @@ C05,    LDA     (D050
 D050,   'CR-FIL M70-D:DATA,0'
 )FILL
 % ---- case 08: five commands start with CRE (HELP CRE,,)
-C06,    LDA     (D060
+C06,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D060
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -195,7 +223,11 @@ C06,    LDA     (D060
 D060,   'CRE M70-E:DATA,0'
 )FILL
 % ---- case 09: a part longer than the command's part
-C07,    LDA     (D070
+C07,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D070
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -208,7 +240,11 @@ C07,    LDA     (D070
 D070,   'CREATE-FILES M70-F:DATA,0'
 )FILL
 % ---- case 10: one part more than CREATE-FILE has
-C08,    LDA     (D080
+C08,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D080
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -221,7 +257,11 @@ C08,    LDA     (D080
 D080,   'CRE-FI-X M70-G:DATA,0'
 )FILL
 % ---- case 11: one word, no command starts with it
-C09,    LDA     (D090
+C09,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D090
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -234,7 +274,11 @@ C09,    LDA     (D090
 D090,   'XYZZY'
 )FILL
 % ---- case 12: C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
-C10,    LDA     (D100
+C10,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D100
         MON     70
         JPL I   (SVN
         JPL I   (SVS
@@ -242,8 +286,280 @@ C10,    LDA     (D100
         STA I   (RC1
         SAA     62
         JPL I   (REP
-        JMP     CEND
+        JMP     C11
 % the texts and buffers of case 12
 D100,   'C-F M70-H:DATA,0'
+)FILL
+% ---- case 13: a file for case 14
+C11,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D110
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JMP     C12
+% the texts and buffers of case 13
+D110,   'CREATE-FILE M70-K:DATA,0'
+)FILL
+% ---- case 14: delete a file that is there
+C12,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D120
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     64
+        JPL I   (REP
+        JMP     C13
+% the texts and buffers of case 14
+D120,   'DELETE-FILE M70-K:DATA'
+)FILL
+% ---- case 15: the same file again: it is gone
+C13,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D130
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     65
+        JPL I   (REP
+        JMP     C14
+% the texts and buffers of case 15
+D130,   'DELETE-FILE M70-K:DATA'
+)FILL
+% ---- case 16: two files for cases 18 to 21
+C14,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D140
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     66
+        JPL I   (REP
+        JMP     C15
+% the texts and buffers of case 16
+D140,   'CREATE-FILE M70-LA:DATA,0'
+)FILL
+% ---- case 17: 
+C15,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D150
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     67
+        JPL I   (REP
+        JMP     C16
+% the texts and buffers of case 17
+D150,   'CREATE-FILE M70-LB:DATA,0'
+)FILL
+% ---- case 18: fits M70-LA and M70-LB
+C16,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D160
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     70
+        JPL I   (REP
+        JMP     C17
+% the texts and buffers of case 18
+D160,   'DELETE-FILE M70-L:DATA'
+)FILL
+% ---- case 19: the command shortened
+C17,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D170
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     71
+        JPL I   (REP
+        JMP     C18
+% the texts and buffers of case 19
+D170,   'DEL-FI M70-LA:DATA'
+)FILL
+% ---- case 20: no type
+C18,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D180
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     60
+        JPL I   (REP
+        JMP     C19
+% the texts and buffers of case 20
+D180,   'DELETE-FILE M70-LB'
+)FILL
+% ---- case 21: the type shortened (the manual's example FILE-1:D)
+C19,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D190
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        JMP     C20
+% the texts and buffers of case 21
+D190,   'DELETE-FILE M70-LB:D'
+)FILL
+% ---- case 22: a file of another user
+C20,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D200
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JMP     C21
+% the texts and buffers of case 22
+D200,   'DELETE-FILE (RONNY)TEST:SYMB'
+)FILL
+% ---- case 23: a user that does not exist
+C21,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D210
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JMP     C22
+% the texts and buffers of case 23
+D210,   'DELETE-FILE (NOUSR)M70-K:DATA'
+)FILL
+% ---- case 24: a file for cases 25 and 26
+C22,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D220
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     64
+        JPL I   (REP
+        JMP     C23
+% the texts and buffers of case 24
+D220,   'CREATE-FILE M70-M:DATA,0'
+)FILL
+% ---- case 25: a version the file does not have
+C23,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D230
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     65
+        JPL I   (REP
+        JMP     C24
+% the texts and buffers of case 25
+D230,   'DELETE-FILE M70-M:DATA;2'
+)FILL
+% ---- case 26: its version 1
+C24,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D240
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     66
+        JPL I   (REP
+        JMP     C25
+% the texts and buffers of case 26
+D240,   'DELETE-FILE M70-M:DATA;1'
+)FILL
+% ---- case 27: dots and a slash in the name
+C25,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D250
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     67
+        JPL I   (REP
+        JMP     C26
+% the texts and buffers of case 27
+D250,   'DELETE-FILE ../M70-K:DATA'
+)FILL
+% ---- case 28: a backslash in the name
+C26,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     (D260
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        STA I   (RC1
+        SAA     70
+        JPL I   (REP
+        JMP     CEND
+% the texts and buffers of case 28
+D260,   'DELETE-FILE M70\K:DATA'
 )FILL
 CEND,   MON     0

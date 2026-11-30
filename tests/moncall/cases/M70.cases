@@ -24,3 +24,22 @@
 10 both  'CRE-FI-X M70-G:DATA,0'''        # one part more than CREATE-FILE has
 11 both  'XYZZY'''                        # one word, no command starts with it
 12 both  'C-F M70-H:DATA,0'''             # C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
+# Cases 13 to 27: DELETE-FILE (SINTRAN III Reference Manual ND-60.128.5 EN, @DELETE-FILE: an
+# unambiguous file name, the type must be given, a version deletes only that version; permitted
+# for users with directory access). Files are made by the cases before them.
+13 both  'CREATE-FILE M70-K:DATA,0'''     # a file for case 14
+14 both  'DELETE-FILE M70-K:DATA'''       # delete a file that is there
+15 both  'DELETE-FILE M70-K:DATA'''       # the same file again: it is gone
+16 both  'CREATE-FILE M70-LA:DATA,0'''    # two files for cases 18 to 21
+17 both  'CREATE-FILE M70-LB:DATA,0'''
+18 both  'DELETE-FILE M70-L:DATA'''       # fits M70-LA and M70-LB
+19 both  'DEL-FI M70-LA:DATA'''           # the command shortened
+20 both  'DELETE-FILE M70-LB'''           # no type
+21 both  'DELETE-FILE M70-LB:D'''         # the type shortened (the manual's example FILE-1:D)
+22 both  'DELETE-FILE (RONNY)TEST:SYMB''' # a file of another user
+23 both  'DELETE-FILE (NOUSR)M70-K:DATA'''  # a user that does not exist
+24 both  'CREATE-FILE M70-M:DATA,0'''     # a file for cases 25 and 26
+25 both  'DELETE-FILE M70-M:DATA;2'''     # a version the file does not have
+26 both  'DELETE-FILE M70-M:DATA;1'''     # its version 1
+27 both  'DELETE-FILE ../M70-K:DATA'''    # dots and a slash in the name
+28 both  'DELETE-FILE M70\K:DATA'''      # a backslash in the name
