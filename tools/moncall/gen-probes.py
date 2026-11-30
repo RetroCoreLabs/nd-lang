@@ -17,19 +17,26 @@ The YAML is read with the helpers of ndmonlib's own generator (tools/gen_mon_cal
 error type and its register names), so the two read the block the same way. As there, only the
 forms below are known; anything else stops this program with the file and the field named:
 
-  nd500 params: pass address, kind int32 (an INTEGER of the probe); io I, O or IO
+  nd500 params: pass address, kind int32 (an INTEGER of the probe); io I, O or IO;
+                kind descriptor, io I: a text, a BYTES parameter given the case's literal 'ABC';
+                kind buffer, io I, bytes N: an INTEGER2 ARRAY of N/2 words filled with the case's
+                words, passed as its first element
   nd500 return: form k_flag
   nd500 result: one, reg W1, when success: passed as one more INTEGER after the call's own
                 parameters, where #MON_P stores W1 (see gen_nd500)
   nd100 params: loc reg, kind int16, one register of A D T X; or loc list, kind int16, with
                 list_reg one of A D T X: the register holds the address of a list of addresses,
                 one per parameter, each pointing to a word with the value (the MAC example's
-                PAR, DEVNO form)
+                PAR, DEVNO form); or loc reg_addr, one register, kind text (the MAC literal
+                'ABC', which ends with the apostrophe) or kind buffer with bytes N (N/2 words):
+                the register holds the address of the text or the words, kept behind the case
   nd100 return: form skip_on_ok, none or no_return (the probe has both return paths either way, so it
                 shows whether the call skips)
 
 An ND-500 output parameter (io O or IO) is set to the case's value before the call, and printed
 after it on both returns, so a value the call did not write shows as the value it was given.
+A case value is a number (decimal, or octal with B), a text 'ABC' ('' inside for an apostrophe), or a
+buffer: words separated by commas, COUNT*VALUE for a run (8*0, 177777B,7*0).
 A value written with a T in front (T123456B) marks the output as machine-dependent
 (docs/plan-moncall-tests.md section 4.2): the probe prints T when the call changed it and the
 octal value when it did not, so whether it was written is still compared.
@@ -67,6 +74,25 @@ GenError = ndgen.GenError
 
 
 def parse_value(text, where):
+    # a text: 'ABC', '' inside for one apostrophe (the PLANC form, kept as written for PLANC;
+    # the MAC side is made in gen_nd100). No % and no & inside: PLANC reads them as a comment
+    # and a continuation even in a string (src/fe/lexer.c, lex_string).
+    if text.startswith("'"):
+        inner = text[1:-1]
+        need(len(text) >= 2 and text.endswith("'") and "'" not in inner.replace("''", ""), where,
+             f"text {text!r}: an apostrophe inside is written ''")
+        need("%" not in inner and "&" not in inner, where, f"text {text!r}: no % or & in a text")
+        return ("S", inner)
+    # a buffer: words separated by commas, each a value or COUNT*VALUE (8*0 = eight zero words)
+    if "," in text or "*" in text:
+        words = []
+        for item in text.split(","):
+            count, _, val = item.rpartition("*")
+            v = parse_value(val, where)
+            need(isinstance(v, int) and -0o100000 <= v <= 0o177777, where, f"buffer word {val!r} is not 16 bits")
+            need(count == "" or count.isdigit(), where, f"buffer count {count!r}")
+            words += [v & 0o177777] * (int(count) if count else 1)
+        return ("W", words)
     if text.startswith("T"):
         return ("T", parse_value(text[1:], where))
     m = re.fullmatch(r"(-?)([0-7]+)B", text)
@@ -80,8 +106,12 @@ def parse_value(text, where):
 def load_cases(path, nparams):
     cases = []
     for lineno, raw in enumerate(open(path, encoding="utf-8"), 1):
-        text, _, note = raw.partition("#")
-        f = text.split()
+        # a text value may hold spaces and # ('A B'), so the line is split by its tokens
+        tokens = re.findall(r"'(?:[^']|'')*'|#.*|\S+", raw.rstrip("\n"))
+        note = ""
+        if tokens and tokens[-1].startswith("#"):
+            note = tokens.pop()[1:]
+        f = tokens
         if not f:
             continue
         where = f"{os.path.relpath(path, REPO)}:{lineno}"
@@ -120,10 +150,33 @@ def gen_nd500(octal, where, data, cases):
     for i, p in enumerate(params):
         w = f"{where} calling.nd500.params[{i}]"
         need(p["index"] == i, w, "index out of order")
-        need(p.get("pass") == "address" and p.get("kind") == "int32", w,
+        need(p.get("pass") == "address" and p.get("kind") in ("int32", "descriptor", "buffer"), w,
              f"form pass {p.get('pass')} kind {p.get('kind')} is not known to gen-probes.py")
         need(p.get("io", "I") in ("I", "O", "IO"), w, f"io {p.get('io')} is not known to gen-probes.py")
+        need(p.get("kind") == "int32" or p.get("io", "I") == "I", w,
+             f"kind {p.get('kind')} io {p.get('io')} is not known to gen-probes.py (input only)")
+        need(p.get("kind") != "buffer" or (isinstance(p.get("bytes"), int) and p["bytes"] % 2 == 0), w,
+             "a buffer needs an even bytes:")
         need(p["name"] == names[i], w, f"{p['name']} is not parameter {i} ({names[i]})")
+    # A descriptor parameter (a text) is a BYTES parameter of mcall, given the case's literal:
+    # PLANC-500 hands MONITOR_CALL the BYTES as it hands any BYTES (tests/oracle/be/BE29,
+    # MONITOR_CALL('OutMessage', msg)). A buffer is a global INTEGER2 ARRAY b<i>, filled with the
+    # case's words before the call and passed as its first element, the form of the manual's
+    # PLANC example (Table(0)).
+    kinds = [p.get("kind") for p in params]
+    for c in cases:
+        if c["cpus"] == "100":
+            continue
+        for i, k in enumerate(kinds):
+            v = c["vals"][i]
+            cw = f"M{octal}.cases case {c['num']}"
+            if k == "descriptor":
+                need(isinstance(v, tuple) and v[0] == "S", cw, f"{names[i]}: a text 'ABC' is wanted")
+            elif k == "buffer":
+                need(isinstance(v, tuple) and v[0] == "W" and len(v[1]) == params[i]["bytes"] // 2, cw,
+                     f"{names[i]}: {params[i]['bytes'] // 2} words are wanted")
+            else:
+                need(not (isinstance(v, tuple) and v[0] in ("S", "W")), cw, f"{names[i]}: a number is wanted")
     need(blk["return"].get("form") == "k_flag", f"{where} calling.nd500.return", "form is not k_flag")
     n = len(params)
     outs = [i for i, p in enumerate(params) if p.get("io", "I") in ("O", "IO")]
@@ -143,8 +196,16 @@ def gen_nd500(octal, where, data, cases):
         params.append({"name": r["name"], "index": n, "io": "O"})
         outs.append(n)
         n += 1
-    ps = ", ".join(f"p{i}" for i in range(n))
-    vs = ", ".join(f"v{i}" for i in range(n))
+    kinds = [p.get("kind", "int32") for p in params]
+    # the routine's own parameters: every one but the buffers
+    rp = [i for i in range(n) if kinds[i] != "buffer"]
+    bufs = [i for i in range(n) if kinds[i] == "buffer"]
+    ps = ", ".join(f"p{i}" for i in rp)
+    rtypes = ", ".join("BYTES" if kinds[i] == "descriptor" else "INTEGER" for i in rp)
+    ints = [i for i in rp if kinds[i] == "int32"]
+    # what MONITOR_CALL is given: the INTEGER copy v<i>, the BYTES p<i>, the buffer b<i>(0)
+    vs = ", ".join(f"v{i}" if kinds[i] == "int32" else f"p{i}" if kinds[i] == "descriptor" else f"b{i}(0)"
+                   for i in range(n))
     L = []
     L.append(f"MODULE m{octal.lower()}")
     L.append(f"% GENERATED by tools/moncall/gen-probes.py - do not edit. {octal}B {data['name']}:")
@@ -158,12 +219,15 @@ def gen_nd500(octal, where, data, cases):
     L.append("INTEGER : " + ", ".join(["mr", "mec"] + [f"o{i}" for i in outs]
                                      + [f"s{i}" for i in outs] + [f"t{i}" for i in outs]))
     L.append("BYTES : crlf(0:1)")
+    for i in bufs:
+        L.append(f"INTEGER2 ARRAY : b{i}(0:{params[i]['bytes'] // 2 - 1})")
     L.append("% ---- the call (generated from calling.nd500) ----")
     # a routine with no parameters is written with no list and called by its name alone
     # (the form of tests/oracle/be/AD02.PLNC, ROUTINE VOID,VOID : loc)
-    if n:
-        L.append(f"ROUTINE VOID,VOID ({', '.join(['INTEGER'] * n)}) : mcall({ps})")
-        L.append(f"  INTEGER : {vs}")
+    if rp:
+        L.append(f"ROUTINE VOID,VOID ({rtypes}) : mcall({ps})")
+        if ints:
+            L.append(f"  INTEGER : {', '.join(f'v{i}' for i in ints)}")
     else:
         L.append("ROUTINE VOID,VOID : mcall")
     L.append("  ON ROUTINEERROR DO")
@@ -173,7 +237,10 @@ def gen_nd500(octal, where, data, cases):
         L.append(f"    v{i} =: o{i}")
     L.append("  ENDON")
     for i, p in enumerate(params):
-        L.append(f"  p{i} =: v{i}   % {p['name']}")
+        if kinds[i] == "int32":
+            L.append(f"  p{i} =: v{i}   % {p['name']}")
+        else:
+            L.append(f"  % {'p' if kinds[i] == 'descriptor' else 'b'}{i}: {p['name']} ({kinds[i]})")
     for i in outs:
         L.append(f"  p{i} =: s{i}")
     L.append("  0 =: mr")
@@ -217,7 +284,13 @@ def gen_nd500(octal, where, data, cases):
         L.append(f"% case {c['num']:02d}: {c['note']}")
         for i in outs:
             L.append(f"{1 if isinstance(c['vals'][i], tuple) else 0} =: t{i}")
-        L.append(f"mcall({', '.join(plnc_octal(v) for v in c['vals'])})" if n else "mcall")
+        for i in bufs:
+            for j, wv in enumerate(c["vals"][i][1]):
+                # an INTEGER2 takes -32768 to 32767: a word from 100000B is written negative
+                L.append(f"{plnc_octal(wv - 0o200000 if wv >= 0o100000 else wv)} =: b{i}({j})")
+        args = ", ".join(f"'{c['vals'][i][1]}'" if kinds[i] == "descriptor" else plnc_octal(c["vals"][i])
+                         for i in rp)
+        L.append(f"mcall({args})" if rp else "mcall")
         L.append(f"rep({c['num']})")
     L.append("MONITOR_CALL(0B)")
     L.append("ENDROUTINE")
@@ -349,12 +422,24 @@ def gen_nd100(octal, where, data, cases):
             need(p.get("index") == len(lst), w, "list index out of order")
             lst.append((names.index(p["name"]), p["name"]))
             continue
+        if p.get("loc") == "reg_addr":
+            # a register with the address of the text or the buffer, which the probe keeps
+            # behind the case: a text as the MAC literal 'ABC' (MAC packs the closing apostrophe
+            # too, ND-60.096.01 sec 3.2.3.7, src/mac/src/mac_stmt.c), a buffer as its words
+            need(p.get("kind") in ("text", "buffer") and len(p.get("regs", [])) == 1, w,
+                 f"form loc reg_addr kind {p.get('kind')} is not known to gen-probes.py")
+            reg = p["regs"][0]
+            need(reg in ("A", "D", "T", "X") and reg != list_reg, w, f"register {reg} is not known to gen-probes.py")
+            need(p["kind"] == "text" or (isinstance(p.get("bytes"), int) and p["bytes"] % 2 == 0), w,
+                 "a buffer needs an even bytes:")
+            loads.append((names.index(p["name"]), reg, p["name"], p["kind"], p.get("bytes")))
+            continue
         need(p.get("loc") == "reg" and p.get("kind") == "int16" and len(p.get("regs", [])) == 1, w,
              f"form loc {p.get('loc')} kind {p.get('kind')} is not known to gen-probes.py")
         reg = p["regs"][0]
         need(reg in ("A", "D", "T", "X"), w, f"register {reg} is not known to gen-probes.py")
         need(reg != list_reg, w, f"register {reg} is also the list register")
-        loads.append((names.index(p["name"]), reg, p["name"]))
+        loads.append((names.index(p["name"]), reg, p["name"], "int16", None))
     need(not list_reg or lst, f"{where} calling.nd100", "list_reg with no loc: list parameter")
     need(blk["return"].get("form") in ("skip_on_ok", "none", "no_return"), f"{where} calling.nd100.return",
          f"form {blk['return'].get('form')} is not known to gen-probes.py")
@@ -371,13 +456,34 @@ def gen_nd100(octal, where, data, cases):
         nxt = f"C{k + 1:02d}" if k + 1 < len(run) else "CEND"
         out += f"% ---- case {c['num']:02d}: {c['note']}\n"
         first = True
-        for idx, reg, name in loads:
+        data = ""
+        for idx, reg, name, kind, nbytes in loads:
             v = c["vals"][idx]
-            need(not isinstance(v, tuple), f"M{octal}.cases case {c['num']}", f"{name}: T is for ND-500 outputs only")
-            need(-0o100000 <= v <= 0o177777, f"M{octal}.cases case {c['num']}", f"{name} {v} is not 16 bits")
+            cw = f"M{octal}.cases case {c['num']}"
             lab = f"{label}," if first else ""
-            out += f"{lab:<8}LD{reg}     ({v & 0o177777:o}\n"
             first = False
+            if kind == "text":
+                need(isinstance(v, tuple) and v[0] == "S", cw, f"{name}: a text 'ABC' is wanted")
+                # MAC ends every text literal with the apostrophe, and reads none inside one:
+                # so a text whose one apostrophe is its last character is the literal of what
+                # comes before it, and a text with an apostrophe anywhere else has no ND-100 form
+                s = v[1].replace("''", "'")
+                if s.endswith("'"):
+                    s = s[:-1]
+                need("'" not in s, cw, f"{name}: an apostrophe that is not the last character has no MAC form")
+                out += f"{lab:<8}LD{reg}     (D{k:02d}{idx}\n"
+                data += f"{'D%02d%d,' % (k, idx):<8}'{s}'\n"
+                continue
+            if kind == "buffer":
+                need(isinstance(v, tuple) and v[0] == "W" and len(v[1]) == nbytes // 2, cw,
+                     f"{name}: {nbytes // 2} words are wanted")
+                out += f"{lab:<8}LD{reg}     (D{k:02d}{idx}\n"
+                for j, wv in enumerate(v[1]):
+                    data += f"{('D%02d%d,' % (k, idx)) if j == 0 else '':<8}{wv:o}\n"
+                continue
+            need(not isinstance(v, tuple), cw, f"{name}: T, a text or a buffer is not a number")
+            need(-0o100000 <= v <= 0o177777, cw, f"{name} {v} is not 16 bits")
+            out += f"{lab:<8}LD{reg}     ({v & 0o177777:o}\n"
         if lst:
             lab = f"{label}," if first else ""
             out += f"{lab:<8}LD{list_reg}     (P{k:02d}\n"
@@ -391,6 +497,8 @@ def gen_nd100(octal, where, data, cases):
         out += f"        SAA     {0o60 + c['num'] % 10:o}\n"
         out += "        JPL I   (REP\n"
         out += f"        JMP     {nxt}\n"
+        if data:
+            out += f"% the texts and buffers of case {c['num']:02d}\n" + data
         if lst:
             out += f"% the parameter list of case {c['num']:02d}: one address per parameter\n"
             for j, (idx, name) in enumerate(lst):

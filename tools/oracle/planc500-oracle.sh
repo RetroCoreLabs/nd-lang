@@ -138,7 +138,23 @@ run_shell() {
     # into the log: they are not what the program printed, and they used to land inside a
     # line of its output when it trapped (BE41, 2026-10-15).
     timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" ${TRACEF:+--trace-file "$TRACEF.$(basename $1 .log)"} 2> "$1.err" \
-        | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
+        | sed -u -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
+}
+
+# Types the shell's closing EXIT only after the program has ended. $1 = the log run_shell writes.
+# Typed together with the program name, EXIT and its line end waited on the console while the
+# program ran, and a call that counts what is typed ahead (66B) counted those five bytes, where
+# SINTRAN III's operator had typed nothing (BUGS.md P9). sed -u above writes the log line by line
+# and nd500x flushes every shell line, so the wait sees "-- program exited" when it is printed.
+# It stops waiting after ORACLE_TIMEOUT seconds; timeout has ended nd500x by then in any case.
+exit_after_program() {
+    local waited=0
+    while ! grep -q '^-- program exited' "$1" 2>/dev/null; do
+        [ "$waited" -ge $((ORACLE_TIMEOUT * 10)) ] && break
+        sleep 0.1
+        waited=$((waited + 1))
+    done
+    printf 'EXIT\n'
 }
 
 : > "$OUT/summary.txt"
@@ -200,7 +216,8 @@ fi
 
 # 4. Run. Everything between "-- NAME placed" and "-- program exited" is the program's own output.
 if [ "$status" -eq 0 ]; then
-    { printf '%s\n' "$NAME"; [ -n "$ORACLE_INPUT" ] && printf '%s\n' "$ORACLE_INPUT"; printf 'EXIT\n'; } \
+    : > "$OUT/run.log"
+    { printf '%s\n' "$NAME"; [ -n "$ORACLE_INPUT" ] && printf '%s\n' "$ORACLE_INPUT"; exit_after_program "$OUT/run.log"; } \
         | run_shell "$OUT/run.log"
     awk -v name="$NAME" '
         $0 ~ "^-- " name " placed" { on=1; next }
@@ -212,6 +229,14 @@ if [ "$status" -eq 0 ]; then
             sub(/\[STOP\] .*$/, "")
         }
         on { print }' "$OUT/run.log" > "$OUT/output.txt"
+    # The files the program made, named NAME-<something> (the rule of the monitor-call probes,
+    # docs/plan-moncall-tests.md 3.3), kept in OUT/files before the private root is removed,
+    # so tools/moncall/run-nd500.sh can compare them with the golden's NAME.files.
+    rm -rf "$OUT/files"
+    for f in "$USERDIR/$NAME"-*; do
+        [ -f "$f" ] || continue
+        mkdir -p "$OUT/files" && cp -p "$f" "$OUT/files/"
+    done
     if grep -q -E 'TRAP|protection violation' "$OUT/run.log.err" "$OUT/run.log" 2>/dev/null; then
         # The program stopped on a trap (a protect violation: a read outside its domain,
         # as SINTRAN III stops it; BUGS.md H18). What it printed up to there is its output.
@@ -221,6 +246,12 @@ if [ "$status" -eq 0 ]; then
         # linked without the PLANC library, as with a SINTRAN_ROOT whose LINKER-AUTO-PLNC job
         # does not load it). "-- program exited" follows that stop too, so it is no clean exit.
         echo "run: failed ($(grep -o -m1 '\[STOP\] Invalid instruction[^(]*' "$OUT/run.log"))" >> "$OUT/summary.txt"; status=1
+    elif grep -q '\[STOP\] MON halt: ' "$OUT/run.log"; then
+        # A monitor call stopped the program by name: ndmonlib does not carry out that form,
+        # because what SINTRAN III does with it was never measured. nd500x prints the reason
+        # for every halt but the program's own end (MON 0B); "-- program exited" follows it,
+        # so it is no clean exit either.
+        echo "run: stopped ($(grep -o -m1 '\[STOP\] MON halt: .*' "$OUT/run.log" | cut -c1-200))" >> "$OUT/summary.txt"; status=1
     elif grep -q '^-- program exited' "$OUT/run.log"; then
         echo "run: ok ($(grep -oE '[0-9]+ instructions' "$OUT/run.log" | head -1))" >> "$OUT/summary.txt"
     else

@@ -1,7 +1,7 @@
 # Plan: tests for every SINTRAN III monitor call, on four lanes
 
-Outstanding work only. Next: T2 batch 4 - the buffer and descriptor forms in gen-probes.py, then
-3B and 32B (section 6, "T2 left").
+Outstanding work only. Next: T2 batch 5 - 50B and 221B (the first probes that open and write
+files), then FILESIZE on a written file (section 6, "T2 left").
 
 This plan is the test side of `docs/plan-monitor-calls.md` (its step M7). It says how each monitor
 call is measured on SINTRAN III, how the answer is kept, and how the same probe is checked on the
@@ -19,8 +19,8 @@ What exists (T1, 2026-11-30): `tools/moncall/gen-probes.py` (the generator), `te
 `tests/moncall/golden/` (saved by `tools/moncall/save-goldens.sh`), `tools/moncall/run-host.sh`
 and `run-nd500.sh`, the ctest tests `moncall_gen`, `moncall_host`, `moncall_nd500`
 (`tests/moncall/CMakeLists.txt`). Measured end to end, equal on lanes 3a and 4: 2B
-(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 to 3: 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 1B (errors), 0B, 62B, 76B
-(`docs/measurements/moncall-t2-2026-11-30.md`).
+(`docs/measurements/moncall-t1-2b-2026-11-30.md`); T2 batches 1 to 4: 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 1B (errors), 0B, 62B, 76B, 3B, 32B,
+70B (`docs/measurements/moncall-t2-2026-11-30.md`).
 
 ## 1. The four lanes
 
@@ -66,8 +66,8 @@ Owner decision 2026-11-30: the calling part is generated, the cases are written 
   `skip_on_ok` or `none`. A case value `T<n>`
   marks an ND-500 output as machine-dependent (printed `T` when written). Any other form stops it
   with the file and the field named. A form is added when the first call that needs it is probed
-  (still to add: descriptors, buffers, `reg_addr` text; W1 results and `no_return` came with 66B and 0B),
-  never guessed.
+  (texts, buffers and `reg_addr` came with 3B, 32B and 70B; still to add: output texts such as
+  214B's, `reg_field`), never guessed.
 - `moncall_gen` (ctest) fails when a probe on disk is not what the generator writes today.
 - A call without a `calling:` block gets its block in NDInsight first (owned by the ndmonlib work,
   plan-monitor-calls.md M5); until then no probe.
@@ -127,9 +127,8 @@ Batching rules:
   `tests/oracle`), with `M<octal>.src` naming the run (date, pack MD5, nd-lang commit). ndmonlib's
   own unit tests copy the cases they need.
 - `M<octal>.files/`: the files the probe made, taken off the run's pack with `ndtool` by
-  `save-goldens.sh`. A probe names every file it makes `M<octal>-<something>`. Not used yet (no
-  probe so far makes a file); the lanes 3a and 4 runners do not compare files yet - to add with
-  the first probe that makes one (50B, 221B).
+  `save-goldens.sh`. A probe names every file it makes `M<octal>-<something>`. First used by M70;
+  `run-nd500.sh` and `run-host.sh` compare them (`tools/moncall/compare-files.sh`).
 - A golden is made again only by running the script; a change in a golden goes in its own commit
   with the measurement note that explains it.
 - Every new finding goes into the YAML `calling: ... measured:` list with the golden as evidence
@@ -202,21 +201,21 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 | T6 | build all: an RT test program and the missing devices in nd100x, then every call of section 5 measured in full | about 140 | about 150 | weeks; see below |
 
-### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B; 1B error cases)
+### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B, 3B, 32B, 70B; 1B error cases)
 
-- [ ] **3B SetEcho** (a table buffer), **32B OutMessage** (a descriptor on the ND-500, text in X on
-      the ND-100): gen-probes.py forms for buffers and descriptors first.
-- [ ] **moncall_nd500 M66 red** (BUGS.md P9): the lane-3a runner types `EXIT` ahead, 66B counts
-      it. Send `EXIT` only after the program ends.
-- [ ] **1B InByte with input:** device 1 and 0 need the runner to type ahead (the error cases are
-      done, batch 3).
-- [ ] **66B ND-100 register:** every case skipped with 0 whatever A held; T held 1 throughout.
-      A probe with T set to other devices settles whether the device is in A or T (ndmonlib
-      BUGS.md M18).
-- [ ] **50B, 221B, 43B with a file:** descriptors; the first probes that make files
-      (`M<n>-...`), so the lanes 3a and 4 file comparison comes with them.
-- [ ] **214B, 44B, 70B, 100B, 151B, 267B, 330B** as the plan's order; 44B, 151B, 267B, 330B are
-      not in ndmonlib (BUGS.md M12) and stay red or NOT RUN with an entry until measured.
+- [ ] **M70 case 05 red on lanes 3a and 4** (ndmonlib BUGS.md M22): a command that does not exist
+      is 174B under SINTRAN III; ndmonlib stops by name on every command but CREATE-FILE, as it
+      has no command table. `moncall_nd500` and `moncall_host` fail on it until then.
+- [ ] **1B InByte with input:** device 1 and 0 need the lane-2 runner to type ahead (the error
+      cases are done, batch 3); lane 3a has `ORACLE_INPUT`.
+- [ ] **50B, 221B, 43B with a file:** the first probes that open and write files. 50B's ND-100
+      FileType is a text in A (`reg_addr`), its FileNo comes back in A.
+- [ ] **214B, 44B, 100B, 151B, 267B, 330B** as the plan's order; 214B needs an output text form
+      (`io: O`) and `reg_field` (two bytes of X) in gen-probes.py; 44B, 151B, 267B, 330B are not
+      in ndmonlib (BUGS.md M12) and stay red or NOT RUN with an entry until measured.
+- [ ] **Lane-2 boot fault:** two ND-500 boots of the day stopped at `Error in Nucleus
+      initialisation` when the ND-5000 monitor started (moncalls-m10 section 2; moncall-t2 batch
+      4). Cause not known; the runners fail such a run, they do not hide it.
 - [ ] **The ND-100 answers** of batches 1 to 3 (ndmonlib BUGS.md M15, M17, M18) wait for lane 3b.
 - [ ] **FILESIZE (62B) on a file the program wrote** (ndmonlib BUGS.md M16: 1556 after records 1
       and 3, 0 after a sequential open, where ndmonlib gives 2048): needs a probe that opens

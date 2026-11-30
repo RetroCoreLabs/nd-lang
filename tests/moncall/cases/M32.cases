@@ -1,0 +1,15 @@
+# Test cases of 32B OutMessage (SINTRAN III Monitor Calls ND-860228.2 EN, page 379). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M32.PLNC and
+# tests/moncall/nd100/M32.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters: (Message). A text is written 'ABC'.
+# Everything after # is the note printed into the probe.
+# The manual: the text is written to the user's terminal, at most 512 characters; no error of its
+# own ("Standard Error Code"). On the ND-100 the text is the MAC literal, which ends with the
+# apostrophe (MAC packs it too); on the ND-500 a BYTES of PLANC-500, given as PLANC gives it.
+1  both  'HELLO'      # good input: a plain text
+2  both  'A'          # one character
+3  both  'AB CD EF'   # a text with spaces
+4  both  'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'   # 72 characters
+5  100   ''           # the empty text: only the closing apostrophe

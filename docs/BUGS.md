@@ -5398,7 +5398,7 @@ In one `ctest -R "e2e_host|tutorial|e2e_nd500"` run, while other emulator runs l
 `ASJ09.s` assembled with nd500-as (exit 0), and `ctest -R "^e2e_nd500$"` alone passed 757 of 757.
 The message nd500-as printed in the failing run was not kept, so the cause is not known.
 
-## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (OPEN, found 2026-11-30)
+## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (FIXED 2026-11-30)
 
 Lane 3a (`tools/moncall/run-nd500.sh`, nd500x with ndmonlib ee032b0) prints `01 N 0 5` for 66B
 on the own terminal, where SINTRAN III gave `01 N 0 0` (nothing typed ahead; golden
@@ -5408,3 +5408,9 @@ name and then `EXIT` on the same standard input before the program runs, so the 
 the runner's `printf 'EXIT\n'`; not traced). The fault is in the runner, not in ndmonlib: it
 types ahead what SINTRAN III's operator did not. Fix: give the runner a way to send `EXIT`
 only after the program has ended. Until then `moncall_nd500` is red on M66 (12 of 13 equal).
+
+Fixed in the runner: `planc500-oracle.sh` types the program name (and `ORACLE_INPUT`, the input a
+probe asks for) at once, and the closing `EXIT` only when its run log shows `-- program exited`
+(`exit_after_program`; the log is written line by line with `sed -u`, nd500x flushes each shell
+line). Measured: the same M66 probe gives `01 N 0 5` with the runner of the commit before and
+`01 N 0 0`, equal to the golden, with the new one. ndmonlib is not changed.

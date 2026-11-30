@@ -50,12 +50,19 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     if [ $rc -ne 0 ]; then
         echo "FAIL $name: the program ended with status $rc"; fail=1; continue
     fi
-    if cmp -s "$w/printed.txt" "$GOLD/$name.out"; then
-        echo "PASS $name"
-    else
+    # the files the program made: NAME-<something> in the user's folder of the root
+    mkdir -p "$w/files"
+    for f in "$w/run/LANE2/$name"-*; do
+        [ -f "$f" ] && cp -p "$f" "$w/files/"
+    done
+    if ! cmp -s "$w/printed.txt" "$GOLD/$name.out"; then
         echo "FAIL $name: differs from SINTRAN III (golden first):"
         diff "$GOLD/$name.out" "$w/printed.txt"
         fail=1
+    elif ! "$REPO/tools/moncall/compare-files.sh" "$GOLD/$name.files" "$w/files" "$name"; then
+        fail=1
+    else
+        echo "PASS $name"
     fi
 done
 [ $n -gt 0 ] || { echo "FAIL: no probes in tests/moncall/nd500"; exit 1; }

@@ -43,12 +43,14 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
         echo "FAIL $name: did not compile, link and run under nd500x:"; cat "$WORK/$name/summary.txt" 2>/dev/null
         fail=1; continue
     fi
-    if cmp -s "$WORK/$name/output.txt" "$GOLD/$name.out"; then
-        echo "PASS $name"
-    else
+    if ! cmp -s "$WORK/$name/output.txt" "$GOLD/$name.out"; then
         echo "FAIL $name: differs from SINTRAN III (golden first):"
         diff "$GOLD/$name.out" "$WORK/$name/output.txt"
         fail=1
+    elif ! "$REPO/tools/moncall/compare-files.sh" "$GOLD/$name.files" "$WORK/$name/files" "$name"; then
+        fail=1
+    else
+        echo "PASS $name"
     fi
 done
 [ $n -gt 0 ] || { echo "FAIL: no probes in tests/moncall/nd500"; exit 1; }
