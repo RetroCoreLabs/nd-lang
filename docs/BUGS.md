@@ -2372,6 +2372,17 @@ under SINTRAN III. 22B and 24B print the text `ABCDEFGH`, 162B prints `ABCDE` an
 on 22B (prints nothing), 24B (prints the descriptor) and 162B (status F8000072H); reported, ndmonlib not
 changed. 122B, 313B and 327B were not run.
 
+**2026-11-30, the rest measured and ndmonlib corrected** (`docs/measurements/moncalls-lane2-2026-11-30.md`,
+probes MC23 and MC24 under SINTRAN III, lane 2): 22B and 24B write min(count, 8) bytes through the
+descriptor; 162B gives status 0 in W1; 122B gives 0 or -1 in W1 and, with WaitFlag 1, no error
+return; 313B's two-argument form is (device, NoUntilBreak) with NoInBuffer in W1; 327B function 3
+writes the full name `(PACK-ONE:USER)NAME:TYPE;1` and an apostrophe through the descriptor. ndmonlib
+commit 51a3e6e answers so (not pushed). **Still open here:** the submodule pointer is not moved, so
+`runtime/planc_mon_ndmon.c` still refuses all seven calls (`not_settled`); taking six of them off
+that list waits for the owner to move the pointer. 214B stays refused: the five-parameter form took
+the error return for every index pair tried (ndmonlib `docs/BUGS.md` M3). Differences left in
+ndmonlib: the 313B break count (M1) and no device list for 122B (M2).
+
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.
@@ -5351,3 +5362,11 @@ program execution". NOT in the manual, so OPEN:
 3. ENTS/ENTSN: that the `>= TOS` test is unsigned is not stated.
 4. ENTM: that the test comes before the old TOS is saved is not stated.
 The code comments in both emulators now quote the manual and name these four as not documented.
+
+## P8 - e2e_nd500: nd500-as failed once on ASJ09 under load, and not when run again (OPEN, found 2026-11-30)
+
+In one `ctest -R "e2e_host|tutorial|e2e_nd500"` run, while other emulator runs loaded the machine
+(three nd100x oracle sessions and a SINTRAN III lane-2 run), e2e_nd500 reported
+`FAILED  ASJ09: nd500-as failed on the text planc wrote` (756 of 757 passed). Right after, the same
+`ASJ09.s` assembled with nd500-as (exit 0), and `ctest -R "^e2e_nd500$"` alone passed 757 of 757.
+The message nd500-as printed in the failing run was not kept, so the cause is not known.

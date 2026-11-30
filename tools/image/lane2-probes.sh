@@ -13,8 +13,10 @@
 #      LINKER-AUTO-PLNC:JOB on user SYSTEM (ndtool -t, 2026-10-14); its PLANC-LIB is the one
 #      of the lane-1 root, byte for byte (MD5). The base pack is only ever read.
 #   2. makes the pack match the lane-1 root (~/npc-oracle-root, user GUEST): puts
-#      MON-CALL-LIB-A00:NRF and MON-CALL-NAMES-A:DATA on user SYSTEM (the base pack has
-#      neither; the MD5 sums are the ones make-nd-planc-img.sh installs), adds the work user
+#      MON-CALL-LIB-A00:NRF and MON-CALL-NAMES-A:DATA on user SYSTEM (since 2026-11-30 the
+#      base pack holds MON-CALL-LIB-A00:NRF, docs/measurements/moncalls-lane2-2026-11-30.md
+#      section 5, and ndtool skips a file that is there; it has no MON-CALL-NAMES-A:DATA;
+#      the MD5 sums are the ones make-nd-planc-img.sh installs), adds the work user
 #      (default LANE2) with GUEST's LINKER-AUTO-PLNC:JOB (SET-ADVANCED-MODE, MON-CALL-LIB-A00
 #      and PLANC-LIB as libraries - the linker reads the job file of the user who runs it
 #      before the one on SYSTEM, and SYSTEM's loads PLANC-LIB alone), the include files of
