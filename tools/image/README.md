@@ -25,6 +25,20 @@ each file comes from: `docs/image/contents.md`. Proof that it works, with the co
 
 All three scripts run on the WSL side (or any Linux with `nd100x` and `ndtool`).
 
+### `files/LINKER-AUTO-PLNC.JOB`
+
+The job file of the work user. It is ours (written for nd-lang by RetroCore Labs), not a Norsk
+Data file. The ND Linker reads the job file of the user who runs it before the one on user
+SYSTEM. This one adds the Monitor Call Package (ND-210913, `(SYSTEM)MON-CALL-LIB-A00`) in front
+of `(SYSTEM)PLANC-LIB`, so a program with `MONITOR_CALL` finds the routine `#MON_P`. Both are
+loaded as libraries: only the modules a program refers to are taken.
+
+The file holds nothing but linker commands. The `%` comment lines it had before are not
+something the real ND Linker can read (found 2026-11-30), so this note is kept here
+instead of in the file. On the pack (`make-nd-planc-img.sh`) and in the private root of
+`tools/oracle/planc500-oracle.sh` it gets CR LF line ends; with LF alone the linker reads the
+job as one line and loads nothing (measured 2026-11-30 with `tests/oracle/be/BE29`).
+
 ## Build
 
 ```

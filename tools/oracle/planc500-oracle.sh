@@ -111,7 +111,10 @@ if [ "$ORACLE_PERSISTENT_ROOT" != 1 ]; then
     JOB_SRC="$SINTRAN_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB"
     [ -f "$JOB_SRC" ] || JOB_SRC="$(dirname "$0")/../image/files/LINKER-AUTO-PLNC.JOB"
     [ -f "$JOB_SRC" ] || die "no LINKER-AUTO-PLNC.JOB to put in the private root"
-    cp "$JOB_SRC" "$PRIVATE_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB" || die "cannot copy the job file"
+    # SINTRAN text has CR LF line ends; with LF alone the ND Linker reads the job as one run-on
+    # line and loads nothing (measured 2026-11-30: link ok, the run of BE29 stopped at PC 0).
+    tr -d "\r" < "$JOB_SRC" | sed "s/\$/\r/" > "$PRIVATE_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB" \
+        || die "cannot copy the job file"
     # The users' directory and user indexes (MON 143B, which PLANC-500 and the linker call):
     # ndmonlib reads them from USER-INDEXES.TXT in the root and stops the call without it.
     if [ -f "$SINTRAN_ROOT/USER-INDEXES.TXT" ]; then

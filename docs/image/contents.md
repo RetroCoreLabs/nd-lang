@@ -90,7 +90,7 @@ repository) name in their `LOAD` lines. The bytes are the vendor's.
 | SINTRAN name | user | bytes | from | what it is |
 |---|---|---|---|---|
 | (the user itself) | PLANC | 3000 pages | `ndtool --useradd` | No password. 2995 pages free after the build |
-| `LINKER-AUTO-PLNC:JOB` | PLANC | 600 | ours | The ND Linker reads the job file of the user who runs it before the one on SYSTEM. This one loads `(SYSTEM)MON-CALL-LIB-A00` and `(SYSTEM)PLANC-LIB`, both as libraries. Ran: step 8 links only because of it |
+| `LINKER-AUTO-PLNC:JOB` | PLANC | 106 | ours | The ND Linker reads the job file of the user who runs it before the one on SYSTEM. This one loads `(SYSTEM)MON-CALL-LIB-A00` and `(SYSTEM)PLANC-LIB`, both as libraries. Ran: step 8 links only because of it |
 | `HELLO100:PLNC` | PLANC | 169 | ours | hello program, even parity, for PLANC-100 |
 | `HELLO500:PLNC` | PLANC | 169 | ours | hello program, no parity, for PLANC-500 |
 | `MCALL100:PLNC`, `MCALL500:PLNC` | PLANC | 209 | ours | a program with two `MONITOR_CALL`s, with and without parity |
