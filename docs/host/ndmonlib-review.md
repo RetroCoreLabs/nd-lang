@@ -515,7 +515,10 @@ With ndmonlib e6c1877 (2026-11-30, its BUGS.md M2 and M8;
 lists SINTRAN III gave; stopped by name outside them), 143B gives the user index of
 USER-INDEXES.TXT in the SINTRAN root (stopped by name for a user not listed), 100B gives 1013B,
 144B and 327B stop by name for the functions not measured, and 320B is registered not
-implemented. The rows of section 3 for these calls are as read on 2026-10-12.
+implemented. With ndmonlib 1cb5aec (`docs/measurements/moncalls-m9-2026-11-30.md`) 144B
+function 0 reads an open file as SINTRAN III does (a byte count, DeviceParam2 an output, the
+measured errors) and 320B gives 153B for one parameter holding 36 (validated). The rows of
+section 3 for these calls are as read on 2026-10-12.
 
 For these, what `#MON_P` hands the monitor and what ndmonlib's handler reads do not fit. One of
 the two is wrong for each call (or the handler was written for callers that do not go through

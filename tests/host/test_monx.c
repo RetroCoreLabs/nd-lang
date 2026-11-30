@@ -92,7 +92,24 @@ static void test_in_buffer_space(void)
     monitor_call(54u, 2u, op);
     CHECK(planc_k == 0);
     CHECK(planc_ld4(CELL(1)) == 3u);
-    typed_at = 1; /* one byte taken: two are left        */
+    /* One byte taken by the program with 1B InByte: two are left. The byte must be taken
+     * through the monitor call, not by moving the test's typing cursor: 66B has already
+     * taken the three bytes into the host's read-ahead buffer (runtime/planc_mon_ndmon.c),
+     * as SINTRAN III holds them in its terminal buffer. SINTRAN III counted 3, then 0
+     * after three 1B calls (probe MC27, docs/measurements/moncalls-lane2-break-2026-11-30.md
+     * section 3b). */
+    {
+        uint32_t in_op[2];
+        in_op[0] = CELL(0);
+        in_op[1] = CELL(2);
+        planc_st4(CELL(2), 0u);
+        monitor_call(1u, 2u, in_op);
+        CHECK(planc_k == 0);
+        /* Bit 7 not checked: SINTRAN III gave the byte with the even-parity bit
+         * (probe MC27), whether that bit came from the emulated terminal was not
+         * measured. */
+        CHECK((planc_ld4(CELL(2)) & 0x7Fu) == (uint32_t)'h');
+    }
     monitor_call(54u, 2u, op);
     CHECK(planc_ld4(CELL(1)) == 2u);
 

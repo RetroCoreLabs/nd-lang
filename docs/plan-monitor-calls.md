@@ -67,9 +67,11 @@ M2 and M3 first; measured and fixed so far: 22B, 24B, 122B, 162B, 313B, 327B fun
 Since ndmonlib e6c1877 (`docs/measurements/moncalls-m8-2026-11-30.md`): 122B answers from the
 measured device lists, 143B gives the user index of USER-INDEXES.TXT in the root, 100B gives
 1013B, 144B and 327B stop by name for the functions not measured, 320B is not implemented.
-Open in ndmonlib: 122B above 1789/1794, where SINTRAN III stops (its BUGS.md M2); 144B function 0,
-which the linker needs and which gave 174B from PLANC; 327B functions 2 and 4; 320B not
-measurable from PLANC (M8); 70B needs a command processor; 214B: the linker command that makes it
+Since ndmonlib 1cb5aec (`docs/measurements/moncalls-m9-2026-11-30.md`): 144B function 0 reads
+as SINTRAN III does (byte count, DeviceParam2 an output, the errors measured), 320B gives 153B
+for the form the ND tools use.
+Open in ndmonlib: 122B above 1789/1794, where SINTRAN III stops (its BUGS.md M2); 144B 174B in
+MC31 not explained; 327B functions 2 and 4 (M8); 70B needs a command processor; 214B: the linker command that makes it
 is not found. M4 to M7 (the nd100x side) follow
 right after M3. The owner moved them forward on 2026-11-30, so they no longer wait for PLANC to be validated.
 The SINTRAN III runs use a private copy of ND5000.IMG.

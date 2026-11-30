@@ -146,9 +146,16 @@ static void test_registry(void)
     /* ndmonlib 430df6d: 214B GetUserName and 67B OutBufferSpace went from in progress to
      * not implemented (their answers were made up: ndmonlib BUGS.md M3,
      * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md section 4). */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 45);
+    /* ndmonlib 1cb5aec: 320B UELogin went from not implemented to validated: one
+     * parameter holding 36 gives 153B, any other form stops by name (probe MC36,
+     * docs/measurements/moncalls-m9-2026-11-30.md section 3). Read for the host: it reads
+     * one parameter word and needs nothing a native program lacks; from PLANC #MON_P does
+     * not reach it (-2, MC31). 144B function 0 (still in progress) reads an open file
+     * through the file table and writes DeviceParam2, which #MON_P hands over as an
+     * address like every other parameter. */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 46);
     CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 19);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 170);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 169);
 }
 
 /* An integer in, an integer out. */
