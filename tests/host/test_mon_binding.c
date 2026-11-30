@@ -274,15 +274,18 @@ static void test_errors(void)
     op[1] = CELL(1);
     planc_st4(CELL(1), 'A');
 
-    planc_st4(CELL(0), 1000u); /* no terminal, no file, no character device    */
+    /* SINTRAN III answers both with 123B Not open for sequential write: 777B and a file
+     * number nobody opened (101B), from both CPUs (probes MONP1, MONP4, MC47, MC48;
+     * docs/measurements/moncalls-m10b-errors-2026-11-30.md, ndmonlib BUGS.md M10). */
+    planc_st4(CELL(0), 0777u); /* no terminal, no file, no character device    */
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 24u); /* 30B No such device name                      */
+    CHECK(planc_w1 == 0123u); /* 123B Not open for sequential write         */
 
     planc_st4(CELL(0), 70u); /* file number 106B, which nobody opened        */
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 90u); /* 132B No file opened with this number         */
+    CHECK(planc_w1 == 0123u); /* 123B Not open for sequential write         */
 
     /* a call the table of #MON_P marks as not to be made (5B, ReadScratchFile): the
      * real routine gives 76B without calling the monitor */
@@ -761,7 +764,7 @@ static void test_start_and_stop(void)
     CHECK(mon_get_total_count() == 234);
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 90u); /* 132B No file opened with this number         */
+    CHECK(planc_w1 == 0123u); /* 123B: 2B to a file not open (probe MONP4)  */
     remove(path);
 }
 
