@@ -129,6 +129,7 @@ SECTIONS = [
         "docs/TODO.md",
         "docs/PLAN.md",
         "docs/plan-npl-mac-editor.md",
+        "docs/plan-monitor-calls.md",
         "docs/BUGS.md",
         "docs/task-queue.md",
         "docs/repo-hygiene.md",
