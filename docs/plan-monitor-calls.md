@@ -60,6 +60,7 @@ emulators and for native programs.
       SINTRAN. The owner has allowed the work in nd100x: commit there, push only when he says.
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
+      Test plan: `docs/plan-moncall-tests.md`.
 
 ## Order
 
