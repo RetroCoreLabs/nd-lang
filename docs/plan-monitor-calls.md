@@ -58,9 +58,15 @@ emulators and for native programs.
       differences with the handlers). Open: what 140002B from 162B on the ND-100 means; an ND-100 probe
       per new block; moving the other handlers one call at a time.
       Design and steps: `docs/design-nd100-monitor-frontend.md` sections 4.2 and 5.
-- [ ] **M6 nd100x uses ndmonlib:** its MON instruction goes through the M5 binding in place of the
-      debugging shim. Then add a console mode like `nd500x --monitor`, which runs an ND-100 program with no
-      SINTRAN. The owner has allowed the work in nd100x: commit there, push only when he says.
+- [ ] **M6 nd100x uses ndmonlib, in shell mode only:** normal nd100x execution (SINTRAN booted from disk)
+      NEVER runs emulated monitor calls; the MON instruction goes to SINTRAN as on the real machine. Only
+      `nd100x --shell` (alias `--monitor`, can be combined with `--telnet`), which runs an ND-100 program
+      with no SINTRAN, sends MON through the M5 binding to ndmonlib (owner 2026-11-30). Copy how nd500x does
+      it (`src/frontend/nd500x/nd500x.c`: `monitor_mode`, the ini keys `monitor` and `telnet-port`, the
+      SINTRAN-style `@` prompt) and add a start script for the ND-100 like the owner's ND-500 one
+      (run_500.sh: cd into the users root, `--monitor --config <root>/nd500x.ini [--telnet=<port>]`).
+      nd100x already parses `--monitor`/`--shell`/`--telnet` (`src/frontend/nd100x/config.c`). The owner
+      has allowed the work in nd100x: commit there, push only when he says.
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
       Test plan: `docs/plan-moncall-tests.md`.
