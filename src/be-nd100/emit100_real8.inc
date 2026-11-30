@@ -590,7 +590,9 @@ static void r8_forget(emitter *em)
  * The other forms were not measured. */
 static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
 {
-    int32_t k;
+    /* Set to 0 so GCC -O3 does not report "may be used uninitialized": k is only read when
+     * r8_elem_const returned true, and then it has always been written. */
+    int32_t k = 0;
     int is_k = r8_elem_const(p, &k);
     if (r8_is_pelem(p))
     {
