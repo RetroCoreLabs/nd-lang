@@ -21,6 +21,8 @@ __pycache__/
 
 # Instructions for AI sessions on this machine; kept out of the repository.
 /CLAUDE.md
+# Session files and skills for AI sessions; skills live in the central skills repository.
+/.claude/
 
 # The documentation site, written by tools/gen_docs_site.py.
 /build-site/
