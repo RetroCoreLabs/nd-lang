@@ -1,0 +1,24 @@
+MODULE assembly
+% D registers with the operators, no data-element named R
+INTEGER ARRAY : stack(0:300)
+REAL8 : q, s, t
+PROGRAM : main
+  INISTACK stack
+  1.5 =: q
+  2.25 =: s
+$* D1 := q
+$* D1 + s
+$* D1 =: t
+  OUTPUT(1,'F8.3',t)
+$* D2 := s
+$* D2 * q
+$* D2 - q
+$* D2 / s
+$* D2 =: t
+  OUTPUT(1,'F8.3',t)
+$* D3 := D2
+$* D3 + D2
+$* D3 =: t
+  OUTPUT(1,'F8.3',t) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

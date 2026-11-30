@@ -907,6 +907,8 @@ ASL01 mon+planc ASL01
 ASL02 mon+planc ASL02
 RK19 mon+planc RK19
 RK20 mon+planc RK20
+RK21 mon+planc RK21
+RK22 mon+planc RK22
 NH01 mon+planc NH01
 NH02 mon+planc NH02
 NH04 mon+planc NH04
@@ -926,6 +928,8 @@ ASP02 mon+planc ASP02
 ASP03 mon+planc ASP03
 ASP04 mon+planc ASP04
 ASP05 mon+planc ASP05
+ASP12 mon+planc ASP12
+ASP13 mon+planc ASP13
 RAR1 mon+planc RAR1
 RAR2 mon+planc RAR2
 RAR3 mon+planc RAR3

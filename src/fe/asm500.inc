@@ -47,7 +47,7 @@
  *
  * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
- * registers with the operators, the special registers, a number as a place that is written to,
+ * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers, a number as a place that is written to,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
@@ -391,6 +391,69 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     return 0;
 }
 
+/*
+ * "Fn OP operand" and "Dn OP operand" (probes tests/oracle/pre ASP12, ASP13)
+ *
+ * Rule: OP is := =: + - * /; the operand is a data-element (REAL for F, REAL8 for D: the
+ *   lowering checks the type) or, with := and +, a register of the same letter (F3 := F2,
+ *   D3 + D2). Written to the assembler as it stands: "f1 + %1", "d3 := r2".
+ * Evidence: ASP12 lines 9 to 11, 13 to 17, 19 to 21 (F, REAL); ASP13 the same lines (D,
+ *   REAL8); both run on nd500x and print 3.750 0.833 1.667 as the real build does.
+ * Limit: a number as the operand, AND OR XOR, a register with * - / or =:, a register of
+ *   another letter, a data-element of another type - not measured, refused by name. A
+ *   data-element named R (ASP06, ASP07) is SYNTAX ERROR IN GENERAL OPERAND on the real
+ *   compiler wherever it is the operand (the name is read as the register R); ours refuses such a line
+ *   by name.
+ */
+static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, const char *r)
+{
+    const char *e = c->e;
+    char opn[4];
+    char buf[160];
+    a5_operand op[1];
+    size_t k;
+    int rc;
+    if (r < e && (*r == '+' || *r == '-' || *r == '*' || *r == '/'))
+    {
+        opn[0] = *r++;
+        opn[1] = 0;
+    }
+    else if (r + 1 < e && ((r[0] == ':' && r[1] == '=') || (r[0] == '=' && r[1] == ':')))
+    {
+        opn[0] = r[0];
+        opn[1] = r[1];
+        opn[2] = 0;
+        r += 2;
+    }
+    else
+    {
+        return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+    }
+    rc = a5_operand_parse(c->p, c->t, a5_skip(r, e), e, &op[0]);
+    if (rc)
+    {
+        return rc;
+    }
+    if (op[0].kind == A5_REG)
+    {
+        if (op[0].letter != letter || (strcmp(opn, ":=") != 0 && strcmp(opn, "+") != 0))
+        {
+            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+        }
+    }
+    else if (op[0].kind != A5_NAME || strcmp(op[0].sym->name, "R") == 0)
+    {
+        return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+    }
+    for (k = 0; k < n1; k++)
+    {
+        w1[k] = (char)(w1[k] | 0x20);
+    }
+    snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
+    add(c->p, c->line, a5_node(c->p, buf, op, 1));
+    return 0;
+}
+
 /* Instructions of one word that take no operand (each given with an operand is TOO MANY
  * OPERANDS on the real compiler: probes of docs/measurements/inline-asm500-2026-10-21.md). */
 static const char *const a5_noarg_words[] = {
@@ -693,9 +756,13 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     {
         return a5_register_form(&ctx, w1, n1, size, r);
     }
+    if (letter == A5L_F || letter == A5L_D)
+    {
+        return a5_float_form(&ctx, w1, n1, letter, r);
+    }
     if (letter)
     {
-        return a5_refused(p, t, A1_NOT_MEASURED); /* F1, D1 with an operator: not built */
+        return a5_refused(p, t, A1_NOT_MEASURED);
     }
 
     /* W | H | BY | F | D  WORD  operands, also glued: WSTZ n */

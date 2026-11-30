@@ -145,9 +145,9 @@ division by zero, overflow, underflow and the whole-number test on the cut word,
 A relation between two literals is `F COMP2 const,const` (not folded). Also built: `:=:` with the left
 value in no register (RX06, RX08, RX10, RX11: below), REAL and REAL8 components of records of every
 place (RC20 to RC23, also INPUT into them), REAL through STANDARD routines (RS30: an address, no
-conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). **Open, by name,
-with the real results kept (unmanifested):** `REAL PRECISION (v)` and `REAL PRECISION (1.5)`: the
-real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the cross-type
+conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). `REAL PRECISION (v)` and
+`REAL PRECISION (1.5)`: the cascade of 7 messages of the real compiler is given by ours too (RD51 in
+`tests/oracle/MANIFEST`, the 14 messages word for word; checked 2026-11-30). **Open, by name:** the cross-type
 store or argument of the value of a CALL, of an element of a parameter array and of a component of a
 packed record is refused by name (not measured); a negative underflow beside a REAL8 (not
 measured). Facts found on the way: the integer operand of a REAL8 constant is decided on the cut
@@ -726,10 +726,13 @@ measured", or the text of the back end):
   from nd500-as, `src/be-nd500/jumps.c` loop_forms. Not built: `LOOP` of the other letters (nd500-as has
   them, FD 2D to FD 31, not measured on the real compiler) and the long jump back of an F or D loop or of
   `LOOP`); `IF ST GO` and `IF -ST GO` (the real compiler
-  answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); `F1 := n` and `D1 := n` (the operators on F
-  and D registers; measured 2026-11-29, ASP06, ASP07, ASP12: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`,
-  `F2 / s`, `F3 := F2`, `F3 + F2` and the same with D on REAL8 compile, and a data-element named `R` is the
-  register R there, `SYNTAX ERROR IN GENERAL OPERAND`, `real-compiler-faults.md` 2.45; not built); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
+  what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
+  `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
+  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; not built: a number as the operand, AND OR
+  XOR, a register with `* - / =:`, and a data-element named `R`, which is the register R there,
+  `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
+  ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them, none of them is built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
@@ -4660,10 +4663,16 @@ faults 2.41). **Built 2026-11-28 (C3):** such a side on the RIGHT with a record 
 the left (`a = rb(2).q`, `a >< rb(k).q`; probe `be/RK20`, prints `TF`, in MATCH, `e2e_nd500` and
 `e2e_host`): `W2 := count; BY1 := a(W2); W2 := off; BY RLADDR rb(W2); BY4 LADDR R.4B; W4 =: B.tmp;
 W3 := count; BY3 := IND(B.tmp)(W3); BY1 COMP BY3`, with a data-element index saved as for RK19
-(`src/be-nd500/regs.inc`, `setrel_loop`). **Measured, not built, refused by name:** `be/RK21` (such a
-side on both sides, prints `TF`) and `be/RK22` (beside a component of a record of the module, prints
-`FT`); their real listings are in `tests/bytes/golden`, they are not in MATCH. Ordering forms between records are `ILLEGAL DATA TYPE`
-(`RK01`), so none is open.
+(`src/be-nd500/regs.inc`, `setrel_loop`). **Built 2026-11-30 (C3):** `be/RK21` (such a side on both sides,
+prints `TF`: the right address in W4 and BY3, `W3 =: B.tmp`, the count in W2, `BY2 := IND(B.tmp)(W2)`)
+and `be/RK22` (beside a record inside a record of the module, prints `FT`: with the element on the left
+`R := w; BY3 LADDR R.4B; W3 =: B.tmp; BY2 := IND(B.tmp)(W4)`; with it on the right, after the left
+side as RK10, `W3 := B.save; BY RLADDR rb(W3); BY2 LADDR R.4B; W2 =: B.tmp; W2 := B.idx;
+BY4 := IND(B.tmp)(W2); BY1 COMP BY4`), equal to PLANC-500 G byte for byte, real domains in
+`tests/ndlink/order`, in MATCH and both e2e gates (faults 2.41). **Not measured, refused by name:**
+on both sides with a data-element index on the RIGHT; beside a record inside a record of the module
+with a NUMBER index on the right; beside any other side; with `< <= > >=` (`ILLEGAL DATA TYPE`,
+`RK01`).
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`

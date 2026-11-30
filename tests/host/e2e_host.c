@@ -375,6 +375,8 @@ static const program programs[] = {
     P("be/RK18"),
     P("be/RK19"),
     P("be/RK20"),
+    P("be/RK21"),
+    P("be/RK22"),
     /* IF NOT on a set relation inside AND and OR (SQ28) */
     P("dcl/SQ28"),
     P("be/RW01"),

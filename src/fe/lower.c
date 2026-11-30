@@ -10237,7 +10237,14 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
          * takes INTEGER data-elements only (other types not measured) */
         uint32_t want = 4;
         int want_real = 0;
-        if (strstr(ins->text, " loop") != NULL)
+        if ((ins->text[0] == 'f' || ins->text[0] == 'd') && ins->text[1] >= '1' &&
+            ins->text[1] <= '4' && ins->text[2] == ' ' && strchr(":=+-*/", ins->text[3]) != NULL)
+        {
+            /* "f1 + %1", "d2 =: %1" (asm500.inc a5_float_form, probes ASP12, ASP13) */
+            want = ins->text[0] == 'd' ? 8 : 4;
+            want_real = ins->text[0] == 'd' ? IR_REAL_D : IR_REAL_F;
+        }
+        else if (strstr(ins->text, " loop") != NULL)
         {
             if (strncmp(ins->text, "h ", 2) == 0)
             {

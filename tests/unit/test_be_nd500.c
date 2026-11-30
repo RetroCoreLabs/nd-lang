@@ -3332,6 +3332,47 @@ static void t_using(void)
  * nd500-as ends with a segmentation fault on NAME-4(r2) when NAME starts with a capital L
  * and is neither defined nor declared .globl in the file (BUGS.md C3); the emitter
  * declares every imported name with .globl for that reason. */
+/* The F and D registers with the operators in a "$*" line (asm500.inc a5_float_form; probes
+ * tests/oracle/pre ASP12 and ASP13, equal to the real PLANC-500 G object in tests/bytes): each
+ * instruction is written as it stands, a data-element by its name, a register as rN. A number
+ * as the operand and a register with "*" were not measured: no unit is made. */
+static void t_inline_float_registers(void)
+{
+    static const char src[] = "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q, s\nREAL8 : u, v\n"
+                              "PROGRAM : main\nINISTACK stack\n"
+                              "$* F1 := q ; F1 + s ; F1 / q ; F1 =: s\n"
+                              "$* D2 := u ; D2 * v ; D2 - u ; D2 =: v\n"
+                              "$* F3 := F1 ; F3 + F1 ; D3 := D2 ; D3 + D2\n"
+                              "ENDROUTINE\nENDMODULE\n";
+    static const char *const want[] = {"        f1 := d_Q\n        f1 + d_S\n        f1 / d_Q\n"
+                                       "        f1 =: d_S\n",
+                                       "        d2 := d_U\n        d2 * d_V\n        d2 - d_U\n"
+                                       "        d2 =: d_V\n",
+                                       "        f3 := r1\n        f3 + r1\n        d3 := r2\n"
+                                       "        d3 + r2\n"};
+    static const char *const refused[] = {
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
+        "$* F1 := 5\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
+        "$* F1 * F2\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : q\nPROGRAM : main\nINISTACK stack\n"
+        "$* F1 := q\nENDROUTINE\nENDMODULE\n",
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\nINISTACK stack\n"
+        "$* F1 := r\nENDROUTINE\nENDMODULE\n"};
+    size_t i;
+    expect_program("F and D registers", src, want, sizeof want / sizeof want[0]);
+    for (i = 0; i < sizeof refused / sizeof refused[0]; i++)
+    {
+        char *as = compile("F register form not measured", refused[i], strlen(refused[i]), 0);
+        if (as)
+        {
+            printf("    case %u: compiled, a refusal by name was wanted\n", (unsigned)i);
+            ptest_failed_checks++;
+        }
+        free(as);
+    }
+}
+
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
@@ -3550,5 +3591,6 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values},
     {"be_nd500.store_narrow_whole_register", t_store_narrow_whole_register},
     {"be_nd500.facts_for_the_host", t_facts_for_the_host},
+    {"be_nd500.inline_float_registers", t_inline_float_registers},
     {"be_nd500.probes_assemble_with_nd500_as", t_probes_assemble},
     {NULL, NULL}};

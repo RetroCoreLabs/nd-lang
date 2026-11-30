@@ -591,7 +591,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 ### 2.41 The address of a record inside an element is taken again for every byte of a compare (ND-500)
 - **Real:** `rb(2).q = a` and `rb(k).q >< a` (a record inside an element of an array of records, compared with a record of the module): PLANC-500 G puts `W3 := offset; BY RLADDR rb(W3); BY2 LADDR R.4B; W2 =: B.tmp` INSIDE the byte loop, before the load of the count, so the address of the element and of the inner record is worked out again for each byte. The count is then in W4 and the right side's byte in BY2; a data-element index is worked out once before the loop and kept in a word of the frame.
 - **Why strange:** the address does not change in the loop; working it out once in front of it would do.
-- **Probes:** `be/RK19` lines 19 and 20; the same inside the loop with the side on the RIGHT (`be/RK20`, copied) and on both sides or beside a component (`be/RK21`, `be/RK22`, measured 2026-11-28, not built). **Recorded:** `BUGS.md` T8.
+- **Probes:** `be/RK19` lines 19 and 20; the same inside the loop with the side on the RIGHT (`be/RK20`, copied) and on both sides or beside a record inside a record of the module (`be/RK21` lines 18 and 19, `be/RK22` lines 19 and 20, copied 2026-11-30): there BOTH addresses are worked out again for every byte and stored, one after the other, into the SAME word of the frame (`W2 =: B.tmp` for the left side, `W3 =: B.tmp` for the right), so the word is written twice per byte. **Recorded:** `BUGS.md` T8.
 - **Ours:** copied (`src/be-nd500/regs.inc`, `addr_side_elem`, `setrel_loop`).
 
 ### 2.42 A STANDARD routine with an in-value loses its parameters (ND-500)
@@ -616,7 +616,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** with `REAL : r, s, t`, the lines `$* F1 := r`, `$* F2 * r` and `$* F2 - r` are each `SYNTAX ERROR IN GENERAL OPERAND`; the lines with `s` and `t` compile. The same program with the data-element called `q` compiles with no message and prints `3.750 0.833 1.667`. The same with D registers and REAL8 (ASP07).
 - **Why strange:** a declared PLANC name is hidden by the name of a register; the message does not say which name.
 - **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29). Other register names (`B`, `L`, `TOS`) as data-element names are not measured. **Recorded:** `BUGS.md` A1.
-- **Ours:** not copied: the F and D registers with operators are still refused by name.
+- **Ours:** not copied: the F and D register forms are built (`src/fe/asm500.inc`, a5_float_form; ASP12, ASP13), but a line whose operand is a data-element named `R` is refused by name (the message SYNTAX ERROR IN GENERAL OPERAND is not in our table).
 
 ### 2.46 A two-bank program has nine zero words in front of the main program and a 1 in the 5INIT block (ND-100)
 - **Real:** with `$SEPARATE-DATA ON` the data-elements and the texts (strings, OUTPUT formats) are written in data mode and the code in program mode, each area counted from its own first word. In front of the main program stand NINE zero words (`AFL 11`), where every one-bank object has eight (`AFL 10`); and the word behind the length of the stack in the block behind `JPL I (5INIT` is 1, where it is 0 in a one-bank object (`455, 1, 0` against `455, 0, 0`). The instructions are otherwise the same.

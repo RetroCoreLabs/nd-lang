@@ -4216,8 +4216,10 @@ static int set_side_is_addr(const ir_expr *p)
  *   saved into a word of the frame once the flag is cleared, and the loop loads it with
  *   W3 := B.save - the rule of an element side (RK04 to RK06, RK12).
  * Evidence: RK19 line 19 (number index, `=`) and line 20 (data-element index, `><`).
- * Limit: measured only with this side on the LEFT and a plain record of the module on the
- *   right (setrel_setup stops every other mix with limit_hit).
+ * Limit: measured with a record of the module on the other side (RK19, RK20), on both sides
+ *   with a NUMBER index on the right (RK21), beside a record inside a record of the module
+ *   (RK22: the element on the left, or on the right with a data-element index); setrel_setup
+ *   stops every other mix with limit_hit.
  */
 static const ir_expr *addr_side_elem(const ir_expr *p)
 {
@@ -4228,6 +4230,12 @@ static const ir_expr *addr_side_elem(const ir_expr *p)
         return pl->a->a;
     }
     return NULL;
+}
+
+/* A record inside a record of the module as a side (RK10, RK22: R := w ; BYn LADDR R.4B). */
+static int set_side_is_modrec(const ir_expr *p)
+{
+    return p->kind == IRX_ADDR && p->a->kind == IRX_VAR;
 }
 
 /* Is the place of the inner record one of the measured kinds (see above)? */
@@ -4533,15 +4541,17 @@ static void setrel_setup(emitter *em, ir_expr *e, setrel_state *ss)
             limit_hit("a record inside a place of this kind in a whole-record compare (not "
                       "measured)");
         }
-        /* RK19 measured this side on the left with a record of the module on the right,
-         * RK20 on the right with a record of the module on the left; RK21 (on both sides)
-         * and RK22 (beside a record component) are measured and not built */
-        if ((xa && (e->b->kind != IRX_VAR || ss->sub)) ||
-            (xb && (e->a->kind != IRX_VAR || ss->sub)))
+        /* Measured beside such a side: a record of the module on the other side (RK19 with
+         * the side on the left, RK20 on the right); the side on both sides with a NUMBER index
+         * on the right (RK21); a record inside a record of the module on the other side,
+         * with the element on the left or with a data-element index on the right (RK22). */
+        if ((xa || xb) &&
+            (ss->sub || !((xa && !xb && e->b->kind == IRX_VAR) || (xb && !xa && e->a->kind == IRX_VAR) ||
+                          (xa && xb && xb->b->kind == IRX_CONST) || (xa && !xb && set_side_is_modrec(e->b)) ||
+                          (xb && !xa && set_side_is_modrec(e->a) && xb->b->kind != IRX_CONST))))
         {
             limit_hit("a record inside an element of an array of records in a whole-record "
-                      "compare, beside this other side (BUGS.md T8: RK21, RK22 measured, not "
-                      "built)");
+                      "compare, beside this other side (BUGS.md T8: not measured)");
         }
         if (xa && xa->b->kind != IRX_CONST)
         {
@@ -4664,9 +4674,73 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
         set_stamp(em, E_W1 + 3);
         set_text_at(e->a, ss->tmp, 4, ta, sizeof ta);
         out(em, "        by1 := %s\n", ta);
-        set_text_at(e->b, ss->tmp, 4, tb, sizeof tb);
+        if (addr_side_elem(e->b))
+        {
+            /* RK21 line 18 and 19: the same side on the right, with a NUMBER index; its
+             * address is taken in W4 and BY3, stored into the same word of the frame, and the
+             * count is loaded into W2:
+             *     W4 := off ; BY RLADDR rb(W4) ; BY3 LADDR R.4B ; W3 =: B.tmp ;
+             *     W2 := B.idx ; BY2 := IND(B.tmp)(W2) ; BY1 COMP BY2 */
+            const ir_expr *er = addr_side_elem(e->b);
+            out(em, "        w4 := $%" PRId64 "\n", (int64_t)er->b->value);
+            set_stamp(em, E_W1 + 3);
+            set_text_at(er, 0, 4, at, sizeof at);
+            out(em, "        by rladdr %s\n", at);
+            out(em, "        by3 laddr r.%" PRId64 "\n", (int64_t)e->b->a->value);
+            out(em, "        w3 =: b.%d\n", ss->tmp);
+            set_stamp(em, E_W1 + 2);
+            forget(rm, E_R);
+            out(em, "        w2 := b.%d\n", ss->idx);
+            set_stamp(em, E_W1 + 1);
+            set_text_at(e->b, ss->tmp, 2, tb, sizeof tb);
+        }
+        else if (set_side_is_modrec(e->b))
+        {
+            /* RK22 line 19: a record inside a record of the module on the right; its address
+             * through R and BY3 into the same word of the frame, the count stays in W4:
+             *     R := w ; BY3 LADDR R.4B ; W3 =: B.tmp ; BY2 := IND(B.tmp)(W4) ; BY1 COMP BY2 */
+            set_side_load(em, e->b, ss->tmp, 3);
+            set_stamp(em, E_W1 + 2);
+            set_text_at(e->b, ss->tmp, 4, tb, sizeof tb);
+        }
+        else
+        {
+            set_text_at(e->b, ss->tmp, 4, tb, sizeof tb);
+        }
         out(em, "        by2 := %s\n", tb);
         out(em, "        by1 comp r2\n");
+        setrel_loop_tail(em, e, ss);
+        return;
+    }
+    if (addr_side_elem(e->b) && set_side_is_modrec(e->a))
+    {
+        /* RK22 line 20: a record inside a record of the module on the left, a record inside
+         * an element with a data-element index on the right:
+         *     R := w ; BY2 LADDR R.4B ; W2 =: B.tmp ; W3 := B.idx ; BY1 := IND(B.tmp)(W3) ;
+         *     W3 := B.save ; BY RLADDR rb(W3) ; BY2 LADDR R.4B ; W2 =: B.tmp ;
+         *     W2 := B.idx ; BY4 := IND(B.tmp)(W2) ; BY1 COMP BY4 */
+        const ir_expr *el = addr_side_elem(e->b);
+        char at[96];
+        set_side_load(em, e->a, ss->tmp, 2);
+        set_stamp(em, E_W1 + 1);
+        out(em, "        w3 := b.%d\n", ss->idx);
+        set_stamp(em, E_W1 + 2);
+        set_text_at(e->a, ss->tmp, 3, ta, sizeof ta);
+        out(em, "        by1 := %s\n", ta);
+        out(em, "        w3 := b.%d\n", ss->sv_tmp[1]);
+        set_text_at(el, 0, 3, at, sizeof at);
+        out(em, "        by rladdr %s\n", at);
+        out(em, "        by2 laddr r.%" PRId64 "\n", (int64_t)e->b->a->value);
+        out(em, "        w2 =: b.%d\n", ss->tmp);
+        forget(rm, E_R);
+        out(em, "        w2 := b.%d\n", ss->idx);
+        set_stamp(em, E_W1 + 1);
+        set_text_at(e->b, ss->tmp, 2, tb, sizeof tb);
+        out(em, "        by4 := %s\n", tb);
+        out(em, "        by1 comp r4\n");
+        ss->cnt = 2;
+        ss->rv = 4;
+        ss->count_in_w2 = 0;
         setrel_loop_tail(em, e, ss);
         return;
     }
