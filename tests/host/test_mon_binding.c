@@ -445,6 +445,78 @@ static void test_counts_waiting(void)
  * number above the table of #MON_P (515B), and the four calls of BUGS.md H1 that
  * runtime/planc_mon_ndmon.c not_settled refuses (122B, 214B). (Input that has
  * ended is no refusal any more: test_end_of_input.) */
+/* Settled with ndmonlib e9d8feb and e6c1877 (its BUGS.md M2, M8;
+ * docs/measurements/moncalls-m8-2026-11-30.md):
+ * 143B ExecutionInfo gives the directory and user index of the user file - user M8C, in
+ * slot 13B of the lane-2 pack, got 0 1 1 11 under SINTRAN III (probe MC31); ndmonlib reads
+ * the indexes from USER-INDEXES.TXT in the SINTRAN root and stops the call for a user the
+ * list does not name. 100B StartRTProgram from an ND-500 program: error 1013B (523), as
+ * SINTRAN III gave (MC31). */
+static void test_settled_m8(void)
+{
+    char path[600];
+    uint32_t op[4];
+    FILE *f;
+
+    mon_config_set_sintran_root(MON_TEST_ROOT);
+    snprintf(path, sizeof path, "%s/USER-INDEXES.TXT", MON_TEST_ROOT);
+    f = fopen(path, "w");
+    CHECK(f != NULL);
+    if (f == NULL)
+    {
+        return;
+    }
+    fputs("# name directory user\nSYSTEM 0 0\nM8C 0 13B\n", f);
+    fclose(f);
+    mon_config_set_current_user("M8C");
+    planc_st4(CELL(0), 0xFFFFFFF9u);
+    planc_st4(CELL(1), 0xFFFFFFF9u);
+    planc_st4(CELL(2), 0xFFFFFFF9u);
+    planc_st4(CELL(3), 0xFFFFFFF9u);
+    op[0] = CELL(0);
+    op[1] = CELL(1);
+    op[2] = CELL(2);
+    op[3] = CELL(3);
+    monitor_call(99u, 4u, op); /* 143B ExecutionInfo                           */
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(0)) == 0u);
+    CHECK(planc_ld4(CELL(1)) == 1u);
+    CHECK(planc_ld4(CELL(2)) == 1u);
+    CHECK(planc_ld4(CELL(3)) == 11u);
+
+    mon_config_set_current_user("NOBODY"); /* not in the list: stopped by name */
+    MUST_STOP(monitor_call(99u, 4u, op));
+    CHECK(strstr(stopped, "143B") != NULL);
+    remove(path);
+    mon_config_set_current_user("GUEST");
+
+    planc_st4(CELL(0), 0u);
+    monitor_call(64u, 1u, op); /* 100B StartRTProgram(0)                       */
+    CHECK(planc_k == 1);
+    CHECK(planc_w1 == 523u); /* 1013B Illegal monitor call number             */
+
+    /* 122B ReserveResource(dev, io, 1, st), released with 123B: the own terminal, output
+     * part, status 0; 511 (no device there) status -1, no error return (probes MC24,
+     * MC32); above the last number measured the call stops by name. */
+    planc_st4(CELL(0), 1u);
+    planc_st4(CELL(1), 1u);
+    planc_st4(CELL(2), 1u);
+    planc_st4(CELL(3), 0xFFFFFFF9u);
+    monitor_call(82u, 4u, op); /* 122B                                         */
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(3)) == 0u);
+    monitor_call(83u, 2u, op); /* 123B ReleaseResource                         */
+    CHECK(planc_k == 0);
+    planc_st4(CELL(0), 511u);
+    planc_st4(CELL(3), 0xFFFFFFF9u);
+    monitor_call(82u, 4u, op);
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(3)) == 0xFFFFFFFFu);
+    planc_st4(CELL(0), 1800u);
+    MUST_STOP(monitor_call(82u, 4u, op));
+    CHECK(strstr(stopped, "122B") != NULL);
+}
+
 static void test_refused(void)
 {
     uint32_t op[6];
@@ -456,12 +528,9 @@ static void test_refused(void)
     op[5] = CELL(5);
     planc_st4(CELL(0), 1u);
 
-    MUST_STOP(monitor_call(82u, 4u, op)); /* 122B ReserveResource          */
-    CHECK(strstr(stopped, "122B") != NULL);
-    CHECK(strstr(stopped, "M2") != NULL);
     MUST_STOP(monitor_call(140u, 5u, op)); /* 214B GetUserName              */
     CHECK(strstr(stopped, "214B") != NULL);
-    CHECK(strstr(stopped, "M3") != NULL);
+    CHECK(strstr(stopped, "stub") != NULL); /* not implemented since ndmonlib 430df6d (its M3) */
 
     MUST_STOP(monitor_call(183u, 3u, op)); /* 267B TimeOut: a stub         */
     CHECK(strstr(stopped, "267B") != NULL);
@@ -704,6 +773,7 @@ int main(void)
     test_errors();
     test_settled();
     test_counts_waiting();
+    test_settled_m8();
     test_refused();
     test_end_of_input();
     test_edges();

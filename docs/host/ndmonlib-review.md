@@ -510,6 +510,12 @@ de96316 the host runtime makes 22B, 24B, 162B and 327B, each held to the SINTRAN
 differently (ndmonlib BUGS.md M2, M3), 313B and 66B because ndmonlib counts its own queue,
 not the program's terminal (M7). `BUGS.md` H1 has the state. The table below is as it was
 read on 2026-10-12.
+With ndmonlib e6c1877 (2026-11-30, its BUGS.md M2 and M8;
+`docs/measurements/moncalls-m8-2026-11-30.md`) the host runtime makes 122B too (from the device
+lists SINTRAN III gave; stopped by name outside them), 143B gives the user index of
+USER-INDEXES.TXT in the SINTRAN root (stopped by name for a user not listed), 100B gives 1013B,
+144B and 327B stop by name for the functions not measured, and 320B is registered not
+implemented. The rows of section 3 for these calls are as read on 2026-10-12.
 
 For these, what `#MON_P` hands the monitor and what ndmonlib's handler reads do not fit. One of
 the two is wrong for each call (or the handler was written for callers that do not go through

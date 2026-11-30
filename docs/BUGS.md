@@ -2341,7 +2341,7 @@ nested routine), `planc_rdN_d` (where the data-elements declared behind a routin
 
 The gate is the ctest target `e2e_host`. Every program that is red is named here.
 
-### H1 - Monitor calls the host refuses where ndmonlib's answer is not SINTRAN III's (seven until 2026-11-30, two now: 122B, 214B; 66B and 313B taken off with ndmonlib 430df6d, docs/measurements/moncalls-m7-122b-214b-2026-11-30.md)
+### H1 - Monitor calls the host refuses where ndmonlib's answer is not SINTRAN III's (seven until 2026-11-30, one now: 214B; 66B and 313B taken off with ndmonlib 430df6d, 122B with e6c1877)
 
 Probe BE29 (calls 0, 2B, 11B, 32B) passes since monitor calls go through `#MON_P` as read from
 ND's library and ndmonlib (`runtime/planc_mon_ndmon.c`). For seven calls that ndmonlib has a
@@ -2403,6 +2403,16 @@ from "the input has ended", and both give error 3.
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.
+
+**2026-11-30, pointer moved to ndmonlib e6c1877** (its BUGS.md M2 and M8,
+`docs/measurements/moncalls-m8-2026-11-30.md`, probes MC31 and MC32 under SINTRAN III): 122B
+answers from the device lists SINTRAN III gave on the lane-2 pack (input part up to 1794,
+output part up to 1789) and stops by name above them, so it comes off `not_settled`; it is
+held to SINTRAN's answer in `test_settled_m8` (own terminal, output part, status 0; 511 status -1;
+1800 stopped). In the same test: 143B gives 0 1 1 11 for user M8C of the list USER-INDEXES.TXT in
+the SINTRAN root (SINTRAN III gave 0 1 1 11 for M8C in user-file slot 13B) and stops for a user
+the list does not name; 100B gives error 1013B, as SINTRAN III. `not_settled` now refuses one
+call: 214B (ndmonlib M3).
 
 ### H5 - The host gate takes about 8 minutes, it took about 70 seconds (closed 2026-10-19, cause measured)
 

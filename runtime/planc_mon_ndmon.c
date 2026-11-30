@@ -708,15 +708,14 @@ static const char *cannot_supply(uint32_t number)
  * Taken off with ndmonlib 430df6d: 66B and 313B, which count the bytes waiting on the
  * console in use (ndmonlib BUGS.md M7; MC23, MC26, MC27;
  * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md).
+ * Taken off with ndmonlib e6c1877: 122B, which answers from the device lists SINTRAN III
+ * gave on the lane-2 pack and stops by name outside them (ndmonlib BUGS.md M2; probes MC28,
+ * MC32, docs/measurements/moncalls-m8-2026-11-30.md); its test is test_settled_m8.
  * The tests of test_refused make each call below and check it is refused by name. */
 static const char *not_settled(uint32_t number)
 {
     switch (number)
     {
-    case 82: /* 122B ReserveResource */
-        return "ndmonlib knows no list of the devices that exist: it reserves device 511, "
-               "where there is none, and the line printer, which SINTRAN III would not "
-               "give (status -1 for both, probe MC24; ndmonlib BUGS.md M2)";
     case 140: /* 214B GetUserName */
         return "no form of the call from a PLANC-500 program named a user under SINTRAN "
                "III (probes MC22 to MC25; ndmonlib BUGS.md M3)";
