@@ -253,22 +253,18 @@ ENDMODULE
 
 <!-- file: ch18/T1806.out -->
 ```text
-Close file 5:  (error exit, code  87)
-
+Close file 5:
 back from the call
-OutNumber:42
+OutNumber: 42D
 back from the call
 ```
 
-- Closing file 5, which was never opened, **failed**. The handler of chapter 11 ran with
-  `ERRCODE` 87, and the program went on at the line after the call. This is the first
-  failing monitor call in this tutorial, and it behaves like a failing routine: the compiled
-  code tests for the error exit after every monitor call.
-- What 87 means in SINTRAN (the program printed it with `I4`, so it is the decimal number)
-  was not looked up.
-- `OutNumber` printed 42 and returned.
-- The blank line after the first line comes from the `$` at the end of the handler text
-  followed by the `$` that starts the next text: two line ends.
+- Closing file 5, which was never opened, **did not fail** under SINTRAN III: the handler
+  did not run and the program went on. `CloseFile` (43B) returns normally for a file
+  that is not open (`docs/measurements/moncall-t2-2026-11-30.md`, 43B). The older emulator
+  that first ran this program (nd500x without SINTRAN) gave error 87 (127B) here; the output
+  above is SINTRAN III's (`docs/measurements/tutorial-sintran-2026-11-30.md`).
+- `OutNumber` printed ` 42D` under SINTRAN III and returned.
 
 ## What could not be checked
 
@@ -280,7 +276,7 @@ back from the call
   through a monitor call.
 - **Opening files.** No call that opens a file was run. A chapter on files needs a real
   SINTRAN or a much more complete emulator (`PLAN.md`, G2).
-- **What the numbers returned mean.** The 0, the 6 and the 87 above are what the emulator
+- **What the numbers returned mean.** The 0 and the 6 above are what the emulator
   returned. They were not compared with the SINTRAN III Monitor Calls manual.
 - **Our own compiler.** The programs of this chapter that have an output (`T1801`, `T1803`
   to `T1806`) pass both gates, `tutorial_nd500` and `tutorial_host`: what our compiler's

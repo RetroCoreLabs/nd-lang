@@ -7,4 +7,3 @@ ch10/T1014 BUGS.md H23: the frames built past the stack run off the end of the h
 ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address (the real one is the return address 0x08000043 in the linked domain)
 ch14/T1406 BUGS.md H15: a call one parameter short reads the frame word left by the OUTPUT before it, the domain address 0x080004F0 of the text I5; the host has no such address
 ch19/T1905 BUGS.md B10: the host prints what nd500x prints (size 2048; probe filelib/H08 holds that text); the .out here is SINTRAN III's (size 1040)
-ch19/T1907 BUGS.md B10: the host prints what nd500x prints (code 90; probe filelib/H09 holds that text); the .out here is SINTRAN III's (no error)

@@ -27,6 +27,10 @@
 # on); they run the same on a second run. The .out of T1905 and T1907 is from SINTRAN III
 # (tools/image/lane2-probes.sh), not from nd500x: BUGS.md B10. The other chapter 19 .out files
 # are the same on both.
+# The .out of ch04/T0411 (device 0) and ch18/T1806 (CloseFile of a file not open, OutNumber) is
+# from SINTRAN III too (lane2-probes.sh, 2026-11-30): the nd500x of 2026-10 printed on device 0,
+# gave error 87 for the CloseFile and printed 42 for OutNumber, where SINTRAN III prints nothing,
+# returns normally and prints " 42D" (docs/measurements/tutorial-sintran-2026-11-30.md).
 # Chapters 19 to 21 also hold programs run on PLANC-100 F: tests/tutorial/ND100 (not in this list).
 ch01/T0101
 ch01/T0102

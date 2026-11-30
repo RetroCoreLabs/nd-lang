@@ -349,14 +349,17 @@ ENDMODULE
 <!-- file: ch04/T0411.out -->
 ```text
 to device 1
-to device 0
 after device 0
 to device 2
 after device 2
 ```
 
-Under the emulator that ran these programs, device 0 and device 2 printed on the terminal
-too. That is a fact about the emulator. Do not rely on it.
+Under SINTRAN III (VSX/500 L on the nd100x emulator with its ND-5000) device 0 took the text
+and printed nothing, and device 2 printed on the terminal. Device 0 printing nothing is what
+the monitor call `OutByte` (2B) does with device 0 (`docs/measurements/moncall-t1-2b-2026-11-30.md`).
+Under the older emulator that first ran these programs (nd500x without SINTRAN), device 0
+printed too; the output above is SINTRAN III's
+(`docs/measurements/tutorial-sintran-2026-11-30.md`). Do not rely on devices other than 1.
 
 ## Reading: INPUT
 
