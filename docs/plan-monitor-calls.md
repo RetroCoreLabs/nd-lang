@@ -68,6 +68,26 @@ emulators and for native programs.
       - every other call stops by name until its handler is moved (BUGS.md P10);
       - a program that reads the terminal (1B, 66B, 313B) needs a console read and the wait (ndmonlib
         `wait_requested`), which the shell stops by name today.
+      - **Real programs in shell mode, and where each stops** (measured by Claude 2026-11-30 on nd100x with
+        2-bank :PROG support: Bank 2 behind page table 2, MON 33B/34B done on the CPU side; the :PROG files
+        are from `ND5000.IMG`, users SYSTEM and UTILITY, read from a private copy). Every run stopped by
+        name at a call with no ND-100 calling form, none on a page fault or a wrong instruction:
+
+        | Program | Banks | Instructions | Stops at |
+        |---|---|---|---|
+        | `M2.BPUN` (probe) | BPUN | 8555 | 0B ExitFromProgram, its last call (all 7 cases printed) |
+        | `BRF-LINKER-C01:PROG` | 2 | 13 | 312B CheckMonCall (its first call, 34B, is done) |
+        | `S3-CONFIG-E01:PROG` | 2 | 13 | 312B CheckMonCall |
+        | `ND-500-MON-J:PROG` | 2 | 13 | 312B CheckMonCall |
+        | `NOTS-SERVICE-C01:PROG` | 1 | 1775 | 312B CheckMonCall |
+        | `BACKUP-SYS-I05:PROG` | 2 | 29 | 50B OpenFile |
+        | `XMSG-COMMAND:PROG` | 1 | 31 | 143B ExecutionInfo |
+        | `BACKUP-SERV-I05:PROG` | 1 | 125 | 262B GetSystemInfo |
+
+        Order to give ND-100 forms next, by how many real programs each one stops: **312B** (4), then
+        **0B** (every program ends with it), **50B**, **143B**, **262B**. After each, run the list again: the
+        next stop is the next item. `FMAC-1408D:PROG` on the same pack has no :PROG header (its first
+        words are not addresses) and was not run.
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
       Test plan: `docs/plan-moncall-tests.md`.
