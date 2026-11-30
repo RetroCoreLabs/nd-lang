@@ -131,6 +131,7 @@ SECTIONS = [
         "docs/plan-npl-mac-editor.md",
         "docs/plan-monitor-calls.md",
         "docs/plan-moncall-tests.md",
+        "docs/plan-ndmonlib-file-layer.md",
         "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/task-queue.md",
