@@ -5397,3 +5397,14 @@ In one `ctest -R "e2e_host|tutorial|e2e_nd500"` run, while other emulator runs l
 `FAILED  ASJ09: nd500-as failed on the text planc wrote` (756 of 757 passed). Right after, the same
 `ASJ09.s` assembled with nd500-as (exit 0), and `ctest -R "^e2e_nd500$"` alone passed 757 of 757.
 The message nd500-as printed in the failing run was not kept, so the cause is not known.
+
+## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (OPEN, found 2026-11-30)
+
+Lane 3a (`tools/moncall/run-nd500.sh`, nd500x with ndmonlib ee032b0) prints `01 N 0 5` for 66B
+on the own terminal, where SINTRAN III gave `01 N 0 0` (nothing typed ahead; golden
+`tests/moncall/golden/nd500/M66.out`). `tools/oracle/planc500-oracle.sh` feeds the program
+name and then `EXIT` on the same standard input before the program runs, so the five bytes
+`EXIT` and line feed wait on the console when 66B counts them (inference from the count 5 and
+the runner's `printf 'EXIT\n'`; not traced). The fault is in the runner, not in ndmonlib: it
+types ahead what SINTRAN III's operator did not. Fix: give the runner a way to send `EXIT`
+only after the program has ended. Until then `moncall_nd500` is red on M66 (12 of 13 equal).

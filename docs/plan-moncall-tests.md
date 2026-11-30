@@ -206,6 +206,8 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 - [ ] **3B SetEcho** (a table buffer), **32B OutMessage** (a descriptor on the ND-500, text in X on
       the ND-100): gen-probes.py forms for buffers and descriptors first.
+- [ ] **moncall_nd500 M66 red** (BUGS.md P9): the lane-3a runner types `EXIT` ahead, 66B counts
+      it. Send `EXIT` only after the program ends.
 - [ ] **1B InByte with input:** device 1 and 0 need the runner to type ahead (the error cases are
       done, batch 3).
 - [ ] **66B ND-100 register:** every case skipped with 0 whatever A held; T held 1 throughout.
