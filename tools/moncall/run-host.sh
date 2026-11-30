@@ -59,7 +59,7 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
         echo "FAIL $name: differs from SINTRAN III (golden first):"
         diff "$GOLD/$name.out" "$w/printed.txt"
         fail=1
-    elif ! "$REPO/tools/moncall/compare-files.sh" "$GOLD/$name.files" "$w/files" "$name"; then
+    elif ! bash "$REPO/tools/moncall/compare-files.sh" "$GOLD/$name.files" "$w/files" "$name"; then
         fail=1
     else
         echo "PASS $name"
