@@ -1,0 +1,154 @@
+% MONP3 - ND-100 monitor-call probe (ndmonlib BUGS.md M10, docs/measurements/moncalls-m10b-errors-2026-11-30.md).
+% Runs under SINTRAN III as an ND-100 program. After each MON it records which return it took:
+% the instruction after MON is JPL I (SVN ("no skip", P+1), the one after that JPL I (SVS
+% ("skip", P+2). Both save A, D, T, X as SINTRAN gave them back. REP then prints one line:
+%   <test digit><N or S> <A> <D> <T> <X>        (registers in octal)
+% and, for a no-skip return, MSG gives A to 64B WarningMessage so SINTRAN prints its own text.
+% Tests: 0 = 162B to 777B, count 3; 1 = 162B to device 2, count 3; 2 = 162B to 100B, count 0.
+% The subroutines are those of MONP1.MAC.
+% A 2B that works SKIPS the next instruction (measured, the first run of this probe), so no
+% instruction may follow a MON 2 that has to run: CR LF goes through the subroutine NL.
+START,  JMP     T0
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: A = test character; prints CR LF, the test character, RW and the four registers;
+% after a no-skip return also SINTRAN's text for the code in A (64B), on the next line
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RCH
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        LDA     RW
+        SAT     116
+        SKP     ST DA EQL
+        JMP I   RRET
+        JPL     NL
+        LDA     RA
+        MON     64
+        JMP     *+1
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+%
+% ---- test 0: 162B to device 777B, count 3, another list -------------------------------
+T0,     LDA     (PAR0
+        MON     162
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        JPL I   (REP
+% ---- test 1: 162B to device 2 (error device), count 3 ---------------------------------
+        JPL I   (NL
+        LDA     (PAR1
+        MON     162
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        JPL I   (REP
+% ---- test 2: 162B to device 100B, count 0 ---------------------------------------------
+        JPL I   (NL
+        LDA     (PAR2
+        MON     162
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        JPL I   (REP
+        JPL I   (NL
+        MON     0
+PAR0,   DBAD
+        TXT
+        CN3
+PAR1,   DERR
+        TXT
+        CN3
+PAR2,   DFIL
+        TXT
+        CN0
+DBAD,   777
+DERR,   2
+DFIL,   100
+CN3,    3
+CN0,    0
+TXT,    'RSTUV'
+)FILL

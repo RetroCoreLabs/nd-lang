@@ -52,8 +52,11 @@ emulators and for native programs.
 - [ ] **M5 ND-100 binding in ndmonlib:** generated fetch and return per call and CPU from the YAML
       `calling:` block, a shared work part, arrays by call number (owner: option A, fast). Built and
       measured for 2B, 22B, 162B (ndmonlib dd66d52; U1 settled: success skips, error to P+1 with the
-      code in A; `docs/measurements/moncalls-nd100-first-2026-11-30.md`). Open: the ND-500 codes of
-      ndmonlib BUGS.md M10, the blocks of the 22 calls, moving the other handlers one call at a time.
+      code in A; `docs/measurements/moncalls-nd100-first-2026-11-30.md`); the error answers of both
+      CPUs measured and fixed (`docs/measurements/moncalls-m10b-errors-2026-11-30.md`, ndmonlib M10).
+      The `calling:` blocks of the 22 calls are written, not yet generated (ndmonlib M12 lists the
+      differences with the handlers). Open: what 140002B from 162B on the ND-100 means; an ND-100 probe
+      per new block; moving the other handlers one call at a time.
       Design and steps: `docs/design-nd100-monitor-frontend.md` sections 4.2 and 5.
 - [ ] **M6 nd100x uses ndmonlib:** its MON instruction goes through the M5 binding in place of the
       debugging shim. Then add a console mode like `nd500x --monitor`, which runs an ND-100 program with no
