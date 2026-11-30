@@ -87,10 +87,21 @@ emulators and for native programs.
         | `XMSG-COMMAND:PROG` | 1 | 31 | 143B ExecutionInfo |
         | `BACKUP-SERV-I05:PROG` | 1 | 459 | 143B ExecutionInfo |
 
-        Next: **143B** (5 programs) and **50B**, both taken by other work. Not run: `FMAC-1408D:PROG` (no
-        :PROG header: "Could not load :PROG"); `DMAC-1915G.BPUN` (the loader takes start 000000B and runs
-        34610 instructions through empty memory with no stop reason; the BPUN header is not looked at).
-        No ND-100 NPL, PLANC-100 or FORTRAN compiler is on ND5000.IMG; other images not searched.
+        Next: **143B** (5 programs) and **50B**, both taken by other work.
+
+        **ND-100 compilers from all images** (measured by Claude 2026-11-30, nd100x 85ed59f with
+        ndmonlib d636a60; list of images and copies, DMAC and FMAC in
+        `docs/measurements/nd100-compilers-shell-2026-11-30.md`). Stops, by name, in the order of
+        the calls: **1B** NPL-1896D, NRL-1935J (the terminal read and wait, item above); **3B** BASIC,
+        MAC-1415C (ND-100 form given in ndmonlib 7655d79, not run again since); **4B** GPM-2365B;
+        **11B** NDP-COMPILER-E; **27B** PLANC-100-A-I01; **113B** FTN-2090I; **321B** COB-GEN-C00;
+        50B PLANC-100-C, CC-BRF-100, CC-100-A, CC-COM-100 and 143B FORTRAN-100-F02, E-FORTRAN-100,
+        PICASSO-COMPILER (other work). Not at a call: PLANC-100-F00 runs 30 s with no stop (not
+        looked at); FMAC-1408D loops at its start: its start word is `JMP I ,B -1`, and the B
+        SINTRAN gives it is not known (probe MONP9: a :PROG starts with B 002602B, which does not
+        fit FMAC); header words 4 and 5 are old text, so the loader takes it for 2-bank - open.
+        DMAC-1915G:BPUN has no start address in the file (empty preamble); RUN-PROGRAM refuses it
+        by name since nd100x 85ed59f. No ND-100 PASCAL, SIMULA or COBOL compiler on any image.
 
 - [ ] **M6b Compilers in shell mode** (owner 2026-11-30: every ND-500 compiler runs in `nd500x --monitor`;
       a call ndmonlib does not carry out stops by name and is then added). Measured by Claude 2026-11-30 with

@@ -1,0 +1,96 @@
+% MONP9 - ND-100 probe: the registers a program gets when SINTRAN III starts it by name (nd-lang
+% docs/plan-monitor-calls.md M6). FMAC-1408D:PROG starts at 177777B, and both its start word
+% (177777B) and its restart word (177775B) hold 125377B, JMP B-1: the program needs the B register
+% SINTRAN gives it. nd100x shell mode starts every program with all registers 0.
+% The first instructions store A, D, T, X, B and L exactly as they came; nothing runs before them.
+% Result line: 01 <A> <D> <T> <X> <B> <L> in octal.
+START,  STD     RA
+        STT     RT
+        STX     RX
+        COPY    SB DA
+        STA     RB
+        COPY    SL DA
+        STA     RL
+        JMP     C00
+%
+% ---- subroutines and their cells (as MONP8) --------------------------------------------
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% SP: one space
+SPC,     COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RB,     0
+RL,     0
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+
+)FILL
+% ---- case 01: print the registers as they were at the start
+C00,    JPL I   (NL
+        SAA     60
+        JPL I   (OUT
+        SAA     61
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA I   (RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RX
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RB
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (RL
+        JPL I   (POCT
+        JPL I   (NL
+        MON     0
+)FILL

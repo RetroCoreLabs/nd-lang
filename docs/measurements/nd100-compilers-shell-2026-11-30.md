@@ -1,0 +1,99 @@
+# ND-100 compilers on the disk images, and where each stops in nd100x shell mode (2026-11-30)
+
+Run by Claude. Plan step M6 (`docs/plan-monitor-calls.md`): every native ND-100 compiler runs in
+`nd100x --shell`. No real ND hardware: the images were read with the ndfs Python library
+(norskdata-ndfs `ndfs-py`, read-only, each image read whole into memory, so the original files
+were only read), the programs were run in nd100x shell mode (nd100x 85ed59f with external/ndmonlib
+d636a60), and one probe ran under SINTRAN III VSX/500 L on nd100x (lane 2,
+`tools/image/lane2-nd100.sh`).
+
+## 1. Where the compilers are
+
+Searched: every `.img`, `.ndfs`, `.ima` and `.dsk` file between 100 KB and 400 MB in the owner's
+ND image archive (folders `ND`, `ND-210190`, `ND-211226`, `nd500x`; the paths in the table below
+are relative to the archive) and in the WSL folder `~/repos/nd100x` (its pack copies, ND5000.IMG
+among them). The search was stopped at the 180-minute limit before `~/repos/nd500x`,
+`~/ND100USERS`, `~/ND500USERS` and the development folders: those were NOT searched. Identical images were counted
+once. Program types looked at: `:PROG`, `:BPUN` (ND-100), `:PSEG`/`:DSEG`/`:DOM` (ND-500, left out
+below). Not found anywhere: an ND-100 PASCAL, SIMULA or COBOL compiler (COB-GEN-C00 is the COBOL
+generator, not the compiler).
+
+| Program | Type and banks | One image that holds it (copies found) |
+|---|---|---|
+| `(SYSTEM)NPL-1896D` | :PROG 1-bank; also :BPUN | `ND/SI1.img` (15 :PROG, 22 :BPUN) |
+| `(SYSTEM)MAC-1415C` | :PROG 1-bank, start 177777B; also :BPUN | `ND/c3/Tingo-HDD/raw/tingo_raw_debug.img` (2); :BPUN on `ND/c3/2024/WD0-M.IMG` (21) |
+| `(SYSTEM)MAC-1628C` | :PROG 1-bank | `ND/SI1.img` (25) |
+| `(SYSTEM)FMAC-1408D`, `FMAC-1920C` | :PROG, see section 3 | `ND5000.IMG`; `ND/SI1.img` (23, 39) |
+| `(SYSTEM)DMAC-1915D..G` | :BPUN, no start address (section 2) | `ND5000.IMG`, `ND/110.2/BIGDISK0-M.IMG` and others |
+| `MACM-1718K/L` | :BPUN | `ND/cv/BD.IMG` (9) |
+| `(SYSTEM)PLANC-100-F00` | :PROG 2-bank | `ND/Mega64/nd120/WD0.IMG` (3) |
+| `(SYSTEM)PLANC-100-C` | :PROG 2-bank | `ND/cv/BD.IMG` (5) |
+| `(SYSTEM)PLANC-100-A-I01`, `-B-I01` | :PROG 2-bank | `ND/c3/1325.img` (13, 12) |
+| `PLANC-100-A` | :BPUN | a floppy, `ND/tingo/8_nd_f0b_nd-10309a.img` (1) |
+| `(SYSTEM)FORTRAN-100-G02`, `-F02`, `-E00`, `E-FORTRAN-100` | :PROG 2-bank | `ND/c3/1325.img`, `ND/Frode2/.../SMD0.IMG` |
+| `(SYSTEM)FTN-2090I` | :PROG 1-bank; `FTN-2090H/I` :BPUN | `ND/c3/Tingo-HDD/raw/tingo_raw_debug.img` (2) |
+| `(SYSTEM)BASIC` (BASIC COMPILER, JANUARY 85) | :PROG 1-bank | `ND/HDD/BIGDISK0-L.IMG` (3) |
+| `(SYSTEM)CC-100-A`, `CC-COM-100`, `CC-BRF-100` (ND C for the ND-100) | :PROG 2-bank | `ND/HDD/BIGDISK0-L.IMG` |
+| `(USER-ENVIRONMENT)NDP-COMPILER-D`, `-E` | :PROG 1-bank | `ND/SI1.img` (8, 11) |
+| `(OTS-PICASSO)PICASSO-COMPILER` | :PROG 2-bank | `ND/c3/2024/c3-recovered.img` (7) |
+| `(FLOPPY-USER)COB-GEN-C00` | :PROG 2-bank | `ND/S/COBOL/8_nd_f17b_10535c00-xx-1d_fe.img` (1) |
+| `(SYSTEM)GPM-2365B` (macro processor) | :PROG 1-bank | `ND/SI1.img` (20) |
+| Linkers: `BRF-LINKER-B00`, `-C01`; `NRL-1935I/J/L` | :PROG 2-bank; NRL 1-bank | `ND/SI1.img` and others |
+
+## 2. DMAC-1915G:BPUN has no start address
+
+Bytes 0 to 62 are NUL, byte 63 is `!`, then load address 064000B, 070000B words (064000B to
+153777B), checksum 046101B (the sum of the words checks), action 0. A BPUN made by MAC `)BPUN`
+(M2.BPUN) has an octal preamble with `164316/` before the `!`; DMAC's has none, so the file carries
+no start address. The shell's 000000B was the loader's default. ND-60.062.01D section 4.2.4.7: DMAC is
+SINTRAN segment 7, and command routine XMACD calls it as subroutine MACD; it is not a user program.
+Fixed in nd100x 85ed59f: the loader says whether the preamble gave a start (`hasStart`), and
+RUN-PROGRAM refuses a file without one by name. Test `load_bpun_tests`.
+
+## 3. FMAC-1408D:PROG (open)
+
+Header words 0 to 3: start 177777B, restart 177775B, bank 1 144304B to 177777B. The bank 1 image
+exactly fills the file (512 + 14140 words; SINTRAN's byte count, 28791, stops one byte short of the
+last word, so a copy cut at the byte count loses the low byte of word 177777B and the loader
+reports it truncated; read the whole pages). Bytes 8 to 511 of block 0 are old text (a mode file:
+`@DEV FIL-0,...`, `)9ASSM ...`), so header words 4 and 5 (142526B, 120306B) are not a bank 2
+range, and the loader takes the file for a 2-bank program. `FMAC-1920C:PROG` has the same first
+four words and 0, 0, 1, 0 after them. Inference, not checked: the program that wrote these files
+wrote four header words only.
+
+Start word 177777B and restart word 177775B both hold 125377B, `JMP I ,B -1`: the jump goes
+through the word at B-1. Under nd100x shell mode B is 0, so it reads word 177777B (125377B) and jumps
+to 125377B, below the program; the run loops. MAC-1415C:PROG starts the same way (header 177777B,
+177775B, 145000B, 177777B and a correct one-bank sentinel) and runs to 3B.
+
+What a :PROG gets from SINTRAN at its start, probe `tools/image/nd100-probes/MONP9.MAC` (stores A,
+D, T, X, B, L as its first instructions), under SINTRAN III VSX/500 L on nd100x, one run:
+
+    01 000000 003777 000001 027514 002602 027515        A D T X B L
+
+B 002602B would send FMAC's start to the word at 002601B, outside its bank, yet FMAC-1408D runs
+under SINTRAN (it is the assembler of lane 2). So how SINTRAN starts FMAC is not known; the B a
+program gets may differ per program, or the start may not go through 177777B at all. Not fixed:
+no rule was found that the bytes prove.
+
+## 4. Where each stops in nd100x shell mode
+
+No input given; each run is `RUN-PROGRAM <name>` with the program copied page-exact into a private
+root. Every stop is by name, at a call with no ND-100 calling form.
+
+| Program | Instructions | Stops at |
+|---|---|---|
+| NPL-1896D:PROG | 40326 | 1B InByte |
+| NRL-1935J:PROG | 1751 | 1B InByte |
+| BASIC:PROG | 497 (printed `- BASIC COMPILER, JANUARY 85.`) | 3B SetEcho (ND-100 form given in ndmonlib 7655d79) |
+| MAC-1415C:PROG | 320 | 3B SetEcho (as above) |
+| GPM-2365B:PROG | 2 | 4B |
+| NDP-COMPILER-E:PROG | 68 | 11B GetBasicTime |
+| PLANC-100-A-I01:PROG | 145 | 27B GetRTDescr |
+| FTN-2090I:PROG | 2100 | 113B |
+| COB-GEN-C00:PROG | 217 | 321B |
+| PLANC-100-C, CC-BRF-100, CC-100-A, CC-COM-100 | 26, 21, 21, 21 | 50B (another agent's) |
+| FORTRAN-100-F02, E-FORTRAN-100, BRF-LINKER-C01, PICASSO-COMPILER | 882, 122, 115, 102 | 143B (another agent's) |
+| PLANC-100-F00:PROG | - | no stop in 30 s; not looked at |
+| FMAC-1408D:PROG | - | loops at its start, section 3 |
+| DMAC-1915G:BPUN | - | refused: no start address, section 2 |
