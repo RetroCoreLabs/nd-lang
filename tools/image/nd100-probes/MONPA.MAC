@@ -1,0 +1,314 @@
+% MONPA - ND-100 probe: 4B SetBreak, 11B GetBasicTime, 113B GetCurrentTime, 27B GetRTDescr and
+% 321B UEAdministrator from an ND-100 program (nd-lang docs/plan-monitor-calls.md M6: GPM-2365B,
+% BASIC and MAC-1415C stop at 4B, NDP-COMPILER-E at 11B, PLANC-100-A-I01 at 27B, FTN-2090I at
+% 113B, COB-GEN-C00 at 321B in nd100x shell mode). The registers of each case are the ones the
+% manual's MAC example names, with the values those programs had at the call (nd100x shell stop
+% line), and a few around them. What is measured: the return (N or S), A D T X after the call, and
+% the words a call writes (113B, 27B), printed after the result line.
+% Subroutines and the result line (<case> <N|S> <A> <D> <T> <X> in octal) as MONP8; DUMP prints
+% DCN words from the address in DAD, in octal, on one line.
+START,  JMP I   (C05
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: RC1 = first digit of the case, A = second digit. Prints CR LF, the case, N or S and
+% A D T X in octal, then CR LF.
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RC1
+        JPL     OUT
+        LDA     RCH
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        JPL     NL
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RC1,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+
+)FILL
+% DUMP: DCN (negative) words from the address in DAD, each after a space, then CR LF
+DUMP,   COPY    SL DA
+        STA     DRET
+DMLP,   SAA     40
+        JPL I   (OUT
+        LDA I   DAD
+        JPL I   (POCT
+        MIN     DAD
+        MIN     DCN
+        JMP     DMLP
+        JPL I   (NL
+        JMP I   DRET
+DAD,    0
+DCN,    0
+DRET,   0
+% the 8-word break table of the 4B cases: CR (15B) only
+TAB,    0
+        002000
+        0
+        0
+        0
+        0
+        0
+        0
+
+)FILL
+% ---- case 01: 4B strategy 0, T 1 (GPM-2365B passes T 0: case 13, last)
+C00,    LDT     (1
+        LDA     (0
+        COPY    SA DD
+        LDX     (0
+        LDA     (0
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        JMP     C01
+)FILL
+% ---- case 02: 4B strategy 1, as BASIC (D 155242B, T 22B, X 23B)
+C01,    LDT     (22
+        LDA     (155242
+        COPY    SA DD
+        LDX     (23
+        LDA     (1
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JMP     C02
+)FILL
+% ---- case 03: 4B strategy 2 (MAC), as MAC-1415C (T 173016B, X 173025B)
+C02,    LDT     (173016
+        LDA     (0
+        COPY    SA DD
+        LDX     (173025
+        LDA     (2
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JMP     C03
+)FILL
+% ---- case 04: 4B strategy 7, the user table TAB, 5 characters, T 1
+C03,    LDT     (1
+        LDA     (5
+        COPY    SA DD
+        LDX     (TAB
+        LDA     (7
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     64
+        JPL I   (REP
+        JMP     C04
+)FILL
+% ---- case 05: 4B strategy 12B (not in the manual's list, which ends at 9), T 1
+C04,    LDT     (1
+        LDA     (0
+        COPY    SA DD
+        LDX     (TAB
+        LDA     (12
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     65
+        JPL I   (REP
+        JMP I   (C12
+)FILL
+% ---- case 06: 11B, as NDP-COMPILER-E (A 7, D 0, T 0, X 26B)
+C05,    LDT     (0
+        LDA     (0
+        COPY    SA DD
+        LDX     (26
+        LDA     (7
+        MON     11
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     66
+        JPL I   (REP
+        JMP     C06
+)FILL
+% ---- case 07: 113B, A the address of the list (CLOK); then the 7 words of CLOK
+C06,    LDT     (31
+        LDA     (0
+        COPY    SA DD
+        LDX     (32
+        LDA     (PAR7
+        MON     113
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     67
+        JPL I   (REP
+        LDA     (CLOK
+        STA I   (DAD
+        SAA     -7
+        STA I   (DCN
+        JPL I   (DUMP
+        JMP     C07
+PAR7,   CLOK
+CLOK,   177777
+        177777
+        177777
+        177777
+        177777
+        177777
+        177777
+)FILL
+% ---- case 10: 27B, A the address of the list (RT description 0 = own, buffer); then 26 words
+C07,    LDT     (47
+        LDA     (0
+        COPY    SA DD
+        LDX     (47
+        LDA     (PAR10
+        MON     27
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     60
+        JPL I   (REP
+        LDA     (BUF10
+        STA I   (DAD
+        SAA     -32
+        STA I   (DCN
+        JPL I   (DUMP
+        JMP     C11
+PAR10,  RTP10
+        BUF10
+RTP10,  0
+BUF10,  177777
+*+31/
+)FILL
+% ---- case 11 removed: 27B with the RT description address 177777B did not come back within
+% 60 s under SINTRAN III VSX/500 L on nd100x, and the rest of the probe never ran
+% (docs/measurements/nd100-compilers-shell-2026-11-30.md section 5). Case number 11 is unused.
+% ---- case 12: 321B with the registers of COB-GEN-C00 (A 1, D 27B, T 0, X 337B)
+C11,    LDT     (0
+        LDA     (27
+        COPY    SA DD
+        LDX     (337
+        LDA     (1
+        MON     321
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JMP I   (C00
+)FILL
+% ---- case 13: 4B strategy 0 with the registers of GPM-2365B (A 0, D 0, T 0, X 0). Last: in
+% the first run of this probe, as case 01, nothing came back within 60 s
+C12,    LDT     (0
+        LDA     (0
+        COPY    SA DD
+        LDX     (0
+        LDA     (0
+        MON     4
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     63
+        JPL I   (REP
+        JMP     CEND
+)FILL
+CEND,   MON     0

@@ -66,8 +66,8 @@ emulators and for native programs.
       - `MON 0` ends the run by name ("no ND-100 calling form"): 0B needs its handler moved to a work part
         and the generator to know `form: no_return`;
       - every other call stops by name until its handler is moved (BUGS.md P10);
-      - a program that reads the terminal (1B, 66B, 313B) needs a console read and the wait (ndmonlib
-        `wait_requested`), which the shell stops by name today.
+      - 66B and 313B, which also read the terminal, need their ND-100 forms (1B reads it since nd100x
+        543eb3e: the console card's input, a wait makes the MON run again, ended input stops by name).
       - **Real programs in shell mode, and where each stops** (measured by Claude 2026-11-30 on nd100x with
         2-bank :PROG support: Bank 2 behind page table 2, MON 33B/34B done on the CPU side; the :PROG files
         are from `ND5000.IMG`, users SYSTEM and UTILITY, read from a private copy). Every run stopped by
@@ -91,13 +91,17 @@ emulators and for native programs.
 
         **ND-100 compilers from all images** (measured by Claude 2026-11-30, nd100x 85ed59f with
         ndmonlib d636a60; list of images and copies, DMAC and FMAC in
-        `docs/measurements/nd100-compilers-shell-2026-11-30.md`). Stops, by name, in the order of
-        the calls: **1B** NPL-1896D, NRL-1935J (the terminal read and wait, item above); **3B** BASIC,
-        MAC-1415C (ND-100 form given in ndmonlib 7655d79, not run again since); **4B** GPM-2365B;
-        **11B** NDP-COMPILER-E; **27B** PLANC-100-A-I01; **113B** FTN-2090I; **321B** COB-GEN-C00;
+        `docs/measurements/nd100-compilers-shell-2026-11-30.md`). Run again with nd100x 52d66a7
+        (ndmonlib c46d229: 1B, 3B, 4B, 11B, 113B taken; measured with probe MONPA, section 5 there):
+        NPL-1896D compiles a source typed on stdin (`END OF COMPILATION, 0 ERRORS`); GPM-2365B,
+        BASIC, MAC-1415C and FTN-2090I run on to 1B and wait for terminal input; NRL-1935J answers
+        HELP and stops at **321B** on EXIT. Left: **321B** NRL-1935J, COB-GEN-C00 (lane 2 gave a skip
+        and then a SINTRAN halt, not understood); **27B** PLANC-100-A-I01 (26 words measured, their
+        meaning not proven); **114B** NDP-COMPILER-E (not measured);
         50B PLANC-100-C, CC-BRF-100, CC-100-A, CC-COM-100 and 143B FORTRAN-100-F02, E-FORTRAN-100,
-        PICASSO-COMPILER (other work). Not at a call: PLANC-100-F00 runs 30 s with no stop (not
-        looked at); FMAC-1408D loops at its start: its start word is `JMP I ,B -1`, and the B
+        PICASSO-COMPILER (other work). Not at a call: PLANC-100-F00 loops walking a chain of blocks
+        at 154023B whose size word is 0 (memory nothing wrote; what should set it up is open,
+        section 6 there); FMAC-1408D loops at its start: its start word is `JMP I ,B -1`, and the B
         SINTRAN gives it is not known (probe MONP9: a :PROG starts with B 002602B, which does not
         fit FMAC); header words 4 and 5 are old text, so the loader takes it for 2-bank - open.
         DMAC-1915G:BPUN has no start address in the file (empty preamble); RUN-PROGRAM refuses it

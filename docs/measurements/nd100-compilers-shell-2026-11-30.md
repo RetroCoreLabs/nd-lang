@@ -94,6 +94,63 @@ root. Every stop is by name, at a call with no ND-100 calling form.
 | COB-GEN-C00:PROG | 217 | 321B |
 | PLANC-100-C, CC-BRF-100, CC-100-A, CC-COM-100 | 26, 21, 21, 21 | 50B (another agent's) |
 | FORTRAN-100-F02, E-FORTRAN-100, BRF-LINKER-C01, PICASSO-COMPILER | 882, 122, 115, 102 | 143B (another agent's) |
-| PLANC-100-F00:PROG | - | no stop in 30 s; not looked at |
+| PLANC-100-F00:PROG | - | no stop in 30 s: a loop, section 6 |
 | FMAC-1408D:PROG | - | loops at its start, section 3 |
 | DMAC-1915G:BPUN | - | refused: no start address, section 2 |
+
+The table above is the first run. Second run, nd100x 52d66a7 (ndmonlib c46d229: 1B terminal input,
+3B, 4B, 11B and 113B have their ND-100 forms). Stop lines from nd100x, which now also print the
+registers at the MON:
+
+| Program | Input on stdin | Stops at |
+|---|---|---|
+| NPL-1896D:PROG | a four-line NPL source and `@EOF` | 0B: prints `END OF COMPILATION, 0 ERRORS` and leaves |
+| NRL-1935J:PROG | `HELP`, `EXIT` | prints its command list, then 321B (no ND-100 form) |
+| GPM-2365B, BASIC, MAC-1415C, FTN-2090I | none | 1B: waits for input on device 1B and the input has ended |
+| NDP-COMPILER-E:PROG | none | 114B (no ND-100 form; not measured yet) |
+| PLANC-100-A-I01:PROG | none | 27B (no ND-100 form; section 5) |
+| COB-GEN-C00:PROG | none | 321B (no ND-100 form; section 5) |
+
+The compilers' terminal output has bit 7 set on every byte (even parity), so the shell console shows
+it garbled. Not changed here.
+
+## 5. MON calls measured from an ND-100 program (probe MONPA)
+
+Probe `tools/image/nd100-probes/MONPA.MAC`, run by Claude on lane 2 (SINTRAN III VSX/500 L on
+nd100x, `tools/image/lane2-nd100.sh`), one boot per run, 2026-11-30. Result line: case, N (P+1) or S
+(skip), then A D T X after the call, octal.
+
+| Case | Call and registers loaded | Result |
+|---|---|---|
+| 01 | 4B A 0, T 1 | N 000000 000000 000001 000000 |
+| 02 | 4B as BASIC: A 1, D 155242, T 22, X 23 | N 000001 155242 000022 000023 |
+| 03 | 4B as MAC-1415C: A 2, D 0, T 173016, X 173025 | N 000002 000000 173016 173025 |
+| 04 | 4B A 7, X a table, D 5, T 1 | N 000007 000005 000001 000155 |
+| 05 | 4B A 12 (not in the manual list) | N 000012 000000 000001 000155 |
+| 13 | 4B as GPM-2365B: all 0 | N 000000 000000 000000 000000 |
+| 06 | 11B, A 7, X 26 (as NDP-COMPILER-E) | N, A 000000 D 002124: the time as a double word, A high; T and X as loaded |
+| 07 | 113B, A the list address | N, A D T X as loaded; the words 46 26 42 11 20 14 3704 |
+| 10 | 27B, list (RT description 0, buffer) | N, A 0, T and X as loaded; 26 words written (below) |
+| 11 | 27B, RT description address 177777 | no return within 60 s; the case was removed from the probe |
+| 12 | 321B as COB-GEN-C00: A 1, D 27, T 0, X 337 | the line printed only `12 S 00000`, then SINTRAN stopped: `System malfunction. Sintran halt in ERRFATAL. L-reg: 072767` |
+
+- 113B: word 0 is the basic time units within the second (46B, below 50), then seconds, minutes,
+  hours, day, month and the full year (3704B = 1988). ndmonlib wrote the units since midnight;
+  changed in ndmonlib a3fdfab for both CPUs.
+- 27B, own program, the 26 words: 000000 001055 000000 001036 000000 000000 042105 000403 000116
+  000032 000001 000065 000000 000110 000244 002602 014567 000401 100016 042312 000000 000000 050260
+  000000 000000 000000. What each word means is not proven, so 27B has no ND-100 form yet; giving
+  these words back as they are would be a fake.
+- 321B: the skip return and the SINTRAN halt are from one run. Whether the halt is caused by 321B or
+  by the probe's printing after it is not known. 321B keeps no ND-100 form.
+
+Done from these: ndmonlib a3fdfab (11B, 113B), c46d229 (4B; the strategy is set on the own terminal,
+as the manual says background programs use the own terminal), NDInsight e3d0064f and 07a41833.
+
+## 6. PLANC-100-F00:PROG: a loop, not a wait
+
+Seen by Claude with the nd100x DAP trace ring, shell mode. The program runs in 054476B-054517B
+for ever: it walks a chain of blocks starting at X = 154023B, and the size word it reads
+(`LDA ,X 2`) is 0, so it never moves on. 154023B is above the end of the program's image (bank 2
+ends at 045015B), in memory nothing has written. What should have set that block up (a MON call
+the program made earlier, or a part of the image not loaded) is not found yet. Open.
