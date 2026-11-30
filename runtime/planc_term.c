@@ -37,6 +37,19 @@ void planc_term_hook(int (*next)(void), int (*pending)(void))
     hook_pending = pending;
 }
 
+int planc_term_is_keyboard(void)
+{
+    if (hook_next != NULL)
+    {
+        return 1;
+    }
+#ifdef _WIN32
+    return _isatty(0) != 0;
+#else
+    return isatty(0) != 0;
+#endif
+}
+
 static void (*watched_drain)(void);
 
 void planc_term_watch(int fd, void (*drain)(void))

@@ -44,9 +44,9 @@
  *     written into docs/host/ndmonlib-review.md section 8.
  *   - A call that cannot be carried out properly STOPS THE PROGRAM with the number and
  *     the name of the call (refuse()). It never comes back with a made-up value. Three
- *     kinds: a stub in ndmonlib (172 of 234), a call that needs what a native program
- *     does not have (cannot_supply), and seven calls where #MON_P and ndmonlib's
- *     handler do not fit (not_settled; BUGS.md H1).
+ *     kinds: a stub in ndmonlib (168 of 234), a call that needs what a native program
+ *     does not have (cannot_supply), and four calls where ndmonlib's answer differs
+ *     from SINTRAN III's (not_settled; BUGS.md H1).
  *
  * WHAT IS PROVED AND WHAT IS NOT (review section 10)
  *   Seen running in the trace of BE29: shapes 0 and 27, ways 0, 1 and 2 (calls 0, 2B,
@@ -374,6 +374,17 @@ static bool con_available(void *context)
     (void)context;
     if (ahead < 0 && !eof_ahead)
     {
+        /* No Wait on (36B, 307B): the question must not wait. With nothing typed the
+         * answer is no, and 1B takes the error return with error 3, as SINTRAN III does
+         * (probe MC27, docs/measurements/moncalls-lane2-break-2026-11-30.md 3b). */
+        if (mon_is_input_no_wait(1u) && planc_mon_input_waiting() == 0)
+        {
+            return false;
+        }
+        if (ahead >= 0)
+        {
+            return true; /* planc_mon_input_waiting took it from the hook   */
+        }
         ahead = fetch();
         if (ahead < 0)
         {
@@ -431,9 +442,41 @@ static void con_write(void *context, int ch)
     planc_outbt(1u, (uint32_t)ch & 0xFFu);
 }
 
+/* 13B ClearInBuffer: the keys typed ahead are thrown away, as SINTRAN III does (probe
+ * MC26, docs/measurements/moncalls-lane2-break-2026-11-30.md 2). Only when standard input
+ * is a keyboard, or the test hook: the bytes of a pipe or a file are the next lines of a
+ * script and stay (ndmonlib mon_file_table.h, discard_typeahead). An end of input already
+ * seen stays seen. */
+static void con_discard(void *context)
+{
+    (void)context;
+    if (input_hook)
+    {
+        ahead = -1;
+        while (planc_mon_input_waiting() > 0)
+        {
+            ahead = -1; /* each byte the hook has now is taken and dropped */
+        }
+        return;
+    }
+    if (!planc_term_is_keyboard())
+    {
+        return;
+    }
+    ahead = -1;
+    while (planc_term_pending() > 0)
+    {
+        if (planc_term_get() < 0)
+        {
+            break;
+        }
+    }
+}
+
 /* user_break, wait_for_input and peek_char stay NULL: they serve the emulator's run
  * loop (a break key while the program computes), which a native program does not have. */
-static ConsoleIO console = {con_read, con_write, con_available, NULL, NULL, NULL, NULL};
+static ConsoleIO console = {con_read, con_write, con_available, NULL, NULL, NULL, NULL,
+                            con_discard};
 
 /* ---- start and stop ------------------------------------------------------------------
  *
@@ -606,40 +649,31 @@ static const char *cannot_supply(uint32_t number)
     }
 }
 
-/* Calls where the handler of ndmonlib reads its parameters another way than #MON_P
- * hands them over, so that the result would be wrong (review, section 6). Which side is
- * right can only be settled on real SINTRAN; until then the call is refused.
- * OPEN DEFECT: BUGS.md H1. Seven calls: 22B, 24B, 122B, 162B, 214B, 313B, 327B (for
- * 327B the misfit is function 3 only, but the call is refused whatever the function).
- * The manual pages of these calls were not read. Do NOT take a call off this list
+/* Calls where ndmonlib's answer is known to differ from what SINTRAN III gives, so that
+ * the result would be wrong. OPEN DEFECT: BUGS.md H1. Do NOT take a call off this list
  * because a program needs it: a result that is known to be wrong is not handed to a
- * program. A call comes off when real SINTRAN (the nd100x + ND-5000 lane) has shown
- * which side is right and the wrong side is corrected - ndmonlib's handler through its
- * owner (review N7), or the reading of #MON_P here.
- * No unit test makes one of these seven calls (tests/host/test_mon_binding.c tests the
- * stub, cannot_supply and the table limit). */
+ * program. A call comes off when real SINTRAN (the nd100x + ND-5000 lane) has shown the
+ * answer and ndmonlib gives it - then a test in tests/host/test_mon_binding.c holds the
+ * call to the SINTRAN answer.
+ * Taken off on 2026-11-30 with ndmonlib de96316, each with a test there: 22B, 24B, 162B,
+ * 327B (function 3) (probes MC22, MC23, MC24, docs/measurements/moncalls-lane2-2026-11-30.md);
+ * 21B, 13B, 36B and 307B (MC26, MC27, moncalls-lane2-break-2026-11-30.md).
+ * The tests of test_refused make each call below and check it is refused by name. */
 static const char *not_settled(uint32_t number)
 {
     switch (number)
     {
-    case 18: /* 22B OutUpTo8Bytes */
-    case 20: /* 24B Out8Bytes */
-        return "#MON_P hands the monitor a count and an address for the bytes; the "
-               "handler of ndmonlib takes those two words for the bytes themselves";
-    case 82:  /* 122B ReserveResource */
-    case 114: /* 162B OutString */
-        return "#MON_P stores register W1 into the status parameter after the call; the "
-               "handler of ndmonlib does not put the status into W1";
+    case 82: /* 122B ReserveResource */
+        return "ndmonlib knows no list of the devices that exist: it reserves device 511, "
+               "where there is none, and the line printer, which SINTRAN III would not "
+               "give (status -1 for both, probe MC24; ndmonlib BUGS.md M2)";
     case 140: /* 214B GetUserName */
-        return "#MON_P hands the monitor a count and an address for the name; the "
-               "handler of ndmonlib writes the name over those two words";
+        return "no form of the call from a PLANC-500 program named a user under SINTRAN "
+               "III (probes MC22 to MC25; ndmonlib BUGS.md M3)";
+    case 54:  /* 66B InBufferSpace */
     case 203: /* 313B InBufferState */
-        return "#MON_P leaves out the second parameter and stores W1 into it afterwards; "
-               "the handler of ndmonlib writes its first result where the third "
-               "parameter is";
-    case 215: /* 327B FileSystemFunction */
-        return "for function 3 #MON_P hands the monitor a count and an address for the "
-               "name; the handler of ndmonlib writes the name over those two words";
+        return "ndmonlib counts the bytes waiting in its own queue, not on the terminal of "
+               "the program, so it would answer 0 with bytes typed (ndmonlib BUGS.md M7)";
     default:
         return NULL;
     }

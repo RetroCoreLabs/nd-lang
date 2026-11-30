@@ -288,15 +288,16 @@ static void test_escape(void)
     CHECK(planc_k == 0);
 }
 
-/* What ndmonlib has only a stub for stops the program, with the name of the call. The
- * chat client needs 66B; the monitor library in the submodule has a stub for it
- * (docs/host/ndmonlib-review.md section 8, N10). The routines must not answer with a
- * made-up value. */
+/* What ndmonlib cannot answer as SINTRAN III does stops the program, with the name of the
+ * call. The chat client needs 66B; ndmonlib has a handler for it since b623bfd, but it
+ * counts its own queue, not the terminal of the program (ndmonlib BUGS.md M7), so the host
+ * refuses it (BUGS.md H1). The routines must not answer with a made-up value. */
 static void test_stubs_stop(void)
 {
     planc_st4(PARAM(0), 1u);
     MUST_STOP(call(planc_p_MON66, 0u));
-    CHECK(strstr(stopped, "stub") != NULL);
+    CHECK(strstr(stopped, "66B") != NULL);
+    CHECK(strstr(stopped, "M7") != NULL);
     planc_st4(PARAM(0), 50u);
     planc_st4(PARAM(1), 1u);
     MUST_STOP(call(planc_p_MN104, 0u));

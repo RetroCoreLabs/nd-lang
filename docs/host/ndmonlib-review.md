@@ -37,12 +37,14 @@ Counted from `mon_registry.c` and the files, not taken from the README:
 | handler files in `src/handlers` | 234 |
 | registrations in `mon_register_all_handlers` (21 `mon_register`, 213 `mon_register_ex`) | 234, no number twice, every one names a file that is there |
 | status `VALIDATED` | 45 |
-| status `IN_PROGRESS` | 17 |
-| status `NOT_IMPLEMENTED` (stubs) | 172 |
+| status `IN_PROGRESS` | 21 |
+| status `NOT_IMPLEMENTED` (stubs) | 168 |
 
 The library says the same when asked at run time (`mon_get_total_count`,
 `mon_count_by_status`); the unit test `tests/host/test_mon_binding.c` holds it to these four
-numbers. The README's numbers (234, 45, 17, 172) are right.
+numbers. The README's numbers (234, 45, 17, 172) were right until ndmonlib b623bfd
+(2026-11-30), where 21B, 36B, 66B and 307B got handlers (in progress); counted again at
+de96316.
 
 The dispatcher never calls a stub: for status `NOT_IMPLEMENTED` it sets K through the callback,
 sets `break_requested` and returns (`mon_dispatch.c` 173-226).
@@ -501,6 +503,13 @@ byte 377B ends it is ndmonlib's own rule; nothing read here backs it. On the ter
 no difference: a zero byte shows nothing.
 
 ## 6. Parameter form not settled: seven calls are refused
+
+**2026-11-30:** settled under SINTRAN III (lane 2) and corrected in ndmonlib; with ndmonlib
+de96316 the host runtime makes 22B, 24B, 162B and 327B, each held to the SINTRAN answer in
+`tests/host/test_mon_binding.c`. 122B and 214B stay refused for what ndmonlib still answers
+differently (ndmonlib BUGS.md M2, M3), 313B and 66B because ndmonlib counts its own queue,
+not the program's terminal (M7). `BUGS.md` H1 has the state. The table below is as it was
+read on 2026-10-12.
 
 For these, what `#MON_P` hands the monitor and what ndmonlib's handler reads do not fit. One of
 the two is wrong for each call (or the handler was written for callers that do not go through

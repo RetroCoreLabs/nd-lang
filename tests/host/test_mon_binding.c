@@ -19,6 +19,7 @@
 
 #include <ndmon/mon.h>
 #include <ndmon/mon_config.h>
+#include <ndmon/mon_terminal_state.h>
 
 #include <setjmp.h>
 #include <stdio.h>
@@ -139,10 +140,12 @@ static void put_text(const char *bytes, uint32_t n)
  * before the numbers here are changed. Do not just edit the numbers. */
 static void test_registry(void)
 {
+    /* ndmonlib de96316: 21B, 36B, 66B and 307B have handlers now (in progress) - read
+     * and held to SINTRAN III below (test_settled), 66B refused (test_refused). */
     CHECK(mon_get_total_count() == 234);
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 45);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 17);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 172);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 21);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 168);
 }
 
 /* An integer in, an integer out. */
@@ -276,20 +279,160 @@ static void test_errors(void)
     CHECK(seen[0] == 0);
 }
 
+/* Calls SINTRAN III was measured on (lane 2: SINTRAN III VSX/500 L on nd100x with its
+ * ND-5000), held to its answers. The BYTES operand is three words: the address of index
+ * 0, the lowest and the highest index (test_text). */
+static void test_settled(void)
+{
+    uint32_t op[8];
+    uint32_t i;
+
+    planc_st4(CELL(0), 1u); /* the own terminal                             */
+
+    /* 22B and 24B with BYTES s4(0:3) 'WXYZ' and big(0:11) 'ABCDEFGHIJKL': the text, at
+     * most 8 bytes (probe MC24) */
+    op[0] = CELL(0);
+    op[1] = TEXT;
+    op[2] = 0u;
+    op[3] = 3u;
+    put_text("WXYZ", 4u);
+    forget();
+    monitor_call(18u, 4u, op); /* 22B OutUpTo8Bytes                            */
+    planc_terminal_flush();
+    CHECK(strcmp(seen, "WXYZ") == 0);
+    CHECK(planc_k == 0);
+    forget();
+    monitor_call(20u, 4u, op); /* 24B Out8Bytes                                */
+    planc_terminal_flush();
+    CHECK(strcmp(seen, "WXYZ") == 0);
+    put_text("ABCDEFGHIJKL", 12u);
+    op[3] = 11u;
+    forget();
+    monitor_call(18u, 4u, op);
+    planc_terminal_flush();
+    CHECK(strcmp(seen, "ABCDEFGH") == 0);
+    forget();
+    monitor_call(20u, 4u, op);
+    planc_terminal_flush();
+    CHECK(strcmp(seen, "ABCDEFGH") == 0);
+
+    /* 162B OutString(dev, msg, 5, st) with msg 'ABCDEFGH': ABCDE and status 0 (MC22) */
+    put_text("ABCDEFGH", 8u);
+    planc_st4(CELL(1), 5u);
+    planc_st4(CELL(2), 0xFFFFFFF9u); /* -7                                          */
+    op[3] = 7u;
+    op[4] = CELL(1);
+    op[5] = CELL(2);
+    forget();
+    monitor_call(114u, 6u, op);
+    planc_terminal_flush();
+    CHECK(strcmp(seen, "ABCDE") == 0);
+    CHECK(planc_ld4(CELL(2)) == 0u);
+    CHECK(planc_k == 0);
+
+    /* 21B InUpTo8Bytes(dev, nb, big) after SetBreak 1, "ABCDEFGHIJ" CR typed: 8 bytes,
+     * nothing behind them, no error return; then "XY" CR: 3 bytes, the CR the last (MC26).
+     * The break strategy is set straight in ndmonlib, as 4B SetBreak(1, 1) leaves it. */
+    CHECK(mon_set_break_strategy(1u, 1, NULL, 0u) == 0);
+    for (i = 0; i < 16u; i++)
+    {
+        planc_st1(TEXT + i, '.');
+    }
+    planc_st4(CELL(1), 0xFFFFFFF9u);
+    op[0] = CELL(0);
+    op[1] = CELL(1);
+    op[2] = TEXT;
+    op[3] = 0u;
+    op[4] = 15u;
+    typed = "ABCDEFGHIJ\n";
+    monitor_call(17u, 5u, op);
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(1)) == 8u);
+    CHECK(planc_ld1(TEXT) == 'A' && planc_ld1(TEXT + 7u) == 'H');
+    CHECK(planc_ld1(TEXT + 8u) == '.');
+    for (i = 0; i < 16u; i++)
+    {
+        planc_st1(TEXT + i, '.');
+    }
+    monitor_call(17u, 5u, op); /* the rest of the line: I, J and the CR         */
+    CHECK(planc_ld4(CELL(1)) == 3u);
+    CHECK(planc_ld1(TEXT) == 'I' && planc_ld1(TEXT + 2u) == 0x0Du);
+    CHECK(planc_ld1(TEXT + 3u) == '.');
+
+    /* 13B ClearInBuffer(dev): the bytes typed ahead are gone (MC26) - the next 1B reads
+     * what is typed after it */
+    typed = "AB\nC";
+    op[0] = CELL(0);
+    monitor_call(11u, 1u, op);
+    CHECK(planc_k == 0);
+    typed = "Z";
+    op[1] = CELL(1);
+    monitor_call(1u, 2u, op);
+    CHECK(planc_ld4(CELL(1)) == 'Z');
+
+    /* 36B NoWaitSwitch and 307B TerminalNoWait (dev, 0, 1): with nothing typed 1B takes
+     * the error return with error 3 and leaves its parameter alone; switched off again,
+     * 1B reads (MC27) */
+    {
+        static const uint32_t calls[2] = {30u, 199u}; /* 36B, 307B                      */
+        uint32_t c;
+        for (c = 0; c < 2u; c++)
+        {
+            planc_st4(CELL(3), 0u);
+            planc_st4(CELL(4), 1u);
+            op[0] = CELL(0);
+            op[1] = CELL(3);
+            op[2] = CELL(4);
+            typed = "";
+            monitor_call(calls[c], 3u, op);
+            CHECK(planc_k == 0);
+            planc_st4(CELL(1), 0xFFFFFFF9u);
+            op[1] = CELL(1);
+            monitor_call(1u, 2u, op);
+            CHECK(planc_k == 1);
+            CHECK(planc_w1 == 3u);
+            CHECK(planc_ld4(CELL(1)) == 0xFFFFFFF9u);
+            planc_st4(CELL(4), 0u);
+            op[1] = CELL(3);
+            monitor_call(calls[c], 3u, op);
+            CHECK(planc_k == 0);
+            typed = "q";
+            op[1] = CELL(1);
+            monitor_call(1u, 2u, op);
+            CHECK(planc_k == 0);
+            CHECK(planc_ld4(CELL(1)) == 'q');
+        }
+    }
+}
+
 /* Calls that cannot be carried out stop the program and say which call it was.
  * Tested: a stub (267B), a call a native program cannot give what it needs (30B), a
- * number above the table of #MON_P (515B). (Input that has ended is no refusal any more:
- * test_end_of_input.)
- * NOT TESTED: the seven calls of BUGS.md H1 (22B, 24B, 122B, 162B, 214B, 313B, 327B),
- * which runtime/planc_mon_ndmon.c not_settled refuses. Nothing here would notice if
- * one of them were taken off that list. */
+ * number above the table of #MON_P (515B), and the four calls of BUGS.md H1 that
+ * runtime/planc_mon_ndmon.c not_settled refuses (66B, 122B, 214B, 313B). (Input that has
+ * ended is no refusal any more: test_end_of_input.) */
 static void test_refused(void)
 {
-    uint32_t op[3];
+    uint32_t op[6];
     op[0] = CELL(0);
     op[1] = CELL(1);
     op[2] = CELL(2);
+    op[3] = CELL(3);
+    op[4] = CELL(4);
+    op[5] = CELL(5);
     planc_st4(CELL(0), 1u);
+
+    MUST_STOP(monitor_call(54u, 2u, op)); /* 66B InBufferSpace             */
+    CHECK(strstr(stopped, "66B") != NULL);
+    CHECK(strstr(stopped, "M7") != NULL);
+    MUST_STOP(monitor_call(203u, 3u, op)); /* 313B InBufferState           */
+    CHECK(strstr(stopped, "313B") != NULL);
+    CHECK(strstr(stopped, "M7") != NULL);
+    MUST_STOP(monitor_call(82u, 4u, op)); /* 122B ReserveResource          */
+    CHECK(strstr(stopped, "122B") != NULL);
+    CHECK(strstr(stopped, "M2") != NULL);
+    MUST_STOP(monitor_call(140u, 5u, op)); /* 214B GetUserName              */
+    CHECK(strstr(stopped, "214B") != NULL);
+    CHECK(strstr(stopped, "M3") != NULL);
 
     MUST_STOP(monitor_call(183u, 3u, op)); /* 267B TimeOut: a stub         */
     CHECK(strstr(stopped, "267B") != NULL);
@@ -437,6 +580,33 @@ static void test_start_and_stop(void)
     file_number = planc_ld4(CELL(0));
     CHECK(file_number >= 64u && file_number <= 127u);
 
+    /* 327B FileSystemFunction(3, fno, fn) with fn(0:63) blanks: the full name of the
+     * open file and an apostrophe, where the descriptor points; the blanks behind it
+     * stay (probe MC23 gave "(PACK-ONE:SYSTEM)MC23:PLNC;1'" then the blanks) */
+    {
+        static const char want[] = "(PACK-ONE:GUEST)MONTEST:DATA;1'";
+        uint32_t i;
+        int same = 1;
+        for (i = 0; i < 64u; i++)
+        {
+            planc_st1(TEXT + 100u + i, ' ');
+        }
+        planc_st4(CELL(5), 3u);
+        op[0] = CELL(5);
+        op[1] = CELL(0);
+        op[2] = TEXT + 100u;
+        op[3] = 0u;
+        op[4] = 63u;
+        monitor_call(215u, 5u, op);
+        CHECK(planc_k == 0);
+        for (i = 0; i < sizeof want - 1u; i++)
+        {
+            same = same && planc_ld1(TEXT + 100u + i) == (uint8_t)want[i];
+        }
+        CHECK(same);
+        CHECK(planc_ld1(TEXT + 100u + (uint32_t)(sizeof want - 1u)) == ' ');
+    }
+
     /* a second start while running changes nothing: the file is still open */
     planc_mon_start();
     CHECK(planc_mon_state() == 1);
@@ -503,6 +673,7 @@ int main(void)
     test_integers();
     test_text();
     test_errors();
+    test_settled();
     test_refused();
     test_end_of_input();
     test_edges();

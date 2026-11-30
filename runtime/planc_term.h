@@ -50,6 +50,14 @@ int planc_term_get(void);
 int planc_term_pending(void);
 
 /**
+ * @brief Whether standard input is a keyboard (a terminal or a console), so that the
+ * bytes waiting were typed by a person, or a pipe or a file, whose bytes are the next
+ * lines of a script. With the test hook of planc_term_hook it is a keyboard.
+ * @return 1 a keyboard, 0 a pipe or a file.
+ */
+int planc_term_is_keyboard(void);
+
+/**
  * @brief Sleeps up to `ms` milliseconds. Ends early with PLANC_WAKE_KEY when a byte of
  * standard input is there and `stop_on_key` is not 0, and with PLANC_WAKE_BELL when a
  * descriptor given to planc_term_watch is readable. Standard input at its end does not

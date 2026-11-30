@@ -2341,7 +2341,7 @@ nested routine), `planc_rdN_d` (where the data-elements declared behind a routin
 
 The gate is the ctest target `e2e_host`. Every program that is red is named here.
 
-### H1 - Seven monitor calls are refused: ndmonlib's handler and `#MON_P` do not fit
+### H1 - Monitor calls the host refuses where ndmonlib's answer is not SINTRAN III's (seven until 2026-11-30, four now: 66B, 122B, 214B, 313B)
 
 Probe BE29 (calls 0, 2B, 11B, 32B) passes since monitor calls go through `#MON_P` as read from
 ND's library and ndmonlib (`runtime/planc_mon_ndmon.c`). For seven calls that ndmonlib has a
@@ -2382,6 +2382,23 @@ commit 51a3e6e answers so (not pushed). **Still open here:** the submodule point
 that list waits for the owner to move the pointer. 214B stays refused: the five-parameter form took
 the error return for every index pair tried (ndmonlib `docs/BUGS.md` M3). Differences left in
 ndmonlib: the 313B break count (M1) and no device list for 122B (M2).
+
+**2026-11-30, pointer moved to ndmonlib de96316** (ndmonlib b623bfd: 21B, 13B, 66B, 36B,
+307B and the 313B break count as SINTRAN III answers them, `moncalls-lane2-break-2026-11-30.md`;
+de96316 and fb8bfc8: 13B drops only the keys typed ahead at a terminal, not the lines of a pipe,
+a file or a MODE file - b623bfd read the whole input away, which ended LINKER-B01 under nd500x
+with piped commands). de96316 is not on ndmonlib's origin yet, so this pointer is not pushed.
+`not_settled` now refuses four calls, each by name and each made in `test_refused`:
+122B (no device list, ndmonlib M2: device 511 and the line printer are reserved where SINTRAN III
+gave -1), 214B (M3), 313B and 66B (ndmonlib M7: they count ndmonlib's own queue, not the
+program's terminal, so they would give 0 with bytes typed; seen under nd500x with probe MCB6).
+Made again and held to the SINTRAN III answer in `tests/host/test_mon_binding.c` `test_settled`
+and `test_start_and_stop`: 22B, 24B (the text, at most 8 bytes), 162B (ABCDE, status 0), 327B
+function 3 (the full name and an apostrophe), 21B (8 bytes, then 3 with the CR, after SetBreak 1),
+13B (the typed-ahead bytes gone), 36B and 307B (No Wait: 1B with nothing typed gives error 3).
+For No Wait the host runtime's console does not wait any more when it is asked whether a byte is
+there (`con_available`). Not shown by the test: the test hook cannot tell "nothing typed yet"
+from "the input has ended", and both give error 3.
 
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib

@@ -82,7 +82,8 @@ void planc_mon_host_served(uint32_t number);
  * the CALL instruction of the ND-500 puts them. Comes back with K clear and W1 = 0, or
  * with K set and the error code in W1. Does NOT come back - the program is stopped with
  * a message that names the call - when the call is only a stub in ndmonlib, needs
- * something a native program does not have, or is one of the seven calls of BUGS.md H1.
+ * something a native program does not have, or is one of the calls of BUGS.md H1 (66B,
+ * 122B, 214B, 313B).
  * It never gives a made-up result.
  * @param pb the frame of the caller.
  */
