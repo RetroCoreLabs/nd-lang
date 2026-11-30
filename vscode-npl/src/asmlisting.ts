@@ -15,9 +15,10 @@
 // The bytes are those of the object, before linking: an address the linker fills in (a call to a routine of another
 // module, a data address) is still the value nd500-as left there.
 //
-// nd100-as is not used: its -am map (ofile.c) names the wrong lines. Measured on tests/data/planc/LINES.nd100-g.s: the first
-// instruction, line 25, is at 000457 (the .space of 301, 1 and 1 words in front of it), and the map gives that address to
-// line 12, a label line; the rows checked by hand (lines 25, 31, 38, 44, 49) are all 13 lines early. docs/TODO.md B3.
+// nd100-as is not used yet. Its -am map (ofile.c) was 13 lines early on tests/data/planc/LINES.nd100-g.s (the first
+// instruction, line 25, at 000457, was given to line 12): the .file directive on line 13 set the line count to 0
+// (directives.c). nd100-as fixed that in norsk_data f55af80 (not pushed, not installed in /usr/local/bin); with it the map
+// gives line 25 -> 000457. The ND-100 listing itself is still to be built here. docs/TODO.md B3.
 
 import { RunCommand, wslPath } from './plancrun';
 

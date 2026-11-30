@@ -74,9 +74,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       quick fixes; errors while typing in the MAC listing and in ND C (now on save only); completion in the MAC listing and ND C; ND C: go to definition and outline.
 - [ ] B3 The ND-100 listing with addresses beside the PLANC (and C) source. Neither assembler prints a listing: nd500-as
       and nd100-as only write a line-to-address map with `-am`. The ND-500 listing is built from that map and the object
-      (`vscode-npl/src/asmlisting.ts`). The ND-100 map is 13 lines early (on `vscode-npl/tests/data/planc/LINES.nd100-g.s`
-      line 25 is at 000457 and the map gives 000457 to line 12) - needs a fix in nd100-as (`ofile.c`), not in this
-      repository. Also open: the ND-500 listing for the C views, and the symbols of the object's symbol table.
+      (`vscode-npl/src/asmlisting.ts`). The ND-100 map was 13 lines early because `.file` set nd100-as's line count to 0;
+      fixed in nd100-as (norsk_data f55af80, test `nd100-as/tests/map_lines`; committed, not pushed, the copy in
+      /usr/local/bin is not rebuilt yet). Open: the ND-100 listing in `asmlisting.ts` from that map (it needs the fixed
+      nd100-as installed), the ND-500 listing for the C views, and the symbols of the object's symbol table.
 - [ ] B5 The kept ND-100 SINTRAN (`planc-run --keep-machine`, ctest `planc_run_keep_100`) still differs from a fresh
       boot in the date and time a program reads; it takes BRF objects only (no PLANC-100 compile, no
       `ORACLE_INCLUDE`/`ORACLE_PUT`, no `--debug`); files written under another user are not looked for; `--terminal` on
