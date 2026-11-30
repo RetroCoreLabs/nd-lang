@@ -50,9 +50,11 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build python3-yaml
 
-      # The one submodule (.gitmodules). No --recursive.
+      # The one submodule the build needs. The other one in .gitmodules, external/nd100-definitions,
+      # is read only by vscode-npl/scripts/gen-asm.js, which makes the committed
+      # vscode-npl/data/asm/nd100-hover.json. No --recursive.
       - name: Initialise submodule
         run: git submodule update --init external/ndmonlib
 
@@ -233,8 +235,21 @@ jobs:
           submodules: false
           fetch-depth: 0
 
+      # coreutils: tools/moncall/run-host.sh (ctest moncall_host) stops each probe with GNU
+      # timeout, which macOS does not have; Homebrew installs it as gtimeout and puts the
+      # plain names in libexec/gnubin.
       - name: Install build tools
-        run: brew install cmake ninja
+        run: |
+          brew install cmake ninja coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+
+      # PyYAML: tools/moncall/gen-probes.py (ctest moncall_gen) reads the YAML of the monitor
+      # calls. The Homebrew python3 of the runner takes no pip install, so a Python of its own.
+      - name: Python with PyYAML
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install pyyaml
 
       - name: Initialise submodule
         run: git submodule update --init external/ndmonlib
