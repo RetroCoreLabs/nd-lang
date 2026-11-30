@@ -19,7 +19,7 @@ struct nd500_instruction {
     uint8_t has_variable_operands;  /* 1 if instruction accepts variable operands (CALL, CALLG, POLY) */
 };
 
-/* Instruction lookup table - 551 total variants */
+/* Instruction lookup table - 554 total variants */
 struct nd500_instruction nd500_instructions[] = {
     { 0xFC04, ":=", "D_BI + D_BY + D_H + D_W + D_F + D_D + R_N", 1, 0, 0x00, 0 },
     { 0xFC05, ":=", "D_BI + D_BY + D_H + D_W + D_F + D_D + R_N", 1, 0, 0x00, 0 },
@@ -1117,10 +1117,13 @@ struct nd500_instruction nd500_instructions[] = {
     { 0xFE9D, "whole", "D_BY", 2, 0, 0x00, 0 },
     { 0xFE9F, "tossp:=", "NONE", 1, 0, 0x00, 0 },
     { 0xFDC7, "entier", "D_F + D_D", 2, 0, 0x00, 0 },
-    { 0xFDC8, "entier", "D_F + D_D", 2, 1, 0x00, 0 }
+    { 0xFDC8, "entier", "D_F + D_D", 2, 1, 0x00, 0 },
+    { 0xFE9E, "rhole", "D_BY", 2, 0, 0x00, 0 },
+    { 0xFE56, "ces=:", "NONE", 1, 0, 0x00, 0 },
+    { 0xFE57, "cas=:", "NONE", 1, 0, 0x00, 0 }
 };
 
-/* Total instructions: 1097 (including register variants) */
-#define ND500_INSTRUCTION_COUNT 1097
+/* Total instructions: 1100 (including register variants) */
+#define ND500_INSTRUCTION_COUNT 1100
 
 #endif /* ND500_INSTRUCTIONS_H */

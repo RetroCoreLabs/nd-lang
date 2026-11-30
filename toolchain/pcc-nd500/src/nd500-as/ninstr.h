@@ -1,1 +1,1 @@
-#define NINSTR 253
+#define NINSTR 256

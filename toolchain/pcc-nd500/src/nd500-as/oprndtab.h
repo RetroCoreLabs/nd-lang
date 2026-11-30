@@ -864,6 +864,17 @@ O_GEN + O_WS,
 
 /* entier */
 O_GEN,
+O_DEST + O_WS,
+
+/* rhole: the same operand rules as whole (the manual gives
+ * BY RHOLE <hole/r/by/I1>,<string/w/by/I2>; not proven further) */
+O_BASIC + O_ALT,
+O_BASIC + O_ALT,
+
+/* ces=: */
+O_DEST + O_WS,
+
+/* cas=: */
 O_DEST + O_WS
 
  /* end of oprnd_tab[] init */

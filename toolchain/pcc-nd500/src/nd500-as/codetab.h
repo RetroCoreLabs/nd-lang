@@ -1057,6 +1057,20 @@
 
 /* entier */
  0176707,
- 0176710
+ 0176710,
+
+/* rhole: ND-05.009.4 section 16.26.1 (scanned page 315), 0FE9EH,
+ * equal to the object of PLANC-500 G for $* BY RHOLE. */
+ 0177236,
+
+/* ces=: and cas=: (store the current executing segment and the current
+ * alternative segment register). The ND-500 Reference Manual names no
+ * opcode for them (the table of section 16.8, scanned page 296, stops at
+ * CAD=: 0FE55H); these are the bytes PLANC-500 G writes for $* CES =: a
+ * and $* CAS =: a (FE 56, FE 57). They sit next to CED=: 0FE54H and
+ * CAD=: 0FE55H, which the manual has and which PLANC-500 G writes the
+ * same way. */
+ 0177126,
+ 0177127
 
  /* end of code_tab[] init */

@@ -176,6 +176,30 @@ int dpls;
     op_count++;
 
     /*
+     * A constant in a place that is written to (w1 =: $5, w stz $6,
+     * w move n,$5). The ND-500 Reference Manual ND-05.009.4 (page
+     * numbers are those of the scanned pages, as in the NDInsight text
+     * of the manual) page 118, section on constant operands, says
+     * constant operands are illegal for write instructions, and
+     * page 75 lists "constant operands as destination" under the IOS
+     * (Illegal Operand Specifier) trap: the CPU refuses the operand
+     * when the instruction runs. The operand itself has an encoding,
+     * the same as for a constant that is read (page 118: a 6-bit
+     * literal, or CD/CE/CF with one, two or four bytes), and the real
+     * ND-500 PLANC compiler (PLANC-500 G) writes exactly that for
+     * $* W1 =: 5 (20 05), W STZ 6 (4A 06), W MOVE n,5 (1A <n> 05),
+     * W1 =: 100 (20 CD 64), W1 =: 1000 (20 CE 03 E8) and
+     * W1 =: 100000 (20 CF 00 01 86 A0), measured on its object. So
+     * the operand is assembled the same way, with a warning that the
+     * CPU will trap on it.
+     */
+    if ((op_type & O_CON) && !(op_mask & O_CON) &&
+	((op_mask & O_DEST) == O_DEST)) {
+	op_mask |= O_CON;
+	yywarn("Operand %d - a constant where the CPU allows none: it traps (IOS)", op_count);
+    }
+
+    /*
      * Check operand specifier fits the bill,
      * resolving O_ABS/O_DIR dilemma at the same time.
      */

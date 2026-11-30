@@ -2300,6 +2300,34 @@
    &oprnd_tab[362],
    NULL,
    1
+ },
+
+ { "rhole",
+   D_BY,
+   011,
+   &code_tab[551],
+   2,
+   &oprnd_tab[364],
+   NULL,
+   1
+ },
+
+ { "ces=:",
+   0,
+   011,
+   &code_tab[552],
+   1,
+   &oprnd_tab[366],
+   NULL
+ },
+
+ { "cas=:",
+   0,
+   011,
+   &code_tab[553],
+   1,
+   &oprnd_tab[367],
+   NULL
  }
 
  /* end of instr_tab[] init */
