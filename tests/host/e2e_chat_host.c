@@ -406,6 +406,21 @@ static void test_pair(void)
     mkdir(path, 0755);
     snprintf(path, sizeof path, "%s/GUEST", root);
     mkdir(path, 0755);
+    /* The user list of the root: the client calls 143B ExecutionInfo, and ndmonlib takes
+     * the directory and user index from USER-INDEXES.TXT and stops the call for a user the
+     * list does not name (ndmonlib include/ndmon/mon_config.h). SYSTEM is directory 0,
+     * user 0 under SINTRAN III (probe MC25). */
+    snprintf(path, sizeof path, "%s/USER-INDEXES.TXT", root);
+    {
+        FILE *users = fopen(path, "w");
+
+        CHECK(users != NULL);
+        if (users)
+        {
+            fputs("# name directory user\nSYSTEM 0 0\n", users);
+            fclose(users);
+        }
+    }
 
     /* the environment of every program of the pair */
     setenv("PLANC_SINTRAN_ROOT", root, 1);
@@ -454,7 +469,10 @@ static void test_pair(void)
     server = spawn(E2E_CHAT_SERVER, argv_s, -1, path, err);
     usleep(START_PAUSE_US);
 
-    /* the client, its keys written one by one into a pipe */
+    /* the client, its keys written one by one into a pipe. A client that ends before the
+     * script is written must fail the status check below, not kill this test with SIGPIPE
+     * on the next write: with SIGPIPE ignored that write returns -1 and the loop stops. */
+    signal(SIGPIPE, SIG_IGN);
     CHECK(pipe(pipe_fd) == 0);
     argv_c[0] = (char *)E2E_CHAT_CLIENT;
     argv_c[1] = NULL;
