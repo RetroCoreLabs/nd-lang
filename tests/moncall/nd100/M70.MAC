@@ -151,8 +151,99 @@ C03,    LDA     (D030
         STA I   (RC1
         SAA     65
         JPL I   (REP
-        JMP     CEND
+        JMP     C04
 % the texts and buffers of case 05
 D030,   'XYZZY-QUUX 1'
+)FILL
+% ---- case 06: two commands start with WH: WHO-IS-ON, WHERE-IS-FILE (HELP WH,,)
+C04,    LDA     (D040
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     66
+        JPL I   (REP
+        JMP     C05
+% the texts and buffers of case 06
+D040,   'WH'
+)FILL
+% ---- case 07: each part the start of a part of CREATE-FILE, of no other command
+C05,    LDA     (D050
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     67
+        JPL I   (REP
+        JMP     C06
+% the texts and buffers of case 07
+D050,   'CR-FIL M70-D:DATA,0'
+)FILL
+% ---- case 08: five commands start with CRE (HELP CRE,,)
+C06,    LDA     (D060
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     70
+        JPL I   (REP
+        JMP     C07
+% the texts and buffers of case 08
+D060,   'CRE M70-E:DATA,0'
+)FILL
+% ---- case 09: a part longer than the command's part
+C07,    LDA     (D070
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     71
+        JPL I   (REP
+        JMP     C08
+% the texts and buffers of case 09
+D070,   'CREATE-FILES M70-F:DATA,0'
+)FILL
+% ---- case 10: one part more than CREATE-FILE has
+C08,    LDA     (D080
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     60
+        JPL I   (REP
+        JMP     C09
+% the texts and buffers of case 10
+D080,   'CRE-FI-X M70-G:DATA,0'
+)FILL
+% ---- case 11: one word, no command starts with it
+C09,    LDA     (D090
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        JMP     C10
+% the texts and buffers of case 11
+D090,   'XYZZY'
+)FILL
+% ---- case 12: C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
+C10,    LDA     (D100
+        MON     70
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     62
+        JPL I   (REP
+        JMP     CEND
+% the texts and buffers of case 12
+D100,   'C-F M70-H:DATA,0'
 )FILL
 CEND,   MON     0

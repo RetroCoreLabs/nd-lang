@@ -51,6 +51,27 @@ rep(4)
 % case 05: a command that does not exist
 mcall('XYZZY-QUUX 1''')
 rep(5)
+% case 06: two commands start with WH: WHO-IS-ON, WHERE-IS-FILE (HELP WH,,)
+mcall('WH''')
+rep(6)
+% case 07: each part the start of a part of CREATE-FILE, of no other command
+mcall('CR-FIL M70-D:DATA,0''')
+rep(7)
+% case 08: five commands start with CRE (HELP CRE,,)
+mcall('CRE M70-E:DATA,0''')
+rep(8)
+% case 09: a part longer than the command's part
+mcall('CREATE-FILES M70-F:DATA,0''')
+rep(9)
+% case 10: one part more than CREATE-FILE has
+mcall('CRE-FI-X M70-G:DATA,0''')
+rep(10)
+% case 11: one word, no command starts with it
+mcall('XYZZY''')
+rep(11)
+% case 12: C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
+mcall('C-F M70-H:DATA,0''')
+rep(12)
 MONITOR_CALL(0B)
 ENDROUTINE
 ENDMODULE

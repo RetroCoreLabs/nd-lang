@@ -203,9 +203,6 @@ The exact list per call is made by T3 from the YAML and kept in the coverage rep
 
 ### T2 left (the 22 calls; done: 2B, 143B, 16B, 71B, 72B, 43B, 36B, 307B, 66B, 0B, 3B, 32B, 70B; 1B error cases)
 
-- [ ] **M70 case 05 red on lanes 3a and 4** (ndmonlib BUGS.md M22): a command that does not exist
-      is 174B under SINTRAN III; ndmonlib stops by name on every command but CREATE-FILE, as it
-      has no command table. `moncall_nd500` and `moncall_host` fail on it until then.
 - [ ] **1B InByte with input:** device 1 and 0 need the lane-2 runner to type ahead (the error
       cases are done, batch 3); lane 3a has `ORACLE_INPUT`.
 - [ ] **50B, 221B, 43B with a file:** the first probes that open and write files. 50B's ND-100

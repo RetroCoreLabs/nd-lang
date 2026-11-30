@@ -15,3 +15,12 @@
 3  both  'CREATE-FILE M70-B:DATA,X'''     # a page count that is not a number
 4  500   'CREATE-FILE M70-C:DATA,0'       # no apostrophe at the end of the text
 5  both  'XYZZY-QUUX 1'''                 # a command that does not exist
+# Cases 06 to 12: how SINTRAN III matches a shortened command name against its command list
+# (HELP,,, docs/measurements/sintran-commands-2026-11-30.md).
+6  both  'WH'''                           # two commands start with WH: WHO-IS-ON, WHERE-IS-FILE (HELP WH,,)
+7  both  'CR-FIL M70-D:DATA,0'''          # each part the start of a part of CREATE-FILE, of no other command
+8  both  'CRE M70-E:DATA,0'''             # five commands start with CRE (HELP CRE,,)
+9  both  'CREATE-FILES M70-F:DATA,0'''    # a part longer than the command's part
+10 both  'CRE-FI-X M70-G:DATA,0'''        # one part more than CREATE-FILE has
+11 both  'XYZZY'''                        # one word, no command starts with it
+12 both  'C-F M70-H:DATA,0'''             # C-F fits CLOSE-FILE, COPY-FILE, CREATE-FILE and more
