@@ -1,5 +1,7 @@
 # The 122B halt read live: device 3403B, not the number of calls (2026-11-30)
 
+Root cause proved (SINTRAN III, not nd100x): `moncalls-122b-rootcause-2026-11-30.md`.
+
 Follows `moncalls-m9-2026-11-30.md` section 4 and `moncalls-m10-2026-11-30.md` section 3, which left
 open why BRELEASE (010610) is handed an address inside the RT descriptions after about 1792 122B calls.
 
