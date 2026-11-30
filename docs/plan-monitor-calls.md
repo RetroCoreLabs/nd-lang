@@ -1,6 +1,7 @@
 # Plan: monitor calls on the PC, the ND-500 and the ND-100
 
-Outstanding work only. Next: step M1, count what ndmonlib really does today.
+Outstanding work only. Next: step M2/M3 for the calls real programs use (66B, 71B/72B, 267B,
+36B/307B first).
 
 ## Where things stand (checked 2026-11-30)
 
@@ -11,8 +12,11 @@ Outstanding work only. Next: step M1, count what ndmonlib really does today.
 - **nd100x does not use ndmonlib.** Its MON instruction has a small debugging shim of its own, and it has
   no console mode like `nd500x --monitor`.
 - **ndmonlib has one handler file per call, 234 of them** (`src/handlers/mon_<octal>B_<Name>.c` in the
-  ndmonlib repository). Each call has a status in the library's registry (`mon_get_status`,
-  `mon_is_implemented`, `mon_is_validated`), and the counts per status have not been read yet.
+  ndmonlib repository). Counted 2026-11-30 (`docs/measurements/ndmonlib-status-2026-11-30.md`): the
+  registry says 45 validated, 17 in progress, 172 not implemented, and all 172 are stubs. Read by hand,
+  2 of the "validated" ones were stubs too (13B, since fixed; 320B), and 144B and 327B answer success for
+  function numbers they do not have. Of the 22 calls real programs use, 11 are registered validated,
+  3 in progress and 8 not implemented; none is fully measured on SINTRAN III yet.
 - **The handlers already reach their parameters through one layer:** `mon_read_param_word`,
   `mon_write_param_word`, `mon_read_sintran_string` and the rest of `include/ndmon/mon.h`, all on a
   `MonContext`. That layer is where an ND-100 binding attaches. The handlers themselves need not know
@@ -36,9 +40,6 @@ emulators and for native programs.
 
 ## Steps
 
-- [ ] **M1 Count.** List every call in the ndmonlib registry by status (`mon_count_by_status`,
-      `mon_list_by_status`), against `docs/host/monitor-calls-used.md` (the calls real ND programs use).
-      Result: a table in `docs/measurements/` of done, partly done and missing, used and not used.
 - [ ] **M2 Measure on real SINTRAN III.** For each call that real programs use, a probe run under nd100x
       with SINTRAN III (SYSTEM, then SET-AVAIL on the console; MON-CALL-LIB-A00 on the pack), with the
       answers recorded. A handler counts as validated only against these answers.
@@ -58,6 +59,7 @@ emulators and for native programs.
 
 ## Order
 
-M1 to M3 first; the work in ndmonlib has started for 22B, 24B and 162B. M4 to M7 (the nd100x side) follow
+M2 and M3 first; measured and fixed so far: 22B, 24B, 122B, 162B, 313B, 327B function 3, 21B and 13B
+(`docs/measurements/moncalls-lane2-2026-11-30.md`, `moncalls-lane2-break-2026-11-30.md`). M4 to M7 (the nd100x side) follow
 right after M3. The owner moved them forward on 2026-11-30, so they no longer wait for PLANC to be validated.
 The SINTRAN III runs use a private copy of ND5000.IMG.
