@@ -19,7 +19,10 @@ forms below are known; anything else stops this program with the file and the fi
 
   nd500 params: pass address, kind int32 (an INTEGER of the probe); io I, O or IO
   nd500 return: form k_flag
-  nd100 params: loc reg, kind int16, one register of A D T X
+  nd100 params: loc reg, kind int16, one register of A D T X; or loc list, kind int16, with
+                list_reg one of A D T X: the register holds the address of a list of addresses,
+                one per parameter, each pointing to a word with the value (the MAC example's
+                PAR, DEVNO form)
   nd100 return: form skip_on_ok, or none (the probe has both return paths either way, so it
                 shows whether the call skips)
 
@@ -310,17 +313,26 @@ def gen_nd100(octal, where, data, cases):
     blk = data["calling"].get("nd100")
     need(blk and blk.get("available", True), where, "calling.nd100 not available")
     need(int(octal, 8) < 0o400, where, "MON numbers from 400B have no ND-100 form")
-    need(not blk.get("list_reg"), f"{where} calling.nd100", "list_reg is not known to gen-probes.py")
+    list_reg = blk.get("list_reg")
+    need(list_reg in (None, "A", "D", "T", "X"), f"{where} calling.nd100", f"list_reg {list_reg} is not known to gen-probes.py")
     names = [p["name"] for p in data["parameters"]]
     loads = []
+    lst = []
     for i, p in enumerate(blk["params"]):
         w = f"{where} calling.nd100.params[{i}]"
+        need(p["name"] in names, w, f"{p['name']} is not in parameters:")
+        if p.get("loc") == "list":
+            need(list_reg and p.get("kind") == "int16", w, f"loc list kind {p.get('kind')} is not known to gen-probes.py")
+            need(p.get("index") == len(lst), w, "list index out of order")
+            lst.append((names.index(p["name"]), p["name"]))
+            continue
         need(p.get("loc") == "reg" and p.get("kind") == "int16" and len(p.get("regs", [])) == 1, w,
              f"form loc {p.get('loc')} kind {p.get('kind')} is not known to gen-probes.py")
         reg = p["regs"][0]
         need(reg in ("A", "D", "T", "X"), w, f"register {reg} is not known to gen-probes.py")
-        need(p["name"] in names, w, f"{p['name']} is not in parameters:")
+        need(reg != list_reg, w, f"register {reg} is also the list register")
         loads.append((names.index(p["name"]), reg, p["name"]))
+    need(not list_reg or lst, f"{where} calling.nd100", "list_reg with no loc: list parameter")
     need(blk["return"].get("form") in ("skip_on_ok", "none"), f"{where} calling.nd100.return",
          f"form {blk['return'].get('form')} is not known to gen-probes.py")
     run = [c for c in cases if c["cpus"] != "500"]
@@ -343,7 +355,11 @@ def gen_nd100(octal, where, data, cases):
             lab = f"{label}," if first else ""
             out += f"{lab:<8}LD{reg}     ({v & 0o177777:o}\n"
             first = False
-        lab = "" if loads else f"{label},"
+        if lst:
+            lab = f"{label}," if first else ""
+            out += f"{lab:<8}LD{list_reg}     (P{k:02d}\n"
+            first = False
+        lab = "" if not first else f"{label},"
         out += f"{lab:<8}MON     {int(octal, 8):o}\n"
         out += "        JPL I   (SVN\n"
         out += "        JPL I   (SVS\n"
@@ -352,6 +368,16 @@ def gen_nd100(octal, where, data, cases):
         out += f"        SAA     {0o60 + c['num'] % 10:o}\n"
         out += "        JPL I   (REP\n"
         out += f"        JMP     {nxt}\n"
+        if lst:
+            out += f"% the parameter list of case {c['num']:02d}: one address per parameter\n"
+            for j, (idx, name) in enumerate(lst):
+                lab = f"P{k:02d}," if j == 0 else ""
+                out += f"{lab:<8}V{k:02d}{j}\n"
+            for j, (idx, name) in enumerate(lst):
+                v = c["vals"][idx]
+                need(not isinstance(v, tuple), f"M{octal}.cases case {c['num']}", f"{name}: T is for ND-500 outputs only")
+                need(-0o100000 <= v <= 0o177777, f"M{octal}.cases case {c['num']}", f"{name} {v} is not 16 bits")
+                out += f"{'V%02d%d,' % (k, j):<8}{v & 0o177777:o}          % {name}\n"
         out += ")FILL\n"
     out += "CEND,   MON     0\n"
     return out

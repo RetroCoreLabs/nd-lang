@@ -1,0 +1,21 @@
+# Test cases of 307B TerminalNoWait (SINTRAN III Monitor Calls ND-860228.2 EN, page 535). Written by hand.
+# tools/moncall/gen-probes.py turns them into the probes tests/moncall/nd500/M307.PLNC and
+# tests/moncall/nd100/M307.MAC; the calling part of the probes comes from the YAML calling: block.
+#
+# Columns: case number (1 to 99), the CPUs the case runs on (both, 500 or 100), then one value per
+# parameter in the order of the YAML parameters: (DeviceNumber, IOFlag, NoWaitFlag). A value is
+# decimal, or octal with a B. Everything after # is the note printed into the probe.
+# The manual lists no error of its own ("Standard Error Code. See appendix A"); the error cases
+# are the fixed edge values of docs/plan-moncall-tests.md section 2.3. Every case that turns
+# No Wait on is followed by one that turns it off, so the probe ends as it began.
+1  both  1     0  1   # good input: own terminal, input, No Wait on (the manual's example)
+2  both  1     0  0   # own terminal, input, No Wait off again
+3  both  1     1  1   # own terminal, output, No Wait on
+4  both  1     1  0   # own terminal, output, No Wait off
+5  both  0     0  0   # device 0
+6  both  777B  0  0   # a number with no device
+7  both  100B  0  0   # the scratch file
+8  both  -1    0  0   # a negative number
+9  both  1     2  0   # an IOFlag that is neither 0 nor 1
+10 both  1     0  2   # a flag that is neither 0 nor 1
+11 both  1     0  0   # own terminal, No Wait off, to end as it began
