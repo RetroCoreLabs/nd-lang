@@ -1,0 +1,120 @@
+% NQD - ND-100 probe: 317B ExecuteCommand with the line BRF-LINKER (A = its address, as the
+% manual's MAC example). Prints B, makes the call, then <case> <N|S> <A> <D> <T> <X> in octal.
+% A line that starts another program may never come back (as from the ND-500, Q31I).
+% DCN words from the address in DAD, in octal, on one line.
+START,  JMP I   (C00
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: RC1 = first digit of the case, A = second digit. Prints CR LF, the case, N or S and
+% A D T X in octal, then CR LF.
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RC1
+        JPL     OUT
+        LDA     RCH
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        JPL     NL
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RC1,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+CMND,   'BRF-LINKER'''
+)FILL
+C00,    SAA     102
+        JPL I   (OUT
+        LDT     (0
+        LDX     (0
+        LDA     (CMND
+        MON     317
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        STA I   (RC1
+        SAA     61
+        JPL I   (REP
+        EXIT
+)FILL
