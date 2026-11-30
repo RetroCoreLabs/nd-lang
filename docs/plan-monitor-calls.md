@@ -88,6 +88,27 @@ emulators and for native programs.
         **0B** (every program ends with it), **50B**, **143B**, **262B**. After each, run the list again: the
         next stop is the next item. `FMAC-1408D:PROG` on the same pack has no :PROG header (its first
         words are not addresses) and was not run.
+- [ ] **M6b Compilers in shell mode** (owner 2026-11-30: every ND-500 compiler runs in `nd500x --monitor`;
+      a call ndmonlib does not carry out stops by name and is then added). Measured by Claude 2026-11-30 with
+      nd500x ec5c9aa and ndmonlib a11c971, a private root (SYSTEM of `~/ND500USERS`, the old-format domains with
+      their DESCRIPTION-FILE:DESC in a user the root's USER-INDEXES.TXT names), a small real source each. Which
+      compilers exist and where: `docs/measurements/moncall-421b-2026-11-30.md` section 5. Not found anywhere:
+      PASCAL-500, SIMULA-500.
+
+      | Program | Run | Stops at |
+      |---|---|---|
+      | PLANC-500-G00 + LINKER-B01 | compile, link, run (lane 1) | nowhere: runs (NRF byte-equal to lane 2 for G421, G421P) |
+      | FORTRAN-500-K02 | `COMPILE HF,HF,HF` on a 4-line program | nowhere: "4 LINES COMPILED", NRF written. The link with LINKER-AUTO-FORT:JOB leaves #CLS, #EXCEPT, #FIO undefined (the FORTRAN-LIB-K02 segment is not loaded by that job; linker set-up, not a monitor call) |
+      | NC-A06 (ND C) | `NC compile HC,HC,HC` | not at a monitor call: "protection violation in line 5569 in procedure C_PROG" in code generation; cause not looked at. A source with `#include <stdio.h>` stops earlier: no include file on the root |
+      | COBOL-85-K01 | start | **421B GetActiveSegment** by name: before ndmonlib a11c971 as unimplemented; now "the names SINTRAN III gives the segments of an old-format :PSEG/:DSEG domain are not measured". Next: measure 421B from an old-format domain on lane 2 (COBOL-85-K01 put on the pack copy with its DESC) |
+      | ADA-COMPILER-A00 | `COMPILE HA:ADA HA:LIST` | **217B GetAllFileIndexes** (4 arguments, file 101B), unimplemented. Needs the file's object index, which the host file tree does not have: open, for the owner to decide how (as USER-INDEXES.TXT gives the user index) |
+      | BM-FILERE-B02 | start | **513B XMSGCallB**: XMSG, on hold (no XMSG work). nd500x printed it as "MON ? (UNKNOWN)" until ec5c9aa |
+      | CAT-CAT5-B06, AUTOMAKE-500-C00, CONVERT-DOM-A03, FILE-COMPARE, CODE-COVERAGE, LED-NEW, LED-FORTRAN-A01, LINKAGE-LOAD-H02 | start, EXIT | nowhere: banner, prompt, EXIT, MON 0B |
+      | LED-B03, ADA-LILO-A00 | start | not placed: "NO SUCH COMMAND OR DOMAIN" (their DESC entry was not matched by that name; not looked at) |
+
+      Calls taken by other work and not done here: 50B, 143B, 221B, 100B, 151B, 267B, 330B, 44B, 214B (batch 5),
+      312B, 0B, 262B, 16B (ND-100). None of the compilers above stopped at one of them.
+
 - [ ] **M7 Tests across all three:** the same probe run on the PC, under `nd500x --monitor` and under the
       new nd100x mode gives the same answers as SINTRAN III (M2). These go into the gates.
       Test plan: `docs/plan-moncall-tests.md`.
