@@ -296,7 +296,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
  * must be masked to 8 bits BEFORE the mode bits are added, else the sign
  * extension corrupts the mode field (ND-60.096.01 sec 2.6, example 1947). */
 
-/* Intern a literal '(EXPR': dedup identical literals to one cell (the real
+/* Intern a literal '(EXPR': dedup identical literals (same value, same
+ * relocation) to one cell (the real
  * MAC default; !9LITR duplication mode is not implemented). Returns index. */
 int literal_intern(mac_state *st, const char *inner)
 {
@@ -305,6 +306,11 @@ int literal_intern(mac_state *st, const char *inner)
     mac_sym *u = NULL;
     bool a = false;
     uint16_t v = eval_expr(st, inner, &u, &a);
+    /* The relocation of the value: an absolute number and a relocatable
+     * address with the same value are two cells in the real MAC (FMAC-1408D
+     * on SINTRAN III: "(1" and "(SVN" with SVN at relative address 1 gave
+     * two cells, the first LF, the second LR; nd-lang tests/moncall M3). */
+    int rel = brf_rel_class(st, u != NULL);
 
     /* )9LITR on: every use allocates its own cell, so skip the search
      * ("duplication of literals may appear to advantage when debugging").  */
@@ -315,7 +321,7 @@ int literal_intern(mac_state *st, const char *inner)
         {
             continue; /* already dumped; a later use needs a fresh cell */
         }
-        if (u == NULL && L->resolved && L->value == v)
+        if (u == NULL && L->resolved && L->value == v && L->rel == rel)
         {
             return i;
         }
@@ -336,12 +342,12 @@ int literal_intern(mac_state *st, const char *inner)
     {
         L->resolved = true;
         L->value = v;
-        L->rel = brf_rel_class(st, false);
+        L->rel = rel;
     }
     else
     {
         L->resolved = false;
-        L->rel = brf_rel_class(st, true);
+        L->rel = rel;
         /* L->sym is MAC_SYM_LEN+1 bytes; copy at most MAC_SYM_LEN and
          * terminate explicitly (u->name is already 5-char normalised).     */
         memcpy(L->sym, u->name, MAC_SYM_LEN);

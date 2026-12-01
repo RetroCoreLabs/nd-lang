@@ -556,6 +556,21 @@ static void test_literals_and_fill(void)
     check_word("first ref  disp 2           ", st.mem[02000], 044002);
     check_word("second ref disp 1           ", st.mem[02001], 050001);
 
+    /* an absolute number and a relocatable address of the same value are two
+     * cells: FMAC-1408D on SINTRAN III gave "(1" and "(SVN" (SVN at relative
+     * address 1) a cell each (nd-lang tests/moncall M3, lane 2) */
+    fresh(&st);
+    st.loc = 0;
+    mac_line(&st, "STZ 0");
+    mac_line(&st, "LBX, STZ 0");
+    mac_line(&st, "LDA (1");
+    mac_line(&st, "LDT (LBX");
+    mac_line(&st, ")FILL");
+    check_word("number cell holds 1         ", st.mem[04], 1);
+    check_word("address cell holds 1        ", st.mem[05], 1);
+    check_word("LDA (1   -> disp 2          ", st.mem[02], 044002);
+    check_word("LDT (LBX -> disp 2          ", st.mem[03], 050002);
+
     /* indirect through a literal: JPL I (SYM - the TSS calling idiom */
     fresh(&st);
     st.loc = 03000;

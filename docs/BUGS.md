@@ -5484,6 +5484,19 @@ differ, for two reasons:
    call does not take now prints 123456, and X moved where it holds an address in the probe. Lane 3b
    with the nd100x build of 2026-11-30 (58f58ef and changes not committed): M0 and M2 equal; the other 16 (now with 50B and 221B) stop at reason 1.
 
+**2026-12-01, a cause in our MAC (fixed):** M3 and M50 differed only in X, the address of the case's buffer,
+by one more word per case up to case 6 (M3: 214 golden, 213 ours, then 253/251, 312/307 ...). The real BRF
+of M3 from FMAC-1408D on lane 2 (`tools/image/lane2-nd100.sh`) shows why: the literal pool after case 1 holds
+`(1` (an absolute 1, LF group) and `(SVN` (the relocatable address 1, LR group) as two cells; our MAC gave them
+one cell because it compared only the value. `literal_intern` (`src/mac/src/mac_expr.c`) now shares a cell
+only for the same value AND the same relocation; mac_unit test `[6]`, mac_brf 622 pairs still equal. Run
+2026-12-01 (nd100x 53cc3df, ndmonlib 097c039): 9 of 18 equal (M0, M1, M2, M3, M43, M50, M71, M72, M76).
+The other 9 are all in ndmonlib/nd100x, not this repository: M36, M66, M307 have no ND-100 calling form;
+M143 stops on USERS.JSON with no user index; M70 stops on an ambiguous `WH` command; M16 gives D 6 where
+SINTRAN gives 0; M221 cases 5 and 6 skip where SINTRAN takes the error return (67B, 75B); M62 gives
+0 0 where SINTRAN gives 1 010000; M32 gives X values that differ by uneven amounts per case (not a
+layout difference: the probe loads X 123456, so X is what the call leaves).
+
 Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
 no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is
 how every lane 3b run ends today (M0 is equal because SINTRAN prints nothing for it either).

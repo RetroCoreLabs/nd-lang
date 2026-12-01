@@ -171,7 +171,8 @@ typedef struct mac_fixup
 
 /* -------- literal pool ------------------------------------------------ */
 /* "(expr" allocates a literal cell; )FILL dumps pending cells at the
- * current location. Identical values share one cell (the real MAC default;
+ * current location. Identical values with the same relocation share one
+ * cell (the real MAC default;
  * !9LITR duplication mode is not implemented).                            */
 #define MAC_MAX_LITERALS 128
 typedef struct
