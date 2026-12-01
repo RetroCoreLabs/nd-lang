@@ -900,3 +900,71 @@ instructions of MAC under SINTRAN, for instance with a dump at its first call).
 |---|---|
 | MAC-1415C:PROG | loops at 125377B, no monitor call (regression from nd100x 992bb21, above) |
 | PLANC-100-A-I01, -B-I01 | stop at 27B (owner question) |
+
+## 17. Round of 2026-12-01 (noon): the MAC-1415C regression fixed at the loader, FMAC runs
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. No real
+ND hardware is used.
+
+### The start word was decoded wrong
+
+125377B is `JMP I *-1` (P-relative, indirect, displacement -1; nd100-dis on the word), not
+`JMP I ,B -1` as sections 3 and 16 say. B plays no part. MAC-1415C, traced in the shell from its
+start:
+
+    177777 125377 JMP I -1     through 177776B (173415B)
+    173415 125377 JMP I -1     through 173414B (173010B)
+    173010 054007 LDX 7        MAC sets X, then B (RADD SX DB), itself
+
+So the start registers SINTRAN gives a program do not matter for MAC or FMAC; no rule for them
+was needed, and none was built. What is known about them stays as section 3 measured (probe MONP9,
+one BRF-linked program: A 0, D 3777B, T 1, X 027514B, B 002602B, L 027515B).
+
+### The real cause: the program's last page went into the page-table shadow memory
+
+The shell loads a :PROG right after cpu_reset(), with paging off. A CPU write to 177400B..177777B
+with paging off goes to the page-table shadow memory (nd100x cpu_mms.c,
+mms_is_address_shadow_memory), so the words of 177400B..177777B never reached memory. Since nd100x
+992bb21 the program runs with paging on in ring 0, where 177777B is memory: it fetched 0 (STZ) and
+ran through empty memory. Before 992bb21 it read the words back from the shadow memory, which is
+why it worked then. SINTRAN brings a program in from the disc by DMA, which writes memory at every
+address.
+
+Fixed in nd100x 321b336: mms_dma_write_physical_memory (a bus write, the code dev_dma_write had),
+used by dev_dma_write and by the :PROG loader. Test test_ndmon_shell test_prog_last_page (a program
+started at 177777B through JMP I *-1, its last page checked in memory and run to its MON 0),
+watched failing on HEAD (last page not in memory, stopped at P 000023B). ctest 109 of 109 passed.
+
+Only programs whose Bank 1 reaches 177400B are touched. Of the compilers taken off the images
+here, NDP-COMPILER-E (to 100641B), PED-ENG-J (to 177377B), QED-1644L, FTN-2090I and NPL do not; MAC-1415C
+and FMAC-1408D do. PLANC-100-C, FORTRAN-100-F02, PICASSO and CC-100 were not rerun this round (their
+images were not at hand); whether their Bank 1 reaches 177400B was not checked.
+
+### MAC-1415C on MONQL:MAC, byte-equal with lane 2 again
+
+The source must be wrapped as lane2-nd100.sh wraps a probe: `)9BEG`, the text, `)9END`, `)9EOF`,
+`)LINE`, CR LF line ends, then even parity in bit 7. MONQL.MAC as it is in the repository (LF ends,
+ending at `)FILL`) makes MAC read on past the end of the file: on lane 2 too it printed
+`% **** ERROR AT: 000250 **** I/O-ERROR` and `NO SUCH PAGE`, with an empty MOBJ:BRF.
+
+Wrapped: `)9ASSM MONQL:MAC,,"MOBJ:BRF"` writes a MOBJ.BRF of 1240 bytes in the shell, and `cmp`
+with the MOBJ:BRF of the same run on lane 2 (taken back with ndtool -x) finds no difference.
+
+### FMAC-1408D runs
+
+Its directory entry on ND5000.IMG says 28791 bytes in 15 pages. The last word, 177777B, needs byte
+28792, inside page 14 but past the byte count. With page 14 read whole from the image (ndtool -v
+--stat lists the pages; the first 119 bytes of page 14 equal the end of the ndtool -x copy) the
+word is 125377B. With that copy and nd100x 321b336 FMAC-1408D starts, prints `- MACF -` and
+`IMAGE-FILE`, and reads the reply; given `)9ASSM ...` there it gives `NO SUCH FILE NAME` (42B, 56B),
+which is FMAC's own question being answered with the wrong text, not a shell fault.
+
+The loader was not changed for the byte count: a host file cut at the byte count does not hold the
+byte SINTRAN reads from the disc page, so filling it would be a guess. The loader still refuses such
+a file as truncated, by name. A copy for the shell must hold the whole last page.
+
+| Program | In the shell now |
+|---|---|
+| MAC-1415C:PROG | assembles MONQL:MAC, BRF byte-equal with lane 2 |
+| FMAC-1408D:PROG (whole last page) | runs to its IMAGE-FILE prompt |
+| FMAC-1408D:PROG (byte-count copy), FMAC-1920C | refused: one byte short of the last Bank 1 word |
