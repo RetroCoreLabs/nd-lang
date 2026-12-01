@@ -1,0 +1,113 @@
+% MONQU - ND-100 probe: MON 2B OutByte to logical devices PED-ENG-J and others use, before any
+% reservation. T the device, A the byte 7 (BEL, what PED-ENG-J sends to 67B first), D X loaded
+% 2 4. Per case: the case number, " N" (P+1) or " S" (skip), then A D T X after the call (octal).
+% Devices: 1 67B / 2 3B / 3 77B / 4 66B / 5 70B.
+START,  SAA     0
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K5
+        JAZ     DONE
+        LDA     CI
+        AAA     61
+        JPL I   KOUT
+        LDA     CI
+        ADD     KTAB
+        COPY    SA DX
+        LDA     ,X
+        COPY    SA DT
+        SAA     2
+        COPY    SA DD
+        SAA     4
+        COPY    SA DX
+        SAA     7
+        MON     2
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        MIN     CI
+        JMP     LOOP
+DONE,   MON     0
+K5,     5
+KTAB,   TAB
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+TAB,    67
+        3
+        77
+        66
+        70
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

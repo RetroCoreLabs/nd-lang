@@ -486,7 +486,7 @@ Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. Probes
 - **42B** (MONQQ), not in the manual: MCTAB[42B] = 103037B, one of the four entries into the open-file code (220B, 235B, 50B, 42B). It opens a file as 50B does, with the name taken from the 15B buffer up to the current byte. Results: a new name in quotes gives the skip with 101B; no such name gives 56B at P+1. Built in ndmonlib 6077d9c, which passes the name to the 50B work part.
 - **MAC-1415C from a file** in the shell: `)9ASSM MONQL:MAC,,"MOBJ:BRF"` gives 000000 DIAGNOSTICS and a BRF byte-equal to a lane-2 MAC-1415C run on the same source. The program linked on lane 2 prints the same nine rows in the shell. The source must carry even parity in bit 7, the way SINTRAN stores text. Without it, MAC-1415C reports ILL. CHARACTER (the parity question is parked for the owner).
 - **321B from an ND-500 program with function 9, 0 or -1** (G321F): the error return with ERRCODE -2, and the function word is not written. Where -2 comes from is not known, so ndmonlib now stops by name (ndmonlib BUGS.md M33, df30208).
-- **32B OutMessage, ND-100 form** (MONQM), measured, not built yet: every case returns to P+1 with A D T X as loaded. The text runs to the apostrophe, which is not printed. Case 2 prints a CR from the text, case 3 shows that lower case is kept, case 4 shows that an empty text prints nothing, and case 7 shows that `AB 'C` stops at the apostrophe even after a space. QED-1644L stops at 32B in the shell.
+- **32B OutMessage, ND-100 form** (MONQM), measured, not built yet: every case returns to P+1 with A D T X as loaded. The text runs to the apostrophe, which is not printed. Case 2 prints a CR from the text, case 3 shows that lower case is kept, case 4 shows that an empty text prints nothing, and case 7 printed `AB 'C`: 247B, the apostrophe with bit 7 set, does not end the text (corrected in section 13). QED-1644L stops at 32B in the shell.
 - **Echo tables**: ECH0..ECH6, carved from 044-S3IDPIT at 006510B, are in ndmonlib (0a66a9f). The read calls do not use them yet. Making them do so needs the host terminal to stop echoing in nd100x and nd500x, which is a question for the owner.
 - **NUL bytes**: SINTRAN TRTPUT (XC-P2-1) puts a 0 byte into the ring like any other byte. The nd100x terminal device drops 0 itself (src/devices/terminal/device_terminal.c, TERMINAL_WRITE_DATA, `if (value == 0) break;`), so a lane-2 log cannot show what SINTRAN sends. Not settled.
 - **NDP-COMPILER-E**: with UE-ERMSG-EN-C05:ERR and the DDBTABLES VTM files from the lane-2 pack, the job compiles in the shell (`Compilation complete. Table name: SPILL`). NDPOUT.BRF was made with the 11B clock pinned to 1, pinned to 700000000, and not pinned. The pinned runs are byte-equal to each other. The unpinned run differs in one time word (byte 58) and in the END word at the end. brfdump reads that END word as the BRF checksum and says "checksum ok" for both (051702 against 051703). So the last word is a checksum, and pinning the clock makes the files equal.
@@ -498,3 +498,113 @@ Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. Probes
 | PLANC-100-C | stops at 65B ErrorMessage, which has no ND-100 form |
 | COB-GEN-C00 | needs UE-ERMSG-EN-B:ERR, which is not on the images used here |
 | QED-1644L | stops at 32B (measured above) |
+
+## 13. Round of 2026-12-01 (night): 32B and 65B built, PLANC-100-C equal to lane 2, more programs
+
+Run by Claude. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`, one boot per
+run); "the shell" is nd100x `--shell` (nd100x 80d0311, ndmonlib 1f0ed52) with a private root holding a
+USERS.JSON that names SYSTEM with directory 0 and user 0. Probe sources were put on the pack with even
+parity in bit 7, set on the host before a plain `ndtool --put` (the way SINTRAN keeps text); without
+it MAC reports ILL. CHARACTER on every line.
+
+### 32B OutMessage from an ND-100 program (probe MONQM)
+
+A D T loaded 1 2 3, X the text. Console log of lane 2:
+
+| Case | Text bytes | Printed | Return |
+|---|---|---|---|
+| 1 | A B C 047B | `ABC` | N, A D T X as loaded |
+| 2 | A CR LF 047B | `A`, CR, LF | the same |
+| 3 | a b 047B | `ab` | the same |
+| 4 | 047B | nothing | the same |
+| 5 | A NUL B 047B | `AB` | the same |
+| 6 | 301B 302B 047B | `AB` | the same |
+| 7 | A B 240B 247B C 047B | `AB 'C` | the same |
+
+Case 7 corrects section 12: 247B, the apostrophe with bit 7 set, does NOT end the text; only 047B
+does. Case 5: the nd100x terminal card drops a 0 byte, so whether SINTRAN sent the NUL cannot be
+seen. Case 6: the console log is 7-bit, so bit 7 cannot be seen. Built in ndmonlib c1accaa (the
+ND-500 entry stays the hand-written handler; both write through one routine). QED-1644L in the shell
+now prints `QED 4.3` and its `*` prompt and reads commands; it stops only when the input ends.
+
+### 65B ErrorMessage from an ND-100 program (probes MONQR, MONQS, MONQT)
+
+D T X loaded 2 3 4, A the number, one probe per number:
+
+| Probe | A | Printed | After |
+|---|---|---|---|
+| MONQR | 56B | CR LF `NO SUCH FILE NAME` CR LF | the program ended, `@` |
+| MONQS | 0 | CR LF CR LF | the program ended, `@` |
+| MONQT | 177777B | CR LF CR LF | the program ended, `@` |
+
+The text is what 64B prints for the same number (section 7). Straight after the `@` SINTRAN printed
+on the console, which on lane 2 is also the login terminal:
+
+    ERROR   * 15B:35B * 1988-12-16 09:34:22 * BAK01.12B
+              SINTRAN III Runtime System
+              File-system error
+              No such file name
+
+(`SINTRAN` for 0, `177777B` for 177777B). Built in ndmonlib bf79280: the text, then the program
+ends; the console report is not written (an owner question, below). The ND-500 entry, a stub that
+returned -1, now stops by name. The generator lets form `no_return` take parameters.
+
+### PLANC-100-C compiles in the shell, equal to lane 2
+
+PLANC-100-C opens its own file as `PLANC-100:PROG` (50B, X `PLANC-100'`, A `PROG'`), so it must be
+installed under that name; with the name PLANC-100-C its 50B gives 56B and it calls 65B. Installed as
+PLANC-100:PROG in both lanes, input `COMPILE AS1:PLNC,"AS1:LIST","AS1"` (tests/oracle100/AS1.PLNC,
+even parity), `EXIT`: both print `- ND-100 PLANC COMPILER - JANUARY 20, 1984   VERSION E` and
+`20 LINES COMPILED.       0 DIAGNOSTICS.`; AS1.LIST (632 bytes) and AS1.BRF (250 bytes) are
+byte-equal. `HELP` lists the commands in the shell.
+
+### PLANC-100-A-I01 and 27B
+
+PLANC-100-A-I01 gives 27B as its 145th instruction, at 045B, with A 3: a list in the data bank, words
+5B (the RT description address, 0 = own program) and 26B (the buffer). The code after it, read by
+hand from the dump (`ND100X_GUEST_MON_DUMP=27`): `JAZ *+2`, `MON 0` (leaves when A is not 0),
+`SAX 26`, `LDA 24,X`, then stores A through two pointers. So on this path it reads word 24B of the
+RT description, RSEGM (the reentrant segment number; 0 on lane 2, section 5). Whether it reads other
+words later is not known. 27B stays a stop; what the shell may answer is an owner question.
+
+### PED-ENG-J and error 5B (open)
+
+Lane 2 (PED-ENG-J:PROG and :HELP from ND/SI1.img on a pack copy): it prints
+`UE-ERRORS-ENG-A:ERR missing, PED terminated` and `NO SUCH FILE NAME`. Its first calls there, from
+`ND100X_GUEST_MON_TRACE`, are 34B (P 5B), 33B, 34B (T 17B), 33B, 76B on 100B, 50B.
+
+In the shell its first call reported is 2B with T 67B and A 7 (a bell) after 69468 instructions, at
+P 152317B; ndmonlib answers 5B (device not reserved) and PED stops with
+`NO ROUTINEERROR HANDLER, ERRETURN=000005B`. Probe MONQU shows SINTRAN gives an ND-100 program 5B
+at P+1 for devices 67B, 3B, 77B, 66B and 70B too (A D T X: 5B 2 <device> 4), so ndmonlib's answer
+is right; the shell goes a different way before that call. 33B and 34B are done inside nd100x in
+the shell (`mms_alt_page_table`), not traced. Where the two runs part is not found yet; next step:
+compare the instructions after the first 33B in both lanes.
+
+### FMAC-1920C (open)
+
+Header words: start 177777B, restart 177775B, Bank 1 144304B..177777B, then 0, 0, 1, 0. The file is
+28791 bytes, one byte short of the last Bank 1 word (as FMAC-1408D, section 3). Words 4 and 5 (0 and
+0) are read by the loader as a one-word Bank 2 at file offset 0x20200, past the end, so it refuses
+the file. The rule SINTRAN's RECOVER uses (routine 2BDBRECOVER) is not in the NPL sources in NDInsight
+(only calls to it); the symbol 2BDBR at 13635B falls on data in the carved images looked at. The
+start through `JMP I ,B -1` is also still open (section 3). Not changed: no rule was found that the
+bytes prove.
+
+### COB-GEN-C00
+
+`(SYSTEM)UE-ERMSG-EN-B:ERR` is on `ND/cv/BD.IMG` (21248 bytes). With it, and with
+`DDBTABLES-E00:VTM` from the COBOL floppy (the program asks for `DDBTABLES-E:VTM`; the shell's
+name lookup takes the shortened name, as SINTRAN does), COB-GEN-C00 sends its screen set-up and
+stops at 71B DisableEscape, which has no ND-100 form.
+
+| Program | In the shell now |
+|---|---|
+| QED-1644L | prompt `*`, reads commands; stops when the input ends |
+| PLANC-100-C | compiles AS1.PLNC, output byte-equal to lane 2 |
+| PLANC-100-A-I01, -B-I01 | stop at 27B (owner question) |
+| PED-ENG-J | stops after a 2B to device 67B that lane 2 never makes (open) |
+| FMAC-1920C | not loaded (open) |
+| COB-GEN-C00 | stops at 71B DisableEscape |
+
+Probes: `tools/image/nd100-probes/MONQR.MAC`, `MONQS.MAC`, `MONQT.MAC`, `MONQU.MAC`.
