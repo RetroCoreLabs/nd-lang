@@ -11,7 +11,9 @@
 set -u
 [ $# -eq 3 ] || { echo "usage: compare-files.sh GOLD_FILES_DIR MADE_DIR NAME" >&2; exit 2; }
 GOLDF="$1"; MADE="$2"; NAME="$3"
-list() { [ -d "$1" ] && (cd "$1" && ls -1A) || true; }
+# A side file NAME.TYPE.xat (.xat.bad, .xat.tmp) is not a SINTRAN file: ndmonlib keeps the access
+# word and the parity flag of a file there (ndmonlib mon_xat.h), so it is not in the list.
+list() { [ -d "$1" ] && (cd "$1" && ls -1A | grep -v -i -E '\.xat(\.bad|\.tmp)?$') || true; }
 want="$(list "$GOLDF")"
 got="$(list "$MADE")"
 if [ "$want" != "$got" ]; then
