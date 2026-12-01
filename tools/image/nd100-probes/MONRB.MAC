@@ -1,0 +1,198 @@
+% MONRB - ND-100 probe: MON 30B GetOwnRTAddress, then MON 27B GetRTDescr with the address 30B gave
+% and with 0 (the own program). Line 0: A D T X after 30B (D T X loaded 1111 2222 3333 before it).
+% Then per 27B case as MONRA: the case number, " N" (P+1) or " S" (skip), A D T X after the call,
+% the 26 words plus 3 guard words (052525 where the call does not write).
+START,  LDA     K1111
+        COPY    SA DD
+        LDT     K2222
+        LDX     K3333
+        SAA     0
+        MON     30
+        STA     RTA
+        STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     60
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        LDA     RTA
+        STA     RTP
+        SAA     1
+        STA     CI
+        LDA     K1111
+        STA     VD
+        LDA     K2222
+        STA     VT
+        LDA     K3333
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     RTP
+        SAA     2
+        STA     CI
+        LDA     K4444
+        STA     VD
+        LDA     K5555
+        STA     VT
+        LDA     K6666
+        STA     VX
+        JPL     DOIT
+        MON     0
+% one case: fill, call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        SAA     -35
+        STA     FCN
+        LDA     KBUF
+        COPY    SA DX
+FL,     LDA     KPAT
+        STA     ,X
+        COPY    SX DA
+        AAA     1
+        COPY    SA DX
+        MIN     FCN
+        JMP     FL
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     KPAR
+        MON     27
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STD     RD
+        STT     RT
+        STX     RX
+        STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        SAA     0
+        STA     WI
+WL,     LDA     WI
+        ADD     KBUF
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     WI
+        AAA     1
+        STA     WI
+        AND     (7
+        JAZ     WNL
+        JMP     WCHK
+WNL,    JPL I   KNL
+WCHK,   LDA     WI
+        SUB     K35
+        JAZ     WEND
+        JMP     WL
+WEND,   JPL I   KNL
+        JMP I   ORET
+K1111,  1111
+K2222,  2222
+K3333,  3333
+K4444,  4444
+K5555,  5555
+K6666,  6666
+K35,    35
+KPAT,   52525
+KBUF,   BUF
+KPAR,   PAR
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+RTA,    0
+FCN,    0
+ORET,   0
+PAR,    RTP
+        BUF
+RTP,    0
+BUF,    0
+        *+34/
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

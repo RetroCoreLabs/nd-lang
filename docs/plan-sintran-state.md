@@ -1,33 +1,35 @@
 # Plan: SINTRAN state for the shells
 
-Next: build step 1 (the RT description and its register block) so MON 27B answers from real shell
-state; then step 2 (one session per terminal).
+Next: step 3 (the terminal datafield), when a program stops on a call that needs it; the
+structures after it as we go (owner, 2026-12-01).
 
 Owner request, 2026-12-01: find every SINTRAN structure the monitor calls expect, make C structs for
 them, have the shell set-up fill them, and let the monitor calls read them. Several users over TCP,
 each with their own state; on the ND-100 each user has a reusable area of 2 x 64K words.
 
-This is an analysis and a plan. No code was written for it.
+Steps 1 and 2 are built (ndmonlib 097c039, nd100x 05de5bf, nd500x 3bb682b; evidence in
+docs/measurements/sintran-state-2026-12-01.md). What is left is below.
 
 ## 1. Why
 
 Today ndmonlib answers a call from whatever the handler can reach: a global variable, a config file,
 a fixed value, or a measured answer copied in. Examples, all in ndmonlib (commit 26f1dd0):
 
-- 30B GetOwnRTAddress builds its own 26-word RT description at a made-up ND-500 address
-  (segment 31, offset 1000H) the first time it is called.
 - 143B ExecutionInfo returns fixed values for the mode and the input and output devices; only the
   user index comes from the config.
 - 262B GetSystemInfo returns 24 bytes measured on lane 2.
-- 27B GetRTDescr is a stop by name: the shell has nowhere to take the saved registers, the time
-  words, the queue links and the status bits from (nd-lang docs/measurements/
-  nd100-compilers-shell-2026-11-30.md section 16).
+- 27B GetRTDescr is a stop by name: the words are SINTRAN III's own state of the terminal's
+  background RT program (docs/measurements/sintran-state-2026-12-01.md section 2).
 
 Every such answer is right for one program in one session. With two users, two programs or a
 program started by another program, they are wrong in ways no test sees. The fix is the one the
 owner described: the shell keeps the same records SINTRAN keeps, and the calls read them.
 
-## 2. What the shells keep today
+## 2. What the shells keep
+
+Since ndmonlib 097c039 the rows below marked "no" for "per user" live in the records of
+`include/ndmon/mon_session.h` (section 5.1), one session today. The table says where each one came
+from.
 
 | Thing | Where | Per user? | Notes |
 |---|---|---|---|
@@ -37,14 +39,13 @@ owner described: the shell keeps the same records SINTRAN keeps, and the calls r
 | Current user | ndmonlib `mon_config.c`: `g_current_user`, user index from a file under the SINTRAN root | no | `LOGIN` in the shell sets it. |
 | Clock | ndmonlib `mon_clock.c`: system start, session start | no | 114B time used is "since session start". |
 | Domain / run number | ndmonlib `mon_config.c`: `g_domain`, `g_run_number` | no | ND-500 only. |
-| RT description | 30B's private 26 words | no | Made up, see above. |
+| RT description | MonSystem: the terminals' background RT programs (BAK01 023337B only) | shared | The address only; the words are SINTRAN III state (27B). |
 | TCP | nd500x `nd500x_telnet.c`, nd100x `src/ndlib/telnetserver.c` | **one client** | nd500x's file says it is single-terminal on purpose. No fork, no per-connection state. |
 | ND-100 program memory | nd100x `nd100x_shell.c`: bank 2 of a two-bank :PROG at the second 64K words of physical memory, page tables reset per program | one program at a time | The 2 x 64K word area exists, once. |
 
-The clash: **every piece of state in ndmonlib is a file-scope `static`**. One process = one user =
-one running program. Nothing can be "per user" until that is changed. This is the first thing that
-has to move, before any new structure is worth adding, because a struct filled once per process
-would just be a new global.
+Still file-scope in ndmonlib, on purpose (they are the host program's, not SINTRAN III's): the
+handler registry, the log settings, the host hooks (program starter, 70B and 317B callbacks) and the
+host terminal mode saved at start. The single MonSystem object itself is the one root.
 
 ## 3. The structures
 
@@ -200,7 +201,14 @@ MonSystem           one per shell process
   execution queue and time queue heads
 ```
 
-`MonContext` gets a pointer to the session; every handler reads `ctx->session` instead of a global.
+Built in ndmonlib 097c039 as `MonSystem`, `MonSession`, `MonProgram` (mon_session.h). Differences
+from the sketch above: the RT description belongs to the terminal (its background RT program, in
+MonSystem's table), not to each program, as lane 2 showed (30B gives BAK01 to every program on
+terminal 1); the program holds the registers at the call, not the RT register block; one program
+record per session, not a stack yet (a program started by 317B/70B still shares it; nd500x sets the
+domain back after a nested run). `MonContext.session` names the session; mon_dispatch and
+mon_nd100_dispatch serve it for the length of the call, and the support code reads mon_session()
+and mon_system().
 
 ### 5.2 What fills what
 
@@ -220,51 +228,62 @@ MonSystem           one per shell process
 
 ### 5.3 Order
 
-1. **RT description and register block, one session.** Add `MonProgram` with the 22 words and the
-   register block. The shell loader fills it at program start; the CPU state is copied in at each
-   monitor call. Rebuild 30B on it (drop its made-up block) and build 27B by the carved packing.
-   Lane-2 probe MONRA is the test: every word 27B returns must be traced to a shell field or named
-   as SINTRAN-only state. First, measure on lane 2 what the saved registers hold (section 6, Q1).
-2. **Session record.** Move the file-scope state of `mon_file_table.c`, `mon_terminal_state.c`,
-   `mon_config.c` (user) and `mon_clock.c` (session start) into `MonSession`, one instance, no
-   change in behaviour. All ndmonlib unit tests and the shell gates must stay as they are. This is
-   a large mechanical change and the one that makes everything after it possible.
+Steps 1 (RT description, program record) and 2 (session record) are built. Left from them: nd500x
+does not call mon_program_load yet (its record has the domain only); a program stack per session
+when a nested program needs its own record; 27B stays a stop until its words have a source.
+
 3. **Terminal datafield.** Carve the terminal datafield layout (negative offsets) from the
    terminal driver; turn `TerminalState` into the datafield words. 336B, 306B, 330B, 332B then read
    it.
 4. **Several sessions over TCP.** nd500x and nd100x accept more than one client, one `MonSession`
    each, logical terminal numbers from SINTRAN's list. Each needs its own CPU and memory: on the
    ND-100 one 2 x 64K word area per session; on the ND-500 one process and domain per session.
-   Whether that is one emulator process per connection or several CPUs in one process is the owner
-   question below.
+   One emulator process with several CPUs (owner, 2026-12-01; section 7).
 5. **Open-file table** as SINTRAN's file datafields (FOFT/SOFT carved first), per session; 257B,
    351B, 41B read it.
 6. **User and directory entries** from the directory image, for 44B, 213B..216B, 241B..250B.
 7. **Queues and the start calls** (100B..110B, 126B..137B, time queue), only when a program that
    needs them is on the list.
 
-### 5.4 All at once, or as we go
-
-**Recommendation: steps 1 and 2 now, as one piece of work; the rest as we go, each when a real
-program stops on a call that needs it.**
-
-- Step 2 (the session record) has to be done once and early. Every handler added on globals makes
-  it bigger; done later it touches more code and is more likely to break a measured answer.
-- Building every structure now means guessing at fields no program reads yet. The status bits, the
-  windows and the queue links can only be checked against lane 2 when a call returns them; without
-  that they would be values nobody can test.
-- "As we go" works only if the place for the state exists. With the session and program records
-  in place, a new call adds fields to an existing record instead of a new global.
-
 ## 6. Open questions (measure or carve before building)
 
-1. The register block words of 27B: in the MONRA run they were the same in two calls and not the
-   registers at the call. Which moment does SINTRAN save them at for a background program (the
-   last time the program was taken off the CPU, the last break)? Measure on lane 2: call 27B after
-   setting known registers, after a terminal wait, and after a time slice.
+1. The register block words of 27B: the same in two calls of one run, not the registers at the
+   call, different between boots (MONRA, MONRB). That SINTRAN III writes them when it takes the
+   program off the CPU is inference from that; which moment exactly (a terminal wait, a time
+   slice, a break) is not measured. Measure on lane 2 only when a program needs those words.
 2. D came back 116B after 27B in both cases. Where it comes from: read RDSC's exit.
 3. The count of connected devices (A): read CNCNT 037350B.
 4. The STATU and ACTPR bits for a background program on a terminal: read from lane 2's 27B answer
    and the manual (ND-60.062.01 Fig. 3.3), then decide which the shell sets.
-5. Several users: one emulator process per TCP connection, or several CPUs in one process sharing
-   one MonSystem? This is the owner's choice; it decides whether queues across users exist at all.
+5. Whether 30B skips on the ND-100 (MONRB cannot show it; P+1 is from the manual's example), and
+   the BAKnn addresses of terminals 2 and up (read SYMBOL-2-LIST when a second terminal exists).
+
+## 7. Several users: how the records map onto the threads model
+
+Owner, 2026-12-01: several users run in ONE emulator process. A central SINTRAN part owns the shared
+state (file system, reservations, process information); each user or running program runs on its own
+thread; a monitor call is handed over, thread-safely, to the central SINTRAN thread. Not built; XMSG
+stays on hold.
+
+| Record | In the threads model | Who touches it |
+|---|---|---|
+| MonSystem | the central SINTRAN part: reservations, the SINTRAN root, the clock base, the terminal type list, the background RT table, the list of sessions | the SINTRAN thread only |
+| MonSession | one per connected user: user, terminal modes, open files, console, command buffer, logged-in time, its program | the SINTRAN thread while it runs a call for that session; the user's I/O thread only through the console transport |
+| MonProgram | one per running program, inside its session: loader fields, domain, registers at the call | written by the SINTRAN thread from the call it was handed; the program's CPU thread waits meanwhile |
+
+How a call runs then:
+
+1. The program's CPU thread meets a MON instruction. It packs the call (number, registers or the
+   argument addresses, its MonContext with `session` set) and puts it on the SINTRAN thread's queue,
+   then waits.
+2. The SINTRAN thread takes one call at a time. `mon_session_serve(ctx->session)` makes that session
+   the one served, exactly as mon_dispatch does today; the handler runs with mon_session(),
+   mon_program() and mon_system() pointing at that user's records and the shared part.
+3. The answer (registers, skip, wait or stop) goes back to the waiting CPU thread, which goes on.
+
+Why the records fit: no handler keeps state of its own any more; the only "current" pointer
+(`MonSystem.serving`) is written and read by the one SINTRAN thread, so it needs no lock. What still
+has to change for threads: memory reads and writes of a call go to the calling program's memory
+(`ctx->read_word` and friends already name the CPU), the console transport must be one per session
+(today one host standard input), and a wait (`wait_requested`) parks the call on the session instead
+of rewinding the CPU.
