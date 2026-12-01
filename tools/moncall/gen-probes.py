@@ -320,6 +320,8 @@ def gen_nd500(octal, where, data, cases):
 # The subroutines of tools/image/nd100-probes/MONP1.MAC (SVN, SVS, NL, POCT, OUT), with REP
 # printing the common result line. After the MON: JPL I (SVN at P+1 and JPL I (SVS at P+2; SVN
 # returns past the SVS call. Both keep A, D, T, X as SINTRAN gave them back.
+TBITS = {"A": 1, "D": 2, "T": 4, "X": 0o10}
+
 MAC_SUBS = """\
 START,  JMP     C00
 %
@@ -424,6 +426,84 @@ PCN,    0
 """
 
 
+# REPT: REP for a case with a machine-dependent result (docs/plan-moncall-tests.md section 4.2:
+# such a field is printed as T by the probe itself, as the ND-500 probe does for an output
+# parameter). A register whose bit is set in RM (A 1, D 2, T 4, X 10) prints T when the call
+# changed it from 123456, the value every register gets before the call; otherwise octal, as
+# REP prints it. Only a probe with such a case gets it, after its cases, so no other probe and
+# no address before it changes (X holds a buffer address in some probes).
+MAC_TAIL = """\
+% ---- REPT: REP with T in place of a machine-dependent register (RM, set by the case) -----
+REPT,   STA     TCH
+        COPY    SL DA
+        STA     TRET
+        JPL I   (NL
+        LDA I   (RC1
+        JPL I   (OUT
+        LDA     TCH
+        JPL I   (OUT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RW
+        JPL I   (OUT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RA
+        JPL     PRA
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RD
+        JPL     PRD
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RT
+        JPL     PRT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RX
+        JPL     PRX
+        JPL I   (NL
+        JMP I   TRET
+PRA,    STA     PV2
+        LDA     RM
+        AND     (1
+        JMP     PRV
+PRD,    STA     PV2
+        LDA     RM
+        AND     (2
+        JMP     PRV
+PRT,    STA     PV2
+        LDA     RM
+        AND     (4
+        JMP     PRV
+PRX,    STA     PV2
+        LDA     RM
+        AND     (10
+        JMP     PRV
+PRV,    STA     RF
+        COPY    SL DA
+        STA     VRET
+        LDA     RF
+        JAZ     PRV1
+        LDA     PV2
+        SUB     (123456
+        JAZ     PRV1
+        SAA     124
+        JPL I   (OUT
+        JMP I   VRET
+PRV1,   LDA     PV2
+        JPL I   (POCT
+        JMP I   VRET
+TCH,    0
+TRET,   0
+PV2,    0
+RF,     0
+VRET,   0
+RM,     0
+)FILL
+"""
+
+
 def gen_nd100(octal, where, data, cases):
     blk = data["calling"].get("nd100")
     need(blk and (blk.get("available", True) or blk.get("params")), where,
@@ -480,6 +560,7 @@ def gen_nd100(octal, where, data, cases):
     L.append("% Each case prints CR LF, then: <case> <N|S> <A> <D> <T> <X> (octal), then CR LF;")
     L.append("% N = back at P+1 (the error return), S = the instruction after MON skipped.")
     out = "\n".join(L) + "\n" + MAC_SUBS
+    any_mask = False
     for k, c in enumerate(run):
         label = f"C{k:02d}"
         nxt = f"C{k + 1:02d}" if k + 1 < len(run) else "CEND"
@@ -538,13 +619,24 @@ def gen_nd100(octal, where, data, cases):
             out += f"{lab:<8}LD{list_reg}     (P{k:02d}\n"
             first = False
         lab = "" if not first else f"{label},"
+        mask = 0
+        for res in blk.get("result") or []:
+            v = c["vals"][names.index(res["name"])] if res["name"] in names else None
+            if isinstance(v, tuple) and v[0] == "T":
+                for r in res.get("regs") or [res["reg"]]:
+                    need(r in TBITS, f"M{octal}.cases case {c['num']}", f"register {r} is not known to gen-probes.py")
+                    mask |= TBITS[r]
+        any_mask = any_mask or mask != 0
         out += f"{lab:<8}MON     {int(octal, 8):o}\n"
         out += "        JPL I   (SVN\n"
         out += "        JPL I   (SVS\n"
+        if mask:
+            out += f"        SAA     {mask:o}            % machine-dependent: {', '.join(r for r in TBITS if TBITS[r] & mask)}\n"
+            out += "        STA I   (RM\n"
         out += f"        SAA     {0o60 + c['num'] // 10:o}\n"
         out += "        STA I   (RC1\n"
         out += f"        SAA     {0o60 + c['num'] % 10:o}\n"
-        out += "        JPL I   (REP\n"
+        out += "        JPL I   (REPT\n" if mask else "        JPL I   (REP\n"
         out += f"        JMP     {nxt}\n"
         if data:
             out += f"% the texts and buffers of case {c['num']:02d}\n" + data
@@ -560,6 +652,8 @@ def gen_nd100(octal, where, data, cases):
                 out += f"{'V%02d%d,' % (k, j):<8}{v & 0o177777:o}          % {name}\n"
         out += ")FILL\n"
     out += "CEND,   MON     0\n"
+    if any_mask:
+        out += MAC_TAIL
     return out
 
 

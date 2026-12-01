@@ -43,6 +43,24 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     root="$WORK/$name"
     rm -rf "$root"
     mkdir -p "$root/SYSTEM"
+    # The root's user list: the users of the lane-2 pack, directory 0 and the slot of each
+    # (docs/measurements/moncalls-m8-2026-11-30.md section 3; M8C 13B by probe MC31), as
+    # run-host.sh writes it. The program runs as SYSTEM, slot 0, as on lane 2 (143B gave 0 for
+    # SYSTEM, probe MC25; the M143 golden prints the index as T, machine-dependent). Without the
+    # file 143B stops by name (ndmonlib mon_config.h, docs/users-json.md).
+    printf '%s\n' '{ "users": [' \
+        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0 },' \
+        '  { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1 },' \
+        '  { "name": "UTILITY", "directory_index": 0, "user_index": 2 },' \
+        '  { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3 },' \
+        '  { "name": "SCRATCH", "directory_index": 0, "user_index": 4 },' \
+        '  { "name": "RT", "directory_index": 0, "user_index": 5 },' \
+        '  { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6 },' \
+        '  { "name": "RONNY", "directory_index": 0, "user_index": 7 },' \
+        '  { "name": "TEST", "directory_index": 0, "user_index": 8 },' \
+        '  { "name": "LANE2", "directory_index": 0, "user_index": 9 },' \
+        '  { "name": "M8C", "directory_index": 0, "user_index": 11 }' \
+        '] }' > "$root/USERS.JSON"
     if ! "$MAC" -b "$root/$name.BPUN" -e START "$src" > "$WORK/$name.mac.log" 2>&1; then
         echo "FAIL $name: our MAC did not assemble it:"; cat "$WORK/$name.mac.log"; fail=1; continue
     fi

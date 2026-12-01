@@ -112,10 +112,12 @@ C00,    LDA     (123456
         MON     62
         JPL I   (SVN
         JPL I   (SVS
+        SAA     3            % machine-dependent: A, D
+        STA I   (RM
         SAA     60
         STA I   (RC1
         SAA     61
-        JPL I   (REP
+        JPL I   (REPT
         JMP     C01
 )FILL
 % ---- case 02: a file number that is not open
@@ -194,3 +196,71 @@ C05,    LDA     (123456
         JMP     CEND
 )FILL
 CEND,   MON     0
+% ---- REPT: REP with T in place of a machine-dependent register (RM, set by the case) -----
+REPT,   STA     TCH
+        COPY    SL DA
+        STA     TRET
+        JPL I   (NL
+        LDA I   (RC1
+        JPL I   (OUT
+        LDA     TCH
+        JPL I   (OUT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RW
+        JPL I   (OUT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RA
+        JPL     PRA
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RD
+        JPL     PRD
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RT
+        JPL     PRT
+        SAA     40
+        JPL I   (OUT
+        LDA I   (RX
+        JPL     PRX
+        JPL I   (NL
+        JMP I   TRET
+PRA,    STA     PV2
+        LDA     RM
+        AND     (1
+        JMP     PRV
+PRD,    STA     PV2
+        LDA     RM
+        AND     (2
+        JMP     PRV
+PRT,    STA     PV2
+        LDA     RM
+        AND     (4
+        JMP     PRV
+PRX,    STA     PV2
+        LDA     RM
+        AND     (10
+        JMP     PRV
+PRV,    STA     RF
+        COPY    SL DA
+        STA     VRET
+        LDA     RF
+        JAZ     PRV1
+        LDA     PV2
+        SUB     (123456
+        JAZ     PRV1
+        SAA     124
+        JPL I   (OUT
+        JMP I   VRET
+PRV1,   LDA     PV2
+        JPL I   (POCT
+        JMP I   VRET
+TCH,    0
+TRET,   0
+PV2,    0
+RF,     0
+VRET,   0
+RM,     0
+)FILL
