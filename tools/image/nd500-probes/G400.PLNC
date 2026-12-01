@@ -1,0 +1,17 @@
+MODULE mG400
+% 400B ErrorReturn: prints BEFORE, calls 400B, prints AFTER (the manual: the program ends and
+% an error code is set, so AFTER should not come). What SINTRAN III and the ND-500 Monitor print
+% around it is the answer.
+INTEGER ARRAY : stack(0:400)
+BYTES : crlf(0:1)
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+OUTPUT(1,'A6','BEFORE')
+OUTPUT(1,'A2',crlf)
+MONITOR_CALL(400B)
+OUTPUT(1,'A5','AFTER')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
