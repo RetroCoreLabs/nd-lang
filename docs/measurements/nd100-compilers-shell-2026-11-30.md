@@ -726,3 +726,44 @@ needs 28792 bytes: the file is one byte short. The byte after the end on its las
 (page 18868 of BD.IMG, byte 119 of the page) completes it; with that copy (28792 bytes) FMAC-1920C
 starts and waits for input on device 1. That SINTRAN reads the whole last page is inference; the
 shell loader still refuses the 28791-byte file (open).
+
+## 15. Round of 2026-12-01 (morning): echo and whole-line reads in both shells
+
+Claude ran these. "The shell" is nd100x `--shell` or nd500x `--monitor`; no real ND hardware is used.
+
+Owner decisions of 2026-12-01: the shells echo typed characters as SINTRAN does, with the host
+terminal's own echo off; the console can be looked at without taking bytes, so a call can wait for a
+whole line.
+
+- **ndmonlib f34495e, 5d07518**: `mon_console_line_waiting` looks at the bytes waiting
+  (ConsoleIO peek_waiting) through the driver step on a copy of the terminal's words. 1B waits for a
+  break character when it is the same call coming back after an empty wait (ndmonlib BUGS.md M35,
+  probes G001B, G001C, G503K). 310B waits until 8 bytes or a break are there, where it used to stop
+  after the first byte. 1B echoes through the driver step. The echo of 1B, 310B and 503B leaves out
+  the parity bit, as SINTRAN's output path does. The stdio console puts the host terminal back on a
+  crash signal too.
+- **nd100x b82d32c** (not pushed): the shell console takes each typed byte off the terminal card into
+  a 64-byte buffer, as SINTRAN's input interrupt does, and gives ndmonlib the look-ahead of that
+  buffer. Bytes still on the line are not counted.
+- **nd500x bb89409, 3c0221d**: the shell puts the terminal back through ndmonlib after each program,
+  so the next program gets raw mode again. The telnet console waits for a new byte while a line is
+  incomplete.
+
+Runs in the shells, typed through a pseudo-terminal (`script`):
+
+| Program | Result |
+|---|---|
+| COB-GEN-C00 (nd100x) | draws its first screen. `MYPROGX` RETURN is read in one 310B (T 100010B, each byte echoed once), then 50B and 117B on the name, then the next prompt |
+| COB-GEN-C00, `MYPROG` RETURN (7 bytes) | stops by name in 310B: an odd count other than 1 is not measured |
+| LED-FORTRAN-A01 (nd500x) | draws its screen, reads commands with 503B under its own tables, EXIT leaves it |
+| LINKER-B01 (nd500x) | runs LINKER:INIT, reads `EXIT` and ends |
+
+Open:
+
+- **310B with an odd count other than 1.** A lane-2 run of MONQZ with RUN_INPUT `AB|ABCD|ABCDEF|`
+  (lane2-nd100.sh) did not measure it: BRF-LINKER said `No main entry` and the program printed
+  nothing. The run needs to be repeated the way MONQZ was first run.
+- **50B with X 0** (MONQY): still a stop by name.
+- **The time of the echo** (ndmonlib BUGS.md M36): ndmonlib echoes when a call reads a byte.
+  SINTRAN echoes when the byte is typed. While 310B waits for a line, nothing is shown until the
+  line is complete.
