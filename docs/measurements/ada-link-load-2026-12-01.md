@@ -262,3 +262,121 @@ pick one.
 - For 9.2: a manual or carve that shows the microprogram's process-stop register save (ND-500 classic
   microcode is not a source here, see the owner's rule); or a check whether ADA-LILO-A00 writes offset
   226B of its own table next to its `OTE1:=` at PSEG 221ECH.
+
+## 10. Second follow-up: the exits of the bit-29 branch, ADA's own code, the manuals on process stop
+
+Read by Claude, 2026-12-01, static only (same swapper files as section 9; ADA-LILO-COPY:PSEG taken off
+floppy 10745A00-XX-02D with `ndtool -x` and disassembled with `nd500-dis`; the floppy file is the same
+as ADA-COMMON's ADA-LILO-A00:PSEG by MD5, `ada-install-2026-12-01.md`). No lane-2 run: there is no
+ADA pack left on this machine, and building one is the whole floppy install of `ada-install` section 7.
+
+### 10.1 The bit-29 branch inside the swapper's page-fault routine
+
+The code of section 9.1 is part of one long routine, `1000042045` (`ents $2104`, ends before the next
+`ents` at `1000046113`). Its only caller is the swapper's message dispatcher at `1000101621`. The
+caller's pattern, repeated for every handler there:
+
+```
+1000101621  call 1000042045
+1000101627  if -k go $10          K clear: go on
+1000101631  call 1000101241       K set: the error exit
+1000101241  entd ; l=: b.40 ; w1 =: b.14
+1000101247  w1 =: $1000440260     the error word
+1000101255  clrk ; jumpg b.40
+```
+
+and `1000440260` is the error word of the MON 377B at `1000101077` that section 3 measured with 12H.
+So **any return of `1000042045` with K set and w1 = 22B gives exactly the measured MON 377B with 18.**
+[V for the bytes; that the ADA fault took this caller is inference: it is the only caller of this
+routine and the resume address matches.]
+
+The returns of `1000042045` (byte order, all decoded):
+
+| Address | Return | w1 |
+|---|---|---|
+| `1000042275` | `retk` (error) | constant 2067B |
+| `1000043522` | `retk` (error) | `b.14` |
+| `1000043553` | `retk` (error) | `b.14`, after more than 12B tries at the same address (count at offset 334B of the process entry) |
+| `1000044201` | `ret` (no error) | the end of the path from `1000043530` |
+
+`b.14` is the routine's error cell. It is written by the local helpers `1000042752`, `1000042503` and
+`1000044424` (each `w1 =: b.14`) whenever a called routine returns with K set, and at `1000043143` from
+a halfword table at DSEG 23FB4H. Helper `1000044424` returns to the caller only for codes 1055B and
+4001B; for every other code it jumps (`1000044456: go -1311B`) to `1000043145`, which is the start of
+the bit-29 decision. So the bit-29 test is the routine's handling of a **failed** page-in.
+
+The path from `1000043530` (taken when the table copy's bit 29 is 0, section 9.1): retry count, then
+at `1000043654`-`1000043674` it sets a bit with `putbi` in the word at the start of the process entry
+and stores `b.14` into offset 324B of the process entry, then returns with K clear. The ND-100 side has
+`GERRC`, "GET ERROR CODE. USED AFTER A PROGRAMMED TRAP" (`MP-P2-N500.NPL:1934`), which reads and clears
+an error word of the process's register block. Saving the error code in the process and returning
+without error is the shape of "restart the program with a programmed trap"; but **this contradicts
+the measurement**: on this reading the program with bit 29 OFF in the table (LINK-LOAD-ADA) would be
+restarted, and the one with bit 29 ON would get the error. Either the condition is the other way round
+(the `putbi` index operand `@b.2014+` and the `getbi` `@b.2020+` forms are not decoded with certainty:
+the register used for `+` is not known), or the measured fault did not reach `1000043145` at all.
+
+Error 22B itself: `w1 := $22 ; retk` stands at `1000014176` and `1000014717` (routine `1000012543`)
+and `1000022505` (routine `1000020763`). A call-graph walk over the whole disassembly (each `call`
+assigned to the `ents` before it) finds both reachable from the fault routine by one chain:
+`1000042045` -> `1000033100` (call at `1000046031`) -> `1000022751` -> `1000020763` -> `1000012543`.
+That call sits after `1000044424` in the routine's late part (`1000045774`-`1000046041`, after a
+`call 1000001422` that returned zero: "page not resident"). So the 22B is a "page not found" from the
+page-in chain. Whether its K return then goes through `1000044424` to the bit-29 decision (and which
+way that decision goes) is the part a static read did not settle.
+
+Also open: the bit-29 code reads the table (`1000011105`) only when the word `1000436554` (DSEG 3DD6CH,
+0 in the file, only ever tested in the swapper, so set from outside) is non-zero; when it is zero it
+tests a word reached from the process entry instead (`1000043364`-`1000043416`). Which one runs on
+lane 2 was not measured.
+
+### 10.2 ADA-LILO does not write its own domain information table
+
+ADA-LILO-COPY:PSEG, routine at PSEG 21E3EH (`ents $0BC`, called with 9 arguments from 22224H):
+
+```
+00021E44  ote1=: b.0x3C          read the live OTE
+00021E47  ote2=: b.0x40
+00021E4A  tha=:  $0x801EAC0
+...                               compute the new bits in b.0x3C / b.0x40
+000221E4  st1=: r2 ; w2 and b.0x44 ; st1:= r2
+000221EC  ote1:= b.0x3C          (FD BB 4F)
+000221EF  ote2:= b.0x40          (FD BC 50)
+000221F2  ret
+```
+
+The routine's one call (22F12H) is ADA's exception-table bookkeeping: no monitor call, no store
+outside its own data. In the whole PSEG there are only three OTE instructions (`OTE1:=` at C4C2H and
+221ECH, `OTE1=:` at 21E44H) and no operand with displacement 96H (226B) other than two jump offsets.
+A user domain has no capability for the domain information table anyway (the swapper reads it with
+paging off). So **ADA does not write the word itself**: reading (c) of 9.2 would leave ADA unable ever
+to get a programmed trap, on any machine.
+
+### 10.3 What the manuals say about a process stop
+
+Searched every NDInsight manual that names the OTE register (ND-05.009.4, ND-05.012.01, ND-05.017.01,
+ND-05.022.1, ND-80.001.2, ND-60.128.5, ND-60.136.04A, ND-860289-2, ND-20034-1):
+
+- ND-05.022.1 page 15 (table 1) lists OTE among the "Registers for each domain", kept in the CPU's
+  gate arrays; page 32: SC1 and SC2 "will be included in the context block, where key values to survive
+  a process change may be held". That is the only sentence about what survives a process change.
+- ND-05.012.01 section 13: the ND-100 messages "Register read" (20B) and "Register write" (21B) reach
+  the live registers; nothing about the table.
+- ND-80.001.2 (page 140), ND-05.017.01 (the THA and OTE text in its trap chapter), ND-860289-2 (the
+  :DOM header, OTE1 at 0360B = the start value): register lists and start values only.
+
+None says what the CPU writes back when a process stops.
+
+### 10.4 Which reading the evidence supports
+
+- (c), "never written back, the program writes the table": **ruled out for ADA** (10.2). (This assumes
+  ADA's programmed traps worked on the real ND-500/5000; ADA was a shipped product, but that is not a
+  measurement.)
+- "ADA writes the word itself": **no** (10.2).
+- (a) at `OTE1:=` or (b) at process stop: **both remain**; no manual or carve tells them apart. The
+  swapper reads the table (9.1), the CPU keeps OTE per domain in gate arrays and reloads it from the
+  table at RETT (9.2), so one of the two must happen on the real machine for LINK-LOAD-ADA to work.
+- The swapper's use of bit 29 is byte-verified as a read and a branch, but which way the branch goes is
+  **not settled** (10.1 reads it the opposite way to the measurement). Settling it needs an instruction
+  trace of the swapper on lane 2 (the ND-500 instructions of the swapper, not microcode) through one
+  fault of each kind: the install-time program of section 4 and LINK-LOAD-ADA.
