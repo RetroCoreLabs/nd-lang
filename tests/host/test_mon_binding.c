@@ -166,10 +166,11 @@ static void test_registry(void)
     /* ndmonlib c2bce3f to 0dbb05f, each measured on lane 2: 7B ReadBlock, 10B WriteBlock,
      * 75B GetStartByte, 104B SuspendProgram, 214B GetUserName and 217B GetAllFileIndexes went
      * from not implemented to in progress; 263B GetDeviceType from in progress to validated.
-     * Counted from the registry (src/core/mon_registry.c of external/ndmonlib). */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 48);
+     * 0dbb05f to cd08ce0: 334B GetErrorMessage and 400B ErrorReturn from not implemented to
+     * validated. Counted from the registry (src/core/mon_registry.c of external/ndmonlib). */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 50);
     CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 25);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 161);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 159);
 }
 
 /* An integer in, an integer out. */
