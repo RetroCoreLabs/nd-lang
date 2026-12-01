@@ -601,11 +601,15 @@ still not known; the host copies nd500x, so it gives the same answers as nd500x 
 **Part 5: `filelib/H04` on lane 2, 2026-12-01** (two boots, the same text both times; user LANE2, so the
 `GUEST/H04DATA:DATA` delete finds nothing on either lane). `100000 BLOCKSIZE` gives no error under SINTRAN III,
 as tests/moncall M76 case 10 measured (76B takes even sizes up to 131070 bytes; ndmonlib 689d6eb and 0dbb05f).
-H04.out held `code  124` (174B) there, nd500x's answer before 689d6eb; that line is gone. **Open:** before it,
-SINTRAN III gave `code  516` (1004B) for the random OUTPUT of 1 byte to record 1 and of 5 bytes to record 2,
-with `n` 2 after each, and `FILESIZE` 40 at the end; nd500x and the host write both and print 1, 5 and 1050.
-The rest of H04.out is still nd500x's text. Not measured: which monitor call gives 1004B (120B on a file
-CreateFile made with one page, opened `WX`, is the guess and is not checked).
+H04.out held `code  124` (174B) there, nd500x's answer before 689d6eb; that line is gone. **Closed 2026-12-01:**
+SINTRAN III gave `code  516` (1004B ODD BYTE ADDRESS) for the random OUTPUT of `r1` to record 1 and of `r5` to
+record 2, with `n` 2 after each, and `FILESIZE` 40 at the end; nd500x wrote both and printed 1, 5 and 1050. The
+call is 120B WriteToFile from `#UTFI`; both arrays start at an odd byte address. Probe
+`tools/image/nd500-probes/G120` measured 117B and 120B on lane 2: an odd buffer address is 1004B, an odd count
+1005B, the address first (also for count 0), nothing moved and the position kept. ndmonlib 97181b4 checks this
+in the file layer for both calls (nd500x e8cf3d3); H04 on nd500x is now byte for byte a third lane-2 run, and
+H04.out was made again from nd500x (`docs/measurements/moncall-120b-odd-address-2026-12-01.md`). Not measured:
+where SINTRAN III puts the check against the file-number and access checks.
 
 ## B11 - `FOR i IN 0:-5 DO` on PLANC-100 F: the last of four messages is missing (found 2026-11-22)
 
