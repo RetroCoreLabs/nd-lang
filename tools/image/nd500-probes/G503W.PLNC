@@ -1,0 +1,112 @@
+MODULE mG503W
+% 503B InputString on the terminal with the calls the ND Linker B01 makes before it reads a
+% command line (nd500x MON log of LINKER-B01, 2026-12-01): 4B SetBreak on device 1 with
+% strategy 7, table 10004B 0 0 0 and 1024 characters; 336B function 12B with the array 1 0;
+% then 511B DVIO on device 1, BreakStrat 7 and EchoStrat 7, both tables -1 1 0 3, MaxNo 64.
+% G503T, G503U and G503V got one byte and the error return from every 503B on lane 2.
+% Case A: 503B 7/7 with the linker's tables, before any set-up call.
+% Case B: the same after 4B.  Case C: the same after 336B 12B.  Case D: 511B as the linker.
+% Each case reads until a RETURN or the error return 8 times; each read prints
+% N or R, ERRCODE (octal), NoOfBytesRet and the last byte read (octal).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : bt(0:3)
+INTEGER ARRAY : ia(0:1)
+INTEGER : mr, mec, nr
+BYTES : bf(0:255)
+BYTES : pr(0:1)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rd(c)
+  INTEGER : v0, v1, v4, v5, tm, t1, t0, t3, n2
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  64 =: v1
+  7 =: v4
+  7 =: v5
+  -1 =: tm
+  1 =: t1
+  0 =: t0
+  3 =: t3
+  2 =: n2
+  0 =: mr
+  0 =: mec
+  -1 =: nr
+  125 =: bf(0)
+  IF c = 4 THEN
+    MONITOR_CALL(511B, v0, n2, pr, bf, v4, v5, tm, t1, t0, t3, tm, t1, t0, t3, v1, nr)
+  ELSE
+    MONITOR_CALL(503B, v0, v1, nr, bf, v4, v5, tm, t1, t0, t3, tm, t1, t0, t3)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : tcase(c)
+  INTEGER : k, lb
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','C')
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'A1','?')
+  1 =: k
+  DO
+  WHILE k <= 120
+    rd(c)
+    -1 =: lb
+    IF nr > 0 THEN
+      IF nr <= 64 THEN
+        bf(nr-1) =: lb
+      ENDIF
+    ENDIF
+    IF mr = 1 THEN
+      OUTPUT(1,'A3',' R ')
+    ELSE
+      OUTPUT(1,'A3',' N ')
+    ENDIF
+    OUTPUT(1,'O6',mec)
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'I4',nr)
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O4',lb)
+    IF lb = 13 THEN
+      200 =: k
+    ELSIF lb = 141 THEN
+      200 =: k
+    ELSIF k >= 8 THEN
+      200 =: k
+    ELSE
+      k+1 =: k
+    ENDIF
+  ENDDO
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','E')
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+  INTEGER : d, s, m, f, l, st
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+62 =: pr(0)
+32 =: pr(1)
+tcase(1)
+1 =: d
+7 =: s
+1024 =: m
+4100 =: bt(0)
+0 =: bt(1)
+0 =: bt(2)
+0 =: bt(3)
+MONITOR_CALL(4B, d, s, bt, m)
+tcase(2)
+10 =: f
+2 =: l
+1 =: ia(0)
+0 =: ia(1)
+0 =: st
+MONITOR_CALL(336B, f, l, ia, st)
+tcase(3)
+tcase(4)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,55 @@
+MODULE mG40B
+% 401B DisAssemble on every program address from 1000000000B (08000000H) to 1000000037B, one
+% call each (G40A: 08000004H and 08000010H both gave the normal return and the text 0B). To see
+% whether the text follows the program bytes there (lane 1 has the same domain, so the bytes
+% can be read from it). MaxNoOfChar 40, the buffer filled with + first. Prints per address: the
+% address (octal), N or R, ERRCODE (octal), then the buffer between > and <.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : bf(0:39)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : da(pp)
+  INTEGER : v0, v2
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  pp =: v0
+  40 =: v2
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(401B, v0, bf, v2)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : one(pp)
+  INTEGER : i
+  FOR i IN 0:39 DO
+    43 =: bf(i)
+  ENDFOR
+  da(pp)
+  OUTPUT(1,'O12',pp)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A2',' >')
+  OUTPUT(1,'A40',bf)
+  OUTPUT(1,'A1','<')
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+  INTEGER : a
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+1000000000B =: a
+DO
+WHILE a <= 1000000037B
+  one(a)
+  a+1 =: a
+ENDDO
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

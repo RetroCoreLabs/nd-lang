@@ -1,0 +1,108 @@
+MODULE mG503X
+% 503B InputString on the terminal, each parameter one word. G503T, G503U, G503V and G503W
+% passed the buffer as a BYTES array: PLANC-500 hands a BYTES array to #MON_P as three
+% parameters (its address, then the addresses 0 and 377B: the bounds), so SINTRAN III took
+% BreakStrat and EchoStrat from data addresses 0 and 377B (nd500x MON log of G503W, 2026-12-01).
+% Here the buffer is the first element of an INTEGER ARRAY (one parameter, its address), as the
+% ND Linker B01 passes it. Calls as the linker makes them (nd500x MON log of LINKER-B01):
+% Case 1: 503B, BreakStrat 7, EchoStrat 7, both tables -1 1 0 3, MaxNo 64.
+% Case 2: 503B, BreakStrat 1, EchoStrat 0 (strategy 1 from the manual), MaxNo 64.
+% Case 3: 503B, BreakStrat 2, EchoStrat 0, MaxNo 64.
+% Case 4: 4B SetBreak on 1 (strategy 7, table 10004B 0 0 0, 1024), then case 1 again.
+% Case 5: 511B DVIO as the linker: the prompt "> " (2 bytes) out, then case 1's read.
+% One read per case. Each read prints N or R, ERRCODE (octal), NoOfBytesRet and the first three
+% buffer words (octal). R and ERRCODE come from the Monitor Call Package, not from SINTRAN: after
+% a normal 503B it tests a frame word it did not set (real-compiler-faults.md 3.20).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ib(0:15)
+INTEGER ARRAY : bt(0:3)
+INTEGER : mr, mec, nr, pw
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rd(c)
+  INTEGER : v0, v1, v4, v5, tm, t1, t0, t3, n2, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  64 =: v1
+  7 =: v4
+  7 =: v5
+  -1 =: tm
+  1 =: t1
+  0 =: t0
+  3 =: t3
+  2 =: n2
+  0 =: mr
+  0 =: mec
+  -1 =: nr
+  FOR i IN 0:15 DO
+    -1 =: ib(i)
+  ENDFOR
+  IF c = 2 THEN
+    1 =: v4
+    0 =: v5
+  ENDIF
+  IF c = 3 THEN
+    2 =: v4
+    0 =: v5
+  ENDIF
+  IF c = 5 THEN
+    MONITOR_CALL(511B, v0, n2, pw, ib(0), v4, v5, tm, t1, t0, t3, tm, t1, t0, t3, v1, nr)
+  ELSE
+    MONITOR_CALL(503B, v0, v1, nr, ib(0), v4, v5, tm, t1, t0, t3, tm, t1, t0, t3)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : tcase(c)
+  INTEGER : k
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','C')
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'A1','?')
+  1 =: k
+  DO
+  WHILE k <= 120
+    rd(c)
+    IF mr = 1 THEN
+      OUTPUT(1,'A3',' R ')
+    ELSE
+      OUTPUT(1,'A3',' N ')
+    ENDIF
+    OUTPUT(1,'O12',mec)
+    OUTPUT(1,'I4',nr)
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O12',ib(0))
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O12',ib(1))
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O12',ib(2))
+    OUTPUT(1,'A2',crlf)
+    200 =: k
+  ENDDO
+  OUTPUT(1,'A1','E')
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+  INTEGER : d, s, m
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+07610000000B =: pw
+tcase(1)
+tcase(2)
+tcase(3)
+1 =: d
+7 =: s
+1024 =: m
+4100 =: bt(0)
+0 =: bt(1)
+0 =: bt(2)
+0 =: bt(3)
+MONITOR_CALL(4B, d, s, bt(0), m)
+tcase(4)
+tcase(5)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

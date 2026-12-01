@@ -1,0 +1,100 @@
+MODULE mG503S
+% 503B InputString on the terminal: the system break strategies 3 to 6 and strategy 9, follow-up
+% of G503Y (one read each there: 3 broke on the first letter, 4 on the comma, 5 and 6 on RETURN, 6
+% left the comma out, 9 after 0 broke on the first letter). The buffer is ib(0) of an INTEGER ARRAY
+% (one operand). MaxNo 64, the eight table words 0.
+% Part B (cases 3 to 6): BreakStrat s, EchoStrat 0; the reads go on until a read ends with RETURN
+% (215B or 15B) or 12 reads; each read prints its count and bytes (octal).
+% Part E (cases 13 to 16): BreakStrat 1, EchoStrat s-10 (3 to 6): one read; what the terminal shows
+% is the echo.
+% Part N (cases 21 and 22): BreakStrat 1 then 9 (EchoStrat 0), and BreakStrat 0 then 9: does 9 keep
+% the strategy of the read before?
+% R and ERRCODE are not printed: they come from the Monitor Call Package (real-compiler-faults.md
+% 3.20).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ib(0:15)
+INTEGER : mr, mec, nr, lb
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER) : rd(bs, es)
+  INTEGER : v0, v1, v4, v5, t0, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  64 =: v1
+  bs =: v4
+  es =: v5
+  0 =: t0
+  0 =: mr
+  -1 =: nr
+  FOR i IN 0:15 DO
+    -1 =: ib(i)
+  ENDFOR
+  MONITOR_CALL(503B, v0, v1, nr, ib(0), v4, v5, t0, t0, t0, t0, t0, t0, t0, t0)
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  INTEGER : k, w, b
+  OUTPUT(1,'A1','[')
+  OUTPUT(1,'I3',nr)
+  OUTPUT(1,'A1',']')
+  -1 =: lb
+  IF nr > 0 THEN
+    IF nr <= 64 THEN
+      FOR k IN 0:nr-1 DO
+        ib(k/4) =: w
+        (w SHIFT (8*(k MOD 4)-24)) AND 255 =: b
+        OUTPUT(1,'A1',' ')
+        OUTPUT(1,'O3',b)
+        b =: lb
+      ENDFOR
+    ENDIF
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : head(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','S')
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'A1','?')
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : brk(s)
+  INTEGER : n
+  head(s)
+  0 =: n
+  DO
+  WHILE n < 12
+    rd(s, 0)
+    show
+    IF (lb AND 177B) = 13 THEN
+      12 =: n
+    ELSE
+      n+1 =: n
+    ENDIF
+  ENDDO
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : one(c, bs, es)
+  head(c)
+  rd(bs, es)
+  show
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+brk(3)
+brk(4)
+brk(5)
+brk(6)
+one(13, 1, 3)
+one(14, 1, 4)
+one(15, 1, 5)
+one(16, 1, 6)
+one(21, 1, 0)
+one(21, 9, 0)
+one(22, 0, 0)
+one(22, 9, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

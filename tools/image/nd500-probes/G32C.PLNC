@@ -1,0 +1,56 @@
+MODULE mG32C
+% 327B FileSystemFunction function 2 on every number from 0 to 77B, and on 200B, 377B, 400B,
+% 1000B and 77777B (G32B: 0 and 6 gave 132B, 7 gave 133B, 1 (the terminal) 133B in G327).
+% BlockSize set to -7 before each call. Prints per number: the number (octal), then ERRCODE
+% (octal) on the error return or N on the normal return, and BlockSize when it was written.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, bs
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : fs(f)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  2 =: v0
+  f =: v1
+  -7 =: bs
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(327B, v0, v1, bs)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : one(f)
+  fs(f)
+  OUTPUT(1,'O6',f)
+  IF mr = 1 THEN
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O4',mec)
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  IF bs >< -7 THEN
+    OUTPUT(1,'A1','=')
+    OUTPUT(1,'O12',bs)
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+  INTEGER : i
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: i
+DO
+WHILE i <= 77B
+  one(i)
+  i+1 =: i
+ENDDO
+one(200B)
+one(377B)
+one(400B)
+one(1000B)
+one(77777B)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

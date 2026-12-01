@@ -778,6 +778,18 @@ the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/i
 - **Ours:** writes the same code (`input_real` in `src/be-nd100/emit100_input.inc`); what is typed is the library's
   business. The oracle script takes `|` in `%in=` as the end of a line so that such programs can be run.
 
+### 3.20 MONITOR_CALL(503B, ...) gives the error return after a normal read, and a BYTES buffer shifts its parameters (ND-500, MON-CALL-LIB-A00)
+- **Real:** the Monitor Call Package (`#MON_P`) hands 503B InputString its fourteen operands as they are (shape 21).
+  After the monitor's normal return it tests a word of its own frame that it did not set (MP 08A7), and that word
+  decides the error: probe `G503X` read `AB,CD` and RETURN whole (6 bytes) and still took the PLANC error exit with
+  ERRCODE 1, then 2 - on SINTRAN III VSX/500 L (lane 2) and on nd500x alike. And as the operands go as they are, a
+  BYTES array given as the buffer is three operands (its address and the addresses of its two bounds): every later
+  parameter moves two places, so BreakStrat and EchoStrat are taken from data addresses 0 and the upper bound (G503W).
+- **Why odd:** the manual's 503B has one buffer parameter and no error after a normal read.
+- **Probes:** `G503T`, `G503U`, `G503V`, `G503W` (the BYTES form), `G503X` (the buffer as `ib(0)` of an INTEGER ARRAY:
+  one operand). `docs/measurements/moncall-503b-432b-327b-2026-12-01.md` section 1.
+- **Ours:** `runtime/planc_mon_ndmon.c` `call_raw` does the same (it reads the same frame word).
+
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)

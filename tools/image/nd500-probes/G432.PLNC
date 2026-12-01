@@ -1,0 +1,47 @@
+MODULE mG432
+% 432B SIBASFunction (SIBFU; the manual names it only). SERV2A-500-DOM (HD00_imaged.img user
+% SIB2-500) calls it with two parameters, both words 0, right after 3B and 4B (nd500x MON log,
+% 2026-12-01). Here 432B with two parameters A and B set to the values below, one call each;
+% printed: the case, N (normal return) or R (error return), ERRCODE (octal), then A and B after
+% the call (octal), to see which parameter the call writes.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : t(k, x, y)
+  INTEGER : a, b
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  x =: a
+  y =: b
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  MONITOR_CALL(432B, a, b)
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',b)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 0, 0)
+t(2, 0, 0)
+t(3, 1, 0)
+t(4, 2, 0)
+t(5, 0, 1)
+t(6, -1, -1)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
