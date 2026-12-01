@@ -733,7 +733,10 @@ How to use it: from inside the folder,
     cd ~/lane2-packs/ada-a00/shell-root
     printf 'TEST\n4\nEXIT\n' | <nd500x> --monitor --config ~/lane2-packs/ada-a00/shell-root/nd500x.ini
 
-The run writes nothing into the folder.
+With ndmonlib 097c039 the run wrote nothing into the folder. With ndmonlib b2575a0 and newer, a
+run makes an empty `SCRATCH/` folder there; it can be deleted after the run. The demo's output
+did not change: nd500x 914bc63 (ndmonlib 07abb2f) and 958bbc2 (nd500_run_machine_start) give the
+same whole console output, byte for byte.
 
 **Before and after.** nd500x 96850d2 (before the change) and e9933e1 (after: 855882a, the run as a
 library call, and a docs commit), both Release, built out of tree. Both print the 15 moves and
