@@ -62,3 +62,9 @@ Lane 2 is real SINTRAN III on nd100x.
 3. The SINTRAN part with the MON call hand-over. Its first test is two programs on two threads in one process.
 4. Several users over TCP, with a login per connection, without a UI.
 5. The UI: a console window as one more kind of terminal, then a window that holds several terminals, then opening a window as another user.
+
+## Owner decisions, 2026-12-01
+
+- The whole app is written in C: the SINTRAN part, the threads, the MON calls and the UI, with a C toolkit.
+- It gets its own new repository, which uses nd100x, nd500x and ndmonlib as parts.
+
