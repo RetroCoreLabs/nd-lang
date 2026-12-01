@@ -1,0 +1,49 @@
+MODULE mG432D
+% 432B SIBASFunction made as a direct monitor call, not through the Monitor Call Package (which
+% refuses 432B with -2 and never calls the monitor: probe G432). sibfu is an imported STANDARD
+% routine; it must be linked with the ND Linker command DEFINE-ENTRY SIBFU 37000000432B P before
+% LOAD (the ND Linker manual, section 6.2: monitor call n is the address n on segment 31), so the
+% call goes to the monitor with the two parameters as addresses, as SERV2A-500-DOM makes it (two
+% words, both 0). Cases as G432: A and B set, one call each; printed: the case, N (normal return)
+% or R (the error exit), ERRCODE (octal), then A and B after the call (octal).
+IMPORT (ROUTINE STANDARD VOID,VOID (INTEGER READ WRITE, INTEGER READ WRITE) : sibfu)
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : t(k, x, y)
+  INTEGER : a, b
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  x =: a
+  y =: b
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  sibfu(a, b)
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',b)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 0, 0)
+t(2, 0, 0)
+t(3, 1, 0)
+t(4, 2, 0)
+t(5, 0, 1)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
