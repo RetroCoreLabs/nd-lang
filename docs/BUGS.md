@@ -5510,6 +5510,12 @@ manual does not give (`HUGE`, the `jmp_buf` size, `BUFSIZ`, `_NFILE`, the `_iobu
 the ND-100 ones. Each file says so in its first line. Closes when the real files replace them.
 Measured use with NC-A06: `docs/measurements/nd500-c-headers-2026-12-01.md`.
 
+`500-STDIO:H` part done 2026-12-01: its FILE layout (28 bytes), `_NFILE` 32, `BUFSIZ` 2048 and the
+flag bits are now read from the code and data of NC-LIB-A06 (`docs/measurements/stdio-fs-2026-12-01.md`
+section 3). With it the probe FS prints putchar and fprintf(stdout) output and gives the same bytes
+on lane 1 and lane 2. Still open in it: the meaning of the words at +16..+23 and of flag bits 0100,
+0400 and 01000. The file stays marked MANUALLY CREATED; the other headers are unchanged.
+
 ## P12 - e2e_host: be/IN01 and be/IN02 read past their input; the real chain can no longer make their .out (FIXED 2026-12-01)
 
 The two probes read with nothing typed for them (`P("be/IN01")`, `P("be/IN02")` in

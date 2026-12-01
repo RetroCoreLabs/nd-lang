@@ -25,7 +25,7 @@ the installed copy even parity, and the line ends are made CR LF first (below).
 | `500-MATH.H` | `100-MATH:H` | nothing; `HUGE` is the ND-100 value, marked: 5.2 gives a 64-bit ND-500 double (48 on the ND-100) but no largest value |
 | `500-SETJMP.H` | `100-SETJMP:H` | nothing; `jmp_buf` stays `int[10]`, marked: 7.3.15 gives no size; with 32-bit `int` (5.2) it is 40 bytes |
 | `500-VARARGS.H` | `100-VARARGS:H` | nothing; Appendix A shows 4-byte arguments at rising addresses, which `sizeof` stepping fits for 32-bit types; char, short and double arguments are marked as not proven |
-| `500-STDIO.H` | `100-STDIO:H` | nothing; `BUFSIZ` 1024 and `_NFILE` 20 marked as ND-100 values (7.4.12 names `BUFSIZ`, no number); the `_iobuf` layout marked as not in the manual |
+| `500-STDIO.H` | `100-STDIO:H` | the FILE layout (28 bytes), `_NFILE` 32, `BUFSIZ` 2048 and the flag bits read from NC-LIB-A06's code and data (`docs/measurements/stdio-fs-2026-12-01.md` section 3); each field says where it came from |
 | `500-STRING.H` | none | new: declarations of the 13 functions of 7.3.6 |
 | `500-MEMORY.H` | none | new: declarations of the 5 functions of 7.3.12 |
 
