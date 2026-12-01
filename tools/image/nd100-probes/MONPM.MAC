@@ -1,0 +1,188 @@
+% MONPM - ND-100 probe: 321B varied around the call the FORTRAN-100 run time makes (MONPL: A 1,
+% D 27B, T 0 skipped and wrote 30B words, 75B in word 4 and 7770B in word 5, the rest 0).
+% Each case changes one register: D 5; T 1; A 2; A 0; A 3. Line form as MONPL.
+% 01: A 1, D 5B, T 0, X BUF
+START,  SAA     1
+        STA     CN
+        SAA     1
+        STA     CA
+        SAA     5
+        STA     CD
+        SAT     0
+        STT     CT
+        JPL I   (DO
+% 02: A 1, D 27B, T 1, X BUF
+        SAA     2
+        STA     CN
+        SAA     1
+        STA     CA
+        SAA     27
+        STA     CD
+        SAT     1
+        STT     CT
+        JPL I   (DO
+% 03: A 2, D 27B, T 0, X BUF
+        SAA     3
+        STA     CN
+        SAA     2
+        STA     CA
+        SAA     27
+        STA     CD
+        SAT     0
+        STT     CT
+        JPL I   (DO
+% 04: A 0, D 27B, T 0, X BUF
+        SAA     4
+        STA     CN
+        SAA     0
+        STA     CA
+        SAA     27
+        STA     CD
+        SAT     0
+        STT     CT
+        JPL I   (DO
+% 05: A 3, D 27B, T 0, X BUF
+        SAA     5
+        STA     CN
+        SAA     3
+        STA     CA
+        SAA     27
+        STA     CD
+        SAT     0
+        STT     CT
+        JPL I   (DO
+        MON     0
+CA,     0
+CD,     0
+CT,     0
+)FILL
+% DO: fill BUF with 7777B, 321B with A CA, D CD, T CT, X BUF, print the case line and BUF
+DO,     COPY    SL DA
+        STA     R7
+        LDX     (BUF
+        LDA     (7777
+F7,     STA     ,X
+        AAX     1
+        STA     V7
+        COPY    SX DA
+        SUB     (BUF+40
+        JAZ     *+3
+        LDA     V7
+        JMP     F7
+        JPL I   (HEAD
+        LDA     CD
+        COPY    SA DD
+        LDA     CA
+        LDT     CT
+        LDX     (BUF
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        LDX     (BUF
+        STX     PX
+P1,     JPL I   (SPC
+        LDX     PX
+        LDA     ,X
+        JPL I   (POCT
+        MIN     PX
+        LDA     PX
+        SUB     (BUF+40
+        JAF     P1
+        JMP I   R7
+R7,     0
+V7,     0
+PX,     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    *+40/

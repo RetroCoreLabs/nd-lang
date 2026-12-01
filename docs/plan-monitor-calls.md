@@ -69,11 +69,22 @@ emulators and for native programs.
       - 66B and 313B, which also read the terminal, need their ND-100 forms (1B reads it since nd100x
         543eb3e: the console card's input, a wait makes the MON run again, ended input stops by name).
       - **ND-100 compilers against lane 2** (`docs/measurements/nd100-compilers-shell-2026-11-30.md`
-        section 7): FTN-2090I and GPM-2365B write files byte-equal with lane 2, BASIC runs a program.
-        Open: MAC-1415C file assembly stops at 15B (meaning unknown); NDP-COMPILER-E needs a
-        `DDBTABLES-D/E` :VTM file the shell does not find, where lane 2 asks the terminal type;
-        PLANC-100-F00 loops on data-bank pages above its image (how SINTRAN sets them up is not
-        found); 27B and 321B stay stops.
+        sections 7 to 9): FTN-2090I and GPM-2365B write files byte-equal with lane 2, BASIC runs a
+        program, PLANC-100-C compiles AS1 with AS1.LIST and AS1.BRF byte-equal. CC-100-A starts
+        CC-COM-100 through 70B, which writes HELLO.BRF: the first 138 bytes equal lane 2's, the end
+        differs (139 bytes, lane 2 143). Open:
+        - CC-COM-100 and CC-BRF-100 print nothing in the shell (no output call at all), where lane 2
+          prints the banner and the usage text; why is not found (section 9);
+        - the end of HELLO.BRF (a 117B read of one word at the end, then 120B, 73B);
+        - MAC-1415C file assembly stops at 15B (meaning unknown);
+        - NDP-COMPILER-E stops at 144B DeviceFunction (list at 166B: 155, 62055, 161, 162, 163;
+          its function code not yet read);
+        - PLANC-100-F00 loops on data-bank pages above its image (how SINTRAN sets them up is not found);
+        - FORTRAN-100-F02, E-FORTRAN-100 and PICASSO-COMPILER stop at 321B; FORTRAN-100-E00 loops
+          (header 0) and the G02 copy is broken;
+        - 70B/317B commands from an ND-100 program (WHO-IS-ON, CREATE-FILE) stop by name;
+        - the shell does not echo what is typed (SINTRAN echoes in each terminal mode);
+        - 27B and 321B stay stops.
       - **Real programs in shell mode, and where each stops** (measured by Claude 2026-11-30 on nd100x with
         2-bank :PROG support: Bank 2 behind page table 2, MON 33B/34B done on the CPU side; the :PROG files
         are from `ND5000.IMG`, users SYSTEM and UTILITY, read from a private copy). Every run stopped by

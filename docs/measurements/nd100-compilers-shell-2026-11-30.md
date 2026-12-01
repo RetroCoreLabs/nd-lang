@@ -229,3 +229,70 @@ in NDInsight (`SINTRAN/NPL-SOURCE/s3vs-4.symb`) but not defined there. Open.
 | 143B ExecutionInfo (split; form measured before) | 3a2413f | cb5e07ef |
 | 13B ClearInBuffer | 86cdf74 | 5ea3654e |
 | 27B (names of the words, no form) | 5e80fc9 | de52ece7 |
+
+## 8. 117B with a list, the form the C and PLANC compilers read their own :PROG with (probe MONPK, 2026-12-01)
+
+Run by Claude on lane 2 (SINTRAN III VSX/500 L on nd100x), user SYSTEM. PLANC-100-C, CC-100-A,
+CC-COM-100 and CC-BRF-100 read their own :PROG file with 117B and A the address of a list of five
+addresses: file number, return flag, buffer, block number, byte count. The count is two words in
+the manual (NoOfBytes LONGINT). MONPK showed that SINTRAN takes the first word as the count in
+16-bit words: a count of 0 N read nothing, 20B 0 read 20B words. The rule is in ndmonlib's 117B
+YAML and handler.
+
+## 9. More calls from ND-100 programs, measured for the shell (2026-12-01)
+
+Run by Claude. Lane 2 as in section 7; each probe in `tools/image/nd100-probes/`, run with
+`tools/image/lane2-nd100.sh` (RUN_ARGS: the text after the program name; RUN_INPUT: lines typed
+while it runs). Result lines: case, N (back at P+1) or S (skip), then A D T X after the call, octal.
+
+- MONPN, 1B from device 0 (T 0): `PMONPN HELLO:C` gave ` HELLO:C` and CR, the space after the
+  name included, each byte with even parity; after that line 1B T 0 read the terminal. Two runs.
+  What device 0 gives when nothing follows the name was not measured.
+- MONPO, 117B past the end of a file of 445B bytes, block 0, 2000B words: A 0, the file's bytes
+  and then the rest of its page; block -1 after that, and block 1: 022B.
+- MONPQ, 41B ReadObjectEntry, T the file, A a 40B-word buffer: the skip and the object entry (first
+  word 110001B, the name, DATA, the dates, one page, the byte count - 1). Device 1: 133B; a file
+  not open (121B): 132B. ndmonlib's first word is 100000B; the other fields were not compared.
+- MONPR, 120B WriteToFile with a list (file, wait flag, buffer, block, count; the count is the first
+  word, in 16-bit words): P+1, A 0 on success; a write starting after the end fills the gap with 0.
+- MONPS, 74B and 75B, T the file, the pointer in A (high) and D (low), the skip: 75B on the scratch
+  file at the start 0 0; 74B to 40B on a 5-byte file, then 1B gave byte 3; 74B to 20000B gave 022B,
+  but 75B then gave 20000B (the pointer was set all the same; ndmonlib stops by name there).
+- MONPT, the scratch file 100B: 120B block 0, 53B words, then 75B gave 126B (a write moves the byte
+  pointer); 117B block -1, 10B words then gave A 0 and 0 words (after the end of the file, inside
+  its page) and 75B 146B.
+- MONPU and MONPV, 70B from an ND-100 program, A the text ending in an apostrophe:
+  `ZZNOSUCHX` printed `"ZZNOSUCHX"`, CR LF, `NO SUCH FILE NAME`, CR LF, and came back at P+1 with
+  A 26B; `WHO-IS-ON` printed the user list and came back at P+1 with A 34B (what 26B and 34B are is
+  not known); `PMONPV A1,B2  -X` started PMONPV, which read ` A1,B2  -X` and CR from device 0 (both
+  inner spaces kept), and the caller did not come back.
+- MONPW, 221B CreateFile with A 47B D 155023B (the registers CC-COM-100 gives it) and with A 0 D 5,
+  the page count 0 0: both made the file and skipped. With a page count of 0 the start address is
+  not looked at.
+- MONPX, the registers a :PROG finds at its start: A 0, D 3777B, T 1, X 27514B, B 2602B, L 27515B.
+  The shell starts a program with every register 0. The C run time does not read them at its start
+  (CC-BRF-100 begins `SAX 0`, `JPL I`), so they do not explain the missing output below.
+
+What the shell does now (nd100x 71b1c0f, ndmonlib 1683188):
+
+| Program | Input | Shell | Lane 2 |
+|---|---|---|---|
+| PLANC-100-C | `COMPILE AS1:PLNC,"AS1:LIST","AS1"`, `EXIT` | AS1.LIST 632 bytes, AS1.BRF 250 bytes | both byte-equal |
+| CC-100-A | `HELLO:C` (after the name) | starts CC-COM-100 through 70B with `  -O HELLO -1`; HELLO.BRF 139 bytes, nothing printed | banner, `Errors: none`, `Code: 19w`; HELLO.BRF 143 bytes |
+| CC-BRF-100 | none, or `-H HELLO:BRF` | nothing printed, no output call made | prints its usage text |
+
+HELLO.BRF: the first 138 bytes are equal. At the end CC-COM-100 reads one word at byte 138
+(after the end) with 117B, writes it back with 120B and sets the end with 73B; the shell file ends
+with byte 022B, lane 2 with 050B 021B 023B 341B 023B. Why is open.
+
+CC-COM-100 and CC-BRF-100 make no MON 2B, 32B or 120B to the terminal in the shell; they read their
+command line, close file 1 three times (43B) and end. Where their run time decides not to print is
+not found (its output routine is at 13170B in CC-BRF-100). Open.
+
+NDP-COMPILER-E with the VTM files on the private root passes 74B and stops at 144B DeviceFunction,
+A the address of the list 155B, 62055B, 161B, 162B, 163B (FUNC, BUFF, DEVNO, PARA1, PARA2); the
+function code itself was not read. Open.
+
+15B: SETUP at 103417B in segment 006-S3FS (carved) stores the registers into an area at X = B
+(`STD I 37`, `COPY SL DA`, a call through 3752B, then `STT ,X 0/1/2`, `STA ,X 3`, `STA ,X 4`).
+What those five words mean is not proven, so 15B stays a stop.

@@ -25,6 +25,8 @@
 #   ND100X         the nd100x binary  (default: ~/repos/nd100x/build/bin/nd100x; nd-session.sh)
 #   NDTOOL         the ndtool binary  (default: ndtool)
 #   RUN_TIMEOUT    seconds a program may run before ESCAPE (default: 60)
+#   RUN_ARGS       text typed after the program name when it is started (default: none)
+#   RUN_INPUT      lines typed while the program runs, split at |, each after 3 quiet seconds
 #   MAC_CMD        the command that starts MAC (default: FMAC-1408D, the MAC :PROG of the pack;
 #                  ND5000.IMG has no dumped "MAC" subsystem: "MAC" answers NO SUCH FILE NAME)
 set -u
@@ -128,7 +130,12 @@ for name in "${NAMES[@]}"; do
     done
     ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 60; ses show "$OUT" >> "$d/link.txt"
     cat "$d/link.txt" >> "$T"
-    ses send "$OUT" "P$name"
+    ses send "$OUT" "P$name${RUN_ARGS:+ $RUN_ARGS}"
+    if [ -n "${RUN_INPUT:-}" ]; then
+        # lines typed while the program runs, split at |, each after 3 quiet seconds
+        IFS='|' read -r -a lines <<< "$RUN_INPUT"
+        for l in "${lines[@]}"; do ses quiet "$OUT" 3 30; ses send "$OUT" "$l"; done
+    fi
     if ses wait "$OUT" "@" "$RUN_TIMEOUT"; then
         echo "run: back at @" > "$d/status"
     else

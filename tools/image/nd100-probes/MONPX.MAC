@@ -1,0 +1,94 @@
+% MONPX - ND-100 probe: the registers a program finds at its start under SINTRAN III (the C run
+% time of CC-BRF-100 and CC-COM-100 prints nothing in nd100x shell mode, where a program starts
+% with every register 0). Prints CR LF "REG" and A D T X B L as they were at START;
+% nothing else.
+START,  STA     RA
+        COPY    SD DA
+        STA     RD
+        COPY    ST DA
+        STA     RT
+        COPY    SX DA
+        STA     RX
+        COPY    SB DA
+        STA     RB
+        COPY    SL DA
+        STA     RL
+        JPL I   (NL
+        SAA     122
+        JPL I   (OUT
+        SAA     105
+        JPL I   (OUT
+        SAA     107
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (SP2
+        LDA     RD
+        JPL I   (SP2
+        LDA     RT
+        JPL I   (SP2
+        LDA     RX
+        JPL I   (SP2
+        LDA     RB
+        JPL I   (SP2
+        LDA     RL
+        JPL I   (SP2
+        MON     0
+% SP2: a space and A in octal
+SP2,    STA     SV
+        COPY    SL DA
+        STA     S2R
+        JPL I   (SPC
+        LDA     SV
+        JPL I   (POCT
+        JMP I   S2R
+SV,     0
+S2R,    0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RB,     0
+RL,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

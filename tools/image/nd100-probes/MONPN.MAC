@@ -1,0 +1,98 @@
+% MONPN - ND-100 probe: what 1B InByte gives from device 0 (T 0) when the program was started with
+% text after its name, as CC-100-A, CC-COM-100 and CC-BRF-100 read their arguments, and what
+% device 0 gives after that line, when lines are typed (PLANC-100-C reads its commands with 1B
+% T 0 in nd100x shell mode). Started on lane 2 with lane2-nd100.sh RUN_ARGS and RUN_INPUT. Each
+% call: CR LF, the call count, ":", " N" (P+1) or " S" (skip), and A. It stops after the third
+% CR (15B), after an error return, or after 60B calls. A first run started as
+% "PMONPN HELLO:C,-O X" printed nothing and was stopped with ESCAPE at 2176B (2026-12-01).
+START,  SAA     0
+        STA     CN
+LOOP,   MIN     CN
+        JMP     *+1
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        SAT     0
+        MON     1
+        JMP     ERR
+        STA     V
+        JPL I   (SPC
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     V
+        JPL I   (POCT
+        LDA     V
+        SAT     15
+        SKP     IF DA EQL ST
+        JMP     *+4
+        MIN     NCR
+        LDA     NCR
+        JMP     CR3
+        LDA     CN
+        SAT     60
+        SKP     IF DA EQL ST
+        JMP     LOOP
+        MON     0
+% CR3: the count of CRs is in A; stop at the third
+CR3,    SAT     3
+        SKP     IF DA EQL ST
+        JMP     LOOP
+        MON     0
+ERR,    STA     V
+        JPL I   (SPC
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     V
+        JPL I   (POCT
+        MON     0
+CN,     0
+V,      0
+NCR,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFX,   *+2/

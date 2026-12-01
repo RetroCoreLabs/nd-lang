@@ -1,0 +1,292 @@
+% MONPK - ND-100 probe: 117B ReadFromFile, A the address of a list of five addresses (file
+% number, return flag, buffer, block number, byte count), the form PLANC-100-C, CC-100-A,
+% CC-COM-100 and CC-BRF-100 use to read their own :PROG file. The count is two words (the manual
+% gives NoOfBytes as LONGINT). First run (2026-12-01): a count 0 N read nothing, 20B 0 read 20B
+% words; this run tries the first word with other blocks and counts, and a second word not 0.
+% Set up: a new file "MPK-A":DATA (access 2), blocks 0 and 1 written with 10B, word n of the file
+% holding 1000B + n; closed; opened again with access 3, as the programs open their file.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call, then the
+% buffer words 0 1 2 7 10 17 20 21 (the buffer is filled with 7777B before each read).
+START,  LDA     (1000
+        JPL I   (FILW
+        LDX     (FNAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+1
+        STA     FNO
+        LDT     FNO
+        SAA     0
+        LDX     (BUFW
+        MON     10
+        JMP     *+1
+        LDA     (1400
+        JPL I   (FILW
+        LDT     FNO
+        SAA     1
+        LDX     (BUFW
+        MON     10
+        JMP     *+1
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        LDX     (GNAM
+        LDA     (FTYP
+        SAT     3
+        MON     50
+        JMP     *+1
+        STA     FNO
+% 01: block 1, count 4 0
+        SAA     1
+        STA     CN
+        SAA     1
+        STA     BLKN
+        SAA     4
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 02: block -1 (the next), count 4 0
+        SAA     2
+        STA     CN
+        SAA     -1
+        STA     BLKN
+        SAA     4
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 03: block 0, count 3 0 (odd)
+        SAA     3
+        STA     CN
+        SAA     0
+        STA     BLKN
+        SAA     3
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 04: block 1, count 1000B 0 (past the end of the file)
+        SAA     4
+        STA     CN
+        SAA     1
+        STA     BLKN
+        LDA     (1000
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 05: block 0, count 20B 5 (second word not 0)
+        SAA     5
+        STA     CN
+        SAA     0
+        STA     BLKN
+        SAA     20
+        STA     CNTW
+        SAA     5
+        STA     CNTW+1
+        JPL I   (DO
+% 06: block 0, count 20B 0
+        SAA     6
+        STA     CN
+        SAA     0
+        STA     BLKN
+        SAA     20
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 07: file 101B+20B (not open), block 0, count 0 4
+        SAA     7
+        STA     CN
+        LDA     FNO
+        STA     FSAV
+        SAA     121
+        STA     FNO
+        SAA     0
+        STA     BLKN
+        SAA     0
+        STA     CNTW
+        SAA     4
+        STA     CNTW+1
+        JPL I   (DO
+        LDA     FSAV
+        STA     FNO
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        MON     0
+V,      0
+FNO,    0
+FSAV,   0
+RFLG,    0
+BLKN,    0
+CNTW,    0
+        0
+PLST,    FNO
+        RFLG
+        BUFR
+        BLKN
+        CNTW
+FNAM,   '"MPK-A"'''
+GNAM,  'MPK-A'''
+FTYP,   'DATA'''
+)FILL
+% FILW: BUFW word n := A + n, n 0 to 377B
+FILW,   STA     V
+        COPY    SL DA
+        STA     FRET
+        LDX     (BUFW
+W1,     LDA     V
+        STA     ,X
+        MIN     V
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFW+400
+        JAF     W1
+        JMP I   FRET
+FRET,   0
+% DO: fill BUFR with 7777B, 117B with A = PLST, print the case line
+DO,     COPY    SL DA
+        STA     R7
+        LDX     (BUFR
+        LDA     (7777
+F7,     STA     ,X
+        AAX     1
+        STA     V7
+        COPY    SX DA
+        SUB     (BUFR+40
+        JAZ     *+3
+        LDA     V7
+        JMP     F7
+        JPL I   (HEAD
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     117
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (BUFR
+        JPL I   (PW
+        LDX     (BUFR+1
+        JPL I   (PW
+        LDX     (BUFR+2
+        JPL I   (PW
+        LDX     (BUFR+7
+        JPL I   (PW
+        LDX     (BUFR+10
+        JPL I   (PW
+        LDX     (BUFR+17
+        JPL I   (PW
+        LDX     (BUFR+20
+        JPL I   (PW
+        LDX     (BUFR+21
+        JPL I   (PW
+        JMP I   R7
+R7,     0
+V7,     0
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/
+BUFR,   *+40/

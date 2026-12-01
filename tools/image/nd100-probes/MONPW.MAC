@@ -1,0 +1,138 @@
+% MONPW - ND-100 probe: 221B CreateFile with A D not 0 and a page count of 0, the registers
+% CC-COM-100 gives it in nd100x shell mode (A 47B, D 155023B, T the address of 0 0, X the name).
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call.
+%   01 MPW-A' A 47B D 155023B pages 0 0      02 MPW-B' A 0 D 5 pages 0 0
+% A start address with a page count other than 0 puts the file at that page of the pack: not run.
+START,  SAA     1
+        STA     CN
+        LDA     (47
+        STA     VA
+        LDA     (155023
+        STA     VD
+        SAA     0
+        STA     PG+1
+        LDA     (T1
+        JPL I   (C221
+        SAA     2
+        STA     CN
+        SAA     0
+        STA     VA
+        SAA     5
+        STA     VD
+        LDA     (T2
+        JPL I   (C221
+        MON     0
+T1,     'MPW-A'''
+T2,     'MPW-B'''
+VA,     0
+VD,     0
+PG,     0
+        0
+)FILL
+% C221: 221B with X the name (in A on entry), A D = VA VD, T the address of PG
+C221,   STA     KX
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDA     VD
+        COPY    SA DD
+        LDA     VA
+        LDT     (PG
+        LDX     KX
+        MON     221
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

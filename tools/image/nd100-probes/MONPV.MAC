@@ -1,0 +1,83 @@
+% MONPV - ND-100 probe, the target program MONPU starts through 70B: prints CR LF "TGT", then
+% each byte 1B gives from device 0 (T 0) in octal, until a byte whose bits 0-6 are CR (15B) or
+% after 40B bytes, then MON 0.
+START,  JPL I   (NL
+        SAA     124
+        JPL I   (OUT
+        SAA     107
+        JPL I   (OUT
+        SAA     124
+        JPL I   (OUT
+        SAA     0
+        STA     CN
+LOOP,   SAT     0
+        MON     1
+        JMP     ERR
+        STA     V
+        JPL I   (SPC
+        LDA     V
+        JPL I   (POCT
+        LDA     V
+        AND     (177
+        SAT     15
+        SKP     IF DA EQL ST
+        JMP     *+2
+        MON     0
+        MIN     CN
+        LDA     CN
+        SAT     40
+        SKP     IF DA EQL ST
+        JMP     LOOP
+        MON     0
+ERR,    STA     V
+        JPL I   (SPC
+        SAA     116
+        JPL I   (OUT
+        LDA     V
+        JPL I   (POCT
+        MON     0
+CN,     0
+V,      0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
