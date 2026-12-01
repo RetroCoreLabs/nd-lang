@@ -48,3 +48,36 @@ directory name; not compared further).
 ndmonlib 45144ef: `terminal_open` in `src/support/mon_file_table.c` (file number 1); 43B on 1, -1 or
 -2 closes it; 50B maps -101 (second open) and -102 (quoted) to a stop by name. YAML 50B_OpenFile.yaml.
 Test test_terminal_is_file_1.
+
+## Section 2: TERMINAL opened more than once (probe G5T2)
+
+Who and where: Claude, later the same night. Lane 2 as above. The question: what the 130B of G5TM
+case 2 is. Probe `tools/image/nd500-probes/G5T2.PLNC`; columns as in G5TM (case, N or R, error
+number, file number, octal). Line D is 263B GetDeviceType on the number of case 2 (input part):
+N or R, error number, DevType, DevAttr.
+
+| case | what | lane 2 |
+|---|---|---|
+| 1 | TERMINAL:SYMB access 2 | N 0 1 |
+| 2 | the same again, 1 still open | N 0 130 |
+| 3 | a third time | N 0 131 |
+| D | 263B on 130B, input | N 0, type 1, DevAttr 5 |
+| 5 | 43B on 130B, then TERMINAL access 2 | N 0 130 |
+| 6 | a new file `"G5T2-A"` access 2, with 1 and 130B open | N 0 101 |
+| 7, 8 | 43B -1, then TERMINAL access 0 twice | N 0 1, N 0 130 |
+| 9, 10 | 43B -1, then TERMINAL access 1 twice | N 0 1, N 0 130 |
+
+- 130B is no error number. It is a file number: the second open of TERMINAL gets 130B, the third
+  131B, with the normal return, for access 0, 1 and 2. 263B on 130B answers as for the own terminal
+  (type 1, DevAttr 5B, `moncall-263b-2026-12-01.md`), and 2B on it wrote to the terminal (G5TM).
+  A closed 130B is given out again. An ordinary file opened meanwhile got 101B, the next ordinary
+  number, so the two kinds of number do not take from one another in this probe.
+- Why these numbers start at 130B is not known. The 50B carve (NDInsight mon-analysis
+  `50B-OpenFile`) says its GOTAB slot is a fall-through to uncarved code, and its README has nothing
+  on opening a terminal (searched, not read through).
+- Not measured: a fourth open; 1B, 503B, 504B and the other calls on 130B; 263B output part on it;
+  what an ND-100 program gets.
+- ndmonlib aea6dfa: the second open still stops by name, now saying that SINTRAN gave it a file
+  number of its own whose use by the other calls was not measured. Building it would touch about
+  20 calls that take a file number, each with an answer not measured; no program run so far opens
+  TERMINAL twice.

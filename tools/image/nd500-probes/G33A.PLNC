@@ -1,0 +1,54 @@
+MODULE mG33A
+% 334B GetErrorMessage for every error number 0 to 400B, then 1000B and 177777B. Each line:
+% the number in octal, R (error return) or N, ERRCODE in octal, then the 128-byte Buffer
+% between > and <, filled with + (43) before each call. The text up to the first ' is the
+% message; what follows it is what else the call wrote (see G334).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : bf(0:127)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : gx(n)
+  INTEGER : v0, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  n =: v0
+  0 =: mr
+  0 =: mec
+  FOR i IN 0:127 DO
+    43 =: bf(i)
+  ENDFOR
+  MONITOR_CALL(334B, v0, bf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'O6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A2',' >')
+  OUTPUT(1,'A128',bf)
+  OUTPUT(1,'A1','<')
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INTEGER : n
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+FOR n IN 0:256 DO
+  gx(n)
+  rep(n)
+ENDFOR
+gx(512)
+rep(512)
+gx(65535)
+rep(65535)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
