@@ -156,11 +156,15 @@ Waits for the owner's go before the repository is made.
   - events reach the program through the SINTRAN part.
 - The window layer is built from the start so a window can hold either a terminal or a drawing surface.
 
-## 12. Open questions
+## 12. Settled (owner, 2026-12-01)
 
-- The repository's GitHub name, and whether it is public.
-- Which TDV models are needed (2200/9, 2215, ...).
-- Disk images in C (check the norskdata-ndfs C library first) or through RetroIO.
+- A NEW SESSION, in its own window, builds phase 1 starting from this plan. It talks to the nd-lang session about changes to ndmonlib and nd100x.
+- GitHub: RetroCoreLabs/sintranx, PRIVATE first. It is made public when phase 1 works and the README is real.
+- Disk images: in C (use or extend the norskdata-ndfs C library; check it first), tested on the same disk images and expected results as RetroIO so the rules cannot drift.
+- TDV: start with the model RetroTermWeb's TypeScript code already emulates.
+
+## 13. Open questions
+
 - How sintranx and RetroServer share users.
 - The thread mapping for RT programs.
 - The number range for the new graphics MON calls (check SINTRAN's unused MON numbers first).
