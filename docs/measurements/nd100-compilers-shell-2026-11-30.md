@@ -767,3 +767,136 @@ Open:
 - **The time of the echo** (ndmonlib BUGS.md M36): ndmonlib echoes when a call reads a byte.
   SINTRAN echoes when the byte is typed. While 310B waits for a line, nothing is shown until the
   line is complete.
+
+## 16. Round of 2026-12-01 (late morning): 27B carved, 310B odd counts and 50B X 0 built, MAC-1415C regression
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; no real ND hardware is used.
+
+### 27B GetRTDescr: the worker, carved
+
+MCTAB[27B] = RDSC 037404B (SYMBOL-1-LIST). The coherent overlay is segment 016-S3SRPIT (025-S3IRPIT
+the same): RESRV 037103B, RELES 037156B and RDSC 037404B all start with `JPL I` to the frame routine
+of the resident code (000366B, 000370B, 000372B: `SAT n`, then the common entry at 000375B), and the
+body follows at 037405B. Read with nd100-dis (base 032000B, byte-swapped carve). S is the internal RT
+description, U the 26 words the caller gets; constants from the pool at 037561B..037575B and
+037736B..037744B:
+
+| U | Name (ND-60.062.01 Fig. 3.3) | From |
+|---|---|---|
+| 0 | TLNK | S0 |
+| 1 | STATE/PRIORITY | (S1 AND 177000B) OR ((S16 AND 3) shifted left 8) OR S3 |
+| 2, 3 | DTIM1, DTIM2 | S4, S5 |
+| 4, 5 | DTN1, DTN2 | S6, S7 |
+| 6 | STADR | S10 |
+| 7 | SEGM/SEGM2 | f(S11) shifted left 8 OR f(S12); f(x) = 1 when 376B < x (signed compare), else x |
+| 8..15 | DPREG..DBREG | 8 words copied with MOVEW from the register block S25 points at (through the routine at 004177B) |
+| 16 | WLNK | S13 |
+| 17 | ACTSEG1/ACTSEG2 | f(S14) shifted left 8 OR f(S15) |
+| 18 | ACTPRI | S17 AND 177B; OR ((S17 AND 3600B) shifted right 7) shifted left 7 when that is 3 or less; OR ((S17 AND 74000B) shifted right 11) shifted left 9 when 3 or less; bit 13 from S1 bit 8, bit 14 from S1 bit 9, bit 15 from S1 bit 0 |
+| 19 | BRESLINK | S20 |
+| 20 | RSEGM | S21 |
+| 21 | BITMAP | 0 |
+| 22 | BITM1 | S25 (the register block address) |
+| 23..25 | BITM2, BITM3, WINDOW | not written |
+
+Words 0..7 go to the caller in one copy of 10B words, 16..22 in one copy of 7 words (the routine at
+001164B with SSK set). A is the count of connected devices: CNCNT (037350B) on S+4 plus on S+23.
+
+Probe MONRA (tools/image/nd100-probes/MONRA.MAC), buffer of 29 words set to 052525B, two calls with
+D T X 1111 2222 3333 and 4444 5555 6666, lane 2:
+
+    1 N 000000 000116 002222 003333
+    000000 001055 000000 001266 000000 000000 042105 000403
+    007775 122362 001100 040010 106536 030465 000041 146661
+    014567 000401 100016 042312 000000 000000 050260 052525
+    052525 052525 052525 052525 052525
+    2 N 000000 000116 005555 006666     (the 29 words the same as case 1)
+
+- Words 23, 24, 25 and the guard words keep 052525B: not written, as the carve shows.
+- D comes back 000116B in both cases, whatever was loaded; T and X as loaded. Where 116B comes from
+  is not known.
+- Words 8..15 (the saved registers) are not the registers at the call and are the same in both
+  calls; they differ from the MONPA run of section 5. They are SINTRAN's saved state of the
+  terminal's background RT program, not of this call.
+- Word 3 (DTIM2) differs between runs (001036B in section 5, 001266B here): a time.
+
+Not built. The words the shell has no state for are the saved registers (8..15), the time words
+(2, 3), the queue links (0, 16, 19), the register block address (22) and the status bits of words
+1 and 18. SINTRAN's values for them are its own state at that moment (the saved registers are
+the same in two calls, different between boots), so no fixed value is "what SINTRAN does for such
+a program". This is an owner question; 27B stays a stop by name.
+
+### 310B with an odd count (probe MONQZ, run again as first run)
+
+Built with lane2-nd100.sh, run with lane2-commands.sh, typed AB, ABCD, ABCDEF and X, each with
+RETURN:
+
+| typed | A | D | L | X | T |
+|---|---|---|---|---|---|
+| AB RETURN | 040502 | 106400 | 000016 | 000003 | 100003 |
+| ABCD RETURN | 040502 | 141504 | 106400 | 000003 | 100005 |
+| ABCDEF RETURN | 040502 | 141504 | 142706 | 106400 | 100007 |
+| X RETURN | 154215 | 000002 | 000016 | 000003 | 100002 |
+
+The low half of the last register written is 0 for an odd count, as for one byte. Built in
+ndmonlib 495a2cb (the stop by name removed, test watched failing first).
+
+The earlier failed rerun (section 15) was not the linker: "No main entry" is printed for every probe
+and the programs still run. MONRA's first run hung because its parameter list held the RT address
+itself instead of the address of a word holding it (the list holds addresses).
+
+### 50B with X 0 (probe MONQY, two more runs)
+
+Typed after the program was started: `pmonqy`, then `PMONQX` ctrl-A `Y`, then `PMONQY XYZ`:
+
+| typed | result |
+|---|---|
+| pmonqy RETURN | skip, A 101B: lower case opens PMONQY:PROG |
+| PMONQY:PROG RETURN (file open) | P+1, A 105B |
+| PMONQX ctrl-A Y RETURN | skip, A 101B: ctrl-A took back X; the byte 001B was echoed |
+| PMONQY XYZ RETURN | P+1, A 021B |
+
+No prompt; each byte echoed; RETURN not echoed (the result line follows on the same line); the
+line ends at RETURN although the program's break table broke on every character. Built in ndmonlib
+fde824b: the call waits, not committed, until a RETURN is among the bytes waiting
+(mon_console_cr_waiting), then reads the line that way. Other control bytes, ctrl-A on an empty
+line and a trailing space stop by name. nd100x 7f70f1b takes ndmonlib fde824b (not pushed).
+
+### MAC-1415C:PROG in the shell: no monitor call since nd100x 992bb21
+
+Bisected in the nd100x checkout (built out of tree), MAC-1415C:PROG from
+`ND/c3/Tingo-HDD/raw/tingo_raw_debug.img` on MONQL:MAC with parity: 31e55f9 and 80d0311 assemble
+(000000 DIAGNOSTICS, MOBJ.BRF 1240 bytes); 992bb21 is the first that runs without any monitor call.
+
+Why: the header gives start 177777B and restart 177775B; words 177775B..177777B are 125377B, 173415B,
+125377B, so the start is `JMP I ,B -1` with B 0 in the shell, through the word at 177777B.
+- Before 992bb21 a one-bank :PROG ran with paging off, where the CPU reads 177400B..177777B as the
+  page-table shadow memory; the jump went to a page-table word (0 after the reset) and the program
+  then ran through empty memory (000000B, STZ) up to its first word at 145000B. It worked by
+  accident, not by SINTRAN's rule.
+- Since 992bb21 paging is on, 177777B is the program's own word 125377B, and the jump goes to
+  125377B, below the program: it loops there.
+
+SINTRAN's rule for this start is still not known (section 3: B is 002602B at the start of a
+BRF-linked program on lane 2). A lane-2 run of MAC-1415C with ND100X_GUEST_MON_TRACE showed the
+command processor's calls up to 105B but no call of MAC itself, though MAC printed `- MAC -`; the
+trace does not show what B MAC got. Not fixed: the fix needs that rule (measure B and the first
+instructions of MAC under SINTRAN, for instance with a dump at its first call).
+
+### The one-byte-short files (FMAC-1920C, DDBTABLES-G06)
+
+- FMAC-1408D:PROG on ND5000.IMG has 28791 bytes in SINTRAN's own directory entry (ndtool -t), one
+  byte short of its last word, and runs under SINTRAN on lane 2. So the byte count is SINTRAN's,
+  ndtool copies it correctly, and SINTRAN loads whole pages. FMAC-1920C is the same case; the
+  shell loader, not the extraction, is where it must be handled.
+- DDBTABLES-G06:VTM: ndtool 0.0.9 extracts 72186 bytes from ND5000.IMG, as the directory says. The
+  72185-byte copy in ~/ND500USERS/SYSTEM is dated 24 July and came from nd500x/GUEST, which no
+  longer holds the file; its first 72185 bytes are equal. An old extraction, not today's ndtool.
+- check_toolchain_files.py (ND_IMAGES set) reports two files changed: DDBTABLES-G06.VTM above and
+  ~/ND500USERS/SYSTEM/UE-ERMSG-EN-C06.ERR (241664 bytes, md5 e79afefa..., expected 2064612d...).
+  Neither was replaced.
+
+| Program | In the shell now |
+|---|---|
+| MAC-1415C:PROG | loops at 125377B, no monitor call (regression from nd100x 992bb21, above) |
+| PLANC-100-A-I01, -B-I01 | stop at 27B (owner question) |
