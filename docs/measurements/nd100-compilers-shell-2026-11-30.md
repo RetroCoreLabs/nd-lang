@@ -968,3 +968,21 @@ a file as truncated, by name. A copy for the shell must hold the whole last page
 | MAC-1415C:PROG | assembles MONQL:MAC, BRF byte-equal with lane 2 |
 | FMAC-1408D:PROG (whole last page) | runs to its IMAGE-FILE prompt |
 | FMAC-1408D:PROG (byte-count copy), FMAC-1920C | refused: one byte short of the last Bank 1 word |
+
+### MAC-1415C repeated after "run one program as a library call" (2026-12-01, evening)
+
+Run by Claude. The exact setup, so it can be made again:
+
+- `ndtool -x -F 'SYSTEM/MAC-1415C:PROG'` off `ND/c3/Tingo-HDD/raw/tingo_raw_debug.img` (28160 bytes),
+  put in the private root as `MAC-1415C.PROG` and `SYSTEM/MAC-1415C.PROG`.
+- `SYSTEM/MONQL.MAC`: `)9BEG`, tools/image/nd100-probes/MONQL.MAC, `)9END`, `)9EOF`, `)LINE`, CR LF
+  line ends, bit 7 cleared, then even parity set in bit 7 (3239 bytes).
+- `USERS.JSON` with SYSTEM directory 0, user 0; an ini with `[boot] device = none`,
+  `[runtime] shell = yes`, `nd100_root` = the private root.
+- In the root: `printf 'RUN-PROGRAM MAC-1415C\n)9ASSM MONQL:MAC,,"MOBJ:BRF"\n)9TSS\nEXIT\n' | nd100x --shell --config <ini>`.
+- Lane 2: lane2-nd100.sh with `MAC_CMD=MAC-1415C` and a copy of ND5000.IMG that has
+  MAC-1415C:PROG put on SYSTEM (plain `ndtool --put`).
+
+Results: nd100x 70aa9c5 (before), a977655 (after) and 011a5c3 each give 000000 DIAGNOSTICS and a
+MOBJ.BRF of 1240 bytes; all three are byte-equal (`cmp`) with the MONQL:BRF lane 2 wrote (nd100x
+a977655 under SINTRAN). Nothing to fix.

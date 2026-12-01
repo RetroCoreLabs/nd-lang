@@ -707,3 +707,42 @@ diverging and 146 unsupported vectors, unchanged. The new test
 
 CI: nd100x 70aa9c5 Build & Release 46724437209 passed after a re-run of its macOS job, which on the
 first try got no runner within 15 minutes and was cancelled with no step run.
+
+### 13.6 The kept shell root, and the demo before and after "run one program"
+
+Run by Claude, 2026-12-01 (evening). No real ND hardware.
+
+**Lane 2.** nd100x a977655 (Release), a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (the kept file
+only read; its MD5 is still 81ececcd9036c2c7ca7c36801ba80aac), the commands of 13.3. One answer
+13.3 does not list: `CREATE-LIBRARY-PARTITION TEST` asks `PARENT-LIBRARY-PARTITION-NAME:`, answered
+with an empty line. COMPILE ADA-DEMO 0: NO DIAGNOSTICS, 2587 code bytes, 552 data bytes.
+ADA-PROGRAM-LOAD HANOI TEST loads every unit and the run-time system. `ND TEST`, `4`: all 15 moves, `@`.
+
+**The kept shell root: `~/lane2-packs/ada-a00/shell-root/`.** Made once from that lane-2 pack after
+the run; do not make it again.
+
+| Path | What it is |
+|---|---|
+| `ADA-COMMON/`, `ADA-TEST/` | every file of the two users, `ndtool -x` off the pack after the link (ADA-TEST holds the linked domain TEST: TEST:PSEG, :DSEG, :LINK, DESCRIPTION-FILE:DESC) |
+| `SYSTEM/` | a copy of `~/ND500USERS/SYSTEM` with TEST-REAL:DOM left out (the shell took `TEST` as its abbreviation) |
+| `USERS.JSON` | SYSTEM slot 0, ADA-COMMON 11B, ADA-TEST 12B, as `ndtool -u` gives them on the pack |
+| `nd500x.ini` | `sintran-root` this folder, `user = ADA-TEST` |
+
+How to use it: from inside the folder,
+
+    cd ~/lane2-packs/ada-a00/shell-root
+    printf 'TEST\n4\nEXIT\n' | <nd500x> --monitor --config ~/lane2-packs/ada-a00/shell-root/nd500x.ini
+
+The run writes nothing into the folder.
+
+**Before and after.** nd500x 96850d2 (before the change) and e9933e1 (after: 855882a, the run as a
+library call, and a docs commit), both Release, built out of tree. Both print the 15 moves and
+`-- program exited (3064710 instructions) --`; their whole console output is byte-equal (`cmp`).
+Against lane 2, with NUL, BEL, CR and ESC-[ sequences removed from both as nd-session.sh does: from
+after `How many discs (1-10) ? ` up to and including the new line before the shell's
+`-- program exited` (lane 2: before `@`), 772 bytes, byte-equal. Both sides echo the typed `4`.
+
+**be/AD01.** Lane 1 (`tools/oracle/planc500-oracle.sh`, nd500x e9933e1): compile, link and run ok
+(1376 instructions), output byte-equal with `tests/oracle/be/AD01.out`. Lane 2
+(`tools/image/lane2-probes.sh`, nd100x 011a5c3): `diag=same NRF=same out=same`, link ok, run ok; the
+:DOM differs only in its first two bytes, the link-lock word, as in 13.4.
