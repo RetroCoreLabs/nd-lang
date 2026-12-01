@@ -5489,3 +5489,24 @@ floppy 10760A00-1 and the manual ND-60.214.01; no real ND-500 header has been fo
 manual does not give (`HUGE`, the `jmp_buf` size, `BUFSIZ`, `_NFILE`, the `_iobuf` layout) are
 the ND-100 ones. Each file says so in its first line. Closes when the real files replace them.
 Measured use with NC-A06: `docs/measurements/nd500-c-headers-2026-12-01.md`.
+
+## P12 - e2e_host: be/IN01 and be/IN02 read past their input; the real chain can no longer make their .out (OPEN, 2026-12-01)
+
+The two probes read with nothing typed for them (`P("be/IN01")`, `P("be/IN02")` in
+`tests/host/e2e_host.c`, no input line), to show that input that has ended is the end of a
+file, error 3 (H16). Their `.out` (`0` and an empty line) was made by the real PLANC-500 G under
+an nd500x whose ndmonlib gave the end of a file at once when no byte was waiting.
+
+ndmonlib 097c039 (nd500x 3bb682b) reads the terminal as SINTRAN III does: 1B waits until a break
+character is typed and echoes what it reads (ndmonlib BUGS.md M35, M36). Since P9 the runner
+types `EXIT` only after `-- program exited`, so under that nd500x the program waits for a line
+nobody types: `tools/oracle/run-probes.sh tests/oracle/be/IN01.PLNC` gave `rc=1`, the run log
+ends at `-- IN01 placed`, and no `.out` was written (measured 2026-12-01; IN02 the same).
+
+On the host, `e2e_host` still writes `EXIT` behind the input on the program's standard input
+(the runner's form before P9), so IN01 reads `EXIT`, echoes it and prints `EXIT0`; IN02 prints
+`EXIT`. The goldens say `0` and an empty line. Both stay red: the old goldens cannot be made
+again with the real chain, and changing what the host is fed only to match them is not a fix.
+To decide: give the two probes lines of their own (and make the goldens again with the runner),
+or give the runner a way to end the input (close standard input) so "input has ended" can be
+measured again; and whether `e2e_host` should stop typing `EXIT` after the input, as P9 did.

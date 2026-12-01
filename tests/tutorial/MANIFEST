@@ -31,6 +31,10 @@
 # from SINTRAN III too (lane2-probes.sh, 2026-11-30): the nd500x of 2026-10 printed on device 0,
 # gave error 87 for the CloseFile and printed 42 for OutNumber, where SINTRAN III prints nothing,
 # returns normally and prints " 42D" (docs/measurements/tutorial-sintran-2026-11-30.md).
+# The .out of ch04/T0407, ch08/T0811 and ch17/T1705 (programs that read a typed line) was made
+# again on 2026-12-01 with nd500x 3bb682b (ndmonlib 097c039): that ndmonlib echoes a typed byte
+# when a read call takes it, as SINTRAN III's terminal driver echoes it (ndmonlib BUGS.md M35,
+# M36), so the line typed now stands in the output; the nd500x of 2026-10 echoed nothing.
 # Chapters 19 to 21 also hold programs run on PLANC-100 F: tests/tutorial/ND100 (not in this list).
 ch01/T0101
 ch01/T0102
