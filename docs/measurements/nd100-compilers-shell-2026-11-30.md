@@ -608,3 +608,121 @@ stops at 71B DisableEscape, which has no ND-100 form.
 | COB-GEN-C00 | stops at 71B DisableEscape |
 
 Probes: `tools/image/nd100-probes/MONQR.MAC`, `MONQS.MAC`, `MONQT.MAC`, `MONQU.MAC`.
+
+## 14. Round of 2026-12-01 (morning): 71B, 72B, 104B and 70B CC built; page table 2 for a one-bank program
+
+Claude ran these; lane 2 is SINTRAN III VSX/500 L on nd100x (no real ND hardware).
+
+### 71B and 72B from an ND-100 program
+
+tests/moncall M71 and M72 (lane 2): back at P+1 with A D T X as loaded, also for device 177777B.
+ndmonlib 984cde3 makes both return forms `no_skip` and splits the handlers into generated entries.
+COB-GEN-C00 goes past them.
+
+### 104B SuspendProgram from an ND-100 program (probe MONQV)
+
+COB-GEN-C00 gives 104B with A 420B, a list of two addresses (416B, 417B) holding 1 and 1. Probe
+MONQV (A a list of two addresses, D T X loaded 2 3 4, 11B read before and after):
+
+| case | values | return | A D T X after | basic time units gone |
+|---|---|---|---|---|
+| 1 | 1, 1 | P+1 | as loaded | 1 |
+| 2 | 62B, 1 | P+1 | as loaded | 62B |
+| 3 | 0, 2 | P+1 | as loaded | 0 |
+| 4 | 1, 2 | P+1 | as loaded | 62B |
+| 5 | 1, 0 | did not come back within 150 s | | |
+
+Built in ndmonlib e341b98 (calling block, unit type 0 stops by name).
+
+### 70B CC (probe MONQW)
+
+COB-GEN-C00 then gives 70B with the text `CC <Cob-Gen> CC`. Probe MONQW (D T X loaded 1 2 3):
+`CC <Cob-Gen> CC`, `CC` and `CC HELLO` printed nothing and came back at P+1 with A D T X as loaded;
+`COMMENT X` printed `"COMMENT"` and `NO SUCH FILE NAME` (taken as a program name). Built in ndmonlib
+7a018b1 (CC does nothing), YAML 97d4c96. COB-GEN-C00 now draws its first screen (`ND-100 COB-GEN
+ND-10536C00`, Input file, List file, Result file) and reads the input file name with 310B
+In8AndFlag (T 1), after 4B with strategy 7 (its own break table) and 3B with strategy 7.
+
+### 310B In8AndFlag from an ND-100 program (probes MONQX, MONQZ)
+
+Both probes were assembled and linked with lane2-nd100.sh and run with lane2-commands.sh, which
+types the input lines. T 1, A D X loaded 1 2 3; the table shows A D L X T after the call, skip
+return every time, each character echoed:
+
+| probe | before | typed | A | D | L | X | T |
+|---|---|---|---|---|---|---|---|
+| MONQX | nothing (strategies after the log-in) | A | 040400 | 2 | as before | 3 | 100001 |
+| MONQX | | B | 041000 | 2 | as before | 3 | 100001 |
+| MONQX | | C | 141400 | 2 | as before | 3 | 100001 |
+| MONQX | | RETURN | 106400 | 2 | as before | 3 | 100001 |
+| MONQZ | 4B A 1 T 1 (strategy 1) | ABC RETURN | 040502 | 141615 | as before | 3 | 100004 |
+| MONQZ | | ABCDEFGHIJK RETURN | 040502 | 141504 | 142706 | 043510 | 10 |
+| MONQZ | | (the rest) | 144712 | 045615 | as before | 3 | 100004 |
+| MONQZ | | RETURN | 106400 | 2 | as before | 3 | 100001 |
+
+So: the bytes go two a register, left byte first, into A, D, L and X (the manual's MAC example);
+a register past the bytes read keeps what it had; one byte leaves the low half of A 0; T is the
+count, with bit 15 when the last byte broke; each byte has its even-parity bit (C, I, K and
+RETURN). After the log-in every character breaks (as 313B showed in MC26). Not measured: the low
+half of the last register for an odd count other than 1.
+
+Built in ndmonlib e56aebb and 666956e (calling block; the driver step of 21B now also gives echo
+and drop, mon_terminal_take_own_char; the parity helper of 1B shared). An odd count other than 1,
+input that ends before 8 bytes and before a break, another device and the ND-500 form stop by
+name.
+
+COB-GEN-C00 in the shell then stops in its first 310B: `the input ended after 1 bytes, before 8
+and before a break character`. The shell gives typed bytes to the terminal card one at a time, and
+a monitor call runs between two machine steps, so the rest of the line is not there yet. SINTRAN
+waits for the rest. The call can only wait without losing bytes if it can see the waiting bytes
+without taking them; the shell console has no peek_waiting (open).
+
+### 50B with X 0 (probe MONQY)
+
+DITAP (cv/BD.IMG, now loadable, see FMAC below) gives 50B with X 0, D 1, T 0, A the address of
+`BPUN'`. The manual says X 0 reads the file name from the terminal. Probe MONQY (X 0, D 1, T 0, A
+the address of `PROG'`, address 0 of the probe is code): SINTRAN printed nothing and read a line
+from the terminal; typed PMONQY it opened (LANE2)PMONQY:PROG, skip return, A 101B (the file
+number), D 1, T 0, X 0. The same again (the file still open) gave the normal return with A 105B.
+Not built yet (open); ndmonlib still stops 50B with X 0 by name.
+
+### PED-ENG-J: page table 2 of a one-bank program
+
+The earlier stop (`NO ROUTINEERROR HANDLER, ERRETURN=000005B` in the shell, section 13) came from the
+memory dumps compared at the same call (`ND100X_GUEST_MON_DUMP`): at 33B P 153553B the program
+words 12B and 45B to 64B were 0 in the shell and still the file's words on lane 2. Between its two
+33B calls PED-ENG-J writes 0 there through X/B-relative addresses with status bit 0 set. On lane 2,
+dumped at its 34B (P 153530B, after 33B), its data space through the alternative page table read 0
+in all 64K words (an unmapped page dumps as 177777B), while its program space was the file. So
+SINTRAN gives a one-bank background program a page table 2 of zero pages, and its writes there do
+not reach the program. The shell had paging off for a one-bank program, so the writes cleared code.
+
+nd100x (992bb21, committed, not pushed) now gives every :PROG page tables 1 and 2: page table 1 maps
+the program as loaded, page table 2 maps 64K words at physical word address 200000B, cleared to 0,
+where Bank 2 of a two-bank file is loaded (machine_prog_map_two_bank, machine.c).
+
+PED-ENG-J after that, both lanes, with UE-ERRORS-ENG-A:ERR (cv/BD.IMG) in SYSTEM:
+- Without DDBTABLES-C:VTM the shell prints `'DDBTABLES-C     :VTM' FILE DOES NOT EXIST`,
+  `MAIN - No such file name`, ` - ND Program Editor - Version J - 1983-06-30` and `PED:`. With
+  DDBTABLES-C:VTM (cv/BD.IMG, 27798 bytes) it reads the table (50B, 74B, 144B, 74B, 144B, 43B).
+- 16B GetTerminalType: lane 2 gives 0 for the LANE2 terminal and PED lists the terminal types and
+  asks `What is your terminal type?`; the shell gives 6. Typed 6 on lane 2, it then makes the same
+  50B, 74B, 144B, 74B (D 3126B), 144B, 43B, 17B, 143B as the shell, and draws its screen (`Line:
+  1-20  Column: 1-80  Region: MAIN`, `PED:`).
+- 143B gives X 11B on lane 2 (user LANE2) and 0 in the shell (user SYSTEM). After it lane 2 gives a
+  70B, two 12B, then 4B, 3B and 310B (reading the terminal); the shell gives one 12B, 117B three
+  times and 64B with A 10032B, prints two empty lines and leaves. Whether the user index is the
+  reason is not known; the next step is a lane-2 run as SYSTEM (open). PLANC-100-C still compiles AS1.PLNC (CR LF line ends, even parity) to an AS1.BRF
+byte-equal to tests/nd100-golden/AS1.BRF; COB-GEN-C00 stops at the same 310B as before.
+
+### FMAC-1920C: the loader rule
+
+SINTRAN's resident 2BDBR / 2BREC / 2BSRE / 2BDUM (013635B, 013641B, 013637B, 013631B) check a
+:PROG header: for Bank 2 (013703B) `LDD ,X 4`, `SKP IF DD MGRE SA`, then `LDT ,X 6`, `SKP IF DT EQL
+0`; Bank 1 the same way at 013667B. nd100x (load_prog.c read_header) now reads 7 header words and
+takes Bank 2 only when last >= first and word 6 is 0. That X points at header word 0 and what word 6
+means are inference. FMAC-1920C (cv/BD.IMG, 28791 bytes) then has Bank 1 144304B to 177777B, which
+needs 28792 bytes: the file is one byte short. The byte after the end on its last disc page
+(page 18868 of BD.IMG, byte 119 of the page) completes it; with that copy (28792 bytes) FMAC-1920C
+starts and waits for input on device 1. That SINTRAN reads the whole last page is inference; the
+shell loader still refuses the 28791-byte file (open).

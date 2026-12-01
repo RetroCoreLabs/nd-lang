@@ -1,0 +1,107 @@
+% MONQY - ND-100 probe: MON 50B OpenFile with X 0, as DITAP gives it (D 1, T 0, X 0; DITAP's A
+% points at BPUN', here A points at PROG'). Address 0 of this program is code, so a name taken
+% from address 0 would be no file name; the manual (p369) says X 0 reads the name from the terminal.
+% CR LF, "1:", " N" (P+1) or " S" (skip), then A D T X after the call (octal). Then the same
+% once more as case 2. What SINTRAN asks on the terminal is typed by the run (lane2-commands.sh).
+START,  SAA     1
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K3
+        JAZ     DONE
+        JPL I   KNL
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     72
+        JPL I   KOUT
+        SAA     1
+        COPY    SA DD
+        SAX     0
+        SAT     0
+        LDA     (TY
+        MON     50
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        MIN     CI
+        JMP     LOOP
+DONE,   JPL I   KNL
+        MON     0
+K3,     3
+TY,     'PROG'''
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

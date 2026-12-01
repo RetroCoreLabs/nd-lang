@@ -1,0 +1,116 @@
+% MONQX - ND-100 probe: MON 310B In8AndFlag from an ND-100 program on the own terminal, the
+% break and echo strategies as SINTRAN gives them (no 3B or 4B before). T 1, A D X loaded 1 2 3.
+% Per case: CR LF, the case, ":", " N" (P+1) or " S" (skip), then A D L X T after the call (octal).
+% The bytes come back in A D L X (the manual's MAC example), the count in T.
+% Typed (RUN_INPUT): ABC | ABCDEFGHIJK | X  (each ended with CR). Four calls, so the fourth reads
+% what the third left, or the next line.
+START,  SAA     1
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K5
+        JAZ     DONE
+        JPL I   KNL
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     72
+        JPL I   KOUT
+        SAA     2
+        COPY    SA DD
+        SAA     3
+        COPY    SA DX
+        SAT     1
+        SAA     1
+        MON     310
+        JMP     NRM
+        STD     RA
+        COPY    SL DA
+        STA     RL
+        STX     RX
+        STT     RT
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        COPY    SL DA
+        STA     RL
+        STX     RX
+        STT     RT
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RL
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        MIN     CI
+        JMP     LOOP
+DONE,   JPL I   KNL
+        MON     0
+K5,     5
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RL,     0
+RX,     0
+RT,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

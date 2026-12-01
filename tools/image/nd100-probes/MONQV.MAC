@@ -1,0 +1,150 @@
+% MONQV - ND-100 probe: MON 104B SuspendProgram from an ND-100 program, A the address of a list
+% of two addresses (TimeUnits, UnitType), as COB-GEN-C00 gives it (A 420B, list 416B 417B, both 1).
+% D T X loaded 2 3 4. 11B GetBasicTime before and after each call. Per case: the case number,
+% " N" (P+1) or " S" (skip), A D T X after the call, then the low word of the basic time after
+% minus before (octal, basic time units of 1/50 s).
+% Cases: 1 (1,1) / 2 (62B,1) = 50 units / 3 (0,2) / 4 (1,2) / 5 (1,0), last: unit 0.
+START,  SAA     0
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K5
+        JAZ     DONE
+        LDA     CI
+        AAA     61
+        JPL I   KOUT
+        LDA     CI
+        ADD     KTAB
+        COPY    SA DX
+        LDA     ,X
+        STA     PLIS
+        MON     11
+        COPY    SD DA
+        STA     T0
+        SAA     2
+        COPY    SA DD
+        SAA     3
+        COPY    SA DT
+        SAA     4
+        COPY    SA DX
+        LDA     PLIS
+        MON     104
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        MON     11
+        COPY    SD DA
+        SUB     T0
+        STA     DT0
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     DT0
+        JPL I   KPOCT
+        JPL I   KNL
+        MIN     CI
+        JMP     LOOP
+DONE,   MON     0
+K5,     5
+KTAB,   TAB
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+PLIS,   0
+T0,     0
+DT0,    0
+TAB,    L1
+        L2
+        L3
+        L4
+        L5
+L1,     V11
+        V12
+L2,     V21
+        V22
+L3,     V31
+        V32
+L4,     V41
+        V42
+L5,     V51
+        V52
+V11,    1
+V12,    1
+V21,    62
+V22,    1
+V31,    0
+V32,    2
+V41,    1
+V42,    2
+V51,    1
+V52,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
