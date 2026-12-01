@@ -5656,3 +5656,21 @@ K01`), and `COMPILE CIO1,"CIO1:LIST","CIO1"` prints `ILLEGAL PARAMETER` (after t
 `docs/measurements/moncall-422b-in-use-2026-12-01.md`); the NRF is empty. That cannot be fixed
 against lane 2 until lane 2 runs the compiler. Probe `tools/image/nd500-probes/CIO1.COB` waits for
 both. `docs/measurements/planc-cobol-io-2026-12-01.md` section 2.
+
+**Lane-2 part fixed 2026-12-02** (Claude): COBOL's first MON 162B made SINTRAN read 2 bytes at
+08002F5AH with DMEMRD (MICFU 10B); that page was not in memory. nd100x answered 5ERANSWER but left
+TRAPN holding the 46B of the process's last page fault, so SINTRAN's DECOERRMESS (MP-P2-N500.NPL
+135240) started the swapper with the old fault record, the swapper found that page already there,
+and SINTRAN sent the same DMEMRD again, for ever. Now the answer carries TRAPN 46B and the real fault
+(address, physical segment, MMS status at 17B-23B): nd500x fb39715 (servicer, test
+`test_port_dmem_page_fault`), nd100x db2b11b (bridge walk). Which message words the real
+microprogram writes here is not in the manuals; words 7B-14B are kept because SWPDECODER sends the
+message again without setting them (inference from SINTRAN's code). On lane 2, as LANE2: `ND COBOL`
+prints the banner and `*`; CIO1 compiles (0 errors, 1 warning, 1 obsolete), links with
+COBOL-85-LIB-K01 and EXCEPT-LIB-D02 (the link needs EXCEPT-LIB; LINKER-AUTO-COB:JOB is not on the
+pack) and runs: DISPLAYs right, OPEN/WRITE/CLOSE status 00, CIO1-D:DATA 49 bytes, but the READ gives
+the whole file as one record, then status 10 and a runtime error 46 on the read past the end.
+**Still open:** lane 1. As LANE2 nd500x stops at 421B ("segment files owned by another user ... not
+measured"); the 421B answer for COBOL's SYSTEM-owned segments was not captured on lane 2 (the gdb
+dump of the 26B answer block did not work). The ILLEGAL PARAMETER (as SYSTEM) is not looked at yet.
+RetroCore's servicer declines the same way (Nd500MicrocodeServicer.cs DMEMRD arm); not changed.
