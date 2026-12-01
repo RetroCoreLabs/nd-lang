@@ -172,3 +172,93 @@ swapper reading the table right after the ADA fault. The swapper's own code (ND-
 nd100x writes the log to the session's `emulator.err`. After `SET-DOMAIN "TEST"` search that log for
 `parked on trap`, `MON 412B` and `pending trap taken`. For section 5: gdb on nd500x with
 `break Ote1Set.c:73` and print `value`.
+
+## 9. Follow-up: when does a program-set OTE reach the table, and does the swapper read bit 29 there?
+
+Read by Claude, 2026-12-01, from the manuals in NDInsight and from the carved ND-500 swapper
+(NDInsight `SINTRAN/ND500/swapper/SWAPPER-K01.PSEG`, disassembly `swapper-k01-pseg.asm`, base
+08000000H; addresses below are the disassembly's octal form, `1000043270` = 080046B8H). No lane-2 run
+was made for this section: on lane 2 the table word is written by nd100x, so watching it would only show
+the emulator's own behaviour (section 5 already shows it stays 0), not the real ND-5000's.
+
+### 9.1 Does the swapper decide from bit 29 of the table copy? Partly settled: it reads and tests it.
+
+Raw bytes checked in the PSEG file (file offset = address - 08000000H):
+
+| Address | Bytes (octal) | Instruction | What it does |
+|---|---|---|---|
+| `1000011105` | `270 317 ...` | `ents` | routine, two arguments (`b.24`, `b.30`) |
+| `1000011113`-`11124` | | `b.30 / 10B -> b.40` | which page of the table segment holds domain `b.30` |
+| `1000011135` | | `call 1000001422` | gets that page's physical page number (0 = not resident) |
+| `1000011154`-`11170` | | `page*4000B + (b.30 & 7)*400B` | physical address of the domain's 256-byte table (8 per 2048-byte page) |
+| `1000011172` | `377 030` | `dmof` | paging off |
+| `1000011174` | `014 365 226` | `w1 := r2.(226)` | **reads the word at table offset 226B = Own trap enable** |
+| `1000011177` | `377 026` | `dmon` | paging on; the word is returned in `b.34` |
+
+The disassembler prints the displacement as `-152B` (it sign-extends the byte 226B); the manual says
+"Short, byte and halfword displacements are always treated as unsigned values" (ND-05.009.4 EN page 97),
+so the offset is +226B. The twin routine `1000010726` has the same shape and reads the byte at offset
+272B (`004 365 272`), "Mother domain" in the same table (page 47) - two table fields at their manual
+offsets, so the base really is the domain information table.
+
+The caller (`1000043232`-`1000043302`): calls `1000011105` with `b.44` = halfword at offset 110B and
+`b.50` = byte at offset 134B of the process entry in `b.124` (what those two fields are is inferred from
+the use, not from a symbol), then
+
+```
+1000043261  w move  r.34,b.54        result (OTE1 from the table)
+1000043264  w stz   b.2014
+1000043270  w2 getbi b.54,$35        bit 35B = 29 (PRT)
+1000043274  if = go $6
+1000043276  w set1  b.2014
+1000043302  w move  b.2014,b.140     b.140 = PRT enabled in the TABLE copy
+```
+
+then `b.60` = mother-domain byte non-zero (`1000010726`), `b.74` = bit 6 of offset 44B of `b.24`.
+At `1000043463`: if `b.140` = 0 the code goes to `1000043530`; if `b.140` = 1 and (`b.60` or `b.74`)
+it returns with K set (`1000043522`: `w1 := b.14; retk`); if `b.140` = 1 and neither, it compares the
+halfword at offset 14B of `b.24` with 23B..26B and goes to `1000043530` inside that range, otherwise
+returns with K set. The path from `1000043530` keeps a retry counter (offset 334B, limit 12B) and later
+sets bit 29 (`putbi @b.2014+,$35` with w3 = 1, at `1000043664` and `1000044027`) in the word at the
+start of the process entry.
+
+So it is byte-verified that **the swapper reads OTE1 from the domain information table in memory (not
+from the CPU) and branches on its bit 29**. Not decoded yet: which of the two exits ends in "restart
+with PRT" and which in error 18, and what the 23B..26B halfword is. Error 18 itself: the MON 377B that
+section 3 measured (resume 08008255H) is the call at `1000101077` (4 arguments, next instruction
+`1000101125` = 08008255H); its error word is the cell `1000440260` (DSEG 240B0H), stored by the
+routine entered at `1000100645` (from w1) and at `1000101247`, `1000103400`. The swapper holds no
+constant 22B load, so where the 18 comes from was not found.
+
+### 9.2 When does a program-set OTE reach the table on the real machine? Not settled.
+
+What the manuals say:
+
+- ND-5000 Microprogram Guide ND-05.022.1, page 15, table 1: OTE1+OTE2 and MTE1+MTE2 sit in the CPU
+  ("Different gate array"); "The trap handler (THA), the child trap enable (CTE1 and CTE2) and the trap
+  enable modification mask (TEMM1 and TEMM2) registers will reside only in the Domain Information
+  Table." So on the ND-5000 the live OTE is a CPU register, not the table word.
+- ND-05.009.4 page 47: OTE at 226B has category O/M, "set by operating system and read by hardware"
+  and "set by hardware at domain call". There is no category for "written by hardware at OTE1:=, at a
+  trap or at a process stop".
+- Page 239 (RETT): "The OTE register is loaded from the domain information table." Page 68, chapter 6:
+  OTE is cleared at trap entry and "reloaded from the domain information table on return".
+- ND-500 Micro Program Guide ND-05.012.01, section 13: the ND-100 can read the live CPU registers
+  (function 20B "Register read") and ask for a programmed trap (function 42B). Neither says that OTE is
+  copied to the table.
+
+No manual found says when, or whether, the CPU writes the live OTE back to 226B. Three readings fit the
+text: (a) `OTE1:=` writes the table at once; (b) the microprogram writes it when the process stops or
+is switched out; (c) it never writes it, and a program that wants the swapper to see PRT must also
+store into its own table word. 9.1 shows the swapper only looks at the table, so for LINK-LOAD-ADA's
+`OTE1:=` to work on the real machine, (a) or (b) must hold, or ADA's library writes the table itself
+(not checked: whether ADA-LILO-A00 stores to its domain table). This is inference; the evidence does not
+pick one.
+
+### 9.3 What is still missing
+
+- The exit of `1000043530` and of the `retk` at `1000043522`, followed to the restart (function 25B /
+  status bit 29) and to the error report, to finish 9.1.
+- For 9.2: a manual or carve that shows the microprogram's process-stop register save (ND-500 classic
+  microcode is not a source here, see the owner's rule); or a check whether ADA-LILO-A00 writes offset
+  226B of its own table next to its `OTE1:=` at PSEG 221ECH.
