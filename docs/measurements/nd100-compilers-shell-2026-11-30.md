@@ -213,7 +213,7 @@ PLANC-100-F00 (section 6), more found: the loop's `LDA ,X 2` is a data reference
 the alternative page table, the data bank (file bank 2, 0 to 045015B). The chain head 154023B is word
 027215B of that bank, in a table of addresses 150000B to 155124B, all above the end of the data
 bank's image. Under SINTRAN the program runs, so those pages hold something there; in the shell they
-are 0. The SINTRAN routine that sets up a two-bank program (2BDBRECOVER) is called in the NPL source
+are 0. (Solved in section 11: the data bank was loaded from the wrong file offset.) The SINTRAN routine that sets up a two-bank program (2BDBRECOVER) is called in the NPL source
 in NDInsight (`SINTRAN/NPL-SOURCE/s3vs-4.symb`) but not defined there. Open.
 
 ### ndmonlib calls given ND-100 forms (each: lane-2 probe, YAML in NDInsight and ndmonlib, generated code, tests)
@@ -366,3 +366,103 @@ calls it with X 026712B.
 15B: the routine the earlier note names (103417B in 006-S3FS) does not read as a monitor-call worker
 (it is a JPL-called routine, and the words after its first lines read as data); not taken further.
 
+## 11. 321B and 70B built, Bank 2 at 0x20200, 263B (2026-12-01)
+
+Run by Claude. Lane 2 is SINTRAN III VSX/500 L on nd100x; the shell is nd100x `--shell` with a
+private root, as in section 7.
+
+### 321B UEAdministrator, functions 1 and 2 (probe MONQH)
+
+`tools/image/nd100-probes/MONQH.MAC`, four cases, each buffer 40B words of 7777B first:
+
+| Case | Registers | Return | A D T X after | Words at X |
+|---|---|---|---|---|
+| 1 | A 1, T 0, D 27B, X BUF1 | skip | unchanged | 30B words of 0 after log in; word 30B still 7777B |
+| 2 | A 2, T 0, X BUF2 (word n = 1000B + n) | skip | unchanged | - |
+| 3 | A 1, T 0, X BUF3 | skip | unchanged | 1000B .. 1027B, the words case 2 wrote |
+| 4 | A 1, T 1, X BUF4 | skip | unchanged | the same as case 3 |
+
+So function 1 copies the 30B words of the user's UEDAT record to X, function 2 writes them from X,
+and T 0 and T 1 both mean the own user. D is not read on this path. The words written stay after the
+program ends (the next run read them back). Read in the carve (NDInsight
+`mon-analysis/321B-UEAdministrator/README.md`, section "Functions 1 and 2, read 2026-12-01"): UEADM
+065453B, function 1 at 066455B, function 2 at 066332B, UEDAT 145463B, 30B words. A function outside
+1 to 8 gives 201B: `LDA 124` at 065470B is P-relative and loads the word at 065614B, 000201B (an
+earlier reading took 124 as the value). The words 4 and 5 that BRF-LINKER and FMAC set (section 10)
+are an inference from an NPL routine of another revision (BSCPC names them CBC01/CBC02, a completion
+code); the shell keeps all 30B words as given and does not interpret them.
+
+Built in ndmonlib 244e581 (functions 1 and 2; functions 3 to 8 and other users stop by name). The
+section 10 statement that 321B stays a stop no longer holds.
+
+### 70B from an ND-100 program (probe MONQJ)
+
+`tools/image/nd100-probes/MONQJ.MAC`, A the address of the text, D T X loaded 1 2 3. Every case came
+back at P+1 with D T X kept and A = the text's own address (the values 26B and 34B of probe MONPU
+were text addresses too):
+
+| Case | Text | Printed |
+|---|---|---|
+| 01 | `ZZNOSUCHX` | `"ZZNOSUCHX"`, `NO SUCH FILE NAME` |
+| 02 | `ZZNOSUCHXYZQ` | `"ZZNOSUCHXYZQ"`, `NO SUCH FILE NAME` |
+| 03, 10 | `WHO-IS-ON` | `===>      1  SYSTEM`, `        670  SYSTEM` |
+| 04 | `TERMINAL-MODE,,N,N,,` | nothing |
+| 05 | `CREATE-FILE QQJ1:DATA,0` | nothing; the file is made |
+| 06 | the same again | an empty line, `FILE ALREADY EXISTS` |
+| 07 | `DELETE-FILE QQJ1:DATA` | nothing |
+
+`LIST-FILES` was left out of the probe: it asks `OUTPUT FILE:` and waits for the terminal. Built in
+ndmonlib 6375f6a: CREATE-FILE, DELETE-FILE and TERMINAL-MODE are carried out through the command
+routines the ND-500 entry uses; WHO-IS-ON and other commands stop by name.
+
+### Bank 2 of a two-bank :PROG is at file offset 0x20200
+
+FORTRAN-100-F02 in the shell passed 321B but printed nothing and read device 0. Its call sequence was
+the same as on lane 2 (312B, 143B, 16B, 312B, 321B twice), and the registers SINTRAN gave back were
+the same (nd100x `ND100X_GUEST_MON_TRACE`, which prints each level-1 MON and its return). The
+program's memory at its first 321B, dumped on both lanes (nd100x `ND100X_GUEST_MON_DUMP`), showed the
+difference: on lane 2 the data bank holds the file words from offset 0x20200 (11756 of 11823 words
+equal; the rest written by the program before the call), the shell had loaded them from 0x20000 (800
+equal). The words 0x20000..0x201FF are the top 256 words of the Bank 1 address space; the file is the
+header block, 64K words of Bank 1, then Bank 2. `XMSG-IN-L03.PROG` in NDInsight is exactly
+0x20200 + 2 x its Bank 2 words long. Fixed in nd100x 5a2ea22; NDInsight `prog-fileformat.md` section
+2.2 corrected (2a89af0e).
+
+With it:
+
+| Program | Shell now | Lane 2 |
+|---|---|---|
+| FORTRAN-100-F02 | banner, `FTN:`, `COMPILE FSRC,1,"FOBJ"`: `4 LINES COMPILED`, `PROGRAM SIZE=32 DATA SIZE=24`; FOBJ.BRF 218 bytes | the same; FOBJ.BRF byte-equal |
+| PICASSO-COMPILER | banner, `=>`, the same messages for the FORTRAN source; FOBJE.PICO 1024 bytes | the same; FOBJE.PICO byte-equal |
+| E-FORTRAN-100 | `NOT OPEN FOR SEQUENTIAL WRITE`, opens FORTRAN-100-E00:PROG, reads it (117B), then runs without a MON call | the same; ESCAPE gives `USER BREAK AT 31370B`. Without FORTRAN-100-E00 on the pack: `NO SUCH FILE NAME` and a runtime error. FORTRAN-100-E00 is parked. |
+| PLANC-100-F00 | the loop of section 6 is gone (its data bank had been loaded from the wrong offset); banner, `*`; then 263B (below) | - |
+
+PICASSO prints a NUL byte (MON 2B with A 0) 24 times in its statistics, on both lanes (the lane-2
+trace shows the same calls); the lane-2 console log does not show it, the shell writes it out. Where
+SINTRAN drops it (the terminal driver or the log) was not looked at.
+
+### 263B GetDeviceType from an ND-100 program (probe MONQK)
+
+`tools/image/nd100-probes/MONQK.MAC`, D 7 and X 3 loaded before each call:
+
+| Case | T, A | Return | A D T X after |
+|---|---|---|---|
+| 1 | 1, 0 | skip | 0 5B 1 3 |
+| 2 | 1, 1 | skip | 0 45B 1 3 |
+| 3 | 0, 0 | P+1 | 33B 7 0 3 |
+| 4 | 777B, 0 | P+1 | 33B 7 777B 3 |
+| 5 | 1, 2 | skip | 0 45B 1 3 |
+| 6 | 100B (the scratch file), 0 | skip | 0 0 7 3 |
+| 7 | 100B, 1 | skip | 0 0 7 3 |
+
+T in is the device and T out the type (case 6 and 7: 7); the attributes come back in A (high) and D
+(low), the manual's `STD ATBUT`. Built in ndmonlib 37b257d, the ND-500 entry and the ND-100 form
+sharing one routine.
+
+PLANC-100-F00 in the shell with it: banner, `HELP` lists the commands, and
+`COMPILE AS1:PLNC,"AS1:LIST","AS1"` (tests/oracle100/AS1.PLNC) gives `20 LINES COMPILED.
+0 DIAGNOSTICS.` and an AS1.LIST (632 bytes) and AS1.BRF (250 bytes) byte-equal to lane 2's. When the
+source in the shell's root is plain 7-bit text, the compiler adds `(PARITY ERRORS)` to that line;
+with the bytes SINTRAN keeps (even parity in bit 7, as `ndtool --put -p` writes them) it does not.
+SINTRAN III stores text that way, so the compiler checks it; whether the shell should add the parity
+bit when it reads a host text file is not decided.
