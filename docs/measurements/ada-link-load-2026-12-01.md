@@ -380,3 +380,117 @@ None says what the CPU writes back when a process stops.
   **not settled** (10.1 reads it the opposite way to the measurement). Settling it needs an instruction
   trace of the swapper on lane 2 (the ND-500 instructions of the swapper, not microcode) through one
   fault of each kind: the install-time program of section 4 and LINK-LOAD-ADA.
+
+## 11. Third follow-up: the swapper's instructions traced through both faults
+
+Measured by Claude, 2026-12-01, on lane 2: nd100x 554819f (nd500x submodule 07475cb, Debug build),
+unchanged. No emulator code was changed for this; the trace is nd500x's own instruction trace (one
+line per ND-500 instruction with I1-I4, flags, B, L, R before it runs), switched on and off from gdb.
+
+### 11.1 The ADA pack is kept
+
+The pack of `ada-install-2026-12-01.md` section 3 was built once more and is kept in WSL, outside any
+repository, in `~/lane2-packs/ada-a00/`:
+
+| File | What it is |
+|---|---|
+| `ADA-A00.IMG` | the SMD pack: ND5000.IMG + reentrant ND-500-MONITOR (J04) + LINKAGE-LOADER H02 + users ADA-COMMON (5000 pages) and ADA-TEST (2000 pages) + ND-Ada A00 installed from the floppies, `(SYSTEM)X-COM-1:MODE` deleted, standard domains `ADA` = `(ADA-COMMON)ADA-COMPILER-A00` and `LINK-LOAD-ADA` = `(ADA-COMMON)LINK-LOAD-ADA`. MD5 81ececcd9036c2c7ca7c36801ba80aac. Nothing run as ADA-TEST yet. |
+| `F01D.IMG`, `F02D.IMG` | the two ND-Ada floppies (10745A00-XX-01D, -02D), unpacked |
+| `install-transcript.txt` | the console of the install run |
+| `nd100x-under-gdb.sh`, `trace-faults.gdb` | the trace setup of 11.2 |
+
+How to use it: **never boot the kept file itself.** Copy `ADA-A00.IMG` to a session folder as
+`ND5000.IMG`, write the machine with `lane2_machine_ini` (tools/image/lane2-lib.sh), add
+`[runtime]` / `log = mms:info` if the nd100x log is wanted, and boot with `lane2_boot_login` and `U=ADA-TEST`
+(or `U=SYSTEM`). `ND LINK-LOAD-ADA`, then `SET-DOMAIN "TEST"` gives the NO SUCH PAGE of section 1 at once;
+no compile is needed first.
+
+### 11.2 How the trace was taken
+
+`ND100X=~/lane2-packs/ada-a00/nd100x-under-gdb.sh` for tools/image/nd-session.sh: nd100x runs under
+`gdb -batch`, gdb's own output goes to a log file. Two breakpoints (`trace-faults.gdb`; the line
+number is for nd100x 554819f):
+
+- `mfbus_bridge.c:1466` (a page fault parked and reported to SINTRAN), only when the fault code is D
+  ("0 in PST entry"): `nd500_dbg_set_trace_file_ex(file, 1)` switches the trace on;
+- `mfbus_switch_to_process` with a process other than 0 (the swapper) wanted: the trace is closed.
+
+So every code-D fault is traced from the report until SINTRAN puts a user process back on the CPU. The
+gdb files write into `/tmp/ndl-ada-trace/`, which must exist first. The emulator under gdb is the child
+of gdb; stop it by its PID (`ps --ppid` of the gdb PID that nd-session.sh records).
+
+Run 1 was the install itself (35 code-D faults traced); run 2 a copy of the finished pack, as ADA-TEST,
+`ND LINK-LOAD-ADA`, `SET-DOMAIN "TEST"` (same screens as section 1, NO SUCH PAGE).
+
+### 11.3 The two faults, decoded in order
+
+Addresses: the trace prints hex P; the swapper listing is octal (`1000043145` = 08004665H).
+
+Both faults go the same way up to the bit-29 test. The page-in returns K set with **w1 = 22B (12H)**.
+The helper `1000044424` (08004914H) compares it with 1055B and 4001B, neither matches, and it jumps
+to `1000043145`. So both faults reach the bit-29 decision with error 22B in `b.14`.
+
+| Step | Install-time program (P=B0013D81, address 10000000H, psn 16) | LINK-LOAD-ADA (P=08018F5C, address 18000000H, psn 14) |
+|---|---|---|
+| `1000043145` `w test $1000436554` | flags after: Z clear, so **the word is non-zero** | Z clear, **non-zero** |
+| `1000043153` `if = go $211` | not taken: the table path runs | not taken |
+| `1000011105` reads offset 226B; I2 (table base) | 0015C000H | 0015C000H |
+| `1000043261` `w move r.34,b.54`: OTE1 from the table | **FC015800H** | **00000000H** |
+| `1000043270` `w2 getbi b.54,$35` | I2 = 1: bit 29 on | I2 = 0: bit 29 off |
+| `b.140` | 1 | 0 |
+| `1000043463` `w test b.140` / `1000043465` `if = go $35` | not taken | **taken, to `1000043522`** |
+| `b.60` (mother domain), `b.74` (bit 6 of offset 44B) | 0, 0 | - |
+| halfword at offset 14B of `b.24`, compared with 23B..26B | 25B: inside the range, `if <= go $10` to `1000043530` | - |
+| `1000043530`.. | first try at this address: the address goes to offset 340B, the count at 334B is set to 1; `$1000507554` is 0 | - |
+| `1000043664` `w3 putbi @b.2014+(r2),$35` | w3 = 1, r2 = 20B, base 20000A00H: **bit 29 set in the word at 20000A40H**, offset 100B of the process entry | - |
+| `1000043674` | error 22B stored at offset 324B of the process entry | - |
+| exit | `1000044201` `ret`, K clear | **`1000043522` `w1 := b.14 ; retk`, K set, w1 = 22B** |
+| after | `if -k go`, then the swapper's normal MON 377B; the program is restarted and its handler runs (section 4) | the error exit `1000101241` stores 22B in `1000440260`; MON 377B with 12H = error 18, NO SUCH PAGE (section 3) |
+
+**Section 10.1 read the branch the wrong way round.** The `if = go $35` at `1000043465` goes to
+`1000043522` (43465B + 35B), the `retk`, not to `1000043530`. With the trace there is no contradiction
+left:
+
+- bit 29 of OTE in the domain information table **off** -> the fault routine returns the page-in error
+  (22B) -> MON 377B error 18 -> NO SUCH PAGE;
+- bit 29 **on** (and here the halfword at offset 14B in 23B..26B) -> the swapper sets bit 29 (PRT) in
+  the word at offset 100B of the process entry, saves the error code at 324B (what GERRC/GERRCOD reads)
+  and the program is restarted into its trap handler.
+
+The index register the static reading could not pin down is r2 = 20B (`w2 := $20` at `1000043650`):
+`@b.2014+` with index 20B words = byte offset 100B of the process entry.
+
+### 11.4 What this decides
+
+- **Settled:** the swapper decides "programmed trap" against "error 18" from bit 29 of OTE1 **in the
+  domain information table** (offset 226B), read after the process has stopped on the fault. The word
+  `1000436554` is non-zero on lane 2, so that table path is the one that runs. A program that set PRT
+  with `OTE1:=` gets its trap only if that value is in the table by the time the swapper reads it. On
+  nd100x it is not (OTE1 = 0 for LINK-LOAD-ADA), so the NO SUCH PAGE is the emulator's fault.
+- **Not settled: (a) or (b).** Both put the bit in the table before the swapper's read, so this trace
+  cannot tell them apart. What would tell them apart, and was not found: something that reads offset
+  226B while the program is still running, or a RETT after a trap taken between `OTE1:=` and the next
+  stop. Under (a) that RETT reloads the new OTE; under (b) it reloads the old table value, unless trap
+  entry also writes the table. No manual says which (section 10.3). ND-05.022.1 says the ND-5000 keeps
+  OTE in a gate array, which suits (b) slightly better, but that is an inference, not evidence.
+
+### 11.5 The fix, described for the owner to approve (nothing changed)
+
+The fix has to put the program's OTE1/OTE2 into its domain information table (offset 226B = OTE1, measured above;
+OTE2 at the place `mfbus_load_domain_state_at_start` already reads it from, not checked here) before SINTRAN looks at it.
+
+- **(b), write back at a process stop.** In nd100x `mfbus_bridge.c`, where a process stops and is
+  reported to SINTRAN (the trap park around line 1466, the monitor-call park, and the context save in
+  `mfbus_save_context` / `mfbus_save_process_state`): write `cpu.OTE1` and `cpu.OTE2` to the current
+  domain's table, at the same physical address `mfbus_load_domain_state_at_start` computes. Only the
+  process bridge changes; nd500x's CPU stays as it is. RetroCore: the same in
+  `Nd500CpuProcessBridge` (the save side of `SwapPendingCallState`), then its ND-500/ND-5000 tests
+  before and after.
+- **(a), write through at `OTE1:=` / `OTE2:=` (and `SETE`/`CLTE`, which change OTE too).** In nd500x
+  `Ote1Set.c` (and the OTE2, SETE, CLTE instructions): after the TEMM check, also store the word at
+  table base + 226B (and the OTE2 word), the table the CPU already uses for TEMM. This changes the CPU in
+  both nd500x and RetroCore's ND-500 CPU; the bridges need nothing.
+
+The difference shows only in the RETT case of 11.4. Since no manual decides it, this is the owner's
+question; the rule "ND-500 CPU fixes from the manuals only" means (a) is not backed by a manual sentence
+either.
