@@ -425,9 +425,9 @@ static const program programs[] = {
     P("be/RQ01"),
     /* the byte after a format text is the next literal of the statement (BUGS.md A9) */
     P("be/FM01"),
-    /* INPUT, and the value of OUTPUT and INPUT (BUGS.md T1). What IN01 and IN02 read is
-     * the line the emulator's shell gets after the domain name, EXIT, as when the real
-     * ones ran (tools/oracle/planc500-oracle.sh) */
+    /* INPUT, and the value of OUTPUT and INPUT (BUGS.md T1). IN01 and IN02 read
+     * with no line typed: the input ends after the domain name, as when the real ones ran
+     * (tools/oracle/planc500-oracle.sh step 4; BUGS.md P12) */
     P("be/SU02"),
     P("be/IN01"),
     P("be/IN02"),
@@ -1442,7 +1442,7 @@ static int make_private_root(const program_paths *pp, char *root, size_t root_si
 #endif
 
 /* Step 4: the domain goes into the SINTRAN user directory, the emulator's shell gets its name
- * and then EXIT, as in the oracle harness. Returns what the program printed (inside
+ * and the input line, if any, then its input ends, as in the oracle harness. Returns what the program printed (inside
  * *run_log, which the caller frees), or NULL after a message. */
 static char *run_step(const program *prog, const program_paths *pp, char **run_log)
 {
@@ -1471,7 +1471,8 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
     snprintf(log, sizeof log, "%s.run.log", pp->work);
     if (prog->input != NULL)
     {
-        /* a program that reads a line: the name of the domain, the line, then EXIT */
+        /* a program that reads a line: the name of the domain and the line; then the input
+         * ends (no EXIT, as tools/oracle/planc500-oracle.sh step 4; BUGS.md P9, P12) */
         char in_path[1100];
         FILE *in;
         snprintf(in_path, sizeof in_path, "%s.stdin.txt", pp->work);
@@ -1482,7 +1483,7 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
             (void)tmproot_remove(E2E_WORK_DIR, root);
             return NULL;
         }
-        fprintf(in, "%s\n%s\nEXIT\n", domain_name, prog->input);
+        fprintf(in, "%s\n%s\n", domain_name, prog->input);
         fclose(in);
         snprintf(stdin_file, sizeof stdin_file, "%s", in_path);
     }
@@ -1896,7 +1897,8 @@ static int prepare_work_files(void)
     fclose(f);
     remove(path);
 
-    /* What is typed to the emulator's shell: the name of the domain, then EXIT. */
+    /* What is typed to the emulator's shell: the name of the domain; then the input ends
+     * (no EXIT, as tools/oracle/planc500-oracle.sh step 4; BUGS.md P9, P12). */
     snprintf(path, sizeof path, "%s/stdin.txt", E2E_WORK_DIR);
     f = fopen(path, "wb");
     if (f == NULL)
@@ -1904,7 +1906,7 @@ static int prepare_work_files(void)
         printf("FAILED  cannot write into the work directory %s\n", E2E_WORK_DIR);
         return 1;
     }
-    fprintf(f, "%s\nEXIT\n", domain_name);
+    fprintf(f, "%s\n", domain_name);
     fclose(f);
     return 0;
 }

@@ -161,22 +161,6 @@ run_shell() {
         | sed -u -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
 }
 
-# Types the shell's closing EXIT only after the program has ended. $1 = the log run_shell writes.
-# Typed together with the program name, EXIT and its line end waited on the console while the
-# program ran, and a call that counts what is typed ahead (66B) counted those five bytes, where
-# SINTRAN III's operator had typed nothing (BUGS.md P9). sed -u above writes the log line by line
-# and nd500x flushes every shell line, so the wait sees "-- program exited" when it is printed.
-# It stops waiting after ORACLE_TIMEOUT seconds; timeout has ended nd500x by then in any case.
-exit_after_program() {
-    local waited=0
-    while ! grep -q '^-- program exited' "$1" 2>/dev/null; do
-        [ "$waited" -ge $((ORACLE_TIMEOUT * 10)) ] && break
-        sleep 0.1
-        waited=$((waited + 1))
-    done
-    printf 'EXIT\n'
-}
-
 : > "$OUT/summary.txt"
 status=0
 
@@ -238,9 +222,16 @@ if [ "$status" -eq 0 ]; then
 fi
 
 # 4. Run. Everything between "-- NAME placed" and "-- program exited" is the program's own output.
+#    Typed: the program name and ORACLE_INPUT, nothing more; then the input is closed. No EXIT is
+#    typed at all: typed ahead, its bytes waited on the console while the program ran and 66B
+#    counted them (BUGS.md P9), and a program that reads past its input read them (P12). SINTRAN III
+#    has no end-of-file character on a terminal: a read of an empty input buffer waits (TTGET and
+#    BIOTR/WWT), and only a line that is gone (FLAGB bit 5LSTA, a hang-up) ends it, with error 316B
+#    TERMINAL LINE IS NOT CONNECTED (CHERR in RP-P2-MONCALLS; docs/BUGS.md P12). Closing the input
+#    is that hang-up. nd500x ends its shell when its input has ended, after the program.
 if [ "$status" -eq 0 ]; then
     : > "$OUT/run.log"
-    { printf '%s\n' "$NAME"; [ -n "$ORACLE_INPUT" ] && printf '%s\n' "$ORACLE_INPUT"; exit_after_program "$OUT/run.log"; } \
+    { printf '%s\n' "$NAME"; [ -n "$ORACLE_INPUT" ] && printf '%s\n' "$ORACLE_INPUT"; } \
         | run_shell "$OUT/run.log"
     awk -v name="$NAME" '
         $0 ~ "^-- " name " placed" { on=1; next }

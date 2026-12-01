@@ -330,10 +330,9 @@ static const program programs[] = {
     P("be/SU01"),
     /* the value of OUTPUT and INPUT (BUGS.md T1): the number of characters the host
      * runtime's #UTI4 and #UTBY give back; INPUT through #INI4 and #INBY, read from the
-     * real library (runtime/planc_io.c). be/IN01 and be/IN02 read past the last line the
-     * oracle's harness typed: input that has ended is the end of a file, error 3, on the
-     * host and - since nd500x has the fixed ndmonlib (2026-10-15) - in their real output
-     * (BUGS.md H16, PLAN.md Q22) */
+     * real library (runtime/planc_io.c). be/IN01 and be/IN02 read with no line typed for
+     * them: the runner closes the input, and the read gets the end of the input, on the
+     * host and under nd500x alike (BUGS.md H16, P12, PLAN.md Q22) */
     P("be/SU02"),
     P("be/IN01"),
     P("be/IN02"),
@@ -832,12 +831,13 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
     int ok;
     char *got;
 
-    /* 3. run. Standard input holds what the oracle's harness typed behind the program's
-     * name: the input= line, if any, then EXIT (tools/oracle/planc500-oracle.sh, step 4).
-     * A program that reads more than its line reads EXIT, as the real one did: probe IN02
-     * reads 'I4' with no line of its own and prints 4 for the four letters of EXIT. The
-     * host console hands each line feed on as a carriage return, the byte the emulator
-     * gives at a line end (probe IN04). */
+    /* 3. run. Standard input holds what the oracle's harness types behind the program's
+     * name: the input= line, if any, and nothing more; then the input ends
+     * (tools/oracle/planc500-oracle.sh, step 4). No EXIT is written (BUGS.md P9, P12): a
+     * program that reads past its line finds the input ended, as under the runner, where
+     * closing the input stands for SINTRAN III's hang-up of the terminal line. The host
+     * console hands each line feed on as a carriage return, the byte the emulator gives at
+     * a line end (probe IN04). */
     snprintf(stdin_path, sizeof stdin_path, "%s.stdin.txt", hp->work);
     {
         FILE *in = fopen(stdin_path, "wb");
@@ -850,7 +850,6 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
         {
             fprintf(in, "%s\n", prog->input);
         }
-        fprintf(in, "EXIT\n");
         fclose(in);
     }
     snprintf(log, sizeof log, "%s.stderr.log", hp->work);

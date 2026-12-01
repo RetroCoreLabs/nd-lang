@@ -5449,6 +5449,10 @@ probe asks for) at once, and the closing `EXIT` only when its run log shows `-- 
 line). Measured: the same M66 probe gives `01 N 0 5` with the runner of the commit before and
 `01 N 0 0`, equal to the golden, with the new one. ndmonlib is not changed.
 
+Changed 2026-12-01 (P12): the runner types no `EXIT` at all; it closes the input after the program
+name and `ORACLE_INPUT`, and nd500x ends its shell at the end of its input. `e2e_host` writes no
+`EXIT` either.
+
 ## P10 - moncall_nd100 (lane 3b): 2 of 18 probes equal; 16 stop at a call with no ND-100 form (OPEN; the start registers of M2 fixed 2026-11-30)
 
 Lane 3b (`tools/moncall/run-nd100.sh`, ctest `moncall_nd100`, needs `ND100X`): every probe in
@@ -5490,7 +5494,7 @@ manual does not give (`HUGE`, the `jmp_buf` size, `BUFSIZ`, `_NFILE`, the `_iobu
 the ND-100 ones. Each file says so in its first line. Closes when the real files replace them.
 Measured use with NC-A06: `docs/measurements/nd500-c-headers-2026-12-01.md`.
 
-## P12 - e2e_host: be/IN01 and be/IN02 read past their input; the real chain can no longer make their .out (OPEN, 2026-12-01)
+## P12 - e2e_host: be/IN01 and be/IN02 read past their input; the real chain can no longer make their .out (FIXED 2026-12-01)
 
 The two probes read with nothing typed for them (`P("be/IN01")`, `P("be/IN02")` in
 `tests/host/e2e_host.c`, no input line), to show that input that has ended is the end of a
@@ -5510,6 +5514,33 @@ again with the real chain, and changing what the host is fed only to match them 
 To decide: give the two probes lines of their own (and make the goldens again with the runner),
 or give the runner a way to end the input (close standard input) so "input has ended" can be
 measured again; and whether `e2e_host` should stop typing `EXIT` after the input, as P9 did.
+
+**Fixed 2026-12-01** (owner's decision: the test closes the program's input; `e2e_host` types no
+`EXIT`). What SINTRAN III does when a terminal's input ends, read from its source
+(NDInsight `SINTRAN/NPL-SOURCE-2/NPL/13-MRES-SINI.NPL` 37.3 TTGET; `SINTRAN/NPL-SOURCE/NPL/`
+`RP-P2-MONCALLS.NPL` CHERR and BIOTR/WWT, `MP-P2-TERM-DRIV.NPL` MNHCP/MNCBE, `MP-P2-N500.NPL` 141126):
+
+- A terminal has **no end-of-file character**. TTGET, the terminal's read routine, has three
+  answers only: a character; the input buffer is empty; the line is not connected.
+- An empty buffer makes the read **wait** (BIOTR goes to WWT and waits for data); with No Wait on
+  (36B/307B) the read gives error 3 instead (ndmonlib, nd-lang probe MC27). Measured on lane 2:
+  a 1B started on an empty buffer returns only when a break character is typed (ndmonlib M35).
+- A line that is gone - FLAGB bit 5LSTA, set on a hang-up or a broken connection (MNHCP, MNCBE,
+  TAD disconnect TDDSCN) - ends it: CHERR answers **error 316B, TERMINAL LINE IS NOT CONNECTED**
+  (TER02 = 000316 in the symbol lists), and an ND-500 process's terminal call is ended with 316
+  (`MP-P2-N500.NPL` 141126). A plain serial line with carrier missing sets DFLAG bit 5LBRK and
+  clears the buffer (`MP-P2-TERM-DRIV.NPL` 303); what follows from it was not traced.
+- Not measured on lane 2: nd100x's terminal has no carrier or hang-up signal, so a hang-up cannot
+  be made there without changing nd100x.
+
+So closing the input is SINTRAN's hang-up. Both runners now do that the same way:
+`tools/oracle/planc500-oracle.sh` step 4 types the program name and `ORACLE_INPUT` and closes the
+input (no `EXIT`; nd500x ends its shell at the end of its input, after the program), and
+`tests/host/e2e_host.c` writes only the `input=` line, and `src/ndlink/tests/e2e_nd500.c` (gates
+`e2e_nd500`, `tutorial_nd500`) types the domain name and the `input=` line, no `EXIT`. With
+`EXIT` still typed, `e2e_nd500` gave `EXIT0` and `EXIT` for IN01 and IN02; without it 757 of 757. `tools/oracle/run-probes.sh` on IN01 and
+IN02 with nd500x 3bb682b (ndmonlib 097c039): both rc=0, `.out` `0` and an empty line, the same
+bytes as the goldens. ndmonlib answers the ended input with error 3, not SINTRAN's 316: P14.
 
 ## P13 - nd500x: a PRT whose handler page is not in memory is reported with the previous fault's code and segment, so LINK-LOAD-ADA still ends with NO SUCH PAGE (FIXED 2026-12-01)
 
@@ -5540,3 +5571,19 @@ its fetch already walked, but it then cleared the trap bit (PRT lost); same rule
 commit only. On lane 2 the handler fault is now `psn=15 mms=0x8000004F`, the page comes in, and the
 Hanoi demo runs to the end with output byte-equal to the nd500x shell's run of the same domain.
 Measurement section 13.
+
+## P14 - ndmonlib: a terminal read after the input has ended gives error 3; SINTRAN III gives 316B (OPEN, 2026-12-01)
+
+When the host closes the console input (the runners do, P12), ndmonlib 097c039 `mon_1B_InByte.c`
+answers the read with error 3, END OF FILE ("The input has ended for good"). SINTRAN III has no end
+of file on a terminal: its only end of a terminal's input is a line that is gone, and the read then
+gets error 316B, TERMINAL LINE IS NOT CONNECTED (P12, with the source lines). Error 3 on a terminal
+is SINTRAN's answer only with No Wait on and an empty buffer.
+
+What ndmonlib needs (reported, not changed here): its console (`ConsoleIO`) has no way to say "the
+line is gone" apart from `read_char` giving -1, and the terminal reads turn that -1 into error 3.
+SINTRAN's rule would be: the console reports the line gone, and a read of the terminal then answers
+316B (CHERR tests the line before anything else, so before the No Wait check too). What PLANC-500 G's
+library does with 316B on `INPUT` is not measured: the goldens of IN01 and IN02 were made with
+error 3 and may change when this is fixed; they are then made again with the runner. Not
+measurable on lane 2 until nd100x's terminal can hang up.
