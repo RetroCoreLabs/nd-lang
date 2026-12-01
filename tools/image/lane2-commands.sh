@@ -47,8 +47,13 @@ mkdir -p "$OUT" || die "cannot create $OUT"
 cp "$ND_BASE_IMAGE" "$OUT/ND5000.IMG" || die "cannot copy the base pack"
 chmod u+w "$OUT/ND5000.IMG"
 lane2_machine_ini "$OUT"
-"$NDTOOL" --useradd "$U" 6000 "$OUT/ND5000.IMG" < /dev/null > "$OUT/useradd.log" 2>&1 \
-    || die "ndtool could not add user $U: $(tail -1 "$OUT/useradd.log")"
+# A user the pack has already (SYSTEM, to run a program as SYSTEM) is not added again.
+if "$NDTOOL" -u "$OUT/ND5000.IMG" < /dev/null 2>/dev/null | grep -Eq "^ +\[[0-9]+\] +$U( |$)"; then
+    : > "$OUT/useradd.log"
+else
+    "$NDTOOL" --useradd "$U" 6000 "$OUT/ND5000.IMG" < /dev/null > "$OUT/useradd.log" 2>&1 \
+        || die "ndtool could not add user $U: $(tail -1 "$OUT/useradd.log")"
+fi
 for spec in $LANE2_FILES; do
     "$NDTOOL" --put "${spec%%=*}" "${spec#*=}" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
         || die "ndtool could not put ${spec#*=}: $(tail -1 "$OUT/put.log")"

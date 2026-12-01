@@ -986,3 +986,98 @@ Run by Claude. The exact setup, so it can be made again:
 Results: nd100x 70aa9c5 (before), a977655 (after) and 011a5c3 each give 000000 DIAGNOSTICS and a
 MOBJ.BRF of 1240 bytes; all three are byte-equal (`cmp`) with the MONQL:BRF lane 2 wrote (nd100x
 a977655 under SINTRAN). Nothing to fix.
+
+## 18. Round of 2026-12-01 (night): five compilers rerun, PED-ENG-J as SYSTEM, COB-GEN-C00
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one
+boot for all five); "the shell" is nd100x `--shell` at dbb5604 (external/ndmonlib 07abb2f). No real
+ND hardware is used.
+
+### The five compilers, rerun after the loader, records, run-one-program and echo changes
+
+Programs taken off the images with ndtool 0.0.9 `-x`:
+- PLANC-100-C from `cv/BD.IMG`, installed as PLANC-100:PROG (section 13);
+- FORTRAN-100-F02 from `Frode2/Studio-54/adventure/nd100x/SMD0.IMG`. It is not on `c3/1325.img`,
+  which has FORTRAN-100-G02 and -E00;
+- PICASSO-COMPILER from `c3/2024/c3-recovered.img`;
+- NDP-COMPILER-E and SPILL-MENY-NO:MENU from `SI1.img`;
+- CC-100-A, CC-COM-100, CC-BRF-100 and the six CC-*.BRF from `HDD/BIGDISK0-L.IMG`;
+- the DDBTABLES VTM files and UE-ERMSG-EN-C05:ERR from `ND5000.IMG`.
+
+Sources, with even parity in bit 7 and CR LF line ends in both lanes:
+- tests/oracle100/AS1.PLNC;
+- FSRC:SYMB, a five-line FORTRAN program (PROGRAM, an assignment, WRITE, FORMAT, END);
+- HELLO:C (`main() { printf("hello\n"); }`).
+
+The shell root has USERS.JSON with SYSTEM directory_index 0, user_index 0. Lane 2 ran as user LANE2.
+
+| Program | Input | Output file | Shell against lane 2 |
+|---|---|---|---|
+| PLANC-100-C | `COMPILE AS1:PLNC,"AS1:LIST","AS1"`, `EXIT` | AS1.LIST 632, AS1.BRF 250 bytes | both byte-equal; AS1.BRF also equal to tests/nd100-golden/AS1.BRF |
+| FORTRAN-100-F02 | `COMPILE FSRC,1,"FOBJ"`, `EXIT` | FOBJ.BRF 263 bytes | byte-equal |
+| PICASSO-COMPILER | `COMPILE FSRC,1,"FOBJE"`, `EXIT` (a FORTRAN text, so 5 errors/warnings in both) | FOBJE.PICO 1024 bytes | byte-equal |
+| CC-100-A | `CC-100-A HELLO:C` | HELLO.BRF 114 bytes; `Errors: none`, `Code: 14w`, `Chks: 122420` in both | byte-equal |
+| NDP-COMPILER-E | `6`, `COMPILE SPILL-MENY-NO:MENU,SPILL,"NDPOUT"`, `EXIT` (NDMON_TERMINAL_TYPE=0 in the shell) | NDPOUT.BRF 12324 bytes | bytes 57-58 (the 11B time) and 12321-12322 (the checksum) differ, as in section 12; the rest is equal |
+
+The FORTRAN listing header shows the date each lane gives: `1 DEC 1996` in the shell (the decade
+shift), `16 DEC 1988` on lane 2. FOBJ.BRF holds no date, so it is equal.
+
+New stop, not followed up: given `HELP` at its `=>` prompt, PICASSO asks `COMMAND:`. Given a COMPILE
+line there, it stops in the shell with `ReadFromFile (117B) from an ND-100 program on a file not open
+for random read was not measured on SINTRAN III`. Not run on lane 2.
+
+### PED-ENG-J as SYSTEM, both lanes
+
+lane2-commands.sh can now run as a user the pack already has (ND_WORK_USER=SYSTEM): it adds the user
+only when `ndtool -u` does not list it.
+
+Files on SYSTEM in both lanes: PED-ENG-J:PROG and :HELP (SI1.img), UE-ERRORS-ENG-A:ERR and
+DDBTABLES-C:VTM (cv/BD.IMG).
+- Lane 2 printed `Format error in 'DDB-TABLES:VTM' file`, ` - ND Program Editor - Version J -
+  1983-06-30` and `PED:`.
+- The shell printed two empty lines and left (MON 0), as in section 14.
+
+**The calls are the same in both lanes, up to the first 2B.** Traced with ND100X_GUEST_MON_TRACE on
+lane 2 and ND100X_MON_TRACE in the shell, the calls match in order and registers: 76B, 50B, 76B, 143B,
+16B, 1B, the 71B/72B pairs, 117B/120B, 312B, 143B, 13B, 263B, 16B, 50B, 74B, 144B, 3B, 4B and three
+117B. This holds once the shell's 16B gives 0 as lane 2 does (NDMON_TERMINAL_TYPE=0). With the shell's
+default of 6, the run goes another way at that 16B.
+
+The first call after the three 117B is a 2B in both lanes: lane 2 prints `F` (the format error), the
+shell prints CR.
+
+**At that 2B, memory differs in one word.** Program and data space were dumped (ND100X_GUEST_MON_DUMP
+`2@152320`), 64K words each. All words are equal except data word 021627B: 147410B in the shell,
+147411B on lane 2. The 117B list at 022135B is the same in both.
+
+Open: what word 021627B is, and which call or instruction sets it, is not found yet. The lane-2
+trace does not show the return of the 50B, the 144B or the first two 117B, so their results cannot be
+compared from it. Next step: dump at each of those calls in both lanes and find the first one after
+which 021627B differs.
+
+### COB-GEN-C00 (open)
+
+Setup: COB-GEN-C00 (COBOL floppy) with DDBTABLES-E00:VTM and UE-ERMSG-EN-B:ERR, typed through a
+pseudo-terminal.
+
+What it does in the shell:
+- it draws its first screen;
+- it takes `MYPROG`, `MYPROGL` and `MYPROGR` for Input, List and Result file, each echoed in its
+  field;
+- after that, it shows the Result field again on each RETURN and makes no file;
+- there is no stop by name.
+
+Not run on lane 2 yet, so it is not known whether this is its answer to a wrong input or a shell
+fault.
+
+### nd120_tpe_pipe on GitHub (nd100x CI)
+
+One run of nd100x CI failed nd120_tpe_pipe: run 46749435715, commit dbb5604. That commit changed only
+a test CMake file over ca71f8f, where the test passed.
+- The failure: `Impossible to clear IDENT on level 8` to `11` after 60 s.
+- The same run had a UBSan report at src/cpu/cpu_instr.c:7263 (`(int)gA << 16`, left shift of 58618
+  by 16 places).
+- The rerun of the failed job passed.
+
+A test that fails on one run and passes on the next with the same code is a defect. It is not written
+into nd100x's BUGS.md yet.
