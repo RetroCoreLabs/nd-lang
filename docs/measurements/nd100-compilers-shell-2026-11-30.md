@@ -311,3 +311,58 @@ shell's default 6 it goes straight to `NDP:`.
 15B: SETUP at 103417B in segment 006-S3FS (carved) stores the registers into an area at X = B
 (`STD I 37`, `COPY SL DA`, a call through 3752B, then `STT ,X 0/1/2`, `STA ,X 3`, `STA ,X 4`).
 What those five words mean is not proven, so 15B stays a stop.
+
+## 10. The scratch file between CC-100-A and CC-COM-100, and 321B (2026-12-01)
+
+Run by Claude. Lane 2 as in section 7 (`tools/image/lane2-nd100.sh`; probes in
+`tools/image/nd100-probes/`). The ND C runs on lane 2 used a private pack copy with CC-100-A,
+CC-COM-100, CC-BRF-100 and the CC-*.BRF files from `ND/HDD/BIGDISK0-L.IMG` on user SYSTEM, and the
+machine of `lane2-lib.sh` (cpu ND120CX, fpp 32). Put the :PROG files with `ndtool --put` WITHOUT
+`-p`: with `-p` (parity on) CC-100-A stopped with `ERROR 24 AT 31637; PRIVILEGED INSTRUCTION`.
+
+Why CC-COM-100 failed in the shell: CC-100-A writes the source to the scratch file 100B with 120B
+(an odd count rounds up to whole words), reads the last word back with 117B, writes it with 120B,
+sets the end with 73B and the byte pointer one byte on with 74B, then starts CC-COM-100 through 70B.
+CC-COM-100 asks the size with 62B. The shell gave the host length (one byte too many) and closed the
+scratch file at the end of CC-100-A, so CC-COM-100 read a 0 byte as the last character
+(`illegal character: 000 (octal)` with an odd-length source).
+
+- MONQB, the same steps on 100B: 120B 31B words, 75B 62B, 117B block -1 one word (0, after the end),
+  74B 0 62B, 120B one word, 73B 0 62B, 74B 0 63B; then 62B gave 0 63B (the shell 0 64B), 75B 63B,
+  and 117B read the word written at byte 62B and zeros after it.
+- MONQC, run next in the same session: 62B on 100B 63B, 75B 100B (where MONQB's last read left
+  it), and 117B the words MONQB wrote. The scratch file stays open across the end of a program,
+  with both pointers.
+
+Fixed in ndmonlib 17a5fe0 (62B gives the length 73B set) and 8372677 (0B and 70B leave the scratch
+file open; that the ND-500 side does the same is an inference), nd100x 852a816. With them, in the
+shell and on lane 2:
+
+| Source | Printed (both lanes) | .BRF bytes, shell / lane 2 |
+|---|---|---|
+| HELLO:C (47 bytes, on the pack) | banner, `Errors: none`, `Code: 14w`, `Data: 15w`, `Chks: 121520` | 138 / 138, equal |
+| HELLO2:C `printf("hello\n")` (36 bytes) | `Code: 14w`, `Data: 7w`, `Chks: 122420` | 114 / 114, equal |
+| HELLO3:C (two functions, a loop; 129 bytes) | `Code: 46w`, `Data: 7w`, `Chks: 76156` | 266 / 266, equal |
+| HELLO4:C `main(){printf("ab");}` (23 bytes) | `Code: 14w`, `Data: 3w`, `Chks: 123157` | 102 / 102, equal |
+
+CC-BRF-100 with no arguments prints the same usage text on both lanes, and `-H HELLO3:BRF` the same
+banner, `FILE = HELLO3:BRF`, `MODULE = 1`. (Section 9's "prints nothing" no longer holds with nd100x
+8df9df9; which change made the output appear was not looked for.) The 143-byte HELLO.BRF of section
+9 came from a different source and the 62B fault above; it was not compared again.
+
+321B, with the registers E-FORTRAN-100 and COB-GEN-C00 give it (T 0, A 1, D 27B), printing nothing
+after the call:
+
+- MONQD, X 337B: the skip return, A 1, D 27B, T 0, X 337B unchanged; the program went on (120B, MON 0)
+  and SINTRAN did not halt.
+- MONQF, X an area of 100B-word buffer filled beforehand: 321B wrote 30B words at X: 0 0 0 0 75B
+  7770B and then 22B zeros; the word after them was untouched (MONQG printed them).
+
+The carve (NDInsight `mon-analysis/321B-UEAdministrator`) has UEADM read a per-user record; which
+fields words 4 and 5 are is not known, so the shell does not give these words back and 321B stays a
+stop. E-FORTRAN-100 asks 312B for 321B first (ndmonlib gives 065453B, UEADM's MCTAB entry) and then
+calls it with X 026712B.
+
+15B: the routine the earlier note names (103417B in 006-S3FS) does not read as a monitor-call worker
+(it is a JPL-called routine, and the words after its first lines read as data); not taken further.
+

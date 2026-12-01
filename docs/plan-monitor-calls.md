@@ -71,15 +71,16 @@ emulators and for native programs.
       - **ND-100 compilers against lane 2** (`docs/measurements/nd100-compilers-shell-2026-11-30.md`
         sections 7 to 9): FTN-2090I and GPM-2365B write files byte-equal with lane 2, BASIC runs a
         program, PLANC-100-C compiles AS1 with AS1.LIST and AS1.BRF byte-equal. CC-100-A starts
-        CC-COM-100 through 70B, which writes HELLO.BRF: the first 138 bytes equal lane 2's, the end
-        differs (139 bytes, lane 2 143). Open:
-        - CC-COM-100 and CC-BRF-100 print nothing in the shell (no output call at all), where lane 2
-          prints the banner and the usage text; why is not found (section 9);
-        - the end of HELLO.BRF (a 117B read of one word at the end, then 120B, 73B);
+        CC-COM-100 through 70B; with ndmonlib 8372677 (nd100x 852a816) CC-COM-100 compiles four test
+        sources with the same printed text and byte-equal .BRF files as lane 2, and CC-BRF-100 prints
+        the same usage and -H text (measurements section 10). Open:
         - MAC-1415C file assembly stops at 15B (meaning unknown);
         - NDP-COMPILER-E runs to `NDP:` (HELP, EXIT); its COMPILE was not tried;
         - PLANC-100-F00 loops on data-bank pages above its image (how SINTRAN sets them up is not found);
-        - FORTRAN-100-F02, E-FORTRAN-100 and PICASSO-COMPILER stop at 321B; FORTRAN-100-E00 loops
+        - FORTRAN-100-F02, E-FORTRAN-100 and PICASSO-COMPILER stop at 321B. Measured (section 10):
+          with T 0, A 1, D 27B it skips, keeps A D T X, and writes 30B words at X (0 0 0 0 75B 7770B,
+          then zeros). What words 4 and 5 are is not known, so it is not built yet: read the
+          selector-1 arm of UEADM (003-S3CP 066455B) for them. FORTRAN-100-E00 loops
           (header 0) and the G02 copy is broken;
         - 70B/317B commands from an ND-100 program (WHO-IS-ON, CREATE-FILE) stop by name;
         - the shell does not echo what is typed (SINTRAN echoes in each terminal mode);
