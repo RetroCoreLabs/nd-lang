@@ -1,0 +1,50 @@
+MODULE mG42D
+% 427B GetOwnProcessInfo, called twice. Each call prints: case, R (error return) or N, ERRCODE in
+% octal, the 44-byte ProcessName between > and < (filled with + before the call), and
+% ProcessNumber in octal (filled with 525252B before the call).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, pno
+BYTES : pn(0:43)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : gp
+  INTEGER : i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  FOR i IN 0:43 DO
+    43 =: pn(i)
+  ENDFOR
+  175252B =: pno
+  MONITOR_CALL(427B, pn, pno)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I2',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A2',' >')
+  OUTPUT(1,'A44',pn)
+  OUTPUT(1,'A2','< ')
+  OUTPUT(1,'O12',pno)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+gp
+rep(1)
+gp
+rep(2)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

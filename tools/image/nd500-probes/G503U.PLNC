@@ -1,0 +1,77 @@
+MODULE mG503U
+% 503B InputString on the terminal (device 1), the follow-up of G503T: there, with EchoStrat 0,
+% every call for BreakStrat 1 to 6 echoed one byte and took the error return with ERRCODE 1.
+% Here EchoStrat is the same as BreakStrat, for 0 to 7 (the ND Linker B01 reads whole lines with
+% 7 and 7). All 14 parameters, the eight table words 0. Output as G503T: "S n?", then per call the
+% number of bytes and the last byte (octal), or R and ERRCODE; one line typed per strategy.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, nr
+BYTES : bf(0:255)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rd(s)
+  INTEGER : v0, v1, v4, v5, t0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  200 =: v1
+  s =: v4
+  s =: v5
+  0 =: mr
+  0 =: mec
+  -1 =: nr
+  0 =: t0
+  MONITOR_CALL(503B, v0, v1, nr, bf, v4, v5, t0, t0, t0, t0, t0, t0, t0, t0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : strat(s)
+  INTEGER : k, lb
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','S')
+  OUTPUT(1,'I2',s)
+  OUTPUT(1,'A1','?')
+  1 =: k
+  DO
+  WHILE k <= 120
+    rd(s)
+    IF mr = 1 THEN
+      OUTPUT(1,'A3',' R ')
+      OUTPUT(1,'O6',mec)
+      200 =: k
+    ELSE
+      OUTPUT(1,'A1',' ')
+      OUTPUT(1,'I3',nr)
+      OUTPUT(1,'A1',':')
+      -1 =: lb
+      IF nr > 0 THEN
+        bf(nr-1) =: lb
+        OUTPUT(1,'O3',lb)
+      ENDIF
+      IF lb = 13 THEN
+        200 =: k
+      ELSE
+        k+1 =: k
+      ENDIF
+    ENDIF
+  ENDDO
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','E')
+  OUTPUT(1,'I2',s)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+strat(0)
+strat(1)
+strat(2)
+strat(3)
+strat(4)
+strat(5)
+strat(6)
+strat(7)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

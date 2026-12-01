@@ -1,0 +1,80 @@
+MODULE mG220
+% 220B DirectOpen from a PLANC-500 program of a public user (LANE2); the manual says it is the
+% same as 50B OpenFile for public users. The NOTIS-DS servers stop there in nd500x. Cases, each
+% printed as case, N or R, ERRCODE (octal), FileNumber (octal), file closed after each:
+%   1 G503D:DATA access 1      2 G503D:DATA access 0      3 NOSUCHX:DATA access 1
+%   4 TERMINAL:SYMB access 2   5 G503D:DATA access 1 by 50B (to compare)
+%   6 G503D:DATA access 1 by 220B, then 7 the same again before a close
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER) : dop(acc, which)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  -1 =: fno
+  IF which = 1 THEN
+    MONITOR_CALL(220B, v0, v1, 'G503D''', 'DATA''')
+  ELSIF which = 2 THEN
+    MONITOR_CALL(220B, v0, v1, 'NOSUCHX''', 'DATA''')
+  ELSIF which = 3 THEN
+    MONITOR_CALL(220B, v0, v1, 'TERMINAL''', 'SYMB''')
+  ELSE
+    MONITOR_CALL(50B, v0, v1, 'G503D''', 'DATA''')
+  ENDIF
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : cl(f)
+  INTEGER : v0
+  f =: v0
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'I2',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fno)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INTEGER : keep
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+dop(1, 1)
+rep(1)
+cl(fno)
+dop(0, 1)
+rep(2)
+cl(fno)
+dop(1, 2)
+rep(3)
+dop(2, 3)
+rep(4)
+cl(fno)
+dop(1, 4)
+rep(5)
+cl(fno)
+dop(1, 1)
+rep(6)
+fno =: keep
+dop(1, 1)
+rep(7)
+cl(fno)
+cl(keep)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

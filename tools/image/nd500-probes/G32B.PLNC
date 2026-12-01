@@ -1,0 +1,47 @@
+MODULE mG32B
+% 327B FileSystemFunction function 2 on numbers that are no open file, from a PLANC-500 program:
+% 6 (SUPER of N500-KJEMI calls it on 6 when started without its ND-500 Monitor macro, which
+% opens the FORTRAN units first), 7, 0 and 110B. BlockSize set to -7 before each call. Prints per
+% case: the number, N or R, ERRCODE (octal), BlockSize (octal).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, bs
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : fs(f)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  2 =: v0
+  f =: v1
+  -7 =: bs
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(327B, v0, v1, bs)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : one(f)
+  fs(f)
+  OUTPUT(1,'O6',f)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',bs)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+one(6)
+one(7)
+one(0)
+one(110B)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

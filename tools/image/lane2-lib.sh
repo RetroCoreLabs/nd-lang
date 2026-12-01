@@ -59,6 +59,10 @@ lane2_boot_login() {
     printf '\n==== boot ====\n' >> "$T"
     ses start "$OUT" 14400 >> "$T" || die "the emulator did not start"
     ses expect "$OUT" "SINTRAN III RUNNING" 180 || { ses all "$OUT" >> "$T"; ses stop "$OUT" >> "$T"; die "no SINTRAN III RUNNING in 180 s (see $T)"; }
+    # The MTAD server prints the last boot message of this pack some seconds after SINTRAN III
+    # RUNNING. On a busy host it came after the log in's @, so the wait for a screen ending in @
+    # failed (no log in as SYSTEM, 2026-12-01). Wait for it; a pack without it goes on after 60 s.
+    ses expect "$OUT" "MTAD server initiated" 60 || note "no MTAD server message within 60 s"
     ses quiet "$OUT" 3 60
     ses all "$OUT" >> "$T"
     n=0; ok=0
