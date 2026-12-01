@@ -102,7 +102,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 - [ ] E1 `ndlink_unit` on Windows (F5).
 - [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
-- [ ] E3 nd500x file calls as SINTRAN III (G7, its repository): T1905, T1907.
 - [ ] E4 nd500-as faults C3, C5, C6, C7 (D19, pcc-nd500).
 - [ ] E5 nd500x's own instruction test file (`test/nd500-conformance.json`) and RetroCore's generator have drifted: a
       full regeneration differs in 6 float divide-by-zero cases (generator wrong by 6.5.1) and drops 15,929 cases that

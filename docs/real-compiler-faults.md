@@ -924,10 +924,10 @@ The compiler is not at fault here: PLANC-500 G writes the same object for both p
 `#FILO` and `#CLFI` (`BUGS.md` B10 part 2). Not verified: which handler of ndmonlib answers.
 
 ### 6.1 FILESIZE after random writes
-- `ch19/T1905`: a file of one page made by `CreateFile`, two random writes of a 16-byte record (record 2, then record 0), then `FILESIZE(f)`. **SINTRAN III:** 1040. **nd500x:** 2048. Ours (the real object, run on nd500x): 2048. Not measured: why SINTRAN III gives 1040.
+- `ch19/T1905`: a file of one page made by `CreateFile`, two random writes of a 16-byte record (record 2, then record 0), then `FILESIZE(f)`. **SINTRAN III:** 1040. **nd500x:** 2048. Ours (the real object, run on nd500x): 2048; 1040 since ndmonlib 049fd15. Not measured: why SINTRAN III gives 1040.
 
 ### 6.2 CLOSE of a file number that was never opened
-- `ch19/T1907`: `CLOSE(77)`. **SINTRAN III:** no error, the program goes on. **nd500x:** the `ON ROUTINEERROR` handler runs with code 90. Ours: as nd500x. Not measured: what the monitor manual says.
+- `ch19/T1907`: `CLOSE(77)`. **SINTRAN III:** no error, the program goes on. **nd500x:** the `ON ROUTINEERROR` handler runs with code 90. Ours: as nd500x until ndmonlib 67a0037 (nd500x eedc750), since then no error, as SINTRAN III. Not measured: what the monitor manual says.
 
 ### 6.3 What the PLANC-LIB file routines do that nobody wrote down (read from the code, 2026-10-20)
 Read with `nd500-dis` from the real domain; ours copies each (`runtime/planc_filelib.c`, probes `tests/oracle/filelib/H01` to `H09` equal on nd500x and the host; `docs/measurements/file-routines-host-2026-10-20.md`).

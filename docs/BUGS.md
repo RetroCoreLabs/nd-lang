@@ -543,8 +543,7 @@ of the real routines (read with `nd500-dis` from the linked domains of FI01, FI0
 monitor calls 50B, 43B, 62B, 76B, 120B and 117B straight into ndmonlib (`planc_mon_direct`); the refusal in
 `src/driver/planc.c` is removed. Nine programs, `tests/oracle/filelib/H01` to `H09`, print the same text on nd500x
 and on the host and are in `e2e_host` (`H08`, `H09` in `e2e_nd500` too; part 4 says why not the others); the tutorial programs `ch19/T1901` to `T1904` pass natively.
-`T1907` prints on the host what nd500x prints (code 90) and stays on `tests/tutorial/HOST-OPEN` and
-`tests/tutorial/OPEN` because the tutorial `.out` is SINTRAN III's (part 2). `T1905` passes on both since ndmonlib
+`T1907` passes on the host and on nd500x (part 2: 43B of a number never opened returns normally since ndmonlib 67a0037). `T1905` passes on both since ndmonlib
 049fd15 (part 2). The formatted `OUTPUT(f,'A',...)` and
 `INPUT(f,'A40',...)` with a file number in a variable are in T1901 to T1904 and match on the host.
 
@@ -557,7 +556,11 @@ print the same on both. These two do not:
 | program | nd500x (lane 1) | SINTRAN III (lane 2) |
 |---|---|---|
 | `T1905`: `FILESIZE` of a file made by `CreateFile` with one page, after two random writes (the last at byte 1024, 16 bytes) | 2048; **1040 since ndmonlib 049fd15** (a file 221B makes holds 0 bytes, ndmonlib BUGS.md M23; nd-lang tests/moncall M221 case 03) | 1040 |
-| `T1907`: `CLOSE` of file number 77, which was never opened | the handler runs, code 90 | no error, the program goes on |
+| `T1907`: `CLOSE` of file number 77, which was never opened | the handler runs, code 90; **no error since ndmonlib 67a0037** (nd500x eedc750, ndmonlib BUGS.md M15) | no error, the program goes on |
+
+**Both closed:** T1905 since ndmonlib 049fd15, T1907 since ndmonlib 67a0037 (43B returns normally for a file
+not open, as SINTRAN III); `tutorial_nd500` passed T1907 against its SINTRAN III `.out` on 2026-12-01 and the
+line left `tests/tutorial/OPEN`. The text below is the history.
 
 The `.out` files of these two hold the SINTRAN III text. The real compiler's object (NRF) is the same
 on both lanes for both programs (`lane2-probes.sh`: "NRF=same"), so the difference is in the monitor
