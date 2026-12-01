@@ -167,10 +167,12 @@ static void test_registry(void)
      * 75B GetStartByte, 104B SuspendProgram, 214B GetUserName and 217B GetAllFileIndexes went
      * from not implemented to in progress; 263B GetDeviceType from in progress to validated.
      * 0dbb05f to cd08ce0: 334B GetErrorMessage and 400B ErrorReturn from not implemented to
-     * validated. Counted from the registry (src/core/mon_registry.c of external/ndmonlib). */
+     * validated. Counted from the registry (src/core/mon_registry.c of external/ndmonlib).
+     * ndmonlib b55229d: 220B DirectOpen from not implemented to in progress (for a public user
+     * it runs the 50B path, as SINTRAN III answered nd-lang probe G220 on lane 2). */
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 50);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 25);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 159);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 26);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 158);
 }
 
 /* An integer in, an integer out. */
