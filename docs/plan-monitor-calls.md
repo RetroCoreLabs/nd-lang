@@ -149,6 +149,15 @@ emulators and for native programs.
       | NOTIS-ID-B06N (HD00_imaged.img DOMAIN-USER) | start | **513B XMSGCallB** at once: XMSG, on hold. The ID-*SERVER-B03 domains beside it are servers of the same family (inference from the names) and were not started |
       | ADA-LILO-A00 | start | no lookup fault in nd500x (Claude 2026-11-30). (LED-B03 needs the pack's SYSTEM DESCRIPTION-FILE:DESC, md5 f5764200...; the private root of 2026-12-01 had it.) ADA-LILO-A00 is no domain name: the DESC of floppy 10745A00-XX-01D names the domain LINK-LOAD-ADA, whose segment files ADA-LILO-A00:PSEG/DSEG/LINK are 0 bytes on that floppy; ADA-LILO-COPY on floppy 02D is the same program (inference from the names, not checked) |
 
+      503B (Claude 2026-12-01, `docs/measurements/moncall-503b-130b-2026-12-01.md`, ndmonlib 8b8a810, nd500x
+      c8a8f44): the MAC table that stood in for the system tables 3 to 6 and the CR guard are gone; strategies
+      3 to 6 stop by name (their measurement on the terminal: probe G503T, `lane2-commands.sh`); a file open for
+      sequential write gives 127B as on lane 2. Open: 503B on a file open for reading (the linker's LINKER:INIT)
+      not measured. The second TERMINAL number 130B: 2B and 45B act on the terminal, 120B gives 174B, after
+      43B 2B gives 123B and 45B 2 (probe G5TN); 1B and 117B on it in probe G5TI; not built (50B still stops).
+      The shell echoed a typed-ahead command without its first bytes (`@XIT`, `@ILES`); the line itself ran
+      whole. Fixed in nd500x 8c276a0 (test shell_typeahead).
+
       Calls taken by other work and not done here: 50B, 143B, 221B, 100B, 151B, 267B, 330B, 44B, 214B (batch 5),
       312B, 0B, 262B, 16B (ND-100). None of the compilers above stopped at one of them.
 

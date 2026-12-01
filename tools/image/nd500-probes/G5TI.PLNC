@@ -1,0 +1,97 @@
+MODULE mG5TI
+% 1B InByte and 117B ReadFromFile on the second TERMINAL file number (130B on lane 2, G5T2).
+% 1: 50B TERMINAL access 2 (file 1); 2: again (n2), value the file number;
+% "B?" then 1B on n2 (lane 2 types Q and RETURN), value the byte; then 1B on 1 for the RETURN;
+% "K?" then 117B on n2, 5 bytes, BlockNo -1 (lane 2 types ABCDE and RETURN), value NoOfBytes,
+% then the 5 bytes in octal.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, val, n2
+BYTES : crlf(0:1)
+BYTES : hb(0:7)
+ROUTINE VOID,VOID : clr
+  0 =: mr
+  0 =: mec
+  -1 =: val
+ENDROUTINE
+ROUTINE VOID,VOID : op
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  2 =: v1
+  clr
+  MONITOR_CALL(50B, v0, v1, 'TERMINAL''', 'SYMB''')
+  v0 =: val
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : ib(f)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  -1 =: v1
+  clr
+  MONITOR_CALL(1B, v0, v1)
+  v1 =: val
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rb(f)
+  INTEGER : v0, v1, v3, v4
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  0 =: v1
+  -1 =: v3
+  5 =: v4
+  clr
+  MONITOR_CALL(117B, v0, v1, hb, v3, v4)
+  v4 =: val
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : rep(c, v)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I2',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INTEGER : i, b
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+FOR i IN 0:7 DO
+  0 =: hb(i)
+ENDFOR
+op
+rep(1, val)
+op
+val =: n2
+rep(2, val)
+OUTPUT(1,'A2','B?')
+ib(n2)
+rep(3, val)
+ib(1)
+rep(4, val)
+OUTPUT(1,'A2','K?')
+rb(n2)
+rep(5, val)
+FOR i IN 0:4 DO
+  hb(i) =: b
+  OUTPUT(1,'O4',b)
+ENDFOR
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

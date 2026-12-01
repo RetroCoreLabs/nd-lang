@@ -1,0 +1,97 @@
+MODULE mG503
+% 503B InputString on a file: which bytes end a read for break strategies 1 to 6 (3 to 6 are
+% the system tables the manual does not list). The file G503D:DATA holds the bytes 1 to 127 in
+% order. For each strategy the file is opened (access 0), then 503B is called with MaxNo 200 and
+% EchoStrat 0 until an error return or 140 calls. Each call prints the number of bytes read and
+% the last byte read (octal); an error return prints R and ERRCODE. Then 43B closes the file.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, nr
+BYTES : bf(0:255)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : op
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  0 =: v1
+  0 =: mr
+  0 =: mec
+  -1 =: fno
+  MONITOR_CALL(50B, v0, v1, 'G503D''', 'DATA''')
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : cl(f)
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rd(s)
+  INTEGER : v0, v1, v4, v5
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  200 =: v1
+  s =: v4
+  0 =: v5
+  0 =: mr
+  0 =: mec
+  -1 =: nr
+  MONITOR_CALL(503B, v0, v1, nr, bf, v4, v5)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : strat(s)
+  INTEGER : k, lb
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','S')
+  OUTPUT(1,'I2',s)
+  op
+  IF mr = 1 THEN
+    OUTPUT(1,'A6',' OPEN ')
+    OUTPUT(1,'O6',mec)
+  ELSE
+    1 =: k
+    DO
+    WHILE k <= 140
+      rd(s)
+      IF mr = 1 THEN
+        OUTPUT(1,'A3',' R ')
+        OUTPUT(1,'O6',mec)
+        OUTPUT(1,'A1',' ')
+        OUTPUT(1,'I4',nr)
+        200 =: k
+      ELSE
+        OUTPUT(1,'A1',' ')
+        OUTPUT(1,'I3',nr)
+        OUTPUT(1,'A1',':')
+        IF nr > 0 THEN
+          bf(nr-1) =: lb
+          OUTPUT(1,'O3',lb)
+        ENDIF
+        k+1 =: k
+      ENDIF
+    ENDDO
+    cl(fno)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+strat(1)
+strat(2)
+strat(3)
+strat(4)
+strat(5)
+strat(6)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

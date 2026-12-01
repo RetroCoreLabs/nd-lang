@@ -1,0 +1,131 @@
+MODULE mG5TN
+% What the calls that take a file number answer for the second TERMINAL file number (130B,
+% G5T2). Each case prints: case, R or N, ERRCODE, then one value (octal).
+% 1: 50B TERMINAL access 2 (file 1), 2: again (n2, 130B on lane 2), value the file number;
+% 3: 2B OutByte 'X' on n2; 4: 2B 'Y' on 1; 5: 45B GetTypeRing on n2, value TypeRing, then
+% 6: its Status, 7: its SintranFileNumber; 8 to 10: 45B on 1 the same;
+% 11: 120B WriteToFile n2, 5 bytes HELLO, BlockNo -1, value NoOfBytes after the call;
+% 12: 43B CloseFile n2; 13: 2B 'Z' on n2 after the close; 14: 45B on n2 after the close.
+% 1B and 117B on n2 read the terminal and are not in this probe (probes that read the terminal
+% are not run on lane 2).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, val, n2, tr, st, sf
+BYTES : crlf(0:1)
+BYTES : hb(0:7)
+ROUTINE VOID,VOID : clr
+  0 =: mr
+  0 =: mec
+  -1 =: val
+ENDROUTINE
+ROUTINE VOID,VOID : op
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  2 =: v1
+  clr
+  MONITOR_CALL(50B, v0, v1, 'TERMINAL''', 'SYMB''')
+  v0 =: val
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : ob(f, c)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  c =: v1
+  clr
+  MONITOR_CALL(2B, v0, v1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : tg(f)
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  clr
+  -1 =: tr
+  -1 =: st
+  -1 =: sf
+  MONITOR_CALL(45B, v0, tr, st, sf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : wb(f)
+  INTEGER : v0, v1, v3, v4
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  0 =: v1
+  -1 =: v3
+  5 =: v4
+  clr
+  MONITOR_CALL(120B, v0, v1, hb, v3, v4)
+  v4 =: val
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : cl(f)
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  clr
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : rep(c, v)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I2',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+72 =: hb(0)
+69 =: hb(1)
+76 =: hb(2)
+76 =: hb(3)
+79 =: hb(4)
+op
+rep(1, val)
+op
+val =: n2
+rep(2, val)
+ob(n2, 88)
+rep(3, 0)
+ob(1, 89)
+rep(4, 0)
+tg(n2)
+rep(5, tr)
+rep(6, st)
+rep(7, sf)
+tg(1)
+rep(8, tr)
+rep(9, st)
+rep(10, sf)
+wb(n2)
+rep(11, val)
+cl(n2)
+rep(12, 0)
+ob(n2, 90)
+rep(13, 0)
+tg(n2)
+rep(14, tr)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
