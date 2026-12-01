@@ -8,7 +8,6 @@ STEP blocksize 101
 STEP blocksize 1
 STEP blocksize 3
 STEP blocksize 100000
-  code  124
 STEP out rec -1
 STEP filesize
     1050

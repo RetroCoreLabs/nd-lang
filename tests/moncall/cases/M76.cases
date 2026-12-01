@@ -18,3 +18,14 @@
 7  both  777B  1000B   # a number with no file
 8  both  -1    1000B   # a negative number
 9  both  100B  1000B   # back to 512
+# The largest size taken. nd-lang tests/host H04 gives 100000 BLOCKSIZE; 65535 and 131071 are odd.
+10 500   100B  100000      # 100000 (H04)
+11 500   100B  65535       # 65535, odd
+12 500   100B  65536       # 65536
+13 500   100B  131070      # 131070, 2 x 177777B
+14 500   100B  131071      # 131071, odd
+15 500   100B  131072      # 131072
+16 500   100B  4000000B    # 1048576
+17 500   100B  17777777776B  # 2147483646, the largest even INTEGER
+18 100   100B  177777B     # 177777B words, the largest the ND-100 form can give
+19 both  100B  1000B       # back to 512

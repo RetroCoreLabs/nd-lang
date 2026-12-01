@@ -163,9 +163,13 @@ static void test_registry(void)
      * mon_config_set_domain; the host runtime names none, so on the host the call stops the
      * program by name ("the front end has set no running domain") and never gives a made-up
      * answer. */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 47);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 20);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 167);
+    /* ndmonlib c2bce3f to 0dbb05f, each measured on lane 2: 7B ReadBlock, 10B WriteBlock,
+     * 75B GetStartByte, 104B SuspendProgram, 214B GetUserName and 217B GetAllFileIndexes went
+     * from not implemented to in progress; 263B GetDeviceType from in progress to validated.
+     * Counted from the registry (src/core/mon_registry.c of external/ndmonlib). */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 48);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 25);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 161);
 }
 
 /* An integer in, an integer out. */
@@ -553,9 +557,37 @@ static void test_refused(void)
     op[5] = CELL(5);
     planc_st4(CELL(0), 1u);
 
-    MUST_STOP(monitor_call(140u, 5u, op)); /* 214B GetUserName              */
+    {
+        /* #MON_P's shape for 214B is 17, "ASSS" (MP 0681): an array (address, lowest and
+         * highest index: three words of the list), three single values, then a text
+         * (three words) when the value of the fourth parameter is not 0 (MP 069D). That
+         * is the five-parameter form; ndmonlib gets five arguments. */
+        uint32_t d[9];
+        put_text("A", 1u);
+        planc_st4(CELL(20), 0u);
+        planc_st4(CELL(21), 0u);
+        planc_st4(CELL(22), 1u);
+        d[0] = CELL(30); /* the array: four bytes from CELL(30) */
+        d[1] = 0u;
+        d[2] = 3u;
+        d[3] = CELL(20);
+        d[4] = CELL(21);
+        d[5] = CELL(22); /* not 0: a text follows */
+        d[6] = TEXT;     /* the text: one byte    */
+        d[7] = 0u;
+        d[8] = 0u;
+        MUST_STOP(monitor_call(140u, 9u, d)); /* 214B GetUserName              */
+    }
     CHECK(strstr(stopped, "214B") != NULL);
-    CHECK(strstr(stopped, "stub") != NULL); /* not implemented since ndmonlib 430df6d (its M3) */
+    /* in progress since ndmonlib 5f1b694: only the three-argument form is measured; the
+     * five-parameter form stops by name (SINTRAN III gave 21B, not understood). #MON_P
+     * hands ndmonlib four arguments for it (the array, three values; the text is taken
+     * into the frame), so the message says "4 arguments". */
+    if (strstr(stopped, "only the three-argument form is measured") == NULL)
+    {
+        printf("214B stopped with: %s\n", stopped);
+    }
+    CHECK(strstr(stopped, "only the three-argument form is measured") != NULL);
 
     MUST_STOP(monitor_call(183u, 3u, op)); /* 267B TimeOut: a stub         */
     CHECK(strstr(stopped, "267B") != NULL);

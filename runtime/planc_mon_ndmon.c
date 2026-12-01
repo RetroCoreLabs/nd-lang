@@ -727,14 +727,14 @@ static const char *cannot_supply(uint32_t number)
  * Taken off with ndmonlib e6c1877: 122B, which answers from the device lists SINTRAN III
  * gave on the lane-2 pack and stops by name outside them (ndmonlib BUGS.md M2; probes MC28,
  * MC32, docs/measurements/moncalls-m8-2026-11-30.md); its test is test_settled_m8.
+ * Taken off with ndmonlib 5f1b694: 214B GetUserName, whose three-argument form names a user
+ * as SINTRAN III did on lane 2 (from the root's USERS.JSON); every other form, and a second
+ * call in one program, stop by name inside ndmonlib (test_refused checks five arguments).
  * The tests of test_refused make each call below and check it is refused by name. */
 static const char *not_settled(uint32_t number)
 {
     switch (number)
     {
-    case 140: /* 214B GetUserName */
-        return "no form of the call from a PLANC-500 program named a user under SINTRAN "
-               "III (probes MC22 to MC25; ndmonlib BUGS.md M3)";
     default:
         return NULL;
     }

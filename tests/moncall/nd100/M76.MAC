@@ -245,6 +245,38 @@ C08,    LDA     (123456
         STA I   (RC1
         SAA     71
         JPL I   (REP
+        JMP     C09
+)FILL
+% ---- case 18: 177777B words, the largest the ND-100 form can give
+C09,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
+        LDA     (177777
+        MON     76
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     70
+        JPL I   (REP
+        JMP     C10
+)FILL
+% ---- case 19: back to 512
+C10,    LDA     (123456
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDT     (100
+        LDA     (1000
+        MON     76
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        STA I   (RC1
+        SAA     71
+        JPL I   (REP
         JMP     CEND
 )FILL
 CEND,   MON     0

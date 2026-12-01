@@ -294,8 +294,15 @@ static void test_escape(void)
  * 430df6d, BUGS.md M7 there; tests/host/test_mon_binding.c test_counts_waiting holds it.) */
 static void test_stubs_stop(void)
 {
+    /* 104B SuspendProgram with 50 basic time units waits a second and returns, as SINTRAN III
+     * did (probe G104, ndmonlib 70e0f63); unit type 0 stopped the program there (ERROR 12
+     * ILLEGAL TIME PARAMETER), which ndmonlib does not model and stops by name. */
     planc_st4(PARAM(0), 50u);
     planc_st4(PARAM(1), 1u);
+    call(planc_p_MN104, 0u);
+    CHECK(planc_k == 0);
+    planc_st4(PARAM(0), 1u);
+    planc_st4(PARAM(1), 0u);
     MUST_STOP(call(planc_p_MN104, 0u));
 }
 

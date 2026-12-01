@@ -598,6 +598,15 @@ both machines (a fault of the library, `docs/real-compiler-faults.md` 6.3); the 
 nd500x and the host because the bytes before the array differ. (5) ndmonlib's 54B DeleteFile builds the host path from the name alone (`mon_build_host_path`, current directory), while OpenFile and CreateFile put the file under the SINTRAN root and user: on the host `GUEST/NAME:TYPE` finds a file made by CreateFile, on nd500x nothing does (code 46). This is why `H01` to `H07` run twice only on the host (ndmonlib is not this repository's; not changed). (6) Everything under part 3 "still not known" is
 still not known; the host copies nd500x, so it gives the same answers as nd500x and not SINTRAN III's.
 
+**Part 5: `filelib/H04` on lane 2, 2026-12-01** (two boots, the same text both times; user LANE2, so the
+`GUEST/H04DATA:DATA` delete finds nothing on either lane). `100000 BLOCKSIZE` gives no error under SINTRAN III,
+as tests/moncall M76 case 10 measured (76B takes even sizes up to 131070 bytes; ndmonlib 689d6eb and 0dbb05f).
+H04.out held `code  124` (174B) there, nd500x's answer before 689d6eb; that line is gone. **Open:** before it,
+SINTRAN III gave `code  516` (1004B) for the random OUTPUT of 1 byte to record 1 and of 5 bytes to record 2,
+with `n` 2 after each, and `FILESIZE` 40 at the end; nd500x and the host write both and print 1, 5 and 1050.
+The rest of H04.out is still nd500x's text. Not measured: which monitor call gives 1004B (120B on a file
+CreateFile made with one page, opened `WX`, is the guess and is not checked).
+
 ## B11 - `FOR i IN 0:-5 DO` on PLANC-100 F: the last of four messages is missing (found 2026-11-22)
 
 Probe `tests/oracle100-fe/ZF5`. The real compiler reads `:-` as one symbol and gives
@@ -2089,10 +2098,13 @@ references from its link information. No test is red for N14 any more.
   2026-10-12 on three probes (`tests/ndlink/sintran`) and again 2026-10-14 on the linked
   probes of `tests/oracle` (`tools/image/lane2-probes.sh`, `tools/image/dom-diff-kind.py`;
   the count is in `docs/measurements/lane2-2026-10-14.md`), all under SINTRAN III VSX/500 L
-  booted on the nd100x emulator with its ND-5000. The tests that compare with domains made under nd500x (`tests/ndlink/whole`, `order`,
-  `chat`, the domains of `tests/bytes`) set nd500x's 2 and 3 (`LIT_ND500X_TABLE_SEGMENT`,
+  booted on the nd100x emulator with its ND-5000. The tests that compare with domains made under nd500x before nd500x 57f6143 (`order`,
+  `chat`, the domains of `tests/bytes`, `TRAP2.DOM`, `LEX46.DOM`) set the old nd500x's 2 and 3 (`LIT_ND500X_TABLE_SEGMENT`,
   `NDL_ND500X_FILE_SEGMENT`; `--table-segment 2 --file-segment 3`); the links of
-  `tests/ndlink/sintran` use the default and so hold it.
+  `tests/ndlink/sintran` use the default and so hold it. Since nd500x 57f6143 (422B and
+  412B pick segments as SINTRAN III) nd500x gives the linker 0 and 1 too; `tests/ndlink/whole`
+  was made again with it on 2026-12-01 and uses the default
+  (`docs/measurements/realnrf-segments-2026-12-01.md`).
 - **The size of the linker's table segment** was not read; B01 stops with error 452H when
   it is full, `ndlink` does not.
 - **A second domain opened in the same run of the real linker**: whether the table memory

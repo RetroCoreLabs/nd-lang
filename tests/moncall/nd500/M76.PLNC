@@ -65,6 +65,33 @@ rep(8)
 % case 09: back to 512
 mcall(100B, 1000B)
 rep(9)
+% case 10: 100000 (H04)
+mcall(100B, 303240B)
+rep(10)
+% case 11: 65535, odd
+mcall(100B, 177777B)
+rep(11)
+% case 12: 65536
+mcall(100B, 200000B)
+rep(12)
+% case 13: 131070, 2 x 177777B
+mcall(100B, 377776B)
+rep(13)
+% case 14: 131071, odd
+mcall(100B, 377777B)
+rep(14)
+% case 15: 131072
+mcall(100B, 400000B)
+rep(15)
+% case 16: 1048576
+mcall(100B, 4000000B)
+rep(16)
+% case 17: 2147483646, the largest even INTEGER
+mcall(100B, 17777777776B)
+rep(17)
+% case 19: back to 512
+mcall(100B, 1000B)
+rep(19)
 MONITOR_CALL(0B)
 ENDROUTINE
 ENDMODULE

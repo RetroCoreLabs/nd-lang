@@ -151,7 +151,11 @@ def plnc_octal(v):
 
 def gen_nd500(octal, where, data, cases):
     blk = data["calling"].get("nd500")
-    need(blk and blk.get("available", True), where, "calling.nd500 not available")
+    # available: false in ndmonlib means no GENERATED entry for this CPU; a block that still
+    # gives its params (221B: the ND-500 entry is written by hand) describes how the call is
+    # made, which is all a probe needs. A block without params has no form to probe.
+    need(blk and (blk.get("available", True) or blk.get("params")), where,
+         "calling.nd500 not available")
     params = sorted(blk["params"], key=lambda p: p["index"])
     names = [p["name"] for p in data["parameters"]]
     for i, p in enumerate(params):
@@ -422,7 +426,8 @@ PCN,    0
 
 def gen_nd100(octal, where, data, cases):
     blk = data["calling"].get("nd100")
-    need(blk and blk.get("available", True), where, "calling.nd100 not available")
+    need(blk and (blk.get("available", True) or blk.get("params")), where,
+         "calling.nd100 not available")   # as gen_nd500
     need(int(octal, 8) < 0o400, where, "MON numbers from 400B have no ND-100 form")
     list_reg = blk.get("list_reg")
     need(list_reg in (None, "A", "D", "T", "X"), f"{where} calling.nd100", f"list_reg {list_reg} is not known to gen-probes.py")
