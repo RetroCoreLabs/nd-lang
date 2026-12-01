@@ -1,0 +1,37 @@
+MODULE mGIO1
+% Terminal output of PLANC-500: one line with $ (CR LF); a text without CR LF followed by
+% more text; a long line of 150 bytes; bytes sent with 2B OutByte: a bare LF, a bare CR, a
+% CR LF; and a last text without CR LF before the program ends. Each OUTPUT prints its
+% out-value (bytes moved) on the next line.
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, k, mr, mec
+BYTES : long(0:149)
+ROUTINE VOID,VOID (INTEGER) : ob(c)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  c =: v1
+  MONITOR_CALL(2B, v0, v1)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  0 =: mr
+  OUTPUT(1,'A','ONE LINE$') =: n
+  OUTPUT(1,'A','N') ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','NO END') =: n
+  OUTPUT(1,'A','|NEXT$')
+  OUTPUT(1,'A','N') ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  FOR k IN 0:149 DO
+    65 + (k MOD 26) =: long(k)
+  ENDFOR
+  OUTPUT(1,'A',long) =: n
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A','N') ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  ob(76) ; ob(10) ; ob(67) ; ob(13) ; ob(88) ; ob(13) ; ob(10)
+  OUTPUT(1,'A','OB') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I4',mec) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','LAST NO END')
+ENDROUTINE
+ENDMODULE

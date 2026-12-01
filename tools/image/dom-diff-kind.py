@@ -4,8 +4,10 @@
 # whether every byte that differs is one of the two differences already measured
 # (docs/ndlink/link-information-format.md section 7, BUGS.md N14):
 #
-#   LINKLOCK   bytes 0 to 3 of the file: 0 under nd500x, a new number for every link under
-#              SINTRAN III.
+#   LINKLOCK   bytes 0 to 3 of the file: a new number for every link ("a random link lock is
+#              assigned", ND-860289-2). Under nd500x it was 0 until ndmonlib d8e2242 made 11B
+#              count from the system start; since then it is small but not 0 (0001H for GIO1,
+#              2026-12-01), so any value there is this kind.
 #   SEGMENT    in the link information (file 202000H up to the program at 402000H): the top
 #              byte of an address in the linker's own address space - 18H (segment 3, the
 #              domain file) and 10H (segment 2, the linker's table) under nd500x, 08H and 00H
@@ -39,7 +41,7 @@ def main():
         x, y = a[o], b[o]
         if x == y:
             continue
-        if o < 4 and x == 0:
+        if o < 4:
             known += 1
         elif LINK_AT <= o < PROGRAM_AT and (x, y) in ((0x18, 0x08), (0x10, 0x00)):
             known += 1

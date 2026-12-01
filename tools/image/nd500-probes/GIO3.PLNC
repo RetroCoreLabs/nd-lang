@@ -1,0 +1,71 @@
+MODULE mGIO3
+% Line ends written with 2B OutByte and read back with PLANC-500 INPUT 'A'.
+% OPEN 'W' of the quoted name "GIO3-D" (created); 2B writes: A B CR LF, C D LF, E F CR,
+% G H CR LF, 60 bytes 0123456789 repeated then CR LF, I J (no line end); CLOSE.
+% OPEN 'R'; INPUT(f,'A80',buf) until an error return, at most 12 times: each prints the
+% out-value and the 80 bytes between [ and ] (unread places stay '.'); then the error code,
+% and one more INPUT past the end; CLOSE.
+INTEGER ARRAY : stack(0:400)
+INTEGER : f, mr, mec, n, k, stop
+BYTES : buf(0:79)
+ROUTINE VOID,VOID (INTEGER) : ob(c)
+  INTEGER : v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  c =: v1
+  MONITOR_CALL(2B, f, v1)
+ENDROUTINE
+ROUTINE VOID,VOID : rd
+  INTEGER : i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  -1 =: n
+  FOR i IN 0:79 DO
+    46 =: buf(i)
+  ENDFOR
+  INPUT(f,'A80',buf) =: n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','ERR') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  0 =: mr
+  OPEN(f,'W','"GIO3-D"','DATA')
+  ob(65) ; ob(66) ; ob(13) ; ob(10)
+  ob(67) ; ob(68) ; ob(10)
+  ob(69) ; ob(70) ; ob(13)
+  ob(71) ; ob(72) ; ob(13) ; ob(10)
+  FOR k IN 0:59 DO
+    ob(48 + (k MOD 10))
+  ENDFOR
+  ob(13) ; ob(10)
+  ob(73) ; ob(74)
+  OUTPUT(1,'A','OB') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+  OPEN(f,'R','GIO3-D','DATA')
+  0 =: stop
+  0 =: k
+  DO
+  WHILE stop = 0 AND k < 12
+    rd
+    IF mr = 1 THEN
+      OUTPUT(1,'A','END') ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+      1 =: stop
+    ELSE
+      OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' [') ; OUTPUT(1,'A',buf) ; OUTPUT(1,'A',']$')
+    ENDIF
+    k+1 =: k
+  ENDDO
+  rd
+  OUTPUT(1,'A','PAST') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+  OUTPUT(1,'A','DONE$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,64 @@
+MODULE mGIO2
+% A text file written with PLANC-500 OUTPUT and read back byte by byte with 1B InByte.
+% OPEN 'W' of the quoted name "GIO2-D" (created), five OUTPUTs: FIRST LINE$, SECOND$, the
+% integer 12345 with $, an empty line $, LAST NO END (no CR LF); CLOSE. OPEN 'R', FILESIZE,
+% then 1B until an error return: every byte in octal, 16 to a line; the error code; then
+% two more 1B past the end (flag and code each); counts of bytes, LF and CR; CLOSE.
+INTEGER ARRAY : stack(0:400)
+INTEGER : f, mr, mec, c, nb, nl, ncr, k
+INTEGER4 : sz
+ROUTINE VOID,VOID : ib
+  INTEGER : v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  -1 =: v1
+  MONITOR_CALL(1B, f, v1)
+  v1 =: c
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','ERR') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  OPEN(f,'W','"GIO2-D"','DATA')
+  OUTPUT(1,'A','OPEN W$')
+  OUTPUT(f,'A','FIRST LINE$')
+  OUTPUT(f,'A','SECOND$')
+  OUTPUT(f,'I6',12345) ; OUTPUT(f,'A','$')
+  OUTPUT(f,'A','$')
+  OUTPUT(f,'A','LAST NO END')
+  CLOSE(f)
+  OUTPUT(1,'A','CLOSED$')
+  OPEN(f,'R','GIO2-D','DATA')
+  OUTPUT(1,'A','OPEN R$')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'A','SIZE') ; OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  0 =: nb ; 0 =: nl ; 0 =: ncr
+  0 =: k
+  DO
+    ib
+  WHILE mr = 0 AND k < 300
+    OUTPUT(1,'A',' ') ; OUTPUT(1,'O3',c)
+    nb+1 =: nb
+    IF c = 10 THEN nl+1 =: nl ENDIF
+    IF c = 13 THEN ncr+1 =: ncr ENDIF
+    k+1 =: k
+    IF k MOD 16 = 0 THEN OUTPUT(1,'A','$') ENDIF
+  ENDDO
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A','END') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'A','$')
+  ib
+  OUTPUT(1,'A','PAST1') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'A','$')
+  ib
+  OUTPUT(1,'A','PAST2') ; OUTPUT(1,'I2',mr) ; OUTPUT(1,'I5',mec) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','BYTES') ; OUTPUT(1,'I5',nb)
+  OUTPUT(1,'A',' LF') ; OUTPUT(1,'I4',nl)
+  OUTPUT(1,'A',' CR') ; OUTPUT(1,'I4',ncr) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+  OUTPUT(1,'A','DONE$')
+ENDROUTINE
+ENDMODULE

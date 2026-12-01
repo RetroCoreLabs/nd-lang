@@ -5618,3 +5618,17 @@ fields (`is_typed`, `line_gone`) with NULL: a missing initializer broke the buil
 `-Werror=missing-field-initializers`. IN01 and IN02 made again with `tools/oracle/run-probes.sh`
 under nd500x 914bc63: the same `.out` as before (`0` and an empty line), so what PLANC-LIB's
 `INPUT` prints after 316B is the same as after error 3 for these two.
+
+## P15 - COBOL-85-K01: no prompt on lane 2, ILLEGAL PARAMETER on COMPILE on lane 1 (OPEN, found 2026-12-01)
+
+COBOL-85-K01 installed on a lane-2 pack with ND's COPY-DOMAIN way (nd100x
+`tools/installs/cobol-85-k01/install.py`, pack kept as `~/lane2-packs/cobol500/COBOL500.IMG`):
+`@ND COBOL` prints nothing at all, not in 300 s and not in more than 10 minutes, as SYSTEM and as a
+new user. The ND-5000 is busy in that time. Cause not known; it is in the lane-2 machine (nd100x and
+its ND-5000) or in SINTRAN's handling of this domain, not in ndmonlib (lane 2 does not use it).
+
+Lane 1 with the same files (nd500x 0146694): the compiler starts (`ND COBOL-85 Compiler - Version
+K01`), and `COMPILE CIO1,"CIO1:LIST","CIO1"` prints `ILLEGAL PARAMETER` (after the second 422B,
+`docs/measurements/moncall-422b-in-use-2026-12-01.md`); the NRF is empty. That cannot be fixed
+against lane 2 until lane 2 runs the compiler. Probe `tools/image/nd500-probes/CIO1.COB` waits for
+both. `docs/measurements/planc-cobol-io-2026-12-01.md` section 2.
