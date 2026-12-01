@@ -34,17 +34,23 @@ Counted from `mon_registry.c` and the files, not taken from the README:
 
 | | |
 |---|---|
-| handler files in `src/handlers` | 234 |
-| registrations in `mon_register_all_handlers` (21 `mon_register`, 213 `mon_register_ex`) | 234, no number twice, every one names a file that is there |
-| status `VALIDATED` | 47 |
-| status `IN_PROGRESS` | 20 |
-| status `NOT_IMPLEMENTED` (stubs) | 167 |
+| handler files in `src/handlers` | 238 |
+| registrations in `mon_register_all_handlers` (21 `mon_register`, 217 `mon_register_ex`) | 238, no number twice, every one names a file that is there |
+| status `VALIDATED` | 50 |
+| status `IN_PROGRESS` | 31 |
+| status `NOT_IMPLEMENTED` (stubs) | 157 |
 
 The library says the same when asked at run time (`mon_get_total_count`,
 `mon_count_by_status`); the unit test `tests/host/test_mon_binding.c` holds it to these four
 numbers. The README's numbers (234, 45, 17, 172) were right until ndmonlib b623bfd
 (2026-11-30), where 21B, 36B, 66B and 307B got handlers (in progress); counted again at
 de96316, and again at c2bce3f (421B GetActiveSegment from stub to in progress at a11c971).
+Counted again at f74abf0: 220B DirectOpen from stub to in progress (b55229d); four new
+handlers in progress, 15B SETUP (1db9f06), 20B WCI and 25B SetPosition (87177b5), 42B
+OpenFromBuffer (6077d9c); 65B ErrorMessage from stub to in progress (bf79280). The last five
+are built for the ND-100 form only: from an ND-500 program, which is the form the host
+runtime uses, each stops the program by name (`mon_request_halt`, "... from an ND-500 program
+was not measured"), so on the host they never give an answer.
 
 The dispatcher never calls a stub: for status `NOT_IMPLEMENTED` it sets K through the callback,
 sets `break_requested` and returns (`mon_dispatch.c` 173-226).

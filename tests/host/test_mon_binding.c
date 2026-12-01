@@ -142,7 +142,7 @@ static void test_registry(void)
 {
     /* ndmonlib de96316: 21B, 36B, 66B and 307B have handlers now (in progress) - read
      * and held to SINTRAN III below (test_settled), 66B refused (test_refused). */
-    CHECK(mon_get_total_count() == 234);
+    CHECK(mon_get_total_count() == 238);
     /* ndmonlib 430df6d: 214B GetUserName and 67B OutBufferSpace went from in progress to
      * not implemented (their answers were made up: ndmonlib BUGS.md M3,
      * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md section 4). */
@@ -169,10 +169,13 @@ static void test_registry(void)
      * 0dbb05f to cd08ce0: 334B GetErrorMessage and 400B ErrorReturn from not implemented to
      * validated. Counted from the registry (src/core/mon_registry.c of external/ndmonlib).
      * ndmonlib b55229d: 220B DirectOpen from not implemented to in progress (for a public user
-     * it runs the 50B path, as SINTRAN III answered nd-lang probe G220 on lane 2). */
+     * it runs the 50B path, as SINTRAN III answered nd-lang probe G220 on lane 2).
+     * ndmonlib 1db9f06 to bf79280: 15B, 20B, 25B and 42B new and in progress, 65B from not
+     * implemented to in progress; all five stop by name from an ND-500 program, the host's
+     * form (docs/host/ndmonlib-review.md section 1). */
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 50);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 26);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 158);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 31);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 157);
 }
 
 /* An integer in, an integer out. */
@@ -806,7 +809,7 @@ static void test_start_and_stop(void)
     planc_mon_start();
     CHECK(planc_mon_state() == 1);
     mon_config_set_sintran_root(MON_TEST_ROOT);
-    CHECK(mon_get_total_count() == 234);
+    CHECK(mon_get_total_count() == 238);
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
     CHECK(planc_w1 == 0123u); /* 123B: 2B to a file not open (probe MONP4)  */
