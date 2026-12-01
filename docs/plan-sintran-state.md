@@ -287,3 +287,67 @@ has to change for threads: memory reads and writes of a call go to the calling p
 (`ctx->read_word` and friends already name the CPU), the console transport must be one per session
 (today one host standard input), and a wait (`wait_requested`) parks the call on the session instead
 of rewinding the CPU.
+
+## 8. The nd100x "glass template" checked against L07 (2026-12-01)
+
+Where it is: nd100x `template-glass/`, 78 tracked files. It is the web front end of the emulator
+(the "glass" look: windows, menus, a terminal), not a code generator and not a C header. The SINTRAN
+structures are in its debug windows, all JavaScript:
+
+- `template-glass/js/sintran-symbols.js`: the tables: fixed addresses, per-version addresses (K03,
+  L07, M06), RT description, STATU bits, segment table entry, I/O datafield head, TYPRI bits,
+  register block. The one file that holds layouts.
+- `template-glass/js/sintran.js`: the SYSEVAL system words (SYSNO, HWINFO, SINVER, REVLEV, GENDAT,
+  UNAFLAG).
+- `template-glass/js/sintran-processes.js`, `sintran-queues.js`, `sintran-devices.js`,
+  `sintran-segments.js`, `sintran-dev-names.js`, `sintran-rt-names.js`: windows that read memory
+  with those tables; no new layouts, except the terminal datafield pairing (below).
+- `template-glass/data/symbols/{K03,L07,M06}/SYMBOL-2-LIST.SYMB.TXT`: copies of the symbol lists,
+  used to name RT programs (an RT description has no name word).
+
+The source it names: NDInsight `SINTRAN/SINTRAN Structures/SINTRAN-STRUCTURES.md`, "verified from
+SYMBOL-1-LIST across K03/L07/M06". That is the same source as section 3 of this plan, so the
+template agreeing with the plan is not a second proof. Each value below was looked up by name in
+the L07 lists (NDInsight `SINTRAN/NPL-SOURCE/SYMBOLS/L07/SYMBOL-1-LIST` and `SYMBOL-2-LIST`), and
+the per-version addresses also by value. No carved code was read for this section; nothing here is
+**[V]** from bytes.
+
+Marks: **verified** = the L07 symbol list has the same name with the same value (still **[S]** in
+section 3's terms); **unverified** = no symbol found to check; **wrong** = the list says otherwise.
+
+| Structure | What the template has | Agrees with plan | Check against L07 |
+|---|---|---|---|
+| RT description | 22 words (26B), TLINK 0 .. RTDLG 25B, same names and offsets as section 3.1 | yes | verified, all 18 names and 5RTSI=26B |
+| STATU bits | BACK 0, USED 1, TSLI 2, ESCF 3, BRKF 4, SWWA 8, RTOF 9, TMOU 10, INT 12, RWAI 13, WAIT 15 (decimal bit numbers) | new (3.1 has no bits) | verified: 5BACK=0 .. 5WAIT=17B, all 11 equal |
+| Register block | P X T A D L S B in words 0..7, then a page bitmap of 8 words (words 8..15) | yes for 0..7 | 0..7 as plan [S]; bitmap length unverified (no symbol) |
+| Queue heads | RTREF 004007B, CURPR 004010B, MQUEU 004011B, BTIMQ 004012B, BEXQU 004013B | yes (3.2) | verified |
+| Other fixed words | SGMAX 004015B, RTSTA 004020B (RT table start), RTEND 004323B (end), SEGTB 004320B, SEGST 004321B, CORMB 004322B, CNVRT 004327B | new | verified |
+| System words | SYSNO 004051B, HWINFO 004052B.., SINVER 004055B, REVLEV, GENDAT 004060B..004064B, UNAFLAG 004107B (bit 15 = unavailable) | new (fits 3.7) | SYSNO, HWINF, SINVE, UNAFL verified; REVLEV/GENDAT words and all bit meanings unverified (the template cites NPL PH-P2-OPPSTART, a different revision) |
+| I/O datafield head | RESLI 0, RTRES 1, BWLIN 2, TYPRI 3, ISTAT 4, MLINK 5, MFUNC 6, HSTAT 10B, MTRAN 11B, MEMA1 15B | yes for 0..6; HSTAT/MTRAN/MEMA1 new | verified |
+| TYPRI bits | CLDV 2, NORE 3, BAD 4, TERM 5, IBDV 6, HDMA 7, FLOP 8, MT 9, M144 10, SPLI 11, ISET 12, CONC 13, RFIL 14, IOBT 15 | new | 13 verified as 5xxxx names; M144 unverified (only `M144B=12B` exists, another name). The meanings in its comments ("BAD = TAD", "IBDV = disk") have no source |
+| Terminal datafield pairs | read half DTnnR, write half 13B words later; DT01R per version | new | verified for terminal 1: DT01R=053607B, DT01W=053622B, 13B apart. "Every terminal follows in 26B steps" unverified |
+| Segment table entry | 8 words: SEGLI, PRESE, LOGAD, SEGLE, MADR, FLAG, SGSTA, BPAGL | yes (3.5) | verified |
+| L07 addresses | FBPR 023337B, LTBP 030505B, LBPR 031041B, STSIN 012117B, DT01R 053607B, LGTFPHPAGE 170223B | new | verified by value (9FBPR, 9LTBP, 9LBPR, STSIN, DT01R, LGTFP) |
+| L07 SBPRT | 0xBE73 = 137163B | new | **wrong**: SYMBOL-2-LIST has SBPRT=136163B (1000B lower) |
+
+Two faults in the template itself, besides SBPRT: `sintran-processes.js` tests the TYPRI bits
+against the ISTAT word (word 4) to name a device, while `sintran-devices.js` and the table use TYPRI
+(word 3); and it reads kernel tables through page table 7 always ("DPIT is always PIT 7", no source).
+
+### What it closes, and what it does not
+
+- Closes: the STATU bit numbers (open question 4, the numbering only; which bits a background
+  program on a terminal has is still to be read from lane 2's 27B answer); the extra datafield head
+  words HSTAT, MTRAN, MEMA1; the RT table bounds RTSTA/RTEND; the terminal read/write pairing for
+  terminal 1. All at **[S]**.
+- Does not close: the terminal datafield beyond DFLAG/ECHOT/BRKTA/BRKMA (the template has nothing at
+  negative offsets); the open-file table (nothing); CNCNT and the device count (nothing; CNCNT is
+  037350B, code, still to be read); 27B's words (nothing; the template shows the internal 22 words,
+  not 27B's 26); D after 27B. The queue heads were already in section 3.2; the template agrees.
+
+### Could ndmonlib use it instead of its own tables
+
+Not as code: it is JavaScript in a web page. The tables in `sintran-symbols.js` are the same
+name-and-offset pairs as `MON_RT_*` in `mon_session.h`, which already match. The way to share them
+would be one data file (name, offset, source) generated into both the C enum and the JavaScript,
+taken from the symbol lists rather than from either copy. Not done.
