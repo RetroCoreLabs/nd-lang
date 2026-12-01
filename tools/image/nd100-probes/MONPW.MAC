@@ -1,6 +1,7 @@
 % MONPW - ND-100 probe: 221B CreateFile with A D not 0 and a page count of 0, the registers
 % CC-COM-100 gives it in nd100x shell mode (A 47B, D 155023B, T the address of 0 0, X the name).
-% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A, A again, T and X after the call
+% (NRMR and SKPR store with STD RD, so the second number is A, not D).
 %   01 MPW-A' A 47B D 155023B pages 0 0      02 MPW-B' A 0 D 5 pages 0 0
 % A start address with a page count other than 0 puts the file at that page of the pack: not run.
 START,  SAA     1

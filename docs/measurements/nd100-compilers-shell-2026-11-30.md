@@ -273,13 +273,14 @@ while it runs). Result lines: case, N (back at P+1) or S (skip), then A D T X af
   The shell starts a program with every register 0. The C run time does not read them at its start
   (CC-BRF-100 begins `SAX 0`, `JPL I`), so they do not explain the missing output below.
 
-What the shell does now (nd100x 71b1c0f, ndmonlib 1683188):
+What the shell does now (nd100x 71b1c0f, ndmonlib 1683188; NDP-COMPILER-E with ndmonlib 09d739b):
 
 | Program | Input | Shell | Lane 2 |
 |---|---|---|---|
 | PLANC-100-C | `COMPILE AS1:PLNC,"AS1:LIST","AS1"`, `EXIT` | AS1.LIST 632 bytes, AS1.BRF 250 bytes | both byte-equal |
 | CC-100-A | `HELLO:C` (after the name) | starts CC-COM-100 through 70B with `  -O HELLO -1`; HELLO.BRF 139 bytes, nothing printed | banner, `Errors: none`, `Code: 19w`; HELLO.BRF 143 bytes |
 | CC-BRF-100 | none, or `-H HELLO:BRF` | nothing printed, no output call made | prints its usage text |
+| NDP-COMPILER-E | `6`, `HELP`, `EXIT` | terminal type list, banner, `NDP:`, the HELP text, `Exit NDP Compiler` | the terminal type list and the question (the rest not run on lane 2) |
 
 HELLO.BRF: the first 138 bytes are equal. At the end CC-COM-100 reads one word at byte 138
 (after the end) with 117B, writes it back with 120B and sets the end with 73B; the shell file ends
@@ -289,9 +290,23 @@ CC-COM-100 and CC-BRF-100 make no MON 2B, 32B or 120B to the terminal in the she
 command line, close file 1 three times (43B) and end. Where their run time decides not to print is
 not found (its output routine is at 13170B in CC-BRF-100). Open.
 
-NDP-COMPILER-E with the VTM files on the private root passes 74B and stops at 144B DeviceFunction,
-A the address of the list 155B, 62055B, 161B, 162B, 163B (FUNC, BUFF, DEVNO, PARA1, PARA2); the
-function code itself was not read. Open.
+- MONPY, 144B DeviceFunction with A the list (FUNC, BUFF, DEVNO, PARA1, PARA2), function 0 on
+  (SYSTEM)DDBTABLES-G:VTM opened with access 3, byte pointer 0: PARA1 20B read 20B WORDS and 75B then
+  gave 40B; PARA1 3 read 3 words and 75B gave 46B; PARA2 got PARA1; back at P+1 with A 0. From an
+  ND-500 program PARA1 is a count of bytes. An earlier run with a 10B-word buffer inside the probe
+  ended with ` - STACK OVERFLOW AT 042460B`: the 20B words ran over the probe's code.
+- MONPZ, 17B SetTerminalType, T 1: 16B first gave A 0 (no type set); A 166006B (what
+  NDP-COMPILER-E gives it) skipped, and 16B then gave 166006B, all 16 bits kept; A 6 skipped, 16B 6.
+- MONQA, 257B OpenFileInfo, X the name, A the type: no such file 056B; a file opened with 50B access
+  0: the skip, T 101B (the file), A 1; the same name with type ERR (no such file) 056B; the file after
+  43B closed it: 255B FILE NOT OPEN. ndmonlib's ND-500 entry gives 056B for every file not open; the
+  ND-500 answer was not measured.
+
+NDP-COMPILER-E (nd100x with ndmonlib 09d739b, UE-ERMSG-EN-C05:ERR and the VTM files copied into the
+private root, NDMON_TERMINAL_TYPE=0 so 16B gives 0 as on lane 2): lists the terminal types and asks
+`What is your terminal type?` as on lane 2; after `6` it prints `NDP Table Compiler - Version 5.3
+AUGUST 1, 1986` and `NDP:`; HELP lists its commands and EXIT ends it. With the type left at the
+shell's default 6 it goes straight to `NDP:`.
 
 15B: SETUP at 103417B in segment 006-S3FS (carved) stores the registers into an area at X = B
 (`STD I 37`, `COPY SL DA`, a call through 3752B, then `STT ,X 0/1/2`, `STA ,X 3`, `STA ,X 4`).

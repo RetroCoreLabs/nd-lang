@@ -1,0 +1,147 @@
+% MONQA - ND-100 probe: 257B OpenFileInfo, X the name, A the default type (the form NDP-COMPILER-E
+% uses in nd100x shell mode). Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), then
+% A, A again, T and X after the call (the D register is not shown: the line form of MONPW).
+%   01 ZZNOSUCHQ:DATA (no such file)     02 "MQA-A" opened with 50B access 0 (made), 257B MQA-A DATA
+%   03 the same after 43B closed it      04 257B with the name "MQA-A" and type ERR
+START,  SAA     1
+        STA     CN
+        LDX     (TN1
+        JPL I   (C257
+        LDX     (TNQ
+        LDA     (TTY
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     2
+        STA     CN
+        LDX     (TN2
+        JPL I   (C257
+        SAA     4
+        STA     CN
+        LDX     (TN2
+        LDA     (TER
+        JPL I   (C25A
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     3
+        STA     CN
+        LDX     (TN2
+        JPL I   (C257
+        MON     0
+CN,     0
+FNO,    0
+TN1,    'ZZNOSUCHQ'''
+TNQ,    '"MQA-A"'''
+TN2,    'MQA-A'''
+TTY,    'DATA'''
+TER,    'ERR'''
+)FILL
+% C257: 257B with X as given and A the type DATA; C25A: with A as given
+C257,   LDA     (TTY
+C25A,   STX     KX
+        STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     KX
+        LDA     KA
+        MON     257
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+KA,     0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

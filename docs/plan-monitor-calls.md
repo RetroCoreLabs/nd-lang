@@ -77,8 +77,7 @@ emulators and for native programs.
           prints the banner and the usage text; why is not found (section 9);
         - the end of HELLO.BRF (a 117B read of one word at the end, then 120B, 73B);
         - MAC-1415C file assembly stops at 15B (meaning unknown);
-        - NDP-COMPILER-E stops at 144B DeviceFunction (list at 166B: 155, 62055, 161, 162, 163;
-          its function code not yet read);
+        - NDP-COMPILER-E runs to `NDP:` (HELP, EXIT); its COMPILE was not tried;
         - PLANC-100-F00 loops on data-bank pages above its image (how SINTRAN sets them up is not found);
         - FORTRAN-100-F02, E-FORTRAN-100 and PICASSO-COMPILER stop at 321B; FORTRAN-100-E00 loops
           (header 0) and the G02 copy is broken;

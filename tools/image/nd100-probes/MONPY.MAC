@@ -1,0 +1,232 @@
+% MONPY - ND-100 probe: 144B DeviceFunction, A the address of a list of five addresses (FUNC,
+% BUFF, DEVNO, PARA1, PARA2), the form NDP-COMPILER-E uses in nd100x shell mode (function 0 on its
+% open :VTM file, PARA1 2120B). Set up: (SYSTEM)DDBTABLES-G:VTM opened with access 3, 74B to 0.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call, then PARA2
+% and words 0, 1, 7, 10B, 11B, 1777B and 2000B of the buffer at 20000B (7777B before), then 75B.
+%   01 function 0, PARA1 20B             02 function 0, PARA1 3
+% (The result line comes from MONPW's subroutines: its second number is A again, not D.)
+START,  LDX     (PLIST
+        LDA     (FUNC
+        STA     ,X 0
+        LDA     (20000
+        STA     ,X 1
+        LDA     (DEV
+        STA     ,X 2
+        LDA     (P1
+        STA     ,X 3
+        LDA     (P2
+        STA     ,X 4
+        JMP     S2
+)FILL
+S2,     LDX     (FNAM
+        LDA     (FTYP
+        SAT     3
+        MON     50
+        JMP     ERR
+        STA     DEV
+        LDT     DEV
+        SAA     0
+        COPY    SA DD
+        SAX     0
+        MON     74
+        JMP     ERR
+        SAA     1
+        STA     CN
+        LDA     (20
+        STA     P1
+        JPL I   (C144
+        SAA     2
+        STA     CN
+        SAA     3
+        STA     P1
+        JPL I   (C144
+        MON     0
+)FILL
+ERR,    STA     RA
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+        MON     0
+FNAM,   'DDBTABLES-G'''
+FTYP,   'VTM'''
+PLIST,  0
+        0
+        0
+        0
+        0
+FUNC,   0
+DEV,    0
+P1,     0
+P2,     0
+)FILL
+% C144: words 0 1 7 10 11 1777 2000 of the buffer at 20000B set to 7777B, 144B with A the list,
+% print, then PARA2, those seven words and 75B
+C144,   COPY    SL DA
+        STA     R7
+        SAA     0
+        STA     P2
+        LDA     (7777
+        LDX     (20000
+        STA     ,X 0
+        STA     ,X 1
+        STA     ,X 7
+        STA     ,X 10
+        STA     ,X 11
+        LDX     (21777
+        STA     ,X 0
+        STA     ,X 1
+        JPL I   (HEAD
+        LDA     (PLIST
+        MON     144
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (SPC
+        LDA     P2
+        JPL I   (POCT
+        LDX     (20000
+        LDA     ,X 0
+        JPL I   (SP2
+        LDX     (20000
+        LDA     ,X 1
+        JPL I   (SP2
+        LDX     (20000
+        LDA     ,X 7
+        JPL I   (SP2
+        LDX     (20000
+        LDA     ,X 10
+        JPL I   (SP2
+        LDX     (20000
+        LDA     ,X 11
+        JPL I   (SP2
+        LDX     (21777
+        LDA     ,X 0
+        JPL I   (SP2
+        LDX     (21777
+        LDA     ,X 1
+        JPL I   (SP2
+        LDT     DEV
+        MON     75
+        JMP     *+1
+        STD     RA
+        LDA     RA
+        JPL I   (SP2
+        LDA     RD
+        JPL I   (SP2
+        JMP I   R7
+)FILL
+SP2,    STA     SV
+        COPY    SL DA
+        STA     S2R
+        JPL I   (SPC
+        LDA     SV
+        JPL I   (POCT
+        JMP I   S2R
+SV,     0
+S2R,    0
+R7,     0
+KX,     0
+LC,     0
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+CN,     0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
