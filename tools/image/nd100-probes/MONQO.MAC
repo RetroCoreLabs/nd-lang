@@ -1,0 +1,213 @@
+% MONQO - ND-100 probe: MON 25B (not in the manual; worker 103602B in 006-S3FS) with A:D varied.
+% Before every case: 15B with T = BUF (A B C D E F G H I J, five words), A:D = the count of the
+% case, X = BLK. Then 25B with A:D of the case, T = BUF, X = BLK. Per case: P and the case number,
+% " N" or " S", A D T X after 25B, the five block words, and the first three buffer words (octal).
+% Cases (count; then 25B A, D): 12B; 0 0 / 12B; 0 1 / 12B; 0 2 / 12B; 0 5 / 12B; 0 11B / 12B;
+% 0 12B / 12B; 0 13B / 12B; 0 177777B / 12B; 1 0 / 12B; 177777B 0 / 10B; 0 11B (as MAC-1415C) /
+% 13B; 0 3.
+START,  SAA     0
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K14
+        JAZ     DONE
+        SAA     120
+        STA     PFX
+        LDA     CI
+        ADD     KTCNT
+        COPY    SA DX
+        LDA     ,X
+        COPY    SA DD
+        LDA     KBUF
+        COPY    SA DT
+        LDX     KBLK
+        SAA     0
+        MON     15
+        LDA     CI
+        ADD     KTD
+        COPY    SA DX
+        LDA     ,X
+        STA     VD
+        LDA     CI
+        ADD     KTA
+        COPY    SA DX
+        LDA     VD
+        COPY    SA DD
+        LDA     ,X
+        STA     VA
+        LDA     KBUF
+        COPY    SA DT
+        LDX     KBLK
+        STX     CBLK
+        LDA     VA
+        MON     25
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHW,    STA     NS
+        LDA     KBUF
+        STA     CBUF
+        JPL I   KSHOW
+        MIN     CI
+        JMP     LOOP
+DONE,   MON     0
+K14,    14
+KBUF,   BUF
+KBLK,   BLK
+KSHOW,  SHOW
+KTCNT,  TCNT
+KTA,    TA
+KTD,    TD
+CI,     0
+VA,     0
+VD,     0
+PFX,    0
+NS,     0
+CBLK,   0
+CBUF,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+TCNT,   12
+        12
+        12
+        12
+        12
+        12
+        12
+        12
+        12
+        12
+        10
+        13
+TA,     0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        1
+        177777
+        0
+        0
+TD,     0
+        1
+        2
+        5
+        11
+        12
+        13
+        177777
+        0
+        0
+        11
+        3
+BUF,    040502
+        041504
+        042506
+        043510
+        044512
+        0
+BLK,    *+5/
+)FILL
+SHOW,   COPY    SL DA
+        STA     SHRET
+        LDA     PFX
+        JPL     OUT
+        LDA     CI
+        JPL     POCT
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        SAA     -5
+        STA     SHN
+        LDA     CBLK
+        STA     SHP
+SH1,    JPL     SPC
+        LDX     SHP
+        LDA     ,X
+        JPL     POCT
+        MIN     SHP
+        MIN     SHN
+        JMP     SH1
+        JPL     SPC
+        SAA     -3
+        STA     SHN
+        LDA     CBUF
+        STA     SHP
+SH2,    JPL     SPC
+        LDX     SHP
+        LDA     ,X
+        JPL     POCT
+        MIN     SHP
+        MIN     SHN
+        JMP     SH2
+        JPL     NL
+        JMP I   SHRET
+SHRET,  0
+SHN,    0
+SHP,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

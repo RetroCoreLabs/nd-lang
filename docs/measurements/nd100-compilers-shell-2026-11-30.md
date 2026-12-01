@@ -477,3 +477,24 @@ UE-ERMSG-EN-C05:ERR in the shell root, NDMON_TERMINAL_TYPE=0. Input `6`, then
 GetBasicTime (465B in the shell, 1726B on lane 2: a time), and the last word, which changes with it
 (taken to be a checksum; not checked). Lane 2 prints `out of 1 second`, the shell `out of 0 seconds`
 (also a time).
+
+## 12. Round of 2026-12-01: 15B, 20B, 25B, 42B, 321B, echo tables, NDP, more programs
+
+Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. Probes are in tools/image/nd100-probes and tools/image/nd500-probes.
+
+- **15B SETUP, 25B, 20B WCI** (MONQL, MONQN, MONQO, MONQP): the five-word byte buffer of segment 006-S3FS. 15B: words 0, 1, 2 = T-1; word 3 = T + ((A:D)-1)/2; word 4 = 7, plus 10B when the count is even. 25B: word 2 = word 0 + (D+1)/2, bit 2 of word 4 set when D is even; D 0 does nothing. 20B writes the byte in A into the left or right half (word 4 bit 2), skips with A kept, and gives 44B when the buffer is full. Built in ndmonlib 1db9f06 and 87177b5.
+- **42B** (MONQQ), not in the manual: MCTAB[42B] = 103037B, one of the four entries into the open-file code (220B, 235B, 50B, 42B). It opens a file as 50B does, with the name taken from the 15B buffer up to the current byte. Results: a new name in quotes gives the skip with 101B; no such name gives 56B at P+1. Built in ndmonlib 6077d9c, which passes the name to the 50B work part.
+- **MAC-1415C from a file** in the shell: `)9ASSM MONQL:MAC,,"MOBJ:BRF"` gives 000000 DIAGNOSTICS and a BRF byte-equal to a lane-2 MAC-1415C run on the same source. The program linked on lane 2 prints the same nine rows in the shell. The source must carry even parity in bit 7, the way SINTRAN stores text. Without it, MAC-1415C reports ILL. CHARACTER (the parity question is parked for the owner).
+- **321B from an ND-500 program with function 9, 0 or -1** (G321F): the error return with ERRCODE -2, and the function word is not written. Where -2 comes from is not known, so ndmonlib now stops by name (ndmonlib BUGS.md M33, df30208).
+- **32B OutMessage, ND-100 form** (MONQM), measured, not built yet: every case returns to P+1 with A D T X as loaded. The text runs to the apostrophe, which is not printed. Case 2 prints a CR from the text, case 3 shows that lower case is kept, case 4 shows that an empty text prints nothing, and case 7 shows that `AB 'C` stops at the apostrophe even after a space. QED-1644L stops at 32B in the shell.
+- **Echo tables**: ECH0..ECH6, carved from 044-S3IDPIT at 006510B, are in ndmonlib (0a66a9f). The read calls do not use them yet. Making them do so needs the host terminal to stop echoing in nd100x and nd500x, which is a question for the owner.
+- **NUL bytes**: SINTRAN TRTPUT (XC-P2-1) puts a 0 byte into the ring like any other byte. The nd100x terminal device drops 0 itself (src/devices/terminal/device_terminal.c, TERMINAL_WRITE_DATA, `if (value == 0) break;`), so a lane-2 log cannot show what SINTRAN sends. Not settled.
+- **NDP-COMPILER-E**: with UE-ERMSG-EN-C05:ERR and the DDBTABLES VTM files from the lane-2 pack, the job compiles in the shell (`Compilation complete. Table name: SPILL`). NDPOUT.BRF was made with the 11B clock pinned to 1, pinned to 700000000, and not pinned. The pinned runs are byte-equal to each other. The unpinned run differs in one time word (byte 58) and in the END word at the end. brfdump reads that END word as the BRF checksum and says "checksum ok" for both (051702 against 051703). So the last word is a checksum, and pinning the clock makes the files equal.
+- **More programs in the shell** (from private copies of 1325.img, cv/BD.IMG and the COBOL floppy):
+
+| Program | In the shell |
+|---|---|
+| PLANC-100-A-I01, PLANC-100-B-I01 | stop at 27B, which has no ND-100 form |
+| PLANC-100-C | stops at 65B ErrorMessage, which has no ND-100 form |
+| COB-GEN-C00 | needs UE-ERMSG-EN-B:ERR, which is not on the images used here |
+| QED-1644L | stops at 32B (measured above) |

@@ -1,0 +1,203 @@
+% MONQN - ND-100 probe: MON 25B and MON 20B (not in the manual; workers 103602B and 103463B in
+% 006-S3FS) on the five-word block that MON 15B SETUP writes at X.
+% Part R: 15B with T = BUFR (the bytes A B C D E, 040502B 041504B 042400B), A:D = 5, X = BLKR;
+% then 25B seven times with A 0, D 0, T = BUFR, X = BLKR.
+% Part W: 15B with T = BUFW (three words of 7777B), A:D = 5, X = BLKW; then 20B seven times with
+% A = 141B + n, D 0, T = BUFW, X = BLKW.
+% Per call: R or W and the call number, " N" or " S", A D T X after, the five block words, and
+% the three buffer words (octal).
+START,  LDA     KBUFR
+        COPY    SA DT
+        LDX     KBLKR
+        SAA     5
+        COPY    SA DD
+        SAA     0
+        MON     15
+        SAA     0
+        STA     CI
+RL,     LDA     CI
+        SUB     K7
+        JAZ     WPART
+        SAA     122
+        STA     PFX
+        LDA     KBUFR
+        COPY    SA DT
+        LDX     KBLKR
+        STX     CBLK
+        SAA     0
+        COPY    SA DD
+        SAA     0
+        MON     25
+        JMP     RN
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     RS
+RN,     STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+RS,     STA     NS
+        LDA     KBUFR
+        STA     CBUF
+        JPL I   KSHOW
+        MIN     CI
+        JMP     RL
+WPART,  LDA     KBUFW
+        COPY    SA DT
+        LDX     KBLKW
+        SAA     5
+        COPY    SA DD
+        SAA     0
+        MON     15
+        SAA     0
+        STA     CI
+WL,     LDA     CI
+        SUB     K7
+        JAZ     DONE
+        SAA     127
+        STA     PFX
+        LDA     KBUFW
+        COPY    SA DT
+        LDX     KBLKW
+        STX     CBLK
+        SAA     0
+        COPY    SA DD
+        LDA     CI
+        AAA     141
+        MON     20
+        JMP     WN
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     WS
+WN,     STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+WS,     STA     NS
+        LDA     KBUFW
+        STA     CBUF
+        JPL I   KSHOW
+        MIN     CI
+        JMP     WL
+DONE,   MON     0
+K7,     7
+KBUFR,  BUFR
+KBLKR,  BLKR
+KBUFW,  BUFW
+KBLKW,  BLKW
+KSHOW,  SHOW
+CI,     0
+PFX,    0
+NS,     0
+CBLK,   0
+CBUF,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+BUFR,   040502
+        041504
+        042400
+BLKR,   *+5/
+BUFW,   7777
+        7777
+        7777
+BLKW,   *+5/
+)FILL
+SHOW,   COPY    SL DA
+        STA     SHRET
+        LDA     PFX
+        JPL     OUT
+        LDA     CI
+        AAA     60
+        JPL     OUT
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        SAA     -5
+        STA     SHN
+        LDA     CBLK
+        STA     SHP
+SH1,    JPL     SPC
+        LDX     SHP
+        LDA     ,X
+        JPL     POCT
+        MIN     SHP
+        MIN     SHN
+        JMP     SH1
+        JPL     SPC
+        SAA     -3
+        STA     SHN
+        LDA     CBUF
+        STA     SHP
+SH2,    JPL     SPC
+        LDX     SHP
+        LDA     ,X
+        JPL     POCT
+        MIN     SHP
+        MIN     SHN
+        JMP     SH2
+        JPL     NL
+        JMP I   SHRET
+SHRET,  0
+SHN,    0
+SHP,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

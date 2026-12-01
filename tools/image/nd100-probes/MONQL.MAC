@@ -1,0 +1,158 @@
+% MONQL - ND-100 probe: MON 15B (SETUP, MCTAB[15B] = 103417B in 006-S3FS) with A and D varied,
+% to see which of the five words written at X follow the registers. T = BUFT, X = BUFX (each
+% 10B words of 7777B before every call). Per case: the case number, " N" or " S", A D T X after
+% the call, then the 10B words at BUFX (octal). Cases (A, D): 0 10B, 0 0, 0 1, 0 20B, 0 100B,
+% 1 10B, 5 10B, 0 177777B, 0 7B.
+START,  SAA     0
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K11
+        JAZ     DONE
+        LDA     K7777
+        LDX     KBUFT
+FIL1,   STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     KBXE
+        JAZ     *+3
+        LDA     K7777
+        JMP     FIL1
+        LDA     CI
+        ADD     KTABD
+        COPY    SA DX
+        LDA     ,X
+        STA     VD
+        LDA     CI
+        ADD     KTABA
+        COPY    SA DX
+        LDA     VD
+        COPY    SA DD
+        LDA     ,X
+        LDT     KBUFT
+        LDX     KBUFX
+        MON     15
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        LDA     CI
+        JPL I   KPOCT
+        SAA     40
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        LDA     KBUFX
+        STA     P
+DUMP,   JPL I   KSPC
+        LDX     P
+        LDA     ,X
+        JPL I   KPOCT
+        MIN     P
+        LDA     P
+        SUB     KBXE
+        JAF     DUMP
+        JPL I   KNL
+        MIN     CI
+        JMP     LOOP
+DONE,   MON     0
+TABA,   0
+        0
+        0
+        0
+        0
+        1
+        5
+        0
+        0
+TABD,   10
+        0
+        1
+        20
+        100
+        10
+        10
+        177777
+        7
+K11,    11
+K7777,  7777
+KBUFT,  BUFT
+KBUFX,  BUFX
+KBXE,   BUFX+10
+KTABD,  TABD
+KTABA,  TABA
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+VD,     0
+NS,     0
+P,      0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+BUFT,   *+10/
+BUFX,   *+10/
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
