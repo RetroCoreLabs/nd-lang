@@ -521,9 +521,12 @@ static void con_discard(void *context)
 }
 
 /* user_break, wait_for_input and peek_char stay NULL: they serve the emulator's run
- * loop (a break key while the program computes), which a native program does not have. */
-static ConsoleIO console = {con_read,         con_write, con_available, NULL, NULL, NULL, NULL,
-                            con_discard, con_peek_waiting};
+ * loop (a break key while the program computes), which a native program does not have.
+ * wait_for_new_input stays NULL too: ndmonlib calls it only from mon_console_wait_for_input,
+ * falls back to wait_for_input when it is NULL (mon_file_table.h), and that is NULL here,
+ * because con_read itself waits for the next byte. */
+static ConsoleIO console = {con_read,    con_write,        con_available, NULL, NULL, NULL, NULL,
+                            con_discard, con_peek_waiting, NULL};
 
 /* ---- start and stop ------------------------------------------------------------------
  *

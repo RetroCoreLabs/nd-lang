@@ -172,10 +172,15 @@ static void test_registry(void)
      * it runs the 50B path, as SINTRAN III answered nd-lang probe G220 on lane 2).
      * ndmonlib 1db9f06 to bf79280: 15B, 20B, 25B and 42B new and in progress, 65B from not
      * implemented to in progress; all five stop by name from an ND-500 program, the host's
-     * form (docs/host/ndmonlib-review.md section 1). */
+     * form (docs/host/ndmonlib-review.md section 1).
+     * ndmonlib 9352fa0 to 097c039: 27B GetRTDescr (the ND-100 form runs, the part that needs
+     * SINTRAN's RT tables stops by name), 237B SetFileAccess (the access word kept in the
+     * file's .xat side file) and 310B In8AndFlag (ND-100 form built, ND-500 form stops by
+     * name) went from not implemented to in progress; metadata/mon_status.json of ndmonlib
+     * gives the same 50, 34, 154. */
     CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 50);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 31);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 157);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 34);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 154);
 }
 
 /* An integer in, an integer out. */

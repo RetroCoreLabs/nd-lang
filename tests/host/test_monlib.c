@@ -19,11 +19,13 @@
 #include "planc_rt.h"
 
 #include <ndmon/mon.h>
+#include <ndmon/mon_clock.h>
 #include <ndmon/mon_config.h>
 
 #include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 static int failures;
 static int checks;
@@ -201,7 +203,17 @@ static void test_clock(void)
     CHECK(planc_s4(planc_ld4(CELL(10 + 3))) >= 0 && planc_s4(planc_ld4(CELL(10 + 3))) <= 23);
     CHECK(planc_s4(planc_ld4(CELL(10 + 4))) >= 1 && planc_s4(planc_ld4(CELL(10 + 4))) <= 31);
     CHECK(planc_s4(planc_ld4(CELL(10 + 5))) >= 1 && planc_s4(planc_ld4(CELL(10 + 5))) <= 12);
-    CHECK(planc_s4(planc_ld4(CELL(10 + 6))) >= 2000);
+    /* The year is the full year (four digits, not two), moved back by whole decades into the
+     * years SINTRAN III VSX/500 L takes, 1982 to 2000 (ndmonlib mon_clock.h,
+     * MON_CLOCK_SINTRAN_FIRST_YEAR/LAST_YEAR; owner's decision 2026-12-01): so the last digit
+     * is the host year's. 1 December 2026 is 1 December 1996. */
+    {
+        time_t now = time(NULL);
+        const struct tm *host = localtime(&now); /* one thread: localtime's buffer is safe */
+        int32_t year = planc_s4(planc_ld4(CELL(10 + 6)));
+        CHECK(year >= MON_CLOCK_SINTRAN_FIRST_YEAR && year <= MON_CLOCK_SINTRAN_LAST_YEAR);
+        CHECK(host != NULL && ((host->tm_year + 1900) - year) % 10 == 0);
+    }
 }
 
 /* MON3: the echo strategy of a terminal. -1 is "no echo" (the chat client). */
