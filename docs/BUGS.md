@@ -5456,7 +5456,7 @@ Changed 2026-12-01 (P12): the runner types no `EXIT` at all; it closes the input
 name and `ORACLE_INPUT`, and nd500x ends its shell at the end of its input. `e2e_host` writes no
 `EXIT` either.
 
-## P10 - moncall_nd100 (lane 3b): 2 of 18 probes equal; 16 stop at a call with no ND-100 form (OPEN; the start registers of M2 fixed 2026-11-30)
+## P10 - moncall_nd100 (lane 3b): 17 of 18 probes equal; M221 cases 05 and 06 still differ (OPEN; ndmonlib BUGS.md M23)
 
 Lane 3b (`tools/moncall/run-nd100.sh`, ctest `moncall_nd100`, needs `ND100X`): every probe in
 `tests/moncall/nd100` assembled by our MAC (`mac -b M<n>.BPUN -e START`), run in `nd100x --shell`
@@ -5496,6 +5496,30 @@ M143 stops on USERS.JSON with no user index; M70 stops on an ambiguous `WH` comm
 SINTRAN gives 0; M221 cases 5 and 6 skip where SINTRAN takes the error return (67B, 75B); M62 gives
 0 0 where SINTRAN gives 1 010000; M32 gives X values that differ by uneven amounts per case (not a
 layout difference: the probe loads X 123456, so X is what the call leaves).
+
+**2026-12-01, later: 17 of 18 equal** (ctest `moncall_nd100` alone, nd100x be7ac9a with ndmonlib
+d630e07). What each of the 9 was, and the fix:
+
+- **M36, M66, M307**: the handlers were moved to work parts, so ndmonlib generates their ND-100
+  entries (ndmonlib 2010631). 36B and 307B give A 0 on success and 177777B on an error (the YAML
+  `error_status`, from the golden; the generator now takes return form `none` with no result).
+- **M70**: a name that fits more than one command (WH, CRE, C-F) prints an empty line and
+  AMBIGUOUS COMMAND and comes back at P+1, as the golden shows (ndmonlib f9d8853).
+- **M32**: SINTRAN leaves X at the word after the one that holds the closing apostrophe. The probe
+  MONQM, whose note said "X as loaded", was run again on lane 2: X moved in all seven cases, by the
+  same rule as the five M32 cases; the carved MSG worker adds the bytes it scanned, halved to words,
+  to the saved X. ndmonlib d630e07 (YAML `register_after: past_text`).
+- **M16, M62, M143**: the values differed only in fields the cases mark machine-dependent (`T`):
+  the terminal type (no type set on the lane-2 terminal, 6 in ndmonlib's start-up default), the size
+  of the scratch file on the pack, the user index. The ND-100 probe printed them raw; plan section
+  4.2 says the probe prints `T` for such a field, as the ND-500 probe does. `gen-probes.py` now does
+  that for an ND-100 result register (a routine after the cases, so no other probe moved), and the
+  three goldens were made again on lane 2 (two boots, the same text). `run-nd100.sh` gives its root
+  the lane-2 pack's user list, as `run-host.sh` does, so 143B no longer stops.
+- **M221 cases 05 and 06, still open**: -1 pages gave 067B and 7777777B pages gave 075B on SINTRAN;
+  ndmonlib keeps no page count per user and no free space of a pack and makes the file (ndmonlib
+  BUGS.md M23). Closing it needs the allocation checks of CRFIL (carved in NDInsight mon-analysis
+  221B-CreateFile, not yet read to the end) and the user's page counts in USERS.JSON.
 
 Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
 no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is
