@@ -1,0 +1,231 @@
+% MONRC - ND-100 probe: 117B ReadFromFile on a file opened with access 0 (sequential write), as
+% PICASSO-COMPILER does with its work file PICASSO-01:WORK (50B access 0, then 117B; nd100x shell
+% mode stops there by name, nd-lang docs/measurements/nd100-compilers-shell-2026-11-30.md).
+% Set up: a new file "MRC-A":DATA opened with access 0 and written with MON 2, 445B bytes,
+% byte n = 100B + (n AND 37B); left open.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call, then the
+% list words RFLG BLKN CNTW CNTW+1 after the call, then the buffer words 0 1 221 222 223 224
+% 1777 (the buffer is filled with 7777B before each read).
+START,  LDX     (FNAM
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     0
+        STA     V
+WL,     LDA     V
+        AND     (37
+        AAA     100
+        LDT     FNO
+        MON     2
+        JMP     *+1
+        MIN     V
+        LDA     V
+        SUB     (445
+        JAF     WL
+% 01: the file still open for writing, 445B bytes written: block 0, count 20B
+        SAA     1
+        STA     CN
+        SAA     0
+        STA     BLKN
+        LDA     (20
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 02: closed, opened again with access 0 (an existing file): block 0, count 20B
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        LDX     (GNAM
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+1
+        STA     FNO
+        SAA     2
+        STA     CN
+        SAA     0
+        STA     BLKN
+        LDA     (20
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+% 03: the same file, block -1, count 20B
+        SAA     3
+        STA     CN
+        SAA     -1
+        STA     BLKN
+        LDA     (20
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        JPL I   (DO
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        MON     0
+V,      0
+FNO,    0
+RFLG,   0
+BLKN,   0
+CNTW,   0
+        0
+PLST,   FNO
+        RFLG
+        BUFR
+        BLKN
+        CNTW
+FNAM,   '"MRC-A"'''
+GNAM,   'MRC-A'''
+FTYP,   'DATA'''
+)FILL
+% DO: fill BUFR with 7777B, 117B with A = PLST, print the case line
+DO,     COPY    SL DA
+        STA     R7
+        SAA     0
+        STA     RFLG
+        LDX     (BUFR
+F7,     LDA     (7777
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFR+2010
+        JAF     F7
+        JPL I   (HEAD
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     117
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (RFLG
+        JPL I   (PW
+        LDX     (BLKN
+        JPL I   (PW
+        LDX     (CNTW
+        JPL I   (PW
+        LDX     (CNTW+1
+        JPL I   (PW
+        LDX     (BUFR
+        JPL I   (PW
+        LDX     (BUFR+1
+        JPL I   (PW
+        LDX     (BUFR+221
+        JPL I   (PW
+        LDX     (BUFR+222
+        JPL I   (PW
+        LDX     (BUFR+223
+        JPL I   (PW
+        LDX     (BUFR+224
+        JPL I   (PW
+        LDX     (BUFR+1777
+        JPL I   (PW
+        JMP I   R7
+R7,     0
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFR,   *+2010/

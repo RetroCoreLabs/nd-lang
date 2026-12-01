@@ -1081,3 +1081,125 @@ a test CMake file over ca71f8f, where the test passed.
 
 A test that fails on one run and passes on the next with the same code is a defect. It is not written
 into nd100x's BUGS.md yet.
+
+
+## 19. Round of 2026-12-01 (late night): RDIV fixed, PED and COB-GEN same as lane 2, 117B 126B, FMAC past IMAGE-FILE, QED writes files
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`,
+`lane2-nd100.sh`); "the shell" is nd100x `--shell` (7d21dda, then 49f6b2d with external/ndmonlib
+086e99e, then 2d5712a). No real ND hardware is used.
+
+### nd120_tpe_pipe on GitHub: the shift in RDIV
+
+- The UBSan report is real: RDIV built AD as `((int)A << 16) | D`. With A >= 100000B that shifts a
+  1 into the sign bit of int, undefined behaviour in C. The CI build has
+  `-fno-sanitize-recover=undefined`, so nd100x stopped there and the test timed out after 60 s.
+- Fixed in nd100x 7d21dda: AD is built as an unsigned 32-bit word, then made signed. The same shift
+  in the old DIV routine and the two in MOVEW (A and X as bank bits) are changed too.
+- Test test_rdiv: -7/2, -100000/7, -100000/-7, 100000/-7 and -2^31/1 (overflow, Z set). Built
+  with the CI sanitizer flags, it stopped on the old line (`left shift of 65535 by 16 places`) and
+  passes on the new one. ctest 111 of 111 in that build.
+- Why only sometimes: TPE INSTRUCTION divides at 076623B by a count it measures against the clock.
+  A temporary print of every RDIV, 16 runs: that count was different on every run (023446B to
+  060746B), so it depends on host speed. The second RDIV, at 076626B, divides what the first one
+  gave. Two runs of six with the old code hit the shift (A 177777B); the A value that makes the
+  dividend at 076626B negative was not caught with the print on, so which count leads to it is an
+  inference, not seen.
+- `Impossible to clear IDENT on level 8` to `11` is printed on every run, passing ones too (16 of
+  16 locally). It was not the cause. It is nd100x BUGS.md I1, with these facts added.
+
+### PED-ENG-J: the same as lane 2, for both terminal types
+
+Same files as section 18 (PED-ENG-J:PROG and :HELP from SI1.img, UE-ERRORS-ENG-A:ERR and
+DDBTABLES-C:VTM from cv/BD.IMG), all on SYSTEM.
+
+| Terminal type | Shell | Lane 2 |
+|---|---|---|
+| 0 (shell `NDMON_TERMINAL_TYPE=0`; lane 2 with none set) | `Format error in 'DDB-TABLES:VTM' file`, the banner, `PED:`; EXIT leaves | the same |
+| 6 (shell default; lane 2 `@SET-TERMINAL-TYPE,,6`) | two empty lines, then MON 0 | empty lines, then `@` |
+
+So what section 18 saw in the shell (two empty lines) is what SINTRAN does with terminal type 6.
+`@SET-TERMINAL-TYPE 6` is refused with ILLEGAL PARAMETER; the form is `,,6` (Reference Manual
+ND-60.128.5, @SET-TERMINAL-TYPE).
+
+Data word 021627B: with type 0 every call has the same input registers on both lanes (76B to the
+last 2B, compared call by call), and the output is the same, yet the word is still 147410B in the
+shell and 147411B on lane 2. Dumps at each call (ND100X_GUEST_MON_DUMP) show it is 0 up to the
+first 117B, 021620B at the first 117B and the first 120B on both lanes, and different from the
+312B on. So it is written during the reads and writes on file 100B (three 117B, five 120B, each
+2000B words; the shell gives 022B for each 117B). The dump fires only at the first call at a P,
+so the later 117B and 120B could not be told apart; what writes the word was not found. Nothing
+seen depends on it.
+
+### COB-GEN-C00: the same as lane 2
+
+Lane 2, terminal type 6, COB-GEN-C00 with UE-ERMSG-EN-B00:ERR and DDBTABLES-E00:VTM from the COBOL
+floppy put on SYSTEM as UE-ERMSG-EN-B:ERR and DDBTABLES-E:VTM. (Under their floppy names it stops
+with `Error in accessing DDBTABLES-E:VTM` / `AMBIGUOUS FILE NAME`: the pack has more than one
+DDBTABLES-E... file.) Typed MYPROG, MYPROGL, MYPROGR, then two empty lines:
+
+- each name gives `No such file name` and is shown again in the Input file field (row 5, column
+  20); the escape sequences in the console log are the same as the shell prints;
+- ESC does not leave it (it rings the bell).
+
+So the field shown again on every RETURN (section 18) is COB-GEN asking for the input file again,
+because MYPROG does not exist. Not a shell fault. The next step is a real COBOL source.
+
+### 117B on a file opened for sequential write: 126B (PICASSO-COMPILER)
+
+PICASSO-COMPILER, given `HELP` and then `COMPILE FSRC,1,"FOBJE"` at `COMMAND:`, opens its work file
+PICASSO-01:WORK with 50B access 0 (sequential write, file 102B) and reads it with 117B. The shell
+stopped there by name.
+
+Probe tools/image/nd100-probes/MONRC.MAC (lane 2, one run): a new file opened with access 0 and
+written with MON 2 (445B bytes), then the same file opened again with access 0; 117B block 0 and
+block -1, 20B words. Every case: P+1, A 126B, the buffer not written, the count word 20B as it was,
+T and X 0, D as before the call. (The case number prints as 000000 on both lanes, a fault in the
+probe text; the three lines come in case order.)
+
+Built in ndmonlib 086e99e: the ND-100 work part of 117B gives 126B there. Other access codes that
+are not random read give 126B too; that is an inference from the ND-500 check, not measured.
+Test test_mon_handlers (MONRC 01 to 03), watched failing first. 117B_ReadFromFile.yaml in ndmonlib
+and NDInsight: the measurement and the change.
+
+After that change PICASSO goes on. Given `HELP` and then `COMPILE FSRC,1,"FOBJE"`, it writes the
+25-byte help text (CR LF `COMPILE <inp,list,obj.>`) into FSRC:SYMB and returns to `=>`. Lane 2 does
+the same, and FSRC:SYMB is byte-equal (`cmp`).
+
+### FMAC-1408D past IMAGE-FILE
+
+The copy holding the whole last page: the ndtool -x copy (28791 bytes) and the rest of disc page
+18607 of ND5000.IMG, the page whose first 119 bytes equal the end of the copy (30720 bytes; the word
+at byte 28790 is 125377B). In the shell, answered as lane2-nd100.sh does:
+`"M5MACIMG:DATA"`, `)9ASSM MONRC:MAC,,"MONRC:BRF"`, `)9TSS` (source wrapped as section 17):
+`**** 000000 DIAGNOSTICS ****`, MON 0, and MONRC.BRF of 1884 bytes, byte-equal (`cmp`) with the
+MONRC:BRF FMAC-1408D wrote on lane 2 in the MONRC run above. MONQL:MAC also assembles (1240 bytes,
+000000 DIAGNOSTICS).
+
+### QED-1644L: W wrote nothing; IOT 161xxxB is a monitor call
+
+The session from the QED manual (ND-60.031.04 section 1.1): `A`, three lines, CTRL-L, `L 1,3`,
+`L/HERE/`, `W "QTEST"`, `W"QTEST"`, `W QTEST`, `W TEL`, `EX`. On lane 2 (as SYSTEM): 20 WORDS
+WRITTEN; an empty line, FILE ALREADY EXISTS, `?`; 20 WORDS WRITTEN; an empty line, NO SUCH FILE
+NAME, `?`. QTEST:SYMB is 41 bytes, even parity in every byte. In the shell every W printed `?`, with
+no monitor call at all.
+
+- The call trace on lane 2 shows only 120B and 73B on file 101B for the first W, and no open call.
+- QED's code has `IOT 1042` at 011451B, `IOT 1064` at 011475B and `IOT 1043` at 011477B. A
+  temporary print of every IOT at 011440B-011510B, the same nd100x build on both lanes: both run
+  them, with the same registers (A 011376B, T 2 for 161042B). On lane 2, for `W"QTEST"`, A is 76B
+  after 161042B and SINTRAN prints FILE ALREADY EXISTS on 161064B; in the shell A is unchanged.
+- The SINTRAN source for this: the level-14 handler for a privileged instruction, IIC06, `IF
+  177600/\D=161000 THEN T:=177/\D; GO FAR MONCALL FI % IF 161XXX THEN MONCALL` (NDInsight
+  SINTRAN/OS/13-INT14-HANDLER-DETAILED.md section 7.7). An IOT from ring 0 is a privileged
+  instruction, so IOT 161000B-161177B from a program is monitor call 0-177B: here 42B
+  (OpenFromBuffer, A the name, T 2), 64B (the error message for A) and 43B (CloseFile, T 177777B).
+- Fixed in nd100x 2d5712a: in shell mode, with paging on and ring 0 or 1, IOT 161000B-161177B goes
+  to the shell's monitor calls with the low seven bits. Test test_iot_mon (four numbers in the
+  range, one outside), watched failing first. ctest 114 of 114, in a plain and a sanitizer build.
+- After the fix the shell gives the lane-2 text for all four W commands, and QTEST:SYMB is the same
+  41 bytes without bit 7, flagged `ndfs.parity` in its .xat (how ndmonlib keeps a file with parity
+  on the host), so the program reads it back the same.
+- NDInsight 13-INT14-HANDLER-DETAILED.md section 7.7 also says "User programs execute `MON n`
+  (octal `161000` + n)". That sentence is wrong: MON is 153000B-153377B; 161xxxB is the IOT form.
+  Not changed here.
