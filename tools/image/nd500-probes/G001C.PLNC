@@ -1,0 +1,137 @@
+MODULE mG001C
+% Does 4B SetBreak decide whether 1B on the terminal waits for a break? Lane 2: probe G503K
+% (4B strategy 0 with 64 characters, then 503B strategy 1) had 1B wait until RETURN was typed;
+% probe G001B (no 4B, 503B strategy 1) had 1B return each byte at once. Device 1.
+% C1: 503B strategy 1 (typed AB RETURN). C2: 1B, E typed (at once, as G001B?).
+% C3: 4B strategy 1 with 64 characters; 1B, E typed (waits?; RETURN typed after a pause);
+% then 503B strategy 9 empties the line. C4: 4B strategy 1 with 0 characters; 1B, G typed;
+% 503B 9 empties the line. C5: 4B strategy 0 with 64; 1B, H typed.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ib(0:15)
+INTEGER ARRAY : bt(0:3)
+INTEGER : mr, mec, nr, nin, nub
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER) : rd(bs, es)
+  INTEGER : v0, v1, v4, v5, t0, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  64 =: v1
+  bs =: v4
+  es =: v5
+  0 =: t0
+  0 =: mr
+  -1 =: nr
+  FOR i IN 0:15 DO
+    -1 =: ib(i)
+  ENDFOR
+  MONITOR_CALL(503B, v0, v1, nr, ib(0), v4, v5, t0, t0, t0, t0, t0, t0, t0, t0)
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  INTEGER : k, w, b
+  OUTPUT(1,'A1','[')
+  OUTPUT(1,'I3',nr)
+  OUTPUT(1,'A1',']')
+  IF nr > 0 THEN
+    IF nr <= 64 THEN
+      FOR k IN 0:nr-1 DO
+        ib(k/4) =: w
+        (w SHIFT (8*(k MOD 4)-24)) AND 255 =: b
+        OUTPUT(1,'A1',' ')
+        OUTPUT(1,'O3',b)
+      ENDFOR
+    ENDIF
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : sb(s, mx)
+  INTEGER : d, m
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: d
+  mx =: m
+  0 =: bt(0)
+  0 =: bt(1)
+  0 =: bt(2)
+  0 =: bt(3)
+  MONITOR_CALL(4B, d, s, bt(0), m)
+ENDROUTINE
+ROUTINE VOID,VOID : st
+  INTEGER : d
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: d
+  -1 =: nin
+  -1 =: nub
+  MONITOR_CALL(313B, d, nin, nub)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : wt(n)
+  INTEGER : i
+  0 =: i
+  DO
+    st
+  WHILE nin < n AND i < 2000000
+    i+1 =: i
+  ENDDO
+  OUTPUT(1,'A1','[')
+  OUTPUT(1,'I3',nin)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'I3',nub)
+  OUTPUT(1,'A1',']')
+  IF i >= 2000000 THEN
+    OUTPUT(1,'A4',' NOW')
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID : by
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  -1 =: v1
+  MONITOR_CALL(1B, v0, v1)
+  OUTPUT(1,'A1','<')
+  OUTPUT(1,'O3',v1)
+  OUTPUT(1,'A1','>')
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : head(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','C')
+  OUTPUT(1,'I1',c)
+  OUTPUT(1,'A1','?')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+head(1)
+rd(1, 0)
+show
+head(2)
+by
+sb(1, 64)
+head(3)
+by
+rd(9, 0)
+show
+sb(1, 0)
+head(4)
+by
+rd(9, 0)
+show
+sb(0, 64)
+head(5)
+by
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
