@@ -5588,7 +5588,7 @@ commit only. On lane 2 the handler fault is now `psn=15 mms=0x8000004F`, the pag
 Hanoi demo runs to the end with output byte-equal to the nd500x shell's run of the same domain.
 Measurement section 13.
 
-## P14 - ndmonlib: a terminal read after the input has ended gives error 3; SINTRAN III gives 316B (OPEN, 2026-12-01)
+## P14 - ndmonlib: a terminal read after the input has ended gives error 3; SINTRAN III gives 316B (FIXED 2026-12-01)
 
 When the host closes the console input (the runners do, P12), ndmonlib 097c039 `mon_1B_InByte.c`
 answers the read with error 3, END OF FILE ("The input has ended for good"). SINTRAN III has no end
@@ -5603,3 +5603,12 @@ SINTRAN's rule would be: the console reports the line gone, and a read of the te
 library does with 316B on `INPUT` is not measured: the goldens of IN01 and IN02 were made with
 error 3 and may change when this is fixed; they are then made again with the runner. Not
 measurable on lane 2 until nd100x's terminal can hang up.
+
+**Fixed 2026-12-01** in ndmonlib (b2575a0, M40: a lost line gives 316B on every read; ConsoleIO
+`line_gone`, NULL = the line is gone when `read_char` gives the end of the input). nd-lang's
+`external/ndmonlib` moved from 097c039 to 07abb2f (which holds it, plus M41 and the typed echo);
+nd500x 914bc63 is on the same ndmonlib. `runtime/planc_mon_ndmon.c` fills the two new ConsoleIO
+fields (`is_typed`, `line_gone`) with NULL: a missing initializer broke the build with
+`-Werror=missing-field-initializers`. IN01 and IN02 made again with `tools/oracle/run-probes.sh`
+under nd500x 914bc63: the same `.out` as before (`0` and an empty line), so what PLANC-LIB's
+`INPUT` prints after 316B is the same as after error 3 for these two.

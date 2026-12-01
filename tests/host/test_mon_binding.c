@@ -615,10 +615,12 @@ static void test_refused(void)
 }
 
 /* Standard input that has ended (a pipe whose writer closed it, a file read to its end):
- * InByte gives the bytes that came, then the error return with Standard Error Code 3, end
- * of file - what SINTRAN III does at the end of a file (probe EOF01,
- * docs/measurements/end-of-input-2026-10-14.md; BUGS.md H16). The program goes on. Asked
- * again, it is the end of the file again; input that comes later is read. */
+ * InByte gives the bytes that came, then the error return with 316B, TERMINAL LINE IS NOT
+ * CONNECTED. A terminal has no end of file; SINTRAN III's only end of a terminal's input
+ * is a line that is gone, and every read after it gives 316B (TTGET tests 5LSTA first;
+ * BUGS.md P12, P14; ndmonlib M40). The program goes on. The line stays gone: input that
+ * comes later is not read. Run last, after the restart of test_start_and_stop, since the
+ * line is gone for the rest of the session. */
 static void test_end_of_input(void)
 {
     uint32_t op[2];
@@ -635,18 +637,21 @@ static void test_end_of_input(void)
     planc_st4(CELL(1), 0xFFFFu);
     monitor_call(1u, 2u, op); /* the input has ended: no stop                */
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 3u);                /* 003B End of file                             */
+    CHECK(planc_w1 == 0316u);             /* 316B terminal line is not connected          */
     CHECK(planc_ld4(CELL(1)) == 0xFFFFu); /* nothing written: not the byte 0          */
 
     planc_w1 = 0u;
     monitor_call(1u, 2u, op); /* and again                                    */
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 3u);
+    CHECK(planc_w1 == 0316u);
 
     typed = "r";
-    monitor_call(1u, 2u, op); /* input that comes later is read               */
-    CHECK(planc_k == 0);
-    CHECK(planc_ld4(CELL(1)) == 'r');
+    planc_w1 = 0u;
+    planc_st4(CELL(1), 0xFFFFu);
+    monitor_call(1u, 2u, op); /* the line stays gone: later input is not read */
+    CHECK(planc_k == 1);
+    CHECK(planc_w1 == 0316u);
+    CHECK(planc_ld4(CELL(1)) == 0xFFFFu);
 }
 
 /* The memory callbacks at the two ends of the program's storage. */
@@ -896,9 +901,9 @@ int main(void)
     test_settled_m8();
     test_callcommand_m10();
     test_refused();
-    test_end_of_input();
     test_edges();
     test_start_and_stop();
+    test_end_of_input(); /* last: the line is gone for the rest of the session */
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

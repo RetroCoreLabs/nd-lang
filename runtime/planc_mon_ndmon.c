@@ -524,9 +524,13 @@ static void con_discard(void *context)
  * loop (a break key while the program computes), which a native program does not have.
  * wait_for_new_input stays NULL too: ndmonlib calls it only from mon_console_wait_for_input,
  * falls back to wait_for_input when it is NULL (mon_file_table.h), and that is NULL here,
- * because con_read itself waits for the next byte. */
+ * because con_read itself waits for the next byte.
+ * is_typed stays NULL: ndmonlib then runs each byte through its terminal driver step when a
+ * read takes it, the script form (mon_terminal_input.h), as before that field existed.
+ * line_gone stays NULL: ndmonlib then takes the line as gone when con_read gives the end of
+ * the input, and every read after it answers 316B as SINTRAN III does (BUGS.md P14). */
 static ConsoleIO console = {con_read,    con_write,        con_available, NULL, NULL, NULL, NULL,
-                            con_discard, con_peek_waiting, NULL};
+                            con_discard, con_peek_waiting, NULL,          NULL, NULL};
 
 /* ---- start and stop ------------------------------------------------------------------
  *
