@@ -5511,7 +5511,7 @@ To decide: give the two probes lines of their own (and make the goldens again wi
 or give the runner a way to end the input (close standard input) so "input has ended" can be
 measured again; and whether `e2e_host` should stop typing `EXIT` after the input, as P9 did.
 
-## P13 - nd500x: a PRT whose handler page is not in memory is reported with the previous fault's code and segment, so LINK-LOAD-ADA still ends with NO SUCH PAGE (OPEN, found 2026-12-01)
+## P13 - nd500x: a PRT whose handler page is not in memory is reported with the previous fault's code and segment, so LINK-LOAD-ADA still ends with NO SUCH PAGE (FIXED 2026-12-01)
 
 After nd100x 316c82d writes OTE into the domain information table, SINTRAN restarts LINK-LOAD-ADA
 with PRT pending (lane 2, ADA pack). nd100x's activation check calls nd500x `check_pending_traps`,
@@ -5530,3 +5530,13 @@ To fix (needs the owner: it is the CPU's trap path, in nd500x and, if it has the
 RetroCore's ND-500 CPU, with the variant run before and after): the page fault on the handler
 address must carry what the walk of that address finds (fault code, instruction-fetch bit, physical
 segment), not the last trap's. Evidence: `docs/measurements/ada-link-load-2026-12-01.md` section 12.
+
+Fixed (owner's approval 2026-12-01): nd500x 96850d2 fetches the handler's first instruction through
+the normal instruction-fetch walk, so an absent page is an ordinary instruction-fetch page fault with
+that page's own record, raised through `raise_trap`; the handler is not entered, the status bit and OTE
+stay, and the fault is charged to the restart P (ND-05.009.4 pp.51, 65, 67, 68, 75, 76).
+`test_fault_record` case 7 fails 6 checks before, passes after. nd100x 70aa9c5 takes it in. RetroCore:
+its fetch already walked, but it then cleared the trap bit (PRT lost); same rule there, 148277e18,
+commit only. On lane 2 the handler fault is now `psn=15 mms=0x8000004F`, the page comes in, and the
+Hanoi demo runs to the end with output byte-equal to the nd500x shell's run of the same domain.
+Measurement section 13.

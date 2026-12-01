@@ -5,10 +5,15 @@ Measured by Claude, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x 321b336
 
 ## Result in short
 
+- **Update, section 13 (later the same day): the demo runs on lane 2.** nd500x 96850d2 reports a
+  trap handler whose page is not in memory as an ordinary instruction-fetch page fault with that page's
+  own record (BUGS.md P13, fixed). The handler page comes in, LINK-LOAD-ADA links HANOI into domain
+  TEST, and `ND TEST` with 4 discs draws all 15 moves; its output is byte-equal with the nd500x shell's
+  run of the same domain.
 - **Update, section 12 (later the same day):** the write-back at a process stop is in nd100x 316c82d
   and RetroCore. The swapper now restarts LINK-LOAD-ADA with the trap set, but the loader still ends
   with NO SUCH PAGE: its trap handler's page is not in memory, and that page fault is reported to
-  SINTRAN with the previous fault's code and segment (BUGS.md P13, open). The bullets below are the
+  SINTRAN with the previous fault's code and segment (BUGS.md P13). The bullets below are the
   state before the fix.
 
 - **It is an emulator gap, not ADA's own fault.** LINK-LOAD-ADA reads a page that SINTRAN's swapper
@@ -599,3 +604,106 @@ The one failure, both times, is `Sweep_EveryGoldenVector_MatchesTheFunctionalCpu
 ND-5000 against the functional CPU over the golden vector files): 50 files, 1552 diverging and 146
 unsupported vectors before and after. The two new tests were not run against the old code (they call
 the new method, so without it they do not build).
+
+## 13. The fix of P13: the handler page is an ordinary page fault, and the demo runs
+
+Done by Claude, 2026-12-01, on the owner's approval of the same day.
+
+### 13.1 The manual rule
+
+ND-05.009.4 (NDInsight `Reference-Manuals/ND-05.009.4 EN ND-500 Reference Manual.md`):
+
+- p.75, 6.5.3.3: PGF "may be caused by all instructions, and is a signal to the I/O processor that
+  another page has to be swapped in"; "Page fault is also caused if a memory management table lookup
+  gives zero as result". The handler start address is a program address and goes through that lookup.
+- p.76, 6.5.4: IR "is used by the paging system microprogram to indicate if there was a page fault on
+  an instruction or on a data reference". The handler fetch is an instruction reference.
+- p.65: "Fatal trap conditions are always reported directly to the I/O processor." PGF is fatal (p.75).
+- p.68: "Before the trap handler is entered, the status bit causing the trap is cleared." p.51: OTE "is
+  cleared by hardware at the ENTT instruction and restored when a RETT is executed". A handler that is
+  never reached changes neither, and nothing is saved for RETT.
+- p.76, PRT: "If the process is not in the active state, as soon as it becomes active the trap will
+  occur." With the bit still set, the trap is taken again when the process restarts after the page-in.
+- p.67: the saved P equals trapping P for a trap handled before the instruction and is the next
+  instruction for one handled after it: the P the process restarts at, so the fault is charged to it.
+
+ND-05.022.1 (ND-5000 Microprogram Guide) names trap handling as one of the three parts of the
+microprogram (p.11) but has no text on a page fault during trap entry. No microcode was used.
+
+### 13.2 The fix
+
+- **nd500x 96850d2** (`src/cpu/cpu.c`, `invoke_trap_handler`): the handler's first instruction is
+  fetched with `nd500_mmu_translate(cpu, handlerAddr, 0, 1)`, the walk every instruction fetch uses,
+  instead of the non-faulting peek and `nd500_stop_on_trap`. An absent page then goes through
+  `trap_page_fault` and `raise_trap`, which write the fault record from what this walk latched. For the
+  walk only: `cur_instr_pc` is the restart P (from the activation path it otherwise names the
+  instruction that ran before the park), `instr_aborted` is 0 (otherwise a stale abort makes
+  `mmu_raise_page_fault` record without raising), `trap_dispatch_pending` is 1 (the fault is reported,
+  not dispatched to a local handler from inside this dispatch). The three are put back after the walk.
+  `test_fault_record` case 7: 6 checks fail on 3bb682b (the address, the segment and the code, with and
+  without an ND-100), all 19 pass; ctest 65 of 65. GitHub CI 46724267574 and 46724267351 passed.
+- **nd100x 70aa9c5**: external/nd500x to 96850d2; ctest 109 of 109. CI: see 13.5.
+- **RetroCore 148277e18** (commit only, see 13.5): its handler fetch already went through the walk, so the record
+  was right, but it read the aborted fetch's 0 as "No ENTT" and cleared the trap bit: PRT was lost.
+  Same rule there: on a faulted fetch it returns with the bit and OTE kept, the fault charged to the
+  resume P, and no local dispatch during the fetch.
+
+### 13.3 Lane 2 with the fix
+
+nd100x 70aa9c5 (Debug), a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (the kept file was only read),
+`ADA-DEMO-A00:ADA` put into ADA-TEST, `mms` log at `info`. As ADA-TEST: `CREATE-FILE TEST:ALIB,,`,
+`ND ADA`, `LIBRARY`, `CREATE-LIBRARY-PARTITION TEST`, `EXIT`, `OPEN-LIBRARY-PARTITION TEST`,
+`COMPILE ADA-DEMO 0` (NO DIAGNOSTICS, 13.24 s), `EXIT`; `ND LINK-LOAD-ADA`, `SET-DOMAIN "TEST"`,
+`OPEN-SEGMENT "TEST",,`, `ADA-PROGRAM-LOAD HANOI TEST` (every unit loaded, run-time system last),
+`EXIT`; `ND TEST`, `4`.
+
+The fault records around the restart, in order (nd100x log):
+
+```
+context block: P=0x8018F5C PS=0xE CED=0x0 CAD=0x0 SRF13=0x4C48000E STATUS=0x20000000
+CONTEXT SWITCH X5CPU=0 -> 1 (P=0x8018F5C PS=0xE CED=0x0 B=0x8010228 R=0x8017859)
+trap 46B raised at P=0x08018F5C addr=0x08022E22 (no local handler; THA=0x08061228)
+parked on trap 46B at P=0x8018F5C fault=0x8022E22 psn=15 mms=0x8000004F - reported to SINTRAN
+...
+pending trap taken at activation: ST1 was 0x20000000, P 0x08018F5C -> handler 0x08022E22
+```
+
+The handler fault now carries its own record: an instruction fetch (`4F` = MMINST + "0 in last level
+index entry"), physical segment 15, not code D and segment 14. SINTRAN brings the page in, and at the
+next activation the PRT handler is entered. In the whole run, psn 15 with `8000004FH` is parked 52
+times (this fault among them), the same record as any other instruction page on that segment. **The demo runs to the end:** `How many discs (1-10) ?`, 4, all 15
+moves, `@`.
+
+Shell: nd500x 96850d2 `--monitor`, a private root in `/tmp` with ADA-COMMON and ADA-TEST taken off that
+lane-2 pack after the run (so the same linked domain TEST), `user = ADA-TEST`, USERS.JSON with ADA-COMMON
+slot 11B and ADA-TEST slot 12B as on the pack, SYSTEM a copy of `~/ND500USERS/SYSTEM` with
+TEST-REAL:DOM moved out (the shell took `TEST` as its abbreviation). `TEST`, `4`: the same 15 moves,
+3,064,710 instructions (the count of the earlier shell run). With NUL, BEL, CR and ESC-[ sequences
+removed from both (the cleaning nd-session.sh applies to the lane-2 console), the 769 bytes from
+after the `4` to the end are byte-equal. Not compared: the compile and the link in the shell (the
+earlier shell run of moncall-237b-214b section 3 did those).
+
+### 13.4 Regressions
+
+- Lane 1, `tools/oracle/planc500-oracle.sh tests/oracle/be/AD01.PLNC` (nd500x 96850d2): compile, link
+  and run ok (1376 instructions); output byte-equal with `tests/oracle/be/AD01.out`.
+- Lane 2, `tools/image/lane2-probes.sh` on be/AD01 with that lane-1 result (nd100x 70aa9c5):
+  `diag=same NRF=same out=same`, link ok, run ok. The :DOM differs only in its first two bytes (`00 01`
+  on lane 1, `0A CB` on lane 2), the link-lock word, as in 12.4.
+
+### 13.5 RetroCore tests, before and after (RetroCore 148277e18, commit only)
+
+| Test project | Before | After |
+|---|---|---|
+| `Emulated.Tests.ND500` | 2540 passed, 0 failed, 15 skipped | 2541 passed (the 1 new), 0 failed, 15 skipped |
+| `HackerCorpLabs.Emulation.CPU.ND5000.Tests` | 2211 passed, 1 failed, 3 skipped | the same |
+| `HackerCorpLabs.Emulation.CPU.ND500.Common.Tests` | 12 passed | 12 passed |
+
+The one failure, both times, is `Sweep_EveryGoldenVector_MatchesTheFunctionalCpu`: 50 files, 1552
+diverging and 146 unsupported vectors, unchanged. The new test
+`Nd500ActivationTrapTests.Start_PrtPendingWithTheHandlerPageNotInMemory_ReportsThatPageAndKeepsTheTrap`
+(a real program-segment walk onto a zero PST entry) fails on the old code at "PRT is still set"
+(ST1 0) and passes on the new.
+
+CI: nd100x 70aa9c5 Build & Release 46724437209 passed after a re-run of its macOS job, which on the
+first try got no runner within 15 minutes and was cancelled with no step run.
