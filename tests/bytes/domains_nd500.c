@@ -622,7 +622,7 @@ static int load_chain_libraries(const char *name, ndl_linker *l, const char *lib
  * a domain (printed), NOT_RUN a library is missing.
  */
 static int link_chain(const char *name, const char *libs, char sources[][512], int nsources,
-                      int real_objects, int watch, linked *k)
+                      int real_objects, int watch, const char *real_path, linked *k)
 {
     ndl_domain d;
     int i;
@@ -636,10 +636,14 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     {
         return -1;
     }
-    /* The real domains compared with were made by ND Linker B01 under nd500x: table
-     * segment 2, domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1,
-     * PLAN.md Q5). */
-    if (ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0)
+    /* The segments the real linker had for its table and for the domain file. The real
+     * domains of tests/ndlink/whole were made again with nd500x 137005f (commit e86c3716,
+     * docs/measurements/realnrf-segments-2026-12-01.md), which gives ND Linker B01
+     * SINTRAN III's segments 0 and 1, ndlink's default (PLAN.md Q5); lane 2 gave the same
+     * bytes. Those of tests/ndlink/order and tests/ndlink/chat were made under nd500x
+     * before 57f6143: table segment 2, domain file segment 3. */
+    if (strstr(real_path, "/ndlink/whole/") == NULL &&
+        ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0)
     {
         return -1;
     }
@@ -721,7 +725,7 @@ static int one_domain(const char *name, const char *libs, char sources[][512], i
     uint8_t *real;
     size_t real_len = 0;
     uint64_t diff;
-    int result = link_chain(name, libs, sources, nsources, 0, 0, &k);
+    int result = link_chain(name, libs, sources, nsources, 0, 0, real_path, &k);
 
     if (result != 0)
     {
@@ -1386,12 +1390,12 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
     int result;
     int r;
 
-    r = link_chain(name, libs, sources, nsources, 0, 1, &ours);
+    r = link_chain(name, libs, sources, nsources, 0, 1, real_path, &ours);
     if (r != 0)
     {
         return r;
     }
-    r = link_chain(name, libs, sources, nsources, 1, 1, &real);
+    r = link_chain(name, libs, sources, nsources, 1, 1, real_path, &real);
     if (r != 0)
     {
         free_linked(&ours);
