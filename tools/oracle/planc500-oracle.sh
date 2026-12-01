@@ -13,8 +13,9 @@
 #
 # Environment (defaults fit the usual nd500x install; override as needed):
 #   ND500X          path to the nd500x binary        (default: ~/repos/nd500x/build/bin/nd500x)
-#   NDPARITY        ndmonlib's ndparity program, puts the source in with even parity in bit 7
-#                   (default: ~/repos/ndmonlib/build/bin/ndparity)
+#   NDPARITY        ndmonlib's ndparity program: FLAGs the plain source (SINTRAN keeps it with
+#                   even parity, ndmonlib adds it on every read) and UNFLAGs a flagged result
+#                   before it is copied out (default: ~/repos/ndmonlib/build/bin/ndparity)
 #   SINTRAN_ROOT    the emulator's SINTRAN root dir   (default: ~/ND500USERS)
 #   SINTRAN_USER    user directory to work in         (default: GUEST)
 #   ORACLE_TIMEOUT  seconds per emulator run          (default: 300)
@@ -130,13 +131,25 @@ USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"
 
 # 1. Put the source where the emulator's SINTRAN sees it: CR LF line ends, 7-bit, type :SYMB
 #    (PLANC-500 looks for :SYMB first, then :PLNC). Old outputs are removed so a stale file can
-#    never be mistaken for a fresh result. SINTRAN stores text with even parity in bit 7, so the
-#    file goes in with ndmonlib's ndparity COPY-IN (parity added, name through ndmonlib's own
-#    name mapping); $OUT/NAME.PLNC keeps the plain 7-bit text.
+#    never be mistaken for a fresh result. SINTRAN stores text with even parity in bit 7: the
+#    file goes in plain and is flagged with ndmonlib's ndparity FLAG ("ndfs.parity": true in
+#    NAME.SYMB.xat), so the monitor calls add the parity when PLANC-500 reads it;
+#    $OUT/NAME.PLNC keeps the plain 7-bit text.
 tr -d '\r' < "$SRC" | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$NAME.PLNC"
-rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM"
-"$NDPARITY" --root "$SINTRAN_ROOT" COPY-IN "$OUT/$NAME.PLNC" "($SINTRAN_USER)$NAME:SYMB" >/dev/null \
-    || die "ndparity COPY-IN of the source failed"
+rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM" \
+      "$USERDIR/$NAME.LIST.xat" "$USERDIR/$NAME.NRF.xat" "$USERDIR/$NAME.DOM.xat" "$USERDIR/$NAME.SYMB.xat"
+[ -d "$USERDIR" ] || die "no user folder $USERDIR"
+cp -f "$OUT/$NAME.PLNC" "$USERDIR/$NAME.SYMB" || die "cannot put the source into $USERDIR"
+"$NDPARITY" FLAG "$USERDIR/$NAME.SYMB" >/dev/null || die "ndparity FLAG of the source failed"
+
+# A file a program writes is flagged at its close when every byte has even parity: kept plain
+# on the host, "ndfs.parity": true in NAME.TYPE.xat (ndmonlib docs/parity.md). The results are
+# kept in $OUT as SINTRAN has them, with the parity in the bytes, so such a file is unflagged
+# (parity put back) before it is copied out. A file that is not flagged is left as it is.
+sintran_bytes() {
+    [ -f "$1.xat" ] || return 0
+    "$NDPARITY" UNFLAG "$1" >/dev/null || die "ndparity UNFLAG of $1 failed"
+}
 
 run_shell() {
     # $1 = log file; stdin = the lines to type at the SINTRAN shell.
@@ -197,6 +210,8 @@ esac
 # again at EXIT); keep the diagnostics up to and including the first one.
 awk '/\*\*\* (ERROR|WARNING)/ { print } /LINES COMPILED/ { print; exit }' "$OUT/compile.log" > "$OUT/diagnostics.txt"
 DIAG="$(grep -oE '[0-9]+ DIAGNOSTICS' "$OUT/compile.log" | head -1 | grep -oE '^[0-9]+')"
+sintran_bytes "$USERDIR/$NAME.LIST"
+sintran_bytes "$USERDIR/$NAME.NRF"
 cp -f "$USERDIR/$NAME.LIST" "$OUT/" 2>/dev/null || true
 cp -f "$USERDIR/$NAME.NRF"  "$OUT/" 2>/dev/null || true
 if [ -z "$DIAG" ]; then
@@ -213,6 +228,7 @@ fi
 #    SPECIAL-LOADs (SYSTEM)PLANC-LIB and so resolves #UTBY and friends.
 if [ "$status" -eq 0 ]; then
     printf 'LINKER-B01\nOPEN-DOMAIN "%s"\nLOAD %s\nCLOSE\nEXIT\nEXIT\n' "$NAME" "$NAME" | run_shell "$OUT/link.log"
+    sintran_bytes "$USERDIR/$NAME.DOM"
     cp -f "$USERDIR/$NAME.DOM" "$OUT/" 2>/dev/null || true
     if [ -s "$USERDIR/$NAME.DOM" ] && ! grep -qiE 'undefined|error' "$OUT/link.log"; then
         echo "link: ok" >> "$OUT/summary.txt"

@@ -153,25 +153,27 @@ emulator before you use `ndtool` on the pack.
 ### Sources for the nd100x and nd500x shells: ndparity
 
 The shells (`nd100x --shell`, `nd500x --monitor`) read files from a host folder, the SINTRAN
-root, not from a pack. SINTRAN stores text with even parity in bit 7 and nothing converts a
-file on its own, because a SYMB file can mix text and binary. Edit the MAC, NPL or PLANC
-source on the PC, outside the SINTRAN folders, give it CR LF line ends, and copy it in with
-ndmonlib's `ndparity` (built in ndmonlib, `<build>/bin/ndparity`), which adds the parity on
-the way:
+root, not from a pack. SINTRAN stores text with even parity in bit 7; no file is converted by
+guessing from its type, because a SYMB file can mix text and binary. Since 2026-12-01 a file
+on the PC stays plain text, and its side file `NAME.TYPE.xat` says `"ndfs.parity": true` when
+SINTRAN keeps it with parity (the key RetroIO uses). ndmonlib's monitor calls add the parity
+when a program reads such a file and strip it when a program writes one; a new file a program
+writes is flagged at its close when every byte has even parity. Give the source CR LF line
+ends, put it in the user folder, and flag it with ndmonlib's `ndparity` (built in ndmonlib,
+`<build>/bin/ndparity`):
 
 ```
-tr -d '\r' < hello.plnc | sed 's/$/\r/' > hello.crlf
-ndparity --root ~/ND500USERS COPY-IN hello.crlf "(GUEST)HELLO:SYMB"
-ndparity --root ~/ND500USERS COPY-OUT "(GUEST)HELLO:LIST" hello.lst     # parity stripped
-ndparity CHECK hello.lst                                                 # plain, even, mixed
+tr -d '\r' < hello.plnc | sed 's/$/\r/' > ~/ND500USERS/GUEST/HELLO.SYMB
+ndparity FLAG ~/ND500USERS/GUEST/HELLO.SYMB         # writes HELLO.SYMB.xat
+ndparity CHECK ~/ND500USERS/GUEST/HELLO.LIST        # plain, even, mixed; says when flagged
+ndparity UNFLAG ~/ND500USERS/GUEST/HELLO.LIST       # the parity back into the bytes
 ```
 
-Inside a shell the same converter is the shell's own command `SHELL-PARITY` (same actions:
-ADD, STRIP, CHECK, COPY-IN, COPY-OUT). A mixed file is never changed or copied. Full guide:
-ndmonlib `docs/parity.md`. `tools/oracle/planc500-oracle.sh` puts its source in this way
-(`NDPARITY`); measured 2026-12-01 on `tests/oracle/be/AD01` before and after the change: the
-LIST, NRF, DOM, diagnostics and output came out byte for byte the same, and
-`tests/oracle/dcl/ADP01` gave its stored diagnostics.
+COPY-IN and COPY-OUT (parity added or stripped in the bytes, no flag) still work. Inside a
+shell the same converter is the shell's own command `SHELL-PARITY` (same actions). A mixed
+file is never changed, copied or flagged. Full guide: ndmonlib `docs/parity.md`.
+`tools/oracle/planc500-oracle.sh` puts its source in this way (`NDPARITY`) and UNFLAGs a
+flagged result before it copies it out, so its output keeps the bytes as SINTRAN has them.
 
 A program with `MONITOR_CALL` needs, on the ND-100, `LOAD MON-CALL-1B-A00` between the
 program and `PLANC-1BANK-F00`; on the ND-500 nothing more, because the job file of user
