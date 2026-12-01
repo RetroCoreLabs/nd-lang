@@ -466,3 +466,14 @@ source in the shell's root is plain 7-bit text, the compiler adds `(PARITY ERROR
 with the bytes SINTRAN keeps (even parity in bit 7, as `ndtool --put -p` writes them) it does not.
 SINTRAN III stores text that way, so the compiler checks it; whether the shell should add the parity
 bit when it reads a host text file is not decided.
+
+### NDP-COMPILER-E: a COMPILE job
+
+`(USER-ENVIRONMENT)NDP-COMPILER-E:PROG` and `SPILL-MENY-NO:MENU` from `ND/SI1.img`, the VTM files and
+UE-ERMSG-EN-C05:ERR in the shell root, NDMON_TERMINAL_TYPE=0. Input `6`, then
+`COMPILE SPILL-MENY-NO:MENU,SPILL,"NDPOUT"`, then `EXIT`. Both lanes print
+`Compilation complete.  Table name: SPILL.  Table size: 011307B words.` and write NDPOUT:BRF of
+12324 bytes. The files differ in two words: bytes 57-58, the value the program got from 11B
+GetBasicTime (465B in the shell, 1726B on lane 2: a time), and the last word, which changes with it
+(taken to be a checksum; not checked). Lane 2 prints `out of 1 second`, the shell `out of 0 seconds`
+(also a time).
