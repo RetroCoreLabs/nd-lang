@@ -5480,3 +5480,12 @@ differ, for two reasons:
 Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
 no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is
 how every lane 3b run ends today (M0 is equal because SINTRAN prints nothing for it either).
+
+## P11 - The ND-500 C header files in tools/image/nd500-c-include are made by hand, not original (OPEN, 2026-12-01)
+
+`500-CTYPE`, `500-ERRNO`, `500-FCNTL`, `500-MATH`, `500-SETJMP`, `500-VARARGS`, `500-STDIO`,
+`500-STRING` and `500-MEMORY` (`:H`) were made on the owner's order from the ND-100 headers of
+floppy 10760A00-1 and the manual ND-60.214.01; no real ND-500 header has been found. Values the
+manual does not give (`HUGE`, the `jmp_buf` size, `BUFSIZ`, `_NFILE`, the `_iobuf` layout) are
+the ND-100 ones. Each file says so in its first line. Closes when the real files replace them.
+Measured use with NC-A06: `docs/measurements/nd500-c-headers-2026-12-01.md`.
