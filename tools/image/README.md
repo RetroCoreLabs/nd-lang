@@ -150,6 +150,29 @@ Source for PLANC-100 goes on the pack with even parity (`ndtool -p --put FILE PL
 ND-PLANC.IMG`), with CR LF line ends; PLANC-500 takes it without parity too. Stop the
 emulator before you use `ndtool` on the pack.
 
+### Sources for the nd100x and nd500x shells: ndparity
+
+The shells (`nd100x --shell`, `nd500x --monitor`) read files from a host folder, the SINTRAN
+root, not from a pack. SINTRAN stores text with even parity in bit 7 and nothing converts a
+file on its own, because a SYMB file can mix text and binary. Edit the MAC, NPL or PLANC
+source on the PC, outside the SINTRAN folders, give it CR LF line ends, and copy it in with
+ndmonlib's `ndparity` (built in ndmonlib, `<build>/bin/ndparity`), which adds the parity on
+the way:
+
+```
+tr -d '\r' < hello.plnc | sed 's/$/\r/' > hello.crlf
+ndparity --root ~/ND500USERS COPY-IN hello.crlf "(GUEST)HELLO:SYMB"
+ndparity --root ~/ND500USERS COPY-OUT "(GUEST)HELLO:LIST" hello.lst     # parity stripped
+ndparity CHECK hello.lst                                                 # plain, even, mixed
+```
+
+Inside a shell the same converter is the shell's own command `SHELL-PARITY` (same actions:
+ADD, STRIP, CHECK, COPY-IN, COPY-OUT). A mixed file is never changed or copied. Full guide:
+ndmonlib `docs/parity.md`. `tools/oracle/planc500-oracle.sh` puts its source in this way
+(`NDPARITY`); measured 2026-12-01 on `tests/oracle/be/AD01` before and after the change: the
+LIST, NRF, DOM, diagnostics and output came out byte for byte the same, and
+`tests/oracle/dcl/ADP01` gave its stored diagnostics.
+
 A program with `MONITOR_CALL` needs, on the ND-100, `LOAD MON-CALL-1B-A00` between the
 program and `PLANC-1BANK-F00`; on the ND-500 nothing more, because the job file of user
 PLANC loads `MON-CALL-LIB-A00`. Another user needs a copy of that job file: the one on SYSTEM

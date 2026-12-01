@@ -13,6 +13,8 @@
 #
 # Environment (defaults fit the usual nd500x install; override as needed):
 #   ND500X          path to the nd500x binary        (default: ~/repos/nd500x/build/bin/nd500x)
+#   NDPARITY        ndmonlib's ndparity program, puts the source in with even parity in bit 7
+#                   (default: ~/repos/ndmonlib/build/bin/ndparity)
 #   SINTRAN_ROOT    the emulator's SINTRAN root dir   (default: ~/ND500USERS)
 #   SINTRAN_USER    user directory to work in         (default: GUEST)
 #   ORACLE_TIMEOUT  seconds per emulator run          (default: 300)
@@ -56,6 +58,7 @@
 set -u
 
 ND500X="${ND500X:-$HOME/repos/nd500x/build/bin/nd500x}"
+NDPARITY="${NDPARITY:-$HOME/repos/ndmonlib/build/bin/ndparity}"
 SINTRAN_ROOT="${SINTRAN_ROOT:-$HOME/ND500USERS}"
 SINTRAN_USER="${SINTRAN_USER:-GUEST}"
 ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-300}"
@@ -86,6 +89,7 @@ cleanup_private_root() {
 SRC="$1"
 [ -f "$SRC" ] || die "no such file: $SRC"
 [ -x "$ND500X" ] || die "nd500x not found or not executable: $ND500X (set ND500X)"
+[ -x "$NDPARITY" ] || die "ndparity not found or not executable: $NDPARITY (set NDPARITY; build it in ndmonlib: cmake --build <build> --target ndparity)"
 [ -d "$SINTRAN_ROOT/$SINTRAN_USER" ] || die "no user dir: $SINTRAN_ROOT/$SINTRAN_USER"
 [ -f "$SINTRAN_ROOT/SYSTEM/PLANC-500-G00.DOM" ] || die "PLANC-500-G00.DOM not under $SINTRAN_ROOT/SYSTEM"
 [ -f "$SINTRAN_ROOT/SYSTEM/LINKER-B01.DOM" ] || die "LINKER-B01.DOM not under $SINTRAN_ROOT/SYSTEM"
@@ -126,10 +130,13 @@ USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"
 
 # 1. Put the source where the emulator's SINTRAN sees it: CR LF line ends, 7-bit, type :SYMB
 #    (PLANC-500 looks for :SYMB first, then :PLNC). Old outputs are removed so a stale file can
-#    never be mistaken for a fresh result.
-tr -d '\r' < "$SRC" | sed 's/$/\r/' | tr -d '\200-\377' > "$USERDIR/$NAME.SYMB"
+#    never be mistaken for a fresh result. SINTRAN stores text with even parity in bit 7, so the
+#    file goes in with ndmonlib's ndparity COPY-IN (parity added, name through ndmonlib's own
+#    name mapping); $OUT/NAME.PLNC keeps the plain 7-bit text.
+tr -d '\r' < "$SRC" | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$NAME.PLNC"
 rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM"
-cp "$USERDIR/$NAME.SYMB" "$OUT/$NAME.PLNC"
+"$NDPARITY" --root "$SINTRAN_ROOT" COPY-IN "$OUT/$NAME.PLNC" "($SINTRAN_USER)$NAME:SYMB" >/dev/null \
+    || die "ndparity COPY-IN of the source failed"
 
 run_shell() {
     # $1 = log file; stdin = the lines to type at the SINTRAN shell.

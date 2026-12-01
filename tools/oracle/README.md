@@ -27,6 +27,11 @@ Defaults: nd500x at `~/repos/nd500x/build/bin/nd500x`, SINTRAN root `~/ND500USER
 output under `./oracle-out/<NAME>/`. Override with `ND500X`, `SINTRAN_ROOT`, `SINTRAN_USER`,
 `ORACLE_TIMEOUT`, `ORACLE_INPUT` (text to feed the program) and the second argument (output dir).
 
+The source goes into the user folder with even parity in bit 7, as SINTRAN stores text, through
+ndmonlib's `ndparity COPY-IN` (default `~/repos/ndmonlib/build/bin/ndparity`, override with
+`NDPARITY`; build it with `cmake --build <ndmonlib build> --target ndparity`). The output folder's
+`NAME.PLNC` keeps the plain 7-bit text. See `tools/image/README.md` and ndmonlib `docs/parity.md`.
+
 Requirements in the SINTRAN root: `SYSTEM/PLANC-500-G00.DOM`, `SYSTEM/LINKER-B01.DOM`,
 `SYSTEM/PLANC-LIB.NRF`, `SYSTEM/LINKER-AUTO-PLNC.JOB`. The script checks the first two and stops
 with a message if they are missing.
