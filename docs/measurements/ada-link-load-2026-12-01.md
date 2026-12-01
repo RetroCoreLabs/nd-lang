@@ -5,6 +5,12 @@ Measured by Claude, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x 321b336
 
 ## Result in short
 
+- **Update, section 12 (later the same day):** the write-back at a process stop is in nd100x 316c82d
+  and RetroCore. The swapper now restarts LINK-LOAD-ADA with the trap set, but the loader still ends
+  with NO SUCH PAGE: its trap handler's page is not in memory, and that page fault is reported to
+  SINTRAN with the previous fault's code and segment (BUGS.md P13, open). The bullets below are the
+  state before the fix.
+
 - **It is an emulator gap, not ADA's own fault.** LINK-LOAD-ADA reads a page that SINTRAN's swapper
   cannot supply, and expects to get that as a Programmed Trap (PRT, status bit 29), like the ND linker
   does. It turns PRT on itself with `OTE1:=`. On nd100x that value stays inside the emulated CPU;
@@ -494,3 +500,102 @@ OTE2 at the place `mfbus_load_domain_state_at_start` already reads it from, not 
 The difference shows only in the RETT case of 11.4. Since no manual decides it, this is the owner's
 question; the rule "ND-500 CPU fixes from the manuals only" means (a) is not backed by a manual sentence
 either.
+
+## 12. The fix of 11.5 (b), and what it shows next
+
+Done by Claude, 2026-12-01, on the owner's decision of the same day: write-back at a process stop,
+11.5 (b). The CPU's instructions are not changed.
+
+### 12.1 What was changed
+
+- **nd100x 316c82d** (`src/machine/mfbus_bridge.c`, `mfbus_store_own_trap_enables`, called from
+  `mfbus_save_context`): at every stop - the fault park, the monitor-call park, the answer-copy park,
+  the kick and the context switch all go through `mfbus_save_context` - OTE1 is written to
+  DITBASE + CED*256 + 226B and OTE2 to + 232B, the two words `mfbus_load_domain_state_at_start`
+  reads. Source: ND-05.009.4 page 47, Table 6 ("Own trap enable 226B, 4 bytes"); OTE is 64 bits, OTE1
+  the low half (page 25); the table lists 4 bytes and the next row is 236B, so OTE2 at 232B is taken
+  from the gap and from the load side, not from a manual sentence. Inside a trap handler the value
+  written is the one from before the trap (nd500x `trap_saved_OTE1/2`), because trap entry clears OTE
+  and RETT reloads it from the table (pages 51 and 68). The moment of the write is an inference, said
+  so in the comment. A line `OTE to the domain information table ... old -> new` goes to the `mms`
+  log when the table changes. `test_mfbus_bridge`: 3 new checks, all 3 fail without the call;
+  ctest 109 of 109 passed; GitHub CI run 46713448354 passed.
+- **RetroCore** (commit only): `CpuND500.StoreOwnTrapEnablesInDIT`, called from
+  `Nd500CpuProcessBridge.SaveLoadedProcessContextOnStop` and from the save half of
+  `SwitchToProcessIfNeeded` (before the load re-declares the table base). Same rule for a trap
+  handler (`ProcessControlBlock.SavedOTE1/2`). Two new tests in
+  `Emulated.Tests.ND500/TestND500_OwnTrapEnablesGoBackToTheDit.cs`.
+- **nd500x: nothing.** Its own code has no process switch: the context save and restore of a
+  SINTRAN process live in nd100x's `mfbus_bridge.c`; nd500x's `ndbus_nd5000.c` names CNTXTSAVE only
+  in the comment of kick 6, which it does not model. In the shell (`--monitor`) there is no swapper
+  to read the table.
+
+### 12.2 Lane 2 with the fix
+
+nd100x 316c82d (Debug), a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (the kept file was not
+booted), user ADA-TEST, `mms` log at `info`. `ND LINK-LOAD-ADA`, `SET-DOMAIN "TEST"`:
+
+```
+OTE to the domain information table 0x15C080 (PS=10 CED=0): 0x0000000000000000 -> 0x0000001FFC011800
+trap 46B raised at P=0x08018F5C addr=0x18000000 (no local handler; THA=0x08061228)
+parked on trap 46B at P=0x8018F5C fault=0x18000000 psn=14 mms=0x8000000D
+context block: P=0x8018F5C PS=0xA CED=0x0 CAD=0x0 SRF13=0x4C48000A STATUS=0x20000000
+trap 46B raised at P=0x08018F5C addr=0x08022E22 (no local handler; THA=0x08061228)
+parked on trap 46B at P=0x8018F5C fault=0x8022E22 psn=14 mms=0x8000000D
+```
+
+The first fault now goes the other way: the table holds bit 29, and SINTRAN restarts the loader with
+PRT set in its status (`STATUS=0x20000000`, the bit the swapper sets at offset 100B of the process
+entry, 11.3). **The console still ends with NO SUCH PAGE**, after the same restart and fault 11 times
+at `0x08022E22`. So the Hanoi demo was not reached; nothing after `SET-DOMAIN "TEST"` could be run.
+
+### 12.3 Why it still ends: the handler's page, reported with the old fault's code
+
+Run 3, the same, nd100x under gdb (a gdb script like the one of 11.2, deleted afterwards): the nd500x
+instruction trace was switched on when SINTRAN switched back to the loader after the fault at
+`18000000H`, and off at the next fault. **The trace holds no instruction at all**: the second fault
+comes before the first instruction runs. gdb at each park: `OTE1=fc011800 ST1=20000000 inH=0`.
+
+Read from nd500x `cpu.c` (not traced): at activation nd100x calls `check_pending_traps`, which finds
+PRT pending and enabled and calls `invoke_trap_handler`. That reads the handler address from
+THA + 29*4 and, before jumping there, looks up the handler's page with a non-faulting peek. The page
+is not in memory, so it reports a page fault on the handler address (`nd500_stop_on_trap(cpu,
+TRAP_PGF, trappingP, handlerAddr)`); `08022E22H` is therefore the loader's PRT handler.
+
+That report goes out without a walk: `trap_saved_info` and `trap_saved_psn`, which the park reads to
+build the MMS status word and the segment, are only set by `raise_trap`, and here they still hold the
+previous fault's values: code D ("0 in PST entry") and physical segment 14, the data segment 3 of the
+first fault. `08022E22H` is in program segment 1; earlier program-page faults (addresses 080xxxxxH) in the same
+log are reported with psn 11 and status `8000004FH`. With the old code and segment the handler page
+does not come in: the same fault comes back, and after 11 SINTRAN ends the loader with error 18.
+
+The install-time program of section 4 did not meet this because its handler page was in memory.
+
+This is a second, separate emulator fault, in nd500x's trap dispatch (and the same shape may be in
+RetroCore's; not checked). It is not fixed here: fixing it changes the CPU's trap path, which the owner's
+decision for this task excluded. **nd-lang BUGS.md P13.**
+
+### 12.4 Regressions on lane 2 and lane 1
+
+- Lane 1, `tools/oracle/planc500-oracle.sh tests/oracle/be/AD01.PLNC` (nd500x 3bb682b): compile, link
+  and run ok; the output is byte-equal with `tests/oracle/be/AD01.out`.
+- Lane 2, `tools/image/lane2-probes.sh` on be/AD01 with that lane-1 result (PLANC-500 G and LINKER-B01
+  under SINTRAN III on nd100x 316c82d; the linker's own programmed-trap case of nd100x 70f4854 is on
+  this path): `diag=same NRF=same out=same`, link ok, run ok. The :DOM differs from lane 1 only in its
+  first two bytes (`00 02` on lane 1, `0C 5E` on lane 2), inside the link-lock word, which is new for
+  every link; `dom-diff-kind.py` still expects 0 there on lane 1 and so says `other 1 first=1`.
+- RetroCore: see the commit; the counts before and after are in 12.5.
+
+### 12.5 RetroCore tests, before and after (RetroCore 48aac917e, commit only)
+
+| Test project | Before | After |
+|---|---|---|
+| `Emulated.Tests.ND500` | 2538 passed, 0 failed, 15 skipped | 2540 passed (the 2 new), 0 failed, 15 skipped |
+| `HackerCorpLabs.Emulation.CPU.ND5000.Tests` | 2211 passed, 1 failed, 3 skipped | the same |
+| `HackerCorpLabs.Emulation.CPU.ND500.Common.Tests` | 12 passed | 12 passed |
+| `Emulated.Tests`, filter ND500/Nd500/ND5000/Nd5000 | 28 passed | 28 passed |
+
+The one failure, both times, is `Sweep_EveryGoldenVector_MatchesTheFunctionalCpu` (the microword
+ND-5000 against the functional CPU over the golden vector files): 50 files, 1552 diverging and 146
+unsupported vectors before and after. The two new tests were not run against the old code (they call
+the new method, so without it they do not build).

@@ -5510,3 +5510,23 @@ again with the real chain, and changing what the host is fed only to match them 
 To decide: give the two probes lines of their own (and make the goldens again with the runner),
 or give the runner a way to end the input (close standard input) so "input has ended" can be
 measured again; and whether `e2e_host` should stop typing `EXIT` after the input, as P9 did.
+
+## P13 - nd500x: a PRT whose handler page is not in memory is reported with the previous fault's code and segment, so LINK-LOAD-ADA still ends with NO SUCH PAGE (OPEN, found 2026-12-01)
+
+After nd100x 316c82d writes OTE into the domain information table, SINTRAN restarts LINK-LOAD-ADA
+with PRT pending (lane 2, ADA pack). nd100x's activation check calls nd500x `check_pending_traps`,
+which calls `invoke_trap_handler`. The handler at `08022E22H` (THA + 29*4) is on a page that is not
+in memory; `invoke_trap_handler` finds that with a non-faulting peek and stops with
+`nd500_stop_on_trap(cpu, TRAP_PGF, trappingP, handlerAddr)`. No walk runs and `raise_trap` is not
+called, so `trap_saved_info` and `trap_saved_psn` still hold the previous fault's code D and physical
+segment 14 (the data-segment fault at `18000000H`). nd100x's park builds the report from those two:
+`fault=0x8022E22 psn=14 mms=0x8000000D`, where earlier program-page faults (addresses 080xxxxxH) in the same run read
+`psn=11 mms=0x8000004F`. The handler page does not come in: the same fault comes back 11 times, and SINTRAN
+ends the loader with error 18, NO SUCH PAGE. Measured: the instruction trace between the restart and
+the second fault is empty (gdb, `ST1=20000000`, `OTE1=fc011800`); the cause above is read from the
+code, not traced.
+
+To fix (needs the owner: it is the CPU's trap path, in nd500x and, if it has the same shape,
+RetroCore's ND-500 CPU, with the variant run before and after): the page fault on the handler
+address must carry what the walk of that address finds (fault code, instruction-fetch bit, physical
+segment), not the last trap's. Evidence: `docs/measurements/ada-link-load-2026-12-01.md` section 12.
