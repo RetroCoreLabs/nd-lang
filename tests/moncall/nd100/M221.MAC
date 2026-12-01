@@ -195,7 +195,7 @@ D031,   0
 D032,   0
         0
 )FILL
-% ---- case 05: a negative page count; ND-100 only: the ND-500 gave 067B, ndmonlib cannot give it yet (BUGS.md M23)
+% ---- case 05: a negative page count: 067B; ND-100 only (the ND-500 gave 067B too; ndmonlib BUGS.md M23)
 C04,    LDA     (123456
         COPY    SA DD
         COPY    SA DT
@@ -218,7 +218,7 @@ D041,   0
 D042,   177777
         177777
 )FILL
-% ---- case 06: more pages than the pack has; ND-100 only: the ND-500 gave 075B, ndmonlib keeps no page count per user (BUGS.md M23)
+% ---- case 06: more pages than the user's quota: 075B; ND-100 only (the ND-500 gave 075B too; ndmonlib BUGS.md M23)
 C05,    LDA     (123456
         COPY    SA DD
         COPY    SA DT

@@ -54,9 +54,11 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
         '  { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6 },' \
         '  { "name": "RONNY", "directory_index": 0, "user_index": 7 },' \
         '  { "name": "TEST", "directory_index": 0, "user_index": 8 },' \
-        '  { "name": "LANE2", "directory_index": 0, "user_index": 9 },' \
+        '  { "name": "LANE2", "directory_index": 0, "user_index": 9, "ndfs.pages_reserved": 6000, "ndfs.pages_used": 0 },' \
         '  { "name": "M8C", "directory_index": 0, "user_index": 11 }' \
         '] }' > "$w/run/USERS.JSON"
+    # LANE2's page quota is the one tools/image/lane2-probes.sh gives it (ndtool --useradd LANE2
+    # 6000): 221B with a page count charges it as SINTRAN III does (ndmonlib BUGS.md M23).
     # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
     # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
     # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).

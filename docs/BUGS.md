@@ -5456,7 +5456,7 @@ Changed 2026-12-01 (P12): the runner types no `EXIT` at all; it closes the input
 name and `ORACLE_INPUT`, and nd500x ends its shell at the end of its input. `e2e_host` writes no
 `EXIT` either.
 
-## P10 - moncall_nd100 (lane 3b): 17 of 18 probes equal; M221 cases 05 and 06 still differ (OPEN; ndmonlib BUGS.md M23)
+## P10 - moncall_nd100 (lane 3b): 18 of 18 probes equal (FIXED 2026-12-02; ndmonlib BUGS.md M23)
 
 Lane 3b (`tools/moncall/run-nd100.sh`, ctest `moncall_nd100`, needs `ND100X`): every probe in
 `tests/moncall/nd100` assembled by our MAC (`mac -b M<n>.BPUN -e START`), run in `nd100x --shell`
@@ -5516,10 +5516,13 @@ d630e07). What each of the 9 was, and the fix:
   that for an ND-100 result register (a routine after the cases, so no other probe moved), and the
   three goldens were made again on lane 2 (two boots, the same text). `run-nd100.sh` gives its root
   the lane-2 pack's user list, as `run-host.sh` does, so 143B no longer stops.
-- **M221 cases 05 and 06, still open**: -1 pages gave 067B and 7777777B pages gave 075B on SINTRAN;
-  ndmonlib keeps no page count per user and no free space of a pack and makes the file (ndmonlib
-  BUGS.md M23). Closing it needs the allocation checks of CRFIL (carved in NDInsight mon-analysis
-  221B-CreateFile, not yet read to the end) and the user's page counts in USERS.JSON.
+- **M221 cases 05 and 06, fixed 2026-12-02**: -1 pages gave 067B and 7777777B pages gave 075B on SINTRAN;
+  ndmonlib kept no page count per user and made the file. The checks were read from the carved
+  code (MON 221B reaches CRALF 105562B, then MCRFI 115430B and CUSED 55206B in 006-S3FS) and
+  measured with two probes on lane 2 (`docs/measurements/moncall-221b-pages-2026-12-02.md`). ndmonlib
+  1955c9f keeps the user's quota and used pages in USERS.JSON and gives 067B and 075B in SINTRAN's
+  order (ndmonlib BUGS.md M23); `run-nd100.sh` gives SYSTEM the quota and used pages of the lane-2
+  pack. With nd100x on that ndmonlib: **18 of 18 equal** (`moncall_nd100`, 2026-12-02).
 
 Also open: 0B ExitFromProgram has an ND-100 calling block (`form: no_return`), but its handler has
 no work part and the generator does not know the form, so `MON 0` stops the run by name too; that is

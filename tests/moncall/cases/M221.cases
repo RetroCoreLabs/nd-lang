@@ -14,6 +14,6 @@
 2  both  'M221-A'       0  0    # the same file again: it is there now
 3  both  'M221-B'       0  4    # a contiguous file of 4 pages
 4  both  'M221-C:SYMB'  0  0    # a type in the name
-5  100   'M221-D'       0  -1   # a negative page count; ND-100 only: the ND-500 gave 067B, ndmonlib cannot give it yet (BUGS.md M23)
-6  100   'M221-E'       0  7777777B   # more pages than the pack has; ND-100 only: the ND-500 gave 075B, ndmonlib keeps no page count per user (BUGS.md M23)
+5  100   'M221-D'       0  -1   # a negative page count: 067B; ND-100 only (the ND-500 gave 067B too; ndmonlib BUGS.md M23)
+6  100   'M221-E'       0  7777777B   # more pages than the user's quota: 075B; ND-100 only (the ND-500 gave 075B too; ndmonlib BUGS.md M23)
 7  both  '"M221-F"'     0  0    # a name in quotes

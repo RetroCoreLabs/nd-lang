@@ -48,8 +48,11 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     # run-host.sh writes it. The program runs as SYSTEM, slot 0, as on lane 2 (143B gave 0 for
     # SYSTEM, probe MC25; the M143 golden prints the index as T, machine-dependent). Without the
     # file 143B stops by name (ndmonlib mon_config.h, docs/users-json.md).
+    # SYSTEM's page quota and used pages are those of the lane-2 base pack (ndtool -u on a copy
+    # of ND5000.IMG, MD5 7fa5fbba..., 2026-12-02: Reserved 24750, Used 17091): 221B with a page
+    # count charges them as SINTRAN III does (ndmonlib BUGS.md M23; M221 cases 03 and 06).
     printf '%s\n' '{ "users": [' \
-        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0 },' \
+        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0, "ndfs.pages_reserved": 24750, "ndfs.pages_used": 17091 },' \
         '  { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1 },' \
         '  { "name": "UTILITY", "directory_index": 0, "user_index": 2 },' \
         '  { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3 },' \
