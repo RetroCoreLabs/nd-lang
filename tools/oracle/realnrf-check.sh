@@ -53,7 +53,11 @@ for P in "$@"; do
   if ! "$NDLINK" --emit-nrf -o "$D/$N.NRF" "$D/$N.o" > "$D/emit.log" 2>&1; then
     echo "FAIL $P: --emit-nrf: $(cat "$D/emit.log")"; fail=$((fail + 1)); continue
   fi
-  if ! ND500X="$ND500X" VENDOR_ROOT="$VENDOR_ROOT" WORK="$W/work" \
+  # The clock is pinned (ND500X_PIN_CLOCK=1): 11B GetBasicTime then gives 0, and the linker
+  # writes the LINKLOCK (bytes 0 to 3) as 0, the value in the packed domains. With the clock
+  # running, nd500x gives the time since the emulator started and the lock is another number
+  # for every link, as under SINTRAN III (docs/measurements/realnrf-segments-2026-12-01.md).
+  if ! ND500X_PIN_CLOCK=1 ND500X="$ND500X" VENDOR_ROOT="$VENDOR_ROOT" WORK="$W/work" \
        bash "$HERE/link-nrf.sh" "$D/$N.DOM" "$D/$N.NRF" < /dev/null > "$D/link.log" 2>&1; then
     echo "FAIL $P: the real linker made no domain ($D/$N.DOM.log)"; fail=$((fail + 1)); continue
   fi

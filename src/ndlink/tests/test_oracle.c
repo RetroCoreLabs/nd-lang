@@ -45,7 +45,8 @@ static uint8_t *read_library(const char *variable, size_t *len)
  * ndlink writes (to be freed), or NULL after printing why. `mon` may be NULL.
  */
 static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len, const uint8_t *mon,
-                           size_t mon_len, const uint8_t *lib, size_t lib_len, size_t *len)
+                           size_t mon_len, const uint8_t *lib, size_t lib_len, int old_nd500x,
+                           size_t *len)
 {
     uint8_t *out = NULL;
     ndl_linker *l;
@@ -57,9 +58,12 @@ static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len,
     {
         return NULL;
     }
-    /* The real domains here were made by ND Linker B01 under nd500x: table segment 2,
-     * domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
-    if (ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0 ||
+    /* `old_nd500x`: the real domain was made by ND Linker B01 under nd500x before 57f6143,
+     * which gave the linker table segment 2 and domain file segment 3 (TRAP2.DOM and
+     * LEX46.DOM). Otherwise ndlink's default, SINTRAN III's 0 and 1 (PLAN.md Q5), which
+     * nd500x gives since 57f6143 (tests/ndlink/whole). */
+    if ((old_nd500x &&
+         ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0) ||
         ndl_load(l, name, nrf, nrf_len, NDL_LOAD) != 0 ||
         (mon != NULL && ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) != 0) ||
         ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0 || ndl_close(l, &d) != 0)
@@ -109,7 +113,7 @@ static uint8_t *link_program(const char *name, size_t *len)
     }
     else
     {
-        out = link_bytes(file, nrf, nrf_len, NULL, 0, lib, lib_len, len);
+        out = link_bytes(file, nrf, nrf_len, NULL, 0, lib, lib_len, 1, len);
     }
     free(nrf);
     free(lib);
@@ -292,7 +296,7 @@ static void whole_file_list(int with_mon)
             }
             else
             {
-                ours = link_bytes(name, nrf, nrf_len, mon, mon_len, lib, lib_len, &len);
+                ours = link_bytes(name, nrf, nrf_len, mon, mon_len, lib, lib_len, 0, &len);
                 if (ours == NULL)
                 {
                     CHECK(ours != NULL);

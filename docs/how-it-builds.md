@@ -129,8 +129,9 @@ flowchart LR
   places in `tests/bytes/DOMAINS`, and the test holds every other byte of the file.
 - The link information carries two segment numbers of the linker's own address space.
   `ndlink` writes the SINTRAN III values by default (0 and 1, per the header of
-  `src/ndlink/main.c`); the real linker has 2 and 3 under the nd500x emulator, which
-  `--table-segment 2 --file-segment 3` gives (`BUGS.md` N14).
+  `src/ndlink/main.c`); the real linker had 2 and 3 under the nd500x emulator before
+  nd500x 57f6143 and has 0 and 1 since; the domains kept from before are compared with
+  `--table-segment 2 --file-segment 3` (`BUGS.md` N14).
 - The converter from the a.out object to NRF (`ndlink --emit-nrf -o X.NRF X.o`,
   `src/ndlink/emitnrf.c`) lets the REAL ND Linker B01 link our objects: it makes the real
   domain from the NRF of all 203 probes tried (`tools/oracle/link-nrf.sh`,

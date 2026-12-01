@@ -17,6 +17,12 @@
 # the object in tests/bytes/golden is byte for byte the one of that link. To make the
 # files again after a new oracle run: pack-domain.py oracle-out/NAME/NAME.DOM NAME.packed.
 #
+# Remade 2026-12-01 with nd500x 137005f (ND Linker B01 linking tests/bytes/golden/NAME.NRF,
+# ND500X_PIN_CLOCK=1): the linker's segment numbers are now SINTRAN III's 0 and 1 (nd500x
+# 57f6143; before, 2 and 3), and the LINKLOCK is 0 because the pinned clock gives 11B 0.
+# Ten of them linked under SINTRAN III on lane 2 were the same files but for the LINKLOCK
+# (docs/measurements/realnrf-segments-2026-12-01.md).
+#
 # probe     libraries
 AL01       planc
 AP01       planc

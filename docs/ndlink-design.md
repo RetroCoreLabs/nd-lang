@@ -275,8 +275,10 @@ in `LINKER-B01:DOM` and measured with the real linker (the comment at the place 
   table is still undefined; the end of the vector is the number -1.
 - *LRF* is carried out as REF.
 - *Table segment 0.* The two segment numbers of the real linker's own address space can
-  be set to what a real SINTRAN gives, 0 and 1 (`ndl_set_linker_segments`); the default
-  is what the real linker has under nd500x, 2 and 3.
+  be set (`ndl_set_linker_segments`); the default is what SINTRAN III gives, 0 and 1
+  (PLAN.md Q5), which the real linker also has under nd500x since nd500x 57f6143. 2 and 3,
+  what it had under nd500x before, are set for the domains kept from that time
+  (`BUGS.md` N14).
 
 **The tests cannot lose a case.** Every real domain file kept in `tests/ndlink/whole`,
 `order`, `sintran` and `chat` must be named by a live line of the list of its folder
