@@ -1,0 +1,194 @@
+% MONSA - ND-100 probe: 50B OpenFile with access 0 (sequential write) and a name that is not
+% a whole file name: an abbreviation of one file, an empty name, an empty name that only one
+% file's type fits. GPM-2365B opens its output file with access 0 and the name it read; given an
+% empty line it got AMBIGUOUS FILE NAME on lane 2 and NO SUCH FILE NAME in the nd100x shell
+% (nd-lang docs/measurements/nd100-compilers-shell-2026-11-30.md section 20).
+% Set up: "MSA-ABCD":DATA and "MSB-X":ZQZQ made new with access 0 (quoted names) and closed.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A D T X after the call. A file
+% that opened is closed again (43B).
+% 01  MSA-AB      type DATA  access 0   (abbreviation of one file)
+% 02  (empty)     type DATA  access 0   (many DATA files on SYSTEM)
+% 03  (empty)     type ZQZQ  access 0   (one file has that type)
+% 04  (empty)     type QZQZ  access 0   (no file has that type)
+% 05  MSA-AB      type DATA  access 1   (the same abbreviation, read)
+% 06  (empty)     type ZQZQ  access 1
+START,  LDX     (CNA
+        LDA     (TDAT
+        SAT     0
+        MON     50
+        JMP     *+1
+        COPY    SA DT
+        MON     43
+        JMP     *+1
+        LDX     (CNB
+        LDA     (TZQ
+        SAT     0
+        MON     50
+        JMP     *+1
+        COPY    SA DT
+        MON     43
+        JMP     *+1
+        SAA     1
+        STA     CN
+        LDA     (ABR
+        STA     NM
+        LDA     (TDAT
+        STA     TY
+        SAA     0
+        STA     AC
+        JPL I   (OP
+        SAA     2
+        STA     CN
+        LDA     (EMP
+        STA     NM
+        LDA     (TDAT
+        STA     TY
+        JPL I   (OP
+        SAA     3
+        STA     CN
+        LDA     (TZQ
+        STA     TY
+        JPL I   (OP
+        SAA     4
+        STA     CN
+        LDA     (TQZ
+        STA     TY
+        JPL I   (OP
+        SAA     5
+        STA     CN
+        LDA     (ABR
+        STA     NM
+        LDA     (TDAT
+        STA     TY
+        SAA     1
+        STA     AC
+        JPL I   (OP
+        SAA     6
+        STA     CN
+        LDA     (EMP
+        STA     NM
+        LDA     (TZQ
+        STA     TY
+        JPL I   (OP
+        MON     0
+NM,     0
+TY,     0
+AC,     0
+CNA,    '"MSA-ABCD"'''
+CNB,    '"MSB-X"'''
+ABR,    'MSA-AB'''
+EMP,    ''''
+TDAT,   'DATA'''
+TZQ,    'ZQZQ'''
+TQZ,    'QZQZ'''
+)FILL
+% OP: the case line for 50B with X = NM, A = TY, T = AC; a file that opened is closed
+OP,     COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     NM
+        LDA     TY
+        LDT     AC
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     NS
+        SUB     (123
+        JAF     ODN
+        LDT     RA
+        MON     43
+        JMP     *+1
+ODN,    JMP I   R7
+R7,     0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

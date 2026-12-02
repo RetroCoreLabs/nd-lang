@@ -1203,3 +1203,81 @@ no monitor call at all.
 - NDInsight 13-INT14-HANDLER-DETAILED.md section 7.7 also says "User programs execute `MON n`
   (octal `161000` + n)". That sentence is wrong: MON is 153000B-153377B; 161xxxB is the IOT form.
   Not changed here.
+
+
+## 20. Round of 2026-12-02: FTN, GPM, BASIC and NPL-1896D rerun; 50B abbreviations and the empty name; 27B in PLANC-100-A; PED word 021627B
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one boot
+for all four, user SYSTEM; `lane2-nd100.sh` for the probe); "the shell" is nd100x `--shell` at da89bd5,
+then 580861a (external/ndmonlib 060a532, then 5827146). No real ND hardware is used.
+
+### The four programs, the same files in both lanes
+
+Programs taken off the images with ndtool 0.0.9 `-x`: FTN-2090I from `c3/Tingo-HDD/raw/tingo_raw_debug.img`,
+GPM-2365B and NPL-1896D from `SI1.img`, BASIC from `HDD/BIGDISK0-L.IMG`. Sources with CR LF line ends and
+even parity in bit 7, the same bytes in both lanes: FSRC:SYMB (a five-line FORTRAN program), GSRC:SYMB (two
+lines of text), NSRC:NPL (`SUBR S`, `A:=A+1`, `IF A=0 THEN EXIT FI`, `A SHR 2`, `RBUS`, `@EOF`).
+
+| Program | Input | Shell against lane 2 |
+|---|---|---|
+| FTN-2090I | `COMPILE FSRC,1,"FOBJ"`, `EXIT` | listing and `5 LINES COMPILED . OCTAL SIZE= 46` the same; FOBJ.BRF (142 bytes) byte-equal |
+| NPL-1896D | `@DEV NSRC:NPL,"NSRC:LIST","NSRC:MAC"` | `- END OF COMPILATION`, `0 ERRORS DETECTED` the same; NSRC:LIST byte-equal; NSRC:MAC (122 bytes) equal once the parity bit is put back: the shell keeps it without bit 7 and flags `ndfs.parity` in the .xat (section 19), lane 2 stores bit 7 |
+| BASIC | `10 PRINT "HELLO"`, a FOR loop printing `I*I` for 1 to 3, `LIST`, `RUN`, `BYE` | LIST the same. RUN: shell `1 4 9`, lane 2 `0 0 0`. Not a shell fault: lane 2's machine is an ND-120/CX with 32-bit floating point (`fpp = 32`, needed for the ND-5000 nucleus), the shell's ini had `cpu = 100` (48-bit). The shell with `cpu = ND120CX`, `fpp = 32` prints `0 0 0` as lane 2. So this BASIC needs 48-bit floating point; byte-equal terminal text when both machines are the same |
+| GPM-2365B | `Y`, `"GPMOUT"`, `GSRC`, an empty line | both lanes take the CR after `Y` as an empty output file name. Lane 2: AMBIGUOUS FILE NAME; shell: NO SUCH FILE NAME. Fixed below; now AMBIGUOUS FILE NAME in both |
+
+The section 7 GPM run (GPMOUT written) is not what either lane does with this input now; the output file
+run is below.
+
+### 50B with access 0 and a name that is not a whole file name (probe MONSA)
+
+GPM opens its output file with 50B, access 0, X the name (the terminator `'` alone for an empty line),
+A the default type SYMB. Probe tools/image/nd100-probes/MONSA.MAC, lane 2, one run (the case numbers of
+cases 1 to 4 print as 000000, a fault in the probe text; the lines come in case order):
+
+| Case | Name, type, access | Lane 2 | Shell before |
+|---|---|---|---|
+| 01 | MSA-AB, DATA, 0 (abbreviates MSA-ABCD:DATA) | S, A 101B | 056B |
+| 02 | empty, DATA, 0 (many DATA files) | P+1, 057B | 056B |
+| 03 | empty, ZQZQ, 0 (one file, MSB-X, has the type) | 057B | 056B |
+| 04 | empty, QZQZ, 0 (no file has the type) | 057B | 056B |
+| 05 | MSA-AB, DATA, 1 | S, A 101B | S, A 101B |
+| 06 | empty, ZQZQ, 1 | 057B | S (opened MSB-X) |
+
+D came back 003777B on lane 2 in every case: the probe never loads D, and 3777B is the D SINTRAN starts a
+program with (section 3). Built in ndmonlib 5827146: an abbreviation is looked up for every open of a
+file that must exist (not only a read open), and an empty name with no user named gives 057B before any
+lookup. Where SINTRAN's scan refuses the empty name was not carved. Test test_mon_handlers MONSA 01 to 06,
+five checks watched failing first. ctest: ndmonlib 13 of 13 (terminal_types skipped, as before), nd100x
+114 of 114, nd500x 70 of 70. YAML 50B in ndmonlib and NDInsight.
+
+GPM with an output file, after the fix: input `Y"GPMOUT"` (the name on the same line as Y), `GSRC`,
+an empty line. Both lanes print `OUTPUT FILE NAME: "GPMOUT"`, `INPUT FILE NAME:` twice, then AMBIGUOUS FILE
+NAME for the empty line; GPMOUT:SYMB (37 bytes) is byte-equal (`cmp`).
+
+### 27B in PLANC-100-A-I01: what the program uses
+
+PLANC-100-A-I01 (from `c3/1325.img`) stops at its first 27B, 145 instructions in, P 000045B. Its code
+there (Bank 1 from file byte 512, byte-swapped for nd100-dis):
+
+    000040 STA I 51 / SAA 26 / STA I 50 / STZ I 40 / SAA 3
+    000045 MON 27          A = 3: the parameter list, the description buffer at 26B
+    000046 JAZ 2           A must be 0, else
+    000047 MON 0           the program ends
+    000050 SAX 26 / LDA ,X 24    reads word 24 of the buffer (data word 52B)
+
+So it needs A = 0 (no devices connected) and reads word 24, which SINTRAN's 27B does not write (section
+16: words 23 to 25 are left as they were). None of the words SINTRAN writes (0 to 22) is read in this
+part of the code; whether later code reads them was not checked. The per-program and per-user records
+(ndmonlib mon_session.h: MonRtDescription holds the terminal, the RT address, the name and an unsaved
+register block) still hold no source for words 1 to 3, 6 to 22 or A. 27B stays a stop by name; the
+choice of what the shell may write there is the owner's (section 16). PLANC-100-B-I01 not run.
+
+### PED-ENG-J data word 021627B
+
+From the shell trace (ND100X_MON_TRACE=2), the 117B and 120B parameter lists are built in the stack frame
+of PED's wrappers at 153072B and 153130B (B-163B): the first 117B list is at 021626B, so 021627B is its
+word 1, the pointer 021620B that section 19 saw. The later frames move to 021635B/021644B. Between the
+last 120B and the 312B the only calls are 71B/72B pairs (A 1, T 1, X 021606B, the same on both lanes),
+which write no memory. So the word is written by PED's own code in that stretch, from state that is not
+in the memory dumps (equal in both lanes); which instruction was not found: a data breakpoint through
+nd100x's DAP server could not be attached in the time (the attach request failed). Open.
