@@ -132,4 +132,6 @@ the decision (nothing beyond the last word) does not keep. Whether any real prog
 - Not built. Where the byte is kept (added to the host file with the true length in .xat, or the byte
   in .xat) is for the norskdata-ndfs / ndtool side, and then the nd100x loader.
 - Measured since (section 5): an ND-500 :DOM program sees the rest of the last page; a :PROG or :BPUN
-  program does not, beyond the words its header or block names. Back to the owner for :DOM.
+  program does not, beyond the words its header or block names.
+- Owner, 2026-12-02, for :DOM: leave it as decided. A :DOM taken off a disc does not carry the rest of
+  its last page; a known difference, changed only if a real program is found that reads it.
