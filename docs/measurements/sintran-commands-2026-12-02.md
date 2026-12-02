@@ -133,7 +133,7 @@ One file prints:
 | kind | `(INDEXED FILE)`, `(CONTIGUOUS FILE)`; a blank line for a file made with 0 pages and never opened. The first open, also for read, made it INDEXED |
 | access | the letters in words, `NONE` for none |
 | `OPENED n TIMES` | total opens in decimal, `1 TIME` |
-| `CREATED`, `OPENED FOR READ`, `OPENED FOR WRITE` | `hh.mm.ss  MONTH d, yyyy`; a date that is 0 has no line |
+| `CREATED`, `OPENED FOR READ`, `OPENED FOR WRITE` | `hh.mm.ss  MONTH d, yyyy`; a 0 has no line for the two OPENED dates only; CREATED is always printed, a 0 as `00.00.00  ?0, 1950` (`docs/analysis-sintran-dates.md` section 1) |
 | size | pages of 2048 bytes held on the pack, `1 PAGE`; bytes in decimal, `1 BYTE`; EMPTY:DATA `0 PAGES , 0 BYTES IN FILE` |
 
 ndtool `--stat` on the stopped pack of r1 gave the same for HELLO, FIVE, CONT, EMPTY, CQ and
@@ -215,3 +215,24 @@ PAGES after the close). The ND-100's 41B (MONPQ, nd100-compilers-shell section 9
 
 Not measured: 10B and 11B from an ND-100 program, 41B after 73B on the same open, what bit 12 of word 0
 is (it was set in every open for write and on files written before).
+
+## 7. A comma or a space between the command and its parameters (LIST-FILES)
+
+One run on lane 2 (a private copy of the pack, user LANE2, `tools/image/lane2-commands.sh`), files ABCDEF:DATA,
+ABCXYZ:SYMB and ONLY:DATA.
+
+| Typed | SINTRAN III printed |
+|---|---|
+| `LIST-FILES,ABC` | `OUTPUT FILE: `; empty answer: FILE 0 ABCDEF:DATA, FILE 1 ABCXYZ:SYMB |
+| `LIST-FILES ABC` | the same |
+| `LIST-FILES ,ABC` | nothing, and no question: the first parameter is empty, ABC is the output file |
+| `LIST-FILES,ABC,TERMINAL` | FILE 0 and FILE 1 |
+| `LIST-FILES ABC,TERMINAL` | the same |
+| `LIST-FILES ,ABC,TERMINAL` | nothing, not a third parameter's error either |
+| `LIST-FILES ,TERMINAL` | all three files |
+
+So one comma right after the command name, or spaces, are one separator and both give ABC as the first
+parameter; spaces and then a comma give an empty first parameter. `LIST-FILES ,ABC` printed nothing and
+gave no NO SUCH FILE NAME (an output file ABC that does not exist, section 1 `,NOSUCHOUT`, gives it); that
+ABC was taken as an abbreviation of ABCDEF:DATA, and that the list went there, is **inference**: the file
+was not read. Nothing was changed in the shells for this.

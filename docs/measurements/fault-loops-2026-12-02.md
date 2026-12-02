@@ -161,6 +161,11 @@ other words tried (140177 140277 140500 140513 140577 142000 142700 143100 14317
 150077 150777) also ran on to B; 150200B stopped as privileged. That they are illegal was proved only
 for 140177B.
 
+Later the same day, lane 2 (`tools/image/lane2-nd100.sh`, user SYSTEM), three programs that print A, then give
+the word at 4: 140177B, 141100B and 142501B (groups 1411XX and 1425XX of ND-06.014.2A 3.3.9). Each printed, as
+bytes, `A` CR LF, `  ERROR 24 AT      5; ILLEGAL INSTRUCTION` CR LF, CR LF, CR LF, then `@`, and the console
+report 15B:42B. Lane 2 is the nd100x CPU, so this shows what SINTRAN does, not which words the hardware refuses.
+
 Page fault and protect violation: no probe produced either, in the shell or on lane 2. In the shell every
 page of page tables 1 and 2 is read, write and fetch permitted at ring 0 (nd100x `machine_prog_map_two_bank`),
 and changing the tables needs a privileged instruction, so no ordinary program can reach them (reading).

@@ -5883,20 +5883,37 @@ difference is inside CAT's run - the CPU or one of those MON calls - not in the 
 Not decoded further (stop rule). Next step: log CAT's MON calls on lane 2 (LANE2_MON_LOG) and compare
 them call by call with lane 1's ND500X_MONLOG, starting with the 412B segment connects.
 
-## P20 - nd100x: an illegal instruction goes on unnoticed in a shell run (OPEN, found 2026-12-02)
+## P20 - nd100x: an illegal instruction goes on unnoticed in a shell run (FIXED 2026-12-02)
 
 `docs/measurements/fault-loops-2026-12-02.md` section 4. 140177B in a :PROG: the nd100x shell runs on to the
 next instruction (IID bit 4 is set and nobody looks); lane 2 prints `ERROR 24 AT      5; ILLEGAL INSTRUCTION`
 (the address after the instruction), a console report, and is back at `@`.
 
-## P21 - nd100x: a repeated fetch fault never sees a stop request (OPEN, found 2026-12-02)
+Fixed in nd100x ec6d261: a program run by the run library ends with SINTRAN's line and the address after the
+instruction. `test_run_end` with 140177B, 141100B and 142501B (without the change the run does not end: killed at 60 s);
+`test_fault_loop` checks that outside the run library nothing stops and IID bit 4 is set, as before. Which words
+the hardware refuses was read (ND-06.014.2A 3.3.9 names ten groups), not measured: nd100x takes every word it has
+no instruction for.
+
+## P21 - nd100x: a repeated fetch fault never sees a stop request (FIXED 2026-12-02)
 
 `docs/measurements/fault-loops-2026-12-02.md` section 3. With a fetch from an absent page, or memory full of
 illegal words in the shell, `cpu_run` does not return: F12 and ESCAPE are not answered; in the fetch
 case the instruction limit is not seen either. SIGTERM ends it.
 
-## P22 - nd500x: a debugger read of an unmapped address moves a live program into its trap handler (OPEN, found 2026-12-02)
+Fixed in nd100x ec6d261: a faulted instruction uses its tick, so `cpu_run` returns at the end of its slice; the limit
+counts fetch faults. `test_fault_loop`, 4 of 5 checks failed first (cpu_run never returned, the limit and the stop
+flag not seen). F12 and ESCAPE are read in the same place between slices and were not typed again.
+
+## P22 - nd500x: a debugger read of an unmapped address moves a live program into its trap handler (FIXED 2026-12-02)
 
 `docs/measurements/fault-loops-2026-12-02.md` section 3. `readMemory` of 00000014 on stopped LED-NEW dispatched
 a 44B: P went from 08001A24 to the handler 080200F4 and OTE1/OTE2 to 0; the read answered 4 zero bytes and
 success. `dap_xlate_addr` clears the trap state after `raise_trap` has already entered the handler.
+
+Fixed in nd500x b1b0119: the debugger only looks at the tables (`nd500_mmu_peek_access`) - readMemory, writeMemory,
+variables, watchpoints, disassembly, the monitor's memory, heap and stack dumps. An address with no page is
+answered unreadable and nothing is stored. `dap_adapter` `test_unmapped`, 18 checks failed first; the whole CPU
+record is compared before and after. LED-NEW itself was not run again. RetroCore's ND-500 debugger reads memory
+with `ReadVirtualMemory` (`DebugCommands.DebugStepper.cs` ReadMemoryWithMMU, `DebugCommands.ND.cs` heap and
+stack), which raises the trap: by reading only, not changed.

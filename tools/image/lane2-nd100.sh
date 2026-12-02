@@ -9,7 +9,8 @@
 #   1. copies the base pack (ND5000.IMG) to OUT-DIR/ND5000.IMG and writes OUT-DIR/machine.ini,
 #      the machine of lane2-probes.sh. The base pack is only read.
 #   2. puts every probe on user SYSTEM as NAME:MAC: )9BEG, the text, )9END, )9EOF, )LINE, CR LF
-#      line ends and no parity bit. Without the )LINE, FMAC-1408D reads on past the end of the
+#      line ends, even parity in bit 7 as SINTRAN III keeps text (set here; the file is put as it
+#      is). Without the )LINE, FMAC-1408D reads on past the end of the
 #      file and stops with "I/O-ERROR NO SUCH PAGE" (measured 2026-11-30); )LINE gives it back
 #      its command mode.
 #   3. boots, logs in as SYSTEM, and for each probe:
@@ -89,8 +90,10 @@ for src in "$@"; do
     [ -f "$src" ] || die "no such probe: $src"
     name="$(basename "$src" .MAC)"
     mkdir -p "$OUT/$name"
-    { echo ')9BEG'; tr -d '\r' < "$src"; echo ')9END'; echo ')9EOF'; echo ')LINE'; } | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$name/$name.MAC"
-    "$NDTOOL" -p --put "$OUT/$name/$name.MAC" "SYSTEM/$name:MAC" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
+    { echo ')9BEG'; tr -d '\r' < "$src"; echo ')9END'; echo ')9EOF'; echo ')LINE'; } | sed 's/$/\r/' | tr -d '\200-\377' \
+        | python3 -c 'import sys; sys.stdout.buffer.write(bytes(c | ((bin(c).count("1") & 1) << 7) for c in sys.stdin.buffer.read()))' \
+        > "$OUT/$name/$name.MAC" || die "python3 could not set the parity of $name"
+    "$NDTOOL" --put "$OUT/$name/$name.MAC" "SYSTEM/$name:MAC" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
         || die "ndtool could not put $name:MAC: $(tail -1 "$OUT/put.log")"
     NAMES+=("$name")
 done
