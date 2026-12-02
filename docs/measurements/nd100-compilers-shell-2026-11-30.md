@@ -1526,4 +1526,15 @@ both get it. A session console is the terminal and ndmonlib hands its bytes on a
 changed in ndmonlib or nd100x: sintranx's read_char, peek_char and peek_waiting must give even parity
 (mon_even_parity). No real ND hardware was used: what a real terminal line gives was not measured.
 
-`1,$P` after the text gives `?` on lane 2 and in the shell alike.
+`1,$P` typed at the `*`, after CTRL-L has ended the text, gives `?` on lane 2 and in the shell alike.
+
+### The text ends at CTRL-L, not at "."
+
+Typed: `QED`, `A`, `HELLO FROM QED`, `.`, `1,$P`, each with RETURN; then CTRL-L, `L 1,$`, `1,$P`. Lane 2, the
+nd100x shell and a run-library session console with even parity gave the same screen: after `1,$P` RETURN no
+`?` and no `*`; `*` at CTRL-L; `L 1,$` lists three lines, `HELLO FROM QED`, `.` and `1,$P`; `1,$P` at the `*`
+gives `?`. 1B gave the same bytes on the three for `.` RETURN `1,$P` RETURN CTRL-L: 056 215 261 254 044 120
+215 014 (056B has four one bits, so its parity bit is 0). Lane 2 also shows 215 after 014: its script types
+RETURN after CTRL-L, and QED prints a second `*`. On lane 2 the bytes were read up to `L 1,$` RETURN, the last
+`1,$P` from the screen only. Manual ND-60.031.04 (APPEND, INSERT, CHANGE): the text is ended by (CTRL)L. The
+place in QED's code that tests 014B was not looked up.
