@@ -138,6 +138,7 @@ SECTIONS = [
         "docs/repo-hygiene.md",
         "docs/analysis-q*.md",
         ("Working notes", [
+        "docs/analysis-shell-commands.md",
             "docs/handoff-*.md",
             "docs/plan-archive-*.md",
             "docs/comment-audit-*.md",
