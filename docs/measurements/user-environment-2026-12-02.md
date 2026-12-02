@@ -1,0 +1,102 @@
+# User Environment C02 on lane 2, and how WP-500 checks for it, 2026-12-02
+
+Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x (nd100x da89bd5 build) with its
+emulated ND-5000; lane 1 = nd500x `--monitor` (nd500x 0cffec9, ndmonlib 060a532). No real ND hardware.
+Follows `fortran500-2026-12-02.md` section 4.
+
+## 1. Install of User Environment C02 (English) with ND's installer
+
+Pack: a private copy of `~/lane2-packs/fortran500/FORTRAN500-INSTALLER.IMG` (the kept one was never
+booted). Floppies from the software archive, by md5: `210518C02-EN-01D` (c339bde8...),
+`210518C02-XX-01D` (abb222a0...), `210518C02-XX-02D` (a4ee8563...). Script: nd100x
+`tools/installs/user-environment-c02/install.py`; every answer in it is from a real screen.
+
+- The installer is `(210518C02-EN-01D:FLOPPY-USER)UE-INSTALL-C01`, a command processor (its own text:
+  "XCOM Extended command processor") that runs the command file `UE-INSTAL-EN-C02:COM` (MARCH 1987,
+  "2. part: Language dependant"). It is started as SYSTEM after `@ENTER-DIRECTORY` of the EN floppy,
+  as the product sheet ND-895256 (version D07) says for D07.
+- Questions, in order, and the answers given: `Terminal type:` 53 (its own list: "53 -
+  Tandberg-TDV2200/9-ND NOTIS"; the console has no terminal type on these packs); `Type "return" to
+  continue`; `Select A or B` A (basic modules and English); go on Y; Menu Editor Y; UE program library
+  Y; Profile Server segment fixed N; log-in attempts 7 (Return); minutes before a lock is reset 20
+  (Return); password change option N; ADP segment: "You have got the adp segment on your machine, but
+  it is not switched on", stop and reconfigure N; integration functions Y; clock update Y; other
+  directory for USER-ENVIRONMENT Return; "1230 more pages must be given to SINTRAN user
+  PACK-ONE:USER-ENVIRONMENT" answered with its own hint `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT
+  1230`, then Return.
+- It made user USER-ENVIRONMENT itself (`@CREATE-USER USER-ENVIRONMENT`), copied the files of the three
+  floppies (it names them by directory name: `210518C02-EN`, `210518C02-XX-01`, `210518C02-XX-02`, and
+  asks for each with `Insert floppy ... in floppy station 1 unit 0 and type "CR".`), dumped the :CONF
+  files into the programs, wrote UE-LOAD:MODE and UE-ENABLE:MODE (enable on all terminals Y; "This is
+  terminal number: 1D."), loaded and dumped UE reentrant, started the profile server (`1988-12-16
+  09:36:02 UE P.server is started`), enabled the terminals, and ended `** The User Environment version
+  C02 installation is complete. **`. `UE-ERMSG-EN-c00:ERR` was not copied: "a more recent revision
+  present" (the pack has UE-ERMSG-EN-C12).
+- Its closing text: "Insert in the HENT-MODE file: @MODE (USER-ENVIRONMENT)UE-LOAD:MODE,, / @MODE
+  (USER-ENVIRONMENT)UE-ENABLE:MODE,, ... Insert in the LOAD-MODE file (behind the point where you start
+  XMSG): @UE-FUNC-C START (NOT @RT UEXPS !!)". The pack has no HENT-MODE; its boot job is
+  `(SYSTEM)LOAD-MODE:BATC`. The script adds `@UE-FUNC-C START` there after `@START-XMSG`/`@HOLD 3 2`
+  (with ndtool, emulator stopped). Without the HENT-MODE lines, a second boot still showed UE's log-in
+  on the console: the reentrant programs and the enabled terminal stay on the pack.
+- After a second boot: `UE P.server is started` from LOAD-MODE:BATC; ESC on the console gives
+  "Security check ...", "This terminal type is unknown", "Terminal type?", and after 53 the USER
+  ENVIRONMENT box `ND-210518-C02` with `Enter your name`, `Enter password`, `Project password`.
+
+Kept: `~/lane2-packs/user-env/USER-ENV-C02.IMG` with a README (no UE log-in was made on it, so SYSTEM's
+UE password is still to be defined by the first log-in, as the installer says).
+
+## 2. Log-in through User Environment and WP-500 on lane 2
+
+On a copy of the installed pack: ESC, terminal type 53, name SYSTEM, a new password (the first log-in
+defines it), empty project password -> `Preparing ...` and `M A I N   M E N U  User: SYSTEM  User area:
+SYSTEM`, with 1 Word Processing, 2 Other NOTIS Products, 3 Change User Area, 4 File Manager, 5 Profile
+Manager, 6 Special functions, 7 Go to SINTRAN. 7 gives `-->   S I N T R A N   I I I   User area:
+SYSTEM   <---` and `@`.
+
+WP-500 was NOT run. The WP-500-N08 files and HD00's `(DOMAIN-USER)DESCRIPTION-FILE:DESC` (md5
+297dfdcb...) were put on DOMAIN-USER of that copy with ndtool. From UE's SINTRAN as SYSTEM,
+`WP-500-N08` and `(DOMAIN-USER)WP-500-N08` give `NO SUCH FILE NAME`, and in the ND-500 monitor
+`NO SUCH COMMAND OR DOMAIN` (old-format domains are found in the current user's DESCRIPTION-FILE).
+Change User Area offers only SYSTEM (`DOMAIN-USER` -> "Unknown user area !"), and a UE log-in as
+DOMAIN-USER is refused ("User name/password not recognized"). Next step: in the Profile Manager, a
+personal user (or SYSTEM) with DOMAIN-USER as main or alternative user area; not done in this round.
+No session, typed text or saved file to show.
+
+## 3. How WP-500 decides it was not started through User Environment
+
+Read on lane 1 in an nd500x instruction trace of WP-500-N08 (private root with HD00's DOMAIN-USER
+files, user DOMAIN-USER), and in its code:
+
+1. MON 312B (MOINF) with 321B: is MON 321B there.
+2. MON 321B (UEADM) at 0x0809D6DC: `call 37000000321B, 3, function, area, length` with function 1 and
+   length 48 bytes (0x30 = 30B words), the size of the user's UE record UEDAT that function 1 copies
+   out (ND-100 probe MONQH, `nd100-compilers-shell-2026-11-30.md`).
+3. 0x0809D43A-0x0809D4AF copies ten halfwords of that area (halfwords 13B, 14B, 15B, 17B, 20B, 21B,
+   11B, 12B, 16B, in that order) into a record of its own.
+4. 0x0809D352-0x0809D35D: `h wconv` of the record's halfword 8 (from the area's halfword 16B), `getbi`
+   bit 1, and `if=go` when it is 0.
+5. On that path: MON 257B / 50B open `UE-ERMSG-EN-C:ERR`, 117B reads, and 2B writes
+   `You must log in via USER-ENVIRONMENT`, then MON 0B.
+
+So the mechanism is **a MON call answer**: bit 1 of word 16B of the UEDAT record that MON 321B function
+1 returns. Not a file of its own, not a segment, and no XMSG call before the message. Which program
+sets that bit is not measured; UE-LOGIN writing UEDAT with MON 321B function 2 is the expected way
+(inference: function 2 is the only known writer of UEDAT, MONQH).
+
+In the shell, ndmonlib's ND-500 entry for 321B function 1 clears K and writes nothing into the area,
+so WP-500 tests whatever its stack held (the trace shows halfword 20B = 0x0803 there). That is a
+fault of its own, but the ND-500 argument contract (which argument is the area, by reference or by
+value) is not measured on lane 2, so it was not changed.
+
+## 4. Decision on lane 1 (XMSG)
+
+The check itself needs no XMSG. But the answer WP-500 wants is UE's record of a user who logged in
+through User Environment, and that log-in is UE-LOGIN working with the profile server UEXPS, which
+works over XMSG (product sheet ND-895256: "XMSG must be running"; inference that the log-in itself
+uses it). Giving WP-500 that bit in the nd500x shell would mean either faking a UE log-in or building
+UE's log-in on lane 1, and the second needs the profile server over XMSG, which is on hold. Stopped
+there; nothing was built for it.
+
+Open, for a later round: (a) the UEDAT record after a UE log-in, read on lane 2 with a read-only
+variant of MONQH (function 1 only); (b) the ND-500 contract of 321B function 1 measured on lane 2;
+(c) a UE personal user with user area DOMAIN-USER, then the WP-500 session (type text, save, leave).
