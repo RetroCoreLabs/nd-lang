@@ -233,24 +233,11 @@ Order after the first step: LIST-FILES in nd100x; CREATE-FILE and DELETE-FILE in
 measured first); SET-/GET-TERMINAL-TYPE as rows; RENAME-FILE, LIST-USERS, CREATE-USER, HELP, WHO-IS-ON,
 LOGOUT, MODE as each is measured.
 
-## 6. Questions for the owner
+## 6. Owner decisions (2026-12-02)
 
-1. **What should nd100x's own list of the programs in the root folder be called, when LIST-FILES there
-   becomes SINTRAN's file list?**
-   - SHELL-PROGRAMS: like SHELL-PARITY, and no SINTRAN command can be mistaken for it. Scripts that say
-     `LIST-FILES *.bpun` must change. **(Recommended)**
-   - Leave LIST-FILES as it is in nd100x: nothing breaks, but one name does different things in the shells.
-   - SINTRAN's LIST-FILES, and our old list when the parameter has a `*`: some old scripts keep working,
-     but the command has two meanings.
-2. **When a short form fits both a SINTRAN command and one of our own, who wins?**
-   - SINTRAN, always. `EX` becomes AMBIGUOUS COMMAND in nd100x; EXIT in full works. **(Recommended)**
-   - Our own: nothing changes for shell users, but some real SINTRAN short forms do not work here.
-   - Refuse it as ambiguous: every command we add changes what works.
-3. **In nd500x the line `RECOVER NAME` starts an ND-500 program. On SINTRAN RECOVER starts an ND-100
-   program, never an ND-500 one. What should nd500x do?**
-   - Refuse by name and say: type the name alone, or RECOVER-DOMAIN. **(Recommended)**
-   - Keep it: convenient, not as SINTRAN.
-4. **nd500x makes a file from `CREATE-FILE NAME` alone. What SINTRAN does without a page count is not
-   measured. When the shared command replaces nd500x's own:**
-   - Measure first, keep nd500x's own code until then. **(Recommended)**
-   - Change now: refused by name until measured; scripts add `,0`.
+1. Build (b): the command list inside ndmonlib, in small steps. SINTRAN wins when a short form fits both (recommended
+   with it; nothing a shell has is removed before its replacement is measured).
+2. nd100x's LIST-FILES becomes SINTRAN's, and the old list gets no new name: "why would we need it ? list files
+   with parameter :DOM would list all :DOM files". `LIST-FILES :PROG` is to be measured on lane 2 first.
+3. `RECOVER NAME` in nd500x is refused with a hint (the name alone, or RECOVER-DOMAIN).
+4. nd500x's CREATE-FILE without pages: measure first, its own code stays until then.

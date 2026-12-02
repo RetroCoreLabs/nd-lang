@@ -292,16 +292,9 @@ Each CPU change in nd500x is made in RetroCore's ND-500 CPU too, with its varian
 8. **VS Code and documents** (S). Grammar and extension tests; `editor-features.md`.
 9. **Native programs**, after sintranx decides how they run.
 
-## 8. Questions for the owner
+## 8. Owner decisions (2026-12-02)
 
-1. **Where do dumps go?** (a) In the user's own SINTRAN folder, readable only by that user, as a file of type
-   DUMP (recommended): seen and deleted like any other file; later it counts against the user's page quota.
-   (b) In a host folder outside the SINTRAN tree: no quota and not seen by programs, but not seen by the user inside SINTRAN either.
-2. **How much memory is saved?** (a) Everything the program could reach, at most 32 MB (recommended): any
-   question can be answered later; it can hold private file contents. (b) Only registers, the stack and the
-   memory round the fault, about 100 KB: less private data, but a fault caused elsewhere may not be explained.
-3. **Which of these two also make a dump?** The user pressing ESCAPE to stop a program, and a program that stops
-   itself by reporting a file error. (a) Neither (recommended): both are ordinary. (b) The file error only. (c) Both, as SINTRAN's
-   own termination handling groups them with fatal errors; then a dump comes at every ESCAPE.
-4. **How many dumps are kept?** (a) The last 10 of each user, the oldest deleted by itself (recommended).
-   (b) All, until the user deletes them: nothing is lost, the disc fills.
+1. Dumps go in the user's own SINTRAN folder, readable only by that user, as a file of type DUMP.
+2. Everything the program could reach is saved, at most 32 MB.
+3. ESCAPE and a program that ends itself with a file error make no dump.
+4. The last 10 of each user are kept, the oldest deleted by itself (part of the answer to 2).
