@@ -323,6 +323,31 @@ Sections:
 - **Recorded:** `docs/measurements/inline-asm500-2026-10-21.md`.
 - **Ours:** `WSTZ n` is taken as `W STZ n`; `W 1 := n`, `IFKGO` and `IF KGO` are not built and not claimed as NOT RECOGNIZED either (refused by name).
 
+### 1.49 CONVERT INTEGER4 of a REAL of 2147483648 or more in size gives 0, also for -2147483648.0 (PLANC-1BANK-F00, ND-100)
+- **Real:** -2147483648.0 gives 0, as a literal, as a literal in parentheses and from a REAL variable; 2147483648.0 gives 0 too. -2147483647.0, 2147483647.0, -2147483646.0, -1073741824.0 and -65536.0 are right. 0 diagnostics, no trap. Measured under SINTRAN III booted on nd100x (lane 2, 48-bit floating point). PLANC-500 G with the same two programs (REAL to INTEGER; nd500x shell, lane 1) gives -2147483648 for all forms of -2147483648.0; its 2147483647.0 is 2147483392, the literal cut to 32 bits (1.32).
+- **Who makes the 0:** the run-time library. The compiler writes the right constant and calls `5RID` (`LDF * ; STF I r ; JPL I (5RID ; JPL I (5ERET ; STD I d`); the variable holds T 140040, A 100000, D 0, which is -2147483648.0. `5RID` takes the sign off, adds a constant too small to change the number, and takes the exponent less 32 (`AAA -40`). `JAN *2 ; SAA -40` follows: an exponent of 32 or more is replaced by a count of -32, and `EXR ST` runs `SAD ZIN` with that count (word 156640), which shifts all 32 bits out; then the sign is put back on 0. With an exponent of exactly 32 a count of 0 and the negation would give -2147483648. A literal without parentheses is CONVERTed first and negated after (`COPY CM2 SD DD ; COPY ADC CM1 SA DA` behind the call); with parentheses the negative constant is loaded; the result is the same.
+- **Not the emulator:** read step by step in an nd100x trace of the program (nd100x shell, lane 1, the same output as lane 2). After the FAD T,A,D are unchanged (040040 100000 000000); the added number (035153 057712 000077) has an exponent more than 2000 below. `AAA -40` on 40 gives 0, so JAN does not jump; `SAD ZIN` with count field 40 octal is 32 places right (the manual: at most 32 right shifts, zeros in) and gives 0. DNZ is not used. The FAD, AAA, JAN, SAD, BSKP and EXR texts are in the ND-100 Reference Manual ND-06.014.
+- **Why wrong:** -2147483648 fits in an INTEGER4 and CONVERT is to convert it (RM 6633-6679); the other values of 2147483648 and more do not fit, and the manual read (RM 6633-6679, 8652) says nothing about a value that does not fit.
+- **PLANC-100 I** (Version I, July 22, 1988): its objects of CI41 and CI42, compiled in the nd100x shell (lane 1, 48-bit floating point), are byte-equal to those of PLANC-100 F; loaded with PLANC-1BANK-F00 under lane 2 both print what F's print. A compile on a machine with 32-bit floating point (lane 2) calls `5R4ID` in place of `5RID`; what that gives is not measured.
+- **Probes:** `oracle100/CI41` (literals), `CI42` (variable), `oracle/real/CI51`, `CI52` (the PLANC-500 twins), 2026-12-02. **Recorded:** here.
+- **Ours:** refuses it by name (`CONVERT between this type and REAL`, planc of 2026-12-01).
+
+### 1.50 A data-element named as a register symbol is that symbol in a `$*` operand: `STA st` stores at `* 60` (ND-100)
+- **Real:** with `INTEGER : st` declared, `$* STA st` is word 4060, `STA * 60`, and `$* LDA st` is `LDA * 60` (`SY01` a module data-element, `SY03` a local). 0 diagnostics. `OUTPUT` of `st` then prints the old value: 20 in `SY01`, 5 in `SY03`; the store goes to the word 60 octal behind the instruction, in `SY01` address 563 by the linker's map, which is inside the library routine `5UTBY`. `n` in the same program is right (`LDA I n`, `LDA ,B -171`).
+- **Other names** (all declared as INTEGERs, then `$* STA name`):
+
+  | Names | Code | Probe |
+  |---|---|---|
+  | SD SP SB SL SA ST SX | `STA *` 10 20 30 40 50 60 70, no message | `SY02` |
+  | DD DP DB DL DA DT DX | `STA *` 1 2 3 4 5 6 7, no message | `SY02` |
+  | I | `STA I *` (displacement 0), no message | `SY02` |
+  | X B A T L P D GTE ALT SSLO LMP CCL CNT UNO BO | the data-element, `STA I *` through its word in the list | `SY02` |
+  | EQL GEQ GRE LSS MGRE MLST UEQ ZRO ONE BCM BAC STS PGS PVL PID PIE IIC AD1 CLD CM1 CM2 SHR ZIN ROT LIN LDA JMP EXIT SSM SSO SSQ SSZ SSC SSTG OPR IRR | `ILL. INSTRUCTION/EXPRESSION`, one message each | `SY04` |
+
+- **Why wrong:** the manual says a declared data-element may be an operand and that the assembler makes the reference to it, and only warns "Take care to remember of possible name conflicts between PLANC identifiers and assembler mnemonics, e.g. I for indirection in the ND-100" (RM 11142-11144). It does not list the register symbols. The conflict is taken without a message for these 15 names, and the store is outside the data of the program. Same kind as 2.45 on the ND-500.
+- **PLANC-100 I:** the objects of `SY01`, `SY02` and `SY03`'s sources were compiled under lane 2 (SINTRAN III on nd100x): `SY01`, `SY02`, `SY03` are byte-equal to F's, and `SY04` gives the same 36 errors.
+- **Probes:** `oracle100/SY01` to `SY04` (`SY02` and `SY04` not started), 2026-12-02. F was run under SINTRAN III booted on nd100x (lane 2). **Recorded:** here.
+- **Ours:** not copied (planc of 2026-12-01): takes the declared data-element in all four probes, without a message (`sta i Lp1` for `STA st`; `SY04` compiles).
 ---
 
 ## 2. Strange but harmless

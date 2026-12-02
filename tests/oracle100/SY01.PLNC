@@ -1,0 +1,12 @@
+MODULE sy01
+INTEGER ARRAY : stack(0:300)
+INTEGER : st, m
+PROGRAM : main
+INISTACK stack
+20 =: st
+3 =: m
+$* LDA m
+$* STA st
+OUTPUT(1,'I6',st) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
