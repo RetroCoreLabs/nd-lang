@@ -12,15 +12,14 @@
 #    2  ND-100: PLANC-100 F (banner), compile HELLO100, load with BRF-LINKER and
 #       PLANC-1BANK-F00, run
 #    3  ND-100: the same with a MONITOR_CALL program (MCALL100) and MON-CALL-1B-A00
-#    4  ND-100: PLANC-100 I01, program A (banner), compile, load with PLANC-1BANK-I01, run
-#       (only if the image holds the I01 files)
+#    4  ND-100: PLANC-100-I01, the reentrant program on two segments (banner), compile, load with
+#       PLANC-1BANK-I01, run (only if the image holds the I01 files)
 #    5  ND-500: user SYSTEM starts the swapper in the ND-500 monitor (once after every boot)
 #    6  ND-500: the work user starts PLANC-500 G (banner), compiles HELLO500, links it with
 #       the ND Linker, runs it with "ND HELLO500"
 #    7  ND-500: PLACE-DOMAIN and RUN of the same domain in the ND-500 monitor
 #    8  ND-500: the same chain with the MONITOR_CALL program (MCALL500); the linker job of
 #       the work user loads MON-CALL-LIB-A00
-#    9  ND-100: PLANC-100 I01, program B (last, because it may not come back)
 #
 # Environment:
 #   ND_WORK_USER  the work user on the image          (default: PLANC)
@@ -186,14 +185,15 @@ else
     result "3 ND-100 Monitor Call Package: FAILED (see the transcript)"
 fi
 
-# ---- 4. PLANC-100 I01, program A -----------------------------------------------------------
+# ---- 4. PLANC-100-I01 (files A and B as one program) ----------------------------------------
 if [ $HAVE_I01 -eq 1 ]; then
-    head1 "4. ND-100: PLANC-100 I01 (PLANC-100-A-I01) - banner, compile, load with PLANC-1BANK-I01, run"
-    if nd100_chain PLANC-100-A-I01 "ND-100 Planc Compiler - July 22, 1988   Version I" "Lines compiled" "No diagnostics" \
+    head1 "4. ND-100: PLANC-100-I01 - LIST-REENTRANT, banner, compile, load with PLANC-1BANK-I01, run"
+    say "@" 30 "LIST-REENTRANT"
+    if seen "PLANC-100-I01" && nd100_chain PLANC-100-I01 "ND-100 Planc Compiler - July 22, 1988   Version I" "Lines compiled" "No diagnostics" \
             HELLO100 HELLOI "HELLO FROM PLANC-100" PLANC-1BANK-I01; then
-        result "4 ND-100 PLANC-100 I01 program A: banner, compile, load, run: ok"
+        result "4 ND-100 PLANC-100-I01: banner, compile, load, run: ok"
     else
-        result "4 ND-100 PLANC-100 I01 program A: FAILED (see the transcript)"
+        result "4 ND-100 PLANC-100-I01: FAILED (see the transcript)"
     fi
 else
     result "4 ND-100 PLANC-100 I01: not run (the I01 files are not on this image)"
@@ -253,24 +253,6 @@ else
     result "8 ND-500 Monitor Call Package: not run (step 5 failed)"
 fi
 say "@" 60 "LIST-FILES ($U),," || true
-
-# ---- 9. PLANC-100 I01, program B -----------------------------------------------------------
-if [ $HAVE_I01 -eq 1 ]; then
-    head1 "9. ND-100: PLANC-100 I01, program B (PLANC-100-B-I01)"
-    ses send "$V" "PLANC-100-B-I01"
-    if ses wait "$V" "*" 45; then
-        keep
-        say "@" 60 "EXIT"
-        result "9 ND-100 PLANC-100-B-I01 starts: ok"
-    else
-        keep
-        note "no prompt within 45 s; pressing ESCAPE"
-        ses keys "$V" '\033'; sleep 5; keep
-        note "typing RETURN"
-        ses send "$V" ""; sleep 3; keep
-        result "9 ND-100 PLANC-100-B-I01: DOES NOT START (prints nothing in 45 s; what ESCAPE did is in the transcript)"
-    fi
-fi
 
 finish
 exit $BAD

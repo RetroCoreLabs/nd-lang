@@ -71,9 +71,10 @@ What you get in the output directory:
 | file | what |
 |---|---|
 | `ND-PLANC.IMG` | the image |
-| `machine.ini` | the machine nd100x needs for it: an ND-100, shared memory, the octobus card, one ND-5000 CPU. No telnet port |
+| `machine.ini` | the machine nd100x needs for it: an ND-120/CX, shared memory, the octobus card, one ND-5000 CPU. No telnet port |
 | `manifest.txt` | every file: name, user, bytes, MD5, parity, source |
 | `standard-domains.txt` | the ND-500 monitor's list after the two definitions |
+| `reentrant.txt` | SINTRAN's `LIST-REENTRANT` after PLANC-100-I01 is installed (only with the I01 files) |
 | `fsck.txt` | `ndtool --fsck` of the pack, taken before the boot |
 | `session.log` | the console text of the install session |
 
@@ -87,10 +88,9 @@ tools/image/verify-nd-planc-img.sh              # reads ~/nd-planc-image
 ```
 
 About three minutes. It copies the image to `verify/` in the image directory, boots the copy,
-runs nine steps (both compilers, both linkers, the programs they make) and writes
+runs eight steps (both compilers, both linkers, the programs they make) and writes
 `verify/transcript.txt`. The last lines are one result per step. Exit status 0 means every
-step worked; with the I01 files on the image it is 1, because step 9 (`PLANC-100-B-I01`)
-does not start - that is a known open point, see `docs/image/contents.md` section 6.
+step worked.
 
 ## Use it by hand
 

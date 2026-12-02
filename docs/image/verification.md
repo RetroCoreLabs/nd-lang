@@ -1,11 +1,10 @@
 # ND-PLANC.IMG - proof that it works
 
-Run 2026-10-12 on the WSL side with `tools/image/verify-nd-planc-img.sh` (nd100x 1.0.22,
-ndtool 0.0.7), on the image `tools/image/make-nd-planc-img.sh` had just built with the
+Run 2026-12-02 on the WSL side with `tools/image/verify-nd-planc-img.sh` (nd100x c5f197b), on the image `tools/image/make-nd-planc-img.sh` had just built with the
 NDInsight repository and the PLANC-100 I01 files given.
 
 The script copies the image, boots the COPY under nd100x with the machine in `machine.ini`
-(an ND-100 with shared memory, the octobus card and one ND-5000 CPU), types at the console
+(an ND-120/CX with shared memory, the octobus card and one ND-5000 CPU), types at the console
 through a pipe and writes down everything the machine answers. Section 2 below is that file,
 `verify/transcript.txt`, whole and unchanged. A line in square brackets is a note the script
 wrote; everything else is console text.
@@ -17,12 +16,11 @@ wrote; everything else is console text.
 | 1 | boot SINTRAN III, log in as user PLANC | works |
 | 2 | ND-100: PLANC-100 F banner, compile, load with BRF-LINKER and `PLANC-1BANK-F00`, run | works: `HELLO FROM PLANC-100 ...` |
 | 3 | ND-100: a `MONITOR_CALL` program with `MON-CALL-NAMES-A` and `MON-CALL-1B-A00` | works: `MC` |
-| 4 | ND-100: PLANC-100 I01 (`PLANC-100-A-I01`) banner, compile, load with `PLANC-1BANK-I01`, run | works: `HELLO FROM PLANC-100 ...` |
+| 4 | ND-100: `PLANC-100-I01`, the reentrant program: `LIST-REENTRANT`, banner, compile, load with `PLANC-1BANK-I01`, run | works: `HELLO FROM PLANC-100 ...` |
 | 5 | ND-500: user SYSTEM gives `START-SWAPPER`; the swap file and the standard domains are listed | works |
 | 6 | ND-500: PLANC-500 G banner, compile, link with the ND Linker B01, run with `ND HELLO500` | works: `HELLO FROM PLANC-500 ...` |
 | 7 | ND-500: `PLACE-DOMAIN HELLO500` and `RUN` in the ND-500 monitor | works: `HELLO FROM PLANC-500 ...` |
 | 8 | ND-500: a `MONITOR_CALL` program; the linker job of user PLANC loads `MON-CALL-LIB-A00` | works: `MC` |
-| 9 | ND-100: `PLANC-100-B-I01` | **does not start**: prints nothing in 45 s |
 
 Things to know when reading the transcript:
 
@@ -42,11 +40,13 @@ Things to know when reading the transcript:
 ## 2. The transcript
 
 ```
-
 ==== 1. boot SINTRAN III, log in as PLANC ====
-started: timeout PID 1497956, nd100x PID 1497961
+started: timeout PID 1815488, nd100x PID 1815494
 
- 09.34.05     16 DECEMBER   1988
+BATCH NUMBER =      1
+1988.12.16 09:34:03 ** XROUT: XMSG version M00 (88.03.25) started **
+
+ 09.34.06     16 DECEMBER   1988
  SINTRAN III - VSX/500 L
 --- RETROCORE EMULATED L ---
 
@@ -58,11 +58,19 @@ started: timeout PID 1497956, nd100x PID 1497961
  GENERATED:   09.34.00     16 DECEMBER   1988
 SINTRAN III RUNNING -
 
-PAGES FOR SWAPPING:  13246B
+PAGES FOR SWAPPING:  13206B
 
  
 INFO    * 1170B:15B * ERS3WD
           ERS3WD version B00 has started
+
+WARNING * 1050B:35B * 1988-12-16 09:34:09 * PROMAN.113127B
+          Processor Manager - PROMAN
+          No domino controllers found in system
+
+INFO    * 1012B:0B * 1988-12-16 09:34:13 * MTSERV.30212B
+          MTAD Server
+          MTAD server initiated and started
 PLANC
 PASSWORD: 
 OK
@@ -141,8 +149,18 @@ MCALL100
 MC
 @
 
-==== 4. ND-100: PLANC-100 I01 (PLANC-100-A-I01) - banner, compile, load with PLANC-1BANK-I01, run ====
-PLANC-100-A-I01
+==== 4. ND-100: PLANC-100-I01 - LIST-REENTRANT, banner, compile, load with PLANC-1BANK-I01, run ====
+LIST-REENTRANT
+           START RESTART SEGMENT   NAME
+        ND-500 STANDARD DOMAIN:    CAT-CAT5-B
+        ND-500 STANDARD DOMAIN:    NC-A
+              0B      1B    130B   BACKUP-SYSTEM-I
+        ND-500 STANDARD DOMAIN:    PLANC-500
+        ND-500 STANDARD DOMAIN:    LINKER
+              0B      1B    132B   PLANC-100-I01
+
+@
+PLANC-100-I01
 - ND-100 Planc Compiler - July 22, 1988   Version I
 *
 COMPILE HELLO100:PLNC,"HELLOI:LIST","HELLOI"
@@ -176,7 +194,7 @@ HELLO FROM PLANC-100 ...
 
 ==== 5. ND-500: user SYSTEM starts the swapper (START-SWAPPER in the ND-500 monitor) ====
 LOGOUT
- 09.34.35     16 DECEMBER   1988
+ 09.34.54     16 DECEMBER   1988
 --EXIT--
 
 SYSTEM
@@ -184,14 +202,10 @@ PASSWORD:
 OK
 @
 ND
-
 ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17
 ND-5000: 
 START-SWAPPER
 
-> Loading Control Store
-> Loading Swapper
-> Allocating memory - 7342B pages
 ND-5000: 
 LIST-SWAP-FILE-INFO 0
 
@@ -236,7 +250,7 @@ EXIT
 
 @
 LOGOUT
- 09.34.54     16 DECEMBER   1988
+ 09.35.00     16 DECEMBER   1988
 --EXIT--
 
 PLANC
@@ -381,29 +395,16 @@ FILE 18 : (PACK-ONE:PLANC)MCALL500:NRF;1
 FILE 19 : (PACK-ONE:PLANC)MCALL500:DOM;1
 @
 
-==== 9. ND-100: PLANC-100 I01, program B (PLANC-100-B-I01) ====
-PLANC-100-B-I01
-
-[no prompt within 45 s; pressing ESCAPE]
-
-USER BREAK AT     304B
-@
-[typing RETURN]
-
-
-@
-
 ==== results ====
 1 boot and log in as PLANC: ok
 2 ND-100 PLANC-100 F: banner, compile, load, run (HELLO FROM PLANC-100 ...): ok
 3 ND-100 Monitor Call Package: compile by name, load, run (MC): ok
-4 ND-100 PLANC-100 I01 program A: banner, compile, load, run: ok
+4 ND-100 PLANC-100-I01: banner, compile, load, run: ok
 5 ND-500 swapper started by SYSTEM, swap file listed: ok
 6 ND-500 PLANC-500 G: banner, compile, link (ND Linker B01), run (HELLO FROM PLANC-500 ...): ok
 7 ND-500 PLACE-DOMAIN and RUN: ok
 8 ND-500 Monitor Call Package: compile by name, link, run (MC): ok
-9 ND-100 PLANC-100-B-I01: DOES NOT START (prints nothing in 45 s; what ESCAPE did is in the transcript)
-stopped PIDs 1497956 1497961: 1497956 gone 1497961 gone
+stopped PIDs 1815488 1815494: 1815488 gone 1815494 gone
 ```
 
 ## 3. The wrong order: what happens when user PLANC goes first
@@ -499,9 +500,9 @@ more after an emulator had been stopped without `LOGOUT`.
 
 Four runs. In each the program printed nothing in the time waited (45 s in three, about two
 minutes in the first). ESCAPE afterwards gave no answer in the first two runs and
-`USER BREAK AT     304B` with the `@` prompt in the next two (the transcript above is one of
-those). What makes the difference
-is not known. Why it prints nothing: it has no main program (`docs/BUGS.md` P29). `PLANC-100-A-I01` does not need the file for the hello program.
+`USER BREAK AT     304B` with the `@` prompt in the next two. SINTRAN drops an ESCAPE that comes during 323B, and the program
+calls 323B without end (`docs/measurements/nd100-compilers-shell-2026-11-30.md` section 27). Why it prints nothing: it has no main program, it is
+the second segment of PLANC-100-I01 (the same file, section 26). The image starts the pair as `PLANC-100-I01` now.
 
 ## 7. Not run
 
@@ -510,7 +511,8 @@ is not known. Why it prints nothing: it has no main program (`docs/BUGS.md` P29)
   sums `contents.md` lists.
 - Programs that read from the terminal.
 - More than one terminal. Everything was typed at the console.
-- A CPU setting other than `cpu = 100`. One try with `cpu = 110` on a copy ended at log in
+- A CPU setting other than `cpu = ND120CX`. With `cpu = 100` PROMAN prints `Nucleus not started` on the
+  console about 90 s after the boot, in the middle of what is typed. One try with `cpu = 110` on a copy ended at log in
   with `NO MAIN DIRECTORY`; it was not followed up.
 - `ndtool --fsck` after the pack has been booted. The build runs it before step 7; it reports
   0 errors and the same 6 warnings the untouched base pack gives (2 orphaned blocks and five

@@ -17,8 +17,10 @@
 #   6. writes OUT-DIR/manifest.txt (every file, its size, its sum, where it came from) and
 #      OUT-DIR/machine.ini (the machine nd100x needs for this pack).
 #   7. boots the pack under nd100x, logs in as SYSTEM and defines the standard domains
-#      PLANC-500 and LINKER in the ND-500 monitor, reads the monitor's list back, logs out
-#      and stops the emulator (by the PIDs it recorded).
+#      PLANC-500 and LINKER in the ND-500 monitor and reads the monitor's list back. With the
+#      I01 files it installs PLANC-100-I01, one program on two reentrant segments (A and B), with
+#      DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT as in lane2-planc100-i.sh, and reads
+#      LIST-REENTRANT back. Then it logs out and stops the emulator (by the PIDs it recorded).
 #
 # Step 7 is the only one that needs SINTRAN itself. That was measured, not assumed
 # (docs/image/verification.md): a new-format :DOM file runs from the pack as soon as the file
@@ -298,11 +300,14 @@ FSCK_RC=$?
 
 # ---- 6. the machine description ------------------------------------------------------------
 cat > "$OUT/machine.ini" <<EOF
-# Written by make-nd-planc-img.sh: an ND-100 that boots ND-PLANC.IMG, with the shared memory,
+# Written by make-nd-planc-img.sh: an ND-120/CX that boots ND-PLANC.IMG, with the shared memory,
 # the octobus card and one ND-5000 CPU, as in ND5000.ini of the nd100x repository. No telnet
 # port, no floppy, no SCSI disk: nothing that another running emulator could also hold.
 [machine]
-cpu = 100
+# CPU type 5 in GetSystemInfo (MON 262B), without which PROMAN prints "Nucleus not started" on the
+# console about 90 s after boot (lane2-lib.sh).
+cpu = ND120CX
+fpp = 32
 
 [controller.smd.0]
 enabled = yes
@@ -380,6 +385,18 @@ grep -a -q -E '^LINKER +\(Standard domain is initialized\)' "$OUT/standard-domai
     || step7_fail "LINKER is not in the monitor's list (see $OUT/standard-domains.txt)"
 ses send "$OUT" "EXIT"
 ses wait "$OUT" "@" 30 || step7_fail "no SINTRAN prompt after EXIT"
+if [ "$I01_NOTE" = "installed" ]; then
+    ses send "$OUT" "DUMP-PROGRAM-REENTRANT PLANC-100-I01 (SYSTEM)PLANC-100-A-I01,XPLANC1"
+    ses wait "$OUT" "@" 120 || step7_fail "no prompt after DUMP-PROGRAM-REENTRANT PLANC-100-I01"
+    ses send "$OUT" "LOAD-REENTRANT-SEGMENT (SYSTEM)PLANC-100-B-I01,XPLANC2"
+    ses wait "$OUT" "@" 120 || step7_fail "no prompt after LOAD-REENTRANT-SEGMENT"
+    ses send "$OUT" "LIST-REENTRANT"
+    ses wait "$OUT" "@" 30 || step7_fail "no prompt after LIST-REENTRANT"
+    ses show "$OUT" > "$OUT/reentrant.txt"
+    grep -a -q -E 'PLANC-100-I01' "$OUT/reentrant.txt" \
+        || step7_fail "PLANC-100-I01 is not in LIST-REENTRANT (see $OUT/reentrant.txt)"
+    I01_NOTE="installed as PLANC-100-I01, two reentrant segments (SINTRAN's list is in $OUT/reentrant.txt)"
+fi
 ses send "$OUT" "LOGOUT"
 ses expect "$OUT" "--EXIT--" 30 || step7_fail "no --EXIT-- after LOGOUT"
 sleep 1

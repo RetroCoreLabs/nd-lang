@@ -60,7 +60,7 @@ Sources, as they are named in the table:
 | `PLANC-1BANK-I01:BRF` | SYSTEM | 28 028 | I01 files | MD5 `a1d5d2be...`. Ran: the program compiled by I01 loads with it and runs (step 4) |
 | `PLANC-2BANK-I01:BRF` | SYSTEM | 30 236 | I01 files | MD5 `853fb417...`. Not used in a run |
 | `PLANC-I:HELP` | SYSTEM | 14 892 | I01 files | MD5 `20e148d3...`. Its text is the list of what is new in version I. Not used in a run |
-| `PLANC-100-B-I01:PROG` | SYSTEM | 395 264 | I01 files | MD5 `b5cd8969...`. **Does not start** - see section 6 |
+| `PLANC-100-B-I01:PROG` | SYSTEM | 395 264 | I01 files | MD5 `b5cd8969...`. Second segment of PLANC-100-I01 (section 5) |
 
 The VTM names: the vendor's names on the FOCUS floppy are `VTM-R-D`, `VTM-DATA-D` and
 `VTM-1B-ARRAY-D-C`. The files are carried under the short names because that is what the
@@ -97,7 +97,7 @@ repository) name in their `LOAD` lines. The bytes are the vendor's.
 
 ## 5. What was set up inside SINTRAN
 
-One thing, by step 7 of the build script, as user SYSTEM in the ND-500 monitor:
+Two things, by step 7 of the build script, as user SYSTEM. In the ND-500 monitor:
 
 ```
 DEFINE-STANDARD-DOMAIN PLANC-500,(SYSTEM)PLANC-500-G00
@@ -108,6 +108,11 @@ After that `@ND PLANC-500` and `@ND LINKER` work for every user. The monitor's o
 the two commands is kept in `standard-domains.txt` beside the image. The definition is still
 there after the emulator is stopped and the pack is booted again (verification, step 5: the
 list is read from a fresh boot of a copy of the finished image).
+
+With the I01 files, at the `@` prompt, PLANC-100-I01 as a reentrant program of two segments:
+`DUMP-PROGRAM-REENTRANT` with `PLANC-100-A-I01`, `LOAD-REENTRANT-SEGMENT` with `PLANC-100-B-I01`
+(the exact answers are in the build script). `LIST-REENTRANT` then shows `0B 1B 132B PLANC-100-I01`
+(kept in `reentrant.txt`) and shows it after a new boot too (verification, step 4). Users type `PLANC-100-I01`.
 
 Nothing else was needed, and each of these was measured, not taken from a note:
 
@@ -122,7 +127,7 @@ Nothing else was needed, and each of these was measured, not taken from a note:
 
 | what | why |
 |---|---|
-| `PLANC-100-B-I01:PROG` does not start | It is not a program of its own but the second segment of PLANC-100-I01 (`docs/measurements/nd100-compilers-shell-2026-11-30.md` section 24). Its main program address (word 2) is 0: started by name it goes round its own start code for ever and prints nothing (the same file, section 26; `docs/BUGS.md` P29). ESCAPE gave `USER BREAK AT     304B` and the prompt back in two runs and no answer in two |
+| `PLANC-100-B-I01:PROG` is not started by name | It is not a program of its own but the second segment of PLANC-100-I01 (`docs/measurements/nd100-compilers-shell-2026-11-30.md` section 24). Its main program address (word 2) is 0: started by name it goes round its own start code for ever and prints nothing (the same file, section 26). ESCAPE stops it only when it comes outside 323B (section 27). Start `PLANC-100-I01` instead |
 | The ND-500 side does not come up by itself after a boot | The pack has no start-up job that starts the swapper. User SYSTEM has to give `START-SWAPPER` in the ND-500 monitor once after every boot, BEFORE any other user starts an ND-500 program: the control store and swap files have no read access for other users, a first try by user PLANC ends with `Error when loading Control Store. NOT READ ACCESS`, and after that try even SYSTEM gets `SWAPPING SPACE NOT AVAILABLE` until the next boot (verification, "The wrong order"). No access bit was changed and no start-up file was written: that is a change to the owner's base system and was left for the owner to decide |
 | The domains are on user SYSTEM, not on `DOMAIN-USER` | The install notes say domains belong on `DOMAIN-USER`. The base pack has them on SYSTEM, where they work and where SYSTEM still has 6881 free pages. They were left where the base has them; moving them would mean deleting files of the base |
 | `UNIQ-DIV-A00:NRF` | The other ND-500 library that holds the VTM modules (`docs/be-nd500/vtm-library-search.md`, 3.2). Not installed: `COBOL-85-LIB:NRF` holds the same modules and is the one the link in that document was proved with |

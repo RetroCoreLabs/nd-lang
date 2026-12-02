@@ -1639,4 +1639,25 @@ in B, 002075B in A (read from the two files; the code of 000000B to 000057B is o
 differ). So B has no main program. In the shell the same: 27B, 323B, 27B, 323B with no end (`ND100X_MON_TRACE`).
 
 It is so in the file, so older than any script. B is the second segment of the reentrant PLANC-100-I01 (section 24), and
-is started by nobody. Why ESCAPE was answered in two of four runs is not known.
+is started by nobody. Why ESCAPE is often not answered: section 27.
+
+## 27. Round of 2026-12-02: ESCAPE while PLANC-100-B-I01 goes round
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x c5f197b, user SYSTEM, `ND100X_INPUT_TRACE`, nd100x's debugger). Every ESCAPE that was
+sent while the machine ran has K, Q and C in the trace: the key came in, was queued and was read by the CPU. So the terminal interrupt is not lost.
+
+SINTRAN drops it. The routine ESCAP (007050B in the L07 symbols) loads DFLAG at 007064B (`LDA ,B -12`) and tests bit 15B (5IESC)
+at 007065B (`BSKP ONE 150 DA`); with the bit set it returns at 007067B. Breakpoint at 007065B, level 12: nine ESCAPEs in one
+session, all nine with DFLAG 020000B, so bit 15B set, and none answered. The branch with the bit clear is read from the code, not seen in the debugger.
+
+323B (SegmentOverlay) sets the bit: SPLRE, `X.TTIFIELD.DFLAG=:SVDFLAG BONE 5IESC` (NDInsight, RP-P2-SEGADM.NPL, 071072B), and
+ESPLRE (071043B) clears it at the end if it was clear before. DFLAG was 0 when 323B was entered in the two stops where it was
+read (071074B), and a breakpoint there with the condition A > 0 did not stop in the runs below; so the bit is
+set only for the length of a call. The program calls 323B without end and the calls contain page reads, so most ESCAPEs fall inside one.
+
+Measured, ESCAPE once a second until `USER BREAK AT`: answered at ESCAPE number 5, 12, 7, 8, 16 (14 and 2 in two goes), 15, 49, 10, 14, 3, 5, 9, 14, 15, 13, 15
+(sixteen runs); no answer in 60 ESCAPEs in two further sessions (a third one was stopped by the debugger and does not count). The addresses in the answers: 304B (the word after 323B),
+13B to 22B and 37246B to 37377B, the copy loop and other places outside a call.
+
+So it is SINTRAN III's own behaviour, not a fault of nd100x. Not shown: that the two sessions without an answer
+had the same cause and not something more; DFLAG was not read in the long ones.
