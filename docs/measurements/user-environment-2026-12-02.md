@@ -100,3 +100,44 @@ there; nothing was built for it.
 Open, for a later round: (a) the UEDAT record after a UE log-in, read on lane 2 with a read-only
 variant of MONQH (function 1 only); (b) the ND-500 contract of 321B function 1 measured on lane 2;
 (c) a UE personal user with user area DOMAIN-USER, then the WP-500 session (type text, save, leave).
+
+## 5. MON 321B function 1 from the ND-500, measured on lane 2 (later the same day)
+
+Who and where: Claude, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
+`tools/image/nd500-probes/`: G321G and G321H (PLANC-500 G, MONITOR_CALL), G321J.s (G321H made by
+our `planc`, the two MONITOR_CALLs changed by hand into direct `call 0xf80000d1,$3,...`, linked
+with our `ndlink` and PLANC-LIB). The area is filled with 055132B halfwords before each call.
+
+**Through MONITOR_CALL (the Monitor Call Package) 321B never reaches SINTRAN III.** G321G
+(function, area, length) and G321H (function, user, area; and function, user, descriptor) took
+the error return with ERRCODE 37777777776B (-2) and wrote nothing, as user LANE2 and also as
+SYSTEM after a User Environment log-in. The package refuses 321B itself, as it refuses 432B
+(`moncall-503b-432b-327b-2026-12-01.md`). So G321F's -2 (ndmonlib M33) is the package's too.
+
+**WP-500-N08's form** (disassembly of its PSEG with `nd500-dis`, 0x0809D697..0x0809D6EE): it first
+asks MON 312B whether 321B exists (0 -> it fills the area with zeros itself), then
+`call 37000000321B, 3, function, user, b.34` where b.34 holds the byte count (48) and b.38 the
+area address: a descriptor [count:4][address:4]. On K set it returns K set. Its caller at
+0x0809D42C passes function 1, user 0, 24 halfwords.
+
+**Direct call, G321J** (`G321J-lane2.txt` next to the probe has both transcripts):
+
+| case | plain log-in as SYSTEM (ND5000.IMG, no UE) | SYSTEM after a UE log-in (USER-ENV-C02.IMG copy) |
+|---|---|---|
+| A: function 1, user 0, the area itself | error, ERRCODE 153B, nothing written | the same |
+| B: function 1, user 0, descriptor count 48 | no error, 24 halfwords of 0 | no error; halfword 11B 10671B, 13B 407B, 16B 6, 24B 54127B, others 0 |
+| C: as B, count 10 | 5 halfwords of 0 | 5 halfwords of 0 |
+| D: as B, user 1 | as B | as B |
+
+Nothing was written after the counted bytes in any case. Halfword 16B = 6 has bit 1 set after the
+UE log-in and 0 without it: the bit WP-500 tests. The 153B of case A is ILLEGAL ADDRESS REFERENCE IN
+MONITOR CALL (the area's first word taken as the descriptor; inference).
+
+ndmonlib 5c8b992 (BUGS.md M42) now copies the session's UEDAT for function 1 in this form; a shell
+user has no UE log-in, so the record is all 0. Functions 2 to 8 from the ND-500 were not measured;
+they keep the old answer (no error, nothing done) and are open in M42.
+
+Not done in this round: WP-500 in the nd500x shell with the fix, compared with lane 2; the WP-500
+session after a UE log-in (DOMAIN-USER on the UE pack holds 256 files, the most a user can have,
+so WP-500-N08's files could not be put there, and no file was removed to make room); the Profile
+Manager; NDInsight.
