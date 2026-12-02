@@ -1,0 +1,127 @@
+% MONOV - ND-100 probe: 52B and 122B from an ND-100 program, A the address of the PAR list (the manual's MAC example).
+% 52B own terminal mode 1, A after it, 1B (a byte typed after it), the byte; 52B mode 0, A, 1B, the byte;
+% 122B of 60B output part wait flag 1, A; 122B of 1 output part, A; 123B of 60B output part, A.
+START,  JMP     BEG
+KNL,    NL
+KP1,    P1
+BEG,    JPL I   KNL
+        LDA     (PAR1
+        MON     52
+        JPL I   KP1
+        SAT     1
+        MON     1
+        JMP     *+1
+        JPL I   KP1
+        JPL I   KNL
+        LDA     (PAR0
+        MON     52
+        JPL I   KP1
+        SAT     1
+        MON     1
+        JMP     *+1
+        JPL I   KP1
+        JPL I   KNL
+        LDA     (PARR
+        MON     122
+        JPL I   KP1
+        LDA     (PARS
+        MON     122
+        JPL I   KP1
+        LDA     (PARU
+        MON     123
+        JPL I   KP1
+        JMP     DONE
+PAR1,   KD1
+        KM1
+PAR0,   KD1
+        KM0
+PARR,   K60
+        KD1
+        KD1
+PARS,   KD1
+        KD1
+        KD1
+PARU,   K60
+        KD1
+KD1,    1
+KM1,    1
+KM0,    0
+K60,    60
+DONE,   MON     0
+)FILL
+LNO,    NO
+LPST,   PST
+LP1,    P1
+)FILL
+YES,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+        JMP     SHOW
+NO,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+SHOW,   JPL I   LOUT
+        LDA     RA
+        JPL     P1
+        JMP I   SRT
+P1,     STA     PX
+        COPY    SL DA
+        STA     PRT
+        LDA     PX
+        JPL I   LPOCT
+        JPL I   LSPC
+        JMP I   PRT
+LOUT,   OUT
+LPOCT,  POCT
+LSPC,   SPC
+RA,     0
+RD,     0
+RT,     0
+PX,     0
+SRT,    0
+PRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

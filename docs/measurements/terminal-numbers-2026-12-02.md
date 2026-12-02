@@ -159,7 +159,7 @@ still ABC; set for 60 while nobody was logged in, abc typed after the log-in ech
 
 Typed at @ in capital mode DEL echoed ^ after a ~ (the line's own editing).
 
-## 9. A terminal nobody is logged in at, typed capitals, 511B and 142B (probes GTOU, GTOV, GTOW, GTOX, GTOY, MONOU)
+## 9. A terminal nobody is logged in at, typed capitals, 511B and 142B (probes GTOU, GTOV, GTOW, GTOX, GTOY, MONOU, MONOV)
 
 Lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000), 2026-12-03, one run. Claude ran it; console logged in as LANE2,
 terminal 39 (47B) telnet logged in as LANE2, later SYSTEM; terminal 48 (60B) a second telnet line.
@@ -191,7 +191,12 @@ fourth as it was). 123B of the input part: normal. A second 511B then wrote noth
 
 GTOY at 47B, of 1040B (nothing connected): 122B 0; 2B twelve times, each a normal return; 123B normal.
 
+MONOV (ND-100, a second boot the same day) at 47B by LANE2, A the address of the list of the parameters' addresses, as in the manual's
+MAC example: 52B of 1 mode 1: back at P+1, A 0; `a` typed after it: 1B gave 101B, echoed `A`. 52B mode 0: A 0; `a` typed: 1B gave
+341B, echoed `a`. 122B output part, wait flag 1, of 60B (connected, nobody logged in): A 0; of 1 (the console, LANE2 logged in): A
+177777B. 123B of 60B output part: A 0.
+
 ## 10. Not measured
 
 66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what No Wait changes at
-another terminal or on 2; mode bits 1 to 3 at another terminal; output to an 8-bit terminal; 511B of 2 away from the console; 52B and 122B from an ND-100 program; what 504B to 1040B ends with; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
+another terminal or on 2; mode bits 1 to 3 at another terminal; output to an 8-bit terminal; 511B of 2 away from the console; 52B of another device and 122B with wait flag 0 from an ND-100 program; what 504B to 1040B ends with; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
