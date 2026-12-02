@@ -5817,23 +5817,18 @@ current source/destination address, direction), whether I1/I2 move before the tr
 reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
 shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
 
-## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (open: three runs passed with nd100x a09b1c2, two failed later on 2026-12-02; cause not found)
+## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (OPEN, found 2026-12-02; cause not found)
 
-**2026-12-02, later the same day (run by Claude):** the fault did not happen again. nd100x binary
-built from a09b1c2 (its nd500x is 8e414aa, the same as in 56a6904; a09b1c2 changes only the
-ndmonlib pin, which lane 2 does not use). Three lane-2 runs, each on a private copy of the pack:
-(1) `~/lane2-packs/nc500/ND5000-NC.IMG`, `DIRECTORY SYSTEM`, PC.C (`#include <stdio.h>`,
-`putchar(80); putchar(10);`) with `CHECK PC,"PC1","PC1"` then `GENERATE-CODE PC1,"PC2"`;
-(2) the same pack, COMPILE EXAMPLE, NCD and FS first, then PC in the same log-in;
-(3) the setup this entry names: base `ND5000.IMG`, ND's headers put on user LANE2 as `NAME:H`,
-`DIRECTORY LANE2`, PC then `COMPILE FS`. Every run printed `code generation : ok`. On lane 1
-(nd500x 5f630b5 build, private copy of `~/npc-oracle-root`) the same: PC2:NRF md5
-228501c7a6f0d6b4eb81d23571114602 and FS:NRF ef186094a2c2e840675b58a2a0bc093b on both lanes,
-byte-equal. CAT-500's MON calls on lane 1 were logged in order (ND500X_MONLOG): 11B, 114B, 143B,
-two 422B, 143B, 122B, then the scratch file 100B (41B, 76B, 62B, 117B block 0, 73B, 120B, 73B),
-50B PC1:CAT and PC2:NRF, 412B on 101B (type 0) and 100B (type 1), 413B, 43B, 120B/73B/43B for
-the NRF, 413B, then 317B `NC-A`. The lane-2 log (MFBUS_MON_LOG) names only 31 calls, mostly 377B,
-so a call-by-call match was not possible there and was not needed once lane 2 passed.
+**Withdrawn 2026-12-02:** the entry of commit 30eff5c2 ("the fault did not happen again", "byte-equal
+on both lanes") proved nothing. Its sources had bare LF line ends. With them NC-A06 prints `code
+generation : ok` and writes an object of 191 bytes, decoded for FS: no MAIN, no string of the
+program, only the header's `_CTMP` and the file name. Equal objects without the program say nothing
+about P19. Also wrong in it: the lane-2 log "names only 31 calls, mostly 377B" (31 was the number of
+answer lines; three call lines had been looked at), and PC1:CAT was not equal between those runs
+(md5 4fcdc023... lane 1, 9be2645b... lane 2; not decoded), which the entry left out. "Built from
+a09b1c2" was read from file times. CAT-500's MON call order on lane 1 in that entry is of a run
+on that source without a body. The kept failing FS.C is the same text with CR LF line ends (595
+bytes against 573).
 **2026-12-02, morning: shown again, twice.** Lane 2, pack ND5000-NC.IMG (its NC-LIB:NRF now the November
 1989 library; a compile does not link it, inference), `DIRECTORY SYSTEM`, the source FS.C (ND's
 STDIO:H): `COMPILE EXAMPLE` then `COMPILE FS` in one boot, and `COMPILE FS` alone after the boot in
@@ -5843,10 +5838,6 @@ checkout (the first one's exact state is not known). HW and NCD compile. Lane 1 
 FS.C. Kept on the machine in `~/lane2-packs/p19-2026-12-02`: the first run's pack after the run,
 its transcript, emulator.err, command list and FS files, the second run's transcript and nd100x
 binary (md5 d5cf365bdd842238ea1d79fcf83ec7d1). The pack of the second run was not kept.
-
-Not known: what made the earlier run fail. Not proven guesses: an nd100x binary older than its
-named commit (before nd500x 8e414aa's shift fix), or state on the pack of that run. Left open
-until it shows again; when it does, keep that run's pack and binary.
 
 With ND's own STDIO:H (`tools/image/nd500-c-include/STDIO.H`), the probe FS written with
 `#include <stdio.h>` (`tools/image/nd500-probes/FS.C`; run as FSR while the old FS was compared)
