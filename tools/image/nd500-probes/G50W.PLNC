@@ -1,0 +1,69 @@
+MODULE mG50W
+% 50B OpenFile on a file another terminal has open. Reads one character from the terminal with 1B:
+%  0 to 9, : and ;  open (LANE2)LOGF:DATA with access code 0 to 13B; N or R, ERRCODE, file number
+%  C  43B on the file of the last open; N or R, ERRCODE      Q  end
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, ch
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : opn(acc)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(50B, v0, v1, '(LANE2)LOGF''', 'DATA''')
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID : cl
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  fno =: v0
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID : rd
+  INTEGER : v0, v1
+  1 =: v0
+  0 =: v1
+  MONITOR_CALL(1B, v0, v1)
+  v1 MOD 128 =: ch
+ENDROUTINE
+ROUTINE VOID,VOID : st
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',fno)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: ch
+-1 =: fno
+DO WHILE ch >< 81
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'A1','*')
+  rd
+  IF ch >= 48 AND ch <= 59 THEN
+    opn(ch-48)
+    st
+  ENDIF
+  IF ch = 67 THEN
+    cl
+    st
+  ENDIF
+ENDDO
+ENDROUTINE
+ENDMODULE
