@@ -2,7 +2,9 @@
  * dom.c - writing a domain file. See dom.h for the layout and where each number is from.
  */
 #include "dom.h"
+#include "linkinfo.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 /* Store a number most significant byte first. */
@@ -247,4 +249,151 @@ int dom_write(FILE *f, const ndl_domain *d)
         }
     }
     return fflush(f) == 0 ? 0 : -1;
+}
+
+int dom_image(const ndl_domain *d, uint8_t **out, size_t *len)
+{
+    size_t size = dom_file_size(d);
+    uint32_t pbytes = d->program_bytes > d->program_size ? d->program_bytes : d->program_size;
+    uint32_t dbytes = d->data_bytes > d->data_size ? d->data_bytes : d->data_size;
+    uint8_t *b = (uint8_t *)calloc(size, 1);
+    if (b == NULL)
+    {
+        return -1;
+    }
+    /* The same places dom_write() writes to; the holes are the zeros of calloc. */
+    dom_build_header(d, b);
+    if (d->link_info != NULL && d->link_info_bytes > 0)
+    {
+        memcpy(b + DOM_LINK_AT, d->link_info, d->link_info_bytes);
+    }
+    if (pbytes > 0)
+    {
+        memcpy(b + DOM_PROGRAM_AT, d->program, pbytes);
+    }
+    if (dbytes > 0)
+    {
+        memcpy(b + DOM_DATA_AT, d->data, dbytes);
+    }
+    *out = b;
+    *len = size;
+    return 0;
+}
+
+static uint32_t get32(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+
+/* The place after `size` bytes from `at`, rounded up to the next 2048-byte page. */
+static uint32_t next_page(uint32_t at, uint32_t size)
+{
+    return at + (size + DOM_COMPRESS_PAGE_BYTES - 1u) / DOM_COMPRESS_PAGE_BYTES *
+                    DOM_COMPRESS_PAGE_BYTES;
+}
+
+/* The bits of an address in the real linker's address space that give the offset in the
+ * segment (the segment number is in the top 5 bits; NDL_OFFSET_BITS = 27). */
+#define DOM_ADDRESS_OFFSET_MASK 0x07FFFFFFu
+
+int dom_compress(const uint8_t *in, size_t in_len, uint8_t **out, size_t *out_len,
+                 const char **why)
+{
+    uint32_t link_lb;
+    uint32_t link_sz;
+    uint32_t at;
+    uint32_t off;
+    uint8_t *b;
+    unsigned seg;
+    unsigned part;
+
+    *why = NULL;
+    if (in_len < DOM_HEADER_BYTES)
+    {
+        *why = "the file is shorter than a domain header";
+        return -1;
+    }
+    if (get32(in + DOM_OFF_DEBUG_SZ) != 0)
+    {
+        *why = "the debug information is not empty; COMPRESS of debug information was not measured";
+        return -1;
+    }
+    link_lb = get32(in + DOM_OFF_LINK_LB);
+    link_sz = get32(in + DOM_OFF_LINK_SZ);
+    if ((size_t)link_lb + link_sz > in_len)
+    {
+        *why = "the link information lies outside the file";
+        return -1;
+    }
+
+    /* The longest the output can be: the header and every area, each a page longer. */
+    b = (uint8_t *)calloc(in_len + DOM_HEADER_BYTES + 2u * DOM_SEGMENTS * DOM_COMPRESS_PAGE_BYTES +
+                              DOM_COMPRESS_PAGE_BYTES,
+                          1);
+    if (b == NULL)
+    {
+        *why = "no memory";
+        return -1;
+    }
+    memcpy(b, in, DOM_HEADER_BYTES);
+
+    /* Debug information: size 0, at the first byte after the header (DEBUG_LB 1000H). */
+    at = DOM_HEADER_BYTES;
+    put32(b + DOM_OFF_DEBUG_LB, at);
+
+    /* Link information: the list only, its ELINKs rebased to the new place. An empty one
+     * (size 0) takes no page: measured on TRAP2N, COMPRESS with link information left out
+     * gave LINK_LB 1000H, LINK_SZ 0 and the program part at 1000H. */
+    put32(b + DOM_OFF_LINK_LB, at);
+    memcpy(b + at, in + link_lb, link_sz);
+    for (off = 0; off + LIT_ENTRY_HEAD <= link_sz;
+         off += LIT_ENTRY_HEAD + in[link_lb + off + LIT_OFF_SL])
+    {
+        uint32_t elink = get32(in + link_lb + off);
+        if (elink != 0)
+        {
+            uint32_t to = (elink & DOM_ADDRESS_OFFSET_MASK) - (link_lb & DOM_ADDRESS_OFFSET_MASK);
+            if ((elink & DOM_ADDRESS_OFFSET_MASK) < link_lb || to > link_sz)
+            {
+                free(b);
+                *why = "an entry of the link information points outside the list";
+                return -1;
+            }
+            put32(b + at + off, at + to);
+        }
+    }
+    at = next_page(at, link_sz);
+
+    /* The segments, program part before data part, in segment order. */
+    for (seg = 0; seg < DOM_SEGMENTS; seg++)
+    {
+        for (part = 0; part < 2u; part++)
+        {
+            uint32_t entry = DOM_OFF_SEGMENT_TABLE + seg * DOM_SEGMENT_ENTRY + part * DOM_SEGMENT_PART;
+            uint32_t lb = get32(in + entry + DOM_SEG_LB);
+            uint32_t sz = get32(in + entry + DOM_SEG_SZ);
+            if ((get32(in + entry + DOM_SEG_ATT) & DOM_ATT_SEGMENT_USED) == 0)
+            {
+                continue;
+            }
+            if (sz == 0)
+            {
+                free(b);
+                *why = "a used segment part has size 0; COMPRESS of that was not measured";
+                return -1;
+            }
+            if ((size_t)lb + sz > in_len)
+            {
+                free(b);
+                *why = "a segment lies outside the file";
+                return -1;
+            }
+            put32(b + entry + DOM_SEG_LB, at);
+            memcpy(b + at, in + lb, sz);
+            at = next_page(at, sz);
+        }
+    }
+    *out = b;
+    *out_len = at;
+    return 0;
 }

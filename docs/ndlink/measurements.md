@@ -72,10 +72,11 @@ is how the programs of our own compiler get linked: section 12.
   answer about the layout.
 - **LINKLOCK is 0.** The manual calls it a random number (LM 8962). B01 under nd500x wrote 0
   in every domain measured. A fixed value makes the output the same for the same input.
-- **The sparse layout, not the compressed one.** The design wanted the compressed layout
-  (areas packed after the header). No compressed domain was measured, and the sparse layout
-  is what makes a byte comparison with the real file possible. On a file system without
-  holes the file takes 6.3 MB.
+- **The sparse layout by default; the compressed one with `--compress`.** CLOSE in ND Linker
+  B01 writes the sparse layout; the compressed one is made afterwards by the service
+  program's COMPRESS command, a separate step (LM 3906-3945). So `ndlink` writes the sparse
+  file by default, as the real linker does, and the file COMPRESS leaves with `--compress`
+  (section 15). On a file system without holes the sparse file takes 6.3 MB.
 
 ## 2. The load line: segment 1, start at byte 4
 
@@ -403,7 +404,7 @@ met by the loop that reads the file itself, not by the handler of a vector entry
 | 2: a link model of modules, sections and fixups, built before any byte is placed | the NRF orders depend on what is already loaded (ADA stores an absolute address, a later FMO + ADI adds to it), so the loader has to place bytes as it reads; only references to undefined symbols wait (`link.h`) |
 | 4: `LBB` passes "until a pass defines nothing new" | a further pass only while a vector symbol is still wanted; and the entry without a symbol is not loaded (section 8) |
 | 3: NRF `REF` "becomes symbol + numeric" | yes; with NL not 0 it takes NL bytes, not four (LM 8280-8285) |
-| 5: "`ndlink` writes the compressed layout by default" | not done: no compressed domain was measured (section 1) |
+| 5: "`ndlink` writes the compressed layout by default" | the real linker writes the sparse layout at CLOSE; the compressed one is the separate COMPRESS command. `ndlink` writes sparse by default, compressed with `--compress` (section 15) |
 | 7: fixtures "small" | the NRF is small; the real `.DOM` is 6.3 MB long because of the holes (two are checked in under `tests/ndlink/`) |
 
 `NRF-FILE-FORMAT.md` (NDInsight) says AJS may carry a symbol; the manual and the real
@@ -749,3 +750,97 @@ reference and as definition. What "pppp" stands for: not measured.
 section 10, it works). Not built, not understood; BUGS.md N19b. A `MIS` followed by a reference
 with NL 1 to 3. The groups behind an END in data mode (G1). A BEG machine byte of 32 to 63.
 APPEND-DOMAIN: BUGS.md A11.
+
+## 15. The compressed layout: what COMPRESS does (2026-12-02)
+
+**What was run.** Lane 2: SINTRAN III VSX/500 L with the ND-500/5000 monitor J04 on the nd100x
+emulator with its emulated ND-5000, booted from a private copy of
+`~/lane2-packs/cobol500/COBOL500.IMG` by `tools/image/lane2-commands.sh` (no real ND hardware).
+The work user LANE2 had `tests/bytes/golden/NAME.NRF` and GUEST's `LINKER-AUTO-PLNC:JOB`. Typed:
+`ND LINKER-B01`, `OPEN-DOMAIN "NAME"`, `LOAD NAME`, `CLOSE`, `EXIT`,
+`COPY-FILE "NAMEC:DOM",NAME:DOM`, then `ND LINKER-B01`, `LINKER-SERVICE-PROGRAM`,
+`COMPRESS NAMEC:DOM` (the defaults: debug information Yes, link information Yes, contiguous
+file No; LM 7711). TRAP2 in one boot, BE29 and PKR01 in another; both files of each taken
+off the pack with `ndtool -x`. TRAP2 was also compressed with `COMPRESS TRAP2N:DOM,NO,NO`
+(debug and link information left out). The real linker printed:
+
+```
+Copying link part   -  1 pages.
+Copying program segment 1  -  1 pages.
+Copying data segment 1  -  2 pages.
+TRAP2C:DOM compressed into 6 pages. All pages allocated.
+```
+
+and for BE29 "1 / 3 / 2 pages ... 8 pages", PKR01 "1 / 2 / 2 ... 7 pages", TRAP2N (no link
+part) "1 / 2 ... 5 pages".
+
+**The files.** Kept in `tests/ndlink/compress/`: NAME.packed (the file CLOSE wrote) and
+NAMEC.DOM (the file after COMPRESS, as it is); its LIST says the rest.
+
+| | sparse length | compressed length | LINK_SZ | program SZ | data SZ |
+|---|---|---|---|---|---|
+| TRAP2 | 6301868 | 12288 (6 pages) | D7H | 757H | 8ACH |
+| BE29 | 6302984 | 16384 (8 pages) | 109H | 1020H | D08H |
+| PKR01 | 6303160 | 14336 (7 pages) | EEH | F02H | DB8H |
+
+A page here is 2048 bytes.
+
+**Header, byte by byte, sparse against compressed (BE29; TRAP2 and PKR01 the same way).** Only
+these fields change; LINKLOCK, sizes, attributes, the language word and the unused segment
+entries stay as they were:
+
+| offset | field | sparse | compressed |
+|---|---|---|---|
+| C8H | DEBUG_LB | 00002000H | 00001000H |
+| CCH | DEBUG_SZ | 0 | 0 |
+| D0H | LINK_LB | 00202000H | 00001000H |
+| 28CH | LB of segment 1, program part | 00402000H | 00001800H |
+| 2A8H | LB of segment 1, data part | 00602000H | 00003000H |
+
+**The areas.** Header 2 pages (0 to FFFH). The debug information has size 0 and gets
+LB 1000H, the first byte after the header, and no page. The link information follows at
+1000H: LINK_SZ bytes, then zeros to the next page. Then each used segment part, program
+before data: SZ bytes from the sparse file, then zeros to the next page. The file ends at
+the end of the last page, so its length is (2 + pages of each area) x 2048, the number the
+linker prints. With link information left out (TRAP2N) LINK_LB is 1000H, LINK_SZ is 0, and
+the program part starts at 1000H: an area of size 0 takes no page.
+
+**The link information.** Two changes, and only these:
+
+1. Every ELINK (the first four bytes of an entry, the address of the next entry) is rebased.
+   In the sparse file it is an address in the real linker's address space,
+   `(file segment << 27) + 202000H + offset` - `08202019H` for the entry at 19H, file segment
+   1. After COMPRESS it is the plain file address `new LINK_LB + offset` - `00001019H`. The
+   last entry's ELINK, which points one past the list (`08202109H` in BE29), becomes
+   `00001109H`. 43 bytes differ in BE29's area, 40 in PKR01's: all in ELINKs, or behind the
+   list.
+2. What the sparse file has behind the list (BE29: 109H to 11AH, a copy of an entry, the
+   leftovers of linkinfo.h) is NOT copied: zeros there.
+
+Measured with file segment 1 only (SINTRAN III). That COMPRESS drops the segment number
+whatever it is (nd500x gives 3) is **inferred, not measured**.
+
+**The segments.** Copied as they are, SZ bytes each (equal byte for byte, checked on all three).
+Whether bytes above SZ in the sparse file would be copied up to the page end was not seen:
+none of the three has any.
+
+**What `ndlink` does with it** (`src/ndlink/dom.h`, "THE COMPRESSED LAYOUT"; `dom_compress`).
+The default stays the sparse file CLOSE writes. `ndlink --compress` builds that file in memory
+and puts it through `dom_compress`, which does the steps above. It refuses what was not
+measured: debug information that is not empty, a used segment part of size 0, an ELINK that
+points outside the list.
+
+**Checked.**
+- `src/ndlink/tests/test_dom.c`: `dom_compress` on each NAME.packed gives NAMEC.DOM, every
+  byte and the length, the LINKLOCK included (the same file before and after); and the rules
+  on a domain made in the test.
+- `src/ndlink/tests/test_oracle.c` (`compress_links`): the object linked by `ndlink` against
+  the real libraries, then compressed, gives NAMEC.DOM but for the four bytes of the LINKLOCK
+  (random on SINTRAN III, 0 from `ndlink`; the same exception as the links of `tests/ndlink/sintran`). The
+  test asks that the real one is not 0 and ours is.
+- `ndlink --compress` TRAP2 (12288 bytes) run under `nd500x --monitor` and the real
+  TRAP2C.DOM run the same way: both print `tests/oracle/traps/TRAP2.out` exactly (the console
+  ends lines with CR LF; the text is the same).
+- The same `ndlink --compress` TRAP2C:DOM put on a private copy of the lane 2 pack and run
+  with `ND TRAP2C` under SINTRAN III: it printed `START AFTER   2147483647`,
+  `ADD4 -2147483648`, `ADD2       -32768`, the three lines of TRAP2.out.

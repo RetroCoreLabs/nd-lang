@@ -140,6 +140,12 @@ static uint64_t differences(const uint8_t *ours, const uint8_t *real, size_t fro
     return n;
 }
 
+/* A number most significant byte first (the LINKLOCK at byte 0). */
+static uint32_t be32_of(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+
 /* The whole file: every byte and the length. */
 static void whole_file(const char *name)
 {
@@ -751,7 +757,99 @@ static void sintran_links(void)
     free(mon);
 }
 
+/*
+ * The links of tests/ndlink/compress/LIST: each object linked with ndlink (segments 0 and 1,
+ * the SINTRAN III default), then put through dom_compress, must give the file COMPRESS of
+ * the real Linker service program made on lane 2 (NAMEC.DOM) - every byte and the length,
+ * but the four bytes of the LINKLOCK, for the reason sintran_links gives. The test asks that
+ * the real LINKLOCK is not zero and ours is, so that the exception falls when either changes.
+ */
+static void compress_links(void)
+{
+    static const struct
+    {
+        const char *name;
+        int with_mon;
+    } links[] = {{"TRAP2", 0}, {"BE29", 1}, {"PKR01", 0}};
+    size_t lib_len = 0;
+    size_t mon_len = 0;
+    uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon = read_library("NDLINK_MON_LIB", &mon_len);
+    unsigned k;
+
+    CHECK(lib != NULL);
+    for (k = 0; lib != NULL && k < sizeof links / sizeof links[0]; k++)
+    {
+        char path[1200];
+        size_t nrf_len = 0;
+        size_t real_len = 0;
+        size_t sparse_len = 0;
+        size_t len = 0;
+        uint8_t *nrf;
+        uint8_t *real;
+        uint8_t *sparse = NULL;
+        uint8_t *ours = NULL;
+        const char *why = NULL;
+        ndl_linker *l;
+        ndl_domain d;
+
+        if (links[k].with_mon && mon == NULL)
+        {
+            printf("NOT RUN  %s (COMPRESS): NDLINK_MON_LIB does not name MON-CALL-LIB-A00.NRF\n",
+                   links[k].name);
+            ntest_not_run++;
+            continue;
+        }
+        snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, links[k].name);
+        nrf = ntest_read_file(path, &nrf_len);
+        snprintf(path, sizeof path, "compress/%sC.DOM", links[k].name);
+        real = ntest_read_data(path, &real_len);
+        l = ndl_create(NULL, NULL);
+        CHECK(nrf != NULL && real != NULL && l != NULL);
+        if (nrf != NULL && real != NULL && l != NULL &&
+            ndl_load(l, links[k].name, nrf, nrf_len, NDL_LOAD) == 0 &&
+            (!links[k].with_mon ||
+             ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) == 0) &&
+            ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) == 0 && ndl_close(l, &d) == 0)
+        {
+            CHECK(dom_image(&d, &sparse, &sparse_len) == 0);
+            if (sparse != NULL)
+            {
+                CHECK(dom_compress(sparse, sparse_len, &ours, &len, &why) == 0);
+            }
+            if (why != NULL)
+            {
+                printf("    %s: %s\n", links[k].name, why);
+            }
+            if (ours != NULL)
+            {
+                CHECK_HEX(len, real_len);
+                CHECK(be32_of(real) != 0);
+                CHECK_HEX(be32_of(ours), 0);
+                if (len == real_len)
+                {
+                    CHECK_HEX(differences(ours, real, 4, len), 0);
+                }
+            }
+        }
+        else
+        {
+            printf("    %s: link failed: %s\n", links[k].name, l != NULL ? ndl_error(l) : "");
+            CHECK(0);
+        }
+        free(nrf);
+        free(real);
+        free(sparse);
+        free(ours);
+        ndl_destroy(l);
+    }
+    free(lib);
+    free(mon);
+}
+
 const ntest_case oracle_cases[] = {
+    {"the links of tests/ndlink/compress: ndlink + COMPRESS gives the real compressed file",
+     compress_links},
     {"TRAP2: the whole file is the real domain", trap2_whole_file},
     {"LEX46: the whole file is the real domain", lex46_whole_file},
     {"TRAP2: link information", trap2_link_information},

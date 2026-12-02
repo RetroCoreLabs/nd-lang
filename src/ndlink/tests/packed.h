@@ -28,6 +28,7 @@
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define PACKED_MAGIC        "NDDOMPK1"
@@ -56,8 +57,8 @@ static void packed_report(uint64_t *n, unsigned show, size_t at, unsigned ours, 
  * bytes that differ (a file of another length counts as one more), or UINT64_MAX
  * if the packed file is not in the format. Prints the first `show` differences.
  */
-static uint64_t packed_differences(const uint8_t *file, size_t len, const uint8_t *packed,
-                                   size_t packed_len, unsigned show)
+static inline uint64_t packed_differences(const uint8_t *file, size_t len, const uint8_t *packed,
+                                          size_t packed_len, unsigned show)
 {
     uint64_t n = 0;
     size_t p = PACKED_HEADER_BYTES;
@@ -117,6 +118,50 @@ static uint64_t packed_differences(const uint8_t *file, size_t len, const uint8_
         }
     }
     return n;
+}
+
+/*
+ * Give back the whole real file a packed file holds (malloc; the caller frees it), or NULL
+ * if the packed file is not in the format. `len` receives its length.
+ */
+static inline uint8_t *packed_expand(const uint8_t *packed, size_t packed_len, size_t *len)
+{
+    size_t p = PACKED_HEADER_BYTES;
+    uint32_t real_len;
+    uint8_t *file;
+
+    if (packed_len < PACKED_HEADER_BYTES || memcmp(packed, PACKED_MAGIC, PACKED_MAGIC_BYTES) != 0)
+    {
+        return NULL;
+    }
+    real_len = packed_be32(packed + PACKED_MAGIC_BYTES);
+    file = (uint8_t *)calloc(real_len == 0 ? 1 : real_len, 1);
+    if (file == NULL)
+    {
+        return NULL;
+    }
+    while (p < packed_len)
+    {
+        uint32_t off;
+        uint32_t count;
+        if (packed_len - p < PACKED_STRETCH_HEAD)
+        {
+            free(file);
+            return NULL;
+        }
+        off = packed_be32(packed + p);
+        count = packed_be32(packed + p + 4);
+        p += PACKED_STRETCH_HEAD;
+        if (count > packed_len - p || off > real_len || count > real_len - off)
+        {
+            free(file);
+            return NULL;
+        }
+        memcpy(file + off, packed + p, count);
+        p += count;
+    }
+    *len = real_len;
+    return file;
 }
 
 #endif /* NDLINK_TESTS_PACKED_H */

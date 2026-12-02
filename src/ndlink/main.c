@@ -252,6 +252,9 @@ static void usage(void)
           "                  information: its symbol table (0) and the domain file (1),\n"
           "                  as under SINTRAN III; nd500x gives 2 and 3\n"
           "  -o FILE         the domain file to write\n"
+          "  --compress      write the domain as the Linker service program's COMPRESS\n"
+          "                  leaves it: no holes, every area on a 2048-byte page. Without\n"
+          "                  it the domain is the sparse file CLOSE writes, as ND Linker B01\n"
           "  -v              say for every module why it was loaded or left out\n",
           stderr);
 }
@@ -264,6 +267,7 @@ struct options
     int verbose;
     int nfiles;
     int emit_nrf;     /* --emit-nrf: write the NRF module of one nd500-as object */
+    int compress;     /* --compress: write the layout COMPRESS makes (dom.h)       */
     unsigned language; /* for nd500-as objects, see the top */
     unsigned table_segment;
     unsigned file_segment;
@@ -297,6 +301,10 @@ static int parse_options(int argc, char **argv, struct options *opt)
         else if (strcmp(argv[i], "--emit-nrf") == 0)
         {
             opt->emit_nrf = 1;
+        }
+        else if (strcmp(argv[i], "--compress") == 0)
+        {
+            opt->compress = 1;
         }
         else if (strcmp(argv[i], "-v") == 0)
         {
@@ -395,7 +403,8 @@ static int load_files(ndl_linker *l, int argc, char **argv, unsigned language, F
             i++;
             continue;
         }
-        if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--emit-nrf") == 0)
+        if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--emit-nrf") == 0 ||
+            strcmp(argv[i], "--compress") == 0)
         {
             continue;
         }
@@ -457,13 +466,44 @@ static int load_files(ndl_linker *l, int argc, char **argv, unsigned language, F
 }
 
 /* Write the closed domain to the file. Returns 0, or 1 (the exit code) after the message. */
-static int write_domain(const char *out_path, const ndl_domain *d)
+static int write_domain(const char *out_path, const ndl_domain *d, int compress)
 {
-    FILE *out = fopen(out_path, "wb");
+    FILE *out;
+    uint8_t *packed = NULL;
+    size_t packed_len = 0;
+    if (compress)
+    {
+        /* As on SINTRAN: the domain CLOSE writes, then COMPRESS run on it (dom.h). */
+        uint8_t *sparse = NULL;
+        size_t sparse_len = 0;
+        const char *why = "no memory";
+        if (dom_image(d, &sparse, &sparse_len) != 0 ||
+            dom_compress(sparse, sparse_len, &packed, &packed_len, &why) != 0)
+        {
+            fprintf(stderr, "ndlink: --compress: %s\n", why);
+            free(sparse);
+            return 1;
+        }
+        free(sparse);
+    }
+    out = fopen(out_path, "wb");
     if (out == NULL)
     {
         fprintf(stderr, "ndlink: cannot write %s\n", out_path);
+        free(packed);
         return 1;
+    }
+    if (packed != NULL)
+    {
+        int bad = fwrite(packed, 1, packed_len, out) != packed_len;
+        free(packed);
+        if (bad || fclose(out) != 0)
+        {
+            fprintf(stderr, "ndlink: write to %s failed\n", out_path);
+            remove(out_path);
+            return 1;
+        }
+        return 0;
     }
     if (dom_write(out, d) != 0)
     {
@@ -504,7 +544,8 @@ static int emit_nrf_file(int argc, char **argv, const struct options *opt)
         {
             i++;
         }
-        else if (strcmp(argv[i], "-v") != 0 && strcmp(argv[i], "--emit-nrf") != 0)
+        else if (strcmp(argv[i], "-v") != 0 && strcmp(argv[i], "--emit-nrf") != 0 &&
+                 strcmp(argv[i], "--compress") != 0)
         {
             if (in != NULL || strcmp(argv[i], "-l") == 0)
             {
@@ -557,6 +598,7 @@ int main(int argc, char **argv)
     opt.verbose = 0;
     opt.nfiles = 0;
     opt.emit_nrf = 0;
+    opt.compress = 0;
     opt.language = NRF_LANG_PLANC;
     opt.table_segment = LIT_DEFAULT_TABLE_SEGMENT;
     opt.file_segment = NDL_DEFAULT_FILE_SEGMENT;
@@ -620,7 +662,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    if (write_domain(opt.out_path, &d) != 0)
+    if (write_domain(opt.out_path, &d, opt.compress) != 0)
     {
         ndl_destroy(l);
         return 1;

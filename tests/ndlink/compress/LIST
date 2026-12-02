@@ -1,0 +1,32 @@
+# Domains made smaller by COMPRESS, the command of ND Linker B01's service program
+# (LINKER-SERVICE-PROGRAM; ND Linker manual ND-860289-2, "Command: COMPRESS").
+#
+# One line per domain:   NAME  LIBRARIES
+#
+#   NAME.packed   the domain file ND Linker B01 wrote at CLOSE (the sparse layout), packed by
+#                 tools/oracle/pack-domain.py. The object is tests/bytes/golden/NAME.NRF.
+#   NAMEC.DOM     the same file after COMPRESS NAMEC:DOM with the command's defaults (debug
+#                 information Yes, link information Yes, contiguous file No), as it is.
+#   LIBRARIES     planc       SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY
+#                 mon+planc   (SYSTEM)MON-CALL-LIB-A00 in front of it
+#
+# How they were made (2026-12-02): lane 2 - SINTRAN III VSX/500 L with the ND-500/5000
+# monitor J04 on the nd100x emulator with its emulated ND-5000, booted from a private copy
+# of ~/lane2-packs/cobol500/COBOL500.IMG by tools/image/lane2-commands.sh. The work user had
+# the NRF and GUEST's LINKER-AUTO-PLNC:JOB (both libraries for every link). Commands:
+# ND LINKER-B01; OPEN-DOMAIN "NAME"; LOAD NAME; CLOSE; EXIT; COPY-FILE "NAMEC:DOM",NAME:DOM;
+# then ND LINKER-B01; LINKER-SERVICE-PROGRAM; COMPRESS NAMEC:DOM. Both files were taken off
+# the pack with ndtool -x. TRAP2 in one boot, BE29 and PKR01 in another.
+# The real linker printed:
+#   TRAP2C  link part 1, program 1, data 2 pages  "compressed into 6 pages"
+#   BE29C   link part 1, program 3, data 2 pages  "compressed into 8 pages"
+#   PKR01C  link part 1, program 2, data 2 pages  "compressed into 7 pages"
+# docs/ndlink/measurements.md section 15 decodes them.
+#
+# src/ndlink/tests/test_dom.c runs dom_compress on NAME.packed and asks for NAMEC.DOM, every
+# byte. src/ndlink/tests/test_oracle.c links the object with ndlink, compresses it and asks
+# for NAMEC.DOM, every byte but the four of the LINKLOCK (a random number on SINTRAN III,
+# 0 from ndlink; the same exception as tests/ndlink/sintran).
+TRAP2 planc
+BE29  mon+planc
+PKR01 planc

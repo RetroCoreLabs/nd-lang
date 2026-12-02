@@ -110,9 +110,10 @@ Layout per `DOM-FILE-FORMAT.md` (which is byte-verified against `dom.h` and real
   program at `0x402000`, data at `0x602000` (measured 2026-10-05, in `DOM-FILE-FORMAT.md`);
   only used pages exist on disk. `ndlink` writes this **sparse B01 layout** today, the same
   offsets B01 writes, so the file can be compared byte for byte with the real one
-  (`docs/ndlink/measurements.md` section 1). The **compressed** layout (areas packed after the
-  header, as the Linker's compress step makes it) is **not built yet**: no compressed domain has
-  been measured, so its offsets, alignment and segment table entries are not known.
+  (`docs/ndlink/measurements.md` section 1). B01 writes this layout at CLOSE; the **compressed**
+  layout is made afterwards by the service program's COMPRESS command (areas packed after the
+  header, each on a 2048-byte page). `ndlink --compress` writes that one, byte-equal to what
+  COMPRESS made on lane 2 but for the LINKLOCK (`docs/ndlink/measurements.md` section 15).
 - Debug and link info: empty areas in the first milestone (sizes 0); the symbol table goes into
   the link info area in a later step, following Appendix G.
 

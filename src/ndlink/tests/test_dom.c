@@ -8,6 +8,7 @@
 #include <stdlib.h>
 
 #include "ntest.h"
+#include "packed.h"
 
 static uint32_t be32(const uint8_t *p)
 {
@@ -253,7 +254,160 @@ static void file_layout(void)
     fclose(f);
 }
 
+/*
+ * COMPRESS, against the real one. tests/ndlink/compress holds, for TRAP2, BE29 and PKR01,
+ * the domain ND Linker B01 wrote at CLOSE on lane 2 (NAME.packed) and the same file after
+ * the service program's COMPRESS (NAMEC.DOM); its LIST says how they were made. dom_compress
+ * on the first must give the second, every byte and the length - the LINKLOCK included,
+ * since it is the same file before and after.
+ */
+static void compress_real(const char *name)
+{
+    char file[64];
+    size_t packed_len = 0;
+    size_t sparse_len = 0;
+    size_t real_len = 0;
+    size_t len = 0;
+    uint8_t *packed;
+    uint8_t *sparse = NULL;
+    uint8_t *real;
+    uint8_t *ours = NULL;
+    const char *why = NULL;
+
+    snprintf(file, sizeof file, "compress/%s.packed", name);
+    packed = ntest_read_data(file, &packed_len);
+    snprintf(file, sizeof file, "compress/%sC.DOM", name);
+    real = ntest_read_data(file, &real_len);
+    CHECK(packed != NULL);
+    CHECK(real != NULL);
+    if (packed != NULL)
+    {
+        sparse = packed_expand(packed, packed_len, &sparse_len);
+    }
+    CHECK(sparse != NULL);
+    if (sparse != NULL && real != NULL)
+    {
+        CHECK(dom_compress(sparse, sparse_len, &ours, &len, &why) == 0);
+        if (why != NULL)
+        {
+            printf("    %s: %s\n", name, why);
+        }
+        if (ours != NULL)
+        {
+            size_t i;
+            unsigned different = 0;
+            CHECK_HEX(len, real_len);
+            for (i = 0; i < len && i < real_len; i++)
+            {
+                if (ours[i] != real[i])
+                {
+                    if (different < 8)
+                    {
+                        printf("    %s: byte %XH is %02X, COMPRESS wrote %02X\n", name,
+                               (unsigned)i, ours[i], real[i]);
+                    }
+                    different++;
+                }
+            }
+            CHECK_HEX(different, 0);
+        }
+    }
+    free(packed);
+    free(sparse);
+    free(real);
+    free(ours);
+}
+
+static void compress_trap2(void)
+{
+    compress_real("TRAP2");
+}
+
+static void compress_be29(void)
+{
+    compress_real("BE29");
+}
+
+static void compress_pkr01(void)
+{
+    compress_real("PKR01");
+}
+
+/*
+ * The rules of the compressed layout, on a domain made here: header 2 pages; debug and link
+ * information at 1000H; the link list copied without what lies behind it, its ELINKs
+ * rebased; each used segment part on the next 2048-byte page; the file ends on a page.
+ */
+static void compress_rules(void)
+{
+    static uint8_t program[0x801];
+    static uint8_t data[0x10];
+    /* Two link entries of 18 bytes + a 1-byte name; the first points at the second, the
+     * second one past the list, in segment 1's address space at 202000H; then 4 bytes the
+     * real linker leaves behind the list. */
+    static const uint8_t link[] = {0x08, 0x20, 0x20, 0x13, 1, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0,
+                                   0,    0,    0,    'A',  0x08, 0x20, 0x20, 0x26, 1, 0, 2,
+                                   0,    0,    0,    0,    2,    0,    0,    0,    0, 0, 0,
+                                   'B',  0xEE, 0xEE, 0xEE, 0xEE};
+    ndl_domain d;
+    uint8_t *sparse = NULL;
+    uint8_t *out = NULL;
+    size_t sparse_len = 0;
+    size_t len = 0;
+    const char *why = NULL;
+
+    trap2_domain(&d, program, data);
+    program[0] = 0x11;
+    program[0x800] = 0x22;
+    data[0] = 0x33;
+    d.program_size = sizeof program;
+    d.data_size = sizeof data;
+    d.link_info = link;
+    d.link_info_bytes = sizeof link;
+    d.link_info_size = sizeof link - 4;
+    CHECK(dom_image(&d, &sparse, &sparse_len) == 0);
+    CHECK_HEX(sparse_len, dom_file_size(&d));
+    CHECK(dom_compress(sparse, sparse_len, &out, &len, &why) == 0);
+    if (out != NULL)
+    {
+        const uint8_t *prog_part = out + DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY;
+        CHECK_HEX(be32(out + DOM_OFF_DEBUG_LB), 0x1000);
+        CHECK_HEX(be32(out + DOM_OFF_DEBUG_SZ), 0);
+        CHECK_HEX(be32(out + DOM_OFF_LINK_LB), 0x1000);
+        CHECK_HEX(be32(out + DOM_OFF_LINK_SZ), sizeof link - 4);
+        CHECK_HEX(be32(out + 0x1000), 0x1013);         /* first ELINK rebased */
+        CHECK_HEX(be32(out + 0x1013), 0x1026);         /* second: one past the list */
+        CHECK_HEX(be32(out + 0x1026), 0);              /* what lay behind: not copied */
+        CHECK_HEX(be32(prog_part + DOM_SEG_LB), 0x1800);
+        CHECK_HEX(be32(prog_part + DOM_SEG_SZ), 0x801);
+        CHECK_HEX(out[0x1800], 0x11);
+        CHECK_HEX(out[0x2000], 0x22);
+        CHECK_HEX(be32(prog_part + DOM_SEGMENT_PART + DOM_SEG_LB), 0x2800); /* 2 pages on */
+        CHECK_HEX(out[0x2800], 0x33);
+        CHECK_HEX(len, 0x3000);
+        /* The rest of the header is as before. */
+        CHECK(memcmp(out, sparse, DOM_OFF_DEBUG_LB) == 0);
+    }
+    free(out);
+    out = NULL;
+
+    /* Not measured, so refused: debug information that is not empty. */
+    if (sparse != NULL)
+    {
+        sparse[DOM_OFF_DEBUG_SZ + 3] = 1;
+        CHECK(dom_compress(sparse, sparse_len, &out, &len, &why) != 0);
+        CHECK(why != NULL);
+        free(out);
+        out = NULL;
+    }
+    free(sparse);
+}
+
 const ntest_case dom_cases[] = {
+    {"COMPRESS: TRAP2 gives the real compressed file", compress_trap2},
+    {"COMPRESS: BE29 gives the real compressed file", compress_be29},
+    {"COMPRESS: PKR01 gives the real compressed file", compress_pkr01},
+    {"COMPRESS: the layout rules", compress_rules},
     {"trap modification mask", trap_modification_mask},
     {"header fields", header_fields},
     {"header equals the real TRAP2.DOM", header_equals_real_trap2},

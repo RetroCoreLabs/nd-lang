@@ -363,4 +363,60 @@ int dom_write(FILE *f, const ndl_domain *d);
  */
 uint32_t dom_file_size(const ndl_domain *d);
 
+/*
+ * THE COMPRESSED LAYOUT - what the COMPRESS command of the Linker's service program makes
+ * out of a domain file (LM 3906-3945: "Packs the contents of a segment or domain file,
+ * resulting in a file without holes"). ND Linker B01 does NOT write it when it closes a
+ * domain; the sparse layout above is what CLOSE writes, and COMPRESS is a separate command
+ * run afterwards. Measured on lane 2 (SINTRAN III VSX/500 L on nd100x, LINKER-B01
+ * COMPRESS with its defaults: debug and link information kept, not contiguous) on TRAP2,
+ * BE29 and PKR01, 2026-12-02; docs/ndlink/measurements.md section 15:
+ *
+ *     000000H  the header, 2 pages, as before
+ *     001000H  debug information (DEBUG_LB = 1000H; its size is 0 in every domain measured)
+ *     001000H  link information, LINK_SZ bytes, then zeros to the next 2048-byte page
+ *              (the bytes the sparse file has behind the list are NOT copied)
+ *     next     for every segment part with SEGMENT_USED, program part before data part:
+ *              SZ bytes, then zeros to the next page; LB in the segment table = this place
+ *     end      the file ends on a page boundary ("compressed into N pages", N = 2 for the
+ *              header + the pages of each area)
+ *
+ * Nothing else in the header changes: LINKLOCK, sizes, attributes, the unused segment
+ * entries stay as they were. In the link information every ELINK (the address of the next
+ * entry) is rebased: in the sparse file it is an address in the real linker's address space,
+ * (file segment << 27) + 202000H + offset; after COMPRESS it is the plain file address,
+ * new LINK_LB + offset, with segment number 0. Measured with file segment 1 only (SINTRAN
+ * III); that the segment bits are dropped whatever they were is inferred, not measured.
+ */
+#define DOM_COMPRESS_PAGE_BYTES 2048u /* the areas start on 2048-byte pages ("Copying ... -
+                                         3 pages", BE29: program 1020H bytes = 3 pages)    */
+
+/**
+ * @brief Build the sparse domain file (the one dom_write() writes) in memory.
+ *
+ * @param d    the closed domain
+ * @param out  receives the bytes (malloc; the caller frees them)
+ * @param len  receives the length, dom_file_size(d)
+ * @return 0, or -1 if there is no memory
+ */
+int dom_image(const ndl_domain *d, uint8_t **out, size_t *len);
+
+/**
+ * @brief Do what the Linker service program's COMPRESS does to a sparse domain file.
+ *
+ * Refuses (returns -1 and sets `why`) what was not measured: debug information that is not
+ * empty, a used segment part of size 0, a link entry whose ELINK points outside the list.
+ * An area of size 0 takes no page (measured: debug information in every file, link
+ * information in TRAP2N).
+ *
+ * @param in       the sparse domain file
+ * @param in_len   its length
+ * @param out      receives the compressed file (malloc; the caller frees it)
+ * @param out_len  receives its length, a whole number of 2048-byte pages
+ * @param why      receives the reason on a refusal
+ * @return 0, or -1
+ */
+int dom_compress(const uint8_t *in, size_t in_len, uint8_t **out, size_t *out_len,
+                 const char **why);
+
 #endif /* NDLINK_DOM_H */
