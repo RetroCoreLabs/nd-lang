@@ -5832,3 +5832,13 @@ lanes. ND shipped this header for NC-A06, so inference: lane 2 is the one that i
 nd100x ND-5000 CPU or in what SINTRAN III gives CAT; not decoded. A two-line source with only
 `putchar(80); putchar(10);` (PC.C in the measurement) gives the same CAT stop on lane 2 at its
 first putchar. Measured: `docs/measurements/stdio-fs-2026-12-01.md` section 4.
+
+Narrowed the same day: the header on the lane-2 pack is byte-equal to the floppy's and to lane 1's
+copy (cmp). With NC's two-step form (`CHECK PC,"PC1","PC1"` then `GENERATE-CODE PC1,"PC1"`) the
+intermediate file PC1:CAT that NC writes is **byte-equal on both lanes** (4096 bytes, cmp), and
+CHECK passes on both; only GENERATE-CODE (CAT-CAT5-B06, started by MON 317B) fails on lane 2. On lane
+1 CAT opens only PC1:CAT (read) and PC2:NRF (write), and also calls 412B FSCNT twice and 413B
+FSCDNT (connect / disconnect a file as a segment), 117B RFILE, 120B WFILE, 422B GSWSP. So the
+difference is inside CAT's run - the CPU or one of those MON calls - not in the header or in NC.
+Not decoded further (stop rule). Next step: log CAT's MON calls on lane 2 (LANE2_MON_LOG) and compare
+them call by call with lane 1's ND500X_MONLOG, starting with the 412B segment connects.
