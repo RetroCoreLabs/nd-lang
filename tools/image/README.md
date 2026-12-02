@@ -146,8 +146,9 @@ NDL(ADV): EXIT
 ```
 
 Always write the file types in `COMPILE`: a listing name without a type is the source file.
-Source for PLANC-100 goes on the pack with even parity (`ndtool -p --put FILE PLANC/NAME:PLNC
-ND-PLANC.IMG`), with CR LF line ends; PLANC-500 takes it without parity too. Stop the
+Source for PLANC-100 goes on the pack with even parity and CR LF line ends: set the parity bits on the
+host first (`even` in `make-nd-planc-img.sh`), then `ndtool --put FILE PLANC/NAME:PLNC ND-PLANC.IMG`.
+The parity option of `ndtool` is not to be used. PLANC-500 takes text without parity too. Stop the
 emulator before you use `ndtool` on the pack.
 
 ### Sources for the nd100x and nd500x shells: ndparity

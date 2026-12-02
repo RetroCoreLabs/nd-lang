@@ -17,7 +17,7 @@
 # SYSTEM's files are taken off into OUT-DIR/back. Console text: OUT-DIR/transcript.txt.
 #
 # Environment:
-#   PLANC_A, PLANC_B  PLANC-100-A-I01.PROG and PLANC-100-B-I01.PROG as ndtool -x (no -p) takes them
+#   PLANC_A, PLANC_B  PLANC-100-A-I01.PROG and PLANC-100-B-I01.PROG as ndtool -x takes them
 #                     off c3/2024/c3-recovered.img (MD5 5545a832..., b5cd8969...; 397312 and 395264
 #                     bytes). The copies on c3/1325.img are damaged and loop with no output.
 #   ND_BASE_IMAGE     the pack            (default: ~/repos/nd100x/ND5000.IMG)
@@ -47,12 +47,18 @@ lane2_machine_ini "$OUT"
 put() { "$NDTOOL" "$@" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 || die "ndtool: $(tail -1 "$OUT/put.log")"; }
 put --put "$PLANC_A" SYSTEM/PLANC-100-A-I01:PROG
 put --put "$PLANC_B" SYSTEM/PLANC-100-B-I01:PROG
+# even FROM TO: the text with even parity in bit 7, as SINTRAN keeps it; put as it is, because
+# ndtool's own parity option is not used here.
+even() { python3 -c 'import sys
+d = open(sys.argv[1], "rb").read()
+open(sys.argv[2], "wb").write(bytes(b & 127 | (bin(b & 127).count("1") & 1) << 7 for b in d))' "$1" "$2"; }
 NAMES=()
 for src in "$@"; do
     [ -f "$src" ] || die "no such source: $src"
     n="$(basename "$src" .PLNC)"
-    tr -d '\r' < "$src" | sed 's/$/\r/' > "$OUT/$n.PLNC"
-    put -p --put "$OUT/$n.PLNC" "SYSTEM/$n:PLNC"
+    tr -d '\r' < "$src" | sed 's/$/\r/' > "$OUT/$n.plain"
+    even "$OUT/$n.plain" "$OUT/$n.PLNC" || die "python3 could not set the parity of $n"
+    put --put "$OUT/$n.PLNC" "SYSTEM/$n:PLNC"
     NAMES+=("$n")
 done
 

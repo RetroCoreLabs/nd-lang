@@ -85,6 +85,7 @@ die() { echo "make-nd-planc-img: $*" >&2; exit 2; }
 md5of() { md5sum "$1" | cut -d' ' -f1; }
 
 # ---- 1. tools and sources ----------------------------------------------------------------
+command -v python3 >/dev/null 2>&1 || die "python3 not found"
 command -v "$NDTOOL" >/dev/null 2>&1 || die "ndtool not found: $NDTOOL (set NDTOOL)"
 [ -f "$ND_BASE_IMAGE" ] || die "the base pack is not there: $ND_BASE_IMAGE (set ND_BASE_IMAGE)"
 [ -f "$ND100_SOURCE_IMAGE" ] || die "the pack with PLANC-100 is not there: $ND100_SOURCE_IMAGE (set ND100_SOURCE_IMAGE)"
@@ -139,16 +140,23 @@ find_i01() {
 NFILES=0
 FAILED=0
 # install SINTRAN-NAME USER HOSTFILE MD5 PARITY SOURCE-TEXT
-#   PARITY: "raw" = bytes as they are; "text" = even parity set on every byte on the way in
-#   (ndtool -p), which is how SINTRAN keeps text.
+#   PARITY: "raw" = bytes as they are; "text" = even parity is set in bit 7 of every byte first (even),
+#   which is how SINTRAN keeps text. The bytes of STAGE/put are always put as they are.
+even() { python3 -c 'import sys
+d = open(sys.argv[1], "rb").read()
+open(sys.argv[2], "wb").write(bytes(b & 127 | (bin(b & 127).count("1") & 1) << 7 for b in d))' "$1" "$2"; }
 install() {
-    local name="$1" user="$2" file="$3" want="$4" parity="$5" from="$6" got opt
+    local name="$1" user="$2" file="$3" want="$4" parity="$5" from="$6" got tmp
     [ -f "$file" ] || die "source file missing for $name: $file ($from)"
     got="$(md5of "$file")"
     [ "$got" = "$want" ] || die "$name: $file is not the expected file (MD5 $got, expected $want; source: $from)"
-    cp "$file" "$STAGE/put/$user.${name/:/.}"
-    opt=""; [ "$parity" = "text" ] && opt="-p"
-    "$NDTOOL" $opt --put "$file" "$user/$name" "$IMG" < /dev/null > "$STAGE/put.log" 2>&1 \
+    tmp="$STAGE/put/$user.${name/:/.}"
+    if [ "$parity" = "text" ]; then
+        even "$file" "$tmp" || die "python3 could not set the parity of $name"
+    else
+        cp "$file" "$tmp" || die "cannot copy $file"
+    fi
+    "$NDTOOL" --put "$tmp" "$user/$name" "$IMG" < /dev/null > "$STAGE/put.log" 2>&1 \
         || die "ndtool could not put $name on the pack: $(tail -1 "$STAGE/put.log")"
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$user" "$(stat -c %s "$file")" "$got" "$parity" "$from" >> "$MANIFEST"
     NFILES=$((NFILES+1))
@@ -244,12 +252,16 @@ fi
 # These are ours, not Norsk Data's; their sums are not fixed here. The same source goes on
 # twice where both compilers read it: with parity for PLANC-100, without for PLANC-500.
 own() {  # own SINTRAN-NAME HOSTFILE PARITY
-    local name="$1" file="$2" parity="$3" tmp opt
+    local name="$1" file="$2" parity="$3" tmp
     [ -f "$file" ] || die "file of this repository missing: $file"
     tmp="$STAGE/put/$ND_WORK_USER.${name/:/.}"
-    tr -d '\r' < "$file" | sed 's/$/\r/' > "$tmp"          # SINTRAN text: CR LF line ends
-    opt=""; [ "$parity" = "text" ] && opt="-p"
-    "$NDTOOL" $opt --put "$tmp" "$ND_WORK_USER/$name" "$IMG" < /dev/null > "$STAGE/put.log" 2>&1 \
+    tr -d '\r' < "$file" | sed 's/$/\r/' > "$STAGE/own"   # SINTRAN text: CR LF line ends
+    if [ "$parity" = "text" ]; then
+        even "$STAGE/own" "$tmp" || die "python3 could not set the parity of $name"
+    else
+        cp "$STAGE/own" "$tmp" || die "cannot copy $file"
+    fi
+    "$NDTOOL" --put "$tmp" "$ND_WORK_USER/$name" "$IMG" < /dev/null > "$STAGE/put.log" 2>&1 \
         || die "ndtool could not put $name on the pack: $(tail -1 "$STAGE/put.log")"
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ND_WORK_USER" "$(stat -c %s "$tmp")" "$(md5of "$tmp")" "$parity" \
         "tools/image/files of this repository (ours)" >> "$MANIFEST"
@@ -265,16 +277,12 @@ own MCALL500:PLNC        "$HERE/files/MCALL.PLNC"           raw
 say "checking $NFILES files on the pack"
 while IFS=$'\t' read -r name user size sum parity from; do
     base="${name/:/.}"; back="$STAGE/back/$user"; mkdir -p "$back"
-    opt=""; [ "$parity" = "text" ] && opt="-p"
-    "$NDTOOL" $opt -x -o "$back" -F "$user/$name" "$IMG" < /dev/null > "$STAGE/back.log" 2>&1
+    "$NDTOOL" -x -o "$back" -F "$user/$name" "$IMG" < /dev/null > "$STAGE/back.log" 2>&1
     if [ ! -f "$back/$base" ]; then
         echo "  MISSING on the pack: ($user)$name" >&2; FAILED=1; continue
     fi
     got="$(md5of "$back/$base")"
-    if [ "$parity" = "text" ]; then
-        # put with parity, taken off with parity stripped: compare with the source stripped
-        want="$(tr '\200-\377' '\000-\177' < "$STAGE/put/$user.$base" | md5sum | cut -d' ' -f1)"
-    elif [ "$parity" = "base" ]; then
+    if [ "$parity" = "base" ]; then
         want="$sum"
     else
         want="$(md5of "$STAGE/put/$user.$base")"
