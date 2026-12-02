@@ -340,8 +340,15 @@ if [ -n "$KEPT" ]; then
         || die "cannot make the floppy image $PUTIMG (see $RUN/put-floppy.log)"
 fi
 
-# 1. Sources onto the pack: CR LF line ends, 7-bit, and ndtool sets even parity on the way in
-#    (-p), which is how SINTRAN text files are stored. Type :PLNC.
+# even FROM TO: the text with even parity in bit 7, as SINTRAN keeps it; plain FILE: the parity bits of FILE
+# off again. ndtool's own parity option is not used.
+even() { python3 -c 'import sys
+d = open(sys.argv[1], "rb").read()
+open(sys.argv[2], "wb").write(bytes(b & 127 | (bin(b & 127).count("1") & 1) << 7 for b in d))' "$1" "$2"; }
+plain() { [ ! -f "$1" ] || { LC_ALL=C tr '\200-\377' '\000-\177' < "$1" > "$1.7" && mv "$1.7" "$1"; }; }
+
+# 1. Sources onto the pack: CR LF line ends, 7-bit, even parity set here before the put,
+#    which is how SINTRAN text files are stored. Type :PLNC.
 #    AT MOST 256 FILES are put there for the user in one run: the 257th one is not found
 #    by SINTRAN ("NO SUCH FILE NAME" from the linker's LOAD; measured 2026-10-13 with 428
 #    objects in one boot - the first 256 loaded, none behind them). The files SINTRAN
@@ -377,8 +384,8 @@ for s in "${SRCS[@]}"; do
                 || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
         else
             tr -d '\r' < "${up[$j]}" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
-            cp "$o/$n.PLNC" "$RUN/$n.PLNC"
-            "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+            even "$o/$n.PLNC" "$RUN/$n.PLNC" || die "python3 could not set the parity of $n:PLNC"
+            "$NDTOOL" --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
                 || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
         fi
         j=$((j+1))
@@ -432,8 +439,9 @@ for pe in ${ORACLE_PUT:-}; do
     pdest="${pe%%=*}"; phost="${pe#*=}"; puser="${pdest%%/*}"; pname="${pdest#*/}"
     [ -f "$phost" ] || die "ORACLE_PUT: no such file: $phost"
     mkdir -p "$RUN/putx"
-    tr -d '\r' < "$phost" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/putx/f"
-    "$NDTOOL" -p --put "$RUN/putx/f" "$puser/$pname" "$IMG" < /dev/null > "$RUN/put-x.log" 2>&1 \
+    tr -d '\r' < "$phost" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/putx/f.plain"
+    even "$RUN/putx/f.plain" "$RUN/putx/f" || die "python3 could not set the parity of $pdest"
+    "$NDTOOL" --put "$RUN/putx/f" "$puser/$pname" "$IMG" < /dev/null > "$RUN/put-x.log" 2>&1 \
         || die "ORACLE_PUT: cannot put $pdest (see $RUN/put-x.log)"
     echo "($puser)$pname;" >> "$PACK_LIST"
 done
@@ -461,7 +469,8 @@ put_includes() {
         if [ -n "$found" ]; then
             echo "$sname: on the pack under $found, left as it is" >> "$notes"
             mkdir -p "$RUN/inc"
-            "$NDTOOL" -x -p -o "$RUN/inc" -F "$found/$sname" "$IMG" < /dev/null > /dev/null 2>&1
+            "$NDTOOL" -x -o "$RUN/inc" -F "$found/$sname" "$IMG" < /dev/null > /dev/null 2>&1
+            plain "$RUN/inc/$hfile"
             [ -f "$RUN/inc/$hfile" ] && put_includes "$RUN/inc/$hfile" "$notes"
             continue
         fi
@@ -492,8 +501,9 @@ put_includes() {
             dest="$user"
         fi
         mkdir -p "$RUN/incput"
-        tr -d '\r' < "$found" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/incput/$hfile"
-        "$NDTOOL" -p --put "$RUN/incput/$hfile" "$dest/$sname" "$IMG" < /dev/null > "$RUN/put-inc.log" 2>&1 \
+        tr -d '\r' < "$found" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/incput/$hfile.plain"
+        even "$RUN/incput/$hfile.plain" "$RUN/incput/$hfile" || die "python3 could not set the parity of $sname"
+        "$NDTOOL" --put "$RUN/incput/$hfile" "$dest/$sname" "$IMG" < /dev/null > "$RUN/put-inc.log" 2>&1 \
             || die "cannot copy the include $sname into the image copy (see $RUN/put-inc.log)"
         echo "($dest)$sname;" >> "$PACK_LIST"
         echo "$sname: copied to user $dest from $(basename "$(dirname "$found")")/$hfile" >> "$notes"

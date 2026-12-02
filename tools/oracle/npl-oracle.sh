@@ -104,10 +104,16 @@ if ! "$NDTOOL" -u "$IMG" < /dev/null 2>/dev/null | grep -a -q -E "^ *\[[0-9]+\] 
         || die "cannot raise the file limit of $ND100_USER (see $RUN/useradd.log)"
 fi
 
-# Sources onto the pack: CR LF line ends, 7-bit, even parity from ndtool -p, type :NPL.
+# Sources onto the pack: CR LF line ends, 7-bit, even parity, type :NPL.
 # The source ends with the @EOF line, which the compiler needs to finish and return to SINTRAN.
 # ORACLE_MAC=2 (phase 5, the object check): the sources are MAC texts (ours or the real compiler's); each goes onto
 # the pack as NAME:MAC between )9BEG and )9END )9EOF, NPL is not run, and MAC makes NAME:BRF from it.
+# even FROM TO: the text with even parity in bit 7, as SINTRAN keeps it; plain FILE: the parity bits of FILE
+# off again. ndtool's own parity option is not used.
+even() { python3 -c 'import sys
+d = open(sys.argv[1], "rb").read()
+open(sys.argv[2], "wb").write(bytes(b & 127 | (bin(b & 127).count("1") & 1) << 7 for b in d))' "$1" "$2"; }
+plain() { [ ! -f "$1" ] || { LC_ALL=C tr '\200-\377' '\000-\177' < "$1" > "$1.7" && mv "$1.7" "$1"; }; }
 MACONLY=0; [ "${ORACLE_MAC:-0}" = "2" ] && MACONLY=1
 i=0
 for s in "${SRCS[@]}"; do
@@ -116,13 +122,13 @@ for s in "${SRCS[@]}"; do
     rm -f "$o/$n.NPL" "$o/$n.MAC" "$o/$n.LIST" "$o/$n.BRF" "$o/compile.log" "$o/mac.log" "$o/status"
     if [ "$MACONLY" -eq 1 ]; then
         { echo ')9BEG'; tr -d '\r' < "$s"; echo ')9END'; echo ')9EOF'; } | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.MAC"
-        cp "$o/$n.MAC" "$RUN/$n.MAC"
-        "$NDTOOL" -p --put "$RUN/$n.MAC" "$ND100_USER/$n:MAC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+        even "$o/$n.MAC" "$RUN/$n.MAC" || die "python3 could not set the parity of $n:MAC"
+        "$NDTOOL" --put "$RUN/$n.MAC" "$ND100_USER/$n:MAC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
             || die "cannot copy $n:MAC into the image copy (see $RUN/put-$n.log)"
     else
         { tr -d '\r' < "$s"; echo '@EOF'; } | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.NPL"
-        cp "$o/$n.NPL" "$RUN/$n.NPL"
-        "$NDTOOL" -p --put "$RUN/$n.NPL" "$ND100_USER/$n:NPL" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+        even "$o/$n.NPL" "$RUN/$n.NPL" || die "python3 could not set the parity of $n:NPL"
+        "$NDTOOL" --put "$RUN/$n.NPL" "$ND100_USER/$n:NPL" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
             || die "cannot copy $n:NPL into the image copy (see $RUN/put-$n.log)"
     fi
     i=$((i+1))
@@ -303,7 +309,8 @@ for s in "${SRCS[@]}"; do
         i=$((i+1)); continue
     fi
     for t in MAC LIST $( [ "${ORACLE_MAC:-0}" = "1" ] && echo LST ); do
-        "$NDTOOL" -x -p -o "$RUN/x" -F "$ND100_USER/$n:$t" "$IMG" < /dev/null > /dev/null 2>&1
+        "$NDTOOL" -x -o "$RUN/x" -F "$ND100_USER/$n:$t" "$IMG" < /dev/null > /dev/null 2>&1
+        plain "$RUN/x/$n.$t"
         if [ -f "$RUN/x/$n.$t" ]; then
             tr -d '\r' < "$RUN/x/$n.$t" | tr -d '\000' > "$o/$n.$t"
         elif [ "$t" != "LST" ]; then
@@ -318,7 +325,8 @@ done
 if [ "${ORACLE_ALL_FILES:-0}" = "1" ]; then
     "$NDTOOL" -t "$IMG" < /dev/null 2>/dev/null | grep -a -o "($ND100_USER)[A-Z0-9-]*:\(MAC\|LIST\);" | tr -d '();' | sed "s/^$ND100_USER//" | sort -u | while read -r f; do
         nm="${f%%:*}"; ty="${f##*:}"
-        "$NDTOOL" -x -p -o "$RUN/x" -F "$ND100_USER/$nm:$ty" "$IMG" < /dev/null > /dev/null 2>&1
+        "$NDTOOL" -x -o "$RUN/x" -F "$ND100_USER/$nm:$ty" "$IMG" < /dev/null > /dev/null 2>&1
+        plain "$RUN/x/$nm.$ty"
         [ -f "$RUN/x/$nm.$ty" ] && tr -d '\r' < "$RUN/x/$nm.$ty" | tr -d '\000' > "${OUTS[0]}/$nm.$ty"
     done
 fi
