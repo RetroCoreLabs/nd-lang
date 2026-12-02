@@ -5925,5 +5925,6 @@ Found 2026-12-02 in the sanitizer build (`build-asan`), both in test code and no
 machine still holds a CPU of a block that has ended when `nd500_machine_free` is called (stack use after scope in
 `nd500_cpu_free`). The plain builds pass. Not fixed: not asked for. With leak detection on, `mmu_translation`,
 `mon_calls`, `source_mapping`, `ents_pending_call_trap`, `local_trap_gate`, `entt_frame_fault`, `fault_record`,
-`listing_decode` fail too (the leaks of `mmu_translation` and `mon_calls` were read, the others not);
-`dom_nc_compile_a` and `_b` stop at their first monitor call, as the test installs no handler (cause read for _a).
+`listing_decode` fail too (AddressSanitizer's summary says leaks for `mmu_translation` and `mon_calls`, where they come
+from was not read; the others pass with leak detection off). `dom_nc_compile_a` stops at MON 11B, its text says this
+CPU has no monitor call handler; `_b` fails too, its text was not read.

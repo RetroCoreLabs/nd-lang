@@ -67,6 +67,10 @@ damaged. Every byte changed in two ways: 14,822 of 17,590 changes seen as damage
 report, where a change is no damage to the form; 4,000 rounds of 8 random changes. No crash under AddressSanitizer and
 UndefinedBehaviorSanitizer, each copy in a buffer of its own size.
 
+In the nd100x shell a :PROG of MON 377B gave STOPS-001:DUMP, 9,253 bytes, host mode 0600; `SHELL-DUMPS` lists it and
+`SHELL-DUMP STOPS-001` prints its report. In the nd500x shell `SHELL-DUMP NAME` first answered AMBIGUOUS COMMAND (also the
+beginning of SHELL-DUMPS); a command typed whole is now that command, ctest `shell_dump`.
+
 ## 5. Tests and lane 2
 
 | | before | after |
