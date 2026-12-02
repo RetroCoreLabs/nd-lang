@@ -5543,6 +5543,15 @@ section 3). With it the probe FS prints putchar and fprintf(stdout) output and g
 on lane 1 and lane 2. Still open in it: the meaning of the words at +16..+23 and of flag bits 0100,
 0400 and 01000. The file stays marked MANUALLY CREATED; the other headers are unchanged.
 
+2026-12-02: ND's own headers turned up on the floppy `cat-nc-500.img` (user CAT-NC-500, fourteen
+`NAME-A06:H` files of 1989-06-05). Eight of the hand-made files are replaced by them
+(`tools/image/nd500-c-include/NAME.H`, README there); six more headers came with them (FILE, STAT,
+TIME, TIMEB, TIMES, TYPES). The FILE layout read from NC-LIB was right, and ND's STDIO:H names the
+open fields: +16 `_s3fno`, +18 `_s3flags`, +20 `_filend`, +24 `_size`; flags 0100 `_IOLBF`, 0400
+`_IOBINY`, 01000 `_IOTOWRT`. The copies of ND-100 headers were wrong where the ND-500 differs
+(`docs/measurements/stdio-fs-2026-12-01.md` section 4). Still open: **`500-VARARGS:H`**, because the
+floppy has no varargs header. P11 stays open for that one file only.
+
 ## P12 - e2e_host: be/IN01 and be/IN02 read past their input; the real chain can no longer make their .out (FIXED 2026-12-01)
 
 The two probes read with nothing typed for them (`P("be/IN01")`, `P("be/IN02")` in
@@ -5807,3 +5816,19 @@ What none of them says: for each string instruction, which "mic" register holds 
 current source/destination address, direction), whether I1/I2 move before the trap, and how a
 reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
 shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
+
+## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (OPEN, found 2026-12-02)
+
+With ND's own STDIO:H (`tools/image/nd500-c-include/STDIO.H`), the probe FS written with
+`#include <stdio.h>` (`tools/image/nd500-probes/FS.C`; run as FSR while the old FS was compared)
+passes NC-A06's preprocessing, syntax and semantic checks on both lanes. On lane 2 (SINTRAN III
+VSX/500 L on nd100x 56a6904 with its ND-5000) CAT-CAT5-B06 then prints `*FILE* (LANE2)FSR:C;1`,
+`*ERROR* at 19   undeclared CAT identifier` and leaves an empty FSR:NRF (0 bytes); NC's own listing
+says no errors. Line 19 is `putchar(80)`, the first use of the `putc` macro, which stores into the
+header's `static int _ctmp`. On lane 1 (nd500x 5f630b5, ndmonlib 5c8b992) the same source compiles
+with no error, links and runs (`SIZE 28 FLAGOFF 12`, `P`, `END`). Sources without the macro (EXAMPLE,
+NCD, and FS with the old header, whose putc is the library routine) give byte-equal NRF on both
+lanes. ND shipped this header for NC-A06, so inference: lane 2 is the one that is wrong, in the
+nd100x ND-5000 CPU or in what SINTRAN III gives CAT; not decoded. A two-line source with only
+`putchar(80); putchar(10);` (PC.C in the measurement) gives the same CAT stop on lane 2 at its
+first putchar. Measured: `docs/measurements/stdio-fs-2026-12-01.md` section 4.

@@ -1,4 +1,4 @@
-#include "(LANE2)500-STDIO:H"
+#include <stdio.h>
 main()
 {
     FILE *f;
