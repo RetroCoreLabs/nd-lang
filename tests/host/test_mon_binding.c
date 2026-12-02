@@ -14,6 +14,9 @@
  * A call that must stop the program is tested through planc_mon_stop_hook: the hook
  * takes the message and leaves with longjmp, so the test program goes on.
  */
+/* POSIX: tests/common/tmproot.h (lstat) */
+#define _POSIX_C_SOURCE 200809L
+
 #include "planc_mon_ndmon.h"
 #include "planc_rt.h"
 
@@ -24,6 +27,8 @@
 #include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
+
+#include "tmproot.h"
 
 static int failures;
 static int checks;
@@ -491,23 +496,11 @@ static void test_settled_m8(void)
 {
     char path[600];
     uint32_t op[4];
-    FILE *f;
 
     mon_config_set_sintran_root(MON_TEST_ROOT);
     snprintf(path, sizeof path, "%s/USERS.JSON", MON_TEST_ROOT);
-    f = fopen(path, "w");
-    CHECK(f != NULL);
-    if (f == NULL)
-    {
-        return;
-    }
-    /* M8C in slot 13B = 11 */
-    fputs("{ \"users\": [\n"
-          "  { \"name\": \"SYSTEM\", \"directory_index\": 0, \"user_index\": 0 },\n"
-          "  { \"name\": \"M8C\", \"directory_index\": 0, \"user_index\": 11 }\n"
-          "] }\n",
-          f);
-    fclose(f);
+    /* tools/sintran-users.json: M8C in slot 13B = 11, and every user's page quota */
+    CHECK(tmproot_users(MON_TEST_ROOT) == 0);
     mon_config_set_current_user("M8C");
     planc_st4(CELL(0), 0xFFFFFFF9u);
     planc_st4(CELL(1), 0xFFFFFFF9u);

@@ -1,0 +1,18 @@
+{
+  "comment": "The user file (USERS.JSON) of every SINTRAN root that nd-lang's scripts and tests make; they copy this file, so the values live in one place. Directory and user index as MON 143B ExecutionInfo gives them: the slot of the user entry on the lane-2 pack (nd100x ND5000.IMG, directory PACK-ONE is 0; docs/measurements/moncalls-m8-2026-11-30.md section 3). Numbers are decimal: slot 10B is 8, 11B is 9, 13B is 11. LANE2 got slot 11B (probe MC29), M8C slot 13B (probe MC31); GUEST is not on the pack and gets 11B, the slot the next added user gets there.",
+  "comment_pages": "Page quota and used pages (ndfs.pages_reserved, ndfs.pages_used; ndmonlib 221B CreateFile and CREATE-FILE charge them and stop by name for a user without them, ndmonlib BUGS.md M23). Measured: SYSTEM to TEST, ndtool -u on a copy of the lane-2 base pack ND5000.IMG (MD5 7fa5fbba0c905ca2b828267d0d7e5fd8), 2026-12-02. Chosen setting, not a measurement: LANE2, M8C and GUEST are not on the base pack; each gets the quota tools/image/lane2-probes.sh gives LANE2 (ndtool --useradd LANE2 6000) and 0 used.",
+  "users": [
+    { "name": "SYSTEM", "directory_index": 0, "user_index": 0, "ndfs.pages_reserved": 24750, "ndfs.pages_used": 17091 },
+    { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1, "ndfs.pages_reserved": 0, "ndfs.pages_used": 0 },
+    { "name": "UTILITY", "directory_index": 0, "user_index": 2, "ndfs.pages_reserved": 1002, "ndfs.pages_used": 184 },
+    { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3, "ndfs.pages_reserved": 1000, "ndfs.pages_used": 0 },
+    { "name": "SCRATCH", "directory_index": 0, "user_index": 4, "ndfs.pages_reserved": 2500, "ndfs.pages_used": 58 },
+    { "name": "RT", "directory_index": 0, "user_index": 5, "ndfs.pages_reserved": 0, "ndfs.pages_used": 0 },
+    { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6, "ndfs.pages_reserved": 2000, "ndfs.pages_used": 168 },
+    { "name": "RONNY", "directory_index": 0, "user_index": 7, "ndfs.pages_reserved": 500, "ndfs.pages_used": 5 },
+    { "name": "TEST", "directory_index": 0, "user_index": 8, "ndfs.pages_reserved": 200, "ndfs.pages_used": 0 },
+    { "name": "LANE2", "directory_index": 0, "user_index": 9, "ndfs.pages_reserved": 6000, "ndfs.pages_used": 0 },
+    { "name": "M8C", "directory_index": 0, "user_index": 11, "ndfs.pages_reserved": 6000, "ndfs.pages_used": 0 },
+    { "name": "GUEST", "directory_index": 0, "user_index": 9, "ndfs.pages_reserved": 6000, "ndfs.pages_used": 0 }
+  ]
+}

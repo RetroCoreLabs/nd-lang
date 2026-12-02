@@ -48,22 +48,10 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     # run-host.sh writes it. The program runs as SYSTEM, slot 0, as on lane 2 (143B gave 0 for
     # SYSTEM, probe MC25; the M143 golden prints the index as T, machine-dependent). Without the
     # file 143B stops by name (ndmonlib mon_config.h, docs/users-json.md).
-    # SYSTEM's page quota and used pages are those of the lane-2 base pack (ndtool -u on a copy
-    # of ND5000.IMG, MD5 7fa5fbba..., 2026-12-02: Reserved 24750, Used 17091): 221B with a page
-    # count charges them as SINTRAN III does (ndmonlib BUGS.md M23; M221 cases 03 and 06).
-    printf '%s\n' '{ "users": [' \
-        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0, "ndfs.pages_reserved": 24750, "ndfs.pages_used": 17091 },' \
-        '  { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1 },' \
-        '  { "name": "UTILITY", "directory_index": 0, "user_index": 2 },' \
-        '  { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3 },' \
-        '  { "name": "SCRATCH", "directory_index": 0, "user_index": 4 },' \
-        '  { "name": "RT", "directory_index": 0, "user_index": 5 },' \
-        '  { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6 },' \
-        '  { "name": "RONNY", "directory_index": 0, "user_index": 7 },' \
-        '  { "name": "TEST", "directory_index": 0, "user_index": 8 },' \
-        '  { "name": "LANE2", "directory_index": 0, "user_index": 9 },' \
-        '  { "name": "M8C", "directory_index": 0, "user_index": 11 }' \
-        '] }' > "$root/USERS.JSON"
+    # The page quota and used pages of each user are in the same file: SYSTEM's are those of
+    # the lane-2 base pack (ndtool -u): 221B with a page count charges them as SINTRAN III does
+    # (ndmonlib BUGS.md M23; M221 cases 03 and 06).
+    cp "$REPO/tools/sintran-users.json" "$root/USERS.JSON" || { echo "FAIL $name: no user file"; fail=1; continue; }
     if ! "$MAC" -b "$root/$name.BPUN" -e START "$src" > "$WORK/$name.mac.log" 2>&1; then
         echo "FAIL $name: our MAC did not assemble it:"; cat "$WORK/$name.mac.log"; fail=1; continue
     fi

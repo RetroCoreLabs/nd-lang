@@ -409,19 +409,10 @@ static void test_pair(void)
     /* The user file of the root: the client calls 143B ExecutionInfo, and ndmonlib takes
      * the directory and user index from USERS.JSON and stops the call for a user the
      * file does not name (ndmonlib include/ndmon/mon_config.h, docs/users-json.md).
-     * SYSTEM is directory 0, user 0 under SINTRAN III (probe MC25). */
+     * SYSTEM is directory 0, user 0 under SINTRAN III (probe MC25). The file is the shared
+     * tools/sintran-users.json, with each user's page quota (ndmonlib BUGS.md M23). */
     snprintf(path, sizeof path, "%s/USERS.JSON", root);
-    {
-        FILE *users = fopen(path, "w");
-
-        CHECK(users != NULL);
-        if (users)
-        {
-            fputs("{ \"users\": [ { \"name\": \"SYSTEM\", \"directory_index\": 0, \"user_index\": 0 } ] }\n",
-                  users);
-            fclose(users);
-        }
-    }
+    CHECK(tmproot_users(root) == 0);
 
     /* the environment of every program of the pair */
     setenv("PLANC_SINTRAN_ROOT", root, 1);

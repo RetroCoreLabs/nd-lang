@@ -878,6 +878,14 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
         printf("%s %s: cannot make the run directory %s\n", fail_word, hp->name, run_root);
         return NULL;
     }
+    /* the user file (tools/sintran-users.json): 221B and CREATE-FILE with a page count need
+     * the user's page quota (ndmonlib BUGS.md M23) */
+    if (tmproot_users(run_root) != 0)
+    {
+        printf("%s %s: cannot write USERS.JSON into %s\n", fail_word, hp->name, run_root);
+        (void)tmproot_remove(E2E_WORK_DIR, run_root);
+        return NULL;
+    }
     io.work_dir = run_root;
     ok = runcmd(run_argv, &io);
     if (tmproot_remove(E2E_WORK_DIR, run_root) != 0)

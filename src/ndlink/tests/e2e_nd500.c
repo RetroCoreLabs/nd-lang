@@ -1418,6 +1418,13 @@ static int make_private_root(const program_paths *pp, char *root, size_t root_si
                E2E_WORK_DIR);
         return -1;
     }
+    /* the user file (tools/sintran-users.json): indexes for 143B, page quotas for 221B and
+     * CREATE-FILE with a page count (ndmonlib BUGS.md M23) */
+    if (tmproot_users(root) != 0)
+    {
+        printf("%s %s: cannot write USERS.JSON into %s\n", fail_word, pp->name, root);
+        return -1;
+    }
     snprintf(from, sizeof from, "%s/SYSTEM", sintran_root);
     snprintf(to, sizeof to, "%s/SYSTEM", root);
     if (symlink(from, to) != 0)

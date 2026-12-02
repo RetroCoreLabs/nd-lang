@@ -76,6 +76,13 @@ if [ ! -e "$sys/PLANC-500-G00.DOM" ] && [ -f "$repo/nd500/planc-500-g00.dom" ]; 
     echo "make-sintran-root: PLANC-500-G00.DOM taken from the repository (nd500/planc-500-g00.dom)"
 fi
 
+# The user file: directory and user index of each user (143B) and the page quota and used
+# pages (221B and CREATE-FILE with a page count; ndmonlib BUGS.md M23). An existing file is kept.
+if [ ! -e "$root/USERS.JSON" ]; then
+    cp "$repo/tools/sintran-users.json" "$root/USERS.JSON"
+    echo "make-sintran-root: USERS.JSON taken from the repository (tools/sintran-users.json)"
+fi
+
 missing_needed=0
 check() {
     # check KIND NAME

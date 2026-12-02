@@ -124,6 +124,9 @@ if [ "$ORACLE_PERSISTENT_ROOT" != 1 ]; then
     # ndmonlib reads them from USERS.JSON in the root and stops the call without it.
     if [ -f "$SINTRAN_ROOT/USERS.JSON" ]; then
         cp "$SINTRAN_ROOT/USERS.JSON" "$PRIVATE_ROOT/" || die "cannot copy USERS.JSON"
+    else
+        # no user file in the root: the repository's (indexes and page quotas, ndmonlib BUGS.md M23)
+        cp "$(dirname "$0")/../sintran-users.json" "$PRIVATE_ROOT/USERS.JSON" || die "cannot copy USERS.JSON"
     fi
     SINTRAN_ROOT="$PRIVATE_ROOT"
 fi

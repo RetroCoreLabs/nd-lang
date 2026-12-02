@@ -44,21 +44,9 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     # (docs/measurements/moncalls-m8-2026-11-30.md section 3; M8C 13B by probe MC31): a call
     # naming another user's file (70B DELETE-FILE (RONNY)TEST:SYMB, M70 case 22) gets the
     # answer SINTRAN III gave only when the root knows that user, as the pack did.
-    printf '%s\n' '{ "users": [' \
-        '  { "name": "SYSTEM", "directory_index": 0, "user_index": 0 },' \
-        '  { "name": "FLOPPY-USER", "directory_index": 0, "user_index": 1 },' \
-        '  { "name": "UTILITY", "directory_index": 0, "user_index": 2 },' \
-        '  { "name": "BPUN-FILES", "directory_index": 0, "user_index": 3 },' \
-        '  { "name": "SCRATCH", "directory_index": 0, "user_index": 4 },' \
-        '  { "name": "RT", "directory_index": 0, "user_index": 5 },' \
-        '  { "name": "DOMAIN-USER", "directory_index": 0, "user_index": 6 },' \
-        '  { "name": "RONNY", "directory_index": 0, "user_index": 7 },' \
-        '  { "name": "TEST", "directory_index": 0, "user_index": 8 },' \
-        '  { "name": "LANE2", "directory_index": 0, "user_index": 9, "ndfs.pages_reserved": 6000, "ndfs.pages_used": 0 },' \
-        '  { "name": "M8C", "directory_index": 0, "user_index": 11 }' \
-        '] }' > "$w/run/USERS.JSON"
-    # LANE2's page quota is the one tools/image/lane2-probes.sh gives it (ndtool --useradd LANE2
-    # 6000): 221B with a page count charges it as SINTRAN III does (ndmonlib BUGS.md M23).
+    # The page quota and used pages of each user are in the same file (221B with a page count
+    # charges them as SINTRAN III does, ndmonlib BUGS.md M23).
+    cp "$REPO/tools/sintran-users.json" "$w/run/USERS.JSON" || { echo "FAIL $name: no user file"; fail=1; continue; }
     # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
     # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
     # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).
