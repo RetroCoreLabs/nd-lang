@@ -20,6 +20,8 @@ Open difference: on lane 1 the free-running nd500x gives the trap to LED-NEW's o
 the ND-100. The gate on OTE is applied only with a trap sink (`cpu.c`, kept so on purpose for
 a free-running machine). So on lane 1 LED-NEW prints `TRAP. Trap no: 44B`, asks 334B for 7644B, and
 from there its handler faults again (43B, 44B, 43B ...) without an end; on lane 2 the program ends.
+Correction: the 0 is the header's value. LED-NEW enables 43B and 44B itself before the first trap (lane 1,
+`fault-loops-2026-12-02.md` section 1), so OTE 0 does not explain lane 2; that is open.
 
 CPU-STAT ran alone and stopped at its first instruction after CONVERT-DOM-A03 in the same process:
 nd500x kept the trap of the program before. Fixed in nd500x 220047b, which also gives a fault a

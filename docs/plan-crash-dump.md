@@ -55,8 +55,9 @@ nd100x.
 ### What SINTRAN does with LED-NEW
 
 It ends the program: PROTECT VIOLATION at 1 15052B, data write at 0 24B, ERROR * 76B:44B
-(`measurements/sintranx-stops-2026-12-02.md` section 1). The trap is not enabled in the program's
-trap-enable word (it is 0), so SINTRAN gets the trap and not the handler. A free-running nd500x keeps
+(`measurements/sintranx-stops-2026-12-02.md` section 1). The trap-enable word is 0 in the
+program's header, but LED-NEW sets it itself before the first trap (43B and 44B enabled; measured on lane 1,
+`measurements/fault-loops-2026-12-02.md`), so why SINTRAN reports the trap is open. A free-running nd500x keeps
 giving it to the handler, on purpose (nd500x `cpu.c` 1840-1870). The owner did not choose to change that rule;
 this plan does not.
 
@@ -70,7 +71,9 @@ State in the CPU, per program, set to 0 when the program is placed:
    when the program has no SINTRAN beside it to bring the page in (no trap sink); then they
    never succeed. The ignorable traps (overflow, divide by zero and the rest) are never counted.
 2. **Progress** sets it to 0. Any one of:
-   - an instruction completes while no trap handler is active;
+   - an instruction completes (is not aborted by a trap) and no trap handler was active BEFORE it. The RETT
+     that ends a handler and a refused RETT therefore do not count: reading the flag after the instruction
+     would let LED-NEW's loop go on for ever (`measurements/fault-loops-2026-12-02.md` section 1);
    - more than 10,000 instructions ran since the previous fatal trap;
    - a monitor call gave the program terminal input or bytes from a file.
    Output is not progress: a loop that prints its own error for ever must still be ended.

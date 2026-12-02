@@ -5882,3 +5882,21 @@ FSCDNT (connect / disconnect a file as a segment), 117B RFILE, 120B WFILE, 422B 
 difference is inside CAT's run - the CPU or one of those MON calls - not in the header or in NC.
 Not decoded further (stop rule). Next step: log CAT's MON calls on lane 2 (LANE2_MON_LOG) and compare
 them call by call with lane 1's ND500X_MONLOG, starting with the 412B segment connects.
+
+## P20 - nd100x: an illegal instruction goes on unnoticed in a shell run (OPEN, found 2026-12-02)
+
+`docs/measurements/fault-loops-2026-12-02.md` section 4. 140177B in a :PROG: the nd100x shell runs on to the
+next instruction (IID bit 4 is set and nobody looks); lane 2 prints `ERROR 24 AT      5; ILLEGAL INSTRUCTION`
+(the address after the instruction), a console report, and is back at `@`.
+
+## P21 - nd100x: a repeated fetch fault never sees a stop request (OPEN, found 2026-12-02)
+
+`docs/measurements/fault-loops-2026-12-02.md` section 3. With a fetch from an absent page, or memory full of
+illegal words in the shell, `cpu_run` does not return: F12 and ESCAPE are not answered; in the fetch
+case the instruction limit is not seen either. SIGTERM ends it.
+
+## P22 - nd500x: a debugger read of an unmapped address moves a live program into its trap handler (OPEN, found 2026-12-02)
+
+`docs/measurements/fault-loops-2026-12-02.md` section 3. `readMemory` of 00000014 on stopped LED-NEW dispatched
+a 44B: P went from 08001A24 to the handler 080200F4 and OTE1/OTE2 to 0; the read answered 4 zero bytes and
+success. `dap_xlate_addr` clears the trap state after `raise_trap` has already entered the handler.
