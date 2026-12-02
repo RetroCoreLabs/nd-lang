@@ -267,7 +267,7 @@ any step changes an instruction, the rule in force applies (RetroCore and its va
 
 ## 8. Found on the way
 
-nd500x: BUGS.md P24. nd100x: BUGS.md I3 (`run_end_tests` failed once), H1 (HDLC queue), D7 (trace text).
+nd500x: BUGS.md P24. nd100x: BUGS.md I3 (`run_end_tests` failed once).
 
 ## 9. Not known
 
