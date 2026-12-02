@@ -1,0 +1,45 @@
+MODULE mG0CB
+% 1B InByte on device 0 (the command buffer) of an ND-500 program, read 3 times.
+% Each read: "B?" first, then the result: R/N, error code, the byte in octal.
+% Lane 2 runs it as "ND G0CB" with nothing after the name, then as "ND G0CB AB";
+% when a read waits, QZ and RETURN are typed.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, val
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : ib
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  -1 =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(1B, v0, v1)
+  v1 =: val
+ENDROUTINE
+PROGRAM : main
+INTEGER : i
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+FOR i IN 1:3 DO
+  OUTPUT(1,'A2','B?')
+  ib
+  OUTPUT(1,'I2',i)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',val)
+  OUTPUT(1,'A2',crlf)
+ENDFOR
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

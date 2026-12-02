@@ -1,0 +1,61 @@
+MODULE mG12E
+% 12B SetCommandBuffer from an ND-500 program, then 1B on device 0 three times.
+% First one 1B on device 0 (the command line: CR), then 12B with an empty text,
+% then "B?" and 1B on device 0, three times: R/N, error code, the byte in octal.
+% When a read waits, lane 2 types QZ and RETURN.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, val
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : ib
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  -1 =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(1B, v0, v1)
+  v1 =: val
+ENDROUTINE
+ROUTINE VOID,VOID : sc
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(12B, '''')
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : rep(c, v)
+  OUTPUT(1,'I2',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',v)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INTEGER : i
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+ib
+rep(0, val)
+sc
+rep(9, 0)
+FOR i IN 1:3 DO
+  OUTPUT(1,'A2','B?')
+  ib
+  rep(i, val)
+ENDFOR
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
