@@ -61,20 +61,17 @@ range, and the loader takes the file for a 2-bank program. `FMAC-1920C:PROG` has
 four words and 0, 0, 1, 0 after them. Inference, not checked: the program that wrote these files
 wrote four header words only.
 
-Start word 177777B and restart word 177775B both hold 125377B, `JMP I ,B -1`: the jump goes
-through the word at B-1. Under nd100x shell mode B is 0, so it reads word 177777B (125377B) and jumps
-to 125377B, below the program; the run loops. MAC-1415C:PROG starts the same way (header 177777B,
-177775B, 145000B, 177777B and a correct one-bank sentinel) and runs to 3B.
+Start word 177777B and restart word 177775B both hold 125377B, `JMP I *-1` (P-relative, indirect,
+no ,B; nd100-dis): the start goes through the word at 177776B (167400B) and B plays no part. An earlier
+reading, `JMP I ,B -1`, was wrong (section 17, odd-length-prog-files-2026-12-02.md section 2).
+MAC-1415C:PROG starts the same way (header 177777B, 177775B, 145000B, 177777B).
 
 What a :PROG gets from SINTRAN at its start, probe `tools/image/nd100-probes/MONP9.MAC` (stores A,
 D, T, X, B, L as its first instructions), under SINTRAN III VSX/500 L on nd100x, one run:
 
     01 000000 003777 000001 027514 002602 027515        A D T X B L
 
-B 002602B would send FMAC's start to the word at 002601B, outside its bank, yet FMAC-1408D runs
-under SINTRAN (it is the assembler of lane 2). So how SINTRAN starts FMAC is not known; the B a
-program gets may differ per program, or the start may not go through 177777B at all. Not fixed:
-no rule was found that the bytes prove.
+These registers do not matter for FMAC's start.
 
 ## 4. Where each stops in nd100x shell mode
 
@@ -588,7 +585,7 @@ Header words: start 177777B, restart 177775B, Bank 1 144304B..177777B, then 0, 0
 0) are read by the loader as a one-word Bank 2 at file offset 0x20200, past the end, so it refuses
 the file. The rule SINTRAN's RECOVER uses (routine 2BDBRECOVER) is not in the NPL sources in NDInsight
 (only calls to it); the symbol 2BDBR at 13635B falls on data in the carved images looked at. The
-start through `JMP I ,B -1` is also still open (section 3). Not changed: no rule was found that the
+start is `JMP I *-1` (section 3). Not changed: no rule was found that the
 bytes prove.
 
 ### COB-GEN-C00
@@ -906,7 +903,8 @@ Bisected in the nd100x checkout (built out of tree), MAC-1415C:PROG from
 (000000 DIAGNOSTICS, MOBJ.BRF 1240 bytes); 992bb21 is the first that runs without any monitor call.
 
 Why: the header gives start 177777B and restart 177775B; words 177775B..177777B are 125377B, 173415B,
-125377B, so the start is `JMP I ,B -1` with B 0 in the shell, through the word at 177777B.
+125377B, so the start is `JMP I *-1`, through the word at 177776B (the reading `JMP I ,B -1` that the
+points below rest on was wrong; section 17 has the real cause).
 - Before 992bb21 a one-bank :PROG ran with paging off, where the CPU reads 177400B..177777B as the
   page-table shadow memory; the jump went to a page-table word (0 after the reset) and the program
   then ran through empty memory (000000B, STZ) up to its first word at 145000B. It worked by
@@ -924,7 +922,8 @@ instructions of MAC under SINTRAN, for instance with a dump at its first call).
 
 - FMAC-1408D:PROG on ND5000.IMG has 28791 bytes in SINTRAN's own directory entry (ndtool -t), one
   byte short of its last word, and runs under SINTRAN on lane 2. So the byte count is SINTRAN's,
-  ndtool copies it correctly, and SINTRAN loads whole pages. FMAC-1920C is the same case; the
+  ndtool copies it correctly; SINTRAN loads the header's words from the disc page (not whole pages,
+  odd-length-prog-files-2026-12-02.md section 5). FMAC-1920C is the same case; the
   shell loader, not the extraction, is where it must be handled.
 - DDBTABLES-G06:VTM: ndtool 0.0.9 extracts 72186 bytes from ND5000.IMG, as the directory says. The
   72185-byte copy in ~/ND500USERS/SYSTEM is dated 24 July and came from nd500x/GUEST, which no

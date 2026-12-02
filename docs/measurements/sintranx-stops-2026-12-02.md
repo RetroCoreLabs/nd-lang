@@ -64,7 +64,8 @@ Built in ndmonlib 6fc9187.
 ## 4. FMAC-1920C:PROG
 
 Bank 1 is 144304B..177777B, 28,792 bytes; the file has 28,791. The start word, 177777B, lies half
-after the end of the file, on the same disc page (byte 377B in the pack). SINTRAN loads whole pages.
+after the end of the file, on the same disc page (byte 377B in the pack). All measurements of the
+odd length (the zero byte, what a program sees after its end): odd-length-prog-files-2026-12-02.md.
 Lane 2: FMAC-1408D of the pack prints `- MACF -`; FMAC-1920C put back from the 28,791 bytes prints
 nothing; the same plus the byte 377B prints `- MACF -`. The object entry on SI1.img records the
 last byte as 28790 (hex 7076), so 28,791 is the recorded length and ndtool -x is right; the last word is
