@@ -159,3 +159,13 @@ edits are found, nothing has to be guessed back from a shifted word. An old read
 BACKUP's date intervals and NLL after 2000; any program that compares file dates; 41B and 113B from a program with the
 clock after 2000 (DATCL and FILE-STATISTICS only); 112B from a program; the panel clock at boot; FORTRAN's and PLANC's
 listing dates after 1999; RetroIO's copy back; opens after 2013 (only CREATE-FILE).
+
+## 6. Owner decisions (2026-12-02)
+
+1. Hand files: dates stored at the first open (the PC's date, 30 years back), opens counted from 0, the true PC date kept
+   beside; a later edit on the PC updates the written date.
+2. The clock: 30 years back, fixed, running on past 2000 to 2013 (the PC's 2043). Replaces the rule of 2026-12-01.
+3. A 29 February with no match: 28 February a second time; one rule for the emulators and the disk image tools.
+4. PC files that would fall before 1982: 1 January 1982; the true date is kept for sintranx.
+
+Not built yet.
