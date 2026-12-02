@@ -117,3 +117,10 @@ read in 0.00 s and stands when the wait is over. ThreadSanitizer: no report, wit
 
 Found on the way, both fixed: after a pause the first `stackTrace` let the program run on (with the fix taken out 5 checks of `run_many_debugger`
 fail); the WebAssembly build with the debugger did not compile (`pthread.h` was left out there, the logpoint lock needs it).
+
+nd100x 9539769 and 6c7e645 (ndmonlib 3d7c4d9, nd500x ae9f959): ctest 126 of 126, plain and with AddressSanitizer and
+UndefinedBehaviorSanitizer; ThreadSanitizer: 122 of 122 without the two run_many and two link tests, no data race (its reports are the
+`exit` inside the SIGINT handler, code from before); both WebAssembly builds; PLANC-100-F00 in the shell compiles AS1 to the same BRF as before;
+lane 2 (private pack copy) boots and BE01 is the same as lane 1. Speed (`tools/speed-compare.sh`, 40,000,000 instructions of a boot):
+first 3 to 7 percent slower than before, with equal code in every function on the path and host instruction counts within 0.001 percent (callgrind):
+`cpu_run` had moved off a cache line. With `-falign-functions=64` for the CPU library: -0.3 percent, noise 5.0; the loop -4.0, noise 3.1.
