@@ -1,0 +1,135 @@
+MODULE mG321L
+% 321B UEAdministrator functions 1 and 2 from an ND-500 program: the edges G321K left open.
+% Made as G321K (our planc, the two MONITOR_CALLs changed by hand into direct
+% `call 0xf80000d1,$3,fn,user,arg`). wc passes a descriptor [count:4][address:4]. Each case
+% prints its letter, N or R, ERRCODE (octal), then 32 halfwords of buf.
+% A: write 48 bytes, user 0, pattern 11000B (the record known from here on)
+% B: read 0 bytes        C: read 50 bytes        D: read 9 bytes
+% E: write 9 bytes, pattern 22000B                F: read 48
+% G: read 48 bytes, user 2                        H: read, count -1
+% I: write, count -1, pattern 33000B              J: read 48
+% K: read 48 bytes, user -1                       L: write 48 bytes, user 3, pattern 44000B
+% M: write 48 bytes, pattern 0 (halfword k = k)  N: read 48
+TYPE desc = RECORD
+  INTEGER : dlen
+  INTEGER POINTER : dadr
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:15)
+INTEGER : mr, mec
+desc : d
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : fill
+  INTEGER : i
+  FOR i IN 0:15 DO
+    55132B SHIFT 16 + 55132B =: buf(i)
+  ENDFOR
+  0 =: mr
+  0 =: mec
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : pat(base)
+  INTEGER : i, h
+  FOR i IN 0:15 DO
+    base + 2 * i =: h
+    h SHIFT 16 + h + 1 =: buf(i)
+  ENDFOR
+  0 =: mr
+  0 =: mec
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : wc(f, u, len)
+  INTEGER : fn, us
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: fn
+  u =: us
+  len =: d.dlen
+  ADDR(buf(0)) =: d.dadr
+  MONITOR_CALL(321B, fn, us, d)
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  INTEGER : k, w
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A2',crlf)
+  FOR k IN 0:15 DO
+    buf(k) =: w
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O6',(w SHIFT -16) AND 177777B)
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O6',w AND 177777B)
+    IF k = 7 THEN
+      OUTPUT(1,'A2',crlf)
+    ENDIF
+  ENDFOR
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID : rd
+  fill
+  wc(1, 0, 48)
+  show
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+pat(11000B)
+wc(2, 0, 48)
+OUTPUT(1,'A1','A')
+show
+fill
+wc(1, 0, 0)
+OUTPUT(1,'A1','B')
+show
+fill
+wc(1, 0, 50)
+OUTPUT(1,'A1','C')
+show
+fill
+wc(1, 0, 9)
+OUTPUT(1,'A1','D')
+show
+pat(22000B)
+wc(2, 0, 9)
+OUTPUT(1,'A1','E')
+show
+OUTPUT(1,'A1','F')
+rd
+fill
+wc(1, 2, 48)
+OUTPUT(1,'A1','G')
+show
+fill
+wc(1, 0, -1)
+OUTPUT(1,'A1','H')
+show
+pat(33000B)
+wc(2, 0, -1)
+OUTPUT(1,'A1','I')
+show
+OUTPUT(1,'A1','J')
+rd
+fill
+wc(1, -1, 48)
+OUTPUT(1,'A1','K')
+show
+pat(44000B)
+wc(2, 3, 48)
+OUTPUT(1,'A1','L')
+show
+pat(0)
+wc(2, 0, 48)
+OUTPUT(1,'A1','M')
+show
+OUTPUT(1,'A1','N')
+rd
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

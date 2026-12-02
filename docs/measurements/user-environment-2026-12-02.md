@@ -141,3 +141,50 @@ Not done in this round: WP-500 in the nd500x shell with the fix, compared with l
 session after a UE log-in (DOMAIN-USER on the UE pack holds 256 files, the most a user can have,
 so WP-500-N08's files could not be put there, and no file was removed to make room); the Profile
 Manager; NDInsight.
+
+## 6. MON 321B function 2 and the edges, from the ND-500, measured on lane 2
+
+Who and where: Claude, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
+`tools/image/nd500-probes/`: G321K, G321L and G321M (`.PLNC` made with our `planc`; in the `.s` the
+MONITOR_CALLs are changed by hand into direct `call 0xf80000d1,$3,fn,user,descriptor`, linked with
+our `ndlink` and PLANC-LIB). Transcripts: `G321KLM-lane2.txt`. Each write puts a pattern in the area
+(halfword k = base + k), each read fills the area with 055132B first.
+
+Runs: ND5000.IMG as SYSTEM and as LANE2 (a user without SYSTEM rights), and a copy of
+USER-ENV-C02.IMG as SYSTEM after a User Environment log-in. **All three gave the same answers.**
+
+| what | answer |
+|---|---|
+| function 2, user 0, count 48 | no error; the 24 halfwords stored, function 1 gives them back; the area not written |
+| function 2, count 10 | 5 halfwords stored, the rest of the record kept |
+| function 2, user 1 | as user 0 |
+| function 2 or 1, user 2 or 3 | error, ERRCODE 311B THE SPECIFIED DEVICE IS NOT A TERMINAL, nothing read or written |
+| function 1, user -1 | error, ERRCODE 127B FILE NUMBER OUT OF RANGE, nothing written |
+| function 2, the area itself (no descriptor) | error, ERRCODE 153B, nothing stored |
+| count 0 (function 1 or 2) | no error, nothing moved |
+| count 50 or 37777777777B (function 1 or 2) | no error, 48 bytes moved: the count is unsigned and cut at 48 |
+| function 1, count 9 | exactly 9 bytes written |
+| function 2, count 9 | bytes 0 to 8 stored, the low byte of halfword 4 kept |
+| function 2, count 1 | the high byte of halfword 0 stored, its low byte became 0 |
+
+The two odd-count writes do not fit one rule, so ndmonlib stops by name on them. The user number is
+taken as a logical device number (the ND-100 worker sends a T other than 0 and 1 through LOGPH;
+inference from the 311B and 127B texts).
+
+Who calls the other functions (nd500-dis of the DOM and PSEG files): every ND-500 program with a
+321B call (NC-A06, LINKER-B01, PLANC-500-G00, WP-500-N08, FORTRAN-500-K02, LINKAGE-LOAD-H02,
+CAT-CAT5-B06, FILE-COMPARE, AUTOMAKE-500-C00, CONVERT-DOM-A03, LED-NEW, LED-FORTRAN-A01) has it once,
+in the same library routine, and every call of that routine passes function 1 or 2, user 0,
+48 bytes. On the ND-100 side, of the User Environment programs only UE-MENU-C00:PROG calls other
+functions: 153321B after SAA 10, SAA 7, SAA 1, SAA 2 (functions 8, 7, 1, 2). Functions 3 to 8 stay
+not measured and stop by name.
+
+Note for running on the UE pack: `ND` gave "ND-500(0) reserved for special use" for about 30 s after
+the last boot report; a retry then gave the ND-5000 prompt. SYSTEM on that pack needs more pages
+(`ndtool --quotaadd`) before three probe domains fit, or the boot batch stops with "No more pages
+available for this user".
+
+ndmonlib 5a26937 (BUGS.md M42), on origin under e1fd11f, builds this. In the nd500x shell with it,
+NC-A06 (compile of HW.C) and LINKER-B01 (OPEN-DOMAIN, LOAD, CLOSE, EXIT) each ran 321B function 1
+then function 2 and went on. Open: HW2, linked in that run, exited after one instruction without
+printing; not looked into.
