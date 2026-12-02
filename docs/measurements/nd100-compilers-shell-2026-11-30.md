@@ -936,7 +936,7 @@ instructions of MAC under SINTRAN, for instance with a dump at its first call).
 | Program | In the shell now |
 |---|---|
 | MAC-1415C:PROG | loops at 125377B, no monitor call (regression from nd100x 992bb21, above) |
-| PLANC-100-A-I01, -B-I01 | past 27B since ndmonlib 4a761bd; stop at 323B (section 21) |
+| PLANC-100-A-I01, -B-I01 | past 323B since ndmonlib a797b0b; loop with no output, as on lane 2 (section 22) |
 
 ## 17. Round of 2026-12-01 (noon): the MAC-1415C regression fixed at the loader, FMAC runs
 
@@ -1439,3 +1439,64 @@ PED-ENG-J in the shell (files of section 19, terminal type 0), word 021627B at t
 
 Terminal text the same as lane 2 in every run. ctest: ndmonlib 13 of 13, nd100x 114 of 114,
 nd500x 70 of 70.
+
+## 22. Round of 2026-12-02: 323B SegmentOverlay; PLANC-100-A-I01 and -B-I01 loop on lane 2 too
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh` for the
+compilers, as LANE2; `lane2-nd100.sh` for the probe, as SYSTEM; `ND100X_GUEST_MON_TRACE` on); "the shell"
+is nd100x `--shell` at 4838b33 (external/ndmonlib a797b0b). No real ND hardware is used.
+
+### What 323B does (NPL source)
+
+323B is SPLRE 071066B in NDInsight `SINTRAN/NPL-SOURCE/NPL/RP-P2-SEGADM.NPL` (the L07 index gives the same
+address, `MON-CALL-INDEX.md`; there is no carve folder). Parameters (GET6): D0 SegmentNo, D1/D2 first page
+and count of area 1, D3/D4 the same of area 2, D5 the clear flag. In order:
+
+1. escape is turned off for the length of the call (5IESC in DFLAG), and put back at the end (ESPLRE);
+2. the background segment (SEGM2+1) is checked; RSEGM and the page-owner table (POT) entry of the program
+   are found;
+3. SegmentNo 0 and RSEGM 0: the program's swap copy is written back (WSEGX);
+4. SegmentNo not 0: it must be a legal, demand, ring-0 segment on page table 1 or 2, else ERROR 15;
+5. each area is checked by CCHLIMS: end = first + count; carry, first above 200B, or end above T gives
+   ERROR 15 ILLEGAL SEGMENT NUMBER (where T comes from is not carved);
+6. clear flag not 0: the POT entry is filled with the background segment; else, when RSEGM is not 0, the
+   pages of the old areas are given back;
+7. the bitmap is set to all ones; with SegmentNo not 0 the bits of the new areas are cleared, and pages of
+   the background segment inside the new areas are moved to a dummy segment;
+8. RSEGM := SegmentNo; back to the program.
+
+### The probe MONSO (lane 2)
+
+tools/image/nd100-probes/MONSO.MAC: seven cases, D T X loaded 1111B 2222B 3333B, then case number, N or S,
+A D T X after the call.
+
+| Case | SegmentNo, Page1A1, NoPageA1, Page1A2, NoPageA2, ClearFlag | Lane 2 |
+|---|---|---|
+| 1 | 0, 0, 100B, 104B, 23B, 1 (the PLANC-100-A-I01 call) | N 000140 000116 002222 003333 |
+| 2 | 0, 0, 100B, 104B, 23B, 0 | the same |
+| 3 | 0, 0, 0, 0, 0, 0 | the same |
+| 4 | 0, 177B, 1, 0, 0, 0 | the same |
+| 5 | 0, 0, 101B, 0, 0, 0 | the same |
+| 6 | 0, 201B, 0, 0, 0, 0 | `ERROR 15 AT 57; ILLEGAL SEGMENT NUMBER`, `SEGMENT NO.: 0`, program stopped |
+| 7 | 5, 0, 1, 0, 0, 0 | not reached |
+
+D came back 000116B in the probe; in PLANC-100-A-I01 it came back as it was (000023B). Not carved.
+
+### PLANC-100-A-I01 and -B-I01 on lane 2
+
+Both, started by name as LANE2 with AS1:PLNC on the pack, print nothing in 60 s and never take the
+COMPILE line. The trace shows them going round 27B (P 000045B, A 0 back), 323B (P 000303B, the list above,
+back at P+1 with A D T X as they were), 34B (A 2000B), 33B (A 240B), and 27B again: 621 rounds for A and
+8578 for B before the run was stopped. So the compile of a small source cannot be compared: the real
+programs, run as :PROG files, do not compile on lane 2 either. How they are meant to be started is not
+found (inference: with a reentrant segment, so that RSEGM is not 0).
+
+### In the shell
+
+ndmonlib a797b0b: 323B from an ND-100 program with SegmentNo 0, RSEGM 0 and both areas inside pages 0..200B
+sets RSEGM 0 and comes back at P+1 with A T X as loaded. Stopped by name (ndmonlib BUGS.md M45): a segment
+other than 0, RSEGM not 0, an area ending above 200B, a first page above 200B (ERROR 15 on lane 2), and D is
+left. Test test_nd100_323B (one check failed before the change). YAML 323B in ndmonlib and NDInsight.
+
+PLANC-100-A-I01 and -B-I01 in the shell now go round 27B, 323B (and 34B, 33B, done inside nd100x) with no
+output, the same as on lane 2. There is no next stopping call.

@@ -1,0 +1,199 @@
+% MONSO - ND-100 probe: MON 323B SegmentOverlay (SPLRE) from a 1-bank background program.
+% Each case loads six parameter words (SegmentNo, Page1A1, NoPageA1, Page1A2, NoPageA2,
+% ClearFlag), D T X 1111 2222 3333 and A the list, gives MON 323 and prints: the case number,
+% " N" (P+1) or " S" (skip), then A D T X after the call (octal). Case 1 is the call
+% PLANC-100-A-I01 gives (0, 0, 100B, 104B, 23B, 1). Error cases come last.
+START,  SAA     0
+        STA     CI
+        LDX     KC1
+        JPL     DOIT
+        LDX     KC2
+        JPL     DOIT
+        LDX     KC3
+        JPL     DOIT
+        LDX     KC4
+        JPL     DOIT
+        LDX     KC5
+        JPL     DOIT
+        LDX     KC6
+        JPL     DOIT
+        LDX     KC7
+        JPL     DOIT
+        MON     0
+% one case: X the six words; copy them to the parameter words, call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        LDA     ,X
+        STA     P0
+        AAX     1
+        LDA     ,X
+        STA     P1
+        AAX     1
+        LDA     ,X
+        STA     P2
+        AAX     1
+        LDA     ,X
+        STA     P3
+        AAX     1
+        LDA     ,X
+        STA     P4
+        AAX     1
+        LDA     ,X
+        STA     P5
+        AAX     1
+        MIN     CI
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        LDA     K1111
+        COPY    SA DD
+        LDT     K2222
+        LDX     K3333
+        LDA     KPAR
+        MON     323
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STD     RD
+        STT     RT
+        STX     RX
+        STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+K1111,  1111
+KC1,    C1
+KC2,    C2
+KC3,    C3
+KC4,    C4
+KC5,    C5
+KC6,    C6
+KC7,    C7
+K2222,  2222
+K3333,  3333
+KPAR,   PAR
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+ORET,   0
+PAR,    P0
+        P1
+        P2
+        P3
+        P4
+        P5
+P0,     0
+P1,     0
+P2,     0
+P3,     0
+P4,     0
+P5,     0
+C1,     0
+        0
+        100
+        104
+        23
+        1
+C2,     0
+        0
+        100
+        104
+        23
+        0
+C3,     0
+        0
+        0
+        0
+        0
+        0
+C4,     0
+        177
+        1
+        0
+        0
+        0
+C5,     0
+        0
+        101
+        0
+        0
+        0
+C6,     0
+        201
+        0
+        0
+        0
+        0
+C7,     5
+        0
+        1
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
