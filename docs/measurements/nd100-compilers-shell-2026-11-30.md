@@ -1484,6 +1484,8 @@ D came back 000116B in the probe; in PLANC-100-A-I01 it came back as it was (000
 
 ### PLANC-100-A-I01 and -B-I01 on lane 2
 
+(Section 24: these copies, off c3/1325.img, are damaged; the undamaged ones compile.)
+
 Both, started by name as LANE2 with AS1:PLNC on the pack, print nothing in 60 s and never take the
 COMPILE line. The trace shows them going round 27B (P 000045B, A 0 back), 323B (P 000303B, the list above,
 back at P+1 with A D T X as they were), 34B (A 2000B), 33B (A 240B), and 27B again: 621 rounds for A and
@@ -1538,3 +1540,67 @@ gives `?`. 1B gave the same bytes on the three for `.` RETURN `1,$P` RETURN CTRL
 RETURN after CTRL-L, and QED prints a second `*`. On lane 2 the bytes were read up to `L 1,$` RETURN, the last
 `1,$P` from the screen only. Manual ND-60.031.04 (APPEND, INSERT, CHANGE): the text is ended by (CTRL)L. The
 place in QED's code that tests 014B was not looked up.
+
+## 24. Round of 2026-12-02: PLANC-100-I01 compiles on lane 2 and in the shell; 321B function 7
+
+Lane 2 is SINTRAN III VSX/500 L on nd100x, user SYSTEM, a private copy of ND5000.IMG; the shell is nd100x
+`--shell`. No real ND hardware.
+
+### How PLANC-100-A-I01 and -B-I01 are installed and started
+
+They are one program on two segments, not two compilers: A holds the main program (start 0, restart 1), B the
+second segment. The lines that install them stand as text (HENT-MODE) on the disk, pages 16070 and 24848 of
+c3/1325.img, and on c3/2024/c3-recovered.img:
+
+    @DUMP-PROGRAM-REENTRANT PLANC-100-I01 (SYSTEM)PLANC-100-A-I01,XPLANC1
+    @LOAD-REENTRANT-SEGMENT (SYSTEM)PLANC-100-B-I01,XPLANC2
+
+and the program is started by name, `PLANC-100-I01`. The same pair of commands is in ND-60158-5 (Symbolic
+Debugger, 2.2.1); the commands are in ND-30.003.7 pages 115 to 117. 1325.img also has PLANC-100-I01 in its
+reentrant table. PLANC-100-C is one :PROG, installed as PLANC-100:PROG and started by name.
+
+### The cause of the loop: damaged files
+
+The copies measured in section 22 came off c3/1325.img, a read of the disk that lost pages (the 2024 reads of
+the same disk are c3-recovered.img and c3_2024_1, _2, _5, _6, _7). Compared page by page (2048 bytes): A
+differs in 29 pages, 11 of them all zero on 1325.img only; B in 1 page. The six 2024 reads give one and the
+same A (MD5 5545a832eefcbd58d05580e8dbdec68c, 397312 bytes) and B (b5cd8969289f7c54a7027f5f5819888a, 395264
+bytes). The reentrant install does not cure the 1325.img copies: dumped as above they loop 27B, 323B, 34B,
+33B as before (16840 rounds).
+
+### Lane 2
+
+tools/image/lane2-planc100-i.sh with the c3-recovered.img copies. LIST-REENTRANT: `0B 1B 132B PLANC-100-I01`.
+`- ND-100 Planc Compiler - July 22, 1988   Version I`, the prompt `*`, then nine sources of tests/oracle100
+compiled, no diagnostics: CHATLIB PQ1 LVP PKN6 PKN4 LS EL8 EL5 AS1. One compile makes one 323B and no 322B,
+so XPLANC2 was not asked for. What asks for it is not known.
+
+### 321B function 7 (probes MONTA, MONTB, MONTC)
+
+A 7, X a 40B-word area of 7777B, T 0 and T 1: skip, A D T X unchanged.
+
+| Before the call | Words at X (the rest left) |
+|---|---|
+| log in, nothing else (MONTA) | 0 0 |
+| 64B with 46B (MONTA) | 46B 3 0 |
+| 50B OpenFile of a file that is not there (MONTB) | 0 0 |
+| 64B 52B, 64B 56B (MONTB) | 56B 3 0 |
+| 64B with 1046B (MONTB) | 1046B 2 0 |
+| read again | 0 0 |
+| the program before ended with 64B 56B, 0B | 0 0 |
+| the program before ended with 65B 46B (MONTC) | 46B 3 0 |
+| `NOSUCHCMD` at the @ prompt | 56B 3 0 |
+| the program before stopped with ESCAPE (`USER BREAK AT`) | 0 5 |
+
+So it is the terminal's last error, cleared by the read and by 0B, not by the end through 65B. The worker
+(065747B in 003-S3CP): word 0 RERNU, word 2 RERPR, word 1 from UEFLG bits or RERNU; the full reading is in
+the 321B YAML. Not measured: a program that ended in another way, and the FLQER arm.
+
+### In the shell
+
+`RUN-PROGRAM PLANC-100-A-I01` stopped by name at 321B function 7. Built in ndmonlib 95bcdca (tests in
+test_mon_handlers, seven checks failed first; BUGS.md M42); pins in nd100x 8c62731 and nd500x 7b8b55e. With
+that nd100x (ctest 115 of 115) the nine sources compile and the nine LIST and nine BRF files are byte-equal
+to lane 2 (`cmp`). PLANC-100-B-I01 is not loaded; a compile that asks for a segment with 322B stops by name,
+as does 323B with a segment other than 0 (M45). HELP, LIST ON, DEBUG-MODE ON and six more sources (EK100,
+EM00, EO1, HN5, PE2, LVM) also ran in the shell without 322B; those were not compared with lane 2.

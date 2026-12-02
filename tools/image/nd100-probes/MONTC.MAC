@@ -1,0 +1,6 @@
+% MONTC - ND-100 probe: ends with 65B ErrorMessage, error 46B; MONTA run after it shows what 321B
+% function 7 gives.
+START,  LDA     (46
+        MON     65
+        MON     0
+)FILL

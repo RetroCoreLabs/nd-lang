@@ -1,0 +1,213 @@
+% MONTB - ND-100 probe: 321B function 7 after other errors (MONTA: after log-in and after 64B).
+% Case 1: 50B OpenFile of a file that is not there, then 321B A 7, T 0.
+% Case 2: 64B with 52B, 64B with 56B, then 321B A 7. Case 3: 64B with 1046B, then 321B A 7.
+% It ends with 64B 56B and 0B: a program run after it shows what it left.
+START,  LDX     (BUF1
+        JPL I   (FIL7
+        LDX     (BUF2
+        JPL I   (FIL7
+        LDX     (BUF3
+        JPL I   (FIL7
+        JMP I   (CAS1
+)FILL
+CAS1,   SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NAME
+        LDA     (TYPE
+        SAT     1
+        MON     50
+        JMP     *+1
+        LDA     (27
+        COPY    SA DD
+        SAA     7
+        SAT     0
+        LDX     (BUF1
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (BUF1
+        JPL I   (PBUF
+        JMP I   (CAS2
+)FILL
+CAS2,   SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (52
+        MON     64
+        LDA     (56
+        MON     64
+        LDA     (27
+        COPY    SA DD
+        SAA     7
+        SAT     0
+        LDX     (BUF2
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (BUF2
+        JPL I   (PBUF
+        JMP I   (CAS3
+)FILL
+CAS3,   SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (1046
+        MON     64
+        LDA     (27
+        COPY    SA DD
+        SAA     7
+        SAT     0
+        LDX     (BUF3
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (BUF3
+        JPL I   (PBUF
+        LDA     (56
+        MON     64
+        MON     0
+)FILL
+NAME,   'NO-SUCH-XX'
+TYPE,   'DATA'
+% FIL7: 40B words of 7777B at X
+FIL7,   STX     FP
+        LDA     (7777
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     FP
+        SUB     (40
+        JAN     FIL7+1
+        EXIT
+FP,     0
+% PBUF: CR LF and words 0 to 31B at X
+PBUF,   COPY    SL DA
+        STA     PBR
+        STX     PBX
+        STX     PBE
+        LDA     PBE
+        ADD     (32
+        STA     PBE
+        JPL I   (NL
+PB1,    LDX     PBX
+        JPL I   (PW
+        MIN     PBX
+        LDA     PBX
+        SUB     PBE
+        JAN     PB1
+        JMP I   PBR
+PBR,    0
+PBX,    0
+PBE,    0
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF1,   *+40/
+BUF2,   *+40/
+BUF3,   *+40/
+BUF4,   *+40/
