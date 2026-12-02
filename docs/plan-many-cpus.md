@@ -1,7 +1,7 @@
 # Plan: several programs at the same time in one process
 
-**Next:** step 9 (two machines in sintranx, its own session), step 10 (the debugger chooses its machine), step 15 (ND-100 in sintranx).
-The ND-500 steps 1 to 8 and the ND-100 steps 11 to 14 are built: `docs/measurements/many-cpus-2026-12-02.md`. Section 1's items 1 to 8, sections 2.1, 2.2
+**Next:** step 15 (ND-100 in sintranx, its own session, in work), step 10 (the debugger chooses its machine), step 16 (the nd100x pin and the hooks of sintranx).
+The ND-500 steps 1 to 9 and the ND-100 steps 11 to 14 are built: `docs/measurements/many-cpus-2026-12-02.md`. Section 1's items 1 to 8, sections 2.1, 2.2
 and 4 describe the code before them.
 
 Facts are from nd500x 20b7edd, nd100x a702c38, ndmonlib 612c985 and sintranx e61df85 (2026-12-02), by reading the
@@ -229,7 +229,6 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses).
 
 | # | Step | Repo | Size | Test, failing first where it can |
 |---|---|---|---|---|
-| 9 | Two machines in sintranx (its own session): a machine per run, no static job or result records | sintranx | M | two windows, two :DOM; one waits for a key, one is aborted, one faults without end; the same :DOM twice |
 | 10 | Debugger: `g_machine` is chosen at attach; the other program runs on | nd500x | M | attach to one of two, stop it, the other's step count goes on; breakpoints hit only there |
 | 15 | sintranx: contexts for the ND-100; remove its one-at-a-time holders | sintranx | M | an ND-100 and an ND-500 program, then two ND-100 programs, then four mixed |
 | 16 | 317B and 70B per session: ndmonlib (9c64654: `mon_session_set_hooks`, `mon_program_push`/`pop`), the nd500x and the nd100x pin are built; left: sintranx registering its hooks | nd100x, sintranx | S | two sessions each start a program from a program; each comes back to its own (in ndmonlib: test `sessions`) |
@@ -265,7 +264,6 @@ any step changes an instruction, the rule in force applies (RetroCore and its va
 |---|---|---|
 | Crash dumps (built; plan-crash-dump.md) | `nd100_run.c` endings | step 11 keeps them. The address ring of the ND-500 stays per thread |
 | Shared command list (next; analysis-shell-commands.md) | ndmonlib `mon_command`, the shells | step 16 waits for it |
-| sintranx window call 175B | `run/run.c` in that repository | step 9 waits for its commit |
 
 ## 8. Found on the way
 
