@@ -168,4 +168,5 @@ listing dates after 1999; RetroIO's copy back; opens after 2013 (only CREATE-FIL
 3. A 29 February with no match: 28 February a second time; one rule for the emulators and the disk image tools.
 4. PC files that would fall before 1982: 1 January 1982; the true date is kept for sintranx.
 
-Not built yet.
+Built 2026-12-02; what each part does, the numbers and what is open: `measurements/dates-built-2026-12-02.md`. Sections 2
+and 3 describe the state before.

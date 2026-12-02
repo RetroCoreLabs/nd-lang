@@ -5,7 +5,8 @@ copy of ND5000.IMG (`tools/image/lane2-commands.sh`, logged in as SYSTEM). Lane 
 `--monitor`. Carved code: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/segments/`,
 disassembled with `nd100-dis`. No real ND hardware.
 
-Follows `year-1926-2026-12-01.md`.
+Follows `year-1926-2026-12-01.md`. The measurements stand; the rule built from them (whole decades) was replaced on
+2026-12-02 by 30 years, fixed (`../analysis-sintran-dates.md` section 6, `dates-built-2026-12-02.md`).
 
 ## The window: 1 January 1982 to 31 December 2000
 
