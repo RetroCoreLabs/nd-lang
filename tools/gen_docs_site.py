@@ -142,6 +142,7 @@ SECTIONS = [
         "docs/repo-hygiene.md",
         "docs/analysis-q*.md",
         "docs/analysis-shell-commands.md",
+        "docs/analysis-sintran-dates.md",
         ("Working notes", [
             "docs/handoff-*.md",
             "docs/plan-archive-*.md",
