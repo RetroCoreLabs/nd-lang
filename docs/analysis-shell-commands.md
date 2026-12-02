@@ -257,25 +257,13 @@ prints SINTRAN III's list and then the shell's own commands. Another SINTRAN III
 
 Not built: MODE (nd500x's own stays), TIME-USED, output files.
 
-## 8. The change in nd100x (for its session)
+## 8. The change in nd100x (built: nd100x 2aac4fa)
 
-1. Pin `external/ndmonlib` to 019bc21 or later and rebuild all (MonSession has three more fields).
-2. The command loop of `src/frontend/nd100x/nd100x_shell.c`: with ndmonlib on, give the line to
-   `mon_command_begin(line, own_names, n, &step)` with the shell's console set (`mon_file_table_set_console`, set back
-   after). Own names: RUN-PROGRAM, SHOW-REGISTERS, RADIX, SHELL-DUMPS, SHELL-DUMP, SHELL-PARITY, EXIT; none may fit a
-   SINTRAN III command (`mon_command_own_clash`). The pattern is `run_command_line` and `dispatch` in nd500x
-   `src/frontend/nd500x/nd500x_shell.c`:
-   - ASK: print `step.prompt`, read a line (no echo when `step.secret`), `mon_command_answer`; at the end of the input
-     `mon_command_cancel`.
-   - CHECK: `mon_command_password_work(step.job)`, then `mon_command_answer(NULL, &step)`.
-   - HOST: the own command `step.own_index`. NO_ROW: not carried out, by name; RECOVER starts the :PROG by name.
-   - NOT_SUPPORTED: not carried out, with `step.why`. AMBIGUOUS: the own list only. NO_SUCH: the program name, as today.
-   - DONE with LOGOUT: the session's log-out, as nd100x does today; on a telnet line the log-in (`mon_login_*`) is unchanged.
-3. LIST-FILES becomes SINTRAN III's, the old list gets no new name (owner). SET- and GET-TERMINAL-TYPE and HELP come from the list;
-   the own commands are printed after HELP, and the VTM list as SHELL-TERMINAL-TYPES, as nd500x does.
-   `src/ndmon/nd100x_ndmon.c`'s cut of the terminal type's parameters goes with it. Documents to change: section 4.3.
-4. Without ndmonlib (no user, `--shell` with it off) the shell's own commands stay as they are: what LIST-FILES does there is not
-   decided.
-5. Tests first: `LIST-FILES ,TERMINAL` and `LIST-FILES :PROG,TERMINAL` print SINTRAN III's lines; `LIST` and `EX` (also
-   SINTRAN III's) follow section 4.3; a question answered by the next input line; `CREATE-FILE A:DATA,0`; a telnet line's log-in and
-   log-out unchanged. Fits `tests/test_shell.c:703`, which tests the old list.
+ndmonlib 019bc21, nd500x 2cf6a34. `nd100x_ndmon_command` in `src/ndmon/nd100x_ndmon.c` gives a line to ndmonlib,
+`execute_ndmon_command` in `src/frontend/nd100x/nd100x_shell.c` acts on the result. Own commands: RUN-PROGRAM, SHOW-REGISTERS, RADIX,
+SHELL-DUMPS, SHELL-DUMP, SHELL-PARITY, SHELL-TERMINAL-TYPES, EXIT. A question takes the next line typed or of the script.
+Test: `tests/test_shell_commands.py` (ctest `shell_commands`).
+
+- LOGOUT ends the shell: it has no log-in, the user is always SYSTEM.
+- Nothing was done for a telnet line: nd100x's telnet lines go to terminal cards and carry no shell session.
+- Without ndmonlib the shell's own commands are as before: what LIST-FILES does there is not decided.
