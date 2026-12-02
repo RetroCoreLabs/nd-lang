@@ -75,6 +75,17 @@
  *   --lib FILE        libplanc                    default: the one this build made
  *   --debug PORT      run under gdbserver on localhost:PORT (see --on host above)
  *   --gdbserver PATH  GDBSERVER                   default: gdbserver on the PATH
+ *   host and 500:
+ *   --users FILE      PLANC_RUN_USERS             the user file a SINTRAN root gets as
+ *                     USERS.JSON (indexes for 143B, page quotas for 221B and CREATE-FILE with
+ *                     a page count; ndmonlib stops those calls by name without it, its BUGS.md
+ *                     M23). Default: sintran-users.json in the --runtime folder when it is
+ *                     there (the VS Code package puts it there, vscode-npl/scripts/package.js),
+ *                     else tools/sintran-users.json of this source tree. Host: written into
+ *                     the program's root (PLANC_SINTRAN_ROOT, else the current folder) only
+ *                     when that root has no USERS.JSON; one that is there is never changed by
+ *                     planc-run. 500: the private root gets the --sintran-root's own
+ *                     USERS.JSON when it has one, else this file.
  *   500:
  *   --as PATH         ND500_AS                    default: nd500-as on the PATH
  *   --ndlink PATH                                 default: the one this build made
@@ -194,6 +205,7 @@ typedef struct
     const char *runtime;
     const char *lib;
     const char *gdbserver; /* --debug PORT on host: the program runs under this gdbserver */
+    const char *users;     /* --users FILE: the user file a root gets (host and 500) */
     /* 500 */
     const char *as;
     const char *ndlink;
@@ -260,6 +272,7 @@ static int read_options(int argc, char **argv, run_options *o)
     o->gdbserver = env_or("GDBSERVER", "gdbserver");
     o->runtime = PLANC_RUN_RUNTIME_INCLUDE;
     o->lib = PLANC_RUN_RUNTIME_LIB;
+    o->users = env_or("PLANC_RUN_USERS", NULL);
     o->as = env_or("ND500_AS", "nd500-as");
     o->ndlink = PLANC_RUN_NDLINK;
     o->nd500x = env_or("ND500X", NULL);
@@ -284,6 +297,7 @@ static int read_options(int argc, char **argv, run_options *o)
             {"--runtime", offsetof(run_options, runtime)},
             {"--lib", offsetof(run_options, lib)},
             {"--gdbserver", offsetof(run_options, gdbserver)},
+            {"--users", offsetof(run_options, users)},
             {"--as", offsetof(run_options, as)},
             {"--ndlink", offsetof(run_options, ndlink)},
             {"--nd500x", offsetof(run_options, nd500x)},
@@ -527,6 +541,66 @@ static int compile_step(const run_options *o, const char *source, const char *co
     return step(argv, 3);
 }
 
+static int readable(const char *path);
+
+/* The user file a root gets (--users): the one given, else sintran-users.json in the
+ * --runtime folder (the VS Code package), else tools/sintran-users.json of the source tree
+ * this was built from (SINTRAN_USERS_JSON). Into `out`; 0, or 5 after a message. */
+static int users_file(const run_options *o, char *out, size_t cap)
+{
+    if (o->users != NULL)
+    {
+        snprintf(out, cap, "%s", o->users);
+    }
+    else
+    {
+        if (snprintf(out, cap, "%s/sintran-users.json", o->runtime) >= (int)cap || readable(out) != 0)
+        {
+            snprintf(out, cap, "%s", SINTRAN_USERS_JSON);
+        }
+    }
+    if (readable(out) != 0)
+    {
+        fprintf(stderr, "planc-run: cannot read the user file %s (--users or PLANC_RUN_USERS)\n", out);
+        return 5;
+    }
+    return 0;
+}
+
+/* Host: the program's SINTRAN root (PLANC_SINTRAN_ROOT, else the current folder, as
+ * runtime/planc_mon_ndmon.c takes it) gets the user file when it has no USERS.JSON. A
+ * USERS.JSON that is there is the root's own (ndmonlib writes the used pages into it) and is
+ * left alone. 0, or 5 after a message. */
+static int host_users(const run_options *o)
+{
+    const char *root = env_or("PLANC_SINTRAN_ROOT", ".");
+    char have[1200];
+    char from[1200];
+    int rc;
+
+    if (snprintf(have, sizeof have, "%s/USERS.JSON", root) >= (int)sizeof have)
+    {
+        fprintf(stderr, "planc-run: the path of the SINTRAN root is too long: %s\n", root);
+        return 5;
+    }
+    if (readable(have) == 0)
+    {
+        return 0;
+    }
+    rc = users_file(o, from, sizeof from);
+    if (rc != 0)
+    {
+        return rc;
+    }
+    if (tmproot_users_from(from, root) != 0)
+    {
+        fprintf(stderr, "planc-run: cannot write %s\n", have);
+        return 5;
+    }
+    fprintf(stderr, "planc-run: %s made from %s (the root had no user file)\n", have, from);
+    return 0;
+}
+
 static int run_on_host(const run_options *o)
 {
     static const char *const emit_c[] = {"--emit", "c", NULL};
@@ -586,6 +660,13 @@ static int run_on_host(const run_options *o)
     {
         fprintf(stderr, "planc-run: the C compiler did not take %s (a fault of planc)\n", c_path);
     }
+    if (rc != 0)
+    {
+        return rc;
+    }
+
+    /* the root's user file (--users) */
+    rc = host_users(o);
     if (rc != 0)
     {
         return rc;
@@ -769,6 +850,21 @@ static int make_root(const run_options *o, const char *work, const char *dom, ch
     if (copy_file(dom, to) != 0)
     {
         fprintf(stderr, "planc-run: cannot copy the domain to %s\n", to);
+        return 5;
+    }
+    /* the user file: the --sintran-root's own when it has one, else --users */
+    if (snprintf(from, sizeof from, "%s/USERS.JSON", o->sintran_root) >= (int)sizeof from)
+    {
+        fprintf(stderr, "planc-run: the path of the SINTRAN root is too long: %s\n", o->sintran_root);
+        return 5;
+    }
+    if (readable(from) != 0 && users_file(o, from, sizeof from) != 0)
+    {
+        return 5;
+    }
+    if (tmproot_users_from(from, root) != 0)
+    {
+        fprintf(stderr, "planc-run: cannot write the user file into %s\n", root);
         return 5;
     }
     return 0;

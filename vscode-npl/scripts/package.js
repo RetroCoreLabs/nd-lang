@@ -134,6 +134,8 @@ if (runProgram !== undefined && fs.existsSync(runProgram) && runtimeLib !== unde
     fs.mkdirSync(runtimeDir, { recursive: true });
     fs.copyFileSync(path.join(root, 'runtime', 'planc_rt.h'), path.join(runtimeDir, 'planc_rt.h'));
     fs.copyFileSync(runtimeLib, path.join(runtimeDir, 'libplanc.a'));
+    // the user file planc-run gives a SINTRAN root that has none (page quotas, ndmonlib BUGS.md M23)
+    fs.copyFileSync(path.join(root, 'tools', 'sintran-users.json'), path.join(runtimeDir, 'sintran-users.json'));
 } else {
     console.log('package.js: no planc-run or no libplanc.a given or built: PLANC: run on PC needs planc.tools.run');
 }

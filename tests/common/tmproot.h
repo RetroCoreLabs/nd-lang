@@ -176,12 +176,11 @@ static inline int tmproot_remove(const char *base, const char *path)
 
 #endif /* _WIN32 */
 
-/* Copies the user file of the SINTRAN roots nd-lang makes (tools/sintran-users.json: directory
- * and user index of each user for 143B, page quota and used pages for 221B and CREATE-FILE,
- * ndmonlib BUGS.md M23) into `root` as USERS.JSON. The path comes from the build
- * (SINTRAN_USERS_JSON, the top CMakeLists.txt). 0 on success. */
+/* Copies the user file `from` into `root` as USERS.JSON (directory and user index of each
+ * user for 143B, page quota and used pages for 221B and CREATE-FILE, ndmonlib BUGS.md M23).
+ * 0 on success. */
 #include <stdio.h>
-static inline int tmproot_users(const char *root)
+static inline int tmproot_users_from(const char *from, const char *root)
 {
     char to[1400];
     char buf[4096];
@@ -195,7 +194,7 @@ static inline int tmproot_users(const char *root)
     {
         return -1;
     }
-    in = fopen(SINTRAN_USERS_JSON, "rb");
+    in = fopen(from, "rb");
     out = fopen(to, "wb");
     if (in == NULL || out == NULL)
     {
@@ -217,6 +216,13 @@ static inline int tmproot_users(const char *root)
         rc = -1;
     }
     return rc;
+}
+
+/* The user file of the SINTRAN roots nd-lang makes, tools/sintran-users.json (its path comes
+ * from the build: SINTRAN_USERS_JSON, the top CMakeLists.txt), into `root`. 0 on success. */
+static inline int tmproot_users(const char *root)
+{
+    return tmproot_users_from(SINTRAN_USERS_JSON, root);
 }
 
 #endif /* TMPROOT_H */
