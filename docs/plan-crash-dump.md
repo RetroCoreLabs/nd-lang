@@ -55,7 +55,9 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses).
    notice and the list; `*_RUN_STOP_DUMP` from the task manager for a hung program. Tests: two sessions, one killed, the
    other runs on; ending the app during a dump.
 2. **Debugger on a dump, nd500x then nd100x** (L). Test: stop the same program live and from its dump; registers,
-   stack, disassembly and memory are equal; every refused request answers.
+   stack, disassembly and memory are equal; every refused request answers. Next here: nd500x, a dump read into a fresh
+   machine (REGS, MAP, then MEM by physical page, the index pages `T` among them). Not there: `TRAP_NUMBER` and the trap
+   registers are in REGS, the MMU on/off flags of the two spaces are not (by reading `nd500_dump.c`).
 3. **VS Code and documents** (S). Grammar and extension tests; `editor-features.md`.
 4. **ND-100 faults by name** (S): the third point of section 2, measured on lane 2 first.
 5. **Native programs**, after sintranx decides how they run.

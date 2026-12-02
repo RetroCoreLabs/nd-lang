@@ -44,6 +44,10 @@ scratch file and the last lines of the terminal.
 The call chain is one frame long: the B of that point (1000353230B) has no return address.
 A small program's dump costs at most about 35 ms (a test that makes 13 of them, with everything else it does, took 0.46 s).
 
+Since nd500x 77ccd78 a dump also has the index pages of the segments MAP names (space `T`): a dump of the test
+program BIG has 5, all 5 there; without the change 3 first-level pages were asked for and none was there. The sizes above are
+from before that change.
+
 ## 3. Endings (tests `run_dump` in nd500x, `run_end_tests` in nd100x)
 
 | Ending | nd500x | nd100x |
