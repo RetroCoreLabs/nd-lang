@@ -1,6 +1,6 @@
 # 76B SetBlockSize: the largest block size, measured 2026-12-01
 
-Who ran it: Claude, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
+Who ran it: the nd-lang session, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
 nd100x with its emulated ND-5000, a private copy of `ND5000.IMG` (MD5
 7fa5fbba0c905ca2b828267d0d7e5fd8) per run. ND-500: `tools/image/lane2-probes.sh` with
 `LANE2_LINK_ALL=1`, two runs on two boots. ND-100: `tools/image/lane2-nd100.sh`, two runs on two

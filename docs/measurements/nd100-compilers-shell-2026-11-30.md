@@ -1,6 +1,6 @@
 # ND-100 compilers on the disk images, and where each stops in nd100x shell mode (2026-11-30)
 
-Run by Claude. Plan step M6 (`docs/plan-monitor-calls.md`): every native ND-100 compiler runs in
+Run by the nd-lang session. Plan step M6 (`docs/plan-monitor-calls.md`): every native ND-100 compiler runs in
 `nd100x --shell`. No real ND hardware: the images were read with the ndfs Python library
 (norskdata-ndfs `ndfs-py`, read-only, each image read whole into memory, so the original files
 were only read), the programs were run in nd100x shell mode (nd100x 85ed59f with external/ndmonlib
@@ -115,7 +115,7 @@ to 6 (ND-60.062.01, TYPRING bit 5TERM); ndmonlib 8ee1177 now clears bit 7 on ter
 
 ## 5. MON calls measured from an ND-100 program (probe MONPA)
 
-Probe `tools/image/nd100-probes/MONPA.MAC`, run by Claude on lane 2 (SINTRAN III VSX/500 L on
+Probe `tools/image/nd100-probes/MONPA.MAC`, run by the nd-lang session on lane 2 (SINTRAN III VSX/500 L on
 nd100x, `tools/image/lane2-nd100.sh`), one boot per run, 2026-11-30. Result line: case, N (P+1) or S
 (skip), then A D T X after the call, octal.
 
@@ -148,7 +148,7 @@ as the manual says background programs use the own terminal), NDInsight e3d0064f
 
 ## 6. PLANC-100-F00:PROG: a loop, not a wait
 
-Seen by Claude with the nd100x DAP trace ring, shell mode. The program runs in 054476B-054517B
+Seen by the nd-lang session with the nd100x DAP trace ring, shell mode. The program runs in 054476B-054517B
 for ever: it walks a chain of blocks starting at X = 154023B, and the size word it reads
 (`LDA ,X 2`) is 0, so it never moves on. 154023B is above the end of the program's image (bank 2
 ends at 045015B), in memory nothing has written. What should have set that block up (a MON call
@@ -156,7 +156,7 @@ the program made earlier, or a part of the image not loaded) is not found yet. O
 
 ## 7. Compilers fed from files and the terminal, compared with lane 2 (2026-11-30 and 12-01)
 
-Run by Claude. Shell: nd100x `--shell` with a private root (the programs copied page-exact, a
+Run by the nd-lang session. Shell: nd100x `--shell` with a private root (the programs copied page-exact, a
 USERS.JSON naming SYSTEM with directory 0 and user 0), input on stdin with LF line ends. Lane 2:
 SINTRAN III VSX/500 L on nd100x, user SYSTEM, the same programs and sources put on a private copy of
 the pack with `ndtool --put` (text files with `-p`, even parity in bit 7, as SINTRAN keeps text;
@@ -229,7 +229,7 @@ in NDInsight (`SINTRAN/NPL-SOURCE/s3vs-4.symb`) but not defined there. Open.
 
 ## 8. 117B with a list, the form the C and PLANC compilers read their own :PROG with (probe MONPK, 2026-12-01)
 
-Run by Claude on lane 2 (SINTRAN III VSX/500 L on nd100x), user SYSTEM. PLANC-100-C, CC-100-A,
+Run by the nd-lang session on lane 2 (SINTRAN III VSX/500 L on nd100x), user SYSTEM. PLANC-100-C, CC-100-A,
 CC-COM-100 and CC-BRF-100 read their own :PROG file with 117B and A the address of a list of five
 addresses: file number, return flag, buffer, block number, byte count. The count is two words in
 the manual (NoOfBytes LONGINT). MONPK showed that SINTRAN takes the first word as the count in
@@ -238,7 +238,7 @@ YAML and handler.
 
 ## 9. More calls from ND-100 programs, measured for the shell (2026-12-01)
 
-Run by Claude. Lane 2 as in section 7; each probe in `tools/image/nd100-probes/`, run with
+Run by the nd-lang session. Lane 2 as in section 7; each probe in `tools/image/nd100-probes/`, run with
 `tools/image/lane2-nd100.sh` (RUN_ARGS: the text after the program name; RUN_INPUT: lines typed
 while it runs). Result lines: case, N (back at P+1) or S (skip), then A D T X after the call, octal.
 
@@ -311,7 +311,7 @@ What those five words mean is not proven, so 15B stays a stop.
 
 ## 10. The scratch file between CC-100-A and CC-COM-100, and 321B (2026-12-01)
 
-Run by Claude. Lane 2 as in section 7 (`tools/image/lane2-nd100.sh`; probes in
+Run by the nd-lang session. Lane 2 as in section 7 (`tools/image/lane2-nd100.sh`; probes in
 `tools/image/nd100-probes/`). The ND C runs on lane 2 used a private pack copy with CC-100-A,
 CC-COM-100, CC-BRF-100 and the CC-*.BRF files from `ND/HDD/BIGDISK0-L.IMG` on user SYSTEM, and the
 machine of `lane2-lib.sh` (cpu ND120CX, fpp 32). Put the :PROG files with `ndtool --put` WITHOUT
@@ -365,7 +365,7 @@ calls it with X 026712B.
 
 ## 11. 321B and 70B built, Bank 2 at 0x20200, 263B (2026-12-01)
 
-Run by Claude. Lane 2 is SINTRAN III VSX/500 L on nd100x; the shell is nd100x `--shell` with a
+Run by the nd-lang session. Lane 2 is SINTRAN III VSX/500 L on nd100x; the shell is nd100x `--shell` with a
 private root, as in section 7.
 
 ### 321B UEAdministrator, functions 1 and 2 (probe MONQH)
@@ -498,7 +498,7 @@ Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. Probes
 
 ## 13. Round of 2026-12-01 (night): 32B and 65B built, PLANC-100-C equal to lane 2, more programs
 
-Run by Claude. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`, one boot per
+Run by the nd-lang session. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`, one boot per
 run); "the shell" is nd100x `--shell` (nd100x 80d0311, ndmonlib 1f0ed52) with a private root holding a
 USERS.JSON that names SYSTEM with directory 0 and user 0. Probe sources were put on the pack with even
 parity in bit 7, set on the host before a plain `ndtool --put` (the way SINTRAN keeps text); without
@@ -608,7 +608,7 @@ Probes: `tools/image/nd100-probes/MONQR.MAC`, `MONQS.MAC`, `MONQT.MAC`, `MONQU.M
 
 ## 14. Round of 2026-12-01 (morning): 71B, 72B, 104B and 70B CC built; page table 2 for a one-bank program
 
-Claude ran these; lane 2 is SINTRAN III VSX/500 L on nd100x (no real ND hardware).
+The nd-lang session ran these; lane 2 is SINTRAN III VSX/500 L on nd100x (no real ND hardware).
 
 ### 71B and 72B from an ND-100 program
 
@@ -726,7 +726,7 @@ shell loader still refuses the 28791-byte file (open).
 
 ## 15. Round of 2026-12-01 (morning): echo and whole-line reads in both shells
 
-Claude ran these. "The shell" is nd100x `--shell` or nd500x `--monitor`; no real ND hardware is used.
+The nd-lang session ran these. "The shell" is nd100x `--shell` or nd500x `--monitor`; no real ND hardware is used.
 
 Owner decisions of 2026-12-01: the shells echo typed characters as SINTRAN does, with the host
 terminal's own echo off; the console can be looked at without taking bytes, so a call can wait for a
@@ -767,7 +767,7 @@ Open:
 
 ## 16. Round of 2026-12-01 (late morning): 27B carved, 310B odd counts and 50B X 0 built, MAC-1415C regression
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; no real ND hardware is used.
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; no real ND hardware is used.
 
 ### 27B GetRTDescr: the worker, carved
 
@@ -825,7 +825,7 @@ a program". This is an owner question; 27B stays a stop by name.
 
 #### 27B: the words PLANC-100-A-I01 and -B-I01 read (2026-12-02)
 
-Claude measured this on lane 2 (nd100x 86019b3, DAP data watches for reads of data words 026B..062B
+The nd-lang session measured this on lane 2 (nd100x 86019b3, DAP data watches for reads of data words 026B..062B
 on level 1, set at the return of PLANC-100-A-I01's first 27B) and read the code of both programs
 (Bank 1, nd100-dis). The buffer is data 026B..; word numbers below are DECIMAL, as in the table
 above. Section 20 called the word read "word 24": that is the displacement 24B of `LDA ,X 24`,
@@ -939,7 +939,7 @@ instructions of MAC under SINTRAN, for instance with a dump at its first call).
 
 ## 17. Round of 2026-12-01 (noon): the MAC-1415C regression fixed at the loader, FMAC runs
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. No real
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x; "the shell" is nd100x --shell. No real
 ND hardware is used.
 
 ### The start word was decoded wrong
@@ -1007,7 +1007,7 @@ a file as truncated, by name. A copy for the shell must hold the whole last page
 
 ### MAC-1415C repeated after "run one program as a library call" (2026-12-01, evening)
 
-Run by Claude. The exact setup, so it can be made again:
+Run by the nd-lang session. The exact setup, so it can be made again:
 
 - `ndtool -x -F 'SYSTEM/MAC-1415C:PROG'` off `ND/c3/Tingo-HDD/raw/tingo_raw_debug.img` (28160 bytes),
   put in the private root as `MAC-1415C.PROG` and `SYSTEM/MAC-1415C.PROG`.
@@ -1025,7 +1025,7 @@ a977655 under SINTRAN). Nothing to fix.
 
 ## 18. Round of 2026-12-01 (night): five compilers rerun, PED-ENG-J as SYSTEM, COB-GEN-C00
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one
 boot for all five); "the shell" is nd100x `--shell` at dbb5604 (external/ndmonlib 07abb2f). No real
 ND hardware is used.
 
@@ -1121,7 +1121,7 @@ into nd100x's BUGS.md yet.
 
 ## 19. Round of 2026-12-01 (late night): RDIV fixed, PED and COB-GEN same as lane 2, 117B 126B, FMAC past IMAGE-FILE, QED writes files
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`,
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`,
 `lane2-nd100.sh`); "the shell" is nd100x `--shell` (7d21dda, then 49f6b2d with external/ndmonlib
 086e99e, then 2d5712a). No real ND hardware is used.
 
@@ -1243,7 +1243,7 @@ no monitor call at all.
 
 ## 20. Round of 2026-12-02: FTN, GPM, BASIC and NPL-1896D rerun; 50B abbreviations and the empty name; 27B in PLANC-100-A; PED word 021627B
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one boot
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh`, one boot
 for all four, user SYSTEM; `lane2-nd100.sh` for the probe); "the shell" is nd100x `--shell` at da89bd5,
 then 580861a (external/ndmonlib 060a532, then 5827146). No real ND hardware is used.
 
@@ -1319,7 +1319,7 @@ which write no memory. So the word is written by PED's own code in that stretch,
 in the memory dumps (equal in both lanes); which instruction was not found: a data breakpoint through
 nd100x's DAP server could not be attached in the time (the attach request failed). Open.
 
-**Found (2026-12-02).** Claude ran PED in the shell (nd100x 86019b3) with `--watch=021627:w` and
+**Found (2026-12-02).** The nd-lang session ran PED in the shell (nd100x 86019b3) with `--watch=021627:w` and
 `--watch-skip` 0 to 5 (a watch hit used to end the run with no message; fixed in 86019b3, together
 with DAP data watches that name a level, `dspace:0x16@1`). The writes to 021627B:
 
@@ -1365,7 +1365,7 @@ Seen on the way: for the MONSA name strings (ending in three apostrophes) the re
 
 ## 21. Round of 2026-12-02: 27B copies from the core's RT description; the terminal's scratch file
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`,
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`,
 `lane2-commands.sh`); "the shell" is nd100x `--shell` at a09b1c2 (external/ndmonlib e1fd11f). No real
 ND hardware is used.
 
@@ -1441,7 +1441,7 @@ nd500x 70 of 70.
 
 ## 22. Round of 2026-12-02: 323B SegmentOverlay; PLANC-100-A-I01 and -B-I01 loop on lane 2 too
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh` for the
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-commands.sh` for the
 compilers, as LANE2; `lane2-nd100.sh` for the probe, as SYSTEM; `ND100X_GUEST_MON_TRACE` on); "the shell"
 is nd100x `--shell` at 4838b33 (external/ndmonlib a797b0b). No real ND hardware is used.
 

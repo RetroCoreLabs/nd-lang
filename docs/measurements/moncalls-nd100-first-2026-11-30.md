@@ -1,6 +1,6 @@
 # Monitor calls from an ND-100 program: the skip direction, 2B, 22B, 162B (2026-11-30)
 
-Run by Claude. SINTRAN III VSX/500 L on the nd100x emulator (lane 2; no real ND hardware), on a
+Run by the nd-lang session. SINTRAN III VSX/500 L on the nd100x emulator (lane 2; no real ND hardware), on a
 private copy of `~/repos/nd100x/ND5000.IMG`. This is the first lane-2 run of an **ND-100** program:
 every earlier lane-2 probe ran PLANC-500 programs on the emulated ND-5000, which is the ND-500 call
 form. Plan step M5 (`docs/plan-monitor-calls.md`), design `docs/design-nd100-monitor-frontend.md`.

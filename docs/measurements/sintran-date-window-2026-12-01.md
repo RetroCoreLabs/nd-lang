@@ -1,6 +1,6 @@
 # SINTRAN III's date window, and the one date rule in ndmonlib (2026-12-01)
 
-Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
+Who and where: the nd-lang session. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
 copy of ND5000.IMG (`tools/image/lane2-commands.sh`, logged in as SYSTEM). Lane 1 = nd500x
 `--monitor`. Carved code: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/segments/`,
 disassembled with `nd100-dis`. No real ND hardware.

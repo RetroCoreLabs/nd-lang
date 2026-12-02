@@ -9,7 +9,7 @@ WSL: the same folder under /mnt/. Build folders live in /tmp inside WSL and were
 
 - All 28 PLANC gates pass: `tools/run-gates.sh --nd100 /tmp/cmkg` (e2e_nd100 alone takes about 60 minutes).
 - NPL 1475 probes equal; MAC mac_unit 770, mac_brf 622. Commits are local, nothing is pushed.
-- Not Claude's, leave alone: `vscode-npl/examples/strings.npl` (modified), `vscode-npl/a.out` (untracked).
+- Not this session's, leave alone: `vscode-npl/examples/strings.npl` (modified), `vscode-npl/a.out` (untracked).
 - Uncommitted by design: `docs/measurements/k5-1-statement-end-2026-11-01.md` (the Ghidra session's file).
 
 ## The one open job: K5-1 (PLANC-100 F after a scanner error)
@@ -53,5 +53,5 @@ Back ends D, E, F and the host/REAL items are in `docs/PLAN.md`.
 
 ## Rules for this repository
 
-No Claude or AI mention in commits or documents; commit with explicit paths; no root-anchored paths in committed files;
+No AI mention in commits or documents; commit with explicit paths; no root-anchored paths in committed files;
 no unicode in compiler or assembler inputs; no worktrees or copies of the repository; never kill a process without asking.

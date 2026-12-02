@@ -1,6 +1,6 @@
 # Tutorial T0411 and T1806, and 35B OutNumber, under SINTRAN III (2026-11-30)
 
-Who ran it: Claude, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
+Who ran it: the nd-lang session, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
 nd100x with its emulated ND-5000, a private copy of `ND5000.IMG` per run, with
 `tools/image/lane2-probes.sh` (real PLANC-500 G and ND Linker B01). Each probe was run once.
 

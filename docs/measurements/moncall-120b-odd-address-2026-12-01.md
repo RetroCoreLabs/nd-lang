@@ -1,6 +1,6 @@
 # 117B and 120B from the ND-500: odd buffer address and odd byte count, measured 2026-12-01
 
-Who ran it: Claude, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
+Who ran it: the nd-lang session, on the emulators only (no real ND hardware). Lane 2: SINTRAN III VSX/500 L on
 nd100x with its emulated ND-5000, a private copy of `ND5000.IMG` per run, `tools/image/lane2-probes.sh`
 with `LANE2_LINK_ALL=1`. Lane 1: the same real PLANC-500 G, ND Linker B01 and PLANC-LIB on nd500x
 (`tools/oracle/planc500-oracle.sh`).

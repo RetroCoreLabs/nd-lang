@@ -1,6 +1,6 @@
 # `**` on a REAL that needs rounding, and four of the seven refused monitor calls (2026-11-29)
 
-Run by Claude with `tools/oracle/planc500-oracle.sh` (PLANC-500 G, ND Linker B01, the program run
+Run by the nd-lang session with `tools/oracle/planc500-oracle.sh` (PLANC-500 G, ND Linker B01, the program run
 under nd500x: lane 1). Every number below is what nd500x printed. nd500x is an emulator: its
 `F AXI` / `D AXI` and its monitor calls (ndmonlib) are its own code, so none of these numbers is
 the machine's or SINTRAN III's answer. They are kept so a later run on lane 2 can be compared.
@@ -104,7 +104,7 @@ number are the ones that can be tried there.
 
 ## 4. Lane 2 reached, 2026-11-30: MC22 under SINTRAN III
 
-Run by Claude. SINTRAN III VSX/500 L (the real system software) on nd100x with its ND-5000
+Run by the nd-lang session. SINTRAN III VSX/500 L (the real system software) on nd100x with its ND-5000
 (both emulators: lane 2, no real ND hardware). A private copy of `ND5000.IMG` (no image called
 `SMD1.IMG` is on this machine; searched in WSL and on C:, D:, E:), with floppy and SCSI switched off
 in a copy of `config/ND5000.ini`. What made login possible: on the console, `SYSTEM` (blank

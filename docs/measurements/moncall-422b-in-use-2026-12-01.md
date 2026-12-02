@@ -1,6 +1,6 @@
 # 422B GetScratchSegment on a segment already in use (2026-12-01)
 
-Who and where: Claude, on lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000, private image
+Who and where: the nd-lang session, on lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000, private image
 copy, `tools/image/lane2-probes.sh`). No real ND hardware.
 
 ## Why

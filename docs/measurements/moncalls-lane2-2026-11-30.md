@@ -1,6 +1,6 @@
 # Monitor calls under SINTRAN III (lane 2), the standard ND-5000 pack, and the A3 tries (2026-11-30)
 
-Run by Claude. "SINTRAN III" here is SINTRAN III VSX/500 L (the real system software) on the nd100x
+Run by the nd-lang session. "SINTRAN III" here is SINTRAN III VSX/500 L (the real system software) on the nd100x
 emulator with its emulated ND-5000: lane 2. Both are emulators; no real ND hardware was used.
 Follows `power-and-moncalls-2026-11-29.md` section 4 (probe MC22).
 

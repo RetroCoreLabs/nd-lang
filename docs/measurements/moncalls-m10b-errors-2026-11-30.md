@@ -1,6 +1,6 @@
 # Monitor calls 2B, 22B, 162B: the error answers on both CPUs (2026-11-30)
 
-Run by Claude. SINTRAN III VSX/500 L on the nd100x emulator (lane 2; no real ND hardware), each run
+Run by the nd-lang session. SINTRAN III VSX/500 L on the nd100x emulator (lane 2; no real ND hardware), each run
 on a private copy of `~/repos/nd100x/ND5000.IMG`. Follows `moncalls-nd100-first-2026-11-30.md`
 section 5 and ndmonlib `docs/BUGS.md` M10, which left open whether an ND-500 program gets the
 same error codes as an ND-100 program.

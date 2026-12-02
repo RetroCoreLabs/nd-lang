@@ -1,6 +1,6 @@
 # The SINTRAN III command list, and how a shortened command name is matched (2026-11-30)
 
-Run by Claude. "Lane 2" is SINTRAN III VSX/500 L on the nd100x emulator with its emulated ND-5000
+Run by the nd-lang session. "Lane 2" is SINTRAN III VSX/500 L on the nd100x emulator with its emulated ND-5000
 (a private copy of nd100x's `ND5000.IMG`, MD5 `7fa5fbba0c905ca2b828267d0d7e5fd8`; nd100x
 1.0.22, git 8b911ad). Both are emulators; no real ND hardware was used. Why: ndmonlib BUGS.md
 M22 - ndmonlib's 70B CallCommand could not tell a word that is no SINTRAN III command from a

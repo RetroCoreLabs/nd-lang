@@ -1,6 +1,6 @@
 # What ndmonlib does today, call by call (2026-11-30)
 
-Counted by Claude in the ndmonlib repository (commit 51a3e6e) for plan step M1 of
+Counted by the nd-lang session in the ndmonlib repository (commit 51a3e6e) for plan step M1 of
 `docs/plan-monitor-calls.md`. Two sources, read side by side:
 
 - the status word each call is registered with in `src/core/mon_registry.c` (what the library acts

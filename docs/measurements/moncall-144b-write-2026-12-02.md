@@ -1,6 +1,6 @@
 # 144B function 1, 75B, 45B and 336B function 12B on SINTRAN III (2026-12-02)
 
-Run by Claude. "Lane 2" is SINTRAN III VSX/500 L on the nd100x emulator with its emulated ND-5000
+Run by the nd-lang session. "Lane 2" is SINTRAN III VSX/500 L on the nd100x emulator with its emulated ND-5000
 (`tools/image/lane2-probes.sh`, `LANE2_LINK_ALL=1`, a fresh copy of nd100x's `ND5000.IMG`, work
 user LANE2); "lane 1" is the nd500x `--monitor` shell with ndmonlib. Both are emulators; no real ND
 hardware was used. Follows `planc-cobol-io-2026-12-01.md` section 4 (COBOL-85-K01 CIO1 stopped at

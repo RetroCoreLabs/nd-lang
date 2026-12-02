@@ -1,6 +1,6 @@
 # "Nucleus not started" on lane 2: the cause (2026-12-01)
 
-Who and where: Claude, lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000). No real ND
+Who and where: the nd-lang session, lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000). No real ND
 hardware.
 
 ## What was seen

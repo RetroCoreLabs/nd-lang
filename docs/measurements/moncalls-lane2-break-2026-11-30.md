@@ -1,6 +1,6 @@
 # Break characters, 313B, 21B, 13B and 214B under SINTRAN III (lane 2), 2026-11-30
 
-Run by Claude. "SINTRAN III" here is SINTRAN III VSX/500 L (the real system software) on the
+Run by the nd-lang session. "SINTRAN III" here is SINTRAN III VSX/500 L (the real system software) on the
 nd100x emulator with its emulated ND-5000: lane 2. Both are emulators; no real ND hardware was
 used. Follows `moncalls-lane2-2026-11-30.md`.
 

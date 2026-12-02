@@ -1,6 +1,6 @@
 # User Environment C02 on lane 2, and how WP-500 checks for it, 2026-12-02
 
-Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x (nd100x da89bd5 build) with its
+Who and where: the nd-lang session. Lane 2 = SINTRAN III VSX/500 L on nd100x (nd100x da89bd5 build) with its
 emulated ND-5000; lane 1 = nd500x `--monitor` (nd500x 0cffec9, ndmonlib 060a532). No real ND hardware.
 Follows `fortran500-2026-12-02.md` section 4.
 
@@ -103,7 +103,7 @@ variant of MONQH (function 1 only); (b) the ND-500 contract of 321B function 1 m
 
 ## 5. MON 321B function 1 from the ND-500, measured on lane 2 (later the same day)
 
-Who and where: Claude, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
+Who and where: the nd-lang session, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
 `tools/image/nd500-probes/`: G321G and G321H (PLANC-500 G, MONITOR_CALL), G321J.s (G321H made by
 our `planc`, the two MONITOR_CALLs changed by hand into direct `call 0xf80000d1,$3,...`, linked
 with our `ndlink` and PLANC-LIB). The area is filled with 055132B halfwords before each call.
@@ -144,7 +144,7 @@ Manager; NDInsight.
 
 ## 6. MON 321B function 2 and the edges, from the ND-500, measured on lane 2
 
-Who and where: Claude, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
+Who and where: the nd-lang session, lane 2 (nd100x, SINTRAN III VSX/500 L, its emulated ND-5000). Probes in
 `tools/image/nd500-probes/`: G321K, G321L and G321M (`.PLNC` made with our `planc`; in the `.s` the
 MONITOR_CALLs are changed by hand into direct `call 0xf80000d1,$3,fn,user,descriptor`, linked with
 our `ndlink` and PLANC-LIB). Transcripts: `G321KLM-lane2.txt`. Each write puts a pattern in the area

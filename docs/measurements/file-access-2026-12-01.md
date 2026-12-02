@@ -1,6 +1,6 @@
 # SINTRAN file access: 50B against the access word, 237B SetFileAccess, new files (2026-12-01)
 
-Run by Claude, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a
+Run by the nd-lang session, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a
 private copy of `ND5000.IMG`, user LANE2, driven by `tools/image/lane2-probes.sh`
 (`LANE2_LINK_ALL=1`, data files with `LANE2_FILES`). After each run the access of every file was
 read off the pack with `ndtool --stat`. Lane 1 = the same PLANC-500 G and ND Linker B01 in

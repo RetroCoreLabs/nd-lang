@@ -1,6 +1,6 @@
 # 317B TERMINAL-MODE from an ND-500 program, and TERMINAL-MODE at the prompt (2026-12-01)
 
-Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
+Who and where: the nd-lang session. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
 copy of ND5000.IMG, user LANE2 (`tools/image/lane2-commands.sh`). Lane 1 = nd500x `--monitor`. No real
 ND hardware.
 

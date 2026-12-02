@@ -178,7 +178,7 @@ hold: ndmonlib BUGS.md M48.
 
 ## 6. 50B access codes 10B to 13B, and 41B ReadObjectEntry (probe G50V)
 
-One run on lane 2 (Claude; SINTRAN III VSX/500 L on nd100x with its emulated ND-5000), a private copy of
+One run on lane 2 (the nd-lang session; SINTRAN III VSX/500 L on nd100x with its emulated ND-5000), a private copy of
 the pack, user LANE2, `tools/image/lane2-commands.sh`: the files were made with COPY-FILE (I0 to IB, 5000
 bytes, indexed) and CREATE-FILE (C1 to CB, 10 pages, contiguous; E1 to EB, 0 pages), then
 FILE-STATISTICS ,TERMINAL, `ND G50V` (`tools/image/nd500-probes/G50V.PLNC`), FILE-STATISTICS again.

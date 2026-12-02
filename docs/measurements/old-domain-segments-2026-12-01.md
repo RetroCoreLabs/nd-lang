@@ -1,6 +1,6 @@
 # Old-format domains with more than one segment, 2026-12-01
 
-Who and where: Claude. Lane 1 only (nd500x `--monitor`, a private SINTRAN root with copies of the
+Who and where: the nd-lang session. Lane 1 only (nd500x `--monitor`, a private SINTRAN root with copies of the
 HD00_imaged.img users DOMAIN-USER, SIB2-500, DIALOG-SYS, N500-KJEMI and N5000-SUPER-TEST, taken off
 with `ndtool -x`; the image was only read). Lane 2 has none of these programs. No real ND hardware.
 

@@ -1,6 +1,6 @@
 # realnrf_nd500 after nd500x 57f6143: the domains of tests/ndlink/whole made again, 2026-12-01
 
-Who ran it: Claude, on the emulators only (no real ND hardware). Lane 1 is ND Linker B01 on
+Who ran it: the nd-lang session, on the emulators only (no real ND hardware). Lane 1 is ND Linker B01 on
 nd500x; lane 2 is SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private copy of
 `ND5000.IMG` (`tools/image/lane2-probes.sh`).
 

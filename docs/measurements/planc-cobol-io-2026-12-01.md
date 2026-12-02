@@ -1,6 +1,6 @@
 # File and terminal I/O with PLANC-500 and COBOL-500 on both lanes, 2026-12-01
 
-Run by Claude. Lane 1: nd500x 0146694 `--monitor` (ndmonlib 07abb2f), private roots
+Run by the nd-lang session. Lane 1: nd500x 0146694 `--monitor` (ndmonlib 07abb2f), private roots
 (`tools/oracle/run-probes.sh` for PLANC). Lane 2: SINTRAN III VSX/500 L on nd100x dbb5604 with its
 ND-5000, private copies of the packs (`tools/image/lane2-probes.sh` for PLANC). No real ND machine.
 
@@ -84,7 +84,7 @@ to be the header's.
 
 ## 4. COBOL-85-K01 on both lanes (2026-12-02)
 
-Run by Claude. Lane 2: a copy of the COBOL500 pack on nd100x (binary rebuilt from db2b11b; the one
+Run by the nd-lang session. Lane 2: a copy of the COBOL500 pack on nd100x (binary rebuilt from db2b11b; the one
 of 23:16 on 2026-12-01 was older than the fix and still looped on the DMEMRD), user LANE2 added,
 CIO1.COB (CR LF) as LANE2's CIO1:COB, EXCEPT-LIB-D02:NRF put on SYSTEM. Lane 1: nd500x c555dc4
 (ndmonlib 043f4b5) `--monitor` as LANE2 in a private copy of the shell root with COBOL-85-K01

@@ -1,6 +1,6 @@
 # 50B OpenFile on a file already open, and 43B CloseFile -1 (2026-12-01)
 
-Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x with its ND-5000 (private pack copy,
+Who and where: the nd-lang session. Lane 2 = SINTRAN III VSX/500 L on nd100x with its ND-5000 (private pack copy,
 `tools/image/lane2-probes.sh`, user LANE2). Lane 1 = the same real PLANC-500 G and LINKER-B01 under
 nd500x (`tools/oracle/planc500-oracle.sh`, a private root). No real ND hardware.
 

@@ -1,6 +1,6 @@
 # 217B with four arguments: the fault is in MON-CALL-LIB-A00, not in SINTRAN III (2026-11-30)
 
-Who and where: Claude, 2026-11-30. Lane 2 is SINTRAN III VSX/500 L on the nd100x emulator with its
+Who and where: the nd-lang session, 2026-11-30. Lane 2 is SINTRAN III VSX/500 L on the nd100x emulator with its
 emulated ND-5000 (`tools/image/lane2-probes.sh`, a private copy of ND5000.IMG, user LANE2). Lane 1 is
 the same PLANC-500 G and LINKER-B01 under `nd500x --monitor` (nd500x 57f6143 build,
 `tools/oracle/planc500-oracle.sh`, a private root). No real ND hardware.

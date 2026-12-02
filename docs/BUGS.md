@@ -5669,7 +5669,7 @@ K01`), and `COMPILE CIO1,"CIO1:LIST","CIO1"` prints `ILLEGAL PARAMETER` (after t
 against lane 2 until lane 2 runs the compiler. Probe `tools/image/nd500-probes/CIO1.COB` waits for
 both. `docs/measurements/planc-cobol-io-2026-12-01.md` section 2.
 
-**Lane-2 part fixed 2026-12-02** (Claude): COBOL's first MON 162B made SINTRAN read 2 bytes at
+**Lane-2 part fixed 2026-12-02**: COBOL's first MON 162B made SINTRAN read 2 bytes at
 08002F5AH with DMEMRD (MICFU 10B); that page was not in memory. nd100x answered 5ERANSWER but left
 TRAPN holding the 46B of the process's last page fault, so SINTRAN's DECOERRMESS (MP-P2-N500.NPL
 135240) started the swapper with the old fault record, the swapper found that page already there,
@@ -5682,7 +5682,7 @@ prints the banner and `*`; CIO1 compiles (0 errors, 1 warning, 1 obsolete), link
 COBOL-85-LIB-K01 and EXCEPT-LIB-D02 (the link needs EXCEPT-LIB; LINKER-AUTO-COB:JOB is not on the
 pack) and runs: DISPLAYs right, OPEN/WRITE/CLOSE status 00, CIO1-D:DATA 49 bytes, but the READ gives
 the whole file as one record, then status 10 and a runtime error 46 on the read past the end.
-**Lane 1, 2026-12-02** (Claude, `docs/measurements/planc-cobol-io-2026-12-01.md` section 4): four
+**Lane 1, 2026-12-02** (`docs/measurements/planc-cobol-io-2026-12-01.md` section 4): four
 faults fixed against lane 2. 421B for segment files of another user (probe G421S) and for scratch
 and file segments (probe G421T; COBOL asks 422B for the segment after the named ones, so naming
 segment 1 only gave segment 2 again, 174B, ILLEGAL PARAMETER): ndmonlib 8eb9a6b, f561ef9
@@ -5692,7 +5692,7 @@ c555dc4). 256B gave the caller's `cob`, SINTRAN III the stored `COB` (ndmonlib 0
 20eb3d1 carries both. Now CIO1 compiles on lane 1 with lane 2's NRF byte for byte; the listing
 differs only in the clock. RetroCore's servicer got the DMEMRD/DMEMWR page-fault answer
 (RetroCore 5fcac3aeb, not pushed; its ND-5000 microcode host has no fault walk and still declines).
-**Lane 1, later 2026-12-02** (Claude, `docs/measurements/moncall-144b-write-2026-12-02.md`): 144B
+**Lane 1, later 2026-12-02** (`docs/measurements/moncall-144b-write-2026-12-02.md`): 144B
 function 1 measured with probe G144W and built (ndmonlib 445adf7: bytes at the byte pointer, the
 size the end of the write, DeviceParam2 not written, 1005B odd, 125B for access 0, 1, 3; function 0
 past the size inside the last page with 234B on an odd end; 75B from the ND-500). The top bit on
@@ -5709,7 +5709,7 @@ T. Every MON answer COBOL gets for the input file is now the same on both lanes 
 still differ were put in lane 1's answer for an experiment and changed nothing), and so are the 49
 bytes of the segment. The cause is not found; next step a trace of the COBOL run-time's READ on both
 CPUs. There is no gate or ctest for the ND-500 probes (PLANC or COBOL) to add CIO1 to.
-**Closed 2026-12-02** (Claude): the READ difference was an nd500x CPU fault, and lane 2 was the
+**Closed 2026-12-02**: the READ difference was an nd500x CPU fault, and lane 2 was the
 wrong lane. An instruction trace of CIO1 on both CPUs (nd500x `--trace-file`; on nd100x's ND-5000 the
 same trace, switched on at CIO1's first instruction by a gate that was not kept) ran the same
 instructions up to `by sloca b.210B,$12B` at 0x08001EE5: the run-time looks for LF in the record it
@@ -5733,7 +5733,7 @@ restart after the page-in does nothing or the wrong thing. SLOCA had this (P15);
 SMATCH and SCOTR were fixed in nd500x f482a60; SMVTR and SMVTU stop inside the loop. The fix is the
 same guard in each loop, with a case in nd500x `test/test_string_abort.c` that fails first. Not done
 in the P15 session (time).
-**Closed 2026-12-02** (Claude): ND-05.009.4 section 4, trap timing "During" (page fault): string
+**Closed 2026-12-02**: ND-05.009.4 section 4, trap timing "During" (page fault): string
 instructions are partly done when they trap and are restarted; one destination operand has not
 stored its result, more than one have unpredictable values, and the trap handler leaves the saved
 register block alone. nd500x has no part-done state (PD bit, microprogram scratch registers), so the
@@ -5759,7 +5759,7 @@ manual, and S not from the comparison). RetroCore `Sskip.cs`: Z=1 S=0 for every 
 MICRO-5800-B30 microcode run (memory: the microcode is not a source for the ND-500). Found while
 fixing P16, not changed there; no test pins the manual's table yet. Needs a decision on what to
 follow, then a failing case in both.
-**Closed 2026-12-02** (Claude). Sources read:
+**Closed 2026-12-02**. Sources read:
 - ND-05.009.4 14.14, operation: "if S(I1) > <test> then 0 -> S else 1 -> S endif"; "The byte
   elements are considered to be unsigned values."; terminating conditions: "outside source: K=0 Z=1
   S=0 I1 unmodified, DR trap condition / byte > <test>: K=0 Z=0 S=0 I1 :- differing element / byte <
@@ -5795,7 +5795,7 @@ does not for a move whose source is changed by its own earlier stores (SMOVE/SMO
 reverse over an overlapping string, and the while/until moves, whose overlap the manual leaves
 unpredictable anyway): elements stored before the fault are read again as source. No program is
 known to hit it; noted in nd500x `Smovn.c`.
-**Looked at 2026-12-02 (Claude), left OPEN: the manuals do not describe the mechanism well enough
+**Looked at 2026-12-02, left OPEN: the manuals do not describe the mechanism well enough
 to build it.** What they say:
 - ND-05.009.4 6.5.4: "PD : Part Done. This bit is used by the microprogram in long interruptable
   instructions to indicate if the instruction is to be restarted, e.g. after page fault in string

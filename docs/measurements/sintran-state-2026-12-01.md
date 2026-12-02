@@ -1,6 +1,6 @@
 # SINTRAN state in the shells: 30B and 27B, and the records (2026-12-01)
 
-Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x with its emulated ND-5000; "the shell"
+The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x with its emulated ND-5000; "the shell"
 is nd100x `--shell` or nd500x `--shell`. No real ND hardware is used. Plan: `docs/plan-sintran-state.md`.
 
 ## 1. 30B GetOwnRTAddress on lane 2

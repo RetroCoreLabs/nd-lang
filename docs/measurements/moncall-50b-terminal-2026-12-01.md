@@ -1,6 +1,6 @@
 # 50B OpenFile on the name TERMINAL; FILE-COMPARE on both lanes (2026-12-01)
 
-Who and where: Claude. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
+Who and where: the nd-lang session. Lane 2 = SINTRAN III VSX/500 L on nd100x with its emulated ND-5000, a private
 copy of ND5000.IMG, user LANE2. Lane 1 = nd500x `--monitor`, a private root. No real ND hardware.
 
 ## Why
@@ -51,7 +51,7 @@ Test test_terminal_is_file_1.
 
 ## Section 2: TERMINAL opened more than once (probe G5T2)
 
-Who and where: Claude, later the same night. Lane 2 as above. The question: what the 130B of G5TM
+Who and where: the nd-lang session, later the same night. Lane 2 as above. The question: what the 130B of G5TM
 case 2 is. Probe `tools/image/nd500-probes/G5T2.PLNC`; columns as in G5TM (case, N or R, error
 number, file number, octal). Line D is 263B GetDeviceType on the number of case 2 (input part):
 N or R, error number, DevType, DevAttr.

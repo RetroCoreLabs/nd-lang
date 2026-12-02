@@ -1,6 +1,6 @@
 # 421B GetActiveSegment for an old-format :PSEG/:DSEG domain (2026-12-01)
 
-Who and where: Claude, 2026-11-30/12-01, on lane 2 (SINTRAN III VSX/500 L on the nd100x emulator with
+Who and where: the nd-lang session, 2026-11-30/12-01, on lane 2 (SINTRAN III VSX/500 L on the nd100x emulator with
 its emulated ND-5000, a private copy of ND5000.IMG, user LANE2, `tools/image/lane2-commands.sh`). No
 real ND hardware. Follows `moncall-421b-2026-11-30.md`, which measured a :DOM.
 
@@ -71,7 +71,7 @@ users in the nd500x root), more than one segment.
 
 ## 5. Segment files of another user (2026-12-02)
 
-Claude, lane 2, a copy of the COBOL500 pack (the nd100x binary of 2026-12-01 23:16). Probe G421S:
+The nd-lang session, lane 2, a copy of the COBOL500 pack (the nd100x binary of 2026-12-01 23:16). Probe G421S:
 G421 of section 2 printing bytes 0 to 703. Boot 1, as SYSTEM: `ND PLANC-500-G00`, COMPILE; in the
 ND-500 monitor `LINKAGE-LOADER`, `SET-DOMAIN "G421S"`, `LOAD-SEGMENT G421S`, the two
 LIBRARY-SEGMENT-LOADs, `END-DOMAIN`, `EXIT`, then `DEFINE-STANDARD-DOMAIN G421S,(SYSTEM)G421S`

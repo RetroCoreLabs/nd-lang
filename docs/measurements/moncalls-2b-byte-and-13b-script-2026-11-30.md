@@ -1,6 +1,6 @@
 # 2B with a byte element, and 13B under a script (2026-11-30)
 
-Run by Claude. "Lane 1" is the real PLANC-500 G and ND Linker B01 under the nd500x emulator
+Run by the nd-lang session. "Lane 1" is the real PLANC-500 G and ND Linker B01 under the nd500x emulator
 (`tools/oracle/planc500-oracle.sh`); "lane 2" is SINTRAN III VSX/500 L on the nd100x emulator with
 its emulated ND-5000 (`tools/image/lane2-probes.sh`, on a private copy of nd100x's `ND5000.IMG`).
 Both are emulators; no real ND hardware was used.

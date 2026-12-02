@@ -1,6 +1,6 @@
 # ND-Ada (ND-10745 A00) installed on lane 2, then tried in nd500x --shell (2026-12-01)
 
-Measured by Claude, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x (81ba989) with its emulated
+Measured by the nd-lang session, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x (81ba989) with its emulated
 ND-5000. Lane 1 shell = nd500x 0ae1554 `--monitor` with ndmonlib 7b4b4b1. No real ND hardware.
 
 ## Result in short

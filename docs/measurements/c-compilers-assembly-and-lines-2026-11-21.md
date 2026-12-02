@@ -1,6 +1,6 @@
 # The two ND C compilers: assembly text and line information (2026-11-21)
 
-Measured by Claude, inside WSL, with the C compilers installed in `/usr/local/bin` there:
+Measured by the nd-lang session, inside WSL, with the C compilers installed in `/usr/local/bin` there:
 
 - ND-100: `nd100-nd-bsd-pcc` (`-v` prints "Portable C Compiler 1.2.0.DEVEL 20231017 for nd100-nd-bsd"); it runs
   `nd100-nd-bsd-cpp` and `nd100-nd-bsd-ccom` from `/usr/local/libexec`.

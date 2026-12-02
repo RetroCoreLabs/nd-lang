@@ -1,6 +1,6 @@
 # Which auto job the ND Linker runs for C and for FORTRAN (2026-12-01)
 
-Who and where: Claude. Lane 1 = nd500x `--monitor` (nd500x 0ae1554, ndmonlib 7b4b4b1) in a private
+Who and where: the nd-lang session. Lane 1 = nd500x `--monitor` (nd500x 0ae1554, ndmonlib 7b4b4b1) in a private
 root under `/tmp` (a copy of `~/ND500USERS/SYSTEM`, user GUEST, and HD00_imaged.img's DOMAIN-USER
 files for FORTRAN-500-K02); `~/ND500USERS` itself was not changed. Lane 2 = SINTRAN III VSX/500 L on
 nd100x 81ba989 with its emulated ND-5000, a private copy of ND5000.IMG (md5 7fa5fbba...,

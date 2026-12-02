@@ -1,6 +1,6 @@
 # LINK-LOAD-ADA and NO SUCH PAGE on lane 2: the cause (2026-12-01)
 
-Measured by Claude, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x 321b336 (nd500x submodule
+Measured by the nd-lang session, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x 321b336 (nd500x submodule
 07475cb) with its emulated ND-5000. Shell = nd500x ac3101c `--monitor`. No real ND hardware.
 
 ## Result in short
@@ -186,7 +186,7 @@ nd100x writes the log to the session's `emulator.err`. After `SET-DOMAIN "TEST"`
 
 ## 9. Follow-up: when does a program-set OTE reach the table, and does the swapper read bit 29 there?
 
-Read by Claude, 2026-12-01, from the manuals in NDInsight and from the carved ND-500 swapper
+Read by the nd-lang session, 2026-12-01, from the manuals in NDInsight and from the carved ND-500 swapper
 (NDInsight `SINTRAN/ND500/swapper/SWAPPER-K01.PSEG`, disassembly `swapper-k01-pseg.asm`, base
 08000000H; addresses below are the disassembly's octal form, `1000043270` = 080046B8H). No lane-2 run
 was made for this section: on lane 2 the table word is written by nd100x, so watching it would only show
@@ -276,7 +276,7 @@ pick one.
 
 ## 10. Second follow-up: the exits of the bit-29 branch, ADA's own code, the manuals on process stop
 
-Read by Claude, 2026-12-01, static only (same swapper files as section 9; ADA-LILO-COPY:PSEG taken off
+Read by the nd-lang session, 2026-12-01, static only (same swapper files as section 9; ADA-LILO-COPY:PSEG taken off
 floppy 10745A00-XX-02D with `ndtool -x` and disassembled with `nd500-dis`; the floppy file is the same
 as ADA-COMMON's ADA-LILO-A00:PSEG by MD5, `ada-install-2026-12-01.md`). No lane-2 run: there is no
 ADA pack left on this machine, and building one is the whole floppy install of `ada-install` section 7.
@@ -394,7 +394,7 @@ None says what the CPU writes back when a process stops.
 
 ## 11. Third follow-up: the swapper's instructions traced through both faults
 
-Measured by Claude, 2026-12-01, on lane 2: nd100x 554819f (nd500x submodule 07475cb, Debug build),
+Measured by the nd-lang session, 2026-12-01, on lane 2: nd100x 554819f (nd500x submodule 07475cb, Debug build),
 unchanged. No emulator code was changed for this; the trace is nd500x's own instruction trace (one
 line per ND-500 instruction with I1-I4, flags, B, L, R before it runs), switched on and off from gdb.
 
@@ -508,7 +508,7 @@ either.
 
 ## 12. The fix of 11.5 (b), and what it shows next
 
-Done by Claude, 2026-12-01, on the owner's decision of the same day: write-back at a process stop,
+Done by the nd-lang session, 2026-12-01, on the owner's decision of the same day: write-back at a process stop,
 11.5 (b). The CPU's instructions are not changed.
 
 ### 12.1 What was changed
@@ -607,7 +607,7 @@ the new method, so without it they do not build).
 
 ## 13. The fix of P13: the handler page is an ordinary page fault, and the demo runs
 
-Done by Claude, 2026-12-01, on the owner's approval of the same day.
+Done by the nd-lang session, 2026-12-01, on the owner's approval of the same day.
 
 ### 13.1 The manual rule
 
@@ -710,7 +710,7 @@ first try got no runner within 15 minutes and was cancelled with no step run.
 
 ### 13.6 The kept shell root, and the demo before and after "run one program"
 
-Run by Claude, 2026-12-01 (evening). No real ND hardware.
+Run by the nd-lang session, 2026-12-01 (evening). No real ND hardware.
 
 **Lane 2.** nd100x a977655 (Release), a copy of `~/lane2-packs/ada-a00/ADA-A00.IMG` (the kept file
 only read; its MD5 is still 81ececcd9036c2c7ca7c36801ba80aac), the commands of 13.3. One answer
