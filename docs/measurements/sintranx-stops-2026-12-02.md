@@ -81,6 +81,7 @@ Lane 2:
 | LOAD-BINARY MAC-1415C (address 0, block 145000B..177777B), empty memory | nothing printed, USER BREAK AT 2173B |
 | LOAD-BINARY MAC-1415C after the file above | the program left at 0 ran |
 | PLACE-BINARY MAC-1415C, GOTO-USER 164316 | ERROR 24 AT 164352; PRIVILEGED INSTRUCTION |
+| the same, GOTO-USER 177777 | `- MAC -` |
 | LOAD-BINARY FMAC-1408D (address 177777B) | `- MACF -` |
 | LOAD-BINARY QED-1644L (address 0) | `QED 4.3` |
 | LOAD-BINARY MACM-1718K (address 137777B) | ERROR * 15B:44B, Privileged instruction, BAK01.132316B |
