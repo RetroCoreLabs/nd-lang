@@ -1,0 +1,59 @@
+MODULE mGTOW
+% 32B (TEXT32) and 142B (55, 3), run at the console and at terminal 39 (47B), by LANE2 and by SYSTEM.
+INTEGER ARRAY : stack(0:4000)
+INTEGER : mr, mec, o1, vd, z0, z1, e55, s3
+BYTES : crlf(0:1)
+BYTES : tx(0:5)
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  OUTPUT(1,'I6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : doit(c,dn)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  dn =: vd
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  IF c = 32 THEN
+    MONITOR_CALL(32B, tx)
+  ENDIF
+  IF c = 142 THEN
+    MONITOR_CALL(142B, e55, s3)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : one(c,dn)
+  doit(c,dn)
+  rep(c)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+1 =: z1
+55 =: e55
+3 =: s3
+84 =: tx(0)
+69 =: tx(1)
+88 =: tx(2)
+84 =: tx(3)
+51 =: tx(4)
+50 =: tx(5)
+one(32,0)
+one(142,0)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

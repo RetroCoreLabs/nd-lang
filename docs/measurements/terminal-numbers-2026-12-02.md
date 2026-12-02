@@ -159,7 +159,39 @@ still ABC; set for 60 while nobody was logged in, abc typed after the log-in ech
 
 Typed at @ in capital mode DEL echoed ^ after a ~ (the line's own editing).
 
-## 9. Not measured
+## 9. A terminal nobody is logged in at, typed capitals, 511B and 142B (probes GTOU, GTOV, GTOW, GTOX, GTOY, MONOU)
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x with its ND-5000), 2026-12-03, one run. Claude ran it; console logged in as LANE2,
+terminal 39 (47B) telnet logged in as LANE2, later SYSTEM; terminal 48 (60B) a second telnet line.
+
+GTOU at the console, of 60B (140B output and input part, 122B output part, 2B `*`, 123B, 122B and 123B of the input part):
+
+| 60B | 140B | 122B | 2B | 122B input part |
+| --- | --- | --- | --- | --- |
+| connected, never ESCaped | 0 | 0 | normal | 0 |
+| at ENTER (after ESC) | 23413B | -1 | ERRCODE 5 | -1 |
+| at PASSWORD | 23413B | -1 | ERRCODE 5 | -1 |
+| logged in as LANE2 | 23413B | -1 | ERRCODE 5 | -1 |
+| after LOGOUT | 0 | 0 | normal | 0 |
+
+GTOW (32B of `TEXT32`, 142B with 55 and 3), ND-500: at the console and at 47B, by LANE2 and by SYSTEM: 32B printed `TEXT32` at the
+own terminal, normal return; 142B ERRCODE 1013B, nothing printed. MONOU (ND-100, 32B of `HI`, then 142B with A and T as two ASCII
+characters), the same four places: `HI` at the own terminal, then the program ended with `ERROR 00 AT 15; ILLEGAL MONITOR CALL 142`
+and the console logged `Illegal monitor call, Monitor call number...142B` (BAK01/BAK02). The run assembled a copy of MONOU with one extra
+line `YES,   YES` (one MAC diagnostic, ALREADY DEFINED); that line is not in the file here.
+
+GTOX at 47B (ND-500): `GO1:`, 104B 6 seconds while `ab` was typed, 52B mode 1, two 1B: 341B 342B (as typed, with the parity bit).
+`GO2:`, 104B while `ab` was typed, 52B mode 0, two 1B: 101B 102B. The capital letters are made when the byte is typed.
+
+GTOV at the console, of 60B (connected, nobody logged in), linked with `DEFINE-ENTRY DVIO 37000000511B P`: 122B of the input part and of
+the output part 0; 511B (4 bytes `ABCD`, at most 3 in, break strategy 1, echo 1): `ABCD` came out at 60B and the program waited.
+`XY` CR typed at 60B was echoed `XY`; 511B came back normally, the count 3, the input word D8 59 8D 2E (the three bytes as typed, the
+fourth as it was). 123B of the input part: normal. A second 511B then wrote nothing at 60B and had not returned when the run ended
+(`ZW` CR typed there was not echoed).
+
+GTOY at 47B, of 1040B (nothing connected): 122B 0; 2B twelve times, each a normal return; 123B normal.
+
+## 10. Not measured
 
 66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what No Wait changes at
-another terminal or on 2; mode bits 1 to 3 at another terminal; output to an 8-bit terminal, to one at ENTER; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
+another terminal or on 2; mode bits 1 to 3 at another terminal; output to an 8-bit terminal; 511B of 2 away from the console; 52B and 122B from an ND-100 program; what 504B to 1040B ends with; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
