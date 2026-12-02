@@ -175,3 +175,43 @@ DUMP-OBJECT-ENTRY as LANE2: YOU ARE NOT AUTHORIZED TO DO THIS.
 
 Built in ndmonlib: `mon_file_info`, the keys of the side file, test `test_file_info`. What it does not
 hold: ndmonlib BUGS.md M48.
+
+## 6. 50B access codes 10B to 13B, and 41B ReadObjectEntry (probe G50V)
+
+One run on lane 2 (Claude; SINTRAN III VSX/500 L on nd100x with its emulated ND-5000), a private copy of
+the pack, user LANE2, `tools/image/lane2-commands.sh`: the files were made with COPY-FILE (I0 to IB, 5000
+bytes, indexed) and CREATE-FILE (C1 to CB, 10 pages, contiguous; E1 to EB, 0 pages), then
+FILE-STATISTICS ,TERMINAL, `ND G50V` (`tools/image/nd500-probes/G50V.PLNC`), FILE-STATISTICS again.
+
+| Code | Indexed, 0 pages or a new name in quotes | Contiguous | Dates set, opens |
+|---|---|---|---|
+| 10B | error 1001B; a new file stays | opened | read and write, 1 - also where it gave 1001B |
+| 11B | error 1001B; a new file stays | opened; 41B on it 132B | read and write, 1 - also where it gave 1001B |
+| 12B | opened | opened | read and write, 1 |
+| 13B | opened; a new name is made | opened | read, 1 |
+
+Codes 0, 1, 2, 5, 6 and 7 did as the letters of section 5 (0 and 5 write, 1 and 7 read, 2 and 6 both).
+A file made with 0 pages became INDEXED by the open, with 1001B too.
+
+41B on the open file, 100B bytes, big endian (offsets in decimal):
+
+| Offset | Value |
+|---|---|
+| 0 | 110001B read of a file that was written, 100001B of one never written, 150001B open for write (codes 0, 2, 4, 5, 10B, 12B), 154001B code 6, 104001B code 7 |
+| 2, 18 | name and type, apostrophe |
+| 22, 24, 34 | user index * 400B + FILE number (LANE2 is 11B) |
+| 26 | 2377B (R; RWA; RWACD) |
+| 28 | 10B indexed, 20B contiguous |
+| 30, 32 | 1100B; the user index 11B |
+| 36, 38 | 1; the open count with this open in it |
+| 40, 44, 48 | created, read, written, with this open in them; 0 where FILE-STATISTICS has no line |
+| 52 | pages: 3, 12B, 0 |
+| 56 | bytes - 1; 37777777777B for no bytes |
+| 60 | a disc address |
+
+While the file is open the byte count is the one from before: code 0 on 5000 bytes gave 4999 (0 bytes after
+the close); WR:DATA, new, code 4, 4097 bytes written with 2B, gave 37777777777B and 1 page (4097 bytes and 3
+PAGES after the close). The ND-100's 41B (MONPQ, nd100-compilers-shell section 9) has the same words.
+
+Not measured: 10B and 11B from an ND-100 program, 41B after 73B on the same open, what bit 12 of word 0
+is (it was set in every open for write and on files written before).

@@ -1,0 +1,168 @@
+MODULE mG50V
+% 50B OpenFile with access codes 10B to 13B (8 to 11), and 41B ReadObjectEntry on the open file.
+% Made before: I0 I1 I2 I5 I8 I9 IA IB (COPY-FILE of FIVE:DATA, 5000 bytes), C1 C2 C6 C7 C8 C9 CA
+% CB (CREATE-FILE, 10 pages), E1 E8 E9 EA EB (CREATE-FILE, 0 pages); all DATA. The names Q8 to QB
+% are made by the open (quotes). Per case: case, code, N or R, ERRCODE, file number; for an open
+% file 41B: N or R, ERRCODE, the 100B bytes in octal; then 43B. Then the case W1: "WR" opened with 4,
+% 41B, 1B bytes written with 2B up to 4097, 41B, 43B.
+%  1 I8 code 8
+%  2 I9 code 9
+%  3 IA code 10
+%  4 IB code 11
+%  5 C8 code 8
+%  6 C9 code 9
+%  7 CA code 10
+%  8 CB code 11
+%  9 E8 code 8
+%  10 E9 code 9
+%  11 EA code 10
+%  12 EB code 11
+%  13 "Q8" code 8
+%  14 "Q9" code 9
+%  15 "QA" code 10
+%  16 "QB" code 11
+%  17 I0 code 0
+%  18 I1 code 1
+%  19 I2 code 2
+%  20 I5 code 5
+%  21 C1 code 1
+%  22 C2 code 2
+%  23 E1 code 1
+%  24 C6 code 6
+%  25 C7 code 7
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, gi, ca
+BYTES : crlf(0:1)
+BYTES : ob(0:127)
+ROUTINE VOID,VOID (BYTES, INTEGER) : opn(nm, acc)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  -1 =: fno
+  MONITOR_CALL(50B, v0, v1, nm, 'DATA''')
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID : roe
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  FOR gi IN 0:127 DO
+    252B =: ob(gi)
+  ENDFOR
+  0 =: mr
+  0 =: mec
+  fno =: v0
+  MONITOR_CALL(41B, v0, ob(0))
+ENDROUTINE
+ROUTINE VOID,VOID : cl
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  fno =: v0
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID : st
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O6',mec)
+ENDROUTINE
+ROUTINE VOID,VOID : dmp
+  roe
+  OUTPUT(1,'A4',' 41B')
+  st
+  OUTPUT(1,'A2',crlf)
+  FOR gi IN 0:63 DO
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'O3',ob(gi))
+    IF (gi+1) MOD 16 = 0 THEN OUTPUT(1,'A2',crlf) ENDIF
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES, INTEGER) : one(nm, acc)
+  INTEGER : sv
+  ca + 1 =: ca
+  OUTPUT(1,'A4','CASE')
+  OUTPUT(1,'I4',ca)
+  OUTPUT(1,'I4',acc)
+  opn(nm, acc)
+  st
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fno)
+  OUTPUT(1,'A2',crlf)
+  IF mr = 0 THEN
+    dmp
+    cl
+    st
+    OUTPUT(1,'A2',crlf)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : wrs
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  FOR gi IN 1:4097 DO
+    fno =: v0
+    101B =: v1
+    MONITOR_CALL(2B, v0, v1)
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: ca
+one('I8''', 8)
+one('I9''', 9)
+one('IA''', 10)
+one('IB''', 11)
+one('C8''', 8)
+one('C9''', 9)
+one('CA''', 10)
+one('CB''', 11)
+one('E8''', 8)
+one('E9''', 9)
+one('EA''', 10)
+one('EB''', 11)
+one('"Q8"''', 8)
+one('"Q9"''', 9)
+one('"QA"''', 10)
+one('"QB"''', 11)
+one('I0''', 0)
+one('I1''', 1)
+one('I2''', 2)
+one('I5''', 5)
+one('C1''', 1)
+one('C2''', 2)
+one('E1''', 1)
+one('C6''', 6)
+one('C7''', 7)
+opn('"WR"''', 4)
+st
+dmp
+wrs
+st
+dmp
+cl
+st
+OUTPUT(1,'A4','DONE')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
