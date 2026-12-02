@@ -44,6 +44,8 @@ a file of that language is open.
 | NDL: PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
 | NDL: PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds, made with `planc -g --emit c`: its `#line` lines give the same highlight as the assembly views. | nothing extra |
 
+| NDL: open a crash dump in the debugger | on the page of a `.DUMP` file | Opens the dump of an ended ND-100 or ND-500 program where it stopped. See "Looking at a crash dump". | nd100x or nd500x built with the debugger |
+
 Errors appear in the **Problems panel** (`Ctrl+Shift+M`) while you type, from `planc --lsp`. `F8` / `Shift+F8` go to
 the next / previous error. Hover over a keyword for its explanation.
 
@@ -356,6 +358,17 @@ Limits: Linux, or VS Code in WSL, is the way that was tried (one breakpoint and 
 Windows the session goes through `wsl.exe` and changes the file paths between the Windows and the WSL form; that was
 not tried. One source file only, as for run on ND-100.
 
+## Looking at a crash dump
+
+A program that a fault ended in the shell of nd100x or nd500x leaves a dump, `NAME-001.DUMP`. Opening that file in VS
+Code shows a page with a link that opens it in the debugger; the explorer's menu and **NDL: open a crash dump in the
+debugger** do the same. Registers, memory, the stack and the text of the stop are there; nothing runs and nothing can be
+changed. The extension starts `nd100x --dump FILE --dap PORT` or `nd500x --dump FILE --dap PORT` (the first line of the
+dump says which machine) and stops it when the session ends. In `launch.json` it is the attribute `dump`, in debug type `npl`
+(`launch`, an ND-100 dump in the nd100x of `npl.tools.nd100x`) and `planc` (`attach`, both machines, the emulators of
+`planc.nd100.nd100x` and `planc.nd500.nd500x`, on Windows inside WSL; empty: the name on the PATH). `mapFile` and
+`sourceFile` give an ND-500 dump its names and lines.
+
 ## Questions and problems
 
 **Is there a list of all the errors?** Yes: the Problems panel (View > Problems, `Ctrl+Shift+M`). A click goes to the
@@ -463,7 +476,8 @@ way (`--planc`, `PLANC`):
 goes to any other window), loads the extension from this folder and drives it through the VS Code API
 (`tests/vscode/suite.js`). It needs the compiler in `bin/<platform>/`. A window is open for a few seconds.
 
-`tests/dap-test.js` runs a whole NPL debugging session without VS Code.
+`tests/dap-test.js` runs a whole NPL debugging session without VS Code. `tests/dump-dap-test.js` opens a crash dump; `npm test` runs it
+with `ND100X` and `ND100_DUMP`, and with `ND500X` and `ND500_DUMP` (on Windows `WSL_` in front, the paths inside WSL).
 
 ## Compiler messages outside the editor
 

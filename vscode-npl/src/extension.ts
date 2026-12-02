@@ -26,7 +26,7 @@ import { asmLabels } from './asmoutline';
 import { asmNameAt, asmDefinition, asmUses, asmRenameOk, asmCompletions } from './asmrefs';
 import { asmCheckCommand, asmProblems } from './asmcheck';
 import { MacKind, macNameAt, macDefinitions, macDefinitionOf, macUses, macRenameOk, macProblems, macCompletions } from './macrefs';
-import { activatePlanc, deactivatePlanc } from './planc';
+import { activatePlanc, deactivatePlanc, dumpDescriptor } from './planc';
 import { activateNdC } from './cbeside';
 import { activateAsmLink, giveLineMap, registerGivenLink } from './asmlink';
 import { runnable } from './plancrun';
@@ -187,6 +187,11 @@ class NplDebugConfigurationProvider implements vscode.DebugConfigurationProvider
             config.sourceFile = '${file}';
             config.stopOnEntry = true;
         }
+        if (typeof config.dump === 'string') {
+            // a dump: no program, no tape and no map is made up
+            config.port = config.port ?? vscode.workspace.getConfiguration('npl').get<number>('debug.port', 4711);
+            return config;
+        }
         config.program = config.program ?? '${fileDirname}/${fileBasenameNoExtension}.bpun';
         config.mapFile = config.mapFile ?? '${fileDirname}/${fileBasenameNoExtension}.srcmap';
         config.port = config.port ?? vscode.workspace.getConfiguration('npl').get<number>('debug.port', 4711);
@@ -199,6 +204,8 @@ class NplDebugConfigurationProvider implements vscode.DebugConfigurationProvider
 class NplDebugAdapterDescriptorFactory implements vscode.DebugAdapterDescriptorFactory {
     async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor | undefined> {
         const cfg = session.configuration;
+        // the nd100x of this type is a program on this computer; an ND-500 dump goes to nd500x, as in debug type planc
+        if (typeof cfg.dump === 'string') return dumpDescriptor(session, toolCommand('tools.nd100x', 'nd100x'));
         const port: number = cfg.port ?? 4711;
         const source: string | undefined = cfg.sourceFile;
         if (cfg.build !== false && source !== undefined) {

@@ -277,6 +277,61 @@ export function plancAttachArguments500(file: string, work: string, windows: boo
     return { mapFile: path.posix.join(work.replace(/\\/g, '/'), name + '.map'), sourceFile: windows ? wslPath(file) : file, radix };
 }
 
+// ---- a crash dump ------------------------------------------------------------------------------------------------------------
+//
+// nd100x and nd500x open the dump of a program that has ended (NAME-001.DUMP; ndmonlib docs/dump-files.md) with --dump FILE
+// --dap PORT: nothing runs, the debugger looks at the program where it stopped. They say DUMP_READY when they listen, and
+// serve one client after the other until they are stopped.
+
+export const DUMP_READY = /^DAP server listening on port \d+/m;
+
+// The machine a dump is of, from the first line of the file (NDDUMP 1 100 ...); undefined: not a dump.
+export function dumpMachine(head: string): '100' | '500' | undefined {
+    const m = /^NDDUMP \d+ (100|500)(?!\d)/.exec(head);
+    return m === null ? undefined : m[1] as '100' | '500';
+}
+
+// The command line. windows: the emulator is the one inside WSL, started through wsl.exe.
+export function dumpCommand(file: string, emulator: string, windows: boolean, port: number): RunCommand {
+    const args = ['--dump', windows ? wslPath(file) : file, '--dap', String(port)];
+    return windows ? { command: 'wsl.exe', args: ['--', emulator, ...args] } : { command: emulator, args };
+}
+
+// What the attach request carries: the radix, and the map and the source when the configuration names them (an ND-500 dump's
+// frames are addresses without the map).
+export function dumpAttachArguments(mapFile: string | undefined, sourceFile: string | undefined, windows: boolean, radix: DebugRadix): Record<string, unknown> {
+    const p = (f: string): string => (windows ? wslPath(f) : f);
+    return {
+        ...(mapFile ? { mapFile: p(mapFile) } : {}),
+        ...(sourceFile ? { sourceFile: p(sourceFile) } : {}),
+        radix
+    };
+}
+
+// A request on its way to the emulator. A dump is attached to: the emulators refuse launch, which would start a program. So the
+// launch of debug type npl goes out as attach too.
+export function dumpRequest(message: Record<string, unknown>, attach: Record<string, unknown>): Record<string, unknown> {
+    if (message.type !== 'request' || (message.command !== 'attach' && message.command !== 'launch')) return message;
+    return { ...message, command: 'attach', arguments: attach };
+}
+
+// The answer to it on its way back: it names the request VS Code made (launch or attach).
+export function dumpAnswer(message: Record<string, unknown>, request: string): Record<string, unknown> {
+    return message.type === 'response' && message.command === 'attach' ? { ...message, command: request } : message;
+}
+
+// The page shown for a .DUMP file: what it is, and for a dump the link that opens it in the debugger. No script; `uri` is the
+// argument of the command ndl.debug.dump.
+export function dumpPage(name: string, head: string, machine: '100' | '500' | undefined, uri: string): string {
+    const html = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const first = head.split(/\r?\n/, 1)[0].replace(/[^\x20-\x7e]/g, '.').slice(0, 200);
+    const body = machine === undefined
+        ? '<p>This file is not the dump of an ND program (it does not begin with NDDUMP). "Reopen Editor With..." shows it as text.</p>'
+        : '<p>The dump of an ended ND-' + machine + ' program.</p><p><code>' + html(first) + '</code></p><p><a href="command:ndl.debug.dump?' +
+            encodeURIComponent(JSON.stringify([uri])) + '">Open it in the debugger (' + (machine === '500' ? 'nd500x' : 'nd100x') + ')</a></p>';
+    return '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head><body><h2>' + html(name) + '</h2>' + body + '</body></html>';
+}
+
 // The Windows path of a WSL path under /mnt/<drive>/ (the reverse of wslPath); any other path is given back as it is.
 export function windowsPath(p: string): string {
     const m = /^\/mnt\/([a-z])\/(.*)$/.exec(p);

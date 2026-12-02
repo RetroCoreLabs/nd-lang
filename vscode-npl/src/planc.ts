@@ -23,7 +23,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as childProcess from 'child_process';
 import * as net from 'net';
-import { DEBUG_RADIXES, RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, cppdbgConfiguration, debugOn100Command, debugOn500Command, debugOnHostCommand, debugRadix, gdbserverListening, hostDebugTools, hostProgram, plancAttachArguments, plancAttachArguments500, radixConsoleCommand, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
+import { DEBUG_RADIXES, RunCommand, RunResult, allThreeReport, bundledRuntime, changePaths, cppdbgConfiguration, debugOn100Command, debugOn500Command, debugOnHostCommand, debugRadix, dumpAnswer, dumpAttachArguments, dumpCommand, dumpMachine, dumpPage, dumpRequest, DUMP_READY, gdbserverListening, hostDebugTools, hostProgram, plancAttachArguments, plancAttachArguments500, radixConsoleCommand, runnable, runOn100Command, runOn500Command, runOnHostCommand, windowsPath, wslPath } from './plancrun';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -241,6 +241,10 @@ class PlancDebugConfigurationProvider implements vscode.DebugConfigurationProvid
             config.sourceFile = editor.document.uri.fsPath;
             config.machine = on500 ? '500' : '100';
         }
+        if (typeof config.dump === 'string') {
+            config.port = config.port ?? 4712;
+            return config;
+        }
         if (String(config.machine) === 'host') {
             // the PC: no session of this type; debugOnPc builds, starts gdbserver and opens a cppdbg session
             const file = typeof config.sourceFile === 'string' ? config.sourceFile : vscode.window.activeTextEditor?.document.uri.fsPath;
@@ -258,7 +262,9 @@ class PlancDebugSession implements vscode.DebugAdapter {
     readonly onDidSendMessage = this.emitter.event;
     private buf = Buffer.alloc(0);
 
-    constructor(private readonly socket: net.Socket, private readonly attach: Record<string, unknown>, private readonly windows: boolean) {
+    // dump: the request VS Code makes ("launch" or "attach") when the session looks at a dump; undefined for a program that runs
+    constructor(private readonly socket: net.Socket, private readonly attach: Record<string, unknown>, private readonly windows: boolean,
+        private readonly dump?: string) {
         socket.on('data', (d: Buffer) => this.received(d));
         socket.on('close', () => this.emitter.fire({ type: 'event', event: 'terminated', seq: 0 } as vscode.DebugProtocolMessage));
     }
@@ -272,7 +278,8 @@ class PlancDebugSession implements vscode.DebugAdapter {
             if (m === null) { this.buf = this.buf.subarray(split + 4); continue; }
             const n = Number(m[1]);
             if (this.buf.length < split + 4 + n) return;
-            const msg = JSON.parse(this.buf.subarray(split + 4, split + 4 + n).toString('utf8')) as Record<string, unknown>;
+            let msg = JSON.parse(this.buf.subarray(split + 4, split + 4 + n).toString('utf8')) as Record<string, unknown>;
+            if (this.dump !== undefined) msg = dumpAnswer(msg, this.dump);
             this.buf = this.buf.subarray(split + 4 + n);
             this.emitter.fire((this.windows ? changePaths(msg, windowsPath) : msg) as vscode.DebugProtocolMessage);
         }
@@ -285,6 +292,11 @@ class PlancDebugSession implements vscode.DebugAdapter {
 
     handleMessage(message: vscode.DebugProtocolMessage): void {
         const msg = message as Record<string, unknown>;
+        if (this.dump !== undefined) {
+            const out = dumpRequest(msg, this.attach);
+            this.write(this.windows && out === msg ? changePaths(out, wslPath) : out);
+            return;
+        }
         if (msg.type === 'request' && msg.command === 'attach') {
             msg.arguments = { ...(msg.arguments as Record<string, unknown>), ...this.attach };
         }
@@ -326,9 +338,93 @@ async function connectPort(port: number, seconds: number, gone: () => boolean): 
     return undefined;
 }
 
+// The first bytes of a file as text; '' when it cannot be read.
+function fileHead(file: string): string {
+    try {
+        const fd = fs.openSync(file, 'r');
+        try {
+            const b = Buffer.alloc(256);
+            return b.subarray(0, fs.readSync(fd, b, 0, b.length, 0)).toString('latin1');
+        } finally {
+            fs.closeSync(fd);
+        }
+    } catch {
+        return '';
+    }
+}
+
+// The emulator a dump is opened in, for debug type planc: the setting, on Linux then the environment variable that planc-run
+// reads, then the name on the PATH (on Windows the setting and the PATH are those inside WSL).
+function dumpEmulator(machine: '100' | '500'): string {
+    const name = machine === '500' ? 'nd500x' : 'nd100x';
+    const set = vscode.workspace.getConfiguration('planc').get<string>(machine === '500' ? 'nd500.nd500x' : 'nd100.nd100x', '').trim();
+    const env = process.platform === 'win32' ? undefined : process.env[name.toUpperCase()];
+    return set || env || name;
+}
+
+// A session with the attribute "dump" (debug types npl and planc): the emulator of the dump's machine is started with --dump FILE
+// --dap PORT, and the session attaches to it. The emulator is stopped when the session ends (plancRuns).
+export async function dumpDescriptor(session: vscode.DebugSession, nd100x?: string): Promise<vscode.DebugAdapterDescriptor | undefined> {
+    const cfg = session.configuration;
+    const file = String(cfg.dump);
+    const port: number = cfg.port ?? 4712;
+    const machine = dumpMachine(fileHead(file));
+    if (machine === undefined) {
+        void vscode.window.showErrorMessage('NDL: ' + file + ' is not the dump of an ND program (or cannot be read).');
+        return undefined;
+    }
+    const name = machine === '500' ? 'nd500x' : 'nd100x';
+    const local = machine === '100' ? nd100x : undefined;   // debug type npl: an nd100x of this computer
+    const windows = local === undefined && process.platform === 'win32';
+    const line = dumpCommand(file, local ?? dumpEmulator(machine), windows, port);
+    const out = vscode.window.createOutputChannel('ND dump');
+    out.appendLine('> ' + line.command + ' ' + line.args.join(' '));
+    const proc = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'], detached: !windows });
+    plancRuns.set(session.id, proc);
+    let gone = false;
+    let said = '';
+    const heard = (d: Buffer): void => { const s = d.toString('latin1'); said += s; out.append(s); };
+    proc.stdout?.on('data', heard);
+    proc.stderr?.on('data', heard);
+    proc.on('error', (e: Error) => { gone = true; out.appendLine(name + ' could not be started: ' + e.message); });
+    proc.on('exit', (code) => { gone = true; plancRuns.delete(session.id); out.appendLine(name + ' ended with ' + String(code)); });
+    const socket = await attachNow(() => said, DUMP_READY, 20, () => gone) ? await connectPort(port, 5, () => gone) : undefined;
+    if (socket === undefined) {
+        if (!gone) proc.kill();
+        void vscode.window.showErrorMessage('NDL: ' + name + ' did not open ' + file + ': ' + said.trim().slice(0, 300) + ' (see the output "ND dump").');
+        return undefined;
+    }
+    const radix = debugRadix(cfg.radix ?? vscode.workspace.getConfiguration('ndlang').get('debug.radix'));
+    return new vscode.DebugAdapterInlineImplementation(new PlancDebugSession(socket,
+        dumpAttachArguments(cfg.mapFile, cfg.sourceFile, windows, radix), windows, cfg.request));
+}
+
+// NDL: open a crash dump in the debugger - the file of the page or of the explorer, else one the user picks.
+async function debugDump(what?: vscode.Uri | string): Promise<void> {
+    let file = typeof what === 'string' ? vscode.Uri.parse(what).fsPath : what?.fsPath;
+    if (file === undefined) {
+        const picked = await vscode.window.showOpenDialog({ title: 'The dump to open in the debugger', filters: { 'ND dumps': ['DUMP', 'dump'], 'All files': ['*'] } });
+        file = picked?.[0]?.fsPath;
+    }
+    if (file === undefined) return;
+    await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0],
+        { type: 'planc', request: 'attach', name: 'Dump ' + path.basename(file), dump: file });
+}
+
+// The page of a .DUMP file (custom editor ndl.dump): it offers the debugger.
+const dumpEditor: vscode.CustomReadonlyEditorProvider = {
+    openCustomDocument: (uri) => ({ uri, dispose: () => undefined }),
+    resolveCustomEditor: (document, panel) => {
+        const head = fileHead(document.uri.fsPath);
+        panel.webview.options = { enableCommandUris: ['ndl.debug.dump'] };
+        panel.webview.html = dumpPage(path.basename(document.uri.fsPath), head, dumpMachine(head), document.uri.toString());
+    }
+};
+
 class PlancDebugAdapterFactory implements vscode.DebugAdapterDescriptorFactory {
     async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor | undefined> {
         const cfg = session.configuration;
+        if (typeof cfg.dump === 'string') return dumpDescriptor(session);
         const file: string | undefined = cfg.sourceFile;
         const port: number = cfg.port ?? 4712;
         if (file === undefined) return undefined;
@@ -743,6 +839,8 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         vscode.commands.registerCommand('ndl.planc.debugOn500', debugOn500),
         vscode.commands.registerCommand('ndl.planc.debugOnPc', () => debugOnPc()),
         vscode.commands.registerCommand('ndl.debug.radix', switchRadix),
+        vscode.commands.registerCommand('ndl.debug.dump', debugDump),
+        vscode.window.registerCustomEditorProvider('ndl.dump', dumpEditor),
         vscode.debug.registerDebugConfigurationProvider('planc', new PlancDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('planc', new PlancDebugAdapterFactory()),
         // every stop lights the code of the stopped line in the assembly views beside the source (asmlink.ts)

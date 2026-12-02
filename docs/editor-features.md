@@ -130,4 +130,9 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   "go L1:b"), planc/LINES.nd100-g.s (Lv1), c/lines.nd100-g.s (_twice, also in .globl and "[.word _twice]"), none in comments,
   strings, /* */ or numbers; rename refuses another label, any word of the file and a bad name: pass. A quoted ND-100 label
   ("q r":) has no references. The providers are not run inside VS Code.
+- Crash dumps (2026-12-02, src/planc.ts dumpDescriptor, src/plancrun.ts): the attribute "dump" of debug types npl and planc and
+  the page of a .DUMP file start nd100x or nd500x with --dump FILE --dap PORT. run-tests.js: the command line on Linux and
+  through wsl.exe, launch sent out as attach, the page and package.json; tests/dump-dap-test.js on a real dump of each machine
+  (Linux, and Windows with the emulator in WSL): the stop and its text, the stack, continue refused, the port free after the
+  end: pass. The page, the command and the session are not run inside VS Code.
 - Not measured: anything inside a running VS Code (extension not installed by rule); WASM and nd100x debug tests not run.

@@ -105,6 +105,47 @@ function check(cond, text) {
     }
 }
 
+// ---- a crash dump in the debugger (attribute "dump"): the command line, the requests, package.json; a dump opened for real
+// (tests/dump-dap-test.js) with ND100X and ND100_DUMP, ND500X and ND500_DUMP (on Windows WSL_ in front, paths inside WSL)
+{
+    const run = require('../out/plancrun.js');
+    const drive = (l) => l + ':';
+    const mnt = (l) => '/' + 'mnt' + '/' + l;
+    check(run.dumpMachine('NDDUMP 1 100 LED-NEW\n') === '100' && run.dumpMachine('NDDUMP 1 500\n') === '500' && run.dumpMachine('NDDUMP 1 1000') === undefined && run.dumpMachine('SUBR S') === undefined, 'the machine of a dump');
+    const l = run.dumpCommand('/r/U/A-001.DUMP', '/b/nd500x', false, 4712);
+    check(l.command === '/b/nd500x' && l.args.join(' ') === '--dump /r/U/A-001.DUMP --dap 4712', 'dump, Linux: ' + l.command + ' ' + l.args.join(' '));
+    const w = run.dumpCommand(drive('E') + '\\r\\A-001.DUMP', '/b/nd100x', true, 4711);
+    check(w.command === 'wsl.exe' && w.args.join(' ') === '-- /b/nd100x --dump ' + mnt('e') + '/r/A-001.DUMP --dap 4711', 'dump, Windows: ' + w.command + ' ' + w.args.join(' '));
+    check(JSON.stringify(run.dumpAttachArguments(undefined, undefined, false, 'hex')) === '{"radix":"hex"}', 'dump attach, no map');
+    const a = run.dumpAttachArguments(drive('E') + '\\p\\A.map', drive('E') + '\\p\\A.PLNC', true, 'octal');
+    check(a.mapFile === mnt('e') + '/p/A.map' && a.sourceFile === mnt('e') + '/p/A.PLNC', 'dump attach with a map: ' + JSON.stringify(a));
+    const q = run.dumpRequest({ type: 'request', command: 'launch', seq: 1, arguments: { dump: 'x', program: 'y' } }, { radix: 'octal' });
+    check(q.command === 'attach' && JSON.stringify(q.arguments) === '{"radix":"octal"}', 'dump: launch goes out as attach: ' + JSON.stringify(q));
+    check(run.dumpRequest({ type: 'request', command: 'threads', seq: 2 }, {}).command === 'threads', 'dump: another request is not changed');
+    check(run.dumpAnswer({ type: 'response', command: 'attach' }, 'launch').command === 'launch' && run.dumpAnswer({ type: 'response', command: 'attach' }, 'attach').command === 'attach', 'dump: the answer names the request VS Code made');
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    for (const [type, request] of [['npl', 'launch'], ['planc', 'attach']]) {
+        const d = pkg.contributes.debuggers.find((x) => x.type === type);
+        const c = d.configurationAttributes[request];
+        check(c.properties.dump && c.properties.dump.type === 'string' && c.anyOf.some((x) => x.required.join() === 'dump') && c.required === undefined, 'debug type ' + type + ': the attribute dump, enough alone');
+        check(d.configurationSnippets.some((s) => s.body.request === request && s.body.dump), 'debug type ' + type + ': a snippet with dump');
+    }
+    check(pkg.contributes.commands.some((c) => c.command === 'ndl.debug.dump'), 'command ndl.debug.dump is not contributed');
+    check(pkg.contributes.customEditors.some((e) => e.viewType === 'ndl.dump' && e.selector.some((s) => s.filenamePattern === '*.DUMP')), 'opening a .DUMP file: no editor for it');
+    check(run.dumpPage('A-001.DUMP', 'NDDUMP 1 500 <x>\nPROG', '500', 'u').includes('command:ndl.debug.dump?') && run.dumpPage('A', 'NDDUMP 1 500 <x>', '500', 'u').includes('&lt;x&gt;') && !run.dumpPage('A', 'SUBR', undefined, 'u').includes('command:ndl.debug.dump'), 'the page of a .DUMP file offers the debugger, for a dump only');
+    for (const m of ['100', '500']) {
+        const env = (n) => process.env[(process.platform === 'win32' ? 'WSL_' : '') + n];
+        const emulator = env('ND' + m + 'X');
+        const dump = env('ND' + m + '_DUMP');
+        if (!emulator || !dump) {
+            console.log('(a dump of the ND-' + m + ' not opened: ' + (process.platform === 'win32' ? 'WSL_' : '') + 'ND' + m + 'X and ND' + m + '_DUMP are needed)');
+            continue;
+        }
+        const r = spawnSync(process.execPath, [path.join(__dirname, 'dump-dap-test.js'), '--emulator', emulator, '--dump', dump], { encoding: 'utf8', timeout: 60000 });
+        check(r.status === 0, 'a dump of the ND-' + m + ' in the debugger: ' + (r.stdout || '') + (r.stderr || ''));
+    }
+}
+
 // ---- the compiler's own records of a file ----------------------------------------------------------------------------
 function compilerMessages(file) {
     const out = path.join(require('os').tmpdir(), 'npl-ext-test.diag');

@@ -2,6 +2,8 @@
 
 ## 0.5.0
 
+- Crash dumps: the attribute `dump` in debug types `npl` and `planc`, the command NDL: open a crash dump in the debugger, and
+  a page for `.DUMP` files that offers it: the dump of an ended program is opened in nd100x or nd500x where it stopped.
 - A package for Linux (also for VS Code inside WSL): `node scripts/package.js --target linux-x64` with the Linux programs. A
   program of the package that has lost its "may be run" flag (a Linux package zipped on Windows) gets it back the first time
   the extension starts it.

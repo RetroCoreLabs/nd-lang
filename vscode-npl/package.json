@@ -368,7 +368,24 @@
         }
       }
     },
+    "customEditors": [
+      {
+        "viewType": "ndl.dump",
+        "displayName": "ND crash dump",
+        "selector": [
+          { "filenamePattern": "*.DUMP" },
+          { "filenamePattern": "*.dump" }
+        ],
+        "priority": "default"
+      }
+    ],
     "menus": {
+      "explorer/context": [
+        {
+          "command": "ndl.debug.dump",
+          "when": "resourceExtname =~ /^\\.dump$/i"
+        }
+      ],
       "editor/title": [
         {
           "command": "ndl.planc.runOnHost",
@@ -476,6 +493,10 @@
       {
         "command": "ndl.debug.radix",
         "title": "NDL: debugger radix (octal, decimal or hex)"
+      },
+      {
+        "command": "ndl.debug.dump",
+        "title": "NDL: open a crash dump in the debugger"
       },
       {
         "command": "ndl.planc.runOnAll",
@@ -612,10 +633,15 @@
         ],
         "configurationAttributes": {
           "launch": {
-            "required": [
-              "program"
+            "anyOf": [
+              { "required": ["program"] },
+              { "required": ["dump"] }
             ],
             "properties": {
+              "dump": {
+                "type": "string",
+                "description": "The dump of an ended ND-100 program (NAME-001.DUMP): it is opened in the debugger of nd100x (nd100x --dump FILE --dap PORT) where the program stopped; nothing is built and nothing runs. With this no program is needed."
+              },
               "program": {
                 "type": "string",
                 "description": "The bootable BPUN tape (NAME.bpun) that NPL: assemble writes.",
@@ -680,6 +706,16 @@
               "stopOnEntry": true,
               "build": true
             }
+          },
+          {
+            "label": "NDL: open an ND-100 crash dump in nd100x",
+            "description": "Look at an ended ND-100 program where it stopped",
+            "body": {
+              "type": "npl",
+              "request": "launch",
+              "name": "ND-100 dump",
+              "dump": "^\"\\${workspaceFolder}/${1:NAME-001.DUMP}\""
+            }
           }
         ]
       },
@@ -691,10 +727,24 @@
         ],
         "configurationAttributes": {
           "attach": {
-            "required": [
-              "sourceFile"
+            "anyOf": [
+              { "required": ["sourceFile"] },
+              { "required": ["dump"] }
             ],
             "properties": {
+              "dump": {
+                "type": "string",
+                "description": "The dump of an ended program (NAME-001.DUMP): it is opened in the debugger of nd100x or nd500x, the machine its first line names, where the program stopped (--dump FILE --dap PORT); nothing is built and nothing runs. With this no sourceFile is needed."
+              },
+              "mapFile": {
+                "type": "string",
+                "description": "With dump: the source map of the program (ndlink -m, aout2brf -S), for names and lines; give sourceFile with it."
+              },
+              "radix": {
+                "type": "string",
+                "enum": ["octal", "decimal", "hex"],
+                "description": "With dump: the radix whole numbers are shown in. Left out: the setting ndlang.debug.radix (octal by default)."
+              },
               "sourceFile": {
                 "type": "string",
                 "description": "The PLANC source. planc-run --on 100 --debug builds it with the line entries, boots SINTRAN III on nd100x with its debugger on, loads the program with the real BRF-LINKER and starts it.",
@@ -746,6 +796,16 @@
               "name": "Debug PLANC on the PC",
               "sourceFile": "^\"${file}\"",
               "machine": "host"
+            }
+          },
+          {
+            "label": "NDL: open a crash dump (ND-100 or ND-500)",
+            "description": "Look at an ended program where it stopped, in nd100x or nd500x (the dump says which)",
+            "body": {
+              "type": "planc",
+              "request": "attach",
+              "name": "ND dump",
+              "dump": "^\"\\${workspaceFolder}/${1:NAME-001.DUMP}\""
             }
           }
         ]

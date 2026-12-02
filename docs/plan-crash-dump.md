@@ -3,7 +3,7 @@
 **Next:** step 1 - sintranx takes the dump: its `mon_enter` for the ND-100 run, the notice, the list.
 
 A program that faults for ever is ended, and a program that a fault ended leaves a dump (nd500x and nd100x,
-shells and run libraries), which both emulators' debuggers open. How it works: ndmonlib `docs/dump-files.md`; nd500x and nd100x
+shells and run libraries), which both emulators' debuggers open, also from VS Code (`vscode-npl/README.md`). How it works: ndmonlib `docs/dump-files.md`; nd500x and nd100x
 `docs/RUN-PROGRAM-LIBRARY.md`. What was measured: `measurements/crash-dump-2026-12-02.md`. This plan holds
 what is not built. "Inference" marks what was not seen directly.
 
@@ -12,10 +12,6 @@ what is not built. "Inference" marks what was not seen directly.
 | Where | What |
 |---|---|
 | sintranx | the report in a window, and the list in the task manager; "program ended, dump LED-NEW-001" after the stop text |
-
-**VS Code:** a `dump` attribute in the two existing debug types (`vscode-npl/package.json` 605-735, "npl" launch,
-"planc" attach), which starts the emulator with `--dump FILE --dap PORT` (built in nd500x and nd100x); opening a :DUMP file offers it; and an
-editor-features line.
 
 ## 2. Open points
 
@@ -43,8 +39,7 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses).
 1. **sintranx** (M, its own session): the new endings of `Nd100RunEnd`; `mon_enter` for both run libraries; the
    notice and the list; `*_RUN_STOP_DUMP` from the task manager for a hung program. Tests: two sessions, one killed, the
    other runs on; ending the app during a dump.
-2. **VS Code and documents** (S). Grammar and extension tests; `editor-features.md`.
-3. **Native programs**, after sintranx decides how they run.
+2. **Native programs**, after sintranx decides how they run.
 
 ## 4. Owner decisions (2026-12-02)
 
