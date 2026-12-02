@@ -176,7 +176,7 @@ status=0
 #    type :SYMB - the SAME FILE as the source - and the compiler then overwrites its own input with
 #    the listing (measured 2026-10-11: the next compile of that file reported 60 errors against
 #    listing text). Hence NAME:LIST and NAME:NRF, never NAME.
-printf 'CREATE-FILE %s:LIST\nCREATE-FILE %s:NRF\nPLANC-500\nLIST ON\nOPTION OBLIST ON\nCOMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' \
+printf 'CREATE-FILE %s:LIST,0\nCREATE-FILE %s:NRF,0\nPLANC-500\nLIST ON\nOPTION OBLIST ON\nCOMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' \
     "$NAME" "$NAME" "$NAME" "$NAME" "$NAME" | run_shell "$OUT/compile.log"
 
 # Which compiler answered? There is one PLANC for the ND-100 and another for the ND-500, and

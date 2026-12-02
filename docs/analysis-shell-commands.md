@@ -1,6 +1,6 @@
 # One set of commands for the three shells?
 
-Analysis, 2026-12-02. No code was changed and nothing was run on an emulator. The owner's question,
+Analysis, 2026-12-02; built since, section 7. No code was changed and nothing was run on an emulator. The owner's question,
 about nd100x's own LIST-FILES: "maybe we need a "shell-plugin" for commands to be run in the 100x and
 500x shell modes, and also in sintranx - which is native in the ndmonlib ? analyse".
 
@@ -241,3 +241,41 @@ LOGOUT, MODE as each is measured.
    with parameter :DOM would list all :DOM files". `LIST-FILES :PROG` is to be measured on lane 2 first.
 3. `RECOVER NAME` in nd500x is refused with a hint (the name alone, or RECOVER-DOMAIN).
 4. nd500x's CREATE-FILE without pages: measure first, its own code stays until then.
+   Measured: SINTRAN III asks `NUMBER OF PAGES: `; nd500x does too now.
+
+## 7. What is built
+
+ndmonlib 019bc21 (`include/ndmon/mon_command_line.h`; what stops by name: its BUGS.md M57) and the nd500x shell, test
+`shell_commands` (11 of 12 checks failed with the old shell). Measured:
+`measurements/sintran-command-lines-2026-12-02.md`.
+
+In nd500x ndmonlib carries out CREATE-FILE, DELETE-FILE, RENAME-FILE, LIST-FILES, COPY-FILE, LIST-USERS, CREATE-USER,
+HELP, SET- and GET-TERMINAL-TYPE, TERMINAL-MODE, CC, DATCL, WHO-IS-ON, ENTER, LOGOUT, CHANGE-PASSWORD and
+CLEAR-PASSWORD. nd500x's own: LOGIN, EXIT, RECOVER-DOMAIN, TYPE, EDIT, MODE, SHELL-DUMPS, SHELL-DUMP, SHELL-PARITY and, new,
+SHELL-TERMINAL-TYPES (the list of the VTM file that SET-TERMINAL-TYPE without a type printed; SINTRAN III asks there). HELP
+prints SINTRAN III's list and then the shell's own commands. Another SINTRAN III command is not carried out, by name.
+
+Not built: MODE (nd500x's own stays), TIME-USED, output files.
+
+## 8. The change in nd100x (for its session)
+
+1. Pin `external/ndmonlib` to 019bc21 or later and rebuild all (MonSession has three more fields).
+2. The command loop of `src/frontend/nd100x/nd100x_shell.c`: with ndmonlib on, give the line to
+   `mon_command_begin(line, own_names, n, &step)` with the shell's console set (`mon_file_table_set_console`, set back
+   after). Own names: RUN-PROGRAM, SHOW-REGISTERS, RADIX, SHELL-DUMPS, SHELL-DUMP, SHELL-PARITY, EXIT; none may fit a
+   SINTRAN III command (`mon_command_own_clash`). The pattern is `run_command_line` and `dispatch` in nd500x
+   `src/frontend/nd500x/nd500x_shell.c`:
+   - ASK: print `step.prompt`, read a line (no echo when `step.secret`), `mon_command_answer`; at the end of the input
+     `mon_command_cancel`.
+   - CHECK: `mon_command_password_work(step.job)`, then `mon_command_answer(NULL, &step)`.
+   - HOST: the own command `step.own_index`. NO_ROW: not carried out, by name; RECOVER starts the :PROG by name.
+   - NOT_SUPPORTED: not carried out, with `step.why`. AMBIGUOUS: the own list only. NO_SUCH: the program name, as today.
+   - DONE with LOGOUT: the session's log-out, as nd100x does today; on a telnet line the log-in (`mon_login_*`) is unchanged.
+3. LIST-FILES becomes SINTRAN III's, the old list gets no new name (owner). SET- and GET-TERMINAL-TYPE and HELP come from the list;
+   the own commands are printed after HELP, and the VTM list as SHELL-TERMINAL-TYPES, as nd500x does.
+   `src/ndmon/nd100x_ndmon.c`'s cut of the terminal type's parameters goes with it. Documents to change: section 4.3.
+4. Without ndmonlib (no user, `--shell` with it off) the shell's own commands stay as they are: what LIST-FILES does there is not
+   decided.
+5. Tests first: `LIST-FILES ,TERMINAL` and `LIST-FILES :PROG,TERMINAL` print SINTRAN III's lines; `LIST` and `EX` (also
+   SINTRAN III's) follow section 4.3; a question answered by the next input line; `CREATE-FILE A:DATA,0`; a telnet line's log-in and
+   log-out unchanged. Fits `tests/test_shell.c:703`, which tests the old list.

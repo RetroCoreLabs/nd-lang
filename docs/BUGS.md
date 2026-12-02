@@ -5942,7 +5942,7 @@ Measured on lane 2: an ND-100 program (`docs/measurements/log-in-out-2026-12-02.
 fault: `docs/measurements/many-cpus-2026-12-02.md`) leave their reservations with the terminal until the log-out; the same
 terminal may reserve again. ndmonlib 6747d77, 05b804a. `mon_session_end` (5991e81) gives back what one session holds when
 its console goes; it is not a log-out. 104B waited on the thread that makes every monitor call; it waits on the program's
-thread now (4db1211). Waiting for the owner's YAML round: the notes for 104B, 122B and 123B (ndmonlib BUGS.md M52, M53).
+thread now (4db1211). The notes for 104B, 122B and 123B are in the YAML (NDInsight 9032680a).
 
 ## P26 - nd500x: a closed terminal does not end the session (FIXED 2026-12-02)
 
@@ -5965,3 +5965,10 @@ A real ND-100 (0.5275 MIPS) takes 288 ms for them. Older than the many-CPU steps
 (10 of 80 runs, 4 at a time; 1,172,996 instructions, as on 2 December). With it, `--rtc=ticks` 0 of 16 and `--throttle` 0 of 16 fail.
 Not fixed: the wall clock is the chosen default (nd100x e3e93ee), and a longer limit or a retry would only hide it. The owner's
 choice: what a stand-alone program gets (ticks, or a throttled CPU). Also nd100x BUGS.md I2.
+
+## P28 - nd500x: a :DOM that is a FIFO hung the shell; the services pointer raced (FIXED 2026-12-02)
+
+The loader opened NAME.DOM with `fopen`, which waits for the other end of a FIFO (test `old_domain` hung, killed by its alarm). It uses
+ndmonlib's `mon_host_open` now. `nd500_run_machine_start` wrote the process-wide services pointer at every start while other
+programs read it (ThreadSanitizer reported it with two starts, test `run_many_starts`): written only when it differs, atomic.
+Two races of the telnet line, found by the sanitizer run, are fixed too. nd500x 8bad48e.
