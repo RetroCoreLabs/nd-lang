@@ -1627,3 +1627,16 @@ after a stop by name, with the keys not read; a `--script` file goes on. Two PLA
 one run, no diagnostics. Files that a program stopped by name left open are not closed (inference from the code:
 0B closes them, the stop does not). tools/moncall/run-nd100.sh reads the program's output up to the prompt now:
 18 of 18 probes equal (all 18 differed by the prompt lines with the old script).
+
+## 26. Round of 2026-12-02: what PLANC-100-B-I01 does when it is started by name
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x, user SYSTEM, a private copy of ND5000.IMG), the undamaged file (MD5
+b5cd8969289f7c54a7027f5f5819888a), nd100x's debugger: breakpoints at 000045B (27B) and 000303B (323B) and the
+trace ring. Stops in order: 000045B, 000303B, 000045B, 000303B, 000045B: the program goes round. The way back, read
+from the ring: the copy loop 000311B to 000320B ends, `EXIT` at 000312B, `JMP I *-55` at 000057B, which goes through word
+000002B, then `JMP 12` at 000000B, the start, and 34B and 33B again. Word 000002B is the main program address: 000000B
+in B, 002075B in A (read from the two files; the code of 000000B to 000057B is otherwise the same, words 6 to 11B too
+differ). So B has no main program. In the shell the same: 27B, 323B, 27B, 323B with no end (`ND100X_MON_TRACE`).
+
+It is so in the file, so older than any script. B is the second segment of the reentrant PLANC-100-I01 (section 24), and
+is started by nobody. Why ESCAPE was answered in two of four runs is not known.

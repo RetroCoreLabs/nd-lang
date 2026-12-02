@@ -501,7 +501,7 @@ Four runs. In each the program printed nothing in the time waited (45 s in three
 minutes in the first). ESCAPE afterwards gave no answer in the first two runs and
 `USER BREAK AT     304B` with the `@` prompt in the next two (the transcript above is one of
 those). What makes the difference
-is not known. `PLANC-100-A-I01` does not need the file for the hello program.
+is not known. Why it prints nothing: it has no main program (`docs/BUGS.md` P29). `PLANC-100-A-I01` does not need the file for the hello program.
 
 ## 7. Not run
 

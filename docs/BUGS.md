@@ -5972,3 +5972,12 @@ The loader opened NAME.DOM with `fopen`, which waits for the other end of a FIFO
 ndmonlib's `mon_host_open` now. `nd500_run_machine_start` wrote the process-wide services pointer at every start while other
 programs read it (ThreadSanitizer reported it with two starts, test `run_many_starts`): written only when it differs, atomic.
 Two races of the telnet line, found by the sanitizer run, are fixed too. nd500x 8bad48e.
+
+## P29 - The image holds PLANC-100-I01 as two files that are started by name; its second segment is not a program (OPEN, 2026-12-02)
+
+`tools/image/verify-nd-planc-img.sh` step 9 starts `PLANC-100-B-I01`, which has no main program (word 2 is 0): it goes
+round its start code and prints nothing, so the step fails on every image with the I01 files. Not a fault of nd100x or
+ndtool, and not new (`docs/image/verification.md`). Measured: `docs/measurements/nd100-compilers-shell-2026-11-30.md`
+section 26. To do: `make-nd-planc-img.sh` installs the pair as the disk's own lines do (DUMP-PROGRAM-REENTRANT,
+LOAD-REENTRANT-SEGMENT, as `tools/image/lane2-planc100-i.sh`), and step 9 starts PLANC-100-I01.
+
