@@ -5646,7 +5646,7 @@ fields (`is_typed`, `line_gone`) with NULL: a missing initializer broke the buil
 under nd500x 914bc63: the same `.out` as before (`0` and an empty line), so what PLANC-LIB's
 `INPUT` prints after 316B is the same as after error 3 for these two.
 
-## P15 - COBOL-85-K01: no prompt on lane 2, ILLEGAL PARAMETER on COMPILE on lane 1 (OPEN, found 2026-12-01)
+## P15 - COBOL-85-K01: no prompt on lane 2, ILLEGAL PARAMETER on COMPILE on lane 1 (FIXED 2026-12-02)
 
 COBOL-85-K01 installed on a lane-2 pack with ND's COPY-DOMAIN way (nd100x
 `tools/installs/cobol-85-k01/install.py`, pack kept as `~/lane2-packs/cobol500/COBOL500.IMG`):
@@ -5700,3 +5700,27 @@ T. Every MON answer COBOL gets for the input file is now the same on both lanes 
 still differ were put in lane 1's answer for an experiment and changed nothing), and so are the 49
 bytes of the segment. The cause is not found; next step a trace of the COBOL run-time's READ on both
 CPUs. There is no gate or ctest for the ND-500 probes (PLANC or COBOL) to add CIO1 to.
+**Closed 2026-12-02** (Claude): the READ difference was an nd500x CPU fault, and lane 2 was the
+wrong lane. An instruction trace of CIO1 on both CPUs (nd500x `--trace-file`; on nd100x's ND-5000 the
+same trace, switched on at CIO1's first instruction by a gate that was not kept) ran the same
+instructions up to `by sloca b.210B,$12B` at 0x08001EE5: the run-time looks for LF in the record it
+has just read from the file's segment page. On lane 1 the page was in memory: I1 = 1, Z = 1 (LF found
+after the CR). On lane 2 the page was not in memory: the SLOCA page-faulted on its first byte, the
+loop went on over 49 failed reads and stored I1 = 49, and the restart after the page-in started at
+the end and found no LF, so the whole file became one record. ND-05.009.4 section 4 (trap timing
+"During", page fault): an instruction with one destination operand has not stored a result when it
+traps; SLOCA's one result is I1. Fixed in nd500x f8353a1 (SLOCA stores nothing on a faulted read,
+test `string_abort`, 3 checks fail without it); nd100x a2922d8 carries it; RetroCore's SLOCA got the
+same guard (its default `UnwindOnAbortedAccess` already stopped there). Now CIO1 gives `RECORDS 0004`
+on both lanes, output and CIO1-D:DATA equal; `CIO1.out` made again with `LANE2_EXPECTED=1`. The other
+string instructions with the same missing guard are P16.
+
+## P16 - nd500x: SSKIP, SSCAN, SSPAN, SSPAR, SCHPAR, SCOPA, SCOPT, SMOVN and SFILLN go on after a page fault inside their loop (OPEN, found 2026-12-02)
+
+Found while fixing P15 (by reading the code, not by a failing program). These string instructions
+test for a faulted access before their loop but not inside it: a page fault on an element read or
+write lets the loop run on over failed accesses and store I1/I2 at the end of the string, so the
+restart after the page-in does nothing or the wrong thing. SLOCA had this (P15); SMOVE, SFILL,
+SMATCH and SCOTR were fixed in nd500x f482a60; SMVTR and SMVTU stop inside the loop. The fix is the
+same guard in each loop, with a case in nd500x `test/test_string_abort.c` that fails first. Not done
+in the P15 session (time).

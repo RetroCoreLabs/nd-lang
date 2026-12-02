@@ -6,12 +6,12 @@ OPEN OUTPUT 00
 WRITE 00
 CLOSE 00
 OPEN INPUT 00
-[
-FIRST LINE
-SECONDTHIRD BEFORE
-FOURTH] 00
+[                                        ] 00
+[FIRST LINE                              ] 00
+[SECONDTHIRD BEFORE                      ] 00
+[FOURTH BEFORE                           ] 00
 END 10
-RECORDS 0001
+RECORDS 0004
 ** COBOL Runtime Error in line 49: I-O error; Status: 46
 ** File name:    CIO1-D:DATA
 

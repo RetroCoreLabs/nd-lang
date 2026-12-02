@@ -119,3 +119,8 @@ still differ were shown not to matter), and the segment page holds the same 49 b
 after them are 0 in COBOL's buffer). Where the difference comes from is not found: it is not in a
 MON answer that was looked at. Not looked at: the ND-500 code of the COBOL run-time's READ and the
 bytes it sees in the segment on lane 2 (a trace of both CPUs). BUGS.md P15 stays open for it.
+
+Found later the same day (BUGS.md P15, closed): the run-time looks for LF with SLOCA in the segment
+page; on lane 2 that page was not in memory, and nd500x's SLOCA (the ND-5000 of nd100x runs the same
+CPU code) stored I1 at the end of the record on the page fault, so the restart found no LF. Fixed in
+nd500x f8353a1; both lanes now give RECORDS 0004.
