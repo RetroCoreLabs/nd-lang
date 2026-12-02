@@ -33,9 +33,11 @@ The rest of the floppy: `EXAMPLE:C` (227 bytes, 07bc0886390790c004c7f5d0acaa355b
 `docs/measurements/stdio-fs-2026-12-01.md` sections 5 and 6); `NC-A06:DOM` (333,041,
 fef972e52da476cc3ebfc7904056ee2e, 1990-11-21, the same bytes as the compiler in use).
 
-On the floppy every file has even parity and LF line ends (no CR). The files here are those bytes
-with bit 7 cleared and nothing else changed: same lines, same LF. Put on a SINTRAN pack, either
-copy the floppy file byte for byte or give these files even parity again.
+On the floppy every file has even parity and CR LF line ends (the CR is 215B with parity, 8D hex;
+STDIO:H has 85 CR and 85 LF, read from the raw image bytes and from the extracted file, 2026-12-02).
+The files here are those lines with bit 7 cleared; git keeps them with LF, so a checkout may have LF
+or CR LF. Put on a SINTRAN pack, either copy the floppy file byte for byte or give these files CR LF
+and even parity again.
 
 ## Using them with NC-A06
 

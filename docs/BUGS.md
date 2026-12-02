@@ -5817,7 +5817,27 @@ current source/destination address, direction), whether I1/I2 move before the tr
 reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
 shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
 
-## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (OPEN, found 2026-12-02; cause not found)
+## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (FIXED 2026-12-02)
+
+**Fixed 2026-12-02:** nd500x c0c37ed. Lane 2 was wrong. The first difference between a
+lane-1 trace and lane-2 PC dumps: CAT (CAT-CAT5-B06) stores the identifier 0020020E with
+`w1 =: r2.1B` at P=0800C751, r2=7FC, so the four bytes are 7FD to 800, over a 2 KB page edge; both
+lanes store it, and lane 2's memory, translated byte by byte, still holds it at P=080035DA. The
+call there, `call $08004DC3` with the operand `IND(b.35B)` (the pointer at 7FD), then works with
+002002F0: the last byte of the pointer came from the physical page after the first one. The hash
+lookup with it finds nothing (bucket 70 hex instead of 0E), so CAT says the identifier is undeclared.
+`compute_effective_address` read the pointer with `mmu_read32`, which translated only the first
+byte. Lane 1 has the same code; its pages are physically contiguous (inference), so it read the
+right byte.
+
+Now `mmu_read16/32` and `mmu_write16/32` split at the page edge, and a trap vector entry, the words of
+monitor calls and the debugger's word read do the same; a 16, 32 or 64-bit write whose second page is
+missing stores nothing (ND-05.009.4 6.5.4). The non-crossing path is unchanged. Tests:
+test_page_straddle, 18 of 36 checks failed before, 36 pass; ctest 71 of 71. RetroCore's ND-500 CPU
+already split its accesses; its partial store is corrected with a test (11 of 11 cases failed before).
+With CR LF sources, PC, FS, EXAMPLE, HW and NCD now compile on both lanes to byte-equal objects, twice
+on lane 2: `docs/measurements/stdio-fs-2026-12-01.md` section 8. The text below is what was known
+while it was open.
 
 **Withdrawn 2026-12-02:** the entry of commit 30eff5c2 ("the fault did not happen again", "byte-equal
 on both lanes") proved nothing. Its sources had bare LF line ends. With them NC-A06 prints `code

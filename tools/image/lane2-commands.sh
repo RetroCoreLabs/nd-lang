@@ -22,7 +22,8 @@
 #   ND_BASE_IMAGE  the pack            (default: ~/repos/nd100x/ND5000.IMG)
 #   NDTOOL         the ndtool binary   (default: ndtool)
 #   ND_WORK_USER   the work user       (default: LANE2)
-#   LANE2_FILES    files to put, space separated HOSTFILE=USER/NAME:TYPE, put as they are
+#   LANE2_FILES    files to put, space separated HOSTFILE=USER/NAME:TYPE, put as they are; a file of
+#                  type :C with a line that does not end in CR LF stops the run
 #   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
 #                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
 
@@ -61,6 +62,13 @@ else
         || die "ndtool could not add user $U: $(tail -1 "$OUT/useradd.log")"
 fi
 for spec in $LANE2_FILES; do
+    # NC-A06 takes a C source with bare LF line ends and, when it has a # line, writes an object
+    # with no program in it and "code generation : ok" (docs/measurements/stdio-fs-2026-12-01.md
+    # section 7). ND's own EXAMPLE:C has CR LF.
+    case "${spec#*=}" in
+        *:C) grep -q -v "$(printf '\r')\$" "${spec%%=*}" \
+                 && die "${spec%%=*}: a C source needs CR LF line ends (a line without CR was found)" ;;
+    esac
     "$NDTOOL" --put "${spec%%=*}" "${spec#*=}" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
         || die "ndtool could not put ${spec#*=}: $(tail -1 "$OUT/put.log")"
 done
