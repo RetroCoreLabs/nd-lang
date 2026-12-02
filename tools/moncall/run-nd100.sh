@@ -14,10 +14,11 @@
 # shows as "Skipped" - not as passed (the rule of src/ndlink/tests/e2e_nd500.c).
 #
 # What the program printed: the console text nd100x writes after its line "Starting at ... -
-# handing control to the ND-100..." and the blank line after it, up to its line "Number of
-# instructions run". As in run-host.sh, every carriage return is taken out and one line feed is
-# added at the end (the golden ends with the line end SINTRAN's command processor writes after
-# the program). Nothing else is changed. Why the run stopped (nd100x prints "[STOP] ..." on
+# handing control to the ND-100..." and the blank line after it, up to the shell's next prompt
+# "@ " (an nd100x that ends with the program: its line "Number of instructions run"). As in
+# run-host.sh, every carriage return is taken out and one line feed is added at the
+# end (the golden ends with the line end SINTRAN's command processor writes after the program).
+# Nothing else is changed. Why the run stopped (nd100x prints "[STOP] ..." on
 # stderr: a call with no ND-100 calling form, or MON 0B) is kept in WORK_DIR/M<n>.stderr.
 #
 # A probe without a golden FAILS. Exit status: 0 all equal, 1 at least one not, 77 not run.
@@ -55,8 +56,8 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     if ! "$MAC" -b "$root/$name.BPUN" -e START "$src" > "$WORK/$name.mac.log" 2>&1; then
         echo "FAIL $name: our MAC did not assemble it:"; cat "$WORK/$name.mac.log"; fail=1; continue
     fi
-    # The shell reads its commands from stdin; nd100x ends when the program stops. The files
-    # root is the probe's own folder (ndmonlib's SINTRAN root; the program runs as SYSTEM).
+    # The shell reads its commands from stdin; when the program has ended it is
+    # back at its prompt, reads the end of stdin and ends. The files root is the probe's own folder (ndmonlib's SINTRAN root; the program runs as SYSTEM).
     ( cd "$root" && printf 'RUN-PROGRAM %s\n' "$name" |
         timeout 120 "$ND100X" --shell --nd100-root="$root" --no-boot-status \
         > "$WORK/$name.stdout" 2> "$WORK/$name.stderr" )
@@ -70,7 +71,7 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     awk '
         /handing control to the ND-100\.\.\.$/ { on = 1; skip = 1; next }
         on && skip { skip = 0; if ($0 == "") next }
-        /^Number of instructions run:/ { on = 0 }
+        /^@ / || /^Number of instructions run:/ { on = 0 }
         on { print }
     ' "$WORK/$name.stdout" | tr -d '\r' > "$WORK/$name.out"
     echo >> "$WORK/$name.out"

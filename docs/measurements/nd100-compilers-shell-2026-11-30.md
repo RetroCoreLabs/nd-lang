@@ -1604,3 +1604,27 @@ that nd100x (ctest 115 of 115) the nine sources compile and the nine LIST and ni
 to lane 2 (`cmp`). PLANC-100-B-I01 is not loaded; a compile that asks for a segment with 322B stops by name,
 as does 323B with a segment other than 0 (M45). HELP, LIST ON, DEBUG-MODE ON and six more sources (EK100,
 EM00, EO1, HN5, PE2, LVM) also ran in the shell without 322B; those were not compared with lane 2.
+
+## 25. Round of 2026-12-02: a second program in one run of the nd100x shell; lines typed ahead
+
+A scripted run (commands on standard input) with two programs started only the first, with any program: nd100x
+left its shell for good when a program was started and ended with it (nd100x 763a4f4, 2026-07-23; it never
+worked later). Not from 0342132, 772fd42 or fa871e5, not the program, not the script.
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x, user SYSTEM; lane2-nd100.sh with RUN_ARGS=$'\rDATCL\rTIME-USED', so the
+three lines come at once):
+
+| Program | Typed | After it |
+|---|---|---|
+| TWOA: counts, writes A, 0B | PTWOA, DATCL, TIME-USED | `A`, `@DATCL` and the date, `@TIME-USED` and the times |
+| TWOB: reads one byte with 1B, writes it, 0B | the same | `DD`, `@ATCL`: NO SUCH FILE NAME, then `@TIME-USED` runs |
+| TWOD: loops; DATCL typed, then ESCAPE | | `USER BREAK AT 0B`, `@`; DATCL is not run |
+
+So the lines typed ahead stay in the terminal's input buffer, a program reads them as its own input, what it
+leaves is the next command. Not measured: what stays after a program that SINTRAN III stopped by an error.
+
+In the shell since nd100x b1af591 (test shell_two_programs, 5 of 5 failed before): back at the prompt after 0B and
+after a stop by name, with the keys not read; a `--script` file goes on. Two PLANC-100-A-I01 compiles (LS, PQ1) in
+one run, no diagnostics. Files that a program stopped by name left open are not closed (inference from the code:
+0B closes them, the stop does not). tools/moncall/run-nd100.sh reads the program's output up to the prompt now:
+18 of 18 probes equal (all 18 differed by the prompt lines with the old script).

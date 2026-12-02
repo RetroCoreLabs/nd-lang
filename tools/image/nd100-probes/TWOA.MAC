@@ -1,0 +1,17 @@
+% TWOA - ND-100 probe: counts some seconds, writes A with 2B, 0B; started with lines typed ahead
+START,  SAA     -100
+        STA     C1
+L1,     SAA     0
+        STA     C2
+L2,     MIN     C2
+        JMP     L2
+        MIN     C1
+        JMP     L1
+        SAT     1
+        SAA     101
+        MON     2
+        JMP     *+1
+        MON     0
+C1,     0
+C2,     0
+)FILL

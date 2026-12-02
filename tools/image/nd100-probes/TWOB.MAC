@@ -1,0 +1,9 @@
+% TWOB - ND-100 probe: reads one byte with 1B, writes it, 0B; started with lines typed ahead
+START,  SAT     1
+        MON     1
+        JMP     *+1
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
+)FILL
