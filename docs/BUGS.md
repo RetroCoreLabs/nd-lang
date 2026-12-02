@@ -5995,3 +5995,9 @@ three functions, or make them the domain call of the manual and call them.
 
 A pause cleared `run_flag`; the run loop took that for the program's end. `nd500_dbg_pause` now asks the loop to stop, and the loop calls
 `debugger_stop` as at a breakpoint. nd500x a6e0c24, test `run_many_dap_pause` (3 of 6 checks failed first).
+
+## P32 - nd500x: two machine starts at once wrote the process-wide trap store (FIXED 2026-12-02)
+
+`nd500_run_machine_start` reset its CPU with no trap store bound, so the reset cleared `g_trap_state` - of every program
+that uses the default store - and two starts on two threads raced (ThreadSanitizer, `run_many_starts`, one run of several). It binds the
+CPU's own store around the reset now. nd500x, with ndmonlib 3d7c4d9; check "a machine start leaves the thread's other trap store alone" failed first.

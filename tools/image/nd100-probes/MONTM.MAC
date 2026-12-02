@@ -1,0 +1,131 @@
+% MONTM - ND-100 probe: 41B and 263B of terminal numbers, run at terminals 1 and 39 (47B).
+% For each device 0 2 11B 44B 46B 47B 61B 777B 1040B 1400B: the device, 41B (N/S, A), 263B input part (N/S, A, D, T).
+START,  LDA     KTAB
+        STA     TP
+LOOP,   JPL I   KNL
+        LDA I   TP
+        STA     DEV
+        SUB     KEND
+        JAZ     DONE
+        LDA     DEV
+        JPL     P1
+        LDT     DEV
+        LDA     KBUF
+        MON     41
+        JMP     N41
+        STA     RA
+        SAA     123
+        JMP     S41
+N41,    STA     RA
+        SAA     116
+S41,    JPL     SHOW
+        LDT     DEV
+        SAA     0
+        MON     263
+        JMP     N26
+        STT     RT
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     S26
+N26,    STT     RT
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+S26,    JPL     SHOW
+        LDA     RD
+        JPL     P1
+        LDA     RT
+        JPL     P1
+        MIN     TP
+        JMP     LOOP
+DONE,   MON     0
+SHOW,   STA     NS
+        COPY    SL DA
+        STA     SRT
+        LDA     NS
+        JPL I   KOUT
+        LDA     RA
+        JPL     P1
+        JMP I   SRT
+P1,     STA     PX
+        COPY    SL DA
+        STA     PRT
+        LDA     PX
+        JPL I   KPOCT
+        JPL I   KSPC
+        JMP I   PRT
+KNL,    NL
+KOUT,   OUT
+KSPC,   SPC
+KPOCT,  POCT
+KTAB,   TAB
+KEND,   77777
+KBUF,   BUF
+TP,     0
+DEV,    0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+PX,     0
+SRT,    0
+PRT,    0
+TAB,    0
+        2
+        11
+        44
+        46
+        47
+        61
+        777
+        1040
+        1400
+        77777
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    *+50/
+)FILL
