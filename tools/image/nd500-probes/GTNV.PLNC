@@ -1,0 +1,79 @@
+MODULE mGTNV
+% 511B (DVIO) of device numbers, run at the console and at terminal 39 (47B). The Monitor Call Package refuses 511B
+% with -2, so dvio is an imported STANDARD routine: DEFINE-ENTRY DVIO 37000000511B P before LOAD. Writes "ABCD", reads
+% at most 3 bytes with break strategy 1 and echo strategy 1. One line per call: device, N, W1 after the call (the K flag is
+% not seen by a direct call), the returned
+% count (123456B before the call), the input word (octal, .... before the call). Devices: 11B 777B 44B 47B (44B again
+% at 47B) 1040B 100B, last the own number of 143B and 1, which wait for two lines.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE) : dvio)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : dv(0:7)
+INTEGER : mr, mec, nr, vd, own, k, j, n4, m3, b1, z0, o1, o2, o3, w1
+INTEGER : ib, tx
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : rep
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O13',w1)
+  OUTPUT(1,'O12',nr)
+  OUTPUT(1,'O13',ib)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : c511(d)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep
+  ENDON
+  d =: vd
+  0 =: mr
+  0 =: mec
+  0 =: w1
+  123456B =: nr
+  774778414 =: ib
+  dvio(vd, n4, tx, ib, b1, b1, z0, z0, z0, z0, z0, z0, z0, z0, m3, nr) =: w1
+  rep
+ENDROUTINE
+ROUTINE VOID,VOID : c143
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  MONITOR_CALL(143B, o1, own, o3, o2)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+1 =: b1
+4 =: n4
+3 =: m3
+1094861636 =: tx
+c143
+11B =: dv(0)
+777B =: dv(1)
+44B =: dv(2)
+47B =: dv(3)
+1040B =: dv(4)
+100B =: dv(5)
+own =: dv(6)
+1 =: dv(7)
+IF own = 47B THEN
+  44B =: dv(3)
+ENDIF
+FOR k IN 0:7 DO
+  c511(dv(k))
+ENDFOR
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

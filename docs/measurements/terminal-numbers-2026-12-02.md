@@ -89,8 +89,52 @@ So 1 is the console's number in these calls, not the own terminal, and a termina
 `TERMINAL-STATUS 880`, interval 3: the heading `LOG.NO  USER  MODE  CPU-MIN OUT OF  LAST COMMAND` every three seconds and no line under it. For 1 and
 39 the same heading with the line of the user (`1 LANE2 COMMAND`, `39 LANE2 COMMAND ... ABC`). So 880 is a terminal nobody uses.
 
-## 7. Not measured
+## 7. Reservations, types and the remaining calls (probes GTNS, GTNU, GTNV, GTNX, MONTW)
 
-162B and 504B of another terminal from an ND-100 program; 17B, 336B and 511B of the own number; 511B of another terminal; 66B, 313B, 45B of a
-TAD; 263B IOFlag 1 of another terminal from an ND-100 program; 41B of 0 and 2 from an ND-500 program; the output part of a terminal's
-reservation; device 1 at terminal 39 in 45B and 263B; 1042B to 1052B in 263B.
+Private copies of `ND5000.IMG`; terminals 5 to 11 enabled in the machine, user LANE2 at the console and at terminal 39 (telnet), user SYSTEM
+at the console where it says so. `nd500-probes/GTNS.PLNC`, `GTNU.PLNC`, `GTNV.PLNC`, `GTNX.PLNC` (PLANC-500 G00, ND Linker B01);
+`nd100-probes/MONTW.MAC`. Octal.
+
+**140B, ND-500 program** (GTNS; GTNU: every number 0 to 1535, both parts). The status is in W1 (PLANC's third parameter), normal return, 16 bits:
+
+| Device | Status |
+|---|---|
+| nobody has it: 3, 7, 17, 44, 61, 1040, 1400 | 0 |
+| 1 (parts 0 to 3 and -1) and 2, a user at the console | 23337 (BAK01) |
+| 47, a user at terminal 39 | 23365 (BAK02) |
+| 0, 5, 11, 100, 777, 177777 | 177777 |
+| 61 after the program's own 122B, that part only, until the 123B | the own program |
+| -1, 200001 | R 174 |
+
+122B of the output part of 1 from terminal 39: -1; of 47: 0; 123B of either: normal return, 140B as before. GTNU equals the list 122B gave
+(MC28, MC32) but for parts a program of the system has: 190 input, 670 both parts and 671 input (14567, 30505, RT programs), 646 both (23337 while
+the probe ran at the console).
+
+**41B, ND-500 program**: R 132 for 0, 5 (and 11, 777); R 133 for 2, 3, 7, 17, 1042, 1400, 1; the buffer is not written.
+
+**17B**: ND-500 (GTNS, GTNX): 0, 1 and the own number set the own type; a device or a type of more than 16 bits (-1, 200000): R 174; type 177777 is kept,
+16B gives 177777. Every other device by LANE2: R 1003. By SYSTEM: 44 is set, 16B gives it back; 11 and 777 R 1003. ND-100 (MONTW): by LANE2 25B for 2, 11,
+44, 46, 61, 100, 777, 1040 and for a used terminal; by SYSTEM the skip for every terminal, used or not, 33B for 2, 11, 777, 2 for 100. `GET-TERMINAL-TYPE
+36` then gave 7; `SET-TERMINAL-TYPE 36,53` and `39,53` by SYSTEM: an empty line, and GET gives 53.
+
+**263B**: 1042 to 1052: 1, 1005 on the machine with terminals 5 to 11; 1051 and 1052 R 33 on one with 5 to 9 (1052 there 41B R 132, 140B 177777, 45B R 2,
+16B R 1003): the numbers above 1040B are there when the machine has the terminals. A TAD (1400) both IOFlags: 2, 5. Device 1 IOFlag 1: 45 at the console, 5
+at terminal 39. ND-100 IOFlag 1 and 2: another terminal 1, 5 (1005); 2: 1, 45 at both terminals; 11, 777, 0: 33B; an open file 7, 0.
+
+**45B** of a TAD: 114060, 3, the number; of 1042, 1045, 1052: 114044, 3.
+
+**162B ND-100**: another terminal: 140005 in A, nothing printed; 11, 777, 0, 100: 140002; the own number: printed, 0; 2: printed at the console, 140005 at terminal 39.
+
+**13B ND-100**: the own number (terminal 39): skip, A 40; another terminal: 5; 2, 11, 777, 0, 100: 2. **52B ND-100**: A 0 for every terminal, 174 for 0, 2, 11, 777, 2 for 100.
+**36B, 307B ND-100**: A 0 for 1 and 2 at the console and for the own number at terminal 39, else 177777.
+
+**ND-500 (GTNX)**, console / terminal 39: 36B and 307B of 1 and of 2: N / R 1003; of 44 R 1003. 13B of 1 N, of 2 R 2, of 44 R 5. 52B of 1 and of 44 N, of 2 R 1003. 162B, 504B
+and 2B of 2: N at both; the bytes came out at the console.
+
+**511B** (GTNV; MONITOR_CALL refuses it with -2 and never makes it, so the probe is linked with DEFINE-ENTRY): 11, 777, 44, 47, 1040, 100: W1 1013, nothing printed,
+the count and the input area as they were; the own number and 1: ABCD printed, three bytes read, W1 0. A direct call does not see the K flag.
+
+## 8. Not measured
+
+66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what 52B and No Wait change at
+another terminal or on 2; 122B and 140B above 1535; 263B of 2 from an ND-500 program.

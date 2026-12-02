@@ -1,0 +1,244 @@
+MODULE mGTNS
+% Device numbers from an ND-500 program, run at the console and at terminal 39 (47B). First 143B (its OutputDev).
+% One line per call: device, flag, call, N or R, ERRCODE, two outputs (octal, 123456B before the call).
+% 140B with parts 0 and 1 of 0 1 2 3 5 7 11B 17B 44B 47B 100B 777B 1040B 1400B; 122B (no waiting) and 123B of 61B and
+% of the output part of 1 and 47B, with 140B between; 41B of 0 2 3 5 7 17B 1042B (words 0, 1 of the buffer);
+% 45B and 263B (parts 0 and 1) of 1 and 47B, 263B of 1042B 1052B; 17B and 16B; 263B of 1043B to 1051B; 41B, 45B and 263B of a TAD (1400B).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : dv(0:13)
+INTEGER ARRAY : ob(0:31)
+INTEGER : mr, mec, o1, o2, o3, vd, vf, own, k, n1, z0
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : cl
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  123456B =: o2
+  123456B =: o3
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  OUTPUT(1,'O4',vf)
+  OUTPUT(1,'I6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+  OUTPUT(1,'O12',o2)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c140(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(140)
+  ENDON
+  d =: vd
+  f =: vf
+  cl
+  MONITOR_CALL(140B, vd, vf, o1)
+  rep(140)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c122(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(122)
+  ENDON
+  d =: vd
+  f =: vf
+  cl
+  MONITOR_CALL(122B, vd, vf, n1, o1)
+  rep(122)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c123(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(123)
+  ENDON
+  d =: vd
+  f =: vf
+  cl
+  MONITOR_CALL(123B, vd, vf)
+  rep(123)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : c41(d)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    ob(0) =: o1
+    ob(1) =: o2
+    rep(41)
+  ENDON
+  d =: vd
+  0 =: vf
+  cl
+  123456B =: ob(0)
+  123456B =: ob(1)
+  MONITOR_CALL(41B, vd, ob(0))
+  ob(0) =: o1
+  ob(1) =: o2
+  rep(41)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : c45(d)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(45)
+  ENDON
+  d =: vd
+  0 =: vf
+  cl
+  MONITOR_CALL(45B, vd, o1, o2, o3)
+  rep(45)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c263(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(263)
+  ENDON
+  d =: vd
+  f =: vf
+  cl
+  MONITOR_CALL(263B, vd, vf, o1, ob(0))
+  ob(0) =: o2
+  rep(263)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : c16(d)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(16)
+  ENDON
+  d =: vd
+  0 =: vf
+  cl
+  MONITOR_CALL(16B, vd, o1)
+  rep(16)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c17(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(17)
+  ENDON
+  d =: vd
+  f =: vf
+  cl
+  MONITOR_CALL(17B, vd, vf)
+  rep(17)
+ENDROUTINE
+ROUTINE VOID,VOID : c143
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  cl
+  MONITOR_CALL(143B, o1, own, o3, o2)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+1 =: n1
+c143
+own =: vd
+0 =: vf
+rep(143)
+0 =: dv(0)
+1 =: dv(1)
+2 =: dv(2)
+3 =: dv(3)
+5 =: dv(4)
+7 =: dv(5)
+11B =: dv(6)
+17B =: dv(7)
+44B =: dv(8)
+47B =: dv(9)
+100B =: dv(10)
+777B =: dv(11)
+1040B =: dv(12)
+1400B =: dv(13)
+FOR k IN 0:13 DO
+  c140(dv(k),0)
+  c140(dv(k),1)
+ENDFOR
+c140(1,2)
+c140(-1,0)
+c122(61B,0)
+c140(61B,0)
+c140(61B,1)
+c122(61B,1)
+c140(61B,1)
+c123(61B,0)
+c140(61B,0)
+c123(61B,1)
+c140(61B,1)
+c122(1,1)
+c122(47B,1)
+c123(1,1)
+c123(47B,1)
+c140(1,1)
+c140(47B,1)
+c41(0)
+c41(2)
+c41(3)
+c41(5)
+c41(7)
+c41(17B)
+c41(1042B)
+c45(1)
+c45(47B)
+c263(1,0)
+c263(1,1)
+c263(47B,0)
+c263(47B,1)
+c263(1042B,0)
+c263(1052B,0)
+c16(1)
+c17(own,36)
+c16(1)
+c16(own)
+c17(1,53)
+c16(own)
+c17(0,40)
+c16(own)
+c17(44B,7)
+c16(44B)
+c17(46B,0)
+c17(11B,7)
+c17(777B,7)
+c17(100B,7)
+c17(-1,7)
+c17(1,-1)
+c16(1)
+c17(1,177777B)
+c16(1)
+c17(1,200000B)
+c16(1)
+c17(1,0)
+c16(1)
+FOR k IN 1043B:1051B DO
+  c263(k,0)
+ENDFOR
+c41(1052B)
+c140(1052B,0)
+c45(1042B)
+c45(1052B)
+c45(1045B)
+c16(1052B)
+c41(1400B)
+c263(1400B,0)
+c263(1400B,1)
+c45(1400B)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

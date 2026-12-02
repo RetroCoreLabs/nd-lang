@@ -1,0 +1,115 @@
+MODULE mGTNX
+% 36B and 307B (input part, flag 0), 13B, 52B (mode 0), 162B and 504B (XY), 2B of devices 1 and 2 from an ND-500
+% program, run at the console and at terminal 39 (47B); then 17B of 44B and 11B with type 7 and of 44B with type 0, and
+% 16B of 44B, run by user LANE2 and by user SYSTEM. One line per call: device, call, N or R, ERRCODE, the output
+% (octal). Last 45B of 1400B and 1 (three outputs).
+INTEGER ARRAY : stack(0:4000)
+INTEGER : mr, mec, o1, o2, o3, vd, z0, n2, ch, ty
+BYTES : tx(0:1)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  OUTPUT(1,'I6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : doit(c,dn)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  dn =: vd
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  IF c = 36 THEN
+    MONITOR_CALL(36B, vd, z0, z0)
+  ENDIF
+  IF c = 307 THEN
+    MONITOR_CALL(307B, vd, z0, z0, o1)
+  ENDIF
+  IF c = 13 THEN
+    MONITOR_CALL(13B, vd)
+  ENDIF
+  IF c = 52 THEN
+    MONITOR_CALL(52B, vd, z0)
+  ENDIF
+  IF c = 162 THEN
+    MONITOR_CALL(162B, vd, tx, n2, o1)
+  ENDIF
+  IF c = 504 THEN
+    MONITOR_CALL(504B, vd, n2, tx)
+  ENDIF
+  IF c = 2 THEN
+    MONITOR_CALL(2B, vd, ch)
+  ENDIF
+  IF c = 17 THEN
+    MONITOR_CALL(17B, vd, ty)
+  ENDIF
+  IF c = 16 THEN
+    MONITOR_CALL(16B, vd, o1)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : one(c,dn)
+  doit(c,dn)
+  rep(c)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : tad(dn)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+    rep(45)
+  ENDON
+  dn =: vd
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  123456B =: o2
+  123456B =: o3
+  MONITOR_CALL(45B, vd, o1, o2, o3)
+  rep(45)
+  OUTPUT(1,'O12',o2)
+  OUTPUT(1,'O12',o3)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : dev(dn)
+  one(36,dn)
+  one(307,dn)
+  one(13,dn)
+  one(52,dn)
+  one(162,dn)
+  one(504,dn)
+  one(2,dn)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+2 =: n2
+42 =: ch
+88 =: tx(0)
+89 =: tx(1)
+dev(1)
+dev(2)
+dev(44B)
+7 =: ty
+one(17,44B)
+one(16,44B)
+one(17,11B)
+one(17,777B)
+0 =: ty
+one(17,44B)
+one(16,44B)
+tad(1400B)
+tad(1)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

@@ -30,13 +30,46 @@ ndmonlib `src/support/mon_command_line.c` (`mon_command_line.h`); test `command_
 | DATCL | - | The date line, with or without a parameter |
 | CC | - | An empty line |
 | TERMINAL-MODE N,N,N | - | An empty line |
-| TIME-USED | - | Two lines |
+| TIME-USED | - | Section 4 |
 | WHO-IS-ON X, WHO-IS-ON , | - | The parameter is passed over |
-| MODE | `INPUT FILE: `, `OUTPUT FILE: ` | Lines need `@`, spaces before and after it are allowed, blank lines too. A line without `@`: empty line, ILLEGAL COMMAND, ` *** BATCH JOB ABORTED ***`. A nested MODE works; a program reads the next lines; questions in a CR LF file read odd answers |
+| MODE | `INPUT FILE: `, `OUTPUT FILE: ` | Lines need `@`, spaces before and after it are allowed, blank lines too. A line without `@`: empty line, ILLEGAL COMMAND, ` *** BATCH JOB ABORTED ***`. A nested MODE works; a program reads the next lines; questions in a CR LF file read odd answers. Section 3 |
 
 Another user's file renamed, deleted or created by SYSTEM: NOT DIRECTORY ACCESS.
 
-## 3. Not built in ndmonlib
+## 3. MODE
 
-MODE (nd500x keeps its own), TIME-USED, an output file that is there or made new, a user with no name, `;2`.
+A second round (2026-12-02, private packs, user LANE2 at the console; files put with ndtool).
+
+- `INPUT FILE: ` then `OUTPUT FILE: `. Default types :MODE (M1 took M1:MODE) and :SYMB. No output file, `,,` or a space: the terminal; TERM is TERMINAL. A third
+  parameter is passed over. `MODE ,TERMINAL` waits for its lines from the terminal.
+- What is printed: CR LF; each line of the file as it stands and a CR, then CR LF, then what the command prints at the prompt (no `@` is added); at the end CR LF. To a file the
+  same, even parity: `\r\n@CC ONE-SYMB\r\r\n\r\n@DATCL\r\r\n 09.35.00     16 DECEMBER   1988\r\n@CC LAST\r\r\n\r\n\r\n` (M1, MO1).
+- A missing input or output file, and a refused output file (FILE ALREADY EXISTS, ILLEGAL CHARACTER IN PARAMETER, NOT WRITE ACCESS, NOT DIRECTORY ACCESS): empty line, the text,
+  empty line; nothing is run. An existing output file is overwritten; quotes make a new one.
+- A line without `@`: empty line, ILLEGAL COMMAND, ` *** BATCH JOB ABORTED ***`, empty line; the rest is not run. Blank lines are echoed and passed over, `@` alone gives an empty
+  line. ` @DATCL` and `   @DATCL` run; `@ DATCL` and `@  DATCL` (a space after the `@`) print an empty line and do not run; `@datcl` runs.
+- An error of a command (NO SUCH FILE NAME, AMBIGUOUS COMMAND, FILE ALREADY EXISTS, no such command) does not stop the job.
+- A nested MODE runs, its output to the terminal or a file of its own, and the outer job goes on after it; an abort inside (a line without `@`, N5; `MODE NOSUCH,TERMINAL` in N6) ends the outer job too.
+- Lines that end in LF only: the whole file is one line, nothing runs. CR only and CR LF both work; with CR LF a question reads the LF as its answer (CREATE-FILE: NOT DECIMAL
+  NUMBER, then the next line is a command line without `@`). A last line with no line end is echoed but not run (N8). An empty file: two line ends.
+- A program reads the next lines (BRF-LINKER-C01 took EXIT). At the end of the file inside a program (N4) the program ended and the prompt came.
+- LOGOUT inside logs the terminal out.
+
+nd500x's own MODE (its shell, unchanged): lines need no `@`, `%` and `/` begin comments, :MODE then :SYMB is tried, ten nested files, no
+output file, blank lines are skipped, a program reads the same lines, LF is taken as CR. Differences from SINTRAN III are all of the points above; which one the shells take is
+not decided (analysis-shell-commands.md section 7).
+
+## 4. TIME-USED and output files
+
+TIME-USED: an empty line, ` ND-100 CPU TIME USED IS    1 SECS`, with an ND-500 program run also ` ND-500 CPU TIME USED IS    3 SECS`, then ` TIME LOGGED ON IS    6 MINS   37 SECS` (no MINS part
+below one minute). A parameter is passed over. An ND-500 line is there only when the user has used it. Not built: ndmonlib keeps no CPU time of a user (114B gives elapsed time).
+
+Output files of LIST-FILES, LIST-USERS and HELP (even parity, the lines as at the terminal; HELP without the empty line after its list, which the terminal gets): `"NEW:SYMB"` and `"NEW"` (type :SYMB)
+make the file, an existing one is overwritten and cut (M1:MODE, the type given). Nothing found: an empty file. Refused, as at the terminal: a missing one NO SUCH FILE NAME; `"LF1:SYMB"` that is there
+FILE ALREADY EXISTS; `"(SYSTEM)LF5:SYMB"` NOT DIRECTORY ACCESS; `(SYSTEM)MON-CALL-NAMES-A:DATA` NOT WRITE ACCESS; `"LF_6"` ILLEGAL CHARACTER IN PARAMETER; LINE-PRINTER NO SUCH LOGICAL UNIT; `""` printed
+nothing. LIST-FILES makes the file before it looks at the file name (`"M1","NQ3:SYMB"`: ILLEGAL CHARACTER and an empty NQ3); LIST-USERS looks at the user first (`(X)`: no file).
+
+## 5. Not built in ndmonlib
+
+MODE (nd500x keeps its own), TIME-USED, a user with no name, `;2`, a peripheral as output file.
 ndmonlib BUGS.md M57 has the list of the cases that stop by name.

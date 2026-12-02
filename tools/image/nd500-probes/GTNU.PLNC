@@ -1,0 +1,66 @@
+MODULE mGTNU
+% 140B of every device number from 0 to 1535, input part and then output part. A line is printed when the answer is
+% not the one of the number before: part, device (decimal), N or R, ERRCODE, the output (octal). Last: part 2, 3 and -1
+% of device 1, and devices 177777B and 200001B, input part.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, o1, vd, vf, lr, le, lo, k
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : rep
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I4',vf)
+  OUTPUT(1,'I7',vd)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : c140(d,f)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  d =: vd
+  f =: vf
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  MONITOR_CALL(140B, vd, vf, o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : sweep(p)
+  -1 =: lr
+  FOR k IN 0:1535 DO
+    c140(k,p)
+    IF mr >< lr OR mec >< le OR o1 >< lo THEN
+      rep
+    ENDIF
+    mr =: lr
+    mec =: le
+    o1 =: lo
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: le
+0 =: lo
+sweep(0)
+sweep(1)
+c140(1,2)
+rep
+c140(1,3)
+rep
+c140(1,-1)
+rep
+c140(177777B,0)
+rep
+c140(200001B,0)
+rep
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

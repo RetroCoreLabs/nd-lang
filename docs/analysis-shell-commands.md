@@ -255,7 +255,7 @@ CLEAR-PASSWORD. nd500x's own: LOGIN, EXIT, RECOVER-DOMAIN, TYPE, EDIT, MODE, SHE
 SHELL-TERMINAL-TYPES (the list of the VTM file that SET-TERMINAL-TYPE without a type printed; SINTRAN III asks there). HELP
 prints SINTRAN III's list and then the shell's own commands. Another SINTRAN III command is not carried out, by name.
 
-Not built: MODE (nd500x's own stays), TIME-USED, output files.
+Not built: MODE (nd500x's own stays; what SINTRAN III does and how nd500x differs: the measurements file, section 3) and TIME-USED (no CPU time is kept per user). Output files are built in ndmonlib since 2026-12-02.
 
 ## 8. The change in nd100x (built: nd100x 2aac4fa)
 
