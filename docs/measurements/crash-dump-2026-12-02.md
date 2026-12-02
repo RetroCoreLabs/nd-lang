@@ -87,3 +87,15 @@ nd500x's sanitizer build: the new tests pass; what fails there is BUGS.md P23. n
 handler table (`mon_register_ex`), not of the dump code. Lane 2 (SINTRAN III VSX/500 L on the new nd100x with
 its emulated ND-5000, private pack copy, `tools/image/lane2-probes.sh` with BE01): boot, swapper, PLANC-500
 compile, link and run; diagnostics, NRF and output the same as lane 1.
+
+## 6. A dump opened in the debugger, nd500x (a6e0c24)
+
+Test `dap_dump`: a program that faults (protection violation) is stopped and asked by the debugger's requests, its dump is written, read
+into a fresh machine and asked the same: registers, stack, disassembly and memory are equal; a page that is not in the dump cannot be
+read. Refused: the dump of an ND-100 program, one that is cut off, a file that is no dump, a `MAP` of version 1. The live program is asked with PC
+at the instruction that failed, as a dump's `P` has it (the CPU itself stands after it). Test `dump_dap` (TCP):
+`nd500x --dump FILE --dap PORT`, the stop text, reading, and an answer to each refused request; a second client. Both need code that
+was not there before, so they failed to build first. `MAP` is version 2: its `F` entry has the MMU switches.
+
+Windows: `mon_file_create_private` gives the file an access list with the process's user alone (ndmonlib f9f3115). Run on Windows 11 with the
+MinGW build: with the code before, the check failed (the folder's own list); now it passes (test `private_file`).

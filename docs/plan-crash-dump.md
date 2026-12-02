@@ -12,7 +12,7 @@ what is not built. "Inference" marks what was not seen directly.
 | Where | What |
 |---|---|
 | sintranx | the report in a window, and the list in the task manager; "program ended, dump LED-NEW-001" after the stop text |
-| `nd500x --dump FILE --dap PORT`, nd100x the same | a debugger server on the dump |
+| nd100x `--dump FILE` with the debugger port, as `nd500x --dump FILE --dap PORT` (built) | a debugger server on the dump |
 
 **The debugger server without a running CPU.** Not a second server. The emulator starts, puts the
 pages into the same physical pages of a fresh machine, the tables and registers into the CPU, and sets "post-mortem".
@@ -52,10 +52,8 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses).
 1. **sintranx** (M, its own session): the new endings of `Nd100RunEnd`; `mon_enter` for both run libraries; the
    notice and the list; `*_RUN_STOP_DUMP` from the task manager for a hung program. Tests: two sessions, one killed, the
    other runs on; ending the app during a dump.
-2. **Debugger on a dump, nd500x then nd100x** (L). Test: stop the same program live and from its dump; registers,
-   stack, disassembly and memory are equal; every refused request answers. Next here: nd500x, a dump read into a fresh
-   machine (REGS, MAP, then MEM by physical page, the index pages `T` among them). Not there: `TRAP_NUMBER` and the trap
-   registers are in REGS, the MMU on/off flags of the two spaces are not (by reading `nd500_dump.c`).
+2. **Debugger on a dump, nd100x** (M; nd500x has it, `measurements/crash-dump-2026-12-02.md` section 6). Test: stop the same
+   program live and from its dump; registers, stack, disassembly and memory are equal; every refused request answers.
 3. **VS Code and documents** (S). Grammar and extension tests; `editor-features.md`.
 4. **Native programs**, after sintranx decides how they run.
 
