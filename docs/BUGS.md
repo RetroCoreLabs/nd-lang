@@ -5683,8 +5683,20 @@ c555dc4). 256B gave the caller's `cob`, SINTRAN III the stored `COB` (ndmonlib 0
 20eb3d1 carries both. Now CIO1 compiles on lane 1 with lane 2's NRF byte for byte; the listing
 differs only in the clock. RetroCore's servicer got the DMEMRD/DMEMWR page-fault answer
 (RetroCore 5fcac3aeb, not pushed; its ND-5000 microcode host has no fault walk and still declines).
-**Still open:** CIO1 on lane 1 stops at its first WRITE, 144B DeviceFunction function 1 (Write-Record)
-on a disk file, which is not measured (lane 2: one 144B at CLOSE, arguments 1, the buffer, file 101B, 4000B, from the
-file's start, then 73B 60B). Needs a probe of 144B 1 on lane 2. CIO1's lane-2 output is not yet an
-expected file of the probe (no runner handles COBOL probes yet). The console parity bits of lane 1
-against lane 2 are not compared.
+**Lane 1, later 2026-12-02** (Claude, `docs/measurements/moncall-144b-write-2026-12-02.md`): 144B
+function 1 measured with probe G144W and built (ndmonlib 445adf7: bytes at the byte pointer, the
+size the end of the write, DeviceParam2 not written, 1005B odd, 125B for access 0, 1, 3; function 0
+past the size inside the last page with 234B on an odd end; 75B from the ND-500). The top bit on
+lane 1's console came from 336B function 12B: the ND Linker's call set 8-bit mode for the rest of
+the shell, where SINTRAN III answers 356B on the 7-bit console (probes G336P, G336Q; nd100x's console
+trace step W shows SINTRAN III sends program output without bit 7). 45B gave status 1 for a file
+opened with access 3, SINTRAN III 0 (probe G41C). ndmonlib 04c9aff, abe78a5; nd500x 37b8a93; nd100x
+dae1b10. CIO1 on lane 1 now runs to its end: CIO1-D:DATA equal to lane 2's (49 bytes), no console
+byte with bit 7, the output equal up to OPEN INPUT and at the end. tools/image/lane2-probes.sh runs
+COBOL probes (NAME.COB) and with LANE2_EXPECTED=1 writes CIO1.out and CIO1-D.DATA beside the source.
+**Still open:** the READs. Lane 2 gives the first 40 bytes of the file, CR LF included, as one record
+(RECORDS 0001); lane 1 splits at CR LF (RECORDS 0004), as ND-60.144.3 5.3.1 describes RECORDING MODE
+T. Every MON answer COBOL gets for the input file is now the same on both lanes (the 41B fields that
+still differ were put in lane 1's answer for an experiment and changed nothing), and so are the 49
+bytes of the segment. The cause is not found; next step a trace of the COBOL run-time's READ on both
+CPUs. There is no gate or ctest for the ND-500 probes (PLANC or COBOL) to add CIO1 to.

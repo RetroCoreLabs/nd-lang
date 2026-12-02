@@ -1,0 +1,22 @@
+MODULE mG336Q
+% Run after probe G336P in the same log-in: the bytes 301B 101B 317B 117B written with 2B
+% OutByte after the marker T, to see whether G336P's 336B 12B with [1, 0] (8-bit unmodified
+% I/O) is still in force for the next program. Read from nd100x's console trace (step W).
+INTEGER ARRAY : stack(0:400)
+ROUTINE VOID,VOID (INTEGER) : ob(b)
+  INTEGER : vd, vb
+  1 =: vd
+  b =: vb
+  MONITOR_CALL(2B, vd, vb)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ob(124B)
+ob(301B)
+ob(101B)
+ob(317B)
+ob(117B)
+ob(15B)
+ob(12B)
+ENDROUTINE
+ENDMODULE

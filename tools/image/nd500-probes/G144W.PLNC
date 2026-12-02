@@ -1,0 +1,253 @@
+MODULE mG144W
+% 144B DeviceFunction function 1 (Write-Record) on a disk file, from PLANC-500, with
+% MONITOR_CALL(144B, 1, buf(0), fno, p1, q), q a variable: the form COBOL-85-K01 uses at CLOSE of
+% a sequential file (open access 2, 76B 4000B, 74B 0, 144B 1 with 4000B, then 73B).
+% Each line: case, R (error return) or N, ERRCODE, q after the call, 75B byte pointer, 62B size.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, q, bp, sz, i
+BYTES : crlf(0:1)
+BYTES : buf(0:2047)
+BYTES : rb(0:63)
+ROUTINE VOID,VOID (INTEGER, INTEGER) : op(acc, which)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  IF which = 1 THEN
+    MONITOR_CALL(50B, v0, v1, '"G144A"''', 'DATA''')
+  ELSIF which = 2 THEN
+    MONITOR_CALL(50B, v0, v1, '"G144B"''', 'DATA''')
+  ELSIF which = 3 THEN
+    MONITOR_CALL(50B, v0, v1, '"G144C"''', 'DATA''')
+  ELSIF which = 4 THEN
+    MONITOR_CALL(50B, v0, v1, 'G144B''', 'DATA''')
+  ELSE
+    MONITOR_CALL(50B, v0, v1, '"G144D"''', 'DATA''')
+  ENDIF
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : cl(f)
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: v0
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(43B, v0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : sb(b)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  b =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(74B, v0, v1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : bs(b)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  b =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(76B, v0, v1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : mx(b)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  b =: v1
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(73B, v0, v1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : wr(fc, p1)
+  INTEGER : v0, v2, v3
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fc =: v0
+  fno =: v2
+  p1 =: v3
+  12345 =: q
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(144B, v0, buf(0), v2, v3, q)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rd(p1)
+  INTEGER : v0, v2, v3
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  fno =: v2
+  p1 =: v3
+  12345 =: q
+  0 =: mr
+  0 =: mec
+  FOR i IN 0:63 DO
+    46 =: rb(i)
+  ENDFOR
+  MONITOR_CALL(144B, v0, rb(0), v2, v3, q)
+ENDROUTINE
+ROUTINE VOID,VOID : pos
+  INTEGER : v0, v1, w, wm, we
+  ON ROUTINEERROR DO
+    -1 =: bp
+  ENDON
+  mr =: w
+  mec =: wm
+  fno =: v0
+  -2 =: v1
+  MONITOR_CALL(75B, v0, v1)
+  v1 =: bp
+  -2 =: v1
+  MONITOR_CALL(62B, v0, v1)
+  v1 =: sz
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  INTEGER : w, wm
+  mr =: w
+  mec =: wm
+  -3 =: bp
+  -3 =: sz
+  pos
+  OUTPUT(1,'I4',c)
+  IF w = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',wm)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'I6',q)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'I6',bp)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'I6',sz)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : show(n)
+  FOR i IN 0:n-1 DO
+    OUTPUT(1,'A1',' ')
+    OUTPUT(1,'I3',rb(i))
+  ENDFOR
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+FOR i IN 0:2047 DO
+  (i MOD 200) + 33 =: buf(i)
+ENDFOR
+% case 1: COBOL's form - new file, access 2, 76B 2048, 74B 0, write 2048, 73B 48, read back
+op(2, 1)
+rep(10)
+bs(2048)
+rep(11)
+sb(0)
+rep(12)
+wr(1, 2048)
+rep(13)
+mx(48)
+rep(14)
+sb(0)
+rd(64)
+rep(15)
+show(64)
+sb(40)
+rd(16)
+rep(16)
+show(16)
+cl(fno)
+rep(17)
+% case 2: new file, access 2, no 74B: 6, 6, then 2 at 2, then 4 at 20 (past the end), odd, 0
+op(2, 2)
+rep(20)
+wr(1, 6)
+rep(21)
+wr(1, 6)
+rep(22)
+sb(2)
+FOR i IN 0:1 DO
+  65 =: buf(i)
+ENDFOR
+wr(1, 2)
+rep(23)
+sb(20)
+wr(1, 4)
+rep(24)
+wr(1, 5)
+rep(25)
+wr(1, 0)
+rep(26)
+sb(0)
+rd(30)
+rep(27)
+show(30)
+mx(10)
+rep(28)
+mx(100)
+rep(29)
+cl(fno)
+rep(30)
+% case 3: other access codes: 0 (new file), 1 and 3 on G144B
+op(0, 3)
+rep(40)
+wr(1, 6)
+rep(41)
+cl(fno)
+op(1, 4)
+rep(42)
+wr(1, 6)
+rep(43)
+cl(fno)
+op(3, 4)
+rep(44)
+sb(0)
+wr(1, 6)
+rep(45)
+cl(fno)
+% case 4: access 2 on the 30-byte G144B again: write 4 at 0, then read 30
+op(2, 4)
+rep(50)
+wr(1, 4)
+rep(51)
+sb(0)
+rd(30)
+rep(52)
+show(30)
+cl(fno)
+% case 5: access 2, new file, 76B 2048, 74B 0, write 2048, no 73B, close
+op(2, 5)
+rep(60)
+bs(2048)
+sb(0)
+wr(1, 2048)
+rep(61)
+cl(fno)
+OUTPUT(1,'A4','DONE')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

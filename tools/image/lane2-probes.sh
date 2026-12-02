@@ -4,7 +4,15 @@
 # ~/repos/nd100x/ND5000.ini), and compare every result with lane 1 (the same real binaries
 # on the nd500x CPU emulator, oracle-out/NAME and the probe's NAME.out / NAME.diag).
 #
-#   lane2-probes.sh OUT-DIR PROBE.PLNC...
+#   lane2-probes.sh OUT-DIR PROBE.PLNC|PROBE.COB...
+#
+# A probe NAME.COB is a COBOL program for ND COBOL-85 K01. It needs a pack with that compiler
+# (ND_BASE_IMAGE=~/lane2-packs/cobol500/COBOL500.IMG; its README says how it was made). It is put
+# as NAME:COB, compiled with ND COBOL (COMPILE NAME,"NAME:LIST","NAME", the manual ND-60.144.3
+# 1.3.4), linked with ND LINKER-B01 (OPEN-DOMAIN, LOAD NAME, LOAD (SYSTEM)COBOL-85-LIB-K01, LOAD
+# (SYSTEM)EXCEPT-LIB-D02, CLOSE: the program does not link without EXCEPT-LIB, and the pack has no
+# LINKER-AUTO-COB:JOB) and run. A compile with errors is not linked. The files the program
+# writes whose names start with NAME- (NAME-D:DATA) are taken off the pack with the others.
 #
 # What it does, in order:
 #   1. copies the base pack (ND5000.IMG) to OUT-DIR/ND5000.IMG and writes OUT-DIR/machine.ini:
@@ -50,6 +58,13 @@
 #   LANE2_FILES    more files for the work user, space separated HOSTFILE=NAME:TYPE (a data
 #                  file a probe reads); put as they are, no line-end change
 #   LANE2_LINK_ALL 1: link and run every probe that compiles, also one lane 1 has not linked
+#   COBOL_EXCEPT_LIB the EXCEPT-LIB-D02:NRF put on SYSTEM for a COBOL probe
+#                  (default: ~/ND500USERS/SYSTEM/EXCEPT-LIB-D02.NRF)
+#   LANE2_EXPECTED 1: a COBOL probe's results become its expected files beside the source:
+#                  NAME.out (what the program printed) and every file it wrote under its own name
+#                  (NAME-D.DATA). Only this runner makes them; they are never edited by hand.
+#   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
+#                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -65,6 +80,9 @@ U="${ND_WORK_USER:-LANE2}"
 INPUT_PROBES="${INPUT_PROBES:-IN01 IN02 IN03 IN04 IN05}"
 LANE2_FILES="${LANE2_FILES:-}"
 LANE2_LINK_ALL="${LANE2_LINK_ALL:-0}"
+COBOL_EXCEPT_LIB="${COBOL_EXCEPT_LIB:-$HOME/ND500USERS/SYSTEM/EXCEPT-LIB-D02.NRF}"
+LANE2_MON_LOG="${LANE2_MON_LOG:-}"
+LANE2_EXPECTED="${LANE2_EXPECTED:-0}"
 SES="$HERE/nd-session.sh"
 . "$HERE/lane2-lib.sh"
 T="$OUT/transcript.txt"
@@ -83,6 +101,10 @@ rm -f "$OUT/ND5000.IMG" "$OUT/report.txt"
 cp "$ND_BASE_IMAGE" "$OUT/ND5000.IMG" || die "cannot copy the base pack"
 chmod u+w "$OUT/ND5000.IMG"
 lane2_machine_ini "$OUT"
+if [ -n "$LANE2_MON_LOG" ]; then
+    printf '\n[runtime]\nlog = mms:info\n' >> "$OUT/machine.ini"
+    export MFBUS_MON_LOG="$LANE2_MON_LOG"
+fi
 
 # ---- 2. the pack as the lane-1 root has it, and the probes on the work user ------------------
 # putfile HOSTFILE USER/NAME:TYPE [MD5]
@@ -110,16 +132,90 @@ for spec in $LANE2_FILES; do
     putfile "${spec%%=*}" "$U/${spec#*=}"
 done
 NAMES=()
+COBOL_PUT=0
 for src in "$@"; do
     [ -f "$src" ] || die "no such probe: $src"
-    name="$(basename "$src" .PLNC)"
+    case "$src" in *.COB) ty=COB ;; *) ty=PLNC ;; esac
+    name="$(basename "$src" ".$ty")"
     mkdir -p "$OUT/$name"
-    tr -d '\r' < "$src" | sed 's/$/\r/' > "$OUT/$name/$name.PLNC"
-    putfile "$OUT/$name/$name.PLNC" "$U/$name:PLNC"
+    tr -d '\r' < "$src" | sed 's/$/\r/' > "$OUT/$name/$name.$ty"
+    if [ "$ty" = COB ] && [ $COBOL_PUT -eq 0 ]; then
+        "$NDTOOL" -t -u SYSTEM "$OUT/ND5000.IMG" < /dev/null 2>/dev/null | grep -q 'COBOL-85-K01:PSEG' \
+            || die "$src is a COBOL probe and the pack has no (SYSTEM)COBOL-85-K01 (set ND_BASE_IMAGE)"
+        [ -f "$COBOL_EXCEPT_LIB" ] || die "no EXCEPT-LIB-D02.NRF: $COBOL_EXCEPT_LIB (set COBOL_EXCEPT_LIB)"
+        putfile "$COBOL_EXCEPT_LIB" "SYSTEM/EXCEPT-LIB-D02:NRF" ffe9771e3cd3dd00d05350afc551f3b5
+        COBOL_PUT=1
+    fi
+    putfile "$OUT/$name/$name.$ty" "$U/$name:$ty"
     NAMES+=("$name")
     echo "$src" > "$OUT/$name/source-path"
+    echo "$ty" > "$OUT/$name/lang"
 done
 
+
+# ---- a COBOL probe: compile, link, run (the steps of the head of this file) -----------------
+# lane2_run_program NAME DIR: ND NAME, the console text to DIR/run.txt, one "run:" line to
+# DIR/status (the same waits as for a PLANC probe below)
+lane2_run_program() {
+    local name="$1" d="$2"
+    ses send "$OUT" "ND $name"
+    if ses expect "$OUT" '^@$' 300; then
+        ses quiet "$OUT" 2 30
+        ses show "$OUT" > "$d/run.txt"
+        if grep -a -q -E 'PROTECT VIOLATION|Trap number' "$d/run.txt"; then
+            echo "run: trapped" >> "$d/status"
+        elif grep -a -q -E '^(ERROR|FATAL|INFO) +\* .*PROMAN' "$d/run.txt"; then
+            echo "run: ND-5000 monitor report on the console (PROMAN)" >> "$d/status"
+        else
+            echo "run: ok" >> "$d/status"
+        fi
+    else
+        ses show "$OUT" > "$d/run.txt"; echo "run: no @ within 300 s" >> "$d/status"
+        ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60
+    fi
+    cat "$d/run.txt" >> "$T"
+}
+
+lane2_cobol_probe() {
+    local name="$1" d="$2" st="ok" lst="ok" c
+    ses send "$OUT" "ND COBOL"
+    if ! ses expect "$OUT" '^\*$' 300; then
+        keep; echo "compile: no * prompt from ND COBOL" > "$d/status"
+        ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60; keep; return
+    fi
+    keep
+    ses send "$OUT" "COMPILE $name,\"$name:LIST\",\"$name\""
+    if ses expect "$OUT" '^(\*|@)$' 600; then
+        ses quiet "$OUT" 2 30
+        ses show "$OUT" >> "$d/compile.txt"; keep
+    else
+        ses show "$OUT" >> "$d/compile.txt"; keep; st="compile: no prompt"
+    fi
+    ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 120 || st="compile: no @ after EXIT"; keep
+    # the compiler's summary (ND-60.144.3: "Number of errors found:")
+    tr -d '\r' < "$d/compile.txt" | sed -n '/--- End of compilation/,/^---------/p' > "$d/diag.txt"
+    if [ "$st" = ok ] && ! grep -q 'Number of errors found: *0$' "$d/diag.txt"; then
+        st="compile: errors (diag.txt)"
+    fi
+    echo "$st" > "$d/status"
+    [ "$st" = ok ] || return
+    ses send "$OUT" "ND LINKER-B01"
+    ses expect "$OUT" "What is your terminal type|NDL" 300 || { keep; echo "link: the linker did not start" >> "$d/status"; return; }
+    if seen "What is your terminal type"; then keep; note "typed: 2"; ses send "$OUT" "2"; fi
+    ses wait "$OUT" "NDL(ADV): " 120 || { keep; echo "link: no NDL(ADV): prompt" >> "$d/status"; return; }
+    keep
+    for c in "OPEN-DOMAIN \"$name\"" "LOAD $name" "LOAD (SYSTEM)COBOL-85-LIB-K01" \
+             "LOAD (SYSTEM)EXCEPT-LIB-D02" "CLOSE"; do
+        note "typed: $c"
+        ses send "$OUT" "$c"
+        ses wait "$OUT" "NDL(ADV): " 300 || { keep; lst="no NDL(ADV): prompt after $c"; break; }
+        ses show "$OUT" >> "$d/link.txt"; keep
+    done
+    note "typed: EXIT"; ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 120 || lst="no @ after EXIT"; keep
+    echo "link: $lst" >> "$d/status"
+    [ "$lst" = "ok" ] || return
+    lane2_run_program "$name" "$d"
+}
 
 # ---- 3. boot, SYSTEM starts the swapper, the work user logs in (lane2-lib.sh) -----------
 lane2_boot_login
@@ -130,6 +226,10 @@ for name in "${NAMES[@]}"; do
     d="$OUT/$name"; : > "$d/compile.txt"; rm -f "$d/run.txt" "$d/status"
     printf '\n==== %s ====\n' "$name" >> "$T"
     st="ok"
+    if [ "$(cat "$d/lang")" = COB ]; then
+        lane2_cobol_probe "$name" "$d"
+        continue
+    fi
     ses send "$OUT" "ND PLANC-500-G00"; ses wait "$OUT" "*" 300; keep
     for c in "LIST ON" "OPTION OBLIST ON" "COMPILE $name:PLNC,\"$name:LIST\",\"$name:NRF\""; do
         ses send "$OUT" "$c"
@@ -254,9 +354,15 @@ for name in "${NAMES[@]}"; do
         f="$(findback "$name" "$ty")"
         [ -n "$f" ] && cp "$f" "$d/$name.$ty"
     done
+    # the files a program wrote under its own name (NAME-D:DATA), as NAME-D.DATA
+    find "$OUT/back" -type f -iname "$name-*" | while read -r f; do
+        b="$(basename "$f")"; b="${b%%;*}"; cp "$f" "$d/${b/:/.}"
+    done
     # the compiler's messages, in the form run-probes.sh writes NAME.diag
-    tr -d '\r' < "$d/compile.txt" | grep -a -E '^ +[0-9]+( +[(][0-9]+[)])?(/[^ ]+)? +[*][*][*] |LINES COMPILED' \
-        | awk '{print} /LINES COMPILED/{exit}' > "$d/diag.txt"
+    if [ "$(cat "$d/lang")" != COB ]; then
+        tr -d '\r' < "$d/compile.txt" | grep -a -E '^ +[0-9]+( +[(][0-9]+[)])?(/[^ ]+)? +[*][*][*] |LINES COMPILED' \
+            | awk '{print} /LINES COMPILED/{exit}' > "$d/diag.txt"
+    fi
     if [ -f "$pdir/$name.diag" ]; then
         cmp -s "$d/diag.txt" "$pdir/$name.diag" && line="$line diag=same" || line="$line diag=DIFF"
     fi
@@ -273,6 +379,17 @@ for name in "${NAMES[@]}"; do
     if [ -f "$d/run.txt" ]; then
         # what the program printed: the lines after the typed "ND NAME", without the last "@"
         tr -d '\r' < "$d/run.txt" | sed '1{/ND /d}' | sed '${/^@$/d}' > "$d/output.txt"
+        if [ "$(cat "$d/lang")" = COB ] && grep -q '^run: ok' "$d/status"; then
+            if [ "$LANE2_EXPECTED" = 1 ]; then
+                cp "$d/output.txt" "$pdir/$name.out"
+                for f in "$d/$name"-*; do [ -f "$f" ] && cp "$f" "$pdir/$(basename "$f")"; done
+            fi
+            for f in "$pdir/$name"-*; do
+                [ -f "$f" ] || continue
+                b="$(basename "$f")"
+                cmp -s "$f" "$d/$b" && line="$line $b=same" || line="$line $b=DIFF"
+            done
+        fi
         if [ -f "$pdir/$name.out" ]; then
             cmp -s "$d/output.txt" "$pdir/$name.out" && line="$line out=same" || line="$line out=DIFF"
         fi

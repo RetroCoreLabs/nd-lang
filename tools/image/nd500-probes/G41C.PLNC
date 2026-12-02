@@ -1,0 +1,162 @@
+MODULE mG41C
+% What COBOL-85-K01 gets back when it opens a text file for input (nd-lang probe CIO1): a file
+% written as COBOL writes it (50B access 2, 76B 4000B, 74B 0, 144B 1 with 2048 bytes, 73B 60B,
+% 43B), then 50B access 3, 45B, 62B, 41B and 412B (segment 0, access 2), each answer printed.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, i, a1, a2, a3, a4
+BYTES : crlf(0:1)
+BYTES : buf(0:2047)
+BYTES : ob(0:127)
+ROUTINE VOID,VOID (INTEGER) : op(acc)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  IF acc = 2 THEN
+    MONITOR_CALL(50B, v0, v1, '"G41C-D"''', 'DATA''')
+  ELSE
+    MONITOR_CALL(50B, v0, v1, 'G41C-D''', 'DATA''')
+  ENDIF
+  v0 =: fno
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : two(mon, b)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  b =: v1
+  0 =: mr
+  0 =: mec
+  IF mon = 74B THEN
+    MONITOR_CALL(74B, v0, v1)
+  ELSIF mon = 76B THEN
+    MONITOR_CALL(76B, v0, v1)
+  ELSIF mon = 73B THEN
+    MONITOR_CALL(73B, v0, v1)
+  ELSIF mon = 62B THEN
+    MONITOR_CALL(62B, v0, v1)
+  ELSE
+    MONITOR_CALL(43B, v0)
+  ENDIF
+  v1 =: a2
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : wr(p1)
+  INTEGER : v0, v2, v3, q
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  1 =: v0
+  fno =: v2
+  p1 =: v3
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(144B, v0, buf(0), v2, v3, q)
+ENDROUTINE
+ROUTINE VOID,VOID : gt
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: a1
+  -1 =: a2
+  -1 =: a3
+  -1 =: a4
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(45B, a1, a2, a3, a4)
+ENDROUTINE
+ROUTINE VOID,VOID : ro
+  INTEGER : v0
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  FOR i IN 0:127 DO
+    252B =: ob(i)
+  ENDFOR
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(41B, v0, ob(0))
+ENDROUTINE
+ROUTINE VOID,VOID : fs
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: a1
+  0 =: a2
+  2 =: a3
+  -1 =: a4
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(412B, a1, a2, a3, a4)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'I4',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a2)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a3)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a4)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+FOR i IN 0:2047 DO
+  (i MOD 200) + 33 =: buf(i)
+ENDFOR
+13 =: buf(0)
+10 =: buf(1)
+op(2)
+two(76B, 2048)
+two(74B, 0)
+wr(2048)
+rep(1)
+two(73B, 48)
+two(43B, 0)
+rep(2)
+op(3)
+rep(3)
+gt
+rep(4)
+0 =: a1
+0 =: a3
+0 =: a4
+two(62B, 0)
+rep(5)
+ro
+rep(6)
+FOR i IN 0:127 DO
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O3',ob(i))
+  IF (i+1) MOD 16 = 0 THEN OUTPUT(1,'A2',crlf) ENDIF
+ENDFOR
+fs
+rep(7)
+two(43B, 0)
+rep(8)
+OUTPUT(1,'A4','DONE')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

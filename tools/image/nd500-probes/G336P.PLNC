@@ -1,0 +1,52 @@
+MODULE mG336P
+% 336B function 12B (8-bit unmodified I/O) and what reaches the terminal: the bytes 301B 101B
+% 317B 117B (A and O, with and without bit 7) are written with 2B OutByte after a marker letter,
+% first as the program starts (P), after 336B 12B with [1, 0] (Q), after [1, 1] (R), and after
+% [1, 0] again (S), which is left set when the program ends; probe G336Q then writes them (T).
+% What the terminal got is read from nd100x's console trace (ND100X_INPUT_TRACE, step W).
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, st
+INTEGER ARRAY : par(0:7)
+ROUTINE VOID,VOID (INTEGER) : ob(b)
+  INTEGER : vd, vb
+  1 =: vd
+  b =: vb
+  MONITOR_CALL(2B, vd, vb)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : four(m)
+  ob(m)
+  ob(301B)
+  ob(101B)
+  ob(317B)
+  ob(117B)
+  ob(15B)
+  ob(12B)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : set8(s)
+  INTEGER : vf, vn
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  12B =: vf
+  2 =: vn
+  1 =: par(0)
+  s =: par(1)
+  123456B =: st
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(336B, vf, vn, par, st)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+four(120B)
+set8(0)
+four(121B)
+set8(1)
+four(122B)
+set8(0)
+four(123B)
+OUTPUT(1,'I2',mr)
+OUTPUT(1,'O8',mec)
+ENDROUTINE
+ENDMODULE
