@@ -81,3 +81,62 @@ The console bytes from `W 1` to `elapsed time` are those of `stdio-fs-2026-12-01
 `program FS terminated`. Lane 2 was not run again; this work changed nothing in ndmonlib, nd500x or nd100x
 that a program runs through. Nothing in FS differs between the lanes, so nothing is left that would have
 to be the header's.
+
+## 4. COBOL-85-K01 on both lanes (2026-12-02)
+
+Run by Claude. Lane 2: a copy of the COBOL500 pack on nd100x (binary rebuilt from db2b11b; the one
+of 23:16 on 2026-12-01 was older than the fix and still looped on the DMEMRD), user LANE2 added,
+CIO1.COB (CR LF) as LANE2's CIO1:COB, EXCEPT-LIB-D02:NRF put on SYSTEM. Lane 1: nd500x c555dc4
+(ndmonlib 043f4b5) `--monitor` as LANE2 in a private copy of the shell root with COBOL-85-K01
+:PSEG/:DSEG/:LINK and the pack's SYSTEM DESCRIPTION-FILE:DESC in SYSTEM, LANE2 added to USERS.JSON,
+and SYSTEM's LINKER-AUTO-COB.JOB taken out (the pack has none; with it the auto job's
+`SPEC-LOAD (SYSTEM)COBOL-LIB` was ambiguous, -677:57).
+
+**Lane 2 (the reference).** `ND COBOL`, `COMPILE CIO1,"CIO1:LIST","CIO1"`: 0 errors, 1 warning, 1
+obsolete. ND LINKER-B01: OPEN-DOMAIN "CIO1", LOAD CIO1, LOAD (SYSTEM)COBOL-85-LIB-K01, LOAD
+(SYSTEM)EXCEPT-LIB-D02, CLOSE (warns: no LINKER-AUTO-COB:JOB). `ND CIO1` printed:
+
+```
+ONE LINE
+NUMBER 1234
+ABCDEFGHIJ... (100 characters)
+OPEN OUTPUT 00
+WRITE 00
+CLOSE 00
+OPEN INPUT 00
+[
+FIRST LINE
+SECONDTHIRD BEFORE
+FOURTH] 00
+END 10
+RECORDS 0001
+** COBOL Runtime Error in line 49: I-O error; Status: 46
+** File name:    CIO1-D:DATA
+```
+
+CIO1-D:DATA, 49 bytes: `CR LF "FIRST LINE" CR LF "SECOND" "THIRD BEFORE" CR LF "FOURTH BEFORE" CR LF`.
+The four WRITEs reach SINTRAN as one 144B function 1 (Write-Record) at CLOSE, then 73B with 60B
+(nd100x MON log: `MON 144B args: 0x1 ... 0x41 0x800`, `MON 73B args: 0x41 0x30`). The READ gives the
+whole file as one record, as before.
+
+**Lane 1.** Three faults found and fixed, each against the lane-2 MON log or a probe:
+
+1. As LANE2, 421B stopped by name (segment files of SYSTEM): measured with G421S
+   (`moncall-421b-old-format-2026-12-01.md` section 5); ndmonlib 8eb9a6b.
+2. ILLEGAL PARAMETER after COMPILE: the second 422B asked for segment 2, SINTRAN III's for 5,
+   because 421B named only segment 1; measured with G421T (same file, section 6); ndmonlib f561ef9.
+3. The listing's first 2048 bytes were zero: COBOL connects the listing as a segment (412B, access
+   1), writes it with 504B and never writes the segment; at CLOSE nd500x wrote the segment's zeroed
+   page over the file. Now only pages with the Written In Page bit go back (nd500x c555dc4).
+4. The listing named `CIO1:cob;1` where SINTRAN III gives `CIO1:COB;1` (256B, ndmonlib 043f4b5).
+
+After them: the NRF is byte-equal to lane 2's; the listing differs only in the date and time in its
+head (bytes 55-80) and the CPU time and lines/minute at its end (3437-3440). Linked the same way, CIO1
+prints its first three DISPLAY lines and stops at its first WRITE: `DeviceFunction (144B): only
+function 0 ... is implemented`. Function 1 on a disk file has not been measured on SINTRAN III, so
+it stays stopped (BUGS.md P15).
+
+The console bytes of lane 1 carry the parity bit (`ONE LINE` comes out with bit 7 set on some
+characters); the lane-2 transcript is read through the session log, which was not compared byte
+for byte. Not looked at yet.
+

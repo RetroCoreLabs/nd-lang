@@ -1,0 +1,27 @@
+MODULE g421s
+INTEGER ARRAY : stack(0:400)
+BYTES : buf(0:2047)
+INTEGER : mr, mec, i
+ROUTINE VOID,VOID : mcall
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(421B, buf(0))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 0:2047 DO
+    252B =: buf(i)
+  ENDFOR
+  mcall
+  OUTPUT(1,'A','R') ; OUTPUT(1,'I3',mr) ; OUTPUT(1,'I6',mec) ; OUTPUT(1,'A','$')
+  FOR i IN 0:703 DO
+    OUTPUT(1,'A',' ') ; OUTPUT(1,'O3',buf(i))
+    IF (i+1) MOD 16 = 0 THEN OUTPUT(1,'A','$') ENDIF
+  ENDFOR
+  OUTPUT(1,'A','DONE$')
+ENDROUTINE
+ENDMODULE

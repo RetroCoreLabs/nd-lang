@@ -5673,7 +5673,18 @@ prints the banner and `*`; CIO1 compiles (0 errors, 1 warning, 1 obsolete), link
 COBOL-85-LIB-K01 and EXCEPT-LIB-D02 (the link needs EXCEPT-LIB; LINKER-AUTO-COB:JOB is not on the
 pack) and runs: DISPLAYs right, OPEN/WRITE/CLOSE status 00, CIO1-D:DATA 49 bytes, but the READ gives
 the whole file as one record, then status 10 and a runtime error 46 on the read past the end.
-**Still open:** lane 1. As LANE2 nd500x stops at 421B ("segment files owned by another user ... not
-measured"); the 421B answer for COBOL's SYSTEM-owned segments was not captured on lane 2 (the gdb
-dump of the 26B answer block did not work). The ILLEGAL PARAMETER (as SYSTEM) is not looked at yet.
-RetroCore's servicer declines the same way (Nd500MicrocodeServicer.cs DMEMRD arm); not changed.
+**Lane 1, 2026-12-02** (Claude, `docs/measurements/planc-cobol-io-2026-12-01.md` section 4): four
+faults fixed against lane 2. 421B for segment files of another user (probe G421S) and for scratch
+and file segments (probe G421T; COBOL asks 422B for the segment after the named ones, so naming
+segment 1 only gave segment 2 again, 174B, ILLEGAL PARAMETER): ndmonlib 8eb9a6b, f561ef9
+(`moncall-421b-old-format-2026-12-01.md` sections 5, 6). The segment write-back wrote an unwritten
+page over the listing's first 2048 bytes: only pages with the Written In Page bit now (nd500x
+c555dc4). 256B gave the caller's `cob`, SINTRAN III the stored `COB` (ndmonlib 043f4b5). nd100x
+20eb3d1 carries both. Now CIO1 compiles on lane 1 with lane 2's NRF byte for byte; the listing
+differs only in the clock. RetroCore's servicer got the DMEMRD/DMEMWR page-fault answer
+(RetroCore 5fcac3aeb, not pushed; its ND-5000 microcode host has no fault walk and still declines).
+**Still open:** CIO1 on lane 1 stops at its first WRITE, 144B DeviceFunction function 1 (Write-Record)
+on a disk file, which is not measured (lane 2: one 144B at CLOSE, arguments 1, the buffer, file 101B, 4000B, from the
+file's start, then 73B 60B). Needs a probe of 144B 1 on lane 2. CIO1's lane-2 output is not yet an
+expected file of the probe (no runner handles COBOL probes yet). The console parity bits of lane 1
+against lane 2 are not compared.
