@@ -861,6 +861,8 @@ The owner's choices for the shell's 27B from an ND-100 program:
    this one boot, but the values are SINTRAN's own state and differ between boots.
 4. Keep 27B a stop by name.
 
+**Decided by the owner (2026-12-02):** none of these; 27B copies from the RT description the central SINTRAN core keeps, word by word, and writes only the words whose source the core keeps (word 20 RSEGM 0, word 21 0, A 0). Built in ndmonlib 4a761bd; section 21.
+
 ### 310B with an odd count (probe MONQZ, run again as first run)
 
 Built with lane2-nd100.sh, run with lane2-commands.sh, typed AB, ABCD, ABCDEF and X, each with
@@ -934,7 +936,7 @@ instructions of MAC under SINTRAN, for instance with a dump at its first call).
 | Program | In the shell now |
 |---|---|
 | MAC-1415C:PROG | loops at 125377B, no monitor call (regression from nd100x 992bb21, above) |
-| PLANC-100-A-I01, -B-I01 | stop at 27B (owner question) |
+| PLANC-100-A-I01, -B-I01 | past 27B since ndmonlib 4a761bd; stop at 323B (section 21) |
 
 ## 17. Round of 2026-12-01 (noon): the MAC-1415C regression fixed at the loader, FMAC runs
 
@@ -1361,3 +1363,79 @@ lane2-nd100.sh, lane 2:
 The results are the same as before; only X moved (the name addresses moved by one word).
 Seen on the way: for the MONSA name strings (ending in three apostrophes) the real MAC emits one word more than nd-lang's src/mac (two
 `023400` words at the end, ours one); not followed up here.
+
+## 21. Round of 2026-12-02: 27B copies from the core's RT description; the terminal's scratch file
+
+Claude ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x (`tools/image/lane2-nd100.sh`,
+`lane2-commands.sh`); "the shell" is nd100x `--shell` at a09b1c2 (external/ndmonlib e1fd11f). No real
+ND hardware is used.
+
+### 27B (owner decision 2026-12-02)
+
+The owner's decision: the structure 27B copies is SINTRAN state that the central SINTRAN core in
+ndmonlib keeps, and 27B copies from it. The structure is the internal RT description (26B words, SYMBOL-1-LIST
+offsets) of the terminal's background RT program BAK01 (section 16 carve, RDSC 037404B). ndmonlib 4a761bd
+keeps it in MonSystem (`w[]`, a `kept` bit per word, `connected_devices`) and 27B copies each word whose source
+the core keeps, by the carved rules; the other words of the caller's buffer are left as they were.
+
+| Word or register | Source in the core | Value |
+|---|---|---|
+| 20 RSEGM | RT word 21B, set by the loader (mon_program_load): the shells load no reentrant segment | 0 (lane 2 gave 0 to MONRA and PLANC-100-A-I01; that 0 means "none" is inference) |
+| 21 | a constant in RDSC (`STZ ,X 25` at 037657B) | 0 |
+| A | `connected_devices`: devices connected with 106B StartOnInterrupt (manual; CNCNT 037350B counts datafields owned by the RT description). 106B is not built, so none | 0 |
+| 0..7, 16..19, 22 | not kept: queue links, status bits, times, BAK01's start address and segments (042105B and 000403B for two different programs, so not the loader's), SINTRAN memory addresses | left as they were (ndmonlib BUGS.md M43) |
+| 8..15 | the register block: written only when SINTRAN takes BAK01 off the CPU, never in the shell (not the registers at the call) | left |
+| D | 116B on lane 2, source not carved | left (M43) |
+
+No SINTRAN code that zeroes the words that are not kept at a program start was found, so none of them is given 0.
+Tests test_nd100_27B (failed first) and test_getrtdescr_27B_copies_kept_words; YAML 27B in ndmonlib and
+NDInsight (726b50c).
+
+PLANC-100-A-I01 and -B-I01 (from `ND/c3/1325.img`) in the shell now pass their 27B (A 0, word 20 0) and stop
+167 instructions in at the next call, **323B SegmentOverlay** (P 000303B, A 3 the list), which has no ND-100
+form. So the byte-for-byte comparison with lane 2 could not be run. 323B maps a reentrant segment; measuring
+it on lane 2 and building it is the next step.
+
+### The terminal's scratch file (owner chose: one per user and terminal, lasting)
+
+Probe tools/image/nd100-probes/MONSC.MAC: 62B on 100B, 117B block 0 (prints word 0), 120B block 0 with
+word n := that word + 1 + n, 120B block 50B, 62B. Lane 2, one boot, the files of a fresh pack copy:
+
+| Step | Seen |
+|---|---|
+| LANE2: @LIST-OPEN-FILES | `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1` |
+| LANE2: PMONSC | 62B A 1 D 010000B (69632 bytes, 34 pages = SCRATCH01 on the pack); block 0 word 046105B, the pack's |
+| LANE2: PMONSC again | the same size; block 0 word 046106B: the word the run before wrote |
+| LOGOUT, SYSTEM log-in: @LIST-OPEN-FILES | the same file, SCRATCH01 |
+| SYSTEM: PMONSC | 62B A 1 D 014000B (71680 bytes, 35 pages); block 0 word 000000B |
+| LOGOUT, LANE2 log-in: PMONSC | 71680 bytes; block 0 word 000000B (not the 000001B SYSTEM's run wrote) |
+
+The boot's own SYSTEM log-in (ND and START-SWAPPER only, nothing written to 100B) left the word 046105B.
+A pack taken off after another run (lane2-nd100.sh: FMAC, BRF-LINKER, PMONSC) held SCRATCH01 at 71680 bytes,
+all 0.
+
+Rules taken from this:
+- 100B is SCRATCHnn of the terminal (01 for terminal 1), the same file whichever user logs in there.
+  That terminal n uses SCRATCHnn is inference from the names on the pack.
+- Its content and length last between the programs of one log-in.
+- At the log-out of a log-in that wrote it, the content goes (reads give 0) and the length stays. That
+  "wrote it" is the condition is inference from two log-ins.
+- The page more after the first log-out (69632 to 71680 bytes) is not explained.
+
+Built in ndmonlib e1fd11f: the session record holds `scratch_file` "(SCRATCH)SCRATCHnn". 100B is opened
+as it is and never deleted. `mon_session_logout` (shell exit; nd500x LOGOUT) sets the file to 0, length
+kept, when the log-in wrote it. The page more and the other open points are in ndmonlib BUGS.md M44.
+Test test_terminal_scratch_file_lasts: its checks within one log-in failed first; the log-out checks test a
+new function. nd500x e7bb1cd opens 100B through mon_ensure_scratch_file.
+
+PED-ENG-J in the shell (files of section 19, terminal type 0), word 021627B at the 2B at 152320B
+(ND100X_GUEST_MON_DUMP), each run a new shell process:
+
+| Shell | Word 021627B |
+|---|---|
+| ndmonlib 4a761bd (SCRATCH64 made new and deleted) | 147410B, 147410B |
+| e1fd11f, empty root | run 1 147410B (no pages yet); runs 2 and 3 147411B (PED wrote 3 pages, the log-out cleared them and kept the length) |
+| e1fd11f, SCRATCH01 taken off the lane-2 pack (34 pages) | 147411B at the first run, as on lane 2 |
+
+Terminal text the same as lane 2 in every run. ctest: ndmonlib 13 of 13, nd100x 114 of 114,
+nd500x 70 of 70.

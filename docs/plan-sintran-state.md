@@ -18,8 +18,10 @@ a fixed value, or a measured answer copied in. Examples, all in ndmonlib (commit
 - 143B ExecutionInfo returns fixed values for the mode and the input and output devices; only the
   user index comes from the config.
 - 262B GetSystemInfo returns 24 bytes measured on lane 2.
-- 27B GetRTDescr is a stop by name: the words are SINTRAN III's own state of the terminal's
-  background RT program (docs/measurements/sintran-state-2026-12-01.md section 2).
+- 27B GetRTDescr copies from the RT description MonSystem keeps (ndmonlib 4a761bd). Only RSEGM,
+  word 21 and A have a source; the other words are left in the caller's buffer (ndmonlib BUGS.md
+  M43; docs/measurements/nd100-compilers-shell-2026-11-30.md section 21). Still to find: the
+  STATU/ACTPR bits of a background program, the time words, the register block, and D 116B.
 
 Every such answer is right for one program in one session. With two users, two programs or a
 program started by another program, they are wrong in ways no test sees. The fix is the one the
@@ -230,7 +232,9 @@ and mon_system().
 
 Steps 1 (RT description, program record) and 2 (session record) are built. Left from them: nd500x
 does not call mon_program_load yet (its record has the domain only); a program stack per session
-when a nested program needs its own record; 27B stays a stop until its words have a source.
+when a nested program needs its own record; the 27B words with no source yet (BUGS.md M43).
+The terminal's scratch file SCRATCHnn lives in the session record (ndmonlib e1fd11f). Still
+open (M44): the extra page after a log-out, and the names for terminals 2 and up.
 
 3. **Terminal datafield.** Carve the terminal datafield layout (negative offsets) from the
    terminal driver; turn `TerminalState` into the datafield words. 336B, 306B, 330B, 332B then read
