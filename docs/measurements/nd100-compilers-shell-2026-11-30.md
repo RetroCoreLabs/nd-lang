@@ -1500,3 +1500,30 @@ left. Test test_nd100_323B (one check failed before the change). YAML 323B in nd
 
 PLANC-100-A-I01 and -B-I01 in the shell now go round 27B, 323B (and 34B, 33B, done inside nd100x) with no
 output, the same as on lane 2. There is no next stopping call.
+
+## 23. Round of 2026-12-02: QED-1644L, PARITY ERROR AT LINE n from a console without the parity bit
+
+sintranx BUGS S12: after `A` every typed line gives PARITY ERROR AT LINE 1; its window gives the bytes with
+bit 7 clear. Same program file (17468 bytes) in all runs, nd100x 0342132 source, ndmonlib 5b7c657.
+
+| Lane | 1B at 020213B, T 1, for `A` CR `HELLO FROM QED` CR | QED |
+|---|---|---|
+| lane 2 (SINTRAN III VSX/500 L on nd100x, user LANE2; A at 020215B after the call, from the debugger's trace ring) | 101 215 110 305 314 314 317 240 306 322 317 115 240 321 305 104 215 | takes the text |
+| nd100x shell, keys on a pseudo terminal (ND100X_MON_TRACE) | the same | takes the text |
+| nd100_run_program, a session console giving even parity in bit 7 | the same | takes the text |
+| nd100_run_program, a session console giving bit 7 clear (as sintranx) | 101 015 110 105 114 114 117 040 106 122 117 115 040 121 105 104 015 | PARITY ERROR AT LINE 1 at each byte with an odd number of ones: 015 105 114 117 040 106 122 121; none at 101 110 115 104 |
+
+What QED tests (007244B, every character read; the same code for the terminal and a file was not checked):
+X = the byte AND 177B, T = word X of the table at 007027B (all 128 words are the character with even parity,
+read from the file), `SKP IF DT EQL SA`. Equal: A AND 177B and back. Not equal: the word at 002373B (1 in the
+file) is 0, or the byte is 377B: taken without a message; else the text at 007227B, `$PARITY ERROR AT LINE \`.
+Manual ND-60.031.04: PARITY ERROR AT LINE n, "a character with wrong parity was read"; MODE operand PI checks
+parity on input. That 002373B is PI is an inference. Not its work file: the message comes in the 1B path.
+
+Cause: the parity bit is the terminal's. In nd100x the terminal card sets it on what comes in
+(device_terminal.c, 8 data bits), so SINTRAN III on lane 2 and the shell, which reads through the same card,
+both get it. A session console is the terminal and ndmonlib hands its bytes on as they are. Nothing was
+changed in ndmonlib or nd100x: sintranx's read_char, peek_char and peek_waiting must give even parity
+(mon_even_parity). No real ND hardware was used: what a real terminal line gives was not measured.
+
+`1,$P` after the text gives `?` on lane 2 and in the shell alike.
