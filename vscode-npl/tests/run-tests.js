@@ -607,17 +607,21 @@ function runOnPcChecks() {
     check(run.bundledRuntime(pkg) === path.join(pkg, 'runtime'), 'the runtime folder of a package is found');
     check(run.bundledRuntime(path.join(pkg, 'runtime')) === undefined, 'a folder without runtime/ has no runtime');
     const cc = process.env.CC || 'gcc';
+    // the program runs in a folder of its own: libplanc makes USERS.JSON, the SINTRAN users, where it runs
+    const work = fs.mkdtempSync(path.join(require('os').tmpdir(), 'planc-run-'));
     for (const runtime of [undefined, run.bundledRuntime(pkg)]) {
         for (const probe of ['BE01', 'BE02']) {
             const src = path.join(root, 'tests', 'oracle', 'be', probe + '.PLNC');
             const line = run.runOnHostCommand(src, [], { run: runProgram, planc, cc, runtime });
             check(line.args[line.args.length - 1] === src && line.args.includes('-I'), probe + ': the source is last, its folder is given with -I');
-            const r = spawnSync(line.command, line.args, { input: 'EXIT\n', encoding: 'latin1' });
+            const r = spawnSync(line.command, line.args, { cwd: work, input: 'EXIT\n', encoding: 'latin1' });
             const want = fs.readFileSync(path.join(root, 'tests', 'oracle', 'be', probe + '.out'), 'latin1');
             const got = (r.stdout || '').replace(/\r/g, '') + '\n';
             check(r.status === 0 && got === want, probe + ' (runtime ' + (runtime || 'of the build') + '): printed what the real ND-500 program printed; status ' + r.status + ' ' + (r.stderr || ''));
         }
     }
+    check(!fs.existsSync(path.join(process.cwd(), 'USERS.JSON')), 'run on PC left USERS.JSON in the folder the tests run in');
+    fs.rmSync(work, { recursive: true, force: true });
     fs.rmSync(pkg, { recursive: true, force: true });
 }
 
