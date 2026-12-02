@@ -5953,6 +5953,9 @@ sets a flag (`mon_console_stop_flag`) or lets the signal end the process (test `
 086a9a3f uses the flag; nd100x 4bdcf3f ended the process inside its own handler and now ends the shell in order (test
 `shell_hangup`, a closed pseudo-terminal at the prompt and during a program, both failed first).
 
+Since nd500x d8c6943 a shell with piped input did not end at the end of the input (readline's hook kept it waiting); the hook is now set
+for a terminal only: 9162c37, test `shell_hangup`, two cases that failed first. Runs through the oracle scripts with builds d8c6943 to 373fe76 hung.
+
 ## P27 - nd100x: nd120_tpe_pipe sometimes stops with "TPE42 The clock does not work" (OPEN, found 2026-12-02)
 
 Cause, measured 2026-12-02: TPE Monitor B01 starts the clock at instruction 1,000,194 and reads its count of clock

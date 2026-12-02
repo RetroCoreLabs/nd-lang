@@ -1,0 +1,165 @@
+% MONLI - ND-100 probe for 326B LogInStart. It prints CR LF * and reads one character from terminal 1 with
+% 1B; a digit calls 326B (A the address of the 7 addresses) and prints N (P+1) or S (skip), A and the status
+% word (052525 before the call); N is 0B. The digits: terminal (decimal), user, password, subsystem (PMONLO
+% must be dumped reentrant first):
+%   0 50 LANE3 none PMONLO      1 50 LANE3 BAD PMONLO      2 50 NOSUCH none PMONLO
+%   3 50 LANE3 none NOSUCH      4 1 LANE3 none PMONLO      5 48 LANE3 none PMONLO
+%   6 50 LANE3 none FMAC-1408D  7 50 LANE3 none empty      8 4000 LANE3 none PMONLO
+%   9 50 LANE2 none PMONLO
+% The subroutines are those of MONUS.MAC.
+START,  JPL I   (NL
+        SAA     52
+        JPL I   (OUT
+        SAT     1
+        MON     1
+        JMP     START
+        AND     (177
+        STA     CH
+        SUB     (116
+        JAZ     QEND
+        LDA     CH
+        SUB     (60
+        JAN     START
+        SUB     (12
+        JAN     QGO
+        JMP     START
+QEND,   MON     0
+QGO,    LDA     (52525
+        STA I   (STAT
+        LDA     CH
+        SUB     (60
+        SHA     2
+        ADD     (TAB
+        COPY    SA DX
+        LDA     ,X
+        STA     TERM
+        LDA     1,X
+        STA I   (PUSER
+        LDA     2,X
+        STA I   (PPASS
+        LDA     3,X
+        STA I   (PSUB
+        LDA     (TERM
+        STA I   (PTERM
+        LDA     (PTERM
+        MON     326
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        SAA     116
+SHOW,   JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (STAT
+        JPL I   (POCT
+        JMP I   (START
+CH,     0
+RA,     0
+TERM,   0
+)FILL
+PTERM,  0
+PUSER,  0
+PPASS,  0
+        EMPT
+PSUB,   0
+        UPAR
+        STAT
+STAT,   0
+UPAR,   1
+        2
+        3
+        4
+        5
+TAB,    62
+        ULA3
+        EMPT
+        SLO
+        62
+        ULA3
+        BAD
+        SLO
+        62
+        UNO
+        EMPT
+        SLO
+        62
+        ULA3
+        EMPT
+        UNO
+        1
+        ULA3
+        EMPT
+        SLO
+        60
+        ULA3
+        EMPT
+        SLO
+        62
+        ULA3
+        EMPT
+        SFM
+        62
+        ULA3
+        EMPT
+        EMPT
+        7640
+        ULA3
+        EMPT
+        SLO
+        62
+        ULA2
+        EMPT
+        SLO
+ULA3,   'LANE3'''
+ULA2,   'LANE2'''
+UNO,    'NOSUCH'''
+BAD,    'BAD'''
+EMPT,   ''''
+SLO,    'PMONLO'''
+SFM,    'FMAC-1408D'''
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

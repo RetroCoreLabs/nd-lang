@@ -236,7 +236,7 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses). Th
 | 13 | ND-100: the thread-local form, bind in the run library, glue and loader; faults in the glue noted, not jumped | nd100x | M | two :PROG on two threads, also with ThreadSanitizer; a forced fault in a monitor call ends by name; 100 starts and stops |
 | 14 | ND-100: no device tick in a context with no devices, only if step 1's numbers show a gain and the RTC question is answered | nd100x | S | the instruction count and all outputs are equal with and without |
 | 15 | sintranx: contexts for the ND-100; remove its one-at-a-time holders | sintranx | M | an ND-100 and an ND-500 program, then two ND-100 programs, then four mixed |
-| 16 | 317B and 70B per session: a program record stack, hooks that use the served session | ndmonlib, then pins | M | two sessions each start a program from a program; each comes back to its own |
+| 16 | 317B and 70B per session: ndmonlib (9c64654: `mon_session_set_hooks`, `mon_program_push`/`pop`) and the nd500x pin are built; left: the nd100x pin, and sintranx registering its hooks | nd100x, sintranx | S | two sessions each start a program from a program; each comes back to its own (in ndmonlib: test `sessions`) |
 
 Each step moves the pins and can be tested alone.
 
