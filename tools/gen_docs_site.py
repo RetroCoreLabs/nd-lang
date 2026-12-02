@@ -121,6 +121,7 @@ SECTIONS = [
         "tests/corpus/README.md",
         ("Disk image with both PLANC tool chains", [
             "tools/image/README.md",
+            "tools/image/nd500-c-include/README.md",
             "docs/image/*.md",
         ]),
     ]),
@@ -132,13 +133,16 @@ SECTIONS = [
         "docs/plan-monitor-calls.md",
         "docs/plan-moncall-tests.md",
         "docs/plan-ndmonlib-file-layer.md",
+        "docs/plan-modern-sintran.md",
+        "docs/plan-sintran-state.md",
+        "docs/plan-crash-dump.md",
         "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/task-queue.md",
         "docs/repo-hygiene.md",
         "docs/analysis-q*.md",
-        ("Working notes", [
         "docs/analysis-shell-commands.md",
+        ("Working notes", [
             "docs/handoff-*.md",
             "docs/plan-archive-*.md",
             "docs/comment-audit-*.md",
