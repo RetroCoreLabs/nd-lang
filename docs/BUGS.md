@@ -5817,7 +5817,26 @@ current source/destination address, direction), whether I1/I2 move before the tr
 reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
 shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
 
-## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (OPEN, found 2026-12-02)
+## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (NARROWED 2026-12-02: does not happen again with nd100x a09b1c2; cause not found)
+
+**2026-12-02, later the same day (run by Claude):** the fault did not happen again. nd100x binary
+built from a09b1c2 (its nd500x is 8e414aa, the same as in 56a6904; a09b1c2 changes only the
+ndmonlib pin, which lane 2 does not use). Three lane-2 runs, each on a private copy of the pack:
+(1) `~/lane2-packs/nc500/ND5000-NC.IMG`, `DIRECTORY SYSTEM`, PC.C (`#include <stdio.h>`,
+`putchar(80); putchar(10);`) with `CHECK PC,"PC1","PC1"` then `GENERATE-CODE PC1,"PC2"`;
+(2) the same pack, COMPILE EXAMPLE, NCD and FS first, then PC in the same log-in;
+(3) the setup this entry names: base `ND5000.IMG`, ND's headers put on user LANE2 as `NAME:H`,
+`DIRECTORY LANE2`, PC then `COMPILE FS`. Every run printed `code generation : ok`. On lane 1
+(nd500x 5f630b5 build, private copy of `~/npc-oracle-root`) the same: PC2:NRF md5
+228501c7a6f0d6b4eb81d23571114602 and FS:NRF ef186094a2c2e840675b58a2a0bc093b on both lanes,
+byte-equal. CAT-500's MON calls on lane 1 were logged in order (ND500X_MONLOG): 11B, 114B, 143B,
+two 422B, 143B, 122B, then the scratch file 100B (41B, 76B, 62B, 117B block 0, 73B, 120B, 73B),
+50B PC1:CAT and PC2:NRF, 412B on 101B (type 0) and 100B (type 1), 413B, 43B, 120B/73B/43B for
+the NRF, 413B, then 317B `NC-A`. The lane-2 log (MFBUS_MON_LOG) names only 31 calls, mostly 377B,
+so a call-by-call match was not possible there and was not needed once lane 2 passed.
+Not known: what made the earlier run fail. Not proven guesses: an nd100x binary older than its
+named commit (before nd500x 8e414aa's shift fix), or state on the pack of that run. Left open
+until it shows again; when it does, keep that run's pack and binary.
 
 With ND's own STDIO:H (`tools/image/nd500-c-include/STDIO.H`), the probe FS written with
 `#include <stdio.h>` (`tools/image/nd500-probes/FS.C`; run as FSR while the old FS was compared)

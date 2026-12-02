@@ -23,6 +23,8 @@
 #   NDTOOL         the ndtool binary   (default: ndtool)
 #   ND_WORK_USER   the work user       (default: LANE2)
 #   LANE2_FILES    files to put, space separated HOSTFILE=USER/NAME:TYPE, put as they are
+#   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
+#                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -47,6 +49,10 @@ mkdir -p "$OUT" || die "cannot create $OUT"
 cp "$ND_BASE_IMAGE" "$OUT/ND5000.IMG" || die "cannot copy the base pack"
 chmod u+w "$OUT/ND5000.IMG"
 lane2_machine_ini "$OUT"
+if [ -n "${LANE2_MON_LOG:-}" ]; then
+    printf '\n[runtime]\nlog = mms:info\n' >> "$OUT/machine.ini"
+    export MFBUS_MON_LOG="$LANE2_MON_LOG"
+fi
 # A user the pack has already (SYSTEM, to run a program as SYSTEM) is not added again.
 if "$NDTOOL" -u "$OUT/ND5000.IMG" < /dev/null 2>/dev/null | grep -Eq "^ +\[[0-9]+\] +$U( |$)"; then
     : > "$OUT/useradd.log"
