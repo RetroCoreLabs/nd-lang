@@ -5917,3 +5917,13 @@ answered unreadable and nothing is stored. `dap_adapter` `test_unmapped`, 18 che
 record is compared before and after. LED-NEW itself was not run again. RetroCore's ND-500 debugger reads memory
 with `ReadVirtualMemory` (`DebugCommands.DebugStepper.cs` ReadMemoryWithMMU, `DebugCommands.ND.cs` heap and
 stack), which raises the trap: by reading only, not changed.
+
+## P23 - nd500x: two tests read outside their own memory (AddressSanitizer)
+
+Found 2026-12-02 in the sanitizer build (`build-asan`), both in test code and not from the dump work. (1) `test_ndbus`
+`test_inline_user_buffer` asks `ndbus_servicer_write_inline_buffer` to copy 1,024 bytes from a text of 20. (2) `test_wext_clock`: the
+machine still holds a CPU of a block that has ended when `nd500_machine_free` is called (stack use after scope in
+`nd500_cpu_free`). The plain builds pass. Not fixed: not asked for. With leak detection on, `mmu_translation`,
+`mon_calls`, `source_mapping`, `ents_pending_call_trap`, `local_trap_gate`, `entt_frame_fault`, `fault_record`,
+`listing_decode` fail too (the leaks of `mmu_translation` and `mon_calls` were read, the others not);
+`dom_nc_compile_a` and `_b` stop at their first monitor call, as the test installs no handler (cause read for _a).
