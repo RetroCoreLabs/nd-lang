@@ -5742,7 +5742,7 @@ RetroCore: the same guards in the nine C# files (its default `UnwindOnAbortedAcc
 at the faulted access; the guard is for that switch turned off, as in Smove), RetroCore commit
 427ff7d75, Emulated.Tests.ND500 2545 passed, 0 failed, 15 skipped before and after. Two things found on the way are P17 and P18.
 
-## P17 - nd500x and RetroCore: SSKIP's status bits at the end disagree with the manual and with each other (OPEN, found 2026-12-02)
+## P17 - nd500x and RetroCore: SSKIP's status bits at the end disagree with the manual and with each other (FIXED 2026-12-02)
 
 ND-05.009.4 14.14: byte > test K=0 Z=0 S=0; byte < test K=0 Z=0 S=1; source empty K=0 Z=1 S=0.
 nd500x `Sskip.c`: different byte Z=1 S=0, source empty Z=0 S=1 (Z the other way round from the
@@ -5750,6 +5750,31 @@ manual, and S not from the comparison). RetroCore `Sskip.cs`: Z=1 S=0 for every 
 MICRO-5800-B30 microcode run (memory: the microcode is not a source for the ND-500). Found while
 fixing P16, not changed there; no test pins the manual's table yet. Needs a decision on what to
 follow, then a failing case in both.
+**Closed 2026-12-02** (Claude). Sources read:
+- ND-05.009.4 14.14, operation: "if S(I1) > <test> then 0 -> S else 1 -> S endif"; "The byte
+  elements are considered to be unsigned values."; terminating conditions: "outside source: K=0 Z=1
+  S=0 I1 unmodified, DR trap condition / byte > <test>: K=0 Z=0 S=0 I1 :- differing element / byte <
+  <test>: K=0 Z=0 S=1 I1 :- differing element / source empty: K=0 Z=1 S=0 I1 :- next element". The
+  operation and the table agree.
+- ND-60.113.02 (assembler manual) lists only "176656 BY SSKIP skip elements"; no status. No other
+  manual in NDInsight Reference-Manuals names SSKIP. So the manuals do not conflict.
+- Real code (disassembled with nd500-dis): NC-A06.DOM builds a 13-byte AND of two sets, then
+  "BY SSKIP B.40, 0 / IF = GO" (branch on Z); CAT-LIB.NRF has "BY SSKIP B.1BC, 60B / IF >< GO".
+  Neither shows which outcome each branch is meant for, so code does not settle it either way; it
+  does not contradict the manual. The PLANC-500 G compiler holds SSKIP only in its inline-assembly
+  word table; FORTRAN-500-K02, COBOL-85-LIB and LINKER-B01 have no SSKIP found.
+- RetroCore's Z=1 for every ending came from an ND-5000 MICRO-5800-B30 run and a "corpus" made by an
+  emulator core: not a source for the ND-500.
+Fix, both emulators: differing byte Z=0, S=0 if byte > test else S=1; source runs out Z=1 S=0.
+nd500x 0cffec9: three ending cases in test_string_examine_outside (all three fail without the fix,
+18 of 18 with it); conformance case Sskip_BY_Skip3 (byte 66 > test 65) st 32 to 0, recorded again from
+the RetroCore generator (same bytes as the edit); its two negative cases edited to match (the
+generator does not make them). ctest 69 of 70: shell_typeahead_linker fails with and without this
+change (107046 instructions, the test wants 107060; LINKER-B01 has no SSKIP; not looked into). CI
+green. nd100x 95d99df pins it: ctest 114 of 114, CI green. RetroCore ff3dba5de:
+Sskip_Endings_AsManual (two of three fail without the fix), generator Skip3 expects st 0,
+STRING_sskip.json written again by TestND500_DualWriter (36 cases st 32 to 0); Emulated.Tests.ND500
+2545 passed, 0 failed, 15 skipped before, 2548 passed, 0 failed, 15 skipped after.
 
 ## P18 - nd500x and RetroCore: a restarted string instruction starts again instead of going on (OPEN, found 2026-12-02)
 
@@ -5761,3 +5786,24 @@ does not for a move whose source is changed by its own earlier stores (SMOVE/SMO
 reverse over an overlapping string, and the while/until moves, whose overlap the manual leaves
 unpredictable anyway): elements stored before the fault are read again as source. No program is
 known to hit it; noted in nd500x `Smovn.c`.
+**Looked at 2026-12-02 (Claude), left OPEN: the manuals do not describe the mechanism well enough
+to build it.** What they say:
+- ND-05.009.4 6.5.4: "PD : Part Done. This bit is used by the microprogram in long interruptable
+  instructions to indicate if the instruction is to be restarted, e.g. after page fault in string
+  instructions." (ST1 bit 2, status only.)
+- ND-05.009.4 chapter 2: the context block "contains scratch registers named 'mic'. These are
+  registers accessible from microprogram only, for use in macroinstructions that may be interrupted
+  while operating on more data than are handled by the general registers." Table 5 numbers them 27,
+  28, 29, 30, 39 and 40 of the saved register block.
+- ND-05.009.4 section 4, "During": "partially executed before the trap occurs and which may continue
+  after being restarted ... Instructions with one destination operand will not have stored a result,
+  but destinations in multiple destination operand instructions have unpredictable values. If the
+  instruction is to be restarted, the trap handler should not modify the saved register block."
+- ND-05.012.01 (Micro Program Guide), the user-instruction example MADD (pages 71-72): the first entry
+  sets PD in S1 and clears a count of additions done (AM#11); a restart tests COND,PDONE, steps the
+  count and the index registers back by one element, and goes on; the end resets PD. This is an
+  example for a user-written instruction, not a description of the built-in string instructions.
+What none of them says: for each string instruction, which "mic" register holds what (count done,
+current source/destination address, direction), whether I1/I2 move before the trap, and how a
+reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
+shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
