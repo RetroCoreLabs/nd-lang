@@ -29,3 +29,5 @@ tests/ndlink/order/*.list text eol=lf
 tests/ndlink/order/*.py text eol=lf
 tests/ndlink/*.cmake text eol=lf
 tests/ndlink/order/*.packed binary
+# Data files a probe writes or reads are compared byte for byte (CR LF kept)
+*.DATA  binary
