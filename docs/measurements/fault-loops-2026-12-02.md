@@ -172,9 +172,17 @@ and changing the tables needs a privileged instruction, so no ordinary program c
 What SINTRAN prints for them was not found by these probes. The probed addresses were outside the
 1,024-word file; that SINTRAN supplied those pages itself is inference.
 
+Later again, lane 2 (`tools/image/lane2-nd100.sh`, user SYSTEM): `FLTB.MAC` reads and writes one word in each of the 64 pages of
+its space, `FLTA.MAC` the same through the alternative page table (status bit 0 set). Both printed A and B and
+ended. So none of the pages of a background program's two tables gave a fault there.
+
+nd100x then ends such a program by name with a dump (`docs/RUN-PROGRAM-LIBRARY.md` item 10, test `run_end_tests`, which changes a
+page table entry by hand): `[STOP] page fault at P=001001B, address 150000B`, `protect violation`, `memory out of range`. Before,
+the program repeated the instruction for ever. The text is nd100x's own.
+
 ## Not measured
 
-- What SINTRAN prints for an ND-100 page fault or protect violation.
+- What SINTRAN prints for an ND-100 page fault or protect violation (no program found that gives one).
 - ND-500 programs given input, and programs run in the shell other than LED-NEW (the sweep used `--dom --run`).
 - Why lane 2 reports LED-NEW's first trap although the program enables it.
 - The page-fault (46B) and trap-sink cases, NDIX, and speed with the counter in place.

@@ -1,0 +1,23 @@
+% every page of the data space is read and written through the alternative page table (PTM = 1)
+START,  SAA     101
+        SAT     1
+        MON     2
+        JMP     *+1
+L,      LDX     PX
+        174200
+        LDA     ,X
+        STA     ,X
+        174000
+        LDA     PX
+        ADD     (2000
+        STA     PX
+        MIN     CN
+        JMP     L
+        SAA     102
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
+PX,     0
+CN,     177700
+)FILL

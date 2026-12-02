@@ -33,8 +33,6 @@ editor-features line.
   501 times and goes on each time is ended too (inference). Removing it is the owner's to say.
 - **RetroCore's ND-500 CPU:** the rule lives where a program is run (the run library's setting, the ending and its
   text). RetroCore has no such library, so nothing was changed there. When it gets one, the rule goes with it.
-- **ND-100 page fault, protect violation and memory out of range** in a shell run are not stopped by name. The
-  illegal and the privileged instruction are. What SINTRAN prints for the others is not measured (lane 2).
 - **ND-100 call chain:** a dump names the stop only. A chain exists when the program has C debug information.
 - **ND-500 names:** frames are addresses; names and lines need the map file, which the debugger has.
 - **The last instruction addresses of an ND-100** are in a dump only when the instruction ring is on.
@@ -59,8 +57,7 @@ Sizes: S up to half a day, M one to two days, L three to five days (guesses).
    machine (REGS, MAP, then MEM by physical page, the index pages `T` among them). Not there: `TRAP_NUMBER` and the trap
    registers are in REGS, the MMU on/off flags of the two spaces are not (by reading `nd500_dump.c`).
 3. **VS Code and documents** (S). Grammar and extension tests; `editor-features.md`.
-4. **ND-100 faults by name** (S): the third point of section 2, measured on lane 2 first.
-5. **Native programs**, after sintranx decides how they run.
+4. **Native programs**, after sintranx decides how they run.
 
 ## 4. Owner decisions (2026-12-02)
 
