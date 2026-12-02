@@ -5715,7 +5715,7 @@ same guard (its default `UnwindOnAbortedAccess` already stopped there). Now CIO1
 on both lanes, output and CIO1-D:DATA equal; `CIO1.out` made again with `LANE2_EXPECTED=1`. The other
 string instructions with the same missing guard are P16.
 
-## P16 - nd500x: SSKIP, SSCAN, SSPAN, SSPAR, SCHPAR, SCOPA, SCOPT, SMOVN and SFILLN go on after a page fault inside their loop (OPEN, found 2026-12-02)
+## P16 - nd500x: SSKIP, SSCAN, SSPAN, SSPAR, SCHPAR, SCOPA, SCOPT, SMOVN and SFILLN go on after a page fault inside their loop (FIXED 2026-12-02)
 
 Found while fixing P15 (by reading the code, not by a failing program). These string instructions
 test for a faulted access before their loop but not inside it: a page fault on an element read or
@@ -5724,3 +5724,40 @@ restart after the page-in does nothing or the wrong thing. SLOCA had this (P15);
 SMATCH and SCOTR were fixed in nd500x f482a60; SMVTR and SMVTU stop inside the loop. The fix is the
 same guard in each loop, with a case in nd500x `test/test_string_abort.c` that fails first. Not done
 in the P15 session (time).
+**Closed 2026-12-02** (Claude): ND-05.009.4 section 4, trap timing "During" (page fault): string
+instructions are partly done when they trap and are restarted; one destination operand has not
+stored its result, more than one have unpredictable values, and the trap handler leaves the saved
+register block alone. nd500x has no part-done state (PD bit, microprogram scratch registers), so the
+restart runs the instruction again from the I1/I2 it started with; each of the nine now returns with
+nothing committed on the first faulted access: after every element read, and after every write in
+SSPAR, SMOVN and SFILLN (SMOVN checks the read before its write, so a failed read is never stored).
+SCHPAR no longer clears Z before its loop and SFILLN clears S, C, O only once the fill is done; every
+ending sets them anyway. Per instruction, one destination (I1): SSKIP 14.14, SSCAN 14.16, SSPAN
+14.17, SCHPAR 14.20; two (I1, I2): SCOPA 14.12, SCOPT 14.13; the string and I1: SSPAR 14.19; the
+string and I2: SFILLN 14.9; the string, I1 and I2: SMOVN 14.7. nd500x 3842d47: one case per
+instruction in `test_string_abort` (page missing: I1, I2 and the flags unchanged, SMOVN's
+destination untouched; after the page-in: the full result); 30 checks fail without the fix, 84 of 84
+pass with it; ctest 70 of 70, CI green. nd100x 26a751b carries it (ctest 114 of 114, CI green).
+RetroCore: the same guards in the nine C# files (its default `UnwindOnAbortedAccess` already stops
+at the faulted access; the guard is for that switch turned off, as in Smove), RetroCore commit
+427ff7d75, Emulated.Tests.ND500 2545 passed, 0 failed, 15 skipped before and after. Two things found on the way are P17 and P18.
+
+## P17 - nd500x and RetroCore: SSKIP's status bits at the end disagree with the manual and with each other (OPEN, found 2026-12-02)
+
+ND-05.009.4 14.14: byte > test K=0 Z=0 S=0; byte < test K=0 Z=0 S=1; source empty K=0 Z=1 S=0.
+nd500x `Sskip.c`: different byte Z=1 S=0, source empty Z=0 S=1 (Z the other way round from the
+manual, and S not from the comparison). RetroCore `Sskip.cs`: Z=1 S=0 for every ending, taken from a
+MICRO-5800-B30 microcode run (memory: the microcode is not a source for the ND-500). Found while
+fixing P16, not changed there; no test pins the manual's table yet. Needs a decision on what to
+follow, then a failing case in both.
+
+## P18 - nd500x and RetroCore: a restarted string instruction starts again instead of going on (OPEN, found 2026-12-02)
+
+ND-05.009.4 section 4 ("During") and the PD (Part Done) bit in the status register: the real CPU
+continues a string instruction after a page fault from where it stopped. Neither emulator keeps
+part-done state; after P15/P16 they leave I1/I2 as they were and run the whole instruction again.
+That gives the same result for every instruction whose elements read the same the second time. It
+does not for a move whose source is changed by its own earlier stores (SMOVE/SMOVN/SMVTR copying in
+reverse over an overlapping string, and the while/until moves, whose overlap the manual leaves
+unpredictable anyway): elements stored before the fault are read again as source. No program is
+known to hit it; noted in nd500x `Smovn.c`.
