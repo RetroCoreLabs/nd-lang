@@ -108,9 +108,11 @@ Layout per `DOM-FILE-FORMAT.md` (which is byte-verified against `dom.h` and real
   NAME...` mirroring `SET-TRAP-CONDITION`.
 - Areas: the uncompressed B01 layout puts debug info at `0x2000`, link info at `0x202000`,
   program at `0x402000`, data at `0x602000` (measured 2026-10-05, in `DOM-FILE-FORMAT.md`);
-  only used pages exist on disk. `ndlink` writes the **compressed** layout (next area directly
-  after the header) by default - it is what `COMPRESS` produces and what nd500x loads - and the
-  byte comparison against the oracle is done on the *segment contents*, not file offsets.
+  only used pages exist on disk. `ndlink` writes this **sparse B01 layout** today, the same
+  offsets B01 writes, so the file can be compared byte for byte with the real one
+  (`docs/ndlink/measurements.md` section 1). The **compressed** layout (areas packed after the
+  header, as the Linker's compress step makes it) is **not built yet**: no compressed domain has
+  been measured, so its offsets, alignment and segment table entries are not known.
 - Debug and link info: empty areas in the first milestone (sizes 0); the symbol table goes into
   the link info area in a later step, following Appendix G.
 
