@@ -106,3 +106,72 @@ SYSTEM as :DOM and still gave NO SUCH FILE NAME. A given type is taken as typed.
   then two spaces, then the user name. The radix of the number was not seen with a number of 8 or
   more. This is not built in ndmonlib: MonSystem keeps only the console session (BUGS.md M46).
 - `ENTER` and `ENTER LANE2`: only an empty line. What they do was not found.
+
+## 5. FILE-STATISTICS \<file name\>,\<output file\>, and the dates SINTRAN III keeps
+
+Runs r1, r2 and r3 of 2026-12-02 (other runs than those above), each on a fresh private copy of the
+pack, `tools/image/lane2-commands.sh`, user LANE2, clock 16 December 1988. A first try of r3 stopped
+at START-SWAPPER with "Other user(s) already logged on ND-500(0)" and was run again; why is not known.
+Files put by ndtool have its own dates (2 December 1996, the put: CREATED and OPENED FOR WRITE).
+
+One file prints:
+
+    FILE 28 : (PACK-ONE:SYSTEM)HELLO:C;1
+               (INDEXED FILE)
+               PUBLIC ACCESS : READ
+               FRIEND ACCESS : READ, WRITE, APPEND
+               OWN ACCESS : READ, WRITE, APPEND, DIRECTORY
+               OPENED 4 TIMES
+               CREATED 09.54.32  DECEMBER 16, 1988
+               OPENED FOR READ 10.23.03  DECEMBER 16, 1988
+               OPENED FOR WRITE 09.54.32  DECEMBER 16, 1988
+               1 PAGE , 47 BYTES IN FILE
+
+| Field | What it is |
+|---|---|
+| `FILE n` | object index in decimal, as LIST-FILES; each version has its own (HELLO:DATA;2 was FILE 6) |
+| kind | `(INDEXED FILE)`, `(CONTIGUOUS FILE)`; a blank line for a file made with 0 pages and never opened. The first open, also for read, made it INDEXED |
+| access | the letters in words, `NONE` for none |
+| `OPENED n TIMES` | total opens in decimal, `1 TIME` |
+| `CREATED`, `OPENED FOR READ`, `OPENED FOR WRITE` | `hh.mm.ss  MONTH d, yyyy`; a date that is 0 has no line |
+| size | pages of 2048 bytes held on the pack, `1 PAGE`; bytes in decimal, `1 BYTE`; EMPTY:DATA `0 PAGES , 0 BYTES IN FILE` |
+
+ndtool `--stat` on the stopped pack of r1 gave the same for HELLO, FIVE, CONT, EMPTY, CQ and
+(SYSTEM)HELLO:C: FileNumber, PagesInFile, BytesInFile, TotalOpenCount and the three dates (`(not set)`
+where FILE-STATISTICS printed no line). Its ObjectIndexOfThisObjectEntry is the user index times 256
+plus the FILE number (2304 for LANE2 file 0). It calls EMPTY:DATA's FileType Contiguous (FileTypeAsText I);
+FILE-STATISTICS says INDEXED.
+
+| Typed | SINTRAN III printed |
+|---|---|
+| `FILE-STATISTICS` | `FILE NAME: `, then `OUTPUT FILE: `; empty answer to the second: on the terminal |
+| `FILE-STATISTICS HELLO:DATA` / `,` | `OUTPUT FILE: ` |
+| `HELLO:DATA,TERMINAL`, `;1` after the type | the file |
+| `,TERMINAL`, `,,` | every file of LANE2 (LIST-FILES `,,` gave NO SUCH FILE NAME) |
+| `(SYSTEM)HELLO:C,TERMINAL`, `FR:DATA,TERMINAL` | every file the parts are the start of (HELLO:C and HELLO:CAT; FR, FRW, FRX, FRC) |
+| `NOSUCH:DATA,TERMINAL`, `(RONNY)TEST:SYMB,TERMINAL` (no read access) | nothing |
+| `(NOUSER)X:DATA,TERMINAL` | empty line, `NO SUCH USER NAME IN MAIN DIRECTORY` |
+| `"HELLO",TERMINAL` | empty line, `ILLEGAL CHARACTER IN PARAMETER` |
+| `,NOSUCHOUT` | empty line, `NO SUCH FILE NAME` |
+| own file with access N,N,N | the file, all NONE (the owner sees it) |
+
+What changes the dates (DATCL typed around each step):
+
+| Step | Change |
+|---|---|
+| CREATE-FILE, 0 pages or 10 | CREATED; opened 0 times; no other date; CONT:DATA 10 PAGES , 0 BYTES |
+| CONNECT-FILE R, RX; RC (contiguous) | OPENED FOR READ, 1 open |
+| CONNECT-FILE W, WA | OPENED FOR WRITE, 1 open |
+| CONNECT-FILE RW, WX; WC (contiguous) | both, 1 open |
+| CLOSE-FILE | no date and no count. W with nothing written: the byte count became 0 at the close (5000 while open), the pages stayed 3 |
+| an open refused (NOT READ ACCESS, FILE ALREADY OPEN, FILE NOT CONTIGUOUS) | nothing |
+| COPY-FILE | source: read, 1 open. Destination: write, 1 open; a new one is CREATED then; an old one keeps CREATED, and CONT:DATA kept its 10 pages |
+| RENAME-FILE, SET-FILE-ACCESS | no date and no count |
+| a :PROG started by its name (MYP) | OPENED FOR READ, 1 open |
+| CREATE-NEW-VERSION HELLO:DATA,0 | HELLO:DATA;2 with its own entry; ;1 unchanged |
+
+CONNECT-FILE with D or DC: ILLEGAL CHARACTER IN PARAMETER. OPEN-FILE with three parameters the same.
+DUMP-OBJECT-ENTRY as LANE2: YOU ARE NOT AUTHORIZED TO DO THIS.
+
+Built in ndmonlib: `mon_file_info`, the keys of the side file, test `test_file_info`. What it does not
+hold: ndmonlib BUGS.md M48.
