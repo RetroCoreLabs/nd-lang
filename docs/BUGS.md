@@ -5948,14 +5948,17 @@ thread now (4db1211). Waiting for the owner's YAML round: the notes for 104B, 12
 
 A shell whose terminal closed was killed at the prompt (nothing given back), and inside a program `exit` was called in
 the signal handler (status 129). Fixed in nd500x d8c6943: SIGHUP and the end of a telnet line end the program's run, then
-the shell; `shell_hangup` closes a real terminal. ndmonlib's own handler (`mon_install_stdio_console`) still calls `exit` in a
-signal handler, so nd500x sets its own again after it. nd100x has a SIGHUP handler of its own, not tested with a program.
+the shell; `shell_hangup` closes a real terminal. ndmonlib's own handler called `exit` too; since ndmonlib 1d18cca it
+sets a flag (`mon_console_stop_flag`) or lets the signal end the process (test `console_end`, 5 of 5 checks failed first). nd500x
+086a9a3f uses the flag; nd100x 4bdcf3f ended the process inside its own handler and now ends the shell in order (test
+`shell_hangup`, a closed pseudo-terminal at the prompt and during a program, both failed first).
 
 ## P27 - nd100x: nd120_tpe_pipe sometimes stops with "TPE42 The clock does not work" (OPEN, found 2026-12-02)
 
-`ctest -j4` of nd100x: two of three full runs ended so, the test then waits its 60 s. Alone it passes in 0.4 s, and 80 runs, 8 at a
-time, passed with the build of 1 December and 80 with the build of the day. The fatal line comes after 1,172,996 instructions in
-0.061 s. Inference, not measured: TPE waits for the clock a counted number of instructions, and the clock
-pulse comes every 20 ms of host time (`device_rtc.c`), so a fast host or a stopped host thread gives the count first.
-Full runs with -j8 passed, before and after the changes of that day, which are in the ND-500 part; whether the build before
-them fails under -j4 was not run. Not fixed: which form of the clock the test should use is not known.
+Cause, measured 2026-12-02: TPE Monitor B01 starts the clock at instruction 1,000,194 and reads its count of clock
+pulses once, 152,001 instructions later (056347B, test at 030566B): 0 is fatal. The default clock (`--rtc=wall`) pulses every
+20 ms of host time, and the CPU runs at full speed: 152,001 instructions take 8 ms, so a pulse among them is a matter of phase.
+A real ND-100 (0.5275 MIPS) takes 288 ms for them. Older than the many-CPU steps: the nd100x binary of 16 November fails too
+(10 of 80 runs, 4 at a time; 1,172,996 instructions, as on 2 December). With it, `--rtc=ticks` 0 of 16 and `--throttle` 0 of 16 fail.
+Not fixed: the wall clock is the chosen default (nd100x e3e93ee), and a longer limit or a retry would only hide it. The owner's
+choice: what a stand-alone program gets (ticks, or a throttled CPU). Also nd100x BUGS.md I2.
