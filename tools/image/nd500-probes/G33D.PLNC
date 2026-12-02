@@ -1,0 +1,60 @@
+MODULE mG33D
+% 334B GetErrorMessage for error numbers above 400B: 401B, 1000B, 1001B, 4000B, 7643B, 7644B,
+% 7645B and 10000B (LED-NEW asks for 7644B). Each line as in G33A.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : bf(0:127)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : gx(n)
+  INTEGER : v0, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  n =: v0
+  0 =: mr
+  0 =: mec
+  FOR i IN 0:127 DO
+    43 =: bf(i)
+  ENDFOR
+  MONITOR_CALL(334B, v0, bf)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'O6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A2',' >')
+  OUTPUT(1,'A128',bf)
+  OUTPUT(1,'A1','<')
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INTEGER : n
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+gx(401B)
+rep(401B)
+gx(1000B)
+rep(1000B)
+gx(1001B)
+rep(1001B)
+gx(4000B)
+rep(4000B)
+gx(7643B)
+rep(7643B)
+gx(7644B)
+rep(7644B)
+gx(7645B)
+rep(7645B)
+gx(10000B)
+rep(10000B)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
