@@ -5918,13 +5918,44 @@ record is compared before and after. LED-NEW itself was not run again. RetroCore
 with `ReadVirtualMemory` (`DebugCommands.DebugStepper.cs` ReadMemoryWithMMU, `DebugCommands.ND.cs` heap and
 stack), which raises the trap: by reading only, not changed.
 
-## P23 - nd500x: two tests read outside their own memory (AddressSanitizer)
+## P23 - nd500x: tests fail in the sanitizer build (FIXED 2026-12-02)
 
-Found 2026-12-02 in the sanitizer build (`build-asan`), both in test code and not from the dump work. (1) `test_ndbus`
-`test_inline_user_buffer` asks `ndbus_servicer_write_inline_buffer` to copy 1,024 bytes from a text of 20. (2) `test_wext_clock`: the
-machine still holds a CPU of a block that has ended when `nd500_machine_free` is called (stack use after scope in
-`nd500_cpu_free`). The plain builds pass. Not fixed: not asked for. With leak detection on, `mmu_translation`,
-`mon_calls`, `source_mapping`, `ents_pending_call_trap`, `local_trap_gate`, `entt_frame_fault`, `fault_record`,
-`listing_decode` fail too (AddressSanitizer's summary says leaks for `mmu_translation` and `mon_calls`, where they come
-from was not read; the others pass with leak detection off). `dom_nc_compile_a` stops at MON 11B, its text says this
-CPU has no monitor call handler; `_b` fails too, its text was not read.
+Found in the sanitizer build (`build-asan`): `ndbus`, `wext_clock`, with leak detection on eight more, `dom_nc_compile_a` and
+`_b`. Fixed in nd500x 3005796 and ndmonlib 6b4bb6f. Our own code: the source lines of a symbol file and the handler table of
+ndmonlib were never freed; `nd500_cpu_free` left the freed CPU in its machine, and `nd500_machine_free` freed it again
+(`wext_clock`). Test code: 1,024 bytes copied from a text of 20 (`ndbus`), machines, CPUs and pools not freed, an int
+overflow (`float_math_ballpark`). `dom_nc_compile_*`: the test gave the CPU no monitor call handler and its SINTRAN root
+had no USERS.JSON. 10 tests failed before, none after, with leak detection on.
+
+## P24 - nd500x: several programs in one process disturb each other (FIXED 2026-12-02)
+
+`docs/measurements/many-cpus-2026-12-02.md`. Found for `docs/plan-many-cpus.md`:
+
+1. The start and the end of a machine reset the SINTRAN file tables (nd500x 07224fc).
+2. Settings and instruction tables were not safe at first use, also for the ND-5000 CPUs of a booted machine (a9868cb).
+3. One staged domain per process (02a5413); one list of growing segments (b858578); one set of translation caches, and
+   a map of translation pages that was never cleared (b4dbdac); one trap store (051b79f); one CPU lock (d8c6943).
+
+## P25 - ndmonlib: the end of a program gave back reservations (FIXED 2026-12-02)
+
+Measured on lane 2: an ND-100 program (`docs/measurements/log-in-out-2026-12-02.md`) and an ND-500 program (0B, and the end by a
+fault: `docs/measurements/many-cpus-2026-12-02.md`) leave their reservations with the terminal until the log-out; the same
+terminal may reserve again. ndmonlib 6747d77, 05b804a. `mon_session_end` (5991e81) gives back what one session holds when
+its console goes; it is not a log-out. 104B waited on the thread that makes every monitor call; it waits on the program's
+thread now (4db1211). Waiting for the owner's YAML round: the notes for 104B, 122B and 123B (ndmonlib BUGS.md M52, M53).
+
+## P26 - nd500x: a closed terminal does not end the session (FIXED 2026-12-02)
+
+A shell whose terminal closed was killed at the prompt (nothing given back), and inside a program `exit` was called in
+the signal handler (status 129). Fixed in nd500x d8c6943: SIGHUP and the end of a telnet line end the program's run, then
+the shell; `shell_hangup` closes a real terminal. ndmonlib's own handler (`mon_install_stdio_console`) still calls `exit` in a
+signal handler, so nd500x sets its own again after it. nd100x has a SIGHUP handler of its own, not tested with a program.
+
+## P27 - nd100x: nd120_tpe_pipe sometimes stops with "TPE42 The clock does not work" (OPEN, found 2026-12-02)
+
+`ctest -j4` of nd100x: two of three full runs ended so, the test then waits its 60 s. Alone it passes in 0.4 s, and 80 runs, 8 at a
+time, passed with the build of 1 December and 80 with the build of the day. The fatal line comes after 1,172,996 instructions in
+0.061 s. Inference, not measured: TPE waits for the clock a counted number of instructions, and the clock
+pulse comes every 20 ms of host time (`device_rtc.c`), so a fast host or a stopped host thread gives the count first.
+Full runs with -j8 passed, before and after the changes of that day, which are in the ND-500 part; whether the build before
+them fails under -j4 was not run. Not fixed: which form of the clock the test should use is not known.

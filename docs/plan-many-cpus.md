@@ -1,6 +1,8 @@
 # Plan: several programs at the same time in one process
 
-**Next:** step 1 (the speed and race baselines), then step 2 (a second ND-500 machine must not clear SINTRAN's file tables).
+**Next:** step 9 (two machines in sintranx, its own session), step 10 (the debugger chooses its machine), step 11 (ND-100).
+The ND-500 steps 1 to 8 are built: `docs/measurements/many-cpus-2026-12-02.md`. Section 1's items 1 to 7 and section 2.1 describe the
+code before them.
 
 Facts are from nd500x 20b7edd, nd100x a702c38, ndmonlib 612c985 and sintranx e61df85 (2026-12-02), by reading the
 code and the symbol lists of existing builds (`nm -S`, `readelf -sW`). Nothing was run. "Inference" marks
@@ -223,19 +225,10 @@ pointer once per slice if step 1 shows a cost.
 
 ## 5. Steps
 
-Sizes: S up to half a day, M one to two days, L three to five days (guesses). nd500x steps come first: they are smaller, sintranx's
-programs need them most (the request), and they give the test tools the ND-100 uses.
+Sizes: S up to half a day, M one to two days, L three to five days (guesses). The ND-100 speed baseline (section 6) is made before step 11.
 
 | # | Step | Repo | Size | Test, failing first where it can |
 |---|---|---|---|---|
-| 1 | Baselines: the speed script, and a ThreadSanitizer build with a test of two programs on two threads | nd500x, nd100x | M | the two-thread test is expected to fail today; its report is kept with the step that clears each line |
-| 2 | The file tables are set up by the host once, not by machine start and free | nd500x | S | a session with an open file and a reservation; start and free a second machine; both are still there |
-| 3 | One-time start of settings and instruction tables; trace counters that a normal run writes become per machine or atomic | nd500x | S | two threads that decode first at the same moment, under ThreadSanitizer |
-| 4 | Staged domain as an object | nd500x | M | stage two :DOM files, place the first after staging the second; the same :DOM twice |
-| 5 | Growable segments in the machine | nd500x | S | two machines, both with domain 1, both growing; end one; the other goes on |
-| 6 | Translation caches and page map per memory | nd500x | M | two machines: a page table write in one does not flush the other; free one while the other runs; 10 machines all get a cache |
-| 7 | Trap store and repeated-trap guard in the CPU; bind in the run library and the glue | nd500x | M | two programs, one traps and has a handler, the other does not trap; a bad argument address makes the trap in a monitor call on the kernel thread |
-| 8 | One lock per machine | nd500x | M | two programs run in the same second (both instruction counts move); one held in a monitor call does not stop the other |
 | 9 | Two machines in sintranx (its own session): a machine per run, no static job or result records | sintranx | M | two windows, two :DOM; one waits for a key, one is aborted, one faults without end; the same :DOM twice |
 | 10 | Debugger: `g_machine` is chosen at attach; the other program runs on | nd500x | M | attach to one of two, stop it, the other's step count goes on; breakpoints hit only there |
 | 11 | ND-100: struct and macros, default form only, no change of behaviour | nd100x | L | full ctest; booted lanes as in section 6 |
@@ -245,7 +238,7 @@ programs need them most (the request), and they give the test tools the ND-100 u
 | 15 | sintranx: contexts for the ND-100; remove its one-at-a-time holders | sintranx | M | an ND-100 and an ND-500 program, then two ND-100 programs, then four mixed |
 | 16 | 317B and 70B per session: a program record stack, hooks that use the served session | ndmonlib, then pins | M | two sessions each start a program from a program; each comes back to its own |
 
-Each step moves the pins and can be tested alone. Steps 2 to 8 do not change what one program does.
+Each step moves the pins and can be tested alone.
 
 **Tests that cover the whole, run at steps 9 and 15:** two programs on two threads; ThreadSanitizer clean; one stopped (stop flag, and waiting
 for input) while the other computes; one that faults without end; one killed by the caller; the same :DOM twice; a debugger
@@ -274,21 +267,18 @@ any step changes an instruction, the rule in force applies (RetroCore and its va
 
 | Work | Touches | Order |
 |---|---|---|
-| Crash dumps (now; plan-crash-dump.md) | `nd500_run.c` end of execute, `cpu.c` trap path and the 256-entry ring, `nd100_run.c` endings, ndmonlib | steps 2 to 6 can go now (other files, except step 2's start functions). **Steps 7 and 8 wait** for the dump's nd500x part; step 11 waits for its nd100x part. The dump reads the address ring on the program's thread, so a move of the ring is checked with that session |
+| Crash dumps (built; plan-crash-dump.md) | `nd100_run.c` endings | step 11 keeps them. The address ring of the ND-500 stays per thread |
 | Shared command list (next; analysis-shell-commands.md) | ndmonlib `mon_command`, the shells | step 16 waits for it |
 | sintranx window call 175B | `run/run.c` in that repository | step 9 waits for its commit |
 
-## 8. Found on the way (for BUGS.md)
+## 8. Found on the way
 
-1. nd500x: `nd500_machine_init` and `nd500_machine_free` reset the SINTRAN file tables (section 1, item 1).
-2. nd500x: the translation page map is never cleared; a later program's data page may carry an earlier program's mark (inference
-   of slowness, not measured).
-3. nd500x: settings and instruction tables are not safe at first use (item 7); the ND-5000 threads of the booted machine have the same code.
-4. nd100x: the fault jump can leave a thread if a monitor call's memory access faults on the kernel thread (inference: not reached today).
+nd500x: BUGS.md P24. nd100x: the fault jump can leave a thread if a monitor call's memory access faults on the kernel thread
+(inference: not reached today; step 13).
 
 ## 9. Not known
 
-- No speed numbers were measured. No ThreadSanitizer run was made.
-- Whether `mon_file_table` reservations are right for two sessions with one file.
+- The ND-100 speed numbers.
+- Opens of one file by two sessions: ndmonlib does not check across sessions.
 - The RTC's effect on a run library program (step 14).
 - Whether the WASM builds of nd500x stay as they are; they have no threads, so the thread-local binding has one thread.
