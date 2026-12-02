@@ -826,6 +826,41 @@ Not built. The words the shell has no state for are the saved registers (8..15),
 the same in two calls, different between boots), so no fixed value is "what SINTRAN does for such
 a program". This is an owner question; 27B stays a stop by name.
 
+#### 27B: the words PLANC-100-A-I01 and -B-I01 read (2026-12-02)
+
+Claude measured this on lane 2 (nd100x 86019b3, DAP data watches for reads of data words 026B..062B
+on level 1, set at the return of PLANC-100-A-I01's first 27B) and read the code of both programs
+(Bank 1, nd100-dis). The buffer is data 026B..; word numbers below are DECIMAL, as in the table
+above. Section 20 called the word read "word 24": that is the displacement 24B of `LDA ,X 24`,
+so it is word 20 (data 052B), RSEGM, which SINTRAN DOES write (S21).
+
+| Word | Read by | What the program does with it | Lane 2 (this run) | MONRA (section 16) | True value in the shell |
+|---|---|---|---|---|---|
+| A (device count) | both, `JAZ 2` after the call | not 0: MON 0, the program ends | 0 | 0 | 0 (the shell reserves no devices for the program; inference: no 27B count of its own) |
+| 20 RSEGM | both, `SAX 26 / LDA ,X 24` | stored twice through `STA I 41` (two pointer words of the program), then `JPL I 40` | 000000B | 000000B | none recorded: RSEGM is the program's reentrant segment number; the shell loads no reentrant segment (inference) |
+| 0..19, 21..28 | no read seen | - | written (0..19, 21, 22), 23..28 left as they were | same | - |
+
+- Lane 2, this run: after the call the program read word 20 at P 051B and nothing else in 026B..062B
+  before it gave 27B again at 045B; this repeated (three calls seen) while the program waited at its
+  first prompt. Words seen at the return: 0 000000, 1 001055, 3 003770, 6 042105, 7 000403,
+  8..15 007775 122335 001100 040010 172610 030465 000041 146661, 16 014567, 17 000401, 18 100016,
+  19 042312, 20 000000, 21 000000, 22 050260, 23..28 0 (the start code zeroes data 0..47B first).
+- PLANC-100-B-I01 has the same start code at 026120B..026146B (`MON 27` at 026134B, `JAZ 2`, `MON 0`,
+  `SAX 26`, `LDA ,X 24`); read from its code only, it was not run (time). Its other 27B hit by the
+  disassembler is the same code; PLANC-100-A has three more `153027` words (062045B, 126077B, 176456B)
+  not checked as code.
+- Not covered: reads after the program goes past its first prompt (no source was typed), and any read
+  through another address than 026B..062B.
+
+The owner's choices for the shell's 27B from an ND-100 program:
+1. Give A 0 and write word 20 (RSEGM) as 0, the value SINTRAN gave both measured programs; leave
+   every other word of the buffer as it was. Enough for what PLANC-100-A/-B read here.
+2. As 1, and also write the words SINTRAN writes from fixed or program state (6 STADR, the program's
+   start address; 7 and 17 the segment words), with the rest left as they were.
+3. Copy all of the lane-2 words above (saved registers, times, queue links included): byte-equal to
+   this one boot, but the values are SINTRAN's own state and differ between boots.
+4. Keep 27B a stop by name.
+
 ### 310B with an odd count (probe MONQZ, run again as first run)
 
 Built with lane2-nd100.sh, run with lane2-commands.sh, typed AB, ABCD, ABCDEF and X, each with
@@ -1265,8 +1300,9 @@ there (Bank 1 from file byte 512, byte-swapped for nd100-dis):
     000047 MON 0           the program ends
     000050 SAX 26 / LDA ,X 24    reads word 24 of the buffer (data word 52B)
 
-So it needs A = 0 (no devices connected) and reads word 24, which SINTRAN's 27B does not write (section
-16: words 23 to 25 are left as they were). None of the words SINTRAN writes (0 to 22) is read in this
+So it needs A = 0 (no devices connected) and reads word 24B, that is word 20 (RSEGM), which SINTRAN's
+27B writes (corrected 2026-12-02: "word 24" first read here was the octal displacement; section 16
+has the measured table). None of the words SINTRAN writes (0 to 22) is read in this
 part of the code; whether later code reads them was not checked. The per-program and per-user records
 (ndmonlib mon_session.h: MonRtDescription holds the terminal, the RT address, the name and an unsaved
 register block) still hold no source for words 1 to 3, 6 to 22 or A. 27B stays a stop by name; the
@@ -1281,3 +1317,47 @@ last 120B and the 312B the only calls are 71B/72B pairs (A 1, T 1, X 021606B, th
 which write no memory. So the word is written by PED's own code in that stretch, from state that is not
 in the memory dumps (equal in both lanes); which instruction was not found: a data breakpoint through
 nd100x's DAP server could not be attached in the time (the attach request failed). Open.
+
+**Found (2026-12-02).** Claude ran PED in the shell (nd100x 86019b3) with `--watch=021627:w` and
+`--watch-skip` 0 to 5 (a watch hit used to end the run with no message; fixed in 86019b3, together
+with DAP data watches that name a level, `dspace:0x16@1`). The writes to 021627B:
+
+| Hit | P | Written |
+|---|---|---|
+| 1 | 153104B | 021620B, the 117B list's buffer pointer (the wrapper at 153072B) |
+| 2, 4 | 153717B `STX I ,B -176` | 147411B, before each 117B on file 100B |
+| 3, 5 | 153750B `STX ,B -200` after `AAX -1` | 147410B |
+
+The 117B wrapper at 153116B returns through 153123B (A not 0, an error) or 153124B (A 0). Only the
+error path reaches 153746B, which takes 1 off the word. In the shell each 117B on file 100B (the
+scratch file, blocks 0, 1, 2) gives 022B No such page, because ndmonlib opens an empty scratch file for
+each program and deletes it at the end; so the word ends 147410B. With a 5-page SCRATCH64.DATA kept
+(ND500X_KEEP_SCRATCH) the word ends 147411B, as on lane 2 (dump at the 2B, `2@152320`). Lane 2's pack
+(ND5000.IMG) holds (SCRATCH)SCRATCH01:DATA 34 pages, SCRATCH02 8, SCRATCH03 and 04 5 pages each, 05 and
+up 0 (ndtool -t): SINTRAN keeps a terminal's scratch file and its pages between programs. Which of
+them the lane-2 terminal uses was not measured; that its reads of blocks 0 to 2 gave A 0 is inferred
+from the word, not seen.
+
+So the word differs because the scratch file differs, not because of an instruction. The root is in
+ndmonlib's scratch file (a fresh empty file per program, deleted at its end); keeping it per user and
+terminal between programs, as SINTRAN does, is a change to ndmonlib not made in this round.
+
+### MONSA and MONRC case numbers (probe text fault, fixed)
+
+Cases 1 to 4 printed their number as 000000 because `STA CN` was more than 177B words before `CN`:
+the P-relative displacement went negative and the store went elsewhere, and the real FMAC-1408D gives
+no diagnostic for it (000000 DIAGNOSTICS; read from the real PMONSA:PROG: `004226` at 21B). Cases 5
+and 6 were near enough. `CN` now sits in each probe's data next to the case code. Rerun with
+lane2-nd100.sh, lane 2:
+
+    MONSA                                   MONRC
+    000001: S 000101 003777 000000 000113   000001: N 000126 003777 000000 000000 000000 000000 000020 000000 007777 007777 007777 007777 007777 007777 007777
+    000002: N 000057 003777 000000 000120   000002: N 000126 003777 000000 000000 000000 000000 000020 000000 007777 007777 007777 007777 007777 007777 007777
+    000003: N 000057 003777 000000 000120   000003: N 000126 003777 000000 000000 000000 177777 000020 000000 007777 007777 007777 007777 007777 007777 007777
+    000004: N 000057 003777 000000 000120
+    000005: S 000101 003777 000001 000113
+    000006: N 000057 003777 000001 000120
+
+The results are the same as before; only X moved (the name addresses moved by one word).
+Seen on the way: for the MONSA name strings (ending in three apostrophes) the real MAC emits one word more than nd-lang's src/mac (two
+`023400` words at the end, ours one); not followed up here.

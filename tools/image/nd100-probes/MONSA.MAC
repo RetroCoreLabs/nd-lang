@@ -74,6 +74,9 @@ START,  LDX     (CNA
 NM,     0
 TY,     0
 AC,     0
+% CN sits here, near the case code: a STA to a label more than 177B words ahead does not reach
+% it, and the real MAC gives no diagnostic (the case number then printed as 000000).
+CN,     0
 CNA,    '"MSA-ABCD"'''
 CNB,    '"MSB-X"'''
 ABR,    'MSA-AB'''
@@ -141,7 +144,6 @@ SHW,    STA     NS
         LDA     RX
         JPL I   (POCT
         JMP I   SRT
-CN,     0
 HRET,   0
 RA,     0
 RD,     0
