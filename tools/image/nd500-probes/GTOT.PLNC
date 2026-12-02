@@ -1,0 +1,112 @@
+MODULE mGTOT
+% Output from an ND-500 program to another terminal: for each device 2B, 162B and 504B (two bytes), 22B and 24B, not
+% reserved, 511B (writes ABCD, reads nothing: DEFINE-ENTRY DVIO 37000000511B P before LOAD; output is W1); 140B and 122B of the output part (no waiting), the same calls again, 52B mode 1 (capital letters), 123B.
+% One line per call: device, call, N or R, ERRCODE, the output (octal). Run at the console and at terminal 39, by
+% LANE2 and by SYSTEM, with the other terminals idle, in a program, and not logged in.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE, &
+ INTEGER READ WRITE, INTEGER READ WRITE) : dvio)
+INTEGER ARRAY : stack(0:4000)
+INTEGER : mr, mec, o1, vd, z0, z1, n2, ch, md, n4, txw, ib, nr
+BYTES : tx(0:7)
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  OUTPUT(1,'I6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : doit(c,dn)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  dn =: vd
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  IF c = 2 THEN
+    MONITOR_CALL(2B, vd, ch)
+  ENDIF
+  IF c = 162 THEN
+    MONITOR_CALL(162B, vd, tx, n2, o1)
+  ENDIF
+  IF c = 504 THEN
+    MONITOR_CALL(504B, vd, n2, tx)
+  ENDIF
+  IF c = 22 THEN
+    MONITOR_CALL(22B, vd, tx)
+  ENDIF
+  IF c = 24 THEN
+    MONITOR_CALL(24B, vd, tx)
+  ENDIF
+  IF c = 122 THEN
+    MONITOR_CALL(122B, vd, z1, z1, o1)
+  ENDIF
+  IF c = 123 THEN
+    MONITOR_CALL(123B, vd, z1)
+  ENDIF
+  IF c = 140 THEN
+    MONITOR_CALL(140B, vd, z1, o1)
+  ENDIF
+  IF c = 52 THEN
+    MONITOR_CALL(52B, vd, md)
+  ENDIF
+  IF c = 511 THEN
+    dvio(vd, n4, txw, ib, z0, z0, z0, z0, z0, z0, z0, z0, z0, z0, z0, nr) =: o1
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : one(c,dn)
+  doit(c,dn)
+  rep(c)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : outs(dn)
+  one(2,dn)
+  one(162,dn)
+  one(504,dn)
+  one(22,dn)
+  one(24,dn)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : dev(dn)
+  outs(dn)
+  one(140,dn)
+  one(122,dn)
+  outs(dn)
+  one(52,dn)
+  one(123,dn)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+1 =: z1
+1 =: md
+2 =: n2
+4 =: n4
+1094861636 =: txw
+42 =: ch
+88 =: tx(0)
+89 =: tx(1)
+90 =: tx(2)
+87 =: tx(3)
+86 =: tx(4)
+85 =: tx(5)
+84 =: tx(6)
+83 =: tx(7)
+dev(2)
+dev(47B)
+dev(60B)
+one(511,47B)
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

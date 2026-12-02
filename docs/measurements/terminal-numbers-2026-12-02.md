@@ -134,7 +134,32 @@ and 2B of 2: N at both; the bytes came out at the console.
 **511B** (GTNV; MONITOR_CALL refuses it with -2 and never makes it, so the probe is linked with DEFINE-ENTRY): 11, 777, 44, 47, 1040, 100: W1 1013, nothing printed,
 the count and the input area as they were; the own number and 1: ABCD printed, three bytes read, W1 0. A direct call does not see the K flag.
 
-## 8. Not measured
+## 8. Output to another terminal, and the terminal mode (probes GTOT, GTCL, MONOT)
 
-66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what 52B and No Wait change at
-another terminal or on 2; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
+Private copy of `ND5000.IMG`, terminals 5 to 11 enabled; user LANE2 at the console and at 47 (telnet), a second telnet line on 60 connected but not
+logged in. GTOT and MONOT run at the console by LANE2 (47 idle at @, then in LINKER-B01 at its question), at 47 by LANE2, and at the console by SYSTEM: the
+same answers for both users. Octal.
+
+| Device | Not reserved | 122B of the output part | After it |
+|---|---|---|---|
+| 2, at the console | 2B, 162B, 504B, 22B, 24B printed there | 0 | the same; 123B N |
+| 2, at 47 | ND-500 2B, 162B, 504B N, printed at the console; 22B, 24B R 5. ND-100 2B skip, printed at the console; 162B 140005, 22B 5 | -1 (ND-100 177777); 123B ND-500 N, ND-100 177777 | the same |
+| 47 (a user, idle or in a program) | 2B, 22B, 24B R 5; 162B, 504B R 1003; 511B W1 1013. ND-100 2B 5, 162B 140005, 22B 5. Nothing seen there | -1 (ND-100 177777) | the same |
+| 60 (connected, nobody; also after his LOGOUT), 44 (nobody) | as 47 | 0 | 2B, 162B, 504B, 22B, 24B N; ND-100 2B skip, 162B A 0, 22B skip, A as it was. At 60 came out `*XYXYXYZWVUTSXYZWVUTS` (ND-100 `*XYBB`), no parity bit on the line |
+| 1040 (nobody, nothing connected) | as 47 | 0 | 2B and 162B N; 504B had not returned after 5 minutes |
+
+511B of 60 reserved: ABCD came out there and the program then waited for input from it; of 2 at the console: ABCD there, then the program ended with ERROR CODE
+OUTSIDE RANGE. 140B gave 23337 for 2 and 23365 for 47, 0 for 60.
+
+**52B mode 1 (capital letters)** of another terminal, N / A 0: set by a program at the console, abc typed at 47 at @ echoed ABC; after his LOGOUT and a new log-in
+still ABC; set for 60 while nobody was logged in, abc typed after the log-in echoed ABC, and after another LOGOUT and log-in again. 52B of 2: R 1003, ND-100 174.
+
+**What a program reads** (GTCL at 47, 1B): mode 1, typed aZ1@`{|}~_bc: 101 132 261 300 140 333 134 335 176 137 102 303, echo AZ1@`[\]~_BC. Mode 0: 341 132 261 300
+140 173 374 175 176 137 342 143. So 141 to 175 become 101 to 135, with the parity of the capital (the source of K, MP-P2-TERM-DRIV 054701, only clears bit 5).
+
+Typed at @ in capital mode DEL echoed ^ after a ~ (the line's own editing).
+
+## 9. Not measured
+
+66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what No Wait changes at
+another terminal or on 2; mode bits 1 to 3 at another terminal; output to an 8-bit terminal, to one at ENTER; 122B and 140B above 1535; 263B of 2 from an ND-500 program.
