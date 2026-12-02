@@ -1,8 +1,8 @@
 # Plan: several programs at the same time in one process
 
-**Next:** step 9 (two machines in sintranx, its own session), step 10 (the debugger chooses its machine), step 11 (ND-100).
-The ND-500 steps 1 to 8 are built: `docs/measurements/many-cpus-2026-12-02.md`. Section 1's items 1 to 7 and section 2.1 describe the
-code before them.
+**Next:** step 9 (two machines in sintranx, its own session), step 10 (the debugger chooses its machine), step 15 (ND-100 in sintranx).
+The ND-500 steps 1 to 8 and the ND-100 steps 11 to 14 are built: `docs/measurements/many-cpus-2026-12-02.md`. Section 1's items 1 to 8, sections 2.1, 2.2
+and 4 describe the code before them.
 
 Facts are from nd500x 20b7edd, nd100x a702c38, ndmonlib 612c985 and sintranx e61df85 (2026-12-02), by reading the
 code and the symbol lists of existing builds (`nm -S`, `readelf -sW`). Nothing was run. "Inference" marks
@@ -225,18 +225,14 @@ pointer once per slice if step 1 shows a cost.
 
 ## 5. Steps
 
-Sizes: S up to half a day, M one to two days, L three to five days (guesses). The ND-100 speed baseline (section 6) is made before step 11.
+Sizes: S up to half a day, M one to two days, L three to five days (guesses).
 
 | # | Step | Repo | Size | Test, failing first where it can |
 |---|---|---|---|---|
 | 9 | Two machines in sintranx (its own session): a machine per run, no static job or result records | sintranx | M | two windows, two :DOM; one waits for a key, one is aborted, one faults without end; the same :DOM twice |
 | 10 | Debugger: `g_machine` is chosen at attach; the other program runs on | nd500x | M | attach to one of two, stop it, the other's step count goes on; breakpoints hit only there |
-| 11 | ND-100: struct and macros, default form only, no change of behaviour | nd100x | L | full ctest; booted lanes as in section 6 |
-| 12 | ND-100: memory per context, clear only installed memory, loader results and MON state in the context | nd100x | M | the shell's two-program test; a program after a large one sees zeros |
-| 13 | ND-100: the thread-local form, bind in the run library, glue and loader; faults in the glue noted, not jumped | nd100x | M | two :PROG on two threads, also with ThreadSanitizer; a forced fault in a monitor call ends by name; 100 starts and stops |
-| 14 | ND-100: no device tick in a context with no devices, only if step 1's numbers show a gain and the RTC question is answered | nd100x | S | the instruction count and all outputs are equal with and without |
 | 15 | sintranx: contexts for the ND-100; remove its one-at-a-time holders | sintranx | M | an ND-100 and an ND-500 program, then two ND-100 programs, then four mixed |
-| 16 | 317B and 70B per session: ndmonlib (9c64654: `mon_session_set_hooks`, `mon_program_push`/`pop`) and the nd500x pin are built; left: the nd100x pin, and sintranx registering its hooks | nd100x, sintranx | S | two sessions each start a program from a program; each comes back to its own (in ndmonlib: test `sessions`) |
+| 16 | 317B and 70B per session: ndmonlib (9c64654: `mon_session_set_hooks`, `mon_program_push`/`pop`), the nd500x and the nd100x pin are built; left: sintranx registering its hooks | nd100x, sintranx | S | two sessions each start a program from a program; each comes back to its own (in ndmonlib: test `sessions`) |
 
 Each step moves the pins and can be tested alone.
 
@@ -273,12 +269,9 @@ any step changes an instruction, the rule in force applies (RetroCore and its va
 
 ## 8. Found on the way
 
-nd500x: BUGS.md P24. nd100x: the fault jump can leave a thread if a monitor call's memory access faults on the kernel thread
-(inference: not reached today; step 13).
+nd500x: BUGS.md P24. nd100x: BUGS.md I3 (`run_end_tests` failed once), H1 (HDLC queue), D7 (trace text).
 
 ## 9. Not known
 
-- The ND-100 speed numbers.
 - Opens of one file by two sessions: ndmonlib does not check across sessions.
-- The RTC's effect on a run library program (step 14).
 - Whether the WASM builds of nd500x stay as they are; they have no threads, so the thread-local binding has one thread.
