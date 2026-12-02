@@ -99,3 +99,21 @@ was not there before, so they failed to build first. `MAP` is version 2: its `F`
 
 Windows: `mon_file_create_private` gives the file an access list with the process's user alone (ndmonlib f9f3115). Run on Windows 11 with the
 MinGW build: with the code before, the check failed (the folder's own list); now it passes (test `private_file`).
+
+## 7. The same for nd100x, and a debugger on one of several ND-100 programs
+
+Test `dap_dump` (nd100x): a program that reads a page it does not have (page fault at 001001B) is asked by the debugger's requests where
+it stopped, its dump is read into a fresh machine with the other paging system set, and asked the same, once with MMS 1 and once with
+MMS 2: the registers of all levels, flags, internal registers and page tables, the disassembly and the memory are equal. A page that is
+not in the dump cannot be read. Refused by name: an ND-500 dump, one cut off, a file that is no dump, a `MAP` of version 1. The
+dump had paging on or off, the extended addressing and the level in `STS`; what it did not have was which paging system the CPU has (it
+decides whether a PCR can name 16 tables) and 12 registers and U0 to U7 of each level, which a debugger shows. `MAP` is version 2: its first entry is `F`, and `REGS` has
+the rest. No change in ndmonlib. Test `dump_dap` (TCP): `nd100x --dump FILE --dap PORT`, every refused request, a second client.
+
+Test `run_many_debugger` (a build with `ND100X_CPU_LOCAL` and the debugger): two programs run the same loop, the debugger is attached to one by its
+number. Pause, stack, step and a breakpoint stop that one only; the other makes monitor calls all the time. Attach to the
+other: the breakpoint is gone, the first stays stopped; back again it goes on. The end of one is told. A program in MON 104B (4 seconds) is paused and
+read in 0.00 s and stands when the wait is over. ThreadSanitizer: no report, with and without the debugger.
+
+Found on the way, both fixed: after a pause the first `stackTrace` let the program run on (with the fix taken out 5 checks of `run_many_debugger`
+fail); the WebAssembly build with the debugger did not compile (`pthread.h` was left out there, the logpoint lock needs it).
