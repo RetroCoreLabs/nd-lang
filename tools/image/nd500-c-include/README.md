@@ -29,8 +29,8 @@ Read with ndtool 0.0.9 `-x` (no `-p`), from a copy of the image.
 
 The rest of the floppy: `EXAMPLE:C` (227 bytes, 07bc0886390790c004c7f5d0acaa355b) and
 `EXAMPLE:MODE` (322, 922eaaba815bcb419ec16946f26de99d), 1989-06-05; `NC-LIB-A06-10274:NRF`
-(104,068, 9b366bc10a6a4e8f4567259d3d608c8c, 1989-11-22, a later NC-LIB than the one in use, see
-`docs/measurements/stdio-fs-2026-12-01.md` section 5); `NC-A06:DOM` (333,041,
+(104,068, 9b366bc10a6a4e8f4567259d3d608c8c, 1989-11-22, the default C library, `NC-LIB`, since 2026-12-02, see
+`docs/measurements/stdio-fs-2026-12-01.md` sections 5 and 6); `NC-A06:DOM` (333,041,
 fef972e52da476cc3ebfc7904056ee2e, 1990-11-21, the same bytes as the compiler in use).
 
 On the floppy every file has even parity and LF line ends (no CR). The files here are those bytes

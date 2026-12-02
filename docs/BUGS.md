@@ -5817,7 +5817,7 @@ current source/destination address, direction), whether I1/I2 move before the tr
 reverse move over an overlapping string goes on. Building it would mean choosing that layout, and it
 shows in the saved register block a trap handler sees. Not built; nd500x and RetroCore unchanged.
 
-## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (NARROWED 2026-12-02: does not happen again with nd100x a09b1c2; cause not found)
+## P19 - CAT-500 on lane 2 refuses a source that uses the putc macro of ND's STDIO:H; lane 1 compiles it (open: three runs passed with nd100x a09b1c2, two failed later on 2026-12-02; cause not found)
 
 **2026-12-02, later the same day (run by Claude):** the fault did not happen again. nd100x binary
 built from a09b1c2 (its nd500x is 8e414aa, the same as in 56a6904; a09b1c2 changes only the
@@ -5834,6 +5834,16 @@ two 422B, 143B, 122B, then the scratch file 100B (41B, 76B, 62B, 117B block 0, 7
 50B PC1:CAT and PC2:NRF, 412B on 101B (type 0) and 100B (type 1), 413B, 43B, 120B/73B/43B for
 the NRF, 413B, then 317B `NC-A`. The lane-2 log (MFBUS_MON_LOG) names only 31 calls, mostly 377B,
 so a call-by-call match was not possible there and was not needed once lane 2 passed.
+**2026-12-02, morning: shown again, twice.** Lane 2, pack ND5000-NC.IMG (its NC-LIB:NRF now the November
+1989 library; a compile does not link it, inference), `DIRECTORY SYSTEM`, the source FS.C (ND's
+STDIO:H): `COMPILE EXAMPLE` then `COMPILE FS` in one boot, and `COMPILE FS` alone after the boot in
+another. Both stop with `*ERROR* at 19   undeclared CAT identifier` and leave FS:NRF at 0 bytes. The
+nd100x binaries are built from 0342132 and 772fd42 with uncommitted work of other sessions in the
+checkout (the first one's exact state is not known). HW and NCD compile. Lane 1 compiles the same
+FS.C. Kept on the machine in `~/lane2-packs/p19-2026-12-02`: the first run's pack after the run,
+its transcript, emulator.err, command list and FS files, the second run's transcript and nd100x
+binary (md5 d5cf365bdd842238ea1d79fcf83ec7d1). The pack of the second run was not kept.
+
 Not known: what made the earlier run fail. Not proven guesses: an nd100x binary older than its
 named commit (before nd500x 8e414aa's shift fix), or state on the pack of that run. Left open
 until it shows again; when it does, keep that run's pack and binary.
