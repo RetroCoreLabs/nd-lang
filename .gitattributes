@@ -31,3 +31,5 @@ tests/ndlink/*.cmake text eol=lf
 tests/ndlink/order/*.packed binary
 # Data files a probe writes or reads are compared byte for byte (CR LF kept)
 *.DATA  binary
+# MODE files measured on lane 2: their bytes (CR, LF alone, CR LF, even parity) are the measurement
+tools/image/mode-probes/*.MODE -text
