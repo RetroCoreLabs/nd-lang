@@ -55,9 +55,39 @@ A second round (2026-12-02, private packs, user LANE2 at the console; files put 
 - A program reads the next lines (BRF-LINKER-C01 took EXIT). At the end of the file inside a program (N4) the program ended and the prompt came.
 - LOGOUT inside logs the terminal out.
 
-nd500x's own MODE (its shell, unchanged): lines need no `@`, `%` and `/` begin comments, :MODE then :SYMB is tried, ten nested files, no
-output file, blank lines are skipped, a program reads the same lines, LF is taken as CR. Differences from SINTRAN III are all of the points above; which one the shells take is
-not decided (analysis-shell-commands.md section 7).
+Exact bytes (2026-12-03, Claude, lane 2, a fresh private pack; mode files MMA to MML and MP1 to MP8 put with even parity,
+each job written to an output file and the file taken back; `tools/image/mode-probes/`, run with `lane2-commands.sh` and
+`mode-probes/cmds*.txt`). Bit 7 cleared; `\r\n` CR LF:
+
+| File | Lines (bytes) | Output file |
+| --- | --- | --- |
+| MMA | `@CC A\r \r @\r @ DATCL\r    @DATCL\r DATCL\r @CC NOT RUN\r` | `\r\n@CC A\r\r\n\r\n\r\r\n@\r\r\n\r\n@ DATCL\r\r\n\r\n   @DATCL\r\r\n` date line `DATCL\r\r\n\r\nILLEGAL COMMAND\r\n *** BATCH JOB ABORTED ***\r\n\r\n` |
+| MMB | `@CC B\r @MODE C,"OC"\r @CC AFTER\r` (no file C) | `\r\n@CC B\r\r\n\r\n@MODE C,"OC"\r\r\n\r\nNO SUCH FILE NAME\r\n\r\n *** BATCH JOB ABORTED ***\r\n\r\n` |
+| MMF | `@CC F\r @DATCL` (no CR at the end) | `\r\n@CC F\r\r\n\r\n@DATCL\r\n` |
+| MMG | `@CC G\n @DATCL\n` | `\r\n@CC G@DATCL\r\n` |
+| MMH | `@CC H\r\n @DATCL\r\n` | `\r\n@CC H\r\r\n\r\n@DATCL\r\r\n` date line `\r\n` |
+| MMI | empty | `\r\n\r\n` |
+| MMK | `@CC K\r @CREATE-FILE KQ:DATA\r 5\r @CC K END\r` | `\r\n@CC K\r\r\n\r\n@CREATE-FILE KQ:DATA\r\r\n\r\nNOT DECIMAL NUMBER\r\n5\r\r\n\r\nILLEGAL COMMAND\r\n *** BATCH JOB ABORTED ***\r\n\r\n` |
+| MML | `@CC L\r @LIST-FILES NOSUCH,"OL2"\r @CC L END\r` | `\r\n@CC L\r\r\n\r\n@LIST-FILES NOSUCH,"OL2"\r\r\n@CC L END\r\r\n\r\n\r\n`, OL2 empty |
+| MP1 | `@CC P1\r @CREATE-FILE PQ1:DATA\r @CC P1 END\r` | `...@CREATE-FILE PQ1:DATA\r\r\n\r\nNOT DECIMAL NUMBER\r\n@CC P1 END\r\r\n\r\n\r\n`, nothing made |
+| MP2 | `@CREATE-FILE ZZZ:DATA,0\r @RENAME-FILE ZZZ:DATA\r @LIST-FILES ZZ\r` | no question, RENAME did nothing, `FILE 11 : (PACK-ONE:LANE2)ZZZ:DATA;1` |
+| MP3 | `@CC P3\r @HELP DATCL\r @CC P3 END\r` | `...@HELP DATCL\r\r\nOUTPUT FILE: @CC P3 END\r\r\n\r\nNO SUCH FILE NAME\r\n\r\n\r\n` |
+| MP4 | `@LIST-USERS LANE2\r` | no question, `USER 9 : PACK-ONE:LANE2` |
+| MP5 | `@CREATE-FILE\r` | no question, `\r\nNOT DECIMAL NUMBER\r\n` |
+| MP6 | `@CC P6\r @MODE MPI\r @CC P6 END\r` | `...@MODE MPI\r\r\nOUTPUT FILE: @CC P6 END\r\r\n\r\nNO SUCH FILE NAME\r\n\r\n *** BATCH JOB ABORTED ***\r\n\r\n` |
+| MP7 | `@CREATE-FILE PQ7:DATA\r \r` | NOT DECIMAL NUMBER, then the empty line echoed `\r\r\n` |
+| MP8 | `@CREATE-FILE PQ8:DATA,\r` | NOT DECIMAL NUMBER |
+
+At the terminal (MODE MMA,TERMINAL; MMD; MP1; MP5) the same lines. `MODE MMA` (no comma) asked `OUTPUT FILE: `; `MODE MMI,  ` ran to the
+terminal; `MODE NOSUCH,"OJ"`: empty line, NO SUCH FILE NAME, empty line, no OJ made.
+
+Read: a job begins and ends with CR LF; each line is echoed as it stands without its LF bytes, then CR, then CR LF; a last line without CR
+is echoed and not run; LF ends no line. Inside a job the file system's commands (CREATE-FILE, RENAME-FILE, LIST-FILES, LIST-USERS) ask
+nothing: a missing parameter stays missing (CREATE-FILE: NOT DECIMAL NUMBER, where an empty answer at the prompt is 0); HELP and MODE
+print their question and take the job's next line, echoed. A MODE that cannot open its file inside a job aborts the job.
+
+nd500x's own MODE before 2026-12-03 (no `@`, `%` and `/` comments, blank lines skipped, LF as CR, no output file) was replaced by
+ndmonlib's (`mon_mode.h`), owner's decision 2026-12-03.
 
 ## 4. TIME-USED and output files
 
