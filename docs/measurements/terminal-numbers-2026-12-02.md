@@ -213,7 +213,7 @@ TIME-USED (each line as printed, after an empty line):
 114B: GTPC's loop ended at 7246B (3750, 75 s), the turns 1122570B; TIME-USED then showed 1 MINS 15 SECS of ND-500 CPU, so 114B of an
 ND-500 program is its ND-500 time. MONPD (ND-100) right after it at the same terminal gave 12B and 54B: the ND-100 time only.
 An hour was not reached: `UPDATE 50 10 16 12 1988` and `UPDATE 50,10,16,12,1988` by SYSTEM gave `"UPDATE"` NO SUCH FILE NAME.
-A run that stays logged in for an hour was started for the hour form (section 12 when it is in).
+An hour logged on (console, SYSTEM, idle 3680 s): ` TIME LOGGED ON IS   61 MINS   54 SECS` - past an hour it stays minutes. Terminal 39 in the same run gave no answer after the hour (its line timed out; not looked into).
 
 330B (MONUS at the console by SYSTEM running PMONUS, case P own terminal, Q terminal 39 after the MONPF loop and TIME-USED): S, A 0;
 the name with an apostrophe in words 0 to 7 (after it left-over bytes), words 8 to 11: own `1 1 0 5`, 39 `1 1 1 5`; then a text with an
