@@ -110,11 +110,23 @@ add_subdirectory(src/be-nd100)
 # chain and run under SINTRAN on nd100x; output against the real .out (tests/tutorial/nd100-gate.sh).
 # Programs that do not pass yet: tests/tutorial/ND100-OPEN, each with its BUGS.md entry. Needs what
 # e2e_nd100 needs (ND100X, ND100_IMAGE, nd100-as, ndtool); without them NOT RUN (exit 77, "Skipped").
-add_test(NAME tutorial_nd100
-         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial/nd100-gate.sh
-                 $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
-                 ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
-set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+# On Windows, the bash.exe in System32 is the WSL launcher: it runs the script inside WSL, where a
+# Windows path such as E:/... names nothing ("No such file or directory"). Only a bash that runs
+# on Windows itself (Git Bash, MSYS2, as in the CI) can run the gate; the same rule as
+# src/ndlink/CMakeLists.txt (NDLINK_BASH).
+find_program(TUTORIAL_BASH bash)
+if(WIN32 AND TUTORIAL_BASH MATCHES "[Ss]ystem32")
+  message(STATUS "bash is the WSL launcher (${TUTORIAL_BASH}): tutorial_nd100 is NOT RUN")
+  unset(TUTORIAL_BASH CACHE)
+  set(TUTORIAL_BASH "")
+endif()
+if(TUTORIAL_BASH)
+  add_test(NAME tutorial_nd100
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial/nd100-gate.sh
+                   $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
+                   ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
+  set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+endif()
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
 

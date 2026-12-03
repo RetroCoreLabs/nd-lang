@@ -162,9 +162,7 @@
 #include "loadlog.h"
 #include "nd500log.h"
 #include "runcmd.h"
-#ifndef _WIN32
 #include "tmproot.h"
-#endif
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in ws2_32,
  * which the program must link too (the same as tests/host/e2e_host.c). */
@@ -541,7 +539,17 @@ static int compile_step(const run_options *o, const char *source, const char *co
     return step(argv, 3);
 }
 
-static int readable(const char *path);
+/* 0 when the file can be read. */
+static int readable(const char *path)
+{
+    FILE *f = path != NULL ? fopen(path, "rb") : NULL;
+    if (f == NULL)
+    {
+        return -1;
+    }
+    fclose(f);
+    return 0;
+}
 
 /* The user file a root gets (--users): the one given, else sintran-users.json in the
  * --runtime folder (the VS Code package), else tools/sintran-users.json of the source tree
@@ -867,18 +875,6 @@ static int make_root(const run_options *o, const char *work, const char *dom, ch
         fprintf(stderr, "planc-run: cannot write the user file into %s\n", root);
         return 5;
     }
-    return 0;
-}
-
-/* 0 when the file can be read. */
-static int readable(const char *path)
-{
-    FILE *f = path != NULL ? fopen(path, "rb") : NULL;
-    if (f == NULL)
-    {
-        return -1;
-    }
-    fclose(f);
     return 0;
 }
 
