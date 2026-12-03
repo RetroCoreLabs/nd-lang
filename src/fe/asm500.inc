@@ -23,7 +23,7 @@
  *   register   Wn | Hn | BYn  OP  OPERAND         n = 1 to 4
  *              OP: := =: + - * / AND OR XOR (ASM1, ASM6, ASM7, ASM22, ASM46, ASM48)
  *              OPERAND: a word register, a number expression, or a data-element. "=:" takes
- *              a data-element only (a number is refused: nd500-as faults on it).
+ *              a data-element, or a number as the real compiler takes it (ASM53, ASP11).
  *   typed      W | H | BY | F | D  WORD  operands: every word of a5_typed_words for the
  *              letters its row allows (ASW01 to ASW54), also glued: WSTZ n
  *   reg word   Rn WORD operands: every word of a5_register_words (ASW55 to ASW101)
@@ -47,7 +47,7 @@
  *
  * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
- * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers, a number as a place that is written to,
+ * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
@@ -364,15 +364,12 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     {
         return rc;
     }
-    if (is_store && op[0].kind == A5_NUM)
-    {
-        /* the real object has the instruction with the constant as the place (ASM53: 20 05); the
-         * assembler nd500-as ends with a fault on "w1 =: $5" (BUGS.md A1) */
-        return a5_refused(p, t,
-                          "a store into a number in an inline assembly line (nd500-as ends "
-                          "with a fault on it, BUGS.md A1)");
-    }
-    if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME))
+    /* A number as the place of "=:" is taken as the real compiler takes it: the object has the
+     * instruction with the constant where the place should be (ASM53, ASP11: "W1 =: 5" is 20 05;
+     * docs/real-compiler-faults.md 1.29). nd500-as assembles "w1 =: $5" to those bytes, with a
+     * warning, from pcc-nd500 commit 40aba44; an older nd500-as stops with "Operand 1 - invalid
+     * type". */
+    if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME && op[0].kind != A5_NUM))
     {
         return a5_refused(p, t,
                           "an operand of an inline assembly line that is not a number, "

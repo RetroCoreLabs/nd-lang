@@ -736,9 +736,10 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, ASP11 with
-  `W STZ 6` too, the program runs and m stays 0; `W STZ 5`;
-  `real-compiler-faults.md` 1.29, 1.47): nd500-as ends with a fault on `w1 =: $5` and has no length for the rest;
+- a number outside -32 to 31 in a place that is written to (`W1 =: 500`): the back end stops on it, its length
+  was not measured. (Built 2026-12-03: a number from -32 to 31 there, `W1 =: 5`, `W STZ 6`, `W MOVE n,5`, ASM53,
+  ASP11, ASP14, the real object byte for byte and the same output; it needs nd500-as from pcc-nd500 commit
+  40aba44, which assembles it with a warning, an older nd500-as stops on it; `real-compiler-faults.md` 1.29, 1.47.)
 - `LOOP`, `LOOPI` and `LOOPD` with operands other than data-elements and a label (built: `W LOOPI` and
   `W LOOPD`, ASL01 and ASL02, 2026-11-28; built 2026-11-29: `W LOOP n,k,m,lab` with count, step and limit,
   ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,

@@ -214,7 +214,7 @@ Sections:
 - **Real:** `$* W1 := n; W1 =: 5` compiles with 0 diagnostics and the object has `W1 =: 5B` (`ASM53`: the listing has the instruction and the constant 5B as its operand). The program runs and prints the unchanged `m`. A store needs a place; a number is none.
 - **Why wrong:** the assembler checks nothing about the destination of `=:`; the manual says the ND-500 assembler is the model, and a constant is not a place to store into.
 - **Probes:** `tests/oracle/pre/ASM53`. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm500-2026-10-19.md`.
-- **Ours:** refuses a number as the operand of `=:` by name.
+- **Ours:** copies it since 2026-12-03 (`src/fe/asm500.inc`, the length in `src/be-nd500/jumps.c`): the same object and the same output (ASM53, ASP11).
 
 ### 1.30 `n CONVERT REAL` of a constant from 128 up is a negative number (ND-500)
 - **Real:** the constant is converted by the program, not by the compiler, and it is written in the smallest unsigned size: 0 as a word, 1 to 255 as a byte, 256 to 65535 as a halfword, more as a word (`BY FCONV 200B,F1`; `RL11`). The instruction reads the byte or the halfword with a sign, so `128 CONVERT REAL` is -128.0, `200 CONVERT REAL` -56.0, `255 CONVERT REAL` -1.0, `32768 CONVERT REAL` -32768.0 and `65535 CONVERT REAL` -1.0 (the program of `RL13` prints them under nd500x). 0 to 127, 256 to 32767 and 65536 and up are right. `-200 CONVERT REAL` is the negation of that, 56.0.
@@ -315,7 +315,7 @@ Sections:
 - **Real:** every typed word takes every letter its table row allows, and the operand is not looked at for its width: `H STZ n`, `BY STZ n`, `F STZ n`, `D STZ n` with `n` an INTEGER word compile with no message and the object has the instruction with the address of `n` and the width of the letter (probes `ASW13`). A number in a place that is written to compiles too (`W STZ 5`, `W1 =: 5` ASM53, `W MOVE n,5`): the object has the constant where the place should be. A register of another width than the letter is `WRONG REGISTER TYPE` (not built). `W1 := W1 + 1` is BAD OPERAND but `W1 := 1 + W1` is ILLEGAL EXPRESSION (measured in a battery, not kept as probes).
 - **Why wrong:** the manual gives each instruction its data types; a place that is written to is no number and a word is no halfword.
 - **Probes:** `tests/oracle/pre/ASW13` to `ASW16`, ASM53. **Recorded:** `docs/measurements/inline-asm500-2026-10-21.md`; `BUGS.md` A1.
-- **Ours:** copies the widths (the text is written as it stands); the number in a place is refused by name, because nd500-as ends with a fault on it (`w1 =: $5`) or has no length for it in `jumps.c`.
+- **Ours:** copies the widths (the text is written as it stands); a number from -32 to 31 in a place is copied too, the real object byte for byte (ASM53, ASP11, ASP14; it needs nd500-as from pcc-nd500 commit 40aba44, an older one stops on it). A longer number in a place stops in the back end by name (not measured).
 
 ### 1.48 Blanks inside an assembler word: `W 1 := n`, `WSTZ n`, `IFKGO` are taken, `W S T Z n` and `GOLL` are not (ND-500)
 - **Real:** the type letter, the register number and the words of `IF cond GO` are read without regard to blanks between them (`W 1 := n` is `W1 := n`, `WSTZ n` is `W STZ n`, `IFKGO` and `IF KGO` are `IF K GO`), but a word is never split: `W S T Z n`, `W1 ANDn`, `W1STZ n`, `GOLL`, `NOOPW1 := n` are all `OPERATION   NOT RECOGNIZED` (measured in a battery; kept: `ASN16`, `ASN22`).

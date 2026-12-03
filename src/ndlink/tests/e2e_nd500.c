@@ -1182,6 +1182,11 @@ static void show_difference(const char *got, const char *want)
                    (int)wl, want);
             return;
         }
+        if ((got[gl] == '\n') != (want[wl] == '\n'))
+        {
+            printf("    line %d: one ends with a line end, the other does not\n", line);
+            return;
+        }
         got += gl + (got[gl] == '\n');
         want += wl + (want[wl] == '\n');
         line++;
