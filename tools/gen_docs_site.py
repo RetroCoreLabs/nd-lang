@@ -137,6 +137,7 @@ SECTIONS = [
         "docs/plan-sintran-state.md",
         "docs/plan-crash-dump.md",
         "docs/plan-many-cpus.md",
+        "docs/plan-scheduler.md",
         "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/task-queue.md",

@@ -106,7 +106,7 @@ static uint32_t area;         /* storage of the test "program"                */
 #define CALLER  (area)        /* the frame of the caller                      */
 #define FRAME   (area + 256u) /* where the frame of #MON_P comes to lie       */
 #define CELL(i) (area + 4096u + (4u * (uint32_t)(i))) /* words of data                */
-#define TEXT    (area + 6000u) /* bytes of data                                */
+#define DATA_TEXT    (area + 6000u) /* bytes of data                                */
 
 /* MONITOR_CALL(number, ...): `n` operand addresses behind the number, put where the
  * CALL instruction puts them (the count in B.20B of the new frame, the addresses from
@@ -130,7 +130,7 @@ static void put_text(const char *bytes, uint32_t n)
     uint32_t i;
     for (i = 0; i < n; i++)
     {
-        planc_st1(TEXT + i, (uint8_t)bytes[i]);
+        planc_st1(DATA_TEXT + i, (uint8_t)bytes[i]);
     }
 }
 
@@ -244,7 +244,7 @@ static void test_text(void)
     /* BYTES : msg(0:9) holding HIJ and seven zero bytes - probe BE29 */
     forget();
     put_text("HIJ\0\0\0\0\0\0\0", 10u);
-    op[0] = TEXT;              /* the address for index 0                      */
+    op[0] = DATA_TEXT;              /* the address for index 0                      */
     op[1] = 0u;                /* the lowest index                             */
     op[2] = 9u;                /* the highest index                            */
     monitor_call(26u, 3u, op); /* 32B OutMessage                               */
@@ -264,7 +264,7 @@ static void test_text(void)
     /* blanks at the end are cut before the apostrophe; a lowest index that is not 0 */
     forget();
     put_text("..KL M   ", 9u);
-    op[0] = TEXT - 3u; /* index 5 is the K                             */
+    op[0] = DATA_TEXT - 3u; /* index 5 is the K                             */
     op[1] = 5u;
     op[2] = 11u;
     monitor_call(26u, 3u, op);
@@ -278,7 +278,7 @@ static void test_text(void)
         uint32_t tos = planc_tos;
         planc_tos = FRAME + 0x10Cu + 8u;
         put_text("HIJKLMNOPQ", 10u);
-        op[0] = TEXT;
+        op[0] = DATA_TEXT;
         op[1] = 0u;
         op[2] = 9u;
         monitor_call(26u, 3u, op);
@@ -335,7 +335,7 @@ static void test_settled(void)
     /* 22B and 24B with BYTES s4(0:3) 'WXYZ' and big(0:11) 'ABCDEFGHIJKL': the text, at
      * most 8 bytes (probe MC24) */
     op[0] = CELL(0);
-    op[1] = TEXT;
+    op[1] = DATA_TEXT;
     op[2] = 0u;
     op[3] = 3u;
     put_text("WXYZ", 4u);
@@ -379,28 +379,28 @@ static void test_settled(void)
     CHECK(mon_set_break_strategy(1u, 1, NULL, 0u) == 0);
     for (i = 0; i < 16u; i++)
     {
-        planc_st1(TEXT + i, '.');
+        planc_st1(DATA_TEXT + i, '.');
     }
     planc_st4(CELL(1), 0xFFFFFFF9u);
     op[0] = CELL(0);
     op[1] = CELL(1);
-    op[2] = TEXT;
+    op[2] = DATA_TEXT;
     op[3] = 0u;
     op[4] = 15u;
     typed = "ABCDEFGHIJ\n";
     monitor_call(17u, 5u, op);
     CHECK(planc_k == 0);
     CHECK(planc_ld4(CELL(1)) == 8u);
-    CHECK(planc_ld1(TEXT) == 'A' && planc_ld1(TEXT + 7u) == 'H');
-    CHECK(planc_ld1(TEXT + 8u) == '.');
+    CHECK(planc_ld1(DATA_TEXT) == 'A' && planc_ld1(DATA_TEXT + 7u) == 'H');
+    CHECK(planc_ld1(DATA_TEXT + 8u) == '.');
     for (i = 0; i < 16u; i++)
     {
-        planc_st1(TEXT + i, '.');
+        planc_st1(DATA_TEXT + i, '.');
     }
     monitor_call(17u, 5u, op); /* the rest of the line: I, J and the CR         */
     CHECK(planc_ld4(CELL(1)) == 3u);
-    CHECK(planc_ld1(TEXT) == 'I' && planc_ld1(TEXT + 2u) == 0x0Du);
-    CHECK(planc_ld1(TEXT + 3u) == '.');
+    CHECK(planc_ld1(DATA_TEXT) == 'I' && planc_ld1(DATA_TEXT + 2u) == 0x0Du);
+    CHECK(planc_ld1(DATA_TEXT + 3u) == '.');
 
     /* 13B ClearInBuffer(dev): the bytes typed ahead are gone (MC26) - the next 1B reads
      * what is typed after it */
@@ -577,7 +577,7 @@ static void test_refused(void)
         d[3] = CELL(20);
         d[4] = CELL(21);
         d[5] = CELL(22); /* not 0: a text follows */
-        d[6] = TEXT;     /* the text: one byte    */
+        d[6] = DATA_TEXT;     /* the text: one byte    */
         d[7] = 0u;
         d[8] = 0u;
         MUST_STOP(monitor_call(140u, 9u, d)); /* 214B GetUserName              */
@@ -724,19 +724,19 @@ static void test_start_and_stop(void)
         uint32_t i;
         for (i = 0; i < 9u; i++)
         {
-            planc_st1(TEXT + i, (uint8_t)name[i]);
+            planc_st1(DATA_TEXT + i, (uint8_t)name[i]);
         }
         for (i = 0; i < 4u; i++)
         {
-            planc_st1(TEXT + 16u + i, (uint8_t)"DATA"[i]);
+            planc_st1(DATA_TEXT + 16u + i, (uint8_t)"DATA"[i]);
         }
     }
     op[0] = CELL(0);
     op[1] = CELL(1);
-    op[2] = TEXT;
+    op[2] = DATA_TEXT;
     op[3] = 0u;
     op[4] = 8u;
-    op[5] = TEXT + 16u;
+    op[5] = DATA_TEXT + 16u;
     op[6] = 0u;
     op[7] = 3u;
     monitor_call(40u, 8u, op);
@@ -753,22 +753,22 @@ static void test_start_and_stop(void)
         int same = 1;
         for (i = 0; i < 64u; i++)
         {
-            planc_st1(TEXT + 100u + i, ' ');
+            planc_st1(DATA_TEXT + 100u + i, ' ');
         }
         planc_st4(CELL(5), 3u);
         op[0] = CELL(5);
         op[1] = CELL(0);
-        op[2] = TEXT + 100u;
+        op[2] = DATA_TEXT + 100u;
         op[3] = 0u;
         op[4] = 63u;
         monitor_call(215u, 5u, op);
         CHECK(planc_k == 0);
         for (i = 0; i < sizeof want - 1u; i++)
         {
-            same = same && planc_ld1(TEXT + 100u + i) == (uint8_t)want[i];
+            same = same && planc_ld1(DATA_TEXT + 100u + i) == (uint8_t)want[i];
         }
         CHECK(same);
-        CHECK(planc_ld1(TEXT + 100u + (uint32_t)(sizeof want - 1u)) == ' ');
+        CHECK(planc_ld1(DATA_TEXT + 100u + (uint32_t)(sizeof want - 1u)) == ' ');
     }
 
     /* a second start while running changes nothing: the file is still open */
@@ -831,7 +831,7 @@ static void call_70b(const char *text)
     uint32_t n = (uint32_t)strlen(text);
 
     put_text(text, n);
-    op[0] = TEXT;      /* the address for index 0                      */
+    op[0] = DATA_TEXT;      /* the address for index 0                      */
     op[1] = 0u;        /* the lowest index                             */
     op[2] = n - 1u;    /* the highest index                            */
     forget();
