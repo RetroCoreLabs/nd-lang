@@ -196,6 +196,36 @@ MAC example: 52B of 1 mode 1: back at P+1, A 0; `a` typed after it: 1B gave 101B
 341B, echoed `a`. 122B output part, wait flag 1, of 60B (connected, nobody logged in): A 0; of 1 (the console, LANE2 logged in): A
 177777B. 123B of 60B output part: A 0.
 
+## 11. CPU time, TIME-USED, 330B, 17B by SYSTEM, LINE-PRINTER (probes GTPA, GTPB, GTPC, MONPF, MONPD, MONUS)
+
+Lane 2, 2026-12-03, three boots, run by Claude. Console and terminal 39 (47B) logged in as LANE2 or SYSTEM as said; 48 (60B) a
+second telnet line.
+
+TIME-USED (each line as printed, after an empty line):
+
+| When | Lines |
+| --- | --- |
+| right after the log-in | ` ND-100 CPU TIME USED IS    0 SECS`, ` TIME LOGGED ON IS   11 SECS` |
+| at 47B after GTPC (ND-500: 114B in a loop until it gave 7246B) | ` ND-100 CPU TIME USED IS    0 SECS`, ` ND-500 CPU TIME USED IS    1 MINS   15 SECS`, ` TIME LOGGED ON IS    2 MINS   19 SECS` |
+| at 47B after MONPF (ND-100 busy loop) | ` ND-100 CPU TIME USED IS    1 MINS    0 SECS`, ` TIME LOGGED ON IS    4 MINS   57 SECS` |
+| console after compiling and linking | ` ND-100 CPU TIME USED IS    2 SECS`, ` ND-500 CPU TIME USED IS    4 SECS`, ` TIME LOGGED ON IS    5 MINS   31 SECS` |
+
+114B: GTPC's loop ended at 7246B (3750, 75 s), the turns 1122570B; TIME-USED then showed 1 MINS 15 SECS of ND-500 CPU, so 114B of an
+ND-500 program is its ND-500 time. MONPD (ND-100) right after it at the same terminal gave 12B and 54B: the ND-100 time only.
+An hour was not reached: `UPDATE 50 10 16 12 1988` and `UPDATE 50,10,16,12,1988` by SYSTEM gave `"UPDATE"` NO SUCH FILE NAME.
+A run that stays logged in for an hour was started for the hour form (section 12 when it is in).
+
+330B (MONUS at the console by SYSTEM running PMONUS, case P own terminal, Q terminal 39 after the MONPF loop and TIME-USED): S, A 0;
+the name with an apostrophe in words 0 to 7 (after it left-over bytes), words 8 to 11: own `1 1 0 5`, 39 `1 1 1 5`; then a text with an
+apostrophe: own `PMONUS'`, 39 `TIME-USED'`. Word 10 is the CPU minutes, word 11 the minutes logged on (inference from the two terminals).
+
+17B and 16B (GTPA, linked by LANE2, run by SYSTEM at the console, of 60B with nobody using it): 17B type 7 normal return, 16B gave 7.
+GTPB (16B of 1) by LANE2 logged in at 60B after it: 0, and again after a log-out and a new log-in: 0.
+
+Output files (LIST-FILES GTPA,...): TERMINAL and "TERMINAL" the terminal; FLOPPY-DISC-1 and TERMINAL-60 NO SUCH FILE NAME;
+"FLOPPY-DISC-1" printed nothing; by SYSTEM LINE-PRINTER NO SUCH LOGICAL UNIT and "LINE-PRINTER" FILE ALREADY EXISTS, each after an empty line.
+GTPA linked by SYSTEM (not LANE2) gave WARNING: INSUFFICIENTLY LOADED SEGMENT and a PROTECT VIOLATION when run.
+
 ## 10. Not measured
 
 66B of a TAD (a program that asked 1400B did not come back), 313B of a TAD; 336B of the own number; 17B by RT; whether a log-in keeps the type SYSTEM gave a terminal nobody used; what No Wait changes at
