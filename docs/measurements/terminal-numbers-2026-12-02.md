@@ -213,7 +213,15 @@ TIME-USED (each line as printed, after an empty line):
 114B: GTPC's loop ended at 7246B (3750, 75 s), the turns 1122570B; TIME-USED then showed 1 MINS 15 SECS of ND-500 CPU, so 114B of an
 ND-500 program is its ND-500 time. MONPD (ND-100) right after it at the same terminal gave 12B and 54B: the ND-100 time only.
 An hour was not reached: `UPDATE 50 10 16 12 1988` and `UPDATE 50,10,16,12,1988` by SYSTEM gave `"UPDATE"` NO SUCH FILE NAME.
-An hour logged on (console, SYSTEM, idle 3680 s): ` TIME LOGGED ON IS   61 MINS   54 SECS` - past an hour it stays minutes. Terminal 39 in the same run gave no answer after the hour (its line timed out; not looked into).
+An hour logged on (console, SYSTEM, idle 3680 s): ` TIME LOGGED ON IS   61 MINS   54 SECS` - past an hour it stays minutes. Terminal 39 in the same run gave no answer after the hour: SINTRAN III had logged it out for being idle. A second
+run (2026-12-03, every byte of terminal 39 kept with the host time it came) showed it. LANE2 logged in at 39 at 03:46:23 and typed
+nothing more. At 04:11:36, 25 minutes later, came an empty line and `IF NO ACTIVITY ON THE TERMINAL, YOU WILL BE LOGGED OUT IN 5 MINUTES`,
+then the same with 4, 3, 2 MINUTES and `1 MINUTE`, one a minute, each written over the last (a CR before it, no new line). At
+04:16:36, 30 minutes after the last input, came ` *** ABORTED BY SYSTEM ***`, the time and date line and `--EXIT--`. The telnet
+connection stayed open. WHO-IS-ON at the console then listed only SYSTEM (terminals 1 and 670). TIME-USED typed at 39 afterwards
+printed nothing, not even the echo, as nobody was logged in there; ESC brought the normal ENTER banner. The console, idle for the
+same hour, was not logged out (` TIME LOGGED ON IS   61 MINS   57 SECS`). It is SINTRAN III's doing, not the probe's: the probe sent
+nothing during the wait.
 
 330B (MONUS at the console by SYSTEM running PMONUS, case P own terminal, Q terminal 39 after the MONPF loop and TIME-USED): S, A 0;
 the name with an apostrophe in words 0 to 7 (after it left-over bytes), words 8 to 11: own `1 1 0 5`, 39 `1 1 1 5`; then a text with an
