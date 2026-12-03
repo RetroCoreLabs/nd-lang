@@ -47,7 +47,8 @@
  *
  * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
- * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers,
+ * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers but
+ * TOS L B R =: name,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
@@ -727,6 +728,35 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     if (a5_in_list(a5_noarg_words, sizeof a5_noarg_words / sizeof a5_noarg_words[0], w1))
     {
         return a5_noarg_form(&ctx, w1, n1, r);
+    }
+
+    /* TOS =: name, L =: name, B =: name, R =: name: a special register stored into an INTEGER
+     * data-element (probe ASP15: the real object has the instruction and the address of the
+     * data-element, two bytes of opcode each). The other special registers and ":=" into
+     * them were not measured and stay refused by name. */
+    if ((strcmp(w1, "TOS") == 0 || strcmp(w1, "L") == 0 || strcmp(w1, "B") == 0 ||
+         strcmp(w1, "R") == 0) &&
+        r + 2 <= e && r[0] == '=' && r[1] == ':')
+    {
+        a5_operand op[1];
+        char buf[64];
+        size_t k;
+        int rc =a5_operand_parse(p, t, a5_skip(r + 2, e), e, &op[0]);
+        if (rc)
+        {
+            return rc;
+        }
+        if (op[0].kind != A5_NAME)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        for (k = 0; k < n1; k++)
+        {
+            w1[k] = (char)(w1[k] | 0x20);
+        }
+        snprintf(buf, sizeof buf, "%s =: %%1", w1);
+        add(p, line, a5_node(p, buf, op, 1));
+        return 0;
     }
 
     /* Rn WORD operands: CLR, NEG, COMP, MUL4 ... (the register words of the table) */

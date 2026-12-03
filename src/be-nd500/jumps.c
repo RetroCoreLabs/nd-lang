@@ -655,6 +655,9 @@ static const struct
 } plain_forms[] = {
     {"r", ":=", 1, 'W'}, {"r", "=:", 2, 'D'}, {"tos", ":=", 2, 'W'}, {"tos", "=:", 2, 'D'},
     {"l", ":=", 2, 'W'}, {"l", "=:", 2, 'D'}, {"b", ":=", 2, 'W'},
+    /* "B =: k" in an inline assembly line: two bytes of opcode, the real listing of probe
+     * tests/oracle/pre ASP15 line 10 (LDI,2) */
+    {"b", "=:", 2, 'D'},
 };
 
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;
