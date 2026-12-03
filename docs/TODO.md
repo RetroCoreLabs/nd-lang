@@ -106,6 +106,8 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] E5 nd500x's own instruction test file (`test/nd500-conformance.json`) and RetroCore's generator have drifted: a
       full regeneration differs in 6 float divide-by-zero cases (generator wrong by 6.5.1) and drops 15,929 cases that
       only nd500x's own scripts make (FConst, Ext87). Decide one source for the file and make it regenerable.
+- [ ] E6 `.snx` (sintranx programs, WebAssembly; `docs/snx-format.md`): build the runtime for `wasm32` with the monitor
+      call door as one routine; PLANC to `.snx` once the owner has decided the import, the sections and the version.
 
 ## Phase 8 - Release and documents
 
