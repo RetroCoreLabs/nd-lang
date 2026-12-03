@@ -658,6 +658,10 @@ static const struct
     /* "B =: k" in an inline assembly line: two bytes of opcode, the real listing of probe
      * tests/oracle/pre ASP15 line 10 (LDI,2) */
     {"b", "=:", 2, 'D'},
+    /* "HL =: a" ... "OTE2 =: g": two bytes of opcode each, the real listing of probe
+     * tests/oracle/pre ASP16 lines 7 to 13 (LDI,2) */
+    {"hl", "=:", 2, 'D'}, {"ll", "=:", 2, 'D'}, {"st1", "=:", 2, 'D'}, {"tha", "=:", 2, 'D'},
+    {"cad", "=:", 2, 'D'}, {"ote1", "=:", 2, 'D'}, {"ote2", "=:", 2, 'D'},
 };
 
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;

@@ -1,0 +1,16 @@
+MODULE assembly
+% the other special registers that take =:, stored into data-elements
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, bb, c, d, e, f, g
+PROGRAM : main
+  INISTACK stack
+$* HL =: a
+$* LL =: bb
+$* ST1 =: c
+$* THA =: d
+$* CAD =: e
+$* OTE1 =: f
+$* OTE2 =: g
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

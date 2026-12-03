@@ -48,7 +48,7 @@
  * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
  * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers but
- * TOS L B R =: name,
+ * TOS L B R HL LL ST1 THA CAD OTE1 OTE2 =: name,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
@@ -730,12 +730,16 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         return a5_noarg_form(&ctx, w1, n1, r);
     }
 
-    /* TOS =: name, L =: name, B =: name, R =: name: a special register stored into an INTEGER
-     * data-element (probe ASP15: the real object has the instruction and the address of the
-     * data-element, two bytes of opcode each). The other special registers and ":=" into
+    /* TOS =: name, L =: name, B =: name, R =: name (probe ASP15), HL LL ST1 THA CAD OTE1
+     * OTE2 =: name (probe ASP16): a special register stored into an INTEGER data-element; the
+     * real object has the instruction and the address of the data-element, two bytes of
+     * opcode each. A data-element named B is SYNTAX ERROR IN GENERAL OPERAND in the real
+     * compiler ("LL =: b", seen while writing ASP16; not built, not kept as a probe). The other special registers and ":=" into
      * them were not measured and stay refused by name. */
     if ((strcmp(w1, "TOS") == 0 || strcmp(w1, "L") == 0 || strcmp(w1, "B") == 0 ||
-         strcmp(w1, "R") == 0) &&
+         strcmp(w1, "R") == 0 || strcmp(w1, "HL") == 0 || strcmp(w1, "LL") == 0 ||
+         strcmp(w1, "ST1") == 0 || strcmp(w1, "THA") == 0 || strcmp(w1, "CAD") == 0 ||
+         strcmp(w1, "OTE1") == 0 || strcmp(w1, "OTE2") == 0) &&
         r + 2 <= e && r[0] == '=' && r[1] == ':')
     {
         a5_operand op[1];

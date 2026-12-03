@@ -756,8 +756,9 @@ measured", or the text of the back end):
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
-  them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, the real
-  object byte for byte; the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
+  them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, and `HL LL ST1 THA CAD
+  OTE1 OTE2 =: name`, ASP16, the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
+  GENERAL OPERAND in the real compiler, ours refuses it by name); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
   `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
 - an operand that is a BYTES, a record or an array element (a place with an index is not built; measured
   2026-11-29, ASP09: `W1 := a(2)` is SYNTAX ERROR IN GENERAL OPERAND, `BY1 := t` with t a BYTES and `BY1 =: n`
