@@ -18,9 +18,29 @@ nd-lang builds for it. The format belongs to sintranx; this page follows its dec
 - Before this, sintranx had no `.snx`: its own programs are C code compiled into sintranx
   (`SxNativeProgram`), calling MON 175B through an argument block.
 
+## Decided later the same day (owner, 2026-12-04)
+
+- **The argument block of the door is the ND-500 CALL block** a PLANC program already builds: the count, then
+  the addresses of the arguments, as offsets into the program's memory, in ND-500 byte order (a PLANC program
+  compiled to C keeps its data in that order, `runtime/planc_rt.h`). sintranx serves it with ndmonlib's
+  ND-500 parameter path, through a reader over the program's memory plus a base offset. If this blocks
+  another language or costs real time, a new block format is added behind a facade. In libplanc the door
+  stays ONE routine.
+- **REAL is a compile-time switch: ND-exact or PC (IEEE)**, in the host build and in `.snx`. Defaults: the
+  host build ND-exact (it is compared with the real compilers), `.snx` PC. No monitor call passes a
+  floating-point number (all 268 call YAMLs checked by the sintranx session); ND-format numbers in files
+  need converters. The speed test runs the REAL-heavy programs both ways and says which mode each number
+  used.
+- **Our own small library over the door; WASI later, as a second layer.** Nothing of wasi-libc that a
+  `.snx` uses may import a WASI function; every import of a built module is listed.
+- **Speed test:** the same PLANC programs (arithmetic, sorting, text, files) as native host C, as `.snx`
+  in snxwasm, and as ND-500 code on nd500x; timed only when the machine is quiet, with the load average
+  beside every number, results in `docs/measurements/`. Until snxwasm runs programs, node checks the
+  `.wasm` for correct output only.
+
 ## Not decided yet (goes to the owner before anyone builds it)
 
-- the exact name and signature of the imported call function;
+- the exact name of the imported call function;
 - the sections of the module: the version, the list of monitor calls the program needs, debug information;
 - the version scheme.
 
