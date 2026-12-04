@@ -760,6 +760,17 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
     r = a5_skip(s + n1, e);
+    if (n1 == 1 && w1[0] == 'W' && r > s + n1 && r < e && *r >= '1' && *r <= '4' &&
+        (r + 1 == e || !(a1_is_alpha(r[1]) || a1_is_digit(r[1]))))
+    {
+        /* "W 1 := n": blanks between W and the number of the register; PLANC-500 G takes it
+         * as W1, the same object (probe ASP33: "W 1 := n", "W 1 + n", "W 1 =: m"). Blanks
+         * inside the name of another register are not measured. */
+        w1[1] = *r;
+        w1[2] = 0;
+        n1 = 2;
+        r = a5_skip(r + 1, e);
+    }
 
     /* GO label, IF cond GO label */
     if (strcmp(w1, "GO") == 0 || strcmp(w1, "IF") == 0)
