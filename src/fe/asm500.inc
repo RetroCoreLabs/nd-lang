@@ -819,7 +819,9 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
          * The real object has the opcode (two bytes, one for "R :=") and one byte of
          * operand. The eleven that take only "=:" (CED CES CAS PS P MTE1 MTE2 CTE1 CTE2
          * TEMM1 TEMM2) the same, two bytes of opcode (probe ASP36: each with "=: 3" and
-         * "=: W1", object only). Numbers outside -32 to 31 are not measured. */
+         * "=: W1", object only). A number outside -32 to 31 is taken too, its operand longer: two
+         * bytes from -128 to 127, three to 16 bits, five beyond (probe ASP37: "LL := 100",
+         * "TOS =: -100", "R := 40", "CED =: 1000", "HL := 100000", "OTE2 =: -40000"). */
         int from11 = a5_in_list(a5_special_from,
                                 sizeof a5_special_from / sizeof a5_special_from[0], w1) ||
                      a5_in_list(a5_special_to_only,
@@ -827,8 +829,7 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         if (op[0].kind == A5_REG && op[0].letter == A5L_W && from11)
         {
         }
-        else if (op[0].kind == A5_NUM && from11 && op[0].text[0] == '$' &&
-                 atoi(op[0].text + 1) >= -32 && atoi(op[0].text + 1) <= 31)
+        else if (op[0].kind == A5_NUM && from11)
         {
         }
         else if (op[0].kind != A5_NAME)

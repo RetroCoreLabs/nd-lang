@@ -1,0 +1,44 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % inline assembly: special registers with numbers outside -32 to 31 (object only)
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5            INISTACK stack
+     6          $* LL := 100
+     7          $* TOS =: -100
+     8          $* R := 40
+     9          $* CED =: 1000
+    10          $* HL := 100000
+    11          $* OTE2 =: -40000
+    12          ENDROUTINE
+                  12    2264B: (PMO,0)
+                  12    0B: (MSA,0)
+                  12    0B: (LDI,1) INIT 
+                  12    1B: (ADA,4) #DCLC+37'777775514B,
+                  12    5B: (LDI,1) 
+                  12    6B: (LDI,4) +0B,
+                  12    12B: (LDI,3) 2264B
+                   6    15B: (LDI,2) LL := 
+                   6    17B: (LDI,2) 144B
+                   7    21B: (LDI,2) TOS =: 
+                   7    23B: (LDI,2) 234B
+                   8    25B: (LDI,1) R := 
+                   8    26B: (LDI,2) 50B
+                   9    30B: (LDI,2) CED =: 
+                   9    32B: (LDI,3) 1750B
+                  10    35B: (LDI,2) HL := 
+                  10    37B: (LDI,5) +303240B
+                  11    44B: (LDI,2) OTE2  =: 
+                  11    46B: (LDI,5) +37777661700B
+                  12    53B: (LDI,6) CALL 37'0B,0B
+                  12    61B: (DMO,0)
+                  12    2264B: (PMO,0)
+                  12    61B: (FMO,4 #PCLC-53B)
+                  12    6B: (ADI,4) DATA (#DCLC)+24B
+                  12    12B: (DMO,0)
+    13          ENDMODULE
+                  13    2264B: (END,0)
+    14          

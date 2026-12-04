@@ -366,6 +366,13 @@ static int immediate_length(span c, char cls)
 {
     int64_t v;
     size_t k;
+    /* 'S': the operand of "X =: operand" for a special register (plain_forms, below); a
+     * place as 'D', and a constant of any size (probe ASP37) */
+    int special = cls == 'S';
+    if (special)
+    {
+        cls = 'D';
+    }
 
     /* the float word of a REAL literal, "$0xHHHHHHHH" (eight hex digits, above 65535): a
      * constant of four bytes, 5 with the mode byte, in a W or F operand (BUGS.md B3,
@@ -403,8 +410,10 @@ static int immediate_length(span c, char cls)
         /* a short constant as a place that is written to ("w1 =: $5", "w stz $6"): one byte, the
          * constant in the operand byte, as the real PLANC-500 G object has it (ASM53, ASP11:
          * 20 05 and 4A 06; docs/real-compiler-faults.md 1.29, 1.47). -128..127 outside that
-         * takes two bytes ("w1 =: $40", "f1 =: $40", "d1 =: $-100": probe ASP24). Longer
-         * constants there were not measured. */
+         * takes two bytes ("w1 =: $40", "f1 =: $40", "d1 =: $-100": probe ASP24). After a
+         * special register a longer constant takes three bytes to 16 bits and five beyond,
+         * as a W operand ("ced =: $1000" three, "ote2 =: $-40000" five: probe ASP37);
+         * longer constants after the W, F and D registers were not measured. */
         if (k == c.n && cls == 'D' && v >= -32 && v <= 31)
         {
             return 1;
@@ -412,6 +421,10 @@ static int immediate_length(span c, char cls)
         if (k == c.n && cls == 'D' && v >= -128 && v <= 127)
         {
             return 2;
+        }
+        if (k == c.n && special)
+        {
+            return v >= -32768 && v <= 32767 ? 3 : 5;
         }
         if (k != c.n || cls == 'D' || cls == 'X')
         {
@@ -1103,7 +1116,10 @@ static int instruction_length(item *it, span s)
         {
             continue;
         }
-        n = operand_length(r2, plain_forms[i].cls);
+        /* every "=:" row of plain_forms is a special register: its constants may be long */
+        n = operand_length(r2, plain_forms[i].cls == 'D' && strcmp(plain_forms[i].op, "=:") == 0
+                                   ? 'S'
+                                   : plain_forms[i].cls);
         if (n < 0)
         {
             return -1;

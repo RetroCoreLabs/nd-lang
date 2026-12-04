@@ -1,0 +1,13 @@
+MODULE assembly
+% inline assembly: special registers with numbers outside -32 to 31 (object only)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* LL := 100
+$* TOS =: -100
+$* R := 40
+$* CED =: 1000
+$* HL := 100000
+$* OTE2 =: -40000
+ENDROUTINE
+ENDMODULE
