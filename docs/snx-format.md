@@ -53,7 +53,7 @@ One format for every language: a front end that reaches the IR (`docs/ir.md`) ge
 
 1. **PLANC to `.snx`:** the C back end (`src/be-c`) and the runtime (`runtime/`, libplanc), compiled for
    `wasm32` (the WASI build of CI shows the tree builds for WebAssembly). Today libplanc binds a monitor call
-   to ndmonlib in the same process (`runtime/planc_mon_ndmon.c`, `planc_mon_call`). For `.snx` the binding is
+   to ndmonlib in the same process (`runtime/planc_mon_ndmon.c`, through `runtime/planc_mon_bind.h`). For `.snx` the binding is
    a second implementation of that one routine that builds the argument block and calls the sintranx door;
    nothing else in the runtime knows which one is used.
 2. **NPL and MAC:** their output is ND-100 code, not IR; a path to `.snx` for them is not planned yet.
@@ -63,3 +63,17 @@ One format for every language: a front end that reaches the IR (`docs/ir.md`) ge
 
 Nothing of steps 1 to 4 starts before the open points above are decided, except work that does not depend
 on them (building the runtime for `wasm32` with the call door as one routine).
+
+### Built so far (2026-12-04)
+
+- `runtime/planc_mon_snx.c` is the second binding: it writes the ND-500 CALL block into PLANC memory and
+  calls the door, working form `snx.mon_call(number, memory base, block) -> result` (0 = K clear). The name
+  lives only in `snx_door()`. The program ends with monitor call 0 through the door.
+- The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:
+  wasi-libc's `vfprintf` pulls in its stderr stream and with it the WASI calls fd_write, fd_seek and
+  fd_close. A module built today imports only the door and exports its memory and `planc_snx_main`.
+- `tools/snx/build-snx.sh` builds a program (planc --emit c, wasi-sdk clang, `-DPLANC_SNX`, `--no-entry`).
+- Test `snx_tutorial` (`tests/snx/gate.sh`): the tutorial programs as `.snx` under a stand-in host
+  (`tools/snx/run-snx.cjs`, monitor calls 0B and 2B to device 1 only): 150 equal to the real compiler's
+  program, 21 open in `tests/snx/SNX-OPEN` (BUGS.md W1 the stand-in's limits, W2 where the runtime's stop
+  message goes). Step 4 proper - the run in sintranx itself - waits for snxwasm.
