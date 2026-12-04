@@ -9,16 +9,22 @@
  * byte order, at addresses that are offsets into the program's byte array (planc_mem).
  * sintranx reads it with ndmonlib's ND-500 parameter path through a reader over that array.
  *
- * THE IMPORT (owner, 2026-12-04; snxwasm src/docs/snx-format.md Part B). It lives ONLY in
- * snx_door().
- *   import "snx" "mon_call": (i32 number, i32 memory base, i32 block) -> i32
- *     memory base  where PLANC address 0 lies in the module's linear memory (planc_mem);
- *     block        the PLANC address of the block: word 0 the count, then the addresses
- *                  (at most 16 operands);
- *     result       0: done, K clear; >0: done, K set, the SINTRAN error code for W1;
- *                  <0: the host could not carry it out and stops the program by name
- *                  (-1 call unknown, -2 block outside memory, -3 call not built) - it
- *                  does not come back.
+ * THE IMPORT (owner, 2026-12-04: the call record; snxwasm src/docs/snx-format.md Part B,
+ * reasoning in sintranx src/docs/analysis-snx-door.md). It lives ONLY in snx_door().
+ *   import "snx" "mon_call": (i32 base, i32 record) -> i32
+ *     base    where PLANC address 0 lies in the module's linear memory (planc_mem);
+ *     record  the PLANC address of the call record, 32-bit big-endian words:
+ *               0  header size in bytes (16 now; a larger one means newer fields follow)
+ *               1  the monitor call number
+ *               2  W1: the program's W1 before the call; the host writes the final W1
+ *               3  flags, written by the host: bit 0 = K
+ *             then, at record + header size, the ND-500 CALL block, unchanged: the count,
+ *             then the operand addresses (at most 16 operands).
+ *     result  0: done, K clear; >0: done, K set, the SINTRAN error code (also in W1);
+ *             <0: the host could not carry it out and stops the program by name
+ *             (-1 call unknown, -2 record or address outside memory, -3 call not built) -
+ *             it does not come back.
+ *   K and W1 are taken from the record (words 3 and 2), not from the result.
  *   The program ends with monitor call 0 through the door; _start returning is the same.
  *   Memory: 64 MiB by default (SYSTEM can change it in sintranx's settings).
  *
@@ -33,17 +39,35 @@
 
 #if defined(__wasm__)
 __attribute__((import_module("snx"), import_name("mon_call"))) extern int32_t
-snx_import_mon_call(int32_t number, int32_t base, int32_t block);
+snx_import_mon_call(int32_t base, int32_t record);
 #endif
 
-/* The one routine that knows the door. */
-static int32_t snx_door(uint32_t number, uint32_t block)
+enum
+{
+    SNX_HEADER = 16u /* bytes of the record before the CALL block */
+};
+
+/* The one routine that knows the door. `record` is the record's PLANC address; the CALL
+ * block is already written at record + SNX_HEADER. Writes the header, makes the call and,
+ * when it comes back done (result 0 or above), sets K and W1 from the record. */
+static int32_t snx_door(uint32_t number, uint32_t record)
 {
 #if defined(__wasm__)
-    return snx_import_mon_call((int32_t)number, (int32_t)(uintptr_t)planc_mem, (int32_t)block);
+    int32_t r;
+    planc_st4(record, SNX_HEADER);
+    planc_st4(record + 4u, number);
+    planc_st4(record + 8u, planc_w1);
+    planc_st4(record + 12u, 0u);
+    r = snx_import_mon_call((int32_t)(uintptr_t)planc_mem, (int32_t)record);
+    if (r >= 0)
+    {
+        planc_w1 = planc_ld4(record + 8u);
+        planc_k = (int)(planc_ld4(record + 12u) & 1u);
+    }
+    return r;
 #else
     (void)number;
-    (void)block;
+    (void)record;
     planc_stop("a .snx monitor call made outside WebAssembly (planc_mon_snx.c is for .snx only)");
     return 0;
 #endif
@@ -159,9 +183,23 @@ void planc_mon_bind_check(uint32_t number)
     /* Which calls sintranx serves is its answer, through the door. */
 }
 
+/* The call record in PLANC memory: header, then room for the CALL block with MAX_OPERANDS
+ * addresses. Placed on the first call and used for every call after it, monitor call 0
+ * included. */
+static uint32_t snx_record(void)
+{
+    static uint32_t record;
+    if (!record)
+    {
+        record = planc_place(SNX_HEADER + 4u * (1u + MAX_OPERANDS));
+    }
+    return record;
+}
+
 void planc_mon_bind_call(uint32_t number, uint32_t count, const uint32_t *addr)
 {
-    static uint32_t block; /* the CALL block, placed on the first call    */
+    uint32_t record = snx_record();
+    uint32_t block;
     uint32_t i;
     int32_t r;
 
@@ -170,35 +208,25 @@ void planc_mon_bind_call(uint32_t number, uint32_t count, const uint32_t *addr)
     {
         planc_mon_bind_refuse(1, number, "more operands than the block holds");
     }
-    if (!block)
-    {
-        block = planc_place(4u * (1u + MAX_OPERANDS));
-    }
+    block = record + SNX_HEADER;
     planc_st4(block, count);
     for (i = 0; i < count; i++)
     {
         planc_st4(block + 4u * (1u + i), addr[i]);
     }
-    r = snx_door(number, block);
+    r = snx_door(number, record);
     if (r < 0)
     {
         /* the host stops the program itself on a result below 0 and does not come back;
          * if one comes back all the same, it is never taken as an answer */
         planc_mon_bind_refuse(r == -1 || r == -3, number,
                               r == -1   ? "the host does not know this monitor call"
-                              : r == -2 ? "the call block lies outside the program's memory"
+                              : r == -2 ? "the call record lies outside the program's memory"
                               : r == -3 ? "the host has not built this monitor call"
                                         : "the host gave a result below 0 that has no meaning");
     }
-    if (r == 0)
-    {
-        planc_k = 0;
-    }
-    else
-    {
-        planc_k = 1;
-        planc_w1 = (uint32_t)r;
-    }
+    /* K and W1 were set from the record by snx_door; the result above 0 is the error
+     * code, which the host also wrote as W1 */
 }
 
 /* The end of a .snx program: monitor call 0, as a PLANC program ends on the machine. The
@@ -207,8 +235,10 @@ void planc_mon_bind_call(uint32_t number, uint32_t count, const uint32_t *addr)
  * 3 for a stop of the runtime); sintranx is not told it yet (not decided). */
 void planc_mon_snx_end(int status)
 {
+    uint32_t record = snx_record();
     (void)status;
-    (void)snx_door(0u, 0u);
+    planc_st4(record + SNX_HEADER, 0u); /* a CALL block with no operands */
+    (void)snx_door(0u, record);
     __builtin_trap();
 }
 

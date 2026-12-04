@@ -40,9 +40,14 @@ nd-lang builds for it. The format belongs to sintranx; this page follows its dec
 
 ## Decided (owner, 2026-12-04; the full text is Part B of `src/docs/snx-format.md` in the snxwasm repository)
 
-- **The door:** import module `snx`, field `mon_call`, `(i32 number, i32 base, i32 block) -> i32`. Result 0:
-  done, K clear; above 0: done, K set, the SINTRAN error code for W1; below 0: the host stops the program by
-  name and does not return (-1 call unknown, -2 block outside memory, -3 call not built). At most 16 operands.
+- **The door:** import module `snx`, field `mon_call`, `(i32 base, i32 record) -> i32`. `base` is where the
+  program's address 0 lies in `memory`; `record` is the program address of a call record of 32-bit
+  big-endian words: 0 the header size in bytes (16 now; a larger one means newer fields follow), 1 the
+  monitor call number, 2 W1 (the program's W1 in, the final W1 out), 3 flags written by the host (bit 0 =
+  K); then, at record + header size, the ND-500 CALL block unchanged (the count, then at most 16 operand
+  addresses). Result 0: done, K clear; above 0: done, K set, the SINTRAN error code (also in W1); below 0:
+  the host stops the program by name and does not return (-1 call unknown, -2 record or address outside
+  memory, -3 call not built). The record replaced a first three-number form the same day.
 - **Start and end:** the module exports `_start` and its memory as `memory` (the wasi-sdk default). The
   program ends with monitor call 0 through the door; `_start` returning is the same.
 - **Sections:** every sintranx part is a custom section `snx.<name>` right after the file header.
@@ -51,7 +56,8 @@ nd-lang builds for it. The format belongs to sintranx; this page follows its dec
 - **Debug information:** standard DWARF (`.debug_*` sections).
 - **Memory:** 64 MiB by default; SYSTEM can change it in sintranx's settings.
 
-The sintranx side of the door is not built yet; until it is, node (`tools/snx/run-snx.cjs`) runs the tests.
+sintranx runs .snx programs through the door (sintranx, snxwasm); the tests of this repository run them under
+node (`tools/snx/run-snx.cjs`), a stand-in that serves monitor calls 0B and 2B only.
 
 ## What nd-lang builds
 
@@ -72,9 +78,11 @@ on them (building the runtime for `wasm32` with the call door as one routine).
 
 ### Built so far (2026-12-04)
 
-- `runtime/planc_mon_snx.c` is the second binding: it writes the ND-500 CALL block into PLANC memory and
-  calls the door, working form `snx.mon_call(number, memory base, block) -> result` (0 = K clear). The name
+- `runtime/planc_mon_snx.c` is the second binding: it writes the call record and the ND-500 CALL block
+  into PLANC memory, calls `snx.mon_call(base, record)`, and takes K and W1 back from the record. The door
   lives only in `snx_door()`. The program ends with monitor call 0 through the door.
+- `tools/snx/add-snx-sections.py`, run by `build-snx.sh`, writes `snx.version` (1) and `snx.name` (the
+  program, `PLANC`, `nd-lang planc <git describe>`) right after the module header.
 - The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:
   wasi-libc's `vfprintf` pulls in its stderr stream and with it the WASI calls fd_write, fd_seek and
   fd_close. A module built today imports only the door and exports its memory and `_start`.

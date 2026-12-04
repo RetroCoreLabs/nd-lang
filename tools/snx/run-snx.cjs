@@ -10,12 +10,14 @@
 // (a WASI call, say) cannot be started, and the run fails saying so: that is the check
 // that a .snx module imports nothing but the door.
 //
-// The door: mon_call(number, base, block) -> result. `base` is where PLANC address 0 lies
-// in the module's memory; `block` is the PLANC address of the ND-500 CALL block: a 32-bit
-// count, then that many 32-bit operand addresses, all big-endian (ND-500 byte order).
-// Result 0 is K clear; above 0 is K set with that value as the error code. Below 0 the
-// host stops the program by name itself (-1 call unknown, -2 outside memory, -3 not built;
-// owner 2026-12-04); this stand-in does that by throwing, which ends the run.
+// The door: mon_call(base, record) -> result (owner 2026-12-04, the call record). `base` is
+// where PLANC address 0 lies in the module's memory; `record` is the PLANC address of the
+// call record, 32-bit big-endian words: 0 header size in bytes (16 now), 1 the monitor call
+// number, 2 W1 (in, and the final W1 out), 3 flags out (bit 0 = K); then, at record + header
+// size, the ND-500 CALL block: a 32-bit count, then that many 32-bit operand addresses.
+// Result 0 is done with K clear; above 0 is done with K set and that value as the error code
+// (also written as W1). Below 0 the host stops the program by name itself (-1 call unknown,
+// -2 outside memory, -3 not built); this stand-in does that by throwing, which ends the run.
 "use strict";
 const fs = require("fs");
 
@@ -34,10 +36,22 @@ function word(address) {
     return new DataView(memory.buffer).getUint32(address, false);
 }
 
-function monCall(number, base, block) {
+function setWord(address, value) {
+    new DataView(memory.buffer).setUint32(address, value >>> 0, false);
+}
+
+function monCall(base, record) {
+    const header = word(base + record);
+    if (header < 16) {
+        throw new Error("call record with a header of " + header + " bytes (below 16)");
+    }
+    const number = word(base + record + 4);
     if (number === 0) {
         throw new End();
     }
+    const block = record + header;
+    // K clear and W1 unchanged unless a call below says otherwise
+    setWord(base + record + 12, 0);
     const count = word(base + block);
     const operand = [];
     for (let i = 0; i < count; i++) {

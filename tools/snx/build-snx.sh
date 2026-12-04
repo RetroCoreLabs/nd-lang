@@ -70,3 +70,13 @@ done
     -O2 -DPLANC_SNX $real_flag -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
     -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${objects[@]}"
+# The sintranx sections snx.version and snx.name, right after the header (owner 2026-12-04).
+# The compiler version is the nd-lang commit the build came from ("-dirty" with local changes).
+# A caller that builds many programs sets SNX_COMPILER once (tests/snx/gate.sh does).
+here=$(cd "$(dirname "$0")" && pwd)
+if [ -z "${SNX_COMPILER:-}" ]; then
+    SNX_COMPILER="nd-lang planc $(git -C "$here" describe --always --dirty 2>/dev/null || echo unknown)"
+fi
+program=$(basename "$src")
+program=${program%.*}
+python3 "$here/add-snx-sections.py" "$out" "$program" PLANC "$SNX_COMPILER"

@@ -58,6 +58,10 @@ fi
 mkdir -p "$work"
 # the runtime's objects are compiled once for all the programs (tools/snx/build-snx.sh)
 export SNX_OBJ_DIR="$work/runtime"
+# the compiler version for the snx.name section, worked out once: "git describe --dirty"
+# looks at the whole working tree, which takes minutes on a Windows drive under WSL
+SNX_COMPILER="nd-lang planc $(git -C "$(dirname "$0")" describe --always --dirty 2>/dev/null || echo unknown)"
+export SNX_COMPILER
 
 # The open list: "PATH BUGS.md Wn: cause". Comment lines start with #.
 declare -A open_cause
