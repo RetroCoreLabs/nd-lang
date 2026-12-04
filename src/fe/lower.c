@@ -10315,15 +10315,20 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             {
                 return;
             }
-            /* an INTEGER data-element in a BY loop: PLANC-500 G gives no message and writes
-             * its address, the loop reads its first byte (probe ASP42: "BY LOOPI cnt,m,t1"
-             * with m = 4 runs the body once). Other sizes in other loops are not measured. */
-            int int_in_by_loop = want == 1 && o[j]->size == 4 && !want_real &&
-                                 strncmp(ins->text, "by ", 3) == 0 &&
-                                 strstr(ins->text, " loop") != NULL;
+            /* an INTEGER data-element in a BY, H or F loop: PLANC-500 G gives no message and
+             * writes its address; the loop reads it as its own letter, from its first byte
+             * (probe ASP42: "BY LOOPI cnt,m,t1" with m = 4 runs the body once; probe ASP43:
+             * "H LOOPI n,m,t1" and "BY LOOPI n,m,t2" with INTEGERs as counter and limit,
+             * "F LOOPI x,m,t3" with an INTEGER as the limit). Other sizes in loops of
+             * other letters (D, an INTEGER2 or a REAL in an H loop, ...) are not measured. */
+            int int_in_loop = o[j]->size == 4 && !o[j]->real &&
+                              strstr(ins->text, " loop") != NULL &&
+                              (strncmp(ins->text, "by ", 3) == 0 ||
+                               strncmp(ins->text, "h ", 2) == 0 ||
+                               strncmp(ins->text, "f ", 2) == 0);
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                (o[j]->size != want && !int_in_by_loop) || o[j]->is_bool ||
-                o[j]->real != want_real)
+                (o[j]->size != want && !int_in_loop) || o[j]->is_bool ||
+                (o[j]->real != want_real && !int_in_loop))
             {
                 refuse(lw, ins->kids[j],
                        "an operand of an inline assembly line that is not an INTEGER "

@@ -1,0 +1,20 @@
+MODULE assembly
+% an INTEGER as counter and limit of H, BY and F loops
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+REAL : x, y
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0 =: n ; 0 =: s ; 3 =: m
+t1 : s + 1 =: s
+$* H LOOPI n,m,t1
+  0 =: n
+t2 : s + 10 =: s
+$* BY LOOPI n,m,t2
+  0.0 =: x ; 3.0 =: y
+t3 : s + 100 =: s
+$* F LOOPI x,m,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'I12',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
