@@ -126,6 +126,13 @@ if(TUTORIAL_BASH)
                    $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
                    ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
   set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  # The tutorial programs as .snx modules (docs/snx-format.md): PLANC -> C -> wasm32 with
+  # wasi-sdk, run under the stand-in host tools/snx/run-snx.cjs (tests/snx/gate.sh). Needs
+  # WASI_SDK set to the wasi-sdk folder and node; without them NOT RUN (exit 77, "Skipped").
+  add_test(NAME snx_tutorial
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/gate.sh
+                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial)
+  set_tests_properties(snx_tutorial PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 endif()
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)

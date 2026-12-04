@@ -6004,3 +6004,26 @@ A pause cleared `run_flag`; the run loop took that for the program's end. `nd500
 `nd500_run_machine_start` reset its CPU with no trap store bound, so the reset cleared `g_trap_state` - of every program
 that uses the default store - and two starts on two threads raced (ThreadSanitizer, `run_many_starts`, one run of several). It binds the
 CPU's own store around the reset now. nd500x, with ndmonlib 3d7c4d9; check "a machine start leaves the thread's other trap store alone" failed first.
+
+## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
+
+The gate `snx_tutorial` (`tests/snx/gate.sh`) runs the tutorial programs as .snx modules under
+`tools/snx/run-snx.cjs`, a stand-in for sintranx written for the tests of this repository. It serves
+monitor call 0B (end) and 2B (OutByte) to device 1, and stops by name on anything else. The real host,
+sintranx with its engine snxwasm, serves every call with ndmonlib; writing a second set of monitor calls
+in the stand-in would be a copy of ndmonlib that nothing checks. So the programs that read a typed line,
+use files, use a device other than 1 or another monitor call are open in `tests/snx/SNX-OPEN`.
+Closes when the gate runs the modules under snxwasm with ndmonlib (sintranx), or a host that links
+ndmonlib itself.
+
+## W2 - .snx programs: where the runtime's own stop message goes is not decided (OPEN, 2026-12-04)
+
+When the runtime stops a program (a PROTECT VIOLATION, an address outside the storage, a monitor call it
+refuses), the native program writes the message on standard error and ends with status 3 or 4
+(`runtime/planc_core.c`). A .snx program has one door and no standard error, so `planc_stop` writes the
+message to device 1 through monitor call 2B and ends with monitor call 0 (`runtime/planc_mon_snx.c`
+`planc_mon_snx_end`, which does not pass the status on). The tutorial program `ch12/T1208` (REMOVE
+of a record not in the list) therefore prints one line more than the real program's output, where the
+emulator's message went to the emulator's own log. Which channel the message and the status take is
+part of the door still open in `docs/snx-format.md` ("Not decided yet"); the program is open in
+`tests/snx/SNX-OPEN` until it is decided.

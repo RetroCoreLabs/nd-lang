@@ -1,0 +1,27 @@
+# The tutorial programs that do not pass the gate snx_tutorial yet (tests/snx/gate.sh): built
+# as .snx modules and run under the stand-in host tools/snx/run-snx.cjs, they do not print
+# what the real PLANC-500 G program printed. One line a program: its path as in
+# tests/tutorial/MANIFEST, then the BUGS.md entry and the cause. A program on this list that
+# starts to pass fails the gate until its line is taken out; a program that fails and is not
+# on this list fails the gate.
+ch04/T0407 BUGS.md W1: reads a typed line; the stand-in serves monitor calls 0B and 2B only
+ch04/T0411 BUGS.md W1: output to devices 0 and 2; the stand-in serves device 1 only
+ch08/T0811 BUGS.md W1: reads a typed line; the stand-in serves monitor calls 0B and 2B only
+ch10/T1014 BUGS.md H23: the frames built past the stack run off the end of the program's storage, as on the host
+ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address, as on the host
+ch12/T1208 BUGS.md W2: the runtime's PROTECT VIOLATION message goes to the terminal; where it belongs in a .snx program is not decided
+ch14/T1406 BUGS.md H15: a call one parameter short reads another frame word than the linked domain, as on the host
+ch16/T1603 BUGS.md W1: monitor call 32B; the stand-in serves monitor calls 0B and 2B only
+ch17/T1705 BUGS.md W1: reads a typed line; the stand-in serves monitor calls 0B and 2B only
+ch18/T1801 BUGS.md W1: monitor call 32B; the stand-in serves monitor calls 0B and 2B only
+ch18/T1803 BUGS.md W1: monitor call 11B; the stand-in serves monitor calls 0B and 2B only
+ch18/T1804 BUGS.md W1: monitor call 13B; the stand-in serves monitor calls 0B and 2B only
+ch18/T1805 BUGS.md W1: monitor call 32B; the stand-in serves monitor calls 0B and 2B only
+ch18/T1806 BUGS.md W1: monitor call 43B; the stand-in serves monitor calls 0B and 2B only
+ch19/T1901 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1902 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1903 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1904 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1905 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1906 BUGS.md W1: files (monitor call 50B); the stand-in serves monitor calls 0B and 2B only
+ch19/T1907 BUGS.md W1: files (monitor call 43B); the stand-in serves monitor calls 0B and 2B only

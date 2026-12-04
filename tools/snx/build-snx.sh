@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# build-snx.sh - builds a PLANC program as a .snx module (docs/snx-format.md):
+#   planc --emit c  ->  clang --target=wasm32-wasi (wasi-sdk) with libplanc's .snx sources
+#   ->  one WebAssembly module that imports only the door snx.mon_call and exports its
+#   memory and planc_snx_main.
+#
+#   tools/snx/build-snx.sh PLANC SOURCE.PLNC OUT.wasm [planc options...]
+#
+#   PLANC     the planc command (the build's planc_driver)
+#   WASI_SDK  (environment) the folder of wasi-sdk 25; required
+#
+# libplanc for a .snx program: every runtime source except planc_mon_ndmon.c (ndmonlib in
+# the same process; its place is taken by planc_mon_snx.c), planc_term.c (sockets) and
+# planc_monx.c (XMSG, on hold). Built with -DPLANC_SNX. Linked with --no-entry: the module
+# has no C start code, sintranx calls planc_snx_main.
+set -euo pipefail
+
+if [ $# -lt 3 ]; then
+    echo "usage: $0 PLANC SOURCE.PLNC OUT.wasm [planc options...]" >&2
+    exit 2
+fi
+planc=$1
+src=$2
+out=$3
+shift 3
+if [ -z "${WASI_SDK:-}" ] || [ ! -x "$WASI_SDK/bin/clang" ]; then
+    echo "build-snx.sh: WASI_SDK must name the wasi-sdk folder (with bin/clang)" >&2
+    exit 77
+fi
+
+here=$(cd "$(dirname "$0")" && pwd)
+runtime=$(cd "$here/../../runtime" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+"$planc" --emit c "$@" "$src" -o "$work/prog.c"
+
+sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
+         planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
+# SNX_OBJ_DIR (environment, optional): a folder that keeps the runtime's objects between
+# builds; one is compiled again when its source or a runtime header is newer.
+objdir=${SNX_OBJ_DIR:-$work}
+mkdir -p "$objdir"
+newest_header=$(ls -t "$runtime"/*.h | head -1)
+objects=()
+for s in $sources; do
+    o="$objdir/$s.o"
+    if [ ! -f "$o" ] || [ "$runtime/$s.c" -nt "$o" ] || [ "$newest_header" -nt "$o" ]; then
+        "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
+            -O2 -DPLANC_SNX -I"$runtime" -c "$runtime/$s.c" -o "$o.tmp.$$"
+        mv "$o.tmp.$$" "$o"
+    fi
+    objects+=("$o")
+done
+"$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
+    -O2 -DPLANC_SNX -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
+"$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
+    -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${objects[@]}"
