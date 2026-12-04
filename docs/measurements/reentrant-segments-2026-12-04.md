@@ -72,6 +72,61 @@ Read: a name a segment has gives the skip return with the number in A; D, T and 
 name is matched exactly. The NOTIS names were there after a new boot. Names no segment has: P+1 and
 A 177777B, as in `moncall-322b-2026-12-04.md`.
 
+## 4. The segments' pages and table words (run again 2026-12-04, same commands)
+
+The three commands of section 2 typed again as SYSTEM on a fresh copy of `ND5000.IMG`
+(`tools/image/lane2-commands.sh`, ND_WORK_USER=SYSTEM); then `ndtool --segments -v` and
+`ndtool --export-segment DS1D|DS2D|DSD` on the pack. Run by Claude for the owner.
+
+Segment table words (`--segments -v`):
+
+```
+ 132  DS1D   000000  56  0  8179  8307  5OK  SEGLI 000000 PRESE 000000 LOGAD 000100 FLAG 000121 SGSTA 160000 BPAGL 000000
+ 133  DS2D   000000  42  0  8235  8363  5OK  ... LOGAD 000100 FLAG 000121 SGSTA 160000
+ 134  DSD    000000 110  0  8277  8405  5OK  ... LOGAD 000100 FLAG 000121 SGSTA 160000
+```
+
+The same LOGAD, FLAG and SGSTA as the reentrant segment 130B (BACKUP-SYSTEM-I) already on the pack.
+
+The words after each bank's last word, up to the end of its page, compared word by word with a script:
+
+| Segment | Bank words | Words after them | What they are |
+|---|---|---|---|
+| DS1D | 56333 (000000B-156013B) | 1011 | every one = the segment's own word 140000B earlier |
+| DS2D (loaded next) | 42678 (000000B-123265B) | 330 | every one = DS1D's word at the same address |
+| DSD Bank 1 | 65217 (000000B-177300B) | 319 | every one = the word 140000B earlier |
+| DSD Bank 2 (virtual 2000B-133661B, from segment page 101B) | 46002 | 78 | every one = Bank 1's word at (virtual - 2000B) |
+
+Segment page 100B of DSD is all 0. Read: the loader moves a bank through a buffer of 140000B words
+(48 pages), each piece from buffer word 0, writes whole pages, and the rest of the last page is what the
+buffer still held - from the piece before, or from the load before. Where that buffer is in the RT
+LOADER is not carved; the rule is read from these four cases only. What the buffer holds before the
+first load after a start is not known.
+
+## 5. MON 323B with DS1D, and back (probe MONSO2)
+
+Probe `tools/image/nd100-probes/MONSO2.MAC`, run with `tools/image/lane2-nd100.sh` and
+ND_BASE_IMAGE = the pack of section 4 (DS1D 132B on it; booted again). W = word 140000B (page 60B),
+V = word 130000B (page 54B), C = word 000100B (the probe's own code page). Run by Claude for the owner.
+
+```
+1N 000111                  W := 111; 323B (0, 0, 100B, 0, 0, 1): P+1; W 111
+2 000222 000333            W := 222; V := 333
+3S 000132                  322B DS1D: skip, A 132B
+4N 144151 000333 000174    323B (132B, 60B, 10B, 100B, 0, 0): P+1; W, V, C
+5N 000111 000333 000174    323B (0, 60B, 10B, 100B, 0, 0): P+1; W, V, C
+```
+
+Read:
+- In the area (page 60B) the program reads DS1D: 144151B is DS1D's word 140000B (from
+  `ndtool --export-segment`).
+- Outside the areas the program keeps its own words, though DS1D has pages there too: V (page 54B)
+  is still 333 and the code page still runs (C 000174B is the probe's word).
+- Back to SegmentNo 0, W reads 111: the value from before the first 323B, not the 222 written after
+  it. V keeps 333. So the area pages come back from the program's swap copy, written by the first
+  323B (SegmentNo 0, RSEGM 0: SPLRE calls WSEGX, `RP-P2-SEGADM.NPL` 071134B); what the program
+  wrote into them after that copy is gone. The page fault that brings them back is not carved.
+
 ## Used by
 
 ndmonlib `mon_segments.h` / `mon_segments.c`, the rows LOAD-REENTRANT-SEGMENT, DUMP-PROGRAM-REENTRANT and

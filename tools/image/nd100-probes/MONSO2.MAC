@@ -1,0 +1,188 @@
+% MONSO2 - ND-100 probe: MON 323B SegmentOverlay with a reentrant segment, and back. Run on a pack
+% where LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D was typed first (DS1D 132B, 56 pages at
+% logical page 0; nd-lang docs/measurements/reentrant-segments-2026-12-04.md).
+% W = 140000B (page 60B, inside the area of step 4), V = 130000B (page 54B, a DS1D page outside it),
+% C = 000100B (this program's own code page, a DS1D page outside it).
+% 1: W := 111; 323B (0, 0, 100B, 0, 0, 1), as NOTIS-DS-NO-D04 first gives it  -> 1 N/S W
+% 2: W := 222; V := 333                                                          -> 2 W V
+% 3: 322B DS1D                                                                   -> 3 N/S A
+% 4: 323B (DS1D, 60B, 10B, 100B, 0, 0): DS1D over pages 60B-67B                  -> 4 N/S W V C
+% 5: 323B (0, 60B, 10B, 100B, 0, 0): back                                        -> 5 N/S W V C
+START,  SAA     111
+        STA I   KW
+        LDA     KPA
+        JPL I   KOVL
+        LDA     KC1
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KW
+        JPL I   KPOCT
+        JPL I   KNL
+        LDA     K222
+        STA I   KW
+        LDA     K333
+        STA I   KV
+        LDA     KC2
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KW
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KV
+        JPL I   KPOCT
+        JPL I   KNL
+        LDA     KC3
+        JPL I   KOUT
+        LDA     KNAM
+        MON     322
+        JMP     N3
+        STA     SEG
+        SAA     123
+        JMP     S3
+N3,     STA     SEG
+        SAA     116
+S3,     JPL I   KOUT
+        JPL I   KSPC
+        LDA     SEG
+        JPL I   KPOCT
+        JPL I   KNL
+        LDA     SEG
+        STA     B0
+        LDA     KPB
+        JPL I   KOVL
+        LDA     KC4
+        JPL I   KSHW
+        SAA     0
+        STA     B0
+        LDA     KPB
+        JPL I   KOVL
+        LDA     KC5
+        JPL I   KSHW
+        MON     0
+KW,     140000
+K222,   222
+K333,   333
+KV,     130000
+KCC,    000100
+KC1,    61
+KC2,    62
+KC3,    63
+KC4,    64
+KC5,    65
+KPA,    PA
+KPB,    PB
+KNAM,   PN
+KOVL,   OVL
+KSHW,   SHOW
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+SEG,    0
+VA,     0
+ORET,   0
+SRT,    0
+% A = the list; MON 323, NS := N (P+1) or S (skip)
+OVL,    STA     VA
+        COPY    SL DA
+        STA     ORET
+        LDA     VA
+        MON     323
+        JMP     NO
+        SAA     123
+        STA     NS
+        JMP I   ORET
+NO,     SAA     116
+        STA     NS
+        JMP I   ORET
+% A = the case character: case, N/S, W, V, C
+SHOW,   STA     VA
+        COPY    SL DA
+        STA     SRT
+        LDA     VA
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KW
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KV
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KCC
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   SRT
+PN,     NAM
+NAM,    'DS1D'''
+PA,     A0
+        A1
+        A2
+        A3
+        A4
+        A5
+A0,     0
+A1,     0
+A2,     100
+A3,     0
+A4,     0
+A5,     1
+PB,     B0
+        B1
+        B2
+        B3
+        B4
+        B5
+B0,     0
+B1,     60
+B2,     10
+B3,     100
+B4,     0
+B5,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SPRT
+        SAA     40
+        JPL     OUT
+        JMP I   SPRT
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SPRT,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
