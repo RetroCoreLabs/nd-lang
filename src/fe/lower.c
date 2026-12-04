@@ -10269,6 +10269,23 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         }
         for (j = 0; j < ins->nkids && j < 4; j++)
         {
+            const fe_node *kid = ins->kids[j];
+            const fe_sym *ky = kid && kid->kind == N_NAME ? kid->sym : NULL;
+            if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
+                ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
+                ky->bound_lo[0] == 0 && !find_fsym(lw, ky) && var_of(lw, ky) && !want_real &&
+                strstr(ins->text, " loop") == NULL)
+            {
+                /* a BYTES data-element of the module alone as the operand: PLANC-500 G gives
+                 * no message and writes the address of the BYTES, as for an INTEGER
+                 * data-element; the instruction reads or writes its first bytes, as many as
+                 * the register holds (probe ASP30: "W1 := txt" with 'ABCDEFGH' gives
+                 * 41424344H, "BY1 := txt"). A local BYTES, one whose lowest index is not 0,
+                 * and a BYTES in a loop or with an F or D register are not measured. */
+                o[j] = new_expr(lw, IRX_VAR, want);
+                set_var(lw, o[j], ky);
+                continue;
+            }
             o[j] = lower_place(lw, ins->kids[j]);
             if (!o[j])
             {

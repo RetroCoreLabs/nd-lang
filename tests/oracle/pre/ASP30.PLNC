@@ -1,0 +1,14 @@
+MODULE assembly
+% inline assembly: a BYTES data-element alone as an operand
+INTEGER ARRAY : stack(0:300)
+BYTES : txt(0:7) := 'ABCDEFGH'
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+$* W1 := txt
+$* W1 =: n
+$* BY1 := txt
+$* BY1 =: n
+  OUTPUT(1,'I12',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
