@@ -1,0 +1,16 @@
+MODULE assembly
+% inline assembly: a BYTES from index 1, and a local BYTES, alone as the operand
+INTEGER ARRAY : stack(0:300)
+BYTES : one(1:8) := 'ABCDEFGH'
+INTEGER : n, m
+PROGRAM : main
+  BYTES : loc(0:7)
+  INISTACK stack
+  73 =: loc(0) ; 74 =: loc(1) ; 75 =: loc(2) ; 76 =: loc(3)
+$* W1 := one
+$* W1 =: n
+$* W1 := loc
+$* W1 =: m
+  OUTPUT(1,'I12',n) ; OUTPUT(1,'I12',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

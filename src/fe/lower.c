@@ -10271,19 +10271,33 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         {
             const fe_node *kid = ins->kids[j];
             const fe_sym *ky = kid && kid->kind == N_NAME ? kid->sym : NULL;
+            const fsym *kf = ky ? find_fsym(lw, ky) : NULL;
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
                 ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
-                ky->bound_lo[0] == 0 && !find_fsym(lw, ky) && var_of(lw, ky) && !want_real &&
-                strstr(ins->text, " loop") == NULL)
+                !kf && var_of(lw, ky) && !want_real && strstr(ins->text, " loop") == NULL &&
+                ky->bound_lo[0] >= -1000000 && ky->bound_lo[0] <= 1000000)
             {
                 /* a BYTES data-element of the module alone as the operand: PLANC-500 G gives
-                 * no message and writes the address of the BYTES, as for an INTEGER
-                 * data-element; the instruction reads or writes its first bytes, as many as
-                 * the register holds (probe ASP30: "W1 := txt" with 'ABCDEFGH' gives
-                 * 41424344H, "BY1 := txt"). A local BYTES, one whose lowest index is not 0,
-                 * and a BYTES in a loop or with an F or D register are not measured. */
+                 * no message and writes the address the BYTES has for index 0, as for an
+                 * INTEGER data-element; the instruction reads or writes the bytes from
+                 * there, as many as the register holds (probe ASP30: "W1 := txt" with
+                 * 'ABCDEFGH' gives 41424344H, "BY1 := txt"; probe ASP39: "W1 := one" for
+                 * one(1:8) := 'ABCDEFGH' reads from the byte before 'A', 00414243H). A
+                 * BYTES in a loop or with an F or D register is not measured. */
                 o[j] = new_expr(lw, IRX_VAR, want);
                 set_var(lw, o[j], ky);
+                o[j]->value = -ky->bound_lo[0];
+                continue;
+            }
+            if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
+                ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
+                ky->bound_lo[0] == 0 && kf && kf->kind == F_SLOT && !want_real &&
+                strstr(ins->text, " loop") == NULL)
+            {
+                /* a local BYTES of the routine alone as the operand: its place in the frame
+                 * (probe ASP39: "W1 := loc" is W1 := B.24B, the bytes 'IJKL' read as
+                 * 494A4B4CH). A local BYTES whose lowest index is not 0 is not measured. */
+                o[j] = new_local(lw, kf->offset, want);
                 continue;
             }
             o[j] = lower_place(lw, ins->kids[j]);
