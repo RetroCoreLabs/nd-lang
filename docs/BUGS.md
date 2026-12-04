@@ -744,8 +744,8 @@ measured", or the text of the back end):
   `W LOOPD`, ASL01 and ASL02, 2026-11-28; built 2026-11-29: `W LOOP n,k,m,lab` with count, step and limit,
   ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,
   REAL8, ASP02 to ASP05; all in MATCH and `e2e_nd500`, the real object and the same output; the opcodes
-  from nd500-as, `src/be-nd500/jumps.c` loop_forms. Not built: `LOOP` of the other letters (nd500-as has
-  them, FD 2D to FD 31, not measured on the real compiler) and the long jump back of an F or D loop or of
+  from nd500-as, `src/be-nd500/jumps.c` loop_forms. `LOOP` of H, BY, F and D built 2026-12-04,
+  ASP27 (two bytes of opcode each, as W). Not built: the long jump back of an F or D loop or of
   `LOOP`); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,

@@ -1,0 +1,29 @@
+MODULE assembly
+% H, BY, F and D LOOP with four operands: count, step, limit, label
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : hn, hk, hm
+INTEGER1 : bn, bk, bm
+REAL : fn, fk, fm
+REAL8 : dn, dk, dm
+INTEGER : s
+PROGRAM : main
+LABEL : th, tb, tf, td
+  INISTACK stack
+  0 =: hn ; 2 =: hk ; 9 =: hm ; 0 =: s
+th : s + 1 =: s
+$* H LOOP hn,hk,hm,th
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I4',hn)
+  0 =: bn ; 3 =: bk ; 10 =: bm ; 0 =: s
+tb : s + 1 =: s
+$* BY LOOP bn,bk,bm,tb
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I4',bn)
+  0.0 =: fn ; 1.5 =: fk ; 6.0 =: fm ; 0 =: s
+tf : s + 1 =: s
+$* F LOOP fn,fk,fm,tf
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'F8.3',fn)
+  0.0 =: dn ; 2.5 =: dk ; 9.0 =: dm ; 0 =: s
+td : s + 1 =: s
+$* D LOOP dn,dk,dm,td
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'F8.3',dn) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -43,9 +43,9 @@
  *
  * loop       W LOOPI name,name,label and W LOOPD name,name,label   (ASL01, ASL02: short and
  *            long jump back); LOOPI and LOOPD of H, BY, F and D on data-elements of that type
- *            (ASP02 to ASP05); W LOOP name,name,name,label (ASP01)
+ *            (ASP02 to ASP05); LOOP name,name,name,label of every letter (ASP01, ASP27)
  *
- * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
+ * NOT BUILT, each refused by name: the loops with other
  * operands, IF ST GO, F and D
  * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers but
  * TOS L B R HL LL ST1 THA CAD OTE1 OTE2 =: name and := name,
@@ -617,16 +617,11 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      * FOR loop, an opcode, the two operands and a jump counted from the first byte of the
      * instruction (probe tests/oracle/pre ASL01 on PLANC-500 G: "W LOOPI n,m,top" is BF,
      * the operands, -6B; "W LOOPD" is FD 25, ..., -7B). The jump pass sizes it as the
-     * loops it makes itself (src/be-nd500/jumps.c). LOOP, the other letters and other
-     * operands are not measured. */
+     * loops it makes itself (src/be-nd500/jumps.c). LOOP of every letter with three
+     * data-elements and a label: W (ASP01), H BY F D (ASP27: two bytes of opcode each, as
+     * W). Other operands are not measured. */
     int is_loop = strcmp(w2, "LOOPI") == 0 || strcmp(w2, "LOOPD") == 0;
     int is_loop4 = strcmp(w2, "LOOP") == 0;
-    if (is_loop4 && letter != A5L_W)
-    {
-        return a5_refused(c->p, c->t,
-                          "LOOP of a type other than W in an inline assembly line (not measured, "
-                          "BUGS.md A1)");
-    }
     rc = a5_operand_list(c, v, r, op, &nops);
     if (rc)
     {
