@@ -105,6 +105,7 @@ Exit gate: nothing refused by name that a real program can reach.
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; built with the real width on the ND targets, the manual's on the host (owner 2026-12-04) |
 | D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |
+| D60 | The real ND-500 Assembler (ND-10311A, `ASSEMBLER-500:BPUN`; product sheet ND-10311-A1-EN in NDInsight `Installation/Product-Info`; floppy images in the norskdata-software-archive, product ND-10311): load it on the ND-500 lane (`@DUMP-REENTRANT ASSEMBLER,,(BPUN-FILES)ASSEMBLER-500:BPUN`, NDInsight `Developer/Workflow/LINKING-GUIDE.md`) and make it an oracle: what it writes for the instruction forms our ND-500 back end and the inline assembly use (`nd500-as` is pcc-nd500 and was never compared with it), and the words nd500-as does not know (D4: `WHOLE PLCCN SSMOV ...`). Not found in this repository before 2026-12-04 | loaded and run once, an oracle script in `tools/oracle/`, the first forms compared |
 
 ### Phase E - ND-100 back end (in progress)
 

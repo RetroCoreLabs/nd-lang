@@ -40,7 +40,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## Phase 3 - What a normal program hits: the back-end gaps
 
-- [ ] C3 ND-500: the REAL leftovers (B3), the inline assembly forms still refused (D4). (The 5 objects
+- [ ] C3 ND-500: the REAL leftovers (B3), the inline assembly forms still refused (D4), the real ND-500 Assembler as an oracle (D60). (The 5 objects
       that differed from the real PLANC-500 G are the real object since 2026-11-28: BUGS.md PD6, A3.)
 - [ ] C1 PC: `r ** n` where the result needs rounding (BUGS.md H21 item 2; stops by name); the programs in
       `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14, A15, A17), the inline
