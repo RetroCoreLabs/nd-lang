@@ -1,0 +1,32 @@
+MODULE assembly
+% := into the special registers: each is read into a data-element and written back with
+% the same value, so the program goes on as before
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, bb, c, d, e, f, g, h, i, j, k
+PROGRAM : main
+  INISTACK stack
+$* HL =: a
+$* HL := a
+$* LL =: bb
+$* LL := bb
+$* ST1 =: c
+$* ST1 := c
+$* THA =: d
+$* THA := d
+$* CAD =: e
+$* CAD := e
+$* OTE1 =: f
+$* OTE1 := f
+$* OTE2 =: g
+$* OTE2 := g
+$* TOS =: h
+$* TOS := h
+$* L =: i
+$* L := i
+$* B =: j
+$* B := j
+$* R =: k
+$* R := k
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

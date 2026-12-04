@@ -662,6 +662,10 @@ static const struct
      * tests/oracle/pre ASP16 lines 7 to 13 (LDI,2) */
     {"hl", "=:", 2, 'D'}, {"ll", "=:", 2, 'D'}, {"st1", "=:", 2, 'D'}, {"tha", "=:", 2, 'D'},
     {"cad", "=:", 2, 'D'}, {"ote1", "=:", 2, 'D'}, {"ote2", "=:", 2, 'D'},
+    /* "HL := a" ... "OTE2 := g": two bytes of opcode each, as R := one, TOS L B := two
+     * (the rows above): the real listing of probe tests/oracle/pre ASP17 lines 9 to 29 */
+    {"hl", ":=", 2, 'W'}, {"ll", ":=", 2, 'W'}, {"st1", ":=", 2, 'W'}, {"tha", ":=", 2, 'W'},
+    {"cad", ":=", 2, 'W'}, {"ote1", ":=", 2, 'W'}, {"ote2", ":=", 2, 'W'},
 };
 
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;

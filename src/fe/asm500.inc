@@ -48,7 +48,7 @@
  * NOT BUILT, each refused by name: LOOP of the other letters, the loops with other
  * operands, IF ST GO, F and D
  * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers but
- * TOS L B R HL LL ST1 THA CAD OTE1 OTE2 =: name,
+ * TOS L B R HL LL ST1 THA CAD OTE1 OTE2 =: name and := name,
  * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
@@ -734,14 +734,18 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
      * OTE2 =: name (probe ASP16): a special register stored into an INTEGER data-element; the
      * real object has the instruction and the address of the data-element, two bytes of
      * opcode each. A data-element named B is SYNTAX ERROR IN GENERAL OPERAND in the real
-     * compiler ("LL =: b", seen while writing ASP16; not built, not kept as a probe). The other special registers and ":=" into
-     * them were not measured and stay refused by name. */
+     * compiler ("LL =: b", seen while writing ASP16; not built, not kept as a probe).
+     * The same eleven registers with ":=" and an INTEGER data-element (probe ASP17: each
+     * read into a data-element and written back): the real object has the instruction and
+     * the address, two bytes of opcode each, one for "R :=". The other special registers
+     * were not measured and stay refused by name. */
     if ((strcmp(w1, "TOS") == 0 || strcmp(w1, "L") == 0 || strcmp(w1, "B") == 0 ||
          strcmp(w1, "R") == 0 || strcmp(w1, "HL") == 0 || strcmp(w1, "LL") == 0 ||
          strcmp(w1, "ST1") == 0 || strcmp(w1, "THA") == 0 || strcmp(w1, "CAD") == 0 ||
          strcmp(w1, "OTE1") == 0 || strcmp(w1, "OTE2") == 0) &&
-        r + 2 <= e && r[0] == '=' && r[1] == ':')
+        r + 2 <= e && ((r[0] == '=' && r[1] == ':') || (r[0] == ':' && r[1] == '=')))
     {
+        const char *how = r[0] == '=' ? "=:" : ":=";
         a5_operand op[1];
         char buf[64];
         size_t k;
@@ -758,7 +762,7 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         {
             w1[k] = (char)(w1[k] | 0x20);
         }
-        snprintf(buf, sizeof buf, "%s =: %%1", w1);
+        snprintf(buf, sizeof buf, "%s %s %%1", w1, how);
         add(p, line, a5_node(p, buf, op, 1));
         return 0;
     }
