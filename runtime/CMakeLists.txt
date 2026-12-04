@@ -46,6 +46,7 @@ add_library(planc STATIC
   planc_filelib.c
   planc_term.c
   planc_mon_ndmon.c
+  planc_monp.c
   $<TARGET_OBJECTS:mon>
   # cJSON, which ndmonlib reads the user file USERS.JSON with: its submodule
   # external/ndmonlib/external/cJSON, built by ndmonlib as the target cjson_objects.
