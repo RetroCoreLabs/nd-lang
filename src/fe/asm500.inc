@@ -812,7 +812,22 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         {
             return rc;
         }
-        if (op[0].kind != A5_NAME)
+        /* Other operands, as measured (probe ASP34; the real object has the two bytes of
+         * opcode and one byte of operand): a W register after LL with ":=" and "=:"
+         * ("LL =: W1", "LL := W1"), a number from -32 to 31 after "LL :=" and "TOS =:"
+         * ("LL := 5", "TOS =: 3"). The same with the other special registers is not
+         * measured. */
+        if (op[0].kind == A5_REG && op[0].letter == A5L_W && strcmp(w1, "LL") == 0)
+        {
+        }
+        else if (op[0].kind == A5_NUM &&
+                 ((strcmp(w1, "LL") == 0 && how[0] == ':') ||
+                  (strcmp(w1, "TOS") == 0 && how[0] == '=')) &&
+                 op[0].text[0] == '$' && atoi(op[0].text + 1) >= -32 &&
+                 atoi(op[0].text + 1) <= 31)
+        {
+        }
+        else if (op[0].kind != A5_NAME)
         {
             return a5_refused(p, t, A1_NOT_MEASURED);
         }
@@ -820,7 +835,8 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         {
             w1[k] = (char)(w1[k] | 0x20);
         }
-        snprintf(buf, sizeof buf, "%s %s %%1", w1, how);
+        snprintf(buf, sizeof buf, "%s %s %s", w1, how,
+                 op[0].kind == A5_NAME ? "%1" : op[0].text);
         add(p, line, a5_node(p, buf, op, 1));
         return 0;
     }

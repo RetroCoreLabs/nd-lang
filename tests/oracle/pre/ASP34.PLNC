@@ -1,0 +1,16 @@
+MODULE assembly
+% inline assembly: special registers with operands other than an INTEGER data-element
+INTEGER ARRAY : stack(0:300)
+BYTES : txt(0:7) := 'ABCDEFGH'
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+$* LL := 5
+$* LL =: W1
+$* LL := W1
+$* HL =: txt
+$* TOS =: 3
+$* CAD := n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
