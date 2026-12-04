@@ -817,10 +817,13 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
          * with either (probe ASP34: "LL := 5", "LL =: W1", "LL := W1", "TOS =: 3"; probe
          * ASP35: each of the eleven with ":= 5", "=: 3", "=: W1", ":= W2", object only).
          * The real object has the opcode (two bytes, one for "R :=") and one byte of
-         * operand. The registers that take only "=:" with these operands, and numbers
-         * outside -32 to 31, are not measured. */
+         * operand. The eleven that take only "=:" (CED CES CAS PS P MTE1 MTE2 CTE1 CTE2
+         * TEMM1 TEMM2) the same, two bytes of opcode (probe ASP36: each with "=: 3" and
+         * "=: W1", object only). Numbers outside -32 to 31 are not measured. */
         int from11 = a5_in_list(a5_special_from,
-                                sizeof a5_special_from / sizeof a5_special_from[0], w1);
+                                sizeof a5_special_from / sizeof a5_special_from[0], w1) ||
+                     a5_in_list(a5_special_to_only,
+                                sizeof a5_special_to_only / sizeof a5_special_to_only[0], w1);
         if (op[0].kind == A5_REG && op[0].letter == A5L_W && from11)
         {
         }

@@ -1,0 +1,29 @@
+MODULE assembly
+% inline assembly: the registers that take only =: with a number and a W register (object only)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* CED =: 3
+$* CED =: W1
+$* CES =: 3
+$* CES =: W1
+$* CAS =: 3
+$* CAS =: W1
+$* PS =: 3
+$* PS =: W1
+$* P =: 3
+$* P =: W1
+$* MTE1 =: 3
+$* MTE1 =: W1
+$* MTE2 =: 3
+$* MTE2 =: W1
+$* CTE1 =: 3
+$* CTE1 =: W1
+$* CTE2 =: 3
+$* CTE2 =: W1
+$* TEMM1 =: 3
+$* TEMM1 =: W1
+$* TEMM2 =: 3
+$* TEMM2 =: W1
+ENDROUTINE
+ENDMODULE
