@@ -1,0 +1,12 @@
+MODULE assembly
+% a register of another letter: WRONG REGISTER TYPE on the real compiler
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* F1 * D2
+$* F1 := W2
+$* D1 + F2
+$* W1 := F2
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

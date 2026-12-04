@@ -467,7 +467,10 @@ typedef enum
                            over one single value */,
     /* PLANC-500 G: a compiler command that may stand only between modules, given inside
      * one ($REAL-PRECISION: probes RD58, RD60) */
-    PLANC_D_NOT_PERMITTED_IN_MODULE /* "COMMAND NOT PERMITTED WITHIN MODULES" */
+    PLANC_D_NOT_PERMITTED_IN_MODULE /* "COMMAND NOT PERMITTED WITHIN MODULES" */,
+    /* PLANC-500 G, inline assembly: an F or D register with a register of another letter
+     * (F1 * D2, F1 := W2, D1 + F2, W1 := F2: probe tests/oracle/pre ASP21) */
+    PLANC_D_WRONG_REGISTER_TYPE /* "WRONG REGISTER TYPE" */
 } planc_diag_id;
 
 typedef struct

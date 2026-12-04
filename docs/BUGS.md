@@ -750,7 +750,7 @@ measured", or the text of the back end):
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
-  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20; not built: a number with `=:`, AND OR
+  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after `* := +` gives WRONG REGISTER TYPE as the real compiler does, ASP22; not built: a number outside -32 to 31 after `=:`, a register of another letter after `- / =:`, AND OR
   XOR, and a data-element named `R`, which is the register R there,
   `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);

@@ -171,6 +171,9 @@ static const planc_message table[] = {
     {PLANC_D_NOT_PERMITTED_IN_MODULE, "PLANC072", "COMMAND NOT PERMITTED WITHIN MODULES",
      "A compiler command that may stand only between modules ($REAL-PRECISION) is given inside "
      "a module (PLANC-500)."},
+    {PLANC_D_WRONG_REGISTER_TYPE, "PLANC073", "WRONG REGISTER TYPE",
+     "A line of inline assembly (ND-500) gives a register of another kind than the instruction's "
+     "register: F1 * D2, W1 := F2."},
 };
 
 const planc_message *planc_messages(size_t *count)

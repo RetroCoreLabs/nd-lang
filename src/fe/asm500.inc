@@ -359,7 +359,7 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     }
     is_store = strcmp(opn, "=:") == 0;
     is_move = strcmp(opn, ":=") == 0;
-    (void)is_move;
+
     rc = a5_operand_parse(p, t, a5_skip(r, e), e, &op[0]);
     if (rc)
     {
@@ -375,6 +375,13 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
         return a5_refused(p, t,
                           "an operand of an inline assembly line that is not a number, "
                           "a register or a data-element (BUGS.md A1)");
+    }
+    if (op[0].kind == A5_REG && size == 4 && is_move &&
+        (op[0].letter == A5L_F || op[0].letter == A5L_D))
+    {
+        /* "W1 := F2": WRONG REGISTER TYPE on the real compiler (ASP22); other operators with
+         * an F or D register are not measured */
+        return a5_message(p, t, PLANC_D_WRONG_REGISTER_TYPE);
     }
     if (op[0].kind == A5_REG && (size != 4 || op[0].letter != A5L_W))
     {
@@ -442,12 +449,22 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
          * "F1 * F2", "F1 =: F3", the same with D; one byte of operand each) */
         if (op[0].letter != letter)
         {
+            /* a register of another letter after * := + is WRONG REGISTER TYPE on the real
+             * compiler (ASP22: "F1 * D2", "F1 := W2", "D1 + F2"); after - / =: not measured */
+            if (strcmp(opn, "*") == 0 || strcmp(opn, ":=") == 0 || strcmp(opn, "+") == 0)
+            {
+                return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+            }
             return a5_refused(c->p, c->t, A1_NOT_MEASURED);
         }
     }
     else if (op[0].kind == A5_NUM)
     {
-        if (strcmp(opn, "=:") == 0)
+        /* "F1 =: 5", "D1 =: 6": the object has the constant where the place should be, one
+         * byte, as for the W registers (ASP21; ASM53, docs/real-compiler-faults.md 1.29).
+         * From -32 to 31 only, as for W; other numbers there are not measured. */
+        long v = strtol(op[0].text + 1, NULL, 10);
+        if (strcmp(opn, "=:") == 0 && (v < -32 || v > 31))
         {
             return a5_refused(c->p, c->t, A1_NOT_MEASURED);
         }
