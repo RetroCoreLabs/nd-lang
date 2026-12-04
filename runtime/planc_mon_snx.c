@@ -24,9 +24,7 @@
 #include "planc_mon_ndmon.h"
 #include "planc_rt.h"
 
-#include <inttypes.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #if defined(__wasm__)
 __attribute__((import_module("snx"), import_name("mon_call"))) extern int32_t
@@ -111,8 +109,9 @@ void planc_mon_stop(void)
 void planc_mon_host_served(uint32_t number)
 {
     char text[120];
-    snprintf(text, sizeof text,
-             "monitor call %" PRIo32 "B: a host handler is not possible in a .snx program", number);
+    planc_format(text, sizeof text,
+                 "monitor call %oB: a host handler is not possible in a .snx program",
+                 (unsigned)number);
     planc_mon_bind_refuse(1, number, text);
 }
 
@@ -128,11 +127,11 @@ void planc_mon_bind_refuse(int known, uint32_t number, const char *why)
     char text[400];
     if (known)
     {
-        snprintf(text, sizeof text, "monitor call %" PRIo32 "B: %s", number, why);
+        planc_format(text, sizeof text, "monitor call %oB: %s", (unsigned)number, why);
     }
     else
     {
-        snprintf(text, sizeof text, "monitor call: %s", why);
+        planc_format(text, sizeof text, "monitor call: %s", why);
     }
     if (stop_hook)
     {

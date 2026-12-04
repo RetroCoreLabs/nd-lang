@@ -129,9 +129,9 @@ void planc_outbt(uint32_t device, uint32_t byte)
         if (planc_mon_outbyte(device, c) != 0)
         {
             char text[120];
-            snprintf(text, sizeof text,
-                     "output to device %" PRIu64 ": monitor call 2B came back with an error",
-                     (uint64_t)device);
+            planc_format(text, sizeof text,
+                         "output to device %u: monitor call 2B came back with an error",
+                         (unsigned)device);
             planc_stop(text);
         }
         return;

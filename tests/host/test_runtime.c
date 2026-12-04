@@ -136,6 +136,19 @@ static void test_load_store(void)
     CHECK(planc_ld4(area) == 0x00400000u);
 }
 
+static void test_format(void)
+{
+    char text[64];
+    size_t n;
+    n = planc_format(text, sizeof text, "%s %u %XH %oB 100%%", "call", 4294967295u, 0x8000ABCDu, 0177u);
+    CHECK(strcmp(text, "call 4294967295 8000ABCDH 177B 100%") == 0 && n == strlen(text));
+    n = planc_format(text, sizeof text, "%u %X %o", 0u, 0u, 0u);
+    CHECK(strcmp(text, "0 0 0") == 0 && n == 5u);
+    /* too small: cut short, always closed, the full length given back */
+    n = planc_format(text, 5u, "monitor call %oB", 2u);
+    CHECK(strcmp(text, "moni") == 0 && n == 15u);
+}
+
 static void test_divide(void)
 {
     /* HST01, in the order the probe prints them */
@@ -435,6 +448,7 @@ int main(void)
     planc_terminal_sink(catch_byte);
     area = planc_place(8192u);
     test_load_store();
+    test_format();
     test_divide();
     test_shift();
     test_power();

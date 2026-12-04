@@ -690,6 +690,13 @@ extern const uint64_t planc_real_pow10[77];
 void planc_stop(const char *why);
 
 /**
+ * @brief The runtime's own snprintf for its messages (planc_fmt.c): %s, %u, %X, %o and %%
+ * only, each number an `unsigned`. Writes at most `size` bytes with the closing 0 and
+ * gives the length the whole text needs. Any other conversion stops the program.
+ */
+size_t planc_format(char *text, size_t size, const char *format, ...);
+
+/**
  * @brief One byte to the terminal, as the OUTPUT routines and the monitor's console send
  * it (monitor call 2B, OutByte). Device 1 only; the byte 0 is not written and CR LF comes
  * out as the host's line end (planc_io.c). MONITOR_CALL(2B, ...) does not come here

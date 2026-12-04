@@ -81,11 +81,10 @@ void planc_stop(const char *why)
 void planc_bad_address(uint32_t addr, uint32_t bytes)
 {
     char text[160];
-    snprintf(text, sizeof text,
-             "the program used %" PRIu64 " byte(s) at address %" PRIX64
-             "H, which is outside its storage "
-             "(%" PRIX64 "H bytes)",
-             (uint64_t)bytes, (uint64_t)addr, (uint64_t)planc_mem_top);
+    planc_format(text, sizeof text,
+                 "the program used %u byte(s) at address %XH, which is outside its storage "
+                 "(%XH bytes)",
+                 (unsigned)bytes, (unsigned)addr, (unsigned)planc_mem_top);
     planc_stop(text);
 }
 
@@ -93,10 +92,10 @@ void planc_protect_violation(uint32_t addr, uint32_t bytes)
 {
 #if defined(PLANC_SNX)
     char text[160];
-    snprintf(text, sizeof text,
-             "PROTECT VIOLATION: the program used %" PRIu64 " byte(s) at address %" PRIX64
-             "H, below its storage (segment 0 on the machine)",
-             (uint64_t)bytes, (uint64_t)addr);
+    planc_format(text, sizeof text,
+                 "PROTECT VIOLATION: the program used %u byte(s) at address %XH, below its "
+                 "storage (segment 0 on the machine)",
+                 (unsigned)bytes, (unsigned)addr);
     planc_stop(text);
 #else
     planc_terminal_flush();
@@ -112,9 +111,9 @@ void planc_protect_violation(uint32_t addr, uint32_t bytes)
 void planc_bad_return(uint32_t value)
 {
     char text[120];
-    snprintf(text, sizeof text,
-             "a return through a frame slot that holds %" PRIX64 "H, which is no return address",
-             (uint64_t)value);
+    planc_format(text, sizeof text,
+                 "a return through a frame slot that holds %XH, which is no return address",
+                 (unsigned)value);
     planc_stop(text);
 }
 
@@ -400,9 +399,9 @@ void planc_call_pointer(uint32_t address, uint32_t pb)
     if (address < ROUTINE_BASE || (address & 3u) || i >= nroutines)
     {
         char text[120];
-        snprintf(text, sizeof text,
-                 "a call through a routine pointer that holds %" PRIX64 "H, which is no routine",
-                 (uint64_t)address);
+        planc_format(text, sizeof text,
+                     "a call through a routine pointer that holds %XH, which is no routine",
+                     (unsigned)address);
         planc_stop(text);
     }
     routines[i](pb);
