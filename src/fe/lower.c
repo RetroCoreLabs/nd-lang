@@ -10274,7 +10274,7 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             const fsym *kf = ky ? find_fsym(lw, ky) : NULL;
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
                 ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
-                !kf && var_of(lw, ky) && strstr(ins->text, " loop") == NULL &&
+                !kf && var_of(lw, ky) &&
                 ky->bound_lo[0] >= -1000000 && ky->bound_lo[0] <= 1000000)
             {
                 /* a BYTES data-element of the module alone as the operand: PLANC-500 G gives
@@ -10284,7 +10284,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                  * 'ABCDEFGH' gives 41424344H, "BY1 := txt"; probe ASP39: "W1 := one" for
                  * one(1:8) := 'ABCDEFGH' reads from the byte before 'A', 00414243H). After
                  * an F or D register it is written the same way (probe ASP41: "F1 := txt"
-                 * is F1 := the address of txt). A BYTES in a loop is not measured. */
+                 * is F1 := the address of txt), and so in a loop (probe ASP42: "BY LOOPI cnt,m,t1"
+                 * has the address of cnt as its counter). */
                 o[j] = new_expr(lw, IRX_VAR, want);
                 set_var(lw, o[j], ky);
                 o[j]->value = -ky->bound_lo[0];
@@ -10293,7 +10294,7 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
                 ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
-                kf && kf->kind == F_SLOT && strstr(ins->text, " loop") == NULL)
+                kf && kf->kind == F_SLOT)
             {
                 /* a local BYTES of the routine alone as the operand: the place in the frame
                  * of its first byte, the one at the lowest index, whatever that index is
@@ -10303,7 +10304,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                  * the place of two(2)). A BYTES of the module differs: there the address
                  * for index 0 is written (ASP39, above). After an F or D register it is
                  * written the same way (probe ASP41: "D1 := loc" is D1 := B.24B, and
-                 * "F1 =: loc" stores the four bytes of F1 there). */
+                 * "F1 =: loc" stores the four bytes of F1 there), and so in a loop (probe ASP42:
+                 * "W LOOPI loc,m,t2" is W LOOPI B.24B,...). */
                 o[j] = new_local(lw, kf->offset, want);
                 o[j]->real = want_real;
                 continue;
@@ -10313,8 +10315,15 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             {
                 return;
             }
-            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != want ||
-                o[j]->is_bool || o[j]->real != want_real)
+            /* an INTEGER data-element in a BY loop: PLANC-500 G gives no message and writes
+             * its address, the loop reads its first byte (probe ASP42: "BY LOOPI cnt,m,t1"
+             * with m = 4 runs the body once). Other sizes in other loops are not measured. */
+            int int_in_by_loop = want == 1 && o[j]->size == 4 && !want_real &&
+                                 strncmp(ins->text, "by ", 3) == 0 &&
+                                 strstr(ins->text, " loop") != NULL;
+            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
+                (o[j]->size != want && !int_in_by_loop) || o[j]->is_bool ||
+                o[j]->real != want_real)
             {
                 refuse(lw, ins->kids[j],
                        "an operand of an inline assembly line that is not an INTEGER "

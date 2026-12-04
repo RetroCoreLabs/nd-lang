@@ -1,0 +1,18 @@
+MODULE assembly
+% a BYTES alone as an operand of BY LOOPI and W LOOPI, of the module and local
+INTEGER ARRAY : stack(0:300)
+BYTES : cnt(0:3)
+INTEGER : m, s
+PROGRAM : main
+LABEL : t1, t2
+  BYTES : loc(0:3)
+  INISTACK stack
+  0 =: cnt(0) ; 0 =: s ; 4 =: m
+t1 : s + 1 =: s
+$* BY LOOPI cnt,m,t1
+  0 =: loc(0) ; 0 =: loc(1) ; 0 =: loc(2) ; 0 =: loc(3)
+t2 : s + 10 =: s
+$* W LOOPI loc,m,t2
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'I4',cnt(0)) ; OUTPUT(1,'I4',loc(3)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
