@@ -103,7 +103,7 @@ Exit gate: nothing refused by name that a real program can reach.
 |---|---|---|
 | D4 | The inline assembly forms still refused (the list in `BUGS.md` A1). ND-500, what is left after round two (`docs/measurements/inline-asm500-2026-10-21.md`; `W LOOPI` and `W LOOPD` with two data-elements and a label are built, ASL01, ASL02; `%` comments are built, ASC01, ASC02): a number outside -32 to 31 in a place that is written to (from -32 to 31 built 2026-12-03, ASM53, ASP11, ASP14), the F and D registers with a data-element of another type (the other F and D forms are built 2026-12-04, ASP18 to ASP24; AND OR XOR there is OPERATION NOT RECOGNIZED, ASP25) or a data-element named R (the measured forms are built, ASP12, ASP13), `LOOP` of the letters other than W and the long jump of the F, D and `LOOP` loops (built: `W LOOP`, LOOPI and LOOPD of every letter, ASP01 to ASP05), the special registers other than `TOS L B R HL LL ST1 THA CAD OTE1 OTE2` (`=: name` built 2026-12-03, ASP15, ASP16; `:= name` built 2026-12-04, ASP17), the words nd500-as does not know (`WHOLE PLCCN SSMOV REXT AREMB POLY` ...), operands that are BYTES or elements, blanks inside a word. ND-100: the list of A1. **nd500-as, pcc-nd500 commit `40aba44` (2026-11-30, not pushed, not installed in `/usr/local/bin`; build it there or set `ND500_AS`):** a constant in a place that is written to now assembles, with a warning, to the bytes of the real object (`w1 =: $5` 20 05, `w stz $6` 4A 06, `w move n,$5`, the CD/CE/CF sizes; there was no crash, it was the message `Operand 1 - invalid type`, exit 1); `by rhole`, `ces =:` and `cas =:` are new. Every special register of the measured list already assembled to the real bytes (`L HL LL ST1 TOS THA CAD OTE1 OTE2 R B` with `:=` and `=:`, the others with `=:`). `WHOLE PLCCN NCPLC` were already known with the two operands of the manual; PLANC-500 G writes three for them, and for `MHOLE` (FE 9F) and `SSMOV` (FE 77) the manual gives no operands, so these are not in nd500-as. `POLY` is known; the real compiler writes `UNREASONABLE NO. OF OPERANDS` for `F1 POLY x,n`. `REXT WEXT AREMB AMODB` (`W REXT n`, `W AREMB n,m`) are NOT RECOGNIZED by PLANC-500 G. Next step: the other special registers (each measured first), and give `jumps_forms.inc` their lengths | the same |
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
-| D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
+| D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; built with the real width on the ND targets, the manual's on the host (owner 2026-12-04) |
 | D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |
 
 ### Phase E - ND-100 back end (in progress)
@@ -115,7 +115,7 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E10 | D2 rest: a text or a WRITE 32-bit parameter and a 32-bit in-value of an inner routine, a handler, a FOR over a list, a local array or a BYTES store in a routine that has an inner routine, ERRETURN and MONITOR_CALL inside an inner routine | probes matching |
 | E18 | Stepping a PLANC program in nd100x. `planc -g` and its source lines are built (`docs/be-nd100/design.md` 7b); open: the map is in the layout of `nd100-ld`, the real program is the `:PROG` of the BRF-LINKER with the runtime library under SINTRAN. Measure where the linker puts the unit (load address of the first word, link map), make the `.srcmap` from that, and find out whether nd100x can run and debug a `:PROG` (it debugs `bpun` and `aout` images today) | one PLANC program stopped on its first source line and stepped two lines in nd100x, test in `vscode-npl/tests` |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
-| E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |
+| E17 | A20, A21 packing: the real compiler's width and unsigned read on the ND targets, the manual's width and sign on the host and .snx (owner 2026-12-04); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
 
 ### Phase F - ndlink (in progress)
 
@@ -124,14 +124,14 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | # | Todo | Done when |
 |---|---|---|
 | F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
-| F6 | N19 - **blocked on Q6** | - |
+| F6 | N19: a REF/DRF/LRF with a 1-3 byte field does what the real ND Linker B01 does (owner 2026-12-04); measure it on the real linker, then build | built, a probe equal to the real domain |
 | F7 | Later: common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer | - |
 
 ### Phase G - Tutorial and documents
 
 | # | Todo | Done when |
 |---|---|---|
-| G6 | Publish the tutorial on GitHub Pages - **blocked on Q16** | - |
+| G6 | Publish the tutorial on GitHub Pages. Owner 2026-12-04 (Q16): real compiler outputs (objects, listings, messages) stay in the repository; manual text and scans go out, referred to by name - sweep them first | published |
 
 ### Phase H - Editor and tools
 
@@ -160,23 +160,18 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | # | Todo | Done when |
 |---|---|---|
 | J3 | Move the chat measurement scripts into `tools/` - stopped, they are not in the repository (`BUGS.md` J3) | in the repo |
-| J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
+| J5 | The image questions Q9, Q10, Q11 - **owner** (Q16 answered 2026-12-04, see G6) | - |
 | J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner
 
 | Q | Question | Blocks |
 |---|---|---|
-| Q3 | Packed ranges the real compiler lays out too narrow (A19): copy the real width, or the width the values need | D8, E17 |
-| Q4 | `INTEGER1 ARRAY PACKED` on the ND-100 reads without sign (A20): copy or follow the manual | E17 |
-| Q6 | REF/DRF/LRF with a 1-3 byte field (N19): manual or ND Linker B01 | F6 |
-| Q7 | Review, commit, install the fixed `nd100-as` | E17 |
 | Q8 | The word of `banc` (table says = `band`, manual 177000B) | - |
 | Q9-Q11 | The image: START-SWAPPER, `PLANC-100-B-I01:PROG`, where the domains sit | J5 |
 | Q13 | `docs/frontend-design.md` promises a full tree and `planc_root`: change the page or build | H3 |
 | Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | - |
 | Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | - |
-| Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
 
 Answered: Q12 - inline assembly on the host works like the oracle (2026-10-14); Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
