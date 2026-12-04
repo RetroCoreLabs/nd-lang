@@ -3344,6 +3344,7 @@ static void t_inline_float_registers(void)
                               "$* D2 := u ; D2 * v ; D2 - u ; D2 =: v\n"
                               "$* F3 := F1 ; F3 + F1 ; D3 := D2 ; D3 + D2\n"
                               "$* F1 := -3 ; F1 * 40 ; D1 - -5\n"
+                              "$* F1 * F2 ; F1 - F2 ; F1 / F2 ; F1 =: F3 ; D1 =: D2\n"
                               "ENDROUTINE\nENDMODULE\n";
     static const char *const want[] = {"        f1 := d_Q\n        f1 + d_S\n        f1 / d_Q\n"
                                        "        f1 =: d_S\n",
@@ -3352,13 +3353,16 @@ static void t_inline_float_registers(void)
                                        "        f3 := r1\n        f3 + r1\n        d3 := r2\n"
                                        "        d3 + r2\n",
                                        /* a number with := + - * / (probes ASP18, ASP19) */
-                                       "        f1 := $-3\n        f1 * $40\n        d1 - $-5\n"};
+                                       "        f1 := $-3\n        f1 * $40\n        d1 - $-5\n",
+                                       /* a register of the same letter with * - / =: (ASP20) */
+                                       "        f1 * r2\n        f1 - r2\n        f1 / r2\n"
+                                       "        f1 =: r3\n        d1 =: r2\n"};
     static const char *const refused[] = {
         /* a number with =: is not measured (with := it is, ASP18) */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
         "$* F1 =: 5\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
-        "$* F1 * F2\nENDROUTINE\nENDMODULE\n",
+        "$* F1 * D2\nENDROUTINE\nENDMODULE\n", /* a register of another letter: not measured */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : q\nPROGRAM : main\nINISTACK stack\n"
         "$* F1 := q\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\nINISTACK stack\n"

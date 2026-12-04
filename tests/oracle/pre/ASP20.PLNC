@@ -1,0 +1,24 @@
+MODULE assembly
+% the F and D registers with another register after * - / and =:
+INTEGER ARRAY : stack(0:300)
+REAL : x
+REAL8 : y
+PROGRAM : main
+  INISTACK stack
+$* F1 := 6
+$* F2 := 3
+$* F1 * F2
+$* F1 - F2
+$* F1 / F2
+$* F1 =: F3
+$* F3 =: x
+$* D1 := 10
+$* D2 := 4
+$* D1 * D2
+$* D1 - D2
+$* D1 / D2
+$* D1 =: y
+  OUTPUT(1,'F10.3',x)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
