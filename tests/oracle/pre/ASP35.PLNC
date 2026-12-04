@@ -1,0 +1,51 @@
+MODULE assembly
+% inline assembly: the special registers with a number and a W register (object only)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* TOS := 5
+$* TOS =: 3
+$* TOS =: W1
+$* TOS := W2
+$* L := 5
+$* L =: 3
+$* L =: W1
+$* L := W2
+$* B := 5
+$* B =: 3
+$* B =: W1
+$* B := W2
+$* R := 5
+$* R =: 3
+$* R =: W1
+$* R := W2
+$* HL := 5
+$* HL =: 3
+$* HL =: W1
+$* HL := W2
+$* LL := 5
+$* LL =: 3
+$* LL =: W1
+$* LL := W2
+$* ST1 := 5
+$* ST1 =: 3
+$* ST1 =: W1
+$* ST1 := W2
+$* THA := 5
+$* THA =: 3
+$* THA =: W1
+$* THA := W2
+$* CAD := 5
+$* CAD =: 3
+$* CAD =: W1
+$* CAD := W2
+$* OTE1 := 5
+$* OTE1 =: 3
+$* OTE1 =: W1
+$* OTE1 := W2
+$* OTE2 := 5
+$* OTE2 =: 3
+$* OTE2 =: W1
+$* OTE2 := W2
+ENDROUTINE
+ENDMODULE

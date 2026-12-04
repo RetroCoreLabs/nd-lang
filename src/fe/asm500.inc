@@ -812,19 +812,20 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         {
             return rc;
         }
-        /* Other operands, as measured (probe ASP34; the real object has the two bytes of
-         * opcode and one byte of operand): a W register after LL with ":=" and "=:"
-         * ("LL =: W1", "LL := W1"), a number from -32 to 31 after "LL :=" and "TOS =:"
-         * ("LL := 5", "TOS =: 3"). The same with the other special registers is not
-         * measured. */
-        if (op[0].kind == A5_REG && op[0].letter == A5L_W && strcmp(w1, "LL") == 0)
+        /* Other operands, as measured: a W register or a number from -32 to 31 after the
+         * eleven registers that take ":=" and "=:" (TOS L B R HL LL ST1 THA CAD OTE1 OTE2),
+         * with either (probe ASP34: "LL := 5", "LL =: W1", "LL := W1", "TOS =: 3"; probe
+         * ASP35: each of the eleven with ":= 5", "=: 3", "=: W1", ":= W2", object only).
+         * The real object has the opcode (two bytes, one for "R :=") and one byte of
+         * operand. The registers that take only "=:" with these operands, and numbers
+         * outside -32 to 31, are not measured. */
+        int from11 = a5_in_list(a5_special_from,
+                                sizeof a5_special_from / sizeof a5_special_from[0], w1);
+        if (op[0].kind == A5_REG && op[0].letter == A5L_W && from11)
         {
         }
-        else if (op[0].kind == A5_NUM &&
-                 ((strcmp(w1, "LL") == 0 && how[0] == ':') ||
-                  (strcmp(w1, "TOS") == 0 && how[0] == '=')) &&
-                 op[0].text[0] == '$' && atoi(op[0].text + 1) >= -32 &&
-                 atoi(op[0].text + 1) <= 31)
+        else if (op[0].kind == A5_NUM && from11 && op[0].text[0] == '$' &&
+                 atoi(op[0].text + 1) >= -32 && atoi(op[0].text + 1) <= 31)
         {
         }
         else if (op[0].kind != A5_NAME)

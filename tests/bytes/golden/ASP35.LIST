@@ -1,0 +1,158 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % inline assembly: the special registers with a number and a W register (object only)
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5            INISTACK stack
+     6          $* TOS := 5
+     7          $* TOS =: 3
+     8          $* TOS =: W1
+     9          $* TOS := W2
+    10          $* L := 5
+    11          $* L =: 3
+    12          $* L =: W1
+    13          $* L := W2
+    14          $* B := 5
+    15          $* B =: 3
+    16          $* B =: W1
+    17          $* B := W2
+    18          $* R := 5
+    19          $* R =: 3
+    20          $* R =: W1
+    21          $* R := W2
+    22          $* HL := 5
+    23          $* HL =: 3
+    24          $* HL =: W1
+    25          $* HL := W2
+    26          $* LL := 5
+    27          $* LL =: 3
+    28          $* LL =: W1
+    29          $* LL := W2
+    30          $* ST1 := 5
+    31          $* ST1 =: 3
+    32          $* ST1 =: W1
+    33          $* ST1 := W2
+    34          $* THA := 5
+    35          $* THA =: 3
+    36          $* THA =: W1
+    37          $* THA := W2
+    38          $* CAD := 5
+    39          $* CAD =: 3
+    40          $* CAD =: W1
+    41          $* CAD := W2
+    42          $* OTE1 := 5
+    43          $* OTE1 =: 3
+    44          $* OTE1 =: W1
+    45          $* OTE1 := W2
+    46          $* OTE2 := 5
+    47          $* OTE2 =: 3
+    48          $* OTE2 =: W1
+    49          $* OTE2 := W2
+    50          ENDROUTINE
+                  50    2264B: (PMO,0)
+                  50    0B: (MSA,0)
+                  50    0B: (LDI,1) INIT 
+                  50    1B: (ADA,4) #DCLC+37'777775514B,
+                  50    5B: (LDI,1) 
+                  50    6B: (LDI,4) +0B,
+                  50    12B: (LDI,3) 2264B
+                   6    15B: (LDI,2) TOS := 
+                   6    17B: (LDI,1) 5B
+                   7    20B: (LDI,2) TOS =: 
+                   7    22B: (LDI,1) 3B
+                   8    23B: (LDI,2) TOS =: 
+                   8    25B: (LDI,1) W1
+                   9    26B: (LDI,2) TOS := 
+                   9    30B: (LDI,1) W2
+                  10    31B: (LDI,2) L := 
+                  10    33B: (LDI,1) 5B
+                  11    34B: (LDI,2) L =: 
+                  11    36B: (LDI,1) 3B
+                  12    37B: (LDI,2) L =: 
+                  12    41B: (LDI,1) W1
+                  13    42B: (LDI,2) L := 
+                  13    44B: (LDI,1) W2
+                  14    45B: (LDI,2) B := 
+                  14    47B: (LDI,1) 5B
+                  15    50B: (LDI,2) B =: 
+                  15    52B: (LDI,1) 3B
+                  16    53B: (LDI,2) B =: 
+                  16    55B: (LDI,1) W1
+                  17    56B: (LDI,2) B := 
+                  17    60B: (LDI,1) W2
+                  18    61B: (LDI,1) R := 
+                  18    62B: (LDI,1) 5B
+                  19    63B: (LDI,2) R =: 
+                  19    65B: (LDI,1) 3B
+                  20    66B: (LDI,2) R =: 
+                  20    70B: (LDI,1) W1
+                  21    71B: (LDI,1) R := 
+                  21    72B: (LDI,1) W2
+                  22    73B: (LDI,2) HL := 
+                  22    75B: (LDI,1) 5B
+                  23    76B: (LDI,2) HL =: 
+                  23    100B: (LDI,1) 3B
+                  24    101B: (LDI,2) HL =: 
+                  24    103B: (LDI,1) W1
+                  25    104B: (LDI,2) HL := 
+                  25    106B: (LDI,1) W2
+                  26    107B: (LDI,2) LL := 
+                  26    111B: (LDI,1) 5B
+                  27    112B: (LDI,2) LL =: 
+                  27    114B: (LDI,1) 3B
+                  28    115B: (LDI,2) LL =: 
+                  28    117B: (LDI,1) W1
+                  29    120B: (LDI,2) LL := 
+                  29    122B: (LDI,1) W2
+                  30    123B: (LDI,2) ST1 := 
+                  30    125B: (LDI,1) 5B
+                  31    126B: (LDI,2) ST1 =: 
+                  31    130B: (LDI,1) 3B
+                  32    131B: (LDI,2) ST1 =: 
+                  32    133B: (LDI,1) W1
+                  33    134B: (LDI,2) ST1 := 
+                  33    136B: (LDI,1) W2
+                  34    137B: (LDI,2) THA := 
+                  34    141B: (LDI,1) 5B
+                  35    142B: (LDI,2) THA =: 
+                  35    144B: (LDI,1) 3B
+                  36    145B: (LDI,2) THA =: 
+                  36    147B: (LDI,1) W1
+                  37    150B: (LDI,2) THA := 
+                  37    152B: (LDI,1) W2
+                  38    153B: (LDI,2) CAD := 
+                  38    155B: (LDI,1) 5B
+                  39    156B: (LDI,2) CAD =: 
+                  39    160B: (LDI,1) 3B
+                  40    161B: (LDI,2) CAD =: 
+                  40    163B: (LDI,1) W1
+                  41    164B: (LDI,2) CAD := 
+                  41    166B: (LDI,1) W2
+                  42    167B: (LDI,2) OTE1  := 
+                  42    171B: (LDI,1) 5B
+                  43    172B: (LDI,2) OTE1  =: 
+                  43    174B: (LDI,1) 3B
+                  44    175B: (LDI,2) OTE1  =: 
+                  44    177B: (LDI,1) W1
+                  45    200B: (LDI,2) OTE1  := 
+                  45    202B: (LDI,1) W2
+                  46    203B: (LDI,2) OTE2  := 
+                  46    205B: (LDI,1) 5B
+                  47    206B: (LDI,2) OTE2  =: 
+                  47    210B: (LDI,1) 3B
+                  48    211B: (LDI,2) OTE2  =: 
+                  48    213B: (LDI,1) W1
+                  49    214B: (LDI,2) OTE2  := 
+                  49    216B: (LDI,1) W2
+                  50    217B: (LDI,6) CALL 37'0B,0B
+                  50    225B: (DMO,0)
+                  50    2264B: (PMO,0)
+                  50    225B: (FMO,4 #PCLC-217B)
+                  50    6B: (ADI,4) DATA (#DCLC)+24B
+                  50    12B: (DMO,0)
+    51          ENDMODULE
+                  51    2264B: (END,0)
+    52          
