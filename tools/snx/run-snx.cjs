@@ -13,7 +13,9 @@
 // The door: mon_call(number, base, block) -> result. `base` is where PLANC address 0 lies
 // in the module's memory; `block` is the PLANC address of the ND-500 CALL block: a 32-bit
 // count, then that many 32-bit operand addresses, all big-endian (ND-500 byte order).
-// Result 0 is K clear; any other value is K set with that value as the error code.
+// Result 0 is K clear; above 0 is K set with that value as the error code. Below 0 the
+// host stops the program by name itself (-1 call unknown, -2 outside memory, -3 not built;
+// owner 2026-12-04); this stand-in does that by throwing, which ends the run.
 "use strict";
 const fs = require("fs");
 
@@ -68,8 +70,8 @@ try {
 memory = instance.exports.memory;
 let status = 0;
 try {
-    instance.exports.planc_snx_main();
-    process.stderr.write("run-snx: planc_snx_main came back without monitor call 0\n");
+    instance.exports._start();
+    process.stderr.write("run-snx: _start came back without monitor call 0\n");
     status = 1;
 } catch (e) {
     if (!(e instanceof End)) {

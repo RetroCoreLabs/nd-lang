@@ -9,13 +9,18 @@
  * byte order, at addresses that are offsets into the program's byte array (planc_mem).
  * sintranx reads it with ndmonlib's ND-500 parameter path through a reader over that array.
  *
- * NOT DECIDED YET (docs/snx-format.md, "Not decided yet"): the name of the imported
- * function. The name, the module and the signature below are this file's working form and
- * live ONLY in snx_door(); when the owner decides, that one routine changes.
+ * THE IMPORT (owner, 2026-12-04; snxwasm src/docs/snx-format.md Part B). It lives ONLY in
+ * snx_door().
  *   import "snx" "mon_call": (i32 number, i32 memory base, i32 block) -> i32
  *     memory base  where PLANC address 0 lies in the module's linear memory (planc_mem);
- *     block        the PLANC address of the block: word 0 the count, then the addresses;
- *     result       0: K clear; otherwise K set and the result is the error code for W1.
+ *     block        the PLANC address of the block: word 0 the count, then the addresses
+ *                  (at most 16 operands);
+ *     result       0: done, K clear; >0: done, K set, the SINTRAN error code for W1;
+ *                  <0: the host could not carry it out and stops the program by name
+ *                  (-1 call unknown, -2 block outside memory, -3 call not built) - it
+ *                  does not come back.
+ *   The program ends with monitor call 0 through the door; _start returning is the same.
+ *   Memory: 64 MiB by default (SYSTEM can change it in sintranx's settings).
  *
  * What a .snx program cannot have yet stops the program by name, never a made-up answer:
  * input without waiting (planc_mon_input_waiting), host handlers (planc_mon_host_served).
@@ -175,6 +180,16 @@ void planc_mon_bind_call(uint32_t number, uint32_t count, const uint32_t *addr)
         planc_st4(block + 4u * (1u + i), addr[i]);
     }
     r = snx_door(number, block);
+    if (r < 0)
+    {
+        /* the host stops the program itself on a result below 0 and does not come back;
+         * if one comes back all the same, it is never taken as an answer */
+        planc_mon_bind_refuse(r == -1 || r == -3, number,
+                              r == -1   ? "the host does not know this monitor call"
+                              : r == -2 ? "the call block lies outside the program's memory"
+                              : r == -3 ? "the host has not built this monitor call"
+                                        : "the host gave a result below 0 that has no meaning");
+    }
     if (r == 0)
     {
         planc_k = 0;
@@ -197,11 +212,12 @@ void planc_mon_snx_end(int status)
     __builtin_trap();
 }
 
-/* The entry sintranx calls: the program's main (the C back end writes int main(void)),
- * then the end. A .snx module has no C start code of its own (linked with --no-entry), so
- * nothing of the C library's start and exit, which would import WASI, is in it. */
+/* The entry sintranx calls, exported as _start (owner 2026-12-04, the wasi-sdk default name):
+ * the program's main (the C back end writes int main(void)), then the end. A .snx module has
+ * no C start code of its own (linked with --no-entry), so nothing of the C library's start
+ * and exit, which would import WASI, is in it. */
 int main(void);
-__attribute__((export_name("planc_snx_main"))) void planc_snx_main(void)
+__attribute__((export_name("_start"))) void planc_snx_main(void)
 {
     planc_mon_snx_end(main());
 }

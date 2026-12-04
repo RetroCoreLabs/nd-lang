@@ -38,14 +38,20 @@ nd-lang builds for it. The format belongs to sintranx; this page follows its dec
   beside every number, results in `docs/measurements/`. Until snxwasm runs programs, node checks the
   `.wasm` for correct output only.
 
-## Not decided yet (goes to the owner before anyone builds it)
+## Decided (owner, 2026-12-04; the full text is Part B of `src/docs/snx-format.md` in the snxwasm repository)
 
-- the exact name of the imported call function;
-- the sections of the module: the version, the list of monitor calls the program needs, debug information;
-- the version scheme.
+- **The door:** import module `snx`, field `mon_call`, `(i32 number, i32 base, i32 block) -> i32`. Result 0:
+  done, K clear; above 0: done, K set, the SINTRAN error code for W1; below 0: the host stops the program by
+  name and does not return (-1 call unknown, -2 block outside memory, -3 call not built). At most 16 operands.
+- **Start and end:** the module exports `_start` and its memory as `memory` (the wasi-sdk default). The
+  program ends with monitor call 0 through the door; `_start` returning is the same.
+- **Sections:** every sintranx part is a custom section `snx.<name>` right after the file header.
+  `snx.version` is required, and a version newer than the loader knows is refused. `snx.name` carries the
+  program name, the source language and the compiler version. No list of needed calls for now.
+- **Debug information:** standard DWARF (`.debug_*` sections).
+- **Memory:** 64 MiB by default; SYSTEM can change it in sintranx's settings.
 
-Until then the compilers write plain WebAssembly, and the call door is kept behind ONE routine of the
-runtime, so that the name and signature can change in one place.
+The sintranx side of the door is not built yet; until it is, node (`tools/snx/run-snx.cjs`) runs the tests.
 
 ## What nd-lang builds
 
@@ -71,7 +77,7 @@ on them (building the runtime for `wasm32` with the call door as one routine).
   lives only in `snx_door()`. The program ends with monitor call 0 through the door.
 - The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:
   wasi-libc's `vfprintf` pulls in its stderr stream and with it the WASI calls fd_write, fd_seek and
-  fd_close. A module built today imports only the door and exports its memory and `planc_snx_main`.
+  fd_close. A module built today imports only the door and exports its memory and `_start`.
 - `tools/snx/build-snx.sh` builds a program (planc --emit c, wasi-sdk clang, `-DPLANC_SNX`, `--no-entry`).
 - Test `snx_tutorial` (`tests/snx/gate.sh`): the tutorial programs as `.snx` under a stand-in host
   (`tools/snx/run-snx.cjs`, monitor calls 0B and 2B to device 1 only): 150 equal to the real compiler's

@@ -2,7 +2,7 @@
 # build-snx.sh - builds a PLANC program as a .snx module (docs/snx-format.md):
 #   planc --emit c  ->  clang --target=wasm32-wasi (wasi-sdk) with libplanc's .snx sources
 #   ->  one WebAssembly module that imports only the door snx.mon_call and exports its
-#   memory and planc_snx_main.
+#   memory as "memory" and its start as _start.
 #
 #   tools/snx/build-snx.sh PLANC SOURCE.PLNC OUT.wasm [planc options...]
 #
@@ -15,7 +15,7 @@
 # libplanc for a .snx program: every runtime source except planc_mon_ndmon.c (ndmonlib in
 # the same process; its place is taken by planc_mon_snx.c), planc_term.c (sockets) and
 # planc_monx.c (XMSG, on hold). Built with -DPLANC_SNX. Linked with --no-entry: the module
-# has no C start code, sintranx calls planc_snx_main.
+# has no C start code, sintranx calls the export _start (planc_snx_main).
 set -euo pipefail
 
 if [ $# -lt 3 ]; then
