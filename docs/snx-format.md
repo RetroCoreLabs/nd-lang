@@ -81,6 +81,10 @@ on them (building the runtime for `wasm32` with the call door as one routine).
 - `runtime/planc_mon_snx.c` is the second binding: it writes the call record and the ND-500 CALL block
   into PLANC memory, calls `snx.mon_call(base, record)`, and takes K and W1 back from the record. The door
   lives only in `snx_door()`. The program ends with monitor call 0 through the door.
+- `SNX_DEBUG=1 tools/snx/build-snx.sh ...` builds a module to step in a debugger: `planc -g` (the PLANC line
+  of each statement), `-g -O0`, the DWARF sections kept. The paths in them are short: the PLANC source as its
+  file name alone, `runtime/...`, `prog.c`, `wasi-sdk/...`, and `.` as the compile folder, so a debugger
+  started in the source's folder finds the source. The default build (-O2, no `-g`) is unchanged.
 - `tools/snx/add-snx-sections.py`, run by `build-snx.sh`, writes `snx.version` (1) and `snx.name` (the
   program, `PLANC`, `nd-lang planc <git describe>`) right after the module header.
 - The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:

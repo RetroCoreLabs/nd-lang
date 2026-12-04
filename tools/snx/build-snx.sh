@@ -41,19 +41,46 @@ nd) real_flag=-DPLANC_REAL_ND ;;
     ;;
 esac
 
+# SNX_DEBUG=1 (environment, optional): a module to step in a debugger. planc -g writes the
+# PLANC line of each statement (#line), clang builds with -g -O0, and the DWARF sections
+# (.debug_*) stay in the module (debug information is DWARF, owner 2026-12-04). The paths in
+# them are short: the PLANC source as its file name alone (planc runs in the source's folder),
+# the runtime as runtime/, the generated C as prog.c. The default (no SNX_DEBUG) is -O2
+# without -g, unchanged.
+case "${SNX_DEBUG:-0}" in
+1)
+    opt="-g -O0"
+    mode=g
+    ;;
+0)
+    opt=-O2
+    mode=o
+    ;;
+*)
+    echo "build-snx.sh: SNX_DEBUG must be 0 or 1, not $SNX_DEBUG" >&2
+    exit 2
+    ;;
+esac
+
 here=$(cd "$(dirname "$0")" && pwd)
 runtime=$(cd "$here/../../runtime" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+maps="-fdebug-compilation-dir=. -ffile-prefix-map=$runtime=runtime -ffile-prefix-map=$work/= -ffile-prefix-map=$WASI_SDK=wasi-sdk"
 
-"$planc" --emit c "$@" "$src" -o "$work/prog.c"
+if [ "$mode" = g ]; then
+    planc_abs=$(cd "$(dirname "$planc")" && pwd)/$(basename "$planc")
+    (cd "$(dirname "$src")" && "$planc_abs" --emit c -g "$@" "$(basename "$src")" -o "$work/prog.c")
+else
+    "$planc" --emit c "$@" "$src" -o "$work/prog.c"
+fi
 
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
 # SNX_OBJ_DIR (environment, optional): a folder that keeps the runtime's objects between
-# builds (one folder for each choice of REAL); one is compiled again when its source or a
+# builds (one folder for each choice of REAL and of SNX_DEBUG); one is compiled again when its source or a
 # runtime header is newer.
-objdir=${SNX_OBJ_DIR:-$work}/$real
+objdir=${SNX_OBJ_DIR:-$work}/$real-$mode
 mkdir -p "$objdir"
 newest_header=$(ls -t "$runtime"/*.h "$runtime"/*.inc | head -1)
 objects=()
@@ -61,13 +88,13 @@ for s in $sources; do
     o="$objdir/$s.o"
     if [ ! -f "$o" ] || [ "$runtime/$s.c" -nt "$o" ] || [ "$newest_header" -nt "$o" ]; then
         "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
-            -O2 -DPLANC_SNX $real_flag -I"$runtime" -c "$runtime/$s.c" -o "$o.tmp.$$"
+            $opt $maps -DPLANC_SNX $real_flag -I"$runtime" -c "$runtime/$s.c" -o "$o.tmp.$$"
         mv "$o.tmp.$$" "$o"
     fi
     objects+=("$o")
 done
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
-    -O2 -DPLANC_SNX $real_flag -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
+    $opt $maps -DPLANC_SNX $real_flag -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
     -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${objects[@]}"
 # The sintranx sections snx.version and snx.name, right after the header (owner 2026-12-04).
