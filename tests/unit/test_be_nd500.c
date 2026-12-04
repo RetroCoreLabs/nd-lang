@@ -3358,13 +3358,9 @@ static void t_inline_float_registers(void)
                                        "        f1 * r2\n        f1 - r2\n        f1 / r2\n"
                                        "        f1 =: r3\n        d1 =: r2\n"};
     static const char *const refused[] = {
-        /* a number above 31 after =: is not measured (-32 to 31 is, ASP21) */
+        /* AND on an F register is not measured */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
-        "$* F1 =: 40\nENDROUTINE\nENDMODULE\n",
-        /* a register of another letter after - is not measured (after * := + it is WRONG
-         * REGISTER TYPE, ASP22) */
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
-        "$* F1 - D2\nENDROUTINE\nENDMODULE\n",
+        "$* F1 AND q\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : q\nPROGRAM : main\nINISTACK stack\n"
         "$* F1 := q\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\nINISTACK stack\n"

@@ -1,0 +1,14 @@
+MODULE assembly
+% F and D: a register of another letter after - / =:, and a number above 31 after =:
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* F1 - D2
+$* F1 / W2
+$* D1 =: F2
+$* F1 =: W3
+$* F1 =: 40
+$* D1 =: -100
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

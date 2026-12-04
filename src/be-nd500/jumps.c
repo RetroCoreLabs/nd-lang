@@ -402,11 +402,16 @@ static int immediate_length(span c, char cls)
         }
         /* a short constant as a place that is written to ("w1 =: $5", "w stz $6"): one byte, the
          * constant in the operand byte, as the real PLANC-500 G object has it (ASM53, ASP11:
-         * 20 05 and 4A 06; docs/real-compiler-faults.md 1.29, 1.47). Longer constants there were
-         * not measured. */
+         * 20 05 and 4A 06; docs/real-compiler-faults.md 1.29, 1.47). -128..127 outside that
+         * takes two bytes ("w1 =: $40", "f1 =: $40", "d1 =: $-100": probe ASP24). Longer
+         * constants there were not measured. */
         if (k == c.n && cls == 'D' && v >= -32 && v <= 31)
         {
             return 1;
+        }
+        if (k == c.n && cls == 'D' && v >= -128 && v <= 127)
+        {
+            return 2;
         }
         if (k != c.n || cls == 'D' || cls == 'X')
         {

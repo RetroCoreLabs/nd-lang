@@ -1,0 +1,14 @@
+MODULE assembly
+% W, F and D: a number outside -32 to 31 after =:
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$* W1 := 7
+$* W1 =: 40
+$* F1 := 2
+$* F1 =: 40
+$* D1 := 3
+$* D1 =: -100
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

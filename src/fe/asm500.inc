@@ -408,8 +408,8 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
  *   and turns it into the float (F1 := 3 ... prints 6.000; F1 := -3, F1 * 40, F1 + -32
  *   prints -152.000), one byte for -32 to 31 and more for others (ASP19: 40 and 100 take
  *   two), as for the W registers.
- * Limit: a number with =:, AND OR XOR, a register of
- *   another letter, a data-element of another type - not measured, refused by name. A
+ *   A register of another letter after any OP is WRONG REGISTER TYPE (ASP22, ASP23).
+ * Limit: AND OR XOR, a data-element of another type - not measured, refused by name. A
  *   data-element named R (ASP06, ASP07) is SYNTAX ERROR IN GENERAL OPERAND on the real
  *   compiler wherever it is the operand (the name is read as the register R); ours refuses such a line
  *   by name.
@@ -449,25 +449,17 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
          * "F1 * F2", "F1 =: F3", the same with D; one byte of operand each) */
         if (op[0].letter != letter)
         {
-            /* a register of another letter after * := + is WRONG REGISTER TYPE on the real
-             * compiler (ASP22: "F1 * D2", "F1 := W2", "D1 + F2"); after - / =: not measured */
-            if (strcmp(opn, "*") == 0 || strcmp(opn, ":=") == 0 || strcmp(opn, "+") == 0)
-            {
-                return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
-            }
-            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+            /* a register of another letter is WRONG REGISTER TYPE on the real compiler after
+             * every OP (ASP22: "F1 * D2", "F1 := W2", "D1 + F2"; ASP23: "F1 - D2", "F1 / W2",
+             * "D1 =: F2", "F1 =: W3") */
+            return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
         }
     }
     else if (op[0].kind == A5_NUM)
     {
-        /* "F1 =: 5", "D1 =: 6": the object has the constant where the place should be, one
-         * byte, as for the W registers (ASP21; ASM53, docs/real-compiler-faults.md 1.29).
-         * From -32 to 31 only, as for W; other numbers there are not measured. */
-        long v = strtol(op[0].text + 1, NULL, 10);
-        if (strcmp(opn, "=:") == 0 && (v < -32 || v > 31))
-        {
-            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
-        }
+        /* "F1 =: 5", "D1 =: 6": the object has the constant where the place should be, as for
+         * the W registers (ASP21; ASM53, docs/real-compiler-faults.md 1.29); one byte for -32
+         * to 31, two for others (ASP24: "F1 =: 40", "D1 =: -100"), as after := */
     }
     else if (op[0].kind != A5_NAME || strcmp(op[0].sym->name, "R") == 0)
     {
