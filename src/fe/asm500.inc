@@ -661,17 +661,45 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                               "LOOPI, LOOPD or LOOP with operands other than data-elements "
                               "and a label (not measured, BUGS.md A1)");
         }
-        for (k2 = 0; k2 < want - 1; k2++)
         {
-            if (op[k2].kind != A5_NAME)
+            /* W LOOPI and W LOOPD also take a W register as the counter and a number as the
+             * limit (probe ASP38: "W LOOPI n,5,t1", "W LOOPI n,100,t2", "W LOOPI W1,m,t3",
+             * "W LOOPD n,6,t4"; the register is one byte, the number as a W operand). Other
+             * letters, a register as the limit and a number as the counter are not measured. */
+            char od[2][24];
+            int names = 0;
+            for (k2 = 0; k2 < want - 1; k2++)
             {
-                return a5_refused(c->p, c->t,
-                                  "LOOPI, LOOPD or LOOP with operands other than data-elements "
-                                  "and a label (not measured, BUGS.md A1)");
+                int w_loop = !is_loop4 && strcmp(lw, "w") == 0;
+                if (op[k2].kind == A5_NAME)
+                {
+                    snprintf(od[k2 < 2 ? k2 : 1], sizeof od[0], "%%%d", ++names);
+                }
+                else if (w_loop && k2 == 0 && op[k2].kind == A5_REG && op[k2].letter == A5L_W)
+                {
+                    snprintf(od[0], sizeof od[0], "%s", op[k2].text);
+                }
+                else if (w_loop && k2 == 1 && op[k2].kind == A5_NUM)
+                {
+                    snprintf(od[1], sizeof od[1], "%s", op[k2].text);
+                }
+                else
+                {
+                    return a5_refused(c->p, c->t,
+                                      "LOOPI, LOOPD or LOOP with operands other than "
+                                      "data-elements and a label (not measured, BUGS.md A1)");
+                }
+            }
+            if (is_loop4)
+            {
+                snprintf(buf, sizeof buf, "%s loop %%1,%%2,%%3,%%L", lw);
+            }
+            else
+            {
+                snprintf(buf, sizeof buf, "%s %s %s,%s,%%L", lw,
+                         strcmp(w2, "LOOPI") == 0 ? "loopi" : "loopd", od[0], od[1]);
             }
         }
-        snprintf(buf, sizeof buf, is_loop4 ? "%s loop %%1,%%2,%%3,%%L" : "%s %s %%1,%%2,%%L", lw,
-                 strcmp(w2, "LOOPI") == 0 ? "loopi" : "loopd");
         add(c->p, c->line, a5_node(c->p, buf, op, nops));
         return 0;
     }

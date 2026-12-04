@@ -1,0 +1,23 @@
+MODULE assembly
+% W LOOPI and W LOOPD with a register or a number as an operand
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+PROGRAM : main
+LABEL : t1, t2, t3, t4
+  INISTACK stack
+  0 =: n ; 0 =: s
+t1 : s + 1 =: s
+$* W LOOPI n,5,t1
+  0 =: n
+t2 : s + 10 =: s
+$* W LOOPI n,100,t2
+  5 =: m
+$* W1 := 0
+t3 : s + 100 =: s
+$* W LOOPI W1,m,t3
+  9 =: n
+t4 : s + 1000 =: s
+$* W LOOPD n,6,t4
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
