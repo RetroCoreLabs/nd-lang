@@ -1,0 +1,19 @@
+MODULE assembly
+% inline assembly: a BYTES alone as the operand of an F and a D register
+INTEGER ARRAY : stack(0:300)
+BYTES : txt(0:7) := 'ABCDEFGH'
+REAL : x
+REAL8 : y
+PROGRAM : main
+  BYTES : loc(0:7)
+  INISTACK stack
+  65 =: loc(0) ; 66 =: loc(1) ; 67 =: loc(2) ; 68 =: loc(3)
+$* F1 := txt
+$* F1 =: x
+$* D1 := loc
+$* D1 =: y
+$* F1 := x
+$* F1 =: loc
+  OUTPUT(1,'I4',loc(0)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
