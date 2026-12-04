@@ -1,0 +1,165 @@
+% MONSG - ND-100 probe: MON 322B GetSegmentNo. Per case: the case number, " N" (P+1) or " S"
+% (skip), then A D T X after the call.
+% 1: A=3 D=23447 T=0 X=2, the registers NOTIS-DS-NO-D04 loads before its first MON 322 (sintranx
+%    BUGS S45: P=376, file word 776B of NOTIS-DS-NO-D04:PROG; SAX 2, SAA 3, MON 322, JMP *+11).
+% 2: the manual's MAC form: A the address of a list whose word 0 is the address of 'EXSEG'
+%    (ND-860228.2 EN page 279; no segment is expected to have that name here).
+% 3: as 2 with the name 'SINTRAN'.
+% 4: A=0 D=0 T=0 X=0.
+% 5: A=1 D=1111 T=2222 X=3333.
+START,  SAA     1
+        STA     CI
+        SAA     3
+        STA     VA
+        LDA     K23447
+        STA     VD
+        SAA     0
+        STA     VT
+        SAA     2
+        STA     VX
+        JPL     DOIT
+        SAA     2
+        STA     CI
+        LDA     KPAR
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VT
+        STA     VX
+        JPL     DOIT
+        SAA     3
+        STA     CI
+        LDA     KPAR2
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VT
+        STA     VX
+        JPL     DOIT
+        SAA     4
+        STA     CI
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VT
+        STA     VX
+        JPL     DOIT
+        SAA     5
+        STA     CI
+        SAA     1
+        STA     VA
+        LDA     K1111
+        STA     VD
+        LDA     K2222
+        STA     VT
+        LDA     K3333
+        STA     VX
+        JPL     DOIT
+        MON     0
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     322
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STD     RD
+        STT     RT
+        STX     RX
+        STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+K1111,  1111
+K2222,  2222
+K3333,  3333
+K23447, 23447
+KPAR,   PAR
+KPAR2,  PAR2
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+ORET,   0
+PAR,    SEGNAM
+PAR2,   SEGNA2
+SEGNAM, 'EXSEG'''
+SEGNA2, 'SINTRAN'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
