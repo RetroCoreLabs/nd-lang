@@ -1,0 +1,243 @@
+% MONXD - ND-100 probe: MON 200B XMSG, writing into a message and reading it back. Per case: the
+% case letter, " N" (P+1) or " S" (skip), then A D T X after the call. No port is opened.
+% A: T=2 XFGET 2000B.  B: T=7 XFWRI A=BUF D=132B X=0 (90 bytes at 0, as NOTIS-DS-NO-D04 writes
+%    at its fourth XMSG call, sintranx MON-LOG call 24: A=61770B D=132B X=0).
+% C: XFWRI D=3 X=-1 (append).  D: XFWRI D=2 X=135B (an odd displacement, 93).
+% E: T=11B XFMST A = the id.  F: T=6 XFREA A=RBUF D=144B X=0; then RBUF words 0, 1, 55B, 56B,
+%    57B (bytes 0-3 and 132B-137B) are printed on a line of their own.
+% G: T=4 XFRHD A = the id.  H: T=7+XFRES (10007B) XFWRI D=2 X=-1.  I: XFMST.
+% J: T=3 XFREL A = the id.  K: T=7 XFWRI D=2 X=0 with no message.  L: T=1 XFDCT.
+START,  SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        JPL     DOIT
+        LDA     RA
+        STA     MID
+        SAA     7
+        STA     VT
+        LDA     KBUF
+        STA     VA
+        LDA     K132
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     3
+        STA     VD
+        SAA     -1
+        STA     VX
+        JPL     DOIT
+        SAA     2
+        STA     VD
+        LDA     K135
+        STA     VX
+        JPL     DOIT
+        SAA     11
+        STA     VT
+        LDA     MID
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        LDA     K144
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDX     KRBUF
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDX     KRBUF
+        LDA     ,X 1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDX     KRBUF
+        LDA     ,X 55
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDX     KRBUF
+        LDA     ,X 56
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDX     KRBUF
+        LDA     ,X 57
+        JPL I   KPOCT
+        JPL I   KNL
+        SAA     4
+        STA     VT
+        LDA     MID
+        STA     VA
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        LDA     K10007
+        STA     VT
+        LDA     KBUF
+        STA     VA
+        SAA     2
+        STA     VD
+        SAA     -1
+        STA     VX
+        JPL     DOIT
+        SAA     11
+        STA     VT
+        LDA     MID
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     3
+        STA     VT
+        JPL     DOIT
+        SAA     7
+        STA     VT
+        LDA     KBUF
+        STA     VA
+        SAA     2
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        JPL     DOIT
+        MON     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+MID,    0
+KBUF,   BUF
+KRBUF,  RBUF
+K132,   132
+K135,   135
+K10007, 10007
+K144,   144
+K2000,  2000
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+K1111,  1111
+K2222,  2222
+K3333,  3333
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+P2,     0
+MA,     0
+MD,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    'ABCDEFGHIJKLMNOPQRSTUVWX'
+        'YZabcdefghijklmnopqrstuv'
+        'wxyz0123456789ABCDEFGHIJ'
+        'KLMNOPQRSTUVWXYZabcdefgh'
+% RBUF: 120 bytes the XFREA of case F reads into, at the end of the program
+RBUF,   '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+)FILL

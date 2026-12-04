@@ -1,0 +1,182 @@
+% MONXC - ND-100 probe: MON 200B XMSG, which port number XFOPN gives. Per case: the case
+% letter, " N" (P+1) or " S" (skip), then A D T X after the call.
+% A: T=12B XFOPN, A=161610B D=70672B X=63170B (the registers NOTIS-DS-NO-D04 loads at its third
+%    XMSG call, sintranx MON-LOG call 23; are A, D, X kept).
+% B, C: XFOPN, A D X 0.  D: T=13B XFCLS the port of B.  E: XFOPN (the port of B again, or a new one).
+% F: XFCLS the port of A.  G: XFCLS the port of E.  H: XFOPN (lowest free, or last closed).
+% I: T=27B XFP2M the port of H.  J: T=27B XFP2M the port of C.  K: T=1 XFDCT.
+START,  SAA     12
+        STA     VT
+        LDA     K16161
+        STA     VA
+        LDA     K70672
+        STA     VD
+        LDA     K63170
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P2
+        JPL     DOIT
+        LDA     RA
+        STA     P3
+        SAA     13
+        STA     VT
+        LDA     P2
+        STA     VA
+        JPL     DOIT
+        SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        JPL     DOIT
+        LDA     RA
+        STA     P4
+        SAA     13
+        STA     VT
+        LDA     P1
+        STA     VA
+        JPL     DOIT
+        LDA     P4
+        STA     VA
+        JPL     DOIT
+        SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        JPL     DOIT
+        LDA     RA
+        STA     VA
+        SAA     27
+        STA     VT
+        JPL     DOIT
+        LDA     P3
+        STA     VA
+        JPL     DOIT
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        JPL     DOIT
+        MON     0
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+K144,   144
+K16161, 161610
+K70672, 70672
+K63170, 63170
+K1111,  1111
+K2222,  2222
+K3333,  3333
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+P2,     0
+P3,     0
+P4,     0
+MA,     0
+MD,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
