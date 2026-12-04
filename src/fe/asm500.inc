@@ -677,11 +677,11 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                 }
                 else if (w_loop && k2 == 0 && op[k2].kind == A5_REG && op[k2].letter == A5L_W)
                 {
-                    snprintf(od[0], sizeof od[0], "%s", op[k2].text);
+                    snprintf(od[0], sizeof od[0], "%.15s", op[k2].text);
                 }
                 else if (w_loop && k2 == 1 && op[k2].kind == A5_NUM)
                 {
-                    snprintf(od[1], sizeof od[1], "%s", op[k2].text);
+                    snprintf(od[1], sizeof od[1], "%.15s", op[k2].text);
                 }
                 else
                 {
