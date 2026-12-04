@@ -41,6 +41,34 @@ static uint32_t mem_room; /* bytes allocated for planc_mem */
  * standard error and the exit status is 3. planc_mon_stop runs from atexit (files
  * closed, scratch files deleted). The status 3 is this runtime's own choice - no
  * document gives it a meaning; the gate only tests "not 0" (tests/host/e2e_host.c). */
+#if defined(PLANC_SNX)
+#include "planc_mon_bind.h"
+#include "planc_mon_ndmon.h"
+/* A .snx program has no standard error and no exit status of its own: the message goes to
+ * its terminal (device 1, monitor call 2B through the door, planc_mon_snx.c) and the
+ * program ends with monitor call 0, as a PLANC program on the machine ends. */
+static void snx_say(const char *text)
+{
+    for (; *text; text++)
+    {
+        (void)planc_mon_outbyte(1u, (uint8_t)*text);
+    }
+}
+
+void planc_stop(const char *why)
+{
+    static int stopping; /* a refusal while saying the message ends at once */
+    planc_terminal_flush();
+    if (!stopping)
+    {
+        stopping = 1;
+        snx_say("\r\nplanc runtime: ");
+        snx_say(why);
+        snx_say("\r\n");
+    }
+    planc_mon_snx_end(3);
+}
+#else
 void planc_stop(const char *why)
 {
     planc_terminal_flush();
@@ -48,6 +76,7 @@ void planc_stop(const char *why)
     fprintf(stderr, "\nplanc runtime: %s\n", why);
     exit(3);
 }
+#endif
 
 void planc_bad_address(uint32_t addr, uint32_t bytes)
 {
@@ -62,6 +91,14 @@ void planc_bad_address(uint32_t addr, uint32_t bytes)
 
 void planc_protect_violation(uint32_t addr, uint32_t bytes)
 {
+#if defined(PLANC_SNX)
+    char text[160];
+    snprintf(text, sizeof text,
+             "PROTECT VIOLATION: the program used %" PRIu64 " byte(s) at address %" PRIX64
+             "H, below its storage (segment 0 on the machine)",
+             (uint64_t)bytes, (uint64_t)addr);
+    planc_stop(text);
+#else
     planc_terminal_flush();
     fflush(stdout);
     fprintf(stderr,
@@ -69,6 +106,7 @@ void planc_protect_violation(uint32_t addr, uint32_t bytes)
             "address %" PRIX64 "H, below its storage (segment 0 on the machine)\n",
             (uint64_t)bytes, (uint64_t)addr);
     exit(PLANC_EXIT_PROTECT);
+#endif
 }
 
 void planc_bad_return(uint32_t value)

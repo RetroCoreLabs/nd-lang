@@ -31,4 +31,10 @@ void planc_mon_bind_check(uint32_t number);
  */
 void planc_mon_bind_refuse(int known, uint32_t number, const char *why);
 
+/**
+ * @brief .snx only (planc_mon_snx.c): ends the program with monitor call 0 through the door.
+ * Does not come back.
+ */
+void planc_mon_snx_end(int status);
+
 #endif /* PLANC_MON_BIND_H */

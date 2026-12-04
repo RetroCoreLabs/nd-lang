@@ -25,6 +25,72 @@ static void monp_refuse(const char *why)
     planc_mon_bind_refuse(cur_known, cur_number, why);
 }
 
+/* ---- monitor calls of the library routines -------------------------------------------
+ *
+ * Made through layer 2 the same way for every kind of program (moved here from
+ * planc_mon_ndmon.c). */
+
+/* One byte from a logical device through monitor call 1B InByte, for the library routines
+ * of the host runtime (the screen library reads keys with it). -1 when the call came back
+ * with an error. Two cells of PLANC memory hold the operands, as a MONITOR_CALL would. */
+int planc_mon_inbyte(uint32_t device)
+{
+    static uint32_t cells; /* two words, placed on the first call          */
+    uint32_t addr[2];
+    if (!cells)
+    {
+        cells = planc_place(8u);
+    }
+    planc_st4(cells, device);
+    planc_st4(cells + 4u, 0u);
+    addr[0] = cells;
+    addr[1] = cells + 4u;
+    planc_k = 0;
+    planc_mon_bind_call(1u, 2u, addr);
+    if (planc_k)
+    {
+        return -1;
+    }
+    return (int)(planc_ld4(cells + 4u) & 0xFFu);
+}
+
+/* One byte to a logical device through monitor call 2B OutByte, for #OUTBYT of the host
+ * runtime when the device is not 1 (planc_io.c, planc_outbt). 0 when it went out, -1 when
+ * the call came back with an error. The operands lie in two cells of PLANC memory, as for
+ * planc_mon_inbyte. */
+int planc_mon_outbyte(uint32_t device, uint32_t byte)
+{
+    static uint32_t cells; /* two words, placed on the first call          */
+    uint32_t addr[2];
+    if (!cells)
+    {
+        cells = planc_place(8u);
+    }
+    planc_st4(cells, device);
+    planc_st4(cells + 4u, byte & 0xFFu);
+    addr[0] = cells;
+    addr[1] = cells + 4u;
+    planc_k = 0;
+    planc_mon_bind_call(2u, 2u, addr);
+    return planc_k ? -1 : 0;
+}
+
+/* A monitor call made the way the PLANC library routines make it: CALL 37'0B+n with the
+ * operand addresses the routine itself prepared, no #MON_P in between (the file routines
+ * #OPFI, #CLFI, #FILO, #BLACK, #UTFI, #INFI of planc_filelib.c). K is cleared first, as
+ * the monitor leaves it clear on success. */
+void planc_mon_direct(uint32_t number, uint32_t count, const uint32_t *addr)
+{
+    planc_k = 0;
+    planc_mon_bind_call(number, count, addr);
+}
+
+void planc_mon_leave(void)
+{
+    planc_mon_bind_call(0u, 0u, NULL);
+    planc_mon_bind_refuse(1, 0u, "the monitor came back from the call that ends the program");
+}
+
 /* ---- #MON_P --------------------------------------------------------------------------
  *
  * The frame (MP 04BD: ENTS 10CH), offsets from B:

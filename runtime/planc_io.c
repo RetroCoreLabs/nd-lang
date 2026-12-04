@@ -51,6 +51,18 @@ static int pending_cr;
 
 static void put(uint8_t byte)
 {
+#if defined(PLANC_SNX)
+    /* a .snx program has no standard output: its terminal is device 1 behind the door
+     * (planc_mon_snx.c), through monitor call 2B OutByte */
+    if (sink)
+    {
+        sink(byte);
+    }
+    else
+    {
+        (void)planc_mon_outbyte(1u, byte);
+    }
+#else
     if (sink)
     {
         sink(byte);
@@ -59,6 +71,7 @@ static void put(uint8_t byte)
     {
         putc(byte, stdout);
     }
+#endif
 }
 
 void planc_terminal_sink(void (*s)(uint8_t byte))
@@ -73,10 +86,12 @@ void planc_terminal_flush(void)
         pending_cr = 0;
         put(0x0D);
     }
+#if !defined(PLANC_SNX)
     if (!sink)
     {
         fflush(stdout);
     }
+#endif
 }
 
 /*
