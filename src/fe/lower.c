@@ -10291,12 +10291,15 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
                 ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
-                ky->bound_lo[0] == 0 && kf && kf->kind == F_SLOT && !want_real &&
-                strstr(ins->text, " loop") == NULL)
+                kf && kf->kind == F_SLOT && !want_real && strstr(ins->text, " loop") == NULL)
             {
-                /* a local BYTES of the routine alone as the operand: its place in the frame
-                 * (probe ASP39: "W1 := loc" is W1 := B.24B, the bytes 'IJKL' read as
-                 * 494A4B4CH). A local BYTES whose lowest index is not 0 is not measured. */
+                /* a local BYTES of the routine alone as the operand: the place in the frame
+                 * of its first byte, the one at the lowest index, whatever that index is
+                 * (probe ASP39: "W1 := loc" for loc(0:7) is W1 := B.24B, the bytes 'IJKL'
+                 * read as 494A4B4CH; probe ASP40: loc(1:8) is addressed B.23B+i and
+                 * "W1 := loc" is W1 := B.24B, the place of loc(1); two(2:9) gives B.34B,
+                 * the place of two(2)). A BYTES of the module differs: there the address
+                 * for index 0 is written (ASP39, above). */
                 o[j] = new_local(lw, kf->offset, want);
                 continue;
             }
