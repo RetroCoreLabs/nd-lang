@@ -1,0 +1,16 @@
+MODULE assembly
+% F and D registers with AND OR XOR
+INTEGER ARRAY : stack(0:300)
+REAL : q
+REAL8 : d
+PROGRAM : main
+  INISTACK stack
+$* F1 AND q
+$* F1 OR q
+$* F1 XOR q
+$* D1 AND d
+$* F1 AND F2
+$* F1 AND 3
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

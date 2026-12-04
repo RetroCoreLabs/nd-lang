@@ -409,7 +409,8 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
  *   prints -152.000), one byte for -32 to 31 and more for others (ASP19: 40 and 100 take
  *   two), as for the W registers.
  *   A register of another letter after any OP is WRONG REGISTER TYPE (ASP22, ASP23).
- * Limit: AND OR XOR, a data-element of another type - not measured, refused by name. A
+ *   AND OR XOR with any operand is OPERATION NOT RECOGNIZED (ASP25).
+ * Limit: a data-element of another type - not measured, refused by name. A
  *   data-element named R (ASP06, ASP07) is SYNTAX ERROR IN GENERAL OPERAND on the real
  *   compiler wherever it is the operand (the name is read as the register R); ours refuses such a line
  *   by name.
@@ -433,6 +434,15 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
         opn[1] = r[1];
         opn[2] = 0;
         r += 2;
+    }
+    else if ((r + 3 <= e && (r + 3 == e || r[3] == ' ' || r[3] == '\t') &&
+              (strncmp(r, "AND", 3) == 0 || strncmp(r, "XOR", 3) == 0)) ||
+             (r + 2 <= e && (r + 2 == e || r[2] == ' ' || r[2] == '\t') && strncmp(r, "OR", 2) == 0))
+    {
+        /* AND OR XOR on an F or D register, with any operand, is OPERATION NOT RECOGNIZED on
+         * the real compiler (ASP25: "F1 AND q", "F1 OR q", "F1 XOR q", "D1 AND d", "F1 AND F2",
+         * "F1 AND 3") */
+        return a5_message(c->p, c->t, PLANC_D_OPERATION_NOT_RECOGNIZED);
     }
     else
     {
