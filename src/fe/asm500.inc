@@ -397,7 +397,11 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
  *   D3 + D2). Written to the assembler as it stands: "f1 + %1", "d3 := r2".
  * Evidence: ASP12 lines 9 to 11, 13 to 17, 19 to 21 (F, REAL); ASP13 the same lines (D,
  *   REAL8); both run on nd500x and print 3.750 0.833 1.667 as the real build does.
- * Limit: a number as the operand, AND OR XOR, a register with * - / or =:, a register of
+ *   A number with := + - * / (probes ASP18, ASP19): the machine takes it as a whole number
+ *   and turns it into the float (F1 := 3 ... prints 6.000; F1 := -3, F1 * 40, F1 + -32
+ *   prints -152.000), one byte for -32 to 31 and more for others (ASP19: 40 and 100 take
+ *   two), as for the W registers.
+ * Limit: a number with =:, AND OR XOR, a register with * - / or =:, a register of
  *   another letter, a data-element of another type - not measured, refused by name. A
  *   data-element named R (ASP06, ASP07) is SYNTAX ERROR IN GENERAL OPERAND on the real
  *   compiler wherever it is the operand (the name is read as the register R); ours refuses such a line
@@ -435,6 +439,13 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
     if (op[0].kind == A5_REG)
     {
         if (op[0].letter != letter || (strcmp(opn, ":=") != 0 && strcmp(opn, "+") != 0))
+        {
+            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+        }
+    }
+    else if (op[0].kind == A5_NUM)
+    {
+        if (strcmp(opn, "=:") == 0)
         {
             return a5_refused(c->p, c->t, A1_NOT_MEASURED);
         }

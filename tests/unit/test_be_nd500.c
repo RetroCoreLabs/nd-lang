@@ -3343,16 +3343,20 @@ static void t_inline_float_registers(void)
                               "$* F1 := q ; F1 + s ; F1 / q ; F1 =: s\n"
                               "$* D2 := u ; D2 * v ; D2 - u ; D2 =: v\n"
                               "$* F3 := F1 ; F3 + F1 ; D3 := D2 ; D3 + D2\n"
+                              "$* F1 := -3 ; F1 * 40 ; D1 - -5\n"
                               "ENDROUTINE\nENDMODULE\n";
     static const char *const want[] = {"        f1 := d_Q\n        f1 + d_S\n        f1 / d_Q\n"
                                        "        f1 =: d_S\n",
                                        "        d2 := d_U\n        d2 * d_V\n        d2 - d_U\n"
                                        "        d2 =: d_V\n",
                                        "        f3 := r1\n        f3 + r1\n        d3 := r2\n"
-                                       "        d3 + r2\n"};
+                                       "        d3 + r2\n",
+                                       /* a number with := + - * / (probes ASP18, ASP19) */
+                                       "        f1 := $-3\n        f1 * $40\n        d1 - $-5\n"};
     static const char *const refused[] = {
+        /* a number with =: is not measured (with := it is, ASP18) */
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
-        "$* F1 := 5\nENDROUTINE\nENDMODULE\n",
+        "$* F1 =: 5\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : q\nPROGRAM : main\nINISTACK stack\n"
         "$* F1 * F2\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : q\nPROGRAM : main\nINISTACK stack\n"

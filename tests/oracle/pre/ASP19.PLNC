@@ -1,0 +1,18 @@
+MODULE assembly
+% the F and D registers with a negative number and a number above 31
+INTEGER ARRAY : stack(0:300)
+REAL : x
+REAL8 : y
+PROGRAM : main
+  INISTACK stack
+$* F1 := -3
+$* F1 * 40
+$* F1 + -32
+$* F1 =: x
+$* D1 := 100
+$* D1 - -5
+$* D1 =: y
+  OUTPUT(1,'F10.3',x)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
