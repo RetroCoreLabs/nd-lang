@@ -1,0 +1,123 @@
+MODULE assembly
+% the long jump back of F LOOPI, D LOOPD, W LOOP and F LOOP
+INTEGER ARRAY : stack(0:300)
+REAL : fn, fm, fk
+REAL8 : dn, dm
+INTEGER : wn, wk, wm, s, t
+PROGRAM : main
+LABEL : t1, t2, t3, t4
+  INISTACK stack
+  0.0 =: fn ; 3.0 =: fm ; 0 =: s ; 0 =: t
+t1 : s + 1 =: s
+  t + 1 =: t
+  t + 2 =: t
+  t + 3 =: t
+  t + 4 =: t
+  t + 5 =: t
+  t + 6 =: t
+  t + 7 =: t
+  t + 8 =: t
+  t + 9 =: t
+  t + 10 =: t
+  t + 11 =: t
+  t + 12 =: t
+  t + 13 =: t
+  t + 14 =: t
+  t + 15 =: t
+  t + 16 =: t
+  t + 17 =: t
+  t + 18 =: t
+  t + 19 =: t
+  t + 20 =: t
+  t + 21 =: t
+  t + 22 =: t
+  t + 23 =: t
+  t + 24 =: t
+$* F LOOPI fn,fm,t1
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I6',t)
+  4.0 =: dn ; 1.0 =: dm ; 0 =: s ; 0 =: t
+t2 : s + 1 =: s
+  t + 1 =: t
+  t + 2 =: t
+  t + 3 =: t
+  t + 4 =: t
+  t + 5 =: t
+  t + 6 =: t
+  t + 7 =: t
+  t + 8 =: t
+  t + 9 =: t
+  t + 10 =: t
+  t + 11 =: t
+  t + 12 =: t
+  t + 13 =: t
+  t + 14 =: t
+  t + 15 =: t
+  t + 16 =: t
+  t + 17 =: t
+  t + 18 =: t
+  t + 19 =: t
+  t + 20 =: t
+  t + 21 =: t
+  t + 22 =: t
+  t + 23 =: t
+  t + 24 =: t
+$* D LOOPD dn,dm,t2
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I6',t)
+  0 =: wn ; 2 =: wk ; 7 =: wm ; 0 =: s ; 0 =: t
+t3 : s + 1 =: s
+  t + 1 =: t
+  t + 2 =: t
+  t + 3 =: t
+  t + 4 =: t
+  t + 5 =: t
+  t + 6 =: t
+  t + 7 =: t
+  t + 8 =: t
+  t + 9 =: t
+  t + 10 =: t
+  t + 11 =: t
+  t + 12 =: t
+  t + 13 =: t
+  t + 14 =: t
+  t + 15 =: t
+  t + 16 =: t
+  t + 17 =: t
+  t + 18 =: t
+  t + 19 =: t
+  t + 20 =: t
+  t + 21 =: t
+  t + 22 =: t
+  t + 23 =: t
+  t + 24 =: t
+$* W LOOP wn,wk,wm,t3
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I6',t)
+  0.0 =: fn ; 1.5 =: fk ; 6.0 =: fm ; 0 =: s ; 0 =: t
+t4 : s + 1 =: s
+  t + 1 =: t
+  t + 2 =: t
+  t + 3 =: t
+  t + 4 =: t
+  t + 5 =: t
+  t + 6 =: t
+  t + 7 =: t
+  t + 8 =: t
+  t + 9 =: t
+  t + 10 =: t
+  t + 11 =: t
+  t + 12 =: t
+  t + 13 =: t
+  t + 14 =: t
+  t + 15 =: t
+  t + 16 =: t
+  t + 17 =: t
+  t + 18 =: t
+  t + 19 =: t
+  t + 20 =: t
+  t + 21 =: t
+  t + 22 =: t
+  t + 23 =: t
+  t + 24 =: t
+$* F LOOP fn,fk,fm,t4
+  OUTPUT(1,'I4',s) ; OUTPUT(1,'I6',t) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

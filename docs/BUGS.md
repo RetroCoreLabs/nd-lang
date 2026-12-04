@@ -745,8 +745,8 @@ measured", or the text of the back end):
   ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,
   REAL8, ASP02 to ASP05; all in MATCH and `e2e_nd500`, the real object and the same output; the opcodes
   from nd500-as, `src/be-nd500/jumps.c` loop_forms. `LOOP` of H, BY, F and D built 2026-12-04,
-  ASP27 (two bytes of opcode each, as W). Not built: the long jump back of an F or D loop or of
-  `LOOP`); `IF ST GO` and `IF -ST GO` (the real compiler
+  ASP27 (two bytes of opcode each, as W). The long jump back of an F or D loop and of `LOOP` built 2026-12-04, ASP28 (F LOOPI, D LOOPD, W LOOP, F LOOP over 24 statements); not built: other operands of the loops
+  ); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
