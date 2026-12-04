@@ -49,7 +49,8 @@
  * operands, IF ST GO, F and D
  * registers with a number, AND OR XOR or another letter (a5_float_form), the special registers but
  * TOS L B R HL LL ST1 THA CAD OTE1 OTE2 =: name and := name,
- * blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
+ * blanks inside a word, a BYTES data-element alone as an operand (an element is SYNTAX ERROR
+ * IN GENERAL OPERAND, ASP29) (list: BUGS.md A1).
  */
 
 

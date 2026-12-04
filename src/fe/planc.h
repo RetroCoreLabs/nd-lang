@@ -470,7 +470,10 @@ typedef enum
     PLANC_D_NOT_PERMITTED_IN_MODULE /* "COMMAND NOT PERMITTED WITHIN MODULES" */,
     /* PLANC-500 G, inline assembly: an F or D register with a register of another letter
      * (F1 * D2, F1 := W2, D1 + F2, W1 := F2: probe tests/oracle/pre ASP21) */
-    PLANC_D_WRONG_REGISTER_TYPE /* "WRONG REGISTER TYPE" */
+    PLANC_D_WRONG_REGISTER_TYPE /* "WRONG REGISTER TYPE" */,
+    /* PLANC-500 G, inline assembly: an operand that is an element, "a(2)" or "txt(1)"
+     * (probe tests/oracle/pre ASP29; a BYTES data-element alone takes no message there) */
+    PLANC_D_SYNTAX_GENERAL_OPERAND /* "SYNTAX ERROR IN GENERAL OPERAND" */
 } planc_diag_id;
 
 typedef struct

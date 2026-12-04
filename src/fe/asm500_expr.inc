@@ -57,6 +57,7 @@ enum
     A5E_BAD_NUMBER,
     A5E_DIVIDE_BY_ZERO,
     A5E_ILLEGAL_REFERENCE,
+    A5E_GENERAL_OPERAND,
     A5E_NOT_MEASURED
 };
 
@@ -423,11 +424,12 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         {
             char c = *x.s;
             /* something behind a complete operand: BAD OPERAND for a number, a word after a
-             * blank, "(" ")" and the characters of the list; a name glued to "(" is another
-             * message (SYNTAX ERROR IN GENERAL OPERAND) */
+             * blank, "(" ")" and the characters of the list; a name glued to "(" - an element -
+             * is SYNTAX ERROR IN GENERAL OPERAND on the real compiler (ASP29: "W1 := a(2)",
+             * "W1 := a(i)", "W1 + a(3)", "W1 =: a(4)", "BY1 := txt(1)") */
             if (x.last_name && c == '(')
             {
-                bad = A5E_NOT_MEASURED;
+                bad = A5E_GENERAL_OPERAND;
             }
             else if (a1_is_alpha(c))
             {
@@ -466,6 +468,8 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
     case A5E_DIVIDE_BY_ZERO:
         return a5_message(p, t, PLANC_D_DIVIDE_BY_ZERO);
+    case A5E_GENERAL_OPERAND:
+        return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
     default:
         return a5_refused(p, t, A1_NOT_MEASURED);
     }

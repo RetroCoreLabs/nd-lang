@@ -174,6 +174,9 @@ static const planc_message table[] = {
     {PLANC_D_WRONG_REGISTER_TYPE, "PLANC073", "WRONG REGISTER TYPE",
      "A line of inline assembly (ND-500) gives a register of another kind than the instruction's "
      "register: F1 * D2, W1 := F2."},
+    {PLANC_D_SYNTAX_GENERAL_OPERAND, "PLANC074", "SYNTAX ERROR IN GENERAL OPERAND",
+     "An operand of a line of inline assembly (ND-500) is an element of an array or of a "
+     "BYTES: a(2), a(i), txt(1)."},
 };
 
 const planc_message *planc_messages(size_t *count)
