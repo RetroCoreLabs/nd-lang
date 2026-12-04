@@ -2111,7 +2111,7 @@ static void rec_addr_elem(emitter *em, const ir_expr *a)
     if (el.bytes)
     {
         insn(em, "sat %d", (int16_t)ci);
-        insn(em, "sht shr 1");
+        insn(em, "sht -1");
     }
     if (el.through_frame)
     {

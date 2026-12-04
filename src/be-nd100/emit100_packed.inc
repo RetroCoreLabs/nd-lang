@@ -366,7 +366,7 @@ static void pk_field_load(emitter *em, const ir_expr *e)
     {
         insn(em, "sha %d", 15 - p.top);
     }
-    insn(em, e->hi ? "sha shr %d" : "sha zin shr %d", 16 - p.width);
+    insn(em, e->hi ? "sha -%d" : "sha zin -%d", 16 - p.width);
 }
 
 /*
@@ -535,7 +535,7 @@ static void pk_field_store(emitter *em, const ir_expr *st)
         return;
     }
     pk_x(em, &p);
-    insn(em, "sad shr %d", p.width);
+    insn(em, "sad -%d", p.width);
     pk_op(em, "lda", &p);
     if (p.top != 15)
     {

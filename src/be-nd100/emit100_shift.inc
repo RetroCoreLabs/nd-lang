@@ -81,7 +81,10 @@
 /* The shift instruction `base` with the count c: its 6-bit field is c AND 63. Written as
  * the assembler's text where that is one word the real compiler also writes (a field
  * from 0 to 31 is a left shift, from 33 to 63 a right shift by 64 - field), else as the
- * word itself. */
+ * word itself. A right shift is written with a negative count ("sha -3"), never as
+ * "sha shr 3": nd100-as since b4539ab (its fix 6) writes SHR n as 200B minus n, with bit 6
+ * set, as ND's assemblers do, while the real PLANC-100 objects hold the plain 6-bit
+ * negative count here (e2e_nd100: DF1, PKM1 to PKM5, XS1 ... 154077B, not 154177B). */
 static void shift_const(emitter *em, uint32_t base, int32_t c)
 {
     unsigned f = (unsigned)((uint32_t)c & 63u);
@@ -92,7 +95,7 @@ static void shift_const(emitter *em, uint32_t base, int32_t c)
     }
     else if (f != 32u)
     {
-        insn(em, "%s shr %u", name, 64u - f);
+        insn(em, "%s -%u", name, 64u - f);
     }
     else
     {
