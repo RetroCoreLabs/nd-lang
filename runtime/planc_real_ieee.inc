@@ -235,7 +235,7 @@ uint64_t planc_d_k(uint64_t nd)
 /* #UTRE's operand: the IEEE single as the ND double the output routine works on. */
 uint64_t planc_real_out_value(uint32_t ieee)
 {
-    uint64_t nd;
+    uint64_t nd = 0u; /* set by the conversion; planc_stop does not come back */
     if (!planc_real_nd_of_ieee_d(ieee_d_bits((double)ieee_f(ieee)), &nd))
     {
         planc_stop("OUTPUT of a REAL that is an infinity or not a number (IEEE REAL, "
