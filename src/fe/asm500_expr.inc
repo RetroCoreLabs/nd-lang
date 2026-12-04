@@ -416,6 +416,25 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
     x.p = p;
     x.s = s;
     x.e = e;
+    {
+        /* the operand is the word B alone - a data-element of that name, B also being a
+         * register: SYNTAX ERROR IN GENERAL OPERAND on the real compiler (ASP31: "W1 := b",
+         * "W1 =: b", "W1 + b", "LL =: b"); B inside a longer operand is not measured */
+        const char *a = s;
+        const char *z = e;
+        while (a < z && a1_is_blank(*a))
+        {
+            a++;
+        }
+        while (z > a && a1_is_blank(z[-1]))
+        {
+            z--;
+        }
+        if (z - a == 1 && (*a == 'B' || *a == 'b'))
+        {
+            return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
+        }
+    }
     bad = a5e_expr(&x, out, 0);
     if (!bad)
     {

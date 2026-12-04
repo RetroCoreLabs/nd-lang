@@ -763,7 +763,7 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
      * OTE2 =: name (probe ASP16): a special register stored into an INTEGER data-element; the
      * real object has the instruction and the address of the data-element, two bytes of
      * opcode each. A data-element named B is SYNTAX ERROR IN GENERAL OPERAND in the real
-     * compiler ("LL =: b", seen while writing ASP16; not built, not kept as a probe).
+     * compiler ("LL =: b", probe ASP31; given in a5_expression).
      * The same eleven registers with ":=" and an INTEGER data-element (probe ASP17: each
      * read into a data-element and written back): the real object has the instruction and
      * the address, two bytes of opcode each, one for "R :=".

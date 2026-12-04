@@ -1,0 +1,14 @@
+MODULE assembly
+% inline assembly: a data-element named B, the name of a register
+INTEGER ARRAY : stack(0:300)
+INTEGER : b, n
+PROGRAM : main
+  INISTACK stack
+$* W1 := b
+$* W1 =: b
+$* W1 + b
+$* LL =: b
+$* W1 := n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
