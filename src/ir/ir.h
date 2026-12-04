@@ -66,6 +66,12 @@ struct ir_var
                                    data-element as text (docs/debug-types.md), or NULL: the
                                    back end then writes what the sizes say */
     const uint8_t *init; /* start value image, size bytes, or NULL: zero-filled */
+    const uint32_t *real_at; /* the REALs in the start value image: one entry for each,
+                                   its offset in the image times 2, plus 1 for a REAL8. The
+                                   image holds the ND-500's float bits there; the C back end
+                                   turns them into IEEE numbers in a build with IEEE REAL
+                                   (-DPLANC_REAL_IEEE, docs/snx-format.md) */
+    uint32_t nreal_at;
     int exported;        /* named in EXPORT: other modules reach it under `name`
                                    (CP 1.6: a DDF group in the real compiler's object) */
     int external;        /* declared in IMPORT: it lies in another module, which

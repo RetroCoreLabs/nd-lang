@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # gate.sh - the tutorial programs as .snx modules (docs/snx-format.md): the gate snx_tutorial.
 #
-#   tests/snx/gate.sh PLANC WORK_DIR
+#   tests/snx/gate.sh PLANC WORK_DIR [nd|ieee]
+#
+# The third word is how REAL is computed (tools/snx/build-snx.sh, SNX_REAL): "nd" (the
+# default here: the ND-500's own arithmetic, the one NAME.out can be compared with - the
+# gate snx_tutorial) or "ieee" (the PC's, the default of a .snx program - the gate
+# snx_tutorial_ieee).
 #
 # For every program of tests/tutorial/MANIFEST that has a NAME.out (what the real PLANC-500 G
 # program printed): build it with tools/snx/build-snx.sh, run it under the stand-in host
@@ -12,22 +17,35 @@
 #
 # Programs that do not pass yet are named in tests/snx/SNX-OPEN, each with its BUGS.md entry.
 # A program on that list that passes fails the gate until its line is taken out; a program
-# that fails and is not on it fails the gate.
+# that fails and is not on it fails the gate. With "ieee" the list tests/snx/SNX-OPEN-IEEE
+# is read as well: the programs whose REAL output is the PC's and not the ND-500's.
 #
 # Needs WASI_SDK (the wasi-sdk folder) and node. Without them: NOT RUN, exit 77.
 # Exit 0 all passed or open as listed, 1 a failure, 2 a usage mistake.
 set -uo pipefail
 
-if [ $# -ne 2 ]; then
-    echo "usage: $0 PLANC WORK_DIR" >&2
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+    echo "usage: $0 PLANC WORK_DIR [nd|ieee]" >&2
     exit 2
 fi
 planc=$1
 work=$2
+real=${3:-nd}
+case "$real" in
+nd | ieee) ;;
+*)
+    echo "usage: $0 PLANC WORK_DIR [nd|ieee]" >&2
+    exit 2
+    ;;
+esac
+export SNX_REAL=$real
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
 tut="$repo/tests/tutorial"
-open_list="$here/SNX-OPEN"
+open_lists=("$here/SNX-OPEN")
+if [ "$real" = ieee ]; then
+    open_lists+=("$here/SNX-OPEN-IEEE")
+fi
 
 if [ -z "${WASI_SDK:-}" ] || [ ! -x "$WASI_SDK/bin/clang" ]; then
     echo "NOT RUN: WASI_SDK does not name a wasi-sdk folder (with bin/clang)"
@@ -44,19 +62,25 @@ export SNX_OBJ_DIR="$work/runtime"
 # The open list: "PATH BUGS.md Wn: cause". Comment lines start with #.
 declare -A open_cause
 bad=0
-while IFS= read -r line; do
-    case "$line" in '#'* | '') continue ;; esac
-    name=${line%% *}
-    cause=${line#* }
-    case "$cause" in
-    'BUGS.md '*) ;;
-    *)
-        echo "FAILED  $name: its line in tests/snx/SNX-OPEN cites no BUGS.md entry"
-        bad=1
-        ;;
-    esac
-    open_cause[$name]=$cause
-done <"$open_list"
+for open_list in "${open_lists[@]}"; do
+    while IFS= read -r line; do
+        case "$line" in '#'* | '') continue ;; esac
+        name=${line%% *}
+        cause=${line#* }
+        case "$cause" in
+        'BUGS.md '*) ;;
+        *)
+            echo "FAILED  $name: its line in $(basename "$open_list") cites no BUGS.md entry"
+            bad=1
+            ;;
+        esac
+        if [ -n "${open_cause[$name]:-}" ]; then
+            echo "FAILED  $name: named twice in the open lists"
+            bad=1
+        fi
+        open_cause[$name]=$cause
+    done <"$open_list"
+done
 
 passed=0
 opened=0
@@ -89,7 +113,7 @@ while read -r path rest; do
     fi
     if [ -n "${open_cause[$path]:-}" ]; then
         if [ $ok -eq 1 ]; then
-            echo "FAILED  $path: it is on tests/snx/SNX-OPEN and it passes now - take its line out"
+            echo "FAILED  $path: it is on an open list (tests/snx) and it passes now - take its line out"
             failed=$((failed + 1))
         else
             opened=$((opened + 1))
@@ -106,12 +130,12 @@ done <"$tut/MANIFEST"
 
 for name in "${!open_cause[@]}"; do
     if [ -z "${seen[$name]:-}" ]; then
-        echo "FAILED  a line of tests/snx/SNX-OPEN names no program of the MANIFEST with a .out: $name"
+        echo "FAILED  a line of the open lists names no program of the MANIFEST with a .out: $name"
         bad=1
     fi
 done
 
-echo "snx_tutorial: $passed passed, $opened open (named in tests/snx/SNX-OPEN), $failed failed"
+echo "snx_tutorial ($real REAL): $passed passed, $opened open (named in the open lists), $failed failed"
 if [ $failed -ne 0 ] || [ $bad -ne 0 ]; then
     exit 1
 fi

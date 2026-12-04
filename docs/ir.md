@@ -68,7 +68,9 @@ unit
   types                   every named and anonymous type, laid out (size, alignment, fields)
   modules[]               nested as in the source; only the innermost ones hold code (RM 9647)
     exports[]  imports[]  name, alias, type, SYSTEM/COMMON flags (RM 8.3, 8.4)
-    globals[]             static data with optional initial value images
+    globals[]             static data with optional initial value images (a REAL in an image is
+                          the ND-500's float bits; `real_at` lists where each REAL lies, so that
+                          a back end with IEEE REAL can turn them into its own numbers)
     routines[]            section 4
     main                  the PROGRAM, if any; marks the main start address (NRF MSA)
 ```

@@ -14,6 +14,14 @@ add_executable(host_real_tests test_real.c)
 target_link_libraries(host_real_tests PRIVATE planc)
 add_test(NAME host_unit_real COMMAND host_real_tests)
 
+# REAL as IEEE (runtime/planc_real_ieee.inc): the runtime's REAL file built with the switch
+# -DPLANC_REAL_IEEE, with the formatter it needs; the test has its own planc_stop.
+add_executable(host_real_ieee_tests test_real_ieee.c
+  ${CMAKE_SOURCE_DIR}/runtime/planc_real.c ${CMAKE_SOURCE_DIR}/runtime/planc_fmt.c)
+target_include_directories(host_real_ieee_tests PRIVATE ${CMAKE_SOURCE_DIR}/runtime)
+target_compile_definitions(host_real_ieee_tests PRIVATE PLANC_REAL_IEEE=1)
+add_test(NAME host_unit_real_ieee COMMAND host_real_ieee_tests)
+
 add_executable(host_mon_tests test_mon_binding.c)
 target_link_libraries(host_mon_tests PRIVATE planc)
 target_include_directories(host_mon_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)

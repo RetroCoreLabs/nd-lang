@@ -622,6 +622,15 @@ void planc_utre(uint32_t pb)
     uint32_t count = 0u;
     at++;
     decimals = getno_adv(&p, &at);
+#if defined(PLANC_REAL_IEEE)
+    {
+        /* the REAL is an IEEE single: the routine works on its ND double, made exactly
+         * (planc_real_ieee.inc); the word behind the REAL plays no part */
+        uint64_t nd = planc_real_out_value(hi);
+        hi = (uint32_t)(nd >> 32);
+        lo = (uint32_t)nd;
+    }
+#endif
     if (!planc_real_out(p.dev, letter, width, decimals, hi, lo, &count))
     {
         planc_k = 1; /* IF K RET: the routine leaves at once with the flag set */
@@ -912,6 +921,12 @@ void planc_inre(uint32_t pb)
         planc_k = 1;
         return;
     }
+#if defined(PLANC_REAL_IEEE)
+    /* the number read, as an IEEE single rounded once (planc_real_ieee.inc); the eight bytes
+     * the routine stores are that single and a zero word */
+    hi = planc_real_in_value(((uint64_t)hi << 32) | lo);
+    lo = 0u;
+#endif
     planc_st4(p.at, hi);
     planc_st4(p.at + 4u, lo);
     planc_st4(p.at + 12u, w1); /* W1 =: B.30B of the wrapper: R.60B of the caller */

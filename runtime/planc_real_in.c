@@ -444,7 +444,7 @@ to_double: /* U 08D2 */
     {
         /* U 092A: F1 NEG - the F register is the high word of D1 (as F1 ABS in #UTRE),
          * so the float negation acts on the high word and the low word stays */
-        d1 = ((uint64_t)planc_f_neg((uint32_t)(d1 >> 32)) << 32) | (d1 & 0xFFFFFFFFu);
+        d1 = ((uint64_t)(uint32_t)planc_fx_neg(d1 >> 32, 0) << 32) | (d1 & 0xFFFFFFFFu);
         f->b38 = d1;
     }
     f->b5c = -f->b80;  /* U 092D */

@@ -629,6 +629,32 @@ uint64_t planc_d_from_f(uint32_t f);
  * significant bit (15.3). */
 uint32_t planc_d_to_f(uint64_t d);
 
+/* ---- REAL as the PC's IEEE floating point: the compile-time switch -DPLANC_REAL_IEEE ------
+ * (runtime/planc_real_ieee.inc; owner 2026-12-04, docs/snx-format.md). Without it a REAL is
+ * the ND-500's float word as above; with it a REAL is an IEEE single and a REAL8 an IEEE
+ * double, and the planc_f_* and planc_d_* forms above are the host's float operations.
+ * planc_f_k / planc_d_k turn a constant the compiler wrote as ND bits into the REAL of the
+ * build. The conversions below are built in both choices. */
+#if defined(PLANC_REAL_IEEE)
+uint32_t planc_f_k(uint32_t nd);
+uint64_t planc_d_k(uint64_t nd);
+/** @brief #UTRE's operand, an IEEE single, as the ND double; stops on an infinity or NaN. */
+uint64_t planc_real_out_value(uint32_t ieee);
+/** @brief #INRE's result, an ND double, as an IEEE single rounded once. */
+uint32_t planc_real_in_value(uint64_t nd);
+#else
+#define planc_f_k(nd) ((uint32_t)(nd))
+#define planc_d_k(nd) ((uint64_t)(nd))
+#endif
+/** @brief ND bits (dbl 0 single, 1 double) as IEEE single bits, rounded once to nearest
+ * even; *ok 0 outside the normal range of an IEEE single. */
+uint32_t planc_real_ieee_f_of_nd(uint64_t nd, int dbl, int *ok);
+/** @brief ND bits as IEEE double bits, rounded once to nearest even; *ok as above. */
+uint64_t planc_real_ieee_d_of_nd(uint64_t nd, int dbl, int *ok);
+/** @brief IEEE double bits as the ND double, exactly. 0 for an infinity, a NaN or a value
+ * outside the ND double's range. */
+int planc_real_nd_of_ieee_d(uint64_t w, uint64_t *nd);
+
 /** @brief #UTRE: OUTPUT of a REAL. @param pb the frame of the caller. */
 void planc_utre(uint32_t pb);
 

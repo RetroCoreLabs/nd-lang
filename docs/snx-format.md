@@ -77,3 +77,12 @@ on them (building the runtime for `wasm32` with the call door as one routine).
   (`tools/snx/run-snx.cjs`, monitor calls 0B and 2B to device 1 only): 150 equal to the real compiler's
   program, 21 open in `tests/snx/SNX-OPEN` (BUGS.md W1 the stand-in's limits, W2 where the runtime's stop
   message goes). Step 4 proper - the run in sintranx itself - waits for snxwasm.
+- The REAL switch: `-DPLANC_REAL_IEEE` makes a REAL an IEEE single and a REAL8 an IEEE double, computed
+  by the host (`runtime/planc_real_ieee.inc`); without it REAL is the ND-500's own, bit for bit
+  (`runtime/planc_real.c`). The compiler still writes REAL constants and start values as ND bits; the
+  program turns them into IEEE numbers once (`planc_f_k`, `planc_d_k`, and the IR's `real_at` list for
+  start values). OUTPUT and INPUT keep the routines read from the real #UTRE and #INRE, on the ND double:
+  IEEE to ND is exact, ND to IEEE is rounded once to nearest even. The host build stays ND; a `.snx` is
+  built IEEE unless `SNX_REAL=nd`. Gate `snx_tutorial` runs ND (comparable with the real compiler),
+  `snx_tutorial_ieee` runs IEEE: the four REAL-printing tutorial programs print the PC's digits there
+  (`tests/snx/SNX-OPEN-IEEE`, BUGS.md W3).

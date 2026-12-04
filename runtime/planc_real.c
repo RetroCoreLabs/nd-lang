@@ -609,6 +609,8 @@ uint32_t planc_fx_to_float(uint64_t d, int round)
     return (uint32_t)pack(neg, &m, scale, 0, 0, round);
 }
 
+#if !defined(PLANC_REAL_IEEE) /* the ND-exact forms; planc_real_ieee.inc has the IEEE ones */
+
 /* ---- the single, as the compiled code calls it ------------------------------------------- */
 
 uint32_t planc_f_add(uint32_t a, uint32_t b)
@@ -854,3 +856,7 @@ uint32_t planc_f_axi(uint32_t a, int32_t n)
     m = big_from(p);
     return (uint32_t)pack(neg && (k & 1u), &m, (int)e, 0, 0, 1);
 }
+#endif /* !PLANC_REAL_IEEE */
+
+/* The edges between the two formats and the IEEE forms (built with -DPLANC_REAL_IEEE). */
+#include "planc_real_ieee.inc"

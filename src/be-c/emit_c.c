@@ -490,12 +490,18 @@ static txt const_text(const ir_expr *e)
         {
             return mk("planc_d_from_int(4, 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
         }
-        return mk("UINT64_C(0x%08" PRIx64 "%08" PRIx64 ")", (uint64_t)(uint32_t)e->value,
+        return mk("planc_d_k(UINT64_C(0x%08" PRIx64 "%08" PRIx64 "))", (uint64_t)(uint32_t)e->value,
                   (uint64_t)(uint32_t)e->lo);
     }
     if (e->real && !e->hi)
     {
         return mk("planc_f_from_int(4, 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
+    }
+    if (e->real)
+    {
+        /* the float word as ND bits; planc_f_k makes it the REAL of the runtime's build (the
+         * same word, or an IEEE single under -DPLANC_REAL_IEEE: runtime/planc_rt.h) */
+        return mk("planc_f_k(0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
     }
     return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
 }
@@ -3774,6 +3780,29 @@ static void emit_placing(cg *g, const ir_unit *u)
         {
             out(g, "    planc_load(D%d + %" PRIu64 "u, I%d_%" PRIu64 ", %" PRIu64 "u);\n",
                 g->module, (uint64_t)v->offset, g->module, (uint64_t)i, (uint64_t)v->size);
+            if (v->nreal_at)
+            {
+                /* the REALs of the start value are the ND-500's float bits (ir.h,
+                 * ir_var.real_at); a build with IEEE REAL turns each into its IEEE number
+                 * (runtime/planc_real_ieee.inc) */
+                uint32_t r;
+                out(g, "#if defined(PLANC_REAL_IEEE)\n");
+                for (r = 0; r < v->nreal_at; r++)
+                {
+                    uint64_t at = (uint64_t)v->offset + (v->real_at[r] >> 1);
+                    if (v->real_at[r] & 1u)
+                    {
+                        out(g, "    planc_st8(D%d + %" PRIu64 "u, planc_d_k(planc_ld8(D%d + %" PRIu64 "u)));\n",
+                            g->module, at, g->module, at);
+                    }
+                    else
+                    {
+                        out(g, "    planc_st4(D%d + %" PRIu64 "u, planc_f_k(planc_ld4(D%d + %" PRIu64 "u)));\n",
+                            g->module, at, g->module, at);
+                    }
+                }
+                out(g, "#endif\n");
+            }
         }
     }
     for (i = 0; i < u->nstrings; i++)

@@ -8,6 +8,9 @@
 #
 #   PLANC     the planc command (the build's planc_driver)
 #   WASI_SDK  (environment) the folder of wasi-sdk 25; required
+#   SNX_REAL  (environment, optional) how REAL is computed: "ieee" (the default for .snx,
+#             owner 2026-12-04) - the PC's floating point, -DPLANC_REAL_IEEE - or "nd" - the
+#             ND-500's own, bit for bit as on the machine (runtime/planc_real.c)
 #
 # libplanc for a .snx program: every runtime source except planc_mon_ndmon.c (ndmonlib in
 # the same process; its place is taken by planc_mon_snx.c), planc_term.c (sockets) and
@@ -28,6 +31,16 @@ if [ -z "${WASI_SDK:-}" ] || [ ! -x "$WASI_SDK/bin/clang" ]; then
     exit 77
 fi
 
+real=${SNX_REAL:-ieee}
+case "$real" in
+ieee) real_flag=-DPLANC_REAL_IEEE ;;
+nd) real_flag=-DPLANC_REAL_ND ;;
+*)
+    echo "build-snx.sh: SNX_REAL must be ieee or nd, not $real" >&2
+    exit 2
+    ;;
+esac
+
 here=$(cd "$(dirname "$0")" && pwd)
 runtime=$(cd "$here/../../runtime" && pwd)
 work=$(mktemp -d)
@@ -38,21 +51,22 @@ trap 'rm -rf "$work"' EXIT
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
 # SNX_OBJ_DIR (environment, optional): a folder that keeps the runtime's objects between
-# builds; one is compiled again when its source or a runtime header is newer.
-objdir=${SNX_OBJ_DIR:-$work}
+# builds (one folder for each choice of REAL); one is compiled again when its source or a
+# runtime header is newer.
+objdir=${SNX_OBJ_DIR:-$work}/$real
 mkdir -p "$objdir"
-newest_header=$(ls -t "$runtime"/*.h | head -1)
+newest_header=$(ls -t "$runtime"/*.h "$runtime"/*.inc | head -1)
 objects=()
 for s in $sources; do
     o="$objdir/$s.o"
     if [ ! -f "$o" ] || [ "$runtime/$s.c" -nt "$o" ] || [ "$newest_header" -nt "$o" ]; then
         "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
-            -O2 -DPLANC_SNX -I"$runtime" -c "$runtime/$s.c" -o "$o.tmp.$$"
+            -O2 -DPLANC_SNX $real_flag -I"$runtime" -c "$runtime/$s.c" -o "$o.tmp.$$"
         mv "$o.tmp.$$" "$o"
     fi
     objects+=("$o")
 done
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
-    -O2 -DPLANC_SNX -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
+    -O2 -DPLANC_SNX $real_flag -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
     -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${objects[@]}"

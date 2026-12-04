@@ -929,6 +929,40 @@ static void test_power(void)
     CHECK(planc_f_axi(two, 120) == planc_f_mul(planc_f_axi(two, 60), planc_f_axi(two, 60)));
 }
 
+/* The edges between the ND-500 float and IEEE (runtime/planc_real_ieee.inc), built in both
+ * choices of the REAL switch. */
+static void test_ieee_edges(void)
+{
+    int ok;
+    uint64_t nd;
+    /* 1.0 is 0.5 * 2**1: exponent field 257 (7.2.5); IEEE 1.0f is 3F800000 */
+    CHECK(planc_real_ieee_f_of_nd(0x40400000u, 0, &ok) == 0x3F800000u && ok);
+    CHECK(planc_real_ieee_f_of_nd(planc_fx_from_int(-5, 0, 0), 0, &ok) == 0xC0A00000u && ok);
+    /* an exponent field of 0 is zero whatever the mantissa says (7.2.5) */
+    CHECK(planc_real_ieee_f_of_nd(0x0012345u, 0, &ok) == 0u && ok);
+    /* 2**254 does not fit an IEEE single */
+    CHECK(planc_real_ieee_f_of_nd(0x7FC00000u, 0, &ok) == 0u && !ok);
+    /* rounded once to nearest even at 24 bits: 2**24 + 1 -> 2**24, 2**24 + 3 -> 2**24 + 4 */
+    CHECK(planc_real_ieee_f_of_nd(planc_fx_from_int(16777217, 1, 0), 1, &ok) == 0x4B800000u && ok);
+    CHECK(planc_real_ieee_f_of_nd(planc_fx_from_int(16777219, 1, 0), 1, &ok) == 0x4B800002u && ok);
+    CHECK(planc_real_ieee_d_of_nd(planc_fx_from_int(1, 1, 0), 1, &ok) ==
+              UINT64_C(0x3FF0000000000000) &&
+          ok);
+    /* IEEE double -> ND double, exact */
+    CHECK(planc_real_nd_of_ieee_d(UINT64_C(0x3FF0000000000000), &nd) &&
+          nd == planc_fx_from_int(1, 1, 0));
+    CHECK(planc_real_nd_of_ieee_d(UINT64_C(0xC004000000000000), &nd) &&
+          planc_fx_cmp(nd, planc_fx_div(planc_fx_from_int(-5, 1, 0), planc_fx_from_int(2, 1, 0), 1),
+                       1) == 0);
+    CHECK(planc_real_nd_of_ieee_d(UINT64_C(0x3FB999999999999A), &nd) &&
+          planc_real_ieee_d_of_nd(nd, 1, &ok) == UINT64_C(0x3FB999999999999A) && ok);
+    CHECK(!planc_real_nd_of_ieee_d(UINT64_C(0x7FF0000000000000), &nd)); /* infinity */
+    CHECK(!planc_real_nd_of_ieee_d(UINT64_C(0x7FF8000000000000), &nd)); /* NaN */
+    CHECK(!planc_real_nd_of_ieee_d(UINT64_C(0x52B0000000000000), &nd)); /* 2**300 */
+    CHECK(planc_real_nd_of_ieee_d(UINT64_C(0x8000000000000000), &nd) &&
+          nd == (UINT64_C(1) << 63)); /* minus zero */
+}
+
 int main(void)
 {
     planc_start();
@@ -942,6 +976,7 @@ int main(void)
     test_conversions();
     test_against_reference();
     test_double_forms();
+    test_ieee_edges();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

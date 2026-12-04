@@ -6027,3 +6027,17 @@ of a record not in the list) therefore prints one line more than the real progra
 emulator's message went to the emulator's own log. Which channel the message and the status take is
 part of the door still open in `docs/snx-format.md` ("Not decided yet"); the program is open in
 `tests/snx/SNX-OPEN` until it is decided.
+
+## W3 - IEEE REAL: no real output to compare with, and an infinity cannot be printed (OPEN, 2026-12-04)
+
+REAL is a compile-time choice (owner, 2026-12-04, docs/snx-format.md): the ND-500's own arithmetic, bit
+for bit, or the PC's IEEE arithmetic (`-DPLANC_REAL_IEEE`, `runtime/planc_real_ieee.inc`; the default of
+a .snx program, `tools/snx/build-snx.sh`). With IEEE REAL a program that prints REAL numbers prints other
+last digits than the real compiler's program, by design, and nothing exists to check those digits
+against: the gate `snx_tutorial_ieee` names the four tutorial programs in `tests/snx/SNX-OPEN-IEEE`
+(T1601, T1704, T1706, T1708). Every other tutorial program prints the same in both choices.
+
+An overflow gives an infinity in IEEE (a division by zero too), where the ND-500 gives its largest
+number (6.5.1). OUTPUT runs the ND routine read from the real #UTRE on the ND double, and an infinity or
+a NaN has no ND double, so the program stops by name (T1706). What OUTPUT should print for them under
+IEEE REAL is not decided.

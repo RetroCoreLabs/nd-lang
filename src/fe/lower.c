@@ -214,6 +214,9 @@ typedef struct
     const fe_node *io_first; /* the call of OUTPUT or INPUT that is the first thing the
                                    statement being lowered works out, or NULL: the only
                                    place its value is taken (lower_standard, BUGS.md T1) */
+    const uint8_t *img;      /* lower_start_value: the image being filled, and where each */
+    uint32_t *img_real;      /* REAL written into it lies (ir.h, ir_var.real_at; marked by */
+    uint32_t img_nreal;      /* real_start_one, the only place a REAL start value is written) */
     int real_double;         /* the module stands behind a $REAL-PRECISION of 8 or more: every
                                    REAL is a REAL8, a literal is the 8-byte constant, and
                                    OUTPUT of one moves the 8 bytes (probes RD56 to RD73) */
@@ -12201,6 +12204,15 @@ static int real8_start_words(lowerer *lw, const fe_node *k, uint32_t *hi, uint32
 }
 
 /* One element of a start value list, `cls` bytes wide (IR_REAL_F 4, IR_REAL_D 8). */
+/* Notes a REAL written into the start value image at `at` (ir.h, ir_var.real_at). */
+static void mark_real(lowerer *lw, const uint8_t *at, int dbl)
+{
+    if (lw->img && lw->img_real)
+    {
+        lw->img_real[lw->img_nreal++] = (uint32_t)(at - lw->img) * 2u + (dbl ? 1u : 0u);
+    }
+}
+
 static int real_start_one(lowerer *lw, const fe_node *k, int cls, uint8_t *at)
 {
     uint32_t hi;
@@ -12214,6 +12226,7 @@ static int real_start_one(lowerer *lw, const fe_node *k, int cls, uint8_t *at)
         }
         put_be(at, 4, hi);
         put_be(at + 4, 4, lo);
+        mark_real(lw, at, 1);
         return 1;
     }
     if (!real_start_word(lw, k, &hi))
@@ -12221,6 +12234,7 @@ static int real_start_one(lowerer *lw, const fe_node *k, int cls, uint8_t *at)
         return 0;
     }
     put_be(at, 4, hi);
+    mark_real(lw, at, 0);
     return 1;
 }
 
@@ -12330,6 +12344,10 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
     planc_result *res = lw->res;
     uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
     memset(image, 0, v->size);
+    /* room for a REAL in every 4 bytes, more than can be written */
+    lw->img = image;
+    lw->img_real = fe_alloc(res, (v->size / 4u + 1u) * sizeof *lw->img_real);
+    lw->img_nreal = 0;
     if (y->type && y->type->kind == TY_RECORD && y->count == 1 && init->kind == N_LIST)
     {
         init_record_image(lw, y, v, init, image);
@@ -12403,6 +12421,11 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
         }
     }
     v->init = image;
+    v->real_at = lw->img_nreal ? lw->img_real : NULL;
+    v->nreal_at = lw->img_nreal;
+    lw->img = NULL;
+    lw->img_real = NULL;
+    lw->img_nreal = 0;
 }
 
 /*

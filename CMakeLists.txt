@@ -126,13 +126,19 @@ if(TUTORIAL_BASH)
                    $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
                    ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
   set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
-  # The tutorial programs as .snx modules (docs/snx-format.md): PLANC -> C -> wasm32 with
-  # wasi-sdk, run under the stand-in host tools/snx/run-snx.cjs (tests/snx/gate.sh). Needs
+  # The tutorial programs as .snx modules (docs/snx-format.md), with the ND-500's REAL so the
+  # output can be compared with the real compiler's: PLANC -> C -> wasm32 with wasi-sdk, run under the stand-in host tools/snx/run-snx.cjs (tests/snx/gate.sh). Needs
   # WASI_SDK set to the wasi-sdk folder and node; without them NOT RUN (exit 77, "Skipped").
   add_test(NAME snx_tutorial
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/gate.sh
-                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial)
+                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial nd)
   set_tests_properties(snx_tutorial PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  # The same with REAL as the PC's IEEE arithmetic, the default of a .snx program; the REAL
+  # programs that print other digits by design are in tests/snx/SNX-OPEN-IEEE (BUGS.md W3).
+  add_test(NAME snx_tutorial_ieee
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/gate.sh
+                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial_ieee ieee)
+  set_tests_properties(snx_tutorial_ieee PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 endif()
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
