@@ -769,13 +769,17 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
      * compiler ("LL =: b", seen while writing ASP16; not built, not kept as a probe).
      * The same eleven registers with ":=" and an INTEGER data-element (probe ASP17: each
      * read into a data-element and written back): the real object has the instruction and
-     * the address, two bytes of opcode each, one for "R :=". The other special registers
-     * were not measured and stay refused by name. */
-    if ((strcmp(w1, "TOS") == 0 || strcmp(w1, "L") == 0 || strcmp(w1, "B") == 0 ||
-         strcmp(w1, "R") == 0 || strcmp(w1, "HL") == 0 || strcmp(w1, "LL") == 0 ||
-         strcmp(w1, "ST1") == 0 || strcmp(w1, "THA") == 0 || strcmp(w1, "CAD") == 0 ||
-         strcmp(w1, "OTE1") == 0 || strcmp(w1, "OTE2") == 0) &&
-        r + 2 <= e && ((r[0] == '=' && r[1] == ':') || (r[0] == ':' && r[1] == '=')))
+     * the address, two bytes of opcode each, one for "R :=".
+     * CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name (probe ASP26): the registers
+     * that only take "=:", stored into an INTEGER data-element; two bytes of opcode each and
+     * the address, no message. On nd500x the program then stops with "illegal instruction"
+     * a few instructions in; whether a real ND-500 does is not known (BUGS.md A1). */
+    if (r + 2 <= e &&
+        ((a5_in_list(a5_special_from, sizeof a5_special_from / sizeof a5_special_from[0], w1) &&
+          ((r[0] == '=' && r[1] == ':') || (r[0] == ':' && r[1] == '='))) ||
+         (a5_in_list(a5_special_to_only,
+                     sizeof a5_special_to_only / sizeof a5_special_to_only[0], w1) &&
+          r[0] == '=' && r[1] == ':')))
     {
         const char *how = r[0] == '=' ? "=:" : ":=";
         a5_operand op[1];

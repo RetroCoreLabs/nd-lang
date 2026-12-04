@@ -757,7 +757,7 @@ measured", or the text of the back end):
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, and `HL LL ST1 THA CAD
-  OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
+  OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), and `CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name`, ASP26 (2026-12-04; the program then stops with "illegal instruction" on nd500x, not known on a real ND-500), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
   GENERAL OPERAND in the real compiler, ours refuses it by name); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
   `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
 - an operand that is a BYTES, a record or an array element (a place with an index is not built; measured

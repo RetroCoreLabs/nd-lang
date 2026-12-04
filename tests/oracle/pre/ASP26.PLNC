@@ -1,0 +1,20 @@
+MODULE assembly
+% the special registers that are only stored: =: name
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+$* CED =: n
+$* CES =: n
+$* CAS =: n
+$* PS =: n
+$* P =: n
+$* MTE1 =: n
+$* MTE2 =: n
+$* CTE1 =: n
+$* CTE2 =: n
+$* TEMM1 =: n
+$* TEMM2 =: n
+  OUTPUT(1,'A','after$')
+ENDROUTINE
+ENDMODULE

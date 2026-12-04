@@ -671,6 +671,11 @@ static const struct
      * (the rows above): the real listing of probe tests/oracle/pre ASP17 lines 9 to 29 */
     {"hl", ":=", 2, 'W'}, {"ll", ":=", 2, 'W'}, {"st1", ":=", 2, 'W'}, {"tha", ":=", 2, 'W'},
     {"cad", ":=", 2, 'W'}, {"ote1", ":=", 2, 'W'}, {"ote2", ":=", 2, 'W'},
+    /* "CED =: n" ... "TEMM2 =: n", the registers that only take =:: two bytes of opcode
+     * each, the real listing of probe tests/oracle/pre ASP26 lines 7 to 17 (LDI,2) */
+    {"ced", "=:", 2, 'D'}, {"ces", "=:", 2, 'D'}, {"cas", "=:", 2, 'D'}, {"ps", "=:", 2, 'D'},
+    {"p", "=:", 2, 'D'}, {"mte1", "=:", 2, 'D'}, {"mte2", "=:", 2, 'D'}, {"cte1", "=:", 2, 'D'},
+    {"cte2", "=:", 2, 'D'}, {"temm1", "=:", 2, 'D'}, {"temm2", "=:", 2, 'D'},
 };
 
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;
