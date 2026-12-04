@@ -1,0 +1,16 @@
+MODULE assembly
+% inline assembly: blanks inside a word
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+  INISTACK stack
+  5 =: n
+$* W 1 := n
+$* W1 : = n
+$* W1 = : m
+$* W1 := n
+$* W1 =: m
+$* W1 CO MP n
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

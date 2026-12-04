@@ -355,6 +355,20 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
         }
     }
     opn[on] = 0;
+    if (!on && size == 4 && r < e && (r[0] == ':' || r[0] == '='))
+    {
+        /* ": =" and "= :" with blanks between the two characters after a W register are
+         * OPERATION NOT RECOGNIZED on the real compiler (ASP32: "W1 : = n", "W1 = : m") */
+        const char *q = r + 1;
+        while (q < e && a1_is_blank(*q))
+        {
+            q++;
+        }
+        if (q > r + 1 && q < e && *q == (r[0] == ':' ? '=' : ':'))
+        {
+            return a5_message(p, t, PLANC_D_OPERATION_NOT_RECOGNIZED);
+        }
+    }
     if (!on)
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
