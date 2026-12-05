@@ -1,0 +1,80 @@
+# Screen library from ND's terminal tables: analysis
+
+The owner's request (2026-12-05): a screen library written in PLANC. It reads ND's own terminal
+table file `DDBTABLES-n:VTM` the way the real VTM does. One chat client source then builds for
+.snx, ND-100 and ND-500 with our planc, and keeps the VTM and PLANC-SCREEN routine names and
+parameters that the chat calls. Only TDV 2200 and VT100 matter. The C# chat client does not use it.
+
+This file holds what has been measured so far, and what is still to be found before any code.
+
+## The table file, as measured
+
+Measured on `(SYSTEM)DDBTABLES-E11:VTM` (30610 bytes) from the lane-2 COBOL500 pack. The same
+file is on the other lane-2 packs. Other versions seen: C11, D11 (28562 bytes), G06 (72186) and
+E07/E09 (floppy and run images).
+
+- **All offsets and lengths in the file count 16-bit words, not bytes.** Proof: type 6 starts
+  at word 0x32B (byte 0x656), and the next record starts at word 0x5FB (byte 0xBF6). The gap is
+  0x5A0 bytes = 720 words, which is the length the index gives.
+- **Words 0-5:** zero, then 0x0013 (19). 19 is the number of index entries.
+- **Bytes 0x0C-0x4B:** text sent when a type is missing:
+  "This terminal type is unknown" CR LF "Terminal type? ".
+- **From byte 0x4C:** the index, 16 bytes per entry, as four 32-bit big-endian words:
+  terminal type, record offset (words), record length (words), 0. The last entry is type 999.
+
+| type | record (word offset, length in words) | terminal (NDInsight `Developer/MON/Monitor Calls.md`) |
+|---|---|---|
+| 6 | 0x32B, 720 | DEC VT100, 80 columns |
+| 53 | 0x5FB, 744 | Tandberg TDV 2200/9 ND-NOTIS |
+| 80 | 0x8E3, 835 | Tandberg TDV 2200/9 ND-NET |
+| 83 | 0xC26, 733 | TDV 2200/9 V2 ND-NOTIS |
+| 90, 93 | 0xF03, 0x134F | TDV 2200/9S ND-NET, ND-NOTIS |
+| 100, 103 | 0x1763, 0x1B62 | TDV 2200/9S 25 lines, ND-NET, ND-NOTIS |
+
+The file also holds types 2, 3, 106, 110, 113, 121, 131, 132, 134, 135 and 999.
+
+## Inside one record (VT100, type 6): what can be seen, NOT yet decoded
+
+These are readings of the bytes. No field below is confirmed by the VTM code yet:
+
+- A header of about 20 words. Inside it, 0x18 0x50 could be 24 lines and 80 columns.
+- A 128-entry input table of words 0x80nn, one per received character.
+- A table of character replacements: 0x81 followed by an ASCII character, for national and
+  graphic characters the terminal does not have.
+- Output strings, each a count byte followed by the bytes:
+  - `03 1B 5B 4A` = ESC [ J;
+  - `04 1B 5B 31 4A` = ESC [ 1 J;
+  - `04 1B 5B 32 4A` = ESC [ 2 J;
+  - ESC [ K and its variants in the same way.
+- Escape-sequence templates with parameters: `8800 1B00 5B01 ...`.
+- A line-drawing table, `8E71` / `8E78` / ... (the VT100 special graphics characters q, x, ...).
+- The terminal's start-up string: ESC > ESC [ q ESC < ESC [ ? 3 l ESC = ESC ( B ESC ) 0.
+
+The record is a packed set of tables. Which field is where can only be learned from the code that
+reads it. Guessing from the bytes is not allowed (house rule: no guess without validation).
+
+## What has to be found next
+
+1. **The reader in the real VTM.** Find the routine that opens `DDBTABLES:VTM`, picks the
+   record and indexes into it. The routines are in the ND-500 link:
+   - INTERF.NRF (the screen routines);
+   - COBOL-85-LIB.NRF (the VT* routines);
+   - on the ND-100, VTMR:BRF.
+
+   Each record field is named by the routine that uses it: cursor position, clear, frame
+   characters, attributes, key decoding. NDInsight `Developer/Languages/Application/VTM-API-REFERENCE.md`
+   already names the units and the echo/break table at offsets 0..160B and 710B.
+2. **The exact routine list the chat calls**, with their parameters. These are the VTM routines
+   and the PLANC-SCREEN routines (BYTDIS, INTDIS, FRAME, FULLBAR, BLANKSCREEN, RESETSCREEN, ...)
+   in ndchat `src/planc` (CHAT, CHATUI, KEYPROB). Each one gets what the real routine sends on
+   a VT100 and a TDV 2200, measured on lane 2 with the real library. Those byte strings are the
+   goldens for our unit tests.
+3. **Design, then code.** The library is one PLANC source in nd-lang, built by our planc for all
+   three targets. It reads the record once per program, and keeps the routine names and
+   parameters of the real routines.
+
+## Where things are
+
+- Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.
+- Terminal type numbers: NDInsight `Developer/Languages/Application/PLANC-VTM-PROGRAMMING-GUIDE.md`
+  lines 242-248.
