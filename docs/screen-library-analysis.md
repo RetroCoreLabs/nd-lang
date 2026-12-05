@@ -97,6 +97,15 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   (all floating-point instructions). Written low byte first, it is real code, for example the
   routine at words 300B-346B and the read sequence at 361B-464B. The MON 50 and MON 74 call
   blocks are at 347B and 467B.
+- **Words 504B-701B of unit 68, first reading (2026-12-06, one pass, not yet checked against a
+  run):** a routine that fills a bit table, VTBBRKB, with one bit per character code: a loop sets
+  the bits from 40B (space) up to a limit, and then a byte list is walked. The list is read with
+  LBYT from T = the address held at 702B-704B (VTBBRKB, VTDDB) plus 6. Its first byte is a count,
+  then pairs of bytes (from, to), each pair clamped to 40B..176B. So VTDDB + 6 words looks like a
+  list of break-character ranges, which matches the "echo/break" name of this unit's records. Which
+  of the two references T really points at is still to be checked (the order of the words at
+  702B-707B against the LDT/LDX displacements). The open (300B-346B) and read (361B-464B) parts
+  are not read yet.
 - Next: read unit 68's code words (the LNF groups in the brfdump listing) with
   relocations applied. Then follow every routine that refers to VTDDB, and write down which word
   of the record each one uses.
