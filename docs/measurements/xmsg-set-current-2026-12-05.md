@@ -56,12 +56,16 @@ E N 161613 000000 000001 000000    XFREL M2
 F N 177777 000000 177765 000000    XFMST -1: XENDM
 ```
 
-MONXR gives M1 four bytes first, so XFMST of -1 (X the length) tells M1 from M2:
+MONXR gives M1 four bytes first, so XFMST of -1 (X the length) tells M1 from M2. In the first run
+the cell KLET was missing from the probe (MAC listed it as undefined, `KLET:U`, with 0 diagnostics),
+so case C wrote 4 bytes from another address (A came back 7); the run below is the second, with
+KLET in place (C: A 243B, the address of LET). Every other line was the same in both runs, and only
+the length is used.
 
 ```
 A N 000007 000000 000001 000000    XFOPN: P1
 B N 161610 000000 000001 000000    XFGET 20B: M1
-C N 000007 000004 000001 000000    XFWRI 4 bytes at 0 (into M1)
+C N 000243 000004 000001 000000    XFWRI 4 bytes at 0 (into M1)
 D N 000000 000000 000001 000004    XFMST -1: X 4 (M1)
 E N 161613 000000 000001 000000    XFGET 40B: M2
 F N 000000 000000 000001 000000    XFMST -1: X 0 (M2 current)

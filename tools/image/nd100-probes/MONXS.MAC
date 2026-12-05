@@ -1,0 +1,264 @@
+% MONXS - XMSG on lane 2: XFSND with XFROU alone (T 002014B, A 0, D 0, X the port), the form the
+% real CHAT:PROG sends its letter in, after XFSCM as CHAT:PROG makes it. The letter is CHAT:PROG's own
+% 36 bytes (MON-LOG of the sintranx run): XSLET (101B) to *CHAT, then SYSTEM and LOBBY|B02-1340;
+% nobody holds *CHAT on lane 2. Per case: the letter, " N" or " S", then A D T X after the call.
+% A: XFOPN (P1).  B: XFGET 310B (M1).  C: XFWRI the 44B bytes at 0.  D: XFSCM A=M1 D=P1 X=0.
+% E: XFSND T=002014B A=0 D=0 X=P1.  F: XFRCV A=P1.  G: XFRHD -1.  H: XFREA 44B bytes at 0 into BUF.
+% I: XFRCV A=P1 again.  J: XFMST -1.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     0
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K310
+        STA     VA
+        SAA     0
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     M1
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        SAA     44
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     M1
+        STA     VA
+        LDA     P1
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     SCM
+        JMP     PART2
+% SCM: XFSCM with VA VD VX as set
+SCM,    COPY    SL DA
+        STA     SCRET
+        SAA     10
+        STA     VT
+        JPL     DOIT
+        JMP I   SCRET
+SCRET,  0
+% MSTC: XFMST of -1 (the current message)
+MSTC,    COPY    SL DA
+        STA     MSRET
+        SAA     11
+        STA     VT
+        SAA     -1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        JMP I   MSRET
+MSRET,  0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+M1,     0
+M2,     0
+K1111,  1111
+K3333,  3333
+KLET,   LET
+KBUF,   BUF
+K310,   310
+K2014,  002014
+
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+PART2,  LDA     K2014
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     0
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        SAA     15
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     4
+        STA     VT
+        SAA     -1
+        STA     VA
+        SAA     0
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KBUF
+        STA     VA
+        SAA     44
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     15
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        JPL     MSTC
+        MON     0
+KSCM,   SCM
+FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+LET,    075501
+        000010
+        177405
+        025103
+        044101
+        052000
+        000406
+        051531
+        051524
+        042515
+        000016
+        046117
+        041102
+        054574
+        041060
+        031055
+        030463
+        032060
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

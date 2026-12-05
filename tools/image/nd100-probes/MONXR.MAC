@@ -84,6 +84,7 @@ M1,     0
 M2,     0
 K1111,  1111
 K3333,  3333
+KLET,   LET
 
 % one case: call, print
 DOIT,   COPY    SL DA
