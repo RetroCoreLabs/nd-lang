@@ -1,0 +1,357 @@
+% MONXJ - ND-100 probe: MON 200B XMSG, XFCLS (T=13B) of a port that has held messages, as
+% NOTIS-DS-NO-D04 gives it at its ninth XMSG call (sintranx MON-LOG call 29: T=13B A=1 D=072114B
+% X=063170B, after it sent its letter to XROUT, received the answer and released it), and the
+% close of all ports (A=-1: all but permanent ones, A=-2: all; Communication Guide ND-60.134.2
+% 4.3.1.2). Built from MONXH (same letter, send and receive). Per case: the case letter, " N" (P+1)
+% or " S" (skip), then A D T X after the call. Every XFCLS here has D=072114B X=063170B.
+% A: XFOPN (P1).  B C D: XFGET 2000B, XFWRI the letter, XFSND to XROUT from P1.
+% E: XFRCV with XFWAK on P1 (the answer).  F: XFREL of it.
+% G: XFCLS P1 (NOTIS-DS call 29).  H: XFCLS P1 again.
+% I: XFOPN (P2).  J K L: the letter to XROUT from P2.  M: XFCLS P2 with the answer queued.
+% N: XFOPN (P3).  O: XFRCV (T=15B) on P3, D=1777B X=1.  P Q R: the letter from P3.
+% S: XFRCV with XFWAK on P3 (the answer, kept).  T: XFCLS P3 with the answer as current message.
+% U: XFRHD A=-1 D=1 X=2 after that close.
+% V W: XFOPN twice (P4, P5).  X: XFCLS A=-1.  Y: XFCLS P4.
+% Z: XFOPN (P6).  [: XFCLS A=-2.  \: XFCLS P6.  ]: XFCLS A=-1 with no port open.  ^: XFDCT.
+START,  JMP I   KMAIN
+KMAIN,  MAIN
+% OPN: XFOPN, A D X 0; gives the port in A
+OPN,    COPY    SL DA
+        STA     ORT
+        SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        JMP I   ORT
+% LETR: XFGET 2000B, XFWRI the letter, XFSND (XFSEC XFROU XFRRO) to XROUT from the port in A
+LETR,   STA     LP
+        COPY    SL DA
+        STA     LRT
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        LDA     K132
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     K132
+        STA     VD
+        LDA     LP
+        STA     VX
+        JPL     DOIT
+        JMP I   LRT
+% RCV: XFRCV with XFWAK on the port in A, D=1777B X=1; keeps the D it gives in GD
+RCV,    STA     VA
+        LDA     KWAK
+        JMP     RCVC
+% RCV0: XFRCV with no option on the port in A, D=1777B X=1
+RCV0,   STA     VA
+        SAA     15
+RCVC,   STA     VT
+        COPY    SL DA
+        STA     RRT
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        LDA     RD
+        STA     GD
+        JMP I   RRT
+% REL: XFREL of GD
+REL,    COPY    SL DA
+        STA     ERT
+        SAA     3
+        STA     VT
+        LDA     GD
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        JMP I   ERT
+% CLS: XFCLS of the port in A, D=072114B X=063170B
+CLS,    STA     VA
+        COPY    SL DA
+        STA     CRT
+        SAA     13
+        STA     VT
+        LDA     K72114
+        STA     VD
+        LDA     K63170
+        STA     VX
+        JPL     DOIT
+        JMP I   CRT
+% HDM: XFRHD A=-1 D=1 X=2
+HDM,    COPY    SL DA
+        STA     HRT
+        SAA     4
+        STA     VT
+        SAA     -1
+        STA     VA
+        SAA     1
+        STA     VD
+        SAA     2
+        STA     VX
+        JPL     DOIT
+        JMP I   HRT
+% XDCT: XFDCT
+XDCT,   COPY    SL DA
+        STA     HRT
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        JMP I   HRT
+ORT,    0
+LRT,    0
+RRT,    0
+ERT,    0
+CRT,    0
+HRT,    0
+LP,     0
+GD,     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+KLET,   LET
+K132,   132
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+K72114, 072114
+K63170, 063170
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+% MAIN: the cases, in order
+MAIN,   JPL I   KOPN
+        STA     P1
+        LDA     P1
+        JPL I   KLETR
+        LDA     P1
+        JPL I   KRCV
+        JPL I   KREL
+        LDA     P1
+        JPL I   KCLS
+        LDA     P1
+        JPL I   KCLS
+        JPL I   KOPN
+        STA     P2
+        LDA     P2
+        JPL I   KLETR
+        LDA     P2
+        JPL I   KCLS
+        JPL I   KOPN
+        STA     P3
+        LDA     P3
+        JPL I   KRCV0
+        LDA     P3
+        JPL I   KLETR
+        LDA     P3
+        JPL I   KRCV
+        LDA     P3
+        JPL I   KCLS
+        JPL I   KHDM
+        JPL I   KOPN
+        STA     P4
+        JPL I   KOPN
+        STA     P5
+        SAA     -1
+        JPL I   KCLS
+        LDA     P4
+        JPL I   KCLS
+        JPL I   KOPN
+        STA     P6
+        SAA     -2
+        JPL I   KCLS
+        LDA     P6
+        JPL I   KCLS
+        SAA     -1
+        JPL I   KCLS
+        JPL I   KXDCT
+        MON     0
+KOPN,   OPN
+KLETR,  LETR
+KRCV,   RCV
+KRCV0,  RCV0
+KREL,   REL
+KCLS,   CLS
+KHDM,   HDM
+KXDCT,  XDCT
+P1,     0
+P2,     0
+P3,     0
+P4,     0
+P5,     0
+P6,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 45 words of NOTIS-DS-NO-D04's letter (sintranx MON-LOG call 24)
+LET,    000101
+        000126
+        177406
+        025125
+        042530
+        050115
+        004002
+        001430
+        173410
+        007400
+        000144
+        000000
+        023337
+        173070
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        000003
+        052523
+        042522
+        047101
+        046505
+        040525
+        052110
+        047522
+        044532
+        046101
+        047107
+        052501
+        043505
+        172400
+        172000
+        171400
+% RBUF: 96 bytes the XFREA of case G reads into
+RBUF,   '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+        '000000000000000000000000'
+)FILL
