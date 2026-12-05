@@ -104,8 +104,14 @@ nd100_root = $root
 EOF
 
 # The commands, carriage return after each, as typed at the terminal.
-printf 'RUN-PROGRAM ASSEMBLER-500\rASSEMBLE %s,"%s","%s"\rEXIT\rEXIT\r' "$name" "$name" "$name" \
-    > "$root/typed"
+# ASM500_CODE=1 types LIST GENERATED-CODE first: the listing then has the bytes of every
+# instruction, in octal (NDInsight ASSEMBLER-500-GUIDE.md section 4).
+listcode=""
+if [ "${ASM500_CODE:-0}" = "1" ]; then
+    listcode='LIST GENERATED-CODE\r'
+fi
+printf "RUN-PROGRAM ASSEMBLER-500\\r${listcode}ASSEMBLE %s,\"%s\",\"%s\"\\rEXIT\\rEXIT\\r" \
+    "$name" "$name" "$name" > "$root/typed"
 
 (
     cd "$root" || exit 1
