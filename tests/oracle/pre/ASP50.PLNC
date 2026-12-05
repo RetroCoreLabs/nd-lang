@@ -1,0 +1,23 @@
+MODULE assembly
+% the 1987 words in a routine that is never called: PLCCN NCPLC WHOLE RHOLE, and forms of MHOLE SSMOV
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb, cc
+ROUTINE VOID, VOID : never
+$* W PLCCN aa,bb,cc
+$* W NCPLC aa,bb,cc
+$* BY WHOLE aa,bb,cc
+$* BY RHOLE aa,bb,cc
+$* W PLCCN aa,bb
+$* BY WHOLE aa,bb
+$* MHOLE aa
+$* BY MHOLE aa,bb,cc
+$* W MHOLE aa,bb,cc
+$* BY SSMOV aa,bb,cc
+$* W SSMOV aa,bb,cc
+$* SSMOV aa,bb
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

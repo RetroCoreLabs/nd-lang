@@ -1032,3 +1032,34 @@ These come up in the same entries but the entries do not call them faults:
   index is loaded only at the store (`NIN6`). Into a component of a record of the module the number is stored through X:
   `COPY SD DA ; LDX * r ; STA ,X 1` (`NINF`). **Ours:** the same objects and output (`input_int`,
   `src/be-nd100/emit100_input.inc`).
+
+## The 1987 instruction words in `$*` (ND-500, ASP50 and ASP51, 2026-12-05)
+
+- **Real:** PLANC-500 G takes `W PLCCN`, `W NCPLC`, `BY WHOLE`, `BY RHOLE`, `BY MHOLE` and `BY SSMOV`, each with
+  **three** data-element operands, and writes the codes FFFD, FFFE, FE9D, FE9E, FE9F and FE77 (the real object of
+  `tests/oracle/pre/ASP51`; the routine is never called). With two operands, `W PLCCN aa,bb` and `BY WHOLE aa,bb`
+  are MISSING OPERAND(S); `MHOLE aa`, `W MHOLE`, `W SSMOV`, `SSMOV aa,bb` and `MHOLE`, `SSMOV` alone are
+  OPERATION NOT RECOGNIZED (`ASP50`).
+- **The manual (ND-05.009.4):** W PLCCN FFFDH (15.15), W NCPLC FFFEH (15.16), BY RHOLE FE9EH (16.26.1) and BY
+  WHOLE FE9DH (16.26.2) are '87 extensions with **two** operands. FE9FH is `TOSSP := <operand>`, "special load of
+  TOS" (16.30), one operand; the name MHOLE is not in the manual. FE77H, `SSMOV`, is "reserved for future use" in
+  the code table. The manual describes no third operand for any of them and no operation for SSMOV.
+- **The real ND-500 Assembler 2.15** (January 1982) knows none of them (`docs/measurements/asm500-unknown-words-2026-12-05.md`).
+- **What runs them:** nd500x and RetroCore's ND-500 CPU decode PLCCN only, with two operands (their own comment
+  notes the three of PLANC-500); NCPLC, WHOLE, RHOLE, FE9F and FE77 are not decoded by either (2026-12-05).
+- **The compiler's own table** (decoded from `PLANC-500-G00.DOM` in NDInsight `SINTRAN/ND500-APPS/PLANC-500-G00`,
+  offset 334B5H, each entry name, flags word, code): `WHOLE 06C0 FE9D`, `RHOLE 06C0 FE9E`, `MHOLE 06C0 FE9F` - one
+  family with one flags word, so one operand shape; then `PLCCN 00C0 FFFD`, `NCPLC 00C0 FFFE`. `SSMOV 0180 FE77` sits
+  with `BMOVE 0180 FD20 FE78 FE79 FE7A FE7B`. The name TOSSP is not in the compiler (its stack words are `TOS :=` FDBD
+  and `TOS =:` FDC9).
+- **FE9F, two meanings:** the manual's TOSSP (one operand) against the compiler's MHOLE, the third NUCLEUS hole
+  operation. MHOLE is a NUCLEUS name in NDInsight's ND-5000 references (with SEND, RECVE, GETINF), and the NUCLEUS
+  move call has three functions: read, write, insert. ND-5000 microcode B30 (supporting evidence only, not proof for
+  the ND-500) has WHOLE's entry going to a routine `MHOLE` with a three-way table `MHOLE_READ`, `MHOLE_WRIT`,
+  `MHOLE_INSE`, and a separate "load TOS special" entry `LOATSP`; its link from the code FE9F to the TOS routine was
+  made by matching names with the manual, not from the machine. Inference, medium confidence: the code was given out
+  twice - the compiler knows a design with three hole instructions, the 1987 manual gives FE9F to TOSSP.
+- **Not known:** what a real ND-500 does with FE9F; what the third operand of the hole words and of PLCCN and NCPLC
+  is (perhaps the NUCLEUS function code or a length - a guess); what FE77 does. What would settle it: the only real
+  ND-500 control store (`CONT-STORE-10611.DATA`: does FE9F reach a hole or a TOS routine), an older ND-500 manual or
+  the NUCLEUS programmer's manual, or a real ND program that uses FE9F.

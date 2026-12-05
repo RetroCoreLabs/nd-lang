@@ -88,5 +88,8 @@ The source goes in as `planc500-oracle.sh` puts it: CR LF line ends, 7-bit, flag
 
 Needs `ASSEMBLER500_PROG` (the program file, version 2.15; not in this repository and not in the
 archive, which has 2.13), `ND100X`, `NDPARITY` and `script`; without one it prints NOT RUN and exits 2.
+With `ASM500_CODE=1` it types `LIST GENERATED-CODE` before `ASSEMBLE`, so the listing also holds the
+bytes of every instruction, in octal.
+Measured with it: the words the assembler does not know, `docs/measurements/asm500-unknown-words-2026-12-05.md`.
 Checked 2026-12-05 with the HELLO example of NDInsight `Developer/ND500/ASSEMBLER-500-GUIDE.md`: its
 object, linked with `ndlink`, prints `HELLO FROM THE ND-500 ASSEMBLER` on nd500x.

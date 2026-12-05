@@ -745,8 +745,10 @@ measured", or the text of the back end):
   ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,
   REAL8, ASP02 to ASP05; all in MATCH and `e2e_nd500`, the real object and the same output; the opcodes
   from nd500-as, `src/be-nd500/jumps.c` loop_forms. `LOOP` of H, BY, F and D built 2026-12-04,
-  ASP27 (two bytes of opcode each, as W). The long jump back of an F or D loop and of `LOOP` built 2026-12-04, ASP28 (F LOOPI, D LOOPD, W LOOP, F LOOP over 24 statements); not built: other operands of the loops
-  ); `IF ST GO` and `IF -ST GO` (the real compiler
+  ASP27 (two bytes of opcode each, as W). The long jump back of an F or D loop and of `LOOP` built 2026-12-04, ASP28 (F LOOPI, D LOOPD, W LOOP, F LOOP over 24 statements). Built 2026-12-04/05: `W LOOPI` and `W LOOPD` with a
+  number as the limit or a W register as the counter, ASP38; a BYTES alone as counter or limit, ASP42; a data-element
+  of another size or type in a loop of any letter (INTEGER, REAL, REAL8, INTEGER2, INTEGER1, BOOLEAN), ASP43 to
+  ASP47. Not built: other letters with a register as the limit or a number as the counter (not measured)); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
@@ -758,16 +760,21 @@ measured", or the text of the back end):
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, and `HL LL ST1 THA CAD
   OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), and `CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name`, ASP26 (2026-12-04; the program then stops with "illegal instruction" on nd500x, not known on a real ND-500), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
-  GENERAL OPERAND in the real compiler, ours refuses it by name); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
+  GENERAL OPERAND in the real compiler, built 2026-12-04, ASP31); built 2026-12-04: `LL := 5`, `LL =: W1`,
+  `LL := W1`, `TOS =: 3`, ASP34; a W register or a number from -32 to 31 with every special register, ASP35, ASP36;
+  a number of any size, ASP37; the real ND-500 Assembler 2.15 does not know WHOLE PLCCN NCPLC MHOLE SSMOV either
+  (`docs/measurements/asm500-unknown-words-2026-12-05.md`; the 1987 words: P33); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
   `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
-- an operand that is a BYTES, a record or an array element (a place with an index is not built; measured
-  2026-11-29, ASP09: `W1 := a(2)` is SYNTAX ERROR IN GENERAL OPERAND, `BY1 := t` with t a BYTES and `BY1 =: n`
-  compile; ours refuses both); a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours
+- an operand that is a record (not measured). An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
+  is SYNTAX ERROR IN GENERAL OPERAND, as on the real compiler, built 2026-12-04, ASP09, ASP29. A BYTES alone is
+  built 2026-12-04: of the module, its address, ASP30, ASP39; local, the place in the frame of its first byte for
+  any lowest index, ASP39, ASP40; after an F or D register, ASP41; in a loop, ASP42; a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours
   refuses it by name); (`%` comments are built: ASC01, ASC02, real-compiler-faults.md 2.44);
   quotes; a register inside a number expression (`W1+1` is BAD OPERAND, `1+W1` ILLEGAL EXPRESSION);
   a name together with an operator and a mistake in one operand, or declared and undeclared names together (the
-  order of the messages is not measured); a blank inside a word where the real compiler takes it (`W 1 := n`, `IFKGO`,
-  `real-compiler-faults.md` 1.48); the order of two mistakes in ONE instruction is measured only for the count
+  order of the messages is not measured); a blank inside a word where the real compiler takes it (`IFKGO`, `real-compiler-faults.md` 1.48; built:
+  `W 1 := n` is W1, ASP33; `F 1`, `D 2`, `BY 1`, `H 1` are the register, ASP48, ASP49; `W1 : = n`, `W1 = : m`,
+  `L L`, `H L` are OPERATION NOT RECOGNIZED, ASP32, ASP48); the order of two mistakes in ONE instruction is measured only for the count
   and the operands (`W STZ zz,m`);
 - a `$*` at the very end of the source with nothing behind it (not measured);
 - the host, part of it: since 2026-11-29 the host carries out the instructions the ND-500 back end writes
@@ -5442,8 +5449,9 @@ Seen again 2026-12-05 in a full `tools/run-gates.sh` run (ctest `-j3`): domains_
 `FAILED  PKR11: nd500-as failed on .../work-domains/PKR11.PKR11.s` (913 of 914). Right after, the
 same `PKR11.PKR11.s` assembled by hand (exit 0), and the next full gate run gave 914 of 914. The
 nd500-as binary had not changed (built 2026-11-30). Again the message was not kept: the domain
-test prints only the line above. Next step: make the byte and domain tests print what nd500-as
-wrote to its error output when it fails, so the next failure names its cause.
+test printed only the line above. Since 2026-12-05 `domains_nd500`, `bytes_nd500` and
+`lengths_nd500` print nd500-as's exit status and what it wrote when it fails (commits 89eb6521 and
+8f584f00), so the next failure names its cause. Still open: the cause itself.
 
 ## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (FIXED 2026-11-30)
 
@@ -6011,6 +6019,30 @@ A pause cleared `run_flag`; the run loop took that for the program's end. `nd500
 `nd500_run_machine_start` reset its CPU with no trap store bound, so the reset cleared `g_trap_state` - of every program
 that uses the default store - and two starts on two threads raced (ThreadSanitizer, `run_many_starts`, one run of several). It binds the
 CPU's own store around the reset now. nd500x, with ndmonlib 3d7c4d9; check "a machine start leaves the thread's other trap store alone" failed first.
+
+## P33 - nd500x and RetroCore's ND-500 CPU: five of the six 1987 words PLANC-500 G writes are not decoded, PLCCN has two operands where the compiler writes three (OPEN, 2026-12-05)
+
+PLANC-500 G compiles `W PLCCN`, `W NCPLC`, `BY WHOLE`, `BY RHOLE`, `BY MHOLE` and `BY SSMOV` in `$*`, each with three
+data-element operands, to the codes FFFD, FFFE, FE9D, FE9E, FE9F and FE77 (real object of `tests/oracle/pre/ASP51`;
+forms and messages `ASP50`; `real-compiler-faults.md`, "The 1987 instruction words"). Owner 2026-12-05: all five are
+to be built in nd-lang, and the CPU emulators must know what to do with them.
+
+What the emulators have (read 2026-12-05, nd500x 89604e0, RetroCore 88a8a860a):
+- **PLCCN (FFFD):** decoded in both, with TWO operands (`nd500x src/cpu/instructions/SYSTEM/Plccn.c`, RetroCore
+  `Emulated.HW/ND/CPU/ND500/Instructions/SYSTEM/Plccn.cs`); a third operand gives an illegal operand trap. Both
+  files already note that the PLANC-500 assembler writes three.
+- **NCPLC (FFFE), WHOLE (FE9D), RHOLE (FE9E), FE9F, FE77:** decoded by neither.
+- RetroCore's `Svers.cs` says in its comment that SVERS is 0xFFFE; its table and the manual say FFFB (16.35). The
+  comment is wrong; FFFE is NCPLC.
+
+What the manual gives (ND-05.009.4): PLCCN 15.15 and NCPLC 15.16 (the descriptor conversions, operation and status
+bits), RHOLE 16.26.1 and WHOLE 16.26.2 (moves between a string and a NUCLEUS hole, traps PV, IOV and descriptor
+range), all with two operands; FE9F is TOSSP (16.30, one operand, a stack overflow check); FE77 SSMOV is "reserved
+for future use" with no operation.
+
+Not known, and needed before an emulator can run them as the machine does: what the third operand is, what FE9F does
+with three operands, and what FE77 does. These belong to the emulator owner (nd500x, then RetroCore with its variant
+tests); nd-lang does not change the emulators.
 
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
