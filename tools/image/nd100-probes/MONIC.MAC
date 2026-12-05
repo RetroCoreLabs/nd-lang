@@ -1,0 +1,228 @@
+% MONIC - ND-100 probe: MON 336B IOMTY, which registers make function 301B answer A 354B.
+% Follows MONIA and MONIB (sintranx BUGS S48): S3-CONFIG-E01's call (list length word 1, D=1
+% T=113B X=3) gave P+1 A 354B in MONIA, while MONIB gave the skip return with the SCSI answer for
+% length 1 with D=1 T=113B X=4, D=1 T=0 X=0 and D=0 T=113B X=0, and 354B only for length 0.
+% Same program as MONIB, other table. Per case: function, list length word, D, T, X, device:
+%  K: 301B len 1 D=1 T=113B X=3 device 2210B
+%  L: 301B len 1 D=1 T=0 X=3 device 2210B
+%  M: 301B len 1 D=0 T=113B X=3 device 2210B
+%  N: 301B len 4 D=1 T=113B X=3 device 2210B
+%  O: 301B len 1 D=2 T=0 X=3 device 2210B
+%  P: 301B len 1 D=1 T=0 X=2 device 2210B
+%  Q: 301B len 1 D=1 T=0 X=5 device 2210B
+%  R: 301B len 1 D=1 T=0 X=1 device 2210B
+%  S: 301B len 1 D=3 T=0 X=3 device 2210B
+%  T: 301B len 1 D=0 T=0 X=3 device 2210B
+START,  LDA     KTAB
+        STA     PT
+        SAA     113
+        STA     CI
+LOOP,   LDX     PT
+        LDA     ,X 0
+        JAZ     DONE
+        STA     VF
+        LDA     ,X 1
+        STA     VS
+        LDA     ,X 2
+        STA     VD
+        LDA     ,X 3
+        STA     VT
+        LDA     ,X 5
+        STA     ARR
+        LDA     ,X 4
+        STA     VX
+        SAA     0
+        STA     ARR1
+        SAA     5
+        STA     ARR2
+        LDA     K44
+        STA     ARR3
+        LDA     CI
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     KLST
+        MON     336
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STT     RT
+        STX     RX
+        COPY    SD DT
+        STT     RD
+        STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        JPL I   KSPC
+        LDA     ARR
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR2
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR3
+        JPL I   KPOCT
+        JPL I   KNL
+        MIN     CI
+        LDA     PT
+        AAA     6
+        STA     PT
+        JMP     LOOP
+DONE,   MON     0
+K44,    44
+KTAB,   TAB
+KLST,   PLIST
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+PT,     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VD,     0
+VT,     0
+VX,     0
+% the list: addresses of the function code, the array length and the array
+PLIST,  VF
+        VS
+        ARR
+VF,     0
+VS,     0
+ARR,    0
+ARR1,   0
+ARR2,   0
+ARR3,   0
+        0
+        0
+        0
+        0
+TAB,    301
+        1
+        1
+        113
+        3
+        2210
+        301
+        1
+        1
+        0
+        3
+        2210
+        301
+        1
+        0
+        113
+        3
+        2210
+        301
+        4
+        1
+        113
+        3
+        2210
+        301
+        1
+        2
+        0
+        3
+        2210
+        301
+        1
+        1
+        0
+        2
+        2210
+        301
+        1
+        1
+        0
+        5
+        2210
+        301
+        1
+        1
+        0
+        1
+        2210
+        301
+        1
+        3
+        0
+        3
+        2210
+        301
+        1
+        0
+        0
+        3
+        2210
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,123 @@
+% MONIE - ND-100 probe: MON 343B CONFG (configuration), as S3-CONFIG-E01 calls it after its MON 336
+% (sintranx BUGS S48, MON-LOG call 16 at P=043426: A=004462B, the list of the addresses of the
+% function 2, the index 1, the subindex 0 and the value; D=0 T=0 X=004470B). Entry and exit from
+% the NPL source RP-P2-CONFG.NPL (MNCFG): A a parameter list FUNCTION, PARAMETER INDEX, PARAMETER
+% SUBINDEX, VALUE (in/out); skip return OK, else A the error code. Functions 1-6: read save area,
+% read active value, write save area, read generated value, available units, special.
+% This probe never writes: for the functions 1, 2, 4 and 5 and the indexes 0-77B (subindex 0) it
+% prints one line: function, index (octal), " N" (P+1) or " S" (skip), A after the call, the value
+% word after the call (set to 123456B before each call). Run as user SYSTEM.
+START,  SAA     1
+        STA     VF
+FLOOP,  SAA     0
+        STA     VI
+ILOOP,  LDA     K1234
+        STA     VV
+        SAA     0
+        STA     VS
+        LDA     VF
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     VI
+        JPL I   KPOCT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        LDX     KLST
+        LDA     KLST
+        MON     343
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     VV
+        JPL I   KPOCT
+        JPL I   KNL
+        MIN     VI
+        LDA     VI
+        SUB     K100
+        JAN     ILOOP
+        MIN     VF
+        LDA     VF
+        SUB     K3
+        JAZ     SKIP3
+        LDA     VF
+        SUB     K6
+        JAN     FLOOP
+        MON     0
+SKIP3,  MIN     VF
+        JMP     FLOOP
+K1234,  123456
+K100,   100
+K3,     3
+K6,     6
+KLST,   PLIST
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+RA,     0
+PLIST,  VF
+        VI
+        VS
+        VV
+VF,     0
+VI,     0
+VS,     0
+VV,     0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,233 @@
+% MONIA - ND-100 probe: MON 336B IOMTY (TerminalFunction), the call S3-CONFIG-E01 makes at
+% P=000653 (sintranx BUGS S48, MON-LOG call 5): A = the address of a list of three addresses
+% (function code, array length, parameter array); before the call A=004440B D=1 T=113B X=3,
+% the list holds 004421B 004422B 004434B, the function code is 301B, the length 1 and the array
+% 002210B 0 5 44B (read from the program's dump). After the call S3-CONFIG compares A with 201B
+% and, when not equal, copies the four array words back.
+% Per case: the case number, " N" (P+1) or " S" (skip), then A D T X after the call, then the
+% four array words after the call.
+% 1: S3-CONFIG's call: function 301B, length 1, array 2210B 0 5 44B, D=1 T=113B X=3.
+% 2: as 1 with length 4.
+% 3: function 303B, length 4, array 2210B 0 5 44B.
+% 4: function 301B, length 4, device 2211B.
+% 5: function 3 (character conversion mode of device 0), length 2, array 1 7777B 7777B 7777B.
+% 6: function 77B (not defined in the manual), length 4.
+% 7: as 1 with A D T X all 0 except A (the list): does the call read T or X?
+% Run 2026-12-05: cases 1-3 printed the case number 0 and cases 1-4 gave 354B, which MONIC K and
+% N contradict with the same registers; the fault in this probe was not found. Use MONIB-MONID.
+START,  JMP     MAIN
+KDOIT,  DOIT
+KDOIZ,  DOIZ
+KASCZ,  ASCZ
+MAIN,   SAA     1
+        STA     CI
+        LDA     K301
+        STA     VF
+        SAA     1
+        STA     VS
+        JPL I   KASCZ
+        JPL I   KDOIT
+        SAA     2
+        STA     CI
+        JPL I   KASCZ
+        SAA     4
+        STA     VS
+        JPL I   KDOIT
+        SAA     3
+        STA     CI
+        JPL I   KASCZ
+        LDA     K303
+        STA     VF
+        JPL I   KDOIT
+        SAA     4
+        STA     CI
+        JPL I   KASCZ
+        LDA     K301
+        STA     VF
+        LDA     K2211
+        STA     ARR
+        JPL I   KDOIT
+        SAA     5
+        STA     CI
+        SAA     3
+        STA     VF
+        SAA     2
+        STA     VS
+        SAA     1
+        STA     ARR
+        LDA     K7777
+        STA     ARR1
+        STA     ARR2
+        STA     ARR3
+        JPL I   KDOIT
+        SAA     6
+        STA     CI
+        JPL I   KASCZ
+        LDA     K77
+        STA     VF
+        SAA     4
+        STA     VS
+        JPL I   KDOIT
+        SAA     7
+        STA     CI
+        JPL I   KASCZ
+        LDA     K301
+        STA     VF
+        SAA     1
+        STA     VS
+        JPL I   KDOIZ
+        MON     0
+% ASCZ: the array as S3-CONFIG has it: 2210B 0 5 44B
+ASCZ,   LDA     K2210
+        STA     ARR
+        SAA     0
+        STA     ARR1
+        SAA     5
+        STA     ARR2
+        LDA     K44
+        STA     ARR3
+        EXIT
+% one case: D=1 T=113B X=3 as S3-CONFIG, A = the list; call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     1
+        COPY    SA DD
+        LDT     K113
+        SAX     3
+        LDA     KLST
+        MON     336
+        JMP     NRM
+        JMP     SKPR
+% the same call with D T X 0
+DOIZ,   COPY    SL DA
+        STA     ORET
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        COPY    SA DX
+        LDA     KLST
+        MON     336
+        JMP     NRM
+SKPR,   STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STT     RT
+        STX     RX
+        COPY    SD DT
+        STT     RD
+        STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        JPL I   KSPC
+        LDA     ARR
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR2
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     ARR3
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+K113,   113
+K301,   301
+K303,   303
+K77,    77
+K44,    44
+K2210,  2210
+K2211,  2211
+K7777,  7777
+KLST,   PLIST
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+ORET,   0
+% the list: addresses of the function code, the array length and the array
+PLIST,  VF
+        VS
+        ARR
+VF,     0
+VS,     0
+ARR,    0
+ARR1,   0
+ARR2,   0
+ARR3,   0
+        0
+        0
+        0
+        0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
