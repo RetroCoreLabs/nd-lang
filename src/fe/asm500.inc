@@ -788,15 +788,19 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
     r = a5_skip(s + n1, e);
-    if (n1 == 1 && w1[0] == 'W' && r > s + n1 && r < e && *r >= '1' && *r <= '4' &&
+    if (((n1 == 1 && (w1[0] == 'W' || w1[0] == 'F' || w1[0] == 'D' || w1[0] == 'H')) ||
+         (n1 == 2 && w1[0] == 'B' && w1[1] == 'Y')) &&
+        r > s + n1 && r < e && *r >= '1' && *r <= '4' &&
         (r + 1 == e || !(a1_is_alpha(r[1]) || a1_is_digit(r[1]))))
     {
-        /* "W 1 := n": blanks between W and the number of the register; PLANC-500 G takes it
-         * as W1, the same object (probe ASP33: "W 1 := n", "W 1 + n", "W 1 =: m"). Blanks
-         * inside the name of another register are not measured. */
-        w1[1] = *r;
-        w1[2] = 0;
-        n1 = 2;
+        /* "W 1 := n": blanks between the letter and the number of the register; PLANC-500 G
+         * takes it as W1, the same object (probe ASP33: "W 1 := n", "W 1 + n", "W 1 =: m";
+         * probe ASP49: "F 1 := x", "D 2 := y", "BY 1 := n", "H 1 := n"). A blank inside the
+         * name of a special register is OPERATION NOT RECOGNIZED (probe ASP48: "L L := n",
+         * "H L := n"). */
+        w1[n1] = *r;
+        w1[n1 + 1] = 0;
+        n1++;
         r = a5_skip(r + 1, e);
     }
 

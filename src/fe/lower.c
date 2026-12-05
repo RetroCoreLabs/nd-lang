@@ -10327,8 +10327,18 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
              * taken in a loop of any letter, and a BOOLEAN too (probe ASP47:
              * "BY LOOPI f,m,t1"). */
             int int_in_loop = strstr(ins->text, " loop") != NULL;
+            /* a BY register with an INTEGER1, an H register with an INTEGER2: PLANC-500 G
+             * gives no message and writes its address (probe ASP49: "BY 1 := q" for an
+             * INTEGER1 q, "H 1 := h" for an INTEGER2 h). With an INTEGER both were measured
+             * before (ASP09: "BY1 =: n"). Other sizes with other registers are not measured. */
+            int small_reg = !o[j]->real && ins->text[1] != '\0' &&
+                            ((o[j]->size == 1 && ins->text[0] == 'b' && ins->text[1] == 'y' &&
+                              ins->text[2] >= '1' && ins->text[2] <= '4') ||
+                             (o[j]->size == 2 && ins->text[0] == 'h' && ins->text[1] >= '1' &&
+                              ins->text[1] <= '4'));
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                (o[j]->size != want && !int_in_loop) || (o[j]->is_bool && !int_in_loop) ||
+                (o[j]->size != want && !int_in_loop && !small_reg) ||
+                (o[j]->is_bool && !int_in_loop) ||
                 (o[j]->real != want_real && !int_in_loop))
             {
                 refuse(lw, ins->kids[j],

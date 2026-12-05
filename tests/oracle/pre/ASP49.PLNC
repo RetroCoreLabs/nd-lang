@@ -1,0 +1,22 @@
+MODULE assembly
+% blanks between the letter and the number of an F, D, BY and H register
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+INTEGER2 : h
+INTEGER1 : q
+REAL : x, x2
+REAL8 : y, y2
+PROGRAM : main
+  INISTACK stack
+  5 =: n ; 1.5 =: x ; 2.5 =: y ; 7 =: h ; 9 =: q
+$* F 1 := x
+$* F 1 =: x2
+$* D 2 := y
+$* D 2 =: y2
+$* BY 1 := q
+$* BY 1 =: m
+$* H 1 := h
+$* H 1 =: n
+  OUTPUT(1,'F8.2',x2) ; OUTPUT(1,'F8.2',y2) ; OUTPUT(1,'I4',m) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
