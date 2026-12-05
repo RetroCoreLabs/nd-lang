@@ -91,7 +91,13 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   So the reader is unit 68, words about 347B-710B. VTDDB is the most likely name of the area that
   holds the terminal's record. NOT VALIDATED: that needs the code read. Unit 73 (VTI4DDB) is only
   a 2-word entry, a data cell.
-- Next: disassemble unit 68's code words (the LNF groups in the brfdump listing) with
+- **How to disassemble it (measured):** take unit 68's words from the `brfdump` listing (LNF
+  groups at their word positions, a zero at each REF), and write them **low byte first**:
+  `nd100-dis` reads a raw file little-endian. Written high byte first, the output is nonsense
+  (all floating-point instructions). Written low byte first, it is real code, for example the
+  routine at words 300B-346B and the read sequence at 361B-464B. The MON 50 and MON 74 call
+  blocks are at 347B and 467B.
+- Next: read unit 68's code words (the LNF groups in the brfdump listing) with
   relocations applied. Then follow every routine that refers to VTDDB, and write down which word
   of the record each one uses.
 
