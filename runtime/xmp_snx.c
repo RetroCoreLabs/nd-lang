@@ -73,7 +73,7 @@ enum
     OPN_IDENT = 7, /* b.48H: the message                                             */
     OPN_ZERO = 8,  /* a cell holding 0 (the real code writes 0 into the inner frame) */
     OPN_LEN = 9,   /* a cell holding 2, the bytes XMPFREA reads of the answer        */
-    OPN_63 = 10,   /* a cell holding 63, "the current message"                       */
+    OPN_CURRENT = 10, /* a cell holding -1: XFREL of -1 releases the current message       */
     OPN_TYPE = 11, /* b.30H: XMPFRCV's message type                                  */
     OPN_X1 = 12,   /* b.44H: an XMPFRCV output                                       */
     OPN_X2 = 13,   /* b.40H: an XMPFRCV output                                       */
@@ -427,7 +427,8 @@ static void opn_release(void)
  *   XMPFGET(own flags, length, message); XMPFWRI(own flags, 0, the letter, 0, length, out);
  *   XMPROUT(own flags, 63, port) - 63: no XFSCM, the message XMPFGET made is the current one.
  *   own flags + 2**15; XMPFRCV(own flags, port, type, x, message, x); XMPFREA(own flags, 0,
- *   the letter, 0, 2, out); XMPFREL(own flags, 63).
+ *   the letter, 0, 2, out); XMPFREL(own flags, -1) - measured: the real XMP-500-B02 reads -1
+ *   from that cell (XECHO.DOM MON-LOG, sintranx 37b8803, 2026-12-05); -1 = the current message.
  *   On a failure of any step after XMPFOPN: XMPFCLS(own flags, port) (and XMPFREL of the
  *   message after XMPFWRI, XMPROUT, XMPFRCV and XMPFREA), and that step's result.
  *   The answer: a type other than 2, or byte 0 other than 'S' (53H): XMPFCLS and the result
@@ -443,7 +444,7 @@ void planc_p_XMPOPNM(uint32_t pb)
     planc_st4(own(OPN_FLAGS), planc_ld4(cell(pb, 0)) & BIT_KEEP);
     planc_st4(own(OPN_ZERO), 0u);
     planc_st4(own(OPN_LEN), 2u);
-    planc_st4(own(OPN_63), XF_DIRECT);
+    planc_st4(own(OPN_CURRENT), 0xFFFFFFFFu); /* -1, as the real XMP-500-B02 reads it */
 
     ops[0] = own(OPN_PORT);
     r = xets(xcall(MON_XMSG, XFOPN, own(OPN_FLAGS), 1, ops));
@@ -530,7 +531,7 @@ void planc_p_XMPOPNM(uint32_t pb)
         return;
     }
 
-    ops[0] = own(OPN_63);
+    ops[0] = own(OPN_CURRENT);
     r = xets(xcall(MON_XMSG, XFREL, own(OPN_FLAGS), 1, ops));
     if (r)
     {
