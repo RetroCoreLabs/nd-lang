@@ -1,0 +1,21 @@
+MODULE assembly
+% an INTEGER in a D loop, a REAL in an H and a W loop
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+REAL : x
+REAL8 : y
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0 =: s ; 3 =: m ; 0.0 =: y
+t1 : s + 1 =: s
+$* D LOOPI y,m,t1
+  0 =: n ; 0.0 =: x
+t2 : s + 10 =: s
+$* H LOOPI n,x,t2
+  0 =: n
+t3 : s + 100 =: s
+$* W LOOPI x,m,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

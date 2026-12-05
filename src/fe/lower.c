@@ -10319,13 +10319,11 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
              * writes its address; the loop reads it as its own letter, from its first byte
              * (probe ASP42: "BY LOOPI cnt,m,t1" with m = 4 runs the body once; probe ASP43:
              * "H LOOPI n,m,t1" and "BY LOOPI n,m,t2" with INTEGERs as counter and limit,
-             * "F LOOPI x,m,t3" with an INTEGER as the limit). Other sizes in loops of
-             * other letters (D, an INTEGER2 or a REAL in an H loop, ...) are not measured. */
-            int int_in_loop = o[j]->size == 4 && !o[j]->real &&
-                              strstr(ins->text, " loop") != NULL &&
-                              (strncmp(ins->text, "by ", 3) == 0 ||
-                               strncmp(ins->text, "h ", 2) == 0 ||
-                               strncmp(ins->text, "f ", 2) == 0);
+             * "F LOOPI x,m,t3" with an INTEGER as the limit; probe ASP44: "D LOOPI y,m,t1"
+             * with an INTEGER as the limit, a REAL in "H LOOPI n,x,t2" and "W LOOPI x,m,t3").
+             * So a four-byte INTEGER or REAL is taken in a loop of any letter. A REAL8 outside
+             * a D loop, or an INTEGER of another size, is not measured. */
+            int int_in_loop = o[j]->size == 4 && strstr(ins->text, " loop") != NULL;
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
                 (o[j]->size != want && !int_in_loop) || o[j]->is_bool ||
                 (o[j]->real != want_real && !int_in_loop))
