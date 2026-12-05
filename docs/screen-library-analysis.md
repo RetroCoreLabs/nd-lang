@@ -73,6 +73,28 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
    three targets. It reads the record once per program, and keeps the routine names and
    parameters of the real routines.
 
+## The reader: where to look (found 2026-12-05, not yet read)
+
+- The ND-100 VTM routine library is `(SYSTEM)VTMR:BRF` (28052 bytes, 1998-08-24) on the
+  BIGDISK0-K-100 pack of the nd100x repository. It is the vendor file VTM-R-D:BRF.
+- The file name the library opens is in it as text: `DDBTABLES-D     :VTM` at byte 0x609A, next to
+  the message " FILE DOES NO[T ...]". So the opening code is in this library, near the end.
+- The library has 78 units. nd-lang's `brfdump` (src/brf) lists them with their byte positions.
+  Byte 0x609A lies in **unit 68** (bytes 0x5095-0x60D6). That unit defines VTINIT (at word 710B)
+  and the echo/break records (VTIECHN .. VT4BRKN, words 0-200B). Its references, by word position:
+  - **347B-354B:** VTDDBSE, **MON50**, VTXDDB, VTTERMI. MON 50 is OPEN; this is the open of the
+    table file.
+  - **467B-503B:** VTDDBSE, **MON74**, VTIDDB, **MN144**, VTI4DDB, VTIA4DD, 5MOVE, 5ERET,
+    VTSETUI. MON 74 is RFILE (read from a file); this is the read of the index and the record.
+  - **702B-706B:** VTBBRKB, **VTDDB**, VTEXTRO, VTEXRGL.
+
+  So the reader is unit 68, words about 347B-710B. VTDDB is the most likely name of the area that
+  holds the terminal's record. NOT VALIDATED: that needs the code read. Unit 73 (VTI4DDB) is only
+  a 2-word entry, a data cell.
+- Next: disassemble unit 68's code words (the LNF groups in the brfdump listing) with
+  relocations applied. Then follow every routine that refers to VTDDB, and write down which word
+  of the record each one uses.
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.
