@@ -1,0 +1,133 @@
+MODULE mG513C
+% MON 513B and 512B with the buffer functions XFWRI (7) and XFREA (6), made as direct monitor calls
+% as the real XMP-500-B02 makes them (XMPFWRI: 512B, XMPFREA: 513B, four parameters: the function,
+% the byte count, the buffer, the displacement in the message; ndchat src/docs/XMP-ROUTINE-CALLS.md).
+% xmb and xma take six INTEGER READ WRITE parameters, xmb4 and xma4 four; linked with
+% DEFINE-ENTRY XMB 37000000513B P, XMA ...512B, XMB4 ...513B, XMA4 ...512B (LANE2_LINK_PRE).
+% The buffer parameter is an element of wb (written from) or rb (read into), so its address is
+% the address of that element. wb holds 'ABCDEFGHIJKLMNOP' (41H to 50H); rb is preset to 5AH
+% bytes before each read. Per case: the case, N or R (the error exit), ERRCODE, the function
+% value, p2 to p6 (p5, p6 only with six), then for a read the four rb words from the element
+% passed (all octal).
+% 1 XFOPN.  2 XFGET of 200 bytes.  3 XFSCM of it (A the message, D the port).
+% 4 XFWRI 4 par, 8 bytes from wb(0) at 0.  5 XFWRI 6 par, 4 bytes from wb(2) at 8.
+% 6 XFREA 6 par, 12 bytes at 0 into rb(0).  7 XFREA 4 par, 4 bytes at 4 into rb(0).
+% 8 XFREA 6 par, 3 bytes at 1 into rb(0).  9 XFREA 6 par, 20 bytes at 0 into rb(0).
+% 10 XFWRI 6 par, 8 bytes from wb(0) at 196.  11 XFREA 6 par, 8 bytes at 196 into rb(0).
+% 12 XFWRI 6 par, 8 bytes from wb(0) at 200.  13 XFREA 6 par, 0 bytes at 0 into rb(0).
+% 14 XFWRI 6 par, 2049 bytes (4001B) from wb(0) at 0.  15 XFREA 6 par, 16 bytes at 0 into rb(0)
+% after 14.  16 XFMST (11B) of the message.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb, xma)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xmb4, xma4)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : wb(0:7), rb(0:7)
+INTEGER : mr, mec, port, msg
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : oct(v)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+ENDROUTINE
+% n: 4 or 6 parameters; door 512 or 513; f the function; a p2; w 1: the buffer is wb(i), 2: rb(i),
+% 0: p3 is c; d p4
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER,
+        INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, door, f, a, w, i, c, d)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv, j
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  c =: p3
+  d =: p4
+  333 =: p5
+  444 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  IF w = 2 THEN
+    FOR j IN 0:7 DO
+      1515870810 =: rb(j)
+    ENDFOR
+  ENDIF
+  OUTPUT(1,'I3',k)
+  IF n = 4 THEN
+    IF w = 1 THEN
+      IF door = 513 THEN xmb4(p1, p2, wb(i), p4) =: fv ELSE xma4(p1, p2, wb(i), p4) =: fv ENDIF
+    ELSIF w = 2 THEN
+      IF door = 513 THEN xmb4(p1, p2, rb(i), p4) =: fv ELSE xma4(p1, p2, rb(i), p4) =: fv ENDIF
+    ELSE
+      IF door = 513 THEN xmb4(p1, p2, p3, p4) =: fv ELSE xma4(p1, p2, p3, p4) =: fv ENDIF
+    ENDIF
+  ELSE
+    IF w = 1 THEN
+      IF door = 513 THEN xmb(p1, p2, wb(i), p4, p5, p6) =: fv ELSE xma(p1, p2, wb(i), p4, p5, p6) =: fv ENDIF
+    ELSIF w = 2 THEN
+      IF door = 513 THEN xmb(p1, p2, rb(i), p4, p5, p6) =: fv ELSE xma(p1, p2, rb(i), p4, p5, p6) =: fv ENDIF
+    ELSE
+      IF door = 513 THEN xmb(p1, p2, p3, p4, p5, p6) =: fv ELSE xma(p1, p2, p3, p4, p5, p6) =: fv ENDIF
+    ENDIF
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  oct(mec)
+  oct(fv)
+  oct(p2)
+  IF w = 0 THEN
+    oct(p3)
+  ENDIF
+  oct(p4)
+  IF n = 6 THEN
+    oct(p5)
+    oct(p6)
+  ENDIF
+  IF w = 2 THEN
+    OUTPUT(1,'A2',' :')
+    FOR j IN i:i+3 DO
+      oct(rb(j))
+    ENDFOR
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+  p2 =: port
+  p3 =: msg
+ENDROUTINE
+PROGRAM : main
+INTEGER : p1st, m1st
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+1094861636 =: wb(0)
+1162233672 =: wb(1)
+1229605708 =: wb(2)
+1296977744 =: wb(3)
+0 =: wb(4)
+0 =: wb(5)
+0 =: wb(6)
+0 =: wb(7)
+t(1, 6, 513, 10, 0, 0, 0, 0, 0)
+port =: p1st
+t(2, 6, 513, 2, 200, 0, 0, 0, 0)
+msg =: m1st
+t(3, 6, 513, 8, m1st, 0, 0, p1st, 0)
+t(4, 4, 512, 7, 8, 1, 0, 0, 0)
+t(5, 6, 512, 7, 4, 1, 2, 0, 8)
+t(6, 6, 513, 6, 12, 2, 0, 0, 0)
+t(7, 4, 513, 6, 4, 2, 0, 0, 4)
+t(8, 6, 513, 6, 3, 2, 0, 0, 1)
+t(9, 6, 513, 6, 20, 2, 0, 0, 0)
+t(10, 6, 512, 7, 8, 1, 0, 0, 196)
+t(11, 6, 513, 6, 8, 2, 0, 0, 196)
+t(12, 6, 512, 7, 8, 1, 0, 0, 200)
+t(13, 6, 513, 6, 0, 2, 0, 0, 0)
+t(14, 6, 512, 7, 2049, 1, 0, 0, 0)
+t(15, 6, 513, 6, 16, 2, 0, 0, 0)
+t(16, 6, 513, 9, m1st, 0, 0, 0, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
