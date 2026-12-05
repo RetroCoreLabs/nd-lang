@@ -148,6 +148,15 @@ void planc_outbt(uint32_t device, uint32_t byte)
     {
         return;
     }
+#if defined(PLANC_SNX)
+    /* A .snx program's terminal is an ND terminal in sintranx, the same one an ND-100 or
+     * ND-500 program writes to, so every byte goes as the library sends it: '$' is CR LF,
+     * as in the runs of the same program as :PROG and :DOM. Dropping the CR (the host rule
+     * below) made the ND terminal start each line in the column the last one ended in
+     * (chat codec test CHATTS in sintranx, 2026-12-05). */
+    put(c);
+    return;
+#endif
     if (pending_cr)
     {
         pending_cr = 0;

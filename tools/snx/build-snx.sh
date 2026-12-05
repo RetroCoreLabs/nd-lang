@@ -75,6 +75,23 @@ else
     "$planc" --emit c "$@" "$src" -o "$work/prog.c"
 fi
 
+# SNX_WITH (environment, optional): the other PLANC sources of the program, separated by blanks -
+# modules compiled on their own and linked with the main one, as a .MODE file LOADs them (the chat
+# client is CHAT with CHATARR and CHATLIB). Each is compiled with the same planc options and
+# --no-main: the program starts at the main source's PROGRAM, as the ND linkers start at the
+# first unit loaded (CHATVT loads the server CHATSV, a program too).
+with_objects=()
+k=0
+for w in ${SNX_WITH:-}; do
+    k=$((k + 1))
+    if [ "$mode" = g ]; then
+        (cd "$(dirname "$w")" && "$planc_abs" --emit c --no-main -g "$@" "$(basename "$w")" -o "$work/with$k.c")
+    else
+        "$planc" --emit c --no-main "$@" "$w" -o "$work/with$k.c"
+    fi
+    with_objects+=("$work/with$k.o")
+done
+
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
 # SNX_OBJ_DIR (environment, optional): a folder that keeps the runtime's objects between
@@ -95,8 +112,12 @@ for s in $sources; do
 done
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
     $opt $maps -DPLANC_SNX $real_flag -I"$runtime" -c "$work/prog.c" -o "$work/prog.o"
+for o in "${with_objects[@]}"; do
+    "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
+        $opt $maps -DPLANC_SNX $real_flag -I"$runtime" -c "${o%.o}.c" -o "$o"
+done
 "$WASI_SDK/bin/clang" --target=wasm32-wasi --sysroot="$WASI_SDK/share/wasi-sysroot" \
-    -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${objects[@]}"
+    -nostartfiles -Wl,--no-entry -o "$out" "$work/prog.o" "${with_objects[@]}" "${objects[@]}"
 # The sintranx sections snx.version and snx.name, right after the header (owner 2026-12-04).
 # The compiler version is the nd-lang commit the build came from ("-dirty" with local changes).
 # A caller that builds many programs sets SNX_COMPILER once (tests/snx/gate.sh does).

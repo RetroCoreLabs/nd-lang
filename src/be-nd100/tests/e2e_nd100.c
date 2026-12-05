@@ -220,6 +220,8 @@ static const char *const must[] = {
      * WRITE parameter and a value into a record component (R8N14); ** of a parameter and an
      * element of an array parameter with an index worked out (R8N15) */
     "R8N13", "R8N14", "R8N15",
+    /* - , ABS and ** of an element and of a component (R8N16) */
+    "R8N16",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

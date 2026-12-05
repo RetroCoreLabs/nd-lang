@@ -1,0 +1,32 @@
+MODULE r8n16
+% REAL8 on the ND-100: - , ABS and ** of an element and of a component
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt : p
+REAL8 ARRAY : w(0:3)
+REAL8 : d
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+2 =: i
+1.5 =: w(i)
+2.25 =: p.x
+-w(i) =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ABS d =: w(1)
+-w(1) =: d
+ABS w(1) =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+-p.x =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ABS p.x =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+w(i) ** 2 =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+p.x ** i =: d
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

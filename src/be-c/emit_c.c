@@ -602,6 +602,15 @@ static txt place_addr(cg *g, const ir_expr *p, prep pr)
 
 #include "packed.inc"
 
+/* c_emit_set_no_main (emit_c.h): 1 when this unit is loaded after the program's first unit and
+ * its PROGRAM gets no main(). */
+static int c_no_main;
+
+void c_emit_set_no_main(int no_main)
+{
+    c_no_main = no_main;
+}
+
 /* ---- conditions --------------------------------------------------------------------- */
 
 static ir_cmp opposite(ir_cmp c)
@@ -3985,7 +3994,7 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
             emit_routine(g, rt);
         }
     }
-    if (main_routine)
+    if (main_routine && !c_no_main)
     {
         g->module = main_module;
         out(g, "\nint main(void)\n{\n    planc_start();\n    %s(0u);\n    return 0;\n}\n",

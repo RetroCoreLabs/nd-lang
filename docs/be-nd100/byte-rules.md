@@ -389,9 +389,10 @@ instruction that put the OLDEST thing on the list.
 | PJ121 666 | 123 | `STA` behind a `JAP` | counted with the skip that was taken away: 124 |
 | PJ120 666 | 123 | the instruction behind the label of a `JAP` | the same |
 | N100D 1102 | 121 | a skip, with a `JAP` 11 words before | the same: 122 |
+| R8N16 713 | 122 | `SKP DA EQL` and the `BSET` behind it | a skip and an instruction that is no jump: a pair too |
 
 Rule: in front of every instruction, if t >= 124 the list is written there with a jump round
-it; in front of a skip with its jump, and of a call with its error exit, the limit is 122.
+it; in front of a skip with its jump (or with the one instruction behind it, R8N16), and of a call with its error exit, the limit is 122.
 The distances are those of the code BEFORE a comparison with 0 was made one word (1.8) and
 before a jump's word was taken away (2.4). **Fits every list in 43 probes**; mechanism
 understood as far as: the real compiler decides while it counts addresses and shortens the

@@ -962,6 +962,13 @@ static int pool_group(const emitter *em, size_t i)
     {
         return 1;
     }
+    /* A skip and the one instruction behind it that is no jump are a pair too: "SKP DA EQL ;
+     * BSET BCM 170 DA" of -p.x (tests/oracle100 R8N16, real object 713) has the list in
+     * front of the SKP at t = 122 (oldest word used at 521). */
+    if (it->kind == IT_INSN && starts(it->op, "skp") && next->kind == IT_INSN)
+    {
+        return 1;
+    }
     if (it->kind == IT_INSN && pk_is_skip(it->op) && next->kind == IT_JUMP)
     {
         return 1; /* BSKP, the skip on one bit: emit100_packed.inc */

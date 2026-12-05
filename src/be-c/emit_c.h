@@ -69,4 +69,17 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
 char *c_emit_lines(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts,
                    const char *source_name, const char *c_name);
 
+/**
+ * @brief Whether the C text gets a main() for the unit's PROGRAM (planc --emit c --no-main).
+ *
+ * The ND linkers start the program at the PROGRAM of the FIRST unit loaded; a unit loaded
+ * after it that has a PROGRAM of its own is loaded as code only (the chat's CHATVT.MODE loads
+ * CHATVT, then the server CHATSV, which is a program too). A unit compiled with no_main set is
+ * that second kind: its PROGRAM routine is written as any routine and no main() is written,
+ * so it links beside the first one. Set before the c_emit call; 0 (the default) writes main().
+ *
+ * @param no_main  1: no main(); 0: main() for the PROGRAM, as before
+ */
+void c_emit_set_no_main(int no_main);
+
 #endif /* PLANC_BE_C_EMIT_C_H */

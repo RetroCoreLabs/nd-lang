@@ -343,7 +343,12 @@ static int r8_value_ok(const ir_expr *e)
         /* d ** k, d a data-element, k an INTEGER of 16 bits (R8N10 lines 12, 15) */
         /* of a local too: COPY SB DA ; AAA a in place of LDA (d) (R8N12 line 15) */
         /* of a parameter: LDA ,B x (R8N15 line 8) */
-        return (r8_is_place(e->a) || r8_is_ref(e->a)) && e->b != NULL && e->b->size == 2 &&
+        /* of a component, and of w(i) with i worked out (R8N16 lines 27, 29); of w(k) was
+         * not measured */
+        return (r8_is_place(e->a) || r8_is_ref(e->a) || r8_is_comp(e->a) ||
+                (r8_is_elem(e->a) && !r8_is_pelem(e->a) &&
+                 !is_const(index_16(e->a->b), &(int32_t){0}))) &&
+               e->b != NULL && e->b->size == 2 &&
                !e->b->real &&
                !has_store(e->b);
     case IRX_ITOR:
@@ -493,11 +498,33 @@ static void r8_value(emitter *em, const ir_expr *e)
         return;
     case IRX_POW:
         /* d ** k (R8N10 lines 12, 15): k in A (SAA 2; or nothing when A holds n), LDX ,B -176 ;
-         * STA ,X 6 - the value, not an address - then LDA (d) ; JPL I (5DXI ; JPL I (5ERET */
-        eval(em, e->b);
-        need_x(em);
-        insn(em, "sta ,x %d", X_PARAM);
-        r8_operand_addr(em, e->a, 0);
+         * STA ,X 6 - the value, not an address - then LDA (d) ; JPL I (5DXI ; JPL I (5ERET.
+         * Of a component p.x at word w: LDA (p) ; AAA w in place of LDA (d) (R8N16 line 29).
+         * Of w(i): the index first, i ; SHA 2 ; STA ,B t, then k to X+6, then LDA (w) ; ADD
+         * ,B t (R8N16 line 27) */
+        if (r8_is_elem(e->a) && !r8_is_pelem(e->a))
+        {
+            int t;
+            eval(em, index_16(e->a->b));
+            insn(em, "sha 2");
+            em->a_var = NULL;
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            eval(em, e->b);
+            need_x(em);
+            insn(em, "sta ,x %d", X_PARAM);
+            ref(em, "lda", address_of_x(em, e->a->a));
+            insn(em, "add ,b %d", t);
+            temp_put(em);
+            em->a_var = NULL;
+        }
+        else
+        {
+            eval(em, e->b);
+            need_x(em);
+            insn(em, "sta ,x %d", X_PARAM);
+            r8_operand_addr(em, e->a, 0);
+        }
         ref(em, "jpl i", library(em, "5DXI"));
         error_exit(em, e->handler);
         r8_forget(em);
@@ -579,6 +606,101 @@ static void r8_forget(emitter *em)
     em->a_var = NULL;
     em->t_var = NULL;
     em->f_var = NULL;
+}
+
+/* 1: v is -x or ABS x with x a REAL8 whose sign change was measured: a data-element (R8N10), a
+ * local (R8N12), a parameter (R8N13), an element of an array of the module, or a component
+ * of a record of the module (R8N16). */
+static int r8_negabs_ok(const ir_expr *v)
+{
+    return v != NULL && (v->kind == IRX_NEG || v->kind == IRX_ABS) &&
+           (r8_is_var(v->a) || r8_is_local(v->a) || r8_is_ref(v->a) ||
+            (r8_is_elem(v->a) && !r8_is_pelem(v->a)) || r8_is_comp(v->a));
+}
+
+/* -x or ABS x (r8_negabs_ok said yes) into four words s of the frame; returns s.
+ *   -d, ABS d (R8N10 lines 8, 10): LDX (d) ; LDD ,X 0, the sign turned (SKP DA EQL ; BSET BCM
+ *       170 DA) or cleared (BSET ZRO 170 DA), STD ,B s ; LDD ,X 2 ; STD ,B s+2. The sign is
+ *       left alone when word 0 is zero (a zero REAL8), as for the REAL (RF03 540).
+ *   of a local b (R8N12 line 11): LDD ,B b ; ... ; LDD ,B b+2 in place of LDX (d) ; LDD ,X 0
+ *       ; ... ; LDD ,X 2
+ *   of a parameter x (R8N13 lines 12, 14): LDX ,B x ; LDD ,X 0 ; ... ; LDD ,X 2
+ *   of w(i) (R8N16 line 17): i in A ; SHA 2 ; LDX (w) ; RADD SA DX ; LDD ,X 0 ; ... ; LDD ,X 2
+ *   of w(k) (R8N16 lines 20, 21): LDX (w) ; AAX 4k ; LDD ,X 0 ; ... ; LDD ,X 2
+ *   of p.x at word w (R8N16 lines 23, 25): the real compiler does the two differently.
+ *       -p.x is LDX (p) ; LDD ,X w ; ... ; LDD ,X w+2, ABS p.x is LDX (p) ; AAX w ; LDD ,X 0
+ *       ; ... ; LDD ,X 2 (docs/measurements/real8-nd100-2026-11-29.md section 8). */
+static int r8_negabs(emitter *em, const ir_expr *v)
+{
+    const ir_expr *x = v->a;
+    int vl = r8_is_local(x) ? frame_at(em, x->value) : 0;
+    int w0 = 0; /* the word of ,X that LDD reads first */
+    int32_t k = 0;
+    int t = slot_get(em, 4);
+    if (vl != 0)
+    {
+        insn(em, "ldd ,b %d", vl);
+    }
+    else
+    {
+        if (r8_is_ref(x))
+        {
+            insn(em, "ldx ,b %d", frame_at(em, x->a->value));
+        }
+        else if (r8_is_comp(x))
+        {
+            ref(em, "ldx", address_of_x(em, x));
+            if (v->kind == IRX_NEG)
+            {
+                w0 = (int)(x->value / 2);
+            }
+            else
+            {
+                insn(em, "aax %d", (int)(x->value / 2));
+            }
+        }
+        else if (r8_elem_const(x, &k))
+        {
+            ref(em, "ldx", address_of_x(em, x->a));
+            if (k != 0)
+            {
+                insn(em, "aax %d", (int)(4 * k));
+            }
+        }
+        else if (r8_is_elem(x))
+        {
+            eval(em, index_16(x->b));
+            insn(em, "sha 2");
+            ref(em, "ldx", address_of_x(em, x->a));
+            insn(em, "radd sa dx");
+        }
+        else
+        {
+            ref(em, "ldx", address_of_x(em, x));
+        }
+        insn(em, "ldd ,x %d", w0);
+    }
+    if (v->kind == IRX_NEG)
+    {
+        insn(em, "skp da eql");
+        insn(em, "bset bcm 120 da");
+    }
+    else
+    {
+        insn(em, "bset zro 120 da");
+    }
+    insn(em, "std ,b %d", t);
+    if (vl != 0)
+    {
+        insn(em, "ldd ,b %d", vl + 2);
+    }
+    else
+    {
+        insn(em, "ldd ,x %d", w0 + 2);
+    }
+    insn(em, "std ,b %d", t + 2);
+    em->a_var = NULL;
+    return t;
 }
 
 /* "v =: w(x)" (R8N07):
@@ -668,6 +790,24 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_copy_loop(em, NULL, t, NULL, t2);
         temp_put(em);
         temp_put(em);
+        return;
+    }
+    if (r8_negabs_ok(v) && is_k)
+    {
+        /* ABS d =: w(1) (R8N16 line 19): the value in four words s (r8_negabs), LDX (w) ; AAX
+         * 4k ; LDF ,B s ; STF ,X 0 ; LDA ,B s+3 ; STA ,X 3. Into w(i) was not measured. */
+        int t = r8_negabs(em, v);
+        ref(em, "ldx", address_of_x(em, p->a));
+        if (k != 0)
+        {
+            insn(em, "aax %d", (int)(4 * k));
+        }
+        insn(em, "ldf ,b %d", t);
+        insn(em, "stf ,x 0");
+        insn(em, "lda ,b %d", t + 3);
+        insn(em, "sta ,x 3");
+        slot_free(em, t);
+        r8_forget(em);
         return;
     }
     refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
@@ -817,51 +957,9 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_copy_loop(em, v, 0, p, 0);
         return;
     }
-    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) &&
-        (r8_is_var(v->a) || r8_is_local(v->a) || r8_is_ref(v->a)) && pl == 0)
+    if (r8_negabs_ok(v) && pl == 0)
     {
-        /* of a local b (R8N12 line 11): LDD ,B b ; ... ; LDD ,B b+2 in place of LDX (d) ;
-         * LDD ,X 0 ; ... ; LDD ,X 2 */
-        int vl = r8_is_local(v->a) ? frame_at(em, v->a->value) : 0;
-        /* -d =: e, ABS d =: e (R8N10 lines 8, 10): LDX (d) ; LDD ,X 0, the sign turned
-         * (SKP DA EQL ; BSET BCM 170 DA) or cleared (BSET ZRO 170 DA), STD ,B s ; LDD ,X 2 ;
-         * STD ,B s+2, then the four words of s into e as from a local. The sign is left alone
-         * when word 0 is zero (a zero REAL8), as for the REAL (RF03 540). */
-        int t = slot_get(em, 4);
-        if (vl != 0)
-        {
-            insn(em, "ldd ,b %d", vl);
-        }
-        else if (r8_is_ref(v->a))
-        {
-            /* of a parameter x (R8N13 lines 12, 14): LDX ,B x ; LDD ,X 0 ; ... ; LDD ,X 2 */
-            insn(em, "ldx ,b %d", frame_at(em, v->a->a->value));
-            insn(em, "ldd ,x 0");
-        }
-        else
-        {
-            ref(em, "ldx", address_of_x(em, v->a));
-            insn(em, "ldd ,x 0");
-        }
-        if (v->kind == IRX_NEG)
-        {
-            insn(em, "skp da eql");
-            insn(em, "bset bcm 120 da");
-        }
-        else
-        {
-            insn(em, "bset zro 120 da");
-        }
-        insn(em, "std ,b %d", t);
-        if (vl != 0)
-        {
-            insn(em, "ldd ,b %d", vl + 2);
-        }
-        else
-        {
-            insn(em, "ldd ,x 2");
-        }
-        insn(em, "std ,b %d", t + 2);
+        int t = r8_negabs(em, v);
         ref(em, "ldx", address_of_x(em, p));
         insn(em, "ldf ,b %d", t);
         insn(em, "stf ,x 0");

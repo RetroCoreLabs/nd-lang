@@ -1,7 +1,7 @@
 /*
  * planc.c - the planc program: the one program of the PLANC language.
  *
- *     planc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N] [-g]
+ *     planc [-I DIR]... [--target 100|500] [--emit c [--no-main]] [--max-illegal-characters N] [-g]
  *           SOURCE.PLNC -o OUT.s                  the compiler (this file)
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
@@ -304,6 +304,12 @@ static int parse_args(int argc, char **argv, cli_args *c)
         else if (strcmp(argv[a], "-g") == 0)
         {
             c->debug = 1;
+        }
+        else if (strcmp(argv[a], "--no-main") == 0)
+        {
+            /* --emit c only: the unit is loaded after the program's first one, and its
+             * PROGRAM gets no main() (src/be-c/emit_c.h, c_emit_set_no_main) */
+            c_emit_set_no_main(1);
         }
         else if (strcmp(argv[a], "--emit") == 0)
         {
