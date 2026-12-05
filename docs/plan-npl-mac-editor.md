@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** nothing is open that does not need the owner or another repository: see the items still open in each phase (phase 2 7c, 4b PLANC tasks, 4c the nd500x loader, 5 PLAN.md, 6 waits for a public nd-lang, 8, 9 rename and the rest of the WebAssembly work).
+**Next:** nothing is open that does not need the owner or another repository: see the items still open in each phase (phase 2 7c at the very end, 4c the NPL debug leftovers, 6 TSS takes the submodule, 8, 9 rename and the rest of the WebAssembly work).
 The handoff of 2026-10-31 is `docs/npl/handoff-2026-10-31.md` (the compiler); the one of 2026-10-18, `docs/npl/handoff-2026-10-18.md`, still covers the server, the extension and `mac`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
@@ -8,21 +8,21 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 `docs/npl/plan.md` sections 1 to 6, 8 and 9 and in `docs/npl/compiler-internals.md`; the facts behind phases 5 and 6 are in
 `docs/mac-c-move-plan.md`. Defects are the owner's, in `BUGS.md`; this file names them so the owner can enter them.
 
-## Where it stands (measured 2026-10-15)
+## Where it stands (each row dated)
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1475 equal, `OPEN` empty, 0 different (2026-10-31) | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 1475 equal, 0 open (2026-12-05) | `npl_unit_tests`, which compares every probe with the real compiler's golden text |
 | NPL listings (`NAME.list` beside the probes) | 516 checked, all equal (2026-10-31) | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | all 45 equal (U38 joined 2026-10-31). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | all 25 equal in text and console (J15 and J19 have an empty text on both sides), 2026-10-18 | `compj.sh` of the handoff (real texts from boots of their own) |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
-| `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
-| `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
-| NPL unit tests | 3048 checks, 0 failed (2026-10-31, also under the sanitizers) | `npl_unit_tests` |
-| `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
-| VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
-| `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
+| `cmake` in WSL, Debug | 67 of 67 ctest groups pass (2026-12-05, without `--nd100`) | `tools/run-gates.sh` |
+| `build.bat test` on Windows | 27 tests, none failed (2026-10-15, tree `3f60441`) | MinGW gcc 16.2, `-O3` |
+| NPL unit tests | 3051 checks, 0 failed (2026-12-05) | `npl_unit_tests` |
+| `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics, document symbols, definition, hover, completion, references, rename, semantic tokens (read in `src/npl_lsp/npl_lsp.c` on 2026-12-05) | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
+| VS Code extension `vscode-npl` | `retrocorelabs.nd-lang` 0.5.0 (`vscode-npl/package.json`): NPL, MAC and PLANC; its test counts are in the state table of `docs/TODO.md` | `vscode-npl/tests/run-tests.js` |
+| `mac` assembler (`src/mac`) | `mac_unit` 778 passed, 0 failed (2026-12-05) | `mac_unit_tests` |
 
 ## Phase 1: the NPL compiler is complete against the real compiler
 
@@ -85,8 +85,6 @@ Done 2026-10-18 (`vscode-npl` 0.2.0, `src/tasks.ts`, tested headless): the comma
 package, `nd100x` does not. The chain compile, assemble was run with the real programs on Windows and in WSL; `nd100x --boot=bpun --image=ex.bpun`
 (WSL) loads and runs the tape until it is stopped.
 
-- [ ] PLANC: "compile" for the three targets through `plancc`, "link" through `ndlink`, "run on nd500x". Another session is building PLANC
-      (owner 2026-10-15); the extension only calls the programs, and asks nothing of their code.
 - Gate: a probe `.npl` goes from source to a running `nd100x` with the three commands from the editor (the owner looks; nothing drives his
   editor). The commands were not run inside a VS Code here. On Windows `nd100x` has no debugger yet (phase 4c, phase 9 facts).
 
@@ -135,10 +133,8 @@ Windows and WSL therefore does not work, and VS Code Remote - WSL is the way on 
 - [ ] Source line per instruction in the VS Code Disassembly view (the branches above carry it in the response).
 - [ ] A load address for a bare NPL program (`mac` location before the NPL text, without breaking the `-n` keying by the first file): the program sits at 0.
 - [ ] NPL globals by symbol in a variables scope; NPL has no frames, so no locals.
-- [ ] A `nd500x` map loader (its repository), then a debug type for PLANC programs on `nd500x`: a line table from `plancc` (it knows the source line of
-      every instruction it writes) through `ndlink` into the map; locals need debug information no tool writes today, so they are a later item.
-- [ ] PLANC on `nd100x` under SINTRAN: the `:PROG` is loaded by the real BRF-LINKER at an address our tools do not choose; the map must be relocated
-      by the load address (readable from the linker's output). Last, after the two above.
+- PLANC on `nd500x` and on `nd100x` under SINTRAN is done (F5 in the extension; ctest `planc_dap_500`, `planc_dap_100`;
+  the ND-100 map at the BRF-LINKER's load address: `docs/be-nd100/design.md` 7b).
 - [ ] Ask the owner of libsymbols to read a drive letter in a row (cut at the last `:` before ` ->`), so Windows paths work; until then the paths are
       POSIX paths.
 - Gate: F5 on a probe `.npl` stops at the first NPL line in `nd100x`, steps by NPL line and by instruction, shows the registers (the owner looks; nothing
@@ -246,7 +242,7 @@ repository with the same extension; it stays or is archived, the owner's call.
       the publisher was already `retrocorelabs`. Add PLANC to it (next item).
 - [ ] Remove `vscode/` (the old separate PLANC extension). Its start code moved into `vscode-npl` on 2026-11-02 (`src/planc.ts`, extension
       0.5.0: `planc --lsp`, run on PC / ND-500 / ND-100 / all three, the three views beside the file, the settings window). Waits for the
-      owner to see 0.5.0 work (docs/TODO.md 1.1, 1.3).
+      owner to see 0.5.0 work (docs/TODO.md B1).
 - [ ] Step 1 settings and the task provider for `npl`, `mac`, `plancc`, `ndlink` with problem matchers for the modern message form.
 - [ ] Step 2 per-platform packages. Done for win32-x64 (2026-11-02, `scripts/package.js`): `npl`, `mac`, `planc`, `planc-run` and the PLANC
       runtime (`planc_rt.h`, `libplanc.a`) under `bin/` and `runtime/`. Not done: linux-x64 and darwin packages built on those platforms.

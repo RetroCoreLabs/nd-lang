@@ -8,12 +8,13 @@ ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id
 bottom, and inside a phase the items run top to bottom. A finished item is deleted here; its facts go to the files
 above or to `docs/`.
 
-## State (measured 2026-11-22 to 2026-11-24)
+## State (each row dated)
 
 | Gate | Result |
 |---|---|
+| `tools/run-gates.sh` | 67 of 67 on 2026-12-05, without `--nd100` (the counts of each gate are in `docs/PLAN.md`) |
 | `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-28 (tree e0519a9c, nd500x with the Table 13 exception) |
-| `planc_unit_tests` | 231 of 231 |
+| `planc_unit_tests` | 239 of 239 (2026-12-05) |
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
 | nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
 | `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
@@ -43,7 +44,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] C3 ND-500: the REAL leftovers (B3), the inline assembly forms still refused (D4), the real ND-500 Assembler as an oracle (D60). (The 5 objects
       that differed from the real PLANC-500 G are the real object since 2026-11-28: BUGS.md PD6, A3.)
 - [ ] C1 PC: `r ** n` where the result needs rounding (BUGS.md H21 item 2; stops by name); the programs in
-      `tests/tutorial/HOST-OPEN`, one at a time; the missing monitor calls and handlers (A14, A15, A17), the inline
+      `tests/tutorial/HOST-OPEN` (3 on 2026-12-05), one at a time; the missing monitor call handlers (A17; the refused list of H1 is empty since 2026-11-30), the inline
       assembly forms still refused on the host (BUGS.md A1), T1406 (A22); T1014 on the PC runs past its storage (H23).
 - [ ] C2 ND-100: REAL leftovers (B6; REAL8: what BUGS.md B3 lists as refused on the ND-100), the INPUT forms still refused (BUGS.md D46)
       and routines inside routines (E10).
@@ -96,7 +97,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       first; FLEX90 to FLEX92. B11 and the `$*` line outside a routine (A1) from the tutorial work.
 - [ ] D2 PLANC-500 G: CSX22, CSX25 to CSX29 (C2); the FIB probes after `ILLEGAL SYNTAX ":"` (C7); STD06 (C9).
 - [ ] D3 The front end on the real mechanism: K2, K3, K4, UNK05, C17; LEX77 (K2-1, the macro processor).
-- [ ] D4 The 13 tutorial message differences (C6), the special cases (C10), the ir.md checks (C12), the 197 doubtful rows (C13).
+- [ ] D4 The last tutorial message difference, T1212 (C6), the special cases (C10), the ir.md checks (C12), the 197 doubtful rows (C13).
 
 ## Phase 7 - Linker and tools
 

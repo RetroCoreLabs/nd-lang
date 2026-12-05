@@ -25,7 +25,7 @@
  * _POSIX_C_SOURCE 200809L before its first include (strict C99 hides them).
  * The Windows part (_spawnvp) is written from the C runtime documentation. It has been
  * parsed with stand-in headers only, never built with MinGW and never run; the tests run
- * in WSL / Linux (docs/handoff-2026-10-13.md).
+ * in WSL / Linux (docs/setup-new-machine.md).
  */
 #ifndef RUNCMD_H
 #define RUNCMD_H

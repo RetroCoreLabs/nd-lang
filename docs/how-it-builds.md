@@ -320,3 +320,21 @@ The current number of each gate is in `docs/PLAN.md`.
 | `nd500x`, `nd100x`, `ndtool` | the emulator and tool repositories |
 | `ndmonlib` | its own repository, here as a submodule under `external/` |
 | PLANC-500 G, PLANC-100 F, ND Linker, BRF-LINKER, PLANC-LIB, PLANC-1BANK, the Monitor Call Package, the XMSG library, SINTRAN III | Norsk Data, run under the emulators |
+
+## 8. The first design decisions (2026-10-11) and how they stand
+
+Taken when the project started; kept here because the code is built on them.
+
+| Question | Decision then | Today |
+|---|---|---|
+| Language of the compiler | C | the same |
+| What decides what is right | the PLANC manuals; the real compilers only as oracles | replaced on 2026-10-13 by "copy the real compiler": ours does what the real compiler does, proved by a probe, and the difference with the manual is written down (`docs/real-compiler-faults.md`) |
+| How much of the real compiler to read | `PLANC-LIB.NRF` in full, the code generator of PLANC-500 G where needed, PLANC-100 as a second sample; not the whole front end | the ND-500 back end was read from the real compiler (`src/be-nd500/regs.inc`); since 2026-10-15 the front end is being moved onto the real compiler's routines too (`docs/PLAN.md` phase K) |
+| Front end | one C library used by the compiler, the linter and the language server | the same (`src/fe`, library `plancfe`) |
+| Intermediate form | the contract between front end and back ends: two-exit calls, checked arithmetic as an option, array descriptors, the PLANC stack, layout facts per target | the same (`docs/ir.md`; section 6 is how PLANC errors are modelled) |
+| Back ends, in order | ND-500 assembly text, then C for the host, then ND-100 assembly text; LLVM IR text for the host later; MC68000 kept possible in the intermediate form, not built (no PLANC-MC compiler on disk to compare with) | the three are built; LLVM and MC68000 are not |
+| Objects for the ND machines | assembly text through `nd500-as` / `nd100-as`, never binary written by the compiler | the same |
+| Linker | a new `ndlink` in this repository; first `:DOM` for the ND-500, compared byte for byte with the real ND Linker B01; later BRF in and `:PROG` out | `:DOM` is built; the ND-100 BRF reader and a `:PROG` writer are not (`docs/PLAN.md` F7); the real BRF-LINKER makes the `:PROG` |
+| NRF writer | inside `ndlink`, so the real ND Linker can link our objects as a second oracle | built: `ndlink --emit-nrf` (gates `emitnrf_bytes_nd500`, `realnrf_nd500`) |
+| Monitor calls | one implementation for every target: ndmonlib (submodule under `external/`), reached from native programs through `runtime/planc_mon_ndmon.c`; all PLANC data of a native program lies in one byte array in ND-500 order, so the handlers do not depend on the host's byte order or word size; a call is right when real SINTRAN (lane 2) gives the same answer | the same (`docs/host/ndmonlib-review.md`) |
+| Windows tool chain | MinGW GCC (w64devkit) with CMake and Ninja, as nd500x | the same (`build.bat`) |

@@ -78,6 +78,18 @@ It builds the tree, sets the variables above to their usual places (a variable t
 gate and names each one that was NOT RUN. Exit status 0: all ran and passed. 1: one failed. 2: all that ran
 passed, but one was NOT RUN (`e2e_nd100` without `--nd100` counts). 3: the build failed.
 
+Traps that cost hours before (2026-10-21):
+
+- Start the gate only after the commit it is meant to test has gone through, and let it end: a run stopped
+  halfway says nothing.
+- A reused build folder once gave three false failures (a stale `planc` that wrote none of the NRF marks). Use a
+  fresh build folder for a gate that matters.
+- Gate programs run in their own empty roots (`tests/common/tmproot.h`). A new probe that reads or writes a
+  file must create it itself.
+- Before a probe run, check with `ls` that the probe name is free: two probes were once overwritten and had to be
+  taken back from git. Delete stray trace files a probe run leaves in the repository root (a 46 MB `1.compile`
+  appeared once).
+
 ## 5. Where to read next
 
 `PLAN.md` (what is outstanding), `BUGS.md` (named defects), `real-compiler-faults.md` (odd things the real

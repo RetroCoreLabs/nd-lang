@@ -9,8 +9,8 @@
 #             both need nd100x and a pack image).
 #
 # The gates need files that are not in the repository (docs/repo-hygiene.md). Each variable
-# below has a default that fits the usual machine (docs/handoff-2026-10-13.md, "Gate
-# variables"); a variable that is already set is kept. A gate whose file is missing is
+# below has a default that fits the usual machine (docs/setup-new-machine.md section 3, the
+# table of gate variables); a variable that is already set is kept. A gate whose file is missing is
 # reported as NOT RUN with the variable that is missing - never as passed.
 #
 # Exit status: 0 when every gate that ran passed and none was skipped, 1 when one failed,

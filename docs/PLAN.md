@@ -1,9 +1,10 @@
 # nd-lang - plan
 
-**Next:** the order is in `docs/TODO.md` (2026-11-23: finish and hand over the debugger, part A; then the editor, part B; then the back-end gaps a real program meets, part C). The front-end fidelity work (phase K, phase C) comes after those.
+**Next:** `docs/TODO.md` phase 3 C3: the ND-500 inline assembly forms still refused (D4), the real ND-500 Assembler as an oracle (D60), then the REAL leftovers (B3); phase 2 waits on the owner.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
-in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
+in `BUGS.md` by number. The first plans (2026-10-11 to 2026-10-14) are in the git history; their design decisions
+are in `docs/how-it-builds.md` section 8.
 
 **HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, Q19, Q20) until the owner
 says he is involved.
@@ -15,25 +16,26 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-21, Debug build, tree `15d32479`, 28 of 28 ctest groups with `tools/run-gates.sh --nd100`; `e2e_nd100` runs on an nd100x with the 32-place shift fix, which is NOT committed in nd100x, BUGS.md D45)
+## Where it stands (measured 2026-12-05, Debug build, 67 of 67 ctest groups with `tools/run-gates.sh` without `--nd100`, numbers read from that run's ctest log; rows with another date were not run that day)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 216 of 216 (measured 2026-10-21) |
-| `bytes_nd500` (ND-500 object = the real one) | 848 of 848 probes (measured 2026-11-28 after PD6 and SQ25; 843 of 848 before) |
-| `domains_nd500` (whole `:DOM` = the real one) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01; BUGS.md A2) |
-| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01) |
-| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
-| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (measured 2026-10-20) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 734 of 734 (measured 2026-10-21 after D5, 724 before) |
-| `tutorial_nd500` | 163 of 212; none open by name (`tests/tutorial/OPEN` is empty since 2026-12-01; T1905 and T1907 closed, BUGS.md B10), 41 have no output to compare (measured 2026-11-29: 38 the real PLANC-500 G stops with an ERROR, their `.diag` is the real output; T1308 the compiler stops without a message, T1311 and T1404 do not link, `tests/tutorial/MANIFEST` head) |
-| `e2e_host` (runs natively) | 284 of 284 (measured 2026-10-20 after the host file routines, 275 before; 15 REAL probes among them) |
-| `tutorial_host` (the tutorial, natively) | 166 of 212; 5 open by name (`tests/tutorial/HOST-OPEN`: H23, H2, H15, B10 twice), 41 have no output to compare (measured 2026-11-29) |
-| `ndlink_oracle` | 215 + 1 + 574 links (measured 2026-10-20), the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 540 of 540 probes match the real object and program file, 438 of 438 designed (measured 2026-10-21 after the CASE selector rule, 360 before; and after the product-slot rule, 322 of 322 designed before; 538 since the C14/C15 work, 535 before; and 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| MAC assembler (`src/mac`) | `mac_unit` 770 passed; BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (measured 2026-10-31) |
-| NPL compiler (`src/npl`) | 1475 of 1475 probes, 45 of 45 SINTRAN units equal to the real compiler (measured 2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
-| Message texts word for word (G) | 1672 match, 1 open (LEX77); tutorial: 46 match, 1 open; PLANC-100 F: 506 match (measured 2026-10-21 after the inline assembly round two, 1365 before) |
+| `planc_unit_tests` | 239 of 239 |
+| `bytes_nd500` (ND-500 object = the real one) | 906 of 906 probes, none open |
+| `domains_nd500` (whole `:DOM` = the real one) | 915 equal; 1 refused by name (PKA01; BUGS.md A2) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 915 equal; 1 refused by name (PKA01) |
+| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 |
+| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 757 of 757 |
+| `tutorial_nd500` | 171 of 212; none open by name (`tests/tutorial/OPEN` is empty), 41 have no output to compare (2026-11-29: 38 the real PLANC-500 G stops with an ERROR, their `.diag` is the real output; T1308 the compiler stops without a message, T1311 and T1404 do not link, `tests/tutorial/MANIFEST` head) |
+| `e2e_host` and `e2e_host_g` (run natively) | 434 of 434 each |
+| `tutorial_host` (the tutorial, natively) | 168 of 212; 3 open by name (`tests/tutorial/HOST-OPEN`: H23, H2, H15), 41 have no output to compare |
+| `snx_tutorial` (the tutorial as `.snx`) | ND REAL: 150 passed, 21 open by name; IEEE REAL: 146 passed, 25 open by name |
+| `ndlink_oracle` | 215 + 32 probes and 819 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
+| `e2e_nd100` | 540 of 540 probes match the real object and program file, 438 of 438 designed, 3 written differences (D12, D25, D26) (measured 2026-10-21; the gate passed again in `tools/run-gates.sh --nd100` on 2026-11-28 by `docs/TODO.md`, count not recorded). Needs an nd100x with the 32-place shift fix (nd100x `51d2e34`, BUGS.md D45). About 34 minutes more than the rest |
+| MAC assembler (`src/mac`) | `mac_unit` 778 passed (2026-12-05); BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (2026-10-31) |
+| NPL compiler (`src/npl`) | 1475 of 1475 probes equal, `npl_unit_tests` 3051 checks (2026-12-05); 45 of 45 SINTRAN units equal to the real compiler (2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
+| Message texts word for word | G: 1700 match, 1 open (LEX77); tutorial programs without an output: 40 match, 1 open (T1212); PLANC-100 F: 548 match; order check beside the parser: 1948 programs agree |
 
 ## Phases and todos
 
@@ -41,12 +43,10 @@ Every todo is one action. "Done when" is how it is checked. Each phase has an ex
 
 ### Phase A - The host prints what the real ND-500 prints (in progress)
 
-Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e_host` list and passing.
+Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e_host` list and passing (2026-12-05: all but CS08 are on it and pass).
 
 | # | Todo | Done when |
 |---|---|---|
-| A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on SINTRAN III under nd100x (lane 2) | each one built or written as a fault of ndmonlib |
-| A15 | A15: a test that makes each of those 7 calls | test in `host_unit_monlib` |
 | A17 | Fill the missing handlers in the order of `docs/host/monitor-calls-used.md`, each checked on SINTRAN III under nd100x (lane 2) | list empty |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
@@ -60,7 +60,7 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B5 | H18 rest: the compiler's trap on DCL06 (not the nd500x CONV fault: DCL06.diag is the same under the fixed nd500x) | explained |
 | B3 | REAL on the ND-500, what is left after the fifth slice (`docs/measurements/real8-2026-10-19.md`; built: REAL, REAL8, `REAL PRECISION (constant)`, `$REAL-PRECISION n`, a REAL beside a REAL8 in parameters, in-value, RETURN, stores and WRITE arguments, the fold of REAL literals, `:=:` with the left value in no register, record components, STANDARD routines, routine pointers, a routine inside a routine): REAL8 on the ND-100 (refused by name, BUGS.md B3: the forms not measured in `docs/measurements/real8-nd100-2026-11-29.md` section 5). (Built: on the host the REAL8 WRITE forms R8A03 and RD87, 2026-11-29; a store used as the value of the other type, RD95; the value of a CALL, an element of an array parameter and a component of a packed record, RD90 to RD94; on the host a REAL8 parameter, in-value and out-value, 2026-11-29, BUGS.md B3) | each of those built, or measured and kept in BUGS.md B3 with the evidence |
 | B4 | REAL on the host, what is left (BUGS.md H21; the REAL and the REAL8 arithmetic, conversions and OUTPUT are built and tested): INPUT of a REAL typed without a point (`#INRE` reads a stack word it never wrote, H21 item 3), `r ** n` where the result needs rounding (the cases the manual settles are built: H21 item 2; the rest stops the program by name), the REAL8 parts still refused by name (a REAL8 parameter, in-value or out-value; INPUT into a REAL8; OUTPUT of the eight bytes behind `$REAL-PRECISION`: item 1) | T1704 passes on the host |
-| B6 | REAL on the ND-100, what is left after the second slice (BUGS.md nd100 D45; `docs/measurements/real-nd100-2026-10-19.md`): arithmetic on two literals (RM07, RK02: the 55-bit fold is derived for `+ - /` but the `*` rounding is not, `docs/measurements/real-nd100-fold-2026-10-21.md`; OUTPUT of a literal is built), `**` inside an expression (RP06), `++` and `--` (a fault of PLANC-100 F, `real-compiler-faults.md` 1.46, refused), INPUT of a REAL (RP03 holds the form; INPUT of an INTEGER and a BYTES is built, BUGS.md nd100 D46), REAL8 and `REAL PRECISION` (RP04 compiles; 5DADD), a REAL array as a parameter, in a routine, with two dimensions, and the element shapes RQ01 and RQ02 do not hold; the wrong text of OUTPUT for 1.0, 2.0, 7.0 and 22/7 is a fault of nd100x (a shift of 32 places; BUGS.md nd100 D45, `docs/measurements/real-nd100-d45-output-2026-10-20.md`): when nd100x is fixed, make the `.out` of RF05 RF08 RF0C RF0D RH01 RH04 RK01 RM06 RN04 again | RK01, RK02, RM06, RM07 equal the real object |
+| B6 | REAL on the ND-100, what is left after the second slice (BUGS.md nd100 D45; `docs/measurements/real-nd100-2026-10-19.md`): arithmetic on two literals (RM07, RK02: the 55-bit fold is derived for `+ - /` but the `*` rounding is not, `docs/measurements/real-nd100-fold-2026-10-21.md`; OUTPUT of a literal is built), `**` inside an expression (RP06), `++` and `--` (a fault of PLANC-100 F, `real-compiler-faults.md` 1.46, refused), INPUT of a REAL (RP03 holds the form; INPUT of an INTEGER and a BYTES is built, BUGS.md nd100 D46), REAL8 and `REAL PRECISION` (RP04 compiles; 5DADD), a REAL array as a parameter, in a routine, with two dimensions, and the element shapes RQ01 and RQ02 do not hold | RK01, RK02, RM06, RM07 equal the real object |
 
 ### Phase K - The front end on the real compiler's mechanism (owner 2026-10-15: map, then port)
 
@@ -86,7 +86,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | # | Todo | Done when |
 |---|---|---|
 | C2 | B2 rest (the 28 probes of the old list are closed): the tails of `7 WORD` before the module for RETURN, FOR, CASE, WHILE (needs a message id), OUTPUT, ROUTINE - probes CSX22, CSX25 to CSX29 hold the real ones; ELSE and ENDIF match | CSX22, CSX25 to CSX29 in the MANIFEST and matching |
-| C6 | The 13 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
+| C6 | The last tutorial message difference: `ch12/T1212`, where the real compiler stops with an ND 500 TRAP after its messages (`tests/tutorial/TEXT-OPEN`, 1 line on 2026-12-05) | `tests/tutorial/TEXT-OPEN` empty, or the line a named `BUGS.md` entry |
 | C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB23, FIB26 to FIB31 hold the real ones; FIB24 and FIB25 match) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
 | C9 | A6 rest: `2 mod 3` with MOD declared (STD06): the real compiler gives EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD"; the same shape with MOD not declared is taken without a message (tests/oracle/be/BE05), and one probe does not say what the declaration changes | STD06 is in the MANIFEST and matches |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
@@ -114,7 +114,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | # | Todo | Done when |
 |---|---|---|
 | E10 | D2 rest: a text or a WRITE 32-bit parameter and a 32-bit in-value of an inner routine, a handler, a FOR over a list, a local array or a BYTES store in a routine that has an inner routine, ERRETURN and MONITOR_CALL inside an inner routine | probes matching |
-| E18 | Stepping a PLANC program in nd100x. `planc -g` and its source lines are built (`docs/be-nd100/design.md` 7b); open: the map is in the layout of `nd100-ld`, the real program is the `:PROG` of the BRF-LINKER with the runtime library under SINTRAN. Measure where the linker puts the unit (load address of the first word, link map), make the `.srcmap` from that, and find out whether nd100x can run and debug a `:PROG` (it debugs `bpun` and `aout` images today) | one PLANC program stopped on its first source line and stepped two lines in nd100x, test in `vscode-npl/tests` |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing: the real compiler's width and unsigned read on the ND targets, the manual's width and sign on the host and .snx (owner 2026-12-04); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
 
@@ -162,18 +161,18 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 |---|---|---|
 | J3 | Move the chat measurement scripts into `tools/` - stopped, they are not in the repository (`BUGS.md` J3) | in the repo |
 | J5 | The image questions Q9, Q10, Q11 - **owner** (Q16 answered 2026-12-04, see G6) | - |
-| J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
+| J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports; 2026-12-05: three PLANC handoffs and the old plan archive removed, `handoff-2026-10-13.md` kept because the old briefs in `docs/agent-briefs/` name it and its owner-rules section is not yet checked against the current docs, `comment-audit-2026-10-12.md` kept because `src/be-nd100/emit100.c`, BUGS.md and real-compiler-faults.md cite it), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner
 
 | Q | Question | Blocks |
 |---|---|---|
-| Q8 | The word of `banc` (table says = `band`, manual 177000B) | - |
-| Q9-Q11 | The image: START-SWAPPER, `PLANC-100-B-I01:PROG`, where the domains sit | J5 |
-| Q13 | `docs/frontend-design.md` promises a full tree and `planc_root`: change the page or build | H3 |
-| Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | - |
-| Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | - |
-| Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
+| Q8 | The word of `banc` (table says = `band`, manual 177000B; `docs/be-nd100/nd100-as-changes.md`) | - |
+| Q9-Q11 | The image (`docs/image/contents.md` section 6): who starts the swapper after a boot (START-SWAPPER by hand, a start-up job, or other access bits); `PLANC-100-B-I01:PROG` (measured since: the second segment of PLANC-100-I01, not a program of its own); whether the domains move from SYSTEM to `DOMAIN-USER` | J5 |
+| Q13 | `docs/frontend-design.md` promises a full tree and `planc_root`: change the page or build (`docs/algorithms.md` section 15) | H3 |
+| Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic (`docs/ir.md` section 10) | - |
+| Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout; `docs/ndlink/measurements.md` section 1) | - |
+| Q19, Q20 | Host monitor-call handlers (`runtime/planc_monx.c`); who starts `ndxmsgd` (`docs/host/ndlibxmsg.md`) | XMSG hold |
 
 Answered: Q12 - inline assembly on the host works like the oracle (2026-10-14); Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
 text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`; Q18 - VS Code talks to
