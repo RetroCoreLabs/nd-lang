@@ -106,6 +106,15 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   of the two references T really points at is still to be checked (the order of the words at
   702B-707B against the LDT/LDX displacements). The open (300B-346B) and read (361B-464B) parts
   are not read yet.
+- **Words 241B-346B: the index search (read 2026-12-06).** A loop over i = 0, 1, 2, ...: it loads
+  the double word at index base + 8*i (i SHA 2, SHA 1) and compares its low word with the terminal
+  type (the cell VTTERMI, through the pointer at 354B). Equal: the double words at 8*i + 2 and
+  8*i + 4 are taken as the record's word offset and length (words 321B-344B). Not equal: it compares
+  with the constant at 355B, 001747 octal = **999**, the end marker; at 999 the search stops. This
+  is the index format measured from the file above - 16 bytes per entry, type / offset / length as
+  32-bit words, ended by type 999 - now confirmed by the code that reads it. Before the read
+  (361B-404B) the length is compared with the constant at 465B (002120 octal = 1104 words), the
+  largest record this VTM takes.
 - Next: read unit 68's code words (the LNF groups in the brfdump listing) with
   relocations applied. Then follow every routine that refers to VTDDB, and write down which word
   of the record each one uses.
