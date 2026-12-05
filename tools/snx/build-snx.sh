@@ -94,6 +94,11 @@ done
 
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
+# The XMP routines (runtime/xmp_snx.c: the real XMP-500-B02's monitor calls through the door)
+# only when the program calls one, so a program without XMSG is the same module as before.
+if grep -q 'planc_p_XMP' "$work/prog.c" "$work"/with*.c 2>/dev/null; then
+    sources="$sources xmp_snx"
+fi
 # SNX_OBJ_DIR (environment, optional): a folder that keeps the runtime's objects between
 # builds (one folder for each choice of REAL and of SNX_DEBUG); one is compiled again when its source or a
 # runtime header is newer.
