@@ -1,0 +1,514 @@
+% MONXZ - XFMST (T 11B) of a received message: the status of an XSLET letter XROUT routed to a
+% named port (as the real XMP-100-1-B02 XMPFMST asks it in RXECHO: T 11B, A the element of the
+% XFRCV), and of a message sent straight to the port. Communication Guide ND-60.134.2 4.3.2.12:
+% T the type, A D the sender's magic number, X the length. The interpreter of MONXY.
+% A XFOPN P1  B XFGET 14B  C XFWRI the XSNAM letter XECHO  D XFSND 2014B X P1  E XFRCV P1
+% F XFREL its element  G XFOPN P2  H XFP2M P2  I XFP2M P1  J XFGET 22B  K XFWRI the XPING letter
+% L XFSCM P2  M XFSND 2014B X P2  N XFRCV P1 (the letter)  O XFMST of its element  P XFMST -1
+% Q XFREA 22B  R XFMST of the element after the read  S XFREL of it  T XFMST of the released one
+% U XFGET 4  V XFWRI 4 bytes  W XFSND to P1's magic from P2  X XFRCV P1  Y XFMST of it
+% Z XFMST -1  [ XFREL of it  \ XFDCT
+START,  LDA     KTAB
+        STA     TP
+        LDA     KNC
+        STA     CNT
+LOOP,   LDX     TP
+        JPL     ARG
+        STA     VT
+        AAX     2
+        JPL     ARG
+        STA     VA
+        AAX     2
+        JPL     ARG
+        STA     VD
+        AAX     2
+        JPL     ARG
+        STA     VX
+        AAX     2
+        STX     TP
+        JPL     DOIT
+        LDX     TP
+        LDA     ,X 0
+        JAZ     NOSV
+        STA     PTR
+        LDA     RA
+        STA I   PTR
+        MIN     PTR
+        LDA     RD
+        STA I   PTR
+NOSV,   LDX     TP
+        LDA     ,X 1
+        JAZ     NODP
+        JPL     DUMP
+NODP,   LDA     TP
+        AAA     2
+        STA     TP
+        MIN     CNT
+        JMP     LOOP
+        MON     0
+% ARG: X at a pair (flag, value); flag 0: the value, flag 1: the word at the address the value holds
+ARG,    LDA     ,X 0
+        JAZ     ARGD
+        LDA     ,X 1
+        STA     PTR
+        LDA I   PTR
+        EXIT
+ARGD,   LDA     ,X 1
+        EXIT
+% DUMP: A minus the number of words of BUF to print, in octal
+DUMP,   STA     DCNT
+        COPY    SL DA
+        STA     DRET
+        LDA     KBUF
+        STA     DPTR
+DLOOP,     JPL I   KSPC
+        LDA I   DPTR
+        JPL I   KPOCT
+        LDA     DPTR
+        AAA     1
+        STA     DPTR
+        MIN     DCNT
+        JMP     DLOOP
+        JPL I   KNL
+        JMP I   DRET
+DRET,   0
+DCNT,     0
+DPTR,     0
+PTR,    0
+TP,     0
+CNT,    0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+P1D,    0
+P2,     0
+P2D,    0
+Q1A,    0
+Q1D,    0
+Q2A,    0
+Q2D,    0
+M1A,    0
+M1D,    0
+R1A,    0
+R1D,    0
+R2A,    0
+R2D,    0
+R3A,    0
+R3D,    0
+KBUF,   BUF
+KTAB,   TAB
+KNC,    -34
+K5252,  052525
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDX     KBUF
+        LDA     K5252
+        STA     ,X 0
+        STA     ,X 1
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% the XSNAM letter of XMPOPNM: serial S, service B (102B), length 8, parameter -1 of 5 bytes XECHO
+LETN,   051502
+        000010
+        177405
+        054105
+        041510
+        047400
+% the XSLET letter of XPING: serial {, service A (101B), length 8, -1 XECHO, then PING 1; 18 bytes
+LETP,   075501
+        000010
+        177405
+        054105
+        041510
+        047400
+        050111
+        047107
+        020061
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+TAB,    0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P1
+        0
+        0
+        2
+        0
+        14
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LETN
+        0
+        14
+        0
+        0
+        0
+        0
+        0
+        2014
+        0
+        0
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        0
+        0
+        0
+        R1A
+        0
+        0
+        3
+        1
+        R1D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P2
+        0
+        0
+        27
+        1
+        P2
+        0
+        0
+        0
+        0
+        Q2A
+        0
+        0
+        27
+        1
+        P1
+        0
+        0
+        0
+        0
+        Q1A
+        0
+        0
+        2
+        0
+        22
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LETP
+        0
+        22
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        1
+        P2
+        0
+        0
+        0
+        0
+        0
+        2014
+        0
+        0
+        0
+        0
+        1
+        P2
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        0
+        0
+        0
+        R2A
+        0
+        0
+        11
+        1
+        R2D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        11
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        6
+        0
+        BUF
+        0
+        22
+        0
+        0
+        0
+        177767
+        0
+        11
+        1
+        R2D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        3
+        1
+        R2D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        11
+        1
+        R2D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        2
+        0
+        4
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LETN
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        14
+        1
+        Q1A
+        1
+        Q1D
+        1
+        P2
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        0
+        0
+        0
+        R3A
+        0
+        0
+        11
+        1
+        R3D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        11
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        3
+        1
+        R3D
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
