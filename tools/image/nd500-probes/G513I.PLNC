@@ -1,0 +1,90 @@
+MODULE mG513I
+% MON 513B XFREL with two parameters (the function word, the message), as the real XMP-500-B02
+% XMPOPNM makes it in XECHO.DOM (100003B, -1; stopped there in sintranx) and nd-lang's OCHATKT and
+% OCHATVT. Direct monitor calls: xmb six INTEGER READ WRITE parameters, xmb3 three, xmb2 two;
+% linked with DEFINE-ENTRY XMB, XMB3, XMB2 37000000513B P (LANE2_LINK_PRE). Per case: the case,
+% N or R, ERRCODE, the function value, p2 (p3 with three, p3 to p6 with six), all octal.
+% 1 XFOPN (six).  2 XFGET 20 (three).  3 XFSCM of it (three).  4 XFREL 100003B -1 (two).
+% 5 the same again (two).  6 XFGET 20 (three).  7 XFREL 3 of its id (two).  8 the same again (two).
+% 9 XFGET 20 (three).  10 XFSCM (three).  11 XFREL 3 -1 (two).  12 XFDCT (six).
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xmb3)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE) : xmb2)
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, r2, r3
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : oct(v)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+ENDROUTINE
+% k the case; n 3 or 6 parameters; f the function; a p2; c p3
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, f, a, c)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  c =: p3
+  333 =: p4
+  444 =: p5
+  555 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 2 THEN
+    xmb2(p1, p2) =: fv
+  ELSIF n = 3 THEN
+    xmb3(p1, p2, p3) =: fv
+  ELSE
+    xmb(p1, p2, p3, p4, p5, p6) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  oct(mec)
+  oct(fv)
+  oct(p2)
+  IF n >= 3 THEN
+    oct(p3)
+  ENDIF
+  IF n = 6 THEN
+    oct(p4)
+    oct(p5)
+    oct(p6)
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+  p2 =: r2
+  p3 =: r3
+ENDROUTINE
+PROGRAM : main
+INTEGER : port, msg
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 6, 10, 0, 0)
+r2 =: port
+t(2, 3, 2, 20, 111)
+r3 =: msg
+t(3, 3, 8, msg, port)
+t(4, 2, 32771, -1, 0)
+t(5, 2, 32771, -1, 0)
+t(6, 3, 2, 20, 111)
+r3 =: msg
+t(7, 2, 3, msg, 0)
+t(8, 2, 3, msg, 0)
+t(9, 3, 2, 20, 111)
+r3 =: msg
+t(10, 3, 8, msg, port)
+t(11, 2, 3, -1, 0)
+t(12, 6, 1, 0, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

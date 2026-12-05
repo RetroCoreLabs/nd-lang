@@ -1,0 +1,81 @@
+MODULE mG513H
+% MON 513B XFREL with bit 15 (function word 100003B), three parameters, as the real XMP-500-B02
+% XMPOPNM releases XROUT's answer in XECHO.DOM (stopped there in sintranx): of -1 (the current
+% message), again with none current, and of a message id. Direct monitor calls: xmb six INTEGER
+% READ WRITE parameters, xmb3 three; linked with DEFINE-ENTRY XMB and XMB3 37000000513B P
+% (LANE2_LINK_PRE). Per case: the case, N or R, ERRCODE, the function value, p2 p3 (p4 p5 p6 with
+% six), all octal. 1 XFOPN (six).  2 XFGET 20 (three).  3 XFSCM of it (three).
+% 4 XFREL 100003B -1 (three).  5 XFREL 100003B -1 again (three).  6 XFGET 20 (three).
+% 7 XFREL 100003B of its id (three).  8 XFREL 100003B of the same id again (three).  9 XFDCT.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xmb3)
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, r2, r3
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : oct(v)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+ENDROUTINE
+% k the case; n 3 or 6 parameters; f the function; a p2; c p3
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, f, a, c)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  c =: p3
+  333 =: p4
+  444 =: p5
+  555 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 3 THEN
+    xmb3(p1, p2, p3) =: fv
+  ELSE
+    xmb(p1, p2, p3, p4, p5, p6) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  oct(mec)
+  oct(fv)
+  oct(p2)
+  oct(p3)
+  IF n = 6 THEN
+    oct(p4)
+    oct(p5)
+    oct(p6)
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+  p2 =: r2
+  p3 =: r3
+ENDROUTINE
+PROGRAM : main
+INTEGER : port, msg
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 6, 10, 0, 0)
+r2 =: port
+t(2, 3, 2, 20, 111)
+r3 =: msg
+t(3, 3, 8, msg, port)
+t(4, 3, 32771, -1, 111)
+t(5, 3, 32771, -1, 111)
+t(6, 3, 2, 20, 111)
+r3 =: msg
+t(7, 3, 32771, msg, 111)
+t(8, 3, 32771, msg, 111)
+t(9, 6, 1, 0, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

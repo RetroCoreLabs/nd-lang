@@ -1,0 +1,97 @@
+MODULE mG513F
+% MON 513B XFRCV (13) with XFWTF (bit 15: function word 100015B), six parameters, as the real
+% XMP-500-B02 XMPFRCV makes it for XECHO.SNX (stopped there in sintranx), with a message already
+% queued on the port so the call cannot wait; and the same without the flag for comparison.
+% Direct monitor calls: xmb six INTEGER READ WRITE parameters, xmb3 three (513B), xma4 four (512B);
+% linked with DEFINE-ENTRY XMB 37000000513B P, XMB3 37000000513B P, XMA4 37000000512B P
+% (LANE2_LINK_PRE). p4 to p6 are preset 333, 444, 555. Per case: the case, N or R (the error exit),
+% ERRCODE, the function value, then p2 p3 (p4 p5 p6 with six), all octal.
+% 1 XFOPN (six).  2 XFP2M of the port (three).  3 XFGET 20 (three).  4 XFWRI 4 bytes ABCD at 0
+% (512B, four).  5 XFSND to the own port's magic from the port (six).  6 XFRCV 100015B (six).
+% 7 XFREL -1 (three).  8 XFGET 20.  9 XFWRI.  10 XFSND.  11 XFRCV 15B (six).  12 XFREL -1.
+% 13 XFRCV 15B on the empty port (six).  14 XFDCT (six).
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xmb3)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xma4)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : wb(0:1)
+INTEGER : mr, mec, r2, r3
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : oct(v)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+ENDROUTINE
+% k the case; n 3, 4 (512B XFWRI from wb(0)) or 6; f the function word; a p2; c p3
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, f, a, c)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  c =: p3
+  333 =: p4
+  444 =: p5
+  555 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 3 THEN
+    xmb3(p1, p2, p3) =: fv
+  ELSIF n = 4 THEN
+    0 =: p4
+    xma4(p1, p2, wb(0), p4) =: fv
+  ELSE
+    xmb(p1, p2, p3, p4, p5, p6) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  oct(mec)
+  oct(fv)
+  oct(p2)
+  oct(p3)
+  IF n = 6 THEN
+    oct(p4)
+    oct(p5)
+    oct(p6)
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+  p2 =: r2
+  p3 =: r3
+ENDROUTINE
+PROGRAM : main
+INTEGER : port, magic, i
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+1094861636 =: wb(0)
+0 =: wb(1)
+t(1, 6, 10, 0, 0)
+r2 =: port
+t(2, 3, 23, port, 111)
+r3 =: magic
+FOR i IN 0:1 DO
+  t(3 + 5 * i, 3, 2, 20, 111)
+  t(4 + 5 * i, 4, 7, 4, 0)
+  t(5 + 5 * i, 6, 12, magic, port)
+  IF i = 0 THEN
+    t(6, 6, 32781, port, 0)
+  ELSE
+    t(11, 6, 13, port, 0)
+  ENDIF
+  t(7 + 5 * i, 3, 3, -1, 111)
+ENDFOR
+t(13, 6, 13, port, 0)
+t(14, 6, 1, 0, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,115 @@
+MODULE mG513G
+% MON 513B XFREA with bit 15 (function word 100006B, four parameters: the byte count, the buffer,
+% the displacement), as the real XMP-500-B02 XMPOPNM reads XROUT's answer in XECHO.DOM (stopped
+% there in sintranx); and XFRCV 100015B (six) made at once after an XSNAM letter to XROUT, so the
+% answer may still be on its way (XROUT is an RT program of its own). Direct monitor calls: xmb six
+% INTEGER READ WRITE parameters, xmb3 three, xmb4 four (513B), xma4 four (512B); linked with
+% DEFINE-ENTRY XMB, XMB3, XMB4 37000000513B P and XMA4 37000000512B P (LANE2_LINK_PRE). p4 to p6
+% preset 333, 444, 555. Per case: the case, N or R, ERRCODE, the function value, p2 p3 (p4 p5 p6
+% with six); a read prints the two words of rb after a colon (preset 5A5A5A5AH).
+% 1 XFOPN.  2 XFP2M (three).  3 XFGET 20 (three).  4 XFWRI ABCD at 0 (512B, four).
+% 5 XFSND to the own port (six).  6 XFRCV 15B (six).  7 XFREA 100006B 2 bytes at 0 (four).
+% 8 XFREA 100006B 2 bytes at -1 (four).  9 XFREL -1 (three).  10 XFGET 14 (three).
+% 11 XFWRI the XSNAM letter of XMPOPNM, 12 bytes (512B, four).  12 XFSND 2014B, AD 0, X the port (six).
+% 13 XFRCV 100015B (six).  14 XFREA 100006B 4 bytes at 0 (four).  15 XFREL -1 (three).  16 XFDCT.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xmb3)
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : xma4, xmb4)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : wb(0:2), rb(0:1)
+INTEGER : mr, mec, r2, r3
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : oct(v)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',v)
+ENDROUTINE
+% k the case; n 3, 4 (512B XFWRI from wb(0)), 5 (513B XFREA into rb(0), p4 = c) or 6; f the
+% function word; a p2; c p3
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : t(k, n, f, a, c)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  c =: p3
+  333 =: p4
+  444 =: p5
+  555 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF n = 3 THEN
+    xmb3(p1, p2, p3) =: fv
+  ELSIF n = 4 THEN
+    0 =: p4
+    xma4(p1, p2, wb(0), p4) =: fv
+  ELSIF n = 5 THEN
+    1515870810 =: rb(0)
+    1515870810 =: rb(1)
+    c =: p4
+    xmb4(p1, p2, rb(0), p4) =: fv
+  ELSE
+    xmb(p1, p2, p3, p4, p5, p6) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  oct(mec)
+  oct(fv)
+  oct(p2)
+  oct(p3)
+  IF n = 6 THEN
+    oct(p4)
+    oct(p5)
+    oct(p6)
+  ENDIF
+  IF n = 5 THEN
+    OUTPUT(1,'A2',' :')
+    oct(rb(0))
+    oct(rb(1))
+  ENDIF
+  OUTPUT(1,'A2',crlf)
+  p2 =: r2
+  p3 =: r3
+ENDROUTINE
+PROGRAM : main
+INTEGER : port, magic
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+1094861636 =: wb(0)
+0 =: wb(1)
+0 =: wb(2)
+t(1, 6, 10, 0, 0)
+r2 =: port
+t(2, 3, 23, port, 111)
+r3 =: magic
+t(3, 3, 2, 20, 111)
+t(4, 4, 7, 4, 0)
+t(5, 6, 12, magic, port)
+t(6, 6, 13, port, 0)
+t(7, 5, 32774, 2, 0)
+t(8, 5, 32774, 2, -1)
+t(9, 3, 3, -1, 111)
+t(10, 3, 2, 12, 111)
+1396834312 =: wb(0)
+-16426939 =: wb(1)
+1128812288 =: wb(2)
+t(11, 4, 7, 12, 0)
+t(12, 6, 1036, 0, port)
+t(13, 6, 32781, port, 0)
+t(14, 5, 32774, 4, 0)
+t(15, 3, 3, -1, 111)
+t(16, 6, 1, 0, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
