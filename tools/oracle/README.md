@@ -76,3 +76,17 @@ and the things that look like faults and are not.
 
 - `docs/measurements/nd500-traps-2026-10-11.md` - what divide by zero and integer overflow do in a
   default-linked PLANC program (nothing: no traps are enabled).
+
+## The real ND-500 Assembler: `asm500-oracle.sh`
+
+`asm500-oracle.sh SOURCE.SYMB OUTDIR` runs one ND-500 assembly source through the **real** ND-500
+Assembler 2.15 (ND-10311, `ASSEMBLER-500:PROG`, 13 JANUARY 1982) and writes `OUTDIR/NAME.LIST`,
+`OUTDIR/NAME.NRF` and `OUTDIR/console.txt`. The assembler is an ND-100 program: nd100x runs it in
+shell mode (no SINTRAN, ndmonlib answers the monitor calls), under `script` because it reads its
+commands from a terminal only. Each run has its own temporary SINTRAN root, removed at the end.
+The source goes in as `planc500-oracle.sh` puts it: CR LF line ends, 7-bit, flagged with ndparity.
+
+Needs `ASSEMBLER500_PROG` (the program file, version 2.15; not in this repository and not in the
+archive, which has 2.13), `ND100X`, `NDPARITY` and `script`; without one it prints NOT RUN and exits 2.
+Checked 2026-12-05 with the HELLO example of NDInsight `Developer/ND500/ASSEMBLER-500-GUIDE.md`: its
+object, linked with `ndlink`, prints `HELLO FROM THE ND-500 ASSEMBLER` on nd500x.
