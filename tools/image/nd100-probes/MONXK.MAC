@@ -1,0 +1,203 @@
+% MONXK - which port XFSND's X names, and where a message from a program's second port to its
+% first goes (MONXF/MONXG case L: never seen on the first port). Per case: the case letter, " N"
+% (P+1) or " S" (skip), then A D T X after the call.
+% A: T=12B XFOPN (P1).  B: T=12B XFOPN (P2).  C: T=27B XFP2M A=P1 (magic of P1, kept).
+% D: T=2 XFGET 20B.  E: T=7 XFWRI A=LET D=4 X=0.  F: T=14B XFSND AD=magic of P1 X=P2.
+% G: T=15B XFRCV A=P2.  H: T=15B XFRCV A=P1.  I: T=15B XFRCV A=0.  J: T=1 XFDCT.
+% XFRCV loads D=1777B X=1 as NOTIS-DS-NO-D04 does.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P2
+        SAA     27
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     M1A
+        LDA     RD
+        STA     M1D
+        SAA     2
+        STA     VT
+        SAA     20
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        SAA     4
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     14
+        STA     VT
+        LDA     M1A
+        STA     VA
+        LDA     M1D
+        STA     VD
+        LDA     P2
+        STA     VX
+        JPL     DOIT
+        LDA     P2
+        JPL     RCV
+        LDA     P1
+        JPL     RCV
+        SAA     0
+        JPL     RCV
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        MON     0
+% RCV: XFRCV (no option) on the port in A, D=1777B X=1
+RCV,    STA     VA
+        COPY    SL DA
+        STA     CRET
+        SAA     15
+        STA     VT
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        JMP I   CRET
+CRET,   0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+M1A,    0
+M1D,    0
+P2,     0
+P1,     0
+KLET,   LET
+K1777,  1777
+KWAK,   040015
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 4 bytes of the message sent from P2 to P1
+LET,    041102
+        041504
+)FILL
