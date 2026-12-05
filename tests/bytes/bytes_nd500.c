@@ -1508,6 +1508,7 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
     char src[1024];
     char dir[1024];
     char log[1100];
+    int as_rc;
     char corpus_include[1100];
     char as_input[1100];
     const char *planc_argv[9];
@@ -1558,9 +1559,24 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
     as_argv[3] = pp->obj;
     as_argv[4] = as_input;
     as_argv[5] = NULL;
-    if (runcmd_to_log(as_argv, log, NULL) != 0)
+    as_rc = runcmd_to_log(as_argv, log, NULL);
+    if (as_rc != 0)
     {
-        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", pp->work);
+        /* The status and the first line nd500-as wrote: a failure seen once under load and
+         * not again (BUGS.md P8) left no message, so its cause is not known. as_rc is the
+         * raw wait status on Linux (exit 3 is 768), the exit code on Windows. */
+        char said[200] = "no message";
+        FILE *lf = fopen(log, "r");
+        if (lf != NULL)
+        {
+            if (fgets(said, sizeof said, lf) != NULL)
+            {
+                said[strcspn(said, "\r\n")] = '\0';
+            }
+            fclose(lf);
+        }
+        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s; status %d: %s)",
+                 pp->work, as_rc, said);
         return BROKEN;
     }
     return 0;

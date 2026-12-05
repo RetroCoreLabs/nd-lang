@@ -204,6 +204,7 @@ static int one_probe(const char *probe)
     char corpus_include[1100];
     char planc_out[1100];
     char log[1100];
+    int as_rc;
     const char *planc_argv[9];
     const char *as_argv[6];
     const char *dump_argv[4];
@@ -242,9 +243,24 @@ static int one_probe(const char *probe)
     as_argv[3] = path;
     as_argv[4] = planc_out;
     as_argv[5] = NULL;
-    if (runcmd_to_log(as_argv, log, NULL) != 0)
+    as_rc = runcmd_to_log(as_argv, log, NULL);
+    if (as_rc != 0)
     {
-        printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s)\n", name, work);
+        /* The status and what nd500-as wrote: a failure seen once under load and not again
+         * (BUGS.md P8) left no message, so its cause is not known. as_rc is the raw wait
+         * status on Linux (exit 3 is 768), the exit code on Windows. */
+        char said[200];
+        FILE *lf = fopen(log, "r");
+        printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s; status %d)\n", name,
+               work, as_rc);
+        if (lf != NULL)
+        {
+            while (fgets(said, sizeof said, lf) != NULL)
+            {
+                printf("  %s", said);
+            }
+            fclose(lf);
+        }
         return 1;
     }
     snprintf(log, sizeof log, "%s.sym", work);
