@@ -487,6 +487,7 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
     char obj[1100];
     char as_input[1100];
     char as_log[1100];
+    int as_rc;
     const char *as_argv[6];
     size_t obj_len = 0;
     uint8_t *bytes;
@@ -524,13 +525,26 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
     as_argv[3] = obj;
     as_argv[4] = as_input;
     as_argv[5] = NULL;
-    if (runcmd_to_log(as_argv, as_log, NULL) == 0)
+    as_rc = runcmd_to_log(as_argv, as_log, NULL);
+    if (as_rc == 0)
     {
         bytes = read_file(obj, &obj_len);
     }
     if (bytes == NULL)
     {
-        printf("FAILED  %s: nd500-as failed on %s.s\n", name, work);
+        /* Print the exit status and what nd500-as wrote: a failure seen once under load
+         * and not again (BUGS.md P8) left no message, so its cause is not known. */
+        size_t log_len = 0;
+        uint8_t *log_text = read_file(as_log, &log_len);
+        /* as_rc is what runcmd_to_log returns: the raw wait status on Linux (exit 3 is
+         * 768), the exit code on Windows */
+        printf("FAILED  %s: nd500-as failed on %s.s (status %d, %s)\n", name, work, as_rc,
+               log_text == NULL ? "no log" : "its messages follow");
+        if (log_text != NULL)
+        {
+            printf("%.*s\n", log_len > 4000 ? 4000 : (int)log_len, (const char *)log_text);
+            free(log_text);
+        }
         return -1;
     }
     if (via_nrf)
