@@ -83,3 +83,19 @@ G N 000000 000000 000001 000000    XFDCT
   had X 7, the port, as loaded).
 - What the wake-up bit of a port does cannot be seen in the registers of these calls; it stays the
   guide's (COSMOS Programmer Guide appendix A, XMPFRCV).
+
+## 6. MONXO: XFDCT with A, D and X not 0, and what it leaves
+
+```
+A N 000007 000000 000001 000000    XFOPN P1 = 7
+B N 161610 000000 000001 000000    XFGET 20B
+C N 001111 002222 000001 003333    XFDCT, A 1111B D 2222B X 3333B: T 1, A D X as loaded
+D N 000007 000000 177752 000000    XFCLS P1: XEIPN, the port is closed
+E N 161610 000000 177763 000000    XFREL of the message: T 177763B (XEBFC, -13), A as loaded
+F N 000007 000000 000001 000000    XFOPN: port 7 again
+G N 177777 000000 177765 000000    XFRHD of -1: XENDM, no current message
+H N 001111 002222 000001 003333    XFDCT again: as C
+```
+
+XFDCT closes the program's ports and frees its messages. XEBFC is "message is in a queue"
+(XMSG-VALUES-L.SYMB); a freed element sits on the free chain. Only this way of freeing was measured.
