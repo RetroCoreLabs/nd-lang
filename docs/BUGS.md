@@ -5438,6 +5438,13 @@ In one `ctest -R "e2e_host|tutorial|e2e_nd500"` run, while other emulator runs l
 `ASJ09.s` assembled with nd500-as (exit 0), and `ctest -R "^e2e_nd500$"` alone passed 757 of 757.
 The message nd500-as printed in the failing run was not kept, so the cause is not known.
 
+Seen again 2026-12-05 in a full `tools/run-gates.sh` run (ctest `-j3`): domains_nd500 reported
+`FAILED  PKR11: nd500-as failed on .../work-domains/PKR11.PKR11.s` (913 of 914). Right after, the
+same `PKR11.PKR11.s` assembled by hand (exit 0), and the next full gate run gave 914 of 914. The
+nd500-as binary had not changed (built 2026-11-30). Again the message was not kept: the domain
+test prints only the line above. Next step: make the byte and domain tests print what nd500-as
+wrote to its error output when it fails, so the next failure names its cause.
+
 ## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (FIXED 2026-11-30)
 
 Lane 3a (`tools/moncall/run-nd500.sh`, nd500x with ndmonlib ee032b0) prints `01 N 0 5` for 66B

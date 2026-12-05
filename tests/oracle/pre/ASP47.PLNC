@@ -1,0 +1,14 @@
+MODULE assembly
+% a BOOLEAN in a loop
+INTEGER ARRAY : stack(0:300)
+INTEGER : m, s
+BOOLEAN : f
+PROGRAM : main
+LABEL : t1
+  INISTACK stack
+  0 =: s ; 3 =: m ; FALSE =: f
+t1 : s + 1 =: s
+$* BY LOOPI f,m,t1
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

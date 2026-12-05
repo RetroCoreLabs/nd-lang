@@ -10324,10 +10324,11 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
              * A REAL8 the same (probe ASP45: "W LOOPI n,y,t1", "H LOOPI y,m,t2",
              * "F LOOPI x,y,t3"), and an INTEGER2 or INTEGER1 (probe ASP46: "W LOOPI h,m,t1",
              * "H LOOPI q,qm,t2", "F LOOPI x,hm,t3"). So a number data-element of any size is
-             * taken in a loop of any letter. A BOOLEAN in a loop is not measured. */
+             * taken in a loop of any letter, and a BOOLEAN too (probe ASP47:
+             * "BY LOOPI f,m,t1"). */
             int int_in_loop = strstr(ins->text, " loop") != NULL;
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                (o[j]->size != want && !int_in_loop) || o[j]->is_bool ||
+                (o[j]->size != want && !int_in_loop) || (o[j]->is_bool && !int_in_loop) ||
                 (o[j]->real != want_real && !int_in_loop))
             {
                 refuse(lw, ins->kids[j],
