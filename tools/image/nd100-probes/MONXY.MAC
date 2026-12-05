@@ -1,0 +1,399 @@
+% MONXY - XFREL of -1 (the current message), with bit 15 of T as the real XMP-100-1-B02 XMPOPNM
+% calls it after its XFRCV and XFREA (T 100003B, A 177777B, D 2, X 104B: RXECHO in sintranx), and
+% with T 3. The interpreter of MONXW (save cell A then D; BUF's two words set to 052525B first).
+% A XFOPN P1  B XFP2M P1  C XFGET 20B  D XFWRI LET 4  E XFSND to P1  F XFRCV P1  G XFREA 100006B 2
+% H XFREL 100003B -1 D 2 X 104B  I the same again  J XFREA 100006B  K-N another message received
+% O XFREL 3 -1  P the same again  Q XFGET 20B  R XFREL 100003B -1 (own XFGET message)
+% S XFREA 6  T XFDCT
+START,  LDA     KTAB
+        STA     TP
+        LDA     KNC
+        STA     CNT
+LOOP,   LDX     TP
+        JPL     ARG
+        STA     VT
+        AAX     2
+        JPL     ARG
+        STA     VA
+        AAX     2
+        JPL     ARG
+        STA     VD
+        AAX     2
+        JPL     ARG
+        STA     VX
+        AAX     2
+        STX     TP
+        JPL     DOIT
+        LDX     TP
+        LDA     ,X 0
+        JAZ     NOSV
+        STA     PTR
+        LDA     RA
+        STA I   PTR
+        MIN     PTR
+        LDA     RD
+        STA I   PTR
+NOSV,   LDX     TP
+        LDA     ,X 1
+        JAZ     NODP
+        JPL     DUMP
+NODP,   LDA     TP
+        AAA     2
+        STA     TP
+        MIN     CNT
+        JMP     LOOP
+        MON     0
+% ARG: X at a pair (flag, value); flag 0: the value, flag 1: the word at the address the value holds
+ARG,    LDA     ,X 0
+        JAZ     ARGD
+        LDA     ,X 1
+        STA     PTR
+        LDA I   PTR
+        EXIT
+ARGD,   LDA     ,X 1
+        EXIT
+% DUMP: A minus the number of words of BUF to print, in octal
+DUMP,   STA     DCNT
+        COPY    SL DA
+        STA     DRET
+        LDA     KBUF
+        STA     DPTR
+DLOOP,     JPL I   KSPC
+        LDA I   DPTR
+        JPL I   KPOCT
+        LDA     DPTR
+        AAA     1
+        STA     DPTR
+        MIN     DCNT
+        JMP     DLOOP
+        JPL I   KNL
+        JMP I   DRET
+DRET,   0
+DCNT,     0
+DPTR,     0
+PTR,    0
+TP,     0
+CNT,    0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+P1D,    0
+M1A,    0
+M1D,    0
+R1A,    0
+R1D,    0
+R2A,    0
+R2D,    0
+KBUF,   BUF
+KTAB,   TAB
+KNC,    -24
+K5252,  052525
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDX     KBUF
+        LDA     K5252
+        STA     ,X 0
+        STA     ,X 1
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 4 bytes of the message
+LET,    041102
+        041504
+BUF,    0
+        0
+TAB,    0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P1
+        0
+        0
+        27
+        1
+        P1
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        2
+        0
+        20
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        7
+        0
+        LET
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        14
+        1
+        M1A
+        1
+        M1D
+        1
+        P1
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        1777
+        0
+        1
+        R1A
+        0
+        0
+        100006
+        0
+        BUF
+        0
+        2
+        0
+        0
+        0
+        177776
+        0
+        100003
+        0
+        177777
+        0
+        2
+        0
+        104
+        0
+        0
+        0
+        100003
+        0
+        177777
+        0
+        2
+        0
+        104
+        0
+        0
+        0
+        100006
+        0
+        BUF
+        0
+        2
+        0
+        0
+        0
+        177776
+        0
+        2
+        0
+        20
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        7
+        0
+        LET
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        14
+        1
+        M1A
+        1
+        M1D
+        1
+        P1
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        1777
+        0
+        1
+        R2A
+        0
+        0
+        3
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        3
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        2
+        0
+        20
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        100003
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        6
+        0
+        BUF
+        0
+        2
+        0
+        0
+        0
+        177776
+        0
+        1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

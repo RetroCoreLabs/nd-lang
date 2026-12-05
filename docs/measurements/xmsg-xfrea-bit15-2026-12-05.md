@@ -100,5 +100,43 @@ T N 000000 000000 000001 000000
   `xmsg-names-2026-12-05.md`), and XMPOPNM's serial is 123B `S`, so XMPOPNM's test "byte 0 = S"
   holds for the answer as ndmonlib gives it.
 
+## MONXY: XFREL of -1, as XMPOPNM makes it after its XFREA
+
+RXECHO in sintranx, after the XFREA above was built, stopped at XFREL T 100003B, A 177777B, D 2,
+X 104B. Probe `MONXY.MAC`: A XFOPN, B XFP2M, C XFGET 20B, D XFWRI ABCD, E XFSND to P1, F XFRCV,
+G XFREA 100006B 2, H XFREL 100003B -1 (D 2 X 104B), I the same again, J XFREA 100006B, K-N
+another message received, O XFREL 3 -1, P again, Q XFGET 20B, R XFREL 100003B -1 (the program's
+own XFGET message), S XFREA 6, T XFDCT.
+
+```
+A N 000007 000000 000001 000000
+B N 000144 001641 000001 000000
+C N 161610 000000 000001 000000
+D N 000267 000004 000001 000000
+E N 000001 001641 000001 000007
+F N 021641 161610 000001 000004
+G N 000271 000002 000001 000000
+ 041102 052525
+H N 177777 000002 000001 000104
+I N 177777 000002 177765 000104
+J N 000271 000002 177765 000000
+ 052525 052525
+K N 161610 000000 000001 000000
+L N 000267 000004 000001 000000
+M N 000001 001641 000001 000007
+N N 021641 161610 000001 000004
+O N 177777 000000 000001 000000
+P N 177777 000000 177765 000000
+Q N 161610 000000 000001 000000
+R N 177777 000000 000001 000000
+S N 000271 000002 177765 000000
+ 052525 052525
+T N 000000 000000 000001 000000
+```
+
+- XFREL of -1 releases the current message, received (H, O) or the program's own XFGET (R):
+  T 1, A D X as loaded; with none current XENDM, A D X as loaded (I, P). Bit 15 makes no difference.
+- XFREA T 6 with no current message: XENDM, A D X as loaded (S).
+
 Built in ndmonlib (`mon_200B_XMSGFunction.c`, `mon_xmsg.c` `mon_xmsg_read`), test `calling` (7
-checks failed before).
+checks failed before; XFREL -1 and XFREA T 6 with none current, 8 more).
