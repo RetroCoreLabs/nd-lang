@@ -1,0 +1,21 @@
+MODULE assembly
+% a REAL8 in a W, an H and an F loop
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+REAL : x
+REAL8 : y
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0 =: s ; 3 =: m ; 0.0 =: y
+t1 : s + 1 =: s
+$* W LOOPI n,y,t1
+  0 =: n
+t2 : s + 10 =: s
+$* H LOOPI y,m,t2
+  0.0 =: x
+t3 : s + 100 =: s
+$* F LOOPI x,y,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

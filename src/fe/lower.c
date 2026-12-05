@@ -10321,9 +10321,11 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
              * "H LOOPI n,m,t1" and "BY LOOPI n,m,t2" with INTEGERs as counter and limit,
              * "F LOOPI x,m,t3" with an INTEGER as the limit; probe ASP44: "D LOOPI y,m,t1"
              * with an INTEGER as the limit, a REAL in "H LOOPI n,x,t2" and "W LOOPI x,m,t3").
-             * So a four-byte INTEGER or REAL is taken in a loop of any letter. A REAL8 outside
-             * a D loop, or an INTEGER of another size, is not measured. */
-            int int_in_loop = o[j]->size == 4 && strstr(ins->text, " loop") != NULL;
+             * A REAL8 the same (probe ASP45: "W LOOPI n,y,t1", "H LOOPI y,m,t2",
+             * "F LOOPI x,y,t3"). So an INTEGER, REAL or REAL8 is taken in a loop of any
+             * letter. An INTEGER of another size (INTEGER2, INTEGER1) is not measured. */
+            int int_in_loop = (o[j]->size == 4 || o[j]->size == 8) &&
+                              strstr(ins->text, " loop") != NULL;
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
                 (o[j]->size != want && !int_in_loop) || o[j]->is_bool ||
                 (o[j]->real != want_real && !int_in_loop))
