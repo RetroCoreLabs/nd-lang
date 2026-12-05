@@ -1,0 +1,22 @@
+MODULE assembly
+% an INTEGER2 and an INTEGER1 in loops of another size
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, s
+INTEGER2 : h, hm
+INTEGER1 : q, qm
+REAL : x
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0 =: s ; 3 =: m ; 0 =: h ; 3 =: hm ; 0 =: q ; 3 =: qm
+t1 : s + 1 =: s
+$* W LOOPI h,m,t1
+  0 =: n
+t2 : s + 10 =: s
+$* H LOOPI q,qm,t2
+  0.0 =: x
+t3 : s + 100 =: s
+$* F LOOPI x,hm,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'I8',h) ; OUTPUT(1,'I8',q) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
