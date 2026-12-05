@@ -148,7 +148,6 @@ SECTIONS = [
         "docs/analysis-sintran-dates.md",
         ("Working notes", [
             "docs/handoff-*.md",
-            "docs/plan-archive-*.md",
             "docs/comment-audit-*.md",
             "docs/ndinsight-*.md",
             "docs/asm-editor-study-*.md",
