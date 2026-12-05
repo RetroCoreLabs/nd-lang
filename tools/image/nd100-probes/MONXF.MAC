@@ -1,0 +1,222 @@
+% MONXF - ND-100 probe: MON 200B XFRCV (XMSG receive) on one machine, without and with the
+% wake-up option XFWAK (bit 14) that NOTIS-DS-NO-D04 gives at its sixth XMSG call (sintranx MON-LOG
+% call 26: T=040015B A=its port D=1777B X=1). Per case: the case letter, " N" (P+1) or " S" (skip),
+% then A D T X after the call. D=1777B X=1 are loaded on every XFRCV, as NOTIS-DS loads them.
+% A: T=12B XFOPN (port P1).  B: T=15B XFRCV A=P1, nothing queued, no option.
+% C: T=040015B XFRCV A=P1, nothing queued, XFWAK.  D: T=12B XFOPN (port P2).
+% E: T=27B XFP2M A=P1 (magic of P1, kept).  F: T=27B XFP2M A=P2 (magic of P2: system and low word).
+% G: T=2 XFGET 20B.  H: T=7 XFWRI A=LET D=4 X=0.  I: T=14B XFSND AD=magic of P1 X=P2.
+% J: T=040015B XFRCV A=P1 after the send of I.  K: T=040015B XFRCV A=P1 again.
+% L: T=15B XFRCV A=P1, no option: is the message of I still queued after J and K?  M: T=1 XFDCT.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     15
+        STA     VT
+        JPL     RCV
+        LDA     KWAK
+        STA     VT
+        JPL     RCV
+        SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P2
+        SAA     27
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     M1A
+        LDA     RD
+        STA     M1D
+        SAA     27
+        STA     VT
+        LDA     P2
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     2
+        STA     VT
+        SAA     20
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        SAA     4
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     14
+        STA     VT
+        LDA     M1A
+        STA     VA
+        LDA     M1D
+        STA     VD
+        LDA     P2
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        JPL     RCV
+        LDA     KWAK
+        STA     VT
+        JPL     RCV
+        SAA     15
+        STA     VT
+        JPL     RCV
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        MON     0
+% RCV: XFRCV on P1 with the T in VT, D=1777B X=1 as NOTIS-DS loads them
+RCV,    COPY    SL DA
+        STA     CRET
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        JMP I   CRET
+CRET,   0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+M1A,    0
+M1D,    0
+P2,     0
+KLET,   LET
+K1777,  1777
+KWAK,   040015
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 4 bytes of the message sent from P2 to P1
+LET,    041102
+        041504
+)FILL

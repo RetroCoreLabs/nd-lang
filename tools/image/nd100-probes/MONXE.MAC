@@ -6,9 +6,11 @@
 %    126B, param -1 "*UEXPM", param 8, param -9, param -10 (USERNAME AUTHORIZ LANGUAGE), -11, -12, -13.
 % D: T=023014B XFSND (XFSEC, XFROU, XFRRO) A=0 D=132B X = the port of A.
 % E: T=27B XFP2M A = the port of A (its magic number, to compare with the A of the receive).
-% F: T=15B XFRCV, no wait, A = the port of A (is XROUT's answer there at once).
-% G: T=100015B XFRCV with XFWTF (wait) A = the port of A.
-% H: T=4 XFRHD A = the message id of G.  I: T=6 XFREA A=RBUF D=132B X=0; then the 45 words of
+% F: T=040015B XFRCV with XFWAK, A = the port of A, D=1777B X=1: NOTIS-DS-NO-D04's sixth XMSG
+%    call (sintranx MON-LOG call 26), with XROUT's answer waiting.
+% G: T=15B XFRCV, no option, A = the port of A (is the answer still queued after F).
+%    (Before 2026-12-05 F was the plain receive and G a receive with XFWTF.)
+% H: T=4 XFRHD A = the message id of F or G, whichever had T not 0.  I: T=6 XFREA A=RBUF D=132B X=0; then the 45 words of
 %    RBUF on a line of their own.  J: T=1 XFDCT.
 START,  SAA     12
         STA     VT
@@ -52,25 +54,32 @@ START,  SAA     12
         STA     VD
         STA     VX
         JPL     DOIT
-        SAA     15
+        LDA     KWAK
         STA     VT
         LDA     P1
         STA     VA
-        SAA     0
+        LDA     K1777
         STA     VD
+        SAA     1
         STA     VX
         JPL     DOIT
-        LDA     KRCV
-        STA     VT
-        LDA     P1
-        STA     VA
-        SAA     0
-        STA     VD
-        STA     VX
-        JPL     DOIT
+        LDA     RT
+        JAZ     NOF
         LDA     RD
         STA     MID
-        SAA     4
+NOF,    SAA     15
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RT
+        JAZ     NOG
+        LDA     RD
+        STA     MID
+NOG,    SAA     4
         STA     VT
         LDA     MID
         STA     VA
@@ -126,7 +135,8 @@ K132,   132
 K55,    55
 K2000,  2000
 KSND,   023014
-KRCV,   100015
+KWAK,   040015
+K1777,  1777
 % one case: call, print
 DOIT,   COPY    SL DA
         STA     ORET
