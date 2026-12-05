@@ -298,7 +298,11 @@ for name in "${NAMES[@]}"; do
     ses wait "$OUT" "NDL(ADV): " 120 || { keep; echo "link: no NDL(ADV): prompt" >> "$d/status"; continue; }
     keep
     lst="ok"
-    for c in "OPEN-DOMAIN \"$name\"" "LOAD $name" "CLOSE"; do
+    # LANE2_LINK_PRE: linker commands typed after OPEN-DOMAIN and before LOAD, split at |
+    # (DEFINE-ENTRY NAME 37000000513B P makes NAME a direct monitor call, ND Linker manual 6.2)
+    pre=()
+    if [ -n "${LANE2_LINK_PRE:-}" ]; then IFS='|' read -r -a pre <<< "$LANE2_LINK_PRE"; fi
+    for c in "OPEN-DOMAIN \"$name\"" "${pre[@]}" "LOAD $name" "CLOSE"; do
         note "typed: $c"
         ses send "$OUT" "$c"
         ses wait "$OUT" "NDL(ADV): " 300 || { keep; lst="no NDL(ADV): prompt after $c"; break; }

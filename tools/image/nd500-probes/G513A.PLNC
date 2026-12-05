@@ -1,0 +1,81 @@
+MODULE mG513A
+% MON 513B and 512B, the ND-500 doors to XMSG, made as direct monitor calls: xmb and xma are
+% imported STANDARD routines linked with DEFINE-ENTRY XMB 37000000513B P and DEFINE-ENTRY XMA
+% 37000000512B P before LOAD (LANE2_LINK_PRE; the ND Linker manual 6.2: monitor call n is address
+% n on segment 31). Six INTEGER READ WRITE parameters each: the first is the XMSG function
+% (MP-P2-N500.NPL A5XMSG reads it from N5XFU and masks it with 77B), the others as A5XMSG and
+% X5RET read and write them. Each parameter is preset; printed per case: the case, N (normal
+% return) or R (the error exit), ERRCODE, the function value, then p2 to p6 (all octal).
+% 1: XFDUM (0).  2: XFOPN (12B).  3: XFGET (2) of 20B bytes.  4: XFP2M (27B) of the port.
+% 5: XFOPN again through 512B.  6: XFREL (3) of the message.  7: XFCLS (13B) of the first port.
+% 8: XFCLS of it again.  9: XFDCT (1).
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : xmb, xma)
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, port, msg
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER) : t(k, door, f, a)
+  INTEGER : p1, p2, p3, p4, p5, p6, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  a =: p2
+  111 =: p3
+  222 =: p4
+  333 =: p5
+  444 =: p6
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  IF door = 513 THEN
+    xmb(p1, p2, p3, p4, p5, p6) =: fv
+  ELSE
+    xma(p1, p2, p3, p4, p5, p6) =: fv
+  ENDIF
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p2)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p3)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p4)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p5)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p6)
+  OUTPUT(1,'A2',crlf)
+  p2 =: port
+  p3 =: msg
+ENDROUTINE
+PROGRAM : main
+INTEGER : p1st, m1st
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 513, 0, 0)
+t(2, 513, 10, 0)
+port =: p1st
+t(3, 513, 2, 16)
+msg =: m1st
+t(4, 513, 23, p1st)
+t(5, 512, 10, 0)
+t(6, 513, 3, m1st)
+t(7, 513, 11, p1st)
+t(8, 513, 11, p1st)
+t(9, 513, 1, 0)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
