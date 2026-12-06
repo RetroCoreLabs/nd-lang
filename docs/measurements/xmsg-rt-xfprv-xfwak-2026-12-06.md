@@ -73,3 +73,6 @@ ACTIVE     ........  REPEAT  ....  ....  .....  .....  .....  .....
   not set the wake-up bit, or setting it does nothing.
 - Not measured: the wake-up for a background program (CONNECT-TO), and for an RT program that is
   not running when the message arrives.
+
+Later (2026-12-06, `xmsg-background-wake-2026-12-06.md`): XFPST+XFWAK does set the wake-up bit; the XFRRH with no
+option that MONYI makes right after it clears the bit again (MONYM Q).
