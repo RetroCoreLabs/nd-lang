@@ -183,8 +183,16 @@ file for the name. A program cannot ask for another version at run time.
    (VT100 PAGE UP 201, NDInsight `VTM-KEY-CODES.md`; on type 103, 201 is the code of `ESC [13_`, shifted
    KOPI). The VTM library has a routine `VTFUNC` ("function keys"; its data module holds
    `VTF1F01`..`VTF1F25`, `VTFUNC1`, `VTFNCTNO`, `VTBITFUNC` - NDInsight `VTM-API-REFERENCE.md`), with no
-   known caller and no known parameters. NEXT: read VTFUNC in COBOL-85-LIB:NRF / VTMR:BRF and measure
-   it, to find whether VTM itself maps a key to a terminal-independent function number.
+   known caller and no known parameters. **Read 2026-12-06 in VTMR:BRF (unit 61, 61 words, nd-lang
+   brfdump + nd100-dis):** VTFUNC takes one number n (at B-172B); n <= 0 or n > 24B (20) returns an
+   error; otherwise it takes entry n - 1 of the terminal's output function table (VTOTTFM, the same
+   table VTCLLIN uses) and hands it to the template interpreter VTINTER, which writes into the output
+   buffer (VTOUTBU, VTOUTST). Its references are only these output parts (VTOTTFM, VTOTTVM, VTOTTVO,
+   VTOUTBU, VTOUTST, VTINTER, VTIMPLF). So VTFUNC SENDS output function n of the record to the
+   terminal; it does not decode keys, and it is not a key-to-function mapping. No routine in VTMR has
+   been found that gives keys a terminal-independent meaning; so far VTM's key answer is the
+   per-terminal code VTINBT returns. Still to check: the rest of the record (parts 0, 2, 3) for a
+   table naming key functions, and VTMR's other input units.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
    linked into the Linker, not by VTM.
