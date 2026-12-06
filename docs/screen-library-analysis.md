@@ -160,13 +160,16 @@ file for the name. A program cannot ask for another version at run time.
 
      | n | codes returned (octal) | word at 0x9A + 2n |
      |---|---|---|
-     | 0, 1, 2 | the raw bytes `33 133 6x 137` (`ESC [ n _`): NOT decoded | `80 9A`, `80 96`, `80 C6` |
+     | 0, 1, 2 sent as ONE digit (`ESC [0_`) | the raw bytes `33 133 6x 137`: not decoded - but a real TDV never sends that form | `80 9A`, `80 96`, `80 C6` |
+     | 00, 01, 02 sent as TWO digits, as the TDV does (RetroTerm `TDV2200KeyRegistry.cs`: MERK `ESC [00_`) | 232, 226, 306 (154, 150, 198) - equal to the table words | `80 9A`, `80 96`, `80 C6` |
+     | 87 | ONE code: 236 (158) | `00 27` - does NOT match |
      | 10, 20, 29, 31, 51, 60, 67 | 304, 337, 210, 321, 301, 331, 376 | `80 C4`, `80 DF`, `80 88`, `80 D1`, `80 C1`, `80 D9`, `80 FE` - all equal |
      | 68 | two codes: 237, then 1 | `00 01` |
      | 80 | two codes: 237, then 15 (13) | `00 19` - does NOT match |
 
-     So the rule holds for n = 10 to 67. Why n = 0-2 are not decoded although their words are
-     filled, and how n = 68 and up are coded (237 = 0x9F first; then 1 for 68 and 13 for 80,
+     So the rule holds for n = 00 to 67 when the number is sent with two digits (measured
+     2026-12-06; the earlier "0-2 not decoded" came from sending one digit). The TDV sends n = 00 to 87
+     (RetroTerm's key list), so n = 68-87 matter. How n = 68 and up are coded (237 = 0x9F first; then 1 for 68 and 13 for 80,
      which is n - 67 for both, but the table word at n = 80 holds 0x19), is NOT known yet.
      Edit tests on that (keys `ESC [68_`, `ESC [80_`, then `A`s; normal: `237 1 237 15 101 101`):
      flipping any of the 14 head bytes of part 1 (0x4E-0x5B) changed nothing (F1 also unchanged);
@@ -389,7 +392,7 @@ table work above already tells us about each:
 
 | routine | what it does | what is known for the table-driven version |
 |---|---|---|
-| `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 10-67); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n >= 68 and n = 0-2 are still open. VT100 `ESC [n~` uses the word at 0x8E+2n |
+| `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 00-67, two digits as the TDV sends them); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n = 68-87 are still open (68 and 80 give two codes, 87 one). VT100 `ESC [n~` uses the word at 0x8E+2n |
 | `VTPCUR` | move the cursor | record 103: final letter at 0x4B3 (`H`), lead-in word at 0x4B0, bit 0 of 0x4B2 picks absolute or step-by-step moves |
 | `VTCREC` | clear a rectangle | measured (below): on type 103 it writes spaces row by row, no clear sequence |
 | `VTDSCR` | set the viewport (origin and clip rectangle) | measured (below): sends nothing itself; later cursor moves and clears are shifted by its origin |
