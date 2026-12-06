@@ -271,8 +271,8 @@ file for the name. A program cannot ask for another version at run time.
    TDV the codes of `ESC [13_` / `ESC [15_`). `ESC [n~` on type 6: the code for n is the word at
    record byte 0x8E + 2n (fits n = 17-21, 23 as measured); for n = 1-6 (FIND, INSERT HERE, REMOVE,
    SELECT, PREV, NEXT SCREEN: 130, 133, 129, 160, 201, 197) the codes are the words at 0xD6 + 2(n-1)
-   instead (`80 82 80 85 80 81 80 A0 80 C9 80 C5`, read from the record 2026-12-06, not yet proved by
-   edit), so type 6 keeps at least two `~` lists; `ESC [57~` .. `ESC [60~` and the TDV's
+   instead (`80 82 80 85 80 81 80 A0 80 C9 80 C5`, read from the record 2026-12-06; proved by edit:
+   byte 0xDF `C9` -> `30` made `ESC [5~` return 48, the keypad-8 anchor still 191, file restored), so type 6 keeps at least two `~` lists; `ESC [57~` .. `ESC [60~` and the TDV's
    `ESC [46_` / `ESC [48_` are not decoded on type 6.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
