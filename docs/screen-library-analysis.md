@@ -77,6 +77,24 @@ the G index. What `S` and `B` stand for is NOT known (GUESS, NOT VALIDATED: smal
 sizes). The builder only adds and removes whole types, writes the link objects and edits the type
 names in `DDB999:VTM`; its texts name no field inside a record, so it does NOT document the layout.
 
+**What E changed for type 103 (`DDB103-O` against `DDB103-N`, byte compare 2026-12-06).** The part
+offsets in the header (words) are O `1A 1B 97 D7 1E1 1F4`, N `26 27 A3 E3 252 265`; the lines/columns
+word is `1950` in both. So N has 12 more words before part 0 (the bytes from 0x0E: both start
+`00 00 00 7F 00 00 61 7D 00 FF 00 1F 61 7D EC 67 ...`; N's extra 24 bytes are short groups such as
+`FE 03 A0 C5 D5 EB FA FE 01 A0 EA 04 A9 BC ...`, meaning NOT known). Part by part:
+
+| part | O bytes | N bytes | compare |
+|---|---|---|---|
+| 0 | 2 | 2 | differ |
+| 1 | 248 | 248 | only the first 9 bytes differ; the key list (from part 1 + 12) is identical |
+| 2 | 128 | 128 | equal |
+| 3 | 532 | 734 | differ (N 202 bytes longer) |
+| 4 | 38 | 38 | the first 6 words differ (O `018F 018E 01EB 01EC 01FD 01FE`, N `049E 049F 0559 055A 04E9 055B`), the rest equal |
+| 5 | 736 | 872 | differ (N 136 bytes longer) |
+
+So the TDV's key decoding is the same in C, D and E; E changed the head bytes, part 3, part 5 and six
+words of part 4. What those parts hold is NOT known yet.
+
 ### The G format (decoded 2026-12-06 from DDBTABLES-G06)
 
 - **Words 0-3:** `0`, `1`, `0`, `19` (0x13); the entry count is word 3 (C, D, E: words 0-4 zero,
