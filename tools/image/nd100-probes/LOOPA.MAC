@@ -1,0 +1,9 @@
+% LOOPA - an RT program (RT-LOADER, then RT) that prints L on device 1 and then loops for ever
+% (JMP *), so it runs until ABORT ends it. For sintranx: ABORT must not return before the program
+% has ended (lane 2 run RTL4 showed it PASSIVE straight after ABORT).
+START,  SAA     114
+        SAT     1
+        MON     2
+        JMP     *+1
+LOOP,   JMP     LOOP
+)FILL

@@ -102,8 +102,60 @@ did not reach P1 (`_` T 0, the port empty), where in the second run the same row
 
 Not measured: a SECURE letter with no seat left; XSNSP with a count other than 1 (the Communication
 Guide: the count is added; the COSMOS Programmer Guide ND-60.164.3, XMPINFC: "Increments (or
-decrements)"), and from a port that is not a connection port; the free count as XMSG-COMMAND
+decrements)"); the free count as XMSG-COMMAND
 `LIST-NAMES` shows it.
 
 Built in ndmonlib (`src/support/mon_xrout.c`), test `xmsg` (27 checks failed before). The cases not
 measured stop by name.
+
+## MONYD (2026-12-06): XSNSP from a port that is not a connection port
+
+Why: the 2026-09-02 chat server CHATSV, RT-started in sintranx with CHATRT:MODE, stopped there at
+"XROUT: XSNSP from a port that is not a connection port (XSCRS): not measured" during CHAT-MON's
+START-TRUNK (its command and trunk ports are named with XSNAM, XMPOPNM, not XSCRS).
+
+Probe `tools/image/nd100-probes/MONYD.MAC` (MONYC's table interpreter), run with
+`tools/image/lane2-nd100.sh` (FMAC-1408D: 000000 DIAGNOSTICS; BRF md5 bb860439816b623de994f12f508577a4).
+A XFOPN P1, B XFGET 12B, C XFWRI an XSNAM letter (S, 102B, length 6, -1 ZADM), D XFSND 2014B X P1,
+E XFRCV 100015B P1, F XFREA, G XFREL -1, H XFGET 10B, I XFWRI the XSNSP letter of MONYC (0, 121B, 4,
+parameter 1 = 1), J XFSCM P1, K XFSND 2014B X P1, L XFRCV 100015B P1, M XFREA, N XFREL -1, O XFOPN P2
+(no name), P-S the same XSNSP from P2, T XFRCV 100015B P2, U XFREA, V XFREL -1, W XFDCT.
+
+```
+A N 000007 000000 000001 000000
+B N 161610 000000 000001 000000
+C N 000277 000012 000001 000000
+D N 000001 000000 000001 000007
+E N 021625 161610 000002 000004
+F N 000310 000004 000001 000000
+ 051400 000000 000000 000000 000000
+G N 177777 000000 000001 000000
+H N 161610 000000 000001 000000
+I N 000304 000010 000001 000000
+J N 161610 000007 000001 000000
+K N 000001 000000 000001 000007
+L N 021625 161610 000002 000004
+M N 000310 000004 000001 000000
+ 000037 000000 000000 000000
+N N 177777 000000 000001 000000
+O N 000010 000000 000001 000000
+P N 161610 000000 000001 000000
+Q N 000304 000010 000001 000000
+R N 161610 000010 000001 000000
+S N 000001 000000 000001 000010
+T N 022162 161610 000002 000004
+U N 000310 000004 000001 000000
+ 000007 000000 000000 000000
+V N 177777 000000 000001 000000
+W N 000000 000000 000001 000000
+```
+
+- XSNAM of ZADM: XRSOK (F: `051400`, serial S, status 0).
+- XSNSP from the port named with XSNAM: answered on that port, type XMROU (L: T 2), the same element
+  (161610B), 4 bytes: serial 0, byte 1 = 037B = 31 (XRNSE, "This is not a service port",
+  `XMSG-PL-VALUES-L.INCL` line 277), length 0 (M).
+- XSNSP from the port with no name: the same with byte 1 = 7 (XRUNM, "Unknown magic number", line 253)
+  (T, U).
+
+Built in ndmonlib (`src/support/mon_xrout.c` serve_nsp), test `xmsg` (test_xrout_xsnsp_not_service:
+12 checks failed before).
