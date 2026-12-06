@@ -269,7 +269,10 @@ file for the name. A program cannot ask for another version at run time.
    roll down 139 whichever terminal type sent the key. A program binds those VTM codes and never sees a
    terminal byte. The VT100's PREV/NEXT SCREEN (201/197) are other functions in that code set (on the
    TDV the codes of `ESC [13_` / `ESC [15_`). `ESC [n~` on type 6: the code for n is the word at
-   record byte 0x8E + 2n (fits n = 17-21, 23 as measured); `ESC [57~` .. `ESC [60~` and the TDV's
+   record byte 0x8E + 2n (fits n = 17-21, 23 as measured); for n = 1-6 (FIND, INSERT HERE, REMOVE,
+   SELECT, PREV, NEXT SCREEN: 130, 133, 129, 160, 201, 197) the codes are the words at 0xD6 + 2(n-1)
+   instead (`80 82 80 85 80 81 80 A0 80 C9 80 C5`, read from the record 2026-12-06, not yet proved by
+   edit), so type 6 keeps at least two `~` lists; `ESC [57~` .. `ESC [60~` and the TDV's
    `ESC [46_` / `ESC [48_` are not decoded on type 6.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
@@ -421,7 +424,7 @@ table work above already tells us about each:
 
 | routine | what it does | what is known for the table-driven version |
 |---|---|---|
-| `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 00-67, two digits as the TDV sends them); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n = 68-87 are still open (68 and 80 give two codes, 87 one). VT100 `ESC [n~` uses the word at 0x8E+2n |
+| `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 00-67, two digits as the TDV sends them); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n = 00-87 all follow the word rule (high byte 80 one code, 00 two codes: 159 then (low+1)/2; proved by edit). VT100 `ESC [n~`: words at 0x8E+2n for n = 17-23, at 0xD6+2(n-1) for n = 1-6 |
 | `VTPCUR` | move the cursor | record 103: final letter at 0x4B3 (`H`), lead-in word at 0x4B0, bit 0 of 0x4B2 picks absolute or step-by-step moves |
 | `VTCREC` | clear a rectangle | measured (below): on type 103 it writes spaces row by row, no clear sequence |
 | `VTDSCR` | set the viewport (origin and clip rectangle) | measured (below): sends nothing itself; later cursor moves and clears are shifted by its origin |
