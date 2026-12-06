@@ -125,7 +125,18 @@ file for the name. A program cannot ask for another version at run time.
 3. SINTRAN's exact rule for a short file name with several revisions present, measured on lane 2
    (real SINTRAN), not only in sintranx.
 4. What the extra words of the E records do compared with D (the edit-and-run method below, on
-   both files).
+   both files). Measured so far (2026-12-06, types 103 and 90, part by part, part n = from header
+   word n to header word n+1): part 2 is the same in D and E; part 0 (1 word), part 1 (124 / 118
+   words) and part 4 (19 words) keep their length but differ; part 3 is exactly 101 words longer in
+   E for both types (103: 266 -> 367 words, 90: 318 -> 419); part 5 grows (103: 368 -> 436, 90:
+   373 -> 425); the space between the header and part 0 grows (103: 19 -> 31 words, 90: 22 -> 23).
+   In part 3 of type 103, E is D's 266 words with 101 words added at the end, and in nearly every
+   word they share the high byte changed from `01` to `04` with the low byte kept (`0x011A` ->
+   `0x041A`, ...); a few changed by other amounts (`0x05BC` -> `0x0CBC`, `0x08BA` -> `0x10BA`). The
+   words `0x80FF` and `0x80nn` appear in both. What part 3 encodes is NOT known yet.
+5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
+   `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
+   linked into the Linker, not by VTM.
 
 For our library: the ND-500 chat links `COBOL-85-LIB:NRF`, so it reads E (or D when no E is there);
 the ND-100 build reads D. Both use the same record layout, so one reader covers both; G needs the
