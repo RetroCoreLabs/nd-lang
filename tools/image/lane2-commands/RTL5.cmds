@@ -1,0 +1,13 @@
+# RTL5: what the RT LOADER does with a line that is a single letter or a short word (CHATRT:MODE has a Y
+# line after its first LOAD; lane 2 run RTL3 printed nothing for it). No files needed.
+LOADER	60	RT-LOADER
+\*	30	Y
+\*	30	N
+\*	30	YES
+\*	30	W
+\*	30	E
+\*	30	L
+\*	30	Q
+\*	30	Z
+\*	30	WRITE-L
+@	30	EXIT-LOADER

@@ -75,3 +75,19 @@ The MODE file's lines go to the loader as its input, one line each, prompt `*` t
 
 The whole job ran through to CHAT-MON's EXIT; CHAT-MON (SET-NAME FJELL, START-TRUNK 102, 103,
 LIST-TRUNKS) answered `this machine is now FJELL`, `trunk added` twice and two `unknown` trunks.
+
+## 5. Command names in the RT LOADER (RTL5)
+
+`tools/image/lane2-commands/RTL5.cmds`, no files. Bytes after the loader's start text, each line typed
+after the `*` prompt and echoed with CR LF:
+
+```
+*Y\r\n*N\r\nAMBIGUOUS COMMAND\r\n*YES\r\n*W\r\nAMBIGUOUS COMMAND\r\n*E\r\nAMBIGUOUS COMMAND\r\n
+*L\r\nAMBIGUOUS COMMAND\r\n*Q\r\nNO SUCH COMMAND\r\n*Z\r\nNO SUCH COMMAND\r\n*WRITE-L\r\nSEGMENT: 
+```
+
+`Y` and `YES` print nothing. The only command in the manual's list that starts with Y is YES, and the
+manual says a YES with no question open is ignored (ND-60.051.8, YES). `N`, `W`, `E` and `L` start
+several commands, `Q` and `Z` none. `WRITE-L` starts only WRITE-LOAD-ADDRESS, which asked `SEGMENT:`.
+The tool then typed EXIT-LOADER as the answer: CR LF `ILLEGAL PARAMETER TYPE` CR LF. Not tried: a
+shortened name with a hyphen that would match otherwise part by part (WR-LO), or YES with text after it.
