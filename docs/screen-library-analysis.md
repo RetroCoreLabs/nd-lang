@@ -96,8 +96,23 @@ record 103 two things are already placed by the measured run:
   0x4B3 of record 103 (an `H`, in `05 5B 00 01 E6 48 00 FC` at bytes 0x4AE-0x4B5, before part 5) was
   changed to `Z`, the probe run, and the file put back (compared equal to the backup). VTINIT's home
   then sent `ESC [1;1Z` and VTPCUR(5,10) `ESC [5;10Z`, VTCEOL still `ESC [0K`. So both cursor moves
-  take their final letter from that byte. Where the `ESC [` and the `;` come from is not found yet:
-  record 103 has no `;` in part 4 or part 5;
+  take their final letter from that byte. Where the `;` comes from is not found yet: record 103 has
+  no `;` in part 4 or part 5;
+- **A sweep of bytes 0x4A9-0x4B6 (2026-12-06):** each byte in turn had its lowest bit flipped, the
+  probe was run, and the file was put back (equal to the backup at the end). Only three bytes
+  changed the output:
+
+  | byte | normal | changed to | VTINIT home, VTPCUR(5,10) | VTCEOL |
+  |---|---|---|---|---|
+  | 0x4B1 | `01` | `00` | `1;1H`, `5;10H` - the `ESC [` is gone | `ESC [0K` (no change) |
+  | 0x4B2 | `E6` | `E7` | `ESC [`, then VTPCUR moves with 4 x `ESC [B` and 9 x `ESC [C` (down and right one step at a time) instead of one absolute move | `ESC [0K` |
+  | 0x4B3 | `48` (H) | `49` (I) | `ESC [1;1I`, `ESC [5;10I` | `ESC [0K` |
+
+  So the word at 0x4B0 (`00 01`) chooses the cursor move's lead-in (with 0 there is none; that `1`
+  names which lead-in is NOT proven - a guess is a number into a list of strings), the bit 0 of
+  byte 0x4B2 switches between one absolute cursor move and step-by-step moves, and byte 0x4B3 is
+  the absolute move's final letter. Bytes 0x4A9-0x4B0 and 0x4B4-0x4B6 changed nothing that this
+  probe calls;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
