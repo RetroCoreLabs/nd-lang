@@ -120,6 +120,24 @@ record 103 two things are already placed by the measured run:
   other words of that run are the same kind of value for other routines (VTCEOS, the line and
   character deletes) is NOT proven - this probe calls none of them. The 12 head bytes of part 5
   (0x4CA-0x4D5) changed nothing this probe calls;
+- **Probe 2 (VTPRC: VTINIT, then VTCBOL, VTCLIN, VTCSCR(1,1,-1,-1), each followed by VTPCUR(5,10)),
+  2026-12-06, type 103.** Unchanged table: VTCBOL sends `ESC [1K` then `ESC [5;1H`; VTCLIN sends
+  `ESC [2K` then `ESC [5;1H`; VTCSCR sends `ESC [2J` then `ESC [1;1H` (VTM puts the cursor back
+  itself after each). A sweep of bytes 0x4B6-0x4C9 with probe 2 (lowest bit flipped, file put
+  back, equal at the end) changed exactly one routine per word:
+
+  | word at | value | changed to | routine | sent instead |
+  |---|---|---|---|---|
+  | 0x4BA | `00 A7` | `00 A6` | VTCSCR | `ESC [1J` (was `ESC [2J`) |
+  | 0x4BC | `00 A8` | `00 A9` | VTCEOL (probe 1) | `ESC [1K` (was `ESC [0K`) |
+  | 0x4BE | `00 A9` | `00 A8` | VTCBOL | `ESC [0K` (was `ESC [1K`) |
+  | 0x4C0 | `00 AA` | `00 AB` | VTCLIN | `ESC [5i` (was `ESC [2K`) |
+
+  So each of these words belongs to one routine, and its value picks the whole sequence: A6 gives
+  `ESC [1J`, A7 `ESC [2J`, A8 `ESC [0K`, A9 `ESC [1K`, AA `ESC [2K`, AB `ESC [5i`. GUESS, NOT
+  VALIDATED: the value is a number into a list of (template, parameter) entries elsewhere in the
+  record (`ESC [5i` is template 8, `ESC [ 03 i`, with 5); where that list is has to be found next.
+  The other words of the run (0x4B6, 0x4B8, 0x4C2-0x4C8) changed nothing probes 1 and 2 call;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
