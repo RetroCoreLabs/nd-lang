@@ -413,7 +413,9 @@ So on the TDV 2200 VTCREC clears with spaces, the width is col2-col1+1, and the 
 rectangle's top left. VTDSCR is pure bookkeeping in the library: an origin added to every later
 position. The same probe on the VT100 (type 6) sends the same bytes after its own start-up string
 (`~<~[?3l~=~(B~)0`): spaces row by row there too, although the VT100 has an erase-in-line code. So
-VTCREC does not look for a clear sequence on either terminal. Still open: whether the doubled `~[r;4H` comes from the record or the code. Clipping is
+VTCREC does not look for a clear sequence on either terminal. Still open: whether the doubled `~[r;4H` comes from the record or the code (each piece is its own MON 504B write
+although the probe calls VTWBUF only after the whole VTCREC, so VTCREC itself sends each move; the
+library copies these bytes as measured until VTCREC's code is read). Clipping is
 already measured in NDInsight `Developer/Languages/Application/VTM-API-REFERENCE.md` (2026-08-25):
 VTWRIT text past the viewport's right edge is cut, status 4113, and the length argument comes back as
 the count that fitted; VTPCUR outside the viewport gives 4121.
