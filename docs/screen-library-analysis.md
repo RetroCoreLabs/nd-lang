@@ -139,6 +139,13 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   So VTINTER's table is record byte 12 + 2n. For n = 0 that is word 6, 0x1850 in the VT100 record,
   which does not look like a table entry; the lowest function number, or a header in front of the
   table, is still to be found.
+- **The function number is a base plus a step (read 2026-12-06, unit 63 VTCLLIN, the worker under
+  VTCEOL/VTCLIN/VTCBOL):** VTCLLIN calls VTINTER with the value of the cell VTOTTFM plus 10B (word
+  35B) and, on another path, plus 6 (word 71B). So VTINTER's table is indexed by VTOTTFM + a fixed
+  step per function. VTOTTFM is used by VTAINF, VTWRIT, VTPCUR, VTFUNC, VTCLARE, VTCLLIN, VTINIT,
+  VTEXIT and VTLAMPS. Where VTINIT sets VTOTTFM was not found by a scan of its P-relative
+  references; it is reached some other way. Its value decides which bytes of the record a function
+  uses, so it is the next thing to measure.
 - **Next, by measurement instead of more reading:** link a small program with the real VTMR on the
   ND-100 (real BRF-LINKER through nd-lang's oracle), set the terminal type to 6, call VTINIT, and
   dump the memory around VTDDB. Then compare it word by word with the VT100 record in the file.
