@@ -70,6 +70,13 @@ length; word 6 is lines in the high byte, columns in the low byte (type 2, a pap
 record 103 two things are already placed by the measured run:
 - the start-up string VTINIT sent is at byte 0x76E of the record: a count byte 0x35 (53) and then
   the 53 bytes;
+- in both records the start-up string sits after header offset 5 (VT100: count 15 at byte 0x590,
+  word 0x2C8 > 0x223; type 103: count 53 at byte 0x76E, word 0x3B7 > 0x265), in a run of
+  count-prefixed strings that follows the bytes `01 00 6E 01 01 00` in both records. In the VT100
+  record two strings come first (`03 0E 10 80` and `05 ESC > ESC [ q`), in record 103 none, so the
+  start-up string is not "string number k" of a fixed list; how VTINIT finds it is not known yet.
+  Walking count-prefixed strings from any of the six header offsets does not reach it, so each part
+  starts with something other than such strings;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
