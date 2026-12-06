@@ -146,6 +146,16 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   VTEXIT and VTLAMPS. Where VTINIT sets VTOTTFM was not found by a scan of its P-relative
   references; it is reached some other way. Its value decides which bytes of the record a function
   uses, so it is the next thing to measure.
+- **First ND-500 probe run (2026-12-06, sintranx, user GUEST, terminal 48).** A probe calling
+  VTPCUR(5, 10), VTCEOL, VTWBUF, then XMPFCLS (to stop and get a dump), was built with nd-lang's planc
+  and ndlink against the real ND-500 libraries (INTERF, COBOL-85-LIB, XMP-500-B02, MON-CALL-LIB-A00,
+  PLANC-LIB). The monitor-call log has ONE call, the XMPFCLS: **the three VTM calls made no monitor
+  call at all** - no open of DDBTABLES, no terminal output. The dump's data at the VTM data module
+  (byte 10074B of the data segment) starts `000F 0000 0000 002F 004F 0000 1850 0000 007F 001F 617D ...`
+  and matches no record of any DDBTABLES file (best match 15 percent), so it is the library's
+  starting data, not a loaded record. Why VTM did nothing is not known yet: no VTINIT call, the
+  terminal type sintranx reports, or a status VTPCUR returned are the first things to check (the
+  probe threw the status away). The dump's terminal block (CONS) was empty.
 - **Next, by measurement instead of more reading:** link a small program with the real VTMR on the
   ND-100 (real BRF-LINKER through nd-lang's oracle), set the terminal type to 6, call VTINIT, and
   dump the memory around VTDDB. Then compare it word by word with the VT100 record in the file.
