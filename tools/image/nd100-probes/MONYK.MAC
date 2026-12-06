@@ -1,0 +1,347 @@
+% MONYK - run as an RT program (RT-LOADER, then RT): MON 152B, 124B and 105B in the forms TADADM
+% uses (NDInsight carve 036-S3TAD: 124B at 113235B with A 110631B, the list 110637B 110640B 110640B
+% = device 601B, 0, 0; 152B at 116057B with A the address of a list of one address, the name taken
+% from T A D after a SKP IF DD UEQ 0; 105B at 113346B with A the address of a list of one address).
+% Here the 152B list has a second address, a 4-word buffer filled with 052525B, printed after.
+% REGSA must be RT-loaded too and never started (a PASSIVE RT program to name and to stop).
+% FMAC-1408D gave ALREADY DEFINED for L152A, L152Z, L152B (after L151), L124B, L105B, L105A and
+% ZERO, and ILL. MNEMONIC for ZRO, so the names are short.
+% Each case: the letter, N (P+1) or S (skip), then A D T X after the call, in octal; a line with
+% B in place of N/S is the buffer of the 152B before it.
+%  A MON 30 (own RT description address -> RTA)
+%  B MON 151 list ('REGSA') (-> RTB)
+%  C MON 152 list (RTA, NB1), D its buffer
+%  E MON 152 list (0, NB2), F its buffer
+%  G MON 152 list (RTB, NB3), H its buffer
+%  I MON 124 list (601B, 0, 0) - TADADM's form
+%  J MON 123 list (601B, 0)
+%  K MON 124 list (601B, 0, RTB)
+%  L MON 123 list (601B, 0)
+%  M MON 105 list (RTB) - REGSA, passive
+%  N MON 105 list (RTA) - itself; a line O after it means it came back
+START,  LDA     KDAT
+        JMP     GO
+KDAT,   RA
+GO,     COPY    SA DB
+% A
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        MON     30
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+        LDA     ,B 0
+        STA     ,B 7
+% B
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 15
+        MON     151
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+        LDA     ,B 0
+        STA     ,B 10
+% C
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 16
+        MON     152
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+        LDA     ,B 52
+        STA     ,B 0
+        LDA     ,B 53
+        STA     ,B 1
+        LDA     ,B 54
+        STA     ,B 2
+        LDA     ,B 55
+        STA     ,B 3
+        SAA     102
+        JPL I   ,B 14
+% D
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 17
+        MON     152
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+        LDA     ,B 56
+        STA     ,B 0
+        LDA     ,B 57
+        STA     ,B 1
+        LDA     ,B 60
+        STA     ,B 2
+        LDA     ,B 61
+        STA     ,B 3
+        SAA     102
+        JPL I   ,B 14
+% E
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 20
+        MON     152
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+        LDA     ,B 62
+        STA     ,B 0
+        LDA     ,B 63
+        STA     ,B 1
+        LDA     ,B 64
+        STA     ,B 2
+        LDA     ,B 65
+        STA     ,B 3
+        SAA     102
+        JPL I   ,B 14
+% F
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 21
+        MON     124
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% G
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 22
+        MON     123
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% H
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 23
+        MON     124
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% I
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 22
+        MON     123
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% J
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 24
+        MON     105
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% K
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        SAX     0
+        LDA     ,B 25
+        MON     105
+        JMP     *+4
+        JPL I   ,B 13
+        SAA     123
+        JMP     *+3
+        JPL I   ,B 13
+        SAA     116
+        JPL I   ,B 14
+% L: only if 105B of itself came back
+        SAA     116
+        JPL I   ,B 14
+        MON     0
+% SAVE: the registers after the call (D through A)
+SAVE,   STA     ,B 0
+        STT     ,B 2
+        STX     ,B 3
+        COPY    SD DA
+        STA     ,B 1
+        EXIT
+% SHOW: A the N or S; prints the next case letter, it, then A D T X saved
+SHOW,   STA     ,B 5
+        COPY    SL DA
+        STA     ,B 6
+        MIN     ,B 4
+        LDA     ,B 4
+        AAA     100
+        JPL     OUT
+        JPL     SPC
+        LDA     ,B 5
+        JPL     OUT
+        JPL     SPC
+        LDA     ,B 0
+        JPL     POCT
+        JPL     SPC
+        LDA     ,B 1
+        JPL     POCT
+        JPL     SPC
+        LDA     ,B 2
+        JPL     POCT
+        JPL     SPC
+        LDA     ,B 3
+        JPL     POCT
+        JPL     NL
+        JMP I   ,B 6
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% the data, addressed from B (offsets in octal)
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+CI,     0
+NS,     0
+SHRET,  0
+RTA,    0
+RTB,    0
+QZ,   0
+DV601,  601
+KSAVE,  SAVE
+KSHOW,  SHOW
+K1,  LA
+K2, LB
+K3, LC
+K4, LD
+K5,  LE
+K6,  LF
+K7, LG
+K8, LH
+K9, LI
+LA,   NAM
+LB,  RTA
+        NB1
+LC,  QZ
+        NB2
+LD,  RTB
+        NB3
+LE,   DV601
+        QZ
+        QZ
+LF,   DV601
+        QZ
+LG,  DV601
+        QZ
+        RTB
+LH,  RTB
+LI,  RTA
+% 'REGSA' packed, ended by the apostrophe
+NAM,    051105
+        043523
+        040447
+NB1,    052525
+        052525
+        052525
+        052525
+NB2,    052525
+        052525
+        052525
+        052525
+NB3,    052525
+        052525
+        052525
+        052525
+)FILL
