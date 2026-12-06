@@ -411,8 +411,9 @@ VTWBUF, output read from the MON 504B log (ESC written as `~`):
 
 So on the TDV 2200 VTCREC clears with spaces, the width is col2-col1+1, and the cursor goes back to the
 rectangle's top left. VTDSCR is pure bookkeeping in the library: an origin added to every later
-position. Still open: whether VTCREC would use a clear sequence on a terminal whose record has one
-(only type 103 measured), whether the doubled `~[r;4H` comes from the record or the code, and whether
+position. The same probe on the VT100 (type 6) sends the same bytes after its own start-up string
+(`~<~[?3l~=~(B~)0`): spaces row by row there too, although the VT100 has an erase-in-line code. So
+VTCREC does not look for a clear sequence on either terminal. Still open: whether the doubled `~[r;4H` comes from the record or the code, and whether
 VTDSCR clips text written past its edge (not tested).
 
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
