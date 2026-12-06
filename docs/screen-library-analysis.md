@@ -167,7 +167,13 @@ file for the name. A program cannot ask for another version at run time.
 
      So the rule holds for n = 10 to 67. Why n = 0-2 are not decoded although their words are
      filled, and how n = 68 and up are coded (237 = 0x9F first; then 1 for 68 and 13 for 80,
-     which is n - 67 for both, but the table word at n = 80 holds 0x19), is NOT known yet. The high byte `80` of those
+     which is n - 67 for both, but the table word at n = 80 holds 0x19), is NOT known yet.
+     Edit tests on that (keys `ESC [68_`, `ESC [80_`, then `A`s; normal: `237 1 237 15 101 101`):
+     flipping any of the 14 head bytes of part 1 (0x4E-0x5B) changed nothing (F1 also unchanged);
+     0x122, 0x12F and 0x13A changed nothing; 0x123 (`01` -> `00`) gave `237 15 101 101 101 101`
+     (one `237 x` pair less); 0x13B (`19` -> `18`) gave `237 1 0 2 237 15`. So the words from
+     n = 68 on (`00 01`, `00 03`, ... rising odd numbers) are used, but not as plain codes - read as
+     the measured facts only, the meaning is NOT known. The high byte `80` of those
      words, the start of part 1 (`AB AB B0 B8 BB CF E0 FE ...`) and what the part 3 copies are for
      are NOT known yet.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
