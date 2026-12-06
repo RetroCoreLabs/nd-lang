@@ -92,6 +92,12 @@ record 103 two things are already placed by the measured run:
   103 is template 7 (bytes 0x510-0x517: `C8 00 1B 00 5B 03 00 4B`). What the `01`, `02`, `03` items
   are (parameters) and how a routine picks its template number is still to be found - the
   edit-and-run method can do it one template at a time;
+- **The cursor sequence's last letter is in header part 4 (proved 2026-12-06, same method):** byte
+  0x4B3 of record 103 (an `H`, in `05 5B 00 01 E6 48 00 FC` at bytes 0x4AE-0x4B5, before part 5) was
+  changed to `Z`, the probe run, and the file put back (compared equal to the backup). VTINIT's home
+  then sent `ESC [1;1Z` and VTPCUR(5,10) `ESC [5;10Z`, VTCEOL still `ESC [0K`. So both cursor moves
+  take their final letter from that byte. Where the `ESC [` and the `;` come from is not found yet:
+  record 103 has no `;` in part 4 or part 5;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
