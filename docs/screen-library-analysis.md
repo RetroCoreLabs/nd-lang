@@ -498,6 +498,21 @@ the words after the head are `80 00 00 1D 00 1F ...` and Control-A, B and E stil
 (measured), so the TDV does NOT read its control keys from that place, and the VT100 rule does not carry
 over as it is. How VTM picks its list is to be read in VTM's code, not guessed from the bytes.
 
+**The list starts come from the record header - proved by edit (2026-12-06).** Moving a header word
+one word later moved what VTINBT reads by one entry:
+
+| edit | type | result |
+|---|---|---|
+| header word 0 (part 0) `1C` -> `1D` | 6 | Control-E gave 6 (the next entry); `ESC [A` and `ESC Ox` unchanged |
+| header word 1 (part 1) `3C` -> `3D` | 6 | `ESC [A` gave 11, `ESC [5~` 197, `ESC Ox` 163 (each the next entry); Control-E unchanged |
+| header word 1 (part 1) `27` -> `28` | 103 | `ESC [46_` gave 165, the code of `ESC [47_`; Control-E unchanged |
+
+So control keys are read from part 0 + 12 bytes + 2c, and every escape-sequence key from part 1 plus an
+index: on type 6 `ESC [A` is part 1 + 0x0E, `ESC [n~` (n = 1-6) part 1 + 0x5E + 2(n - 1), `ESC O L`
+part 1 + 0x72 + 2(L - 'l'); on type 103 `ESC [nn _` is part 1 + 0x4C + 2n. How VTM turns a sequence
+into its index (the 12 bytes at the start of part 0, and the first bytes of part 1, are the candidates)
+is NOT known yet. The file was restored and compared after every edit.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
