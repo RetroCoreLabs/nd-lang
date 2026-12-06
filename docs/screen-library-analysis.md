@@ -7,6 +7,50 @@ parameters that the chat calls. Only TDV 2200 and VT100 matter. The C# chat clie
 
 This file holds what has been measured so far, and what is still to be found before any code.
 
+## The versions of the table file (C, D, E, G) and who picks one
+
+Measured 2026-12-06 on the files of the lane-2 SYSTEM user (md5 of each file, the index of each
+read with the same reader as below):
+
+| file | bytes | same as | what it holds |
+|---|---|---|---|
+| `DDBTABLES-C11:VTM` | 28562 | D, D11 (byte for byte) | 19 terminal types |
+| `DDBTABLES-D:VTM`, `DDBTABLES-D11:VTM` | 28562 | C11 | the same 19 types |
+| `DDBTABLES-E:VTM`, `DDBTABLES-E11:VTM` | 30610 | each other | the same 19 types; 7 entries are longer |
+| `DDBTABLES-G06:VTM` | 72186 | - | a different layout; the reader below does not fit it |
+
+- **The letter is the version of the file, as in ND's other product names** (`XMP-500-B02`,
+  `LINKER-B01`, `NPL-1896D`). What the digits after it (`11`, `06`) mean is NOT known. C11 is the
+  same file as D, so not every new letter changed the contents.
+- **D to E:** both list the same 19 types (2, 3, 6, 53, 80, 83, 90, 93, 100, 103, 106, 110, 113,
+  121, 131, 132, 134, 135, and 999 as the end). E has longer entries for seven of them, all in the
+  TDV range: 90 (946 words in D, 1100 in E), 93 (820, 1044), 100 (948, 1023), 103 (868, 1049),
+  106 (870, 878), 110 (880, 1083), 113 (918, 1097). The other 11 entries have the same length in
+  both. What the extra words in E do has not been compared yet.
+- **G:** its head words are `0 1 0 19 3338 21608`, not `0 0 0 0 0 19` as in C, D and E, so it is a
+  newer format. It is not decoded here.
+
+**Who chooses the version: the program's own library, not SINTRAN.** The file name is written
+into the VTM library the program was linked with, and the library opens that one name:
+
+- the ND-100 library `(SYSTEM)VTMR:BRF` holds the text `DDBTABLES-D     :VTM` (see "The reader"
+  below);
+- the ND-500 library `COBOL-85-LIB:NRF` holds the text `DDBTABLES-E     :VTM`, and the probe's
+  MON log shows VTINIT opening exactly `DDBTABLES-E:VTM` (MON 50B);
+- the ND Linker `LINKER-B01:DOM` holds the text `DDBTABLES-G:VTM`, and its install floppy ends with
+  the message "File: DDBTABLES-G:VTM or a newer version on user SYSTEM." (seen in the nd100x
+  repository's install-dialogue test).
+
+So several versions sit side by side on user SYSTEM because programs built with different library
+versions are installed together, and each needs the file its library names. SINTRAN's part is the
+terminal TYPE: VTINIT asks for it with MON 16B (GetTerminalType, 103 on the TDV 2200 test
+terminal) and looks that number up in the file's index. SINTRAN does not choose or redirect the
+file. A program cannot ask for a version at run time; it gets the one its library was built with.
+Whether a library tries another version when its own is missing is NOT known - not measured.
+
+For our library: the chat on the ND-500 is linked with `COBOL-85-LIB:NRF`, so the E file is the
+one measured here and the one to decode first. D is the file the ND-100 build will meet.
+
 ## The table file, as measured
 
 Measured on `(SYSTEM)DDBTABLES-E11:VTM` (30610 bytes) from the lane-2 COBOL500 pack. The same
