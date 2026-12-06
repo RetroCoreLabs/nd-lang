@@ -113,6 +113,13 @@ record 103 two things are already placed by the measured run:
   byte 0x4B2 switches between one absolute cursor move and step-by-step moves, and byte 0x4B3 is
   the absolute move's final letter. Bytes 0x4A9-0x4B0 and 0x4B4-0x4B6 changed nothing that this
   probe calls;
+- **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
+  (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
+  `00 A1` .. `00 A4` at 0x4B6-0x4C9) changed to `A9`: VTCEOL sent `ESC [1K` instead of `ESC [0K`;
+  the cursor moves were unchanged. So VTCEOL's parameter digit comes from that word. Whether the
+  other words of that run are the same kind of value for other routines (VTCEOS, the line and
+  character deletes) is NOT proven - this probe calls none of them. The 12 head bytes of part 5
+  (0x4CA-0x4D5) changed nothing this probe calls;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
