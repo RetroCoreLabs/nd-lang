@@ -200,6 +200,16 @@ record 103 two things are already placed by the measured run:
      - VTCEOL: `ESC [0K`, then `ESC [5;10H` again;
      - then the probe's own OUTPUT text, by 2B OutByte one byte at a time.
 
+  **The same probe as a VT100** (2026-12-06; `@SET-TERMINAL-TYPE ,6` first, then the probe, device
+  63B): VTM read the record at byte 3126B = 0x656 = word 0x32B, 1440 bytes = 720 words - type 6's
+  record by the index. It sent:
+  - VTINIT: 15 bytes `ESC < ESC [?3l ESC = ESC ( B ESC ) 0`, then `ESC [1;1H`;
+  - VTPCUR(5, 10): `ESC [5;10H` (twice);
+  - VTCEOL: **`ESC [K`** (no `0`, unlike type 103's `ESC [0K`), then `ESC [5;10H`.
+
+  The VT100 start-up string sent is shorter than the bytes read by eye from the record earlier
+  (`ESC > ESC [ q` in front); which part of the record VTINIT sends is still to be tied to the code.
+
   These byte strings are the first **goldens** for the PLANC library, measured on the real ND-500
   VTM: a type 103 terminal, cursor (5, 10), clear to end of line. Correction to the ND-100 reading
   above: monitor call 74B is SetStartByte, not a read; the read is 144B (the MN144 reference).
