@@ -391,9 +391,29 @@ table work above already tells us about each:
 |---|---|---|
 | `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 10-67); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n >= 68 and n = 0-2 are still open. VT100 `ESC [n~` uses the word at 0x8E+2n |
 | `VTPCUR` | move the cursor | record 103: final letter at 0x4B3 (`H`), lead-in word at 0x4B0, bit 0 of 0x4B2 picks absolute or step-by-step moves |
-| `VTCREC` | clear a rectangle | NOT measured: which template words it uses is unknown |
-| `VTDSCR` | (name only; meaning not yet read) | NOT measured |
+| `VTCREC` | clear a rectangle | measured (below): on type 103 it writes spaces row by row, no clear sequence |
+| `VTDSCR` | set the viewport (origin and clip rectangle) | measured (below): sends nothing itself; later cursor moves and clears are shifted by its origin |
 | `VTWBUF` | send what is buffered | no table use expected; GUESS, NOT VALIDATED until VTMR's code for it is read |
+
+### VTCREC and VTDSCR on type 103 (measured 2026-12-06)
+
+Probe `VTPRD` (ND-500, COBOL-85-LIB, sintranx, `SET-TERMINAL-TYPE ,103`), each call followed by
+VTWBUF, output read from the MON 504B log (ESC written as `~`):
+
+| call | bytes sent |
+|---|---|
+| `VTPCUR(5,10)` | `~[5;10H` |
+| `VTCREC(3,4,6,20)` | per row r = 3..6: `~[r;4H` `~[r;4H` 17 spaces `~[r;4H`, then `~[3;4H` at the end |
+| `VTDSCR(2,3,10,40)` | nothing |
+| `VTPCUR(1,1)` inside that viewport | `~[2;3H` |
+| `VTCREC(1,1,2,5)` inside it | rows 2..3, columns 3..7: same pattern with 5 spaces, ending `~[2;3H` |
+| `VTDSCR(1,1,-1,-1)`, `VTPCUR(5,10)` | `~[5;10H` |
+
+So on the TDV 2200 VTCREC clears with spaces, the width is col2-col1+1, and the cursor goes back to the
+rectangle's top left. VTDSCR is pure bookkeeping in the library: an origin added to every later
+position. Still open: whether VTCREC would use a clear sequence on a terminal whose record has one
+(only type 103 measured), whether the doubled `~[r;4H` comes from the record or the code, and whether
+VTDSCR clips text written past its edge (not tested).
 
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
