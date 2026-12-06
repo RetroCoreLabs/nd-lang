@@ -134,6 +134,30 @@ file for the name. A program cannot ask for another version at run time.
    word they share the high byte changed from `01` to `04` with the low byte kept (`0x011A` ->
    `0x041A`, ...); a few changed by other amounts (`0x05BC` -> `0x0CBC`, `0x08BA` -> `0x10BA`). The
    words `0x80FF` and `0x80nn` appear in both. What part 3 encodes is NOT known yet.
+   **Keys, measured 2026-12-06 (probe 3, VTPRK: MON71 to turn off the ESC break, VTINIT, then six
+   VTINBT calls; keys typed through the sintranx MCP; type 103, file E):**
+
+   | key typed | sent | code (octal) | NDInsight's real-SINTRAN figure for type 53 |
+   |---|---|---|---|
+   | A, B, C | `A`, `B`, `C` | 101, 102, 103 | - |
+   | F1 | `ESC [50_` | 204 (132) | 132 |
+   | HJELP | `ESC [46_` | 277 (191) | 191 |
+   | ANGRE | `ESC [30_` | 330 (216) | 216 |
+
+   - On the ND-500 the code comes back in the TOP byte of the 32-bit INTEGER (`A` read as
+     `10100000000B`): VTINBT stores one byte at the address of argument 3, and the ND-500 is big
+     endian. A program on the ND-500 has to take that byte, not the whole word. (The chat's own
+     VTINBT routine, `pollKey` in CHAT.PLNC, is declared but never called, so the chat is not hit.)
+   - Without MON71 (DisableEscape) the ESC of `ESC [50_` stopped the program as a user break: VTINIT
+     does not turn the break off; the program must, as KEYPROB and the chat do.
+   - **Where the decoding comes from (edit-and-run with this probe):** the codes 204, 277, 330 sit in
+     part 1 (record bytes 0x4E-0x145) and again in part 3. Flipping byte 0xFF (part 1) changed F1 to
+     205, flipping 0xF7 changed HJELP to 276; flipping their copies in part 3 (0x36F, 0x2CD) changed
+     nothing. So part 1 is the decode table for these keys: for `ESC [ n _` the code is the low byte
+     of the word at record byte 0x9A + 2n (n = 30: byte 0xD6 `80 D8`; 46: 0xF6 `80 BF`; 50: 0xFE
+     `80 84`; the rule fits all three, proved by edit for 46 and 50). The high byte `80` of those
+     words, the start of part 1 (`AB AB B0 B8 BB CF E0 FE ...`) and what the part 3 copies are for
+     are NOT known yet.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
    linked into the Linker, not by VTM.
