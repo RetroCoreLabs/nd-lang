@@ -9,47 +9,127 @@ This file holds what has been measured so far, and what is still to be found bef
 
 ## The versions of the table file (C, D, E, G) and who picks one
 
-Measured 2026-12-06 on the files of the lane-2 SYSTEM user (md5 of each file, the index of each
-read with the same reader as below):
+### What ND's documents say
 
-| file | bytes | same as | what it holds |
+- **The letter is the VTM version; the digits are the file's revision code.** ND-211464 (VTM
+  program description, 88.09.08), section 2: "Version A of VTM uses the file called DDBnnn-A:VTM"
+  (one file per terminal type, DDB999-A holding the standard types); "Version B onwards uses one
+  composite file. In version B, this file is called DDBARRAYS-B:VTM, and in version C onwards it is
+  called DDBTABLES-n:VTM. These files contain quite similar data, so if version B is to be used, one
+  will be able to rename the file". ND-895067 (product information): the file is copied to SYSTEM
+  "if the revision code is higher than the files that already exist on user SYSTEM. There can only
+  be one file of the same version of these files on user SYSTEM; you cannot have both
+  DDBTABLES-G03:VTM and DDBTABLES-G06:VTM." ND-210793 (NOTIS-BG install): "The VTM-file
+  accompanying NOTIS-BG/C has version number G03." Product install descriptions list the file as
+  `DDBTABLES-E<rev>:VTM` (ND-210530, ND-211419, ND-895092).
+- **Why there are so many:** each product shipped the table file of the VTM version it was built
+  with, at the revision current then (G03 with NOTIS-BG/C, G06 later, E00, E08, E11, ...). Installing
+  a product added its file to SYSTEM; an install program (`UE-RENAME-A01:PROG`, ND-895045 and the
+  NOTIS-DS manual 210691C) "deletes old revisions of DDBTABLES-G:VTM ... and renames the :NEW files to
+  :VTM". Older versions stay because older programs still open them.
+- The ND documents quoted are the OCR transcriptions in NDInsight, under
+  `Installation/Installation-Description/` and `Reference-Manuals/Notis/`.
+
+### The files, as measured (2026-12-06)
+
+On the lane-2 SYSTEM user (md5 of each file; each index read with the readers described here):
+
+| file | bytes | same as | holds |
 |---|---|---|---|
-| `DDBTABLES-C11:VTM` | 28562 | D, D11 (byte for byte) | 19 terminal types |
-| `DDBTABLES-D:VTM`, `DDBTABLES-D11:VTM` | 28562 | C11 | the same 19 types |
-| `DDBTABLES-E:VTM`, `DDBTABLES-E11:VTM` | 30610 | each other | the same 19 types; 7 entries are longer |
-| `DDBTABLES-G06:VTM` | 72186 | - | a different layout; the reader below does not fit it |
+| `DDBTABLES-C11:VTM` | 28562 | D, D11, byte for byte | 19 terminal types, one record each |
+| `DDBTABLES-D:VTM`, `DDBTABLES-D11:VTM` | 28562 | C11 | the same |
+| `DDBTABLES-E:VTM`, `DDBTABLES-E11:VTM` | 30610 | each other | the same 19 types, 7 records changed |
+| `DDBTABLES-G06:VTM` | 72186 | - | the same 19 types, a new index with up to 5 records per type |
 
-- **The letter is the version of the file, as in ND's other product names** (`XMP-500-B02`,
-  `LINKER-B01`, `NPL-1896D`). What the digits after it (`11`, `06`) mean is NOT known. C11 is the
-  same file as D, so not every new letter changed the contents.
-- **D to E:** both list the same 19 types (2, 3, 6, 53, 80, 83, 90, 93, 100, 103, 106, 110, 113,
-  121, 131, 132, 134, 135, and 999 as the end). E has longer entries for seven of them, all in the
-  TDV range: 90 (946 words in D, 1100 in E), 93 (820, 1044), 100 (948, 1023), 103 (868, 1049),
-  106 (870, 878), 110 (880, 1083), 113 (918, 1097). The other 11 entries have the same length in
-  both. What the extra words in E do has not been compared yet.
-- **G:** its head words are `0 1 0 19 3338 21608`, not `0 0 0 0 0 19` as in C, D and E, so it is a
-  newer format. It is not decoded here.
+C11 is the same file as D: a new letter did not always mean new contents.
 
-**Who chooses the version: the program's own library, not SINTRAN.** The file name is written
-into the VTM library the program was linked with, and the library opens that one name:
+Record by record (each type's record compared byte for byte; for G every record of the type):
 
-- the ND-100 library `(SYSTEM)VTMR:BRF` holds the text `DDBTABLES-D     :VTM` (see "The reader"
-  below);
-- the ND-500 library `COBOL-85-LIB:NRF` holds the text `DDBTABLES-E     :VTM`, and the probe's
-  MON log shows VTINIT opening exactly `DDBTABLES-E:VTM` (MON 50B);
-- the ND Linker `LINKER-B01:DOM` holds the text `DDBTABLES-G:VTM`, and its install floppy ends with
-  the message "File: DDBTABLES-G:VTM or a newer version on user SYSTEM." (seen in the nd100x
-  repository's install-dialogue test).
+| types | D against E | G06 |
+|---|---|---|
+| 2, 3, 6, 132, 134, 135 | same | 1 record, the same as E |
+| 53, 80, 83, 121, 131, 999 | same | 1 record, changed (1034, 1085, 1061, 917, 1011, 392 words) |
+| 90, 93, 106, 110, 113 | changed; E longer (90: 946 to 1100 words, 93: 820 to 1044, 106: 870 to 878, 110: 880 to 1083, 113: 918 to 1097) | 2 records |
+| 100, 103 | changed (100: 948 to 1023, 103: 868 to 1049) | 4 records |
 
-So several versions sit side by side on user SYSTEM because programs built with different library
-versions are installed together, and each needs the file its library names. SINTRAN's part is the
-terminal TYPE: VTINIT asks for it with MON 16B (GetTerminalType, 103 on the TDV 2200 test
-terminal) and looks that number up in the file's index. SINTRAN does not choose or redirect the
-file. A program cannot ask for a version at run time; it gets the one its library was built with.
-Whether a library tries another version when its own is missing is NOT known - not measured.
+So D to E changed only the TDV types (90-113); G changed most types and added variants.
 
-For our library: the chat on the ND-500 is linked with `COBOL-85-LIB:NRF`, so the E file is the
-one measured here and the one to decode first. D is the file the ND-100 build will meet.
+### The G format (decoded 2026-12-06 from DDBTABLES-G06)
+
+- **Words 0-3:** `0`, `1`, `0`, `19` (0x13); the entry count is word 3 (C, D, E: words 0-4 zero,
+  word 5 = 19). GUESS, NOT VALIDATED: word 1 = 1 marks the new format.
+- **Bytes 8-0x3B:** CR LF "This terminal type is unknown" CR LF "Terminal type? " (C, D, E: without
+  the first CR LF, from byte 0x0C), then zeros to byte 0x77.
+- **From byte 0x78: the index, 64 bytes per entry** (C, D, E: 16 bytes), 19 entries, the last of
+  type 999, ending at byte 0x538. An entry is 16 big-endian 32-bit words: word 0 the type, then five
+  slots of three words (word offset, word length, 0) at words 1, 4, 7, 10 and 13; an empty slot is
+  all zeros. Offsets count 16-bit words from the start of the file, as in C, D and E. The first
+  record (type 2) starts at word 0x29C = byte 0x538, right after the index.
+- **Each record has the layout of a C/D/E record:** the 7-word header (6 rising part offsets, then
+  lines<<8 | columns: 0x1950 = 25 x 80 for the TDV records, 0x1850 = 24 x 80 for type 6). Slot 1 of
+  types 2, 3, 6, 132, 134 and 135 is byte for byte the E record.
+- **The slots of type 103** (read from the bytes):
+
+  | slot | words | escape sequences | extra |
+  |---|---|---|---|
+  | 1 | 1069 | 7-bit: `ESC [` (`1B 5B`) | - |
+  | 2 | 1868 | 7-bit: `ESC [` | a table of character pairs (`p q!r"s#t$u%...`, twice) |
+  | 3 | 1007 | 8-bit: the single byte `9B` (CSI) in place of `ESC [` | - |
+  | 4 | 1771 | 8-bit: `9B` | the same pair table |
+
+  Types 90, 93, 106, 110 and 113 have slots 1 and 2 only (7-bit, without and with the pair table).
+  What the pair table is for, and how a program picks slot 2, 3 or 4, is NOT known: no program that
+  reads G has been read yet (the ND Linker `LINKER-B01:DOM` holds the name `DDBTABLES-G:VTM`).
+  NDInsight `Installation/Software/VTM-TERMINAL-TABLES-INSTALL-GUIDE.md` says G06 names types 80 and
+  90 "ND-NET" and 100 "2200/9S 25 ND-NET" - not checked here.
+
+### Who chooses the version: the library, with one fallback in the ND-500 library
+
+The program's own VTM library opens the file by a name written into it. SINTRAN gives the terminal
+TYPE (VTINIT asks with MON 16B GetTerminalType; 103 on the TDV 2200 test terminal) and finds the
+file for the name. A program cannot ask for another version at run time.
+
+- **ND-500 (`COBOL-85-LIB:NRF`, the library the chat links):** the only table name in it is the text
+  `DDBTABLES-E     :VTM`. Measured in my sintranx test root (2026-12-06, probe VTPRB, files moved
+  away and put back, MON log read):
+
+  | files on SYSTEM | opens (MON 50B) | result |
+  |---|---|---|
+  | all | `DDBTABLES-E` | E read, VTINIT status 0 |
+  | E11 but not E | `DDBTABLES-E` | opened (sintranx found E11 for the name `DDBTABLES-E`), status 0 |
+  | no E file | `DDBTABLES-E` (error 56B), then `DDBTABLES-D` | D read, status 0, the same output as with E |
+  | no C, D or E (G06 there) | `DDBTABLES-E`, `DDBTABLES-D`, both error 56B | prints `'DDBTABLES-D/E   :VTM' FILE DOES NOT EXIST`, VTINIT status 56B; G is never tried |
+
+  So the E library falls back to D by itself (the D name is made by its code; it is not stored as
+  text) and reads a D file with the same reader. The second row depends on how SINTRAN matches a
+  short file name, and sintranx is ndmonlib's emulation, not real SINTRAN. ND's rule that only one
+  revision of a version may be on SYSTEM, and the K-102 test in the NDInsight install guide above
+  (`DDBTABLES-G` matched as a prefix; a second G file gave AMBIGUOUS FILE NAME), point the same way.
+  That name matching is the one thing SINTRAN itself does for the version: `DDBTABLES-E` finds
+  whichever single E revision is on SYSTEM.
+- **ND-100 (`VTMR:BRF`):** the only name is `DDBTABLES-D     :VTM`. Unit 68 calls MON 50 from one
+  place (word 347B, the unit's only MON50 reference); on an error the code at 366B-371B returns to
+  the caller (read in the disassembly; no second open). So the ND-100 VTM opens D only, with no
+  fallback.
+- **SINTRAN's own code:** the carved SINTRAN segments (K, L and M VSX-500, NDInsight
+  `tools/sintran-segment-carver/versions/`) hold no table file name, except segment 134 SNA3270 of
+  L-VSX-500 (the IBM 3270 terminal part): the text `DDBTABLES-      :VTM FILE DOES NOT EXIST` with a
+  blank letter field, next to `(AMBIGUOUS FILE)`. It is one more user of the file, like VTM, not a
+  chooser for other programs; which letter it fills in has not been read.
+
+### Still open
+
+1. How a G reader picks slot 2, 3 or 4, and what the pair table of slots 2 and 4 is (read the reader
+   in `LINKER-B01:DOM` or another G program).
+2. Which letter the SNA3270 segment puts in the blank.
+3. SINTRAN's exact rule for a short file name with several revisions present, measured on lane 2
+   (real SINTRAN), not only in sintranx.
+4. What the extra words of the E records do compared with D (the edit-and-run method below, on
+   both files).
+
+For our library: the ND-500 chat links `COBOL-85-LIB:NRF`, so it reads E (or D when no E is there);
+the ND-100 build reads D. Both use the same record layout, so one reader covers both; G needs the
+other index reader and a slot choice.
 
 ## The table file, as measured
 
