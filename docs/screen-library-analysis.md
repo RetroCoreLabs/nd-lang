@@ -188,7 +188,9 @@ file for the name. A program cannot ask for another version at run time.
        ... `00 1B`: 1 ... 14. This also fits the edit tests above (`19` -> `18` at n = 80 changed
        its output).
 
-     Still a reading, not a reading of VTM's code: why the second code is (low + 1) / 2, and what
+     **Proved by edit (2026-12-06):** key 70's word `00 05` changed to `00 0B` gave 159 then 6, and
+     changed to `80 05` gave the single code 5 (file restored and compared after each run). Not read
+     in VTM's code: why the second code is (low + 1) / 2, and what
      159 means to a program, are NOT known.
      | 10, 20, 29, 31, 51, 60, 67 | 304, 337, 210, 321, 301, 331, 376 | `80 C4`, `80 DF`, `80 88`, `80 D1`, `80 C1`, `80 D9`, `80 FE` - all equal |
      | 68 | two codes: 237, then 1 | `00 01` |
