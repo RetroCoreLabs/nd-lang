@@ -425,6 +425,29 @@ record 103 two things are already placed by the measured run:
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
+## Key decoding: every list proved so far (summary, 2026-12-06)
+
+Every list is made of 16-bit words in the terminal's record of `DDBTABLES-E`. A word `80 xx` gives ONE
+code, xx. A word `00 xx` (seen only on type 103, keys 68-81) gives TWO codes, 159 then (xx + 1) / 2.
+"Proved" means a one-byte edit of the word changed VTINBT's answer as predicted, with the file put
+back afterwards. Offsets are bytes from the start of the record.
+
+| terminal | what the terminal sends | word for it | proved by edit |
+|---|---|---|---|
+| TDV 2200 (type 103, record at word 0x1B62) | `ESC [ nn _`, nn = 00-87, two digits | 0x9A + 2n | yes (keys 46, 50, 70) |
+| VT100 (type 6, record at word 0x32B) | one control byte c = 0-31 | 0x44 + 2c | yes (Control-E) |
+| VT100 | `ESC [A` .. `ESC [D` (cursor) | 0x86 .. 0x8C | yes (cursor up) |
+| VT100 | `ESC [ n ~`, n = 1-6 (FIND .. NEXT SCREEN) | 0xD6 + 2(n - 1) | yes (PREV SCREEN) |
+| VT100 | `ESC [ n ~`, n = 17-23 | 0x8E + 2n | no (fits the measurements only) |
+| VT100 | `ESC O L` (keypad) | 0xEA + 2(L - 'l') | yes (keypad minus); only l, m, p, x, y checked |
+
+Ordinary printable keys come back as themselves, parity stripped. On type 103 backspace stays 8; on
+type 6 backspace and Control-X give 127 (their words hold 7F).
+
+What is NOT known, and is needed before the library can read ANY terminal's record rather than these
+two: where in a record VTM finds the START of each list (the offsets above are measured per record,
+not read from a header), and how it tells the list for `ESC [n~` n = 1-6 from the one for n = 17-23.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
