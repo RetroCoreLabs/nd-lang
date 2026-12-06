@@ -177,9 +177,19 @@ file for the name. A program cannot ask for another version at run time.
      | 86 | one code: 215 (141) |
      | 87 | one code: 236 (158) |
 
-     So 68-81 follow one rule (a lead code 159, then the key's place counted from 68); 82-87 give
-     single codes that are not the table words read as part 1 (`00 xx`). Where 82-87's codes come
-     from is NOT known.
+     **The whole key table, n = 00-87, is one list of words at record 103 byte 0x9A + 2n**, and the high
+     byte says how a word is used (worked out 2026-12-06 from the record bytes and every measurement
+     above; it fits all 88 keys):
+
+     - high byte `80`: ONE code, the low byte. n = 00-67, and n = 82-87 (words `80 05 80 02 80 AD
+       80 A7 80 8D 80 9E` at byte 0x13E = 0x9A + 2*82; an earlier reading took n = 68 and up as a
+       different list, which was wrong).
+     - high byte `00`: TWO codes, 159 and then (low byte + 1) / 2. n = 68-81, words `00 01`, `00 03`
+       ... `00 1B`: 1 ... 14. This also fits the edit tests above (`19` -> `18` at n = 80 changed
+       its output).
+
+     Still a reading, not a reading of VTM's code: why the second code is (low + 1) / 2, and what
+     159 means to a program, are NOT known.
      | 10, 20, 29, 31, 51, 60, 67 | 304, 337, 210, 321, 301, 331, 376 | `80 C4`, `80 DF`, `80 88`, `80 D1`, `80 C1`, `80 D9`, `80 FE` - all equal |
      | 68 | two codes: 237, then 1 | `00 01` |
      | 80 | two codes: 237, then 15 (13) | `00 19` - does NOT match |
