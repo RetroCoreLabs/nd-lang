@@ -381,6 +381,25 @@ record 103 two things are already placed by the measured run:
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
+## The first routines the library needs: what the chat calls (counted 2026-12-06)
+
+The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
+`KEYPROB`; `CHATVT` calls none). This is the first set the PLANC library must provide, with what the
+table work above already tells us about each:
+
+| routine | what it does | what is known for the table-driven version |
+|---|---|---|
+| `VTINBT` | read one key, decoded | record 103 part 1: `ESC [n _` gives the code in the low byte of the word at 0x9A+2n (n = 10-67); ordinary keys come back as themselves without parity (measured: `a` 97, CR 13, DEL 127). n >= 68 and n = 0-2 are still open. VT100 `ESC [n~` uses the word at 0x8E+2n |
+| `VTPCUR` | move the cursor | record 103: final letter at 0x4B3 (`H`), lead-in word at 0x4B0, bit 0 of 0x4B2 picks absolute or step-by-step moves |
+| `VTCREC` | clear a rectangle | NOT measured: which template words it uses is unknown |
+| `VTDSCR` | (name only; meaning not yet read) | NOT measured |
+| `VTWBUF` | send what is buffered | no table use expected; GUESS, NOT VALIDATED until VTMR's code for it is read |
+
+How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
+32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
+that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
+return the code in a form that is the same on every target.
+
 ## What has to be found next
 
 1. **The reader in the real VTM.** Find the routine that opens `DDBTABLES:VTM`, picks the
