@@ -193,6 +193,30 @@ file for the name. A program cannot ask for another version at run time.
    been found that gives keys a terminal-independent meaning; so far VTM's key answer is the
    per-terminal code VTINBT returns. Still to check: the rest of the record (parts 0, 2, 3) for a
    table naming key functions, and VTMR's other input units.
+
+   **VTM's codes ARE one shared set, at least for the cursor keys (measured 2026-12-06, probe VTPRK,
+   `@SET-TERMINAL-TYPE ,6` or `,103` first):**
+
+   | key | VT100 (type 6) sends | VT100 code | TDV 2200 (type 103) sends | TDV code |
+   |---|---|---|---|---|
+   | up | `ESC [A` | 34 (28) | byte 34 (28, 0x1C) | 34 (28) |
+   | down | `ESC [B` | 13 (11) | byte 13 (11, 0x0B) | 13 (11) |
+   | right | - | - | byte 30 (24, 0x18) | 30 (24) |
+   | left | - | - | byte 10 (8) | 10 (8) |
+   | PREV / NEXT SCREEN | `ESC [5~`, `ESC [6~` | 311 (201), 305 (197) | - | - |
+   | ROLLUP / ROLLDN | - | - | `ESC [28_`, `ESC [32_` | 234 (156), 213 (139) |
+
+   (TDV bytes from RetroTerm's TDV 2200 key registry; NDInsight `VTM-KEY-CODES.md` has right 24, left 8
+   for the VT100.) So VTM turns a VT100's escape sequences into the codes a TDV keyboard sends itself:
+   the codes are ND's own key codes, and a program compares against those, not against bytes. That is
+   the "VTM mapping". The page keys do not meet in one code: the VT100's 201/197 is, on the TDV, the
+   code of `ESC [13_` / `ESC [15_` (shifted KOPI / FLYTT in RetroTerm), not ROLLUP/ROLLDN.
+
+   **The VT100 record also holds HJELP's and SLUTT's codes:** `80 BF` (191) at record byte 0x103 and
+   `80 A3` (163) at 0x105, beside `80 9C` (156) and `80 8B` (139). Which VT100 keys give them is NOT
+   found yet. Measured on type 6 so far: PF1 `ESC OP` 35 (29); VT220 HELP `ESC [28~` 303 (195), DO
+   `ESC [29~` 315 (205); `ESC [17~`..`ESC [34~`: 314, 334, 335, 232, 306, 320, 323, 327, 304, 325, 207,
+   376, 226 (17, 18, 19, 20, 21, 23, 24, 25, 26, 31, 32, 33, 34). None is 191 or 163.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
    linked into the Linker, not by VTM.
