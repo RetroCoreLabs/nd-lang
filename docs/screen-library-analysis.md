@@ -217,6 +217,28 @@ file for the name. A program cannot ask for another version at run time.
    found yet. Measured on type 6 so far: PF1 `ESC OP` 35 (29); VT220 HELP `ESC [28~` 303 (195), DO
    `ESC [29~` 315 (205); `ESC [17~`..`ESC [34~`: 314, 334, 335, 232, 306, 320, 323, 327, 304, 325, 207,
    376, 226 (17, 18, 19, 20, 21, 23, 24, 25, 26, 31, 32, 33, 34). None is 191 or 163.
+
+   **FOUND (2026-12-06): on the VT100 the numeric keypad (application mode, `ESC O` + letter) stands
+   in for the TDV function keys, with the TDV's codes:**
+
+   | VT100 keypad key | sends | code | the TDV key with that code |
+   |---|---|---|---|
+   | 0 | `ESC Op` | 330 (216) | ANGRE (`ESC [30_`) |
+   | 1, 2, 3 | `ESC Oq`, `Or`, `Os` | 232, 306, 320 | - |
+   | 4, 5, 6, 7 | `ESC Ot`, `Ou`, `Ov`, `Ow` | 304, 303, 315, 241 | - |
+   | 8 | `ESC Ox` | 277 (191) | **HJELP** (`ESC [46_`) |
+   | 9 | `ESC Oy` | 243 (163) | **SLUTT** (`ESC [48_`) |
+   | , | `ESC Ol` | 213 (139) | **ROLLDN** (`ESC [32_`) |
+   | - | `ESC Om` | 234 (156) | **ROLLUP** (`ESC [28_`) |
+   | . | `ESC On` | 5 | - |
+   | ENTER | `ESC OM` | 215 | - |
+
+   So VTM's codes mean the same FUNCTION on both terminals: help is 191, exit 163, roll up 156 and
+   roll down 139 whichever terminal type sent the key. A program binds those VTM codes and never sees a
+   terminal byte. The VT100's PREV/NEXT SCREEN (201/197) are other functions in that code set (on the
+   TDV the codes of `ESC [13_` / `ESC [15_`). `ESC [n~` on type 6: the code for n is the word at
+   record byte 0x8E + 2n (fits n = 17-21, 23 as measured); `ESC [57~` .. `ESC [60~` and the TDV's
+   `ESC [46_` / `ESC [48_` are not decoded on type 6.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
    linked into the Linker, not by VTM.
