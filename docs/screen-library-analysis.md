@@ -85,7 +85,7 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   - **347B-354B:** VTDDBSE, **MON50**, VTXDDB, VTTERMI. MON 50 is OPEN; this is the open of the
     table file.
   - **467B-503B:** VTDDBSE, **MON74**, VTIDDB, **MN144**, VTI4DDB, VTIA4DD, 5MOVE, 5ERET,
-    VTSETUI. MON 74 is RFILE (read from a file); this is the read of the index and the record.
+    VTSETUI. MON 74 is SetStartByte and MN144 (monitor call 144B, DeviceFunction) is the read; measured on the ND-500, see below.
   - **702B-706B:** VTBBRKB, **VTDDB**, VTEXTRO, VTEXRGL.
 
   So the reader is unit 68, words about 347B-710B. VTDDB is the most likely name of the area that
@@ -156,6 +156,33 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   starting data, not a loaded record. Why VTM did nothing is not known yet: no VTINIT call, the
   terminal type sintranx reports, or a status VTPCUR returned are the first things to check (the
   probe threw the status away). The dump's terminal block (CONS) was empty.
+- **Second ND-500 probe run, with VTINIT (2026-12-06, sintranx, user GUEST, terminal 50B; MON-LOG
+  of the run).** The probe: VTINIT, VTPCUR(5, 10), VTCEOL, VTWBUF, each status printed (all four 0),
+  then XMPFCLS. **Without VTINIT, VTM does nothing; with it, all of the following happens.** The
+  monitor calls, in order:
+  1. 262B GetSystemInfo, 143B ExecutionInfo, 13B ClearInBuffer, 263B GetDeviceType.
+  2. **16B GetTerminalType of device 62B: 147B = type 103** (Tandberg TDV 2200/9S 25 lines,
+     ND-NOTIS) - the type sintranx gives its console.
+  3. **50B OpenFile `DDBTABLES-E:VTM`** (the ND-500 library opens version E; the ND-100 VTMR names
+     version D).
+  4. 74B SetStartByte 0, then 144B DeviceFunction: **reads 2208 bytes (1104 words) from byte 0** -
+     the header and the index.
+  5. 74B SetStartByte **33304B = byte 0x36C4 = word 0x1B62**, then 144B: **reads 2098 bytes = 1049
+     words**. In the index of DDBTABLES-E11 (the same index in -E), type 103 is offset 0x1B62,
+     length 1049: VTM read exactly type 103's record, as the index search read from the ND-100
+     code says. The record goes into the data area at 11314B.
+  6. 43B CloseFile, then **17B SetTerminalType 166147B** (type 103 plus the derived bits in the high
+     byte - the CTYTP bits the System Supervisor manual says VTM derives).
+  7. The terminal output, all by 504B OutputString to device 62B:
+     - VTINIT: 53 bytes, `ESC Q ESC [30;7;80l ESC [62;62h ESC P L10 ESC \ ESC P L20 ESC \ ESC P L30
+       ESC \ ESC P L40 ESC \ ESC [78l`, then `ESC [1;1H`;
+     - VTPCUR(5, 10): `ESC [5;10H` (sent twice);
+     - VTCEOL: `ESC [0K`, then `ESC [5;10H` again;
+     - then the probe's own OUTPUT text, by 2B OutByte one byte at a time.
+
+  These byte strings are the first **goldens** for the PLANC library, measured on the real ND-500
+  VTM: a type 103 terminal, cursor (5, 10), clear to end of line. Correction to the ND-100 reading
+  above: monitor call 74B is SetStartByte, not a read; the read is 144B (the MN144 reference).
 - **Next, by measurement instead of more reading:** link a small program with the real VTMR on the
   ND-100 (real BRF-LINKER through nd-lang's oracle), set the terminal type to 6, call VTINIT, and
   dump the memory around VTDDB. Then compare it word by word with the VT100 record in the file.
