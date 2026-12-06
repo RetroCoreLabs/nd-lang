@@ -448,6 +448,15 @@ What is NOT known, and is needed before the library can read ANY terminal's reco
 two: where in a record VTM finds the START of each list (the offsets above are measured per record,
 not read from a header), and how it tells the list for `ESC [n~` n = 1-6 from the one for n = 17-23.
 
+First look at the list starts (2026-12-06). The record header's first word is part 0 (in words): VT100
+0x1C (byte 0x38), TDV 0x26 (byte 0x4C). Each part 0 starts with 12 bytes ending `FE 00 00` (VT100
+`A0 A0 01 A0 A0 02 A0 BF D3 FE 00 00`, TDV `A1 A8 AB AB B0 B8 BB CF E0 FE 00 00`). On the VT100 the
+control-key list starts right after those 12 bytes (0x44), and the cursor and TDV key lists both sit
+at index 33 of a list starting there (VT100 0x44 + 66 = 0x86; TDV 0x58 + 66 = 0x9A). But on the TDV
+the words after the head are `80 00 00 1D 00 1F ...` and Control-A, B and E still return 1, 2 and 5
+(measured), so the TDV does NOT read its control keys from that place, and the VT100 rule does not carry
+over as it is. How VTM picks its list is to be read in VTM's code, not guessed from the bytes.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
