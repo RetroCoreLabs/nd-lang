@@ -54,6 +54,29 @@ Record by record (each type's record compared byte for byte; for G every record 
 
 So D to E changed only the TDV types (90-113); G changed most types and added variants.
 
+### ND's own per-terminal files, and what each version is built from (found 2026-12-06)
+
+The disk image `HDD\BIGDISK0-L.IMG` (user VTM-COMPOUND) holds ND's table builder
+`VTM-COMPOUND-E08:PROG` and `-G03:PROG`, the tables `DDBTABLES-C08/D08/E08/G03:VTM`, the link objects
+`VTM-ARRAYS-*:NRF` and `VTM-1B/2B-ARRAY-*:BRF`, the type list `VTM-ALL-TYPES:VTM` (text), and one file
+per terminal type and variant, `DDBnnn-x:VTM`. Each per-terminal file is ONE record, byte for byte the
+same as inside a table (measured for type 103):
+
+| file | bytes | found inside |
+|---|---|---|
+| `DDB103-O` | 1736 | DDBTABLES-C08 and -D08 (at byte 0x5318) |
+| `DDB103-N` | 2098 | DDBTABLES-E08 (0x56A4) |
+| `DDB103-7S` | 2138 | DDBTABLES-G03 (0xA9C4) |
+| `DDB103-7B` | 3736 | DDBTABLES-G03 (0xB220) |
+| `DDB103-8S` | 2014 | DDBTABLES-G03 (0xC0B8) |
+| `DDB103-8B` | 3542 | DDBTABLES-G03 (0xC898) |
+
+So C and D are built from the `-O` records ("old"), E from the `-N` records ("new"), and G from four
+records per type: the 7-bit and 8-bit variants, each in an `S` and a `B` form - the four slots seen in
+the G index. What `S` and `B` stand for is NOT known (GUESS, NOT VALIDATED: small and big, from the
+sizes). The builder only adds and removes whole types, writes the link objects and edits the type
+names in `DDB999:VTM`; its texts name no field inside a record, so it does NOT document the layout.
+
 ### The G format (decoded 2026-12-06 from DDBTABLES-G06)
 
 - **Words 0-3:** `0`, `1`, `0`, `19` (0x13); the entry count is word 3 (C, D, E: words 0-4 zero,
