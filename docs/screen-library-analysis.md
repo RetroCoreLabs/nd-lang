@@ -77,6 +77,21 @@ record 103 two things are already placed by the measured run:
   start-up string is not "string number k" of a fixed list; how VTINIT finds it is not known yet.
   Walking count-prefixed strings from any of the six header offsets does not reach it, so each part
   starts with something other than such strings;
+- **Proved by changing the file (2026-12-06):** in my sintranx test root, byte 0x517 of record 103
+  in `DDBTABLES-E:VTM` (a `4B`, "K") was changed to `5A` ("Z"), the probe was run, and the file was
+  put back (checked equal to DDBTABLES-E11 afterwards). VTCEOL then sent `ESC [0Z` instead of
+  `ESC [0K`. So VTCEOL's sequence is read from that byte. This edit-and-run method maps any byte of
+  a record to the routine that uses it, without reading the code.
+- **Part 5 is a list of templates (layout read from records 6 and 103; the edit above proves one
+  entry):** part 5 starts with 12 bytes (`00 01 EE 6D 00 ED 00 F8 F9 00 01 00` in record 103,
+  `00 05 EE 6D 00 49 00 43 01 00 01 00` in record 6), then templates follow one after another. A
+  template's first byte has bit 7 set and its low 6 bits are the template's length in bytes,
+  counting that first byte (`8C` = 12, `8A` = 10, `C8` = 8, `C6` = 6); the bytes after it are
+  mostly pairs, `00 xx` for the character xx. Record 103 has 23 templates (`ESC N`, `ESC O`,
+  `ESC [`, four `ESC [ ...` with a `03` item, `ESC A` .. `ESC L`), record 6 has 15. VTCEOL on type
+  103 is template 7 (bytes 0x510-0x517: `C8 00 1B 00 5B 03 00 4B`). What the `01`, `02`, `03` items
+  are (parameters) and how a routine picks its template number is still to be found - the
+  edit-and-run method can do it one template at a time;
 - the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
   0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
 
