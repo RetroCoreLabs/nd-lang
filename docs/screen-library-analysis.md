@@ -176,6 +176,15 @@ file for the name. A program cannot ask for another version at run time.
      the measured facts only, the meaning is NOT known. The high byte `80` of those
      words, the start of part 1 (`AB AB B0 B8 BB CF E0 FE ...`) and what the part 3 copies are for
      are NOT known yet.
+   **Keys as functions (owner 2026-12-06: the chat reads HJELP, SLUTT and the page keys "through the
+   VTM decoding library for PLANC").** VTINBT codes measured on type 103: HJELP `ESC [46_` 277 (191),
+   SLUTT `ESC [48_` 243 (163), ROLLUP `ESC [28_` 234 (156), ROLLDN `ESC [32_` 213 (139) (sequences from
+   RetroTerm's TDV 2200 key registry, `TDV2200KeyRegistry.cs`). The codes are per terminal type
+   (VT100 PAGE UP 201, NDInsight `VTM-KEY-CODES.md`; on type 103, 201 is the code of `ESC [13_`, shifted
+   KOPI). The VTM library has a routine `VTFUNC` ("function keys"; its data module holds
+   `VTF1F01`..`VTF1F25`, `VTFUNC1`, `VTFNCTNO`, `VTBITFUNC` - NDInsight `VTM-API-REFERENCE.md`), with no
+   known caller and no known parameters. NEXT: read VTFUNC in COBOL-85-LIB:NRF / VTMR:BRF and measure
+   it, to find whether VTM itself maps a key to a terminal-independent function number.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
    linked into the Linker, not by VTM.
