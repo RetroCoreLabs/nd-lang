@@ -129,6 +129,16 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   VALIDATED: whether "VTDDB" is the record itself or a cell holding its address (then the + 6 counts
   from somewhere else). Word 6 of the VT100 record is 0x1850, which looks like 24 lines / 80
   columns, not like a code table, so the plain reading does not fit the file yet.
+- **VTDDB is the record itself (read 2026-12-06 from `VTMDATA:BRF` with brfdump):** VTDDB is
+  defined at data word 0 and the next symbol, VTBDDB, at word 2120B. So VTDDB is a buffer of 2120B
+  = **1104 words**, the same limit the reader checks before it reads. The whole record is read into
+  it, and record word k is VTDDB + k. The file offsets are absolute word positions: type 2's record
+  starts at word 0xBE = byte 0x17C, exactly where the 19-entry index ends (0x4C + 19 * 16).
+  VTMDATA also names the other state VTM keeps (VTVLIN, VTVCOL, the viewport VTVYORG .. VTVXMAX, the
+  cursor VTVYNOW/VTVXNOW, the buffers VT1INBU, VTOUTBU, ...).
+  So VTINTER's table is record byte 12 + 2n. For n = 0 that is word 6, 0x1850 in the VT100 record,
+  which does not look like a table entry; the lowest function number, or a header in front of the
+  table, is still to be found.
 - **Next, by measurement instead of more reading:** link a small program with the real VTMR on the
   ND-100 (real BRF-LINKER through nd-lang's oracle), set the terminal type to 6, call VTINIT, and
   dump the memory around VTDDB. Then compare it word by word with the VT100 record in the file.
