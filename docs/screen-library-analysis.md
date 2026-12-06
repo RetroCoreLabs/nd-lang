@@ -53,6 +53,26 @@ These are readings of the bytes. No field below is confirmed by the VTM code yet
 The record is a packed set of tables. Which field is where can only be learned from the code that
 reads it. Guessing from the bytes is not allowed (house rule: no guess without validation).
 
+### The record header: 7 words (measured on all 18 terminal records of DDBTABLES-E11, 2026-12-06)
+
+Every record starts with 6 word offsets into the record, then one word of screen size:
+
+| type | words 0-5 (offsets, in words) | word 6 |
+|---|---|---|
+| 6 (VT100) | 1C 3C 0 AA 210 223 | 0x1850 = 24 lines, 80 columns |
+| 103 (TDV 2200/9S 25) | 26 27 A3 E3 252 265 | 0x1950 = 25 lines, 80 columns |
+| 106 (Nokia 301) | 19 1A 9B DB 1D8 1EB | 0x1B50 = 27, 80 |
+| 134 | 1C 3C 0 AA 210 223 | 0x1884 = 24, 132 |
+
+In every record the six offsets go up (a 0 where a part is missing) and all are below the record's
+length; word 6 is lines in the high byte, columns in the low byte (type 2, a paper terminal, has
+0x148 there). Record 999 is text. What each of the six parts holds is NOT yet tied to the code. In
+record 103 two things are already placed by the measured run:
+- the start-up string VTINIT sent is at byte 0x76E of the record: a count byte 0x35 (53) and then
+  the 53 bytes;
+- the clear sequences are templates of byte pairs: `C8 | 00 1B | 00 5B | 03 00 | 4B` around byte
+  0x517 (the `03` pair is where VTCEOL's parameter `0` went in: it sent `ESC [0K`).
+
 ## What has to be found next
 
 1. **The reader in the real VTM.** Find the routine that opens `DDBTABLES:VTM`, picks the
