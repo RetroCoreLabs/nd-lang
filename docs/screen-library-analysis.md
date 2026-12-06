@@ -115,6 +115,24 @@ reads it. Guessing from the bytes is not allowed (house rule: no guess without v
   32-bit words, ended by type 999 - now confirmed by the code that reads it. Before the read
   (361B-404B) the length is compared with the constant at 465B (002120 octal = 1104 words), the
   largest record this VTM takes.
+- **The output interpreter: unit 76, VTINTER (read 2026-12-06, first pass).** Every screen routine
+  ends up here; 11 units call VTINTER or VTEXRAN (unit 78), and only units 37, 42, 68, 76 and 78
+  refer to VTDDB. VTCEOL (unit 58), for example, only calls VTCLLIN. VTINTER takes a function
+  number n and reads byte 2n of the byte area that starts at VTDDB + 6 words (X := 2n, T := VTDDB
+  + 6, LBYT):
+  - first byte with bit 7 set: the next byte is one character, sent as it is;
+  - else, a second byte other than 0: the function has a sequence, worked through at 103B-173B
+    (a count and bytes, with parameters);
+  - the value 7 is a special case (74B-73B), not yet understood.
+
+  So the record holds a **two-byte table, one entry per function number**, near its start. NOT
+  VALIDATED: whether "VTDDB" is the record itself or a cell holding its address (then the + 6 counts
+  from somewhere else). Word 6 of the VT100 record is 0x1850, which looks like 24 lines / 80
+  columns, not like a code table, so the plain reading does not fit the file yet.
+- **Next, by measurement instead of more reading:** link a small program with the real VTMR on the
+  ND-100 (real BRF-LINKER through nd-lang's oracle), set the terminal type to 6, call VTINIT, and
+  dump the memory around VTDDB. Then compare it word by word with the VT100 record in the file.
+  That settles where the record lands, and every offset read from the code can then be checked.
 - Next: read unit 68's code words (the LNF groups in the brfdump listing) with
   relocations applied. Then follow every routine that refers to VTDDB, and write down which word
   of the record each one uses.
