@@ -163,6 +163,23 @@ file for the name. A program cannot ask for another version at run time.
      | 0, 1, 2 sent as ONE digit (`ESC [0_`) | the raw bytes `33 133 6x 137`: not decoded - but a real TDV never sends that form | `80 9A`, `80 96`, `80 C6` |
      | 00, 01, 02 sent as TWO digits, as the TDV does (RetroTerm `TDV2200KeyRegistry.cs`: MERK `ESC [00_`) | 232, 226, 306 (154, 150, 198) - equal to the table words | `80 9A`, `80 96`, `80 C6` |
      | 87 | ONE code: 236 (158) | `00 27` - does NOT match |
+
+     **All of n = 68-87, measured 2026-12-06** (keys6.py, type 103, every run ended with HJELP and
+     the 277 anchor checked; codes octal, decimal in brackets):
+
+     | n | codes |
+     |---|---|
+     | 68-81 | two codes each: 237 (159), then n - 67 (1 for 68 ... 14 for 81) |
+     | 82 | one code: 5 |
+     | 83 | one code: 2 |
+     | 84 | one code: 255 (173) |
+     | 85 | one code: 247 (167) |
+     | 86 | one code: 215 (141) |
+     | 87 | one code: 236 (158) |
+
+     So 68-81 follow one rule (a lead code 159, then the key's place counted from 68); 82-87 give
+     single codes that are not the table words read as part 1 (`00 xx`). Where 82-87's codes come
+     from is NOT known.
      | 10, 20, 29, 31, 51, 60, 67 | 304, 337, 210, 321, 301, 331, 376 | `80 C4`, `80 DF`, `80 88`, `80 D1`, `80 C1`, `80 D9`, `80 FE` - all equal |
      | 68 | two codes: 237, then 1 | `00 01` |
      | 80 | two codes: 237, then 15 (13) | `00 19` - does NOT match |
