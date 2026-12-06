@@ -276,8 +276,8 @@ file for the name. A program cannot ask for another version at run time.
    (0-31) is the word at record byte 0x44 + 2c. The words are `80 c` except c = 8 (backspace) and
    c = 24 (Control-X), which hold `80 7F`; measured 2026-12-06: backspace and Control-X return 127,
    Control-W 23, Control-G 7, Control-Z 26 (on type 103 backspace stays 8); proved by edit: byte
-   0x4F `05` -> `41` made Control-E return `A` (file restored). The cursor keys `ESC [A`..`[D` read
-   the words right after this list (0x86-0x8C: 28, 11, 24, 8); how VTM numbers them is NOT read yet. `ESC [57~` .. `ESC [60~` and the TDV's
+   0x4F `05` -> `41` made Control-E return `A` (file restored). The cursor keys `ESC [A`..`[D` give codes equal to
+   the words right after this list (0x86-0x8C: 28, 11, 24, 8), NOT yet proved by edit. `ESC [57~` .. `ESC [60~` and the TDV's
    `ESC [46_` / `ESC [48_` are not decoded on type 6.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
