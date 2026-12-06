@@ -155,7 +155,19 @@ file for the name. A program cannot ask for another version at run time.
      205, flipping 0xF7 changed HJELP to 276; flipping their copies in part 3 (0x36F, 0x2CD) changed
      nothing. So part 1 is the decode table for these keys: for `ESC [ n _` the code is the low byte
      of the word at record byte 0x9A + 2n (n = 30: byte 0xD6 `80 D8`; 46: 0xF6 `80 BF`; 50: 0xFE
-     `80 84`; the rule fits all three, proved by edit for 46 and 50). The high byte `80` of those
+     `80 84`; the rule fits all three, proved by edit for 46 and 50). More keys `ESC [ n _`, one per
+     run, followed by `A`s (2026-12-06):
+
+     | n | codes returned (octal) | word at 0x9A + 2n |
+     |---|---|---|
+     | 0, 1, 2 | the raw bytes `33 133 6x 137` (`ESC [ n _`): NOT decoded | `80 9A`, `80 96`, `80 C6` |
+     | 10, 20, 29, 31, 51, 60, 67 | 304, 337, 210, 321, 301, 331, 376 | `80 C4`, `80 DF`, `80 88`, `80 D1`, `80 C1`, `80 D9`, `80 FE` - all equal |
+     | 68 | two codes: 237, then 1 | `00 01` |
+     | 80 | two codes: 237, then 15 (13) | `00 19` - does NOT match |
+
+     So the rule holds for n = 10 to 67. Why n = 0-2 are not decoded although their words are
+     filled, and how n = 68 and up are coded (237 = 0x9F first; then 1 for 68 and 13 for 80,
+     which is n - 67 for both, but the table word at n = 80 holds 0x19), is NOT known yet. The high byte `80` of those
      words, the start of part 1 (`AB AB B0 B8 BB CF E0 FE ...`) and what the part 3 copies are for
      are NOT known yet.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
