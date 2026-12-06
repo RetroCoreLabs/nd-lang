@@ -277,7 +277,11 @@ file for the name. A program cannot ask for another version at run time.
    c = 24 (Control-X), which hold `80 7F`; measured 2026-12-06: backspace and Control-X return 127,
    Control-W 23, Control-G 7, Control-Z 26 (on type 103 backspace stays 8); proved by edit: byte
    0x4F `05` -> `41` made Control-E return `A` (file restored). The cursor keys `ESC [A`..`[D` give codes equal to
-   the words right after this list (0x86-0x8C: 28, 11, 24, 8); proved by edit: byte 0x87 `1C` -> `41` made `ESC [A` return 65, `ESC [B` still 11 (file restored). `ESC [57~` .. `ESC [60~` and the TDV's
+   the words right after this list (0x86-0x8C: 28, 11, 24, 8); proved by edit: byte 0x87 `1C` -> `41` made `ESC [A` return 65, `ESC [B` still 11 (file restored). KEYPAD keys `ESC O L` on type 6: the code is the word at record byte
+   0xEA + 2(L - 'l'), read from the record 2026-12-06 for `l` 139 (ROLLDN), `m` 156 (ROLLUP), `p` 216
+   (ANGRE), `x` 191 (HJELP), `y` 163 (SLUTT); proved by edit: byte 0xED `9C` -> `41` made `ESC Om`
+   return 65, `ESC Ol` still 139 and `ESC Ox` still 191 (file restored). Only those five letters
+   checked; the rest of the keypad is NOT checked. `ESC [57~` .. `ESC [60~` and the TDV's
    `ESC [46_` / `ESC [48_` are not decoded on type 6.
 5. Where the UE (User Environment) G reader is: the Linker holds `DDBTABLES-G:VTM` right next to
    `UE-ERMSG--C:ERR` (UE's message file), so GUESS, NOT VALIDATED: G is read by the UE library
