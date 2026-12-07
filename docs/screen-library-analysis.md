@@ -607,7 +607,10 @@ part may begin with 6 words of its own; not tested.
 | | | `ESC O s` | 320 | | |
 
 17 of 18 keys equal the table word. `ESC O Q` (word 37 octal = 31) returned no code within the probe's
-reads; why is NOT known (the probe reads at most 6 codes per run and stops on a timeout).
+reads; why is NOT known (the probe reads at most 6 codes per run and stops on a timeout). Sent alone (2026-12-07) `ESC O Q` gives nothing, and with `ESC O R` after it only 204 comes back;
+a plain Control-_ (byte 31) followed by `ESC O R` also gives only 204. So code 31 never reaches the
+program, whichever way it arrives; whether VTM drops it or the layer under it (sintranx's console) does
+is NOT known.
 
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
