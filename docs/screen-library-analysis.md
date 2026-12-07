@@ -724,6 +724,14 @@ area is either a length byte and plain bytes (type 6, and type 103's VTINIT stri
 top bit set naming a part 5 template and its character (type 103's clear sequences). What fixes the base
 (0x4F8 on type 6, 0x576 on type 103) is NOT known.
 
+**The base is counted from part 5 (edits 2026-12-07, type 6, probe VTPRB, table restored after each).**
+Header word 5 (part 5) moved one word later (`0223` -> `0224`) made VTINIT's string start one word later
+(`ESC [?3l ESC = ...`, the leading `ESC <` gone, then running on into other bytes) - the base moved with
+part 5. Raising the low byte of each of part 5's six head words (0x447, 0x449, 0x44B, 0x44D, 0x44F,
+0x451) by one changed nothing. The base is 0x59 words after part 5 on type 6 and 0x56 words after it on
+type 103; what sets that distance is NOT known (the high bytes of the head words and the key entries'
+own lengths are not tested).
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
