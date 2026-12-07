@@ -10,6 +10,8 @@ MODULE vtlib
 % Where VTINBT puts the key code on this machine (KEYTOP): one file per target, 500/VTKEY.DEFS and
 % 100/VTKEY.DEFS beside this source; the build puts the right folder on the include path.
 $INCLUDE VTKEY:DEFS
+% Which table file VTINIT opens on this machine (TABLEE), 500/VTFILE.DEFS and 100/VTFILE.DEFS.
+$INCLUDE VTFILE:DEFS
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
     IMPORT ( ROUTINE VOID, BYTE (INTEGER) : MON1 )                      % InByte
@@ -507,13 +509,31 @@ $ENDIF
     % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
     % own "This terminal type is unknown" text - not copied yet).
     ROUTINE VOID, INTEGER : VTINIT
-        INTEGER : n, k, i, t, off, len, found, st
+        INTEGER : n, k, i, t, off, len, found, st, failed
         INTEGER4 : pos
         MON16(1) =: vtType
+        % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
+        0 =: failed
+        ON ROUTINEERROR DO
+            1 =: failed
+        ENDON
+$IF TABLEE = 1 $THEN
         MON50('DDBTABLES-E', 'VTM', 3) =: vtFile
-        % Word 6 (bytes 12-13) holds the number of index entries; the index starts at byte 114B (0x4C),
+        IF failed = 1 THEN
+            0 =: failed
+            MON50('DDBTABLES-D', 'VTM', 3) =: vtFile
+        ENDIF
+$ELSE
+        MON50('DDBTABLES-D', 'VTM', 3) =: vtFile
+$ENDIF
+        % Neither file: the real ND-500 VTINIT gives status 56B and prints its own
+        % 'DDBTABLES-D/E   :VTM' FILE DOES NOT EXIST line; the line is not copied yet.
+        IF failed = 1 THEN
+            56B RETURN
+        ENDIF
+        % Word 5 (bytes 10-11) holds the number of index entries (19 in the D and E files); the index starts at byte 114B (0x4C),
         % 16 bytes per entry: type, record offset (words), record length (words), 0.
-        12 =: pos
+        10 =: pos
         MONITOR_CALL('SetStartByte', vtFile, pos)
         (fileByte SHIFT 8) + fileByte =: n
         0 =: found

@@ -1,0 +1,6 @@
+% VTFILE - which terminal table file VTINIT opens on the ND-100.
+% TABLEE=1: DDBTABLES-E, and DDBTABLES-D when there is no E file; TABLEE=0: DDBTABLES-D only.
+% The ND-100 VTM (VTMR:BRF) holds only the name DDBTABLES-D and opens it from one place, with no
+% second open on an error (read in its disassembly, docs/screen-library-analysis.md).
+$CONSTANT TABLEE=0
+$EOF

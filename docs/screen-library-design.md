@@ -65,8 +65,10 @@ target - the same key form as the real VTM there, and no extra routine with one 
 Every step below is proved by an edit or a measurement in `screen-library-analysis.md` on types 6
 (VT100) and 103 (TDV 2200); the library refuses by name anything outside it.
 
-1. **File** `DDBTABLES-E:VTM`. All offsets and lengths count 16-bit words, big-endian. Word 6 holds
-   the number of index entries; from byte 0x4C the index, 16 bytes per entry: type, record offset,
+1. **File** `DDBTABLES-E:VTM` on the ND-500, falling back to `DDBTABLES-D:VTM` when there is no E file;
+   `DDBTABLES-D:VTM` only on the ND-100 (each as its real VTM does). All offsets and lengths count 16-bit
+   words, big-endian. Word 5 (bytes 10-11) holds
+   the number of index entries (19); from byte 0x4C the index, 16 bytes per entry: type, record offset,
    record length, 0. Not found: send the file's own "This terminal type is unknown" text.
 2. **Record header**, words 0-6: part 0..part 5 (word offsets in the record), then lines << 8 | columns.
 3. **Control keys**: if the code is at most byte 0x13 of the record (`1F` on type 6, `00` on type 103),

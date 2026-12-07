@@ -152,6 +152,15 @@ file for the name. A program cannot ask for another version at run time.
   place (word 347B, the unit's only MON50 reference); on an error the code at 366B-371B returns to
   the caller (read in the disassembly; no second open). So the ND-100 VTM opens D only, with no
   fallback.
+- **The D file against the E file (compared and measured 2026-12-08):** both have the same header and
+  the same 19 types in their index. The records of types 2, 3, 6, 53, 80, 83, 121, 131, 132, 134, 135
+  and 999 are equal byte for byte; those of the TDV types 90, 93, 100, 103, 106, 110 and 113 differ (the
+  D records are shorter: type 103 has 1736 bytes in D, 2098 in E). With the E files of the sintranx root
+  hidden, probe SCROUT (every output routine) built with the real VTM and built with
+  `runtime/screen-planc/VTLIB.PLNC` both tried `DDBTABLES-E`, opened `DDBTABLES-D`, and sent the same 50
+  writes on type 103 and on type 6. The library opens E then D on the ND-500 and D only on the ND-100
+  (`runtime/screen-planc/500/VTFILE.DEFS`, `100/VTFILE.DEFS`). What the shorter TDV records in D leave
+  out has not been read.
 - **SINTRAN's own code:** the carved SINTRAN segments (K, L and M VSX-500, NDInsight
   `tools/sintran-segment-carver/versions/`) hold no table file name, except segment 134 SNA3270 of
   L-VSX-500 (the IBM 3270 terminal part): the text `DDBTABLES-      :VTM FILE DOES NOT EXIST` with a

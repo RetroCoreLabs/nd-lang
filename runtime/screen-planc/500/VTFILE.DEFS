@@ -1,0 +1,6 @@
+% VTFILE - which terminal table file VTINIT opens on the ND-500.
+% TABLEE=1: DDBTABLES-E, and DDBTABLES-D when there is no E file; TABLEE=0: DDBTABLES-D only.
+% The ND-500 VTM (COBOL-85-LIB) opens E and falls back to D by itself (measured in sintranx,
+% docs/screen-library-analysis.md, the table of opened files).
+$CONSTANT TABLEE=1
+$EOF
