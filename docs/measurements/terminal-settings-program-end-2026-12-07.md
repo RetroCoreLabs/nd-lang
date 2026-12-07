@@ -154,6 +154,43 @@ processor read `AC`, so `b` was removed. DEL on an empty line echoes BEL (07h) a
 NOT MEASURED: DEL inside a program's `1B` read, other echo strategies, and terminals other than the
 console (a telnet or HDLC terminal could differ if its terminal type differs).
 
+## BS (08h) and CTRL-A (01h) at the @ prompt (for libxmsg BUGS B3, hdlcgw)
+
+A fourth boot on a fresh private copy of the nd100x `ND5000.IMG` (md5 `7fa5fbba0c905ca2b828267d0d7e5fd8`),
+the `lane2-lib.sh` machine, console of nd100x (`--pipe`), logged in as SYSTEM (the log in was the line
+typed before the first test). Keys typed one at a time at `@`; the bytes are everything SINTRAN printed
+after each key, until 3 s of quiet. The lines were typed in this order, so each "previous line" is the
+one above it.
+
+| Key typed (hex) | Echoed (hex) | Echoed (text) |
+|---|---|---|
+| `a` 61 | `61` | `a` |
+| `b` 62 | `62` | `b` |
+| BS 08 | `53 54 45 4d` | `STEM` |
+| `c` 63 | `63` | `c` |
+| CR 0D | `0d 0a 22 41 42 53 54 45 4d 43 22 0d 0a` + `NO SUCH FILE NAME` `0d 0a 0d 0a 40` | `"ABSTEMC"` ... `@` |
+| BS 08, empty line | `41 42 53 54 45 4d 43` | `ABSTEMC` |
+| CR 0D | as above, `"ABSTEMC"` | |
+| `x` 78 | `78` | `x` |
+| BS 08 | `42 53 54 45 4d 43` | `BSTEMC` |
+| BS 08 again (at the end of the previous line) | `07` | BEL |
+| CR 0D | `... 22 58 42 53 54 45 4d 43 22 ...` | `"XBSTEMC"` |
+| `a` 61, `b` 62 | `61`, `62` | |
+| CTRL-A 01 | `5e` | `^` |
+| `c` 63 | `63` | `c` |
+| CR 0D | `0d 0a 22 41 43 22 0d 0a` + `NO SUCH FILE NAME` `0d 0a 0d 0a 40` | `"AC"` |
+| CTRL-A 01, empty line | `07` | BEL |
+| CR 0D | `0d 0a 0d 0a 40` | |
+
+Rule: at the `@` prompt BS (08h) is NOT a delete. It copies the rest of the previous input line,
+from the current column to its end, into the line and echoes it (the first test: `ab` + the
+previous line `SYSTEM` from column 3 = `ABSTEM`). On an empty line it copies the whole previous
+line. With nothing left to copy it echoes BEL (07h). CTRL-A (01h) is a delete and behaves exactly as
+DEL (7Fh): echo `^`, the character leaves the line, BEL on an empty line. The command line is read
+in capitals (`a` became `A` in the quoted name).
+NOT MEASURED: whether the BS copy stops at a shorter previous line in other ways, BS or CTRL-A inside
+a program's `1B` read, and terminals other than the console.
+
 ## Probes
 
 In `tools/image/nd100-probes/`:
