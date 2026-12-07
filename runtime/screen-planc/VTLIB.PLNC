@@ -1,0 +1,98 @@
+% VTLIB - the VTM screen routines in PLANC, reading ND's terminal table DDBTABLES-E:VTM the way the
+% real VTM does. Every rule used here is proved in docs/screen-library-analysis.md and listed as the
+% decoding recipe in docs/screen-library-design.md; anything outside the recipe is refused with a
+% non-zero status rather than guessed.
+%
+% This first part: find the terminal's record (VTINIT) and send its start-up string.
+MODULE vtlib
+
+    % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
+    IMPORT ( ROUTINE VOID, BYTE (INTEGER) : MON1 )                      % InByte
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER) : MON16 )                  % GetTerminalType
+    IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON43 )                     % CloseFile
+    IMPORT ( ROUTINE VOID, INTEGER (BYTES, BYTES, INTEGER) : MON50 )    % OpenFile
+    % OutputString (504B) has no MONnnn routine in PLANC-LIB, and an imported MON74 (SetStartByte)
+    % receives the wrong start byte (docs/BUGS.md P34); both go through MONITOR_CALL, which needs the
+    % MON-CALL-NAMES file on the include path.
+
+    EXPORT VTINIT
+
+    % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
+    BYTES : vtRec(0:4095)
+    INTEGER : vtRecLen := 0         % bytes
+    INTEGER : vtType := -1          % terminal type in use, -1 before VTINIT
+    INTEGER : vtFile := -1
+
+    % rdByte(off) - the byte at offset `off` of the record.
+    ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
+        (vtRec(off) AND 377B) RETURN
+    ENDROUTINE
+
+    % rdWord(woff) - the big-endian 16-bit word at WORD offset `woff` of the record.
+    ROUTINE VOID, INTEGER (INTEGER) : rdWord(woff)
+        (rdByte(2 * woff) SHIFT 8) + rdByte((2 * woff) + 1) RETURN
+    ENDROUTINE
+
+    % fileByte - the next byte of the open table file.
+    ROUTINE VOID, INTEGER : fileByte
+        (MON1(vtFile) AND 377B) RETURN
+    ENDROUTINE
+
+    % fileWord4 - the next big-endian 32-bit value of the open table file.
+    ROUTINE VOID, INTEGER : fileWord4
+        INTEGER : v, i
+        0 =: v
+        FOR i IN 1:4 DO
+            (v SHIFT 8) + fileByte =: v
+        ENDFOR
+        v RETURN
+    ENDROUTINE
+
+    % VTINIT - load the record of this terminal's type and send its start-up string.
+    % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
+    % own "This terminal type is unknown" text - not copied yet).
+    ROUTINE VOID, INTEGER : VTINIT
+        INTEGER : n, k, i, t, off, len, found, base, sOff, slen
+        INTEGER4 : pos
+        BYTES : out(0:255)
+        MON16(1) =: vtType
+        MON50('DDBTABLES-E', 'VTM', 3) =: vtFile
+        % Word 6 (bytes 12-13) holds the number of index entries; the index starts at byte 114B (0x4C),
+        % 16 bytes per entry: type, record offset (words), record length (words), 0.
+        12 =: pos
+        MONITOR_CALL('SetStartByte', vtFile, pos)
+        (fileByte SHIFT 8) + fileByte =: n
+        0 =: found
+        FOR k IN 1:n DO
+            IF found = 0 THEN
+                114B + (16 * (k - 1)) =: pos
+                MONITOR_CALL('SetStartByte', vtFile, pos)
+                fileWord4 =: t
+                fileWord4 =: off
+                fileWord4 =: len
+                IF t = vtType THEN
+                    1 =: found
+                    2 * off =: pos
+                    MONITOR_CALL('SetStartByte', vtFile, pos)
+                    2 * len =: vtRecLen
+                    FOR i IN 0:vtRecLen - 1 DO
+                        fileByte =: vtRec(i)
+                    ENDFOR
+                ENDIF
+            ENDIF
+        ENDFOR
+        MON43(vtFile)
+        IF found = 0 THEN
+            1 RETURN
+        ENDIF
+        % Output strings: base = part 5 + byte 44B (0x24) + 5 (words); part 4 word 8 is VTINIT's offset.
+        rdWord(5) + rdByte(44B) + 5 =: base
+        2 * (base + rdWord(rdWord(4) + 8)) =: sOff
+        rdByte(sOff) =: slen
+        FOR i IN 1:slen DO
+            rdByte(sOff + i) =: out(i - 1)
+        ENDFOR
+        MONITOR_CALL('OutputString', 1, slen, out)
+        0 RETURN
+    ENDROUTINE
+ENDMODULE

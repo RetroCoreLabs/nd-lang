@@ -6049,6 +6049,25 @@ Not known, and needed before an emulator can run them as the machine does: what 
 with three operands, and what FE77 does. These belong to the emulator owner (nd500x, then RetroCore with its variant
 tests); nd-lang does not change the emulators.
 
+## P34 - ND-500: an imported `MON74` (SetStartByte) receives the value last left in W1, not the INTEGER4 argument the call stores (OPEN, 2026-12-07)
+
+Measured 2026-12-07 in sintranx (MON 74B log) with `runtime/screen-planc/VTLIB.PLNC`, which declared
+`IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER4) : MON74 )` and linked PLANC-LIB. Our ND-500 code puts
+the two arguments at `r.20` and `r.24` and calls `ndref_MON74,$0`. The start byte the monitor received
+was each time the value in W1 at the call, not the one stored at `r.24`:
+
+| call | stored at r.24 | W1 at the call | start byte received |
+|---|---|---|---|
+| `6 =: pos; MON74(vtFile, pos)` | 6 | the file number from MON50 (101B) | 101B |
+| `114B + 16*(k-1) =: pos; MON74(vtFile, pos)` | the position | the position (computed in W1) | the position |
+| `2 * off =: pos; MON74(vtFile, pos)` (computed in W2) | 2 x 811 | the record length 720 | 720 (1320B) |
+
+`MON1`, `MON16`, `MON43` and `MON50` called the same way received their arguments correctly. Cause NOT
+known: whether PLANC-LIB's MON74 expects its INTEGER4 in a register, by address, or our IMPORT type is
+wrong, has not been checked against the real compiler's code for a MON74 call (no such call in the
+golden listings). Until it is: `VTLIB` positions with `MONITOR_CALL('SetStartByte', ...)`, a different
+call path, and this entry stays open.
+
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
 The gate `snx_tutorial` (`tests/snx/gate.sh`) runs the tutorial programs as .snx modules under
