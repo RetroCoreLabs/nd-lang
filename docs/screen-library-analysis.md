@@ -668,6 +668,21 @@ and after themselves, while VTWRIT does not. Not read in VTM's code. (An earlier
 said the `D` was never sent: my log reader missed one-byte writes, which the MON log prints as a single
 value. VTPRD re-read with a fixed reader gives the same blocks as above, nothing hidden.)
 
+**Part 4 of type 103 (byte 0x4A4..0x4C9): which words feed which output (sweep 2026-12-07).** Probe VTPRB
+(VTINIT, VTPCUR(5,10), VTCEOL, VTWBUF), every MON 504B block read; the low byte of each word from 0x4B4
+to 0x4C8 raised by one, one at a time, table restored after each:
+
+| word at | value | changed to | effect |
+|---|---|---|---|
+| 0x4B4 | `00 FC` | `00 FD` | VTINIT's string starts one word later (the leading `ESC Q` is gone) and runs on into other bytes (`8D 55 8E 22 8E 23 ...`): the word says where VTINIT's string starts; where its end comes from is NOT known |
+| 0x4BC | `00 A8` | `00 A9` | VTCEOL sends `ESC [1K` instead of `ESC [0K` (the clear-to-start-of-line form) |
+| 0x4B6-0x4BA, 0x4BE-0x4C8 | `00 A5`..`00 A7`, `00 A9`..`00 AA`, `00 A1`..`00 A4` | +1 each | no change in this probe (it calls only VTINIT, VTPCUR, VTCEOL) |
+
+So these words are per-function selectors: 0x4BC picks VTCEOL's sequence, and A8 -> A9 moves to the
+next sequence in a list (GUESS, NOT VALIDATED: the others pick the sequences of other routines - VTCBOL,
+VTCLIN, VTCSCR, ... - which this probe does not call). What A8 counts in (a place in part 3, part 2 or
+elsewhere) is NOT known.
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
