@@ -1,0 +1,6 @@
+% VTKEY - where VTINBT puts the key code in its INTEGER WRITE argument on the ND-100.
+% KEYTOP=1: the code is in the top byte of the word; KEYTOP=0: the word holds the code.
+% The ND-100 VTM (VTMR) writes the whole 16-bit word: ndchat's KEYPROB read PAGE UP as 201 straight
+% from the INTEGER (measured 2026-08-25; ndchat src/include/100/VTKEY.DEFS).
+$CONSTANT KEYTOP=0
+$EOF

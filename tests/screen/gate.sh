@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # gate.sh PLANC CC RUNTIME_INCLUDE LIBPLANC NAMES_DIR WORK - the screen library's gate.
 #
-# runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc),
+# runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
+# with the ND-500's key form (runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
 # runs the probes SCROUT (every output routine) and SCRKEY (eight keys read with VTINBT) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything each run sends to the terminal must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -38,7 +39,7 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) syslibs="-lws2_32" ;;
     *) syslibs="-lm -lpthread" ;;
 esac
-if ! "$planc" --emit c -I "$names" "$src/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \
+if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \
         > "$work/vtlib.log" 2>&1; then
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi

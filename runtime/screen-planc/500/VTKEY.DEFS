@@ -1,0 +1,7 @@
+% VTKEY - where VTINBT puts the key code in its INTEGER WRITE argument on the ND-500.
+% KEYTOP=1: the code is in the top byte of the word; KEYTOP=0: the word holds the code.
+% The ND-500 VTM (COBOL-85-LIB) writes the key as one byte at the address of the INTEGER, so it lands
+% in the top byte of the 32-bit word (measured 2026-12-06 in sintranx, probe VTPRK, types 103 and 6;
+% the same file as ndchat src/include/500/VTKEY.DEFS).
+$CONSTANT KEYTOP=1
+$EOF

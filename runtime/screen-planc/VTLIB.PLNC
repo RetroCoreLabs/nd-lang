@@ -7,6 +7,10 @@
 % VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF, VTCREC, VTDSCR, VTINBT.
 MODULE vtlib
 
+% Where VTINBT puts the key code on this machine (KEYTOP): one file per target, 500/VTKEY.DEFS and
+% 100/VTKEY.DEFS beside this source; the build puts the right folder on the include path.
+$INCLUDE VTKEY:DEFS
+
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
     IMPORT ( ROUTINE VOID, BYTE (INTEGER) : MON1 )                      % InByte
     IMPORT ( ROUTINE VOID, INTEGER (INTEGER) : MON16 )                  % GetTerminalType
@@ -432,8 +436,18 @@ MODULE vtlib
         -1 RETURN
     ENDROUTINE
 
+    % putKey(k, code) - give key code k back in the form this machine's VTM uses (KEYTOP).
+    ROUTINE VOID, VOID (INTEGER, INTEGER WRITE) : putKey(k, code)
+$IF KEYTOP = 1 $THEN
+        k SHIFT 24 =: code
+$ELSE
+        k =: code
+$ENDIF
+    ENDROUTINE
+
     % VTINBT(dev, mode, code, arg4) - read one key, decoded; the code comes back in the top byte of
-    % the INTEGER (the ND-500 VTM's form, ndchat VTKEY.DEFS). Only device 1, mode 2, arg4 3 are
+    % the INTEGER on the ND-500, as the whole word on the ND-100 - each machine's own VTM form
+    % (KEYTOP). Only device 1, mode 2, arg4 3 are
     % measured; anything else gives status 5. A byte up to record byte 13h is looked up in part 0's
     % list (word part 0 + 6 + byte; proved on types 6 and 103, the bound by code 31 on type 6), ESC
     % starts a sequence matched by escPlace, any other byte comes back as itself. Key words: 80 1F
@@ -451,7 +465,7 @@ MODULE vtlib
             5 RETURN
         ENDIF
         IF vtPend >= 0 THEN
-            vtPend SHIFT 24 =: code
+            putKey(vtPend, code)
             -1 =: vtPend
             0 RETURN
         ENDIF
@@ -468,19 +482,19 @@ MODULE vtlib
             ELSIF b <= rdByte(23B) THEN
                 rdWord((rdWord(0) + 6) + b) =: w
             ELSE
-                b SHIFT 24 =: code
+                putKey(b, code)
                 0 RETURN
             ENDIF
             IF w = 100037B THEN
                 1 =: vtKeepPar
             ELSE
                 IF (w SHIFT -8) = 200B THEN
-                    (w AND 377B) SHIFT 24 =: code
+                    putKey((w AND 377B), code)
                     0 RETURN
                 ENDIF
                 IF (w SHIFT -8) = 0 THEN
                     ((w + 1) / 2) =: vtPend
-                    237B SHIFT 24 =: code
+                    putKey(237B, code)
                     0 RETURN
                 ENDIF
                 9 RETURN
