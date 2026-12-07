@@ -527,6 +527,12 @@ area before part 0 either: flipping bit 0 of each type 6 byte 0x0E-0x37, one at 
 of `ESC [A`, `ESC [5~`, `ESC Ox`, Control-E (only bit 0 was tried). Parts 2-5 are the next place to
 edit.
 
+**Part 5 recognizes the sequences (proved by edit 2026-12-07).** On type 6, moving header word 3
+(part 3, `AA` -> `AB`) or word 4 (part 4, `210` -> `211`) one word later changed none of the four keys;
+moving word 5 (part 5, `223` -> `224`) broke them: the same four keys gave `332 101 332 65 176 33`
+(octal; `ESC [A` came back as 218 then a raw `A`, the rest no longer decoded). Type 6 has no part 2
+(header word 2 is 0); type 103 has one (`A3`). How part 5 is laid out is the next thing to read.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
