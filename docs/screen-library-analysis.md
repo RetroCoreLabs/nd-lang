@@ -446,6 +446,19 @@ record 103 two things are already placed by the measured run:
   ... `83 27`: value 1 is the plain `ESC [`, 2 lands on `5B 00` (no entry, no output), 3-8 are
   template 3 (`ESC N`) with the characters `!` .. `&`. Record 6's word 6 is 5, and its base + 5
   is `02 1B 5B`, the same `ESC [`. So word 6 is read exactly like the routine words 8 onward;
+- **The other bits of byte 0x4B2 (`E6`) choose the move's format (2026-12-07):** each bit flipped in
+  turn on record 103, probe VTPRB, file put back. Shown: VTINIT's home, then VTPCUR(5,10).
+
+  | value | output |
+  |---|---|
+  | `E6` (normal) | `ESC [1;1H`, `ESC [5;10H` |
+  | `E4` (bit 1 off) | `ESC [HH`, `ESC [LQ` - row and column each one character, number + 47h; no `;`, no final letter |
+  | `E2`, `EE`, `F6`, `C6`, `A6` (bit 2, 3, 4, 5, 6) | only `ESC [` - no numbers |
+  | `66` (bit 7 off) | `ESC [1;1` then ESC (1Bh) in place of the final `H` |
+
+  Record 6 holds no `;` byte at all and sends `ESC [1;1H` with the same `E6`. So the decimal form
+  with `;` is chosen by the value `E6` and made by VTM's code, not read from the table. What each
+  bit means alone is NOT known; the library copies the measured `E6` form and refuses other values;
 - **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
   (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
   `00 A1` .. `00 A4` at 0x4B6-0x4C9) changed to `A9`: VTCEOL sent `ESC [1K` instead of `ESC [0K`;

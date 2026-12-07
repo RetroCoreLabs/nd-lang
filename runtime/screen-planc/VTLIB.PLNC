@@ -3,7 +3,8 @@
 % decoding recipe in docs/screen-library-design.md; anything outside the recipe is refused with a
 % non-zero status rather than guessed.
 %
-% This first part: find the terminal's record (VTINIT) and send its start-up string.
+% Built so far: VTINIT (find the terminal's record, send its start-up string, home the cursor)
+% and VTPCUR.
 MODULE vtlib
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
@@ -16,12 +17,16 @@ MODULE vtlib
     % MON-CALL-NAMES file on the include path.
 
     EXPORT VTINIT
+    EXPORT VTPCUR
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
     INTEGER : vtRecLen := 0         % bytes
     INTEGER : vtType := -1          % terminal type in use, -1 before VTINIT
     INTEGER : vtFile := -1
+    INTEGER : vtBase := 0           % output base, in words from the record start
+    BYTES : vtOut(0:255)            % one write being built
+    INTEGER : vtOutLen := 0
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -48,13 +53,81 @@ MODULE vtlib
         v RETURN
     ENDROUTINE
 
+    % putByte(b) - add one byte to the write being built.
+    ROUTINE VOID, VOID (INTEGER) : putByte(b)
+        b =: vtOut(vtOutLen)
+        vtOutLen + 1 =: vtOutLen
+    ENDROUTINE
+
+    % putDec(n) - add n (0..999) as decimal digits, no leading zeros.
+    ROUTINE VOID, VOID (INTEGER) : putDec(n)
+        IF n >= 100 THEN
+            putByte(48 + (n / 100))
+        ENDIF
+        IF n >= 10 THEN
+            putByte(48 + ((n / 10) - ((n / 100) * 10)))
+        ENDIF
+        putByte(48 + (n - ((n / 10) * 10)))
+    ENDROUTINE
+
+    % putEntry(woff) - add the output entry at word offset woff from the output base.
+    % Only the plain form (a length byte, then the bytes) is built; a template entry (top bit set)
+    % gives status 2 and adds nothing.
+    ROUTINE VOID, INTEGER (INTEGER) : putEntry(woff)
+        INTEGER : at, n, i
+        2 * (vtBase + woff) =: at
+        rdByte(at) =: n
+        IF n >= 128 THEN
+            2 RETURN
+        ENDIF
+        FOR i IN 1:n DO
+            putByte(rdByte(at + i))
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % flush - send the write built so far as one OutputString (MON 504B) on the terminal.
+    ROUTINE VOID, VOID : flush
+        IF vtOutLen > 0 THEN
+            MONITOR_CALL('OutputString', 1, vtOutLen, vtOut)
+        ENDIF
+        0 =: vtOutLen
+    ENDROUTINE
+
+    % VTPCUR(row, col) - move the cursor; row first (NDInsight VTM-API-REFERENCE, measured).
+    % Part 4 word 6: the lead-in, an output entry. Word 7: high byte the format, low byte the final
+    % letter. Only the format E6h is built - decimal row, ';', decimal column, final letter, as
+    % measured on types 6 and 103; any other format gives status 3. Record bytes 0Eh and 0Fh are
+    % added to row and column. Status 1 before VTINIT.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR(row, col)
+        INTEGER : p4, fmt, st
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        rdWord(4) =: p4
+        rdWord(p4 + 7) SHIFT -8 =: fmt
+        IF fmt >< 346B THEN
+            3 RETURN
+        ENDIF
+        putEntry(rdWord(p4 + 6)) =: st
+        IF st >< 0 THEN
+            0 =: vtOutLen
+            st RETURN
+        ENDIF
+        putDec(row + rdByte(16B))
+        putByte(73B)
+        putDec(col + rdByte(17B))
+        putByte(rdWord(p4 + 7) AND 377B)
+        flush
+        0 RETURN
+    ENDROUTINE
+
     % VTINIT - load the record of this terminal's type and send its start-up string.
     % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
     % own "This terminal type is unknown" text - not copied yet).
     ROUTINE VOID, INTEGER : VTINIT
-        INTEGER : n, k, i, t, off, len, found, base, sOff, slen
+        INTEGER : n, k, i, t, off, len, found, st
         INTEGER4 : pos
-        BYTES : out(0:255)
         MON16(1) =: vtType
         MON50('DDBTABLES-E', 'VTM', 3) =: vtFile
         % Word 6 (bytes 12-13) holds the number of index entries; the index starts at byte 114B (0x4C),
@@ -86,13 +159,15 @@ MODULE vtlib
             1 RETURN
         ENDIF
         % Output strings: base = part 5 + byte 44B (0x24) + 5 (words); part 4 word 8 is VTINIT's offset.
-        rdWord(5) + rdByte(44B) + 5 =: base
-        2 * (base + rdWord(rdWord(4) + 8)) =: sOff
-        rdByte(sOff) =: slen
-        FOR i IN 1:slen DO
-            rdByte(sOff + i) =: out(i - 1)
-        ENDFOR
-        MONITOR_CALL('OutputString', 1, slen, out)
-        0 RETURN
+        rdWord(5) + rdByte(44B) + 5 =: vtBase
+        % The start-up string (part 4 word 8), one write; then the cursor home, a second write
+        % (the real VTINIT's two writes, measured on types 6 and 103).
+        putEntry(rdWord(rdWord(4) + 8)) =: st
+        IF st >< 0 THEN
+            0 =: vtOutLen
+            st RETURN
+        ENDIF
+        flush
+        VTPCUR(1, 1) RETURN
     ENDROUTINE
 ENDMODULE
