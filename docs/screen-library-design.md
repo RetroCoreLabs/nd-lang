@@ -82,7 +82,8 @@ Every step below is proved by an edit or a measurement in `screen-library-analys
    VTCLIN (words 11-14). At that offset is either a length byte and the plain bytes, or (top bit set) a
    template number (low 7 bits; the first part 5 template counts as 3) and the character for the
    template's `03` element.
-7. **Cursor move**: part 4 word 6 is the lead-in; in word 7 bit 0 of the high byte picks absolute or
+7. **Cursor move**: part 4 word 6 is the lead-in, a word offset from the output base read as in step 6
+   (proved by a sweep on type 103, matches type 6); in word 7 bit 0 of the high byte picks absolute or
    step moves and the low byte is the final letter (proved on type 103 only); rows and columns are 1-based; the record's bytes 0x0E and 0x0F
    are added to them (measured once; their full meaning is not known).
 8. **Behaviour around output**: VTPCUR sends one move; VTCEOL and each VTCREC row move to the cursor,

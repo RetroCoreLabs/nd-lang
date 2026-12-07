@@ -438,6 +438,14 @@ record 103 two things are already placed by the measured run:
   byte 0x4B2 switches between one absolute cursor move and step-by-step moves, and byte 0x4B3 is
   the absolute move's final letter. Bytes 0x4A9-0x4B0 and 0x4B4-0x4B6 changed nothing that this
   probe calls;
+- **The lead-in word is an offset from the output base (proved 2026-12-07):** byte 0x4B1 of record
+  103 (normally `01`) was set in turn to 02-08, probe VTPRB run each time, the file put back (equal
+  to the backup). 02 sent nothing at all; 03 sent `ESC N !1;1H` and `ESC N !5;10H`, 04 `ESC N "`,
+  05 `ESC N #`, up to 08 `ESC N &`. The entries at the output base (part 5 + byte 0x24 + 5 words,
+  word 0x2BB) of record 103 are `00 00`, `02 1B 5B` (length 2, `ESC [`), `5B 00`, `83 21`, `83 22`,
+  ... `83 27`: value 1 is the plain `ESC [`, 2 lands on `5B 00` (no entry, no output), 3-8 are
+  template 3 (`ESC N`) with the characters `!` .. `&`. Record 6's word 6 is 5, and its base + 5
+  is `02 1B 5B`, the same `ESC [`. So word 6 is read exactly like the routine words 8 onward;
 - **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
   (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
   `00 A1` .. `00 A4` at 0x4B6-0x4C9) changed to `A9`: VTCEOL sent `ESC [1K` instead of `ESC [0K`;
