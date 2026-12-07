@@ -459,6 +459,14 @@ record 103 two things are already placed by the measured run:
   Record 6 holds no `;` byte at all and sends `ESC [1;1H` with the same `E6`. So the decimal form
   with `;` is chosen by the value `E6` and made by VTM's code, not read from the table. What each
   bit means alone is NOT known; the library copies the measured `E6` form and refuses other values;
+- **Clears in another order (probe VTPRX, 2026-12-07, types 6 and 103, the same on both):** VTINIT,
+  VTPCUR(5,10), VTCLIN, VTCEOL, VTPCUR(7,3), VTCSCR(1,1,-1,-1), VTCBOL, VTCEOL, VTCEOL. The real VTM
+  sent (type 103) `ESC [2K` `ESC [5;1H`, then for VTCEOL at 5;1 again `ESC [2K` `ESC [5;1H`, then
+  `ESC [7;3H`, `ESC [2J` `ESC [1;1H`, VTCBOL `ESC [1;1H` `ESC [1K` `ESC [1;1H`, and each VTCEOL at 1;1
+  `ESC [2K` `ESC [1;1H`. So VTCEOL with the cursor in column 1 sends VTCLIN's clear (at column 10 it
+  sends its own, probe VTPRB; columns 2-9 not measured); VTCBOL re-sends the move even in column 1;
+  VTCLIN and VTCSCR never send a move before the clear. `runtime/screen-planc/VTLIB.PLNC` sends the
+  same bytes in the same writes for this probe and for VTPRP (VTINIT, VTPCUR) on both types;
 - **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
   (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
   `00 A1` .. `00 A4` at 0x4B6-0x4C9) changed to `A9`: VTCEOL sent `ESC [1K` instead of `ESC [0K`;

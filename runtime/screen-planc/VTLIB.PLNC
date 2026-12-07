@@ -4,7 +4,7 @@
 % non-zero status rather than guessed.
 %
 % Built so far: VTINIT (find the terminal's record, send its start-up string, home the cursor)
-% and VTPCUR.
+% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only).
 MODULE vtlib
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
@@ -18,6 +18,10 @@ MODULE vtlib
 
     EXPORT VTINIT
     EXPORT VTPCUR
+    EXPORT VTCEOL
+    EXPORT VTCBOL
+    EXPORT VTCLIN
+    EXPORT VTCSCR
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -27,6 +31,8 @@ MODULE vtlib
     INTEGER : vtBase := 0           % output base, in words from the record start
     BYTES : vtOut(0:255)            % one write being built
     INTEGER : vtOutLen := 0
+    INTEGER : vtRow := 1            % where VTM last put the cursor
+    INTEGER : vtCol := 1
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -70,15 +76,61 @@ MODULE vtlib
         putByte(48 + (n - ((n / 10) * 10)))
     ENDROUTINE
 
-    % putEntry(woff) - add the output entry at word offset woff from the output base.
-    % Only the plain form (a length byte, then the bytes) is built; a template entry (top bit set)
-    % gives status 2 and adds nothing.
+    % putTemplate(n, ch) - add part 5 template n (the first template entry is number 3), with ch for
+    % its 03 element. Part 5: a 6-word head, then entries; an entry's first byte is 80h + its length
+    % in bytes (itself included), with bit 6 set on a template. A template's elements: 00 c = the
+    % byte c, 03 = ch. Any other element (01, 02) gives status 2: not measured for output.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : putTemplate(n, ch)
+        INTEGER : at, num, len, e, stop
+        2 * (rdWord(5) + 6) =: at
+        3 =: num
+        0 =: stop
+        DO WHILE stop = 0
+            rdByte(at) =: e
+            IF (e AND 200B) = 0 THEN
+                2 RETURN
+            ENDIF
+            e AND 77B =: len
+            IF len = 0 THEN
+                2 RETURN
+            ENDIF
+            IF (e AND 100B) >< 0 THEN
+                IF num = n THEN
+                    1 =: stop
+                ELSE
+                    num + 1 =: num
+                    at + len =: at
+                ENDIF
+            ELSE
+                at + len =: at
+            ENDIF
+        ENDDO
+        at + len =: stop
+        at + 1 =: at
+        DO WHILE at < stop
+            rdByte(at) =: e
+            IF e = 0 THEN
+                putByte(rdByte(at + 1))
+                at + 2 =: at
+            ELSIF e = 3 THEN
+                putByte(ch)
+                at + 1 =: at
+            ELSE
+                2 RETURN
+            ENDIF
+        ENDDO
+        0 RETURN
+    ENDROUTINE
+
+    % putEntry(woff) - add the output entry at word offset woff from the output base: either a
+    % length byte then the bytes, or (top bit set) a template number in the low 7 bits and the
+    % character for the template's 03 element in the next byte.
     ROUTINE VOID, INTEGER (INTEGER) : putEntry(woff)
         INTEGER : at, n, i
         2 * (vtBase + woff) =: at
         rdByte(at) =: n
         IF n >= 128 THEN
-            2 RETURN
+            putTemplate((n AND 177B), rdByte(at + 1)) RETURN
         ENDIF
         FOR i IN 1:n DO
             putByte(rdByte(at + i))
@@ -119,7 +171,63 @@ MODULE vtlib
         putDec(col + rdByte(17B))
         putByte(rdWord(p4 + 7) AND 377B)
         flush
+        row =: vtRow
+        col =: vtCol
         0 RETURN
+    ENDROUTINE
+
+    % clearAct(w, pre, row, col) - one clear routine: the output entry of part 4 word w, each piece
+    % its own write. pre = 1: first move to the cursor again. Afterwards the cursor goes to (row, col).
+    % Measured on types 6 and 103 (probes VTPRB, VTPRC, docs/screen-library-analysis.md):
+    %   VTCEOL  move, clear, move to the same place      VTCBOL  move, clear, move to column 1
+    %   VTCLIN  clear, move to column 1                  VTCSCR  clear, move to 1;1
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : clearAct(w, pre, row, col)
+        INTEGER : st
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF pre = 1 THEN
+            VTPCUR(vtRow, vtCol) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+        ENDIF
+        putEntry(rdWord(rdWord(4) + w)) =: st
+        IF st >< 0 THEN
+            0 =: vtOutLen
+            st RETURN
+        ENDIF
+        flush
+        VTPCUR(row, col) RETURN
+    ENDROUTINE
+
+    % VTCEOL - clear from the cursor to the end of the line (part 4 word 12). With the cursor in
+    % column 1 the real VTM sends VTCLIN's clear instead (measured at columns 1 and 10, probe VTPRX,
+    % types 6 and 103; columns 2-9 not measured).
+    ROUTINE VOID, INTEGER : VTCEOL
+        IF vtCol = 1 THEN
+            clearAct(14, 0, vtRow, 1) RETURN
+        ENDIF
+        clearAct(12, 1, vtRow, vtCol) RETURN
+    ENDROUTINE
+
+    % VTCBOL - clear from the start of the line to the cursor (part 4 word 13).
+    ROUTINE VOID, INTEGER : VTCBOL
+        clearAct(13, 1, vtRow, 1) RETURN
+    ENDROUTINE
+
+    % VTCLIN - clear the cursor's line (part 4 word 14).
+    ROUTINE VOID, INTEGER : VTCLIN
+        clearAct(14, 0, vtRow, 1) RETURN
+    ENDROUTINE
+
+    % VTCSCR(r1, c1, r2, c2) - clear a part of the screen (part 4 word 11). Only the whole screen,
+    % (1, 1, -1, -1), is measured; any other area gives status 4.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCSCR(r1, c1, r2, c2)
+        IF r1 >< 1 OR c1 >< 1 OR r2 >< -1 OR c2 >< -1 THEN
+            4 RETURN
+        ENDIF
+        clearAct(11, 0, 1, 1) RETURN
     ENDROUTINE
 
     % VTINIT - load the record of this terminal's type and send its start-up string.
