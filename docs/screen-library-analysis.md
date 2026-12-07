@@ -713,6 +713,17 @@ measured sequences. Edits, table restored after each: byte 0x6C5 `32` -> `33` ma
 numbering (first `C` entry = 3) fits these three templates; what templates 0-2 are, and the other
 first-byte values in that area (`83`, `84`, `85`, `89`, `8A`-`8E`, `92`, `93`), are NOT checked yet.
 
+**The VT100 record (type 6) uses the same numbers, with plain strings (proved by edit 2026-12-07).**
+Its part 4 (byte 0x420) has, after the cursor words `00 05 E6 48`, the words `00 4C 00 07 00 09 00 0C 00 0F
+00 11 00 14` - the same places as type 103's `FC A5 A6 A7 A8 A9 AA`. Counted as words from byte 0x4F8
+they land on length-prefixed plain strings: `4C` -> 0x590, `0F` then the 15 VTINIT bytes
+(`ESC < ESC [?3l ESC = ESC ( B ESC ) 0`); `0C` -> `04 ESC [ 2 J`; `0F` -> `03 ESC [ K`; `11` -> `04 ESC [ 1
+K`; `14` -> `04 ESC [ 2 K` - exactly what VTINIT, VTCSCR, VTCEOL, VTCBOL and VTCLIN send on type 6. Edit:
+byte 0x519 (`K` of `03 ESC [ K`) -> `L` made VTCEOL send `ESC [L`; table restored. So an entry in this
+area is either a length byte and plain bytes (type 6, and type 103's VTINIT string) or a word with the
+top bit set naming a part 5 template and its character (type 103's clear sequences). What fixes the base
+(0x4F8 on type 6, 0x576 on type 103) is NOT known.
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
