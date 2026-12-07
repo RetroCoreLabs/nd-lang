@@ -593,6 +593,22 @@ start, read freshly from the header. Why the first pattern place is 6: GUESS, NO
 control list also starts 6 words after part 0 (part0*2 + 12) and part 5 has a 12-byte head, so each
 part may begin with 6 words of its own; not tested.
 
+**The whole VT100 keypad (measured 2026-12-07, type 6).** `ESC O P`..`S` (places 53-56) and `ESC O l`..`y`
+(places 57-70) all give the low byte of their word from part 1 (all words are `80 xx`), octal:
+
+| key | code | key | code | key | code |
+|---|---|---|---|---|---|
+| `ESC O P` | 35 | `ESC O m` | 234 | `ESC O t` | 304 |
+| `ESC O Q` | none came back (word 37) | `ESC O n` | 5 | `ESC O u` | 303 |
+| `ESC O R` | 204 | `ESC O o` | 377 | `ESC O v` | 315 |
+| `ESC O S` | 214 | `ESC O p` | 330 | `ESC O w` | 241 |
+| `ESC O l` | 213 | `ESC O q` | 232 | `ESC O x` | 277 |
+| | | `ESC O r` | 306 | `ESC O y` | 243 |
+| | | `ESC O s` | 320 | | |
+
+17 of 18 keys equal the table word. `ESC O Q` (word 37 octal = 31) returned no code within the probe's
+reads; why is NOT known (the probe reads at most 6 codes per run and stops on a timeout).
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
