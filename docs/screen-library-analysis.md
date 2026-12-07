@@ -692,6 +692,16 @@ So sequence A7 = `ESC [2J`, A8 = `ESC [0K`, A9 = `ESC [1K`, AA = `ESC [2K`, AB =
 0x4B6, 0x4B8 and 0x4C2-0x4C8 changed nothing in either probe; which routines read them is NOT known.
 Where the numbered list itself is stored (part 2 or part 3) is NOT known.
 
+**VTINIT's string: a length byte, then the bytes (read 2026-12-07, fits both runs).** After part 5's
+last entry (type 103, `C6 00 1B 00 4C 03` at 0x570) an area starts at byte 0x576 (`00 00 02 1B 5B 00 83 21
+...`). At 0x576 + 2 x 0xFC = 0x76E stands `35` (53) followed by the 53 bytes VTINIT sends
+(`ESC Q ESC [30;7;80l ... ESC [78l`). With the word at 0x4B4 raised to `FD` (one word later, 0x770) the
+byte there is `51` (`Q`, 81): VTM then sent 81 bytes from 0x771, which is exactly the "starts at
+`ESC [30;...`, runs on into `8D 55 8E 22 ...`" output measured above. So the part 4 word is a word offset
+from 0x576 to a length-prefixed string. What fixes the base 0x576 (it is not a header word) and what the
+`8n xx` words in that area are, are NOT known; the A7..AA sequence numbers do not point at the text of
+their sequences there (`ESC [2J` etc. do not occur as plain bytes anywhere in the record).
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
