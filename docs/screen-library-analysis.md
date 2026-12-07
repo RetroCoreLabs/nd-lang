@@ -702,6 +702,17 @@ from 0x576 to a length-prefixed string. What fixes the base 0x576 (it is not a h
 `8n xx` words in that area are, are NOT known; the A7..AA sequence numbers do not point at the text of
 their sequences there (`ESC [2J` etc. do not occur as plain bytes anywhere in the record).
 
+**The sequence numbers are word offsets from 0x576 too, and each word there is "template + character"
+(proved by edit 2026-12-07, type 103, probe VTPRC).** Word A7 from 0x576 (byte 0x6C4) is `86 32`, then
+`87 30`, `87 31`, `87 32`, `88 35` for A8..AB. Read as: the low 7 bits of the first byte pick an output
+template from part 5's `C6`/`C8` entries, counting the first of them (`C6 00 1B 00 4E 03`, ESC N) as 3;
+the second byte is the character put where the template has its `03` element. So 6 = `ESC [ . J`,
+7 = `ESC [ . K`, 8 = `ESC [ . i`, giving `ESC [2J`, `ESC [0K`, `ESC [1K`, `ESC [2K`, `ESC [5i` - the
+measured sequences. Edits, table restored after each: byte 0x6C5 `32` -> `33` made VTCSCR send
+`ESC [3J`; byte 0x6C4 `86` -> `87` made VTCSCR send `ESC [2K`; nothing else changed. The template
+numbering (first `C` entry = 3) fits these three templates; what templates 0-2 are, and the other
+first-byte values in that area (`83`, `84`, `85`, `89`, `8A`-`8E`, `92`, `93`), are NOT checked yet.
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
