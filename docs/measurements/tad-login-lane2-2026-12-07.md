@@ -68,6 +68,8 @@ R@TERMINAL-STATUS 769
     769 SYSTEM           COMMAND      0     0
 R@LOGOUT
 --EXIT--
+    (incomplete: the date line before --EXIT-- is missing here; the raw bytes are in
+     tad-logout-lane2-2026-12-08.md section 3)
 (Allowed idle time: 1 minute)
 <NUL, the local character>
 -- DISCONNECTED FROM: LANE2 --
