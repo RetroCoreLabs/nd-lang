@@ -28,6 +28,8 @@
 #   RUN_TIMEOUT    seconds a program may run before ESCAPE (default: 60)
 #   RUN_ARGS       text typed after the program name when it is started (default: none)
 #   RUN_INPUT      lines typed while the program runs, split at |, each after 3 quiet seconds
+#   RUN_KEYS       keys typed (no RETURN added; \033 is ESCAPE) after RUN_INPUT, split at |, each
+#                  after 3 quiet seconds
 #   MAC_CMD        the command that starts MAC (default: FMAC-1408D, the MAC :PROG of the pack;
 #                  ND5000.IMG has no dumped "MAC" subsystem: "MAC" answers NO SUCH FILE NAME)
 set -u
@@ -138,6 +140,12 @@ for name in "${NAMES[@]}"; do
         # lines typed while the program runs, split at |, each after 3 quiet seconds
         IFS='|' read -r -a lines <<< "$RUN_INPUT"
         for l in "${lines[@]}"; do ses quiet "$OUT" 3 30; ses send "$OUT" "$l"; done
+    fi
+    if [ -n "${RUN_KEYS:-}" ]; then
+        # keys typed while the program runs (ses keys: \033 is ESCAPE), split at |, each after 3 quiet
+        # seconds, after RUN_INPUT
+        IFS='|' read -r -a keys <<< "$RUN_KEYS"
+        for k in "${keys[@]}"; do ses quiet "$OUT" 3 30; ses keys "$OUT" "$k"; done
     fi
     if ses wait "$OUT" "@" "$RUN_TIMEOUT"; then
         echo "run: back at @" > "$d/status"
