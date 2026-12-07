@@ -1,0 +1,84 @@
+% BRKC - MON 4B SetBreak on device 1 with strategy 1 (break only on control characters), as BRKB,
+% then the body of ECHB: MON 1B on device 1, prints "N"/"S" and A in octal, MON 0B. Shows whether
+% strategy 1 holds back a printable key inside the program that set it.
+START,  LDT     (1
+        LDA     (0
+        COPY    SA DD
+        LDX     (TABL
+        LDA     (1
+        MON     4
+        JMP     MAIN
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+MAIN,   SAT     1
+        MON     1
+        JMP     E1
+        STA     A1
+        SAA     123
+        JMP     X1
+E1,     STA     A1
+        SAA     116
+X1,     STA     R1
+        JPL I   KNL
+        LDA     R1
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     A1
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+A1,     0
+R1,     0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

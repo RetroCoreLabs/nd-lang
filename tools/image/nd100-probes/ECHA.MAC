@@ -1,0 +1,17 @@
+% ECHA - MON 3B SetEcho on device 1 (T=1) with strategy -1 (A=177777B, no echo), X = an 8-word
+% table of zeros (not read for strategy -1), then MON 0B. For sintranx S60: does the echo mode
+% outlive the program (next program 1B on device 1, and the @ command prompt)?
+START,  LDT     (1
+        LDA     (177777
+        LDX     (TABL
+        MON     3
+        MON     0
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

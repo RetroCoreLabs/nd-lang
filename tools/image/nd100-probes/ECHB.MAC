@@ -1,0 +1,70 @@
+% ECHB - MON 1B INBT on device 1 (T=1): one byte, then prints on device 1 a new line, "N" (the
+% P+1 error return) or "S" (the skip return), a blank and A after the call in octal, a new line,
+% then MON 0B. Started right after ECHA / BRKA / ECHC to see whether their echo or break mode
+% is still in force: is the key echoed, and does 1B return before RETURN is typed.
+START,  SAT     1
+        MON     1
+        JMP     E1
+        STA     A1
+        SAA     123
+        JMP     X1
+E1,     STA     A1
+        SAA     116
+X1,     STA     R1
+        JPL I   KNL
+        LDA     R1
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     A1
+        JPL I   KPOCT
+        JPL I   KNL
+        MON     0
+A1,     0
+R1,     0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

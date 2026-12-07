@@ -1,0 +1,19 @@
+% BRKA - MON 4B SetBreak on device 1 (T=1) with strategy 0 (A=0, break on every character),
+% D=0, X = an 8-word table of zeros, then MON 0B. For sintranx S61: does the break mode outlive
+% the program (next program 1B on device 1)?
+START,  LDT     (1
+        LDA     (0
+        COPY    SA DD
+        LDX     (TABL
+        LDA     (0
+        MON     4
+        MON     0
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

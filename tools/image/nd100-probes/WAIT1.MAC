@@ -1,0 +1,8 @@
+% WAIT1 - MON 1B INBT on device 1 (T=1) and nothing else, then MON 0B. For sintranx S61: what
+% SINTRAN prints when ESCAPE is typed while the program waits in 1B (USER BREAK AT n: the
+% address of the MON instruction or the one after it).
+START,  SAT     1
+        MON     1
+        JMP     *+1
+        MON     0
+)FILL

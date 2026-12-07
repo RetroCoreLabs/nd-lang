@@ -1,0 +1,19 @@
+% BRKB - MON 4B SetBreak on device 1 (T=1) with strategy 1 (A=1, break only on control
+% characters), D=0, X = an 8-word table of zeros, then MON 0B. Control case for BRKA: the default
+% 1B already returns on every key, so only a strategy that differs from it shows whether it outlives the program.
+START,  LDT     (1
+        LDA     (0
+        COPY    SA DD
+        LDX     (TABL
+        LDA     (1
+        MON     4
+        MON     0
+TABL,   0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
