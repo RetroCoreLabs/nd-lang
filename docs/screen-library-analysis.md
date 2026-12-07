@@ -533,6 +533,34 @@ moving word 5 (part 5, `223` -> `224`) broke them: the same four keys gave `332 
 (octal; `ESC [A` came back as 218 then a raw `A`, the rest no longer decoded). Type 6 has no part 2
 (header word 2 is 0); type 103 has one (`A3`). How part 5 is laid out is the next thing to read.
 
+**Part 5 is a list of sequence patterns (read 2026-12-07 from type 6, proved by edit).** After a
+12-byte head (`00 05 EE 6D 00 49 00 43 01 00 01 00`, meaning NOT known) come entries; each starts with
+`80` + its length in bytes (that byte included), then elements:
+
+- `00 c` - the byte c (`00 1B` is ESC, `00 5B` is `[`, `00 7E` is `~`);
+- `01 lo hi` - one character from lo to hi;
+- `02 lo hi` - a decimal number from lo to hi.
+
+Each entry gives consecutive places in the key list, in order, one per character or number in its
+range; counting the first entry's first place as 6 (words from part 1) gives every place measured:
+
+| entry (type 6) | form | places |
+|---|---|---|
+| `88 00 1B 00 5B 01 40 44` | `ESC [` `@`..`D` | 6-10 (`ESC [A` = 7) |
+| `88 00 1B 00 5B 01 48 4D` | `ESC [` `H`..`M` | 11-16 |
+| `8A 00 1B 00 5B 01 30 35 00 69` | `ESC [` `0`..`5` `i` | 17-22 |
+| `8C 00 1B 00 5B 00 3F 01 31 35 00 69` | `ESC [ ?` `1`..`5` `i` | 23-27 |
+| `8A 00 1B 00 5B 02 11 23 00 7E` | `ESC [` 17..35 `~` | 28-46 (`ESC [17~` = 28) |
+| `8A 00 1B 00 5B 01 31 36 00 7E` | `ESC [` `1`..`6` `~` | 47-52 (`ESC [n~` = 46 + n) |
+| `88 00 1B 00 4F 01 50 53` | `ESC O` `P`..`S` | 53-56 |
+| `88 00 1B 00 4F 01 6C 79` | `ESC O` `l`..`y` | 57-70 (`ESC O l` = 57) |
+
+(more entries follow: the same forms with a second ESC in front, `ESC [` 64..79 `~`, and others not yet
+listed). Proved by edit: the start of the `1`..`6` range (byte 0x488, `31` -> `32`) made `ESC [1~` no
+longer decode, `ESC [2~` give 130 (FIND, the first entry of that list) and `ESC [3~` 133; changing that
+entry's final `~` (byte 0x48B) stopped `ESC [1~` decoding. File restored after each edit. Why the first
+place is 6, and the meaning of the head, are NOT known; the TDV's part 5 is not read yet.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
