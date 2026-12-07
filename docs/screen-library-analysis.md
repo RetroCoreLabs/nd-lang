@@ -737,6 +737,22 @@ the bytes between the last part 5 entry (0x4D8) and the base are more length-pre
 (`01 ESC`, `03 ESC O M`, `04 ESC ESC O M`, `03 ESC [ U`, `03 ESC [ Z`, `02 ESC TAB`, `02 ESC H`,
 `03 ESC [ g`); what reads them is NOT known.
 
+**Byte 0x24 of the record sets the base (proved by edit on both types 2026-12-07).** A sweep flipping
+bit 0 of each type 6 byte 0x0E-0x37 with the output probe VTPRB (table restored after each) changed the
+output for three bytes only:
+
+| byte | change | effect |
+|---|---|---|
+| 0x0E | `00` -> `01` | every cursor move one row lower (`ESC [2;1H`, `ESC [6;10H`) |
+| 0x0F | `00` -> `01` | every cursor move one column further right, and VTCEOL sends 71 spaces instead of `ESC [K` |
+| 0x24 | `54` -> `55` | VTINIT's string starts one word later - the base moved one word |
+
+Byte 0x24 is `54` on type 6 and `51` on type 103; the base is 0x59 and 0x56 words after part 5, so on
+both: base = part 5 + byte 0x24 + 5 words. On type 103, byte 0x24 `51` -> `52` also made VTINIT's string
+lose its leading `ESC Q` (one word later), as predicted. Where the 5 comes from is NOT known (it fits both
+records). Bytes 0x0E and 0x0F look like a row and a column added to every cursor position (GUESS for
+their full meaning; why a column offset turns VTCEOL into spaces is NOT known).
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
