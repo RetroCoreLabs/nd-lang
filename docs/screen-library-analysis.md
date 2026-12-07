@@ -559,7 +559,22 @@ range; counting the first entry's first place as 6 (words from part 1) gives eve
 listed). Proved by edit: the start of the `1`..`6` range (byte 0x488, `31` -> `32`) made `ESC [1~` no
 longer decode, `ESC [2~` give 130 (FIND, the first entry of that list) and `ESC [3~` 133; changing that
 entry's final `~` (byte 0x48B) stopped `ESC [1~` decoding. File restored after each edit. Why the first
-place is 6, and the meaning of the head, are NOT known; the TDV's part 5 is not read yet.
+place is 6, and the meaning of the head, are NOT known.
+
+**The TDV's part 5 (type 103, byte 0x4CA) fits the same rule.** Head `00 01 EE 6D 00 ED 00 F8 F9 00 01
+00`, then:
+
+| entry | form | places |
+|---|---|---|
+| `8C 04 02 00 1B 00 5B 02 32 51 00 5F` | (element `04 02`, meaning NOT known) `ESC [` 50..81 `_` | 6-37 |
+| `8A 00 1B 00 5B 02 00 58 00 5F` | `ESC [` 0..88 `_` | 38-126 (`ESC [nn _` = 38 + nn, as measured) |
+| `8A 00 1B 00 5B 02 0D 0F 00 55` | `ESC [` 13..15 `U` | 127-129 |
+
+followed by entries of another kind, starting `C6` or `C8` (`C6 00 1B 00 4E 03` = ESC N, `C8 00 1B 00 5B
+03 00 4A` = `ESC [ ... J`, ...), whose element `03` and purpose are NOT known; type 6 has the same kind
+after its key entries (`C6 00 1B 00 5B 03`, ...). Keys 50-81 decode through the second entry (their codes
+are the words at 38 + nn), so what the first entry with `04 02` does is NOT known. Not yet proved by an
+edit on type 103.
 
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
