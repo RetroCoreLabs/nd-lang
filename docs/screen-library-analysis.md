@@ -586,6 +586,13 @@ decoded. Changing the closing `_` on type 103 (0x4EB) stops `ESC [85_` from deco
 Zeroing the `04` of the first type 103 entry (0x4D7) left `ESC [50_` at 132 (unchanged); what `04 02`
 does stays NOT known.
 
+**Part 1 is the base of the escape-key places (proved by edit 2026-12-07).** Type 6 header word 1
+(`003C`, byte 3) set to `003D` made `ESC [A`, `ESC [B`, `ESC [C` give 11, 24, 8 - the codes that
+`ESC [B`, `ESC [C`, `ESC [D` gave before (28, 11, 24, 8 unedited). So place n is word n from part 1's
+start, read freshly from the header. Why the first pattern place is 6: GUESS, NOT VALIDATED - the
+control list also starts 6 words after part 0 (part0*2 + 12) and part 5 has a 12-byte head, so each
+part may begin with 6 words of its own; not tested.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
