@@ -1,0 +1,96 @@
+% GTMOA - ND-100 probe for 306B GetTerminalMode (GTMOD) from a background program on terminal 1, with
+% the terminal modes as the log-in left them. For T = 1, 0, 200B and 777B: A is loaded with 12345B,
+% then MON 306. Each call prints CR LF, T, a space, N (back at P+1) or S (back at P+2), a space, A and
+% T after the call, in octal. Then MON 0. Subroutines from ELOCA.MAC.
+START,  SAA     1
+        STA     DEV
+        JPL     DOIT
+        SAA     0
+        STA     DEV
+        JPL     DOIT
+        LDA     (200
+        STA     DEV
+        JPL     DOIT
+        LDA     (777
+        STA     DEV
+        JPL     DOIT
+        JPL     NL
+        MON     0
+)FILL
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDT     DEV
+        LDA     (12345
+        MON     306
+        JMP     NOSK
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     DEV
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JMP I   DRET
+DEV,    0
+CH,     0
+RA,     0
+RT,     0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
