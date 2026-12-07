@@ -139,6 +139,15 @@ if(TUTORIAL_BASH)
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/gate.sh
                    $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial_ieee ieee)
   set_tests_properties(snx_tutorial_ieee PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  # The screen library in PLANC (runtime/screen-planc/VTLIB.PLNC), built for the PC, against the
+  # bytes the REAL VTM sent on the ND-500 for the same probes (tests/screen/gate.sh, golden/).
+  # Needs VTM_TABLE naming the Norsk Data file DDBTABLES-E:VTM; without it NOT RUN (exit 77).
+  add_test(NAME screen_gate
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/gate.sh
+                   $<TARGET_FILE:planc_driver> ${CMAKE_C_COMPILER} ${CMAKE_CURRENT_SOURCE_DIR}/runtime
+                   $<TARGET_FILE:planc> ${CMAKE_CURRENT_SOURCE_DIR}/tests/oracle/be
+                   ${CMAKE_CURRENT_BINARY_DIR}/screen_gate)
+  set_tests_properties(screen_gate PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
 endif()
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)

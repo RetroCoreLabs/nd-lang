@@ -1,0 +1,26 @@
+% SCRKEY - screen library gate: eight keys read with VTINBT, each code and status printed in
+% octal. Run on the ND-500 with the real VTM while the keys are typed (the golden output and the
+% input bytes as the terminal delivered them), then on the PC with runtime/screen-planc/VTLIB.PLNC
+% and those input bytes (tests/screen/gate.sh).
+MODULE scrkey
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT )
+    INTEGER ARRAY : stack(0:1000)
+    PROGRAM : scrKey
+        INTEGER : st, ch, n
+        INISTACK stack
+        VTINIT =: st
+        MON71(1)
+        OUTPUT(1, 'AL', 'READY$')
+        FOR n IN 1:8 DO
+            0 =: ch
+            VTINBT(1, 2, ch, 3) =: st
+            OUTPUT(1, 'AL', 'KEY ')
+            OUTPUT(1, 'O', ch)
+            OUTPUT(1, 'AL', ' ')
+            OUTPUT(1, 'O', st)
+            OUTPUT(1, 'AL', '$')
+        ENDFOR
+    ENDROUTINE
+ENDMODULE

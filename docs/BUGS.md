@@ -6068,6 +6068,18 @@ wrong, has not been checked against the real compiler's code for a MON74 call (n
 golden listings). Until it is: `VTLIB` positions with `MONITOR_CALL('SetStartByte', ...)`, a different
 call path, and this entry stays open.
 
+## P35 - Screen library: VTINBT echoes the keys it reads; the real VTM echoes nothing (OPEN, 2026-12-08)
+
+`runtime/screen-planc/VTLIB.PLNC` reads each key byte with InByte (MON 1B), which echoes it as the
+terminal's echo strategy says. The real VTINBT reads with InputString (MON 503B): at most 1 byte, break
+strategy 5, echo strategy 5, break tables -1 0 0 3, echo tables -1 0 0 3 (its MON log, 2026-12-07), and
+nothing is echoed. Seen in the gate `screen_gate` (tests/screen/gate.sh): SCRKEY on the PC prints each key
+before its code, on types 6 and 103; SCROUT passes on both. The key codes themselves equal the real VTM's
+(probe VTPRK, sintranx). The same 503B call cannot be made through MONITOR_CALL: the real compiler and
+#MON_P pass a BYTES buffer as three operands and take the error exit after a normal 503B read
+(`real-compiler-faults.md` 3.20), and this compiler copies both. How the library stops the echo is for the
+owner to decide. SCRKEY stays red until then.
+
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
 The gate `snx_tutorial` (`tests/snx/gate.sh`) runs the tutorial programs as .snx modules under

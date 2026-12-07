@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# gate.sh PLANC CC RUNTIME_INCLUDE LIBPLANC NAMES_DIR WORK - the screen library's gate.
+#
+# runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc),
+# runs the probes SCROUT (every output routine) and SCRKEY (eight keys read with VTINBT) on
+# terminal types 103 (TDV 2200) and 6 (VT100). Everything each run sends to the terminal must
+# equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
+# REAL VTM (COBOL-85-LIB:NRF) and ran on the ND-500 in sintranx, cut out of the monitor-call log
+# by golden-from-log.py. SCRKEY reads golden/SCRKEY.TYPE.in, the bytes the terminal delivered to
+# the real VTM in that run (parity bits included).
+#
+# How the golden files were made (2026-12-08): each probe built with planc --target 500, nd500-as
+# and ndlink against COBOL-85-LIB:NRF (the real VTM), MON-CALL-LIB-A00:NRF and PLANC-LIB:NRF; run in
+# sintranx with --mon-log after @SET-TERMINAL-TYPE ,103 and ,6; for SCRKEY the keys were typed while
+# it ran (type 6: ESC [A, Control-_, a, ESC O Q, ESC O R, ESC [17~, Control-H, CR, ESC [6~, ESC O y;
+# type 103: ESC [00_, ESC [68_, ESC [42_, a, Control-A, ESC [13U, z, CR); then
+# golden-from-log.py LOG golden/PROBE.TYPE.out [golden/PROBE.TYPE.in]. Never edited by hand.
+#
+# Needs the terminal table DDBTABLES-E:VTM, a Norsk Data file that is not in this repository:
+# the variable VTM_TABLE names it. Without it the gate is NOT RUN (exit 77), never passed.
+# Carriage returns are taken out of both sides before the comparison, as in tests/host/e2e_host.c:
+# the PC runtime ends an OUTPUT line with a line feed only (runtime/planc_io.c), the ND-500 with
+# carriage return and line feed. WHAT THIS HIDES: a carriage return the library itself sends too
+# many or too few. None of the routines measured sends one.
+# Exit 0 all equal, 1 a difference or a build failure (named), 77 NOT RUN.
+set -u
+planc=$1 cc=$2 rtinc=$3 lib=$4 names=$5 work=$6
+here=$(cd "$(dirname "$0")" && pwd)
+src=$(cd "$here/../.." && pwd)
+if [ -z "${VTM_TABLE:-}" ] || [ ! -f "$VTM_TABLE" ]; then
+    echo "screen gate NOT RUN: VTM_TABLE does not name the file DDBTABLES-E:VTM"
+    exit 77
+fi
+mkdir -p "$work/root/SYSTEM"
+cp "$VTM_TABLE" "$work/root/SYSTEM/DDBTABLES-E.VTM"
+syslibs="-lm"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) syslibs="-lws2_32" ;;
+    *) syslibs="-lm -lpthread" ;;
+esac
+if ! "$planc" --emit c -I "$names" "$src/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \
+        > "$work/vtlib.log" 2>&1; then
+    echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
+fi
+fail=0
+for p in SCROUT SCRKEY; do
+    if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
+       ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
+            >> "$work/$p.log" 2>&1; then
+        echo "FAIL $p: did not build"; cat "$work/$p.log"; fail=1; continue
+    fi
+    for t in 103 6; do
+        in=/dev/null
+        [ -f "$here/golden/$p.$t.in" ] && in="$here/golden/$p.$t.in"
+        PLANC_SINTRAN_ROOT="$work/root" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=$t \
+            "$work/$p" < "$in" > "$work/$p.$t.got" 2> "$work/$p.$t.err"
+        tr -d '' < "$work/$p.$t.got" > "$work/$p.$t.got.nocr"
+        tr -d '' < "$here/golden/$p.$t.out" > "$work/$p.$t.want.nocr"
+        if cmp -s "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr"; then
+            echo "ok   $p type $t"
+        else
+            echo "FAIL $p type $t: the bytes differ from golden/$p.$t.out"
+            cmp "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr" | head -1
+            fail=1
+        fi
+    done
+done
+exit $fail

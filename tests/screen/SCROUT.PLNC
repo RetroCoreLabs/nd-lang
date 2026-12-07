@@ -1,0 +1,40 @@
+% SCROUT - screen library gate: every output routine of the library, in one run. Built once with
+% the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC (PC); the bytes
+% sent to the terminal must be equal (tests/screen/gate.sh).
+MODULE scrout
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCBOL )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCLIN )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    PROGRAM : scrOut
+        INTEGER : st, n
+        INISTACK stack
+        VTINIT =: st
+        VTPCUR(5, 10) =: st
+        VTCEOL =: st
+        2 =: n
+        VTWRIT(1, 4, 'XY', n, 1) =: st
+        VTCEOL =: st
+        VTCBOL =: st
+        VTPCUR(7, 3) =: st
+        VTCLIN =: st
+        VTCEOL =: st
+        VTCREC(3, 4, 6, 20) =: st
+        VTDSCR(2, 3, 10, 40) =: st
+        VTPCUR(1, 1) =: st
+        3 =: n
+        VTWRIT(1, 4, 'ABC', n, 1) =: st
+        VTCREC(1, 1, 2, 5) =: st
+        VTDSCR(1, 1, -1, -1) =: st
+        VTCSCR(1, 1, -1, -1) =: st
+        VTPCUR(5, 10) =: st
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE
