@@ -1,0 +1,96 @@
+% TLINA - ND-100 probe for 332B TerminalLineInfo (TREPP) from a background program on terminal 1.
+% T = 1 each time; A (the function code) 1, 2, 0, 2, 3 in that order (1: continue after errors on,
+% 0: off, 2: line information, 3: no such function in the manual). Each call prints CR LF, the
+% function, a space, N (back at P+1) or S (back at P+2), a space, A and T after the call, in octal.
+% Then MON 0. Subroutines from MONLO.MAC.
+START,  SAA     1
+        JPL     DOIT
+        SAA     2
+        JPL     DOIT
+        SAA     0
+        JPL     DOIT
+        SAA     2
+        JPL     DOIT
+        SAA     3
+        JPL     DOIT
+        JPL     NL
+        MON     0
+)FILL
+DOIT,   STA     FUN
+        COPY    SL DA
+        STA     DRET
+        SAT     1
+        LDA     FUN
+        MON     332
+        JMP     NOSK
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     FUN
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JMP I   DRET
+FUN,    0
+CH,     0
+RA,     0
+RT,     0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
