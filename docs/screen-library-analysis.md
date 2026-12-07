@@ -731,6 +731,15 @@ part 5. Raising the low byte of each of part 5's six head words (0x447, 0x449, 0
 0x451) by one changed nothing. The base is 0x59 words after part 5 on type 6 and 0x56 words after it on
 type 103; what sets that distance is NOT known (the high bytes of the head words and the key entries'
 own lengths are not tested).
+
+**Byte 0x13 turns the control-key list on (proved by edit on both types 2026-12-07).** Unedited, type 103
+returns control keys raw (Control-A 1, backspace 8, Control-X 24, DEL 127) and editing its word at part 0
++ 6 + 1 changes nothing; type 6 maps backspace to 127. Byte 0x13 of the record is `1F` on type 6 and `00`
+on type 103. Type 6 with byte 0x13 = `00`: backspace came back as 8 (raw). Type 103 with byte 0x13 = `1F`:
+Control-A gave 159, 15 and backspace 159, 22 - exactly the `00 xx` rule applied to type 103's own words
+at part 0 + 6 + code (`00 1D`, `00 2B`). So control codes up to byte 0x13 are looked up in part 0's list
+and the rest pass raw (GUESS for the exact bound: "code <= byte 0x13"; only 0 and 0x1F were tried).
+Tables restored after each edit.
 Both bases start with a zero word (`00 00`), but VTM does not find the base by looking for it: setting
 type 6's zero word at 0x4F8 to `00 01` changed nothing (VTINIT, VTPCUR, VTCEOL as before). On type 6
 the bytes between the last part 5 entry (0x4D8) and the base are more length-prefixed strings

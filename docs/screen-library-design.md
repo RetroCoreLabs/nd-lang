@@ -69,9 +69,9 @@ Every step below is proved by an edit or a measurement in `screen-library-analys
    the number of index entries; from byte 0x4C the index, 16 bytes per entry: type, record offset,
    record length, 0. Not found: send the file's own "This terminal type is unknown" text.
 2. **Record header**, words 0-6: part 0..part 5 (word offsets in the record), then lines << 8 | columns.
-3. **Control keys** (codes below 32): on type 6 the word at part 0 + 6 + code. Type 103 does NOT
-   take them from there (its words there are `80 00 00 1D ...`, yet Control-A/B/E give 1/2/5); where it
-   does is not known.
+3. **Control keys**: if the code is at most byte 0x13 of the record (`1F` on type 6, `00` on type 103),
+   the word at part 0 + 6 + code; otherwise the byte comes back raw (proved by edit both ways; the
+   exact bound is not tested).
 4. **Escape sequences**: walk part 5's entries after its 6-word head. An entry is `80 | length` (bytes,
    itself included) then elements: `00 c` a fixed byte, `01 lo hi` one character in a range, `02 lo hi`
    a decimal number in a range. Each value an entry accepts takes the next place, the first place being
