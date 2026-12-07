@@ -520,6 +520,13 @@ to 00, one at a time, changed none of `ESC [A` (28), `ESC [5~` (201), `ESC Ox` (
 sequence (`ESC [A` 7, `ESC [n~` 46 + n, `ESC O L` 57 + (L - 'l'), TDV `ESC [nn _` 38 + nn, all in
 words from part 1) must then come from VTM's code or from a part not yet edited.
 
+Each terminal type decodes only its own forms (measured 2026-12-07): on type 103 `ESC [A`, `ESC Ox` and
+`ESC [5~` come back as raw bytes, and on type 6 `ESC [46_` comes back raw. So the indexes are not one
+map in VTM's code for every terminal; something per record decides which forms exist. Not the fixed
+area before part 0 either: flipping bit 0 of each type 6 byte 0x0E-0x37, one at a time, changed none
+of `ESC [A`, `ESC [5~`, `ESC Ox`, Control-E (only bit 0 was tried). Parts 2-5 are the next place to
+edit.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
