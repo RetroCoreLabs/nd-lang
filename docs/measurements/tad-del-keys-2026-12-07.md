@@ -129,3 +129,84 @@ memory) found by carving, so a second pack copy can be system 200.
    sessions failed (section 3a).
 4. Same at `@` and inside programs: yes, the same `01 01 5E 00 02 00` answer.
 5. CONNECT-TO comparison: NOT MEASURED (section 4).
+
+## 6. BS (08h) and CTRL-A (01h) at `@` over a TAD session (libxmsg BUGS B3)
+
+Question: over a TAD session, does SINTRAN send BS's copied text and CTRL-A's `^` back as 7BDAT data?
+On the console BS copies the rest of the previous line and CTRL-A echoes `^`
+(`terminal-settings-program-end-2026-12-07.md`, last section).
+
+Setup as 3a, except: nd100x binary of 2026-12-06 19:58 (which commit it was built from is not
+recorded; the checkout HEAD 479a0c0 is newer), a fresh private copy of `ND5000.IMG` (md5 `7fa5fbba...`),
+HDLC port 5874, relay 5875 -> 5874, `host_tad_telnet` built unchanged from libxmsg main 9773f7c
+(2026-12-07 20:46, "console: no local echo for DEL in a session"), `--esc-ms 0`, telnet on 5876. One
+session (TAD 768), logged in as SYSTEM. Before each case `WHO-IS-ON` CR was typed, so the previous
+line is `WHO-IS-ON`. Times are seconds from the letter that carried the key; only the data part of
+the TAD letters is shown (sender's length byte first), XMSG acknowledgements left out. libxmsg sends
+the keys with even parity in bit 7.
+
+### Case 1: `a b BS c CR`, one key per write
+
+```
+0.000 901->100  03 01 01 E1           7BDAT "a"
+0.100 100->901  02 02 00              7RFI, no data
+2.003 901->100  03 01 01 E2           7BDAT "b"
+2.104 100->901  02 02 00              7RFI, no data
+4.008 901->100  03 01 01 88           7BDAT BS
+4.108 100->901  0C 01 07 4F 2D 49 53 2D 4F 4E 00 02 00
+                                      7BDAT "O-IS-ON" + 7RFI
+6.112 901->100  03 01 01 63           7BDAT "c"
+6.213 100->901  02 02 00              7RFI, no data
+8.117 901->100  03 01 01 8D           7BDAT CR
+8.217 100->901  38 01 0E 0D 0A 22 41 42 4F 2D 49 53 2D 4F 4E 43 22 13 02 00 0C 01 17 0D 0A
+                "NO SUCH FILE NAME" 0D 0A 0D 0A 00 13 02 00 0A 01 02 52 40 02 00
+                                      CR LF "ABO-IS-ONC" ... NO SUCH FILE NAME ... "R@" 7RFI
+```
+
+Line read: `ABO-IS-ONC` (`ab` + `WHO-IS-ON` from column 3 + `c`).
+
+### Case 2: `a b CTRL-A c CR`, one key per write
+
+```
+0.000 901->100  03 01 01 E1           7BDAT "a"
+0.101 100->901  02 02 00              7RFI
+2.004 901->100  03 01 01 E2           7BDAT "b"
+2.105 100->901  02 02 00              7RFI
+4.008 901->100  03 01 01 81           7BDAT CTRL-A
+4.109 100->901  06 01 01 5E 00 02 00  7BDAT "^" + 7RFI
+6.113 901->100  03 01 01 63           7BDAT "c"
+6.213 100->901  02 02 00              7RFI
+8.117 901->100  03 01 01 8D           7BDAT CR
+8.217 100->901  30 01 06 0D 0A 22 41 43 22 13 02 00 0C 01 17 0D 0A "NO SUCH FILE NAME" ...
+                                      CR LF "AC" ... "R@" 7RFI
+```
+
+Line read: `AC`. Between "a" and "b" SINTRAN also sent one 6-byte letter to another port of ours
+(`02 FD 00`, 0.9 s after "a"); what it is was NOT VALIDATED.
+
+### Case 3: `a b BS c CR` in one write
+
+libxmsg did not send the write as one letter: it sent `a b BS`, waited for SINTRAN's answer, then
+sent `c CR` (libxmsg's choice, not SINTRAN's).
+
+```
+0.000 901->100  05 01 03 E1 E2 88     7BDAT "a" "b" BS
+0.100 100->901  0C 01 07 4F 2D 49 53 2D 4F 4E 00 02 00
+                                      7BDAT "O-IS-ON" + 7RFI
+0.100 901->100  04 01 02 63 8D        7BDAT "c" CR
+0.200 100->901  38 01 0E 0D 0A 22 41 42 4F 2D 49 53 2D 4F 4E 43 22 ... 52 40 02 00
+                                      CR LF "ABO-IS-ONC" ... "R@" 7RFI
+```
+
+Line read: `ABO-IS-ONC`, the same as case 1.
+
+### Rule
+
+Over a TAD session at `@` SINTRAN does NOT echo ordinary letters (7RFI with no data), but it DOES
+send as 7BDAT data the text that BS copies from the previous line (`O-IS-ON`, no BS and no
+backspace bytes of its own) and the `^` for CTRL-A, each followed by 7RFI in the same letter, 0.1 s
+after the key. This is the same as the console. Not measured: BS with nothing left to copy (BEL on
+the console), CTRL-A on an empty line, a typed-ahead `c CR` in the same letter as the BS (libxmsg did
+not send it that way), and readers other than `@`: NOT MEASURED. The telnet client also received
+`08 20 08` for BS and `01` for CTRL-A; those bytes are not on the HDLC wire, so they come from
+libxmsg's side.
