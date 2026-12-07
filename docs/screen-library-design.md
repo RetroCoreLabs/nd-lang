@@ -69,26 +69,28 @@ Every step below is proved by an edit or a measurement in `screen-library-analys
    the number of index entries; from byte 0x4C the index, 16 bytes per entry: type, record offset,
    record length, 0. Not found: send the file's own "This terminal type is unknown" text.
 2. **Record header**, words 0-6: part 0..part 5 (word offsets in the record), then lines << 8 | columns.
-3. **Control keys** (codes below 32): the word at part 0 + 6 + code.
+3. **Control keys** (codes below 32): on type 6 the word at part 0 + 6 + code. Type 103 does NOT
+   take them from there (its words there are `80 00 00 1D ...`, yet Control-A/B/E give 1/2/5); where it
+   does is not known.
 4. **Escape sequences**: walk part 5's entries after its 6-word head. An entry is `80 | length` (bytes,
    itself included) then elements: `00 c` a fixed byte, `01 lo hi` one character in a range, `02 lo hi`
    a decimal number in a range. Each value an entry accepts takes the next place, the first place being
    6; the key word is part 1 + place. Entries with bit 6 set (`C6`, `C8`) are output templates, not keys.
 5. **Key word**: `80 xx` gives the code xx; `00 xx` gives code 159 (SHIFT-FUNK) then (xx + 1) / 2.
-6. **Output**: the base is part 5 + byte 0x24 of the record + 5 words. Part 4 words 6.. hold, per
-   routine, a word offset from the base: VTINIT's string (part 4 word 6), VTCSCR, VTCEOL, VTCBOL,
-   VTCLIN (words 9-12). At that offset is either a length byte and the plain bytes, or (top bit set) a
+6. **Output**: the base is part 5 + byte 0x24 of the record + 5 words. Part 4 words 8.. hold, per
+   routine, a word offset from the base: VTINIT's string (part 4 word 8), VTCSCR, VTCEOL, VTCBOL,
+   VTCLIN (words 11-14). At that offset is either a length byte and the plain bytes, or (top bit set) a
    template number (low 7 bits; the first part 5 template counts as 3) and the character for the
    template's `03` element.
-7. **Cursor move**: part 4 word 6's lead-in, bit 0 of byte 0x4B2 (type 103) picks absolute or step
-   moves, the final letter after it; rows and columns are 1-based; the record's bytes 0x0E and 0x0F
+7. **Cursor move**: part 4 word 6 is the lead-in; in word 7 bit 0 of the high byte picks absolute or
+   step moves and the low byte is the final letter (proved on type 103 only); rows and columns are 1-based; the record's bytes 0x0E and 0x0F
    are added to them (measured once; their full meaning is not known).
 8. **Behaviour around output**: VTPCUR sends one move; VTCEOL and each VTCREC row move to the cursor,
    act, and move back; VTCREC clears with spaces row by row and ends at its top-left; VTWRIT sends its
    text with no moves, cut to its length; VTDSCR sends nothing and adds its origin to later positions.
 
 Not yet known and refused until it is: what fixes the "+ 5" in step 6 and the first place 6 in step 4
-(both fit every record measured), the `04 02` element, part 4 words 7-8 and 13-16, part 3, and the
+(both fit every record measured), the `04 02` element, part 4 words 9-10 and 15-18, part 3, and the
 G-format file (VTM opens the E file on both machines, so G is not needed to copy it).
 
 ## Tests
