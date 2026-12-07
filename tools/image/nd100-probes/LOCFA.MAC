@@ -1,0 +1,118 @@
+% LOCFA - ND-100 probe for 277B DisableLocal (DLOFU) and 276B EnableLocal (ELOFU) from a background
+% program on terminal 1. A is loaded with 12345B before 277B; 276B gets in A the address of LOCH (a
+% local handler, never reached here). Each call prints CR LF, the call number, a space, N (back at
+% P+1) or S (back at P+2), a space and A in octal. In order: 277B, 276B, 276B again, 277B, 277B again,
+% then MON 0. Subroutines from ELOFA.MAC.
+START,  LDA     (277
+        STA     NUM
+        LDA     (12345
+        MON     277
+        JMP     NOSK1
+        JPL     SHS
+        JMP     C2
+NOSK1,  JPL     SHN
+C2,     LDA     (276
+        STA     NUM
+        LDA     KLOCH
+        MON     276
+        JMP     NOSK2
+        JPL     SHS
+        JMP     C3
+NOSK2,  JPL     SHN
+C3,     LDA     (276
+        STA     NUM
+        LDA     KLOCH
+        MON     276
+        JMP     NOSK3
+        JPL     SHS
+        JMP     C4
+NOSK3,  JPL     SHN
+C4,     LDA     (277
+        STA     NUM
+        LDA     (12345
+        MON     277
+        JMP     NOSK4
+        JPL     SHS
+        JMP     C5
+NOSK4,  JPL     SHN
+C5,     LDA     (277
+        STA     NUM
+        LDA     (12345
+        MON     277
+        JMP     NOSK5
+        JPL     SHS
+        JMP     C6
+NOSK5,  JPL     SHN
+C6,     JPL     NL
+        MON     0
+KLOCH,  LOCH
+LOCH,   MON     0
+)FILL
+% SHS / SHN: A holds the call's A. Prints CR LF NUM S|N A.
+SHS,    STA     RA
+        COPY    SL DA
+        STA     HRET
+        SAA     123
+        JMP     SHOW
+SHN,    STA     RA
+        COPY    SL DA
+        STA     HRET
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     NUM
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   HRET
+CH,     0
+RA,     0
+NUM,    0
+HRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
