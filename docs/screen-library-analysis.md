@@ -539,7 +539,7 @@ moving word 5 (part 5, `223` -> `224`) broke them: the same four keys gave `332 
 
 - `00 c` - the byte c (`00 1B` is ESC, `00 5B` is `[`, `00 7E` is `~`);
 - `01 lo hi` - one character from lo to hi;
-- `02 lo hi` - a decimal number from lo to hi (proved on type 6, see below; one edit on type 103 did not fit).
+- `02 lo hi` - a decimal number from lo to hi (proved on types 6 and 103, see below).
 
 Each entry gives consecutive places in the key list, in order, one per character or number in its
 range; counting the first entry's first place as 6 (words from part 1) gives every place measured:
@@ -576,18 +576,15 @@ after its key entries (`C6 00 1B 00 5B 03`, ...). Keys 50-81 decode through the 
 are the words at 38 + nn), so what the first entry with `04 02` does is NOT known. Not yet proved by an
 edit on type 103.
 
-**An edit that did NOT fit (2026-12-07):** changing the second entry's first number byte (0x4EA, `00` ->
-`01`), predicted to make `ESC [00_` fail and `ESC [01_` give key 00's code, made ALL of `ESC [00_`,
-`ESC [01_` and `ESC [46_` give 154 (key 00's code). So `02 lo hi` is NOT simply "a number from lo to hi"
-(that reading is wrong or incomplete); the character element `01 lo hi` stays proved by the type 6 edit,
-and the places in the tables above still match every measurement, but the number element's real rule is
-NOT known. File restored.
-
-On type 6 the number element IS a plain range (proved 2026-12-07): the `ESC [` 17..35 `~` entry with
-lo `11` -> `12` made `ESC [17~` no longer decode and `ESC [18~` give 204 (the code of the first place,
-before the edit `ESC [17~`); with hi `23` -> `22`, `ESC [35~` no longer decoded and `ESC [34~` still
-did. So the type 103 result above has another cause, NOT known yet (candidates: the two-digit form
-`nn` with a leading zero, or the first entry with `04 02`, which covers 50..81 of the same form).
+**The number element is a plain range on both types (proved by edit 2026-12-07).** On type 103, lo of
+the `ESC [` 0..88 `_` entry (byte 0x4E8, `00` -> `01`) made `ESC [00_` no longer decode and `ESC [01_`
+give 154 (key 00's code, the first place). An earlier note here said a type 103 edit "did not fit": that
+edit was at 0x4EA, the `00` tag of the closing `_`, not the range - my own offset error, now removed.
+On type 6 the `ESC [` 17..35 `~` entry gave the same: lo `11` -> `12` made `ESC [17~` fail and
+`ESC [18~` give the first place's code; hi `23` -> `22` made `ESC [35~` fail while `ESC [34~` still
+decoded. Changing the closing `_` on type 103 (0x4EB) stops `ESC [85_` from decoding, as expected.
+Zeroing the `04` of the first type 103 entry (0x4D7) left `ESC [50_` at 132 (unchanged); what `04 02`
+does stays NOT known.
 
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
