@@ -731,6 +731,11 @@ part 5. Raising the low byte of each of part 5's six head words (0x447, 0x449, 0
 0x451) by one changed nothing. The base is 0x59 words after part 5 on type 6 and 0x56 words after it on
 type 103; what sets that distance is NOT known (the high bytes of the head words and the key entries'
 own lengths are not tested).
+Both bases start with a zero word (`00 00`), but VTM does not find the base by looking for it: setting
+type 6's zero word at 0x4F8 to `00 01` changed nothing (VTINIT, VTPCUR, VTCEOL as before). On type 6
+the bytes between the last part 5 entry (0x4D8) and the base are more length-prefixed strings
+(`01 ESC`, `03 ESC O M`, `04 ESC ESC O M`, `03 ESC [ U`, `03 ESC [ Z`, `02 ESC TAB`, `02 ESC H`,
+`03 ESC [ g`); what reads them is NOT known.
 
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
