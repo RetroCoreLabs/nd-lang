@@ -539,7 +539,7 @@ moving word 5 (part 5, `223` -> `224`) broke them: the same four keys gave `332 
 
 - `00 c` - the byte c (`00 1B` is ESC, `00 5B` is `[`, `00 7E` is `~`);
 - `01 lo hi` - one character from lo to hi;
-- `02 x y` - a decimal number (GUESS, NOT VALIDATED: from x to y; an edit on type 103 did not fit, see below).
+- `02 lo hi` - a decimal number from lo to hi (proved on type 6, see below; one edit on type 103 did not fit).
 
 Each entry gives consecutive places in the key list, in order, one per character or number in its
 range; counting the first entry's first place as 6 (words from part 1) gives every place measured:
@@ -582,6 +582,12 @@ edit on type 103.
 (that reading is wrong or incomplete); the character element `01 lo hi` stays proved by the type 6 edit,
 and the places in the tables above still match every measurement, but the number element's real rule is
 NOT known. File restored.
+
+On type 6 the number element IS a plain range (proved 2026-12-07): the `ESC [` 17..35 `~` entry with
+lo `11` -> `12` made `ESC [17~` no longer decode and `ESC [18~` give 204 (the code of the first place,
+before the edit `ESC [17~`); with hi `23` -> `22`, `ESC [35~` no longer decoded and `ESC [34~` still
+did. So the type 103 result above has another cause, NOT known yet (candidates: the two-digit form
+`nn` with a leading zero, or the first entry with `04 02`, which covers 50..81 of the same form).
 
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
