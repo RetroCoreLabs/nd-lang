@@ -612,6 +612,12 @@ a plain Control-_ (byte 31) followed by `ESC O R` also gives only 204. So code 3
 program, whichever way it arrives; whether VTM drops it or the layer under it (sintranx's console) does
 is NOT known.
 
+**Code 159 is the SHIFT-FUNK key's own code (measured 2026-12-07, type 103, each key followed by HJELP
+as an anchor).** `ESC [43_` (SHIFT-FUNK, named in NDInsight `VTM-KEY-CODES.md`) gives 159; `ESC [68_`
+gives 159 then 1; `ESC [42_` (FUNK) gives nothing, and the HJELP after it still gives 191. So a
+`00 xx` word hands back the SHIFT-FUNK code followed by (xx+1)/2: keys 68-81 come to the program as
+"SHIFT-FUNK, n". Why FUNK alone gives nothing is NOT known.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and

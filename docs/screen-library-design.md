@@ -52,8 +52,8 @@ target - the same key form as the real VTM there, and no extra routine with one 
    (fixed byte, character range, number range) that number the places in the list (proved by edit,
    see the analysis). Still open: why the first place is 6, part 5's 12-byte head, the `04 02`
    element and the `C6`/`C8` entries.
-2. **The `00 xx` key words** (TDV keys 68-81): the output rule is proved, the meaning of the first
-   code, 159, is not.
+2. **The `00 xx` key words** (TDV keys 68-81): output rule proved, and the first code, 159, is the
+   SHIFT-FUNK key's own code (measured). Why FUNK alone gives nothing is not known.
 3. **What parts 3 and 5 of a record hold** (the output templates are in there; only the cursor and
    clear words of type 103 are mapped).
 4. **The G format's pair table and slot choice** (7S/7B/8S/8B), if G is to be read at all; C, D and
