@@ -42,9 +42,8 @@ Then `VTINIT`, and the clear routines measured already (`VTCSCR`, `VTCEOL`, `VTC
 
 VTINBT's third argument comes back differently today: the ND-500 VTM writes the code as one byte in
 the top byte of a 32-bit INTEGER, the ND-100 VTM writes the whole 16-bit word (ndchat keeps that in
-`src/include/<target>/VTKEY.DEFS`). The library's own VTINBT returns the code as a plain INTEGER on
-.snx. Whether the library should also offer a routine with one form on every target is a decision
-for the owner, not taken here.
+`src/include/<target>/VTKEY.DEFS`). Decided by the owner (2026-12-07): the library behaves like the original on each
+target - the same key form as the real VTM there, and no extra routine with one form everywhere.
 
 ## What is missing before the library can be written
 
