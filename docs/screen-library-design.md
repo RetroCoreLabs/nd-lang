@@ -48,10 +48,12 @@ for the owner, not taken here.
 
 ## What is missing before the library can be written
 
-1. **Where a record's lists start.** The key-list positions are measured for types 103 and 6 only;
-   how VTM finds them in any record is not known (the part 0 head and part 1 are candidates, see the
-   analysis). Writing the two measured positions into the code would be a per-terminal shortcut and
-   is not allowed. This needs VTM's own code read.
+1. **How a received sequence finds its key code - mostly solved.** The record header gives the list
+   starts (part 0 for control keys, part 1 for escape keys), and part 5 holds the sequence patterns
+   (fixed byte, character range, number range) that number the places in the list (proved by edit,
+   see the analysis). Still open: why the first place is 6, part 5's 12-byte head, the `04 02`
+   element and the `C6`/`C8` entries, and one TDV edit of a number range that did not behave as a
+   plain range although the VT100 ones did.
 2. **The `00 xx` key words** (TDV keys 68-81): the output rule is proved, the meaning of the first
    code, 159, is not.
 3. **What parts 3 and 5 of a record hold** (the output templates are in there; only the cursor and
