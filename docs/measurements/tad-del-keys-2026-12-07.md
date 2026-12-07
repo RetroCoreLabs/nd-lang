@@ -68,7 +68,38 @@ libxmsg's log: `frame 0x00A9 not acknowledged in 10000 ms`, then `asker running 
 The relay shows that frame A9 left 11 ms before the failure and SINTRAN acknowledged it 0.1 s after.
 In the session before (case E), SINTRAN had sent a letter numbered A9 and libxmsg acknowledged it
 70 s earlier. That the two A9 numbers are connected: GUESS, NOT VALIDATED (libxmsg's code was not read).
-The meaning of type 07 with FFEDh: NOT VALIDATED.
+Type 07 with FFEDh is libxmsg's own error frame, explained by the hdlcgw session from the libxmsg code
+(verified by them; the line below was read here too): the asker had given up, so its port had no
+owner, and libxmsg's node answers data to a port nobody owns with a bare error frame carrying XEIMA
+(FFEDh = -19) and no acknowledgement (libxmsg 416bd18 `src/libxmsg/xmsg/xmsg_node.c` line 804, under
+`cfg.reject_closed_ports`, on by default). What the name XEIMA means is not checked against the manual.
+
+### 3a. Case F again with libxmsg 416bd18 (the timer fix)
+
+Same setup, except: nd100x ca834cd, HDLC port 5872, relay 5873 -> 5872, `host_tad_telnet` built
+unchanged from libxmsg main 416bd18. Six case-F tries and one case-B control, each held 62 s.
+
+- In all six case-F tries libxmsg did not give up: no "not acknowledged", no error -6, every session
+  ended `running -> closing (error 0)` when the client hung up. No type-07 / FFEDh frame in the whole
+  capture.
+- SINTRAN answered the same in every try: "TERMINAL NUMBER: " + 7RFI, then `5E` + 7RFI to `E1 E2 FF`,
+  then `ILLEGAL PARAMETER`, `R@`, 7RFI to `63 8D`. Each answer came 0.1 s after the letter.
+- Try 6 (times from the client's write; libxmsg's Flags1 low byte as "seq"):
+
+```
+0.101 901->100 seq 62  01 10 D4 C5 D2 4D C9 4E 41 CC 2D 53 D4 41 D4 55 53 8D   7BDAT "TERMINAL-STATUS" CR
+0.201 100->901 ack 62; seq 68  01 13 0D 0A "TERMINAL NUMBER: " 00 02 00
+0.202 901->100 seq 63  01 03 E1 E2 FF
+0.302 100->901 ack 63; seq 69  01 01 5E 00 02 00
+0.303 901->100 seq 64  01 02 63 8D
+0.404 100->901 ack 64; seq 6A  ... "ILLEGAL PARAMETER" ... "R@" 02 00
+```
+
+  Tries 1 to 5 are the same to within 2 ms; libxmsg's numbers were 0D-0F, 1E-20, 2F-31, 40-42, 51-53.
+- Control (case B at `@`): `E1 E2 FF` -> `5E` + 7RFI at 0.101 s, `63 8D` -> `"AC"`
+  `NO SUCH FILE NAME`, `R@`, 7RFI at 0.202 s. No failure.
+- Not covered: libxmsg's numbers stayed between 0B and 7B, so the number A9 of the failed try was not
+  reached. Whether the number matters is NOT VALIDATED.
 
 ## 4. CONNECT-TO between two lane-2 machines: NOT MEASURED
 
