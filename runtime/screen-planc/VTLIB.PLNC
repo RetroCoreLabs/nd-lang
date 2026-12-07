@@ -4,7 +4,7 @@
 % non-zero status rather than guessed.
 %
 % Built so far: VTINIT (find the terminal's record, send its start-up string, home the cursor)
-% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF.
+% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF, VTCREC, VTDSCR.
 MODULE vtlib
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
@@ -24,6 +24,8 @@ MODULE vtlib
     EXPORT VTCSCR
     EXPORT VTWRIT
     EXPORT VTWBUF
+    EXPORT VTCREC
+    EXPORT VTDSCR
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -35,6 +37,10 @@ MODULE vtlib
     INTEGER : vtOutLen := 0
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
+    INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
+    INTEGER : vtOrgC := 0           % added to every cursor move
+    INTEGER : vtHigh := 0           % its size in lines and columns
+    INTEGER : vtWide := 0
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -148,15 +154,27 @@ MODULE vtlib
         0 =: vtOutLen
     ENDROUTINE
 
+    % fullView - the viewport is the whole screen: record word 6 is lines << 8 | columns.
+    ROUTINE VOID, VOID : fullView
+        0 =: vtOrgR
+        0 =: vtOrgC
+        rdWord(6) SHIFT -8 =: vtHigh
+        rdWord(6) AND 377B =: vtWide
+    ENDROUTINE
+
     % VTPCUR(row, col) - move the cursor; row first (NDInsight VTM-API-REFERENCE, measured).
     % Part 4 word 6: the lead-in, an output entry. Word 7: high byte the format, low byte the final
     % letter. Only the format E6h is built - decimal row, ';', decimal column, final letter, as
     % measured on types 6 and 103; any other format gives status 3. Record bytes 0Eh and 0Fh are
-    % added to row and column. Status 1 before VTINIT.
+    % added to row and column, and so is the viewport's corner (VTDSCR). A position outside the
+    % viewport gives status 7: what the real VTM does then is not measured. Status 1 before VTINIT.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR(row, col)
         INTEGER : p4, fmt, st
         IF vtType < 0 THEN
             1 RETURN
+        ENDIF
+        IF row < 1 OR col < 1 OR row > vtHigh OR col > vtWide THEN
+            7 RETURN
         ENDIF
         rdWord(4) =: p4
         rdWord(p4 + 7) SHIFT -8 =: fmt
@@ -168,9 +186,9 @@ MODULE vtlib
             0 =: vtOutLen
             st RETURN
         ENDIF
-        putDec(row + rdByte(16B))
+        putDec((row + vtOrgR) + rdByte(16B))
         putByte(73B)
-        putDec(col + rdByte(17B))
+        putDec((col + vtOrgC) + rdByte(17B))
         putByte(rdWord(p4 + 7) AND 377B)
         flush
         row =: vtRow
@@ -235,7 +253,7 @@ MODULE vtlib
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
     % Only device 1, mode 4, flag 1 are measured; anything else gives status 5. Text that would run
-    % past the last column (record word 6, low byte) is not measured and gives status 6.
+    % past the viewport's last column is not measured and gives status 6.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
         INTEGER : i
         IF vtType < 0 THEN
@@ -244,7 +262,7 @@ MODULE vtlib
         IF dev >< 1 OR mode >< 4 OR flag >< 1 THEN
             5 RETURN
         ENDIF
-        IF (vtCol + n) - 1 > (rdWord(6) AND 377B) THEN
+        IF (vtCol + n) - 1 > vtWide THEN
             6 RETURN
         ENDIF
         FOR i IN 0:n - 1 DO
@@ -258,6 +276,55 @@ MODULE vtlib
     % VTWBUF - every routine here sends its own writes at once, and the real VTWBUF sent nothing
     % after them in probes VTPRW and VTPRV, so there is nothing left to send.
     ROUTINE VOID, INTEGER : VTWBUF
+        0 RETURN
+    ENDROUTINE
+
+    % VTCREC(r1, c1, r2, c2) - clear a rectangle, row first, inside the viewport. Measured on types 6
+    % and 103 (probe VTPRD): per row r the move to (r, c1) twice, c2 - c1 + 1 spaces as one write,
+    % the move again; at the end the move to (r1, c1). No clear sequence of the table is used.
+    % A rectangle not inside the viewport, or turned round, gives status 7 (not measured).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC(r1, c1, r2, c2)
+        INTEGER : r, i, st
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > vtHigh OR c2 > vtWide THEN
+            7 RETURN
+        ENDIF
+        FOR r IN r1:r2 DO
+            VTPCUR(r, c1) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+            VTPCUR(r, c1) =: st
+            FOR i IN c1:c2 DO
+                putByte(40B)
+            ENDFOR
+            flush
+            VTPCUR(r, c1) =: st
+        ENDFOR
+        VTPCUR(r1, c1) RETURN
+    ENDROUTINE
+
+    % VTDSCR(r1, c1, r2, c2) - set the viewport: later positions count from its corner. Sends
+    % nothing (probe VTPRD). (1, 1, -1, -1) is the whole screen again; VTINIT also resets it
+    % (NDInsight VTM-API-REFERENCE). Any other form not inside the screen gives status 8; the real
+    % VTM answered a turned-round rectangle with 4121 (NDInsight), not copied yet.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR(r1, c1, r2, c2)
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF r1 = 1 AND c1 = 1 AND r2 = -1 AND c2 = -1 THEN
+            fullView
+            0 RETURN
+        ENDIF
+        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > (rdWord(6) SHIFT -8) OR c2 > (rdWord(6) AND 377B) THEN
+            8 RETURN
+        ENDIF
+        r1 - 1 =: vtOrgR
+        c1 - 1 =: vtOrgC
+        (r2 - r1) + 1 =: vtHigh
+        (c2 - c1) + 1 =: vtWide
         0 RETURN
     ENDROUTINE
 
@@ -307,6 +374,7 @@ MODULE vtlib
             st RETURN
         ENDIF
         flush
+        fullView
         VTPCUR(1, 1) RETURN
     ENDROUTINE
 ENDMODULE
