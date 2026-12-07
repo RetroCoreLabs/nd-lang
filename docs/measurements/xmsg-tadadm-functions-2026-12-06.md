@@ -76,3 +76,22 @@ Z N 000001 001622 000001 000007
 - **XFSND 003014B** (T), XFROU + XFSEC, A 0: T 1, A 1, D X as loaded. XROUT's answer to the XSNAM
   letter was queued at once (U: T 2 XMROU, the letter's own id, X 4) and is 4 bytes of 0 (V; the
   read buffer keeps its old third word past the 4 bytes).
+
+## MONYT: XFSND 021014B (XFSEC + XFHIP, no XFWTF) to a port of this system (2026-12-07)
+
+Why: COS-CONN-TO-E02, from its ESCAPE handler in sintranx (P 120455B), sends with T 021014B, A 144B (system
+100), X 2; ndmonlib stopped that by name. `tools/image/nd100-probes/MONYT.MAC` is MONYG with case L's T
+changed from 121014B to 021014B, everything else the same. Lane 2, a fresh private copy of the pack, user
+SYSTEM, background. The lines that matter (the whole run printed A to ^ as MONYG did, with port 7 and
+random part 001753B):
+
+```
+L N 000001 001753 000001 000007
+M N 021753 161610 000003 000001
+N N 021753 161610 000003 040502
+```
+
+- L: T 1, A 1, D X as loaded, at once: the same answer as 121014B.
+- M, N: the port holds it as XMTHI (T 3), A the sender hashed (020000B XOR the random part): the same as
+  with 121014B. XFWTF makes no difference to a send that is delivered on this system.
+- Not measured: XFHIP alone (T 020014B) to this system, and 021014B to a closed port.
