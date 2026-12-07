@@ -467,6 +467,11 @@ record 103 two things are already placed by the measured run:
   sends its own, probe VTPRB; columns 2-9 not measured); VTCBOL re-sends the move even in column 1;
   VTCLIN and VTCSCR never send a move before the clear. `runtime/screen-planc/VTLIB.PLNC` sends the
   same bytes in the same writes for this probe and for VTPRP (VTINIT, VTPCUR) on both types;
+- **VTWRIT moves VTM's cursor on (probe VTPRV, 2026-12-07, types 6 and 103):** VTPCUR(5,10), VTWRIT
+  'XY' (n 2), VTCEOL, VTWRIT 'Q' (n 1), VTCBOL. The real VTM sent `XY`, then VTCEOL's move to
+  `5;12`, then `Q`, then VTCBOL's move to `5;13`. So after VTWRIT the cursor VTM keeps is n
+  columns on. `runtime/screen-planc/VTLIB.PLNC` equals the real VTM on probes VTPRP, VTPRV, VTPRW
+  and VTPRX on both types;
 - **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
   (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
   `00 A1` .. `00 A4` at 0x4B6-0x4C9) changed to `A9`: VTCEOL sent `ESC [1K` instead of `ESC [0K`;

@@ -4,7 +4,7 @@
 % non-zero status rather than guessed.
 %
 % Built so far: VTINIT (find the terminal's record, send its start-up string, home the cursor)
-% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only).
+% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF.
 MODULE vtlib
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
@@ -22,6 +22,8 @@ MODULE vtlib
     EXPORT VTCBOL
     EXPORT VTCLIN
     EXPORT VTCSCR
+    EXPORT VTWRIT
+    EXPORT VTWBUF
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -228,6 +230,35 @@ MODULE vtlib
             4 RETURN
         ENDIF
         clearAct(11, 0, 1, 1) RETURN
+    ENDROUTINE
+
+    % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
+    % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
+    % Only device 1, mode 4, flag 1 are measured; anything else gives status 5. Text that would run
+    % past the last column (record word 6, low byte) is not measured and gives status 6.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
+        INTEGER : i
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF dev >< 1 OR mode >< 4 OR flag >< 1 THEN
+            5 RETURN
+        ENDIF
+        IF (vtCol + n) - 1 > (rdWord(6) AND 377B) THEN
+            6 RETURN
+        ENDIF
+        FOR i IN 0:n - 1 DO
+            putByte(text(i))
+        ENDFOR
+        flush
+        vtCol + n =: vtCol
+        0 RETURN
+    ENDROUTINE
+
+    % VTWBUF - every routine here sends its own writes at once, and the real VTWBUF sent nothing
+    % after them in probes VTPRW and VTPRV, so there is nothing left to send.
+    ROUTINE VOID, INTEGER : VTWBUF
+        0 RETURN
     ENDROUTINE
 
     % VTINIT - load the record of this terminal's type and send its start-up string.
