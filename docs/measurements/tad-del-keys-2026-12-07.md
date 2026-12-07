@@ -1,0 +1,99 @@
+# TAD session: the keys `a b DEL c CR` on the wire (2026-12-07)
+
+Question from the hdlcgw session (libxmsg `extras/BUGS.md` B2): after libxmsg's asker sent the keys
+`a b DEL c CR` as one 7BDAT `01 03 E1 E2 FF`, SINTRAN sent no further 7RFI and the session hung
+(`tad-driver-wire-2026-12-07.md` section 7). Measured by Claude for the owner; no real ND hardware.
+
+## Setup
+
+As `tad-driver-wire-2026-12-07.md`: lane 2 (nd100x 07fa191, SINTRAN III VSX/500 L) on a private copy of
+`ND5000.IMG`, `[controller.hdlc.1]` mode server port 5842, `SET-AVAILABLE`, the same XMSG-COMMAND lines,
+`START-TADADM`. libxmsg 1db3a8b `examples/host_tad_telnet` built unchanged in a temp folder, node 901,
+`--mode direct --system LANE2`, dialling a logging TCP relay (port 5843 -> 5842). A small telnet client
+logged in as SYSTEM and typed the keys. Times below are seconds from the frame that carried the keys.
+Frame layout as in `xmsg-remote-hdlc-2026-12-06.md`; only the data part of the TAD letters is shown,
+and the XMSG acknowledgement frames (`21 13 00 03 ...`) are left out unless they matter.
+
+## 1. The cases
+
+| Case | Where | Keys sent by the telnet client | Tries | Hang |
+|---|---|---|---|---|
+| A | `@` prompt | one key per write, 0.3 s apart | 1 | no |
+| B | `@` prompt | all five in one write | 3 | no |
+| C | XMSG-COMMAND, `X-C:` | all five in one write | 3 | no |
+| D | TERMINAL-STATUS, `TERMINAL NUMBER: ` | all five in one write | 1 | no |
+| E | TERMINAL-STATUS, `INTERVAL(SEC.): ` | all five in one write | 1 | no |
+| F | `@`, typed ahead | `TERMINAL-STATUS` CR and the keys in one write, before the prompt | 3 | 1 of 3 failed in libxmsg, see section 3 |
+
+Each session was watched for at least 60 s after the keys (62 to 70 s), then the client hung up and
+libxmsg sent 7DCON (`09 00`). In no case did SINTRAN fail to send the next 7RFI.
+
+## 2. What SINTRAN does with `a b DEL` (case B, the same in C, D, E)
+
+```
+2.086 901->100  00 00 00 05 01 03 E1 E2 FF       7BDAT a b DEL (even parity, libxmsg)
+2.187 100->901  00 00 00 06 01 01 5E 00 02 00    7BDAT "^"; fill; 7RFI
+2.187 901->100  00 00 00 04 01 02 63 8D          7BDAT c CR
+2.287 100->901  00 00 00 30 01 06 0D 0A 22 41 43 22 13 02 00 0C 01 17 0D 0A "NO SUCH FILE NAME" 0D 0A 0D 0A
+                00 13 02 00 0A 01 02 52 40 02 00 7BDAT CR LF "AC"; 7SYCN 000C; 7BDAT; 7SYCN 000A; 7BDAT "R@"; 7RFI
+```
+
+- The host answers the three bytes in 0.1 s with 7BDAT `5E` ("^") and a 7RFI. DEL removed `b`: the
+  command read was `AC`.
+- libxmsg held `c CR` back until that 7RFI and then sent it as its own 7BDAT.
+- Case A (one key per write): each key went as its own 7BDAT and each was answered with `02 00` (7RFI);
+  DEL got `01 01 5E 00 02 00` there too.
+- C: `** Command not recognised **` then `X-C:` and 7RFI. D and E: `ILLEGAL PARAMETER`, `R@`, 7RFI.
+- 7POLL (`FD 00`, from TADADM's port) came 3 to 57 s after the keys; nothing was sent back to it.
+
+## 3. Case F: libxmsg gave up, SINTRAN did not stop
+
+Try 1 of 3 (tries 2 and 3 ended like case D):
+
+```
+0.103 901->100 seq A7  01 10 D4 C5 D2 4D C9 4E 41 CC 2D 53 D4 41 D4 55 53 8D   7BDAT "TERMINAL-STATUS" CR
+0.204 100->901 ack A7
+0.204 100->901 seq B7  01 13 0D 0A "TERMINAL NUMBER: " 00 02 00                  7BDAT; 7RFI
+0.204 901->100 seq A8  01 03 E1 E2 FF
+0.305 100->901 ack A8
+0.305 100->901 seq B8  01 01 5E 00 02 00
+0.305 901->100 seq A9  01 02 63 8D
+            (telnet client receives "<session failed, error -6>" 11 ms after A9 left)
+0.406 100->901 ack A9
+0.406 100->901 seq B9  ... "ILLEGAL PARAMETER" ... "R@" 02 00
+0.406 901->100 21 13 00 07 00 64 03 85 00 B9 FF ED   (type 07 to letter B9, word FFEDh)
+```
+
+libxmsg's log: `frame 0x00A9 not acknowledged in 10000 ms`, then `asker running -> failed (error -6)`.
+The relay shows that frame A9 left 11 ms before the failure and SINTRAN acknowledged it 0.1 s after.
+In the session before (case E), SINTRAN had sent a letter numbered A9 and libxmsg acknowledged it
+70 s earlier. That the two A9 numbers are connected: GUESS, NOT VALIDATED (libxmsg's code was not read).
+The meaning of type 07 with FFEDh: NOT VALIDATED.
+
+## 4. CONNECT-TO between two lane-2 machines: NOT MEASURED
+
+A second nd100x (`[controller.hdlc.1]` mode client to the relay, its own private pack copy) booted and
+the LAPB link came up (SABM/UA both ways), but it could not be given another system number:
+
+- `LIST-GENERATION-VARIABLES` on the pack shows `M00  0  100  LANE2`: system 100 is in the XMSG
+  generation. `DEFINE-LOCAL-SYSTEM 200` answers `Local system number already defined`, before and
+  after `SET-AVAILABLE`, and after `STOP-XMSG` / `START-XMSG` in SINTRAN-SERVICE-PROGRAM. (On the
+  first machine `DEFINE-LOCAL-SYSTEM 100` answers `Ok` because it is the same number.)
+- With both machines 100, `DEFINE-FRIEND-SYSTEM LANE2` answers `Illegal system number parameter` and
+  `LIST-ROUTING-INFO` shows `*->100->100->... *Loop suspected*`.
+- Changing the name entry in the pack copy (`00 64 00 01 00 05 "LANE2"` -> 200 "LANEB") only turned
+  the name into `?Name?`; the number stayed 100. Where the generation keeps the number was not found.
+
+So what CONNECT-TO sends for the same keys over a link (one 7BDAT or several, and whether DEL splits
+it) is NOT MEASURED. What it needs: the place of the XMSG local system number in the pack (or in
+memory) found by carving, so a second pack copy can be system 200.
+
+## 5. Answers
+
+1. Which reader: the `@` command reader, XMSG-COMMAND's `X-C:`, TERMINAL-STATUS's two number prompts.
+2. Waited 62 to 70 s after the keys in every case.
+3. Not reproduced: 0 hangs in 9 tries with the keys at a prompt (cases A to E); in every one SINTRAN
+   sent 7RFI 0.1 s after `E1 E2 FF`. With the keys typed ahead (case F), 1 of 3 sessions failed on
+   libxmsg's side (section 3) while SINTRAN went on answering.
+4. Same at `@` and inside programs: yes, the same `01 01 5E 00 02 00` answer.
+5. CONNECT-TO comparison: NOT MEASURED (section 4).
