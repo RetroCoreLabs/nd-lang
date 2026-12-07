@@ -657,6 +657,14 @@ already measured in NDInsight `Developer/Languages/Application/VTM-API-REFERENCE
 VTWRIT text past the viewport's right edge is cut, status 4113, and the length argument comes back as
 the count that fitted; VTPCUR outside the viewport gives 4121.
 
+**The doubled move fits one rule (re-run 2026-12-07, every MON 504B block in order).** VTPRD gives, per
+row of VTCREC(3,4,6,20): `~[r;4H`, `~[r;4H`, 17 spaces, `~[r;4H`; after the last row `~[3;4H`. Probe 1
+gave for VTPCUR(5,10) then VTCEOL: `~[5;10H`, `~[5;10H`, `~[0K`, `~[5;10H`. Both fit: (a) VTPCUR sends
+one move; (b) every output action (writing text, clear to end of line) first moves to the cursor's
+logical place, acts, then moves back to it; (c) VTCREC is, per row, VTPCUR(r, col1) then a write of
+col2-col1+1 spaces, and a final VTPCUR(row1, col1). This fits every block of both probes; it is NOT
+read in VTM's code, and the "move back" after an action is not yet checked with VTWRIT.
+
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
 that in one include file per machine (`src/include/<target>/VTKEY.DEFS`); the PLANC library has to
