@@ -125,6 +125,7 @@ memory) found by carving, so a second pack copy can be system 200.
 2. Waited 62 to 70 s after the keys in every case.
 3. Not reproduced: 0 hangs in 9 tries with the keys at a prompt (cases A to E); in every one SINTRAN
    sent 7RFI 0.1 s after `E1 E2 FF`. With the keys typed ahead (case F), 1 of 3 sessions failed on
-   libxmsg's side (section 3) while SINTRAN went on answering.
+   libxmsg's side (section 3) while SINTRAN went on answering. With libxmsg 416bd18, 0 of 6 case-F
+   sessions failed (section 3a).
 4. Same at `@` and inside programs: yes, the same `01 01 5E 00 02 00` answer.
 5. CONNECT-TO comparison: NOT MEASURED (section 4).
