@@ -513,6 +513,13 @@ part 1 + 0x72 + 2(L - 'l'); on type 103 `ESC [nn _` is part 1 + 0x4C + 2n. How V
 into its index (the 12 bytes at the start of part 0, and the first bytes of part 1, are the candidates)
 is NOT known yet. The file was restored and compared after every edit.
 
+Not the part 0 head: setting each of type 6's head bytes 0x38-0x41 (`A0 A0 01 A0 A0 02 A0 BF D3 FE`)
+to 00, one at a time, changed none of `ESC [A` (28), `ESC [5~` (201), `ESC Ox` (191) or Control-E (5)
+(measured 2026-12-07, ND-500 VTM). On type 6 part 1 (byte 0x78) lies inside the control list (its entry
+26), so part 1 is a base for counting, not a separate block with a head of its own. The index of each
+sequence (`ESC [A` 7, `ESC [n~` 46 + n, `ESC O L` 57 + (L - 'l'), TDV `ESC [nn _` 38 + nn, all in
+words from part 1) must then come from VTM's code or from a part not yet edited.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
