@@ -1,0 +1,121 @@
+% ELOCB - ND-100 probe for 227B SetEscLocalChars (MSDAE) from a background program on terminal 1, as
+% COS-CONN-TO-E02 calls it at its end (T 1, A 000033B). For A = 000033B, 000433B (local character 1), then
+% 000033B again: T 1, MON 227, then MON 230 (T 1, A 12345B). Each 227B prints CR LF, 227, A as loaded, N (back
+% at P+1) or S (back at P+2), A and T after the call; each 230B prints CR LF, 230, N or S, A and T after it.
+% Then MON 0. Subroutines from MONLO.MAC.
+START,  LDA     (33
+        JPL     SET
+        LDA     (433
+        JPL     SET
+        LDA     (33
+        JPL     SET
+        JPL     NL
+        MON     0
+)FILL
+SET,    STA     VAL
+        COPY    SL DA
+        STA     SRT
+        SAT     1
+        LDA     VAL
+        MON     227
+        JMP     NOS1
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SH1
+NOS1,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SH1,    STA     CH
+        JPL     NL
+        LDA     (227
+        JPL     POCT
+        JPL     SPC
+        LDA     VAL
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        SAT     1
+        LDA     (12345
+        MON     230
+        JMP     NOS2
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SH2
+NOS2,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SH2,    STA     CH
+        JPL     NL
+        LDA     (230
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JMP I   SRT
+VAL,    0
+CH,     0
+RA,     0
+RT,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

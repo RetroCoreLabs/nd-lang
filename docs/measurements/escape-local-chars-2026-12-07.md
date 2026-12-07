@@ -32,3 +32,23 @@ PELOCA
 
 Another terminal (a TAD), an RT program, a changed escape or local character, the ND-500 form. The worker is
 MGDAE 047072B in 003-S3CP (L07 carve, `MON-CALL-INDEX.md`); it was not read.
+
+## ELOCB: 227B SetEscLocalChars (2026-12-08)
+
+Why: COS-CONN-TO-E02 calls MON 227B at its end (sintranx, P 131223B, T 1, A 000033B) and ndmonlib had no
+ND-100 form for it. `tools/image/nd100-probes/ELOCB.MAC`, a background program of SYSTEM on terminal 1, lane 2
+(the nd-lang session, a fresh private copy of the pack). For A = 000033B, 000433B, 000033B: T 1, MON 227; then
+230B (T 1, A 12345B). Each line: the call, A as loaded (227B only), N (back at P+1) or S, A and T after it.
+
+```
+000227 000033 N 000033 000001
+000230 N 000033 000001
+000227 000433 N 000433 000001
+000230 N 000433 000001
+000227 000033 N 000033 000001
+000230 N 000033 000001
+```
+
+- 227B: back at P+1, A and T as loaded.
+- 230B gives what 227B set: local character 1 in the left byte after A 433B, 0 again after A 33B.
+- Not measured: an escape character other than 33B; whether the new local character then works as the LOCAL key.

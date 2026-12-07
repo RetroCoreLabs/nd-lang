@@ -1,0 +1,360 @@
+% MONZD - XFSND to magic number -1 of a received XMTHI message (type 3), COS-CONN-TO-E02's form after the
+% log-in (XFSND 001014B, XFSEC, A D -1, X its port). P2 sends P1 a message with XFSND 021014B (XMTHI);
+% P1 receives it and sends it to -1. Table and printing as MONYG/MONYT/MONZA.
+%  A B XFOPN P1 P2, C D XFP2M P1 P2
+%  E XFGET 10B, F XFWHD ABCDEF, G XFSND 021014B to P1 from P2
+%  H XFRCV P1
+%  I XFSND 001014B to -1 from P1
+%  J K XFPST P2 P1, L XFRCV P2
+%  M XFDCT
+START,  LDA     KTAB
+        STA     TP
+        LDA     KNC
+        STA     CNT
+LOOP,   LDX     TP
+        JPL     ARG
+        STA     VT
+        AAX     2
+        JPL     ARG
+        STA     VA
+        AAX     2
+        JPL     ARG
+        STA     VD
+        AAX     2
+        JPL     ARG
+        STA     VX
+        AAX     2
+        STX     TP
+        JPL     DOIT
+        LDX     TP
+        LDA     ,X 0
+        JAZ     NOSV
+        STA     PTR
+        LDA     RA
+        STA I   PTR
+        MIN     PTR
+        LDA     RD
+        STA I   PTR
+NOSV,   LDX     TP
+        LDA     ,X 1
+        JAZ     NODP
+        JPL     DUMP
+NODP,   LDA     TP
+        AAA     2
+        STA     TP
+        MIN     CNT
+        JMP     LOOP
+        MON     0
+% ARG: X at a pair (flag, value); flag 0: the value, flag 1: the word at the address the value holds
+ARG,    LDA     ,X 0
+        JAZ     ARGD
+        LDA     ,X 1
+        STA     PTR
+        LDA I   PTR
+        EXIT
+ARGD,   LDA     ,X 1
+        EXIT
+% DUMP: A minus the number of words of BUF to print, in octal
+DUMP,   STA     DCNT
+        COPY    SL DA
+        STA     DRET
+        LDA     KBUF
+        STA     DPTR
+DLOOP,     JPL I   KSPC
+        LDA I   DPTR
+        JPL I   KPOCT
+        LDA     DPTR
+        AAA     1
+        STA     DPTR
+        MIN     DCNT
+        JMP     DLOOP
+        JPL I   KNL
+        JMP I   DRET
+DRET,   0
+DCNT,     0
+DPTR,     0
+PTR,    0
+TP,     0
+CNT,    0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+P1D,    0
+P2,     0
+P2D,    0
+Q1A,    0
+Q1D,    0
+Q2A,    0
+Q2D,    0
+M1A,    0
+M1D,    0
+R1A,    0
+R1D,    0
+R2A,    0
+R2D,    0
+R3A,    0
+R3D,    0
+P3,     0
+P3D,    0
+Q3A,    0
+Q3D,    0
+S1A,    0
+S1D,    0
+S2A,    0
+S2D,    0
+KBUF,   BUF
+KTAB,   TAB
+KNC,    -15
+K5252,  052525
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDX     KBUF
+        LDA     K5252
+        STA     ,X 0
+        STA     ,X 1
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET1: the XSNAM letter of TADADM, 0o0 42 00 08 FF 07 *TADADM
+LET1,   000102
+        000010
+        177407
+        025124
+        040504
+        040504
+        046400
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+TAB,    0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P1
+        0
+        0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P2
+        0
+        0
+        27
+        1
+        P1
+        0
+        0
+        0
+        0
+        Q1A
+        0
+        0
+        27
+        1
+        P2
+        0
+        0
+        0
+        0
+        Q2A
+        0
+        0
+        2
+        0
+        10
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        5
+        0
+        40502
+        0
+        41504
+        0
+        42506
+        0
+        0
+        0
+        21014
+        1
+        Q1A
+        1
+        Q1D
+        1
+        P2
+        0
+        0
+        0
+        15
+        1
+        P1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        1014
+        0
+        177777
+        0
+        177777
+        1
+        P1
+        0
+        0
+        0
+        16
+        1
+        P2
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        16
+        1
+        P1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        15
+        1
+        P2
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

@@ -1,0 +1,171 @@
+% LOCFB - EUSLB with 276B EnableLocal (ELOFU) in place of 300B and 277B DisableLocal in place of 301B: the
+%   LOCAL character (0 on terminal 1 of the lane-2 pack, 230B) typed while the program waits in 267B
+%   TimeOut. Run with RUN_KEYS=backslash-000 (NUL). Prints CR LF 276, N or S, A, the handler's address; then W and the
+%   267B wait (5670B units, D 6 T 5 X 7 loaded); if the 267B comes back, CR LF T A D T X after it. At the
+%   handler: CR LF E A D T X L as it got them, then 277B: CR LF 277, N or S, A; then MON 0.
+START,  LDA     KESCH
+        MON     276
+        JMP     NOSK1
+        STA     RA
+        SAA     123
+        JMP     SH1
+NOSK1,  STA     RA
+        SAA     116
+SH1,    STA     CH
+        JPL     NL
+        LDA     (276
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        LDA     KESCH
+        JPL     SPO
+        JPL     NL
+        JMP I   KWT
+KWT,    WTB
+)FILL
+KESCH,  ESCH
+ESCH,   STA     VA
+        COPY    SD DA
+        STA     VD
+        COPY    ST DA
+        STA     VT
+        COPY    SX DA
+        STA     VX
+        COPY    SL DA
+        STA     VL
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        LDA     VA
+        JPL     SPO
+        LDA     VD
+        JPL     SPO
+        LDA     VT
+        JPL     SPO
+        LDA     VX
+        JPL     SPO
+        LDA     VL
+        JPL     SPO
+        MON     277
+        JMP     NOSK2
+        STA     RA
+        SAA     123
+        JMP     SH2
+NOSK2,  STA     RA
+        SAA     116
+SH2,    STA     CH
+        JPL     NL
+        LDA     (277
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        MON     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+VL,     0
+CH,     0
+RA,     0
+)FILL
+% SPO: a space, then A in octal
+SPO,    STA     SPV
+        COPY    SL DA
+        STA     SPR
+        JPL     SPC
+        LDA     SPV
+        JPL     POCT
+        JMP I   SPR
+SPV,    0
+SPR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% The wait (see the header)
+WTB,    SAA     127
+        JPL     OUT
+        SAA     6
+        COPY    SA DD
+        SAA     5
+        COPY    SA DT
+        SAA     7
+        COPY    SA DX
+        LDA     KKL
+        MON     267
+        JMP     WB1
+WB1,    JMP     WB2
+WB2,    STA     WA
+        STD     WD
+        STT     WT
+        STX     WX
+        JPL     NL
+        SAA     124
+        JPL     OUT
+        LDA     WA
+        JPL     SPO
+        LDA     WD
+        JPL     SPO
+        LDA     WT
+        JPL     SPO
+        LDA     WX
+        JPL     SPO
+        JPL     NL
+        MON     0
+WA,     0
+WD,     0
+WT,     0
+WX,     0
+KKL,    KLST
+KLST,   L1A
+        L1B
+L1A,    5670
+L1B,    1
+)FILL

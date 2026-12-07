@@ -1,0 +1,234 @@
+% MONZB - ND-100 probe: MON 267B TimeOut with No Wait on (307B) after a 1B miss, then after bytes were
+% read, as COS-CONN-TO-E02's main loop does (ndmonlib BUGS.md M68). Run with RUN_INPUT "XY|AB".
+% 307B on for device 1 input, one 1B of device 1 with nothing typed: " I" and A (177777B if it skipped).
+% Case A: 267B (764B,1), the line XY typed about 3 s into it.
+% Then three 1B of device 1: " R" and the three bytes, " .", and for each a P+1 return 177777B.
+% Case B: 267B (764B,1) again, the line AB typed about 3 s into it.
+% Case C: 267B (62B,1) at once, nothing read in between.
+% Then 1B until its P+1 return: " C" the number of bytes, " E" A of that return; 307B off.
+% Each case prints its letter, " N" (P+1) or " S" (skip), A D T X after the call (D T X loaded 2 3 4),
+% and the low word of 11B after minus before (basic time units of 1/50 s), octal.
+START,  LDA     KNWP
+        MON     307
+        SAT     1
+        MON     1
+        JMP     IN1
+        SAA     -1
+IN1,    STA     IA
+        SAA     111
+        JPL I   KOUT
+        LDA     IA
+        JPL I   KPOCT
+        JPL I   KNL
+        SAA     101
+        STA     CL
+        LDA     KL5
+        JPL I   KTW
+        JPL I   KRD3
+        SAA     102
+        STA     CL
+        LDA     KL5
+        JPL I   KTW
+        SAA     103
+        STA     CL
+        LDA     KL2
+        JPL I   KTW
+        JPL I   KDRN
+        MON     0
+KL5,    L5
+KTW,    TWAIT
+KRD3,   READ3
+KL2,    L2
+KNWP,   NWP
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+KDRN,   DRAIN
+CL,     0
+IA,     0
+% TWAIT: A the list; prints the case letter CL, the return, A D T X and the time taken
+TWAIT,  STA     PLIS
+        COPY    SL DA
+        STA     WRET
+        LDA     CL
+        JPL I   KOUT
+        MON     11
+        COPY    SD DA
+        STA     T0
+        SAA     2
+        COPY    SA DD
+        SAA     3
+        COPY    SA DT
+        SAA     4
+        COPY    SA DX
+        LDA     PLIS
+        MON     267
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        MON     11
+        COPY    SD DA
+        SUB     T0
+        STA     DT0
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     DT0
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   WRET
+WRET,   0
+PLIS,   0
+T0,     0
+DT0,    0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+% READ3: three 1B of device 1; prints " R" and each byte (177777B for a P+1 return)
+READ3,  COPY    SL DA
+        STA     R3RET
+        JPL I   KSPC
+        SAA     122
+        JPL I   KOUT
+        SAA     -3
+        STA     R3C
+R3L,    SAT     1
+        MON     1
+        JMP     R3E
+        JMP     R3S
+R3E,    SAA     -1
+R3S,    STA     R3B
+        JPL I   KSPC
+        LDA     R3B
+        JPL I   KPOCT
+        MIN     R3C
+        JMP     R3L
+        JPL I   KNL
+        JMP I   R3RET
+R3RET,  0
+R3C,    0
+R3B,    0
+NWP,    NWD
+        NWI
+        NWF
+NWD,    1
+NWI,    0
+NWF,    1
+L5,     V51
+        V52
+L2,     V21
+        V22
+V51,    764
+V52,    1
+V21,    62
+V22,    1
+)FILL
+% DRAIN: 1B of device 1 until its P+1 return (at most 24B skip returns); prints " C" the number of
+% skip returns, " E" A of the last return; then 307B off.
+DRAIN,  COPY    SL DA
+        STA     DRET
+        SAA     0
+        STA     CNT
+DLP,    SAT     1
+        MON     1
+        JMP     DERR
+        STA     EA
+        MIN     CNT
+        LDA     CNT
+        SUB     K24
+        JAF     DLP
+        JMP     DSHW
+DERR,   STA     EA
+DSHW,   JPL     SPC
+        SAA     103
+        JPL     OUT
+        LDA     CNT
+        JPL     POCT
+        JPL     SPC
+        SAA     105
+        JPL     OUT
+        LDA     EA
+        JPL     POCT
+        SAA     0
+        STA     NWF2
+        LDA     KNWP2
+        MON     307
+        JPL     NL
+        JMP I   DRET
+KNWP2,  NWP2
+NWP2,   NWD2
+        NWI2
+        NWF2
+NWD2,   1
+NWI2,   0
+NWF2,   0
+K24,    24
+DRET,   0
+CNT,    0
+EA,     0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
