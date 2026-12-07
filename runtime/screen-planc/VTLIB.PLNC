@@ -4,7 +4,7 @@
 % non-zero status rather than guessed.
 %
 % Built so far: VTINIT (find the terminal's record, send its start-up string, home the cursor)
-% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF, VTCREC, VTDSCR.
+% VTPCUR, VTCEOL, VTCBOL, VTCLIN, VTCSCR (whole screen only), VTWRIT, VTWBUF, VTCREC, VTDSCR, VTINBT.
 MODULE vtlib
 
     % Monitor calls, in the forms the chat client uses (ndchat CHAT.PLNC 136-217).
@@ -26,6 +26,7 @@ MODULE vtlib
     EXPORT VTWBUF
     EXPORT VTCREC
     EXPORT VTDSCR
+    EXPORT VTINBT
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -41,6 +42,10 @@ MODULE vtlib
     INTEGER : vtOrgC := 0           % added to every cursor move
     INTEGER : vtHigh := 0           % its size in lines and columns
     INTEGER : vtWide := 0
+    INTEGER : vtPend := -1          % a second key code still to hand back (key word 00 xx)
+    BYTES : vtSeq(0:63)             % the bytes of the escape sequence being read
+    INTEGER : vtSeqLen := 0
+    INTEGER : vtKeepPar := 0        % 1: the next byte read keeps its parity bit (see VTINBT)
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -326,6 +331,162 @@ MODULE vtlib
         (r2 - r1) + 1 =: vtHigh
         (c2 - c1) + 1 =: vtWide
         0 RETURN
+    ENDROUTINE
+
+    % seqByte(j) - byte j of the escape sequence, reading the terminal when it is not there yet.
+    % Bytes come without parity (measured: 'a' 97, CR 13, DEL 127), except the first byte read after
+    % a key word 80 1F (vtKeepPar, see VTINBT).
+    ROUTINE VOID, INTEGER (INTEGER) : seqByte(j)
+        DO WHILE vtSeqLen <= j
+            IF vtKeepPar = 1 THEN
+                MON1(1) =: vtSeq(vtSeqLen)
+                0 =: vtKeepPar
+            ELSE
+                (MON1(1) AND 177B) =: vtSeq(vtSeqLen)
+            ENDIF
+            vtSeqLen + 1 =: vtSeqLen
+        ENDDO
+        (vtSeq(j) AND 377B) RETURN
+    ENDROUTINE
+
+    % escPlace - match the escape sequence against part 5's key entries and give its place (the
+    % key word is part 1 + place), or -1 when nothing matches. Part 5: a 6-word head, then entries;
+    % an entry is 80h + its length in bytes, then elements: 00 c the byte c, 01 lo hi one character
+    % lo..hi, 02 lo hi a decimal number lo..hi. Each value an entry accepts takes the next place,
+    % the first place being 6. Template entries (bit 6 set) are not keys and are passed over.
+    % An entry with the element 04 never matches: on type 103 keys 50-81 decode through the entry
+    % after the one that holds 04 02 (measured; what 04 means is NOT known).
+    ROUTINE VOID, INTEGER : escPlace
+        INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num, digits
+        2 * (rdWord(5) + 6) =: at
+        6 =: place
+        DO WHILE 1 = 1
+            rdByte(at) =: e
+            IF (e AND 200B) = 0 THEN
+                -1 RETURN
+            ENDIF
+            e AND 77B =: len
+            IF len = 0 THEN
+                -1 RETURN
+            ENDIF
+            IF (e AND 100B) = 0 THEN
+                at + 1 =: k
+                at + len =: stop
+                0 =: j
+                1 =: ok
+                0 =: v
+                1 =: cnt
+                DO WHILE k < stop
+                    rdByte(k) =: e
+                    IF e = 0 THEN
+                        IF ok = 1 THEN
+                            IF seqByte(j) >< rdByte(k + 1) THEN
+                                0 =: ok
+                            ENDIF
+                            j + 1 =: j
+                        ENDIF
+                        k + 2 =: k
+                    ELSIF e = 1 THEN
+                        IF ok = 1 THEN
+                            seqByte(j) =: b
+                            IF b < rdByte(k + 1) OR b > rdByte(k + 2) THEN
+                                0 =: ok
+                            ELSE
+                                (v * ((rdByte(k + 2) - rdByte(k + 1)) + 1)) + (b - rdByte(k + 1)) =: v
+                            ENDIF
+                            j + 1 =: j
+                        ENDIF
+                        cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
+                        k + 3 =: k
+                    ELSIF e = 2 THEN
+                        IF ok = 1 THEN
+                            0 =: num
+                            0 =: digits
+                            DO WHILE seqByte(j) >= 60B AND seqByte(j) <= 71B
+                                (num * 10) + (seqByte(j) - 60B) =: num
+                                digits + 1 =: digits
+                                j + 1 =: j
+                            ENDDO
+                            IF digits = 0 OR num < rdByte(k + 1) OR num > rdByte(k + 2) THEN
+                                0 =: ok
+                            ELSE
+                                (v * ((rdByte(k + 2) - rdByte(k + 1)) + 1)) + (num - rdByte(k + 1)) =: v
+                            ENDIF
+                        ENDIF
+                        cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
+                        k + 3 =: k
+                    ELSIF e = 4 THEN
+                        0 =: ok
+                        k + 2 =: k
+                    ELSE
+                        -1 RETURN
+                    ENDIF
+                ENDDO
+                IF ok = 1 THEN
+                    place + v RETURN
+                ENDIF
+                place + cnt =: place
+            ENDIF
+            at + len =: at
+        ENDDO
+        -1 RETURN
+    ENDROUTINE
+
+    % VTINBT(dev, mode, code, arg4) - read one key, decoded; the code comes back in the top byte of
+    % the INTEGER (the ND-500 VTM's form, ndchat VTKEY.DEFS). Only device 1, mode 2, arg4 3 are
+    % measured; anything else gives status 5. A byte up to record byte 13h is looked up in part 0's
+    % list (word part 0 + 6 + byte; proved on types 6 and 103, the bound by code 31 on type 6), ESC
+    % starts a sequence matched by escPlace, any other byte comes back as itself. Key words: 80 1F
+    % gives no code and the next key is read (FUNK on type 103, ESC O Q and Control-_ on type 6,
+    % measured) - and the first byte read after it keeps its parity bit: 'a' then came back as 341B,
+    % CR as 215B, while ESC O R still decoded (type 6, probe VTPRK, 2026-12-07; why is NOT known);
+    % 80 xx gives xx; 00 xx gives 159 and, on the next call, (xx + 1) / 2. Status 9: a
+    % sequence or a key word of another form (not measured).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT(dev, mode, code, arg4)
+        INTEGER : b, w, pl
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF dev >< 1 OR mode >< 2 OR arg4 >< 3 THEN
+            5 RETURN
+        ENDIF
+        IF vtPend >= 0 THEN
+            vtPend SHIFT 24 =: code
+            -1 =: vtPend
+            0 RETURN
+        ENDIF
+        DO WHILE 1 = 1
+            0 =: vtSeqLen
+            seqByte(0) =: b
+            -1 =: w
+            IF b = 33B THEN
+                escPlace =: pl
+                IF pl < 0 THEN
+                    9 RETURN
+                ENDIF
+                rdWord(rdWord(1) + pl) =: w
+            ELSIF b <= rdByte(23B) THEN
+                rdWord((rdWord(0) + 6) + b) =: w
+            ELSE
+                b SHIFT 24 =: code
+                0 RETURN
+            ENDIF
+            IF w = 100037B THEN
+                1 =: vtKeepPar
+            ELSE
+                IF (w SHIFT -8) = 200B THEN
+                    (w AND 377B) SHIFT 24 =: code
+                    0 RETURN
+                ENDIF
+                IF (w SHIFT -8) = 0 THEN
+                    ((w + 1) / 2) =: vtPend
+                    237B SHIFT 24 =: code
+                    0 RETURN
+                ENDIF
+                9 RETURN
+            ENDIF
+        ENDDO
+        9 RETURN
     ENDROUTINE
 
     % VTINIT - load the record of this terminal's type and send its start-up string.

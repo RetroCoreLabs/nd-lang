@@ -652,6 +652,29 @@ gives 159 then 1; `ESC [42_` (FUNK) gives nothing, and the HJELP after it still 
 `00 xx` word hands back the SHIFT-FUNK code followed by (xx+1)/2: keys 68-81 come to the program as
 "SHIFT-FUNK, n". Why FUNK alone gives nothing is NOT known.
 
+**Code 31 is the key word `80 1F`, and the byte after it keeps its parity bit (measured 2026-12-07).**
+FUNK on type 103 (place 80), `ESC O Q` on type 6 (place 54) and Control-_ on type 6 (part 0 + 6 + 31,
+type 6's control bound byte 0x13 being 31) all have the word `80 1F`; none gives a code, VTINBT reads
+on. The first byte read after it comes back with its parity bit: on type 6, Control-_ then `a` gave
+341 (octal), Control-_ then CR 215, `ESC O Q` then `a` 341, while `ESC O Q` then `ESC O R` gave 204
+and later keys were normal; on type 103 FUNK then `a` gave 341 and FUNK then CR 215. Why is NOT known.
+This also settles the control-key bound on type 6: a plain byte 31 is looked up (it gives nothing),
+so the rule is "code <= byte 0x13".
+
+**VTINBT in `runtime/screen-planc/VTLIB.PLNC` gives the same codes and statuses as the real VTM** for
+these keys typed into probe VTPRK (printed bytes compared from the MON 2B log): type 6 `ESC [A`,
+`ESC [17~`, `ESC [1~`, `ESC [6~`, `ESC [35~`, `ESC O P`, `ESC O l`, `ESC O y`, `ESC O Q`, `ESC O R`,
+Control-H, Control-_, DEL, CR, `a`-`d`; type 103 `ESC [00_`, `ESC [42_`, `ESC [43_`, `ESC [50_`,
+`ESC [67_`, `ESC [68_`, `ESC [81_`, `ESC [85_`, `ESC [87_`, `ESC [13U`, `ESC [15U`, Control-A,
+Control-H, Control-X, DEL, CR, `a`, `b`, `z`.
+
+**Monitor calls the real VTM makes that the library does not (read from the MON log, 2026-12-07):**
+VTINIT also calls 262B GetSystemInfo, 143B ExecutionInfo, 13B ClearInBuffer, 263B GetDeviceType,
+144B DeviceFunction (twice, while reading the table) and 17B SetTerminalType; VTINBT reads with
+503B InputString where the library uses 1B InByte. No difference in output or key codes was seen
+from these in the probes, but keys typed before VTINIT are thrown away by the real one
+(ClearInBuffer, GUESS, NOT VALIDATED) and kept by ours. Open.
+
 ## The first routines the library needs: what the chat calls (counted 2026-12-06)
 
 The chat programs in ndchat call five VTM routines (counted from the calls in `CHAT`, `CHATUI` and
