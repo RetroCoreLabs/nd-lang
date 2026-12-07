@@ -678,10 +678,19 @@ to 0x4C8 raised by one, one at a time, table restored after each:
 | 0x4BC | `00 A8` | `00 A9` | VTCEOL sends `ESC [1K` instead of `ESC [0K` (the clear-to-start-of-line form) |
 | 0x4B6-0x4BA, 0x4BE-0x4C8 | `00 A5`..`00 A7`, `00 A9`..`00 AA`, `00 A1`..`00 A4` | +1 each | no change in this probe (it calls only VTINIT, VTPCUR, VTCEOL) |
 
-So these words are per-function selectors: 0x4BC picks VTCEOL's sequence, and A8 -> A9 moves to the
-next sequence in a list (GUESS, NOT VALIDATED: the others pick the sequences of other routines - VTCBOL,
-VTCLIN, VTCSCR, ... - which this probe does not call). What A8 counts in (a place in part 3, part 2 or
-elsewhere) is NOT known.
+The same sweep with probe VTPRC (VTINIT, VTCBOL, VTCLIN, VTCSCR(1,1,-1,-1), each followed by
+VTPCUR(5,10)) proves these words are per-routine sequence numbers in one numbered list:
+
+| word at | value | routine | +1 gives |
+|---|---|---|---|
+| 0x4BA | `00 A7` | VTCSCR: `ESC [2J` | `ESC [0K` |
+| 0x4BC | `00 A8` | VTCEOL: `ESC [0K` | `ESC [1K` |
+| 0x4BE | `00 A9` | VTCBOL: `ESC [1K` | `ESC [2K` |
+| 0x4C0 | `00 AA` | VTCLIN: `ESC [2K` | `ESC [5i` |
+
+So sequence A7 = `ESC [2J`, A8 = `ESC [0K`, A9 = `ESC [1K`, AA = `ESC [2K`, AB = `ESC [5i`. The words at
+0x4B6, 0x4B8 and 0x4C2-0x4C8 changed nothing in either probe; which routines read them is NOT known.
+Where the numbered list itself is stored (part 2 or part 3) is NOT known.
 
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
