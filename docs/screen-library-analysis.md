@@ -662,9 +662,11 @@ VTCREC(3,4,6,20): `~[r;4H`, `~[r;4H`, 17 spaces, `~[r;4H`; after the last row `~
 VTPCUR(5,10) then VTCEOL: `~[5;10H`, `~[5;10H`, `~[0K`, `~[5;10H`. A rule "every output action moves to
 the cursor, acts, moves back" was tried and is WRONG for text: probe VTPRW (type 103) sent for
 VTPCUR(5,10), VTWRIT(1,4,'XY',2,1), VTWBUF: `~[5;10H` `XY` - no extra moves; and for VTPCUR(7,3),
-VTWRIT 'ABC', VTWRIT 'D', VTWBUF: `~[7;3H` `ABC` and NO `D` at all. So the clear routines (VTCEOL,
-VTCREC's rows) move before and after themselves, while VTWRIT does not; where the second VTWRIT's `D`
-went is NOT known (status codes not printed yet). Not read in VTM's code.
+VTWRIT 'ABC', VTWRIT 'DE' with length 1, VTWBUF: `~[7;3H`, `ABC`, `D` (each VTWRIT is its own MON 504B
+write, and the length argument cuts the text). So the clear routines (VTCEOL, VTCREC's rows) move before
+and after themselves, while VTWRIT does not. Not read in VTM's code. (An earlier version of this note
+said the `D` was never sent: my log reader missed one-byte writes, which the MON log prints as a single
+value. VTPRD re-read with a fixed reader gives the same blocks as above, nothing hidden.)
 
 How each program reads where VTINBT puts the key differs per machine (ND-500: the top byte of the
 32-bit word, measured; ND-100: the whole word, measured 2026-08-25 by ndchat's KEYPROB). ndchat keeps
