@@ -41,3 +41,46 @@ E 000004 003777 004214 000044 177777
 ## Not measured
 
 The registers at the handler in other states, 301B outside a handler, a second ESCAPE, the ND-500 form.
+
+## 2. ESCAPE in a 267B wait and in an XMSG wait (probes EUSLB, EUSLC)
+
+Same setup (lane 2, a fresh private copy of the pack for each run, `RUN_KEYS='\033'`). Both probes are EUSLA
+with another wait; the wait code sits after the subroutines because JPL reaches 128 words only.
+
+- `tools/image/nd100-probes/EUSLB.MAC`: 300B, prints W, then loads D 6, T 5, X 7 and waits in 267B TimeOut
+  with A the address of the list (5670B, 1): 3000 basic units, 60 s. A `T` line would show the 267B coming back.
+- `tools/image/nd100-probes/EUSLC.MAC`: 300B, XFOPN (T 12B), prints O and the port, W, then waits in 200B
+  XFRCV with XFWTF (T 100015B, D 1777B, X 1) on that empty port.
+
+The console log of the runs:
+
+```
+@PEUSLB
+
+000300 S 000000 000031
+W
+E 000004 000006 004214 000031 177777
+000301 S 000000
+
+@
+```
+
+```
+@PEUSLC
+
+000300 S 000000 000031
+
+O 000010
+W
+```
+
+- 267B: ESCAPE sent the program to the handler with A 4, D 6 (the D it had loaded, so the program's own
+  D), T 4214B, X the handler's address (31B), L 177777B. A, T, X and L are the values of the 1B case. No
+  `T` line: the 267B did not come back.
+- XFRCV with XFWTF: the ESCAPE typed after 3 quiet seconds and a second one typed 60 s later did nothing.
+  The handler was not entered, the XFRCV did not come back, no `@` came; the run was ended by the script.
+  (SINTRAN's own console messages about the ND-500 nucleus, which every boot of this pack prints at that
+  time, came in between.)
+
+Not measured: the registers while the program computes, what the ESCAPE typed in an XFRCV wait does once a
+message arrives, D in the 1B case (the program's D at that MON 1 was not recorded), 310B and 503B.

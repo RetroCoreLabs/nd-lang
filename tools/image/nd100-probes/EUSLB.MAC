@@ -1,0 +1,177 @@
+% EUSLB - as EUSLA, but the wait is MON 267B TimeOut (5670B = 3000 basic units, 60 s) with D 6, T 5, X 7
+%   loaded, after W. If the 267B comes back: CR LF T A D T X after it. ESCAPE (RUN_KEYS) goes to ESCH as
+%   in EUSLA. The wait code is at WTB, after the subroutines (JPL reaches 128 words only).
+% EUSLA - ND-100 probe for 300B SetEscapeHandling (EUSEL), the ESCAPE that reaches the handler, and
+% 301B StopEscapeHandling (DUSEL), from a background program on terminal 1. Run with RUN_KEYS='\033'.
+%   1. A = the address of ESCH, MON 300: prints CR LF 300, N or S, A, and the address of ESCH.
+%   2. prints CR LF W, then waits in 1B on terminal 1 (each byte read is printed as R and its value).
+%   3. ESCAPE: at ESCH the registers A, D, T, X, L as the handler gets them are kept first, then
+%      printed: CR LF E A D T X L; then 301B: CR LF 301, N or S, A.
+%      Then MON 0.
+% N: back at P+1, S: back at P+2. Numbers in octal. Subroutines from MONLO.MAC.
+START,  LDA     KESCH
+        MON     300
+        JMP     NOSK1
+        STA     RA
+        SAA     123
+        JMP     SH1
+NOSK1,  STA     RA
+        SAA     116
+SH1,    STA     CH
+        JPL     NL
+        LDA     (300
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        LDA     KESCH
+        JPL     SPO
+        JPL     NL
+        JMP I   KWT
+KWT,    WTB
+)FILL
+KESCH,  ESCH
+ESCH,   STA     VA
+        COPY    SD DA
+        STA     VD
+        COPY    ST DA
+        STA     VT
+        COPY    SX DA
+        STA     VX
+        COPY    SL DA
+        STA     VL
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        LDA     VA
+        JPL     SPO
+        LDA     VD
+        JPL     SPO
+        LDA     VT
+        JPL     SPO
+        LDA     VX
+        JPL     SPO
+        LDA     VL
+        JPL     SPO
+        MON     301
+        JMP     NOSK2
+        STA     RA
+        SAA     123
+        JMP     SH2
+NOSK2,  STA     RA
+        SAA     116
+SH2,    STA     CH
+        JPL     NL
+        LDA     (301
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        MON     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+VL,     0
+CH,     0
+RA,     0
+)FILL
+% SPO: a space, then A in octal
+SPO,    STA     SPV
+        COPY    SL DA
+        STA     SPR
+        JPL     SPC
+        LDA     SPV
+        JPL     POCT
+        JMP I   SPR
+SPV,    0
+SPR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% The wait (see the header)
+WTB,    SAA     127
+        JPL     OUT
+        SAA     6
+        COPY    SA DD
+        SAA     5
+        COPY    SA DT
+        SAA     7
+        COPY    SA DX
+        LDA     KKL
+        MON     267
+        JMP     WB1
+WB1,    JMP     WB2
+WB2,    STA     WA
+        STD     WD
+        STT     WT
+        STX     WX
+        JPL     NL
+        SAA     124
+        JPL     OUT
+        LDA     WA
+        JPL     SPO
+        LDA     WD
+        JPL     SPO
+        LDA     WT
+        JPL     SPO
+        LDA     WX
+        JPL     SPO
+        JPL     NL
+        MON     0
+WA,     0
+WD,     0
+WT,     0
+WX,     0
+KKL,    KLST
+KLST,   L1A
+        L1B
+L1A,    5670
+L1B,    1
+)FILL
