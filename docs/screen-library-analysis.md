@@ -835,23 +835,18 @@ return the code in a form that is the same on every target.
 
 ## What has to be found next
 
-1. **The reader in the real VTM.** Find the routine that opens `DDBTABLES:VTM`, picks the
-   record and indexes into it. The routines are in the ND-500 link:
-   - INTERF.NRF (the screen routines);
-   - COBOL-85-LIB.NRF (the VT* routines);
-   - on the ND-100, VTMR:BRF.
-
-   Each record field is named by the routine that uses it: cursor position, clear, frame
-   characters, attributes, key decoding. NDInsight `Developer/Languages/Application/VTM-API-REFERENCE.md`
-   already names the units and the echo/break table at offsets 0..160B and 710B.
-2. **The exact routine list the chat calls**, with their parameters. These are the VTM routines
-   and the PLANC-SCREEN routines (BYTDIS, INTDIS, FRAME, FULLBAR, BLANKSCREEN, RESETSCREEN, ...)
-   in ndchat `src/planc` (CHAT, CHATUI, KEYPROB). Each one gets what the real routine sends on
-   a VT100 and a TDV 2200, measured on lane 2 with the real library. Those byte strings are the
-   goldens for our unit tests.
-3. **Design, then code.** The library is one PLANC source in nd-lang, built by our planc for all
-   three targets. It reads the record once per program, and keeps the routine names and
-   parameters of the real routines.
+1. **The key echo** (BUGS P35): on the PC and on the sintranx screen our VTINBT shows the keys, the real
+   one does not, although the key-read calls are equal.
+2. **Record fields still not tied to code:** what fixes the "+ 5" of the output base and the first key
+   place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3, and the 166B that the
+   real VTINIT adds to the type in SetTerminalType (17B).
+3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
+4. **The "terminal type unknown" text** the real VTINIT prints when the type is not in the table (not
+   copied).
+5. **The ND-100 VTM's In8AndFlag read** (several bytes per call) and its choice between OutString and
+   OutUpTo8Bytes (the VTMN162 word); ours reads one byte with InByte and sends with OutString.
+6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
+   VTM first).
 
 ## The reader: where to look (found 2026-12-05, not yet read)
 
