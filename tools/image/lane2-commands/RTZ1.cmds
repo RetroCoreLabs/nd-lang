@@ -1,0 +1,34 @@
+# RTZ1: MONZG (background) and MONZH (RT), nd100-probes: does a message reaching an XFWAK-armed port end a
+# MON 267B that already waits, and with which registers (ndmonlib BUGS M89). MONZH is RT-loaded as RTY4 did
+# MONYN and started with RT; it sleeps 20 s, so MONZG (linked with BRF-LINKER-C01 and started right after)
+# has opened its port, written its magic number to MZG-M:SYMB, armed the port and is in its 267B when the first message comes.
+# Needs LANE2_FILES: MONZG:MAC and MONZH:MAC (with )9BEG ... )LINE, parity) as SYSTEM.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONZG:MAC,,"MONZG:BRF"
+DIAGNOSTICS	120	)9ASSM MONZH:MAC,,"MONZH:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONZG"
+Brl: 	120	LOAD MONZG
+@	60	EXIT
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 140,2,,,
+ADDRESS	30	DECLARE-PROGRAM MONZH
+\*	30	
+\*	60	LOAD MONZH,140,
+\*	60	END-LOAD
+PROGRAM	30	CHANGE-RT-DESCRIPTION
+PRIORITY	30	MONZH
+ONE	30	50
+TWO	30	140
+ADDRESS	30	
+RING	30	
+INITIAL	30	2
+ALTERNATIVE	30	
+\*	30	
+@	30	EXIT-LOADER
+@	10	RT MONZH
+F N 	200	PMONZG
+NEVER-PRINTED	30	
+@	30	LIST-RT-DESCRIPTION MONZH

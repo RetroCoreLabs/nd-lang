@@ -1,0 +1,277 @@
+% MONZH - RT program for MONZG (ndmonlib BUGS M89): sleeps 20 s (MON 104B, list 24B,2), opens a port,
+% reads MONZG's magic number from (SYSTEM)MZG-M:SYMB (row m: the two words read), sends a 10B-byte message to it, sleeps
+% 20 s and sends a second one. Rows as MONYN with lower-case letters; "t" rows: the 11B time (low word,
+% octal, 1/50 s) just before each XFSND.
+%  a XFOPN Q. m the file. b XFGET 10B. c XFWHD ABCDEF. t. d XFSND 14B to MONZG's port X Q.
+%  e XFGET 10B. f XFWHD ABCDEF. t. g XFSND 14B. h XFDCT.
+START,  JPL I   KSLP
+        LDA     K12
+        STA     VT
+        LDA     K0
+        STA     VA
+        LDA     K0
+        STA     VD
+        LDA     K0
+        STA     VX
+        JPL I   KDOIT
+        LDA     RA
+        STA     P1
+        JPL I   KGET
+        LDA     K2
+        STA     VT
+        LDA     K10
+        STA     VA
+        LDA     K0
+        STA     VD
+        LDA     K0
+        STA     VX
+        JPL I   KDOIT
+        LDA     K5
+        STA     VT
+        LDA     KH1
+        STA     VA
+        LDA     KH2
+        STA     VD
+        LDA     KH3
+        STA     VX
+        JPL I   KDOIT
+        JPL I   KTIM
+        LDA     K14
+        STA     VT
+        LDA     QA
+        STA     VA
+        LDA     QD
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL I   KDOIT
+        JPL I   KSLP
+        LDA     K2
+        STA     VT
+        LDA     K10
+        STA     VA
+        LDA     K0
+        STA     VD
+        LDA     K0
+        STA     VX
+        JPL I   KDOIT
+        LDA     K5
+        STA     VT
+        LDA     KH1
+        STA     VA
+        LDA     KH2
+        STA     VD
+        LDA     KH3
+        STA     VX
+        JPL I   KDOIT
+        JPL I   KTIM
+        LDA     K14
+        STA     VT
+        LDA     QA
+        STA     VA
+        LDA     QD
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL I   KDOIT
+        LDA     K1
+        STA     VT
+        LDA     K0
+        STA     VA
+        LDA     K0
+        STA     VD
+        LDA     K0
+        STA     VX
+        JPL I   KDOIT
+        MON     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+QA,     0
+QD,     0
+K0,     0
+K1,     1
+K2,     2
+K5,     5
+K10,    10
+K12,    12
+K14,    14
+KH1,    040502
+KH2,    041504
+KH3,    042506
+KDOIT,  DOIT
+KSLP,   SLP
+KTIM,   TIM
+KGET,   GET
+)FILL
+% SLP: MON 104B 20 s
+SLP,    LDA     KWLS
+        MON     104
+        JMP     *+1
+        EXIT
+KWLS,   WLS
+WLS,    WTU
+        WTY
+WTU,    24
+WTY,    2
+% TIM: "t", the low word of 11B, new line
+TIM,    COPY    SL DA
+        STA     TRET
+        SAA     164
+        JPL I   KOUT
+        JPL I   KSPC
+        MON     11
+        COPY    SD DA
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   TRET
+TRET,   0
+)FILL
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     140
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% GET: (SYSTEM)MZG-M:SYMB read into QA QD (two bytes each, high first), row m
+GET,    COPY    SL DA
+        STA     GRT
+        LDX     (FNP
+        LDA     (FTYP
+        SAT     1
+        MON     50
+        JMP     *+1
+        STA     FNO
+        JPL     RW
+        STA I   KQA
+        JPL     RW
+        STA I   KQD
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        SAA     155
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KQA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KQD
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   GRT
+RW,     COPY    SL DA
+        STA     RRT
+        JPL     RB
+        SHA     ROT 10
+        STA     HI
+        JPL     RB
+        ORA     HI
+        JMP I   RRT
+RB,     LDT     FNO
+        MON     1
+        JMP     *+1
+        AND     (377
+        EXIT
+GRT,    0
+RRT,    0
+HI,     0
+FNO,    0
+KQA,    QA
+KQD,    QD
+FNP,    '(SYSTEM)MZG-M'''
+FTYP,   'SYMB'''
+)FILL

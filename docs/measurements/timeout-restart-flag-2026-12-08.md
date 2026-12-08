@@ -61,14 +61,46 @@ H N 000000 000000 000001 000000          XFDCT
   loaded. The flag is then gone: the next 267B runs its whole time (MONZF 2).
 - An armed port with no message does not end 267B (MONZF 3).
 
-## Not measured
+## A message reaching the armed port while the 267B already waits (MONZG, MONZH)
 
-- A message reaching the armed port while the 267B already waits. In MONZF the answer may have come before
-  the 267B started or in its first basic time unit; the two cannot be told apart here. This is CONNECT-TO's
-  case (it arms and then waits, the messages come later), and lane 2 ends that wait early too
-  (`connect-to-sintranx-lane2-run2-2026-12-08.md` section 3), but its registers are not known. Settled by: an
-  RT program (RT-loaded as `tools/image/lane2-commands/RTY4.cmds`) that sends to the background program's
-  armed port some seconds into its 267B.
-- An RT program's 267B with its restart flag set.
+`tools/image/lane2-commands.sh` with `lane2-commands/RTZ1.cmds` (LANE2_FILES MONZG:MAC and MONZH:MAC with
+`)9BEG ... )LINE` and parity, ND_WORK_USER SYSTEM). MONZH is RT-loaded and started with RT; MONZG, a
+background program of SYSTEM linked with BRF-LINKER-C01, starts right after it. MONZG opens a port, writes
+its magic number to the file MZG-M:SYMB (XFP2M does not give the number of another program's port: T 177751B;
+the number differs from boot to boot: D 2320B, 2265B, 2275B in three boots), arms the port and waits. MONZH
+sleeps 20 s (104B), reads the number from the file and sends to it; 20 s later it sends again. Each wait row
+ends with the 11B units it took and the 11B time it started; MONZH's `t` rows are the 11B time just before
+each XFSND. Both programs print on the console, so their lines are mixed; the run, in order of time:
 
-Built in ndmonlib (BUGS M89): the flag set at the start of a 267B gives RestartReason -1 at once.
+```
+A N 000011 000000 000001 000000          MONZG XFOPN: port 11B
+B N 000144 002275 000001 000000          XFP2M: 100:2275B, written to MZG-M:SYMB
+C N 000011 001777 000000 000001          XFRCV 040015B (XFWAK) of the empty port: armed
+a N 000012 000000 000001 000000          MONZH (after its 20 s) XFOPN
+m 000144 002275                          the number read from the file
+b c                                      XFGET 10B, XFWHD
+t 012423                                 11B time before the first XFSND
+1 N 000001 000006 000005 000007 001573 010630   267B (5670B,1) from 010630: back at P+1 after 1573B
+                                         units, at 012423 = the send, A 1, D T X as loaded
+D N 022472 161616 000001 000006          XFRCV no option: the message (T 1, 6 bytes)
+d N 000001 002275 000001 000012          XFSND 14B: T 1
+t 014374                                 11B time before the second XFSND (port not armed now)
+2 N 000000 000006 000005 000007 005670 012424   267B (5670B,1) from 012424: the whole time, A 0,
+                                         although the second message came at 014374
+E N 022472 161621 000001 000006          XFRCV no option: the second message
+F N 000000 000000 000001 000000          XFDCT
+```
+
+(The `t 01` of the first send and wait row 1 were printed into each other on the console:
+`t 01 N 000001 ... 010630`, then `22423` on its own line; the time is 012423, the same as 010630 + 1573B.)
+
+- A message reaching a port the program armed with XFWAK while the program already waits in 267B ends the
+  wait at once: back at P+1, **A 1** (RestartReason 1, "break restarted", ND-860228.2 page 541), not the -1
+  of a flag set before the call (MONZF 1), and D T X as loaded.
+- The flag is gone afterwards: the next 267B (with the port not armed) ran its whole time.
+- A message to a port not armed does not end a 267B that waits (wait 2), as MONZE 1 found for a message
+  before the call.
+
+## Still not measured
+
+- An RT program's 267B with its restart flag set, or with a message reaching its armed port during the wait.
