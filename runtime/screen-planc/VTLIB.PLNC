@@ -555,7 +555,9 @@ $ENDIF
     % type. Anything but digits and RETURN is not measured and gives -1 (VTINIT then returns status 1),
     % as does a second unknown type. Each table is passed as its first element: a whole array is three
     % operands (address and bounds) and moves the parameters after it (as real-compiler-faults.md 3.20).
-    % Not equal yet: the device is 1 where the real one names 44B.
+    % Not equal yet: the device is 1 where the real one names 44B. On the ND-100 (SINTRAN K, type 7, answer
+    % 103) the raw console bytes equal the real VTMR's, 423 bytes; its echo and break calls there are not
+    % logged (no MON log under SINTRAN), so their arguments on the ND-100 are not compared.
     ROUTINE VOID, INTEGER : askType
         INTEGER : i, c, v, cnt
         INTEGER4 : pos
@@ -644,10 +646,6 @@ $ENDIF
                 ENDIF
             ENDIF
         ENDFOR
-$IF ECHO34 = 1 $THEN
-        % ND-100: what the real VTINIT does with an unknown type is not measured; no question asked.
-        2 =: asked
-$ENDIF
         ENDDO
         MON43(vtFile)
         IF found = 0 THEN

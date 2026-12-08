@@ -841,8 +841,9 @@ return the code in a form that is the same on every target.
    place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3, and the 166B that the
    real VTINIT adds to the type in SetTerminalType (17B).
 3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
-4. **An unknown terminal type on the ND-100**: the real ND-500 VTINIT asks for the type (copied,
-   2026-12-08, 422 bytes equal); what the ND-100 VTINIT does is not measured, ours returns status 1.
+4. **The echo and break calls of the unknown-type question on the ND-100**: the question is copied on
+   both machines (raw bytes equal: 422 on the ND-500 in sintranx, 423 on SINTRAN K), but the ND-100
+   calls' arguments are not logged there.
 5. **The ND-100 VTM's In8AndFlag read** (several bytes per call) and its choice between OutString and
    OutUpTo8Bytes (the VTMN162 word); ours reads one byte with InByte and sends with OutString.
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
