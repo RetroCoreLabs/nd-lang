@@ -838,7 +838,7 @@ return the code in a form that is the same on every target.
 1. **The key echo** (BUGS P35): on the PC and on the sintranx screen our VTINBT shows the keys, the real
    one does not, although the key-read calls are equal.
 2. **Record fields still not tied to code:** what fixes the "+ 5" of the output base and the first key
-   place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3.
+   place 6, the `04 02` element of part 5, part 3 (part 4 words 9-10 and 15-18: none of the routines in SCROUT reads them - with the low byte of each set to 01 in turn, type 103, the real VTM's output was unchanged, while the same edit of word 11 changed it; 2026-12-08. They belong to routines this library does not have).
    (SetTerminalType's value is record word 14, bytes 34B-35B: EC 67 on type 103, EC 06 on type 6;
    read 2026-12-08, now copied.)
 3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
