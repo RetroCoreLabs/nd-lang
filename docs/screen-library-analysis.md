@@ -842,7 +842,9 @@ return the code in a form that is the same on every target.
    `8C 04 02 00 1B 00 5B 02 32 51 00 5F`, record bytes 0x4D6-0x4E1; real SCRKEY with keys `ESC [50_`,
    `ESC [68_`, `ESC [81_`, `ESC [00_`, `ESC [13U`, RETURN, 2026-12-08: the `04` set to 01 or 03 made every
    key come back with code 0 and status 10055; the `02` set to 03 or 04 changed nothing; set to 01 it
-   changed the codes. What the two bytes mean is not known), part 3 (all 367 words of part 3 of type 103 in the E file set to `80 FF`
+   changed the codes of the keys this entry reads (octal codes, the same in repeated runs: `ESC [50_`
+   204 -> 237 17; `ESC [68_` 237 1 -> 260; `ESC [81_` 237 16 -> 256; `ESC [00_` 232, `ESC [13U` 0 and
+   RETURN 15 unchanged). What the two bytes mean is not known), part 3 (all 367 words of part 3 of type 103 in the E file set to `80 FF`
    at once: the real VTM's SCRKEY keys (`ESC [00_`, `ESC [68_`, `ESC [42_`, `a`, CTRL-A, `ESC [13U`, `z`,
    RETURN) and its SCROUT output (371 bytes, equal to the golden) were unchanged, 2026-12-08; the probe
    sees part 1 and part 4 edits, see above. So none of the routines in these two probes reads part 3;
