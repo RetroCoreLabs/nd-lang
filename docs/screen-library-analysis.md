@@ -1016,6 +1016,16 @@ return the code in a form that is the same on every target.
   (ndmonlib's 310B) is likely but not proved; it is not this repository's code, and the sintranx
   session owns it.
 
+## The .snx build (measured 2026-12-08)
+
+The library builds as a .snx module with the ND-500 settings (`-I runtime/screen-planc/500`; `SNX_WITH=
+runtime/screen-planc/VTLIB.PLNC tools/snx/build-snx.sh ...`). It follows the ND-500 because the .snx format
+follows it (owner decision), and the owner's answer for the key form was to do as the library does: the
+ND-500 library gives the key in the top byte. Run as `:SNX` programs in sintranx (type 103): SCROUT's
+output and SCRKEY's output and input, cut from the MON log by `tests/screen/golden-from-log.py`, equal the
+real ND-500 VTM's goldens byte for byte. The repository's own stand-in host serves only monitor calls 0B
+and 2B (BUGS W1), so this is not in a gate.
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

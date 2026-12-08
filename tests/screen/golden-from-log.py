@@ -32,6 +32,10 @@ def main():
             out += bytes(int(v, 8) & 255 for v in vals)
         elif ' MON 2B ' in head:
             vals = re.findall(r'\n  read\s+\S+: ([0-7]+)B', blk)
+            if len(vals) < 2:
+                # a .snx program's log reads both arguments in one line: "a..b, 2 words: DEV BYTE"
+                m = re.search(r'\n  read\s+\S+, 2 words: ([0-7]+)B ([0-7]+)B', blk)
+                vals = [m.group(1), m.group(2)]
             out.append(int(vals[1], 8) & 255)
         elif ' MON 503B ' in head:
             for v in re.findall(r'\n  write\s+\S+: ([0-7]{1,3})B\s*(?:\n|$)', blk):
