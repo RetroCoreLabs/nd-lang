@@ -6068,17 +6068,18 @@ wrong, has not been checked against the real compiler's code for a MON74 call (n
 golden listings). Until it is: `VTLIB` positions with `MONITOR_CALL('SetStartByte', ...)`, a different
 call path, and this entry stays open.
 
-## P35 - Screen library: VTINBT echoes the keys it reads; the real VTM echoes nothing (OPEN, 2026-12-08)
+## P35 - Screen library: VTINBT echoes the keys it reads on the PC; the real VTM echoes nothing (OPEN, 2026-12-08)
 
-`runtime/screen-planc/VTLIB.PLNC` reads each key byte with InByte (MON 1B), which echoes it as the
-terminal's echo strategy says. The real VTINBT reads with InputString (MON 503B): at most 1 byte, break
-strategy 5, echo strategy 5, break tables -1 0 0 3, echo tables -1 0 0 3 (its MON log, 2026-12-07), and
-nothing is echoed. Seen in the gate `screen_gate` (tests/screen/gate.sh): SCRKEY on the PC prints each key
-before its code, on types 6 and 103; SCROUT passes on both. The key codes themselves equal the real VTM's
-(probe VTPRK, sintranx). The same 503B call cannot be made through MONITOR_CALL: the real compiler and
-#MON_P pass a BYTES buffer as three operands and take the error exit after a normal 503B read
-(`real-compiler-faults.md` 3.20), and this compiler copies both. How the library stops the echo is for the
-owner to decide. SCRKEY stays red until then.
+The real ND-500 VTINBT reads with InputString (MON 503B): at most 1 byte, break and echo strategy 5,
+tables -1 0 0 3 (its MON log, 2026-12-07); the real ND-100 VTINBT calls SetBreak (4B) and SetEcho (3B) with
+strategy 5 before In8AndFlag (310B) (its MON log, 2026-12-08). The library now does the same on each machine
+(`ECHO34` in `runtime/screen-planc/<target>/VTFILE.DEFS`); the ND-500 503B goes through MONITOR_CALL with an
+INTEGER ARRAY element as the buffer (one operand) and takes the byte count, since #MON_P takes the error exit
+after a normal read (`real-compiler-faults.md` 3.20). Measured: the ND-500 build in sintranx gives output and
+input bytes equal to the golden (SCRKEY, type 103, the MON-log cut of `tests/screen/golden-from-log.py`); the
+ND-100 build on SINTRAN K prints the same as the real VTMR. Still open: on the PC (`screen_gate`, the host
+runtime with the same 503B arguments) each key is still echoed before its code, on types 6 and 103, so
+SCRKEY stays red there. Where the PC's echo comes from is not found yet.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
