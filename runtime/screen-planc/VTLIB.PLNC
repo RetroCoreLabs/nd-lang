@@ -41,6 +41,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtFile := -1
     INTEGER : vtBase := 0           % output base, in words from the record start
     BYTES : vtOut(0:255)            % one write being built
+    INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
@@ -59,6 +60,8 @@ $INCLUDE VTFILE:DEFS
     ENDROUTINE
 
     % rdWord(woff) - the big-endian 16-bit word at WORD offset `woff` of the record.
+    % On the ND-100 INTEGER is 16 bits, so a word with its top bit set comes back negative and a
+    % right SHIFT keeps that sign: every high byte taken with SHIFT -8 is masked with 377B.
     ROUTINE VOID, INTEGER (INTEGER) : rdWord(woff)
         (rdByte(2 * woff) SHIFT 8) + rdByte((2 * woff) + 1) RETURN
     ENDROUTINE
@@ -160,7 +163,11 @@ $INCLUDE VTFILE:DEFS
     % flush - send the write built so far as one OutputString (MON 504B) on the terminal.
     ROUTINE VOID, VOID : flush
         IF vtOutLen > 0 THEN
+$IF OUT162 = 1 $THEN
+            MONITOR_CALL('OutString', 1, vtOut, vtOutLen, vtOutSt)
+$ELSE
             MONITOR_CALL('OutputString', 1, vtOutLen, vtOut)
+$ENDIF
         ENDIF
         0 =: vtOutLen
     ENDROUTINE
@@ -169,7 +176,7 @@ $INCLUDE VTFILE:DEFS
     ROUTINE VOID, VOID : fullView
         0 =: vtOrgR
         0 =: vtOrgC
-        rdWord(6) SHIFT -8 =: vtHigh
+        (rdWord(6) SHIFT -8) AND 377B =: vtHigh
         rdWord(6) AND 377B =: vtWide
     ENDROUTINE
 
@@ -188,7 +195,7 @@ $INCLUDE VTFILE:DEFS
             7 RETURN
         ENDIF
         rdWord(4) =: p4
-        rdWord(p4 + 7) SHIFT -8 =: fmt
+        (rdWord(p4 + 7) SHIFT -8) AND 377B =: fmt
         IF fmt >< 346B THEN
             3 RETURN
         ENDIF
@@ -329,7 +336,7 @@ $INCLUDE VTFILE:DEFS
             fullView
             0 RETURN
         ENDIF
-        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > (rdWord(6) SHIFT -8) OR c2 > (rdWord(6) AND 377B) THEN
+        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > ((rdWord(6) SHIFT -8) AND 377B) OR c2 > (rdWord(6) AND 377B) THEN
             8 RETURN
         ENDIF
         r1 - 1 =: vtOrgR
@@ -490,11 +497,11 @@ $ENDIF
             IF w = 100037B THEN
                 1 =: vtKeepPar
             ELSE
-                IF (w SHIFT -8) = 200B THEN
+                IF ((w SHIFT -8) AND 377B) = 200B THEN
                     putKey((w AND 377B), code)
                     0 RETURN
                 ENDIF
-                IF (w SHIFT -8) = 0 THEN
+                IF ((w SHIFT -8) AND 377B) = 0 THEN
                     ((w + 1) / 2) =: vtPend
                     putKey(237B, code)
                     0 RETURN

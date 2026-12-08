@@ -7,4 +7,7 @@ $CONSTANT TABLEE=0
 % with 3 every InByte on the file ends in ERRETURN 124B; with 1 (sequential read) the bytes are
 % right and SetStartByte (MON 74B) moves forward and back.
 $CONSTANT OPENMODE=1
+% OUT162=1: flush sends with OutString (MON 162B), as the real ND-100 VTWBUF does (its unit refers to
+% MN162, VTMR:BRF). OutputString (MON 504B) on the ND-100 console ends in ERRETURN -2 (measured, nd100x).
+$CONSTANT OUT162=1
 $EOF

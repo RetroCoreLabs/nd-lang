@@ -6,4 +6,6 @@ $CONSTANT TABLEE=1
 % OPENMODE: the OpenFile (MON 50B) access code; 3 is measured to work with InByte and
 % SetStartByte on the ND-500 (this library run in sintranx, docs/screen-library-analysis.md).
 $CONSTANT OPENMODE=3
+% OUT162=0: flush sends with OutputString (MON 504B), as the real ND-500 VTM does (its MON log).
+$CONSTANT OUT162=0
 $EOF
