@@ -6079,7 +6079,15 @@ after a normal read (`real-compiler-faults.md` 3.20). Measured: the ND-500 build
 input bytes equal to the golden (SCRKEY, type 103, the MON-log cut of `tests/screen/golden-from-log.py`); the
 ND-100 build on SINTRAN K prints the same as the real VTMR. Still open: on the PC (`screen_gate`, the host
 runtime with the same 503B arguments) each key is still echoed before its code, on types 6 and 103, so
-SCRKEY stays red there. Where the PC's echo comes from is not found yet.
+SCRKEY stays red there. Where the PC's echo comes from is not found yet. In sintranx the screen shows the
+same difference while the MON logs do not: SCRKEY with the real VTM shows only `z` before its code, ours shows
+most keys, and yet from CloseFile on the two logs hold the same calls in the same order (the read part
+included). In the first key read only the buffer address and the device differ (real 44B, ours 1; passing the
+ExecutionInfo device did not change the echo, tried 2026-12-08). Before CloseFile the logs differ: ours reads
+the table with about 2,170 InByte calls where the real VTINIT makes two DeviceFunction (144B) reads, and the
+real VTINIT also makes 262B, 143B, 13B ClearInBuffer and 263B, which ours does not. Whether any of these
+explains the echo is not tested. Adding the real VTINIT's SetTerminalType (17B, type + 166000B) changed
+nothing (tried 2026-12-08). The echo is not one of the program's output calls.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
