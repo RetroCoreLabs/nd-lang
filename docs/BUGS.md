@@ -6080,6 +6080,18 @@ before its code, on types 6 and 103; SCROUT passes on both. The key codes themse
 (`real-compiler-faults.md` 3.20), and this compiler copies both. How the library stops the echo is for the
 owner to decide. SCRKEY stays red until then.
 
+## P36 - Screen library on the ND-100: OutputString to the terminal ends in ERRETURN -2 (OPEN, 2026-12-08)
+
+On the ND-100 (nd100x, SINTRAN K, the console, through `tools/oracle/planc100-oracle.sh` with
+`ORACLE_TERMTYPE=103`) the library's `flush` sends with `MONITOR_CALL('OutputString', 1, n, buf)`, and that
+call ends in `NO ROUTINEERROR HANDLER, ERRETURN=177776B` (-2). A five-line probe gives the same with the
+device number ExecutionInfo (MON 143B) returns, which is 1 on the console. The real ND-100 VTM (`VTMR:BRF`)
+refers to no OutputString: its monitor routines are MON1, MON2, MON3, MON4, MON13, MON16, MON17, MON22, MON43,
+MON50, MON74, MN104, MN143, MN144, MN162 (OutString), MN262, MN263, MN310, MN312 (its external names, brfdump).
+Which of them sends VTINIT's string is not read yet. Until it is, the ND-100 build sends nothing and the
+comparison with the real VTMR (SCROUT built with each) is red. The ND-500 build is not touched (504B there is
+measured on the real VTM, `docs/screen-library-analysis.md`).
+
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
 The gate `snx_tutorial` (`tests/snx/gate.sh`) runs the tutorial programs as .snx modules under

@@ -518,13 +518,13 @@ $ENDIF
             1 =: failed
         ENDON
 $IF TABLEE = 1 $THEN
-        MON50('DDBTABLES-E', 'VTM', 3) =: vtFile
+        MON50('DDBTABLES-E', 'VTM', OPENMODE) =: vtFile
         IF failed = 1 THEN
             0 =: failed
-            MON50('DDBTABLES-D', 'VTM', 3) =: vtFile
+            MON50('DDBTABLES-D', 'VTM', OPENMODE) =: vtFile
         ENDIF
 $ELSE
-        MON50('DDBTABLES-D', 'VTM', 3) =: vtFile
+        MON50('DDBTABLES-D', 'VTM', OPENMODE) =: vtFile
 $ENDIF
         % Neither file: the real ND-500 VTINIT gives status 56B and prints its own
         % 'DDBTABLES-D/E   :VTM' FILE DOES NOT EXIST line; the line is not copied yet.

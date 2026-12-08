@@ -3,4 +3,8 @@
 % The ND-100 VTM (VTMR:BRF) holds only the name DDBTABLES-D and opens it from one place, with no
 % second open on an error (read in its disassembly, docs/screen-library-analysis.md).
 $CONSTANT TABLEE=0
+% OPENMODE: the OpenFile (MON 50B) access code. Measured on the ND-100 (nd100x, SINTRAN K):
+% with 3 every InByte on the file ends in ERRETURN 124B; with 1 (sequential read) the bytes are
+% right and SetStartByte (MON 74B) moves forward and back.
+$CONSTANT OPENMODE=1
 $EOF

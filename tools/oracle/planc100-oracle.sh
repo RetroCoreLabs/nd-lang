@@ -39,6 +39,7 @@
 #                    prints nothing after "SINTRAN III RUNNING".
 #                                                    (default: START COSMOS BASIC MODULE)
 #   ORACLE_TIMEOUT   seconds per stage (compile, load, run)    (default: 120)
+#   ORACLE_TERMTYPE  terminal type number set with SET-TERMINAL-TYPE before each run (default: none)
 #   ORACLE_INPUT     text typed at the program after it starts (default: none); one
 #                    program's own text is its "%in=TEXT" field (see LIBRARIES OF ONE PROGRAM)
 #   ORACLE_NO_LISTS  1 = no map of defined entries and no NAME.CODE: a load is then about
@@ -118,6 +119,7 @@ ND100_BOOT_TIMEOUT="${ND100_BOOT_TIMEOUT:-180}"
 ND100_BOOT_MARK="${ND100_BOOT_MARK-START COSMOS BASIC MODULE}"
 ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-120}"
 ORACLE_INPUT="${ORACLE_INPUT:-}"
+ORACLE_TERMTYPE="${ORACLE_TERMTYPE:-}"
 ND100_KEEP="${ND100_KEEP:-0}"
 ORACLE_NO_LISTS="${ORACLE_NO_LISTS:-0}"
 ORACLE_LIBS="${ORACLE_LIBS:-}"
@@ -910,6 +912,11 @@ for n in "${NAMES[@]}"; do
             done
             grep -q "^nd100x: debug client configured" "$RUN/emulator.err" 2>/dev/null ||
                 echo "planc100-oracle: no debug client set up in ${ND100_DEBUG_WAIT:-600} s; the program runs without one" >&2
+        fi
+        if [ -n "$ORACLE_TERMTYPE" ]; then
+            # the terminal type the program's screen library reads its table record for
+            send "SET-TERMINAL-TYPE ,$ORACLE_TERMTYPE"
+            wait_prompt "@" "$ORACLE_TIMEOUT" || echo "planc100-oracle: no prompt after SET-TERMINAL-TYPE" >&2
         fi
         r0=$(logsize)
         if [ -n "${ORACLE_LIVE:-}" ]; then

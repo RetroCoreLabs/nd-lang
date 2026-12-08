@@ -3,4 +3,7 @@
 % The ND-500 VTM (COBOL-85-LIB) opens E and falls back to D by itself (measured in sintranx,
 % docs/screen-library-analysis.md, the table of opened files).
 $CONSTANT TABLEE=1
+% OPENMODE: the OpenFile (MON 50B) access code; 3 is measured to work with InByte and
+% SetStartByte on the ND-500 (this library run in sintranx, docs/screen-library-analysis.md).
+$CONSTANT OPENMODE=3
 $EOF
