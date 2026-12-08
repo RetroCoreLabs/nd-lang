@@ -6109,6 +6109,17 @@ depends on typing time with one where every byte counts as typed during the read
 until the PC run models when each key arrives, or the echo is compared separately. The question left
 for sintranx: why the real VTM's run did not echo `a` (typed while its read waited, ECH5 echoes it) -
 not measured; the sintranx session owns the terminal timing.
+Correction, 2026-12-08 (later): the real VTINBT does NOT read every byte with strategies 5 5. It reads
+the first byte of a key with break 5 and echo 5, and every later byte of the same key with break 0 and
+echo -1 (real SCRKEY MON log in sintranx, type 103, every escape key). The earlier "same calls" compared
+the first read only. Ours now does the same (`keyByte`). Measured after the change, keys
+`ESC [00_`, `ESC [68_`, `ESC [42_`, `a`, CTRL-A, `ESC [13U`, `z`, RETURN: our ND-500 build in sintranx
+makes the same 503B calls with the same bytes, except the device (ours 1, real 44B) and the buffer
+address; its screen shows `a` and `z` before their codes, the real VTM's only `z`. A scratch build with
+device 44B still showed `a`. On the PC the extra text is now `a` and `z` (type 103) and `a` (type 6),
+no longer the bytes of the escape keys. Also found: the golden files are cut from the MON log
+(`golden-from-log.py`), so they hold the program's own output only and never an echo, while the PC gate
+compares the whole terminal stream, echo included.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
