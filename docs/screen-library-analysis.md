@@ -838,8 +838,9 @@ return the code in a form that is the same on every target.
 1. **The key echo** (BUGS P35): on the PC and on the sintranx screen our VTINBT shows the keys, the real
    one does not, although the key-read calls are equal.
 2. **Record fields still not tied to code:** what fixes the "+ 5" of the output base and the first key
-   place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3, and the 166B that the
-   real VTINIT adds to the type in SetTerminalType (17B).
+   place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3.
+   (SetTerminalType's value is record word 14, bytes 34B-35B: EC 67 on type 103, EC 06 on type 6;
+   read 2026-12-08, now copied.)
 3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
    Sizes measured from the two files (2026-12-08), in words: before part 0, part 0 .. part 5, D | E:
    90: 29 1 118 88 318 19 373 | 30 1 118 88 419 19 425; 93: 26 1 114 28 266 19 366 | 38 1 124 64 366 19

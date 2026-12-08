@@ -651,6 +651,11 @@ $ENDIF
         IF found = 0 THEN
             1 RETURN
         ENDIF
+        % SetTerminalType (MON 17B) with record word 14, after CloseFile, as the real VTINIT on both
+        % machines: its value in the MON logs (166147B on type 103, 166006B on type 6) is that word of
+        % each record (bytes 34B-35B: EC 67, EC 06; read in the E file 2026-12-08).
+        rdWord(14) =: st
+        MONITOR_CALL('SetTerminalType', 1, st)
         % Output strings: base = part 5 + byte 44B (0x24) + 5 (words); part 4 word 8 is VTINIT's offset.
         rdWord(5) + rdByte(44B) + 5 =: vtBase
         % The start-up string (part 4 word 8), one write; then the cursor home, a second write
