@@ -84,3 +84,36 @@ W
 
 Not measured: the registers while the program computes, what the ESCAPE typed in an XFRCV wait does once a
 message arrives, D in the 1B case (the program's D at that MON 1 was not recorded), 310B and 503B.
+
+## 3. ESCAPE in a 310B wait and while computing (probes EUSLD, EUSLE, 2026-12-08)
+
+Same setup, a fresh private copy of the pack for each run, `RUN_KEYS='\033'`. The probes are the LOCAL probes
+LOCFD and LOCFF (`local-function-2026-12-07.md`) with 300B in place of 276B and 301B in place of 277B:
+`tools/image/nd100-probes/EUSLD.MAC` waits in 310B In8AndFlag (T 1, D 6, X 7 loaded),
+`tools/image/nd100-probes/EUSLE.MAC` loads A 3, D 6, T 5, X 7 and jumps to itself. The console logs:
+
+```
+@PEUSLD
+
+000300 S 000000 000031
+W
+E 000004 000006 004214 000031 177777
+000301 S 000000
+```
+
+```
+@PEUSLE
+
+000300 S 000000 000031
+W
+E 000004 000006 004214 000031 177777
+000301 S 000000
+```
+
+- Both: on at the handler with A 4, D 6 (the program's own), T 4214B, X 31B, L 177777B - the registers of the 1B
+  and 267B cases. The 310B did not come back.
+- D in the 1B case (EUSLA's 3777B): the program's own. LOCFC and LOCFG, which never load D, show the same 3777B
+  at the LOCAL handler, and every probe that loaded D 6 got D 6.
+
+Not measured: 503B (an ND-500 call), an ESCAPE in 310B after bytes were read in the same call, a second ESCAPE
+in the handler, ESCAPE while computing with no handler on.

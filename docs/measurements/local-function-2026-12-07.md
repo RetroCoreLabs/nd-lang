@@ -55,3 +55,81 @@ E 000004 000006 004214 000031 177777
   D 6 (its own), T 4214B, X 31B (the handler's address), L 177777B - the same registers as ESCAPE into a 300B
   handler (EUSLB). The 267B did not come back.
 - Not measured: the LOCAL character read by 1B with the handler on, or typed in any other wait.
+
+## LOCFC to LOCFG: the LOCAL character in the other waits and while computing (2026-12-08)
+
+Why: the last open item of sintranx's Phase 1 - COS-CONN-TO-E02 runs with a 276B handler on, and ndmonlib stopped
+by name for the LOCAL character anywhere but a 267B wait. Five probes, each LOCFB with another wait (written by
+the same generator, so the start, the handler and the subroutines are LOCFB's), each run on its own fresh private
+copy of the pack with `RUN_KEYS='\000'` (LOCFD: `'\000|\r'`). The lines are the console log of each run
+(`session.log` of the session; the transcript keeps only the part after the last key).
+
+| Probe | The wait | Registers loaded before it |
+|---|---|---|
+| `LOCFC.MAC` | 1B InByte, T 1, in a loop (a byte read prints R and its value, the error return F and A) | none |
+| `LOCFD.MAC` | 310B In8AndFlag, T 1 (back: T A D T X; error return: F A) | D 6, X 7 |
+| `LOCFE.MAC` | 200B XFRCV with XFWTF on an empty port (EUSLC's wait) | as EUSLC |
+| `LOCFF.MAC` | none: a jump to itself (the program computes) | A 3, D 6, T 5, X 7 |
+| `LOCFG.MAC` | 313B InBufferState, T 1, in a loop until A is not 0 (then B A X, and one 1B read) | none |
+
+```
+@PLOCFC
+
+000276 S 000000 000031
+W
+E 000004 003777 004214 000031 177777
+000277 S 000000
+```
+
+```
+@PLOCFD
+
+000276 S 000000 000031
+W
+E 000004 000006 004214 000031 177777
+000277 S 000000
+
+@
+```
+
+```
+@PLOCFF
+
+000276 S 000000 000031
+W
+E 000004 000006 004214 000031 177777
+000277 S 000000
+```
+
+```
+@PLOCFG
+
+000276 S 000000 000031
+W
+E 000004 003777 004214 000031 177777
+000277 S 000000
+```
+
+```
+@PLOCFE
+
+000276 S 000000 000031
+
+O 000007
+W
+```
+
+- 1B (LOCFC), 310B (LOCFD), the 313B loop (LOCFG) and computing (LOCFF): the program went on at the handler with
+  A 4, T 4214B, X 31B (the handler's address), L 177777B and its own D: 6 where it had loaded D 6, 3777B where it
+  had loaded nothing (LOCFC and LOCFG). The same registers as LOCFB (267B) and as ESCAPE into a 300B handler.
+  No R, T, F or B line: the call did not come back, and 313B never counted the character (it never reached the
+  input buffer). In LOCFD the RETURN typed 3 s after the NUL went to the `@` after the program had ended.
+- XFRCV (LOCFE): nothing in 60 s - no E line, no `@`; the ESCAPE the script then typed did nothing either (the run
+  was ended by the script). The same as ESCAPE in EUSLC. SINTRAN's own messages about the ND-500 nucleus, which
+  every boot of this pack prints at about that time, came in between.
+- A first LOCFG had a wrong loop test and went on to its 1B read at once (`B 000000 000000`); the LOCAL character
+  then reached the handler from the 1B wait. The rerun above is the corrected probe.
+
+Not measured: 503B (an ND-500 call: its lane-2 probes are PLANC-500 programs, and the ND-500 form of 276B is not
+built); a terminal other than 1 (the lane-2 scripts type on the console only); what the character typed in an
+XFRCV wait does once a message comes.
