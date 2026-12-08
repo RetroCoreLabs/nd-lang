@@ -6088,6 +6088,12 @@ the table with about 2,170 InByte calls where the real VTINIT makes two DeviceFu
 real VTINIT also makes 262B, 143B, 13B ClearInBuffer and 263B, which ours does not. Whether any of these
 explains the echo is not tested. Adding the real VTINIT's SetTerminalType (17B, type + 166000B) changed
 nothing (tried 2026-12-08). The echo is not one of the program's output calls.
+With the device written as 44B in the 503B call (a scratch build, 2026-12-08) every argument of every
+key read equals the real VTM's except the buffer address (the real VTM moves its buffer on by one byte
+per read), each read returns ok with one byte, and the screen still shows the keys. ClearInBuffer (13B)
+at the start of VTINIT changed nothing either. The real VTINIT's other early calls (262B, 143B, 263B)
+read information only. So the echo on the sintranx screen does not follow from the program's monitor
+calls; where it comes from is outside this repository's code and not found.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
