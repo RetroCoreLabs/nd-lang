@@ -12,6 +12,8 @@
 #   ND100X       the nd100x binary (default ~/repos/nd100x/build/bin/nd100x)
 #   LANE2_PACK   the pack to copy (default ~/repos/nd100x/ND5000.IMG; only read)
 #   PORT_B       B's HDLC server port (default 5960); PORT_RELAY the relay's port (default 5961)
+#   CUT_A_AFTER_FD=1  the relay stops passing A>B from TADADM's first FD letter B>A on (B gets no
+#                acknowledgement of it); every dropped read is in relay.log as A>B-CUT
 #
 # Output in WORKDIR: A/ and B/ session folders (B/emulator.tlog and A/emulator.tlog = the guest MON
 # trace, each line "HOSTTIME line"), relay.log ("HOSTTIME A>B|B>A hex" per TCP read), A.txt, B.txt.
@@ -65,14 +67,24 @@ while True:
         b = socket.create_connection(('127.0.0.1', rport)); break
     except OSError:
         time.sleep(0.5)
+# CUT_A_AFTER_FD=1: from the first B>A read holding TADADM's FD letter (00 00 00 02 FD 00) on, every A>B
+# read is logged with the tag A>B-CUT and not passed on: B never hears A again (no acknowledgement).
+cut_mode = len(sys.argv) > 4 and sys.argv[4] == '1'
+cut = False
 def pump(src, dst, tag):
+    global cut
     while True:
         d = src.recv(65536)
         if not d:
             break
         with lock:
-            log.write('%.3f %s %s\n' % (time.time(), tag, d.hex(' '))); log.flush()
-        dst.sendall(d)
+            if cut_mode and tag == 'B>A' and bytes.fromhex('00000002fd00') in d and not cut:
+                cut = True
+                log.write('%.3f CUT from here: A>B is no longer passed on\n' % time.time())
+            drop = cut and tag == 'A>B'
+            log.write('%.3f %s %s\n' % (time.time(), tag + ('-CUT' if drop else ''), d.hex(' '))); log.flush()
+        if not drop:
+            dst.sendall(d)
 t = threading.Thread(target=pump, args=(b, a, 'B>A'), daemon=True); t.start()
 pump(a, b, 'A>B')
 EOF
@@ -92,7 +104,7 @@ lane2_machine_ini "$W/A"; lane2_machine_ini "$W/B"
 printf '\n[controller.hdlc.1]\nenabled = yes\nmode = server\nport = %s\n' "$PORT_B" >> "$W/B/machine.ini"
 printf '\n[controller.hdlc.1]\nenabled = yes\nmode = client\nhost = 127.0.0.1\nport = %s\n' "$PORT_RELAY" >> "$W/A/machine.ini"
 
-python3 -u "$W/relay.py" "$PORT_RELAY" "$PORT_B" "$W/relay.log" > "$W/relay.err" 2>&1 &
+python3 -u "$W/relay.py" "$PORT_RELAY" "$PORT_B" "$W/relay.log" "${CUT_A_AFTER_FD:-0}" > "$W/relay.err" 2>&1 &
 RELAYPID=$!
 echo "relay PID $RELAYPID" > "$W/pids.txt"
 
