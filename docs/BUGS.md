@@ -6094,6 +6094,21 @@ per read), each read returns ok with one byte, and the screen still shows the ke
 at the start of VTINIT changed nothing either. The real VTINIT's other early calls (262B, 143B, 263B)
 read information only. So the echo on the sintranx screen does not follow from the program's monitor
 calls; where it comes from is outside this repository's code and not found.
+Read in the code, 2026-12-08: ndmonlib echoes a typed byte in its terminal driver step, with the echo
+strategy set at that moment (5 here: table ECH5, which echoes every printable character but 126 and 127,
+`mon_terminal_state.c`). On a typed console (sintranx) the step runs when the byte ARRIVES, and only
+while a read found nothing waiting (5ECHO on, `tin_read_found_empty`); a break turns it off again
+(`tin_step_in`). Bytes that arrive while it is off are read later without any echo. So on sintranx
+whether a key is echoed depends on WHEN it arrives against the program's reads, not on the call
+arguments - which fits equal MON logs with different screens. On the PC the host console sets no
+`is_typed` (`runtime/planc_mon_ndmon.c`), so ndmonlib runs the step when a read TAKES the byte (the
+script form): every printable key byte is echoed, which is exactly the extra text in `screen_gate`
+(`[A`, `a`, `OQ`, `OR`, `[17` before the codes on type 6; ESC and control keys not). The golden files
+come from keys typed into sintranx, where most were not echoed. So the PC gate compares an echo that
+depends on typing time with one where every byte counts as typed during the read; it cannot be equal
+until the PC run models when each key arrives, or the echo is compared separately. The question left
+for sintranx: why the real VTM's run did not echo `a` (typed while its read waited, ECH5 echoes it) -
+not measured; the sintranx session owns the terminal timing.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
