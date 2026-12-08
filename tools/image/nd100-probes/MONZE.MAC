@@ -1,0 +1,305 @@
+% MONZE - ND-100 probe for ndmonlib BUGS M89: does an XMSG message to the program's port end a MON 267B
+% TimeOut? COS-CONN-TO-E02 waits in 267B (list 454B,1) between no-wait XFRCV calls and answers within 0.1 s.
+% The message comes from XROUT: the letter of MONXE (NOTIS-DS-NO-D04's XSLET to *UEXPM) is sent with
+% XFSND 023014B, A 0, and XROUT answers on the sending port (MONXE F).
+% Per XMSG case: the case letter, " N" (P+1) or " S" (skip), then A D T X after the call (as MONXE).
+% Per wait: CR LF, the wait digit, " N" or " S", A D T X after the 267B (D 6, T 5, X 7 loaded), then the
+% low word of 11B GetBasicTime after minus before (octal, units of 1/50 s).
+%  A XFOPN.  B XFGET 2000B.  C XFWRI LET 132B.  D XFSND 023014B A 0 D 132B X the port (to XROUT).
+%  1 267B (5670B,1) = 60 s, straight after D: XROUT's answer comes to the port before or in this wait.
+%  2 267B (764B,1) = 10 s with that answer still queued and not received.
+%  E XFRCV 15B no wait on the port: is the answer there.
+%  3 267B (372B,1) = 5 s with nothing queued (control).
+%  F XFDCT.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL I   KDOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL I   KDOIT
+        SAA     7
+        STA     VT
+        LDA     KLET
+        STA     VA
+        LDA     K132
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL I   KDOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     K132
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL I   KDOIT
+        LDA     KL1
+        STA     WLIS
+        SAA     61
+        STA     WCH
+        JPL I   KWAIT
+        LDA     KL2
+        STA     WLIS
+        SAA     62
+        STA     WCH
+        JPL I   KWAIT
+        SAA     15
+        STA     VT
+        LDA     P1
+        STA     VA
+        SAA     0
+        STA     VD
+        STA     VX
+        JPL I   KDOIT
+        LDA     KL3
+        STA     WLIS
+        SAA     63
+        STA     WCH
+        JPL I   KWAIT
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL I   KDOIT
+        MON     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WLIS,   0
+WCH,    0
+T0,     0
+DT0,    0
+KLET,   LET
+K132,   132
+K2000,  2000
+KSND,   023014
+KDOIT,  DOIT
+KWAIT,  WTSB
+KL1,    L1
+KL2,    L2
+KL3,    L3
+L1,     L1A
+        L1B
+L1A,    5670
+L1B,    1
+L2,     L2A
+        L2B
+L2A,    764
+L2B,    1
+L3,     L3A
+        L3B
+L3A,    372
+L3B,    1
+)FILL
+% WTSB: one 267B with the list at WLIS, printed under the digit WCH
+WTSB,   COPY    SL DA
+        STA     WRET
+        JPL I   KNL
+        LDA     WCH
+        JPL I   KOUT
+        MON     11
+        COPY    SD DA
+        STA     T0
+        SAA     6
+        COPY    SA DD
+        SAA     5
+        COPY    SA DT
+        SAA     7
+        COPY    SA DX
+        LDA     WLIS
+        MON     267
+        JMP     WNRM
+        JPL I   KSAVE
+        SAA     123
+        JMP     WSHO
+WNRM,   JPL I   KSAVE
+        SAA     116
+WSHO,   STA     NS
+        MON     11
+        COPY    SD DA
+        SUB     T0
+        STA     DT0
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     DT0
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   WRET
+WRET,   0
+KSAVE,  SAVE
+)FILL
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% LET: the 45 words of NOTIS-DS-NO-D04's letter (sintranx MON-LOG call 24)
+LET,    000101
+        000126
+        177406
+        025125
+        042530
+        050115
+        004002
+        001430
+        173410
+        007400
+        000144
+        000000
+        023337
+        173070
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        020040
+        000003
+        052523
+        042522
+        047101
+        046505
+        040525
+        052110
+        047522
+        044532
+        046101
+        047107
+        052501
+        043505
+        172400
+        172000
+        171400
