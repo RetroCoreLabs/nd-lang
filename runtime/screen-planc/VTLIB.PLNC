@@ -510,8 +510,8 @@ $IF ECHO34 = 1 $THEN
         % The real ND-100 VTINBT, before each read: SetBreak (MON 4B) and SetEcho (MON 3B), strategy 5,
         % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). The real
         % one then reads with In8AndFlag (MON 310B); this library reads with InByte.
-        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab)
-        MONITOR_CALL('SetEcho', 1, 5, vtBrkTab)
+        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab(0))
+        MONITOR_CALL('SetEcho', 1, 5, vtBrkTab(0))
 $ENDIF
         DO WHILE 1 = 1
             0 =: vtSeqLen
@@ -553,9 +553,9 @@ $ENDIF
     % FFFFFFFF 0 0 3 (SetBreak's character count 1), then InByte for each character: a digit is sent back
     % in a write of its own, RETURN ends the number and is not sent. The number is then looked up as the
     % type. Anything but digits and RETURN is not measured and gives -1 (VTINIT then returns status 1),
-    % as does a second unknown type. Not equal yet: SetBreak reaches the monitor without its fourth
-    % parameter (the character count; measured: the handler reads address 0), and the device is 1 where
-    % the real one names 44B.
+    % as does a second unknown type. Each table is passed as its first element: a whole array is three
+    % operands (address and bounds) and moves the parameters after it (as real-compiler-faults.md 3.20).
+    % Not equal yet: the device is 1 where the real one names 44B.
     ROUTINE VOID, INTEGER : askType
         INTEGER : i, c, v, cnt
         INTEGER4 : pos
@@ -566,10 +566,10 @@ $ENDIF
         ENDFOR
         flush
         -1 =: v
-        MONITOR_CALL('SetEcho', 1, v, vtUnkTab)
+        MONITOR_CALL('SetEcho', 1, v, vtUnkTab(0))
         0 =: v
         1 =: cnt
-        MONITOR_CALL('SetBreak', 1, v, vtUnkTab, cnt)
+        MONITOR_CALL('SetBreak', 1, v, vtUnkTab(0), cnt)
         0 =: v
         DO
             MON1(1) AND 177B =: c
