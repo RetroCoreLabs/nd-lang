@@ -41,6 +41,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtFile := -1
     INTEGER : vtBase := 0           % output base, in words from the record start
     BYTES : vtOut(0:255)            % one write being built
+    INTEGER ARRAY : vtBrkTab(0:7) := (-1, -1, 0, 0, 0, 0, 0, 3)   % break and echo table, ND-100 VTINBT
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
     INTEGER : vtRow := 1            % where VTM last put the cursor
@@ -478,6 +479,13 @@ $ENDIF
             -1 =: vtPend
             0 RETURN
         ENDIF
+$IF ECHO34 = 1 $THEN
+        % The real ND-100 VTINBT, before each read: SetBreak (MON 4B) and SetEcho (MON 3B), strategy 5,
+        % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). The real
+        % one then reads with In8AndFlag (MON 310B); this library reads with InByte.
+        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab)
+        MONITOR_CALL('SetEcho', 1, 5, vtBrkTab)
+$ENDIF
         DO WHILE 1 = 1
             0 =: vtSeqLen
             seqByte(0) =: b

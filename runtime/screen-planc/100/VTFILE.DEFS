@@ -10,4 +10,6 @@ $CONSTANT OPENMODE=1
 % OUT162=1: flush sends with OutString (MON 162B), as the real ND-100 VTWBUF does (its unit refers to
 % MN162, VTMR:BRF). OutputString (MON 504B) on the ND-100 console ends in ERRETURN -2 (measured, nd100x).
 $CONSTANT OUT162=1
+% ECHO34=1: the real ND-100 VTINBT calls SetBreak and SetEcho before each read (MON log, sintranx).
+$CONSTANT ECHO34=1
 $EOF

@@ -8,4 +8,6 @@ $CONSTANT TABLEE=1
 $CONSTANT OPENMODE=3
 % OUT162=0: flush sends with OutputString (MON 504B), as the real ND-500 VTM does (its MON log).
 $CONSTANT OUT162=0
+% ECHO34=0: the real ND-500 VTINBT reads with InputString (503B) and calls no SetEcho (MON log).
+$CONSTANT ECHO34=0
 $EOF
