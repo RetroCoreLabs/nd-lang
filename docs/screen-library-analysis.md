@@ -841,6 +841,14 @@ return the code in a form that is the same on every target.
    place 6, the `04 02` element of part 5, part 4 words 9-10 and 15-18, part 3, and the 166B that the
    real VTINIT adds to the type in SetTerminalType (17B).
 3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
+   Sizes measured from the two files (2026-12-08), in words: before part 0, part 0 .. part 5, D | E:
+   90: 29 1 118 88 318 19 373 | 30 1 118 88 419 19 425; 93: 26 1 114 28 266 19 366 | 38 1 124 64 366 19
+   432; 100: 29 1 118 88 318 19 375 | 28 1 118 88 344 19 425; 103: 26 1 124 64 266 19 368 | 38 1 124 64
+   367 19 436; 106: 25 1 129 64 245 19 387 | 25 1 129 64 253 19 387; 110: 25 1 144 82 229 19 380 | 26 1
+   144 82 329 19 482; 113: 25 1 144 82 247 19 400 | 26 1 144 82 335 19 490. So D is shorter mainly in part
+   3 (about 100 words, 8 on type 106) and part 5 (50 to 100 words); parts 1, 2 and 4 are the same size
+   except on type 93. What part 3 holds is open (point 2). Our library reads both files through the
+   offsets; on type 103 the D record gave the same output as the real VTM (measured earlier).
 4. **The echo and break calls of the unknown-type question on the ND-100**: the question is copied on
    both machines (raw bytes equal: 422 on the ND-500 in sintranx, 423 on SINTRAN K), but the ND-100
    calls' arguments are not logged there.
