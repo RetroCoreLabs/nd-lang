@@ -104,3 +104,13 @@ F N 000000 000000 000001 000000          XFDCT
 ## Still not measured
 
 - An RT program's 267B with its restart flag set, or with a message reaching its armed port during the wait.
+  Tried 2026-12-08 with the roles of RTZ1 swapped (MONZI = MONZG with the file named `"(SYSTEM)MZG-M"`,
+  RT-loaded as RTZ1 loaded MONZH and started with RT; MONZH linked with BRF-LINKER-C01 and run in the
+  background): three runs, and in all three the RT program's MON 50 / MON 2 write of its port number did not
+  reach the file. With no file, MONZH read `002405 002405`; with a 4-byte placeholder put on with ndtool it
+  read the placeholder's bytes; after `SET-FILE-ACCESS MZG-M:SYMB RWACD,RWACD,RWACD` it still read the
+  placeholder (`000000 000000`). So its messages went to a wrong address and MONZI's 267B ran its whole time
+  (rows 1 and 2: A 0 after 5670B units; rows D and E: XFRCV T 0, no message). This does not measure the RT
+  case. Why the RT program's file write does not land (MON 50 and MON 2 return values are not printed by the
+  probe) was not found. Settled by: a probe that prints the A of each MON 50 / 2 / 43 of the RT program, or a
+  way for the sender to learn the RT program's port number without a file.

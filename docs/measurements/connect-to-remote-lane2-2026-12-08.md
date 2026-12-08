@@ -38,6 +38,26 @@ On the pack the CPU number is held in the resident data page (`SYSNO`=004051B, `
 two disk copies: segment 44 `S3IDPIT` (SEGFIL0 page 1019) and segment 53 `S3SDPIT` (SEGFIL0 page 64),
 plus `33CPN` in `SYMBOL-2-LIST:SYMB`; read with `ndtool --cpu-identity` (norskdata-ndfs).
 
+**Confirmed by carving the segments (2026-12-08).** `ndtool --export-segment S3IDPIT` and `S3SDPIT` on a
+copy of the lane-2 pack (md5 `7fa5fbba...`), and on a second copy after `ndtool --set-cpu 200`. Both
+segments load at 004000B (NDInsight `tools/sintran-segment-carver`, `044-S3IDPIT.meta.json` and
+`053-S3SDPIT.meta.json`), so word 004051B is segment word 51B (byte 0x52) and word 004414B is segment word
+414B (byte 0x218):
+
+| Segment | SEGFIL0 page | Disk page | `SYSNO` 004051B, pack as shipped | `FCPUN` 004414B, as shipped | both after `--set-cpu 200` |
+|---|---|---|---|---|---|
+| 44 `S3IDPIT` (image of DPIT) | 1019 | 1147 | 000144B (100) | 000144B (100) | 000310B (200) |
+| 53 `S3SDPIT` (save of DPIT) | 64 | 192 | 000144B (100) | 000144B (100) | 000310B (200) |
+
+Byte offsets in the pack file (page x 2048 + offset): `S3IDPIT` 2349138 (`SYSNO`) and 2349592 (`FCPUN`);
+`S3SDPIT` 393298 and 393752. `33CPN` reads 0 on the pack as shipped and 200 after `--set-cpu 200`. The
+symbol values `SYSNO`=004051B and `FCPUN`=004414B are those `ndtool --cpu-identity` reads from
+`SYMBOL-1-LIST:SYMB` / `SYMBOL-2-LIST:SYMB` of this pack.
+
+The carved set kept in NDInsight (`versions/L-VSX-500/segments/044-S3IDPIT.bin`, `053-S3SDPIT.bin`) is from
+another pack: word 004051B holds 000146B (102) and word 004414B holds 051366B there. So in that pack
+004414B is not a CPU number copy; whether its symbol list puts `FCPUN` at 004414B too was not checked.
+
 **What was patched on B's copy, and why:** `ndtool -f <B copy> --set-cpu 200` - CPU number 100 -> 200 in
 both copies, `33CPN` 0 -> 200, and the directory stamp (page 0: "entered, system number 100") cleared.
 CPU type stayed 110. Why the stamp matters, measured first: booting the unchanged pack with the PROM
