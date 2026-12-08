@@ -995,6 +995,19 @@ return the code in a form that is the same on every target.
   the echo and break modes with their own calls around the read. The order and the arguments are not read
   yet. The ND-500 VTM's MON log (2026-12-07) has no SetEcho: it reads with InputString (503B), echo
   strategy 5.
+- **Measured: the real ND-100 VTM's monitor calls** (probe OKEY = tests/screen/SCRKEY.PLNC linked with
+  VTMR, VTMDATA, VTMARR, MON-CALL-1B-A00 by the real BRF-LINKER, run as a :PROG in sintranx with its MON log,
+  type 103, 2026-12-08):
+  - VTINIT: 312B CheckMonCall, 143B ExecutionInfo (device 44B), 13B ClearInBuffer, 262B, 263B, 16B
+    (type 147B), **50B OpenFile `DDBTABLES-D:VTM` with access 3**, then 74B SetStartByte and **144B
+    DeviceFunction** reads (no InByte), 43B, 17B SetTerminalType 166147B; the start-up string by **22B
+    OutUpTo8Bytes**, eight calls; 71B DisableEscape (the probe's own).
+  - each VTINBT: **4B SetBreak** (device 44B, strategy 5, table -1 -1 0 0 0 0 0 3), **3B SetEcho** (device
+    44B, strategy 5, the same table), then **310B In8AndFlag** on device 44B until it returns bytes (the
+    first key gave A=160433B: `a` with its parity bit and the ESC behind it).
+  So on the ND-100 the echo is turned off by SetEcho before each read; no InputString. The output call seen
+  here is 22B, not 162B; on SINTRAN K our 162B gave the same raw bytes as the real VTMR (above), and which
+  of the two the real VTMR picks there (its VTMN162 word) is not read.
 
 ## Where things are
 
