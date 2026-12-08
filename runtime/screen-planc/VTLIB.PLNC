@@ -395,8 +395,9 @@ $ENDIF
     % an entry is 80h + its length in bytes, then elements: 00 c the byte c, 01 lo hi one character
     % lo..hi, 02 lo hi a decimal number lo..hi. Each value an entry accepts takes the next place,
     % the first place being 6. Template entries (bit 6 set) are not keys and are passed over.
-    % An entry with the element 04 never matches: on type 103 keys 50-81 decode through the entry
-    % after the one that holds 04 02 (measured; what 04 means is NOT known).
+    % Element 04 x: with x = 1 the entry matches, with x = 2, 3 or 4 it never matches but still
+    % takes its places (type 103, real VTM, record edited: 04 01 gives ESC [50_ place 6, 04 02 gives
+    % place 88 through the next entry). Other x are not measured and refuse. What x stands for is NOT known.
     ROUTINE VOID, INTEGER : escPlace
         INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num, digits
         2 * (rdWord(5) + 6) =: at
@@ -457,7 +458,12 @@ $ENDIF
                         cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
                         k + 3 =: k
                     ELSIF e = 4 THEN
-                        0 =: ok
+                        IF rdByte(k + 1) < 1 OR rdByte(k + 1) > 4 THEN
+                            -1 RETURN
+                        ENDIF
+                        IF rdByte(k + 1) >< 1 THEN
+                            0 =: ok
+                        ENDIF
                         k + 2 =: k
                     ELSE
                         -1 RETURN
