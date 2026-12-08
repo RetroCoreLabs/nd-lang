@@ -1008,6 +1008,13 @@ return the code in a form that is the same on every target.
   So on the ND-100 the echo is turned off by SetEcho before each read; no InputString. The output call seen
   here is 22B, not 162B; on SINTRAN K our 162B gave the same raw bytes as the real VTMR (above), and which
   of the two the real VTMR picks there (its VTMN162 word) is not read.
+- **Keys on SINTRAN K (nd100x, 2026-12-08).** The key probe (SCRKEY's loop, four reads) built once with the
+  real VTMR and once with this library, run through `tools/oracle/planc100-oracle.sh` with
+  `ORACLE_TERMTYPE=103` and the typed input `a|b`: both print `KEY 141 0`, `KEY 15 0`, `KEY 142 0`,
+  `KEY 15 0`, the same console text. In sintranx the real VTMR gave `KEY 0 44` for `a` instead: there
+  In8AndFlag (310B) returned the `a` and the ESC typed after it in one call. A fault on the sintranx side
+  (ndmonlib's 310B) is likely but not proved; it is not this repository's code, and the sintranx
+  session owns it.
 
 ## Where things are
 
