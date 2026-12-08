@@ -43,6 +43,7 @@ $INCLUDE VTFILE:DEFS
     BYTES : vtOut(0:255)            % one write being built
     INTEGER ARRAY : vtBrkTab(0:7) := (-1, -1, 0, 0, 0, 0, 0, 3)   % break and echo table, ND-100 VTINBT
     INTEGER ARRAY : vtKeyBuf(0:0)   % InputString buffer, ND-500 path (one operand)
+    INTEGER ARRAY : vtUnkTab(0:3) := (-1, 0, 0, 3)   % echo and break table of the unknown-type question (ND-500)
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
     INTEGER : vtRow := 1            % where VTM last put the cursor
@@ -546,11 +547,48 @@ $ENDIF
         9 RETURN
     ENDROUTINE
 
+    % askType - the real ND-500 VTINIT on a type not in the table (measured in sintranx, type 7, the MON
+    % log 2026-12-08): one write of the 48 bytes at file byte 34B ("<CR><LF>This terminal type is
+    % unknown<CR><LF>Terminal type? "), SetEcho strategy -1 and SetBreak strategy 0 with the table
+    % FFFFFFFF 0 0 3 (SetBreak's character count 1), then InByte for each character: a digit is sent back
+    % in a write of its own, RETURN ends the number and is not sent. The number is then looked up as the
+    % type. Anything but digits and RETURN is not measured and gives -1 (VTINIT then returns status 1),
+    % as does a second unknown type. Not equal yet: SetBreak reaches the monitor without its fourth
+    % parameter (the character count; measured: the handler reads address 0), and the device is 1 where
+    % the real one names 44B.
+    ROUTINE VOID, INTEGER : askType
+        INTEGER : i, c, v, cnt
+        INTEGER4 : pos
+        34B =: pos
+        MONITOR_CALL('SetStartByte', vtFile, pos)
+        FOR i IN 1:48 DO
+            putByte(fileByte)
+        ENDFOR
+        flush
+        -1 =: v
+        MONITOR_CALL('SetEcho', 1, v, vtUnkTab)
+        0 =: v
+        1 =: cnt
+        MONITOR_CALL('SetBreak', 1, v, vtUnkTab, cnt)
+        0 =: v
+        DO
+            MON1(1) AND 177B =: c
+        WHILE c >< 15B
+            IF c < 60B OR c > 71B THEN
+                -1 RETURN
+            ENDIF
+            putByte(c)
+            flush
+            (v * 10) + (c - 60B) =: v
+        ENDDO
+        v RETURN
+    ENDROUTINE
+
     % VTINIT - load the record of this terminal's type and send its start-up string.
     % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
     % own "This terminal type is unknown" text - not copied yet).
     ROUTINE VOID, INTEGER : VTINIT
-        INTEGER : n, k, i, t, off, len, found, st, failed
+        INTEGER : n, k, i, t, off, len, found, st, failed, asked
         INTEGER4 : pos
         MON16(1) =: vtType
         % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
@@ -578,6 +616,16 @@ $ENDIF
         MONITOR_CALL('SetStartByte', vtFile, pos)
         (fileByte SHIFT 8) + fileByte =: n
         0 =: found
+        0 =: asked
+        DO WHILE found = 0 AND asked < 2
+        IF asked = 1 THEN
+            askType =: vtType
+            IF vtType < 0 THEN
+                MON43(vtFile)
+                1 RETURN
+            ENDIF
+        ENDIF
+        asked + 1 =: asked
         FOR k IN 1:n DO
             IF found = 0 THEN
                 114B + (16 * (k - 1)) =: pos
@@ -596,6 +644,11 @@ $ENDIF
                 ENDIF
             ENDIF
         ENDFOR
+$IF ECHO34 = 1 $THEN
+        % ND-100: what the real VTINIT does with an unknown type is not measured; no question asked.
+        2 =: asked
+$ENDIF
+        ENDDO
         MON43(vtFile)
         IF found = 0 THEN
             1 RETURN
