@@ -844,7 +844,11 @@ return the code in a form that is the same on every target.
    key come back with code 0 and status 10055; the `02` set to 03 or 04 changed nothing; set to 01 it
    changed the codes of the keys this entry reads (octal codes, the same in repeated runs: `ESC [50_`
    204 -> 237 17; `ESC [68_` 237 1 -> 260; `ESC [81_` 237 16 -> 256; `ESC [00_` 232, `ESC [13U` 0 and
-   RETURN 15 unchanged). What the two bytes mean is not known), part 3 (all 367 words of part 3 of type 103 in the E file set to `80 FF`
+   RETURN 15 unchanged). Matched against the part 1 words: as the file is, `ESC [n_` (n = 50, 68, 81) takes
+   place n + 38 (words 88, 106, 119); with the `02` set to 01 it takes place n - 44 (words 6, 24, 37), the
+   first place of the list. So this byte decides where the entry's places start: with 01 the entry gets the
+   first places, with 02 (or 03, 04) 82 places come before it. Which entries fill those 82 places is not
+   measured yet. What the two bytes mean is not known), part 3 (all 367 words of part 3 of type 103 in the E file set to `80 FF`
    at once: the real VTM's SCRKEY keys (`ESC [00_`, `ESC [68_`, `ESC [42_`, `a`, CTRL-A, `ESC [13U`, `z`,
    RETURN) and its SCROUT output (371 bytes, equal to the golden) were unchanged, 2026-12-08; the probe
    sees part 1 and part 4 edits, see above. So none of the routines in these two probes reads part 3;
