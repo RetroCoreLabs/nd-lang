@@ -981,6 +981,21 @@ return the code in a form that is the same on every target.
   relocations applied. Then follow every routine that refers to VTDDB, and write down which word
   of the record each one uses.
 
+## The ND-100 VTM: output and key reading (read in VTMR:BRF and measured, 2026-12-08)
+
+- **Output.** The VTWBUF unit of `VTMR:BRF` refers to `MN162` (OutString, MON 162B) and `MON2` (OutByte);
+  no unit refers to OutputString (504B). Measured on nd100x (SINTRAN K, console): OutputString to device 1
+  ends in ERRETURN -2; OutString with four parameters (device, text, count, status) sends the text. Our
+  ND-100 build now sends with OutString, and SCROUT built with the real VTMR and with our library gives
+  equal raw console bytes: 372 bytes on type 103, 332 on type 6 (BUGS P36).
+- **Table file.** OpenFile access 3 makes every InByte on the file end in ERRETURN 124B on the ND-100;
+  access 1 reads right and SetStartByte moves forward and back (probe on nd100x).
+- **Key reading.** VTINBT refers only to `VTBREAD` (and the break and echo tables). VTBREAD refers to
+  `MON3` (SetEcho), `MON4` (SetBreak), `MON1` (InByte) and `MN310` (In8AndFlag). So the ND-100 VTM sets
+  the echo and break modes with their own calls around the read. The order and the arguments are not read
+  yet. The ND-500 VTM's MON log (2026-12-07) has no SetEcho: it reads with InputString (503B), echo
+  strategy 5.
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.
