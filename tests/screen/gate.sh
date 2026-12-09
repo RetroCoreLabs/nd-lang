@@ -37,7 +37,7 @@ mkdir -p "$work/root/SYSTEM"
 cp "$VTM_TABLE" "$work/root/SYSTEM/DDBTABLES-E.VTM"
 syslibs="-lm"
 case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*) syslibs="-lws2_32" ;;
+    MINGW*|MSYS*|CYGWIN*) syslibs="-lws2_32 -lbcrypt" ;; # bcrypt: ndmonlib's mon_password.c in libplanc
     *) syslibs="-lm -lpthread" ;;
 esac
 if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \

@@ -165,9 +165,10 @@
 #include "tmproot.h"
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in ws2_32,
- * which the program must link too (the same as tests/host/e2e_host.c). */
+ * which the program must link too (the same as tests/host/e2e_host.c). ndmonlib's mon_password.c,
+ * carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
-#define SYSLIB "-lws2_32"
+#define SYSLIB "-lws2_32 -lbcrypt"
 #define EXE_SUFFIX ".exe"
 #else
 #define SYSLIB NULL

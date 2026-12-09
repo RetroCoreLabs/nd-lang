@@ -567,9 +567,10 @@ static const program programs[] = {
     {NULL, 0, 0, NULL, NULL, NULL}};
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
- * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). */
+ * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). ndmonlib's
+ * mon_password.c, carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
-#define SYSLIBS "-lws2_32"
+#define SYSLIBS "-lws2_32 -lbcrypt"
 #else
 #define SYSLIBS ""
 #endif
