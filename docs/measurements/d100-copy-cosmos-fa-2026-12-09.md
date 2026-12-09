@@ -362,3 +362,67 @@ body length.
 - The missing-file refusal was not reached (fault 2 stops the server first).
 - Nothing was fixed here; the faults are for ndmonlib (M90: the access characters, the walk; XSGSY) and
   sintranx (S64).
+
+## Rerun after the open rule change (same day, 11:55 to 12:05)
+
+Who ran it: an agent for the sintranx session, on the same private D100 copy (same folder and ports, started and
+stopped by its process number, driven only over its terminal TCP port from WSL through the gateway address).
+sintranx: `~/repos/sintranx` `7fb1c30` (ndmonlib `ee63222`: read or write is taken from field 3 and the create
+quotes, not from the character after the apostrophe; RetroIO's file server reads that character the same way,
+see ndmonlib BUGS M90). Debug build in a scratch folder, no window, MCP on 20380, the same frame-logging relay,
+FASERV with token 90BB and conversation 42. The copy was fully booted (`START COSMOS BASIC MODULE`) before
+sintranx connected; no XSGSY letter came. Scratch root: `SYSTEM/SXFILE.TXT` 45 bytes (two text lines and an
+empty one), `USERS.JSON` with the `ndfs.*` fields GetUserEntry needs (values chosen for the test, not measured).
+
+| # | Command on the copy | Result on the copy | sintranx |
+|---|---|---|---|
+| R1 | `COPY-FILE "SXRD1:TXT",D19999.(SYSTEM)SXFILE:TXT` | `NO ANSWER FROM REMOTE SYSTEM; FILE-ACCESS CONNECTION ABORTED`; SXRD1:TXT made, 0 pages, 0 bytes | open served; server stopped at the first data message (below) |
+| R2 | `COPY-FILE "SXRD2:TXT",D19999.(SYSTEM)NOSUCH:TXT` | `"(SYSTEM)NOSUCH:TXT"` / `NO SUCH FILE NAME`, back to `@` | refused with 46 |
+| R3 | `COPY-FILE D19999."(SYSTEM)RCLIVE2:TXT",(SYSTEM)FROMND:TXT` | back to `@`, no message | `RCLIVE2.TXT` 92 bytes, SHA-256 `84239240...b0c4f3f9`, the same as FROMND:TXT in 2a: byte-equal |
+| R4 | `LIST-FILES D19999(SYSTEM).`, CR to `OUTPUT FILE:` | no answer before the copy was stopped | the walk ended its conversation by name (M90); the server went on |
+
+The read open (R1) carried `'L'` again, and the token `D77E` (escaped as `7D 5E` on the line):
+
+```
+D100>SX 07 f0 00 43 81 00 d7 7e 92 00 05 92 00 02 f2 00 02 b0 14 "(SYSTEM)SXFILE:TXT'L" f2 00 ff
+SX>D100 07 a2 00 04 02 00 92 2a                                                         short ack 2
+SX>D100 07 f0 00 04 81 00 90 bb 92 00 05 92 00 02 f2 00 02 a2 00 40 f2 00 03 a4 00 00 00 2d f2 00 ff 00
+                                                                   OPEN reply: file 0040, 45 bytes
+```
+
+Then SET-BLOCK-SIZE 0800 (step 3) and SPECIAL 21 (file information, step 4) were answered, the read request
+(step 5) was short-acked, and sintranx logged
+
+```
+COSMOS file server stopped: *FA-SERVER: sending a 1032-byte message from port 2 gave -1001: XMSG: the link to
+system 100 has no room for a message now (window full): waiting for it is not built
+```
+
+The copy's next message for that session port was refused by sintranx with an XEIMA error frame and no
+acknowledgement (relay 41.448, `21 13 00 07 00 64 4e 1f 00 14 ff ed`), and the link stayed up: R2, R3 and R4 ran
+over it after `service_stop` / `service_start` of FASERV over MCP.
+
+R2's open and reply:
+
+```
+D100>SX 07 f0 00 44 81 00 d7 9b 92 00 05 92 00 02 f2 00 02 b0 14 "(SYSTEM)NOSUCH:TXT'C" f2 00 ff
+SX>D100 07 f0 00 06 81 00 90 bb 92 00 05 92 00 02 f2 00 01 a2 00 2e f2 00 ff        error 46
+```
+
+CONNECT-TO, sintranx to the copy (`START-TADADM`, `COS-CONN-TO-E02 D100`, after a restart of sintranx):
+`=== CONNECTION ESTABLISHED ===`, then
+
+```
+[STOP] 200B XMSGFunction: XMSG: the link to system 100 has no room for a messag(e)
+```
+
+The same "window full" stop as R1. The run of 10:34 (ndmonlib `2d5bd01`) did not stop here; where between
+`2d5bd01` and `ee63222` it started is NOT VALIDATED. Because of it, CONNECT-TO the other way and the 2-minute idle
+check of the TADADM poll were not run. A first try of CONNECT-TO stopped earlier, at GetUserEntry (44B), because
+the scratch `USERS.JSON` lacked the `ndfs.*` fields (set-up fault, fixed); the try after that stopped at 321B
+function 7 "after a program that ended neither by ..." (the session left by the first stop; gone after the
+restart).
+
+New fault: **the XMSG link's send window being full stops the sender** (file server data message, MON 200B from
+COS-CONN-TO-E02): "waiting for it is not built". No read from sintranx has completed yet, so the copy-back
+comparison is still not made.
