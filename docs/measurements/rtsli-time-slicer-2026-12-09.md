@@ -66,3 +66,50 @@ Read by an AI session in NDInsight `re/RTSLI/README.md` section 3 (no lane-2 run
   callers are known by address only; which one is the terminal's break-character test is not read.
 
 Still not measured: everything in section 4.
+
+## 6. Two terminals: log-out, a CPU-bound program, input into a busy program (2026-12-09)
+
+Measured by an AI session on lane 2 (same machine and private pack copy as section 1), now with a second terminal:
+nd100x's telnet server on a private port, driven by `tools/image/lane2-term2.py` (`lane2-commands.sh` with
+`LANE2_TELNET_PORT`; command file `tools/image/lane2-commands/RTS2.cmds`). Terminal 1 (console, BAK01) gave
+`SET-AVAILABLE` first: without it the telnet terminal (SINTRAN's terminal 39, BAK02) answered `SYSTEM UNAVAILABLE`.
+Both logged in as SYSTEM: `LIST-RT-PROGRAMS` answers `PROTECTED COMMAND` to an ordinary user. Two programs were
+assembled and linked on lane 2 (`lane2-nd100.sh`, probes `tools/image/nd100-probes/SLCPU.MAC`, `SLBRK.MAC`) and put on
+the pack: PSLCPU jumps to itself forever; PSLBRK reads one character (MON 1B) and then counts X up 65536 times 512
+times, and again. PRIOR is printed in decimal; octal and the class-0 chain element (carve section 2) in brackets.
+
+| Step | BAK01 (terminal 1) | BAK02 (terminal 2) |
+|---|---|---|
+| both logged in, terminal 1 lists | 45 (55B, 1) READY | 45 (55B, 1) IO-WAIT |
+| terminal 2 lists | 45 IO-WAIT | 45 READY |
+| terminal 1 LOGOUT, 2 s later | 45 PASSIVE, P 67416B | 36 (44B, 2) READY |
+| 5 s later | 45 PASSIVE, P 67416B | 36 READY |
+| terminal 1 logs in again | 48 (60B, 0) IO-WAIT | 45 READY |
+| PSLCPU on terminal 2; terminal 1 lists every 3 s | 45, 45, 36, 36, 36 | 36, 24 (30B, 4), 24, 20 (24B, 5), 20 |
+| then 10 s and 10 s later | 45, 36 | 20, 20 |
+| ESCAPE on terminal 2 (USER BREAK AT 0B), at once and 20 s later | 36, 36 | 20 IO-WAIT, 20 IO-WAIT |
+| PSLBRK on terminal 1, waiting for its character | 36 IO-WAIT, P 1B | 45 READY |
+| 24 times `A` typed into PSLBRK; terminal 2 lists every 2 s | 32 (40B, 3), 24, 24, 20, 20, all READY | 36, 36, 36, 36, 45 |
+| RETURN typed while PSLBRK still runs (on the `A`s); every 2 s | 20, 16 (20B, 6), 20 | 45, 36, 36 |
+| ESCAPE on terminal 1 (USER BREAK AT 5B) | 20 IO-WAIT | 36 |
+
+What this shows, against the carve (NDInsight `re/RTSLI/README.md`):
+
+- **Log-out leaves the priority as it was.** BAK01 stayed 55B, PASSIVE, for at least 7 s after LOGOUT; it was not set
+  back to the generated 100B (64). The next log-in gave 60B (element 0, escape priority), as log-in setting status
+  bits 2 and 3 would ([S] OVFILL). Whether log-out takes the program out of the slicer's list is not seen: a PASSIVE
+  program is skipped by the slicer either way (step 1 of the carve's section 4).
+- **A CPU-bound program walks class 0's chain down to element 5 and stays there:** 44B, 30B, 30B, 24B, then 24B
+  for at least 20 s more. 40B (element 3) and 20B (element 6, 4 units) fell between samples. The other terminal's
+  BAK01, running only LIST-RT-PROGRAMS, stayed between 55B and 44B.
+- **A program that waits keeps its priority.** After ESCAPE, BAK02 waited at the @ (IO-WAIT) at 24B for 20 s; BAK01
+  after its ESCAPE likewise at 24B. Neither escape nor the wait brought it back up while it waited.
+- **`A` into a program's input gave no break priority:** PSLBRK, reading one `A` per burst, walked 40B, 30B, 24B.
+- **RETURN typed into the input of a program that was busy (not waiting for input) gave no break priority either,**
+  although its priority (24B) was under the break limit 40B: it went on 24B, 20B, 24B. In section 2 a RETURN typed at
+  the @ prompt (BAK01 waiting for input) did give 55B. The carve's break test (NDInsight README section 3, 055244B) sets
+  the bit only when BRECHOFL bit 1 is set by the break-strategy test, which was not read; why the busy program's
+  RETURN did not count is therefore not known.
+
+Not measured: whether the slicer list entry is removed at log-out (no byte or output shows it), a RETURN into a program
+that is waiting for its input, an idle machine over a long time.

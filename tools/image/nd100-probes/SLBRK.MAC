@@ -1,0 +1,14 @@
+% SLBRK - for the time-slicer measurement: read one character from the terminal (MON 1B
+% InByte, T=1), then use the CPU for a while (X counted up 65536 times, 1000B times), then read
+% again, forever (ESCAPE ends it). nd-lang docs/measurements/rtsli-time-slicer-2026-12-09.md.
+START,  LDT     (1
+        MON     1
+        LDA     (177000
+OUTR,   LDX     (0
+INNR,   AAX     1
+        JXZ     NEXT
+        JMP     INNR
+NEXT,   AAA     1
+        JAZ     START
+        JMP     OUTR
+)FILL

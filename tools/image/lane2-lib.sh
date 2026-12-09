@@ -83,3 +83,51 @@ lane2_boot_login() {
     ses wait "$OUT" "@" 30 "OK" || { keep; ses stop "$OUT" >> "$T"; die "no log in as $U"; }
     keep
 }
+
+# ---- a second terminal (lane2-term2.py) --------------------------------------------------------
+# lane2_term2_ini DIR PORT: let the machine in DIR offer terminals to telnet clients on 127.0.0.1:PORT,
+# as ND5000.ini does (terminals 5-11 present, 8-11 offered to telnet). Use a private port: never
+# one another machine or program uses.
+lane2_term2_ini() {
+    printf '\n[terminals]\nenabled = 5, 6, 7, 8, 9, 10, 11\n\n[runtime]\ntelnet = %s\n' "$2" >> "$1/machine.ini"
+}
+# lane2_term2_start DIR PORT: connect the second terminal; its PID goes to DIR/term2.pid.
+lane2_term2_start() {
+    rm -f "$1/term2.fifo"; mkfifo "$1/term2.fifo" || return 1
+    : > "$1/term2.log"; echo 0 > "$1/term2.mark"
+    setsid nohup python3 "$HERE/lane2-term2.py" "$2" "$1" < /dev/null > "$1/term2.err" 2>&1 &
+    echo $! > "$1/term2.pid"
+}
+# lane2_term2_stop DIR: stop the PID lane2_term2_start recorded, nothing else.
+lane2_term2_stop() {
+    [ -f "$1/term2.pid" ] || return 0
+    kill "$(cat "$1/term2.pid")" 2>/dev/null
+    rm -f "$1/term2.pid" "$1/term2.fifo"
+}
+t2clean() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r'; }
+t2mark() { stat -c %s "$OUT/term2.log" > "$OUT/term2.mark"; }
+t2show() { tail -c +$(( $(cat "$OUT/term2.mark") + 1 )) "$OUT/term2.log" | t2clean; }
+# t2keys FORMAT: type on terminal 2 what printf makes of FORMAT; t2send TEXT: TEXT and RETURN
+t2keys() { t2mark; printf "$1" > "$OUT/term2.fifo"; }
+t2send() { t2mark; printf '%s\r' "$1" > "$OUT/term2.fifo"; }
+# t2expect REGEX SECONDS: 0 when REGEX is seen on terminal 2 since the last typing
+t2expect() {
+    local deadline=$(( SECONDS + $2 ))
+    while :; do
+        t2show | grep -a -q -E -- "$1" && return 0
+        [ $SECONDS -ge $deadline ] && return 1
+        sleep 0.1
+    done
+}
+# t2quiet SECONDS MAX: wait until terminal 2 prints nothing for SECONDS (at most MAX)
+t2quiet() {
+    local last=-1 sz stop=$(( SECONDS + $1 )) max=$(( SECONDS + $2 ))
+    while :; do
+        sz=$(stat -c %s "$OUT/term2.log")
+        if [ "$sz" != "$last" ]; then last=$sz; stop=$(( SECONDS + $1 )); fi
+        [ $SECONDS -ge $stop ] && return 0
+        [ $SECONDS -ge $max ] && return 1
+        sleep 0.2
+    done
+}
+t2keep() { { printf '[terminal 2]\n'; t2show; printf '\n'; } >> "$T"; }

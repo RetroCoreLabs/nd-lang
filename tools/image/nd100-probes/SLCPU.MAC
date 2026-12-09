@@ -1,0 +1,4 @@
+% SLCPU - a CPU-bound program for the time-slicer measurement: a jump to itself, forever (ESCAPE
+% ends it). nd-lang docs/measurements/rtsli-time-slicer-2026-12-09.md.
+START,  JMP     START
+)FILL
