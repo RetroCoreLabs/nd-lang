@@ -349,6 +349,73 @@ the pack's segment table). The first word of disc pages 3082 and 7471 was change
 before the SSY boot; MONSYSUB case 2 still read 044602B in page 2. So those two disc runs are not where the words
 come from. Where they do come from is still not measured (another copy, or memory filled at the boot, are guesses).
 
+## 9. The four programs with their install (SIX3-SIX6), and MON 50B with a user that is not there (MONUN)
+
+Why: section 8 left BG-UI0-EN-C04, WP-PRINT-N09, NOTIS-ID-B06N and DRAW0-B04 uncompared, because the lane-2 pack
+did not hold their install.
+
+Where: lane 2, run by Claude, private pack copies (no telnet port), as SYSTEM. sintranx 9b8020f, headless, MCP port
+5915, a fresh copy of the test root for each program, `--mon-log`.
+
+### The install
+
+`SIX3.cmds` to `SIX6.cmds` type the install lines of the sintranx test root's own install log (apply-2026-12-09b.log,
+lines 92-112 and 118-119): DUMP-PROGRAM-REENTRANT WP-PRINT, NOTIS-WP, NOTIS-TF, NOTIS-BG, BG-PROD-EN-C, BG-RAST-C,
+NOTIS-DRAW-B and NOTIS-ID, and the LOAD-REENTRANT-SEGMENT lines between them, then `SET-TERMINAL-TYPE 1 103` and one
+program (SIX3 BG-UI0-EN-C04, SIX4 WP-PRINT-N09, SIX5 NOTIS-ID-B06N, SIX6 DRAW0-B04). Every install line answered
+nothing; LIST-REENTRANT then showed the eight subsystems. One program a boot: BG-UI0-EN-C04 disables ESCAPE (71B in
+the MON log) and does not stop, so programs typed after it in the same run go to it.
+
+### The screens
+
+| Typed | Lane 2, installed, type 103 | sintranx before (ndmonlib checkout at 91c9ccc + uncommitted work) | sintranx after ndmonlib e8c23c8 |
+|---|---|---|---|
+| `BG-UI0-EN-C04` | `No such user name in main directory`, `Cannot find the BG-PRINTERS file on your user or on user SYSTEM`, then the menu line drawn again and again | the menu line drawn again and again, no message | `No such user name in main directory` in the output, then the menu line again and again; the BG-PRINTERS line not seen |
+| `WP-PRINT-N09` | `SPRINT not started.`, back at @ | stop: 200B XROUT XSCRS without parameter 2 and parameter 3 = 1 | the same stop |
+| `NOTIS-ID-B06N` | the information page (`*** Information om NOTIS-ID, revision B03/B04 ***`) | `UE-ERMSG-SW-C:ERR filen saknas ...`, then the information page | the same as before |
+| `DRAW0-B04` | `NO SUCH USER NAME IN MAIN DIRECTORY` | nothing printed | `NO SUCH USER NAME IN MAIN DIRECTORY` |
+
+The endless redraw of BG-UI0-EN-C04 is what lane 2 does too, with this console: before it, both read 66B
+InBufferSpace and wait (104B) twenty times after an OutString (MON log calls 26-86 in sintranx) and get no answer. It is
+not waiting for input that sintranx fails to give.
+
+### MON 50B with a user that is not there (MONUN)
+
+BG-UI0-EN-C04 opens `(NOTIS)BG-148-EN-C` type `NDPF` (sintranx MON log call 91: T 3, D 4); neither the lane-2 pack
+nor the test root has a user NOTIS. Probe `nd100-probes/MONUN.MAC`, run with `lane2-nd100.sh` (MAC 0 diagnostics),
+prints the case, N (P+1) or S (skip), then A D T X after the call:
+
+| Case | Name, type, access code | Lane 2 |
+|---|---|---|
+| 1 | `(NOTIS)BG-148-EN-C` `NDPF`, 3 | `N 000047 000047 000003 000126` |
+| 2 | `(NOSUCH)X` `DATA`, 3 | `N 000047 000047 000003 000141` |
+| 3 | `(SYSTEM)NOSUCHFILE` `DATA`, 3 | `N 000056 000056 000003 000147` |
+| 4 | `(NOSUCH)X` `DATA`, 0 | `N 000047 000047 000000 000141` |
+| 5 | `(NOSUCH)X` `DATA`, 1 | `N 000047 000047 000001 000141` |
+| 6 | `(NOSUCH)X` `DATA`, 2 | `N 000047 000047 000002 000141` |
+
+A user that is not there gives 047B NO SUCH USER NAME IN MAIN DIRECTORY with access codes 0 to 3; a user that is there
+and a file that is not gives 056B. ndmonlib gave 056B for all. Built in ndmonlib e8c23c8 (test file_table
+unknown_user_is_047: 5 checks failed before, 0 after; ctest 46 of 46 on the committed tree; CI Tests green). A name
+in quotes and a scratch name with such a user were not measured and keep the old path.
+
+### ERRETURN=000057B
+
+`NO ROUTINEERROR HANDLER, ERRETURN=000057B` (section 8, programs run before their install) is the PLANC run-time
+library's text for an ERRETURN no handler takes. 57B read as a SINTRAN file-system error number is AMBIGUOUS FILE
+NAME (ndmonlib mon_error_text.c, measured with MONPB). That the ERRETURN value is the SINTRAN error number is taken
+from one other case only (real-compiler-faults.md 6.2: CLOSE of a file not open gave code 90 = 132B, NO FILE OPEN
+WITH THIS NUMBER); it was not read in the library's code. With the install the message does not come.
+
+### Still open
+
+- WP-PRINT-N09: the letter of the XSCRS it stops on (MON log call 54, 16 bytes) is `S P 0 014B`, parameter -1
+  `client`, parameter 2 of 2 bytes = 0, no parameter 3. Lane 2 prints `SPRINT not started.`; whether the XSCRS
+  answer or an earlier call leads there was not measured. Not built.
+- BG-UI0-EN-C04: `Cannot find the BG-PRINTERS file ...` is printed on lane 2, not in sintranx; not looked into.
+- NOTIS-ID-B06N: sintranx prints `UE-ERMSG-SW-C:ERR filen saknas ...` first, lane 2 does not (neither has that file);
+  not looked into.
+
 ## Used by
 
 ndmonlib `mon_command.c` (reentrant_lookup, mon_command_program), `mon_segments.c` (the buffer at a start), tests
@@ -362,3 +429,4 @@ Section 7: ndmonlib `mon_323B_SegmentOverlay.c` (swap_never_written, undo, the s
 `test_command_line` (subsystem_swap_unwritten), BUGS M45 and M99; probes `nd100-probes/MONSV.MAC`, `MONSW.MAC`,
 `MONSX.MAC`, command file `SSV.cmds`.
 Section 8: ndmonlib `mon_323B_SegmentOverlay.c` (overlay, own_copy_of; mon_nd100_protect_violation), test `test_command_line` (subsystem_swap_unwritten, the MONSY cases); probe `nd100-probes/MONSY.MAC`, command files `SIX1.cmds`, `SIX2.cmds`, `SSY.cmds`.
+Section 9: ndmonlib `mon_file_table.c` (file_open, MON_OPEN_NO_SUCH_USER), `mon_50B_OpenFile.c`, test `test_file_table` (unknown_user_is_047); probe `nd100-probes/MONUN.MAC`, command files `SIX3.cmds` to `SIX6.cmds`.

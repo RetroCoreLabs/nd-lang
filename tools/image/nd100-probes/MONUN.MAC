@@ -1,0 +1,155 @@
+% MONUN - ND-100 probe: MON 50B OpenFile of a name whose user is not on the pack, as BG-UI0-EN-C04
+% opens (NOTIS)BG-148-EN-C' with type NDPF' (sintranx MON log: T 3, D 4; A the type, X the name).
+% Case 1: (NOTIS)BG-148-EN-C' NDPF'; case 2: (NOSUCH)X' DATA'; case 3: (SYSTEM)NOSUCHFILE' DATA'
+% (a user that is there, a file that is not), all with access code 3; cases 4, 5 and 6: (NOSUCH)X'
+% DATA' with access codes 0, 1 and 2. Each case: CR LF, the case digit, ":", " N" (P+1) or
+% " S" (skip), then A D T X after the call (octal).
+% docs/measurements/reentrant-subsystem-start-2026-12-09.md section 9
+START,  SAA     1
+        STA     CI
+LOOP,   LDA     CI
+        SUB     K4
+        JAZ     DONE
+        JPL I   KNL
+        LDA     CI
+        AAA     60
+        JPL I   KOUT
+        SAA     72
+        JPL I   KOUT
+        LDA     CI
+        AAA     -1
+        COPY    SA DX
+        LDA     (TNAM
+        RADD    SX DA
+        STA     PT
+        LDA I   PT
+        STA     PN
+        LDA     (TTYP
+        RADD    SX DA
+        STA     PT
+        LDA I   PT
+        STA     PY
+        LDA     (TACC
+        RADD    SX DA
+        STA     PT
+        LDA I   PT
+        STA     PC
+        SAA     4
+        COPY    SA DD
+        LDT     PC
+        LDX     PN
+        LDA     PY
+        MON     50
+        JMP     NRM
+        STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        MIN     CI
+        JMP     LOOP
+DONE,   JPL I   KNL
+        MON     0
+K4,     7
+TNAM,   N1
+        N2
+        N3
+        N2
+        N2
+        N2
+TACC,   3
+        3
+        3
+        0
+        1
+        2
+TTYP,   Y1
+        Y2
+        Y2
+        Y2
+        Y2
+        Y2
+N1,     '(NOTIS)BG-148-EN-C'''
+N2,     '(NOSUCH)X'''
+N3,     '(SYSTEM)NOSUCHFILE'''
+Y1,     'NDPF'''
+Y2,     'DATA'''
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+PT,     0
+PN,     0
+PY,     0
+PC,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
