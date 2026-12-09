@@ -6165,6 +6165,36 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
+## P41 - Screen library for .snx: the PLANC-SCREEN-H routines and three VTM routines they call do not exist (OPEN, 2026-12-09)
+
+ndchat's CHAT, CHATUI and KEYPROB do not link as .snx modules. Since 2026-12-09 `tools/snx/build-snx.sh`
+adds `runtime/screen-planc/VTLIB.PLNC` (with `runtime/screen-planc/snx/*.DEFS`, the ND-500 values) when a
+program calls one of its routines, so every VTM name the three programs call is defined. What wasm-ld still
+refuses by name (measured, the three builds of 2026-12-09):
+
+- KEYPROB: `BLANKSCREEN` `BYTDIS` `RESETSCREEN`
+- CHATUI: those and `FRAME` `FULLBAR` `INTDIS`
+- CHAT (with CHATARR, CHATLIB): `BYTDIS` `FRAME` `FULLBAR` `INTDIS`
+
+These are PLANC-SCREEN-H (`SCREEN:SYMB`; the ND-500 code is `INTERF.NRF`, the ND-100 code `INTRF1B:BRF`).
+`runtime/ndlibscreen/screen_planc.c` has them in C for a VT100 only, written from console bytes, not from
+the library's code and not from the terminal tables, so it is not used for .snx.
+
+Read in the real code (KEYPROB's ND-500 objects linked by ndlink with `INTERF.NRF`, `COBOL-85-LIB.NRF`,
+`MON-CALL-LIB-A00.NRF`, `PLANC-LIB.NRF`, disassembled with nd500-dis; docs/screen-library-analysis.md,
+"PLANC-SCREEN-H on the ND-500: what the code calls"): `BLANKSCREEN` and `RESETSCREEN` first call an inner
+routine (`#GETTERMINA`) that, on its first call only, calls `VTINIT`, `VTINFO`, `VTDBUF` and `MON71`
+(DisableEscape). `RESETSCREEN` then calls `VTEXIT`. `VTINFO`, `VTDBUF` and `VTEXIT` are not in VTLIB, so
+not even these two short routines can be copied yet. `BYTDIS` (about 1000B bytes, with the inner routines
+`#GETDISATTR` `#FANCY` `#WTEXT` `#MERK` `#XCHAR` `#BELL`), `FRAME`, `FULLBAR` and `INTDIS` are not read
+yet.
+
+To close: read `VTINFO`, `VTDBUF`, `VTEXIT` in COBOL-85-LIB and add them to VTLIB; then write the
+PLANC-SCREEN-H routines in PLANC from INTERF's code; then run KEYPROB and CHAT in sintranx and compare the
+MON log's output bytes with the same programs built for the ND-500 with the real INTERF. ndchat's
+`src/include/snx/VTKEY.DEFS` says `KEYTOP=0`; VTLIB for .snx gives the key in the top byte (`KEYTOP=1`,
+as the ND-500), so that file has to change to 1 when the chat runs as .snx.
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real
@@ -6381,8 +6411,11 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - the cursor move for an answer other than 0 and 1 (read two ways in the code: F AND 7 and line F AND
   70B, or F AND 3 with sign bit 2 and line from bits 4-3 with sign bit 5 - which applies to which bit-6
   value is not settled), and any line move: status 8 when such a byte made output;
-- a write that reaches the last column of the last line (the code takes one column off there, module
-  bytes 10Dh-139h, not measured): status 8;
+- the last line of a viewport other than the whole screen: E of the edge tests (see the eighth round
+  below) needs the viewport's first line and column cells (8001B4Ch, 8001B50h), and what VTDSCR puts
+  there is not read: a byte that would reach the last column of such a viewport's last line, status 8;
+- the edge test "column sent so far above the width less E" (1010h) after a flush in the middle of a
+  call: the real VTWRIT makes the answer-change flush before that test, ours after; not measured;
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
   21Ah - the real VTM sent nothing, ours refuses; what lies past the record in the real VTM's memory is
   not known. Also `07 00` (entry 300h, gate table e07): nothing sent for the byte, the rest of the call
@@ -6390,26 +6423,45 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
-- what the byte after 220B leaves for routines other than VTPCUR: the real VTM keeps the sequence in its
-  common buffer (length cell not cleared) and VTPCUR sends it again; whether VTCLLINE at column 1, VTCREC
-  or the others send it first is not read. Ours: only VTPCUR does. Step 13 with an answer above 0
-  (MON 104B Hold, VTWRIT 80019F3h-8001A0Ch in probe SCRATR) and a place step 14 did not write: status 8;
-- the status the real VTWRIT returns at the right edge (the MON log does not show it; ours is 6). The
-  edge routine (80013F6h in probe SCRATR) has returns of 1010h (8001509h, 80015BAh), 101Eh and 101Fh;
-  which one the right edge gives is not read;
-- mode 1 (the low byte of the mode is compared with 1 at 80014E6h; mode 1 goes through the table at
-  data 8001254h to 80014F4h: VTOPSTRING of the text as it is, then the return). Measured on types
-  103 and 6: 'A' 7 'B' 177B 'C' 235B 'D' sent as it is, status 0, and the VTCEOL after it sent
-  nothing. The cursor cells are set to FFh there (8001514h) when the cell VTINIT sets from
-  GetDeviceType (8001E20h) is 3 or less; that value and what VTCEOL does with the cursor FFh are not
-  read: mode 1 is refused with status 5. A mode outside 0-255 (high byte not read): status 5.
+- the 220B sequence left in the buffer: VTPCUR sends it first (measured), and VTCEOL at column 1 and
+  VTCREC send it through their VTPCUR calls (measured, eighth round); the other routines (VTCBOL,
+  VTCLIN, VTCSCR, VTWRIT itself) are not measured. Step 13 with an answer above 0 (MON 104B Hold,
+  VTWRIT 80019F3h-8001A0Ch in probe SCRATR) and a place step 14 did not write: status 8;
+- after mode 1 (cursor cells FFh): VTCEOL and VTWRIT are copied (eighth round); what VTCBOL, VTCLIN
+  and the other routines do with the FFh cursor is not read, ours keeps row and column 255 there;
+- VTWRIT's flag (fifth argument) other than 1: 2 and 4 go on to another line (not read in full), 0 and above 4 give 1029h
+  (edge routine 800118Dh in probe SCREDG, table at data 80011E8h); not measured, status 5. A mode
+  outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
 
-  Read further 2026-12-09 (probe SCRATR): mode 1 sends with VTOPSTRING (8001816h) and sets the cursor
-  cells 8001B60h and 8001B5Ch to FFh when the device-type cell 8001E10h is 3 or less (8001824h); that
-  cell is 7 for a device other than VTINIT's. VTCEOL (8000368h) hands the cursor cells to VTCLLINE
-  (800037Dh-800038Dh); what VTCLLINE does with FFh is not read. How VTINIT sets
-  8001E10h (8000A92h-8000B96h, from GetDeviceType) is not read, and ndmonlib's GetDeviceType answer is
-  not the real SINTRAN's: still refused, status 5.
+Fixed 2026-12-09 (eighth round), the edge status, the last line, mode 1. Read in module VTWRIT
+(COBOL-85-LIB:NRF, new probe `tests/screen/SCREDG.PLNC` linked by `ndlink -v`, `nd500-dis`; module
+at 800118Dh in that probe, 16Eh below its place in SCRATR's link today) and measured with SCREDG on
+the real ND-500 VTM in sintranx, types 103 and 6, goldens SCREDG.103.out and SCREDG.6.out cut by
+golden-from-log.py:
+
+- the right edge returns 1011h (10021B): the edge routine (8001288h) flushes the bytes before the byte
+  (100Fh, then again) and calls 800118Dh, which for flag 1 (frame byte b.71, VTWRIT's fifth argument,
+  table at data 80011E8h) stores 1011h (80011ACh). Measured: four 'A' at column 78 sent three, 10021B;
+  four 235B on type 103 three, 10021B. Ours gave 6;
+- the last line: E = 1 when the cursor's line plus the viewport's first line is the screen's last line
+  (record byte 0Ch) and the viewport's width plus its first column the screen's width (record byte
+  0Dh), 80012AEh-80012C6h; the limit is then width + 1 - E. Measured on the whole screen: four 'A' at
+  column 78 of line 25 (type 103) and line 24 (type 6) sent two, 10021B. Ours refused with 8;
+- mode 1: VTOPSTRING of the text as it is (80016A8h), then the cursor cells 8001B60h and 8001B5Ch set
+  to FFh when the device-type cell 8001E10h is 3 or less (80016B6h-80016C4h). That cell starts as 1 in
+  the DOM's data and VTINIT skips the device-type call for device 1 (800092Eh), so for device 1 the
+  cells are always FFh: ndmonlib's device-type answer plays no part. After it VTCEOL sends nothing and
+  returns 0 (VTCLLINE 800022Eh returns 0 when column + origin - 1 is not below width + origin,
+  8000253h-8000259h), and VTWRIT returns 1010h (10020B) at the first byte that makes output with no
+  flush, so nothing is sent: the column cell is above the width less E (800138Ch-80013A3h, before the
+  FFh tests of 101Eh and 101Fh). Measured: 'A' 'B' in mode 1 sent `AB`, 0; VTCEOL nothing, 0; 'C' 'D'
+  in mode 4 nothing, 10020B; VTPCUR moved as usual. Ours refused mode 1 with 5;
+- VTCEOL at column 1 after `220B B` written at column 1 sends its clear, then the
+  sequence again with its move (`ESC [2K`, `ESC [2;7m`, `ESC [4;1H`); VTCREC after 'A' 220B 'B' sends
+  the sequence before its first move. Ours already did both (VTPCUR sends the sequence first).
+
+VTWRIT and VTCEOL copy the first three. SCREDG fails with the code before this round on both types
+(type 103 at byte 77, type 6 at byte 39).
 
 Fixed 2026-12-09 (seventh round), the byte after 220B and the flush rule. Read in module VTWRIT
 (COBOL-85-LIB:NRF, new probe `tests/screen/SCRATR.PLNC` linked by `ndlink -v`, `nd500-dis`; code

@@ -1321,6 +1321,45 @@ Probe SCRATR on the real VTM, the same on types 103 and 6 (each its own write, t
 The cursor moved by 'A' and 'C' only. VTWRIT in VTLIB.PLNC copies both (attrSeq, and VTPCUR's resend);
 what else is open is in BUGS P37.
 
+**VTWRIT at the edge, on the last line and in mode 1, read and measured 2026-12-09.** Code addresses in
+probe `tests/screen/SCREDG.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTWRIT module at
+800118Dh, VTCEOL at 80001FAh, VTCLLINE at 800022Eh, VTPCUR at 8001BD9h, VTOPSTRING at 800277Fh),
+disassembled with nd500-dis; data read from the DOM's data area (file offset 602000h in that DOM):
+
+- VTWRIT's arguments in its frame: b.14 device, b.18 mode, b.1C the text (12 bytes), b.28 the count,
+  b.2C the flag; the flag's low byte is copied to b.71 (800165Bh-800165Dh);
+- the edge routine (8001288h, module byte FBh), for a byte that made output: E (frame b.44) is 1 when
+  line + 8001B4Ch = 8001D7Ch and width 8001B48h + 8001B50h = 8001D80h (80012AEh-80012C6h); VTINIT sets
+  8001D7Ch and 8001D80h from record bytes 0Ch and 0Dh (8000D8Eh, 8000DA1h) and copies them to the
+  viewport cells 8001B44h, 8001B48h (8000E94h-8000EB5h). Then (by the flag, table at data 8001200h:
+  every flag but 3 goes on at 800138Ch; 3 goes elsewhere, not read) a column cell 8001B60h above width - E returns 1010h at once
+  (800138Ch-80013A3h); a column cell FFh returns 101Eh, a line cell FFh 101Fh (80013B4h, 8001419h);
+  a column past width + 1 - E returns 100Fh while nothing is flushed (80013E7h), else calls 800118Dh;
+- 800118Dh by the flag (table at data 80011E8h): 0 and above 4 give 1029h, 1 gives 1011h (80011ACh),
+  2 and 4 go on to another line (80011B4h-8001233h, not read in full; 2 gives 1010h on the last
+  line), 3 sets no status;
+- VTWRIT on a status from the edge routine other than 100Fh returns it with no flush (8001A5Bh,
+  8001AAAh-8001AAEh); on 100Fh it flushes (80015F3h) and calls the routine again;
+- mode 1 (80016A8h-80016C4h): VTOPSTRING of the text, then the cursor cells 8001B60h and 8001B5Ch set
+  to FFh when 8001E10h is 3 or less. 8001E10h starts as 1 in the data; VTINIT sets it to 7 for a device
+  40h-7Fh (8000924h), skips it for device 1 (800092Eh), and else takes it from MN263 (8000968h-8000978h);
+- VTCEOL calls VTCLLINE(column cell, width) (800020Dh-800021Fh); VTCLLINE returns 0 when column +
+  origin - 1 is not below width + origin (8000253h-8000259h).
+
+Probe SCREDG on the real VTM (`ESC [r;cH` written as r;c):
+
+| case | type 103 | type 6 |
+|---|---|---|
+| 1;78, `A A A A` | `AAA`, 10021B | `AAA`, 10021B |
+| 2;78, four 235B | three `FF FF 80`, 10021B | four `0E 10 80`, 0 |
+| 3;10, `A B` mode 1, VTCEOL, `C D` mode 4, VTPCUR 3;20 | `AB`, 0; nothing, 0; nothing, 10020B; the move, 0 | the same |
+| 4;1, `220B B`, VTCEOL | `ESC [2;7m`, 0; `ESC [2K`, `ESC [2;7m`, `ESC [4;1H`, 0 | the same |
+| 5;10, `A 220B B`, VTCREC 5;30-5;32 | `A`, `ESC [2;7m`, 0; `ESC [2;7m`, moves and spaces, 0 | the same |
+| 24;78, `A A A A` | `AAA`, 10021B | `AA`, 10021B (last line) |
+| 25;78, `A A A A` | `AA`, 10021B (last line) | VTPCUR refused, nothing sent; the four `A` at the cursor, 0 |
+
+VTWRIT and VTCEOL in VTLIB.PLNC copy this; the gate compares SCREDG (BUGS P37).
+
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
 VTWRIT in `runtime/screen-planc/VTLIB.PLNC` now follows the code above for every byte whose word has a
@@ -1543,6 +1582,29 @@ ND-500 library gives the key in the top byte. Run as `:SNX` programs in sintranx
 output and SCRKEY's output and input, cut from the MON log by `tests/screen/golden-from-log.py`, equal the
 real ND-500 VTM's goldens byte for byte. The repository's own stand-in host serves only monitor calls 0B
 and 2B (BUGS W1), so this is not in a gate.
+
+Since 2026-12-09 `tools/snx/build-snx.sh` adds VTLIB by itself when a program calls one of its routines,
+built with `runtime/screen-planc/snx/*.DEFS` (the ND-500 values). The PLANC-SCREEN-H routines are still
+missing for .snx (BUGS P41).
+
+## PLANC-SCREEN-H on the ND-500: what the code calls (read 2026-12-09)
+
+How it was read: ndchat's KEYPROB, compiled by our planc for the ND-500 and assembled with nd500-as, linked
+by ndlink with the real `INTERF.NRF`, `COBOL-85-LIB.NRF`, `MON-CALL-LIB-A00.NRF` and `PLANC-LIB.NRF`
+(`ndlink -v` names the module loaded at each address), then disassembled with `nd500-dis -o`. Addresses
+are octal program addresses in that domain and stand only for that link. Arguments are put in the
+callee's frame from word 24B (the ND-500 PLANC call form).
+
+| address | name | what it does, in order |
+|---|---|---|
+| 5525B | `#GETTERMINA` | if its cell at data 14144B is not 0, returns at once. Else sets that cell to 1 and the words of its record at data 13150B (word 0 := 1, words 2 and 3 := 56B, word 6 := 0, word at 674B := 0), the cells 14064B := 0, 14054B := 1, 14060B := 1; calls `VTINIT(0)`; `VTINFO(address of a local, 0, 16B, 17B)`; copies three words from the local to data 14154B and two to 14150B, and 14B bytes from data 13134B into the callee's frame; calls `VTDBUF` with word 40B := 1; calls `MON71` (DisableEscape) with word 0 of its record (1). Each call returns at once on an error. |
+| 1407B | `BLANKSCREEN` | `#GETTERMINA`; `VTCREC(1, 1, 77B, 77B)`; `VTWBUF`; cells 14054B := 1 and 14060B := 1. An error from VTCREC or VTWBUF goes to its error return. |
+| 1330B | `RESETSCREEN` | `#GETTERMINA`; `VTEXIT`; cell 14144B := 0, so the next routine runs `#GETTERMINA`'s first-call part again. |
+| 1530B | `BYTDIS` | about 1000B bytes; calls `#GETDISATTR`, `#FANCY`, `#WTEXT`, `#MERK`, `#XCHAR`, `#BELL`. Not read yet. |
+
+VTCREC in COBOL-85-LIB (5765B) loads W1 with 14B and calls VTCLAREA with its four arguments. `VTINFO`,
+`VTDBUF` and `VTEXIT` are not in VTLIB; their code in COBOL-85-LIB is not read yet (BUGS P41). Not read
+yet either: what each data cell above means, and the error return's form.
 
 ## Where things are
 

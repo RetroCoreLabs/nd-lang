@@ -1,0 +1,112 @@
+% SCREDG - screen library gate: what VTWRIT returns at the right edge, VTWRIT's mode 1, and what the
+% routines after a 220B sequence send. Each status is written as octal digits (VTWRIT mode 4, one call
+% per digit) at column 40, 50 or 60 of the case's row. The cases:
+%   1  VTPCUR(1, 78), 'A' 'A' 'A' 'A' in one call (mode 4): the status at the edge
+%   2  VTPCUR(2, 78), four 235B in one call (mode 4)
+%   3  VTPCUR(3, 10), 'A' 'B' in mode 1; then VTCEOL; then 'C' 'D' in mode 4; then VTPCUR(3, 20):
+%      the four statuses at columns 40, 50, 60 and 70
+%   4  VTPCUR(4, 1), 220B 'B' (mode 4, the cursor stays in column 1); then VTCEOL
+%   5  VTPCUR(5, 10), 'A' 220B 'B' (mode 4); then VTCREC(5, 30, 5, 32)
+%   6  VTPCUR(24, 78), 'A' 'A' 'A' 'A' (mode 4): the last line of type 6
+%   7  VTPCUR(25, 78), 'A' 'A' 'A' 'A' (mode 4): the last line of type 103
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scredg
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % fill(x, n) - n bytes x into t.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : fill(x, n)
+        INTEGER : i
+        FOR i IN 0:n - 1 DO
+            x =: t(i)
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % edge(k, x) - VTPCUR(k, 78), four bytes x in one call (mode 4), the status at column 40.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : edge(k, x)
+        INTEGER : st, s, c
+        VTPCUR(k, 78) =: s
+        fill(x, 4) =: s
+        4 =: c
+        VTWRIT(1, 4, t, c, 1) =: st
+        status(k, 40, st) =: s
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrEdg
+        INTEGER : st, s1, s2, s3, s, c
+        INISTACK stack
+        VTINIT =: st
+        edge(1, 101B) =: s
+        edge(2, 235B) =: s
+        % case 3: mode 1
+        VTPCUR(3, 10) =: s
+        101B =: t(0)
+        102B =: t(1)
+        2 =: c
+        VTWRIT(1, 1, t, c, 1) =: st
+        VTCEOL =: s1
+        103B =: t(0)
+        104B =: t(1)
+        2 =: c
+        VTWRIT(1, 4, t, c, 1) =: s3
+        VTPCUR(3, 20) =: s2
+        status(3, 40, st) =: s
+        status(3, 50, s1) =: s
+        status(3, 60, s3) =: s
+        status(3, 70, s2) =: s
+        % case 4: 220B 'B' in column 1, then VTCEOL
+        VTPCUR(4, 1) =: s
+        220B =: t(0)
+        102B =: t(1)
+        2 =: c
+        VTWRIT(1, 4, t, c, 1) =: st
+        VTCEOL =: s1
+        status(4, 40, st) =: s
+        status(4, 50, s1) =: s
+        % case 5: 'A' 220B 'B', then VTCREC
+        VTPCUR(5, 10) =: s
+        101B =: t(0)
+        220B =: t(1)
+        102B =: t(2)
+        3 =: c
+        VTWRIT(1, 4, t, c, 1) =: st
+        VTCREC(5, 30, 5, 32) =: s1
+        status(5, 40, st) =: s
+        status(5, 50, s1) =: s
+        edge(24, 101B) =: s
+        edge(25, 101B) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

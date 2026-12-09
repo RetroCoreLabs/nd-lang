@@ -7,7 +7,9 @@
 # (every byte 0-377B written with VTWRIT), SCRMUL (several bytes in one VTWRIT call), SCRGRP (the
 # output character group chosen with 221B), SCRLGO (the legal output range, status printed) and
 # SCRMOD (VTWRIT's mode argument and the byte 36B of modes 3 and 5, cursor and status printed) and
-# SCRATR (the byte after 220B: an attribute sequence, sent again by the next VTPCUR) on
+# SCRATR (the byte after 220B: an attribute sequence, sent again by the next VTPCUR) and SCREDG (the
+# status VTWRIT returns at the right edge and on the last line, VTWRIT mode 1 and what VTCEOL and
+# VTWRIT do after it, VTCEOL at column 1 and VTCREC after a 220B sequence; goldens 2026-12-09) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
 # terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -53,7 +55,7 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
 fail=0
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then

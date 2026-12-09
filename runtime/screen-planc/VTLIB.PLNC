@@ -311,6 +311,14 @@ $ENDIF
     % column 1 the real VTM sends VTCLIN's clear instead (measured at columns 1 and 10, probe VTPRX,
     % types 6 and 103; columns 2-9 not measured).
     ROUTINE VOID, INTEGER : VTCEOL
+        % A cursor column past the viewport's width (255 after VTWRIT mode 1): the ND-500 VTCEOL
+        % (COBOL-85-LIB, code address 800020Dh in probe SCREDG linked by ndlink -v) hands the column
+        % cell and the width to VTCLLINE (800022Eh), which returns 0 at once when column + origin - 1
+        % is not below width + origin (8000253h-8000259h): nothing sent, status 0. Measured on the
+        % real ND-500 VTM, types 103 and 6 (probe SCREDG case 3): after mode 1 VTCEOL sent nothing, 0.
+        IF vtType >= 0 AND vtCol > vtWide THEN
+            0 RETURN
+        ENDIF
         IF vtCol = 1 THEN
             clearAct(14, 0, vtRow, 1) RETURN
         ENDIF
@@ -645,7 +653,7 @@ $ENDIF
     % Each byte goes through putChar. Only device 1 and flag 1 are measured, and the modes below;
     % anything else gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
     % refuses bytes, see below. Text that would run past the viewport's last column ends the call
-    % with status 6 (see below).
+    % with status 10021B (see below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
         INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k
         BYTES : held(0:63)  % one byte's bytes while the bytes before it are flushed
@@ -658,13 +666,35 @@ $ENDIF
         % (VTOPSTRING of the text as it is, then the return); every other mode takes the path of mode
         % 4. The full word is compared with 3 and 5 (8001571h, the byte 36B below) and with 4 and 5
         % (80017F1h, control codes, see putChar). Measured on the real ND-500 VTM, types 103 and 6
-        % (probe SCRMOD): modes 0, 2, 3, 5 and 6. Mode 1 sent the bytes as they are (7, 177B and 235B
-        % too), but after it VTCEOL sent nothing - the cursor the real VTM keeps after mode 1 is not
-        % known (the cells set to FFh at 8001514h when the cell VTINIT sets from GetDeviceType is 3 or
-        % less), so mode 1 is refused (status 5), as is a mode outside 0-255 (not read for the
-        % high byte).
-        IF dev >< 1 OR mode < 0 OR mode > 255 OR mode = 1 OR flag >< 1 THEN
+        % (probe SCRMOD): modes 0, 2, 3, 5 and 6. A mode outside 0-255 is refused (status 5; the high
+        % byte is not read).
+        % Mode 1 (VTWRIT module bytes 4D0h-541h, code addresses 800165Dh-80016CEh in probe SCREDG
+        % linked by ndlink -v, module at 800118Dh): VTOPSTRING of the text as it is (80016A8h), then,
+        % when the device-type cell 8001E10h is 3 or less, the cursor cells 8001B60h (column) and
+        % 8001B5Ch (line) set to FFh (80016B6h-80016C4h). For device 1 that cell keeps its start value
+        % 1 (data of the DOM; VTINIT skips the device-type call for device 1, 800092Eh), so the cells
+        % are always FFh here; ndmonlib's device-type answer plays no part. Measured on the real
+        % ND-500 VTM, types 103 and 6 (probes SCRMOD and SCREDG): 'A' 7 'B' 177B 'C' 235B 'D' sent as
+        % it is, status 0; the VTCEOL after it sent nothing, status 0 (see VTCEOL); a VTWRIT mode 4
+        % after it sent nothing, status 10020B (see the edge tests below); VTPCUR moves as usual.
+        % What VTCBOL, VTCLIN and the others do with the FFh cursor is not read: they are not changed.
+        IF dev >< 1 OR mode < 0 OR mode > 255 OR flag >< 1 THEN
             5 RETURN
+        ENDIF
+        IF mode = 1 THEN
+            % one write of n bytes: more than vtOut holds is refused (status 5)
+            IF n > 256 THEN
+                5 RETURN
+            ENDIF
+            IF n > 0 THEN
+                FOR i IN 0:n - 1 DO
+                    putByte(text(i) AND 377B)
+                ENDFOR
+                flush
+            ENDIF
+            255 =: vtCol
+            255 =: vtRow
+            0 RETURN
         ENDIF
         mode =: vtMode
         % The legal output range (record bytes 16h-17h, VTLOLGO and VTHILGO), ND-500 VTWRIT code
@@ -684,10 +714,27 @@ $ENDIF
         % ten letters at column 75 send six (to column 80), then not 0. So a byte that would leave the
         % cursor past column vtWide + 1 is not sent and ends the call; the bytes before it are sent.
         % Only answers 0 and 1 are measured: another answer that made output gives status 8 (the
-        % move it makes is read two ways in the code, F AND 7 or F AND 3 with a sign, not settled),
-        % and so does a byte that would reach the last column of the last line (the code takes one
-        % column off there, bytes 10Dh-139h, not measured). The status the real VTWRIT returns at the
-        % edge is not in the MON log; ours is 6.
+        % move it makes is read two ways in the code, F AND 7 or F AND 3 with a sign, not settled).
+        % The edge tests (edge routine at module bytes FBh on, code address 8001288h in probe SCREDG
+        % linked by ndlink -v, module at 800118Dh), for a byte that made output, after the answer
+        % tests:
+        %   - the column the bytes sent so far left (cell 8001B60h, set by each flush) above the
+        %     width less E returns 1010h (10020B) at once (800138Ch-80013A3h), with no flush: the
+        %     bytes the call buffered are not sent;
+        %   - a column move that takes the cursor past width + 1 - E flushes the bytes before it
+        %     (100Fh, 80013E7h-80013F1h, then again) and calls the routine at 800118Dh, which for
+        %     flag 1 (VTWRIT's fifth argument, frame byte b.71, table at data 80011E8h) returns 1011h
+        %     (10021B, 80011ACh). Flags 2 and 4 go on to another line (not read in full), 0 and above 4 give 1029h
+        %     (not copied: only flag 1 is taken, see above).
+        % E is 1 when the cursor's line plus the viewport's first line (8001B4Ch) is the screen's
+        % last line (8001D7Ch, record byte 0Ch) and the viewport's width plus its first column
+        % (8001B50h) is the screen's width (8001D80h, record byte 0Dh), else 0 (80012AEh-80012C6h).
+        % Measured on the real ND-500 VTM (probe SCREDG, types 103 and 6): four 'A' at column 78 sent
+        % three, status 10021B; four 235B at column 78 of type 103 three, 10021B (type 6: answer 0,
+        % all four, 0); on the last line (25 of type 103, 24 of type 6) four 'A' at column 78 sent
+        % two, 10021B; after mode 1 (column FFh) 'C' 'D' sent nothing, 10020B. E is taken only for
+        % the whole screen as viewport (what VTDSCR puts into 8001B4Ch and 8001B50h is not read): with
+        % another viewport a byte that would reach the last column of its last line gives status 8.
         % 221B (VTACI, a constant: the ND-500 VTINIT stores 91h in its cell, code address 8000DA3h in
         % probe SCRGRP) makes the NEXT byte of the same call the new VTAOCSN (vtGrp); neither byte is
         % sent or moves the cursor (ND-500 VTWRIT 8001555h-800156Eh, before every other test). The
@@ -760,15 +807,25 @@ $ENDIF
                     0 =: vtOutLen
                     8 RETURN
                 ENDIF
-                IF col + vtAns > vtWide + 1 THEN
+                % E of the edge tests (80012AEh-80012C6h), whole-screen viewport only
+                0 =: k
+                IF vtRow = vtHigh THEN
+                    IF vtOrgR = 0 AND vtOrgC = 0 AND vtHigh = ((rdWord(6) SHIFT -8) AND 377B) AND vtWide = (rdWord(6) AND 377B) THEN
+                        1 =: k
+                    ELSIF col + vtAns > vtWide THEN
+                        0 =: vtOutLen
+                        8 RETURN
+                    ENDIF
+                ENDIF
+                IF colSent > vtWide - k THEN
+                    0 =: vtOutLen
+                    10020B RETURN
+                ENDIF
+                IF col + vtAns > (vtWide + 1) - k THEN
                     before =: vtOutLen
                     flush
                     col =: vtCol
-                    6 RETURN
-                ENDIF
-                IF vtRow = vtHigh AND col + vtAns > vtWide THEN
-                    0 =: vtOutLen
-                    8 RETURN
+                    10021B RETURN
                 ENDIF
                 % The flush rule (routine 80013F6h, module bytes FBh on, at 800148Eh-80014BDh in probe
                 % SCRATR): an answer that differs from a VTPREVE that is not 0 returns 100Fh, and
