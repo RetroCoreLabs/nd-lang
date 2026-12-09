@@ -1,0 +1,183 @@
+% MONZJ - ND-100 probe: what SINTRAN does with a letter to XROUT whose answer the program never reads,
+% when the program ends (ESCAPE or MON 0) before reading it. A: T=12B XFOPN (A after = the port).
+% B: T=2 XFGET 2000B. C: XFWRI the XSGNI letter 00 45 00 00 (T=7, D=4). D: XFSND 023014B A=0 to XROUT.
+% Then "W" and MON 1 waits for one character from the terminal: ESCAPE ends the program there; any
+% other character goes on to MON 0. The answer XROUT sent is never read. Run PMONZI after it: it shows
+% whether the next program gets the same port and a normal XROUT answer.
+% Per case: the case letter, " N" (P+1) or " S" (skip), then A D T X after the call.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        JPL     DOIT
+        SAA     7
+        STA     VT
+        LDA     KL1
+        STA     VA
+        SAA     4
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     4
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        SAA     127
+        JPL I   KOUT
+        JPL I   KNL
+        SAT     1
+        MON     1
+        JMP     *+1
+        MON     0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+XL,     0
+XN,     0
+XRET,   0
+KL1,    L1
+KL2,    L2
+KL3,    L3
+KRBUF,  RBUF
+K20,    20
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% L1: XSGNI (69), as DS-SERVICE-C02 call 15
+L1,     000105
+        000000
+% L2: XSGIN "LANEA"
+L2,     000122
+        000010
+        177405
+        046101
+        047105
+        040400
+% L3: XSGIN "SINTRANX", as DS-SERVICE-C02 call 25
+L3,     000122
+        000012
+        177410
+        051511
+        047124
+        051101
+        047130
+% RBUF: 32 bytes the XFREA reads into
+RBUF,   '00000000000000000000000000000000'
+)FILL

@@ -1,0 +1,9 @@
+# XRE1: a letter to XROUT whose answer is never read, the program ended by MON 0 and by ESCAPE; PMONZI after each.
+# Probes MONZJ and MONZI (nd100-probes), as SYSTEM. docs/measurements/xmsg-release-at-program-end-2026-12-09.md
+W?$	60	PMONZJ
+@	60	Q
+@	60	PMONZI
+W?$	60	PMONZJ
+ESC	30	
+@	60	PMONZI
+@	60	PMONZI
