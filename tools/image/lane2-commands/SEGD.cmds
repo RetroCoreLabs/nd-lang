@@ -1,0 +1,6 @@
+# SEGD: DS1D and DSD made as SYSTEM, for the probe MONSO5 (MON 323B, a reentrant segment over another one).
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES DS-SEG1-D04:PROG and NOTIS-DS-NO-D04:PROG put on (SYSTEM); the pack then
+# is ND_BASE_IMAGE of lane2-nd100.sh. docs/measurements/reentrant-segments-over-another-2026-12-09.md
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-DS (SYSTEM)NOTIS-DS-NO-D04 DSD
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
