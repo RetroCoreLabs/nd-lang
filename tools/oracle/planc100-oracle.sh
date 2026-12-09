@@ -919,7 +919,7 @@ for n in "${NAMES[@]}"; do
         fi
         if [ -n "$ORACLE_TERMTYPE" ]; then
             # the terminal type the program's screen library reads its table record for
-            send "SET-TERMINAL-TYPE ,$ORACLE_TERMTYPE"
+            send "SET-TERMINAL-TYPE,,$ORACLE_TERMTYPE"
             wait_prompt "@" "$ORACLE_TIMEOUT" || echo "planc100-oracle: no prompt after SET-TERMINAL-TYPE" >&2
         fi
         r0=$(logsize)
