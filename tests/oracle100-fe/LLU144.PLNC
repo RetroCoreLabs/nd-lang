@@ -1,0 +1,9 @@
+MODULE llu144
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+%	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+2 =: a
+ENDROUTINE
+ENDMODULE

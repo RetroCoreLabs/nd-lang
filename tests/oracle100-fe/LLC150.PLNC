@@ -1,0 +1,9 @@
+MODULE llc150
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+% xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+2 =: a
+ENDROUTINE
+ENDMODULE

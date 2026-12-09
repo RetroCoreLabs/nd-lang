@@ -874,7 +874,8 @@ $ENDIF
         % sent or moves the cursor (ND-500 VTWRIT 8001555h-800156Eh, before every other test). The
         % mark is a frame word cleared at the start of each call (8001533h), so a 221B that ends a
         % call is lost. 220B (the cell at 8001B94h, 90h) marks the next byte of the call (frame mark
-        % b.78, set at 8001A22h in probe SCRATR); that byte goes to attrSeq. Measured on the real ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
+        % b.78, set at 8001A22h in probe SCRATR); that byte goes to attrSeq. Measured on the real
+        % ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
         % look-up), 9 and 145 (past the list: nothing found), 221B 221B, and a 221B at a call's end.
         % Modes 3 and 5: 36B (the cell the ND-500 VTINIT sets to 1Eh at 8000D8Ch) marks the next
         % byte of the call (frame word b.74, cleared at the start of each call, 800152Fh); that next

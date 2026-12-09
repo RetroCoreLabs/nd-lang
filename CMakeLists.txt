@@ -148,6 +148,11 @@ if(TUTORIAL_BASH)
                    $<TARGET_FILE:planc> ${CMAKE_CURRENT_SOURCE_DIR}/tests/oracle/be
                    ${CMAKE_CURRENT_BINARY_DIR}/screen_gate)
   set_tests_properties(screen_gate PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+  # No line of the screen library may be one the real PLANC-100 F refuses (LINE IS TOO LONG at
+  # 150 characters; tests/screen/line-length.sh). Needs nothing outside the repository.
+  add_test(NAME screen_line_length
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/line-length.sh
+                   ${CMAKE_CURRENT_SOURCE_DIR}/runtime)
 endif()
 # The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)

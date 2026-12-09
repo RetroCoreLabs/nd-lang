@@ -497,7 +497,8 @@ TYPE`), 38 and 48 (two routine names equal in 10 characters), 39 (storing the re
 VOID, VOID`), 40 (a parameter named like a module name with an initial value), 43 (a name imported
 twice: `ILLEGAL PREDECLARATION`), 45 (a local with an initial value: `INITIAL VALUE ILLEGAL HERE`), 46
 (more parameter names than types), 47 (wrong number or type of arguments), 49 (a line over 108
-characters: `LINE IS TOO LONG`, limit not measured). Some of these were built in the front-end rounds of
+characters: `LINE IS TOO LONG`; measured since: PLANC-100 F reads 149 characters and refuses 150, a
+tab counted as its blanks; PLANC-500 G reads 255, `docs/measurements/planc100-f-line-limit-2026-12-09.md`). Some of these were built in the front-end rounds of
 2026-10-12 since the document was written; checked today with `planc --lint` on small sources: 42 gives
 `MISPLACED STATEMENT "IMPORT"`; 43 gives the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED` (the row
 says the real text is `ILLEGAL PREDECLARATION`); 45 gives nothing in the front end and `planc` stops
@@ -6437,6 +6438,12 @@ Fixed for every byte whose part 3 word has a first byte 00, 04 or 80-FF. `VTWRIT
 1416B-1636B, and unit 76 VTINTER; measured for every byte 0-377B on the real ND-500 VTM in sintranx,
 types 103 and 6, probe `tests/screen/SCRCHR.PLNC`):
 
+  (FIXED 2026-12-09) The line is wrapped; PLANC-100 F reads 149 characters and refuses 150, a tab
+  counted as its blanks (docs/measurements/planc100-f-line-limit-2026-12-09.md); the real compiler then
+  gives VTLIB.PLNC 0 diagnostics. ctest screen_line_length (tests/screen/line-length.sh) fails on a
+  line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
+  counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). Still open: past 151
+  characters the real F carries the rest of the line over as a line of its own (LLC159); ours drops it.
 - control codes 0-37B (record bytes 18h-19h) and 177B send the cell VTSUBST, which VTINIT sets to 46B
   `&` (unit 68 word 2332B). This is for modes 4 and 5 (unit 47 word 1543B);
 - a byte in group 1 of the output ranges (record word 6 + byte 22h) at place k sends the function word

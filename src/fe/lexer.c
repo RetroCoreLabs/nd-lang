@@ -1504,14 +1504,31 @@ static int line_too_long(lexer *lx)
     planc_result *res = lx->res;
 
     uint32_t len = 0;
+    uint32_t vlen = 0; /* the length in the real compiler's line buffer, a tab as its blanks */
     lx->checked_line = lx->st.line;
     while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
     {
+        if (raw_at(lx, lx->st.pos + len) == '\t')
+        {
+            uint32_t stop = tab_stop_after(vlen + 1);
+            if (stop != 0)
+            {
+                vlen = stop - 1;
+            }
+        }
+        else
+        {
+            vlen++;
+        }
         len++;
     }
     /* PLANC-100 F cuts at 150 (probes FLN15 and FLM09: 149 is read, 150 is not; 25 lengths
-     * from 80 to 150 tried) */
-    if (len >= (res->opt.target_machine == 100 ? 150u : 256u))
+     * from 80 to 150 tried), the same for a comment line and a line with no trailing blank
+     * (probes LLC149, LLC150, LLN149, LLN150). It counts a tab as the blanks it becomes
+     * (probes LLT143-LLT150, LLU143-LLU149, LLV137-LLV143:
+     * docs/measurements/planc100-f-line-limit-2026-12-09.md). PLANC-500 G: the source's
+     * length, a tab as one (LIMIT: G was measured with no tab, probe LEX87). */
+    if (res->opt.target_machine == 100 ? vlen >= 150u : len >= 256u)
     {
         cchar at;
         planc_token t;
@@ -1623,8 +1640,9 @@ static void lex_source(lexer *lx)
         {
             /* A line of 256 characters or more is LINE IS TOO LONG (08001633, 08007B40; probe
              * LEX87: 255 is read, 256 is not) and the line is dropped as after ILLEGAL
-             * CHARACTER. LIMIT: the length is the source's, with a tab as one character (the
-             * real compiler counts the blanks it makes), and a line joined with '&' is not
+             * CHARACTER. PLANC-100 F: 150, a tab counted as its blanks (see line_too_long).
+             * LIMIT: for PLANC-500 G the length is the source's, with a tab as one character
+             * (the real compiler counts the blanks it makes), and a line joined with '&' is not
              * measured. */
             if (line_too_long(lx))
             {
