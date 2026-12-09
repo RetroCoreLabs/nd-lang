@@ -3,7 +3,8 @@
 #
 # runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
 # with the ND-500's key form (runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
-# runs the probes SCROUT (every output routine) and SCRKEY (eight keys read with VTINBT) on
+# runs the probes SCROUT (every output routine), SCRKEY (eight keys read with VTINBT) and SCRCHR
+# (the bytes 0-377B written with VTWRIT, less the ones BUGS P37 leaves open) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
 # terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -17,6 +18,7 @@
 # it ran (type 6: ESC [A, Control-_, a, ESC O Q, ESC O R, ESC [17~, Control-H, CR, ESC [6~, ESC O y;
 # type 103: ESC [00_, ESC [68_, ESC [42_, a, Control-A, ESC [13U, z, CR); then
 # golden-from-log.py LOG golden/PROBE.TYPE.out [golden/PROBE.TYPE.in]. Never edited by hand.
+# SCRCHR's goldens were made the same way on 2026-12-09 (no keys typed).
 #
 # Needs the terminal table DDBTABLES-E:VTM, a Norsk Data file that is not in this repository:
 # the variable VTM_TABLE names it. Without it the gate is NOT RUN (exit 77), never passed.
@@ -45,7 +47,7 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
 fail=0
-for p in SCROUT SCRKEY; do
+for p in SCROUT SCRKEY SCRCHR; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then

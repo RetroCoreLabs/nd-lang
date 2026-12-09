@@ -271,23 +271,127 @@ $ENDIF
         clearAct(11, 0, 1, 1) RETURN
     ENDROUTINE
 
+    % chPlace(c) - the place of byte c in group 1 of the record's output character ranges, counted
+    % from 1; 0 when c is not in group 1. The list is at record word 6 + byte 22h (VTEXTRO): groups
+    % of a count byte and that many (low, high) byte pairs, a count of 0 ends the list (VTEXRAN,
+    % VTMR:BRF unit 78; measured on types 6 and 103, probe SCRCHR). Only group 1 is used: VTWRIT
+    % takes group VTAOCSN, which VTINIT sets to 1 and nothing in this library changes. How places
+    % count in the later groups is not validated.
+    ROUTINE VOID, INTEGER (INTEGER) : chPlace(c)
+        INTEGER : at, cnt, i, lo, hi, p
+        IF rdByte(42B) = 0 THEN
+            0 RETURN
+        ENDIF
+        2 * (6 + rdByte(42B)) =: at
+        rdByte(at) =: cnt
+        0 =: p
+        FOR i IN 1:cnt DO
+            rdByte(at + (2 * i) - 1) =: lo
+            rdByte(at + (2 * i)) =: hi
+            IF c >= lo AND c <= hi THEN
+                (p + c - lo) + 1 RETURN
+            ENDIF
+            p + (hi - lo) + 1 =: p
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % exRgl - VTEXRGL: the lowest low byte of every group in the output range list, at most 177B
+    % (VTINIT, VTMR:BRF unit 68 words 547B-614B and 2376B-2377B). VTWRIT looks a byte up in the
+    % list only from this value on. VTINIT starts it at 177B only when the cell VTOUTYP is 1-3; what
+    % VTOUTYP is on the ND-500 is not validated, but in DDBTABLES-E every record's lowest range starts
+    % at 9DH or above, so a byte below that is never found in the list either way.
+    ROUTINE VOID, INTEGER : exRgl
+        INTEGER : at, cnt, i, m
+        177B =: m
+        IF rdByte(42B) = 0 THEN
+            m RETURN
+        ENDIF
+        2 * (6 + rdByte(42B)) =: at
+        rdByte(at) =: cnt
+        DO WHILE cnt >< 0
+            FOR i IN 1:cnt DO
+                IF rdByte(at + (2 * i) - 1) < m THEN
+                    rdByte(at + (2 * i) - 1) =: m
+                ENDIF
+            ENDFOR
+            at + (2 * cnt) + 1 =: at
+            rdByte(at) =: cnt
+        ENDDO
+        m RETURN
+    ENDROUTINE
+
+    % putChar(c) - add what VTWRIT (mode 4) sends for the byte c (VTMR:BRF unit 47, words 1416B-1636B;
+    % measured for every byte 0-377B on the real ND-500 VTM, types 6 and 103, probe SCRCHR):
+    % - a control code (record bytes 18h-19h, VTLOTRO-VTHITRO: 0-37B) and 177B: the byte in VTSUBST,
+    %   which VTINIT sets to 46B '&' (unit 68 word 2332B). Done for modes 4 and 5 only (word 1543B);
+    %   this library takes mode 4 only.
+    % - a byte found in group 1 of the output ranges (see chPlace) at place k: the function word at
+    %   record word 6 + part 3 + 32 + k - 1 (32 = the control codes, VTHITRO - VTLOTRO + 1), worked as
+    %   VTINTER does (unit 76): a first byte with bit 7 set sends the second byte; a first byte 00 or
+    %   04 with a second byte b other than 0 sends output entry b (putEntry). Any other first byte
+    %   gives status 8: measured, they do not act the same on all types (type 103: 05 sends entry
+    %   b + 256, 01 and 02 send nothing; type 6: 01 and 05 send entry b), and the rule is not known
+    %   (BUGS P37). A second byte 0 is not measured and gives status 8 too.
+    % - any other byte below 177B: the byte itself; 200B-237B: nothing; 240B-377B: VTSUBST.
+    ROUTINE VOID, INTEGER (INTEGER) : putChar(c)
+        INTEGER : k, w, f1, f2
+        IF (c >= rdByte(30B) AND c <= rdByte(31B)) OR c = 177B THEN
+            putByte(46B)
+            0 RETURN
+        ENDIF
+        0 =: k
+        IF c >= exRgl THEN
+            chPlace(c) =: k
+        ENDIF
+        IF k = 0 THEN
+            IF c < 177B THEN
+                putByte(c)
+            ELSIF c >= 240B THEN
+                putByte(46B)
+            ENDIF
+            0 RETURN
+        ENDIF
+        ((rdWord(3) + 6) + (rdByte(31B) - rdByte(30B)) + 1) + k - 1 =: w
+        (rdWord(w) SHIFT -8) AND 377B =: f1
+        rdWord(w) AND 377B =: f2
+        IF f1 >= 200B THEN
+            putByte(f2)
+            0 RETURN
+        ENDIF
+        IF f2 >< 0 AND (f1 = 0 OR f1 = 4) THEN
+            putEntry(f2) RETURN
+        ENDIF
+        8 RETURN
+    ENDROUTINE
+
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
-    % Only device 1, mode 4, flag 1 are measured; anything else gives status 5. Text that would run
-    % past the viewport's last column is not measured and gives status 6.
+    % Each byte goes through putChar. Only device 1, mode 4, flag 1 are measured; anything else
+    % gives status 5. Status 5 also when the record's legal output range (bytes 16h-17h, VTLOLGO and
+    % VTHILGO) is not 0-377B: the real VTWRIT then masks or refuses bytes (unit 47 words 1416B-1435B),
+    % not measured. Text that would run past the viewport's last column is not measured and gives
+    % status 6.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i
+        INTEGER : i, st
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
         IF dev >< 1 OR mode >< 4 OR flag >< 1 THEN
             5 RETURN
         ENDIF
+        IF rdByte(26B) >< 0 OR rdByte(27B) >< 377B THEN
+            5 RETURN
+        ENDIF
         IF (vtCol + n) - 1 > vtWide THEN
             6 RETURN
         ENDIF
         FOR i IN 0:n - 1 DO
-            putByte(text(i))
+            putChar(text(i) AND 377B) =: st
+            IF st >< 0 THEN
+                0 =: vtOutLen
+                st RETURN
+            ENDIF
         ENDFOR
         flush
         vtCol + n =: vtCol

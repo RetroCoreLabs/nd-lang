@@ -6161,19 +6161,38 @@ taken with `SHIFT -8` is now masked with 377B. Proof: SCROUT built with the real
 run through `tools/oracle/planc100-oracle.sh` with `ORACLE_TERMTYPE`: the raw console bytes in the session
 log are equal, 372 bytes on type 103 and 332 bytes on type 6. That comparison is not in a gate yet.
 
-## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (OPEN, 2026-12-09)
+## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (PARTLY FIXED, 2026-12-09)
 
-The real VTWRIT (ND-100 `VTMR:BRF` unit 47, words 1477B-1636B) sends a byte that falls in the record's
-output character ranges (the list at record word 6 + byte 0x22; type 103 group 1 is `9D-C9 CB-D5 D7-E9
-EB-F5 F7-FE`) through part 3 of the terminal record: place 6 + 32 + its place in the ranges. Measured on
-the real ND-500 VTM in sintranx, type 103, part 3 filled with numbered words: 235B, 236B, 240B, 311B,
-313B and 376B used part 3 words 38, 39, 41, 82, 83 and 131. Control codes come out as `&`, and 200B,
-234B and 312B send nothing. Ours (`VTWRIT` in `runtime/screen-planc/VTLIB.PLNC`) sends every byte
-unchanged, so it is equal to the real VTM for 7-bit printable text only (what SCROUT tests). Not built
-yet because part of it is not known: what a part 3 word with a first byte below 80h sends (`04 1a`,
-`05 5c`, `00 b3`), where the `&` comes from, and whether places in the later range groups count on from
-the earlier groups (docs/screen-library-analysis.md, point 2 and "The record read through VTINTER's
-word 6").
+Fixed for every byte whose part 3 word has a first byte 00, 04 or 80-FF. `VTWRIT` in
+`runtime/screen-planc/VTLIB.PLNC` now does what the real VTWRIT does (read in `VTMR:BRF` unit 47, words
+1416B-1636B, and unit 76 VTINTER; measured for every byte 0-377B on the real ND-500 VTM in sintranx,
+types 103 and 6, probe `tests/screen/SCRCHR.PLNC`):
+
+- control codes 0-37B (record bytes 18h-19h) and 177B send the cell VTSUBST, which VTINIT sets to 46B
+  `&` (unit 68 word 2332B). This is for modes 4 and 5 (unit 47 word 1543B);
+- a byte in group 1 of the output ranges (record word 6 + byte 22h) at place k sends the function word
+  at record word 6 + part 3 + 32 + k - 1: first byte 80-FF sends the second byte, first byte 00 or 04
+  sends output entry b (the second byte);
+- any other byte below 177B is sent as it is, 200B-237B sends nothing, 240B-377B sends VTSUBST.
+
+`screen_gate` compares SCRCHR's output with the real VTM's (golden/SCRCHR.103.out, SCRCHR.6.out); with
+the old VTWRIT both fail.
+
+Still OPEN, refused with status 8 and left out of SCRCHR so the gate does not hide them:
+
+- a part 3 word whose first byte is not 00, 04 or 80-FF. Measured with edited words: on type 103 a
+  first byte 05 sends entry b + 256 (`05 5c`, byte 235B, sends `03 FF FF 80` at entry 15Ch; `05 1a`
+  sent entry 11Ah), 01 and 02 send nothing, 0C sends entry b; on type 6, 01 and 05 send entry b. The
+  ND-100 VTINTER reads only the second byte for the entry, so the ND-500 VTM does something else; its
+  code is not read. Bytes left out of the probe for this: 235B (type 103); 240B, 244B, 250B, 252B,
+  253B, 256B, 260B-272B, 277B, 360B (type 6 words `01 b`).
+- a function word with second byte 0 and first byte below 80h (VTINTER: 07 is a special case, bit 6 an
+  error, else nothing; not measured);
+- character sets other than group 1 (VTAOCSN; VTWRIT sets it from the text after the byte in VTACI,
+  unit 47 words 1105B-1116B, not validated) and how places count in later groups;
+- a record whose legal output range (bytes 16h-17h) is not 0-377B: refused with status 5 (no record in
+  DDBTABLES-E has one);
+- which argument is the mode the control code test reads (frame word B-171): only mode 4 is measured.
 
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
