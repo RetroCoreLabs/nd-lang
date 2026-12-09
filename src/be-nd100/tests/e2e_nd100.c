@@ -284,6 +284,16 @@ static const char *const must[] = {
      * elements (255 and 256 words, a BYTES of 1024 words in a routine that calls itself,
      * BYTES of 255 and 256 words): the same code, the count word grows (AFR 1010B, 2461B) */
     "LBA", "LBB", "LBC",
+    /* BUGS.md nd100 D33: a call inside a bigger operand of AND, OR, XOR, beside a constant
+     * or a data-element - "(f(6) SHIFT -8) AND 377B" as the screen library writes it, with
+     * an argument worked out, a store into an element, in a comparison, "+" in place of
+     * SHIFT, OR with a data-element on the left, XOR (emit100_bits.inc, word_op) */
+    "CB1", "CB2", "CB3", "CB4", "CB5", "CB6", "CB7", "CB8",
+    /* BUGS.md nd100 D15: index 0 of a word array of the module as an address - ADDR(ia(0))
+     * (CA1) and the MONITOR_CALL parameter tb(0) of SetBreak and SetEcho, as the screen
+     * library's VTINBT writes them (CA2): the address word alone, no AAA 0 (emit100_rec.inc,
+     * rec_addr_elem) */
+    "CA1", "CA2%MON-CALL-1B-A00",
     "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD", "LVE",
     "LVF", "LVG", "LVH", "LVI", "LVJ", "LVK", "LVL", "LVM", "LVN", "LVO", "LVP", "LVQ", "LVR",
     "LVV",

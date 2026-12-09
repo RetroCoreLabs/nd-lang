@@ -2101,6 +2101,19 @@ static void rec_addr_elem(emitter *em, const ir_expr *a)
                    "that was not measured (BUGS.md nd100 D15)");
         return;
     }
+    /* RULE: index 0 of a word array of the module whose lowest index is 0 is the address
+     * word alone, no AAA 0: ADDR(ia(0)) is LDA * (probe CA1, real code 507); the same word
+     * is the MONITOR_CALL parameter tb(0), LDA * ; STA ,X 11 (probe CA2, real code 530-531;
+     * the screen library's SetBreak and SetEcho).
+     * LIMIT: a lowest index other than 0, an array of a routine or a parameter, an array in
+     * a record: not measured, refused below. */
+    if (is_const(el.idx, &ci) && (int16_t)ci == 0 && !el.bytes && !el.through_frame &&
+        !el.rec && a->a != NULL && a->a->kind == IRX_VAR && a->a->var != NULL &&
+        a->a->var->lower == 0)
+    {
+        ref(em, "lda", el.word);
+        return;
+    }
     if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
         (!el.bytes && (int16_t)ci == 0))
     {

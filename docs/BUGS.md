@@ -3362,7 +3362,10 @@ pointer and behind a record parameter, with X remembered; ADDR, IND, NIL; record
 parameters, in-values and out-values; a record that is a local; a record stored into a
 record in the shapes of section 1.7 of the document; arrays of INTEGER1, INTEGER2,
 BOOLEAN and pointers; two dimensions; FORCE between a pointer and an INTEGER; the address
-of an array element with a constant index. Probes DR1, DR2, DR3, DR5, DR6, DR7, DM1 and
+of an array element with a constant index (**index 0 of a word array of the module with
+lowest index 0, built 2026-12-09:** the address word alone, no `AAA 0` - `ADDR(ia(0))` and a
+MONITOR_CALL parameter `tb(0)`, probes CA1 and CA2 in `e2e_nd100`, the real object and program
+file; a lowest index other than 0, a local or parameter array: not measured, refused). Probes DR1, DR2, DR3, DR5, DR6, DR7, DM1 and
 DF1 are the real compiler's object and program file.
 
 **Refused, each with its own message:**
@@ -3907,7 +3910,11 @@ in A (`AND I a`, `LDT I a`), a call as a whole operand, and NOT of a 16-bit valu
 The `STT ,B t` that the real compiler writes behind an element in T used as an argument
 or in a condition is built (`pair_t_wait`; `real-compiler-faults.md` 2.16). **Still refused:**
 - a store inside an operand, and a call inside a bigger operand or beside an element
-  (the order is not measured);
+  (the order is not measured); **built 2026-12-09:** a call inside a bigger operand beside a
+  constant or a data-element of the module - the operand with the call worked out into A, then
+  `AND *`, `ORA I y`, `LDT * ; REXO ST DA` (probes CB1 to CB8 in `e2e_nd100`, the real object
+  and program file; "(f(6) SHIFT -8) AND 377B" of the screen library). Still refused: a local
+  or parameter as the other operand, a call inside both operands (not measured);
 - a relation with an element on the right and a BYTES element as divisor probably wait in
   T the way an element XOR and a division by a word element do; not measured, ours
   writes no `STT` there;

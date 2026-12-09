@@ -60,7 +60,8 @@
  *
  * WHAT IS NOT BUILT, refused with a message (BUGS.md nd100 D33): a store inside an
  * operand, and a call inside a bigger operand or beside an element (the order is not
- * measured); every word operator on 32-bit values is in emit100_long.inc.
+ * measured) - except a call inside a bigger operand beside a constant or a data-element of
+ * the module, built from probes CB1 to CB8 (word_op); every word operator on 32-bit values is in emit100_long.inc.
  */
 
 /* a XOR b into A: REXO ST DA with the right operand in T (or SAT for a small constant). */
@@ -191,9 +192,23 @@ static void word_op(emitter *em, const ir_expr *e)
     /* A call is the whole of an operand that is worked out like any other value: "x AND
      * f(1)" is the call, AND I x; "f(1) AND x" the call, AND I x; "f(7) OR f(1)" the call, STA
      * ,B t, the call, ORA ,B t (XO19 to XO21). A call inside a bigger operand, or beside
-     * an array element, is not measured. */
-    if (has_store(a) || has_store(b) || (mon_has_call(a) && a->kind != IRX_CALL) ||
-        (mon_has_call(b) && b->kind != IRX_CALL) ||
+     * an array element, is not measured.
+     * RULE: a call inside a bigger operand, with a constant or a data-element of the module
+     * as the other operand, is that operand worked out into A first and then the operator
+     * with the other from memory, as for any worked-out operand beside a simple one:
+     * "(f(6) SHIFT -8) AND 377B" is the call ; SHA SHR 10 ; AND * ; "(f(6) + 1) AND 377B"
+     * the call ; AAA 1 ; AND *; "y OR (f(6) SHIFT -8)" the call ; SHA SHR 10 ; ORA I y;
+     * "(f(6) SHIFT -8) XOR 377B" the call ; SHA SHR 10 ; LDT * ; REXO ST DA.
+     * WHY: tests/oracle100 SH1 to SH8 (listing 532-534 in each; SH3 a store into an
+     * element, SH4 and SH5 a comparison). LIMIT: a local or parameter as the other operand
+     * and a call inside both operands are not measured and stay refused. */
+    int call_in_a = mon_has_call(a) && a->kind != IRX_CALL;
+    int call_in_b = mon_has_call(b) && b->kind != IRX_CALL;
+    int32_t kv;
+    int call_beside_simple =
+        (call_in_a && !mon_has_call(b) && (is_const(b, &kv) || is_global(em, b))) ||
+        (call_in_b && !mon_has_call(a) && (is_const(a, &kv) || is_global(em, a)));
+    if (has_store(a) || has_store(b) || ((call_in_a || call_in_b) && !call_beside_simple) ||
         ((mon_has_call(a) || mon_has_call(b)) && (a->kind == IRX_ELEM || b->kind == IRX_ELEM ||
                                                   byte_elem(a) != NULL || byte_elem(b) != NULL)))
     {
