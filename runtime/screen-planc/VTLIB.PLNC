@@ -1726,6 +1726,16 @@ $ELSE
         IF got >< 1 THEN
             -1 RETURN
         ENDIF
+        % Before every read the real ND-500 VTBREAD sends what waits in a VTDBUF buffer (COBOL-85-LIB:NRF,
+        % probe SCRESC linked by ndlink -v, read routine 6727B-7174B): with the buffer on, same device,
+        % the type cell 1 and a record byte at 17521B >= 111B it clears the cursor-move mark, sends
+        % 4000B-byte pieces with OutputString, then the rest as the output part of the read itself
+        % (MON 511B, 7266B-7455B) and sets the fill and move places to the start; else it calls VTWBUF
+        % (7176B-7202B) and reads with InputString. Measured (probe SCRESB, CHAT, types 6 and 103):
+        % the real VTM took MON 511B with the buffered bytes, the VTM's echo of a / among them.
+        % Here VTWBUF: the same bytes in the same order, sent with OutputString (no 511B name here).
+        VTWBUF =: got
+        0 =: got
         ((vtKeyBuf(0) SHIFT -24) AND 377B) RETURN
 $ENDIF
     ENDROUTINE

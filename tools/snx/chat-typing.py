@@ -87,7 +87,8 @@ def blocks(text):
 
 
 def cut(cutter, text, in_timer=False):
-    """The bytes the program passed to MON 504B and 2B in text, with the timer's blocks taken out.
+    """The bytes the program passed to MON 504B and 2B (and the output part of MON 511B) in text,
+    with the timer's blocks taken out.
     in_timer: whether the slice starts inside a timer block (a key's mark can fall between the MON 11B
     and the drawing). Returns (bytes, number of timer blocks, in_timer at the slice's end)."""
     out = bytearray()
@@ -107,7 +108,8 @@ def cut(cutter, text, in_timer=False):
                 timers += 1
                 keep.append('T')
             continue
-        if ' MON 504B ' in head or ' MON 2B ' in head:
+        if ' MON 504B ' in head or ' MON 2B ' in head or ' MON 511B ' in head:
+            # MON 511B: the real VTM's read while a VTDBUF buffer is on sends the buffered bytes (P42)
             keep.append('K')
             out += cutter(blk)
     return bytes(out), timers, in_timer

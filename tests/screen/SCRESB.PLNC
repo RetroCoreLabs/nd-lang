@@ -1,0 +1,32 @@
+% SCRESB - screen library gate: six keys read with VTINBT while a VTDBUF buffer is on, each code
+% printed in octal, then a cursor move (VTPCUR) put into the buffer and NO VTWBUF. Only the next
+% read sends what waits in the buffer: the real ND-500 VTBREAD, before a read with the buffer on,
+% sends the buffered bytes as the output part of its MON 511B (COBOL-85-LIB:NRF module VTBREAD,
+% BUGS.md P42). The keys: ESC, then / alone, a, ESC / at once, b - so the VTM's own echo of a
+% byte that starts no key (the /) goes into the buffer too. Run on the ND-500 with the real VTM
+% while the keys are typed (golden output and input bytes), then on the PC with VTLIB (gate.sh).
+MODULE scresb
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT )
+    IMPORT ( ROUTINE VOID, INTEGER (BYTES, BOOLEAN) : VTDBUF )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : dbuf(0:199)
+    PROGRAM : scrEsb
+        INTEGER : st, ch, n
+        INISTACK stack
+        VTINIT =: st
+        VTDBUF(dbuf, TRUE) =: st
+        MON71(1)
+        OUTPUT(1, 'AL', 'READY$')
+        FOR n IN 1:6 DO
+            0 =: ch
+            VTINBT(1, 2, ch, 3) =: st
+            OUTPUT(1, 'AL', 'KEY ')
+            OUTPUT(1, 'O', ch)
+            OUTPUT(1, 'AL', '$')
+            VTPCUR(5, n) =: st
+        ENDFOR
+    ENDROUTINE
+ENDMODULE

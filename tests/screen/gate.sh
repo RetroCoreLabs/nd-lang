@@ -79,7 +79,11 @@ fail=0
 # Goldens cut on 2026-12-09 from SCRESC linked with the real COBOL-85-LIB:NRF, run in sintranx with
 # the keys typed (type 6: ESC /, ESC [ Z, ESC ESC c, ESC [ 2 / ~, a, zzzz; type 103: ESC [ A,
 # ESC /, ESC ESC c, ESC [ 1 Z _, a, zzzz), each group sent at once, 0.7 s apart.
-for p in SCROUT SCRKEY SCRESC SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM SCRMOV SCRIDS; do
+# SCRESB (BUGS.md P42: keys read while a VTDBUF buffer is on; the buffered bytes, the VTM's echo of
+# a / included, go out with the next read, MON 511B's output part on the real VTM). Goldens cut on
+# 2026-12-10 from SCRESB linked with the real COBOL-85-LIB:NRF, run in sintranx through
+# tools/snx/chat-typing.py (keys ESC, /, a, ESC /, b, one group per key, types 6 and 103).
+for p in SCROUT SCRKEY SCRESC SCRESB SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM SCRMOV SCRIDS; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then

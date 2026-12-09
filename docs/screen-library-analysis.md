@@ -2066,6 +2066,16 @@ head byte n with bit 7 clear (type 6: `01 1B`) starts a list of strings matched 
 Copied into `runtime/screen-planc/VTLIB.PLNC` (escPlace and VTINBT, ND-500 only; the ND-100 VTBREAD is
 not read for this).
 
+The VTM's echo of such a later byte (14746B-15073B, same link): written through VTOPSTRING when the byte's
+bit is set in the echo table (17522B), clear in the break table (17602B), and the strategy cell 17350B is
+at least 3. VTINBT passes 17350B to VTBREAD; only VTINIT (5) and VTBREAD set it, so a program's own MON 3B
+does not change it (measured with MON 3B -1). With a VTDBUF buffer on, VTOPSTRING puts the echo into the
+buffer; before every read the read routine (6727B-7174B) sends the buffer: as the output part of MON 511B
+when the buffer is on for the same device (and type cell 1, record byte 17521B at least 111B), else by
+VTWBUF followed by MON 503B. Measured (probe `tests/screen/SCRESB.PLNC`, ndchat CHAT): the `/` after ESC
+went out in MON 511B with the buffered cursor moves. VTLIB calls VTWBUF before each read (MON 504B, same
+bytes and order).
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

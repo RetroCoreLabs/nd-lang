@@ -6194,41 +6194,6 @@ reads each byte as it comes), sintranx kept the first 72 and lost the rest and t
 driver and MONED share the buffer while a read is waiting is not read. Seen with the MCP `terminal_send` tool,
 which gives the whole text at once; typing at human speed was not tried.
 
-## P43 - sintranx: ESCAPE behind typed-ahead bytes does not break the program; no 72-byte type-ahead limit (FIXED in ndmonlib e2a3d8b; sintranx pin and MCP test OPEN, 2026-12-09)
-
-Fixed in ndmonlib e2a3d8b (`src/support/mon_terminal_input.c` mon_tin_arrive, mon_console_poll_user_break), from
-the driver's own code, not a scan: MP-P2-TERM-DRIV.NPL TYENT runs CALL ESCAPE (054756B) on every typed byte, before
-the echo test (055026B) and whether or not the driver has echo control, and throws a byte away when CFREE is 0
-(055000B, no BEL). ndmonlib now takes every typed byte into its terminal buffer when it comes in, in order up to an
-escape character (left for the ESCAPE poll), stores a byte untested when the driver has no echo control (the read
-tests it, as TTGET), throws away a byte that finds 72 in the buffer, and empties the buffer at the user break.
-Test file_table type_ahead: 6 checks failed before, 0 after. Lane 2 on the telnet terminal (command file TA3) gave
-the same as terminal 1: 72 bytes kept, no BEL, and ESCAPE behind a typed-ahead WHO-IS-ON broke the program
-(`USER BREAK AT 6B`), WHO-IS-ON never echoed. Still open: sintranx's pin to e2a3d8b and its MCP test
-(SET-TERMINAL-TYPE,,6 typed while a program runs, then GET-TERMINAL-TYPE, and ESCAPE); where SINTRAN III's 72
-comes from (the input datafield's MAX at generation, not read); bytes typed AFTER the ESCAPE while the program
-breaks, and an ESCAPE into a program's own escape handler with bytes typed ahead (not measured: ndmonlib leaves
-the buffer as it is there).
-
-Measured on lane 2 and on sintranx: `docs/measurements/type-ahead-2026-12-09.md`.
-
-- **ESCAPE:** with `WHO-IS-ON` RETURN typed ahead during a program's 20-second wait (probe PTAH), an ESCAPE
-  typed after it gave `USER BREAK AT 6B` on lane 2 and the typed-ahead line was thrown away. sintranx did not
-  break: the program ran to its end and WHO-IS-ON ran after it. Cause, read in ndmonlib
-  `src/support/mon_file_table.c`: `mon_console_poll_user_break` looks only at the oldest waiting byte
-  (`peek_char`), and `mon_tin_arrive` moves bytes into the terminal buffer only while the driver has echo
-  control, so an ESCAPE with bytes in front of it is not seen until they are read. SINTRAN III tests each byte
-  for the break when it comes in. Fix belongs in ndmonlib (the poll looks through `peek_waiting` for an escape
-  character; the break throws away the bytes before it), with a sintranx test that types a line and ESCAPE
-  during PTAH. Not measured: bytes typed AFTER the ESCAPE while the program breaks.
-- **Limit:** lane 2 kept 72 typed-ahead bytes and threw away the rest without a BEL (300 `X` + RETURN gave a
-  72-byte line and no RETURN; 40 + RETURN + 40 gave 40, then 31). sintranx keeps 1024 keys
-  (`SX_CONSOLE_KEYS`) and ndmonlib 4096 (`MON_TERM_INPUT_MAX`, ndmonlib BUGS M7). Whether 72 is the same on
-  every terminal is not measured.
-- The loss of P42 ("a command typed right after start, before the `@`, is lost") was not reproduced: three
-  starts with `--user SYSTEM`, `SET-TERMINAL-TYPE,,6` sent the moment the terminal was listed, all kept it.
-  P42's note stays until a run shows the loss again with its screen.
-
 ## P42 - chat typing on .snx: an ESC that starts no key sequence loses the byte after it (OPEN, 2026-12-09)
 
 Measured with `tools/snx/chat-typing.py` (keys `tools/snx/chat-keys.txt`): ndchat's CHAT and CHATUI built as
@@ -6260,6 +6225,28 @@ typed into both, the bytes passed to MON 504B/2B compared key by key.
   ESC `[` `2` `/` `~` gave the ESC [19~ code 335B. Type 103: ESC `[` `A` gave 33B, `[`, `A`; ESC `[` `1`
   `Z` `_` gave the ESC [52_ code 214B.
   This explains both chat runs: on type 103 ESC `[` `A` gives 27 first (CHATUI takes its ESC branch),
+  then `[` and `A` (CHAT ignores the 27 and puts `[A` into its line). The parity bit on `[` (333B in
+  the log) is dropped before matching, as for every key (ESC [17~ decoded with 261B 267B in SCRKEY).
+  Not done: ESC at the end of input (the real VTM waits with no time limit, nothing to measure); the
+  second list with more than one first byte (refused, status 9); the ND-100 VTM (not read, unchanged).
+  The VTM's own echo of a later byte (read and measured 2026-12-10): VTBREAD 14746B-15073B writes a
+  byte it hands back from its buffer when its bit is set in the echo table (17522B) and clear in the
+  break table (17602B) and the echo strategy cell 17350B is 3 or more. VTINBT passes 17350B, which only
+  VTINIT (5) and VTBREAD set, so it is 5 in CHAT too; the program's own MON 3B (CHAT sets -1) does not
+  change it (measured: SCRESC with MON 3B -1 first, and with ESC and `/` typed apart, still echoed `/`).
+  CHAT did echo: the echo goes through VTOPSTRING into CHAT's VTDBUF buffer (INTERF's #GETTERMINA turns
+  it on), and before its next read the real VTBREAD sends that buffer as the output part of MON 511B
+  (read routine 6727B-7174B; with the buffer off it calls VTWBUF and reads with MON 503B). chat-typing.py
+  cut only MON 504B and 2B, so the `/` looked missing; ours sent it later, with CHAT's next VTWBUF.
+  Copied: VTLIB's keyByte calls VTWBUF before each read (the same bytes in the same order, but with
+  MON 504B, not MON 511B: no 511B name in PLANC's MONITOR_CALL table). Gate probe SCRESB (failed on the
+  old VTLIB); golden-from-log.py and chat-typing.py now also cut MON 511B's output part.
+  chat-typing.py rerun (2026-12-10, ndchat 1f7d9ff, both builds made that day): CHAT with chat-keys.txt
+  equal for the start and all 31 keys on types 6 and 103; CHATUI with chatui-keys.txt equal for the
+  start and all 25 keys on types 6 and 103 (on 103 both leave at ESC [ A, as above).
+  Still different: the call that carries the buffered bytes (MON 511B on the real VTM, 504B in ours).
+
+Not ours, written down for their owners:
 CHATUI again after ndchat 1f7d9ff (VTKEY:DEFS included, the key shifted down when KEYTOP=1), keys
 `tools/snx/chatui-keys.txt` (CHATUI's own keys: no `/help`, no ESC, ends with `/exit` RETURN), both builds
 from that commit:
@@ -6274,18 +6261,6 @@ from that commit:
   This is this bug: a sequence that matches no entry. It agrees with the CHAT measurement above: the
   real VTM gives 27, then `[`, then `A` (the rule read above).
 
-  then `[` and `A` (CHAT ignores the 27 and puts `[A` into its line). The parity bit on `[` (333B in
-  the log) is dropped before matching, as for every key (ESC [17~ decoded with 261B 267B in SCRKEY).
-  Not done: ESC at the end of input (the real VTM waits with no time limit, nothing to measure); the
-  second list with more than one first byte (refused, status 9); the ND-100 VTM (not read, unchanged).
-  Still open: the VTM's own echo of a later byte. In SCRESC the real VTM wrote it (the `/` after ESC);
-  in CHAT (chat-typing.py rerun, 2026-12-09) it did not, and ours does in both. So the keys now act
-  the same (CHAT types `/exit` and ends with `bye` on both, types 6 and 103), but the bytes differ by
-  that echo: type 6 at the key after ESC `/`; type 103 at each VT100 key (`[A`, `[B`, ... written by
-  ours only). What decides the echo (VTBREAD 14746B-15073B: the bit tables at 17522B and 17602B, the
-  cell 17350B) is not read.
-
-Not ours, written down for their owners:
 - ndchat CHATUI: no key ever acts on the ND-500 build or the .snx build. CHATUI compares VTINBT's
   answer with plain codes (27, 13, 8, 127, 32-126, 201, 197) and does not use VTKEY.DEFS; the ND-500
   VTINBT gives the code in the top byte (docs/screen-library-analysis.md), and so does ours for .snx.
