@@ -6178,6 +6178,43 @@ refuses by name (measured, the three builds of 2026-12-09):
 - CHATUI: those and `FRAME` `FULLBAR` `INTDIS`
 - CHAT (with CHATARR, CHATLIB): `BYTDIS` `FRAME` `FULLBAR` `INTDIS`
 
+## P42 - chat typing on .snx: an ESC that starts no key sequence loses the byte after it (OPEN, 2026-12-09)
+
+Measured with `tools/snx/chat-typing.py` (keys `tools/snx/chat-keys.txt`): ndchat's CHAT and CHATUI built as
+.snx with our screen library and for the ND-500 with the real INTERF, COBOL-85-LIB, MON-CALL-LIB-A00,
+PLANC-LIB (and XMP-500-B02 for CHAT), each run in a sintranx of its own (types 6 and 103), the same 31 keys
+typed into both, the bytes passed to MON 504B/2B compared key by key.
+
+- CHAT, type 6: equal for the start screen and every key (letters, space, BACKSPACE, DEL, RETURN, the
+  four arrows, PAGE UP, PAGE DOWN, Control-W, `/help` RETURN and the key that closes the help panel)
+  up to ESC. After ESC the next key `/` differs: the real VTM gives `/` (the program's input line shows
+  `/exit` and `/exit` ends it with `bye`); ours gives nothing for ESC `/`, the line is `exit` and the
+  program answers `not in the room yet`.
+- CHAT, type 103 (the VT100 key bytes typed on a TDV 2200 type): ESC `[` `A` ... gives `[A` as typed
+  characters on the real VTM; ours gives nothing for the whole sequence. Equal before that key.
+- The real VTM, read in the MON log (CHATUI and KEYPROB, ND-500, type 6): after ESC it reads the next
+  byte with no time limit (MON 511B, words 0, -1, -1; the first byte of a key is read with 5, 5, -1),
+  and after ESC `/` the following read takes the next typed byte (`a`), so ESC and `/` are taken in one
+  VTINBT call. Ours (VTLIB VTINBT): escPlace finds no entry, VTINBT gives status 9 and drops the bytes.
+- Not copied yet: what the real VTBREAD does with a sequence that matches no entry (which byte it
+  gives, how many it reads first, e.g. ESC `[` `Z` or ESC ESC). Two results are known; the rule is not
+  read, so nothing is coded. To close: read that path in COBOL-85-LIB's VTINBT (ndlink -v + nd500-dis),
+  then a gate probe typed ESC `/`, ESC `[` `Z`, ESC ESC `c` with goldens from the real VTM.
+
+Not ours, written down for their owners:
+- ndchat CHATUI: no key ever acts on the ND-500 build or the .snx build. CHATUI compares VTINBT's
+  answer with plain codes (27, 13, 8, 127, 32-126, 201, 197) and does not use VTKEY.DEFS; the ND-500
+  VTINBT gives the code in the top byte (docs/screen-library-analysis.md), and so does ours for .snx.
+  This is why neither ESC nor `/exit` ended the ND-500 CHATUI (P41 sixth round): the typed letters never
+  reach its input line, so `/exit` is never seen. Also on type 6 a lone ESC waits for the next byte (above).
+- sintranx: `@CHATUI` answers NO SUCH FILE NAME while LIST-FILES shows (SYSTEM)CHATUI:DOM; `@CHATUI:DOM`
+  runs it. A command typed right after start, before the `@`, is lost.
+- CHATUI's history lines carry the wall-clock minute, so two runs started across a minute differ there.
+
+The every-five-seconds output of CHATUI is cut out on both sides: output between a MON 11B (Time) and
+the next MON 104B (Hold) is the timer's, counted per side and not compared. Not in ctest: it needs
+sintranx, ndchat, wasi-sdk and the real ND-500 libraries, none of which the screen gate needs.
+
 These are PLANC-SCREEN-H (`SCREEN:SYMB`; the ND-500 code is `INTERF.NRF`, the ND-100 code `INTRF1B:BRF`).
 `runtime/ndlibscreen/screen_planc.c` has them in C for a VT100 only, written from console bytes, not from
 the library's code and not from the terminal tables, so it is not used for .snx.
