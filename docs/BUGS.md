@@ -6185,6 +6185,15 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
+## P44 - sintranx: a line sent at once while a program reads device 0 keeps only 72 bytes (OPEN, 2026-12-10)
+
+At COS-CONN-TO-E02's `C-T:` prompt, 110 characters and RETURN sent in one piece: lane 2 echoed all 110 (MONED
+reads each byte as it comes), sintranx kept the first 72 and lost the rest and the RETURN
+(`measurements/moned-keys-lane2-2026-12-09.md` section 4). 72 is the terminal input buffer of ndmonlib e2a3d8b
+(type-ahead, P43); in sintranx the bytes come into it before the program's 1B empties it. How SINTRAN III's
+driver and MONED share the buffer while a read is waiting is not read. Seen with the MCP `terminal_send` tool,
+which gives the whole text at once; typing at human speed was not tried.
+
 ## P43 - sintranx: ESCAPE behind typed-ahead bytes does not break the program; no 72-byte type-ahead limit (FIXED in ndmonlib e2a3d8b; sintranx pin and MCP test OPEN, 2026-12-09)
 
 Fixed in ndmonlib e2a3d8b (`src/support/mon_terminal_input.c` mon_tin_arrive, mon_console_poll_user_break), from
