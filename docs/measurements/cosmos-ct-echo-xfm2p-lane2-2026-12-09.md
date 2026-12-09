@@ -126,8 +126,54 @@ P=027011B wrote 215B and 012B, the CR LF. Then the program's own 1B at P=134717B
 the log-in and at each command), so it is SINTRAN's own line reader, running while the program waits in its
 1B. The CR LF is written by that reader, not by the program and not by the terminal echo.
 
-Not found yet: which of the program's earlier calls makes SINTRAN read the line itself (300B with A 005177B
-and 307B are the candidates: the probes of section 1 made 300B with another handler), why the program then
-sees the line from its second byte, and whether `H` reached it another way. The trace keeps one call per
-level-1 program, so a call that waits is not shown with its return. Open: `cosmos-coverage.md` item 3,
-not-implemented-stops.md outstanding item.
+Answered in section 6: no earlier call sets it up; the program's 1B is on device 0, and SINTRAN III reads the line with MONED.
+
+## 6. Found: 1B on device 0 runs SINTRAN III's MONED
+
+The run of section 5 again with nd100x's trace that now also logs each call's return (`[GRET ...]` lines),
+`lane2-cosmos-user.sh ct`, a private copy of the pack, by an AI session in WSL; and once more with the C-T:
+commands typed in lower case (`help,,,`, `list-systems`). No real ND hardware.
+
+What the trace shows, in order, for `HELP,,,` at `C-T: `:
+
+- The program's read is **1B with T 0: device 0**, not the terminal (P=134717B is the return address; the
+  MON is at 134716B). Its first 1B at the start of the program (also T 0) gave 215B at once: the CR of the
+  `@COS-CONN-TO-E02` command line.
+- Then, on the same RT description, 4B A 1 T 1 (return address 026106B), 3B A 1 (026107B), 1B T 1 for each
+  byte typed (027153B, the bytes 110B 305B 314B 120B 254B 254B 254B 215B), and 2B of 215B and 012B (027011B).
+- Then the program's 1B T 0 calls return 305B 314B 120B 254B 254B 254B 215B. The program's first 1B has no
+  return line: it is the call that waited while the line was read, and the `H` it gave is not in the trace.
+  So the program does get the line from its first byte; "from its second byte" in section 5 was the missing
+  return line.
+
+The addresses are in 013-S3SCP (base 026000B; trace P is the return address): 026105B MON 4, 026106B MON 3,
+027152B MON 1, 027010B MON 2. They are MONED (026056B: `SAT 1`, then EDIT 026060B with T 1), the line
+editor of the `@` prompt, and its character reader ETCI 027127B; written up from the carve in NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/S3CP-PARSER/EDIT.md` (sections 1-3) and
+`TCI-ETCI.md`. EDIT 026072B: with T 1 and A 0 it goes to 026103B: insert mode off, MON 4 A 1, MON 3, the
+old line kept, then the loop: ETCI reads a byte with MON 1 on device 1, masks it to 7 bits, makes `a`-`}`
+upper case (027170B) unless two bits of the terminal record are set, and at RETURN prints CR LF through
+CRLF 026750B. **So no earlier call of the program sets this up: SINTRAN III reads a line with MONED whenever an
+ND-100 program reads device 0 after its command line.** The CR LF after a C-T: command is MONED's.
+
+In lower case: the screen shows `C-T: help,,,` then CR LF; ETCI's 1B got 350B 145B 154B 360B 254B 254B 254B
+215B and the program's 1B gave 305B 314B 120B ... (the `E` after `H` in upper case, with even parity), so the
+line goes to the program in upper case and the echo keeps what was typed.
+
+Built in ndmonlib c6f205f (BUGS M112, test test_nd100_device0_line_reader, 2 checks failed before, 0 after):
+`mon_1B_InByte.c` moned_read_line. MONED's control keys (EDIT.md section 3), ESCAPE while it reads and a line
+reaching index 150B stop by name (`not-implemented-stops.md` row 24).
+
+sintranx (master, built with `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=...`, ndmonlib's working tree with
+c6f205f; a copy of the test root; MCP port 5913, no window), the bytes of each block from `C-T: <command>` to
+the next `C-T:`, against lane 2:
+
+| Typed at C-T: | Bytes | Equal |
+|---|---|---|
+| `HELP,,,` | 426 | yes |
+| `help,,,` | 426 | yes (against the lower-case lane-2 run) |
+| `LIST-LOCAL-CHARACTER` | 64 | yes |
+| `CONNECT-TO NOSUCH` | 86 | yes |
+| `XYZZY` | 31 | yes |
+| `LIST-SYSTEMS` | - | the same up to the table; the table's row is the test root's own system (900 SINTRANX, TADADM not started) against lane 2's 100 LANE2 |
+| `EXIT` | - | no: lane 2 `C-T: EXIT\r\n\r\n@`, sintranx `C-T: EXIT\r\n\r@` (`cosmos-coverage.md` item 1) |

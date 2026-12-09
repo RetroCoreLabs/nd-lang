@@ -1,7 +1,6 @@
 # COSMOS user functions: what is built, what is tested, what is outstanding
 
-**Next:** the CR LF after a command typed at `C-T:` (item 1): find which call makes SINTRAN's own line reader
-read the line (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 5).
+**Next:** the CR LF after EXIT at `C-T:` (item 1): lane 2 prints CR LF CR LF before `@`, sintranx CR LF CR.
 
 The items are those of the COSMOS User Guide ND-60.163.4 (COSMOS D, SINTRAN III K). The compact reference with every
 command, question, text and page: NDInsight `Operations/Cosmos/COSMOS-USER-COMMANDS-COMPACT.md`; the ids (CT1, RF7,
@@ -15,14 +14,10 @@ pushed) and RetroIO main. No real ND hardware.
 
 Only open items; a finished one is deleted.
 
-1. **C-T: echo**: after a command typed at `C-T:` lane 2 writes CR LF before the program's answer; sintranx writes
-   none (`HELP,,,The ASCII ...`, measurement section 1). The program reads the line byte by byte with 1B after
-   4B 1 and 3B 1; on lane 2 those settings echo no CR or LF and 1B gives RETURN as 215B, as in sintranx
-   (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 1). So the CR LF is written by the program
-   on lane 2, sent another way by an earlier answer; which one is not found. Open defect, not yet in a BUGS file.
-   The MON trace of lane 2 (section 5) shows SINTRAN's own line reader (the one of the `@` prompt, P=027153B)
-   reading the line while the program waits in 1B, and writing the CR LF with 2B; the program then reads the
-   line from its second byte. Which call sets this up is not found.
+1. **After EXIT at `C-T:`**: lane 2 prints `C-T: EXIT\r\n\r\n@`, sintranx `C-T: EXIT\r\n\r@`; the first CR LF is
+   MONED's (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 6), what writes the rest is not
+   looked at. The CR LF after every other C-T: command now matches lane 2 byte for byte (ndmonlib c6f205f: 1B on
+   device 0 reads the line with SINTRAN III's MONED, BUGS M112).
 2. **Remote file names in the other SINTRAN commands** (RF6-RF15, RF17-RF19): lane 2 takes a remote name in every
    file command; sintranx carries only LIST-FILES and COPY-FILE (with a COSMOS link). CREATE-FILE and DELETE-FILE now
    stop by name (ndmonlib 91c9ccc); FILE-STATISTICS, OPEN-FILE, SET-DEFAULT-REMOTE-SYSTEM, SET-REMOTE-MODE,
