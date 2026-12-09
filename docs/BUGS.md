@@ -6178,6 +6178,27 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
+## P43 - sintranx: ESCAPE behind typed-ahead bytes does not break the program; no 72-byte type-ahead limit (OPEN, 2026-12-09)
+
+Measured on lane 2 and on sintranx: `docs/measurements/type-ahead-2026-12-09.md`.
+
+- **ESCAPE:** with `WHO-IS-ON` RETURN typed ahead during a program's 20-second wait (probe PTAH), an ESCAPE
+  typed after it gave `USER BREAK AT 6B` on lane 2 and the typed-ahead line was thrown away. sintranx did not
+  break: the program ran to its end and WHO-IS-ON ran after it. Cause, read in ndmonlib
+  `src/support/mon_file_table.c`: `mon_console_poll_user_break` looks only at the oldest waiting byte
+  (`peek_char`), and `mon_tin_arrive` moves bytes into the terminal buffer only while the driver has echo
+  control, so an ESCAPE with bytes in front of it is not seen until they are read. SINTRAN III tests each byte
+  for the break when it comes in. Fix belongs in ndmonlib (the poll looks through `peek_waiting` for an escape
+  character; the break throws away the bytes before it), with a sintranx test that types a line and ESCAPE
+  during PTAH. Not measured: bytes typed AFTER the ESCAPE while the program breaks.
+- **Limit:** lane 2 kept 72 typed-ahead bytes and threw away the rest without a BEL (300 `X` + RETURN gave a
+  72-byte line and no RETURN; 40 + RETURN + 40 gave 40, then 31). sintranx keeps 1024 keys
+  (`SX_CONSOLE_KEYS`) and ndmonlib 4096 (`MON_TERM_INPUT_MAX`, ndmonlib BUGS M7). Whether 72 is the same on
+  every terminal is not measured.
+- The loss of P42 ("a command typed right after start, before the `@`, is lost") was not reproduced: three
+  starts with `--user SYSTEM`, `SET-TERMINAL-TYPE,,6` sent the moment the terminal was listed, all kept it.
+  P42's note stays until a run shows the loss again with its screen.
+
 ## P42 - chat typing on .snx: an ESC that starts no key sequence loses the byte after it (OPEN, 2026-12-09)
 
 Measured with `tools/snx/chat-typing.py` (keys `tools/snx/chat-keys.txt`): ndchat's CHAT and CHATUI built as

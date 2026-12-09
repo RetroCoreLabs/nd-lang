@@ -1,0 +1,22 @@
+% TARD - type-ahead measurement: read one byte (MON 1), print B, wait 20 s (MON 104), print E, end.
+START,  LDT     (1
+        MON     1
+        JMP     *+1
+        LDT     (1
+        LDA     (102
+        MON     2
+        JMP     *+1
+        LDA     KPAR
+        MON     104
+        JMP     *+1
+        LDT     (1
+        LDA     (105
+        MON     2
+        JMP     *+1
+        MON     0
+KPAR,   PAR
+PAR,    TIME
+        BASE
+TIME,   24
+BASE,   2
+)FILL

@@ -1,0 +1,20 @@
+% TAH - type-ahead measurement: print B, wait 20 s (MON 104, 24B seconds), print E, end.
+% MON 2 and MON 104 may come back at P+2 (MONQV), so a JMP *+1 follows each.
+START,  LDT     (1
+        LDA     (102
+        MON     2
+        JMP     *+1
+        LDA     KPAR
+        MON     104
+        JMP     *+1
+        LDT     (1
+        LDA     (105
+        MON     2
+        JMP     *+1
+        MON     0
+KPAR,   PAR
+PAR,    TIME
+        BASE
+TIME,   24
+BASE,   2
+)FILL
