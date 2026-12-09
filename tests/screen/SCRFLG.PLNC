@@ -1,0 +1,77 @@
+% SCRFLG - screen library gate: VTWRIT's fifth argument (the flag) when the text reaches the right
+% edge or the last line. Each case: VTPCUR(row, col), n bytes 'A' 'B' 'C' ... in one VTWRIT call
+% (mode 4) with the flag, then VTCEOL (its moves show where the cursor stands), then the two
+% statuses as octal digits at columns 40 and 50 of the case's row. The cases (row, col, n, flag):
+%   1;78 4 2   3;78 4 4   5;78 4 0   7;78 4 3   9;78 4 5   11;70 30 2   14;70 30 4
+%   19;10 3 0  20;10 3 2  21;78 4 401B (low byte 1)
+%   24;78 4 2  25;78 4 2  24;78 4 4  25;78 4 4  (the last line of type 6 and of type 103)
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrflg
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:63)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % one(k, c, n, f) - VTPCUR(k, c), n letters from 'A' in one call with flag f, VTCEOL, statuses.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : one(k, c, n, f)
+        INTEGER : st, s1, s, i, m
+        VTPCUR(k, c) =: s
+        FOR i IN 0:n - 1 DO
+            101B + i =: t(i)
+        ENDFOR
+        n =: m
+        VTWRIT(1, 4, t, m, f) =: st
+        VTCEOL =: s1
+        status(k, 40, st) =: s
+        status(k, 50, s1) =: s
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrFlg
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        one(1, 78, 4, 2) =: s
+        one(3, 78, 4, 4) =: s
+        one(5, 78, 4, 0) =: s
+        one(7, 78, 4, 3) =: s
+        one(9, 78, 4, 5) =: s
+        one(11, 70, 30, 2) =: s
+        one(14, 70, 30, 4) =: s
+        one(19, 10, 3, 0) =: s
+        one(20, 10, 3, 2) =: s
+        one(21, 78, 4, 401B) =: s
+        one(24, 78, 4, 2) =: s
+        one(25, 78, 4, 2) =: s
+        one(24, 78, 4, 4) =: s
+        one(25, 78, 4, 4) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

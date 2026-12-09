@@ -327,12 +327,13 @@ $ENDIF
             1 RETURN
         ENDIF
         % A row past the viewport's last line: status 10031B, nothing sent, the cursor stays (measured
-        % on the real ND-500 VTM, type 6, VTPCUR(25, 77), probe SCRVPT). The other cases not measured.
-        IF row > vtHigh THEN
-            10031B RETURN
-        ENDIF
+        % on the real ND-500 VTM, type 6, VTPCUR(25, 77), probe SCRVPT). The other cases not measured
+        % (status 7 kept), nor which status a row and a column both outside give.
         IF row < 1 OR col < 1 OR col > vtWide THEN
             7 RETURN
+        ENDIF
+        IF row > vtHigh THEN
+            10031B RETURN
         ENDIF
         % The ND-500 VTPCUR (COBOL-85-LIB module VTPCUR, code addresses 8001E39h-8001E62h in probe
         % SCRATR linked by ndlink -v) first sends the VTM's common text buffer (data 8001D30h) when
@@ -738,10 +739,10 @@ $ENDIF
 
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
-    % Each byte goes through putChar. Only device 1 and flag 1 are measured, and the modes below;
-    % anything else gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
-    % refuses bytes, see below. Text that would run past the viewport's last column ends the call
-    % with status 10021B (see below).
+    % Each byte goes through putChar. Only device 1 is measured, and the modes below; anything else
+    % gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
+    % refuses bytes, see below. Text that would run past the viewport's last column: by the flag,
+    % the fifth argument (see the edge tests below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
         INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k, fl, nr, h
         BYTES : held(0:63)  % one byte's bytes while the bytes before it are flushed
@@ -815,17 +816,17 @@ $ENDIF
         %   - a column move that takes the cursor past width + 1 - E flushes the bytes before it
         %     (100Fh, 80013E7h-80013F1h, then again) and calls the routine at 800118Dh, which for
         %     flag 1 (VTWRIT's fifth argument, frame byte b.71, table at data 80011E8h) returns 1011h
-        %     (10021B, 80011ACh). Flags 2 and 4 go on to another line (not read in full), 0 and above 4 give 1029h
-        %     (not copied: only flag 1 is taken, see above).
+        %     (10021B, 80011ACh). Flags 2 and 4 go on to the next line, 0 and above 4 give 1029h; read
+        %     and measured (probe SCRFLG), copied below. Flag 3 makes no edge test.
         % E is 1 when the cursor's line plus the viewport's first line (8001B4Ch) is the screen's
         % last line (8001D7Ch, record byte 0Ch) and the viewport's width plus its first column
         % (8001B50h) is the screen's width (8001D80h, record byte 0Dh), else 0 (80012AEh-80012C6h).
         % Measured on the real ND-500 VTM (probe SCREDG, types 103 and 6): four 'A' at column 78 sent
         % three, status 10021B; four 235B at column 78 of type 103 three, 10021B (type 6: answer 0,
         % all four, 0); on the last line (25 of type 103, 24 of type 6) four 'A' at column 78 sent
-        % two, 10021B; after mode 1 (column FFh) 'C' 'D' sent nothing, 10020B. E is taken only for
-        % the whole screen as viewport (what VTDSCR puts into 8001B4Ch and 8001B50h is not read): with
-        % another viewport a byte that would reach the last column of its last line gives status 8.
+        % two, 10021B; after mode 1 (column FFh) 'C' 'D' sent nothing, 10020B.
+        % E for any viewport: VTDSCR puts r1 - 1 and c1 - 1 into 8001B4Ch and 8001B50h (measured,
+        % probe SCRVPT, see below).
         % 221B (VTACI, a constant: the ND-500 VTINIT stores 91h in its cell, code address 8000DA3h in
         % probe SCRGRP) makes the NEXT byte of the same call the new VTAOCSN (vtGrp); neither byte is
         % sent or moves the cursor (ND-500 VTWRIT 8001555h-800156Eh, before every other test). The
@@ -907,8 +908,8 @@ $ENDIF
                 IF vtRow + vtOrgR = ((rdWord(6) SHIFT -8) AND 377B) AND vtWide + vtOrgC = (rdWord(6) AND 377B) THEN
                     1 =: k
                 ENDIF
-                % Flag 3 skips every edge test: the edge routine's table at data 800126Ch (probe SCRFLG
-                % linked by ndlink -v, module VTWRIT at 8001841h) sends flags 0, 1, 2 and above 3 to
+                % Flag 3 skips every edge test: the edge routine's table at data 800126Ch (probe SCREDG
+                % as linked by ndlink -v on 2026-12-09 evening: module VTWRIT at 8001841h, VTPCUR at 800228Dh) sends flags 0, 1, 2 and above 3 to
                 % 8001A40h, flag 3 to 8001BDCh (the return). Measured (SCRFLG): four letters at column 78
                 % with flag 3 are all sent, status 0, and the cursor stands past the width.
                 IF fl >< 3 THEN
@@ -919,7 +920,7 @@ $ENDIF
                 % A byte with column move 0 skips the column tests (8001A60h-8001A66h).
                 IF vtAns > 0 AND col + vtAns > (vtWide + 1) - k THEN
                     % The bytes before this byte are flushed, then the flag routine (module start,
-                    % 8001841h in probe SCRFLG; table at data 8001254h, flags above 4 at 8001849h):
+                    % 8001841h in that SCREDG link; table at data 8001254h, flags above 4 at 8001849h):
                     %   1 returns 1011h (10021B); 0 and above 4 return 1029h (10051B);
                     %   2 and 4 (column move above 0, 8001868h-80018D4h): the next line, column 1; on the
                     %   viewport's last line (line cell not below the height cell) flag 2 returns 1010h
@@ -1164,11 +1165,11 @@ $ENDIF
         % r2 past the screen's last line: status 10031B, the viewport unchanged (measured on the real
         % ND-500 VTM, type 6, VTDSCR(2, 1, 25, 80) and (1, 2, 25, 80), probe SCRVPT: the writes after
         % it went to the whole screen). The other cases not measured.
-        IF r2 > ((rdWord(6) SHIFT -8) AND 377B) THEN
-            10031B RETURN
-        ENDIF
         IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR c2 > (rdWord(6) AND 377B) THEN
             8 RETURN
+        ENDIF
+        IF r2 > ((rdWord(6) SHIFT -8) AND 377B) THEN
+            10031B RETURN
         ENDIF
         r1 - 1 =: vtOrgR
         c1 - 1 =: vtOrgC

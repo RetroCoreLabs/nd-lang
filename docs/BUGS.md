@@ -6431,12 +6431,13 @@ below is known). And no table edit can test the entry-0 F rule: on the 10-bit pa
 
 Still OPEN, refused with status 8 (template: 2) by name:
 
-- the cursor move for an answer other than 0 and 1 (read two ways in the code: F AND 7 and line F AND
-  70B, or F AND 3 with sign bit 2 and line from bits 4-3 with sign bit 5 - which applies to which bit-6
-  value is not settled), and any line move: status 8 when such a byte made output;
-- the last line of a viewport other than the whole screen: E of the edge tests (see the eighth round
-  below) needs the viewport's first line and column cells (8001B4Ch, 8001B50h), and what VTDSCR puts
-  there is not read: a byte that would reach the last column of such a viewport's last line, status 8;
+- the cursor move for an answer other than 0 and 1, and any line move: status 8 when such a byte made
+  output. The move, read (ninth round, VTWRIT's move routine 8001981h-80019CEh in
+  probe SCREDG as linked on 2026-12-09 evening): F bit 6 clear gives column F AND 3, negated when bit 2
+  is set, and line (F AND 18h) >> 3, negated when bit 5 is set; bit 6 set gives column F AND 7 and line
+  (F AND 38h) >> 3. Which value of bit 6 picks which form rests on the reading of `getbi` + `if ><`,
+  not on a run; the flag routine's paths for a column move of 0 or below (8001890h-80018E7h) and the
+  line-move tests (8001AC4h on) are not copied. No table byte with such an answer is measured;
 - the edge test "column sent so far above the width less E" (1010h) after a flush in the middle of a
   call: the real VTWRIT makes the answer-change flush before that test, ours after; not measured;
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
@@ -6452,9 +6453,31 @@ Still OPEN, refused with status 8 (template: 2) by name:
   VTWRIT 80019F3h-8001A0Ch in probe SCRATR) and a place step 14 did not write: status 8;
 - after mode 1 (cursor cells FFh): VTCEOL and VTWRIT are copied (eighth round); what VTCBOL, VTCLIN
   and the other routines do with the FFh cursor is not read, ours keeps row and column 255 there;
-- VTWRIT's flag (fifth argument) other than 1: 2 and 4 go on to another line (not read in full), 0 and above 4 give 1029h
-  (edge routine 800118Dh in probe SCREDG, table at data 80011E8h); not measured, status 5. A mode
-  outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
+- VTPCUR with row 0 or a column outside, and VTDSCR's other wrong forms: still 7 and 8, not measured
+  (only a row / r2 past the last line is, ninth round);
+- a mode outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
+
+Fixed 2026-12-09 (ninth round), VTWRIT's flag and the viewport's last line. Read in module VTWRIT
+(COBOL-85-LIB:NRF, probe SCREDG relinked by `ndlink -v` with today's planc: module at 8001841h, VTPCUR
+at 800228Dh; data at DOM file offset 602000h) and measured with two new probes on the real ND-500 VTM in
+sintranx, types 103 and 6, goldens cut by golden-from-log.py:
+
+- the flag: only its low byte (b.71). The edge routine's table at data 800126Ch sends flag 3 to the
+  return (8001BDCh): no edge test at all. The flag routine (module start, table at data 8001254h): 1
+  gives 1011h, 0 and above 4 give 1029h (10051B), 2 and 4 with a column move above 0 go to the next
+  line, column 1, by a call of VTPCUR (8001868h-80018D4h); on the viewport's last line flag 2 gives
+  1010h (10020B) and flag 4 goes to line 1, column 1. The byte is then sent there and the call goes
+  on. Probe `tests/screen/SCRFLG.PLNC` measured all of it: ABC, move, D for flags 2 and 4; 30 letters
+  from column 70 wrap once; last line AB + 10020B (flag 2), AB, 1;1, CD (flag 4); flags 0 and 5 ABC +
+  10051B; flag 3 ABCD + 0; flag 401B as flag 1;
+- the viewport: VTDSCR puts r1 - 1 and c1 - 1 in the cells E reads, so E = 1 when the row plus r1 - 1
+  is the screen's last line and the width plus c1 - 1 the screen's width. Probe `tests/screen/SCRVPT.PLNC`:
+  seven viewports, E = 1 and E = 0 both seen on each type; VTDSCR with r2 past the screen and VTPCUR
+  with a row past the viewport return 10031B (type 6), and the viewport stays as it was.
+
+VTWRIT, VTPCUR and VTDSCR copy this (the VTWRIT part went into commit 4b0bce6a with another session's
+work). SCRFLG and SCRVPT are in the gate; both fail with VTLIB.PLNC of d226a22a (SCRFLG type 103 at
+byte 67, type 6 at byte 29; SCRVPT type 103 at byte 68, type 6 at byte 30).
 
 Fixed 2026-12-09 (eighth round), the edge status, the last line, mode 1. Read in module VTWRIT
 (COBOL-85-LIB:NRF, new probe `tests/screen/SCREDG.PLNC` linked by `ndlink -v`, `nd500-dis`; module

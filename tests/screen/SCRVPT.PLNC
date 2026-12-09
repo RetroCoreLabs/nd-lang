@@ -1,0 +1,74 @@
+% SCRVPT - screen library gate: VTWRIT on the last line of a viewport set by VTDSCR. Each case:
+% VTDSCR(r1, c1, r2, c2), VTPCUR(row, col) inside it, 'A' 'B' 'C' 'D' in one VTWRIT call (mode 4,
+% flag 1), VTCEOL, VTDSCR(1, 1, -1, -1); then the statuses of VTDSCR, VTPCUR, VTWRIT and VTCEOL as
+% octal digits at columns 40, 50, 60 and 70 of screen row k. The cases (k: viewport; row, col):
+%   1: 2,1-24,80; 23,78     2: 2,1-25,80; 24,78     3: 1,2-24,80; 24,77     4: 1,1-24,79; 24,77
+%   5: 1,2-25,80; 25,77     6: 3,5-10,40; 8,34      7: 1,1-23,80; 23,78
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrvpt
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:7)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % one(k, r1, c1, r2, c2, r, c) - see the head of the file.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : one(k, r1, c1, r2, c2, r, c)
+        INTEGER : s0, s1, s2, s3, s, i, m
+        VTDSCR(r1, c1, r2, c2) =: s0
+        VTPCUR(r, c) =: s1
+        FOR i IN 0:3 DO
+            101B + i =: t(i)
+        ENDFOR
+        4 =: m
+        VTWRIT(1, 4, t, m, 1) =: s2
+        VTCEOL =: s3
+        VTDSCR(1, 1, -1, -1) =: s
+        status(k, 40, s0) =: s
+        status(k, 50, s1) =: s
+        status(k, 60, s2) =: s
+        status(k, 70, s3) =: s
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrVpt
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        one(1, 2, 1, 24, 80, 23, 78) =: s
+        one(2, 2, 1, 25, 80, 24, 78) =: s
+        one(3, 1, 2, 24, 80, 24, 77) =: s
+        one(4, 1, 1, 24, 79, 24, 77) =: s
+        one(5, 1, 2, 25, 80, 25, 77) =: s
+        one(6, 3, 5, 10, 40, 8, 34) =: s
+        one(7, 1, 1, 23, 80, 23, 78) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

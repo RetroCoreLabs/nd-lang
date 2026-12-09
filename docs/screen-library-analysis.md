@@ -1360,6 +1360,52 @@ Probe SCREDG on the real VTM (`ESC [r;cH` written as r;c):
 
 VTWRIT and VTCEOL in VTLIB.PLNC copy this; the gate compares SCREDG (BUGS P37).
 
+**VTWRIT's flag and the viewport's last line, read and measured 2026-12-09 (evening).** Code addresses in
+probe `tests/screen/SCREDG.PLNC` relinked by `ndlink -v` with that day's planc (VTWRIT module at 8001841h,
+VTPCUR at 800228Dh; each cell named in the SCREDG section above sits 6Ch higher here: line 8001BC8h,
+column 8001BCCh, viewport height 8001BB0h, width 8001BB4h, first line 8001BB8h, first column 8001BBCh),
+disassembled with nd500-dis; data at DOM file offset 602000h:
+
+- the move of a byte (8001981h-80019CEh): F bit 6 clear: column move F AND 3, negated when bit 2 is set,
+  line move (F AND 18h) >> 3, negated when bit 5 is set; bit 6 set: column F AND 7, line (F AND 38h) >> 3.
+  Kept in 8001E30h (column) and 8001E34h (line). Which bit-6 value takes which form is read from
+  `getbi` + `if ><`, not run;
+- the edge routine's flag table (data 8001268h holds 3, entries from 800126Ch): flags 0, 1, 2 to
+  8001A40h (the edge tests), 3 to 8001BDCh (the return, no test); above 3 also to 8001A40h;
+- the flag routine (module start; data 8001250h holds 4, entries from 8001254h): 0 to 1029h, 1 to 1011h,
+  2 and 4 to 8001868h, 3 to 800185Dh. At 8001868h with a column move above 0: line cell not below the
+  height cell gives 1010h for flag 2 and line 1, column 1 for flag 4; else line + 1, column 1. Then
+  VTPCUR(line, column) (8001922h), its status returned when not 0. The paths for a column move of 0 or
+  below (8001890h-80018E7h) are not copied.
+
+Probe `tests/screen/SCRFLG.PLNC` (each case: VTPCUR, letters from 'A' in one call with the flag, VTCEOL,
+statuses):
+
+| case | type 103 | type 6 |
+|---|---|---|
+| 1;78 flag 2, 3;78 flag 4 | `ABC`, move to next line col 1, `D`, 0 | the same |
+| 5;78 flag 0, 9;78 flag 5 | `ABC`, 10051B; VTCEOL nothing | the same |
+| 7;78 flag 3 | `ABCD`, 0; VTCEOL nothing | the same |
+| 11;70 30 letters flag 2 (and 14;70 flag 4) | 11 letters, move, 19 letters, 0 | the same |
+| 21;78 flag 401B | `ABC`, 10021B (as flag 1) | the same |
+| 24;78 flag 2 / flag 4 | wraps to 25;1 | last line: `AB`, 10020B / `AB`, 1;1, `CD` |
+| 25;78 flag 2 / flag 4 | `AB`, 10020B / `AB`, 1;1, `CD` | VTPCUR refused, letters at the cursor |
+
+Probe `tests/screen/SCRVPT.PLNC` (VTDSCR, VTPCUR inside, `ABCD` flag 1; screen positions):
+
+| viewport; row, col | type 103 | type 6 |
+|---|---|---|
+| 2,1-24,80; 23,78 | 24;78 `ABC` (E 0) | 24;78 `AB` (E 1) |
+| 2,1-25,80; 24,78 | 25;78 `AB` (E 1) | VTDSCR 10031B; whole screen 24;78 `AB` |
+| 1,2-24,80; 24,77 | 24;78 `ABC` (E 0) | 24;78 `AB` (E 1) |
+| 1,1-24,79; 24,77 | `ABC` (E 0) | `ABC` (E 0) |
+| 1,2-25,80; 25,77 | 25;78 `AB` (E 1) | VTDSCR 10031B, VTPCUR 10031B, letters at the cursor |
+| 3,5-10,40; 8,34 | 10;38 `ABC` | the same |
+| 1,1-23,80; 23,78 | `ABC` | the same |
+
+So the viewport's first line and column cells hold r1 - 1 and c1 - 1. VTWRIT, VTPCUR and VTDSCR in
+VTLIB.PLNC copy this; the gate compares SCRFLG and SCRVPT (BUGS P37).
+
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
 VTWRIT in `runtime/screen-planc/VTLIB.PLNC` now follows the code above for every byte whose word has a
@@ -1626,6 +1672,85 @@ Measured: with a 20-byte buffer, `VTPCUR(2,3) VTPCUR(4,5)` left only `ESC [4;5H`
 entries of part 4 word 21. VTINFO after VTINIT (type 103): 147B 31B 31B 120B 31B 120B 0 0 1 1 1 1 0 1 1;
 after VTDSCR(3,4,10,20) and VTPCUR(5,7) words 4-9 were 10B 21B 2 3 5 7. Record byte 34B of type 103 is
 ECh, so words 10-14 are its bits 6 to 2.
+
+## BYTDIS, its inner routines and INTERF's data (read 2026-12-09, P41)
+
+Read in ndchat's KEYPROB built by our planc for the ND-500, linked by `ndlink -v` with the real
+`INTERF.NRF`, `COBOL-85-LIB.NRF`, `MON-CALL-LIB-A00.NRF`, `PLANC-LIB.NRF`, disassembled with
+`nd500-dis -o -a`; data read from the linked domain file. Addresses stand only for that link.
+KEYPROB loads from INTERF only RESETSCREEN, BLANKSCREEN, BYTDIS and the inner routines below; FRAME,
+FULLBAR and INTDIS are not in this link (CHATUI's link is still to be read).
+
+The declaration (ndchat `src/include/SCREEN.SYMB`): `bytdis(INTEGER, INTEGER, INTEGER, BYTES, BYTES)`.
+In BYTDIS's frame: b.24 and b.30 the first two, b.34 the third, the text's descriptor (address, low,
+high) at b.40/b.44/b.50, the second BYTES's descriptor from b.54 (12 bytes, passed on to #GETDISATTR).
+
+INTERF's data, as read:
+
+| data | what it holds |
+|---|---|
+| 13134B | INTERF's own output buffer, descriptor (address 2FE1h, low 0, high 307B): **200 bytes**. `#GETTERMINA` hands this descriptor to VTDBUF with on = 1. |
+| 14150B, 14154B | words 2 and 3 of `#GETTERMINA`'s VTINFO(a, 17B) (`w move b.24+` with index 2 and 3). After VTINIT on type 103 these are 31B and 120B (VTINFO measured in the section above), so 14150B is the number of lines and 14154B the number of columns. |
+| 14054B, 14060B | a line and a column, set to 1 and 1 by `#GETTERMINA` and BLANKSCREEN; BYTDIS stores its first argument in 14054B when it is in 1..(14150B), its second in 14060B when in 1..(14154B). |
+| 14064B | the attribute bits, set by `#GETDISATTR` (table below), cleared by BYTDIS at its end (or set to 20000B, 5735B-5745B: when the bits in 56000B were set). |
+| 14160B | a copy of the screen, one byte per place, index (line-1)*columns + column-1 (BYTDIS 1670B-1734B). |
+| 12340B-12614B | the attribute words, each a descriptor (word 0 the length, word 1 the address) of its text. |
+| 12314B | a descriptor of length 0, the empty text (BYTDIS 2160B compares with it). |
+| 12630B | a one-byte text, 07 (BEL), used by `#BELL`. |
+| 13104B, 13120B | two 80-byte texts (high 117B), used by `#MERK` for a blank and for any other byte. Content not read. |
+
+`#GETDISATTR` (3546B, called by BYTDIS with the second BYTES): walks the text, turns `a`-`z` into
+`A`-`Z` (3632B-3650B), splits it at `,` (54B), and for each word compares it with the list below
+(`by scopa`); a word that matches sets its bit in 14064B (`putbi 14064B, n`) and some clear bit 15:
+
+| word | bit set | bit 15 cleared |
+|---|---|---|
+| AUTO-ERASE | 17B | no |
+| BEEP | 11B | no |
+| BLINK | 13B | yes |
+| BLANK-WHEN-ZERO | 37B | no |
+| INVERSE-VIDEO | 12B | yes |
+| LOW-INTENSITY | 16B | yes |
+| NORMAL | 15B | - (sets it) |
+| PROMPT | 10B | no |
+| SPACE-FILL | 1 | no |
+| UNDERLINE | 14B | yes |
+
+A word not in the list sets nothing (4622B-4635B go on to the next word). Bit numbering is the GETBI/PUTBI
+operand as the disassembler prints it; which bit of the word that is, is not read.
+
+BYTDIS (1530B), in order, as far as read:
+
+1. `#GETTERMINA`.
+2. The length: the third argument when > 0, else high - low + 1 of the text (1562B-1613B). A text with
+   high < low: return, nothing sent.
+3. Line and column checked against 14150B/14154B and kept in 14054B/14060B only when inside (1616B-1661B).
+4. When (line-1)*columns + length + column > lines*columns: return, nothing sent (1670B-1736B).
+5. The text is copied into the screen copy at 14160B, filled with blanks (by sfill 40B) when the length
+   is longer than the text (1737B-2137B).
+6. The compared piece (2141B-2171B) against the empty text; then `#GETDISATTR` with the second BYTES.
+7. When bit 10B (PROMPT) is set ... (2235B-2255B), when bit 11B (BEEP): `#BELL` (2271B).
+8. When any of bits 12B-16B: `#FANCY(line, column + length, 0)` and `#FANCY(line, column - 1, 1)`, then
+   VTWBUF (2307B-2523B). `#FANCY` (4732B) calls VTPCUR, then `#XCHAR` with 20B (bit 15, NORMAL), 21B (13B,
+   BLINK), 22B (16B, LOW-INTENSITY), 23B (14B, UNDERLINE) or 24B (12B, INVERSE-VIDEO); the third argument 0
+   and bit 15 also give 20B.
+9. Bit 17B (AUTO-ERASE) ... (2531B-3213B): writes the attribute byte per place into tables in the record at
+   13150B (offsets 344B, 510B, 200B, 654B); then `#MERK` or VTPCUR + `#WTEXT` + VTWBUF. Not read in full.
+10. At the end 14064B := 20000B when bits 56000B were set, else 0.
+
+`#XCHAR` (5435B): writes one byte (the code in W1) through 32174B (an entry inside COBOL-85-LIB's VTWRIT
+module, not named in the link) with the arguments (record word 0, 2, address of the byte, 0, 0, 1, 3).
+`#BELL` (4641B): the BEL text (12630B) through 32174B, then VTWBUF. `#WTEXT` (5133B) and `#MERK` (5247B):
+a text through 32174B, then (WTEXT) VTWBUF. What 32174B does with these arguments is not read.
+
+VTCLAREA (COBOL-85-LIB, 6047B in this link; VTCREC loads W1 with 14B and calls it): an argument 77B is
+replaced by a value from VTM's data before any check - the first and third argument (lines) by data
+36530B, the second and fourth (columns) by 36534B. An argument 0 is replaced by 36560B (lines) or 36564B
+(columns), and when that cell holds 377B the status is 10037B (lines) or 10036B (columns). Then a column
+outside 1..36534B gives 10030B, a line outside 1..36530B or the first line after the third gives 10031B.
+The rectangle is then moved by 36540B (lines) and 36544B (columns) less 1. Which cells 36530B-36564B are
+(screen or viewport size, origin, cursor) is not read; so `VTCREC(1, 1, 77B, 77B)` reads "to the last
+line and column of (36530B, 36534B)".
 
 ## Where things are
 
