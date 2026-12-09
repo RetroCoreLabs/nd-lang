@@ -1,0 +1,10 @@
+# PLE1: a program load and the object entry of its file. PMONWI dumps SYSTEM objects 134B-165B with 215B.
+@	90	PMONWI
+@	90	PMONWJ
+@	90	PMONWI
+@	60	PLACE-PROGRAM PMONWJ
+@	90	PMONWI
+@	90	RECOVER-PROGRAM PMONWJ
+@	90	PMONWI
+@	90	PMONWJ:PROG
+@	90	PMONWI
