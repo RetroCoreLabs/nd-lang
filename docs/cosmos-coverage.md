@@ -61,7 +61,7 @@ classes under `src/RetroIO.Protocols.Xmsg*/tests/`.
 | CT7 once after LOGOUT | T | connect_to_app, link_app, link_real_app | T | TwoNodeTerminalTests.ServerHost_Leave_* |
 | CT8 timeouts | P: TADADM hold-loop clock only; texts untested | test_tad.c tad_hold_loop_clock | - (no idle timeout) | |
 | CT9 HELP | P (ND prog): text T; the CR LF echo differs (outstanding 3) | connect_to_commands_app | n/a | |
-| CT10 LIST-SYSTEMS | P: the table (XFM2P of a port-0 magic number, ndmonlib d1b7fb8; T-ACC NO without START-TADADM) | | T (route answer, TADADM count) | ListRouteNodeTests, TwoNodeTerminalTests.ServerHost_TadadmAnswer_* |
+| CT10 LIST-SYSTEMS | P: the table (XFM2P of a port-0 magic number, ndmonlib d1b7fb8; T-ACC NO without START-TADADM); the systems named with the real XMSG-COMMAND listed, UNAVAIL. or empty status with no link, as lane 2 (ndmonlib 4aed0a4, [xmsg-command-lane2-2026-12-09.md](measurements/xmsg-command-lane2-2026-12-09.md)); CONNECT-TO a named system with no link: Remote system X not available | | T (route answer, TADADM count) | ListRouteNodeTests, TwoNodeTerminalTests.ServerHost_TadadmAnswer_* |
 | CT11 LIST-LOCAL-CHARACTER | T (ND prog) | connect_to_commands_app | n/a | |
 | CT12 LIST-TIMEOUT-VALUES | T (ND prog) | connect_to_commands_app | n/a | |
 | CT13 EXIT | T (ND prog) | connect_to_commands_app | n/a | |
