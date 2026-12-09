@@ -1,0 +1,7 @@
+# SEGB: three two-bank :PROG files with Bank 1 shorter than 64 pages made into reentrant segments as SYSTEM.
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES the three files put on (SYSTEM); then ndtool --segments -v and --export-segment.
+# docs/measurements/reentrant-segments-short-bank1-2026-12-09.md
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-PRM-M08 WPPRMM
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-TF (SYSTEM)TF-MAIN-N09 TFMAINN
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT WP-PRINT (SYSTEM)WP-PRINT-N09 WPPRINN
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
