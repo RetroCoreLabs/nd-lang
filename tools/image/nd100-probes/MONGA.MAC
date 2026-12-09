@@ -1,0 +1,359 @@
+% MONGA - MON 334B GetErrorMessage and 237B SetFileAccess with a directory part, ND-100 form (2026-12-10);
+% the loop and row form of MONWE.MAC. Row fields: letter, MON word, A D T X loaded, RP0, PO. RP0 177777:
+% BUF filled with 177777, X the address of BUF, 32 words of BUF printed.
+% a-h 334B A the error number, X BUF: a 56  b 1  c 0  d 400  e 401  f 1000  g 177777  h 47
+% i-p 237B X file, T public R', D friend RW', A own RWACD':
+%   i (PACK-ONE:SYSTEM)MONGA:BRF'  j (PACK:SYSTEM)MONGA:BRF'  k (NODIR:SYSTEM)MONGA:BRF'
+%   l (PACK-ONE:NOUSER)X:DATA'  m (PACK-ONE:SYSTEM)ZZNOFIL:DATA'  n (PACK-ONE:RONNY)TEST:SYMB'
+%   o (PACK-ONE:)MONGA:BRF'  p (:SYSTEM)MONGA:BRF'
+START,  LDA     KTAB
+        STA     TP
+LOOP,   LDA I   TP
+        JAZ     DONE
+        STA     CL
+        MIN     TP
+        LDA I   TP
+        STA     MI
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     A0
+        MIN     TP
+        LDA I   TP
+        STA     D0
+        MIN     TP
+        LDA I   TP
+        STA     T0
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     X0
+        MIN     TP
+        LDA I   TP
+        STA     RP0
+        MIN     TP
+        LDA I   TP
+        STA     PO
+        MIN     TP
+        LDA     RP0
+        JAZ     NOB
+        STA     RPF
+        JPL     FIL
+        LDA     KBUF
+        STA     RP0
+        LDA     RPF
+        AAA     1
+        JAF     NOB
+        LDA     KBUF
+        STA     X0
+NOB,    LDD     A0
+        LDT     T0
+        LDX     X0
+MI,     MON     0
+        JMP     GN
+        STA     RA
+        SAA     123
+        JMP     GC
+GN,     STA     RA
+        SAA     116
+GC,     STA     NS
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        JPL I   KROW
+        LDA     PO
+        JAZ     LOOP
+        AAA     -1
+        JAZ     PO1
+        LDA     RA
+        STA     OWN
+        STA     RTZ
+        JMP     LOOP
+PO1,    LDA     RA
+        STA     FNO
+        JMP     LOOP
+DONE,   MON     0
+% MARK: A 177776 gives FNO, 177775 gives OWN, anything else is kept.
+MARK,    STA     FV
+        AAA     2
+        JAZ     F1
+        LDA     FV
+        AAA     3
+        JAZ     F2
+        LDA     FV
+        EXIT
+F1,     LDA     FNO
+        EXIT
+F2,     LDA     OWN
+        EXIT
+% FIL: 177777 into the 40 words of BUF.
+FIL,    LDA     KBUF
+        STA     FP
+        SAA     -50
+        STA     FCN
+FL,     SAA     -1
+        STA I   FP
+        MIN     FP
+        MIN     FCN
+        JMP     FL
+        EXIT
+KTAB,   TAB
+KBUF,   BUF
+KROW,   ROW
+TP,     0
+FV,     0
+FP,     0
+FCN,    0
+PO,     0
+A0,     0
+D0,     0
+T0,     0
+X0,     0
+CL,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RP0,    0
+RPF,    0
+FNO,    0
+OWN,    0
+PL,     RTZ
+RTZ,    0
+)FILL
+TAB,    141
+        153334
+        56
+        22
+        33
+        0
+        177777
+        0
+        142
+        153334
+        1
+        22
+        33
+        0
+        177777
+        0
+        143
+        153334
+        0
+        22
+        33
+        0
+        177777
+        0
+        144
+        153334
+        400
+        22
+        33
+        0
+        177777
+        0
+        145
+        153334
+        401
+        22
+        33
+        0
+        177777
+        0
+        146
+        153334
+        1000
+        22
+        33
+        0
+        177777
+        0
+        147
+        153334
+        177777
+        22
+        33
+        0
+        177777
+        0
+        150
+        153334
+        47
+        22
+        33
+        0
+        177777
+        0
+        151
+        153237
+        ACO
+        ACF
+        ACP
+        FN1
+        0
+        0
+        152
+        153237
+        ACO
+        ACF
+        ACP
+        FN2
+        0
+        0
+        153
+        153237
+        ACO
+        ACF
+        ACP
+        FN3
+        0
+        0
+        154
+        153237
+        ACO
+        ACF
+        ACP
+        FN4
+        0
+        0
+        155
+        153237
+        ACO
+        ACF
+        ACP
+        FN5
+        0
+        0
+        156
+        153237
+        ACO
+        ACF
+        ACP
+        FN6
+        0
+        0
+        157
+        153237
+        ACO
+        ACF
+        ACP
+        FN7
+        0
+        0
+        160
+        153237
+        ACO
+        ACF
+        ACP
+        FN8
+        0
+        0
+        0
+FN1,    '(PACK-ONE:SYSTEM)MONGA:BRF'''
+FN2,    '(PACK:SYSTEM)MONGA:BRF'''
+FN3,    '(NODIR:SYSTEM)MONGA:BRF'''
+FN4,    '(PACK-ONE:NOUSER)X:DATA'''
+FN5,    '(PACK-ONE:SYSTEM)ZZNOFIL:DATA'''
+FN6,    '(PACK-ONE:RONNY)TEST:SYMB'''
+FN7,    '(PACK-ONE:)MONGA:BRF'''
+FN8,    '(:SYSTEM)MONGA:BRF'''
+ACP,    'R'''
+ACF,    'RW'''
+ACO,    'RWACD'''
+)FILL
+% ROW: letter, N/S, A D T X after, and 16 words of BUF when RP0 is not 0, new line
+ROW,    COPY    SL DA
+        STA     RRET
+        LDA I   KCL
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KNS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KRA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRX
+        JPL I   KPOCT
+        LDA I   KRP0
+        JAZ     RE
+        STA     RP
+        SAA     -40
+        STA     RCN
+RL,     JPL I   KSPC
+        LDA I   RP
+        JPL I   KPOCT
+        MIN     RP
+        MIN     RCN
+        JMP     RL
+RE,     JPL I   KNL
+        JMP I   RRET
+RRET,   0
+RCN,    0
+RP,     0
+KCL,    CL
+KNS,    NS
+KRA,    RA
+KRD,    RD
+KRT,    RT
+KRX,    RX
+KRP0,   RP0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL2,    LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL2
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+47/
+)FILL

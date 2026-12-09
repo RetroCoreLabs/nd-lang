@@ -2748,7 +2748,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RELEASE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RELEASE-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measured on lane 2 as SYSTEM ([measurements/moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md) section 5): a name that is not entered (`ND-10624A`, `NODIR`) prints a blank line and `DIRECTORY NOT ENTERED`; no name asks `DIRECTORY NAME: `; `PACK`, `PACK-ONE` and the empty answer print a blank line and `FILES OPEN ON THIS DIRECTORY`. Still to measure: a user of class 0, and a directory that can be released. INSTALL-GAMES-NO stops at it through 70B (`RELEASE-DIRECTORY ND-10624A`, [stops row 20](not-implemented-stops.md)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -2757,7 +2757,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Manual ND-60.128.5 page 219, format `@RELEASE-DIRECTORY <directory name>`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
+- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md).
 
 ## SET-DEFAULT-DIRECTORY
 
