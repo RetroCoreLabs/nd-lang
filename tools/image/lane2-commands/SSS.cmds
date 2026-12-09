@@ -1,0 +1,14 @@
+# SSS: MON 323B from a program started as a reentrant subsystem (ndmonlib BUGS M99). Run: ND_WORK_USER=SYSTEM,
+# ND_BASE_IMAGE the pack lane2-nd100.sh left after probe MONSS (PMONSS:PROG on SYSTEM) on the SEGD pack (DS1D).
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 6
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSSUB (SYSTEM)PMONSS SSG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	MONSSUB
+(\*|:|[?]|@) *$	60	MONSSUB
+(\*|:|[?]|@) *$	60	PMONSS
+--EXIT--	30	LOGOUT
+ESC	10	
+ESC	10	
+PASSWORD|@	30	RONNY
+(\*|:|[?]|@) *$	30	
+(\*|:|[?]|@) *$	60	MONSSUB

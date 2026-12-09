@@ -1,0 +1,19 @@
+# SSU: MON 323B with the own segment over page 1 only (page 0, the code, left out), from a program started as a
+# reentrant subsystem (ndmonlib BUGS M99), probe MONSU. Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after MONSU (PMONSU:PROG on SYSTEM).
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 6
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSUSUB (SYSTEM)PMONSU SUG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSUSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSU
+ESC	10	
+ESC	10	
+--EXIT--	30	LOGOUT
+ESC	10	
+ESC	10	
+PASSWORD|@	30	RONNY
+(\*|:|[?]|@) *$	30	
+(\*|:|[?]|@) *$	30	MONSUSUB
+ESC	10	
+ESC	10	

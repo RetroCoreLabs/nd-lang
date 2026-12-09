@@ -102,9 +102,91 @@ Read:
   003777 027515 002602`, again the registers left by the program before. nd100x's :PROG loader starts with all
   registers 0.
 
+## 6. MON 323B from a program started as a subsystem (SSS, SST, SSU, RSSR)
+
+Why: in sintranx NOTIS-DS, FILE-RESTORE-A and BATCH-PG started from their segments and each stopped at its first
+MON 323B SegmentOverlay. sintranx's MON log (a copy of the test root, as SYSTEM):
+MON 27B first, then 323B from P 000303B with SegmentNo = the subsystem's own segment (NOTIS-DS 171B,
+FILE-RESTORE-A 176B, BATCH-PG 200B). NOTIS-DS's list, read in its log: area 1 (0, 100B), area 2 (101B, 55B), clear
+flag 1, page 100B left out; the areas of the other two were not read.
+
+The carve has no 323B worker for L (no `re/mon-analysis/323B-*`). SPLRE in the J source (NDInsight
+`SINTRAN/NPL-SOURCE/NPL/RP-P2-SEGADM.NPL`, 071066B) saves RSEGM as CORSEGM, takes the background pages of the new
+areas off the background segment and ends with `D0=:RTREF.RSEGM` (the whole word); REENT (MON 167,
+`NPL-SOURCE-2/NPL-CLEAN/12-EX-MRES-SINA.NPL` 36.8) sets only RSEGM's low byte. What that means for the pages
+was measured, not read.
+
+Where: lane 2, run by Claude for the owner. `lane2-commands.sh` with `SEGD.cmds` (DS1D, DSD) made the pack;
+`lane2-nd100.sh` built the probes on it with the real MAC and BRF-LINKER (0 diagnostics); then `lane2-commands.sh`
+with `SST.cmds` (probe MONST) and `SSU.cmds` (MONSU), ND_WORK_USER=SYSTEM. Each probe is one page (Bank 1 0-305B
+or less); DUMP-PROGRAM-REENTRANT listed MONSTSUB and MONSUSUB with `0B 0B 134B`. Columns: case, N (P+1) or S
+(skip) of the last 323B, Q (a word of page 0, written by the program), C (the word at START, code), W (140000B,
+page 60B), Y (100000B, page 40B), B0 (the call's first word, the segment number once set).
+
+MONST, 323B (STG, 0, 100B, 101B, 55B, 1), the products' call:
+
+| Case | Subsystem MONSTSUB | File PMONST |
+|---|---|---|
+| 1: Q := 111 | `1- 000111 170511 000000 000000 000000` | `1- 000111 170511 167224 054161 000000` |
+| 322B STG | ` S 000134` | ` S 000134` |
+| 3: 323B | `3N 000000 170511 167224 054161 000000` | `3N 000000 170511 167224 054161 000000` |
+| 4: Q := 333 | `4N 000333 170511 167224 054161 000000` | `4N 000333 170511 167224 054161 000000` |
+| 5: 323B again | `5N 000333 170511 167224 054161 000000` | `5N 000333 170511 167224 054161 000000` |
+
+MONSU, 323B (SUG, 1, 1, 0, 0, 1): page 0, the code page, outside the areas:
+
+| Case | Subsystem MONSUSUB | File PMONSU |
+|---|---|---|
+| 1 | `1- 000111 170511 000000 000000 000000` | the same |
+| 322B SUG | ` S 000134` | the same |
+| 3: 323B | `3N 000111 170511 000000 000000 000134` | the same |
+| 4 | `4N 000333 170511 000000 000000 000134` | the same |
+| 5: 323B again | `5N 000333 170511 000000 000000 000134` | the same |
+
+Read:
+
+- The products' call returns P+1. Page 0, in area 1, reads the segment's words afterwards: Q and B0, written by
+  the program before the call (its own copy of the page, WREENT), read 0 again. The code word is unchanged.
+- The same segment again over the same areas keeps the copy written after the first call (Q 333), as a subsystem
+  and as a file.
+- A segment page outside the areas (page 0 in MONSU) keeps the program's own copy: Q 111 and B0 134B were still
+  there and the program ran on in that page. A segment page outside the areas that the program had NOT written was
+  not measured.
+- Area pages past the segment's one page (40B, 60B): as a file they read 167224B, 054161B before and after the call;
+  as a subsystem 0 before and 167224B, 054161B after. No one in the run wrote those words.
+- An earlier probe, MONSS (SSS.cmds), called 323B through a subroutine whose return address it had stored in page
+  0 before the call: after the call it went back to START, over and over, until ESCAPE (`USER BREAK AT   41664B`).
+  This is what dropping the copy of page 0 does to such a program.
+
+RSS as RONNY: every DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT line gave `PROTECTED COMMAND`, so no
+subsystem was made. RSSR (the same lines as SYSTEM, then LOGOUT, RONNY) gave for RONNY what SYSTEM got in section 2:
+
+| Typed as RONNY | Screen |
+|---|---|
+| `NOTIS-DS` | `Error occured when trying to communicate with UE server: 16962` |
+| `FILE-RESTORE-A` | `Terminal type 000 is unknown.`, the list of terminal types, `What is your terminal type?`; ESCAPE: `USER BREAK AT  167177B` |
+| `BATCH-PG` | `PG:NTXWP-PARAM:NTXP - PG:`, ` - STACK OVERFLOW AT 065362B` |
+
+### In sintranx after ndmonlib 56a842c
+
+sintranx 07c7c05 built with `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=...` on a copy of the test root, MCP port
+5893, the three typed as SYSTEM and, after LOGOUT and log-in, as RONNY (the same for both):
+
+| Typed | Screen |
+|---|---|
+| `NOTIS-DS` | first 323B done; stops later at `323B SegmentOverlay: back from a reentrant segment with no swap copy written before it (not measured; BUGS.md M45)`, P=000303 |
+| `FILE-RESTORE-A` | `323B SegmentOverlay 176 from a reentrant subsystem: page 51 of the segment, outside the areas and not written by the program, is not measured (BUGS.md M99)` |
+| `BATCH-PG` | `323B SegmentOverlay 200 from a reentrant subsystem: page 11 of the segment, outside the areas and not written by the program, is not measured (BUGS.md M99)` |
+
+None reaches the lane-2 screen yet. Before the change all three stopped with
+`323B SegmentOverlay <n> from a program started as reentrant subsystem segment <n>: not measured (BUGS.md M99)`.
+
 ## Used by
 
 ndmonlib `mon_command.c` (reentrant_lookup, mon_command_program), `mon_segments.c` (the buffer at a start), tests
 `test_command_files` (reentrant_subsystems) and `test_command_line` (the first load after a start). Section 5:
 ndmonlib `mon_command.c` (MON_COMMAND_START_REENTRANT for every user, mon_command_reentrant_found),
 `mon_323B_SegmentOverlay.c` (mon_nd100_reentrant_enter), test `test_command_files` (reentrant_enter), BUGS M99.
+Section 6: ndmonlib `mon_323B_SegmentOverlay.c` (subsystem_first, overlay keep_own), test `test_command_line`
+(subsystem_overlay), BUGS M99; probes `nd100-probes/MONSS.MAC`, `MONST.MAC`, `MONSU.MAC`, command files `SSS.cmds`,
+`SST.cmds`, `SSU.cmds`, `RSSR.cmds`.

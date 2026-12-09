@@ -1,0 +1,168 @@
+% MONSU - ND-100 probe: MON 323B with the own segment over areas that leave out page 0 (the code page),
+% from a program started as a reentrant
+% subsystem (ndmonlib BUGS M99), the call given in line so that no return address kept in the program's
+% own pages is used across it (probe MONSS looped back to START through such a word).
+% Made a subsystem with DUMP-PROGRAM-REENTRANT MONSUSUB (SYSTEM)PMONSU SUG on the SEGD pack, run as
+% MONSUSUB; also run as the file PMONSU. The products started as subsystems (NOTIS-DS, FILE-RESTORE-A,
+% BATCH-PG) give 323B with their own segment, areas (0, 100B) and (101B, 55B), clear flag 1.
+% Q = a word of page 0 (written before each case), C = the word at START (code, never written),
+% W = 140000B (page 60B), Y = 100000B (page 40B); the last column is B0.
+% 1: Q := 111, 322B SUG                              -> 1 - Q C W Y B0, then " N/S A"
+% 3: 323B (SUG, 1, 1, 0, 0, 1)                       -> 3 N/S Q C W Y B0
+% 4: Q := 333                                        -> 4 N/S Q C W Y B0
+% 5: 323B (SUG, 1, 1, 0, 0, 1) again                 -> 5 N/S Q C W Y B0
+START,  SAA     111
+        STA     Q
+        SAA     55
+        STA     NS
+        LDA     KC1
+        JPL I   KSHW
+        LDA     KNAM2
+        JPL I   KGET
+        STA     B0
+        JPL I   KNL
+        LDA     KPB
+        MON     323
+        JMP     N3
+        SAA     123
+        JMP     G3
+N3,     SAA     116
+G3,     STA     NS
+        LDA     KC3
+        JPL I   KSHW
+        LDA     K333
+        STA     Q
+        LDA     KC4
+        JPL I   KSHW
+        LDA     KPB
+        MON     323
+        JMP     N5
+        SAA     123
+        JMP     G5
+N5,     SAA     116
+G5,     STA     NS
+        LDA     KC5
+        JPL I   KSHW
+        MON     0
+PB,     B0
+        B1
+        B2
+        B3
+        B4
+        B5
+B0,     0
+B1,     1
+B2,     1
+B3,     0
+B4,     0
+B5,     1
+Q,      0
+KW,     140000
+KY,     100000
+KC,     START
+K333,   333
+KC1,    61
+KC3,    63
+KC4,    64
+KC5,    65
+KPB,    PB
+KNAM2,  PN2
+KSHW,   SHOW
+KGET,   GET
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+VA,     0
+SRT,    0
+GRT,    0
+% A = the name list; MON 322; prints " N/S A"; A = the segment number on return
+GET,    STA     VA
+        COPY    SL DA
+        STA     GRT
+        JPL I   KSPC
+        LDA     VA
+        MON     322
+        JMP     GN
+        STA     VA
+        SAA     123
+        JMP     GS
+GN,     STA     VA
+        SAA     116
+GS,     JPL I   KOUT
+        JPL I   KSPC
+        LDA     VA
+        JPL I   KPOCT
+        LDA     VA
+        JMP I   GRT
+% A = the case character: case, N/S, Q, C, W, Y, B0
+SHOW,   STA     VA
+        COPY    SL DA
+        STA     SRT
+        LDA     VA
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     Q
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KC
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KW
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KY
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     B0
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   SRT
+PN2,    NAM2
+NAM2,   'SUG'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SPRT
+        SAA     40
+        JPL     OUT
+        JMP I   SPRT
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SPRT,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

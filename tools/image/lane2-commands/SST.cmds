@@ -1,0 +1,19 @@
+# SST: MON 323B with the own segment from a program started as a reentrant subsystem (ndmonlib BUGS M99), probe
+# MONST. Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after MONST (PMONST:PROG on SYSTEM).
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 6
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSTSUB (SYSTEM)PMONST STG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSTSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONST
+ESC	10	
+ESC	10	
+--EXIT--	30	LOGOUT
+ESC	10	
+ESC	10	
+PASSWORD|@	30	RONNY
+(\*|:|[?]|@) *$	30	
+(\*|:|[?]|@) *$	30	MONSTSUB
+ESC	10	
+ESC	10	
