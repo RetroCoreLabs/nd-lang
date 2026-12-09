@@ -7,9 +7,12 @@ $CONSTANT TABLEE=0
 % with 3 every InByte on the file ends in ERRETURN 124B; with 1 (sequential read) the bytes are
 % right and SetStartByte (MON 74B) moves forward and back.
 $CONSTANT OPENMODE=1
-% OUT162=1: flush sends with OutString (MON 162B), as the real ND-100 VTWBUF does (its unit refers to
-% MN162, VTMR:BRF). OutputString (MON 504B) on the ND-100 console ends in ERRETURN -2 (measured, nd100x).
-$CONSTANT OUT162=1
+% OUT162: how flush sends. 2: as the real ND-100 VTOPSTR (VTMR:BRF unit 77): OutByte (2B) for one byte,
+% else OutUpTo8Bytes (22B) per 8 bytes; OutString (162B) only for writes over 600B bytes to a device other
+% than 1, which this library never makes. Measured on SINTRAN K (nd100x, MON trace): the real VTMR sends
+% with 22B on the console. 1: OutString (MON 162B) for every write (the earlier form). OutputString
+% (MON 504B) on the ND-100 console ends in ERRETURN -2 (measured, nd100x).
+$CONSTANT OUT162=2
 % ECHO34=1: the real ND-100 VTINBT calls SetBreak and SetEcho before each read (MON log, sintranx).
 $CONSTANT ECHO34=1
 $EOF

@@ -165,8 +165,44 @@ $INCLUDE VTFILE:DEFS
 
     % flush - send the write built so far as one OutputString (MON 504B) on the terminal.
     ROUTINE VOID, VOID : flush
+$IF OUT162 = 2 $THEN
+        INTEGER : i, k, b
+        BYTES : grp(0:7)
+$ENDIF
         IF vtOutLen > 0 THEN
-$IF OUT162 = 1 $THEN
+$IF OUT162 = 2 $THEN
+            % The real ND-100 VTOPSTR (VTMR:BRF unit 77, words 114B-371B): OutString (162B) only when the
+            % write is longer than 600B bytes, the device is not 1, CheckMonCall found 162B and the device
+            % type is at most 3. Our writes are at most 256 bytes on device 1, so never here. One byte:
+            % OutByte (2B). Else OutUpTo8Bytes (22B) for each 8 bytes; a 0 byte ends the group (22B stops
+            % at a 0 byte) and is sent alone by OutByte. Measured on SINTRAN K: the real VTMR sends with 22B.
+            IF vtOutLen = 1 THEN
+                vtOut(0) =: b
+                MONITOR_CALL('OutByte', 1, b)
+            ELSE
+                0 =: k
+                FOR i IN 0:vtOutLen - 1 DO
+                    vtOut(i) =: grp(k)
+                    IF vtOut(i) = 0 THEN
+                        IF k > 0 THEN
+                            MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+                        ENDIF
+                        0 =: b
+                        MONITOR_CALL('OutByte', 1, b)
+                        0 =: k
+                    ELSIF k = 7 THEN
+                        MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+                        0 =: k
+                    ELSE
+                        k + 1 =: k
+                    ENDIF
+                ENDFOR
+                IF k > 0 THEN
+                    0 =: grp(k)
+                    MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+                ENDIF
+            ENDIF
+$ELSIF OUT162 = 1 $THEN
             MONITOR_CALL('OutString', 1, vtOut, vtOutLen, vtOutSt)
 $ELSE
             MONITOR_CALL('OutputString', 1, vtOutLen, vtOut)
@@ -616,7 +652,7 @@ $ENDIF
     % 80 xx gives xx; 00 xx gives 159 and, on the next call, (xx + 1) / 2. Status 9: a
     % sequence or a key word of another form (not measured).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT(dev, mode, code, arg4)
-        INTEGER : b, w, pl
+        INTEGER : b, w, pl, bc
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
@@ -632,7 +668,10 @@ $IF ECHO34 = 1 $THEN
         % The real ND-100 VTINBT, before each read: SetBreak (MON 4B) and SetEcho (MON 3B), strategy 5,
         % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). The real
         % one then reads with In8AndFlag (MON 310B); this library reads with InByte.
-        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab(0))
+        % SetBreak's fourth parameter, the character count, is 1: the real VTBREAD passes it (VTMR:BRF
+        % unit 42, word 52B) and its MON 4 came with D=1 on SINTRAN K (ND100X_GUEST_MON_TRACE, 2026-12-09).
+        1 =: bc
+        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab(0), bc)
         MONITOR_CALL('SetEcho', 1, 5, vtBrkTab(0))
 $ENDIF
         DO WHILE 1 = 1
@@ -678,8 +717,9 @@ $ENDIF
     % as does a second unknown type. Each table is passed as its first element: a whole array is three
     % operands (address and bounds) and moves the parameters after it (as real-compiler-faults.md 3.20).
     % Not equal yet: the device is 1 where the real one names 44B. On the ND-100 (SINTRAN K, type 7, answer
-    % 103) the raw console bytes equal the real VTMR's, 423 bytes; its echo and break calls there are not
-    % logged (no MON log under SINTRAN), so their arguments on the ND-100 are not compared.
+    % 103) the raw console bytes equal the real VTMR's, 423 bytes, and so do the calls (nd100x MON trace,
+    % 2026-12-09): SetEcho A=-1, SetBreak A=0 D=1, InByte, each digit echoed by OutByte. Not equal: SetEcho's
+    % D register (real 177B) and the table address (docs/screen-library-analysis.md).
     ROUTINE VOID, INTEGER : askType
         INTEGER : i, c, v, cnt
         INTEGER4 : pos

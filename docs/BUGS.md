@@ -6160,6 +6160,20 @@ with access 1), and on the 16-bit INTEGER a table word with its top bit set is n
 taken with `SHIFT -8` is now masked with 377B. Proof: SCROUT built with the real VTMR and with this library,
 run through `tools/oracle/planc100-oracle.sh` with `ORACLE_TERMTYPE`: the raw console bytes in the session
 log are equal, 372 bytes on type 103 and 332 bytes on type 6. That comparison is not in a gate yet.
+Since 2026-12-09 the ND-100 build sends with OutUpTo8Bytes (22B) as the real VTOPSTR does (`OUT162=2`:
+OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which uses OutString only for
+a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
+on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
+
+## P38 - Screen library on the ND-100: VTINBT reads with InByte (MON 1B), the real VTMR with In8AndFlag (MON 310B) (OPEN, 2026-12-09)
+
+Measured on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`: the real VTBREAD calls SetBreak (A=5,
+D=1), SetEcho (A=5, D=177B), then 310B on device 1; each answer held one byte in the top byte of A,
+T=100001B. Ours gives the same SetBreak (D=1 since 2026-12-09), the same SetEcho except D and the table
+address, then InByte. With keys typed one at a time both give the same bytes; with several typed ahead
+the real one takes up to 8 per call. Not built because PLANC-100's MONITOR_CALL form for 310B's results
+is not measured (docs/screen-library-analysis.md, point 5). Also not copied: the real type question's
+handling of `?`, `H`, ESC, Control-A, DEL and numbers from 384 up (read in the code, not run).
 
 ## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (PARTLY FIXED, 2026-12-09)
 
