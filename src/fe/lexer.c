@@ -85,6 +85,8 @@ typedef struct
     int exit_stop;         /* 1: it stopped at a $EXIT; the end token then has sub 1 */
     int expansion;         /* 1: the source is the text a macro call stands for */
     uint32_t checked_line; /* the last line whose length was checked */
+    int recheck;           /* 1: the text at st.pos is the carried-over rest of a PLANC-100 F
+                              line that was too long; its length is checked as a line's */
 } lexer;
 
 /* Marks a token with the file it is in and the line number the real compiler would print. */
@@ -1505,9 +1507,17 @@ static int line_too_long(lexer *lx)
 
     uint32_t len = 0;
     uint32_t vlen = 0; /* the length in the real compiler's line buffer, a tab as its blanks */
+    uint32_t cut = 0;  /* PLANC-100 F: bytes before the character at buffer place 152 (0: none) */
+    int cut_seen = 0;
     lx->checked_line = lx->st.line;
+    lx->recheck = 0;
     while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
     {
+        if (!cut_seen && vlen + 1 >= 152u)
+        {
+            cut = len;
+            cut_seen = 1;
+        }
         if (raw_at(lx, lx->st.pos + len) == '\t')
         {
             uint32_t stop = tab_stop_after(vlen + 1);
@@ -1538,6 +1548,38 @@ static int line_too_long(lexer *lx)
         at.line = lx->st.line;
         at.column = lx->st.column;
         start_token(&t, PLANC_TOK_ERROR, &at);
+        if (res->opt.target_machine == 100 && vlen >= 151u && lx->file == 0)
+        {
+            /* PLANC-100 F, 151 places or more: the first 151 are dropped with the message and
+             * the line end is NOT; the rest, from place 152, is read as a line of its own,
+             * with the next line number, and every later line is numbered one higher and
+             * counted in LINES COMPILED (probes LLA150-LLA300, LLB150-LLB300, LLW152-LLW158,
+             * LLD150, LLD151, LLD155: at 151 the rest is empty, the line end alone is line 7
+             * and the real line 7 is reported as line 8). That rest is checked again as a
+             * line (LLE301: a rest of 150 is LINE IS TOO LONG on line 7; LLE450). At exactly
+             * 150 the line end goes with the line, as for PLANC-500 G (LLA150, LLD150).
+             * docs/measurements/planc100-f-line-limit-2026-12-09.md.
+             * LIMIT, not measured: a tab inside the rest (here its stops count from the
+             * rest's first place, as for a new line), and a too-long line in an included
+             * file (that keeps the old way below: dropped with its line end, the file
+             * stops). */
+            uint32_t drop = cut_seen ? cut : len;
+            advance(lx, drop);
+            t.kind = PLANC_TOK_ERROR;
+            t.sub = PLANC_D_LINE_TOO_LONG;
+            t.length = lx->st.pos - t.offset;
+            t.text = fe_strndup(res, lx->src->text + t.offset, t.length);
+            t.text_len = t.length;
+            stamp(lx, &t);
+            fe_diag(res, PLANC_SEV_ERROR, PLANC_D_LINE_TOO_LONG, 1, &t,
+                    planc_message_text(PLANC_D_LINE_TOO_LONG));
+            fe_push_token(res, &t);
+            lx->gbase++;
+            lx->st.vcol = 1;
+            lx->st.pad = 0;
+            lx->recheck = cut_seen;
+            return 1;
+        }
         scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, planc_message_text(PLANC_D_LINE_TOO_LONG));
         return 1;
     }
@@ -1636,11 +1678,13 @@ static void lex_source(lexer *lx)
             lex_stop_token(lx);
             break;
         }
-        if (lx->st.column == 1 && lx->st.line != lx->checked_line && !lx->expansion)
+        if ((lx->recheck || (lx->st.column == 1 && lx->st.line != lx->checked_line)) &&
+            !lx->expansion)
         {
             /* A line of 256 characters or more is LINE IS TOO LONG (08001633, 08007B40; probe
              * LEX87: 255 is read, 256 is not) and the line is dropped as after ILLEGAL
-             * CHARACTER. PLANC-100 F: 150, a tab counted as its blanks (see line_too_long).
+             * CHARACTER. PLANC-100 F: 150, a tab counted as its blanks, and from 151 on the rest
+             * after place 151 is read as a line of its own (see line_too_long; lx->recheck).
              * LIMIT: for PLANC-500 G the length is the source's, with a tab as one character
              * (the real compiler counts the blanks it makes), and a line joined with '&' is not
              * measured. */
@@ -1720,8 +1764,9 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
      * reads, through includes (probe PRE02: include on line 3, its 4 lines are 4-7, the
      * next line of the main file is 8). After $EOF or an error that stopped the reading
      * this is the number of lines read up to there, not the length of the file. */
-    /* lines read: the one being read counts unless nothing of it was read yet */
-    return lx->st.line - (lx->st.column == 1 ? 1u : 0u);
+    /* lines read: the one being read counts unless nothing of it was read yet; a rest of a
+     * PLANC-100 F line carried over as a line of its own counts as one more (line_too_long) */
+    return lx->st.line - (lx->st.column == 1 ? 1u : 0u) + (lx->gbase - global_base);
 }
 
 /* The text a macro call stands for. It is not a file of lines: the real compiler gives

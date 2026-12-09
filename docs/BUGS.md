@@ -498,7 +498,8 @@ VOID, VOID`), 40 (a parameter named like a module name with an initial value), 4
 twice: `ILLEGAL PREDECLARATION`), 45 (a local with an initial value: `INITIAL VALUE ILLEGAL HERE`), 46
 (more parameter names than types), 47 (wrong number or type of arguments), 49 (a line over 108
 characters: `LINE IS TOO LONG`; measured since: PLANC-100 F reads 149 characters and refuses 150, a
-tab counted as its blanks; PLANC-500 G reads 255, `docs/measurements/planc100-f-line-limit-2026-12-09.md`). Some of these were built in the front-end rounds of
+tab counted as its blanks, and from 151 on it reads the rest from place 152 as a line of its own,
+numbered and counted (built, probes LLA/LLB/LLD/LLE/LLW in tests/oracle100-fe); PLANC-500 G reads 255, `docs/measurements/planc100-f-line-limit-2026-12-09.md`). Some of these were built in the front-end rounds of
 2026-10-12 since the document was written; checked today with `planc --lint` on small sources: 42 gives
 `MISPLACED STATEMENT "IMPORT"`; 43 gives the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED` (the row
 says the real text is `ILLEGAL PREDECLARATION`); 45 gives nothing in the front end and `planc` stops
@@ -6442,8 +6443,11 @@ Still OPEN:
   counted as its blanks (docs/measurements/planc100-f-line-limit-2026-12-09.md); the real compiler then
   gives VTLIB.PLNC 0 diagnostics. ctest screen_line_length (tests/screen/line-length.sh) fails on a
   line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
-  counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). Still open: past 151
-  characters the real F carries the rest of the line over as a line of its own (LLC159); ours drops it.
+  counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). (FIXED 2026-12-09) From
+  151 places on the real F reads the rest from place 152 as a line of its own, the next line number,
+  counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). Still
+  open: the real F shows a name of more than ten characters in ten in NOT PREVIOUSLY DECLARED, ours
+  the whole name (LLA300, LLB255 lie in tests/oracle100-fe with their real .diag, not in the MANIFEST).
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
   type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the

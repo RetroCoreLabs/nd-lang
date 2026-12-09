@@ -815,6 +815,19 @@ the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/i
   one operand). `docs/measurements/moncall-503b-432b-327b-2026-12-01.md` section 1.
 - **Ours:** `runtime/planc_mon_ndmon.c` `call_raw` does the same (it reads the same frame word).
 
+### 3.21 A line of 151 characters or more is cut at 151, and the rest is read as a new line (PLANC-100 F)
+- **Real:** PLANC-100 F reads 149 characters of a line (a tab counted as its blanks). A line of 150 is LINE IS TOO
+  LONG and is dropped with its line end. A line of 151 or more: the first 151 places are dropped with LINE IS TOO
+  LONG, and the rest, from place 152, is read as a line of its own - with the next line number, counted in LINES
+  COMPILED, so every later line in the messages is one higher than in the file. The rest is checked again (150 or
+  more of it is a second LINE IS TOO LONG). At exactly 151 the rest is empty and the line end alone is that line.
+- **Why odd:** the text of a comment or a statement past place 151 is compiled as code, and the line numbers of
+  every later message no longer match the file. PLANC-500 G simply refuses a line of 256 or more.
+- **Probes:** `tests/oracle100-fe` LLA151 .. LLF170 (14 in the MANIFEST; LLA300, LLB255 beside them).
+  `docs/measurements/planc100-f-line-limit-2026-12-09.md`.
+- **Ours:** copied (`src/fe/lexer.c` `line_too_long`, `--target 100`). Not copied yet: a name of more than ten
+  characters shown in ten in the message that follows (BUGS.md P38).
+
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)

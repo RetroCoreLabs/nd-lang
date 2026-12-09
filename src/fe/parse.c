@@ -411,7 +411,16 @@ static void next_line_joins(parser *p, const planc_token *bad)
     stop = catcher_skip(p, 1);
     if (stop != NULL)
     {
-        return; /* a second malformed token while skipping: not measured */
+        /* A second malformed token while skipping: the skip goes on past it to the next end
+         * of statement or ENDROUTINE and no word is read again. Measured only for two LINE
+         * IS TOO LONG in a row, the second on the carried-over rest of the first line
+         * (tests/oracle100-fe LLE301: "2 =: a" after them gives nothing; LLE450: "dd =: a"
+         * gives nothing, no NOT PREVIOUSLY DECLARED; both end with the summary line).
+         * LIMIT: the code of the real compiler for this was not read. */
+        while (catcher_skip(p, 1) != NULL)
+        {
+        }
+        return;
     }
     if (tk(p)->kind == PLANC_TOK_EOF)
     {

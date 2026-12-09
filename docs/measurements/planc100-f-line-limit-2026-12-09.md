@@ -49,13 +49,59 @@ Length = characters of line 6 without the line end. The probes kept in the repos
   (LLT: 143 read = 149, 144 refused = 150), a tab in column 2 is 6 (LLU: 144 read, 145 refused),
   two tabs from column 1 are 7 + 6 = 13 (LLV: 138 read, 139 refused). So F uses the stops 8 and
   14 as well; the stops above 14 are not measured on F.
-- **Past 151 characters the rest is not dropped** (LLC159, and LLT149, LLT150 with a tab): the
-  diagnostics of line 7 name an identifier of as many `X` as the line was longer than 151
-  (LLC159: 159 - 151 = 8; LLT149: 149 + 6 - 151 = 4; LLT150: 5), and the compiler counts one line
-  more. The 151 is worked out from these three probes only; at 150 (LLC150, LLN150, LLT144,
-  LLU145, LLV139) nothing is carried over; lengths 151 to 158 are not measured. NOT BUILT in our
-  compiler (BUGS.md P38): ours drops the whole line and gives only the follow-on warning of
-  line 7.
+- **Past 151 characters the rest is not dropped**: see the next section, measured for every
+  length from 150 to 160 and at 170, 200, 255, 300, 301 and 450. Built in our compiler.
+
+## The rest of a line of 151 characters or more (measured 2026-12-09, second round)
+
+Probes, same 9-line module. In LLA (comment) and LLB (code: `1 =: a`, blanks to place 140) the
+character at place p from 141 on is the letter `A`..`Z` number (p - 1) mod 26, so the name in a
+message says which places were carried over. LLW: the same as LLA with a tab in column 1 (7
+blanks). LLD: a comment line, and line 7 is `bb =: a` (`bb` not declared). LLE: a comment line
+up to place 151, then `cc =: a` from place 152 and `dd =: a` at the end of the line. LLF: a
+comment line up to 151, then `abcdefghijklmn =: a`.
+
+| Probe | Line 6 (places) | Real PLANC-100 F |
+|-------|-----------------|------------------|
+| LLA150, LLB150, LLD150 | 150 | LINE IS TOO LONG (6); the line end goes with it: line 7 is read after the dropped line (warning on 7; LLD150: only EXPRESSION DOES NOT STORE A VALUE, no message for `bb`); 10 LINES |
+| LLA151, LLB151 | 151 | LINE IS TOO LONG (6), nothing more; 11 LINES |
+| LLD151 | 151 | LINE IS TOO LONG (6); the messages for `bb` are on line **8**; 11 LINES |
+| LLA152 .. LLA160, LLB152 .. LLB160 | 152 .. 160 | LINE IS TOO LONG (6); on 7 NOT PREVIOUSLY DECLARED "V" (152) .. "VWXYZABCD" (160), EXPECTS ":" ILLEGAL SYNTAX "END OF STATEMENT", IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT"; 11 LINES |
+| LLA170, 200, 255, 300; LLB170 .. 300 | 170 .. 300 | as 160, the name shown as "VWXYZABCDE": ten characters of it |
+| LLW152, 153, 155, 158 | 152 .. 158 counted with the tab as 7 | as LLA of the same counted length |
+| LLD155 | 155 | as LLA155 on 7, then the messages for `bb` on **8**; 11 LINES |
+| LLE300 | 300 (rest 149) | LINE IS TOO LONG (6), EXPRESSION DOES NOT STORE A VALUE (7); no message for `cc`; 11 LINES |
+| LLE301 | 301 (rest 150) | LINE IS TOO LONG (6), LINE IS TOO LONG (7), nothing more; 11 LINES |
+| LLE450 | 450 (rest 299) | LINE IS TOO LONG (6), LINE IS TOO LONG (7), nothing more (no message for `dd`); 12 LINES |
+| LLF170 | 170 | LINE IS TOO LONG (6), EXPRESSION DOES NOT STORE A VALUE (7); 11 LINES |
+
+What it says:
+
+- **The real compiler takes 151 places of a line at a time.** A line of 150 is LINE IS TOO LONG
+  and goes with its line end. A line of 151 or more: the first 151 places are dropped with the
+  message, and the line end is not. **The rest, from place 152, is a line of its own**: it has
+  the next line number, it is counted in LINES COMPILED, and every later line is numbered one
+  higher (LLD151, LLD155). At exactly 151 the rest is empty: the line end alone is that line.
+- The rest is checked again as a line: 149 places are read (LLE300), 150 are LINE IS TOO LONG
+  again (LLE301); 299 are cut again, one more line counted (LLE450).
+- A tab counts as its blanks for the cut too (LLW: the same letters at the same counted places).
+- What follows the message is the PLANC-100 F error catcher already built (`next_line_joins` in
+  `src/fe/parse.c`): the words up to the end of statement are skipped and the last is read
+  again (LLE300 and LLF170: `a` alone, the warning; LLA: the name alone, NOT PREVIOUSLY
+  DECLARED). After two LINE IS TOO LONG in a row nothing more of that statement gives a message
+  (LLE301, LLE450); how the real compiler's code does that was not read.
+- A name longer than ten characters is shown in ten (LLA170 .. LLB300). Ours shows the whole
+  name: not built, so LLA300 and LLB255 lie in `tests/oracle100-fe` with their real `.diag` but
+  are not in the MANIFEST (BUGS.md P38).
+- Not measured: a tab inside the carried rest (ours counts its stops from the rest's first
+  place, as for a new line), and a too-long line inside an `$INCLUDE` file on PLANC-100 F (ours
+  drops it with its line end and stops reading that file, as for PLANC-500 G).
+
+Kept in `tests/oracle100-fe` and its MANIFEST: LLA151, LLA152, LLA155, LLA160, LLB152, LLW152,
+LLW155, LLD150, LLD151, LLD155, LLE300, LLE301, LLE450, LLF170. Before the change our compiler
+gave all of these line 6 and one warning on line 7 (the whole line dropped with its line end);
+LLE450 failed after the lexer change alone (an extra NOT PREVIOUSLY DECLARED "DD" on line 8)
+until the catcher change.
 
 ## The screen library
 
