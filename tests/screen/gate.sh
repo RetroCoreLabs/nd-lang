@@ -124,4 +124,49 @@ for c in p2:003:063 p2z:000:001; do
         fail=1
     fi
 done
+# BUGS P37: SCRCHR again on type 103 with copies of the table edited (file bytes of DDBTABLES-E:VTM;
+# the type 103 record starts at file byte 36C4h):
+#   t02  template 3 (file bytes 3BBAh-3BBFh, `c6 00 1b 00 4e 03`, ESC N ch) gets element 02 for its
+#        00 4e: byte 3BBDh 00 -> 02, so the template is ESC, then two digits of ch;
+#   t02c the same, and output entry 1Ah (`83 38`, template 3 with ch 38h, file bytes 3C6Eh-3C6Fh) gets
+#        ch C8h: byte 3C6Fh 38 -> C8 (a ch of 100 or more);
+#   e07  the function word of byte 235B (part 3 word 32, file bytes 38D6h-38D7h, `05 5c`) becomes
+#        `07 00`: entry 0 with first byte 7 on the 10-bit path.
+# golden/SCRCHR.103t02.out, .103t02c.out and .103e07.out were cut by golden-from-log.py from runs of the
+# REAL VTM on the ND-500 in sintranx with those edited tables (2026-12-09).
+for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00; do
+    n=${c%%:*} edits=${c#*:}
+    [ -x "$work/SCRCHR" ] || continue
+    mkdir -p "$work/root$n/SYSTEM"
+    cp "$VTM_TABLE" "$work/root$n/SYSTEM/DDBTABLES-E.VTM"
+    ok=1
+    while [ -n "$edits" ]; do
+        off=${edits%%:*} edits=${edits#*:}
+        old=${edits%%:*} edits=${edits#*:}
+        new=${edits%%:*}
+        case "$edits" in *:*) edits=${edits#*:} ;; *) edits= ;; esac
+        was=$(od -An -tx1 -j $((0x$off)) -N 1 "$VTM_TABLE" | tr -d ' \n')
+        if [ "$was" != "$(echo "$old" | tr 'A-F' 'a-f')" ]; then
+            echo "FAIL SCRCHR type 103 $n: the table has '$was' at file byte ${off}h, not $old (another DDBTABLES-E?)"
+            ok=0
+            break
+        fi
+        printf "\\$(printf '%03o' $((0x$new)))" |
+            dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x$off)) conv=notrunc 2>/dev/null
+    done
+    if [ $ok = 0 ]; then
+        fail=1
+        continue
+    fi
+    PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \
+        PLANC_ECHO_FILE="$work/SCRCHR.103$n.echo" PLANC_MON_OUT_FILE="$work/SCRCHR.103$n.mon" \
+        "$work/SCRCHR" < /dev/null > "$work/SCRCHR.103$n.got" 2> "$work/SCRCHR.103$n.err"
+    if cmp -s "$work/SCRCHR.103$n.mon" "$here/golden/SCRCHR.103$n.out"; then
+        echo "ok   SCRCHR type 103 $n (table edited)"
+    else
+        echo "FAIL SCRCHR type 103 $n (table edited): the bytes differ from golden/SCRCHR.103$n.out"
+        cmp "$work/SCRCHR.103$n.mon" "$here/golden/SCRCHR.103$n.out" | head -1
+        fail=1
+    fi
+done
 exit $fail

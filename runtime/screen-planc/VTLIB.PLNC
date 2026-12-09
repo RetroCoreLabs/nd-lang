@@ -108,9 +108,11 @@ $INCLUDE VTFILE:DEFS
     % record word 6 + part 5 on, counted from 0, each entry's length in bytes (itself included) in
     % the low 6 bits of its first byte and rounded up to an even number. The elements after the
     % first byte, up to the length: 00 c sends c; 03 sends ch; 01 x y sends ch; 04 x sends nothing.
-    % 02 x y sends two digits made from ch with a divide by 10 (module bytes 22Fh-277h);
-    % which result of the ND-500 divide each digit is was not read for certain: status 2 (BUGS P37).
-    % Any other element is VTINTERPRET's error 10055B: status 2 here too. (Measured: type 103
+    % 02 x y sends two bytes: '0' + ch / 10, then '0' + ch modulo 10, with no limit on the first
+    % (module bytes 22Fh-277h: two unsigned divides by 10 of the byte ch; measured 2026-12-09 on the
+    % real ND-500 VTM with type 103 template 3 edited to `c6 00 1b 02 4e 03`: ch 38h sends "56",
+    % ch C8h (entry 1Ah edited) sends "D0"; gate cases t02 and t02c in tests/screen/gate.sh).
+    % Any other element is VTINTERPRET's error 10055B: status 2 here. (Measured: type 103
     % templates 3 and up, type 6 template 14, probes SCROUT and SCRCHR. Elements 01, 04 read only.)
     ROUTINE VOID, INTEGER (INTEGER, INTEGER) : putTemplate(n, ch)
         INTEGER : at, i, len, e, j
@@ -134,6 +136,10 @@ $INCLUDE VTFILE:DEFS
                 j + 1 =: j
             ELSIF e = 1 THEN
                 putByte(ch)
+                j + 3 =: j
+            ELSIF e = 2 THEN
+                putByte(48 + (ch / 10))
+                putByte(48 + (ch - ((ch / 10) * 10)))
                 j + 3 =: j
             ELSIF e = 4 THEN
                 j + 2 =: j
@@ -394,10 +400,13 @@ $ENDIF
             ((f1 AND 3) SHIFT 8) + f2 =: e
         ENDIF
         IF e = 0 THEN
-            % VTINTERPRET: entry 0 sends nothing, but a first byte 7 (second-byte path) sends BEL
-            % through VTOPSTRING at once, and bit 6 of the first byte returns error 10033B. Neither
-            % is measured: refused.
-            IF f1 = 7 OR (f1 AND 100B) >< 0 THEN
+            % VTINTERPRET: entry 0 sends nothing, but a cell F of 7 sends BEL through VTOPSTRING at
+            % once, and bit 6 of F returns error 10033B. F is the first byte after the bit moves of
+            % the 10-bit path (fFlag), not the byte as it is in the table: measured 2026-12-09 on the
+            % real ND-500 VTM, type 103 byte 235B with its word edited to `07 00` (F = 1) sent
+            % nothing and no BEL (gate case e07). F = 7 (BEL) and bit 6 (the status VTWRIT then
+            % returns) are not measured: refused.
+            IF fFlag(w, f1) = 7 OR (fFlag(w, f1) AND 100B) >< 0 THEN
                 8 RETURN
             ENDIF
             0 RETURN
@@ -812,14 +821,58 @@ $ENDIF
         9 RETURN
     ENDROUTINE
 
+$IF ECHO34 = 1 $THEN
+    % showHelp - the ND-100 VTINIT's answer to '?', 'H' or 'h' in the type question: the record of type
+    % 999 is looked up in the index as any type (VTMR:BRF unit 68, the routine at word 201B, called from
+    % word 1546B with VTTERMI = 999) and all its bytes (record length in words * 2) are written (words
+    % 1553B-1610B). In DDBTABLES-D and -E that record is the text "Available terminal types are: ...
+    % What is your terminal type?  ". A file with no record 999: the real look-up routine (unit 68
+    % words 241B-346B) ends at the end of the index, and for any type but 205B gives 10066B (word 361B)
+    % on its error exit, which VTINIT's error path at word 721B hands on as ERRETURN 10066B, the file
+    % left open (no CloseFile on that path). Measured on the real VTMR (SINTRAN K, type 7, a
+    % DDBTABLES-D:VTM whose entry 999 was made 998, input '?'): "NO ROUTINEERROR HANDLER,
+    % ERRETURN=010066B". Here -3, and VTINIT gives the ERRETURN.
+    ROUTINE VOID, INTEGER : showHelp
+        INTEGER : n, k, t, off, len, i
+        INTEGER4 : pos
+        10 =: pos
+        MONITOR_CALL('SetStartByte', vtFile, pos)
+        (fileByte SHIFT 8) + fileByte =: n
+        FOR k IN 1:n DO
+            114B + (16 * (k - 1)) =: pos
+            MONITOR_CALL('SetStartByte', vtFile, pos)
+            fileWord4 =: t
+            fileWord4 =: off
+            fileWord4 =: len
+            IF t = 999 THEN
+                2 * off =: pos
+                MONITOR_CALL('SetStartByte', vtFile, pos)
+                % vtOut holds 256 bytes: written in pieces of 256. On device 1 the real VTOPSTR sends
+                % 8 bytes per OutUpTo8Bytes call (unit 77), and 256 is a multiple of 8, so the calls
+                % stay the same as one long write.
+                FOR i IN 1:2 * len DO
+                    putByte(fileByte)
+                    IF vtOutLen = 256 THEN
+                        flush
+                    ENDIF
+                ENDFOR
+                flush
+                0 RETURN
+            ENDIF
+        ENDFOR
+        -3 RETURN
+    ENDROUTINE
+$ENDIF
+
     % askType - the real ND-500 VTINIT on a type not in the table (measured in sintranx, type 7, the MON
     % log 2026-12-08): one write of the 48 bytes at file byte 34B ("<CR><LF>This terminal type is
     % unknown<CR><LF>Terminal type? "), SetEcho strategy -1 and SetBreak strategy 0 with the table
     % FFFFFFFF 0 0 3 (SetBreak's character count 1), then InByte for each character: a digit is sent back
     % in a write of its own, RETURN ends the number and is not sent. The number is then looked up as the
-    % type. Anything but digits and RETURN is not measured and gives -1 (VTINIT then returns status 1),
-    % as does a second unknown type. Each table is passed as its first element: a whole array is three
-    % operands (address and bounds) and moves the parameters after it (as real-compiler-faults.md 3.20).
+    % type. On the ND-500 anything but digits and RETURN is not measured and gives -1 (VTINIT then
+    % returns status 1), as does a second unknown type; the ND-100 keys are copied below. Each table is
+    % passed as its first element: a whole array is three operands (address and bounds) and moves the
+    % parameters after it (as real-compiler-faults.md 3.20).
     % Not equal yet: the device is 1 where the real one names 44B. On the ND-100 (SINTRAN K, type 7, answer
     % 103) the raw console bytes equal the real VTMR's, 423 bytes, and so do the calls (nd100x MON trace,
     % 2026-12-09): SetEcho A=-1, SetBreak A=0 D=1, InByte, each digit echoed by OutByte. Not equal: SetEcho's
@@ -840,40 +893,62 @@ $ENDIF
         MONITOR_CALL('SetBreak', 1, v, vtUnkTab(0), cnt)
         0 =: v
         0 =: nd
+$IF ECHO34 = 1 $THEN
+        % ND-100: the real VTINIT's key loop (VTMR:BRF unit 68, words 1637B-1765B, read with nd100-dis on
+        % the unit's words, 2026-12-09), the number kept in VTTERMI:
+        % - CR (15B) or LF (12B) ends the number (words 1651B-1656B; LF read, not run: the oracle
+        %   script cannot type a LF);
+        % - a digit: number * 10 + digit, the digit echoed by a one-byte write (1657B-1677B);
+        % - '?', 'H' or 'h': number := 999, the record of type 999 is looked up and its bytes are
+        %   written (it is the list of types, ending "What is your terminal type?  "), then number := 0,
+        %   and SetEcho and SetBreak are given again (1700B-1712B, 1542B-1565B, 1610B-1636B);
+        % - ESC: VTINIT ends in ERRETURN 10041B (1714B-1720B), here -2, VTINIT gives the ERRETURN;
+        % - Control-A or DEL: when the number is 0, BEL; else '^' and number := number / 10
+        %   (1727B-1747B) - the test is on the number, not on digits typed: "0<DEL>" gives BEL;
+        % - anything else: BEL (1722B-1725B).
+        % Measured on the real VTMR (SINTRAN K, type 7, nd100x MON trace, 2026-12-09): "1x03" BEL, 103;
+        % "15<DEL>03" '^', 103; '?', 'H', 'h' the list; Control-A and DEL with no digit BEL; "0<DEL>103"
+        % BEL, 103; "10<DEL>03" '^', 103; ESC ERRETURN 10041B.
         DO
             MON1(1) AND 177B =: c
-        WHILE c >< 15B
-$IF ECHO34 = 1 $THEN
-            % ND-100, measured on the real VTMR (SINTRAN K, type 7, nd100x MON trace, 2026-12-09): 'x' is
-            % answered with BEL (OutByte 7) and dropped ("1x03" gave type 103); DEL after digits is answered
-            % with '^' (OutByte 136B) and drops the last digit ("15<DEL>03" gave 103). Not copied, refused
-            % with -1: LF, '?', 'H', 'h' ('?' prints the list of types, then "What is your terminal type?"),
-            % ESC (the real VTINIT then ends in ERRETURN 10041B), Control-A and DEL with no digit.
+        WHILE c >< 15B AND c >< 12B
             IF c >= 60B AND c <= 71B THEN
                 putByte(c)
                 flush
                 (v * 10) + (c - 60B) =: v
-                nd + 1 =: nd
-            ELSIF c = 177B AND nd > 0 THEN
+            ELSIF c = 77B OR c = 110B OR c = 150B THEN
+                % -3: no record 999 in the file, VTINIT gives ERRETURN 10066B (see showHelp)
+                IF showHelp >< 0 THEN
+                    -3 RETURN
+                ENDIF
+                0 =: v
+                -1 =: i
+                MONITOR_CALL('SetEcho', 1, i, vtUnkTab(0))
+                0 =: i
+                MONITOR_CALL('SetBreak', 1, i, vtUnkTab(0), cnt)
+            ELSIF c = 33B THEN
+                -2 RETURN
+            ELSIF (c = 1 OR c = 177B) AND v >< 0 THEN
                 putByte(136B)
                 flush
                 v / 10 =: v
-                nd - 1 =: nd
-            ELSIF c = 12B OR c = 77B OR c = 110B OR c = 150B OR c = 33B OR c = 1 OR c = 177B THEN
-                -1 RETURN
             ELSE
                 putByte(7)
                 flush
             ENDIF
+        ENDDO
 $ELSE
+        DO
+            MON1(1) AND 177B =: c
+        WHILE c >< 15B
             IF c < 60B OR c > 71B THEN
                 -1 RETURN
             ENDIF
             putByte(c)
             flush
             (v * 10) + (c - 60B) =: v
-$ENDIF
         ENDDO
+$ENDIF
         v RETURN
     ENDROUTINE
 
@@ -881,8 +956,9 @@ $ENDIF
     % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
     % own "This terminal type is unknown" text - not copied yet).
     ROUTINE VOID, INTEGER : VTINIT
-        INTEGER : n, k, i, t, off, len, found, st, failed, asked
+        INTEGER : n, k, i, t, off, len, found, st, failed, asked, skip, past
         INTEGER4 : pos
+        0 =: skip
         MON16(1) =: vtType
         % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
         0 =: failed
@@ -913,20 +989,59 @@ $ENDIF
         DO WHILE found = 0 AND asked < 2
         IF asked = 1 THEN
             askType =: vtType
+$IF ECHO34 = 1 $THEN
+            % ESC in the question: the real ND-100 VTINIT gives ERRETURN 10041B and leaves the file open
+            % (VTMR:BRF unit 68 words 1714B-1720B; measured: SCRKEY ended "NO ROUTINEERROR HANDLER").
+            IF vtType = -2 THEN
+                10041B ERRETURN
+            ENDIF
+            % '?', 'H' or 'h' with no record 999 in the file: ERRETURN 10066B, the file left open
+            % (see showHelp; measured on the real VTMR with an edited DDBTABLES-D:VTM).
+            IF vtType = -3 THEN
+                10066B ERRETURN
+            ENDIF
+            % A typed number from 400B up is not looked up (see below): 999 asks again, it does not
+            % load the type list record.
+            IF vtType >= 400B THEN
+                1 =: skip
+            ELSE
+                0 =: skip
+            ENDIF
+$ENDIF
             IF vtType < 0 THEN
                 MON43(vtFile)
                 1 RETURN
             ENDIF
         ENDIF
+$IF ECHO34 = 1 $THEN
+        % ND-100: the real VTINIT asks again, with no limit, on any number not found: from 400B (256) up
+        % without a look-up (unit 68 words 1766B-1772B: T = word 2017B = 400B), below that after the
+        % look-up fails. Both print the 48-byte question again. Measured on the real VTMR (type 7):
+        % 5, 255, 256, 300, 383, 384 and an empty line (number 0) each gave the question again.
+        IF asked = 0 THEN
+            1 =: asked
+        ENDIF
+$ELSE
         asked + 1 =: asked
+$ENDIF
+        0 =: past
         FOR k IN 1:n DO
-            IF found = 0 THEN
+            IF found = 0 AND past = 0 THEN
                 114B + (16 * (k - 1)) =: pos
                 MONITOR_CALL('SetStartByte', vtFile, pos)
                 fileWord4 =: t
                 fileWord4 =: off
                 fileWord4 =: len
-                IF t = vtType THEN
+$IF ECHO34 = 1 $THEN
+                % ND-100: an index entry of type 999 ends the look-up when it is not the type wanted
+                % (VTMR:BRF unit 68 words 255B-266B: the type is compared with VTTERMI first, then with
+                % word 355B = 1747B = 999). Read in the code, not run: in DDBTABLES-D and -E entry 999
+                % is the last one, so it changes nothing there.
+                IF t = 999 AND vtType >< 999 THEN
+                    1 =: past
+                ENDIF
+$ENDIF
+                IF t = vtType AND skip = 0 THEN
                     1 =: found
                     2 * off =: pos
                     MONITOR_CALL('SetStartByte', vtFile, pos)

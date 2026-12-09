@@ -6230,19 +6230,71 @@ Also copied (ND-100 only, the unknown-type question, measured on the real VTMR, 
 is not a digit is answered with BEL (OutByte 7) and dropped; DEL after a digit is answered with `^` and
 drops the last digit. Output of "1x03" and "15<DEL>03" equal to the real one's.
 
+Fixed 2026-12-09 (second round), the rest of the type question on the ND-100, read in the real VTINIT
+(VTMR:BRF unit 68 words 1610B-2030B, its words put through nd100-dis) and run on the real VTMR and ours
+(probe: VTINIT and its status, type 7, planc100-oracle.sh with the nd100x MON trace):
+- `?`, `H`, `h`: the number is set to 999, the record of type 999 is looked up as any type and all its
+  bytes are written (in DDBTABLES-D and -E it is the list of types, ending "What is your terminal type?  "),
+  the number is set to 0, SetEcho and SetBreak are given again, and reading goes on;
+- Control-A and DEL: BEL when the NUMBER is 0, else `^` and number / 10. So "0<DEL>" gives BEL (measured),
+  not `^` as our first copy did;
+- ESC: ERRETURN 10041B from VTINIT, the table file left open (measured with escape disabled first,
+  MON 71B; without that SINTRAN takes ESC as the break key on both: "USER BREAK");
+- asking again has no limit: a number from 400B (256) up is not looked up (word 2017B holds 400B - the
+  earlier "600B" in the analysis was wrong), a smaller one is looked up; either way the 48-byte question
+  comes again. Measured: 5, 255, 256, 300, 383, 384 and an empty line all ask again.
+Equal program output (the console text, byte for byte) for `?|103`, `H|103`, `h|103`, `300|103`,
+`255|103`, `256|103`, `383|103`, `384|103`, `5|103`, `^A103`, `<DEL>103`, `0<DEL>103`, `10<DEL>03`,
+and ESC (both with and without MON 71B). The calls (OutByte, OutUpTo8Bytes, SetEcho, SetBreak and InByte
+on device 1) are the same with the same bytes, apart from SetEcho's D and one call the trace shows twice on
+one side only (an OutUpTo8Bytes or InByte given again after a wait: the same P, the same registers, one
+return - a timing matter of the run, seen on both sides).
+
 Still OPEN:
-- registers SINTRAN does not read by the manual differ: SetEcho's D (real 177B: VTMR passes the table to
-  the library routine MON3 as an array with top index 177B, VTMR:BRF unit 42 words 40B-53B; ours leaves
-  what was there), A and D on entry to 310B (real 0, ours left-over), and the real uses two tables
-  (VTBBRKV for SetBreak, VTBECHV for SetEcho) where ours passes one (same contents, measured earlier).
-  The real goes through the MON-CALL-1B-A00 routines MON4, MON3, MN310; their parameter types are not read.
-- the InByte case of VTBREAD (input device type above 3 or execution mode 1 or 2, read in unit 42 words
-  70B-102B and 472B-520B): not built, ours always uses 310B.
-- the type question's other keys, measured on the real VTMR and not copied (ours gives up with -1): `?`
-  prints the list of terminal types from the file and asks "What is your terminal type?"; ESC ends VTINIT
-  in ERRETURN 10041B (SCRKEY, no handler: "NO ROUTINEERROR HANDLER"); 999 prints the whole question
-  again. Not run: `H`, `h`, LF, Control-A, DEL with no digit, and whether the bound for asking again is
-  384 or "not in the table".
+- registers SINTRAN does not read by the manual differ: SetEcho's D (real 177B, ours left-over), A and D on
+  entry to 310B (real 0, ours left-over), and the real uses two tables (VTBBRKV for SetBreak, VTBECHV for
+  SetEcho) where ours passes one (same contents, measured earlier). Read 2026-12-09: the real VTINIT (unit 68
+  words 1612B-1622B) hands MON3 the table as a three-word array descriptor (address, then A, then D = 177B,
+  `STF ,X 10`), so D=177B is that descriptor's top index left in the register. MON1, MON3, MON4, MN310 are
+  NOT in MON-CALL-1B-A00. Found 2026-12-09 (third round): they are in the PLANC runtime library
+  PLANC-1BANK-F00:BRF (brfdump: MON1 unit 58, MON3 unit 60, MON4 unit 61, MN310 unit 108; also MN143 unit
+  101 and MN263). Their code (nd100-dis on the units' words): MON1 is `LDX ,B -176; LDT ,X 6; MON 1`; MON3
+  and MON4 take (device, strategy, table as a three-word array descriptor) and, unless the strategy is 7,
+  give ERRETURN 0 when the table's lower bound is not 0 or its upper bound is below 177B; then T = device,
+  X = table address, A = strategy, MON 3. MON3 does not set D: the D=177B seen is what the caller's code
+  left there (VTMR's `SAA 177` for the descriptor). MON4 sets D from its fourth parameter (the count).
+  So ours can make the same set-up only by importing MON3/MON4 with an INTEGER ARRAY parameter and
+  passing tables of at least 0:177B (ours are 0:7 and 0:3, which MON3 would refuse); that the D left by
+  our own compiled call is then 177B is not proved. Not done: not built or run yet.
+- the InByte case of VTBREAD: not built, ours always uses 310B. The exact test, read 2026-12-09 (unit 42
+  words 471B-517B): the type is VTINTYP when the routine's device argument equals VTDEVNO, else 7; InByte
+  (the jump through word 623B) when that type is above 3, OR VTEXECM is 2 or 1, OR VTBREAD's second
+  argument (frame word B-171B) is 1. Read 2026-12-09 (third round): that second argument is VTINBT's
+  second argument, the mode (VTMR unit 39 words 14B-47B copy VTINBT's B-172B and B-171B into VTBREAD's
+  first two); ours refuses every mode but 2 (status 5), so that part never applies. VTEXECM is the A
+  register 143B gives back, VTINPNO its T, VTDEVNO its D (MN143, unit 101: `MON 143; STA ,B -172;
+  STT ,B -171; D to T, STT ,B -170; STX ,B -167`; VTMR unit 68 words 1222B-1234B store them). Measured on
+  SINTRAN K, console (type 7): the real VTINIT makes 312B (A=162B), 143B (back A=0, T=1, D=1), 13B on
+  device 1, 16B, then 50B - NO 262B and NO 263B (unit 68 words 1277B-1303B jump past them when VTDEVNO
+  is 1). So on the console VTINTYP is not from 263B; VTMDATA starts VTOUTYP and VTINTYP at 1, and how the
+  code at words 1434B-1503B then still reaches MON 16B (it does, measured) was not read through. Ours
+  makes 16B and 50B only. Not built: copying the test needs VTINTYP's value on this path read for
+  certain, and 312B, 143B and 13B (ClearInBuffer: it drops keys typed ahead) added to our VTINIT in that
+  order.
+- LF ending the number: CANNOT be run through the oracle. Read 2026-12-09: nd100x turns every LF from the
+  console keyboard into CR before the guest sees it (src/frontend/nd100x/nd100x.c, "ND doesnt like \n",
+  after the input trace's K line). Measured: "103" and a LF written to the keyboard fifo (ORACLE_LIVE)
+  gave `K 000000 012` then `Q 000300 015` in the input trace, and InByte gave 215B on both the real VTMR
+  and ours; both printed the same text and status 0. Closing it needs a way into the guest that keeps a
+  LF; nd100x's console does not, and nd100x is not this repository's.
+- (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
+  words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
+  type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the
+  real VTMR and ours (SINTRAN K, type 7, a pack copy with a SYSTEM DDBTABLES-D:VTM whose entry 999 was
+  made 998, input `?`): both print "NO ROUTINEERROR HANDLER, ERRETURN=010066B", equal console text. Also
+  copied, read only: an index entry of type 999 ends every look-up (words 255B-266B: the wanted type is
+  compared first, then 999 in word 355B); nothing changes in the D and E files, where 999 is the last
+  entry. Still open: the type-205B path when the type is not found (word 314B, not read).
 
 ## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (MOSTLY FIXED, 2026-12-09)
 
@@ -6282,14 +6334,26 @@ golden, as ndmonlib's host terminal does with the program's bytes (`tests/screen
 that hides). Our VTWRIT also equals the real one on the three edited tables above (checked by hand, not in
 the gate).
 
+Fixed 2026-12-09 (third round), measured on the real ND-500 VTM in sintranx with edited copies of
+DDBTABLES-E (gate cases t02, t02c, e07 in `tests/screen/gate.sh`, goldens cut by golden-from-log.py):
+
+- template element 02 x y sends '0' + ch / 10, then '0' + ch modulo 10 (VTINTERPRE bytes 22Fh-277h, two
+  unsigned divides of the byte ch by 10). Type 103 template 3 edited to `c6 00 1b 02 4e 03`: ch 38h
+  sent `ESC 5 6`; with entry 1Ah's ch edited to C8h, `ESC D 0` (no limit on the first digit). t02 and
+  t02c fail with the VTWRIT before this round;
+- entry 0: the 7 and bit-6 tests read the cell F after the bit moves of the 10-bit path, not the table
+  byte. Type 103 byte 235B with its word edited to `07 00` (F = 1) sent nothing and no BEL; ours
+  refused it before. e07 does not fail with the old code: SCRCHR writes one byte per call, so the old
+  refusal also sent nothing, and the probe does not print the status.
+
 Still OPEN, refused with status 8 (template: 2) by name:
 
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
-  21Ah - the real VTM sent nothing, ours refuses;
-- entry 0 with first byte 7 (VTINTERPRET sends BEL through VTOPSTRING at once) or with bit 6 (error
-  10033B): read, not measured;
-- template element 02 x y: two digits from a divide by 10; which result of the ND-500 divide is which
-  digit was not read for certain;
+  21Ah - the real VTM sent nothing, ours refuses; what lies past the record in the real VTM's memory is
+  not known;
+- entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
+  F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
+  as our refusal does; the status VTWRIT returns is not seen in the MON log;
 - VTWRIT keeps VTINTERPRET's answer (VTPREVE) and uses it again later; what that changes for the next
   characters is not read;
 - character sets other than group 1 (VTAOCSN; VTWRIT sets it from the text after the byte in VTACI,
