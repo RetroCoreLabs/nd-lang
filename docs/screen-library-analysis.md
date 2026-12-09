@@ -835,35 +835,18 @@ return the code in a form that is the same on every target.
 
 ## What has to be found next
 
-1. **The key echo** (BUGS P35): on the PC and on the sintranx screen our VTINBT shows the keys, the real
-   one does not, although the key-read calls are equal.
-2. **Record fields still not tied to code:** what fixes the "+ 5" of the output base and the first key
-   place 6, the `04 02` element of part 5 (type 103, E file, the first entry of part 5,
-   `8C 04 02 00 1B 00 5B 02 32 51 00 5F`, record bytes 0x4D6-0x4E1; real SCRKEY with keys `ESC [50_`,
-   `ESC [68_`, `ESC [81_`, `ESC [00_`, `ESC [13U`, RETURN, 2026-12-08: the `04` set to 01 or 03 made every
-   key come back with code 0 and status 10055; the `02` set to 03 or 04 changed nothing; set to 01 it
-   changed the codes of the keys this entry reads (octal codes, the same in repeated runs: `ESC [50_`
-   204 -> 237 17; `ESC [68_` 237 1 -> 260; `ESC [81_` 237 16 -> 256; `ESC [00_` 232, `ESC [13U` 0 and
-   RETURN 15 unchanged). Matched against the part 1 words: as the file is, `ESC [n_` (n = 50, 68, 81) takes
-   place n + 38 (words 88, 106, 119); with the `02` set to 01 it takes place n - 44 (words 6, 24, 37), the
-   first place of the list. So this byte decides where the entry's places start: with 01 the entry gets the
-   first places, with 02 (or 03, 04) 82 places come before it. Which entries fill those 82 places is not
-   measured yet. What the two bytes mean is not known), part 3 (all 367 words of part 3 of type 103 in the E file set to `80 FF`
-   at once: the real VTM's SCRKEY keys (`ESC [00_`, `ESC [68_`, `ESC [42_`, `a`, CTRL-A, `ESC [13U`, `z`,
-   RETURN) and its SCROUT output (371 bytes, equal to the golden) were unchanged, 2026-12-08; the probe
-   sees part 1 and part 4 edits, see above. So none of the routines in these two probes reads part 3;
-   what it is for stays open) (part 4 words 9-10 and 15-18: none of the routines in SCROUT reads them - with the low byte of each set to 01 in turn, type 103, the real VTM's output was unchanged, while the same edit of word 11 changed it; 2026-12-08. They belong to routines this library does not have).
-   (SetTerminalType's value is record word 14, bytes 34B-35B: EC 67 on type 103, EC 06 on type 6;
-   read 2026-12-08, now copied.)
-3. **What the shorter TDV records of the D file leave out** (types 90, 93, 100, 103, 106, 110, 113).
-   Sizes measured from the two files (2026-12-08), in words: before part 0, part 0 .. part 5, D | E:
-   90: 29 1 118 88 318 19 373 | 30 1 118 88 419 19 425; 93: 26 1 114 28 266 19 366 | 38 1 124 64 366 19
-   432; 100: 29 1 118 88 318 19 375 | 28 1 118 88 344 19 425; 103: 26 1 124 64 266 19 368 | 38 1 124 64
-   367 19 436; 106: 25 1 129 64 245 19 387 | 25 1 129 64 253 19 387; 110: 25 1 144 82 229 19 380 | 26 1
-   144 82 329 19 482; 113: 25 1 144 82 247 19 400 | 26 1 144 82 335 19 490. So D is shorter mainly in part
-   3 (about 100 words, 8 on type 106) and part 5 (50 to 100 words); parts 1, 2 and 4 are the same size
-   except on type 93. What part 3 holds is open (point 2). Our library reads both files through the
-   offsets; on type 103 the D record gave the same output as the real VTM (measured earlier).
+1. **The key echo** (BUGS P35): fixed 2026-12-09. The byte read after a key word 80 1F is read with
+   break 0 and echo -1, as the real VTINBT; the echo now equals the real VTM's (`z` on type 103, none
+   on type 6) and `screen_gate` compares it.
+2. **Record fields still not tied to code:** mostly closed 2026-12-09, see "The record read through
+   VTINTER's word 6" below: the `04 x` element, the "+ 5" and the first place 6, part 3, and the bytes
+   0x1F, 0x22 and 0x24. Still open: the high-level routines that use part 4's functions 13-18 (the 12
+   bytes in front of part 5's entries) and part 2's words; how a program sets the output character set
+   (VTAOCSN) on the ND-500; what the part 3 words with a first byte below 80 (`04 1a`, `05 5c`, `00 b3`)
+   send, byte by byte; and why control characters come out as `&` (where the `&` is kept).
+3. **What the shorter TDV records of the D file leave out:** closed 2026-12-09, see the same section.
+   Our library reads both files through the offsets; on type 103 the D record gave the same output as
+   the real VTM (measured earlier).
 4. **The echo and break calls of the unknown-type question on the ND-100**: the question is copied on
    both machines (raw bytes equal: 422 on the ND-500 in sintranx, 423 on SINTRAN K), but the ND-100
    calls' arguments are not logged there.
@@ -871,6 +854,121 @@ return the code in a form that is the same on every target.
    OutUpTo8Bytes (the VTMN162 word); ours reads one byte with InByte and sends with OutString.
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
    VTM first).
+
+## The record read through VTINTER's word 6 (read in VTMR:BRF and measured, 2026-12-09)
+
+Code read in `(SYSTEM)VTMR:BRF` (the ND-100 VTM; unit numbers from `brfdump`, word addresses octal,
+words written low byte first for `nd100-dis` as in "The reader" below). Measured with the real ND-500
+VTM (COBOL-85-LIB) in a sintranx of its own (type 103, E file), probes built with nd-lang's planc and
+ndlink as in `tests/screen`.
+
+**What VTINIT copies out of the record (unit 68, words 2111B-2267B).** The six header words go into
+cells: word 1 (part 1) to VTITTSM, word 2 to VTITTVM, word 3 (part 3) to VTOTTCM, word 4 (part 4) to
+VTOTTFM, word 5 (part 5) to VTOTTVM (word 0 to VTITTCM, by the order of the cells; the load itself is
+before 2111B and was not read). Then single bytes, counted from record word 6 (byte 0x0C):
+
+| record byte | cell | type 103 | type 6 | what is known |
+|---|---|---|---|---|
+| 0x0C | VTPHYLI | 25 | 24 | lines |
+| 0x0D | VTPHYCO | 80 | 80 | columns |
+| 0x0E, 0x0F | VTPHYYO, VTPHYXO | 0, 0 | 0, 0 | row and column added to every cursor move (measured 2026-12-07) |
+| 0x12, 0x13 | VTLOTRI, VTHITRI | 0, 0 | 0, 31 | the control codes looked up in part 0 (0x13 measured 2026-12-07) |
+| 0x16, 0x17 | VTLOLGO, VTHILGO | 0, 255 | 0, 255 | not tested |
+| 0x18, 0x19 | VTLOTRO, VTHITRO | 0, 31 | 0, 31 | control codes on output (see part 3) |
+| 0x1F | VTEXTRI | 0 | 0 | where the input range list is; 0 = none (VTBREAD tests it for 0, unit 42 word 2047B) |
+| 0x22 | VTEXTRO | 15 | 15 | where the output range list is (see part 3) |
+| 0x24 | VTOTTVO | 0x51 | 0x54 | added to part 5 to give the output base (measured 2026-12-07) |
+
+VTINIT also sets VTAIFSN, VTAICSN and VTAOCSN to 1 (unit 68, words 2356B-2363B).
+
+**Every function number is read at record word 6 + n.** VTINTER (unit 76) loads T with the address of
+VTDDB plus 6 (words 15B-17B) and reads byte 2n there: a function number n names record word 6 + n.
+VTEXRAN (unit 78) and VTINFO read their bytes the same way. The callers add a part offset to a step:
+VTCLLIN gives VTOTTFM + 10B (part 4 + 8, word 6 + part 4 + 8 = byte 0x4C0 on type 103, VTCLIN's word, as
+measured), VTSPBK gives VTOTTCM + 10B, and VTBREAD gives VTITTSM + the key's place (unit 42, words
+2005B-2013B and 2110B, then the VTINTER call at 2144B). So:
+
+- **The first key place 6** is this 6: place 0 would be record word 6 + part 1, so the measured places
+  ("ESC [nn_ at part 1 + 0x4C + 2n") count from part 1 + 6 words. The same holds for the control list
+  (part 0 + 12 bytes) and for part 5's entries, which start 12 bytes after part 5.
+- **The "+ 5" of the output base:** VTINTER words 107B-117B take the second byte b of a function word and
+  read at (b + VTOTTVM + VTOTTVO - 1) words from record word 6, that is record word part 5 + byte 0x24 +
+  5 + b. The 5 is the 6 of the reading base, less 1 because b counts from 1. This fits the measured
+  VTINIT string (type 103: 0x4CA + 2 x (0x51 + 5) = 0x576, plus 2 x 0xFC).
+- **So the 6 "head" words of a part are the last 6 functions of the part before it.** The 12 bytes in
+  front of part 5's key entries (type 103 `00 01 ee 6d 00 ed 00 f8 f9 00 01 00`) are part 4's functions
+  13-18. Which routines use them is NOT known; SCROUT does not (part 4 words 9-10 and 15-18, low byte set
+  to 01 one at a time, left the real VTM's output unchanged, 2026-12-08, while word 11 changed it). The
+  first 6 words of part 4 are part 3's last 6 places (see part 3 below), which is why D and E differ in
+  exactly those 6 words of part 4.
+
+**The `04 x` element of a key entry is a condition on VTAIFSN (read and measured).** VTBREAD's entry
+loop (unit 42, words 1307B-1437B): an entry byte with bit 7 clear ends the list; bit 6 set (the `C6`/`C8`
+output templates) skips the entry without counting places; else the low 6 bits are the length. For an
+element `04 x` the code compares x with the cell VTAIFSN (word 1366B-1400B); not equal marks the entry
+as failed. A failed entry still adds its places to the count (words 1645B-1651B), so the next entry's
+places do not move. VTAIFSN is set to 1 by VTINIT and changed only by VTAIFC (unit 46): VTAIFC(a, b)
+stores a in VTAIFSN and b in VTAICSN, each only if it is not 0, and returns 0.
+
+So type 103's first entry `8C 04 02 ...` (`ESC [` 50..81 `_` at places 6-37) is used only after
+VTAIFC(2, ...). With the file as it is, it fails, its 32 places are still counted, and `ESC [n_` decodes
+through the second entry at place 38 + n. The earlier reading "with 02 the entry takes its places after
+82 others" was wrong: 88 = 6 + 82 is the same word as 38 + 50, by chance. Measured 2026-12-09, real
+VTM, unedited table, probe calling VTINIT, VTAIFC(2, 0) (status 0), then VTINBT: `ESC [50_` gives
+237 17, `ESC [68_` 260, `ESC [81_` 256, `ESC [00_` 232, `ESC [13U` 0 (octal) - the same codes as the
+edit of the `02` to `01` gave on 2026-12-08 (`ESC [50_` 204 -> 237 17, `ESC [68_` 237 1 -> 260, `ESC
+[81_` 237 16 -> 256). The `04` itself set to 01 or 03 made every key give code 0 and status 10055
+(2026-12-08): another tag value is not a condition; what VTBREAD does with tags other than 0-4 is not
+read. On type 103 the `04 02` entry is the TDV keys 50-81 as a second function set, one code each
+(words 6-37 of part 1) instead of SHIFT-FUNK + n.
+
+**Part 3 is VTWRIT's output table for control codes and 8-bit characters (read and measured).** VTWRIT
+(unit 47, words 1477B-1636B) calls VTEXRAN(c, VTEXTRO, VTAOCSN). VTEXRAN reads, from record word 6 +
+VTEXTRO, a list of groups: a count byte, then that many (low, high) byte pairs; 0 ends the list. It
+returns the place of c within group number VTAOCSN, counted from 1 (places of earlier groups included,
+GUESS from the code, NOT VALIDATED for groups after the first). VTWRIT adds VTHITRO - VTLOTRO + 1 (32,
+the control codes) and sends function VTOTTCM + k - 1 through VTINTER: record word 6 + part 3 + k - 1.
+Type 103, E file, list at byte 0x2A, group 1: `9D-C9 CB-D5 D7-E9 EB-F5 F7-FE`.
+
+Measured 2026-12-09 (probe: VTINIT, VTPCUR(5,10), then for each character VTWRIT of `|` and VTWRIT of
+the one character, VTWBUF): 1, 7, 37B and 177B came out as `&`; `A` as `A`; 200B, 234B and 312B as
+nothing; 235B as `FF FF 80`, 236B as `ESC [80h`, 240B as `ESC N 8`, 311B as `I`, 313B as `K`, 376B as
+`ESC A )`. Every part 3 word set to `80 xx` with xx = 21 + its word number: 235B gave the code of word
+38 of part 3, 236B word 39, 240B word 41, 311B word 82, 313B word 83, 376B word 131 - exactly
+6 + 32 + place in group 1. The control codes and `A` did not change, and an edit of the words for
+codes 1 and 7 (bytes 0x1D5, 0x1E1) changed nothing: on the ND-500 VTWRIT sends a control code as `&`
+and does not use part 3 for it. Where the `&` comes from is NOT known (VTMDATA has a cell VTSUBST, not
+read). The probe's VTAIFC(0, 2) changed nothing in the output, as the code says (VTAIFC sets the input
+cells, not VTAOCSN). VTWRIT sets VTAOCSN from a byte of the text that follows the byte held in VTACI
+(unit 47, words 1105B-1116B; GUESS from the code, NOT VALIDATED).
+
+This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
+function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
+VTWRIT in `runtime/screen-planc/VTLIB.PLNC` sends every byte as it is: it differs from the real VTM for
+control codes and for bytes above 177B (not changed in the library: the words with a first byte below
+`80` are not decoded yet).
+
+**What the D file leaves out (point 3, counted 2026-12-09).** In every TDV record part 3 has exactly
+32 + (sum of all groups' places) words (E type 103: 32 + 94 + 66 + 75 + 29 + 1 + 70 = 367). The groups:
+
+| type | D groups (places) | E groups (places) |
+|---|---|---|
+| 90, 100 | 93, 66, 75, 52 | 90: 97, 66, 75, 78, 1, 70; 100: 93, 66, 75, 78 |
+| 93, 103 | 93, 66, 75 | 93: 93, 66, 75, 29, 1, 70; 103: 94, 66, 75, 29, 1, 70 |
+| 106 | 97, 66, 49 | 97, 66, 57 |
+| 110 | 97, 68, 31 | 97, 68, 61, 70 |
+| 113 | 97, 68, 49 | 97, 68, 67, 70 |
+
+So D's part 3 is shorter because D has fewer character sets (groups) and smaller ones; on type 103 E adds
+code 235B to group 1 (`9D-C9` against D's `9E-C9`) and groups 4-6 (`A9-BC C3-C4 CA-CE D8-D9`, `A0`,
+`A1-A8 AB B0-B8 BB-CF E0-FE`) - the 24 bytes E has more in front of part 0 are these group lists. 101
+places more = 101 words more in part 3. Part 5 being 50-100 words shorter in D is not explained yet. On type
+103 (byte compare 2026-12-09) D's part 5 (736 bytes) and E's (872) differ only in bytes 5 and 7 of the
+12 bytes in front (part 4's functions: D `00 ee 00 f9`, E `00 ed 00 f8`) and from byte 0x286 on; the key
+entries, the `C6`/`C8` templates and the start of the string area are equal.
+
+(Also read 2026-12-08: the value VTM gives SetTerminalType is record word 14, bytes 34B-35B: `EC 67` on
+type 103, `EC 06` on type 6; the library copies it.)
 
 ## The reader: where to look (found 2026-12-05, not yet read)
 

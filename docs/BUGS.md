@@ -6161,6 +6161,20 @@ taken with `SHIFT -8` is now masked with 377B. Proof: SCROUT built with the real
 run through `tools/oracle/planc100-oracle.sh` with `ORACLE_TERMTYPE`: the raw console bytes in the session
 log are equal, 372 bytes on type 103 and 332 bytes on type 6. That comparison is not in a gate yet.
 
+## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (OPEN, 2026-12-09)
+
+The real VTWRIT (ND-100 `VTMR:BRF` unit 47, words 1477B-1636B) sends a byte that falls in the record's
+output character ranges (the list at record word 6 + byte 0x22; type 103 group 1 is `9D-C9 CB-D5 D7-E9
+EB-F5 F7-FE`) through part 3 of the terminal record: place 6 + 32 + its place in the ranges. Measured on
+the real ND-500 VTM in sintranx, type 103, part 3 filled with numbered words: 235B, 236B, 240B, 311B,
+313B and 376B used part 3 words 38, 39, 41, 82, 83 and 131. Control codes come out as `&`, and 200B,
+234B and 312B send nothing. Ours (`VTWRIT` in `runtime/screen-planc/VTLIB.PLNC`) sends every byte
+unchanged, so it is equal to the real VTM for 7-bit printable text only (what SCROUT tests). Not built
+yet because part of it is not known: what a part 3 word with a first byte below 80h sends (`04 1a`,
+`05 5c`, `00 b3`), where the `&` comes from, and whether places in the later range groups count on from
+the earlier groups (docs/screen-library-analysis.md, point 2 and "The record read through VTINTER's
+word 6").
+
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 
 The gate `snx_tutorial` (`tests/snx/gate.sh`) runs the tutorial programs as .snx modules under

@@ -404,9 +404,13 @@ $ENDIF
     % an entry is 80h + its length in bytes, then elements: 00 c the byte c, 01 lo hi one character
     % lo..hi, 02 lo hi a decimal number lo..hi. Each value an entry accepts takes the next place,
     % the first place being 6. Template entries (bit 6 set) are not keys and are passed over.
-    % Element 04 x: with x = 1 the entry matches, with x = 2, 3 or 4 it never matches but still
-    % takes its places (type 103, real VTM, record edited: 04 01 gives ESC [50_ place 6, 04 02 gives
-    % place 88 through the next entry). Other x are not measured and refuse. What x stands for is NOT known.
+    % Element 04 x: a condition. The entry is used only when the cell VTAIFSN equals x; an entry that
+    % fails still counts its places (real ND-100 VTM, VTMR:BRF unit 42 VTBREAD, words 1356B-1400B and
+    % 1645B-1651B). VTINIT sets VTAIFSN to 1 (unit 68, word 2356B) and only the routine VTAIFC changes
+    % it, which this library does not have: so here x = 1 matches and any other x does not. Measured
+    % on the real ND-500 VTM, type 103: 04 01 gives ESC [50_ place 6, 04 02 gives place 88 through
+    % the next entry, and VTAIFC(2, 0) on the unedited file gives the codes of the 04 01 edit
+    % (docs/screen-library-analysis.md, "The record read through VTINTER's word 6").
     ROUTINE VOID, INTEGER : escPlace
         INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num, digits
         2 * (rdWord(5) + 6) =: at
@@ -467,9 +471,6 @@ $ENDIF
                         cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
                         k + 3 =: k
                     ELSIF e = 4 THEN
-                        IF rdByte(k + 1) < 1 OR rdByte(k + 1) > 4 THEN
-                            -1 RETURN
-                        ENDIF
                         IF rdByte(k + 1) >< 1 THEN
                             0 =: ok
                         ENDIF
