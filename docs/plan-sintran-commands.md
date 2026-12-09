@@ -76,7 +76,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [LIST-SEGMENT](#list-segment) | not built | 4 |
 | [LIST-RT-DESCRIPTION](#list-rt-description) | partly done | 3 |
 | [BATCH](#batch) | partly done | 4 |
-| [APPEND-BATCH](#append-batch) | not built | 4 |
+| [APPEND-BATCH](#append-batch) | partly done | 4 |
 | [ABORT-BATCH](#abort-batch) | partly done | 5 |
 | [ABORT-JOB](#abort-job) | not built | 4 |
 | [LIST-BATCH-PROCESS](#list-batch-process) | partly done | 2 |
@@ -91,7 +91,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [INIT-ACCOUNTING](#init-accounting) | not built | 4 |
 | [START-ACCOUNTING](#start-accounting) | not built | 4 |
 | [STOP-ACCOUNTING](#stop-accounting) | not built | 4 |
-| [LIST-BATCH-QUEUE](#list-batch-queue) | not built | 4 |
+| [LIST-BATCH-QUEUE](#list-batch-queue) | partly done | 4 |
 | [GET-RT-NAME](#get-rt-name) | not built | 4 |
 | [DEVICE-FUNCTION](#device-function) | not built | 4 |
 | [CC](#cc) | partly done | 1 |
@@ -120,7 +120,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [EXECUTE-IOX](#execute-iox) | not built | 4 |
 | [APPEND-REMOTE](#append-remote) | not built | 4 |
 | [LIST-REMOTE-QUEUE](#list-remote-queue) | not built | 4 |
-| [DELETE-BATCH-QUEUE-ENTRY](#delete-batch-queue-entry) | not built | 4 |
+| [DELETE-BATCH-QUEUE-ENTRY](#delete-batch-queue-entry) | partly done | 4 |
 | [DELETE-REMOTE-QUEUE-ENTRY](#delete-remote-queue-entry) | not built | 4 |
 | [SINTRAN-SERVICE-PROGRAM](#sintran-service-program) | not built | 4 |
 | [NEXT-INITIAL-COMMAND](#next-initial-command) | not built | 4 |
@@ -989,20 +989,22 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## APPEND-BATCH
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `APPEND-BATCH: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@APPEND-BATCH <batch no.>,<input file>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Stops by name: an input file that does not exist (lane 2 printed `WARNING, FILE DOES NOT EXIST: (SYSTEM)BJ1:BATC`, queued the job, and the batch process then reported `Batch input error` on the error device; the error-device report is not built).
+- Stops by name: TERMINAL as the output (lane 2 wrote the job's output to the terminal that typed it; not built).
+- Stops by name: an input file without its type, a name in quotes, an output file that does not exist, a batch number other than 1-5 and 9, another user than SYSTEM, more than three parameters, a ninth job waiting (BATCH QUEUE FULL) - measure each on lane 2, then build it.
+- Carve S3CP APPEND-BATCH 103354B (NDInsight `.../re/command-processor/MODE-BATCH/BATCH-103047.md`, "Open") and check the built forms against it.
+- No case in ndmonlib `test/commands/commands.json` yet; the measured forms are in ndmonlib test `batch` (`test/unit/test_batch.c`).
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 34, format `@APPEND-BATCH <batch no.>,<input file>,<output file>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
+- Built: ndmonlib `src/support/mon_command_line.c` row `APPEND-BATCH` (handler `run_append_batch`), queue and job in `src/support/mon_batch.c`; sintranx `src/shell/batch.c` runs the jobs in a hidden session.
+- Measured: [batch-jobs-2026-12-09.md](measurements/batch-jobs-2026-12-09.md) (an empty line on success, the three questions, `NO SUCH BATCH` for 9, `BATCH PASSIVE` for a passive process, the job's output appended to the output file).
+- `commands.json`: 0 case(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
 
 ## ABORT-BATCH
@@ -1267,20 +1269,20 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## LIST-BATCH-QUEUE
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `LIST-BATCH-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-BATCH-QUEUE <batch no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Stops by name: exactly one job waiting (only none and two were measured; with two the last line ends in a space before CR LF, and whether one alone has it is not known).
+- Stops by name: a passive process, a number other than 1-5 and 9, another user than SYSTEM - measure on lane 2, then build.
+- Carve S3CP LIST-BATCH-QUEUE 104144B and check the forms against it.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 166, format `@LIST-BATCH-QUEUE <batch no.>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
+- Built: ndmonlib row `LIST-BATCH-QUEUE` (handler `run_list_batch_queue`), test `batch`.
+- Measured: [batch-jobs-2026-12-09.md](measurements/batch-jobs-2026-12-09.md): `BATCH NUMBER: ` asked; `EMPTY`; `      1  (SYSTEM)BJ2:BATC BO2:SYMB`; the job running is not listed.
+- `commands.json`: 0 case(s); enabled yes.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
 
 ## GET-RT-NAME
@@ -1797,20 +1799,20 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## DELETE-BATCH-QUEUE-ENTRY
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `DELETE-BATCH-QUEUE-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-BATCH-QUEUE-ENTRY <batch no.>,<input file>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Find on lane 2 which spelling takes an entry off: `1,BJ4:BATC,BO4:SYMB` (as typed in the APPEND-BATCH) answered `NO SUCH ENTRY` while the queue listed `(SYSTEM)BJ4:BATC BO4:SYMB`. Until then a name equal to a listed one stops by name.
+- Stops by name: fewer than three parameters, a passive process, another user than SYSTEM.
+- Carve S3CP DELETE-BATCH-QUEUE-ENTRY 104322B.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 82, format `@DELETE-BATCH-QUEUE-ENTRY <batch no.>,<input file>,<output file>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
+- Built: ndmonlib row `DELETE-BATCH-QUEUE-ENTRY` (handler `run_delete_batch_queue_entry`), test `batch`.
+- Measured: [batch-jobs-2026-12-09.md](measurements/batch-jobs-2026-12-09.md).
+- `commands.json`: 0 case(s); enabled yes.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
 ## DELETE-REMOTE-QUEUE-ENTRY
