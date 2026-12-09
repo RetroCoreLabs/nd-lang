@@ -1,0 +1,16 @@
+% SCRRST - screen library gate: the PLANC-SCREEN-H routine RESETSCREEN alone
+% (runtime/screen-planc/SCREEN.PLNC). RESETSCREEN twice: each call sets the terminal up first
+% (#GETTERMINA: VTINIT, VTINFO, VTDBUF, DisableEscape), because RESETSCREEN clears the set-up flag;
+% then VTEXIT. Built once with the real library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the
+% golden) and once with SCREEN.PLNC and VTLIB.PLNC (PC); the bytes passed to the output monitor calls
+% must be equal.
+MODULE scrrst
+    IMPORT ( ROUTINE VOID, VOID : RESETSCREEN )
+    INTEGER ARRAY : stack(0:1000)
+
+    PROGRAM : scrRst
+        INISTACK stack
+        RESETSCREEN
+        RESETSCREEN
+    ENDROUTINE
+ENDMODULE

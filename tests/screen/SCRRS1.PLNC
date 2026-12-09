@@ -1,0 +1,14 @@
+% SCRRS1 - screen library gate: the PLANC-SCREEN-H routine RESETSCREEN called once
+% (runtime/screen-planc/SCREEN.PLNC): the set-up (#GETTERMINA: VTINIT, VTINFO, VTDBUF with INTERF's
+% 200-byte buffer, DisableEscape), then VTEXIT. SCRRST calls it twice. Built once with the real library
+% (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and once with SCREEN.PLNC and VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal.
+MODULE scrrs1
+    IMPORT ( ROUTINE VOID, VOID : RESETSCREEN )
+    INTEGER ARRAY : stack(0:1000)
+
+    PROGRAM : scrRs1
+        INISTACK stack
+        RESETSCREEN
+    ENDROUTINE
+ENDMODULE

@@ -1,0 +1,121 @@
+% SCREEN - the PLANC-SCREEN-H routines (SCREEN:SYMB) in PLANC, copied from the real ND-500 library
+% INTERF:NRF. Each routine is written only after its whole code was read; the reading, with the code
+% addresses, is in docs/screen-library-analysis.md ("PLANC-SCREEN-H on the ND-500: what the code
+% calls" and the sections after it). Code and data addresses below are those of ndchat's KEYPROB
+% built by our planc for the ND-500 and linked by ndlink -v with INTERF.NRF, COBOL-85-LIB.NRF,
+% MON-CALL-LIB-A00.NRF and PLANC-LIB.NRF; they stand only for that link.
+%
+% Built so far: RESETSCREEN, BLANKSCREEN and their set-up routine #GETTERMINA (getTermina here).
+% Not built yet (docs/BUGS.md P41): BYTDIS, INTDIS, FRAME, FULLBAR and the other routines.
+%
+% The VT routines are the ones of VTLIB.PLNC. The real VTM routines give an error by returning with
+% K set and the status in W1 (VTINIT's error exit, 13633B-13643B: `w1 := b.14`, `retk`); VTLIB's
+% give the status as their value, 0 when done. Here a status not 0 is taken as that error return.
+% The ND-100's library (INTRF1B:BRF) is not read: on the ND-100 every routine gives ERRETURN 9.
+MODULE screen
+
+% ECHO34 (VTFILE.DEFS, one file per target as for VTLIB): 1 on the ND-100.
+$INCLUDE VTFILE:DEFS
+
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    IMPORT ( ROUTINE VOID, INTEGER : VTEXIT )
+    IMPORT ( ROUTINE VOID, INTEGER (BYTES, BOOLEAN) : VTDBUF )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
+    IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )                     % DisableEscape
+
+    EXPORT BLANKSCREEN
+    EXPORT RESETSCREEN
+
+    % INTERF's data (KEYPROB link):
+    INTEGER : scrSet := 0           % 14144B: 1 once getTermina's first-call part has run
+    INTEGER : scrLine := 0          % 14054B: the line BYTDIS keeps
+    INTEGER : scrCol := 0           % 14060B: the column BYTDIS keeps
+    INTEGER : scrAttr := 0          % 14064B: the attribute bits (#GETDISATTR)
+    INTEGER : scrLines := 0         % 14150B: word 2 of VTINFO, the number of lines
+    INTEGER : scrCols := 0          % 14154B: word 3 of VTINFO, the number of columns
+    % 13150B: INTERF's record, as 4-byte words; only the words written so far are known: word 0
+    % (MON71's argument), words 2 and 3 (56B, '.'), word 6, and the word at byte 674B (word 157B).
+    INTEGER ARRAY : scrRec(0:157B)
+    % 13134B: the descriptor of INTERF's own output buffer, high 307B: 200 bytes, handed to VTDBUF.
+    BYTES : scrBuf(0:307B)
+
+    % #GETTERMINA (5525B-5764B). Status 0, or the status of the VT routine that failed (the real one
+    % returns at once with K set, `ifkret` after each call). The cell 14144B is set before VTINIT, so
+    % a set-up that failed is not run again.
+    ROUTINE VOID, INTEGER : getTermina
+        INTEGER ARRAY : info(0:16B)
+        INTEGER : st
+        56B =: scrRec(3)                % 5533B-5541B, on every call
+        IF scrSet >< 0 THEN             % 5545B-5555B
+            0 RETURN
+        ENDIF
+        1 =: scrRec(0)                  % 5556B
+        1 =: scrSet                     % 5560B
+        56B =: scrRec(2)                % 5566B
+        56B =: scrRec(3)                % 5572B
+        0 =: scrRec(6)                  % 5576B
+        0 =: scrRec(157B)               % 5600B: byte 674B
+        0 =: scrAttr                    % 5604B
+        1 =: scrLine                    % 5612B-5614B
+        1 =: scrCol                     % 5622B
+        VTINIT =: st                    % 5630B-5634B (argument 0, which VTINIT does not read)
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        VTINFO(info, 17B) =: st         % 5643B-5662B
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        info(3) =: scrCols              % 5671B-5673B
+        info(2) =: scrLines             % 5703B-5705B
+        VTDBUF(scrBuf, TRUE) =: st      % 5715B-5732B: the descriptor at 13134B, on = 1
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        MON71(scrRec(0))                % 5741B-5755B: DisableEscape, record word 0 (1)
+        0 RETURN
+    ENDROUTINE
+
+    % RESETSCREEN (1330B-1406B): getTermina; VTEXIT; then 14144B := 0, so the next routine sets the
+    % terminal up again. An error from VTEXIT leaves before 14144B is cleared (1370B-1372B).
+    ROUTINE VOID, VOID : RESETSCREEN
+        INTEGER : st
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        getTermina =: st
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        VTEXIT =: st
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        0 =: scrSet
+    ENDROUTINE
+
+    % BLANKSCREEN (1407B-1527B): getTermina; VTCREC(1, 1, 77B, 77B) (77B: to the last line and
+    % column, VTCLAREA's rule); VTWBUF; 14054B := 1 and 14060B := 1.
+    ROUTINE VOID, VOID : BLANKSCREEN
+        INTEGER : st
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        getTermina =: st
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        VTCREC(1, 1, 77B, 77B) =: st    % 1441B-1455B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        VTWBUF =: st                    % 1473B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        1 =: scrLine                    % 1511B-1521B
+        1 =: scrCol
+    ENDROUTINE
+ENDMODULE

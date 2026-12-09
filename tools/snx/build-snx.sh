@@ -92,6 +92,17 @@ for w in ${SNX_WITH:-}; do
     with_objects+=("$work/with$k.o")
 done
 
+# The PLANC-SCREEN-H routines (runtime/screen-planc/SCREEN.PLNC, copied from the real INTERF) only
+# when the program calls one of the routines it exports; built like VTLIB below, and before it, so the
+# VT routines SCREEN.PLNC calls bring VTLIB in too.
+screen_names='planc_p_(BLANKSCREEN|RESETSCREEN)\b'
+if grep -qE "$screen_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
+    k=$((k + 1))
+    "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/SCREEN.PLNC" \
+        -o "$work/with$k.c"
+    with_objects+=("$work/with$k.o")
+fi
+
 # The screen library (runtime/screen-planc/VTLIB.PLNC, the VTM routines in PLANC) only when the
 # program calls one of the routines it exports, built with the .snx settings
 # (runtime/screen-planc/snx/*.DEFS, the ND-500's values) ahead of the program's own -I folders, and
