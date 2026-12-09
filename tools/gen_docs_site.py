@@ -145,6 +145,7 @@ SECTIONS = [
         "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/not-implemented-stops.md",
+        "docs/cosmos-coverage.md",
         "docs/task-queue.md",
         "docs/repo-hygiene.md",
         "docs/analysis-q*.md",
