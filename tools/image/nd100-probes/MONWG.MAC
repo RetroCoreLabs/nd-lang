@@ -1,0 +1,28 @@
+% MONWG - 142B ToErrorDevice from a background program (2026-12-09), the registers XMSG-XROU-CX-J00
+% had in sintranx: A 032463B (the characters 5 and 3), T 000064B (0 and the character 4), D 023337B,
+% X 001434B. Prints B before, then N at P+1 or S at P+2, then E before MON 0.
+START,  SAA     102
+        JPL     OUT
+        LDA     KD
+        COPY    SA DD
+        LDT     KT
+        LDX     KX
+        LDA     KA
+        MON     142
+        JMP     PN
+        SAA     123
+        JMP     PC
+PN,     SAA     116
+PC,     JPL     OUT
+        SAA     105
+        JPL     OUT
+        MON     0
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+KA,     32463
+KT,     64
+KX,     1434
+KD,     23337
+)FILL

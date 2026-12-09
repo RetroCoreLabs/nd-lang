@@ -1,0 +1,32 @@
+% MONWF - 134B ExitRTProgram from a background program (2026-12-09). Prints B, makes MON 134 with
+% A 20B D 2425B T 343B X 3614B (the registers ZSB0001 had in sintranx), then N at P+1 or S at P+2,
+% then E before MON 0. Only B in the output: the program ended in the call.
+START,  SAA     102
+        JPL     OUT
+        SAA     20
+        LDT     KT
+        LDX     KX
+        STA     SV
+        LDA     KD
+        COPY    SA DD
+        LDA     SV
+        MON     134
+        JMP     PN
+        STA     SV
+        SAA     123
+        JMP     PC
+PN,     STA     SV
+        SAA     116
+PC,     JPL     OUT
+        SAA     105
+        JPL     OUT
+        MON     0
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+SV,     0
+KT,     343
+KX,     3614
+KD,     2425
+)FILL
