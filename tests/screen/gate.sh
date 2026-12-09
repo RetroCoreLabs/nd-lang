@@ -68,14 +68,14 @@ fi
 # column 0) are in the loop. Not in the loop yet: SCRBLK (BLANKSCREEN and RESETSCREEN twice)
 # waits for the same (BUGS.md P41). SCRBL1 (BLANKSCREEN once), SCRFUL (FULLBAR) and SCRFRM (FRAME):
 # goldens cut on 2026-12-09 the same way, from each probe linked with the real INTERF:NRF and
-# COBOL-85-LIB:NRF.
+# COBOL-85-LIB:NRF. SCRINT (INTDIS): goldens cut the same way on 2026-12-09.
 if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/SCREEN.PLNC" -o "$work/screen.c"         > "$work/screen.log" 2>&1; then
     echo "FAIL SCREEN: planc refused it"; cat "$work/screen.log"; exit 1
 fi
 fail=0
 # SCRBYT (BYTDIS: lengths, blank texts, attributes, out-of-range places; goldens cut on 2026-12-09
 # from SCRBYT linked with the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx).
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then

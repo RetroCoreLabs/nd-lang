@@ -5,9 +5,10 @@
 % built by our planc for the ND-500 and linked by ndlink -v with INTERF.NRF, COBOL-85-LIB.NRF,
 % MON-CALL-LIB-A00.NRF and PLANC-LIB.NRF; they stand only for that link.
 %
-% Built so far: RESETSCREEN, BLANKSCREEN, BYTDIS, FRAME, FULLBAR and the inner routines #GETTERMINA,
-% #GETDISATTR, #FANCY, #WTEXT, #MERK, #XCHAR, #BELL (getTermina, getDisAttr, fancy, wText, merk, xChar, bell here).
-% Not built yet (docs/BUGS.md P41): INTDIS and the other routines. FRAME and FULLBAR were read in
+% Built so far: RESETSCREEN, BLANKSCREEN, BYTDIS, FRAME, FULLBAR, INTDIS and the inner routines
+% #GETTERMINA, #GETDISATTR, #FANCY, #WTEXT, #MERK, #XCHAR, #BELL, #SINTASC (getTermina, getDisAttr,
+% fancy, wText, merk, xChar, bell, sintAsc here). Not built yet (docs/BUGS.md P41): the other routines.
+% INTDIS and #SINTASC were read in CHATUI's link too (INTDIS 12531B, #SINTASC 21040B). FRAME and FULLBAR were read in
 % ndchat's CHATUI linked the same way (FRAME 7476B, FULLBAR 12030B; INTERF's common block #CB00 at data
 % 73244B there, 13150B in KEYPROB, so a CHATUI data address less 60074B is the KEYPROB one).
 %
@@ -35,6 +36,7 @@ $INCLUDE VTFILE:DEFS
     EXPORT BYTDIS
     EXPORT FRAME
     EXPORT FULLBAR
+    EXPORT INTDIS
 
     % INTERF's data (KEYPROB link):
     INTEGER : scrSet := 0           % 14144B: 1 once getTermina's first-call part has run
@@ -486,6 +488,240 @@ $ENDIF
             ENDIF
         ENDIF
         IF (scrAttr AND 56000B) >< 0 THEN  % 3506B-3537B
+            20000B =: scrAttr
+        ELSE
+            0 =: scrAttr
+        ENDIF
+        0 =: scrBwz
+    ENDROUTINE
+
+    % #SINTASC (CHATUI 21040B-21570B): the number val as text in base rad into t from index start
+    % (b.40), t's high index the last one it may use (b.34). It hands back the next index (b.40 at
+    % the end) through start; the real one also leaves a descriptor of the text written (address,
+    % low = the start, high = next index - 1) in its own frame at b.50-b.60, which INTDIS reads.
+    %   21064B-21110B: high < start, rad < 2 or rad > 44B: the empty descriptor (all three 0).
+    %   21111B-21127B: val 0: '0' at start, start + 1.
+    %   21132B-21154B: val < 0 and rad 10: the number made positive (neg); another rad keeps the
+    %                  word as it is (an unsigned number).
+    %   21156B-21264B: the first quotient val / rad, unsigned, in two halves of 16 bits: hi = val
+    %                  shifted right 16 (`w shl r1,$60`: the short constant is -16), lo = val AND
+    %                  177777B; (hi / rad) * 65536 + lo / rad + ((hi mod rad) * 65536 + lo mod rad)
+    %                  / rad (udiv leaves the rest in its register, 21200B and 21211B).
+    %   21266B-21307B: the number of digits: 1, and one more for each udiv by rad until 0.
+    %   21311B-21400B: too wide (start + digits - 1 > high, or = high with a '-' to add): '*' from
+    %                  start to high, next index high + 1.
+    %   21402B-21431B: next index start + digits; val < 0 and rad 10: '-' at start, next + 1.
+    %   21433B-21543B: digits from the last place backwards: rest = number - quotient * rad, below 10
+    %                  + 60B, else - 10 + 101B ('A'); then number := quotient, quotient := udiv rad.
+    % Here only what INTDIS gives it is built: rad 10, start 0, val above -2**31. The unsigned forms
+    % (another rad, -2**31) need udiv on a 32-bit unsigned word, which PLANC's INTEGER is not:
+    % refused with 9, as are the empty-descriptor cases (INTDIS never makes them).
+    ROUTINE VOID, INTEGER (BYTES, INTEGER READ WRITE, INTEGER, INTEGER, INTEGER) : sintAsc(t, start, hiIx, val, rad)
+        INTEGER : n, neg, hi, lo, q, num, nd, i, d
+        IF hiIx < start OR rad >< 10 THEN
+            9 RETURN
+        ENDIF
+        IF val = 0 THEN                 % 21111B-21127B
+            60B =: t(start)
+            start + 1 =: start
+            0 RETURN
+        ENDIF
+        0 =: neg
+        val =: n
+        IF val < 0 THEN                 % 21132B-21150B
+            IF val = -2147483647 - 1 THEN
+                9 RETURN                % neg of -2**31 is itself: unsigned from here, not built
+            ENDIF
+            1 =: neg
+            0 - val =: n
+        ENDIF
+        % 21156B-21264B: n is not negative here, so shifting right 16 is n / 65536
+        n / 65536 =: hi
+        n AND 177777B =: lo
+        (hi / rad) * 65536 + lo / rad + ((hi - (hi / rad) * rad) * 65536 + lo - (lo / rad) * rad) / rad =: q
+        1 =: nd                         % 21057B, 21266B-21307B
+        q =: i
+        DO WHILE i >< 0
+            nd + 1 =: nd
+            i / rad =: i
+        ENDDO
+        IF start + nd - 1 > hiIx OR (neg >< 0 AND start + nd - 1 = hiIx) THEN   % 21311B-21344B
+            FOR i IN start:hiIx DO      % 21346B-21376B
+                52B =: t(i)
+            ENDFOR
+            hiIx + 1 =: start
+            0 RETURN
+        ENDIF
+        start + nd =: i                 % 21402B-21406B: b.40
+        IF neg >< 0 THEN                % 21410B-21431B
+            55B =: t(start)
+            i + 1 =: i
+        ENDIF
+        i - 1 =: d                      % 21433B-21437B: b.70, the last place
+        i =: start
+        n =: num                        % b.104
+        DO WHILE num >< 0               % 21441B-21543B
+            num - q * rad =: i
+            IF i < 10 THEN
+                i + 60B =: t(d)
+            ELSE
+                i - 10 + 101B =: t(d)
+            ENDIF
+            d - 1 =: d
+            q =: num
+            q / rad =: q
+        ENDDO
+        0 RETURN
+    ENDROUTINE
+
+    % INTDIS(line, col, len, val, attr) (CHATUI 12531B-14602B): the number val right-justified in a
+    % field of len places, then the same steps as BYTDIS. An error from a routine it calls leaves
+    % through the routine at 12550B (`entd`, `w1 =: b.14`, `ret`): ERRETURN with the status.
+    ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER4, BYTES) : INTDIS(line, col, len, val, attr)
+        INTEGER : st, i, cnt, endM, allBl, hi8, alo
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        fillTexts
+        getTermina =: st                % 12537B-12545B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        IF len <= 0 THEN                % 12563B-12567B: nothing sent
+            RETURN
+        ENDIF
+        IF line >= 1 AND line <= scrLines THEN   % 12570B-12606B
+            line =: scrLine
+        ENDIF
+        IF col >= 1 AND col <= scrCols THEN      % 12615B-12633B
+            col =: scrCol
+        ENDIF
+        IF (scrLine - 1) * scrCols + len + scrCol > scrLines * scrCols THEN   % 12642B-12710B
+            RETURN
+        ENDIF
+        IF len > 14120B THEN            % past scrWork: not in the real code (see scrWork)
+            9 ERRETURN
+        ENDIF
+        % 12711B-12761B: #GETDISATTR unless attr equals the empty text at 72400B (pad 0)
+        MININDEX(attr, 1) =: alo
+        IF eqPad(attr, alo, MAXINDEX(attr, 1) - alo + 1, '') = 0 THEN
+            getDisAttr(attr)
+        ENDIF
+        FOR i IN 0:len - 1 DO           % 12767B-13017B: the field (74254B, KEYPROB 14160B) blank
+            40B =: scrWork(i)
+        ENDFOR
+        % 13022B-13051B: val 0 with PROMPT (bit 10B) or BLANK-WHEN-ZERO (bit 37B): the field stays
+        % blank
+        IF val >< 0 OR ((scrAttr AND 400B) = 0 AND scrBwz = 0) THEN
+            0 =: cnt                    % 13054B: b.70
+            % 13056B-13125B: #SINTASC into the field (descriptor low 0, high len - 1), from 0, base
+            % 10 (r.40 := 0, r.44 := 12B, the number in W1)
+            sintAsc(scrWork, cnt, len - 1, val, 10) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            % 13133B-13211B: by smove of #SINTASC's text (index 0 to cnt - 1) to index len - cnt,
+            % cnt bytes. ND-05.009.4: SMOVE takes care of overlap, so the bytes are taken from the
+            % end (the place is to the right of the text). nd500x copies forward instead (BUGS P41).
+            IF cnt < len THEN
+                cnt - 1 =: i
+                DO WHILE i >= 0
+                    scrWork(i) =: scrWork(len - cnt + i)
+                    i - 1 =: i
+                ENDDO
+                % 13213B-13252B: blanks in front
+                FOR i IN 0:len - cnt - 1 DO
+                    40B =: scrWork(i)
+                ENDFOR
+            ENDIF
+        ENDIF
+        len =: scrRec(4)                % 13255B-13263B: #CB00 word 4
+        0 =: scrRec(157B)               % 13266B: byte 674B
+        40B =: scrRec(1)                % 13272B
+        IF (scrAttr AND 400B) >< 0 THEN % 13276B-13312B: PROMPT, the fill byte is word 2
+            scrRec(2) =: scrRec(1)
+        ENDIF
+        IF (scrAttr AND 1000B) >< 0 THEN   % 13314B-13336B: BEEP, #BELL (17714B)
+            bell =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        0 =: endM
+        IF (scrAttr AND 76000B) >< 0 THEN  % 13344B-13424B: any of bits 12B-16B
+            scrCol + scrRec(4) - 1 =: endM % 13426B-13446B: b.64
+            fancy(scrLine, endM + 1, 0) =: st   % 13450B-13477B (#FANCY 20005B)
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            fancy(scrLine, scrCol - 1, 1) =: st % 13505B-13542B
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st                   % 13550B-13560B
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        % 13566B-14037B: AUTO-ERASE, and room in the tables (record word 6 not above 143B), as BYTDIS
+        IF (scrAttr AND 100000B) >< 0 AND scrRec(6) <= 143B THEN
+            scrLine AND 377B =: tabLine(scrRec(6))
+            scrCol AND 377B =: tabCol(scrRec(6))
+            (scrCol + scrRec(4) - 1) AND 377B =: tabEnd(scrRec(6))
+            0 =: tabZero(scrRec(6))
+            0 =: tabFancy(scrRec(6))
+            IF (scrAttr AND 56000B) >< 0 THEN
+                1 =: tabFancy(scrRec(6))
+            ENDIF
+            scrRec(6) + 1 =: scrRec(6)
+        ENDIF
+        % 14041B-14126B: the first byte that is not a blank; b.74 stays 1 when there is none, b.100
+        % is 1 when that byte is above 177B
+        1 =: allBl
+        0 =: hi8
+        0 =: i
+        DO WHILE i <= scrRec(4) - 1
+            IF (scrWork(i) AND 377B) >< 40B THEN
+                0 =: allBl
+                IF (scrWork(i) AND 377B) > 177B THEN
+                    1 =: hi8
+                ENDIF
+                scrRec(4) =: i
+            ELSE
+                i + 1 =: i
+            ENDIF
+        ENDDO
+        IF allBl >< 0 THEN              % 14130B-14250B: #MERK (20322B) with the fill byte, VTWBUF
+            merk(scrLine, scrCol, scrCol + scrRec(4) - 1, scrRec(1)) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ELSE                            % 14252B-14361B: VTPCUR, then #WTEXT (20206B)
+            VTPCUR(scrLine, scrCol) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            wText(scrWork, scrRec(4), hi8) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        scrCol + scrRec(4) =: scrCol    % 14367B-14375B: `w add2 74154B,r.20`
+        IF (scrAttr AND 76000B) >< 0 THEN  % 14404B-14535B: the end mark again, then VTWBUF
+            fancy(scrLine, endM + 1, 0) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        IF (scrAttr AND 56000B) >< 0 THEN  % 14543B-14600B: the whole word, bit 37B too
             20000B =: scrAttr
         ELSE
             0 =: scrAttr

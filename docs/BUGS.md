@@ -6284,6 +6284,22 @@ SCRBLK (BLANKSCREEN and RESETSCREEN twice) still waits: its first half now equal
 BLANKSCREEN meets VTLIB's VTINIT called again (the SCRRST matter). Still not read: INTDIS (12531B-14602B)
 and the INTERF routine it calls, `#SINTASC` (21040B), so CHAT and CHATUI still need INTDIS for .snx.
 
+Sixth round (2026-12-09; docs/screen-library-analysis.md, "INTDIS and #SINTASC read in full"): INTDIS
+and `#SINTASC` read to the end in CHATUI's link and written in `runtime/screen-planc/SCREEN.PLNC` (code
+addresses in the comments); `tools/snx/build-snx.sh` adds SCREEN.PLNC for INTDIS too. Probe
+`tests/screen/SCRINT.PLNC` in the gate, goldens cut by golden-from-log.py from its run with the real
+INTERF and COBOL-85-LIB in sintranx (types 103, 6); it could not build before (INTDIS undefined), and
+with the PROMPT / BLANK-WHEN-ZERO test taken out of a scratch copy it fails on both types. Equal on both.
+Refused by name in SCREEN.PLNC (status 9): `#SINTASC` for a number of -2**31 (its unsigned path needs a
+32-bit unsigned divide), for another base than 10 and for the empty-descriptor cases (INTDIS never
+gives those); an INTDIS length above 14120B (as BYTDIS). Two nd500x results differ from the code and the
+manual and are left out of the probe (nd500x is not ours to change here):
+- SMOVE with overlap: field 4, number 123 gives ` 111` on nd500x (its Smove.c copies forward);
+  ND-05.009.4 says SMOVE takes care of overlap, which gives ` 123`. SCREEN.PLNC copies as the manual.
+- 2147483647 in a field of 12 gives `2121212121` on nd500x; the code worked through by hand gives
+  `2147483647`; 30000, 100000 and their negatives are equal. Not found why (an nd500x CPU fault is
+  likely but NOT checked).
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real

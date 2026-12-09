@@ -1926,6 +1926,65 @@ SCREEN.PLNC with VTLIB gives the same bytes on both types.
 INTDIS (12531B-14602B) is not read: it calls `#GETDISATTR`, `#BELL`, `#FANCY`, `#MERK`, `#WTEXT`, VTPCUR,
 VTWBUF and `#SINTASC` (21040B, INTERF's number-to-text routine, not read either).
 
+## INTDIS and #SINTASC read in full (2026-12-09, P41)
+
+Read in the same CHATUI link (made again: our planc for the ND-500, nd500-as, `ndlink -v` with the
+real `INTERF.NRF`, `COBOL-85-LIB.NRF`, `MON-CALL-LIB-A00.NRF`, `PLANC-LIB.NRF`; the same load
+addresses as above), disassembled with `nd500-dis -o -a`. INTDIS 12531B-14602B, `#SINTASC`
+21040B-21570B; `#GETDISATTR` 16621B, `#BELL` 17714B, `#FANCY` 20005B, `#WTEXT` 20206B, `#MERK` 20322B.
+Arguments from b.24: line, col, len, the number (one word: SCREEN:SYMB says INTEGER4), the attribute
+text (b.44 address, b.50 low, b.54 high). Short constants are 6-bit signed (as `$77` = -1).
+
+INTDIS(line, col, len, val, attr):
+
+| code | what it does |
+|---|---|
+| 12537B-12561B | `#GETTERMINA`, `ifkret`; the error routine at 12550B (`entd`, `l =: b.104`, `w1 =: b.14`, `ret`). |
+| 12563B-12567B | len not above 0: plain return. |
+| 12570B-12633B | line into 74150B when 1..lines, col into 74154B when 1..columns (else the kept ones stay). |
+| 12642B-12710B | plain return when (line - 1) * columns + len + col > lines * columns. |
+| 12711B-12761B | `#GETDISATTR` unless attr equals the empty text at 72400B (`by scopa`, pad 0). |
+| 12767B-13017B | the field: len blanks at 74254B (KEYPROB 14160B, BYTDIS's copy), `by sfill`. |
+| 13022B-13051B | val 0 and bit 10B (PROMPT) or bit 37B (BLANK-WHEN-ZERO) of 74160B: no number (the field stays blank). |
+| 13054B-13131B | b.70 := 0; `#SINTASC` with W1 = val, the field's descriptor (74254B, low 0, high len - 1), r.40 := 0 (start), r.44 := 12B (base 10). |
+| 13133B-13211B | b.70 := #SINTASC's next index (r.40); `by smove` from #SINTASC's text descriptor (its frame r.50 address, r.54 low, r.60 high) to len - b.70 (index register W2) with b.70 bytes. |
+| 13213B-13252B | b.70 < len: len - b.70 blanks from index 0. |
+| 13255B-13312B | #CB00 word 4 := len, byte 674B := 0, word 1 := 40B; PROMPT: word 1 := word 2. |
+| 13314B-13336B | bit 11B (BEEP): `#BELL`. |
+| 13344B-13560B | any of bits 12B-16B: b.64 := col + len - 1; `#FANCY(line, b.64 + 1, 0)`, `#FANCY(line, col - 1, 1)`, VTWBUF. |
+| 13566B-14037B | bit 17B (AUTO-ERASE) and word 6 not above 143B: the four bytes and the bit at 654B, word 6 + 1 (as BYTDIS step 9). |
+| 14041B-14126B | the first byte of the field that is not a blank (b.74 1 when none, b.100 1 when above 177B). |
+| 14130B-14250B | all blanks: `#MERK(line, col, col + len - 1, word 1)`, VTWBUF. |
+| 14252B-14361B | else VTPCUR(line, col), `#WTEXT` (descriptor 74254B, 0, len - 1; flag b.100). |
+| 14367B-14375B | `w add2 74154B,r.20`: col := col + len (add2 a,b stores in a: `w add2 b.150,$2` at 27411B can only store in b.150). |
+| 14404B-14535B | any of bits 12B-16B: `#FANCY(line, b.64 + 1, 0)`, VTWBUF. |
+| 14543B-14602B | 74160B := 20000B when any of bits 12B, 13B, 14B, 16B, else 0 (bit 37B cleared too). |
+
+`#SINTASC` (W1 the number; b.24-b.34 the text descriptor, b.40 the start, b.44 the base):
+
+| code | what it does |
+|---|---|
+| 21046B-21110B | b.50 := the number, b.64 := start, b.70 := high, b.100 := 1, b.114 := base. high < start, base < 2 or base > 44B: `w bmove $0,b.50,$3` (an empty descriptor), return. |
+| 21111B-21127B | number 0: '0' (60B) at start, start + 1, to the end. |
+| 21132B-21154B | number < 0 and base 10: `w1 neg`; else the word as it is. b.104 and b.110 := it. |
+| 21156B-21264B | the first quotient, unsigned, in two halves: `w shl r1,$60` (-16, right) gives hi, `and 177777B` lo; `udiv` (ND-05.009.4 11.16: quotient to the third operand, rest to the register) of each by the base; quotient = (hi / b) * 65536 + lo / b + ((hi mod b) * 65536 + lo mod b) / b, into b.120 and b.110. |
+| 21266B-21307B | digits: b.100 + 1 for each `udiv` of b.110 by the base until 0. |
+| 21311B-21400B | start + digits - 1 > high, or = high for a negative number in base 10: '*' (52B) from start to high, next index high + 1. |
+| 21402B-21431B | next index b.40 := start + digits; negative in base 10: '-' (55B) at start, b.40 + 1. |
+| 21433B-21543B | from b.70 := b.40 - 1 backwards while b.104 is not 0: rest = b.104 - b.120 * base, below 10 + 60B, else - 10 + 101B; b.104 := b.120, b.120 := `udiv` base. |
+| 21545B-21570B | the descriptor (address b.24, low the start, high b.40 - 1) into b.50-b.60 of its own frame, where INTDIS reads it after the return. |
+
+Measured on the emulated ND-500 (nd500x, in sintranx --mon-log) with the real INTERF, types 103 and 6
+(probe `tests/screen/SCRINT.PLNC`, goldens cut by golden-from-log.py): our SCREEN.PLNC with VTLIB gives
+the same bytes on both types. Two results of nd500x differ from the code above and are left out of the
+probe (BUGS P41):
+- field 4, number 123: nd500x sends ` 111`. The `by smove` moves the 3 digits from index 0 to index 1;
+  ND-05.009.4 (and the microcode's MOVE_BYTES, nd500x docs/instruction-reference/STRING.md) says SMOVE
+  takes care of overlap, which gives ` 123`; nd500x's Smove.c copies forward. SCREEN.PLNC takes the
+  bytes from the end (as the manual).
+- 2147483647 in a field of 12: nd500x sends `2121212121`; the steps above give `2147483647`
+  (worked through by hand). 30000, -30000, 100000 and -100000 are equal. Not found why.
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

@@ -1,0 +1,53 @@
+% SCRINT - screen library gate: the PLANC-SCREEN-H routine INTDIS (runtime/screen-planc/SCREEN.PLNC)
+% and INTERF's number-to-text routine #SINTASC under it: a number in a wider field (right-justified),
+% a field just wide enough, a number too wide (stars), negative numbers (the sign fits, the sign does
+% not fit), 0 plain, 0 with PROMPT (dots) and with BLANK-WHEN-ZERO (blanks), an attribute
+% (INVERSE-VIDEO), BEEP, AUTO-ERASE, numbers of five and six digits, a line past the screen (the last
+% line is kept), and the calls that send nothing (length 0, a field past the end of the screen).
+% Built once with the real library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and
+% once with SCREEN.PLNC and VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be
+% equal.
+% Not in the probe, as the emulated ND-500 (nd500x) gives what INTDIS's code and the manual do not
+% (docs/BUGS.md P41): digits moved over the bytes they came from (field 4, 123: nd500x " 111", its
+% SMOVE copies forward; ND-05.009.4 says SMOVE takes care of overlap), and numbers of ten digits
+% (2147483647 in a field of 12: nd500x "2121212121").
+MODULE scrint
+    IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER4, BYTES) : INTDIS )
+    INTEGER ARRAY : stack(0:1000)
+    INTEGER4 : v
+
+    PROGRAM : scrInt
+        INISTACK stack
+        5 =: v
+        INTDIS(2, 26, 4, v, '')
+        123 =: v
+        INTDIS(3, 1, 6, v, '')
+        INTDIS(3, 10, 3, v, '')
+        1234 =: v
+        INTDIS(4, 1, 3, v, '')
+        -42 =: v
+        INTDIS(5, 1, 6, v, '')
+        INTDIS(5, 10, 3, v, '')
+        INTDIS(5, 20, 2, v, '')
+        0 =: v
+        INTDIS(6, 1, 5, v, '')
+        INTDIS(6, 10, 5, v, 'PROMPT')
+        INTDIS(6, 20, 5, v, 'BLANK-WHEN-ZERO')
+        7 =: v
+        INTDIS(6, 30, 5, v, 'INVERSE-VIDEO')
+        INTDIS(7, 1, 0, v, '')
+        30000 =: v
+        INTDIS(7, 10, 12, v, '')
+        -30000 =: v
+        INTDIS(8, 1, 12, v, '')
+        100000 =: v
+        INTDIS(8, 20, 12, v, '')
+        -100000 =: v
+        INTDIS(8, 40, 14, v, '')
+        9 =: v
+        INTDIS(9, 1, 2, v, 'BEEP')
+        INTDIS(9, 10, 3, v, 'AUTO-ERASE')
+        INTDIS(30, 40, 3, v, '')
+        INTDIS(24, 79, 5, v, '')
+    ENDROUTINE
+ENDMODULE
