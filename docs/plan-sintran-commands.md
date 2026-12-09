@@ -1,5 +1,5 @@
 # Plan: every SINTRAN III command
-**Next:** HOLD at the @ prompt: a wait for a time is a named stop (ndmonlib BUGS M97); measure it on lane 2 and build it.
+**Next:** SET-LOCAL-MODE: not built; it is the command that stops the most real programs when they give it with 70B (ADA-INST-DD-A00, INSTALL-ADA-A00 and one more, [not-implemented-stops.md](not-implemented-stops.md) Programs row 6); measure it on lane 2 and build it.
 One section per command that `HELP,,,` lists on lane 2 (252 commands, ndmonlib `metadata/sintran_commands.txt`).
 The plan holds outstanding work only.
 
@@ -100,7 +100,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [SET-ERROR-DEVICE](#set-error-device) | partly done | 4 |
 | [INITIAL-COMMAND](#initial-command) | not built | 4 |
 | [HELP](#help) | partly done | 1 |
-| [HOLD](#hold) | partly done | 6 |
+| [HOLD](#hold) | partly done | 4 |
 | [TERMINAL-MODE](#terminal-mode) | partly done | 4 |
 | [RESTART-SYSTEM](#restart-system) | not built | 4 |
 | [ENTER](#enter) | partly done | 2 |
@@ -1431,20 +1431,17 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- Stops by name: "HOLD with more than two parameters (not measured)" - measure that form on lane 2, then build it.
-- Stops by name: "HOLD with a negative count (lane 2 did not come back)" - measure that form on lane 2, then build it.
-- Stops by name: "HOLD with time unit 0 or above 4 (a run-time error, not modelled)" - measure that form on lane 2, then build it.
-- Stops by name: "HOLD for a time: a wait at the @ prompt is not built (BUGS M97)" - measure that form on lane 2, then build it.
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
-- Compare every form, parameter, question and refusal in the manual (page 157) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Stops by name: "HOLD with time unit 0 or above 4 (a run-time error, not modelled)" - lane 2 printed `ERROR 12 AT  52024; ILLEGAL TIME PARAMETER` and an error-device report ([hold-2026-12-09.md](measurements/hold-2026-12-09.md) section 1); build the run-time error and its report.
+- Stops by name: "HOLD with a negative count" and "HOLD with a count above 32767" - lane 2 waited until ESCAPE (section 2); measure how long they wait, then build it.
+- Stops by name: "HOLD with an octal count other than 1B" and "ESCAPE during HOLD in a MODE job inside another" - measure on lane 2, then build them. ESCAPE during HOLD in a batch job was not measured either.
+- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md` (a third parameter is not read; a count of 0 with unit 0 gives no error).
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 157, format `@HOLD <no. of units>,<time unit>`.
-- ndmonlib `src/support/mon_command_line.c` row `HOLD` (doors `PROMPT`, handler `run_hold`).
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
+- ndmonlib `src/support/mon_command_line.c` row `HOLD` (doors `PROMPT`, handler `run_hold`, `mon_command_wait_end`; the host waits: sintranx `src/shell/shell.c` hold_wait).
+- `commands.json`: 10 case(s), 2 question(s), 1 refusal(s), 0 difference(s), 1 note(s); enabled yes. ndmonlib test `command_line` (the HOLD lines of hold_files_batch).
+- Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), [commands-hold-files-batch-2026-12-09.md](measurements/commands-hold-files-batch-2026-12-09.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
 
 ## TERMINAL-MODE
 
