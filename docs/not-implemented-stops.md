@@ -59,6 +59,7 @@ block, so no ND-100 program can make it yet (`src/core/mon_calling.c:24` in ndmo
 | 22 | 221B CreateFile from an ND-100 program with a start address and a page count, both not 0 | 1 | IN-COS-BAS-F03 | ndmonlib `src/handlers/mon_221B_CreateFile.c:71` |
 | 23 | 65B ErrorMessage for error number 127252B | 1 | SIBINTER-F00 | ndmonlib `src/handlers/mon_65B_ErrorMessage.c:50` |
 | 24 | 1B on device 0 from an ND-100 program after its command line, read with SINTRAN III's MONED (ndmonlib c6f205f, BUGS M112, `measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 6): MONED's control keys (CTRL-A/DEL, CTRL-B to CTRL-Z, TAB, ESC, 034B-037B; NDInsight S3CP-PARSER/EDIT.md section 3), ESCAPE while it reads, a line reaching index 150B | 0 | none seen yet (COS-CONN-TO-E02 at C-T: with such a key) | ndmonlib `src/handlers/mon_1B_InByte.c` moned_read_line |
+| 25 | Type-ahead (BUGS.md P43, `measurements/type-ahead-2026-12-09.md`): bytes typed after an ESCAPE while the program breaks, and an ESCAPE into a program's own escape handler with bytes typed ahead, are not measured; ndmonlib leaves them as they come. The 72-byte buffer is measured on two terminals; another terminal's size (the input datafield's MAX) is not read | 0 | none seen | ndmonlib `src/support/mon_terminal_input.c` mon_tin_arrive, `src/support/mon_file_table.c` mon_console_escape_to_handler |
 
 ## Loader refusals
 

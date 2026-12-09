@@ -6178,7 +6178,21 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
-## P43 - sintranx: ESCAPE behind typed-ahead bytes does not break the program; no 72-byte type-ahead limit (OPEN, 2026-12-09)
+## P43 - sintranx: ESCAPE behind typed-ahead bytes does not break the program; no 72-byte type-ahead limit (FIXED in ndmonlib e2a3d8b; sintranx pin and MCP test OPEN, 2026-12-09)
+
+Fixed in ndmonlib e2a3d8b (`src/support/mon_terminal_input.c` mon_tin_arrive, mon_console_poll_user_break), from
+the driver's own code, not a scan: MP-P2-TERM-DRIV.NPL TYENT runs CALL ESCAPE (054756B) on every typed byte, before
+the echo test (055026B) and whether or not the driver has echo control, and throws a byte away when CFREE is 0
+(055000B, no BEL). ndmonlib now takes every typed byte into its terminal buffer when it comes in, in order up to an
+escape character (left for the ESCAPE poll), stores a byte untested when the driver has no echo control (the read
+tests it, as TTGET), throws away a byte that finds 72 in the buffer, and empties the buffer at the user break.
+Test file_table type_ahead: 6 checks failed before, 0 after. Lane 2 on the telnet terminal (command file TA3) gave
+the same as terminal 1: 72 bytes kept, no BEL, and ESCAPE behind a typed-ahead WHO-IS-ON broke the program
+(`USER BREAK AT 6B`), WHO-IS-ON never echoed. Still open: sintranx's pin to e2a3d8b and its MCP test
+(SET-TERMINAL-TYPE,,6 typed while a program runs, then GET-TERMINAL-TYPE, and ESCAPE); where SINTRAN III's 72
+comes from (the input datafield's MAX at generation, not read); bytes typed AFTER the ESCAPE while the program
+breaks, and an ESCAPE into a program's own escape handler with bytes typed ahead (not measured: ndmonlib leaves
+the buffer as it is there).
 
 Measured on lane 2 and on sintranx: `docs/measurements/type-ahead-2026-12-09.md`.
 
