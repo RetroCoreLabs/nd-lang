@@ -1,0 +1,13 @@
+# LRA1: which file LIST-RT-ACCOUNT opens, as SYSTEM on terminal 1. Each candidate the accounting manual ND-10315B
+# names (RTPROJ:DATA, ACCOUNTS:DATA, PROJNAM:DATA) is made empty in turn, then LIST-RT-ACCOUNT, then it is deleted.
+# docs/measurements/list-rt-commands-2026-12-09.md
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	CREATE-FILE RTPROJ:DATA,0
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	DELETE-FILE RTPROJ:DATA
+@|[:?] *$	60	CREATE-FILE ACCOUNTS:DATA,0
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	DELETE-FILE ACCOUNTS:DATA
+@|[:?] *$	60	CREATE-FILE PROJNAM:DATA,0
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	DELETE-FILE PROJNAM:DATA

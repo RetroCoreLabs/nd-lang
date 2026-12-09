@@ -61,11 +61,32 @@ version text. All six names here have six letters, so a name of another length w
 `LIST-RT-ACCOUNT`, `LIST-RT-ACCOUNT DUMMY`, `LIST-RT-ACCOUNT TERMINAL` and `LIST-RT-ACCOUNT X,Y` each printed an empty
 line, `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH FILE NAME`, an empty line. No question.
 
+The file it opens (command file `tools/image/lane2-commands/LRA1.cmds`, SYSTEM on terminal 1, the same private pack
+copy). The accounting manual ND-10315B names three files of the accounting system; each was made empty in turn with
+`CREATE-FILE <name>,0`, then `LIST-RT-ACCOUNT`, then the file deleted:
+
+| File there | LIST-RT-ACCOUNT printed |
+|---|---|
+| none | empty line, `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH FILE NAME`, empty line |
+| RTPROJ:DATA (0 pages) | an empty line |
+| ACCOUNTS:DATA (0 pages) | the same as none |
+| PROJNAM:DATA (0 pages) | the same as none |
+
+So the file is RTPROJ:DATA (the manual's RT-program to project file). The user was SYSTEM, so whether S3CP names
+(SYSTEM) itself or the user's own directory is not told apart (only RT and SYSTEM may give the command). An
+RTPROJ:DATA with entries was not measured.
+
 ## 4. What ndmonlib does with it (ndmonlib 978c58b, BUGS M106)
 
 The questions, the parameter and file forms, the headings and the column layout are built. A value ndmonlib does
 not keep stops the command by name before anything is printed: the background programs' priority, state, P
 register and actual segments (so LIST-RT-PROGRAMS stops on BAK01 today), an RT-LOADER program that runs or waits,
-LIST-SERVERS when an XMSG name is registered, and LIST-RT-ACCOUNT (the accounting word 007247B and its file are not
-carved). A passive RT-LOADER program is printed from its own record. With no XMSG name registered, LIST-SERVERS
-prints the heading and the line end.
+LIST-SERVERS when an XMSG name is registered, and LIST-RT-ACCOUNT with entries in RTPROJ:DATA. A passive RT-LOADER
+program is printed from its own record. With no XMSG name registered, LIST-SERVERS prints the heading and the line
+end. LIST-RT-ACCOUNT with no RTPROJ:DATA, or an empty one, is built as section 3 (ndmonlib 34d545a).
+
+Where the background program's priority comes from (Tuning Guide ND-30.049.1 chapter 10): every background program
+is moved by the time slicer RTSLI, which runs twice a second and lowers the priority as the program uses CPU time,
+by time slice class; a break character sets break priority 55B (45) when the priority is under the break limit 44B
+(36); an escape sets escape priority 60B (48). The lane-2 values 45, 36 and 48 are those three; the idle 64 (100B)
+is not explained. ndmonlib has no time slicer, and RTSLI and its class tables are not carved.
