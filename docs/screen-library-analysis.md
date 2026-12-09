@@ -2005,6 +2005,38 @@ probe (BUGS P41):
 - 2147483647 in a field of 12: nd500x sends `2121212121`; the steps above give `2147483647`
   (worked through by hand). 30000, -30000, 100000 and -100000 are equal. Not found why.
 
+## VTWRIT's cursor move for any answer (2026-12-09, P37 thirteenth round)
+
+Read in probe `tests/screen/SCRMOV.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTWRIT module at
+800104Ah, VTPCUR at 8001A96h; cells: line 8001BD8h, column 8001BDCh, viewport height 8001BC0h, width
+8001BC4h, first line 8001BC8h, first column 8001BCCh, the screen's corner 8001E00h/8001E04h set by VTINIT
+at 8000C71h-8000C84h, column move 8001E40h, line move 8001E44h, VTPREVE 8001E50h), `nd500-dis`:
+
+- 800118Ah-80011D7h: F bit 6 clear: column F AND 3 (negated by bit 2), line (F AND 18h) >> 3 (negated by
+  bit 5); bit 6 set: column F AND 7, line (F AND 38h) >> 3;
+- 80011DDh-80011F2h: an F other than a VTPREVE that is not 0, or bit 6 set, returns 100Fh (flush first);
+- 8001284h-80012A2h: column + move below 1 or past width + 1 - E goes to the flag routine (800104Ah);
+- 80012CDh-8001311h: line + move below 1 or past the height returns 1010h, flag 4 wraps instead;
+- 800135Eh-80013E3h (bit 6): corner + move past the width or the height returns 1010h; a viewport not at
+  the corner moves through VTPCUR;
+- 8001431h-800147Dh: bit 6 clear adds the moves, bit 6 set puts corner + move (each when not 0);
+- 8001483h-800149Ch: after that, a column past the width less E calls the flag routine.
+
+Measured on the real ND-500 VTM in sintranx, type 103 with part 3 words 32-34 edited (gate cases mov,
+mv2), cursor read with VTINFO:
+
+| F | from 5;10 fl 1 | 6;80 fl 2 | 7;1 fl 1 | 25;10 fl 2 |
+|---|---|---|---|---|
+| 1 (unedited) | 5;11 | sent, `ESC [7;1H`, 7;1 | 7;2 | 25;11 |
+| 9 | 6;11 | sent, `ESC [8;1H`, 8;1 | 8;2 | nothing, 10020B |
+| 5 | 5;9 | 6;79 | nothing, 10021B | 25;9 |
+| 42h | 5;2 | 6;2 | 7;2 | 25;2 |
+| 52h | 2;2 | 2;2 | 2;2 | 2;2 |
+| 8 | 6;10 | 7;80 | 8;1 | nothing, 10020B |
+| 28h | 4;10 | 5;80 | 6;1 | 24;10 |
+
+VTWRIT in VTLIB.PLNC copies this; what is not measured is refused with 8 (BUGS.md P37).
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

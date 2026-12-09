@@ -810,7 +810,7 @@ $ENDIF
     % refuses bytes, see below. Text that would run past the viewport's last column: by the flag,
     % the fifth argument (see the edge tests below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k, fl, nr, h
+        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k, fl, nr, h, mc, ml, ab
         BYTES : held(0:63)  % one byte's bytes while the bytes before it are flushed
         IF vtType < 0 THEN
             1 RETURN
@@ -871,8 +871,7 @@ $ENDIF
         % sent, status 0; four 235B at column 78 (answer 1) send three, then a status that is not 0;
         % ten letters at column 75 send six (to column 80), then not 0. So a byte that would leave the
         % cursor past column vtWide + 1 is not sent and ends the call; the bytes before it are sent.
-        % Only answers 0 and 1 are measured: another answer that made output gives status 8 (the
-        % move it makes is read two ways in the code, F AND 7 or F AND 3 with a sign, not settled).
+        % Other answers move the cursor as read and measured in probe SCRMOV (see the move below).
         % The edge tests (edge routine at module bytes FBh on, code address 8001288h in probe SCREDG
         % linked by ndlink -v, module at 800118Dh), for a byte that made output, after the answer
         % tests:
@@ -962,9 +961,27 @@ $ENDIF
                 st RETURN
             ENDIF
             IF vtOutLen > before THEN
-                IF vtAns >< 0 AND vtAns >< 1 THEN
-                    0 =: vtOutLen
-                    8 RETURN
+                % The move of the byte (8001981h-80019CEh in probe SCREDG; 800118Ah-80011D7h in probe
+                % SCRMOV linked by ndlink -v, VTWRIT module at 800104Ah): F bit 6 clear: column F AND 3,
+                % negated when bit 2 is set, line (F AND 18h) >> 3, negated when bit 5 is set (added to
+                % the cursor, 8001437h-8001442h); bit 6 set: column F AND 7, line (F AND 38h) >> 3, each
+                % when not 0 put as the screen's corner + it (800144Fh-800147Dh). Measured (SCRMOV,
+                % type 103 edited, cases mov and mv2): F 9 moves +1, +1; 5 column -1; 8 line +1; 28h
+                % line -1; 42h to column 2, line kept; 52h to line 2, column 2.
+                IF (vtAns AND 100B) = 0 THEN
+                    vtAns AND 3 =: mc
+                    IF (vtAns AND 4) >< 0 THEN
+                        0 - mc =: mc
+                    ENDIF
+                    (vtAns AND 30B) SHIFT -3 =: ml
+                    IF (vtAns AND 40B) >< 0 THEN
+                        0 - ml =: ml
+                    ENDIF
+                    0 =: ab
+                ELSE
+                    vtAns AND 7 =: mc
+                    (vtAns AND 70B) SHIFT -3 =: ml
+                    1 =: ab
                 ENDIF
                 % E of the edge tests (80012AEh-80012C6h in probe SCREDG): the viewport's first line and
                 % column cells hold VTDSCR's r1 - 1 and c1 - 1 (vtOrgR, vtOrgC). Measured on the real
@@ -984,8 +1001,56 @@ $ENDIF
                     0 =: vtOutLen
                     10020B RETURN
                 ENDIF
+                % Bit 6 set (8001262h, 800135Eh-80013E3h in SCRMOV's link): with the viewport's first
+                % column at the screen's corner, corner + column past the viewport's width returns 1010h
+                % (10020B), and the same for the line and the height; a viewport not at the corner
+                % moves through VTPCUR (80013A8h): not measured, refused with 8.
+                IF ab = 1 AND mc >< 0 THEN
+                    IF vtOrgC >< rdByte(17B) THEN
+                        0 =: vtOutLen
+                        8 RETURN
+                    ENDIF
+                    IF rdByte(17B) + mc > vtWide THEN
+                        0 =: vtOutLen
+                        10020B RETURN
+                    ENDIF
+                ENDIF
+                IF ab = 1 AND ml >< 0 THEN
+                    IF vtOrgR >< rdByte(16B) THEN
+                        0 =: vtOutLen
+                        8 RETURN
+                    ENDIF
+                    IF rdByte(16B) + ml > vtHigh THEN
+                        0 =: vtOutLen
+                        10020B RETURN
+                    ENDIF
+                ENDIF
+                % A column move below 1 (8001284h-80012A2h) goes to the flag routine as the edge does:
+                % flag 1 returns 10021B, the byte not sent (measured, SCRMOV mov: F 5 at column 1). The
+                % flag 2 and 4 path for it (the line before, 8001099h-80010F0h) is not measured: 8.
+                IF ab = 0 AND col + mc < 1 AND (fl = 2 OR fl = 4) THEN
+                    0 =: vtOutLen
+                    8 RETURN
+                ENDIF
+                % The line test (80012CDh-8001311h): the line + its move below 1 or past the viewport's
+                % height returns 1010h (10020B) at once, nothing of the byte sent, for every flag but 4
+                % (measured, SCRMOV mov and mv2: line +1 on the last line, flag 2). Flag 4 wraps
+                % (8001313h-8001358h): not measured, 8. So is a line move together with a column wrap.
+                IF ab = 0 AND ml >< 0 THEN
+                    IF vtRow + ml < 1 OR vtRow + ml > vtHigh THEN
+                        0 =: vtOutLen
+                        IF fl = 4 THEN
+                            8 RETURN
+                        ENDIF
+                        10020B RETURN
+                    ENDIF
+                    IF col + mc > (vtWide + 1) - k THEN
+                        0 =: vtOutLen
+                        8 RETURN
+                    ENDIF
+                ENDIF
                 % A byte with column move 0 skips the column tests (8001A60h-8001A66h).
-                IF vtAns > 0 AND col + vtAns > (vtWide + 1) - k THEN
+                IF ab = 0 AND mc >< 0 AND (col + mc < 1 OR col + mc > (vtWide + 1) - k) THEN
                     % The bytes before this byte are flushed, then the flag routine (module start,
                     % 8001841h in that SCREDG link; table at data 8001254h, flags above 4 at 8001849h):
                     %   1 returns 1011h (10021B); 0 and above 4 return 1029h (10051B);
@@ -997,7 +1062,7 @@ $ENDIF
                     % ND-500 VTM, types 103 and 6 (probe SCRFLG): flags 2 and 4 at column 78 send ABC, a
                     % move to the next line's column 1, D; 30 letters from column 70 wrap once; on the last
                     % line flag 2 sends AB, 10020B, flag 4 AB, a move to 1;1, CD; flags 0 and 5 send ABC,
-                    % 10051B. A column move below 1 (answers other than 0 and 1) is refused above.
+                    % 10051B. A column move below 1 comes here too: flag 1 gives 10021B (SCRMOV).
                     vtOutLen - before =: h
                     FOR nr IN 0:h - 1 DO
                         vtOut(before + nr) =: held(nr)
@@ -1038,7 +1103,9 @@ $ENDIF
                 % on with the bytes sent: after status 10032B it stands behind the last flush.
                 % Measured on the real ND-500 VTM, type 103, table edit lgA (probe SCRMOD): mode 0
                 % 'A' 7 'B' 177B sent 'A', cursor column 11, status 10032B.
-                IF vtAns >< prevE AND prevE >< 0 AND before > 0 THEN
+                % A byte with bit 6 set returns 100Fh too (80011EEh-80011F2h): the bytes before it
+                % are flushed first.
+                IF ((vtAns >< prevE AND prevE >< 0) OR ab = 1) AND before > 0 THEN
                     vtOutLen - before =: st
                     FOR k IN 0:st - 1 DO
                         vtOut(before + k) =: held(k)
@@ -1052,7 +1119,53 @@ $ENDIF
                     col =: colSent
                 ENDIF
                 vtAns =: prevE
-                col + vtAns =: col
+                IF ab = 0 THEN
+                    col + mc =: col
+                    vtRow + ml =: vtRow
+                ELSE
+                    IF mc >< 0 THEN
+                        rdByte(17B) + mc =: col
+                    ENDIF
+                    IF ml >< 0 THEN
+                        rdByte(16B) + ml =: vtRow
+                    ENDIF
+                ENDIF
+                % After the move (8001483h-800149Ch in SCRMOV's link): a column past the width less E
+                % calls the flag routine: 1 returns 10021B, 0 and above 4 10051B, 2 and 4 go to the next
+                % line's column 1 (on the viewport's last line flag 2 returns 10020B, flag 4 goes to
+                % line 1); the bytes made so far, this byte's too, are sent. Measured (SCRMOV, type 103):
+                % one byte with answer 1 at line 6 column 80, flag 2, then ESC [7;1H (F 9: ESC [8;1H).
+                % Flag 3 does nothing there (800104Ah table). A column move of 0 or below or a byte with
+                % bit 6 set reaching it (the line before, 8001099h) is not measured: 8.
+                IF fl >< 3 AND col > vtWide - k THEN
+                    IF ab = 1 OR mc <= 0 THEN
+                        0 =: vtOutLen
+                        8 RETURN
+                    ENDIF
+                    flush
+                    col =: vtCol
+                    IF fl = 1 THEN
+                        10021B RETURN
+                    ENDIF
+                    IF fl >< 2 AND fl >< 4 THEN
+                        10051B RETURN
+                    ENDIF
+                    vtRow + 1 =: nr
+                    IF vtRow >= vtHigh THEN
+                        IF fl = 2 THEN
+                            10020B RETURN
+                        ENDIF
+                        1 =: nr
+                    ENDIF
+                    VTPCUR(nr, 1) =: st
+                    IF st >< 0 THEN
+                        st RETURN
+                    ENDIF
+                    0 =: before
+                    1 =: col
+                    1 =: colSent
+                    0 =: prevE
+                ENDIF
             ENDIF
             ENDIF
         ENDFOR

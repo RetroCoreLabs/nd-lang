@@ -75,7 +75,7 @@ fi
 fail=0
 # SCRBYT (BYTDIS: lengths, blank texts, attributes, out-of-range places; goldens cut on 2026-12-09
 # from SCRBYT linked with the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx).
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM SCRMOV; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then
@@ -163,13 +163,17 @@ done
 #   lgB  the same bytes become `20 ff`: the control codes are below the range;
 #   cor  the screen's corner, record bytes 0Eh/0Fh (file bytes 36D2h-36D3h, `00 00`), becomes `01 02`
 #        (probe SCRCOR: VTINIT puts them into the viewport's corner, VTDSCR(1, 1, -1, -1) sets 0).
+#   mov  the first bytes of part 3 words 32, 33, 34 (bytes 235B, 236B, 237B; file bytes 38D6h, 38D8h,
+#        38DAh, `05`, `00`, `00`) become 15h, 0Ch, 48h: answers 9, 5, 42h (probe SCRMOV);
+#   mv2  the same bytes become 69h, 10h, 30h: answers 52h, 8, 28h.
+# golden/SCRMOV.103.out, .6.out, .103mov.out and .103mv2.out: cut the same way on 2026-12-09.
 # golden/SCRCHR.103t02.out, .103t02c.out and .103e07.out were cut by golden-from-log.py from runs of the
 # REAL VTM on the ND-500 in sintranx with those edited tables (2026-12-09); golden/SCRMUL.103.out,
 # .6.out and .103e07.out the same way, on the same day; golden/SCRLGO.103lgA.out and .103lgB.out too
 # (probe SCRLGO, 2026-12-09); golden/SCRATR.103.out and .6.out, and SCRMOD.103lgA.out (lgA: bytes
 # flushed when the answer changes, then an illegal byte), the same way on 2026-12-09; golden/SCRCOR.103cor.out
 # too (probe SCRCOR, 2026-12-09; SCRCOR.103.out and .6.out from the unedited table, same day).
-for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA:36DB:FF:7E lgB:36DA:00:20 cor:36D2:00:01:36D3:00:02; do
+for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA:36DB:FF:7E lgB:36DA:00:20 cor:36D2:00:01:36D3:00:02 mov:38D6:05:15:38D8:00:0C:38DA:00:48 mv2:38D6:05:69:38D8:00:10:38DA:00:30; do
     n=${c%%:*} edits=${c#*:}
     [ -x "$work/SCRCHR" ] || continue
     mkdir -p "$work/root$n/SYSTEM"
@@ -197,7 +201,7 @@ for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA
     # Every probe with a golden for this edit runs on it. SCRMUL (several bytes in one VTWRIT call)
     # has e07 only: with one byte per call (SCRCHR) e07 cannot tell a refusal from "nothing sent".
     # SCRLGO (the legal output range, status printed) has lgA and lgB. SCRMOD has lgA.
-    for p in SCRCHR SCRMUL SCRLGO SCRMOD SCRCOR; do
+    for p in SCRCHR SCRMUL SCRLGO SCRMOD SCRCOR SCRMOV; do
         [ -f "$here/golden/$p.103$n.out" ] || continue
         [ -x "$work/$p" ] || continue
         PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \

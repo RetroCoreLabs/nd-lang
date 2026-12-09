@@ -6532,13 +6532,13 @@ below is known). And no table edit can test the entry-0 F rule: on the 10-bit pa
 
 Still OPEN, refused with status 8 (template: 2) by name:
 
-- the cursor move for an answer other than 0 and 1, and any line move: status 8 when such a byte made
-  output. The move, read (ninth round, VTWRIT's move routine 8001981h-80019CEh in
-  probe SCREDG as linked on 2026-12-09 evening): F bit 6 clear gives column F AND 3, negated when bit 2
-  is set, and line (F AND 18h) >> 3, negated when bit 5 is set; bit 6 set gives column F AND 7 and line
-  (F AND 38h) >> 3. Which value of bit 6 picks which form rests on the reading of `getbi` + `if ><`,
-  not on a run; the flag routine's paths for a column move of 0 or below (8001890h-80018E7h) and the
-  line-move tests (8001AC4h on) are not copied. No table byte with such an answer is measured;
+- from the cursor move (thirteenth round, below): a column move below 1 with flag 2 or 4 (the flag
+  routine's "line before, last column" path, 8001099h-80010F0h in SCRMOV's link, read, not measured);
+  a line move out of the viewport with flag 4 (wrap, 8001313h-8001358h); a line move together with a
+  column wrap; a bit-6 byte with the viewport not at the screen's corner (VTPCUR path, 80013A8h); the
+  after-move edge test reached with a column move of 0 or below or by a bit-6 byte: all status 8. The
+  operand order of `w move` in the second pass of the byte routine (8001216h-800122Ch, b.80 set) is
+  not settled, so that pass is not copied beyond what is measured;
 - the edge test "column sent so far above the width less E" (1010h) after a flush in the middle of a
   call: the real VTWRIT makes the answer-change flush before that test, ours after; not measured;
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
@@ -6557,6 +6557,26 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - VTPCUR with row 0 or a column outside, and VTDSCR's other wrong forms: still 7 and 8, not measured
   (only a row / r2 past the last line is, ninth round);
 - a mode outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
+
+Fixed 2026-12-09 (thirteenth round), the cursor move for answers other than 0 and 1. Read in probe
+`tests/screen/SCRMOV.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTWRIT module at 800104Ah,
+VTPCUR at 8001A96h), `nd500-dis`; measured on the real ND-500 VTM in sintranx with two edited tables
+(gate cases mov and mv2: the first bytes of part 3 words 32-34, bytes 235B-237B):
+
+- the move (800118Ah-80011D7h): bit 6 clear: column F AND 3 (negated by bit 2), line (F AND 18h) >> 3
+  (negated by bit 5), added to the cursor; bit 6 set: column F AND 7, line (F AND 38h) >> 3, each when
+  not 0 put as the screen's corner + it (800144Fh-800147Dh). Measured: F 9 +1, +1; 5 column -1; 8 line
+  +1; 28h line -1; 42h column 2, line kept; 52h line 2, column 2 (from 5;10, 6;80, 7;1 and 25;10);
+- a column move below 1 with flag 1: 10021B, the byte not sent (8001284h-80012A2h, flag routine);
+- a line move past the viewport (80012CDh-8001311h): 10020B, the byte not sent, flags other than 4;
+- a bit-6 byte flushes the bytes before it (80011EEh) and is range-tested against the width and the
+  height (8001377h-80013E3h, read: 10020B);
+- after the move (8001483h-800149Ch) a column past the width less E calls the flag routine: one byte
+  with answer 1 at 6;80, flag 2, is followed by `ESC [7;1H` (F 9: `ESC [8;1H`). VTLIB's VTWRIT only
+  had the test before the byte; it now has both.
+
+VTLIB.PLNC before this round fails SCRMOV type 103 at byte 86 (the move after the byte at column 80),
+mov and mv2 at byte 67 (status 8). SCRMOV type 6 passed on the old code too.
 
 Fixed 2026-12-09 (twelfth round), the screen's corner, VTDSCR and VTSSYM. Read in probe SCRREC linked by
 `ndlink -v` against COBOL-85-LIB:NRF, `nd500-dis` (VTINIT 800159Fh-80015AAh, VTDSCR 8002BA3h-8002D2Ah,

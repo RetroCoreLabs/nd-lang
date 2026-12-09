@@ -1,0 +1,89 @@
+% SCRMOV - screen library gate: the cursor move of a byte whose answer is not 0 or 1. The ND-500
+% VTWRIT moves its cursor by the answer F of each byte that made output (move routine
+% 8001981h-80019CEh in probe SCREDG linked by ndlink -v). Bytes 235B, 236B and 237B (group 1 places
+% 1, 2, 3; type 103 part 3 words 32, 33, 34) are written one per call, mode 4, in four cases each:
+%   A  VTPCUR(5, 10), the byte with flag 1     B  VTPCUR(6, 80), the byte with flag 2
+%   C  VTPCUR(7, 1), the byte with flag 1      D  VTPCUR(last line, 10), the byte with flag 2
+% After each: the status, and VTINFO's cursor line and column (elements 8 and 9). Then each case's
+% three numbers in octal at columns 3, 20 and 30 of line 9 + case. Run on types 103 and 6, and on type
+% 103 with the first bytes of the three function words edited (tests/screen/gate.sh, cases mov, mv2)
+% so their answers are 9, 5, 42h and 52h, 8, 28h.
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrmov
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO )
+    INTEGER ARRAY : stack(0:1000)
+    INTEGER ARRAY : res(1:36)
+    INTEGER ARRAY : inf(0:14)
+    BYTES : d(0:0)
+
+    % one(c, fl) - the byte c in one VTWRIT call (mode 4, flag fl); the status.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : one(c, fl)
+        INTEGER : n, s
+        c =: d(0)
+        1 =: n
+        VTWRIT(1, 4, d, n, fl) =: s
+        s RETURN
+    ENDROUTINE
+
+    % status(k, c, st) - st in octal digits at line k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            one(dg(p - i), 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrMov
+        INTEGER : st, s, i, b, q, last
+        INISTACK stack
+        VTINIT =: st
+        VTINFO(inf, 15) =: s
+        inf(2) =: last
+        0 =: q
+        FOR b IN 235B:237B DO
+            FOR i IN 1:4 DO
+                IF i = 1 THEN
+                    VTPCUR(5, 10) =: s
+                    one(b, 1) =: st
+                ELSIF i = 2 THEN
+                    VTPCUR(6, 80) =: s
+                    one(b, 2) =: st
+                ELSIF i = 3 THEN
+                    VTPCUR(7, 1) =: s
+                    one(b, 1) =: st
+                ELSE
+                    VTPCUR(last, 10) =: s
+                    one(b, 2) =: st
+                ENDIF
+                VTINFO(inf, 15) =: s
+                st =: res(q + 1)
+                inf(8) =: res(q + 2)
+                inf(9) =: res(q + 3)
+                q + 3 =: q
+            ENDFOR
+        ENDFOR
+        FOR i IN 1:12 DO
+            status(9 + i, 3, res((3 * i) - 2)) =: s
+            status(9 + i, 20, res((3 * i) - 1)) =: s
+            status(9 + i, 30, res(3 * i)) =: s
+        ENDFOR
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE
