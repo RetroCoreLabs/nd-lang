@@ -6165,6 +6165,17 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
+## P39 - Screen library: VTINBT makes a key word `00 xx` into 159 and (xx+1)/2; the real VTM reads part 2 (OPEN, 2026-12-09)
+
+The real VTBREAD (VTMR:BRF) puts value xx of part 2 into the input buffer for a key word `00 xx`:
+a count byte, then that many codes. On type 103 every entry is `02 9f n 00`, so the old rule "159,
+then (xx+1)/2" only matches how this table is laid out. Measured on the real ND-500 VTM, type 103,
+one byte of part 2 edited at a time: `ESC [68_` gave 237 63 instead of 237 1 (second code edited),
+236 (first code edited), 237 alone (count set to 1); entry 14 edited made `ESC [81_` give 237 100.
+Ours gives the same as the real VTM on the D and E files of types 53-106 as they are; it is wrong on
+an edited table, and on types 110 and 113, whose part 2 entries are in another order (read from the
+file bytes, not run) (docs/screen-library-analysis.md, the part 2 section).
+
 ## P38 - Screen library on the ND-100: VTINBT reads with InByte (MON 1B), the real VTMR with In8AndFlag (MON 310B) (OPEN, 2026-12-09)
 
 Measured on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`: the real VTBREAD calls SetBreak (A=5,

@@ -840,18 +840,68 @@ return the code in a form that is the same on every target.
    on type 6) and `screen_gate` compares it.
 2. **Record fields still not tied to code:** mostly closed 2026-12-09, see "The record read through
    VTINTER's word 6" below: the `04 x` element, the "+ 5" and the first place 6, part 3, and the bytes
-   0x1F, 0x22 and 0x24. Still open: the high-level routines that use part 4's functions 13-18 (the 12
-   bytes in front of part 5's entries) and part 2's words; how a program sets the output character set
-   (VTAOCSN) on the ND-500; what the part 3 words with a first byte below 80 (`04 1a`, `05 5c`, `00 b3`)
-   send, byte by byte; and why control characters come out as `&` (where the `&` is kept).
+   0x1F, 0x22 and 0x24; part 4's functions 13-18 (VTWRIT, VTWRIT, VTEXIT, VTAINF, VTLAMPS, VTFUNC only),
+   part 2 (the input value list) and header word 0 (VTITTCM) closed 2026-12-09, same section. Still
+   open: when VTWRIT sends steps 13 and 14; what VTAINF's 6 bytes mean; how a program sets the output character set
+   (VTAOCSN) on the ND-500; and what a part 3 word with a first byte other than 00, 04 or 80-FF sends
+   (measured, no single rule yet: see "VTWRIT, every byte" below). The `&` is the cell VTSUBST (closed).
 3. **What the shorter TDV records of the D file leave out:** closed 2026-12-09, see the same section.
    Our library reads both files through the offsets; on type 103 the D record gave the same output as
    the real VTM (measured earlier).
-4. **The echo and break calls of the unknown-type question on the ND-100**: the question is copied on
-   both machines (raw bytes equal: 422 on the ND-500 in sintranx, 423 on SINTRAN K), but the ND-100
-   calls' arguments are not logged there.
-5. **The ND-100 VTM's In8AndFlag read** (several bytes per call) and its choice between OutString and
-   OutUpTo8Bytes (the VTMN162 word); ours reads one byte with InByte and sends with OutString.
+4. **The echo and break calls of the unknown-type question on the ND-100**: closed 2026-12-09, see "The
+   ND-100 VTM's monitor calls on SINTRAN K" below. Equal to the real VTMR except the D register of
+   SetEcho and the table address (not known to matter, NOT VALIDATED).
+5. **The ND-100 VTM's In8AndFlag read and its OutString / OutUpTo8Bytes choice**: the output side is
+   closed 2026-12-09 (same section): every output call now equals the real VTMR's. Still open: the read.
+   The real VTMR reads with In8AndFlag (310B); ours reads with InByte (1B). How PLANC-100's MONITOR_CALL
+   hands over 310B's results (two words of bytes, a count and a flag in T) is not measured, so it is not
+   built. With keys typed one at a time both give the same bytes (measured); with several bytes typed
+   ahead the real one takes up to 8 per call into its buffer VT1INBU, ours one - what follows from that
+   is not measured.
+
+## The ND-100 VTM's monitor calls on SINTRAN K (read in VTMR:BRF and measured, 2026-12-09)
+
+Measured with nd100x's `ND100X_GUEST_MON_TRACE=1` (one line per monitor call a level-1 program gives,
+with the registers, and one with the registers it got back), set in the environment of
+`tools/oracle/planc100-oracle.sh` (the trace goes to the run's `emulator.err`, kept with `ND100_KEEP=1`).
+Probes: SCROUT and the four-key loop of SCRKEY, each built once with the real VTMR (VTMR, VTMDATA,
+VTMARR, MON-CALL-1B-A00) and once with this library; types 103 and 7, console.
+
+**Output (VTOPSTR, VTMR:BRF unit 77, words 114B-371B; VTWBUF unit 72 calls it with VTDEVNO).**
+VTMN162 is the A register CheckMonCall (312B) gives back for call 162B (unit 68, words 1210B-1215B).
+VTDEVNO is the device ExecutionInfo (143B) gives (unit 68, word 1232B): 1 on the SINTRAN K console
+(measured). VTOPSTR picks:
+- OutString (162B) only when the write is longer than 600B (384) bytes AND the device is not 1 AND
+  VTMN162 is not 0 AND the device type (VTOUTYP, from GetDeviceType 263B; 7 for another device) is at
+  most 3;
+- else OutByte (2B) for a write of one byte, or for every byte when the type is above 3;
+- else OutUpTo8Bytes (22B), 8 bytes per call. A 0 byte ends the group early (22B stops at a 0 byte)
+  and is then sent alone by OutByte.
+Measured: on the console the real VTMR made only 22B calls for SCROUT (65 calls, type 103). Ours now
+does the same (`OUT162=2` in `runtime/screen-planc/100/VTFILE.DEFS`): the same 65 calls in the same
+order, every one with the same bytes up to its 0 byte (the bytes after a 0 are left-over memory and are
+not sent). Our writes are at most 256 bytes on device 1, so the OutString case never comes up. The
+unknown-type run (type 7, answer 103) gives the same: the question as six 22B calls, each digit echoed
+by one OutByte, on both, and equal program output.
+
+**Key reads (VTBREAD, unit 42).** Before each read: SetBreak (4B) with T=1, A=5 (strategy), D=1
+(the character count, the routine's fourth parameter, word 52B) and SetEcho (3B) with T=1, A=5, D=177B.
+Then In8AndFlag (310B) with T=1; each answer here held one byte in the top byte of A and T=100001B
+(`a` came as 160400B, CR as 106400B, typed 0.5 s apart). Read in the code (not run): VTBREAD uses InByte
+(1B) in place of 310B when the input device type is above 3 (7 for a device other than VTDEVNO) or the
+execution mode from 143B is 1 or 2. Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
+D held whatever was left there. Still different: SetEcho's D (ours left-over), one table for both calls
+where the real passes two (strategy 5 uses no user table by the SetBreak call's YAML in ndmonlib - the
+manual's word, not measured here), and InByte for 310B (point 5).
+
+**The unknown-type question (VTINIT, unit 68, words 1610B-2030B).** After the 48-byte question:
+SetEcho T=1, A=-1, D=177B; SetBreak T=1, A=0, D=1; then InByte on device 1 for each character (AND 177B).
+Read in the code, not all run: CR or LF ends the number; a digit is echoed by a one-byte write (OutByte,
+measured); `?`, `H` or `h` sets the number to 0 and jumps back (where to, not read); ESC takes the error
+exit; Control-A or DEL echo `^` and drop the last digit (number / 10), or BEL when there is no number; any
+other character echoes BEL (7). A number below 0 or from 600B up prints the question again. Ours: the same
+SetEcho, SetBreak (D=1), InByte and echo calls (measured, type 7, `103`); it does not have the `?`, ESC,
+delete and BEL cases (it gives up with -1), which are not run on the real one either.
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
    VTM first).
 
@@ -864,8 +914,9 @@ ndlink as in `tests/screen`.
 
 **What VTINIT copies out of the record (unit 68, words 2111B-2267B).** The six header words go into
 cells: word 1 (part 1) to VTITTSM, word 2 to VTITTVM, word 3 (part 3) to VTOTTCM, word 4 (part 4) to
-VTOTTFM, word 5 (part 5) to VTOTTVM (word 0 to VTITTCM, by the order of the cells; the load itself is
-before 2111B and was not read). Then single bytes, counted from record word 6 (byte 0x0C):
+VTOTTFM, word 5 (part 5) to VTOTTVM, and word 0 (part 0) to VTITTCM (read 2026-12-09: words
+2105B-2133B load VTDDB + 0 .. VTDDB + 5 and store them in VTITTCM, VTITTSM, VTITTVM, VTOTTCM, VTOTTFM,
+VTOTTVM in that order). Then single bytes, counted from record word 6 (byte 0x0C):
 
 | record byte | cell | type 103 | type 6 | what is known |
 |---|---|---|---|---|
@@ -897,10 +948,56 @@ measured), VTSPBK gives VTOTTCM + 10B, and VTBREAD gives VTITTSM + the key's pla
   VTINIT string (type 103: 0x4CA + 2 x (0x51 + 5) = 0x576, plus 2 x 0xFC).
 - **So the 6 "head" words of a part are the last 6 functions of the part before it.** The 12 bytes in
   front of part 5's key entries (type 103 `00 01 ee 6d 00 ed 00 f8 f9 00 01 00`) are part 4's functions
-  13-18. Which routines use them is NOT known; SCROUT does not (part 4 words 9-10 and 15-18, low byte set
-  to 01 one at a time, left the real VTM's output unchanged, 2026-12-08, while word 11 changed it). The
-  first 6 words of part 4 are part 3's last 6 places (see part 3 below), which is why D and E differ in
-  exactly those 6 words of part 4.
+  13-18 (they are read at record word 6 + part 4 + 13 .. 18; SCROUT calls none of their routines, which is
+  why its sweep of 2026-12-08 saw no change). The first 6 words of part 4 are part 3's last 6 places (see
+  part 3 below), which is why D and E differ in exactly those 6 words of part 4.
+
+**Part 4's functions 13-18: who reads them (read in VTMR:BRF and measured, 2026-12-09).** Every routine
+that calls VTINTER with VTOTTFM + a fixed step was listed (units 38, 47, 51, 61, 62, 63, 68, 70, 74). The
+steps are 0-1 VTPCUR, 2 VTINIT, 3-5 VTCLARE, 6-8 VTCLLIN, and for the last six:
+
+| step | type 103 word (E) | routine (unit, words) | real ND-500 VTM, measured |
+|---|---|---|---|
+| 13 | `00 01` | VTWRIT (unit 47, 1227B-1245B), into VTPOSBU | VTFUNC(14) sends `ESC [`; with the byte made `03` it sends `ESC N !` |
+| 14 | `ee 6d` | VTWRIT (unit 47, 1264B-1310B), after one byte stored behind step 13's | VTFUNC(15) sends `m`; with `6e` it sends `n` |
+| 15 | `00 ed` | VTEXIT (unit 70, 20B-36B, only when VTOUTYP is 2 or 3; then VTWBUF) | VTEXIT and VTFUNC(16) send `ESC [1;2;3;4R ESC [66;62;80l` (value 237); with `ee` VTFUNC(16) sent what starts one word later (inside that string, read as a new count) |
+| 16 | `00 f8` | VTAINF (unit 38, 40B-61B): the sequence goes into the caller's bytes, not to the terminal | VTAINF(buf) returned 6 and wrote `332 1 0 156 1 1` (octal) into buf; VTFUNC(17) sends those 6 bytes. What the 6 bytes mean is NOT known |
+| 17 | `f9 00` | VTLAMPS (unit 74, 16B-37B): the first byte picks how lamps are sent (the code compares it with 167B-172B and jumps through a table) | VTLAMPS(2, 1) sent `ESC P L31 ESC \`. First byte `f8`: `025` (one byte 15h); `fa`: `ESC [3q`; `fb`, `e9`, `01`: nothing. VTFUNC(18) sends the second byte (`00`, with `41` it sent `A`) |
+| 18 | `01 00` | no fixed step; only VTFUNC(19) | VTFUNC(19) sends nothing; with the second byte `05` it sent `ESC N #` |
+
+VTFUNC (unit 61) is VTFUNC(n, k, f): it refuses n below 1 or above 20 and runs step n - 1, so any step
+0-19 can be sent by number. The measurements used probe PA2F (VTINIT, then VTFUNC(14..19, k, 1), VTLAMPS(2,
+1), VTAINF, VTEXIT, each behind a VTPCUR), type 103, E file, one table byte edited per run and the file put
+back (compared equal) after each. When in VTWRIT steps 13 and 14 are sent (the flag tested at word 1224B)
+was not read and not measured. Steps 13/14 look like the frame of an attribute sequence (`ESC [` .. `m`):
+GUESS, NOT VALIDATED.
+
+`runtime/screen-planc/VTLIB.PLNC` has no VTFUNC, VTEXIT, VTAINF or VTLAMPS (and none of the ND-500 probes
+calls them). They are not built.
+
+**Part 2 is the input side's value list (read and measured, 2026-12-09).** VTBREAD (unit 42) is the only
+reader of VTITTVM. For a byte from VTLOTRI to VTHITRI it calls VTINTER with function VTITTCM + byte (part
+0); for a byte inside the input range list it uses VTITTCM + VTHITRI - VTLOTRI + the place from VTEXRAN;
+for a key sequence VTITTSM + the place (part 1). Each call passes VTITTVM as the value base and the second
+input buffer VT2INBU (words 2077B-2144B). So a key word `00 b` (second byte b, first byte below 80) sends
+value b of part 2 into the input buffer, as part 5 does on output - without VTOTTVO. On type 103 part 2 is
+32 entries `02 9f n 00`: a count of 2, then the codes 159 and n. Measured with SCRKEY on the real ND-500
+VTM (type 103, E file, unedited key `ESC [68_` = 237 1, `ESC [81_` = 237 16 octal):
+
+| edit (record byte) | `ESC [68_` gave | `ESC [81_` gave |
+|---|---|---|
+| none | 237, 1 | 237, 16 |
+| 0x154 `01` -> `33` (entry 1, second code) | 237, 63 | 237, 16 |
+| 0x153 `9f` -> `9e` (entry 1, first code) | 236, 1 | 237, 16 |
+| 0x152 `02` -> `01` (entry 1, count) | 237 only (one code) | 237, 16 |
+| 0x188 `0e` -> `40` (entry 14, second code) | 237, 1 | 237, 100 |
+
+So the earlier rule "a word `00 xx` gives 159, then (xx + 1) / 2" is this table read through, not a rule of
+the code: b counts words from 1 and each entry is 2 words. In the D and E files part 2 has that exact form
+(`02 9f n 00`, entry n holding n) on types 53, 80, 83, 90, 93, 100, 103, 106; **types 110 and 113 do not**
+(their entries start `02 9f 0e 00`, `02 9f 0c 00`, `02 9f 0d 00`, `02 9f 0b 00`), so there the second code
+is not (b + 1) / 2 (read from the bytes; not run on a terminal of those types). Types 2, 3, 6, 121, 134,
+135 have no part 2; 131 and 132 have one word `00 00`.
 
 **The `04 x` element of a key entry is a condition on VTAIFSN (read and measured).** VTBREAD's entry
 loop (unit 42, words 1307B-1437B): an entry byte with bit 7 clear ends the list; bit 6 set (the `C6`/`C8`
@@ -942,11 +1039,50 @@ read). The probe's VTAIFC(0, 2) changed nothing in the output, as the code says 
 cells, not VTAOCSN). VTWRIT sets VTAOCSN from a byte of the text that follows the byte held in VTACI
 (unit 47, words 1105B-1116B; GUESS from the code, NOT VALIDATED).
 
+**VTWRIT, every byte (read in unit 47 and unit 76, measured 2026-12-09).** Probe `tests/screen/SCRCHR.PLNC`
+(every byte 0-377B, each one VTWRIT call after a `|` of its own), real ND-500 VTM, types 103 and 6. The
+code, unit 47 words 1416B-1636B, for a byte c:
+
+- words 1416B-1435B: if VTHILGO (record byte 17h) is below 177B, c := c AND 177B; c below VTLOLGO (16h)
+  or above VTHILGO ends the call with status 10032B (all records of DDBTABLES-E have 0 and 255);
+- words 1443B-1454B and 1543B-1556B: c from VTLOTRO to VTHITRO (bytes 18h-19h, 0-37B), or c = 177B,
+  with the frame word B-171 equal to 4 or 5: the cell VTSUBST goes into the output. VTINIT sets
+  VTSUBST to 46B `&` (unit 68 word 2332B). Measured: all 33 bytes give `&` on both types. That B-171 is
+  the mode argument is NOT VALIDATED; the probe passes mode 4. With B-171 not 4 or 5 the code takes part
+  3 word c (c + 1 - 1) for a control code, and sends 177B itself; not measured;
+- words 1455B-1510B: c at or above VTEXRGL is looked up with VTEXRAN(c, VTEXTRO, group); the group is
+  1 for 200B-237B and VTAOCSN for the others. VTEXRGL is the lowest low byte of all groups, at most
+  177B (unit 68 words 547B-614B; the 177B start only when VTOUTYP is 1-3, words 2367B-2377B);
+- words 1511B-1535B: not found and c below 177B: c itself; 200B-237B: nothing; 240B-377B: VTSUBST.
+  Measured: 200B-234B nothing on both types; 312B, 326B, 352B, 366B, 377B (not in type 103's group 1)
+  `&`; type 6's group 1 is `9D-FE`, so only 377B gives `&` there;
+- found at place k: VTINTER(VTOTTCM + 32 + k - 1, VTOTTVM + VTOTTVO, ...). VTINTER (unit 76 words
+  0-102B): first byte with bit 7 set sends the second byte; else a second byte b other than 0 sends
+  output entry b (record word part 5 + byte 24h + 5 + b); a second byte 0 sends nothing, except
+  first byte 7 (a special case) and bit 6 (error 10033B). The first byte, AND 177B, is returned to
+  VTWRIT, which stores it as VTPREVE (words 1640B-1764B); it does not change the bytes sent.
+
+Measured against the words: every `81 xx` sent xx; every `00 b` and `04 b` sent entry b (type 103: 92
+words, e.g. `04 1a` -> entry `83 38` -> `ESC N 8`, `00 b3` -> `ESC [80h`; type 6: `00 47` -> `0E 10
+80`). The first bytes the ND-100 code does not explain, measured on the ND-500 with edited words:
+
+| type | first byte | sends |
+|---|---|---|
+| 103 | 05 (`05 5c`, 235B, as in the file) | entry b + 256: `03 FF FF 80` at entry 15Ch |
+| 103 | 05 (`05 1a`, edited) | entry 11Ah (`8E 24` -> `ESC D $`) |
+| 103 | 01, 02 (edited) | nothing |
+| 103 | 00, 0C (edited) | entry b |
+| 6 | 01 (in the file: 240B, 244B, ... 360B) | entry b (e.g. `01 22` -> `8E 7E` -> `0E 7E 0F`) |
+| 6 | 05 (edited) | entry b |
+
+So the ND-500 VTM does something with the first byte that the ND-100 VTMR does not, and it differs
+between the two records. The rule is NOT known; our VTWRIT refuses such a word with status 8 and
+SCRCHR leaves those bytes out (BUGS P37).
+
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
-VTWRIT in `runtime/screen-planc/VTLIB.PLNC` sends every byte as it is: it differs from the real VTM for
-control codes and for bytes above 177B (not changed in the library: the words with a first byte below
-`80` are not decoded yet).
+VTWRIT in `runtime/screen-planc/VTLIB.PLNC` now follows the code above for every byte whose word has a
+first byte 00, 04 or 80-FF; `screen_gate` compares it with the real VTM's output (SCRCHR).
 
 **What the D file leaves out (point 3, counted 2026-12-09).** In every TDV record part 3 has exactly
 32 + (sum of all groups' places) words (E type 103: 32 + 94 + 66 + 75 + 29 + 1 + 70 = 367). The groups:
@@ -966,6 +1102,29 @@ places more = 101 words more in part 3. Part 5 being 50-100 words shorter in D i
 103 (byte compare 2026-12-09) D's part 5 (736 bytes) and E's (872) differ only in bytes 5 and 7 of the
 12 bytes in front (part 4's functions: D `00 ee 00 f9`, E `00 ed 00 f8`) and from byte 0x286 on; the key
 entries, the `C6`/`C8` templates and the start of the string area are equal.
+
+**Why D's part 5 is shorter (type 103, walked 2026-12-09).** Part 5's value list was walked from value 1
+(record word part 5 + byte 0x24 + 6, VTOTTVO 0x51 in both files) as VTINTER reads it: a word with bit 7
+set is one value, else a count byte and its bytes, padded to whole words. Values 1-236 are the same in D
+and E, word for word. After that:
+
+| D | E |
+|---|---|
+| 237 `92 3d` | - |
+| 238 exit string, 21 bytes `ESC [1;2;3;4R ESC [66;62;80l` | 237 the same string |
+| 249 VTAINF's 6 bytes `da 01 00 6e 01 01` | 248 the same |
+| 253 `8d 5e`, 254 `8d 4e` | - |
+| 255 start-up string, 53 bytes | 252 the same |
+| (end of record) | 279-347: 69 one-word values (`8d 55`, `8e 22` .. `8e 34`, `92 43` .. `8d 5e`), 348: `03 ff ff 80` |
+
+So E drops 3 one-word values of D (which moves the exit, VTAINF and start-up values: that is the
+`ee`/`ed` and `f9`/`f8` of steps 15 and 16, and D's start-up value 255 against E's 252), and adds 71 words
+at the end of the record. 71 - 3 = 68 words = the 136 bytes measured. The last added value is the bytes
+the real VTM sent for code 235B on type 103 (`FF FF 80`, measured, see part 3 above), and 235B is one of
+the codes E has and D has not. That the other 69 added values are the output of E's added character sets
+(groups 4-6 of part 3, 29 + 1 + 70 places) is GUESS, NOT VALIDATED: a function word's second byte reaches
+only values 1-255, so how part 3 reaches values 279-348 is not known (the part 3 words with a first byte
+below 80, not decoded). What D's three dropped values were for is NOT known.
 
 (Also read 2026-12-08: the value VTM gives SetTerminalType is record word 14, bytes 34B-35B: `EC 67` on
 type 103, `EC 06` on type 6; the library copies it.)
