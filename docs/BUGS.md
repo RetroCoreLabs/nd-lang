@@ -6298,8 +6298,12 @@ manual and are left out of the probe (nd500x is not ours to change here):
 - SMOVE with overlap: field 4, number 123 gives ` 111` on nd500x (its Smove.c copies forward);
   ND-05.009.4 says SMOVE takes care of overlap, which gives ` 123`. SCREEN.PLNC copies as the manual.
 - 2147483647 in a field of 12 gives `2121212121` on nd500x; the code worked through by hand gives
-  `2147483647`; 30000, 100000 and their negatives are equal. Not found why (an nd500x CPU fault is
-  likely but NOT checked).
+  `2147483647`; 30000, 100000 and their negatives are equal.
+
+Both FIXED in nd500x 568b0aa, one cause: SMOVE did not take care of overlap (ND-05.009.4 page 246).
+The two cases are back in SCRINT (INTDIS(3,10,4,123), INTDIS(7,10,12,2147483647)); goldens cut again
+the same way on 2026-12-09 with an nd500x that holds 568b0aa: they show ` 123` and `  2147483647`
+and differ from the old goldens only by those two calls' bytes, on types 103 and 6.
 
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
