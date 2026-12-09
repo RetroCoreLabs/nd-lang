@@ -1,0 +1,18 @@
+MODULE nma2
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+
+INTEGER : bcdefghijk
+INTEGER : bcdefghijk
+INTEGER : cdefghijklm
+INTEGER : cdefghijklm
+INTEGER : defghijklmnopqrs
+INTEGER : defghijklmnopqrs
+INTEGER : efghijklmnopqrstuvwxyzabcdefghijklmnopqr
+INTEGER : efghijklmnopqrstuvwxyzabcdefghijklmnopqr
+INTEGER : fghijklmnoXX
+INTEGER : fghijklmnoYYYY
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

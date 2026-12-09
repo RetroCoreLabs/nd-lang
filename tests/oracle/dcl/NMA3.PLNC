@@ -1,0 +1,11 @@
+MODULE nma3
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+
+ROUTINE VOID,VOID (INTEGER) : ghijklmnopqrstu(x)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ghijklmnopqrstu(1,2)
+ENDROUTINE
+ENDMODULE

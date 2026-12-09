@@ -1,0 +1,9 @@
+MODULE nma4
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+
+PROGRAM : main
+INISTACK stack
+1 =: hijklmnopqrstuvw
+ENDROUTINE
+ENDMODULE

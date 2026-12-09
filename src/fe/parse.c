@@ -672,6 +672,23 @@ static const char *tok_name(const planc_token *t)
         one[1] = 0;
         return one;
     }
+    /* A name or a reserved word is shown in its first ten characters, as the real compiler
+     * keeps it (it copies ten characters of a name, lexer.c find_keyword). Measured the same
+     * on PLANC-100 F and PLANC-500 G for names of 9, 10, 11, 16 and 40 characters in NOT
+     * PREVIOUSLY DECLARED, ILLEGAL SYNTAX, IDENTIFIER ALREADY SPECIFIED/DECLARED, ILLEGAL
+     * DATA TYPE and ILLEGAL OPERAND FOR STORE OPERATOR (probes tests/oracle100-fe NMA1 to
+     * NMA6, LLA300, LLB255; tests/oracle/dcl NMA1 to NMA6, the same .diag). A few buffers in turn, so two
+     * names in one message do not share one. */
+    if ((t->kind == PLANC_TOK_IDENT || t->kind == PLANC_TOK_KEYWORD) && t->text &&
+        strlen(t->text) > PLANC_IDENT_SIGNIFICANT)
+    {
+        static char cut[4][PLANC_IDENT_SIGNIFICANT + 1];
+        static unsigned next_cut;
+        char *b = cut[next_cut++ % 4];
+        memcpy(b, t->text, PLANC_IDENT_SIGNIFICANT);
+        b[PLANC_IDENT_SIGNIFICANT] = 0;
+        return b;
+    }
     return t->text ? t->text : "";
 }
 

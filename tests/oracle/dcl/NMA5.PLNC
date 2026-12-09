@@ -1,0 +1,11 @@
+MODULE nma5
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+
+INTEGER : ijklmnopqrstuv
+PROGRAM : main
+INISTACK stack
+a =: ijklmnopqrstuv(1)
+ijklmnopqrstuvwx + 1 =: a
+ENDROUTINE
+ENDMODULE

@@ -6449,9 +6449,10 @@ Still OPEN:
   line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
   counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). (FIXED 2026-12-09) From
   151 places on the real F reads the rest from place 152 as a line of its own, the next line number,
-  counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). Still
-  open: the real F shows a name of more than ten characters in ten in NOT PREVIOUSLY DECLARED, ours
-  the whole name (LLA300, LLB255 lie in tests/oracle100-fe with their real .diag, not in the MANIFEST).
+  counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). (FIXED
+  2026-12-09) The real F, and G the same, shows a name of more than ten characters in ten in every
+  message measured; ours showed the whole name, now ten (parse.c tok_name; LLA300, LLB255 and probes
+  NMA1 to NMA5 in the MANIFESTs of tests/oracle100-fe and tests/oracle). Open: NMA6 (beside them, not in the MANIFESTs): a routine with an out-value and no RETURN gets the warning ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN on both real compilers, ours gives none and then ILLEGAL DATA TYPE for the call `jklmnopqrstuv(a) =: a`, where the real gives none.
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
   type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the

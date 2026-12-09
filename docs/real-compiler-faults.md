@@ -993,7 +993,7 @@ These come up in the same entries but the entries do not call them faults:
 ## Lexer leftovers (C11, 2026-10-19)
 
 - PLANC-500 G, `tests/oracle/lex/LEX114`: `INTEGER : assertfalsex` then `1 =: assertfalsex` (a name whose first ten characters are the keyword ASSERTFALSE) gives three messages and then no summary line: the compiler prints `*EXIT` and `ILLEGAL MODULE TERMINATION` and leaves. PLANC-100 F on the same text (`tests/oracle100-fe/FLEX101`) finishes with `13 LINES COMPILED. 3 DIAGNOSTICS.`.
-- Both compilers look a name up on its first ten characters, so `ENUMERATIONX`, `ENDROUTINEX`, `ASSERTFALSEX` are the reserved words; the message shows ten characters (`ASSERTFALS`, `ENDROUTINE`).
+- Both compilers look a name up on its first ten characters, so `ENUMERATIONX`, `ENDROUTINEX`, `ASSERTFALSEX` are the reserved words; the message shows ten characters (`ASSERTFALS`, `ENDROUTINE`). Any name in a message is shown in ten characters on both compilers, also a user's name of 11, 16 or 40 characters, in NOT PREVIOUSLY DECLARED, ILLEGAL SYNTAX, IDENTIFIER ALREADY SPECIFIED/DECLARED, ILLEGAL DATA TYPE, ILLEGAL OPERAND FOR STORE OPERATOR and the routine name in front of the message (probes NMA1 to NMA6 in `tests/oracle100-fe` and `tests/oracle/dcl`, 2026-12-09).
 - Both compilers: `$` followed by a character that is no letter, digit or operator character drops that character together with the `$` (`1 =: a $) 2 =: b` stores both), but `$1` and `$+` are a command word and give INVALID COMMAND for the rest of the line (`LEX96`, `LEX97`, `LEX115` to `LEX124`).
 
 ## INISTACK and standard words used wrong (C9, 2026-10-21)

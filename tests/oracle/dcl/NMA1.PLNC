@@ -1,0 +1,13 @@
+MODULE nma1
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+
+PROGRAM : main
+INISTACK stack
+abcdefghi =: a
+bcdefghijk =: a
+cdefghijklm =: a
+defghijklmnopqrs =: a
+efghijklmnopqrstuvwxyzabcdefghijklmnopqr =: a
+ENDROUTINE
+ENDMODULE
