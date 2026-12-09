@@ -1,0 +1,441 @@
+% MONWM - 215B GetObjectEntry of SYSTEM objects 120B-151B (2026-12-09), the row form of MONWH.MAC, logged in as SYSTEM.
+% Run before and after a domain is started on the ND-500 and a reentrant segment is installed, to see what
+% that does to object entries. Row fields: letter, MON word, A D T X loaded, RP0, PO; A BUF, T 0, X the object, the buffer
+% filled with 177777. docs/measurements/domain-load-object-entry-2026-12-09.md
+START,  LDA     KTAB
+        STA     TP
+LOOP,   LDA I   TP
+        JAZ     DONE
+        STA     CL
+        MIN     TP
+        LDA I   TP
+        STA     MI
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     A0
+        MIN     TP
+        LDA I   TP
+        STA     D0
+        MIN     TP
+        LDA I   TP
+        STA     T0
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     X0
+        MIN     TP
+        LDA I   TP
+        STA     RP0
+        MIN     TP
+        LDA I   TP
+        STA     PO
+        MIN     TP
+        LDA     RP0
+        JAZ     NOB
+        STA     RPF
+        JPL     FIL
+        LDA     KBUF
+        STA     RP0
+        LDA     RPF
+        AAA     1
+        JAF     NOB
+        LDA     KBUF
+        STA     X0
+NOB,    LDD     A0
+        LDT     T0
+        LDX     X0
+MI,     MON     0
+        JMP     GN
+        STA     RA
+        SAA     123
+        JMP     GC
+GN,     STA     RA
+        SAA     116
+GC,     STA     NS
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        JPL I   KROW
+        LDA     PO
+        JAZ     LOOP
+        AAA     -1
+        JAZ     PO1
+        LDA     RA
+        STA     OWN
+        STA     RTZ
+        JMP     LOOP
+PO1,    LDA     RA
+        STA     FNO
+        JMP     LOOP
+DONE,   MON     0
+% MARK: A 177776 gives FNO, 177775 gives OWN, anything else is kept.
+MARK,    STA     FV
+        AAA     2
+        JAZ     F1
+        LDA     FV
+        AAA     3
+        JAZ     F2
+        LDA     FV
+        EXIT
+F1,     LDA     FNO
+        EXIT
+F2,     LDA     OWN
+        EXIT
+% FIL: 177777 into the 40 words of BUF.
+FIL,    LDA     KBUF
+        STA     FP
+        SAA     -50
+        STA     FCN
+FL,     SAA     -1
+        STA I   FP
+        MIN     FP
+        MIN     FCN
+        JMP     FL
+        EXIT
+KTAB,   TAB
+KBUF,   BUF
+KROW,   ROW
+TP,     0
+FV,     0
+FP,     0
+FCN,    0
+PO,     0
+A0,     0
+D0,     0
+T0,     0
+X0,     0
+CL,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RP0,    0
+RPF,    0
+FNO,    0
+OWN,    0
+PL,     RTZ
+RTZ,    0
+)FILL
+TAB,    141
+        153215
+        BUF
+        0
+        0
+        120
+        1
+        0
+        142
+        153215
+        BUF
+        0
+        0
+        121
+        1
+        0
+        143
+        153215
+        BUF
+        0
+        0
+        122
+        1
+        0
+        144
+        153215
+        BUF
+        0
+        0
+        123
+        1
+        0
+        145
+        153215
+        BUF
+        0
+        0
+        124
+        1
+        0
+        146
+        153215
+        BUF
+        0
+        0
+        125
+        1
+        0
+        147
+        153215
+        BUF
+        0
+        0
+        126
+        1
+        0
+        150
+        153215
+        BUF
+        0
+        0
+        127
+        1
+        0
+        151
+        153215
+        BUF
+        0
+        0
+        130
+        1
+        0
+        152
+        153215
+        BUF
+        0
+        0
+        131
+        1
+        0
+        153
+        153215
+        BUF
+        0
+        0
+        132
+        1
+        0
+        154
+        153215
+        BUF
+        0
+        0
+        133
+        1
+        0
+        155
+        153215
+        BUF
+        0
+        0
+        134
+        1
+        0
+        156
+        153215
+        BUF
+        0
+        0
+        135
+        1
+        0
+        157
+        153215
+        BUF
+        0
+        0
+        136
+        1
+        0
+        160
+        153215
+        BUF
+        0
+        0
+        137
+        1
+        0
+        161
+        153215
+        BUF
+        0
+        0
+        140
+        1
+        0
+        162
+        153215
+        BUF
+        0
+        0
+        141
+        1
+        0
+        163
+        153215
+        BUF
+        0
+        0
+        142
+        1
+        0
+        164
+        153215
+        BUF
+        0
+        0
+        143
+        1
+        0
+        165
+        153215
+        BUF
+        0
+        0
+        144
+        1
+        0
+        166
+        153215
+        BUF
+        0
+        0
+        145
+        1
+        0
+        167
+        153215
+        BUF
+        0
+        0
+        146
+        1
+        0
+        170
+        153215
+        BUF
+        0
+        0
+        147
+        1
+        0
+        171
+        153215
+        BUF
+        0
+        0
+        150
+        1
+        0
+        172
+        153215
+        BUF
+        0
+        0
+        151
+        1
+        0
+        0
+PR0,    DV1
+        IO0
+PR1,    DV1
+        IO1
+PR2,    DV7
+        IO0
+DV1,    1
+DV7,    777
+IO0,    0
+IO1,    1
+FN1,    'FMAC-1408D:PROG'''
+FN2,    'ZZNOFIL:DATA'''
+FN3,    'FMAC-1408'''
+FN4,    'MONWE:BRF'''
+ACP,    'R'''
+ACF,    'RW'''
+ACO,    'RWACD'''
+)FILL
+% ROW: letter, N/S, A D T X after, and 16 words of BUF when RP0 is not 0, new line
+ROW,    COPY    SL DA
+        STA     RRET
+        LDA I   KCL
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KNS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KRA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRX
+        JPL I   KPOCT
+        LDA I   KRP0
+        JAZ     RE
+        STA     RP
+        SAA     -40
+        STA     RCN
+RL,     JPL I   KSPC
+        LDA I   RP
+        JPL I   KPOCT
+        MIN     RP
+        MIN     RCN
+        JMP     RL
+RE,     JPL I   KNL
+        JMP I   RRET
+RRET,   0
+RCN,    0
+RP,     0
+KCL,    CL
+KNS,    NS
+KRA,    RA
+KRD,    RD
+KRT,    RT
+KRX,    RX
+KRP0,   RP0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL2,    LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL2
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+47/
+)FILL

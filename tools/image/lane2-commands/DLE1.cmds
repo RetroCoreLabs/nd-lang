@@ -1,0 +1,24 @@
+# DLE1: starting a domain on the ND-500 and installing a reentrant segment, and the object entries of the files.
+# PMONWL dumps SYSTEM objects 52B-103B (AUTOMAKE-500-C00:DOM 56B, LED-B03:PSEG/:DSEG 71B/72B, SCRATCH-SEG-01 73B/74B),
+# PMONWM objects 120B-151B (HELLO:DOM 122B, PHELLO:DOM 126B, the put files from 134B on).
+# docs/measurements/domain-load-object-entry-2026-12-09.md
+@	90	PMONWL
+@	90	PMONWM
+@	120	ND PHELLO
+@	90	PMONWL
+@	90	PMONWM
+@	120	ND HELLO
+@	90	PMONWM
+@	120	ND AUTOMAKE-500-C00
+ESC	30	
+@	90	PMONWL
+@	60	ND LED-B03
+ESC	30	
+@	90	PMONWL
+@	90	PMONWM
+@	60	DUMP-PROGRAM-REENTRANT XRSA (SYSTEM)PRSA XRSAG
+@	90	PMONWM
+@	90	XRSA
+@	90	PMONWM
+@	60	LOAD-REENTRANT-SEGMENT (SYSTEM)PRSB,XRSBG
+@	90	PMONWM
