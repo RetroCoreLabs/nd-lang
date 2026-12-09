@@ -60,6 +60,8 @@ target_include_directories(planc PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/i
 # planc_term.c asks a socket with select(); on Windows that is Winsock.
 if(WIN32)
   target_link_libraries(planc PUBLIC ws2_32)
+  # libplanc carries ndmonlib's objects; mon_password.c calls BCryptGenRandom.
+  target_link_libraries(planc PUBLIC bcrypt)
 endif()
 
 # The host handlers for monitor calls ndmonlib has only a stub for (runtime/planc_monx.c).
