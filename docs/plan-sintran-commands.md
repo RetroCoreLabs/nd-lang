@@ -40,10 +40,10 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 |---|---|---|
 | [RECOVER](#recover) | not built | 4 |
 | [CONTINUE](#continue) | not built | 4 |
-| [GOTO-USER](#goto-user) | not built | 4 |
+| [GOTO-USER](#goto-user) | partly done | 4 |
 | [DUMP](#dump) | not built | 4 |
-| [LOAD-BINARY](#load-binary) | not built | 4 |
-| [PLACE-BINARY](#place-binary) | not built | 4 |
+| [LOAD-BINARY](#load-binary) | partly done | 4 |
+| [PLACE-BINARY](#place-binary) | partly done | 4 |
 | [LOGOUT](#logout) | partly done | 2 |
 | [LOOK-AT](#look-at) | not built | 4 |
 | [STATUS](#status) | not built | 4 |
@@ -329,21 +329,19 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## GOTO-USER
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `GOTO-USER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@GOTO-USER <address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `NUMBER (OCT): `; ILLEGAL PARAMETER (a word), NOT OCTAL NUMBER (an 8 or 9); an empty field or answer takes the last address written (a program start, LOAD-BINARY's start, GOTO-USER's own number); 16 bits (200000 and -1 ran).
+- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 155, format `@GOTO-USER <address>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
+- `commands.json`: cases, questions and refusals from [load-place-goto](measurements/load-place-goto-2026-12-10.md); enabled yes.
+- Measurement pages that name it: [load-place-goto-2026-12-10.md](measurements/load-place-goto-2026-12-10.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
 
 ## DUMP
 
@@ -365,39 +363,35 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## LOAD-BINARY
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `LOAD-BINARY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LOAD-BINARY <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `FILE NAME: `; the default type :BPUN; NO SUCH FILE NAME, AMBIGUOUS FILE NAME (empty answer), END OF FILE (no 125001B and start, no `!`; the preamble's numbers are six digits each), CHECKSUM ERROR (words placed, not started).
+- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 191, format `@LOAD-BINARY <file name>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [odd-length-prog-files-2026-12-02.md](measurements/odd-length-prog-files-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
+- `commands.json`: cases, questions and refusals from [load-place-goto](measurements/load-place-goto-2026-12-10.md); enabled yes.
+- Measurement pages that name it: [load-place-goto-2026-12-10.md](measurements/load-place-goto-2026-12-10.md), [odd-length-prog-files-2026-12-02.md](measurements/odd-length-prog-files-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
 
 ## PLACE-BINARY
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `PLACE-BINARY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PLACE-BINARY <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `FILE NAME: `; no preamble read; an empty line when placed; CHECKSUM ERROR (words placed); END OF FILE (no `!`).
+- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 209, format `@PLACE-BINARY <file name>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
+- `commands.json`: cases, questions and refusals from [load-place-goto](measurements/load-place-goto-2026-12-10.md); enabled yes.
+- Measurement pages that name it: [load-place-goto-2026-12-10.md](measurements/load-place-goto-2026-12-10.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-stops-2026-12-02.md](measurements/sintranx-stops-2026-12-02.md).
 
 ## LOGOUT
 

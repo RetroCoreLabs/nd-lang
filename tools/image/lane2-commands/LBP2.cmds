@@ -1,0 +1,52 @@
+# LBP2: LOAD-BINARY with six-digit preamble numbers, the default of GOTO-USER, memory after LOGOUT.
+# Files as LBP1 (six-digit numbers), and LBP: block 300B, start 300B, 'P'.
+# docs/measurements/load-place-goto-2026-12-10.md
+@ *$|[:?] *$	10	LOAD-BINARY LBA
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBP
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER ,
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBC
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER ,
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBS
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBN
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBE
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBE
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBP,X
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBA X
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 300,5
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 200000
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 8
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER -1
+ESC	10
+--EXIT--	30	LOGOUT
+ESC	15
+PASSWORD	20	LANE2
+@	30
+@ *$|[:?] *$	10	GOTO-USER ,
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 300
+ESC	10
+--EXIT--	30	LOGOUT

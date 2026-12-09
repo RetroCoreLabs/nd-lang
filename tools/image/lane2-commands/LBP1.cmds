@@ -1,0 +1,87 @@
+# LBP1: LOAD-BINARY, PLACE-BINARY and GOTO-USER as an ordinary user (LANE2), then as SYSTEM.
+# Files (made by the generator printed in the measurement page): LBA, LBB, LBC, LBN, LBS, LBE,
+# each a :BPUN whose program prints one letter (MON 2) and ends (MON 0).
+# LBA block 100B start 100B 'A'; LBB block 200B start 200B 'B'; LBC as LBA with a wrong checksum;
+# LBN no 125001B in the preamble; LBS block 100B, start 300B (outside the block); LBE preamble only.
+# Every step that may start a program is followed by ESCAPE, which shows where the CPU was.
+# docs/measurements/load-place-goto-2026-12-10.md
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY
+@ *$|[:?] *$	10	LBA
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBA
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 103
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER X
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER ,
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBA:BPUN
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBA:SYMB
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY NOSUCH
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBB
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 200
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBB
+@ *$|[:?] *$	10	GOTO-USER
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY
+@ *$|[:?] *$	10
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBC
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBC
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBS
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBN
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY LBE
+ESC	10
+@ *$|[:?] *$	10	PLACE-BINARY LBN
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+--EXIT--	30	LOGOUT
+ESC	15
+PASSWORD	20	LANE2
+@	30
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+--EXIT--	30	LOGOUT
+ESC	15
+PASSWORD	20	SYSTEM
+@	30
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+@ *$|[:?] *$	10	LOAD-BINARY (LANE2)LBA
+ESC	10
+@ *$|[:?] *$	10	GOTO-USER 100
+ESC	10
+--EXIT--	30	LOGOUT
