@@ -1,0 +1,266 @@
+% MONZK - ND-100 probe: what the local XROUT answers to XSGSY (75, 113B, "get routing info for
+% system N"; XMSG-PL-VALUES-L.INCL) for a set of system numbers, after XMSG-COMMAND has defined
+% the local system, remote names and a route (command file XSGY1), and with none (lane2-nd100.sh
+% alone). The letter is the one a D102 sent D100 (RetroIO ListRoutingTests, captured):
+% serial 0, service 113B, length 4, parameter 1 the system: 00 4B 00 04 01 02 HH LL.
+% A: T=12B XFOPN.  B: T=2 XFGET 2000B.  Then one exchange per system, each four calls (case
+% letters go on; a loop over the table LT keeps the code within reach of DOIT): XFWRI the letter (T=7, X=0), XFSND 023014B A=0 to XROUT, XFRCV 040015B (XFWAK)
+% on the port, XFREA 40B bytes (T=6) into RBUF; then the 16 words of RBUF on a line of their own.
+% Systems asked, in order: 0, 100, 150, 200, 201, 900, 901, 902.
+% Last case: T=1 XFDCT.
+% Per case: the case letter, " N" (P+1) or " S" (skip), then A D T X after the call.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        JPL     DOIT
+        LDA     KLT
+        STA     LP
+        SAA     -10
+        STA     LC
+LLP,    LDA I   LP
+        STA     XL
+        SAA     10
+        STA     XN
+        JPL     XCH
+        MIN     LP
+        MIN     LC
+        JMP     LLP
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        MON     0
+% XCH: one exchange with XROUT; XL the letter, XN its length in bytes
+XCH,    COPY    SL DA
+        STA     XRET
+        SAA     7
+        STA     VT
+        LDA     XL
+        STA     VA
+        LDA     XN
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     XN
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        SAA     40
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     WI
+WL,     LDA     KRBUF
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     WI
+        LDA     WI
+        SUB     K20
+        JAN     WL
+        JPL I   KNL
+        JMP I   XRET
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+XL,     0
+XN,     0
+XRET,   0
+KLT,    LT
+LP,     0
+LC,     0
+KRBUF,  RBUF
+K20,    20
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% L1: XSGSY system 0
+L1,     000113
+        000004
+        000402
+        000000
+% L2: XSGSY system 100
+L2,     000113
+        000004
+        000402
+        000144
+% L3: XSGSY system 150
+L3,     000113
+        000004
+        000402
+        000226
+% L4: XSGSY system 200
+L4,     000113
+        000004
+        000402
+        000310
+% L5: XSGSY system 201
+L5,     000113
+        000004
+        000402
+        000311
+% L6: XSGSY system 900
+L6,     000113
+        000004
+        000402
+        001604
+% L7: XSGSY system 901
+L7,     000113
+        000004
+        000402
+        001605
+% L8: XSGSY system 902
+L8,     000113
+        000004
+        000402
+        001606
+% LT: the letters, in the order asked
+LT,     L1
+        L2
+        L3
+        L4
+        L5
+        L6
+        L7
+        L8
+% RBUF: 32 bytes the XFREA reads into
+RBUF,   '00000000000000000000000000000000'
+)FILL
