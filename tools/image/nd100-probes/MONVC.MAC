@@ -1,0 +1,11 @@
+% MONVC - ND-100 probe: prints A, then ends with ERROR 24 ILLEGAL INSTRUCTION
+% (140177B, illegal on lane 2 2026-12-02); MONVD run after it shows what 321B function 7 gives.
+START,  SAA     101
+        SAT     1
+        MON     2
+        JMP     *+1
+        140177
+        MON     0
+)FILL
+% An unused area: the 4- to 6-word form of this probe gave no output and no @ on lane 2 (2026-12-09).
+PAD,    *+400/

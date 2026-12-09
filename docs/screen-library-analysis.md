@@ -850,9 +850,8 @@ return the code in a form that is the same on every target.
    the real VTM (measured earlier).
 4. **The echo and break calls of the unknown-type question on the ND-100**: closed 2026-12-09, see "The
    ND-100 VTM's monitor calls on SINTRAN K" below. Equal to the real VTMR except the D register of
-   SetEcho and the table address (not known to matter, NOT VALIDATED). Since 2026-12-09 every key of the
-   question is copied (`?`, `H`, `h`, ESC, Control-A, DEL, other keys, asking again), equal console text
-   and calls on the real VTMR (BUGS P38); LF only read in the code.
+   SetEcho and the table address (not known to matter, NOT VALIDATED). Since 2026-12-09 a non-digit
+   (BEL) and DEL (`^`) are copied too; `?`, ESC and the asking again are measured, not copied (BUGS P38).
 5. **The ND-100 VTM's In8AndFlag read and its OutString / OutUpTo8Bytes choice**: both closed
    2026-12-09 (same section). Ours reads with In8AndFlag through `MONITOR_CALL('In8AndFlag', 1, n, buf)`,
    buf a BYTES: n gets T, buf(0) the byte (measured with the real PLANC-100; an INTEGER ARRAY element as
@@ -889,8 +888,7 @@ by one OutByte, on both, and equal program output.
 Then In8AndFlag (310B) with T=1; each answer here held one byte in the top byte of A and T=100001B
 (`a` came as 160400B, CR as 106400B, typed 0.5 s apart). Read in the code (not run): VTBREAD uses InByte
 (1B) in place of 310B when the input device type is above 3 (7 for a device other than VTDEVNO) or the
-execution mode from 143B is 1 or 2, or (read 2026-12-09, unit 42 words 514B-517B) the routine's frame
-word B-171B is 1 - which argument that is was not read (BUGS P38). Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
+execution mode from 143B is 1 or 2. Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
 D held whatever was left there. Still different: SetEcho's D (ours left-over), one table for both calls
 where the real passes two (strategy 5 uses no user table by the SetBreak call's YAML in ndmonlib - the
 manual's word, not measured here).
@@ -908,19 +906,16 @@ VTMR. Registers left different: X (table and buffer addresses), SetEcho's D, A a
 
 **The unknown-type question (VTINIT, unit 68, words 1610B-2030B).** After the 48-byte question:
 SetEcho T=1, A=-1, D=177B; SetBreak T=1, A=0, D=1; then InByte on device 1 for each character (AND 177B).
-Read in the code (the unit's words put through nd100-dis, words 1637B-2030B, 2026-12-09): CR or LF ends
-the number; a digit: number * 10 + digit, echoed by a one-byte write; `?`, `H` or `h` set the number to
-999, look it up as a type (the routine at word 201B) and write the whole record (in DDBTABLES-D and -E the
-record of type 999 is the list of types ending "What is your terminal type?  "), then set the number to 0
-and give SetEcho and SetBreak again; ESC: ERRETURN 10041B (`LDA` of word 2014B, then 5ERET); Control-A or
-DEL: BEL when the number is 0, else `^` and number / 10; any other key: BEL. At CR: a number below 0 or
-from 400B (256) up writes the 48-byte question again without a look-up (word 2017B holds 400B; "600B"
-written here before was wrong); a smaller number is looked up, and one not found asks again too.
-Run on the real VTMR and ours (type 7, 2026-12-09, equal console text and calls for every input):
-`1x03`, `15<DEL>03`, `999`, `?|103`, `H|103`, `h|103`, `5|103`, `255|103`, `256|103`, `300|103`,
-`383|103`, `384|103`, `^A103`, `<DEL>103` (BEL), `0<DEL>103` (BEL: the test is on the number),
-`10<DEL>03` (`^`), ESC (ERRETURN 10041B with MON 71B given first; without it SINTRAN takes ESC as the
-break key on both). LF is not run: the oracle script types input lines with `read`.
+Read in the code, not all run: CR or LF ends the number; a digit is echoed by a one-byte write (OutByte,
+measured); `?`, `H` or `h` sets the number to 0 and jumps back (where to, not read); ESC takes the error
+exit; Control-A or DEL echo `^` and drop the last digit (number / 10), or BEL when there is no number; any
+other character echoes BEL (7). A number below 0 or from 600B up prints the question again. Ours: the same
+SetEcho, SetBreak (D=1), InByte and echo calls (measured, type 7, `103`).
+Run on the real VTMR (type 7, 2026-12-09): `1x03` - BEL by OutByte, type 103; `15<DEL>03` - `^` by
+OutByte, type 103; `999` - the whole question again; `?` - the list of terminal types, two to a line,
+then "What is your terminal type?"; ESC - VTINIT ends in ERRETURN 10041B. Ours copies the BEL and DEL
+cases on the ND-100 (output equal for both inputs); `?`, ESC, LF, `H`, `h`, Control-A and DEL with no
+digit give -1 (BUGS P38).
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
    VTM first).
 

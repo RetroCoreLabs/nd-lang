@@ -6230,45 +6230,19 @@ Also copied (ND-100 only, the unknown-type question, measured on the real VTMR, 
 is not a digit is answered with BEL (OutByte 7) and dropped; DEL after a digit is answered with `^` and
 drops the last digit. Output of "1x03" and "15<DEL>03" equal to the real one's.
 
-Fixed 2026-12-09 (second round), the rest of the type question on the ND-100, read in the real VTINIT
-(VTMR:BRF unit 68 words 1610B-2030B, its words put through nd100-dis) and run on the real VTMR and ours
-(probe: VTINIT and its status, type 7, planc100-oracle.sh with the nd100x MON trace):
-- `?`, `H`, `h`: the number is set to 999, the record of type 999 is looked up as any type and all its
-  bytes are written (in DDBTABLES-D and -E it is the list of types, ending "What is your terminal type?  "),
-  the number is set to 0, SetEcho and SetBreak are given again, and reading goes on;
-- Control-A and DEL: BEL when the NUMBER is 0, else `^` and number / 10. So "0<DEL>" gives BEL (measured),
-  not `^` as our first copy did;
-- ESC: ERRETURN 10041B from VTINIT, the table file left open (measured with escape disabled first,
-  MON 71B; without that SINTRAN takes ESC as the break key on both: "USER BREAK");
-- asking again has no limit: a number from 400B (256) up is not looked up (word 2017B holds 400B - the
-  earlier "600B" in the analysis was wrong), a smaller one is looked up; either way the 48-byte question
-  comes again. Measured: 5, 255, 256, 300, 383, 384 and an empty line all ask again.
-Equal program output (the console text, byte for byte) for `?|103`, `H|103`, `h|103`, `300|103`,
-`255|103`, `256|103`, `383|103`, `384|103`, `5|103`, `^A103`, `<DEL>103`, `0<DEL>103`, `10<DEL>03`,
-and ESC (both with and without MON 71B). The calls (OutByte, OutUpTo8Bytes, SetEcho, SetBreak and InByte
-on device 1) are the same with the same bytes, apart from SetEcho's D and one call the trace shows twice on
-one side only (an OutUpTo8Bytes or InByte given again after a wait: the same P, the same registers, one
-return - a timing matter of the run, seen on both sides).
-
 Still OPEN:
-- registers SINTRAN does not read by the manual differ: SetEcho's D (real 177B, ours left-over), A and D on
-  entry to 310B (real 0, ours left-over), and the real uses two tables (VTBBRKV for SetBreak, VTBECHV for
-  SetEcho) where ours passes one (same contents, measured earlier). Read 2026-12-09: the real VTINIT (unit 68
-  words 1612B-1622B) hands MON3 the table as a three-word array descriptor (address, then A, then D = 177B,
-  `STF ,X 10`), so D=177B is that descriptor's top index left in the register. MON1, MON3, MON4, MN310 are
-  NOT in MON-CALL-1B-A00 (its only entries: 5MON_P, 5MON_F, 5RMON_F, MONITOR, 5MON_X; brfdump); the link
-  map shows them loaded beside the PLANC runtime's own names, but which library holds them and their code
-  are not read. Copying D means calling that routine as the real one does; not done until its code is read.
-- the InByte case of VTBREAD: not built, ours always uses 310B. The exact test, read 2026-12-09 (unit 42
-  words 471B-517B): the type is VTINTYP when the routine's device argument equals VTDEVNO, else 7; InByte
-  (the jump through word 623B) when that type is above 3, OR VTEXECM is 2 or 1, OR the routine's frame word B-171B is 1
-  (which argument that is was not read). VTINTYP comes from GetDeviceType (263B) and VTEXECM from
-  ExecutionInfo (143B), both called by the real VTINIT and by neither of ours: building it needs those
-  calls in our VTINIT first.
-- LF ending the number: read in the code (word 1654B), copied, not run (planc100-oracle.sh types its input
-  with `read`, which cannot carry a LF).
-- a table file with no record 999: the real code takes a path not read (unit 68 words 310B-317B); ours
-  gives -1 (VTINIT status 1).
+- registers SINTRAN does not read by the manual differ: SetEcho's D (real 177B: VTMR passes the table to
+  the library routine MON3 as an array with top index 177B, VTMR:BRF unit 42 words 40B-53B; ours leaves
+  what was there), A and D on entry to 310B (real 0, ours left-over), and the real uses two tables
+  (VTBBRKV for SetBreak, VTBECHV for SetEcho) where ours passes one (same contents, measured earlier).
+  The real goes through the MON-CALL-1B-A00 routines MON4, MON3, MN310; their parameter types are not read.
+- the InByte case of VTBREAD (input device type above 3 or execution mode 1 or 2, read in unit 42 words
+  70B-102B and 472B-520B): not built, ours always uses 310B.
+- the type question's other keys, measured on the real VTMR and not copied (ours gives up with -1): `?`
+  prints the list of terminal types from the file and asks "What is your terminal type?"; ESC ends VTINIT
+  in ERRETURN 10041B (SCRKEY, no handler: "NO ROUTINEERROR HANDLER"); 999 prints the whole question
+  again. Not run: `H`, `h`, LF, Control-A, DEL with no digit, and whether the bound for asking again is
+  384 or "not in the table".
 
 ## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (MOSTLY FIXED, 2026-12-09)
 
