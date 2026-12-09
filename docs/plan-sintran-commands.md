@@ -1887,7 +1887,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- Stops by name: "LIST-RT-PROGRAMS: the priority, state, P register and actual segments of the background program %s are not kept (BUGS.md M106)" - measure that form on lane 2, then build it.
+- Stops by name: "LIST-RT-PROGRAMS while the RT program %s runs or waits" (an RT-LOADER program; its queue and time left are not kept) - measure that form on lane 2, then build it. The background programs BAK01-BAK99 are built: priority and state from the time slicer RTSLI (ndmonlib bf4a327, fd21e96; sintranx clock), see `measurements/rtsli-time-slicer-2026-12-09.md` section 7. BAK01 at the @ prompt shows 64 where lane 2 shows 48 (the program waits between commands, so RTSLI never gives it the escape priority).
 - Compare every form, parameter, question and refusal in the manual (page 183) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.

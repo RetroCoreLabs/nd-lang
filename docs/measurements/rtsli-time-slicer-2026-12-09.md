@@ -113,3 +113,35 @@ What this shows, against the carve (NDInsight `re/RTSLI/README.md`):
 
 Not measured: whether the slicer list entry is removed at log-out (no byte or output shows it), a RETURN into a program
 that is waiting for its input, an idle machine over a long time.
+
+## 7. sintranx with the slicer built (2026-12-09)
+
+Built: ndmonlib `src/support/mon_slicer.c` (bf4a327, fd21e96) and sintranx's 20 ms clock on its kernel thread
+(`src/kernel/kernel.c` sx_kernel_set_clock; `src/run/run.c` slicer_clock calls mon_slicer_tick, RTSLI on every
+25th tick, as S3CP's INTV of 25 basic time units). LIST-RT-PROGRAMS lists BAK01-BAK99 from it instead of stopping.
+
+The live run, as recorded with ndmonlib fd21e96 (sintranx headless, driven through its MCP server; not run again
+for this section):
+
+| What was done | BAK02 (PRIOR, decimal) | Lane 2 (section 6) |
+|---|---|---|
+| `10 GOTO 10` in BASIC on terminal 2, listed several times | 48, 32, 24, 20 (60B, 40B, 30B, 24B), then 20 | 44B, 30B, 30B, 24B, then 24B |
+| ESCAPE on terminal 2 | 20 IO-WAIT | 24B IO-WAIT |
+
+The walk down class 0's chain and the wait at the priority it had are lane 2's; the samples fall on other elements
+because both sides were listed by hand at other times.
+
+Run for this section (sintranx with ndmonlib 5e144b3, `tools/bak_compare.py sintranx` on the bak corpora fourth and
+fifth, line 03): BAK01 is 64 READY, where lane 2 printed 48 (60B). The log-in gives RTENT's 100B (64); the escape
+priority 60B is given only by an RTSLI run that finds the program READY (`mon_slicer_run` step 1). In sintranx the
+background program waits at the @ prompt (IO-WAIT) between commands, so RTSLI passes it over; on lane 2 the command
+processor itself runs as BAK01. The expected 03.out of both corpora holds sintranx's own output with lane 2's text
+kept in its header (owner's rule of 2026-12-09: real layout, own contents).
+
+Two differences from SINTRAN III, by design and written in ndmonlib's code and BUGS M106:
+
+- **Every ND-100 runner gets the tick.** SINTRAN III's ENT13 adds 1 to CPUTI only for the one program on the CPU;
+  in sintranx every terminal's ND-100 program has a CPU of its own, so each one executing ND-100 code gets the tick
+  (`mon_slicer_tick`, from run.c slicer_now's on_cpu). There is no execution queue to reorder.
+- **The @ prompt uses none.** The command processor is host code here, not BAK01's ND-100 code: a command at the @
+  prompt takes no tick, and P-REG and the segments are 0 for it.
