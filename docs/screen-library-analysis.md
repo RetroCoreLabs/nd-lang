@@ -1077,8 +1077,9 @@ read. On type 103 the `04 02` entry is the TDV keys 50-81 as a second function s
 **Part 3 is VTWRIT's output table for control codes and 8-bit characters (read and measured).** VTWRIT
 (unit 47, words 1477B-1636B) calls VTEXRAN(c, VTEXTRO, VTAOCSN). VTEXRAN reads, from record word 6 +
 VTEXTRO, a list of groups: a count byte, then that many (low, high) byte pairs; 0 ends the list. It
-returns the place of c within group number VTAOCSN, counted from 1 (places of earlier groups included,
-GUESS from the code, NOT VALIDATED for groups after the first). VTWRIT adds VTHITRO - VTLOTRO + 1 (32,
+returns the place of c within group number VTAOCSN, counted from 1 (places of earlier groups included:
+read in the ND-500 VTEXRANGE and measured with probe SCRGRP, see "Output character groups" below;
+0 for group 0 and past the last group). VTWRIT adds VTHITRO - VTLOTRO + 1 (32,
 the control codes) and sends function VTOTTCM + k - 1 through VTINTER: record word 6 + part 3 + k - 1.
 Type 103, E file, list at byte 0x2A, group 1: `9D-C9 CB-D5 D7-E9 EB-F5 F7-FE`.
 
@@ -1091,8 +1092,9 @@ nothing; 235B as `FF FF 80`, 236B as `ESC [80h`, 240B as `ESC N 8`, 311B as `I`,
 codes 1 and 7 (bytes 0x1D5, 0x1E1) changed nothing: on the ND-500 VTWRIT sends a control code as `&`
 and does not use part 3 for it. Where the `&` comes from is NOT known (VTMDATA has a cell VTSUBST, not
 read). The probe's VTAIFC(0, 2) changed nothing in the output, as the code says (VTAIFC sets the input
-cells, not VTAOCSN). VTWRIT sets VTAOCSN from a byte of the text that follows the byte held in VTACI
-(unit 47, words 1105B-1116B; GUESS from the code, NOT VALIDATED).
+cells, not VTAOCSN). VTWRIT sets VTAOCSN from the byte of the text that follows the byte held in
+VTACI (unit 47, words 1105B-1116B; read in the ND-500 code and measured, see "Output character groups"
+below).
 
 **VTWRIT, every byte (read in unit 47 and unit 76, measured 2026-12-09).** Probe `tests/screen/SCRCHR.PLNC`
 (every byte 0-377B, each one VTWRIT call after a `|` of its own), real ND-500 VTM, types 103 and 6. The
@@ -1102,8 +1104,10 @@ code, unit 47 words 1416B-1636B, for a byte c:
   or above VTHILGO ends the call with status 10032B (all records of DDBTABLES-E have 0 and 255);
 - words 1443B-1454B and 1543B-1556B: c from VTLOTRO to VTHITRO (bytes 18h-19h, 0-37B), or c = 177B,
   with the frame word B-171 equal to 4 or 5: the cell VTSUBST goes into the output. VTINIT sets
-  VTSUBST to 46B `&` (unit 68 word 2332B). Measured: all 33 bytes give `&` on both types. That B-171 is
-  the mode argument is NOT VALIDATED; the probe passes mode 4. With B-171 not 4 or 5 the code takes part
+  VTSUBST to 46B `&` (unit 68 word 2332B). Measured: all 33 bytes give `&` on both types. B-171 is
+  the mode, VTWRIT's second argument: read in the ND-500 VTWRIT, where the same test (code address
+  80017F1h in probe SCRGRP) compares frame word b.18 with 4 and 5, b.14 being the device (compared
+  with 1 at 80014BDh) and b.1C the text (read at 8001550h). The probe passes mode 4. With B-171 not 4 or 5 the code takes part
   3 word c (c + 1 - 1) for a control code, and sends 177B itself; not measured;
 - words 1455B-1510B: c at or above VTEXRGL is looked up with VTEXRAN(c, VTEXTRO, group); the group is
   1 for 200B-237B and VTAOCSN for the others. VTEXRGL is the lowest low byte of all groups, at most
@@ -1194,6 +1198,50 @@ Probe `tests/screen/SCRMUL.PLNC` on the real VTM (status shown as a 'Z'/'N' mark
 
 So a byte that would leave the cursor past column width + 1 is not sent and ends the call, the bytes
 before it are sent. VTWRIT in VTLIB.PLNC copies this for answers 0 and 1 (BUGS P37 for the rest).
+
+**Output character groups (VTAOCSN) and the legal output range, read and measured 2026-12-09.** Code
+addresses in probe `tests/screen/SCRGRP.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTINIT at
+80002EDh, VTWRIT module at 8000FE6h, VTEXRANGE at 80026EEh), disassembled with nd500-dis:
+
+- VTINIT stores 91h (221B) in VTACI (8000DA3h), 90h in the cell at 8001B94h, and 1 in VTAOCSN
+  (8000DDBh). Nothing else in the probe writes VTACI;
+- VTWRIT, for each byte, first: if the frame mark b.7C is set, the byte becomes VTAOCSN and the mark is
+  cleared; else a byte equal to VTACI sets the mark (8001555h-800156Eh). Neither byte is sent or moves
+  the cursor. The mark is cleared at the start of each call (8001533h);
+- then modes 3 and 5 take another path (8001571h), and a byte after 220B (mark b.78) another path again
+  (80015CEh); neither is read;
+- the legal output range (8001712h-8001739h): VTHILGO 177B or less takes the byte AND 177B; a byte below
+  VTLOLGO or above VTHILGO returns 101Ah (10032B) at once, with no flush;
+- the look-up (800175Ah-800179Ah): no look-up when c is below VTEXRGL, VTEXTRO is 0 or VTAOCSN is 0;
+  else the group is 1 for 200B-237B and VTAOCSN for the others;
+- VTEXRANGE(c, list, g): walks the groups, adding the size of every pair of the groups before g
+  (800275Fh), and in group g the pairs before c's pair and c - low + 1 (800276Eh); 0 when c is not in
+  group g or the list ends first.
+
+The groups of DDBTABLES-E (places counted from 1):
+
+| type | group 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 103 | 9D-C9 CB-D5 D7-E9 EB-F5 F7-FE (1) | A0-C5 D5-EB FA-FE (95) | A0-EA (161) | A9-BC C3-C4 CA-CE D8-D9 (236) | A0 (265) | A1-A8 AB B0-B8 BB-CF E0-FE (266) |
+| 6 | 9D-FE (1) | A0-CC D3-EB FA-FE (99) | A0-EA (174) | A0 (249) | A0 (250) | A0-BF D3-FE (251) |
+
+Probe SCRGRP on the real VTM (one VTWRIT call per case, the group stays from call to call):
+
+| case | type 103 | type 6 |
+|---|---|---|
+| `A 221B 2 B 240B 312B C` | `A B ESC N 8 & C` | `A B 0E 7E 0F ^ C` |
+| `235B D` (group 2) | `FF FF 80 D` (group 1 for 235B) | `0E 10 80 D` |
+| `221B 0 240B 235B E` | `& E` | `& E` |
+| `221B 9 240B F` | `& F` | `& F` |
+| `221B 221B 240B G` | `& G` | `& G` |
+| `221B 1 H 221B` | `H` | `H` |
+| `2 240B I` (next call) | `& ESC N 8 I` | `& 0E 7E 0F I` |
+| `221B 3 240B 250B 221B 1` | `ESC N 8 ESC B 2` | `0E 7E 0F O` |
+
+All with status 0. Probe `tests/screen/SCRLGO.PLNC` on type 103 with the record's bytes 16h-17h edited
+(file bytes 36DAh-36DBh): range 00-7E: `A 301B B` sent `A A B`, status 0; `C 377B D` sent nothing,
+status 10032B; `E 7 F` sent `E & F`. Range 20-FF: `E 7 F` and `G 37B` sent nothing, status 10032B.
+VTWRIT in VTLIB.PLNC copies both (BUGS P37 for what is still open).
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.

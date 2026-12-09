@@ -6385,11 +6385,36 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
-- character sets other than group 1 (VTAOCSN; VTWRIT sets it from the text after the byte in VTACI,
-  unit 47 words 1105B-1116B, not validated) and how places count in later groups;
-- a record whose legal output range (bytes 16h-17h) is not 0-377B: refused with status 5 (no record in
-  DDBTABLES-E has one);
-- which argument is the mode the control code test reads (frame word B-171): only mode 4 is measured.
+- 220B (the ND-500 VTWRIT cell at 8001B94h, 90h) marks the next byte of the same call for a path not
+  read (VTWRIT 80015CEh-80016F7h, calls VTINTERPRET and a routine through a table): a byte that reaches
+  that path is refused with status 8. A 220B that ends a call sends nothing (SCRCHR);
+- an illegal byte (legal output range) after bytes of the same call with different answers: the
+  buffer may have been flushed in the call (VTPREVE), not measured: status 8. Where the real cursor
+  stands after status 10032B is not measured (ours: as before the call);
+- modes other than 4: the mode is VTWRIT's second argument (frame word b.18 in the ND-500 code: the
+  control code test at 80017F1h compares it with 4 and 5; the first argument b.14 is the device, the
+  third b.1C the text). Modes go through a jump table at 80014E6h first, and 3 and 5 take another path
+  at 8001571h; none read or measured: status 5.
+
+Fixed 2026-12-09 (fifth round), read in the ND-500 code (COBOL-85-LIB:NRF, modules VTWRIT, VTEXRANGE and
+VTINIT; probe SCRGRP linked by ndlink -v, disassembled with nd500-dis; code addresses in that probe) and
+measured on the real ND-500 VTM in sintranx:
+
+- output character groups (VTAOCSN). VTINIT sets VTACI to the constant 91h (8000DA3h) and VTAOCSN to
+  1 (8000DDBh). In VTWRIT a byte 221B makes the next byte of the same call the new VTAOCSN; neither is
+  sent or moves the cursor (8001555h-800156Eh, before every other test); the mark is cleared at the
+  start of each call (8001533h), so a 221B that ends a call is lost. VTAOCSN 0 means no look-up; the
+  group is 1 for 200B-237B and VTAOCSN for the others (800175Ah-800179Ah). VTEXRANGE (80026EEh) counts
+  the places of every group before the one asked for (the earlier GUESS, now read). New probe
+  `tests/screen/SCRGRP.PLNC` (groups 2, 3, 0, 9, 145, 221B 221B, a 221B at a call's end), goldens
+  SCRGRP.103.out and SCRGRP.6.out cut by golden-from-log.py. Both fail with the VTWRIT before this round
+  (type 103 at byte 67, type 6 at byte 29);
+- the legal output range (record bytes 16h-17h), 8001712h-8001739h: when VTHILGO is 177B or less the
+  byte is taken AND 177B; a byte outside the range ends the call with status 10032B and the bytes the
+  call buffered are not sent. New probe `tests/screen/SCRLGO.PLNC` (prints the status), gate cases lgA
+  (range 00-7E) and lgB (20-FF) on edited copies of DDBTABLES-E: 'A' 301B 'B' sent `A A B` (lgA);
+  'C' 377B 'D' nothing, 10032B (lgA); 'E' 7 'F' and 'G' 37B nothing, 10032B (lgB). Both cases fail with
+  the VTWRIT before this round (at byte 67), which refused such a record with status 5.
 
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 

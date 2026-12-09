@@ -1,0 +1,103 @@
+% SCRGRP - screen library gate: the output character group (VTAOCSN) a program selects with the byte
+% 221B and the byte after it, in VTWRIT calls of several bytes. Each case starts with VTPCUR(row, 1)
+% and writes its bytes in one call; after it a mark goes on row 12 + case: 'Z' when VTWRIT gave
+% status 0, 'N' when it gave any other status. The group stays from call to call. The cases:
+%   1  'A' 221B 2 'B' 240B 312B 'C'     group 2; 240B and 312B looked up in group 2
+%   2  235B 'D'                         group still 2; 200B-237B are looked up in group 1
+%   3  221B 0 240B 235B 'E'             group 0: no look-up at all
+%   4  221B 9 240B 'F'                  a group past the end of the list
+%   5  221B 221B 240B 'G'               the byte after 221B is the group even when it is 221B
+%   6  221B 1 'H' 221B                  group 1, then 221B as the last byte of the call
+%   7  2 240B 'I'                       is the 2 a group (221B kept from case 6) or a control code?
+%   8  221B 3 240B 250B 221B 1          group 3, then back to group 1
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrgrp
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+
+    % mark(k, st) - 'Z' (status 0) or 'N' (any other) at row 12 + k, column 1.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : mark(k, st)
+        INTEGER : n, s
+        VTPCUR(12 + k, 1) =: s
+        1 =: n
+        IF st = 0 THEN
+            VTWRIT(1, 4, 'Z', n, 1) =: s
+        ELSE
+            VTWRIT(1, 4, 'N', n, 1) =: s
+        ENDIF
+        0 RETURN
+    ENDROUTINE
+
+    % put(k, n) - write the first n bytes of t at row k, column 1, then the mark of case k.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : put(k, n)
+        INTEGER : st, s, m
+        VTPCUR(k, 1) =: s
+        n =: m
+        VTWRIT(1, 4, t, m, 1) =: st
+        mark(k, st) =: s
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrGrp
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        % case 1
+        101B =: t(0)
+        221B =: t(1)
+        2 =: t(2)
+        102B =: t(3)
+        240B =: t(4)
+        312B =: t(5)
+        103B =: t(6)
+        put(1, 7) =: s
+        % case 2
+        235B =: t(0)
+        104B =: t(1)
+        put(2, 2) =: s
+        % case 3
+        221B =: t(0)
+        0 =: t(1)
+        240B =: t(2)
+        235B =: t(3)
+        105B =: t(4)
+        put(3, 5) =: s
+        % case 4
+        221B =: t(0)
+        9 =: t(1)
+        240B =: t(2)
+        106B =: t(3)
+        put(4, 4) =: s
+        % case 5
+        221B =: t(0)
+        221B =: t(1)
+        240B =: t(2)
+        107B =: t(3)
+        put(5, 4) =: s
+        % case 6
+        221B =: t(0)
+        1 =: t(1)
+        110B =: t(2)
+        221B =: t(3)
+        put(6, 4) =: s
+        % case 7
+        2 =: t(0)
+        240B =: t(1)
+        111B =: t(2)
+        put(7, 3) =: s
+        % case 8
+        221B =: t(0)
+        3 =: t(1)
+        240B =: t(2)
+        250B =: t(3)
+        221B =: t(4)
+        1 =: t(5)
+        put(8, 6) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

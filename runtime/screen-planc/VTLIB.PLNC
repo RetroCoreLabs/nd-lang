@@ -48,6 +48,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
     INTEGER : vtAns := 0            % VTWRIT's answer for the last byte made (VTPREVE, see putChar)
+    INTEGER : vtGrp := 1            % VTAOCSN: the output character group (see chPlace and VTWRIT)
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
     INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
@@ -311,28 +312,39 @@ $ENDIF
         clearAct(11, 0, 1, 1) RETURN
     ENDROUTINE
 
-    % chPlace(c) - the place of byte c in group 1 of the record's output character ranges, counted
-    % from 1; 0 when c is not in group 1. The list is at record word 6 + byte 22h (VTEXTRO): groups
-    % of a count byte and that many (low, high) byte pairs, a count of 0 ends the list (VTEXRAN,
-    % VTMR:BRF unit 78; measured on types 6 and 103, probe SCRCHR). Only group 1 is used: VTWRIT
-    % takes group VTAOCSN, which VTINIT sets to 1 and nothing in this library changes. How places
-    % count in the later groups is not validated.
-    ROUTINE VOID, INTEGER (INTEGER) : chPlace(c)
-        INTEGER : at, cnt, i, lo, hi, p
-        IF rdByte(42B) = 0 THEN
+    % chPlace(c, g) - the place of byte c in group g of the record's output character ranges, counted
+    % from 1; 0 when c is not in group g, or g is 0 or past the last group. The list is at record word
+    % 6 + byte 22h (VTEXTRO): groups of a count byte and that many (low, high) byte pairs, a count of
+    % 0 ends the list. The place counts every pair of the groups before g in full (their sizes added),
+    % then the pairs of group g in order: the ND-500 VTEXRANGE (COBOL-85-LIB:NRF; code addresses
+    % 80026EEh-8002784h in probe SCRGRP linked by ndlink: the loop at 8002706h counts the group down,
+    % 800275Fh adds a whole pair, 800276Eh the place within the pair). Measured on the real ND-500
+    % VTM, types 103 and 6, probes SCRCHR (group 1) and SCRGRP (groups 0, 1, 2, 3, 9, 145).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : chPlace(c, g)
+        INTEGER : at, cnt, i, lo, hi, p, k
+        IF rdByte(42B) = 0 OR g <= 0 THEN
             0 RETURN
         ENDIF
         2 * (6 + rdByte(42B)) =: at
         rdByte(at) =: cnt
         0 =: p
-        FOR i IN 1:cnt DO
-            rdByte(at + (2 * i) - 1) =: lo
-            rdByte(at + (2 * i)) =: hi
-            IF c >= lo AND c <= hi THEN
-                (p + c - lo) + 1 RETURN
+        1 =: k
+        DO WHILE cnt >< 0
+            FOR i IN 1:cnt DO
+                rdByte(at + (2 * i) - 1) =: lo
+                rdByte(at + (2 * i)) =: hi
+                IF k = g AND c >= lo AND c <= hi THEN
+                    (p + c - lo) + 1 RETURN
+                ENDIF
+                p + (hi - lo) + 1 =: p
+            ENDFOR
+            IF k = g THEN
+                0 RETURN
             ENDIF
-            p + (hi - lo) + 1 =: p
-        ENDFOR
+            k + 1 =: k
+            at + (2 * cnt) + 1 =: at
+            rdByte(at) =: cnt
+        ENDDO
         0 RETURN
     ENDROUTINE
 
@@ -426,7 +438,8 @@ $ENDIF
     % - a control code (record bytes 18h-19h, VTLOTRO-VTHITRO: 0-37B) and 177B: the byte in VTSUBST,
     %   which VTINIT sets to 46B '&' (unit 68 word 2332B). Done for modes 4 and 5 only (word 1543B);
     %   this library takes mode 4 only.
-    % - a byte found in group 1 of the output ranges (see chPlace) at place k: the function word at
+    % - a byte found in the output group in force (vtGrp, group 1 for 200B-237B; see chPlace) at
+    %   place k: the function word at
     %   record word 6 + part 3 + 32 + k - 1 (32 = the control codes, VTHITRO - VTLOTRO + 1), worked as
     %   the ND-500 VTINTERPRET does (COBOL-85-LIB:NRF): a first byte with bit 7 set sends the second
     %   byte; otherwise the output entry named by the word (see the code below) is sent (putEntry).
@@ -441,9 +454,15 @@ $ENDIF
             putByte(46B)
             0 RETURN
         ENDIF
+        % The ND-500 VTWRIT (code addresses 800175Ah-800179Ah in probe SCRGRP): no look-up when VTAOCSN
+        % is 0; else the group is 1 for 200B-237B and VTAOCSN for the others.
         0 =: k
-        IF c >= exRgl THEN
-            chPlace(c) =: k
+        IF c >= exRgl AND vtGrp >< 0 THEN
+            IF c >= 200B AND c < 240B THEN
+                chPlace(c, 1) =: k
+            ELSE
+                chPlace(c, vtGrp) =: k
+            ENDIF
         ENDIF
         IF k = 0 THEN
             IF c < 177B THEN
@@ -477,21 +496,28 @@ $ENDIF
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
     % Each byte goes through putChar. Only device 1, mode 4, flag 1 are measured; anything else
-    % gives status 5. Status 5 also when the record's legal output range (bytes 16h-17h, VTLOLGO and
-    % VTHILGO) is not 0-377B: the real VTWRIT then masks or refuses bytes (unit 47 words 1416B-1435B),
-    % not measured. Text that would run past the viewport's last column is not measured and gives
-    % status 6.
+    % gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
+    % refuses bytes, see below. Text that would run past the viewport's last column ends the call
+    % with status 6 (see below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st, col, before
+        INTEGER : i, st, col, before, c, skip, grpNext, mark90, ans1, ansMix
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
         IF dev >< 1 OR mode >< 4 OR flag >< 1 THEN
             5 RETURN
         ENDIF
-        IF rdByte(26B) >< 0 OR rdByte(27B) >< 377B THEN
-            5 RETURN
-        ENDIF
+        % The legal output range (record bytes 16h-17h, VTLOLGO and VTHILGO), ND-500 VTWRIT code
+        % addresses 8001712h-8001739h in probe SCRGRP: when VTHILGO is 177B or less the byte is taken
+        % AND 177B; a byte below VTLOLGO or above VTHILGO ends the call with status 10032B (101Ah),
+        % after the 221B and 220B tests and before every other. That return skips the flush, so the
+        % bytes the call has buffered are not sent. Measured on the real ND-500 VTM, type 103, edited
+        % tables 00-7E and 20-FF (probe SCRLGO): 'A' 301B 'B' sent 'A A B'; 'C' 377B 'D' sent nothing,
+        % status 10032B; 'E' 7 'F' and 'G' 37B with 20-FF the same. The buffer is also flushed in the
+        % call when a byte's answer differs from a VTPREVE that is not 0 (module bytes 93Dh on); that
+        % is not measured with an illegal byte, so an illegal byte after bytes of different answers
+        % is refused with status 8. Where the real cursor stands after status 10032B is not measured;
+        % vtCol is left as it was before the call.
         % The cursor moves by the answer of each byte that made output (vtAns, putChar), not by one
         % per byte: the ND-500 VTWRIT's routine at module bytes FBh-465h (code address 8000E94h in a
         % probe linked by ndlink) works the column move from the answer F and adds it at 3EDh-3F8h;
@@ -505,15 +531,58 @@ $ENDIF
         % and so does a byte that would reach the last column of the last line (the code takes one
         % column off there, bytes 10Dh-139h, not measured). The status the real VTWRIT returns at the
         % edge is not in the MON log; ours is 6.
+        % 221B (VTACI, a constant: the ND-500 VTINIT stores 91h in its cell, code address 8000DA3h in
+        % probe SCRGRP) makes the NEXT byte of the same call the new VTAOCSN (vtGrp); neither byte is
+        % sent or moves the cursor (ND-500 VTWRIT 8001555h-800156Eh, before every other test). The
+        % mark is a frame word cleared at the start of each call (8001533h), so a 221B that ends a
+        % call is lost. 220B (the cell at 8001B94h, 90h) marks the next byte of the call for a path
+        % not read (VTWRIT 80015CEh-80016F7h): a byte that reaches that path is refused with status
+        % 8. Measured on the real ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
+        % look-up), 9 and 145 (past the list: nothing found), 221B 221B, and a 221B at a call's end.
+        0 =: grpNext
+        0 =: mark90
+        -1 =: ans1      % the answer of the first byte of this call that made output
+        0 =: ansMix     % 1: a later byte that made output had another answer
         vtCol =: col
         FOR i IN 0:n - 1 DO
             vtOutLen =: before
-            putChar(text(i) AND 377B) =: st
+            text(i) AND 377B =: c
+            1 =: skip
+            IF grpNext >< 0 THEN
+                0 =: grpNext
+                c =: vtGrp
+            ELSIF c = 221B THEN
+                1 =: grpNext
+            ELSIF mark90 >< 0 THEN
+                0 =: vtOutLen
+                8 RETURN
+            ELSIF c = 220B THEN
+                1 =: mark90
+            ELSE
+                0 =: skip
+                IF rdByte(27B) <= 177B THEN
+                    c AND 177B =: c
+                ENDIF
+                IF c < rdByte(26B) OR c > rdByte(27B) THEN
+                    0 =: vtOutLen
+                    IF ansMix >< 0 THEN
+                        8 RETURN
+                    ENDIF
+                    10032B RETURN
+                ENDIF
+            ENDIF
+            IF skip = 0 THEN
+            putChar(c) =: st
             IF st >< 0 THEN
                 0 =: vtOutLen
                 st RETURN
             ENDIF
             IF vtOutLen > before THEN
+                IF ans1 < 0 THEN
+                    vtAns =: ans1
+                ELSIF vtAns >< ans1 THEN
+                    1 =: ansMix
+                ENDIF
                 IF vtAns >< 0 AND vtAns >< 1 THEN
                     0 =: vtOutLen
                     8 RETURN
@@ -529,6 +598,7 @@ $ENDIF
                     8 RETURN
                 ENDIF
                 col + vtAns =: col
+            ENDIF
             ENDIF
         ENDFOR
         flush
@@ -997,6 +1067,10 @@ $ENDIF
         INTEGER : n, k, i, t, off, len, found, st, failed, asked, skip, past
         INTEGER4 : pos
         0 =: skip
+        % VTAOCSN, the output character group, is 1 after VTINIT (ND-500 VTINIT: `w set1` of the
+        % cell at code address 8000DDBh in probe SCRGRP linked by ndlink; unit 68 words 2356B-2363B
+        % on the ND-100).
+        1 =: vtGrp
         MON16(1) =: vtType
         % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
         0 =: failed
