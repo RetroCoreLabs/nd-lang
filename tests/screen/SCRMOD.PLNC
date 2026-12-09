@@ -1,0 +1,118 @@
+% SCRMOD - screen library gate: VTWRIT's second argument, the mode, and the byte 36B. Each
+% case starts with VTPCUR(row, 10) and writes its bytes in one VTWRIT call with the mode named; then
+% VTCEOL (its move shows where the library holds the cursor), then the status VTWRIT gave at column
+% 40 of the same row as octal digits (written with VTWRIT mode 4, one call per digit). The cases:
+%   1, 3-6 'A' 7 'B' 177B 'C' 235B 'D' with mode 0, 2, 3, 5, 6
+%   2     'A' 'B' 36B with mode 5 (36B as the last byte of the call)
+%   7, 8  'A' 36B 'B' 'C' with mode 3 and 5 (36B: the cell the ND-500 VTINIT sets to 1Eh)
+%   9     'A' 36B 'B' 'C' with mode 4
+%   12    'A' 'B' 377B 'C' with mode 4 (377B is past the legal output range in table edit lgA)
+%   13    235B 236B 377B 'C' with mode 4 (type 103: answers 1, 0, then 377B)
+%   14    'A' 1 'B' 37B with mode 0
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrmod
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+    BYTES : d(0:0)
+
+    % status(k, st) - st in octal digits at row k, column 40 (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : status(k, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, 40) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % put(k, m, n) - write the first n bytes of t at row k, column 10, with mode m; VTCEOL; status.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : put(k, m, n)
+        INTEGER : st, s, c
+        VTPCUR(k, 10) =: s
+        n =: c
+        VTWRIT(1, m, t, c, 1) =: st
+        VTCEOL =: s
+        status(k, st) =: s
+        0 RETURN
+    ENDROUTINE
+
+    % mix - 'A' 7 'B' 177B 'C' 235B 'D' into t.
+    ROUTINE VOID, INTEGER : mix
+        101B =: t(0)
+        7 =: t(1)
+        102B =: t(2)
+        177B =: t(3)
+        103B =: t(4)
+        235B =: t(5)
+        104B =: t(6)
+        0 RETURN
+    ENDROUTINE
+
+    % abc(x) - 'A' x 'B' 'C' into t.
+    ROUTINE VOID, INTEGER (INTEGER) : abc(x)
+        101B =: t(0)
+        x =: t(1)
+        102B =: t(2)
+        103B =: t(3)
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrMod
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        mix =: s
+        put(1, 0, 7) =: s
+        abc(102B) =: s
+        36B =: t(2)
+        put(2, 5, 3) =: s
+        mix =: s
+        put(3, 2, 7) =: s
+        mix =: s
+        put(4, 3, 7) =: s
+        mix =: s
+        put(5, 5, 7) =: s
+        mix =: s
+        put(6, 6, 7) =: s
+        abc(36B) =: s
+        put(7, 3, 4) =: s
+        abc(36B) =: s
+        put(8, 5, 4) =: s
+        abc(36B) =: s
+        put(9, 4, 4) =: s
+        101B =: t(0)
+        102B =: t(1)
+        377B =: t(2)
+        103B =: t(3)
+        put(12, 4, 4) =: s
+        235B =: t(0)
+        236B =: t(1)
+        377B =: t(2)
+        103B =: t(3)
+        put(13, 4, 4) =: s
+        101B =: t(0)
+        1 =: t(1)
+        102B =: t(2)
+        37B =: t(3)
+        put(14, 0, 4) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

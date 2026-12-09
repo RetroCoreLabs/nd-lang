@@ -6266,21 +6266,28 @@ Still OPEN:
   So ours can make the same set-up only by importing MON3/MON4 with an INTEGER ARRAY parameter and
   passing tables of at least 0:177B (ours are 0:7 and 0:3, which MON3 would refuse); that the D left by
   our own compiled call is then 177B is not proved. Not done: not built or run yet.
-- the InByte case of VTBREAD: not built, ours always uses 310B. The exact test, read 2026-12-09 (unit 42
-  words 471B-517B): the type is VTINTYP when the routine's device argument equals VTDEVNO, else 7; InByte
-  (the jump through word 623B) when that type is above 3, OR VTEXECM is 2 or 1, OR VTBREAD's second
-  argument (frame word B-171B) is 1. Read 2026-12-09 (third round): that second argument is VTINBT's
-  second argument, the mode (VTMR unit 39 words 14B-47B copy VTINBT's B-172B and B-171B into VTBREAD's
-  first two); ours refuses every mode but 2 (status 5), so that part never applies. VTEXECM is the A
-  register 143B gives back, VTINPNO its T, VTDEVNO its D (MN143, unit 101: `MON 143; STA ,B -172;
-  STT ,B -171; D to T, STT ,B -170; STX ,B -167`; VTMR unit 68 words 1222B-1234B store them). Measured on
-  SINTRAN K, console (type 7): the real VTINIT makes 312B (A=162B), 143B (back A=0, T=1, D=1), 13B on
-  device 1, 16B, then 50B - NO 262B and NO 263B (unit 68 words 1277B-1303B jump past them when VTDEVNO
-  is 1). So on the console VTINTYP is not from 263B; VTMDATA starts VTOUTYP and VTINTYP at 1, and how the
-  code at words 1434B-1503B then still reaches MON 16B (it does, measured) was not read through. Ours
-  makes 16B and 50B only. Not built: copying the test needs VTINTYP's value on this path read for
-  certain, and 312B, 143B and 13B (ClearInBuffer: it drops keys typed ahead) added to our VTINIT in that
-  order.
+- (FIXED 2026-12-09, fourth round, as far as it is reachable) VTINIT's first calls and VTBREAD's choice of
+  read. Read in VTMR:BRF unit 68 (nd100-dis; AFR rule: "AFR a,b" adds a to word b-1): 1210B-1215B
+  CheckMonCall (312B) A=162B into VTMN162; 1216B-1234B ExecutionInfo (143B) gives VTEXECM=A, VTINPNO=T,
+  VTDEVNO=D; mode 3 puts the old VTINPNO/VTDEVNO back; mode 1 or 2 sets VTINPNO to 1, any other mode gives
+  ClearInBuffer (13B) on VTINPNO; VTDEVNO 100B-177B sets VTOUTYP 7; VTDEVNO 1 goes straight to 1434B
+  (no 262B/263B); 1434B-1444B VTINTYP = VTOUTYP when VTINPNO = VTDEVNO, else 7; 1447B-1472B VTOUTYP 1-3
+  gives GetTerminalType (16B) on VTDEVNO, else VTOUTYP = 7 and mode 3 gives ERRETURN 10070B. So the
+  console reaches 16B because VTOUTYP keeps VTMDATA's start value 1 (VTMDATA:BRF: VTDEVNO 1, VTINPNO
+  177777B, VTOUTYP 1, VTINTYP 1, VTEXECM 0). Built in our ND-100 VTINIT in that order; measured (SINTRAN K,
+  console, type 103, 'a' typed, probe VTINIT + one VTINBT): real VTMR and ours both make 312B (A=162B,
+  back A=77532B), 143B (back A=0, T=1, D=1, X=16B), 13B (T=1), 16B (T=1), 50B, then 17B, 4B, 3B, 310B;
+  equal console text. Registers SINTRAN does not read differ (143B's A on entry, D of 312B/13B).
+  VTBREAD (unit 42): the read is its inner routine at word 0B; it uses InByte (1B, loop 153B-222B) when
+  the type is above 3 or VTEXECM is 2 or 1 (words 67B-101B), else 310B (102B-116B). The earlier note that
+  VTINBT's mode 1 also chooses InByte was WRONG: mode 1 (502B-517B, 2501B-2521B) only changes SetBreak's
+  strategy to 7 and SetEcho's to -1 (D=177B). Measured on the real VTMR, mode 1, 'a': 4B A=7, 3B A=-1
+  D=177B, then 310B, KEY 141 (no echo). Ours copies the test (device 1 is VTINPNO, as words 453B-462B).
+  Still refused, by name: the InByte loop and what follows it (words 153B-345B: a record byte at VTDDB + 6
+  and VTCAPSO decide parity and case) - keyByte gives -1; VTINIT's 262B/263B code (VTDEVNO not 1 and not
+  100B-177B, words 1312B-1433B) and the code at word 2105B (VTOUTYP outside 1-3) - VTINIT gives status 9;
+  VTINBT mode 1 (status 5, its break/echo strategies now read but not built). On the console the InByte
+  path is not reachable on ours (VTINTYP stays 1; execution mode 1 or 2 is not reached by the oracle).
 - LF ending the number: CANNOT be run through the oracle. Read 2026-12-09: nd100x turns every LF from the
   console keyboard into CR before the guest sees it (src/frontend/nd100x/nd100x.c, "ND doesnt like \n",
   after the input trace's K line). Measured: "103" and a LF written to the keyboard fifo (ORACLE_LIVE)
@@ -6385,16 +6392,47 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
-- 220B (the ND-500 VTWRIT cell at 8001B94h, 90h) marks the next byte of the same call for a path not
-  read (VTWRIT 80015CEh-80016F7h, calls VTINTERPRET and a routine through a table): a byte that reaches
-  that path is refused with status 8. A 220B that ends a call sends nothing (SCRCHR);
-- an illegal byte (legal output range) after bytes of the same call with different answers: the
-  buffer may have been flushed in the call (VTPREVE), not measured: status 8. Where the real cursor
-  stands after status 10032B is not measured (ours: as before the call);
-- modes other than 4: the mode is VTWRIT's second argument (frame word b.18 in the ND-500 code: the
-  control code test at 80017F1h compares it with 4 and 5; the first argument b.14 is the device, the
-  third b.1C the text). Modes go through a jump table at 80014E6h first, and 3 and 5 take another path
-  at 8001571h; none read or measured: status 5.
+- 220B (the ND-500 VTWRIT cell at 8001B94h, 90h) marks the next byte of the same call for a path
+  read only in part (VTWRIT 80015CEh-80016F7h in probe SCRMUL: VTINTERPRET of function VTOTTCM + 13,
+  the byte stored behind what it made, VTINTERPRET of function + 14 with that text, its answer must be
+  6Eh or 6Fh else status 101Dh, then a routine through a table at data 8001034h + 4 x answer, a flush,
+  the buffer sent by VTOPSTRING, and MON 104B's routine when the first answer is above 0): refused
+  with status 8. Measured on the real ND-500 VTM in mode 4 (probe SCRMOD before cases 10-11 were taken
+  out, 2026-12-09), the same on types 103 and 6: 'A' 220B 'B' 'C' sent `A ESC [2;7m C ESC [2;7m`,
+  'A' 220B 235B 'C' sent `A ESC [1;3;4;5;8m C ESC [1;3;4;5;8m`, status 0, the cursor moved by 'A'
+  and 'C' only. Not copied: why the sequence comes again at the end of the call is not read;
+- an illegal byte (legal output range) after bytes of the same call with different answers: refused
+  with status 8. Measured (2026-12-09, probe SCRMOD on type 103 with table edit lgA, range 00-7E):
+  mode 0 'A' 7 'B' 177B sent 'A', status 10032B, cursor moved by 'A' (so 'A' was flushed when the
+  answer changed to BEL's 0); but 235B 236B 377B 'C' (answers 1, 0) sent nothing, cursor not moved.
+  The flush rule (module VTWRIT 93Dh on) that tells these two apart is not read. When every byte
+  before the illegal one has the same answer, nothing is sent and the cursor stays where it was
+  before the call (measured: 'A' 'B' 377B 'C'; 'A' & 'B' & in mode 5) - as ours does;
+- mode 1 (the low byte of the mode is compared with 1 at 80014E6h; mode 1 goes through the table at
+  data 8001254h to 80014F4h: VTOPSTRING of the text as it is, then the return). Measured on types
+  103 and 6: 'A' 7 'B' 177B 'C' 235B 'D' sent as it is, status 0, and the VTCEOL after it sent
+  nothing. The cursor cells are set to FFh there (8001514h) when the cell VTINIT sets from
+  GetDeviceType (8001E20h) is 3 or less; that value and what VTCEOL does with the cursor FFh are not
+  read: mode 1 is refused with status 5. A mode outside 0-255 (high byte not read): status 5.
+
+Fixed 2026-12-09 (sixth round), VTWRIT's mode (second argument) and the byte 36B. Read in module
+VTWRIT (COBOL-85-LIB:NRF, probe `tests/screen/SCRMOD.PLNC` linked by `ndlink -v`, `nd500-dis`;
+code addresses in that probe), measured with SCRMOD on the real ND-500 VTM in sintranx, types 103 and
+6, goldens SCRMOD.103.out and SCRMOD.6.out cut by golden-from-log.py:
+
+- every mode but 1 takes the path of mode 4 (the low byte is compared with 1 at 80014E6h, the table
+  at data 8001254h holds 8001529h for 0 and 80014F4h for 1). Only in modes 4 and 5 does a control
+  code or 177B send VTSUBST (80017F1h); in the other modes a control code c takes part 3 word c
+  (8001829h) and 177B is sent as it is with answer 0 (8001811h). Measured in modes 0, 2, 3, 6: BEL
+  (word `80 07`) sends 7 and does not move the cursor, 1 and 37B (`80 FF`) send nothing, 177B
+  sends 177B; mode 5 sends `&` as mode 4;
+- modes 3 and 5: 36B (cell set to 1Eh by VTINIT) marks the next byte of the call; that byte flushes
+  what is buffered and goes to VTEMBD, which returns 102Fh (10057B) at once; VTWRIT returns it.
+  Measured: 'A' 36B 'B' 'C' sends 'A', status 10057B, cursor moved by 'A'; 'A' 'B' 36B sends 'AB',
+  status 0 (the mark is cleared at the start of each call); in mode 4 36B is a control code (`&`).
+
+`VTWRIT` copies both. SCRMOD fails with the VTWRIT before this round (type 103 at byte 67, type 6
+at byte 29: the first case, mode 0, was refused with status 5).
 
 Fixed 2026-12-09 (fifth round), read in the ND-500 code (COBOL-85-LIB:NRF, modules VTWRIT, VTEXRANGE and
 VTINIT; probe SCRGRP linked by ndlink -v, disassembled with nd500-dis; code addresses in that probe) and

@@ -890,10 +890,7 @@ by one OutByte, on both, and equal program output.
 **Key reads (VTBREAD, unit 42).** Before each read: SetBreak (4B) with T=1, A=5 (strategy), D=1
 (the character count, the routine's fourth parameter, word 52B) and SetEcho (3B) with T=1, A=5, D=177B.
 Then In8AndFlag (310B) with T=1; each answer here held one byte in the top byte of A and T=100001B
-(`a` came as 160400B, CR as 106400B, typed 0.5 s apart). Read in the code (not run): VTBREAD uses InByte
-(1B) in place of 310B when the input device type is above 3 (7 for a device other than VTDEVNO) or the
-execution mode from 143B is 1 or 2, or (read 2026-12-09, unit 42 words 514B-517B) the routine's frame
-word B-171B is 1 - which argument that is was not read (BUGS P38). Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
+(`a` came as 160400B, CR as 106400B, typed 0.5 s apart). Read in the code and run (2026-12-09, fourth round): the read is VTBREAD's inner routine at word 0B; it uses InByte (1B) in place of 310B when the input device type is above 3 (VTINTYP when the device is VTDEVNO, else 7) or VTEXECM is 2 or 1 (words 67B-101B). VTINBT's mode does NOT choose the read (an earlier note here said mode 1 did): mode 1 only sets SetBreak's strategy to 7 and SetEcho's to -1 (measured on the real VTMR: 4B A=7, 3B A=-1, then 310B). The InByte loop (words 153B-345B) is not read through (BUGS P38). Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
 D held whatever was left there. Still different: SetEcho's D (ours left-over), one table for both calls
 where the real passes two (strategy 5 uses no user table by the SetBreak call's YAML in ndmonlib - the
 manual's word, not measured here).
@@ -929,11 +926,18 @@ A file whose index has no type 999 (measured 2026-12-09 with an edited SYSTEM DD
 VTINIT in ERRETURN 10066B on the real VTMR and ours (unit 68 words 241B-346B and 721B; the type 999
 entry also ends every look-up, words 255B-266B).
 
-**VTINIT's first calls on the console (measured 2026-12-09, type 7).** The real VTINIT makes 312B
+**VTINIT's first calls on the console (read and measured 2026-12-09).** The real VTINIT makes 312B
 (A=162B), 143B, 13B (device 1), 16B, 50B: no 262B and no 263B when VTDEVNO is 1 (unit 68 words
 1277B-1303B). VTEXECM, VTINPNO and VTDEVNO are 143B's A, T and D (MN143 in PLANC-1BANK-F00, unit 101).
-VTBREAD's third InByte condition is VTINBT's mode argument = 1 (VTMR unit 39 hands it on as VTBREAD's
-second argument). Ours makes only 16B and 50B; the InByte test is not built (BUGS P38).
+Read with nd100-dis (unit 68; "AFR a,b" adds a to word b-1): execution mode 3 keeps the old VTINPNO and
+VTDEVNO; mode 1 or 2 sets VTINPNO to 1, any other mode gives ClearInBuffer on VTINPNO (1247B-1264B);
+VTDEVNO 100B-177B sets VTOUTYP to 7, VTDEVNO 1 goes on at 1434B, any other to the 262B/263B code
+(1265B-1433B); VTINTYP = VTOUTYP when VTINPNO = VTDEVNO, else 7 (1434B-1444B); VTOUTYP 1-3 gives 16B on
+VTDEVNO (1447B-1472B), else VTOUTYP = 7 and mode 3 gives ERRETURN 10070B. The console reaches 16B because
+VTOUTYP keeps VTMDATA's start value 1 (VTMDATA:BRF: VTDEVNO 1, VTINPNO 177777B, VTOUTYP 1, VTINTYP 1,
+VTEXECM 0). Ours now makes the same calls in the same order (type 103, measured: 312B back A=77532B, 143B
+back A=0 T=1 D=1, 13B T=1, 16B T=1, 50B; equal console text). The 262B/263B code and the code at word
+2105B are refused (status 9), the InByte loop too (BUGS P38).
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
    VTM first).
 
@@ -1242,6 +1246,38 @@ All with status 0. Probe `tests/screen/SCRLGO.PLNC` on type 103 with the record'
 (file bytes 36DAh-36DBh): range 00-7E: `A 301B B` sent `A A B`, status 0; `C 377B D` sent nothing,
 status 10032B; `E 7 F` sent `E & F`. Range 20-FF: `E 7 F` and `G 37B` sent nothing, status 10032B.
 VTWRIT in VTLIB.PLNC copies both (BUGS P37 for what is still open).
+
+**VTWRIT's mode and the byte 36B, read and measured 2026-12-09.** Code addresses in probe
+`tests/screen/SCRMOD.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTWRIT module at 8000FE6h,
+VTEMBD at 8001E34h), disassembled with nd500-dis; data read from the DOM's data area:
+
+- 80014E6h: the low byte of the mode (b.18) is compared with the byte 01 at data 8001250h; above it,
+  or through the table at data 8001254h (8001529h for 0, 80014F4h for 1), every mode but 1 goes to
+  the path of mode 4. Mode 1 (80014F4h): VTOPSTRING(device, text, n), then the return; the cursor
+  cells are set to FFh (8001514h) only when the cell 8001E20h (from GetDeviceType in VTINIT) is 3 or
+  less;
+- 8001571h: modes 3 and 5 only: a byte equal to the cell 8001B8Ch (VTINIT: 1Eh, 8000D8Ch) sets the
+  frame mark b.74; the next byte clears it, flushes (800158Dh) and calls VTEMBD, which returns 102Fh
+  (8001E3Ch); the loop end returns that status (800192Eh);
+- 80017F1h: a control code or 177B sends VTSUBST in modes 4 and 5 only; otherwise 177B is sent as it
+  is with answer 0 (8001811h), and a control code c takes part 3 word c (8001829h).
+
+Probe SCRMOD on the real VTM (cursor from the move VTCEOL sends after the call):
+
+| case | type 103 | type 6 |
+|---|---|---|
+| `A 7 B 177B C 235B D` mode 0, 2, 3, 6 at col 10 | `A 07 B 7F C FF FF 80 D`, col 15, 0 | `A 07 B 7F C 0E 10 80 D`, col 14, 0 |
+| the same, mode 5 | `A & B & C FF FF 80 D`, col 17, 0 | `A & B & C 0E 10 80 D`, col 16, 0 |
+| the same, mode 1 | sent as it is, status 0, VTCEOL sent nothing | the same |
+| `A 36B B C` mode 3 and 5 | `A`, col 11, 10057B | the same |
+| `A B 36B` mode 5 | `A B`, 0 | the same |
+| `A 1 B 37B` mode 0 | `A B`, col 12, 0 | the same |
+| `A 220B B C` mode 4 | `A ESC [2;7m C ESC [2;7m`, col 12, 0 | the same |
+| `A 220B 235B C` mode 4 | `A ESC [1;3;4;5;8m C ESC [1;3;4;5;8m`, col 12, 0 | the same |
+
+With table edit lgA (range 00-7E) on type 103: mode 0 `A 7 B 177B` sent `A`, col 11, 10032B; `235B 236B
+377B C` and `A B 377B C` sent nothing, cursor not moved, 10032B. VTWRIT in VTLIB.PLNC copies modes 0 and
+2-255 and the 36B mark; mode 1, 220B and the illegal byte after a change of answer stay refused (BUGS P37).
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.

@@ -44,11 +44,20 @@ $INCLUDE VTFILE:DEFS
     INTEGER ARRAY : vtBrkTab(0:7) := (-1, -1, 0, 0, 0, 0, 0, 3)   % break and echo table, ND-100 VTINBT
     INTEGER ARRAY : vtKeyBuf(0:0)   % InputString buffer, ND-500 path (one operand)
     BYTES : vtInBuf(0:7)            % In8AndFlag (MON 310B) buffer, ND-100 path
+    % ND-100 VTINIT's cells (VTMR's data library VTMDATA:BRF holds their start values, read with brfdump
+    % 2026-12-09: VTMN162 0, VTDEVNO 1, VTINPNO 177777B, VTOUTYP 1, VTINTYP 1, VTEXECM 0).
+    INTEGER : vtMn162 := 0          % VTMN162: A of CheckMonCall (MON 312B) for call 162B
+    INTEGER : vtDevNo := 1          % VTDEVNO: D of ExecutionInfo (MON 143B)
+    INTEGER : vtInpNo := -1         % VTINPNO: T of ExecutionInfo
+    INTEGER : vtOutTyp := 1         % VTOUTYP
+    INTEGER : vtInTyp := 1          % VTINTYP
+    INTEGER : vtExecM := 0          % VTEXECM: A of ExecutionInfo, the execution mode
     INTEGER ARRAY : vtUnkTab(0:3) := (-1, 0, 0, 3)   % echo and break table of the unknown-type question (ND-500)
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
     INTEGER : vtAns := 0            % VTWRIT's answer for the last byte made (VTPREVE, see putChar)
     INTEGER : vtGrp := 1            % VTAOCSN: the output character group (see chPlace and VTWRIT)
+    INTEGER : vtMode := 4           % the mode of the VTWRIT call running (its second argument, see putChar)
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
     INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
@@ -447,32 +456,49 @@ $ENDIF
     % It also sets vtAns, the answer the ND-500 VTWRIT keeps in its frame word B+5Ch for the byte
     % (module VTWRIT, from its start: bytes 756h, 1 before every byte; 7E3h, 0 for 200B-237B; 88Ch,
     % VTINTERPRET's answer, see fFlag). VTWRIT moves its cursor by it (see VTWRIT).
+    % In the other modes (vtMode not 4 or 5; the ND-500 VTWRIT, COBOL-85-LIB module VTWRIT, code
+    % addresses 80017F1h-8001827h in probe SCRMOD linked by ndlink -v): a control code c takes part 3
+    % word c (place c + 1, no group look-up) and goes on as a found byte below; 177B is sent as it is
+    % with answer 0 (frame word b.5C cleared at 8001811h). Measured on the real ND-500 VTM, types 103
+    % and 6 (probe SCRMOD, modes 0, 2, 3, 6): BEL (type 103 word 80 07) sends 7 and the cursor does
+    % not move; 1 and 37B (word 80 FF) send nothing; 177B sends 177B and does not move.
     ROUTINE VOID, INTEGER (INTEGER) : putChar(c)
         INTEGER : k, w, f1, f2, e, st
         1 =: vtAns
         IF (c >= rdByte(30B) AND c <= rdByte(31B)) OR c = 177B THEN
-            putByte(46B)
-            0 RETURN
-        ENDIF
-        % The ND-500 VTWRIT (code addresses 800175Ah-800179Ah in probe SCRGRP): no look-up when VTAOCSN
-        % is 0; else the group is 1 for 200B-237B and VTAOCSN for the others.
-        0 =: k
-        IF c >= exRgl AND vtGrp >< 0 THEN
-            IF c >= 200B AND c < 240B THEN
-                chPlace(c, 1) =: k
-            ELSE
-                chPlace(c, vtGrp) =: k
-            ENDIF
-        ENDIF
-        IF k = 0 THEN
-            IF c < 177B THEN
-                putByte(c)
-            ELSIF c >= 240B THEN
+            IF vtMode = 4 OR vtMode = 5 THEN
                 putByte(46B)
-            ELSE
-                0 =: vtAns
+                0 RETURN
             ENDIF
-            0 RETURN
+            IF c = 177B THEN
+                putByte(177B)
+                0 =: vtAns
+                0 RETURN
+            ENDIF
+            % part 3 word c (function number VTOTTCM + c, code address 8001829h): the word taken below
+            % for place k is word part 3 + (VTHITRO - VTLOTRO + 1) + k - 1, so k is this
+            c - (rdByte(31B) - rdByte(30B) + 1) + 1 =: k
+        ELSE
+            % The ND-500 VTWRIT (code addresses 800175Ah-800179Ah in probe SCRGRP): no look-up when
+            % VTAOCSN is 0; else the group is 1 for 200B-237B and VTAOCSN for the others.
+            0 =: k
+            IF c >= exRgl AND vtGrp >< 0 THEN
+                IF c >= 200B AND c < 240B THEN
+                    chPlace(c, 1) =: k
+                ELSE
+                    chPlace(c, vtGrp) =: k
+                ENDIF
+            ENDIF
+            IF k = 0 THEN
+                IF c < 177B THEN
+                    putByte(c)
+                ELSIF c >= 240B THEN
+                    putByte(46B)
+                ELSE
+                    0 =: vtAns
+                ENDIF
+                0 RETURN
+            ENDIF
         ENDIF
         ((rdWord(3) + 6) + (rdByte(31B) - rdByte(30B)) + 1) + k - 1 =: w
         (rdWord(w) SHIFT -8) AND 377B =: f1
@@ -495,18 +521,30 @@ $ENDIF
 
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
-    % Each byte goes through putChar. Only device 1, mode 4, flag 1 are measured; anything else
-    % gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
+    % Each byte goes through putChar. Only device 1 and flag 1 are measured, and the modes below;
+    % anything else gives status 5. The record's legal output range (bytes 16h-17h, VTLOLGO and VTHILGO) masks or
     % refuses bytes, see below. Text that would run past the viewport's last column ends the call
     % with status 6 (see below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st, col, before, c, skip, grpNext, mark90, ans1, ansMix
+        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, ans1, ansMix
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        IF dev >< 1 OR mode >< 4 OR flag >< 1 THEN
+        % The mode, VTWRIT's second argument (frame word b.18 in the ND-500 VTWRIT; code addresses in
+        % probe SCRMOD linked by ndlink -v against COBOL-85-LIB:NRF): its low byte is compared with 1
+        % at 80014E6h, and mode 1 goes through the table at data 8001254h to its own path at 80014F4h
+        % (VTOPSTRING of the text as it is, then the return); every other mode takes the path of mode
+        % 4. The full word is compared with 3 and 5 (8001571h, the byte 36B below) and with 4 and 5
+        % (80017F1h, control codes, see putChar). Measured on the real ND-500 VTM, types 103 and 6
+        % (probe SCRMOD): modes 0, 2, 3, 5 and 6. Mode 1 sent the bytes as they are (7, 177B and 235B
+        % too), but after it VTCEOL sent nothing - the cursor the real VTM keeps after mode 1 is not
+        % known (the cells set to FFh at 8001514h when the cell VTINIT sets from GetDeviceType is 3 or
+        % less), so mode 1 is refused (status 5), as is a mode outside 0-255 (not read for the
+        % high byte).
+        IF dev >< 1 OR mode < 0 OR mode > 255 OR mode = 1 OR flag >< 1 THEN
             5 RETURN
         ENDIF
+        mode =: vtMode
         % The legal output range (record bytes 16h-17h, VTLOLGO and VTHILGO), ND-500 VTWRIT code
         % addresses 8001712h-8001739h in probe SCRGRP: when VTHILGO is 177B or less the byte is taken
         % AND 177B; a byte below VTLOLGO or above VTHILGO ends the call with status 10032B (101Ah),
@@ -539,8 +577,16 @@ $ENDIF
         % not read (VTWRIT 80015CEh-80016F7h): a byte that reaches that path is refused with status
         % 8. Measured on the real ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
         % look-up), 9 and 145 (past the list: nothing found), 221B 221B, and a 221B at a call's end.
+        % Modes 3 and 5: 36B (the cell the ND-500 VTINIT sets to 1Eh at 8000D8Ch) marks the next
+        % byte of the call (frame word b.74, cleared at the start of each call, 800152Fh); that next
+        % byte flushes the bytes buffered so far (800158Dh) and goes to VTEMBD, which returns 102Fh
+        % (10057B) at once (8001E34h-8001E40h); VTWRIT returns that status (800192Eh). Both tests
+        % come after the 221B ones and before the 220B one. Measured on the real ND-500 VTM, types 103
+        % and 6 (probe SCRMOD): 'A' 36B 'B' 'C' in mode 3 and 5 sent 'A', status 10057B, the cursor
+        % moved on by 'A'; 'A' 'B' 36B in mode 5 sent 'AB', status 0; in mode 4 36B is a control code.
         0 =: grpNext
         0 =: mark90
+        0 =: mark36
         -1 =: ans1      % the answer of the first byte of this call that made output
         0 =: ansMix     % 1: a later byte that made output had another answer
         vtCol =: col
@@ -553,6 +599,12 @@ $ENDIF
                 c =: vtGrp
             ELSIF c = 221B THEN
                 1 =: grpNext
+            ELSIF mark36 >< 0 THEN
+                flush
+                col =: vtCol
+                10057B RETURN
+            ELSIF c = 36B AND (mode = 3 OR mode = 5) THEN
+                1 =: mark36
             ELSIF mark90 >< 0 THEN
                 0 =: vtOutLen
                 8 RETURN
@@ -684,9 +736,29 @@ $ENDIF
     % same entry), so the byte count the call returns decides: a read is 1 byte, anything else is refused.
     ROUTINE VOID, INTEGER : keyByte
 $IF ECHO34 = 1 $THEN
-        INTEGER : n8
+        INTEGER : n8, ty
+        % The real VTBREAD's choice of read (VTMR:BRF unit 42, nd100-dis, read 2026-12-09): device 1 is
+        % VTINPNO (words 453B-462B); the type is VTINTYP when that device is VTDEVNO, else 7 (471B-501B).
+        % The read itself is the inner routine at word 0B: after SetBreak and SetEcho (words 0B-66B) it
+        % reads with InByte (MON 1B, the loop at 153B-222B) when the type is above 3 or VTEXECM is 2 or
+        % 1 (words 67B-101B), else with In8AndFlag (MN310, words 102B-116B). VTINBT's mode does not
+        % choose the read: mode 1 (words 502B-517B, 2501B-2521B) changes only SetBreak's strategy to 7
+        % and SetEcho's to -1 (D=177B), and the read stays 310B (measured on the real VTMR, SINTRAN K,
+        % type 103, 'a' typed: 4B A=7, 3B A=-1, 310B; KEY 141). The InByte loop and what follows it
+        % (words 153B-345B: a record byte at VTDDB + 6 and VTCAPSO decide parity and case) are not read
+        % through: refused, -1. Not reachable here: VTINIT refuses every path that sets VTINTYP above 3,
+        % and execution mode 1 or 2 with VTDEVNO 1 is not measured.
+        IF vtInpNo = vtDevNo THEN
+            vtInTyp =: ty
+        ELSE
+            7 =: ty
+        ENDIF
+        IF ty > 3 OR vtExecM = 2 OR vtExecM = 1 THEN
+            -1 RETURN
+        ENDIF
         0 =: n8
-        MONITOR_CALL('In8AndFlag', 1, n8, vtInBuf)
+        % Device 1 of VTINBT is VTINPNO (VTBREAD words 453B-462B), 1 on the SINTRAN K console.
+        MONITOR_CALL('In8AndFlag', vtInpNo, n8, vtInBuf)
         IF (n8 AND 77777B) >< 1 THEN
             -1 RETURN
         ENDIF
@@ -1071,7 +1143,67 @@ $ENDIF
         % cell at code address 8000DDBh in probe SCRGRP linked by ndlink; unit 68 words 2356B-2363B
         % on the ND-100).
         1 =: vtGrp
+$IF ECHO34 = 1 $THEN
+        % The real ND-100 VTINIT's first calls (VTMR:BRF unit 68, words put through nd100-dis, read
+        % 2026-12-09; measured on SINTRAN K, console, type 7: 312B, 143B, 13B, 16B, then 50B):
+        % - words 1210B-1215B: CheckMonCall (MON 312B) with A = 162B, its A into VTMN162;
+        % - 1216B-1234B: VTINPNO and VTDEVNO kept, ExecutionInfo (MON 143B; the library routine MN143)
+        %   gives VTEXECM = A, VTINPNO = T, VTDEVNO = D;
+        % - 1235B-1244B: execution mode 3 puts the kept VTINPNO and VTDEVNO back;
+        % - 1247B-1264B: mode 1 or 2 sets VTINPNO to 1, any other gives ClearInBuffer (MON 13B) on VTINPNO;
+        % - 1265B-1303B: VTDEVNO from 100B to 177B sets VTOUTYP to 7; VTDEVNO 1 goes on at 1434B with
+        %   VTOUTYP as it is; any other goes to the 262B/263B code at 1312B-1433B;
+        % - 1434B-1444B: VTINTYP = VTOUTYP when VTINPNO = VTDEVNO, else 7;
+        % - 1447B-1472B: VTOUTYP 1 to 3: GetTerminalType (MON 16B) on VTDEVNO into VTTERMI; else
+        %   (1473B-1502B) VTOUTYP = 7, and execution mode 3 gives ERRETURN 10070B (word 1573B);
+        % - 1511B-1522B: VTOUTYP 1 to 3 goes on at 1520B, VTTERMI AND 377B; else to word 2105B.
+        % This is how the console reaches 16B: VTDEVNO is 1, so VTOUTYP keeps VTMDATA's 1, which is in 1-3.
+        % Refused with status 9, not read: the 262B/263B code (VTDEVNO not 1 and not 100B-177B) and the
+        % code at word 2105B (VTOUTYP outside 1-3, which VTDEVNO 100B-177B also leads to).
+        162B =: n
+        0 =: st
+        MONITOR_CALL('CheckMonCall', n, st)
+        st =: vtMn162
+        vtInpNo =: k
+        vtDevNo =: t
+        0 =: n
+        0 =: off
+        0 =: len
+        0 =: i
+        MONITOR_CALL('ExecutionInfo', n, off, len, i)
+        n =: vtExecM
+        off =: vtInpNo
+        len =: vtDevNo
+        IF vtExecM = 3 THEN
+            k =: vtInpNo
+            t =: vtDevNo
+        ENDIF
+        IF vtExecM = 2 OR vtExecM = 1 THEN
+            1 =: vtInpNo
+        ELSE
+            MONITOR_CALL('ClearInBuffer', vtInpNo)
+        ENDIF
+        IF vtDevNo >= 100B AND vtDevNo <= 177B THEN
+            7 =: vtOutTyp
+        ELSIF vtDevNo >< 1 THEN
+            9 RETURN
+        ENDIF
+        IF vtInpNo = vtDevNo THEN
+            vtOutTyp =: vtInTyp
+        ELSE
+            7 =: vtInTyp
+        ENDIF
+        IF vtOutTyp < 1 OR vtOutTyp > 3 THEN
+            7 =: vtOutTyp
+            IF vtExecM = 3 THEN
+                10070B ERRETURN
+            ENDIF
+            9 RETURN
+        ENDIF
+        MON16(vtDevNo) AND 377B =: vtType
+$ELSE
         MON16(1) =: vtType
+$ENDIF
         % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
         0 =: failed
         ON ROUTINEERROR DO
