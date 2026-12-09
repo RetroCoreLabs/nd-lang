@@ -1276,8 +1276,50 @@ Probe SCRMOD on the real VTM (cursor from the move VTCEOL sends after the call):
 | `A 220B 235B C` mode 4 | `A ESC [1;3;4;5;8m C ESC [1;3;4;5;8m`, col 12, 0 | the same |
 
 With table edit lgA (range 00-7E) on type 103: mode 0 `A 7 B 177B` sent `A`, col 11, 10032B; `235B 236B
-377B C` and `A B 377B C` sent nothing, cursor not moved, 10032B. VTWRIT in VTLIB.PLNC copies modes 0 and
-2-255 and the 36B mark; mode 1, 220B and the illegal byte after a change of answer stay refused (BUGS P37).
+377B C` and `A B 377B C` sent nothing, cursor not moved, 10032B (with range 00-7E the bytes are taken
+AND 177B, so 235B and 236B are control codes, `&` with answer 1 both: not a change of answer). VTWRIT in
+VTLIB.PLNC copies modes 0 and 2-255 and the 36B mark; mode 1 stays refused (BUGS P37).
+
+**The byte after 220B, and the flush rule, read and measured 2026-12-09.** Code addresses in probe
+`tests/screen/SCRATR.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTWRIT module at 80012FBh,
+so module byte = address - 80012FBh; VTPCUR at 8001D47h, VTINTERPRE at 800261Ch, VTOPSTRING at
+80028EDh, MN104 at 8002BEFh), disassembled with nd500-dis; data read from the DOM's data area:
+
+- the cell 8001D74h is record header word 4 (VTINIT 8000ED4h), part 4; 8001D70h is word 3, part 3. So
+  the 220B path calls part 4's steps 13 and 14 (the table under "Part 4's functions 13-18" above);
+- 80018E3h-8001A0Ch: the byte after 220B (frame mark b.78) clears the mark; VTINTERPRET of step 13
+  writes into the common buffer 8001D30h (descriptor at data 800121Ch: address, length 0, room 31h),
+  its length goes to 8001DE0h; length 0: on to the next byte (8001937h). Else the byte is stored at
+  place L, VTINTERPRET of step 14 writes from place L + 1 (descriptor built at 8001962h-8001971h); its
+  answer (byte cell 8001EBEh) must be 6Eh or 6Fh, else return 101Dh. `callg` through data 8001024h + 4 x
+  answer: 6Eh -> 8001C65h, 6Fh -> 8001CDDh (6Dh holds FFFFFFFFh);
+- 8001C65h: byte 0 -> '0' and the byte at place L + 1, length L + 2; else for each bit i set (bit 0
+  first) '1' + i and ';', the last ';' replaced by the byte at place L + 1;
+- 8001CDDh: byte 0 -> the byte at place L + 1; else the OR of the bytes at places L + 2 + i for each bit
+  i set; length L + 1;
+- then flush (8001761h), the frame words b.60, b.58, b.5C cleared, VTOPSTRING of the buffer with length
+  8001DE0h (80019E5h), and when step 13's answer is above 0, MN104 (Hold) with that answer and 1;
+- VTPCUR, after its range tests, sends the buffer when 8001DE0h is not 0 (8001E39h-8001E5Ah), builds its
+  move from place 0 and clears 8001DE0h (8001F59h). So the 220B sequence is sent again by the next
+  VTPCUR - in the probe, by the VTCEOL after the call;
+- the flush rule: the edge routine (80013F6h) returns 100Fh when the byte's answer differs from VTPREVE
+  (8001DD4h) and VTPREVE is not 0 (800148Eh-80014BDh); VTWRIT then flushes the bytes before the byte,
+  moves the byte's bytes to the front and calls the routine again (8001BC9h-8001C14h); VTPREVE takes the
+  answer of each byte buffered (8001C38h), and is cleared at the start of the call (80017C3h) and by
+  the flush routine (800178Ch).
+
+Probe SCRATR on the real VTM, the same on types 103 and 6 (each its own write, then VTCEOL):
+
+| case | sent | status |
+|---|---|---|
+| `A 220B B C` | `A`, `ESC [2;7m`, `C`, then VTCEOL: `ESC [2;7m`, its move and clear | 0 |
+| `A 220B 235B C` | `A`, `ESC [1;3;4;5;8m`, `C`, then `ESC [1;3;4;5;8m` | 0 |
+| `A 220B 0 C` | `A`, `ESC [0m`, `C`, then `ESC [0m` | 0 |
+| `A B 220B` | `AB` | 0 |
+| `220B 377B` | `ESC [1;2;3;4;5;6;7;8m`, then the same | 0 |
+
+The cursor moved by 'A' and 'C' only. VTWRIT in VTLIB.PLNC copies both (attrSeq, and VTPCUR's resend);
+what else is open is in BUGS P37.
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.

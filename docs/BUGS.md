@@ -6383,8 +6383,6 @@ Still OPEN, refused with status 8 (template: 2) by name:
   value is not settled), and any line move: status 8 when such a byte made output;
 - a write that reaches the last column of the last line (the code takes one column off there, module
   bytes 10Dh-139h, not measured): status 8;
-- the status the real VTWRIT returns at the right edge (the MON log does not show it; ours is 6);
-
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
   21Ah - the real VTM sent nothing, ours refuses; what lies past the record in the real VTM's memory is
   not known. Also `07 00` (entry 300h, gate table e07): nothing sent for the byte, the rest of the call
@@ -6392,28 +6390,56 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
-- 220B (the ND-500 VTWRIT cell at 8001B94h, 90h) marks the next byte of the same call for a path
-  read only in part (VTWRIT 80015CEh-80016F7h in probe SCRMUL: VTINTERPRET of function VTOTTCM + 13,
-  the byte stored behind what it made, VTINTERPRET of function + 14 with that text, its answer must be
-  6Eh or 6Fh else status 101Dh, then a routine through a table at data 8001034h + 4 x answer, a flush,
-  the buffer sent by VTOPSTRING, and MON 104B's routine when the first answer is above 0): refused
-  with status 8. Measured on the real ND-500 VTM in mode 4 (probe SCRMOD before cases 10-11 were taken
-  out, 2026-12-09), the same on types 103 and 6: 'A' 220B 'B' 'C' sent `A ESC [2;7m C ESC [2;7m`,
-  'A' 220B 235B 'C' sent `A ESC [1;3;4;5;8m C ESC [1;3;4;5;8m`, status 0, the cursor moved by 'A'
-  and 'C' only. Not copied: why the sequence comes again at the end of the call is not read;
-- an illegal byte (legal output range) after bytes of the same call with different answers: refused
-  with status 8. Measured (2026-12-09, probe SCRMOD on type 103 with table edit lgA, range 00-7E):
-  mode 0 'A' 7 'B' 177B sent 'A', status 10032B, cursor moved by 'A' (so 'A' was flushed when the
-  answer changed to BEL's 0); but 235B 236B 377B 'C' (answers 1, 0) sent nothing, cursor not moved.
-  The flush rule (module VTWRIT 93Dh on) that tells these two apart is not read. When every byte
-  before the illegal one has the same answer, nothing is sent and the cursor stays where it was
-  before the call (measured: 'A' 'B' 377B 'C'; 'A' & 'B' & in mode 5) - as ours does;
+- what the byte after 220B leaves for routines other than VTPCUR: the real VTM keeps the sequence in its
+  common buffer (length cell not cleared) and VTPCUR sends it again; whether VTCLLINE at column 1, VTCREC
+  or the others send it first is not read. Ours: only VTPCUR does. Step 13 with an answer above 0
+  (MON 104B Hold, VTWRIT 80019F3h-8001A0Ch in probe SCRATR) and a place step 14 did not write: status 8;
+- the status the real VTWRIT returns at the right edge (the MON log does not show it; ours is 6). The
+  edge routine (80013F6h in probe SCRATR) has returns of 1010h (8001509h, 80015BAh), 101Eh and 101Fh;
+  which one the right edge gives is not read;
 - mode 1 (the low byte of the mode is compared with 1 at 80014E6h; mode 1 goes through the table at
   data 8001254h to 80014F4h: VTOPSTRING of the text as it is, then the return). Measured on types
   103 and 6: 'A' 7 'B' 177B 'C' 235B 'D' sent as it is, status 0, and the VTCEOL after it sent
   nothing. The cursor cells are set to FFh there (8001514h) when the cell VTINIT sets from
   GetDeviceType (8001E20h) is 3 or less; that value and what VTCEOL does with the cursor FFh are not
   read: mode 1 is refused with status 5. A mode outside 0-255 (high byte not read): status 5.
+
+  Read further 2026-12-09 (probe SCRATR): mode 1 sends with VTOPSTRING (8001816h) and sets the cursor
+  cells 8001B60h and 8001B5Ch to FFh when the device-type cell 8001E10h is 3 or less (8001824h); that
+  cell is 7 for a device other than VTINIT's. VTCEOL (8000368h) hands the cursor cells to VTCLLINE
+  (800037Dh-800038Dh); what VTCLLINE does with FFh is not read. How VTINIT sets
+  8001E10h (8000A92h-8000B96h, from GetDeviceType) is not read, and ndmonlib's GetDeviceType answer is
+  not the real SINTRAN's: still refused, status 5.
+
+Fixed 2026-12-09 (seventh round), the byte after 220B and the flush rule. Read in module VTWRIT
+(COBOL-85-LIB:NRF, new probe `tests/screen/SCRATR.PLNC` linked by `ndlink -v`, `nd500-dis`; code
+addresses in that probe, module base 80012FBh) and measured with SCRATR on the real ND-500 VTM in
+sintranx, types 103 and 6, goldens SCRATR.103.out and SCRATR.6.out cut by golden-from-log.py:
+
+- 220B marks the next byte (frame mark b.78, 8001A22h). That byte (80018E3h on): VTINTERPRET of part 4
+  step 13 (the cell 8001D74h is record header word 4, VTINIT 8000ED4h - part 4, not part 3; word `00 01`,
+  ESC [) into the common buffer 8001D30h from place 0, length L kept in 8001DE0h; L = 0 ends the byte.
+  The byte is stored at place L and step 14 (`ee 6d`, 'm') written behind it; its answer must be 6Eh
+  or 6Fh, else status 101Dh (10035B). Through the table at data 8001024h + 4 x answer: 6Eh
+  (8001C65h) makes '0' for byte 0, else '1' + i and ';' for each bit i set, the last ';' replaced by
+  step 14's byte; 6Fh (8001CDDh) makes one byte (read, not measured). Then the buffered bytes are
+  flushed, the frame's answers cleared, and the text sent by VTOPSTRING (80019E5h). The length cell is
+  not cleared, and VTPCUR sends the buffer first when it is not 0 (VTPCUR 8001E39h-8001E5Ah), then
+  clears it (8001F59h): that is why the sequence comes again - the VTCEOL after the call sends it.
+  Measured: 'A' 220B 'B' 'C' sends `A`, `ESC [2;7m`, `C`, then VTCEOL `ESC [2;7m` before its move;
+  235B `ESC [1;3;4;5;8m`; 0 `ESC [0m`; 220B 377B `ESC [1;2;3;4;5;6;7;8m` twice; 'A' 'B' 220B sends
+  `AB`. The byte is not range-tested and does not move the cursor. VTWRIT copies it (attrSeq).
+- the flush rule (edge routine 80013F6h, 800148Eh-80014BDh; VTWRIT 8001BC9h-8001C38h): a byte whose
+  answer differs from VTPREVE (8001DD4h) while VTPREVE is not 0 flushes the bytes buffered before it;
+  VTPREVE is set to each buffered byte's answer, and cleared at the start of each call (80017C3h) and
+  by every flush (800178Ch). Corrected: the lgA case `235B 236B 377B C` is not answers 1, 0 - with
+  range 00-7E the bytes are taken AND 177B, so 235B and 236B are control codes (`&`, answer 1 both),
+  the same-answer case. Measured (SCRMOD on lgA, golden SCRMOD.103lgA.out, now in the gate): mode 0
+  'A' 7 'B' 177B sends 'A', cursor column 11, 10032B. VTWRIT copies the rule; the illegal byte after
+  a change of answer is no longer refused.
+
+SCRATR fails with the VTWRIT before this round (type 103 at byte 67, type 6 at byte 29), and so does
+SCRMOD on lgA (byte 67).
 
 Fixed 2026-12-09 (sixth round), VTWRIT's mode (second argument) and the byte 36B. Read in module
 VTWRIT (COBOL-85-LIB:NRF, probe `tests/screen/SCRMOD.PLNC` linked by `ndlink -v`, `nd500-dis`;

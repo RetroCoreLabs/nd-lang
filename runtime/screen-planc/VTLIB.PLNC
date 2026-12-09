@@ -58,6 +58,8 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtAns := 0            % VTWRIT's answer for the last byte made (VTPREVE, see putChar)
     INTEGER : vtGrp := 1            % VTAOCSN: the output character group (see chPlace and VTWRIT)
     INTEGER : vtMode := 4           % the mode of the VTWRIT call running (its second argument, see putChar)
+    BYTES : vtAtt(0:63)             % the text VTWRIT's 220B path sent last; VTPCUR sends it again (see attrSeq)
+    INTEGER : vtAttLen := 0         % its length, 0: nothing to send again
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
     INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
@@ -246,6 +248,19 @@ $ENDIF
         ENDIF
         IF row < 1 OR col < 1 OR row > vtHigh OR col > vtWide THEN
             7 RETURN
+        ENDIF
+        % The ND-500 VTPCUR (COBOL-85-LIB module VTPCUR, code addresses 8001E39h-8001E62h in probe
+        % SCRATR linked by ndlink -v) first sends the VTM's common text buffer (data 8001D30h) when
+        % its length cell (8001DE0h) is not 0, as its own write, then builds its move in the same
+        % buffer from 0 and clears the length (8001F59h). Only VTWRIT's 220B path leaves text there
+        % (see attrSeq). Measured (probe SCRATR, types 103 and 6): after 'A' 220B 'B' 'C' the VTCEOL
+        % that follows sends `ESC [2;7m` again before its move.
+        IF vtAttLen > 0 THEN
+            FOR p4 IN 0:vtAttLen - 1 DO
+                putByte(vtAtt(p4))
+            ENDFOR
+            flush
+            0 =: vtAttLen
         ENDIF
         rdWord(4) =: p4
         (rdWord(p4 + 7) SHIFT -8) AND 377B =: fmt
@@ -519,6 +534,112 @@ $ENDIF
         0 RETURN
     ENDROUTINE
 
+    % attrSeq(c) - what the ND-500 VTWRIT does with the byte c that follows a 220B in the same call
+    % (COBOL-85-LIB module VTWRIT, code addresses 80018E3h-8001A0Ch in probe SCRATR linked by ndlink
+    % -v, routines 8001C65h and 8001CDDh; the cell 8001D74h is record header word 4, part 4, VTINIT
+    % 8000ED4h). In the VTM's common text buffer (data 8001D30h, room 31h bytes):
+    % - VTINTERPRET of part 4 step 13 (record word part 4 + 6 + 13; type 103 and 6 `00 01`, ESC [)
+    %   from place 0; its length L is kept (8001DE0h). L = 0: nothing more for c (go to 8001C4Ah);
+    % - c is stored at place L, then VTINTERPRET of step 14 (`ee 6d`, 'm') writes behind it, from
+    %   place L + 1; its answer must be 6Eh or 6Fh, else VTWRIT returns 101Dh (10035B) at once;
+    % - answer 6Eh (8001C65h): c = 0 makes '0' and the step-14 byte at place L + 1; else for each
+    %   bit i of c set, from bit 0 up, '1' + i and ';', and the last ';' becomes the step-14 byte;
+    % - answer 6Fh (8001CDDh): c = 0 makes the byte at place L + 1; else one byte, the OR of the bytes
+    %   at places L + 2 + i for each bit i set (not measured: no table here has it);
+    % - then the bytes the call buffered are flushed (8001761h), the buffer's answers cleared, and
+    %   the text sent as its own write (VTOPSTRING, 80019E5h). Its length cell is not cleared: the
+    %   next VTPCUR sends it again (see VTPCUR). When step 13's answer is above 0, MON 104B's routine
+    %   (8002BEFh, Hold) is called with that answer and 1: not built here, refused (status 8). c
+    %   does not move the cursor and is not tested against the legal output range.
+    % Text that the code reads but step 14 did not write (a place past what it made) is memory this
+    % library does not have: refused (status 8). Measured on the real ND-500 VTM, types 103 and 6
+    % (probe SCRATR): 'A' 220B 'B' 'C' sends `A`, `ESC [2;7m`, `C`; 235B gives `ESC [1;3;4;5;8m`,
+    % 0 gives `ESC [0m`, 377B `ESC [1;2;3;4;5;6;7;8m`.
+    ROUTINE VOID, INTEGER (INTEGER) : attrSeq(c)
+        INTEGER : b0, w, f1, f2, st, L, a2, t, i, k
+        vtOutLen =: b0
+        rdWord(4) + 6 + 13 =: w
+        (rdWord(w) SHIFT -8) AND 377B =: f1
+        rdWord(w) AND 377B =: f2
+        putWord(w, f1, f2) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        vtOutLen - b0 =: L
+        L =: vtAttLen
+        IF L = 0 THEN
+            0 RETURN
+        ENDIF
+        FOR k IN 0:L - 1 DO
+            vtOut(b0 + k) =: vtAtt(k)
+        ENDFOR
+        IF fFlag(w, f1) > 0 THEN
+            8 RETURN
+        ENDIF
+        putByte(c)
+        w + 1 =: w
+        (rdWord(w) SHIFT -8) AND 377B =: f1
+        rdWord(w) AND 377B =: f2
+        putWord(w, f1, f2) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        fFlag(w, f1) =: a2
+        IF a2 = 156B THEN
+            IF vtOutLen < b0 + L + 2 THEN
+                8 RETURN
+            ENDIF
+            vtOut(b0 + L + 1) AND 377B =: t
+            b0 + L =: vtOutLen
+            IF c = 0 THEN
+                putByte(60B)
+                putByte(t)
+            ELSE
+                FOR i IN 0:7 DO
+                    IF ((c SHIFT (0 - i)) AND 1) >< 0 THEN
+                        putByte(61B + i)
+                        putByte(73B)
+                    ENDIF
+                ENDFOR
+                t =: vtOut(vtOutLen - 1)
+            ENDIF
+        ELSIF a2 = 157B THEN
+            IF c = 0 THEN
+                IF vtOutLen < b0 + L + 2 THEN
+                    8 RETURN
+                ENDIF
+                vtOut(b0 + L + 1) AND 377B =: t
+            ELSE
+                0 =: t
+                FOR i IN 0:7 DO
+                    IF ((c SHIFT (0 - i)) AND 1) >< 0 THEN
+                        IF vtOutLen < b0 + L + 3 + i THEN
+                            8 RETURN
+                        ENDIF
+                        t OR (vtOut(b0 + L + 2 + i) AND 377B) =: t
+                    ENDIF
+                ENDFOR
+            ENDIF
+            t =: vtOut(b0 + L)
+            b0 + L + 1 =: vtOutLen
+        ELSE
+            % 101Dh with the length cell still L: the next VTPCUR sends step 13's text (vtAtt).
+            b0 =: vtOutLen
+            10035B RETURN
+        ENDIF
+        vtOutLen - b0 =: vtAttLen
+        FOR k IN 0:vtAttLen - 1 DO
+            vtOut(b0 + k) =: vtAtt(k)
+        ENDFOR
+        b0 =: vtOutLen
+        flush
+        FOR k IN 0:vtAttLen - 1 DO
+            putByte(vtAtt(k))
+        ENDFOR
+        flush
+        0 RETURN
+    ENDROUTINE
+
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
     % with no cursor moves; the cursor moves on by n (probes VTPRW and VTPRV, types 6 and 103).
     % Each byte goes through putChar. Only device 1 and flag 1 are measured, and the modes below;
@@ -526,7 +647,8 @@ $ENDIF
     % refuses bytes, see below. Text that would run past the viewport's last column ends the call
     % with status 6 (see below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, ans1, ansMix
+        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k
+        BYTES : held(0:63)  % one byte's bytes while the bytes before it are flushed
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
@@ -551,11 +673,8 @@ $ENDIF
         % after the 221B and 220B tests and before every other. That return skips the flush, so the
         % bytes the call has buffered are not sent. Measured on the real ND-500 VTM, type 103, edited
         % tables 00-7E and 20-FF (probe SCRLGO): 'A' 301B 'B' sent 'A A B'; 'C' 377B 'D' sent nothing,
-        % status 10032B; 'E' 7 'F' and 'G' 37B with 20-FF the same. The buffer is also flushed in the
-        % call when a byte's answer differs from a VTPREVE that is not 0 (module bytes 93Dh on); that
-        % is not measured with an illegal byte, so an illegal byte after bytes of different answers
-        % is refused with status 8. Where the real cursor stands after status 10032B is not measured;
-        % vtCol is left as it was before the call.
+        % status 10032B; 'E' 7 'F' and 'G' 37B with 20-FF the same. Bytes already flushed in the call
+        % (the VTPREVE rule below, and attrSeq) stay sent, and vtCol stands behind them.
         % The cursor moves by the answer of each byte that made output (vtAns, putChar), not by one
         % per byte: the ND-500 VTWRIT's routine at module bytes FBh-465h (code address 8000E94h in a
         % probe linked by ndlink) works the column move from the answer F and adds it at 3EDh-3F8h;
@@ -573,9 +692,8 @@ $ENDIF
         % probe SCRGRP) makes the NEXT byte of the same call the new VTAOCSN (vtGrp); neither byte is
         % sent or moves the cursor (ND-500 VTWRIT 8001555h-800156Eh, before every other test). The
         % mark is a frame word cleared at the start of each call (8001533h), so a 221B that ends a
-        % call is lost. 220B (the cell at 8001B94h, 90h) marks the next byte of the call for a path
-        % not read (VTWRIT 80015CEh-80016F7h): a byte that reaches that path is refused with status
-        % 8. Measured on the real ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
+        % call is lost. 220B (the cell at 8001B94h, 90h) marks the next byte of the call (frame mark
+        % b.78, set at 8001A22h in probe SCRATR); that byte goes to attrSeq. Measured on the real ND-500 VTM, types 103 and 6 (probe SCRGRP): group 2, 3, 0 (no
         % look-up), 9 and 145 (past the list: nothing found), 221B 221B, and a 221B at a call's end.
         % Modes 3 and 5: 36B (the cell the ND-500 VTINIT sets to 1Eh at 8000D8Ch) marks the next
         % byte of the call (frame word b.74, cleared at the start of each call, 800152Fh); that next
@@ -587,9 +705,11 @@ $ENDIF
         0 =: grpNext
         0 =: mark90
         0 =: mark36
-        -1 =: ans1      % the answer of the first byte of this call that made output
-        0 =: ansMix     % 1: a later byte that made output had another answer
+        % VTPREVE: the answer of the last byte buffered; 0 at the start of each call (8001A8Ch-8001AB6h
+        % in probe SCRATR, module bytes 4AEh-4C8h) and after each flush (routine 8001761h, 800178Ch).
+        0 =: prevE
         vtCol =: col
+        col =: colSent  % the cursor after the bytes sent so far in this call
         FOR i IN 0:n - 1 DO
             vtOutLen =: before
             text(i) AND 377B =: c
@@ -606,8 +726,16 @@ $ENDIF
             ELSIF c = 36B AND (mode = 3 OR mode = 5) THEN
                 1 =: mark36
             ELSIF mark90 >< 0 THEN
-                0 =: vtOutLen
-                8 RETURN
+                % the byte after 220B (frame mark b.78, 80018E3h): attrSeq. Its flush empties the
+                % buffer and clears the frame's answers (b.58, b.5C at 80019CAh-80019CEh).
+                0 =: mark90
+                attrSeq(c) =: st
+                IF st >< 0 THEN
+                    0 =: vtOutLen
+                    st RETURN
+                ENDIF
+                0 =: prevE
+                col =: colSent
             ELSIF c = 220B THEN
                 1 =: mark90
             ELSE
@@ -617,9 +745,7 @@ $ENDIF
                 ENDIF
                 IF c < rdByte(26B) OR c > rdByte(27B) THEN
                     0 =: vtOutLen
-                    IF ansMix >< 0 THEN
-                        8 RETURN
-                    ENDIF
+                    colSent =: vtCol
                     10032B RETURN
                 ENDIF
             ENDIF
@@ -630,11 +756,6 @@ $ENDIF
                 st RETURN
             ENDIF
             IF vtOutLen > before THEN
-                IF ans1 < 0 THEN
-                    vtAns =: ans1
-                ELSIF vtAns >< ans1 THEN
-                    1 =: ansMix
-                ENDIF
                 IF vtAns >< 0 AND vtAns >< 1 THEN
                     0 =: vtOutLen
                     8 RETURN
@@ -649,6 +770,27 @@ $ENDIF
                     0 =: vtOutLen
                     8 RETURN
                 ENDIF
+                % The flush rule (routine 80013F6h, module bytes FBh on, at 800148Eh-80014BDh in probe
+                % SCRATR): an answer that differs from a VTPREVE that is not 0 returns 100Fh, and
+                % VTWRIT (8001BC9h-8001C14h) then flushes the bytes buffered before this byte, moves
+                % this byte's bytes to the front and tries it again. The cursor of the real VTM goes
+                % on with the bytes sent: after status 10032B it stands behind the last flush.
+                % Measured on the real ND-500 VTM, type 103, table edit lgA (probe SCRMOD): mode 0
+                % 'A' 7 'B' 177B sent 'A', cursor column 11, status 10032B.
+                IF vtAns >< prevE AND prevE >< 0 AND before > 0 THEN
+                    vtOutLen - before =: st
+                    FOR k IN 0:st - 1 DO
+                        vtOut(before + k) =: held(k)
+                    ENDFOR
+                    before =: vtOutLen
+                    flush
+                    FOR k IN 0:st - 1 DO
+                        putByte(held(k))
+                    ENDFOR
+                    0 =: before
+                    col =: colSent
+                ENDIF
+                vtAns =: prevE
                 col + vtAns =: col
             ENDIF
             ENDIF

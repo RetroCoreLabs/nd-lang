@@ -6,7 +6,8 @@
 # runs the probes SCROUT (every output routine), SCRKEY (eight keys read with VTINBT) and SCRCHR
 # (every byte 0-377B written with VTWRIT), SCRMUL (several bytes in one VTWRIT call), SCRGRP (the
 # output character group chosen with 221B), SCRLGO (the legal output range, status printed) and
-# SCRMOD (VTWRIT's mode argument and the byte 36B of modes 3 and 5, cursor and status printed) on
+# SCRMOD (VTWRIT's mode argument and the byte 36B of modes 3 and 5, cursor and status printed) and
+# SCRATR (the byte after 220B: an attribute sequence, sent again by the next VTPCUR) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
 # terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -52,7 +53,7 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
 fail=0
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then
@@ -140,7 +141,8 @@ done
 # golden/SCRCHR.103t02.out, .103t02c.out and .103e07.out were cut by golden-from-log.py from runs of the
 # REAL VTM on the ND-500 in sintranx with those edited tables (2026-12-09); golden/SCRMUL.103.out,
 # .6.out and .103e07.out the same way, on the same day; golden/SCRLGO.103lgA.out and .103lgB.out too
-# (probe SCRLGO, 2026-12-09).
+# (probe SCRLGO, 2026-12-09); golden/SCRATR.103.out and .6.out, and SCRMOD.103lgA.out (lgA: bytes
+# flushed when the answer changes, then an illegal byte), the same way on 2026-12-09.
 for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA:36DB:FF:7E lgB:36DA:00:20; do
     n=${c%%:*} edits=${c#*:}
     [ -x "$work/SCRCHR" ] || continue
@@ -167,8 +169,8 @@ for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA
     fi
     # Every probe with a golden for this edit runs on it. SCRMUL (several bytes in one VTWRIT call)
     # has e07 only: with one byte per call (SCRCHR) e07 cannot tell a refusal from "nothing sent".
-    # SCRLGO (the legal output range, status printed) has lgA and lgB.
-    for p in SCRCHR SCRMUL SCRLGO; do
+    # SCRLGO (the legal output range, status printed) has lgA and lgB. SCRMOD has lgA.
+    for p in SCRCHR SCRMUL SCRLGO SCRMOD; do
         [ -f "$here/golden/$p.103$n.out" ] || continue
         [ -x "$work/$p" ] || continue
         PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \

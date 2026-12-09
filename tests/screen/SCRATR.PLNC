@@ -1,0 +1,84 @@
+% SCRATR - screen library gate: VTWRIT's byte 220B (the cell the ND-500 VTINIT sets to 90h), which
+% makes the next byte of the call an attribute byte. Each case starts with VTPCUR(row, 10) and writes
+% its bytes in one VTWRIT call with mode 4; then VTCEOL (its move shows where the library holds the
+% cursor), then the status VTWRIT gave at column 40 of the same row as octal digits (written with
+% VTWRIT mode 4, one call per digit). The cases:
+%   1  'A' 220B 'B' 'C'
+%   2  'A' 220B 235B 'C'
+%   3  'A' 220B 0 'C'
+%   4  'A' 'B' 220B (220B as the last byte of the call)
+%   5  220B 377B
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scratr
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCEOL )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+    BYTES : d(0:0)
+
+    % status(k, st) - st in octal digits at row k, column 40 (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : status(k, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, 40) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % put(k, n) - write the first n bytes of t at row k, column 10, mode 4; VTCEOL; status.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : put(k, n)
+        INTEGER : st, s, c
+        VTPCUR(k, 10) =: s
+        n =: c
+        VTWRIT(1, 4, t, c, 1) =: st
+        VTCEOL =: s
+        status(k, st) =: s
+        0 RETURN
+    ENDROUTINE
+
+    % abc(x) - 'A' 220B x 'C' into t.
+    ROUTINE VOID, INTEGER (INTEGER) : abc(x)
+        101B =: t(0)
+        220B =: t(1)
+        x =: t(2)
+        103B =: t(3)
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrAtr
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        abc(102B) =: s
+        put(1, 4) =: s
+        abc(235B) =: s
+        put(2, 4) =: s
+        abc(0) =: s
+        put(3, 4) =: s
+        101B =: t(0)
+        102B =: t(1)
+        220B =: t(2)
+        put(4, 3) =: s
+        220B =: t(0)
+        377B =: t(1)
+        put(5, 2) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE
