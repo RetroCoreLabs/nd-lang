@@ -137,6 +137,7 @@ or calls `abort`.
 | `PLANC_COMMAND_LINE` | the text logical device 0 gives (the command the program was started with) | empty: the first byte read is a carriage return |
 | `PLANC_SCRATCH_FILE` | `1`: file number 100B is opened as a scratch file at the start | no file 100B |
 | `PLANC_MON_LOG` | `1` to `5`: ndmonlib's log on standard error (1 errors ... 5 everything) | no log |
+| `PLANC_MON_OUT_FILE` | a host file that gets every byte the program passes to monitor calls 2B OutByte and 504B OutputString, as passed (bit 7 and 0 bytes kept), any device, and every byte the OUTPUT routines send to device 1 (the real library sends those with 2B). Used by the screen gate (BUGS.md P40) | not written |
 | `PLANC_ECHO_FILE` | a host file that gets the terminal driver's echo of typed keys (and the BEL for a dropped key) instead of the terminal; the program's own output stays on the terminal | the echo goes to the terminal with the rest |
 
 So with nothing set, the file `(USER)NAME:TYPE` is `./USER/NAME.TYPE` and `NAME:TYPE` is

@@ -731,6 +731,11 @@ size_t planc_format(char *text, size_t size, const char *format, ...);
  * @param byte the byte to send.
  */
 void planc_outbt(uint32_t device, uint32_t byte);
+/* Called with every byte an OUTPUT routine sends to device 1, before the terminal rules (the 0
+ * drop, the CR rule) apply; NULL: not called. The real library makes monitor call 2B for each of
+ * these bytes, so planc_mon_ndmon.c sets it to record them with the bytes of the monitor calls
+ * (PLANC_MON_OUT_FILE, BUGS.md P40). */
+extern void (*planc_outbt_note)(uint8_t byte);
 
 /** @brief Sends a carriage return that is held back, and flushes standard output. */
 void planc_terminal_flush(void);

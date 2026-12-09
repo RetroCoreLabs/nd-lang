@@ -6165,7 +6165,7 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
-## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (OPEN, 2026-12-09)
+## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real
 VTM's MON log). The PC run is compared through its terminal stream, and ndmonlib's host terminal takes
@@ -6175,6 +6175,24 @@ comparison. What this hides: a wrong bit 7 or a missing or extra 0 byte in what 
 (SCRCHR type 103, byte 235B: the real `FF FF 80` is compared as `7F 7F`). Closes when the gate compares
 the bytes our library passes to the monitor calls (for example from the PC run's own monitor-call log,
 `PLANC_MON_LOG`) with the golden as it is.
+
+Done for SCROUT and SCRCHR (2026-12-09): ndmonlib's log cannot serve (mon_504B_OutputString.c logs
+only the first 32 bytes of a buffer, and the probes pass up to 53 and more), so the PC runtime writes the
+bytes it passes to monitor calls 2B and 504B to the file named by `PLANC_MON_OUT_FILE`
+(`runtime/planc_mon_ndmon.c`, read from the program's memory before ndmonlib runs the call), and the
+gate compares that file with the golden as it is. Proof: a scratch change in VTLIB.PLNC that set bit 7
+on a plain byte (`putByte(c + 200B)`, reverted) failed SCROUT and SCRCHR on both types; the old
+comparison could not see it. Still open for SCRKEY (and its p2, p2z runs): its OUTPUT text goes out
+through `planc_outbt` (`runtime/planc_io.c`) with no monitor call on the PC, so it is not in that file,
+while the real library sends it with monitor call 2B; SCRKEY keeps the terminal-stream comparison with
+the bit-7 and 0-byte steps. Closes when planc_outbt's device-1 path also writes the byte to that file
+(a change in planc_io.c).
+Done for SCRKEY too (2026-12-09): planc_outbt calls `planc_outbt_note` with every byte an OUTPUT routine
+sends to device 1, before the 0 drop and the CR rule (`runtime/planc_rt.h`, `planc_io.c`); the PC runtime
+records it in the same file, and skips the bytes that come through con_write (ndmonlib's terminal: a
+monitor call already recorded, or the echo). SCRKEY's file then equals golden/SCRKEY.TYPE.out byte for
+byte on types 103 and 6, carriage returns included, and the gate compares every probe this way, with no
+change to either side; the terminal-stream comparison and its two steps are gone.
 
 ## P39 - Screen library: VTINBT made a key word `00 xx` into 159 and (xx+1)/2; the real VTM reads part 2 (FIXED, 2026-12-09)
 

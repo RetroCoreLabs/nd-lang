@@ -113,9 +113,15 @@ void planc_terminal_flush(void)
  * stops (docs/host/design.md 6). Under nd500x devices 0 and 2 print on the terminal
  * like device 1 (tutorial program ch04/T0411; emulator only). No BUGS.md entry.
  */
+void (*planc_outbt_note)(uint8_t byte) = NULL;
+
 void planc_outbt(uint32_t device, uint32_t byte)
 {
     uint8_t c = (uint8_t)(byte & 0xFFu);
+    if (device == 1u && planc_outbt_note != NULL)
+    {
+        planc_outbt_note(c); /* the byte as sent, before the 0 drop (planc_rt.h) */
+    }
     if (device != 1u)
     {
         /* Another device: the real #OUTBYT makes monitor call 2B OutByte with it (HM 5,

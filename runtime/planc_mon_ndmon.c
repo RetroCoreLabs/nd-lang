@@ -496,14 +496,68 @@ static size_t con_peek_waiting(void *context, uint8_t *out, size_t max)
     return n;
 }
 
+/* Set while ndmonlib's terminal writes through con_write: those bytes come from a monitor call
+ * that capture_out has already recorded, so note_outbt must not record them a second time. */
+static int in_con_write;
+
 static void con_write(void *context, int ch)
 {
     (void)context;
+    in_con_write = 1;
     planc_outbt(1u, (uint32_t)ch & 0xFFu);
+    in_con_write = 0;
 }
 
 /* The file named by PLANC_ECHO_FILE, open while the program runs; NULL when not asked for. */
 static FILE *echo_file;
+
+/* The file named by PLANC_MON_OUT_FILE, open while the program runs; NULL when not asked for.
+ * It gets the bytes the program PASSES to monitor calls 2B OutByte (the low 8 bits of the
+ * second parameter, as ndmonlib's handler takes them) and 504B OutputString (the bytes of the
+ * buffer), in order, read from the program's memory before ndmonlib runs the call. So it holds
+ * the bytes as the program sent them: ndmonlib's terminal later takes bit 7 off and drops a
+ * 0 byte, and ndmonlib's log (PLANC_MON_LOG) shows only the first 32 bytes of a 504B buffer
+ * (mon_504B_OutputString.c), so neither the terminal stream nor the log shows what was sent.
+ * Every device is taken, as tests/screen/golden-from-log.py takes every such call from the
+ * real VTM's log; the screen gate compares the two (BUGS.md P40).
+ * Also taken: what the PC's OUTPUT routines send to device 1. They call planc_outbt in
+ * planc_io.c, not a monitor call, while the real library makes monitor call 2B for each of
+ * those bytes; note_outbt records them at that point (planc_rt.h planc_outbt_note). */
+static FILE *out_file;
+
+static void capture_out(uint32_t number, uint32_t count, const uint32_t *addr)
+{
+    uint32_t n;
+    uint32_t i;
+
+    if (!out_file)
+    {
+        return;
+    }
+    if (number == 02u && count >= 2u)
+    {
+        (void)fputc((int)(cb_read_word(NULL, addr[1]) & 0xFFu), out_file);
+    }
+    else if (number == 0504u && count >= 3u)
+    {
+        n = cb_read_word(NULL, addr[1]);
+        for (i = 0u; i < n; i++)
+        {
+            (void)fputc(cb_read_byte(NULL, addr[2] + i), out_file);
+        }
+    }
+}
+
+/* planc_outbt_note: a byte an OUTPUT routine sends to device 1, recorded as the real library's
+ * monitor call 2B would carry it. Bytes that come through con_write are skipped: they belong to a
+ * monitor call capture_out has recorded, or to the echo. */
+static void note_outbt(uint8_t byte)
+{
+    if (out_file && !in_con_write)
+    {
+        (void)fputc(byte, out_file);
+    }
+}
 
 /* ndmonlib's ConsoleIO write_echo: the terminal driver's echo of a typed byte, the BEL it
  * sends for a byte it drops, and the echo of a line read whole (ndmonlib mon_file_table.h).
@@ -636,6 +690,9 @@ void planc_mon_start(void)
     ahead_n = 0u;
     s = getenv("PLANC_ECHO_FILE");
     echo_file = (s && s[0]) ? fopen(s, "wb") : NULL;
+    s = getenv("PLANC_MON_OUT_FILE");
+    out_file = (s && s[0]) ? fopen(s, "wb") : NULL;
+    planc_outbt_note = out_file ? note_outbt : NULL;
     mon_file_table_set_console(&console);
 
     /* 6b. monitor call 70B CallCommand: the commands ndmonlib carries out as SINTRAN III
@@ -692,6 +749,12 @@ void planc_mon_stop(void)
         (void)fclose(echo_file);
         echo_file = NULL;
     }
+    if (out_file)
+    {
+        (void)fclose(out_file);
+        out_file = NULL;
+    }
+    planc_outbt_note = NULL;
     planc_term_raw(0); /* the tty as it was                            */
     mon_shutdown();    /* the table of handlers is given back          */
     state = 2;
@@ -863,6 +926,7 @@ void planc_mon_bind_call(uint32_t number, uint32_t count, const uint32_t *addr)
      * release_file_segment stay NULL: the handlers test them, and the calls that need
      * them are refused above. */
 
+    capture_out(number, count, addr); /* PLANC_MON_OUT_FILE, the bytes as passed (BUGS.md P40) */
     (void)mon_dispatch(&ctx); /* ADAPTER: "check flags instead" of the result */
 
     /* ADAPTER: "Place error code in W1 if error occurred": if (ctx.error_flag &&

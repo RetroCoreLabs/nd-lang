@@ -22,16 +22,13 @@
 #
 # Needs the terminal table DDBTABLES-E:VTM, a Norsk Data file that is not in this repository:
 # the variable VTM_TABLE names it. Without it the gate is NOT RUN (exit 77), never passed.
-# Carriage returns are taken out of both sides before the comparison, as in tests/host/e2e_host.c:
-# the PC runtime ends an OUTPUT line with a line feed only (runtime/planc_io.c), the ND-500 with
-# carriage return and line feed. WHAT THIS HIDES: a carriage return the library itself sends too
-# many or too few. None of the routines measured sends one.
-# The golden file holds the bytes the program PASSED to the monitor calls (golden-from-log.py); the PC
-# program's terminal stream is what ndmonlib's host terminal makes of them: bit 7 off (the parity bit,
-# mon_terminal_put_byte, as SINTRAN III sends to a terminal not in 8-bit mode) and a 0 byte dropped
-# (stdio_write_char). So the golden goes through the same two steps before the comparison. WHAT THIS
-# HIDES: bit 7 of a byte and a 0 byte the library sends (SCRCHR type 103, byte 235B: FF FF 80 is
-# compared as 7F 7F).
+# The golden file holds the bytes the program PASSED to the output monitor calls (golden-from-log.py).
+# Every probe is compared like with like (BUGS.md P40): the PC run writes the bytes it passes to monitor
+# calls 2B and 504B, and the bytes its OUTPUT routines send to device 1 (the real library sends those
+# with monitor call 2B), to a file (PLANC_MON_OUT_FILE, runtime/planc_mon_ndmon.c), and that file must
+# equal the golden as it is - bit 7, 0 bytes and carriage returns included, nothing changed on either
+# side. The terminal stream is not compared: ndmonlib's host terminal takes bit 7 off and drops a 0
+# byte, so it cannot show what the library sent.
 # Exit 0 all equal, 1 a difference or a build failure (named), 77 NOT RUN.
 set -u
 planc=$1 cc=$2 rtinc=$3 lib=$4 names=$5 work=$6
@@ -71,15 +68,16 @@ for p in SCROUT SCRKEY SCRCHR; do
         # byte (ESC, CR, Control-A) is echoed; ECH5, the echo table in force for a key's first byte,
         # echoes printable characters only (BUGS.md P35).
         PLANC_SINTRAN_ROOT="$work/root" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=$t \
-            PLANC_ECHO_FILE="$work/$p.$t.echo" \
+            PLANC_ECHO_FILE="$work/$p.$t.echo" PLANC_MON_OUT_FILE="$work/$p.$t.mon" \
             "$work/$p" < "$in" > "$work/$p.$t.got" 2> "$work/$p.$t.err"
-        tr -d '' < "$work/$p.$t.got" > "$work/$p.$t.got.nocr"
-        tr '\200-\377' '\000-\177' < "$here/golden/$p.$t.out" | tr -d '\r\000' > "$work/$p.$t.want.nocr"
-        if cmp -s "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr"; then
+        # BUGS P40: like with like. $p.$t.mon holds the bytes the program PASSED to monitor calls
+        # 2B and 504B and its OUTPUT bytes to device 1, the golden the bytes the real VTM's program
+        # passed to the same calls: compared as they are.
+        if cmp -s "$work/$p.$t.mon" "$here/golden/$p.$t.out"; then
             echo "ok   $p type $t"
         else
-            echo "FAIL $p type $t: the bytes differ from golden/$p.$t.out"
-            cmp "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr" | head -1
+            echo "FAIL $p type $t: the bytes passed to the output monitor calls differ from golden/$p.$t.out"
+            cmp "$work/$p.$t.mon" "$here/golden/$p.$t.out" | head -1
             fail=1
         fi
         if [ -f "$here/golden/$p.$t.echo" ]; then
@@ -116,15 +114,13 @@ for c in p2:003:063 p2z:000:001; do
     printf "\\$cnt" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3816)) conv=notrunc 2>/dev/null
     printf "\\$sec" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3818)) conv=notrunc 2>/dev/null
     PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \
-        PLANC_ECHO_FILE="$work/SCRKEY.103$n.echo" \
+        PLANC_ECHO_FILE="$work/SCRKEY.103$n.echo" PLANC_MON_OUT_FILE="$work/SCRKEY.103$n.mon" \
         "$work/SCRKEY" < "$here/golden/SCRKEY.103$n.in" > "$work/SCRKEY.103$n.got" 2> "$work/SCRKEY.103$n.err"
-    tr -d '\r' < "$work/SCRKEY.103$n.got" > "$work/SCRKEY.103$n.got.nocr"
-    tr '\200-\377' '\000-\177' < "$here/golden/SCRKEY.103$n.out" | tr -d '\r\000' > "$work/SCRKEY.103$n.want.nocr"
-    if cmp -s "$work/SCRKEY.103$n.got.nocr" "$work/SCRKEY.103$n.want.nocr"; then
+    if cmp -s "$work/SCRKEY.103$n.mon" "$here/golden/SCRKEY.103$n.out"; then
         echo "ok   SCRKEY type 103 $n (part 2 edited)"
     else
         echo "FAIL SCRKEY type 103 $n (part 2 edited): the bytes differ from golden/SCRKEY.103$n.out"
-        cmp "$work/SCRKEY.103$n.got.nocr" "$work/SCRKEY.103$n.want.nocr" | head -1
+        cmp "$work/SCRKEY.103$n.mon" "$here/golden/SCRKEY.103$n.out" | head -1
         fail=1
     fi
 done
