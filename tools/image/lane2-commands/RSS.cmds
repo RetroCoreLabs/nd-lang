@@ -1,0 +1,59 @@
+# RSS: a word typed at @ that is the name of a reentrant subsystem (S3CP RECOVER 070134B: the reentrant table, then
+# one file open). Run: ND_WORK_USER=SYSTEM, LANE2_FILES the product :PROG files of PRODS.cmds put on (SYSTEM) from
+# the sintranx test root, plus NOTIS-DS-NO-D03 (so the file name NOTIS-DS is ambiguous, as in the root) and a copy of
+# OEB-FIRE1-A00 as (SYSTEM)BATCH-PG:PROG (a name that is both a subsystem and a file).
+# WPNOM is made first after the boot: its pages after Bank 1 come from the loader's buffer before any load.
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT NOTIS-WP-NO-M (SYSTEM)WP-MAIN-NO-M08 WPNOM
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT FILE-RESTORE-A (SYSTEM)OEB-FIRE1-A00 FIRMAI
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)OEB-FIRE2-EN-A00 FIRSUB
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT BATCH-PG (SYSTEM)PG-BATCH-1-K66 PGBATC1
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-BATCH-2-K66 PGBATC2
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-BATCH-3-K66 PGBATC3
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-EDITOR-K66 PGEDITO
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-UTILITY-K66 PGUTILI
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-JULIE-K66 PGJULIE
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-PAGINATE-K66 PGPAGIN
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG2-D04 DS2D
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT NOTIS-DS (SYSTEM)NOTIS-DS-NO-D04 DSD
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-PRM-M08 WPPRMM
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-HYPH-M08 WPHYPHM
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-UTIL-M08 WPUTILM
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-CMD-M08 WPCMDM
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)WP-EDITOR-M08 WPEDITM
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+# Two subsystems start with NOTIS: ambiguous between subsystems
+(\*|:|[?]|@) *$	30	NOTIS
+# No subsystem, no file
+(\*|:|[?]|@) *$	30	XYZZY-QQ
+# The full name; the file name NOTIS-DS alone is ambiguous (NOTIS-DS-NO-D03, -D04)
+(\*|:|[?]|@) *$	60	NOTIS-DS
+ESC	20
+ESC	20
+# An abbreviation of NOTIS-DS
+(\*|:|[?]|@) *$	60	NOTIS-D
+ESC	20
+ESC	20
+# A subsystem and a file (SYSTEM)BATCH-PG:PROG (a copy of OEB-FIRE1-A00, which asks for the terminal type)
+(type\?|\*|:|[?]|@) *$	60	BATCH-PG
+ESC	20
+ESC	20
+# The same name from a left bracket: the file path only
+(type\?|\*|:|[?]|@) *$	60	(SYSTEM)BATCH-PG
+ESC	20
+ESC	20
+(type\?|\*|:|[?]|@) *$	60	FILE-RESTORE-A
+ESC	20
+ESC	20
+# Abbreviations, part by part
+(type\?|\*|:|[?]|@) *$	60	FILE-R
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	60	NOTIS-WP-NO-M
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	60	N-W
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
