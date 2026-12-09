@@ -403,7 +403,7 @@ $ENDIF
     % key word is part 1 + place), or -1 when nothing matches. Part 5: a 6-word head, then entries;
     % an entry is 80h + its length in bytes, then elements: 00 c the byte c, 01 lo hi one character
     % lo..hi, 02 lo hi a decimal number lo..hi. Each value an entry accepts takes the next place,
-    % the first place being 6. Template entries (bit 6 set) are not keys and are passed over.
+    % the first place being 6 (record word 6 + n, VTINTER). Template entries (bit 6 set) are not keys and are passed over.
     % Element 04 x: a condition. The entry is used only when the cell VTAIFSN equals x; an entry that
     % fails still counts its places (real ND-100 VTM, VTMR:BRF unit 42 VTBREAD, words 1356B-1400B and
     % 1645B-1651B). VTINIT sets VTAIFSN to 1 (unit 68, word 2356B) and only the routine VTAIFC changes
@@ -506,7 +506,9 @@ $ENDIF
     % starts a sequence matched by escPlace, any other byte comes back as itself. Key words: 80 1F
     % gives no code and the next key is read (FUNK on type 103, ESC O Q and Control-_ on type 6,
     % measured) - and the first byte read after it keeps its parity bit: 'a' then came back as 341B,
-    % CR as 215B, while ESC O R still decoded (type 6, probe VTPRK, 2026-12-07; why is NOT known);
+    % CR as 215B, while ESC O R still decoded (type 6, probe VTPRK, 2026-12-07). That byte is read
+    % with break 0 and echo -1 (keyByte, the real MON log); that this read is what keeps the parity
+    % bit is NOT VALIDATED;
     % 80 xx gives xx; 00 xx gives 159 and, on the next call, (xx + 1) / 2. Status 9: a
     % sequence or a key word of another form (not measured).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT(dev, mode, code, arg4)
@@ -673,6 +675,9 @@ $ENDIF
         rdWord(14) =: st
         MONITOR_CALL('SetTerminalType', 1, st)
         % Output strings: base = part 5 + byte 44B (0x24) + 5 (words); part 4 word 8 is VTINIT's offset.
+        % The 5 is the 6 of the real VTINTER (every table function n is read at record word 6 + n,
+        % VTMR:BRF unit 76 words 15B-17B, 107B-117B), less 1 because the entry's second byte counts
+        % from 1 (docs/screen-library-analysis.md, "The record read through VTINTER's word 6").
         rdWord(5) + rdByte(44B) + 5 =: vtBase
         % The start-up string (part 4 word 8), one write; then the cursor home, a second write
         % (the real VTINIT's two writes, measured on types 6 and 103).
