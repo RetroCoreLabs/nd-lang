@@ -1,0 +1,195 @@
+% MONNP - ND-100 probe for 241B NewUser with a project password. It prints CR LF * and reads one
+% character from terminal 1 with 1B; each character does one call and prints N (P+1) or S (skip)
+% and A. 241B: X the name, A the password word, T the project password:
+%   A SYSTEM with 0, T the same text as X ('SYSTEM' and an apostrophe; as 17 installation
+%     programs call it)
+%   B SYSTEM with 0, T XYZ'        C RONNY with 0, T XYZ'        D RONNY with 1, T XYZ'
+%   E NOSUCH with 0, T XYZ'        F RT with 0, T XYZ'           G RONNY with 0, T 40 letters'
+%   H RONNY with 0, T an empty text (an apostrophe only)
+%   O       242B OldUser
+%   U       214B GetUserName, T 0, A 0, X the buffer: N or S, A, the 40B words of the buffer
+%   N       0B
+% The subroutines are those of MONUS.MAC.
+START,  JPL I   (NL
+        SAA     52
+        JPL I   (OUT
+        SAT     1
+        MON     1
+        JMP     START
+        AND     (177
+        STA     CH
+        SUB     (116
+        JAZ     QEND
+        LDA     CH
+        SUB     (117
+        JAZ     QOLD
+        LDA     CH
+        SUB     (125
+        JAZ     QNAM
+        LDA     CH
+        SUB     (101
+        JAN     START
+        SUB     (10
+        JAN     Q241
+        JMP     START
+QEND,   MON     0
+QOLD,   MON     242
+        JMP     NOSK
+        JMP     SKIP
+QNAM,   JPL I   (FILB
+        SAT     0
+        SAA     0
+        LDX     (BUF
+        MON     214
+        JMP     NOBU
+        JMP     SKBU
+Q241,   LDA     CH
+        SUB     (101
+        ADD     (PT
+        COPY    SA DX
+        LDA     ,X
+        STA     PW
+        LDA     CH
+        SUB     (101
+        ADD     (JT
+        COPY    SA DX
+        LDA     ,X
+        STA     PJ
+        LDA     CH
+        SUB     (101
+        ADD     (NT
+        COPY    SA DX
+        LDX     ,X
+        LDT     PJ
+        LDA     PW
+        MON     241
+        JMP     NOSK
+        JMP     SKIP
+CH,     0
+PW,     0
+PJ,     0
+)FILL
+SKIP,   STA     RA
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        SAA     116
+SHOW,   JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JMP I   (START
+SKBU,   STA     RA
+        SAA     123
+        JMP     SHOB
+NOBU,   STA     RA
+        SAA     116
+SHOB,   JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDA     (BUF
+        STA     BP
+        SAA     -40
+        STA     BC
+SBL,    JPL I   (SPC
+        LDX     BP
+        LDA     ,X
+        JPL I   (POCT
+        MIN     BP
+        MIN     BC
+        JMP     SBL
+        JMP I   (START
+RA,     0
+BP,     0
+BC,     0
+FILB,   COPY    SL DA
+        STA     FRET
+        LDA     (BUF
+        STA     BP
+        SAA     -40
+        STA     BC
+FIL1,   LDA     (52525
+        LDX     BP
+        STA     ,X
+        MIN     BP
+        MIN     BC
+        JMP     FIL1
+        JMP I   FRET
+FRET,   0
+)FILL
+NT,     N1
+        N1
+        N0
+        N0
+        N4
+        NB
+        N0
+        N0
+JT,     N1
+        JX
+        JX
+        JX
+        JX
+        JX
+        JL
+        EMPT
+PT,     0
+        0
+        0
+        1
+        0
+        0
+        0
+        0
+N0,     'RONNY'''
+N1,     'SYSTEM'''
+N4,     'NOSUCH'''
+NB,     'RT'''
+JX,     'XYZ'''
+JL,     'ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ'''
+EMPT,   ''''
+BUF,    0
+*+40/
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

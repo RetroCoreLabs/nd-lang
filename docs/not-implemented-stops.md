@@ -1,7 +1,6 @@
 # Not-implemented stops: what sintranx, ndmonlib, nd100x and nd500x refuse by name
 
-**Next:** 241B NewUser with a project password (17 programs, and it is the stop before most of the 21 function 7
-stops that are left): measure on lane 2, then build it.
+**Next:** 70B CallCommand SET-FILE-ACCESS from an ND-100 program (16 programs, row 2): measure on lane 2, then build it.
 
 A living list of outstanding work only. Each row is one thing that is not built or not measured, the programs or
 commands it stops, and the line that stops them. When a row is built, delete it. Owner's instruction
@@ -38,7 +37,7 @@ block, so no ND-100 program can make it yet (`src/core/mon_calling.c:24` in ndmo
 | # | Not built or not measured | Programs | Which | Stops at |
 |---|---|---|---|---|
 | 1 | 321B function 7 after a program that ended by a stop by name or a loader refusal (BUGS M42). No SINTRAN III counterpart to measure: these go away as the rows below are built. All 21 follow such a stop (checked from the sweep order). | 21 | INST-WP-100-M02, -M03, -M04, UE-MEMAIN-NO-B01, UE-MEMAIN-C02, -C03, UE-RUN-NO-B02, UE-RUN-C03, IN-NLL-XX-H02, INSTALL-UNIQ, UE-MENU-B00, UE-MENU-C00, XCOM-L02, XTRA-IN-S1-C06, XTRA-IN-S5-C06, DS-XCOM-A06, PLANC-100-A-I01, INST-BASY-H00, INST-BASY-I04, UNIQ-IN-S1-C06, UNIQ-IN-S5-C06 | ndmonlib `src/handlers/mon_321B_UEAdministrator.c:241` |
-| 2 | 241B NewUser with a project password | 17 | ADA-INST-DD-A00, INST-BASY-I05, WP-INST-100-N08, COS-BAS-IN-E04, COS-LIB-IN-B02, INSTALL-ADA-A00, 210636C00-IN-EN, IN-CONV-XX-A03, NEW, XMSG-IN-L03, 210733C00-IN, DOC-IN-S5-C05, INSTALL-FH-C01, UE-INST-C07, IN-LINK-XX-B01, TEXT-SYS-IN, UE-INSTALL-C | ndmonlib `src/handlers/mon_241B_NewUser.c:36` |
+| 2 | 70B CallCommand from an ND-100 program: SET-FILE-ACCESS, which ndmonlib does not carry out (found after 241B NewUser with a project password was built, ndmonlib 1f579b3; rerun 2026-12-09 on a copy of the test root, sintranx f343677, nd100x f57841b, ndmonlib f6f1693) | 16 | ADA-INST-DD-A00, INST-BASY-I05, WP-INST-100-N08, COS-BAS-IN-E04, COS-LIB-IN-B02, INSTALL-ADA-A00, 210636C00-IN-EN, IN-CONV-XX-A03, XMSG-IN-L03, 210733C00-IN, DOC-IN-S5-C05, INSTALL-FH-C01, UE-INST-C07, IN-LINK-XX-B01, TEXT-SYS-IN, UE-INSTALL-C | ndmonlib `src/support/mon_command.c:637` |
 | 3 | 200B XROUT: a letter it could not answer is still held | 14 | NOTIS-DS-NO-D04, OES-MAIN-A00, START-OSEBERG, UE-FUNC-C02, OEV-VERIF-A00, TO-B06, UE-PMAN-MAIN-C03, X25P-DEMO-L-C00, DS-BACKUP-NO-D03, DS-SERVICE-D03, OEA-AREAS-A00, UE-RUN-C02, WP-N-TO-M-N05, WP-OUT-TO-S-N05 | ndmonlib `src/support/mon_xrout.c:993` |
 | 4 | 220B DirectOpen for user SYSTEM or RT on another user's file | 10 | ID-MS-500-B03, UE-PSERVER-B00, -C02, -C03, DS-DS-500-D03, DS-BS-500-D03, ID-TSSERVER-B03, ID-USSERVER-B03, OEC-SERVER-A00, INSTALL-TABLES | ndmonlib `src/handlers/mon_220B_DirectOpen.c:67` |
 | 5 | MON 60B: no ND-100 calling form | 8 | ND-500-MON-J, ND-500-MON-J04, ND-500-MONITOR, NFS-PLACE-PM-A00, NFS-PLACE-FS-A00, NFS-PLACE-PC-A00, OEP-PERFO-A00, SYSTEM-CONFIG | ndmonlib `src/core/mon_calling.c:24` |
