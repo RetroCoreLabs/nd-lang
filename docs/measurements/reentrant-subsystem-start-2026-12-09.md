@@ -181,6 +181,103 @@ sintranx 07c7c05 built with `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=...` on a 
 None reaches the lane-2 screen yet. Before the change all three stopped with
 `323B SegmentOverlay <n> from a program started as reentrant subsystem segment <n>: not measured (BUGS.md M99)`.
 
+## 7. Five-page probes: a page outside the areas, back to 0, another segment, other areas (MONSV, MONSW, MONSX)
+
+Why: after ndmonlib 56a842c sintranx stopped NOTIS-DS at its later 323B (back from a reentrant segment with no swap copy
+written, BUGS M45) and FILE-RESTORE-A and BATCH-PG at the first 323B (a segment page outside the areas not written by
+the program, BUGS M99). The full parameter lists, read in sintranx's MON log (`--mon-log`, sintranx 71ac9ad with
+ndmonlib main 91c9ccc, a copy of the test root, as SYSTEM; all from P 000303B):
+
+| Program | 323B (segment, area 1 first, pages, area 2 first, pages, clear flag) | Segment pages |
+|---|---|---|
+| NOTIS-DS, first | (171B DSD, 0, 100B, 101B, 55B, 1) | 110 (156B) |
+| NOTIS-DS, after 322B DS1D | (167B DS1D, 0, 70B, 100B, 0, 0) | 56 (70B) |
+| FILE-RESTORE-A | (176B FIRMAI, 0, 51B, 126B, 46B, 1) | 124 (174B): pages 51B-125B outside the areas |
+| BATCH-PG | (200B PGBATC1, 0, 11B, 111B, 26B, 1) | 95 (137B): pages 11B-110B outside the areas |
+
+Where: lane 2, run by Claude for the owner, on a private pack copy (no telnet port). `lane2-commands.sh` with
+`SEGD.cmds` made DS1D (132B) and DSD (133B) as SYSTEM; `lane2-nd100.sh` built `nd100-probes/MONSV.MAC`, `MONSW.MAC`,
+`MONSX.MAC` on that pack with the real MAC and BRF-LINKER (0 diagnostics each); `lane2-commands.sh` with `SSV.cmds`
+(ND_WORK_USER=SYSTEM) made them subsystems with DUMP-PROGRAM-REENTRANT (MONSVSUB 134B, MONSWSUB 135B, MONSXSUB 136B,
+LIST-REENTRANT `0B 0B`) and ran each as subsystem and as the file. Each probe has five pages: its code in page 0, which
+no area covers (no return address is kept in a page a call replaces), and the words 51001B-51004B at the start of
+pages 1-4. Before any 323B it writes Q (page 0) := 111 and page 3 := 333 (its own copy, WREENT). Columns: case, N (P+1)
+of the last 323B, Q, the words at 2000B, 4000B, 6000B, 10000B (pages 1-4), the call's segment word.
+
+MONSV, its own segment SVG:
+
+| Case | Subsystem MONSVSUB | File PMONSV |
+|---|---|---|
+| 0: before | `0- 000111 051001 051002 000333 051004 000000`, 322B ` S 000134` | the same |
+| 2: 323B (SVG, 1, 1, 4, 1, 1) | `2N 000111 051001 044602 000333 051004 000134` | `2N 000111 051001 051002 000333 051004 000134` |
+| 3: page 2 := 222 | `3N 000111 051001 000222 000333 051004 000134` | the same |
+| 4: 323B (SVG, 2, 1, 4, 1, 1) | `4N 000111 011546 051002 000333 051004 000134` | the same |
+| 5: 323B (SVG, 1, 1, 4, 1, 1) | `5N 000111 051001 044602 000333 051004 000134` | the same |
+
+MONSW, its own segment SWG, then back to 0:
+
+| Case | Subsystem MONSWSUB | File PMONSW |
+|---|---|---|
+| 2: 323B (SWG, 1, 1, 4, 1, 1) | `2N 000111 051001 044602 000333 051004 000135` | `2N 000111 051001 051002 000333 051004 000135` |
+| 3: page 1 := 111 | `3N 000111 000111 044602 000333 051004 000135` | `3N 000111 000111 051002 000333 051004 000135` |
+| 4: 323B (0, 1, 1, 4, 1, 1) | `4N 000111 000111 044602 000333 050055 000135` | `4N 000111 000111 051002 000333 050055 000135` |
+| 5: page 4 := 555 | `5N 000111 000111 044602 000333 000555 000135` | `5N 000111 000111 051002 000333 000555 000135` |
+| 6: 323B (SWG, 1, 1, 4, 1, 1) | `6N 000111 051001 044602 000333 051004 000135` | `6N 000111 051001 051002 000333 051004 000135` |
+
+MONSX, its own segment SXG, then DS1D (322B ` S 000136 S 000132`), then back to 0:
+
+| Case | Subsystem MONSXSUB | File PMONSX |
+|---|---|---|
+| 2: 323B (SXG, 1, 1, 4, 1, 1) | `2N 000111 051001 044602 000333 051004 000136` | `2N 000111 051001 051002 000333 051004 000136` |
+| 3: page 1 := 111 | `3N 000111 000111 044602 000333 051004 000136` | `3N 000111 000111 051002 000333 051004 000136` |
+| 4: 323B (DS1D, 2, 2, 100B, 0, 0) | `4N 000111 000111 142600 124002 050055 000136` | the same |
+| 5: 323B (0, 2, 2, 100B, 0, 0) | `5N 000111 000111 044602 172761 050055 000136` | the same |
+
+Read:
+
+- (a) A segment page outside the first call's areas that the subsystem has not written (page 2, MONSV case 2) does not
+  keep the segment's word: it read 044602B, a word no one in the run wrote. The page stayed usable: 222 written there
+  read back (case 3). As a file the same page kept the file's word 051002B (it was never in an area).
+- (b) Back to 0 with no swap copy written (MONSW case 4, MONSX case 5): area pages the program had its own copy of kept
+  it (page 1: 111); the others read words no one wrote (page 4: 050055B; pages 2 and 3: 044602B, 172761B). Subsystem and
+  file the same. The segment again after it (MONSW case 6) gave the segment's words over pages 1 and 4; the copies
+  written there (111, 555) were gone.
+- (c) Another segment after its own (MONSX case 4, as NOTIS-DS does): the new area pages read DS1D's words (the 333 of
+  page 3 gone); the old area page outside the new areas read a word no one wrote (page 4: 050055B), the page with the
+  program's own copy kept it (page 1: 111).
+- (d) The same segment over other areas (MONSV cases 4, 5): the page leaving the areas read a word no one wrote (page 1:
+  011546B; page 2 in case 5: 044602B), the page coming in read the segment's word (page 2: 051002B, the 222 gone), the
+  page in both areas the segment's (page 4).
+- The words no one wrote were the same for a page in every program and both ways of running (page 1 011546B, page 2
+  044602B, page 3 172761B, page 4 050055B). Where they come from was not measured; a page's swap copy that was never
+  written is a guess, not checked.
+
+Built in ndmonlib 377dab6 (BUGS M45, M99): such a page's entry is "not in memory" (WPM, RPM and FPM 0, ND-110
+Functional Description chapter 3 page 89), so the program stops on a page fault only if it touches the page; a segment
+page outside a subsystem's first areas that it has not written, an area page past the segment's pages, back to 0 and a
+segment over another one with no swap copy written, and the same segment over other areas (done as a segment over
+another one). Still stopped by name: a subsystem's first 323B with another segment than its own; the same segment over
+other areas with a page in both that the program has its own copy of (not measured). Tests: `test_command_line`
+subsystem_swap_unwritten and three changed checks (12 failed before, 0 after).
+
+### In sintranx after ndmonlib 377dab6
+
+sintranx 71ac9ad built with `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=...`, a fresh copy of the test root each time,
+MCP port 5893, typed as SYSTEM:
+
+| Typed | Before (ndmonlib 91c9ccc) | After (ndmonlib 377dab6) | Lane 2 (section 2, 6) |
+|---|---|---|---|
+| `NOTIS-DS` | stop: 323B back from a reentrant segment with no swap copy written (M45), P=000303 | `Error occured when trying to communicate with UE server: 16962` | the same line |
+| `FILE-RESTORE-A` | stop: 323B 176 page 51 outside the areas not written (M99) | `QPL10\PL20\PL30\PL40\`, then ` - STACK OVERFLOW AT 071354B` | `Terminal type 000 is unknown.`, the list of terminal types |
+| `BATCH-PG` | stop: 323B 200 page 11 outside the areas not written (M99) | ` - STACK OVERFLOW AT 002511B` | `PG:NTXWP-PARAM:NTXP - PG:`, ` - STACK OVERFLOW AT 065362B` |
+| `WP-PRINT-N09` | not run since row 13's older stop went | stop: `200B XMSGFunction: XROUT: XSCRS client without parameter 2 and parameter 3 = 1: not measured`, P=122060 | not run |
+| `BG-UI0-EN-C04` | not run | the menu line `BG: Create Work-area Archive Services` drawn again and again (64 KB in 4 s), no key typed | not run |
+| `NOTIS-ID-B06N` | not run | the NOTIS-ID information page, then `UE-ERMSG-SW-C:ERR filen saknas f\|r angivet spr}k!!!` and @ | not run |
+| `DRAW0-B04` | not run | `QPL10\PL20\PL30\PL40\`, `NO SUCH FILE NAME` | not run |
+
+FILE-RESTORE-A and BATCH-PG now go past every 323B and part from lane 2 later; why was not looked into here. The four
+file programs were not run on lane 2 in this round, so their lines are not compared.
+
 ## Used by
 
 ndmonlib `mon_command.c` (reentrant_lookup, mon_command_program), `mon_segments.c` (the buffer at a start), tests
@@ -190,3 +287,6 @@ ndmonlib `mon_command.c` (MON_COMMAND_START_REENTRANT for every user, mon_comman
 Section 6: ndmonlib `mon_323B_SegmentOverlay.c` (subsystem_first, overlay keep_own), test `test_command_line`
 (subsystem_overlay), BUGS M99; probes `nd100-probes/MONSS.MAC`, `MONST.MAC`, `MONSU.MAC`, command files `SSS.cmds`,
 `SST.cmds`, `SSU.cmds`, `RSSR.cmds`.
+Section 7: ndmonlib `mon_323B_SegmentOverlay.c` (swap_never_written, undo, the same segment over other areas), test
+`test_command_line` (subsystem_swap_unwritten), BUGS M45 and M99; probes `nd100-probes/MONSV.MAC`, `MONSW.MAC`,
+`MONSX.MAC`, command file `SSV.cmds`.

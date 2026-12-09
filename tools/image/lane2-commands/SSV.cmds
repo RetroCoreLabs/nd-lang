@@ -1,0 +1,26 @@
+# SSV: MON 323B from programs started as reentrant subsystems, five-page probes MONSV (a page outside the areas not
+# written; the same segment over other areas), MONSW (back to 0 with no swap copy written) and MONSX (another segment,
+# DS1D). Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after the three probes on the SEGD pack.
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 7
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSVSUB (SYSTEM)PMONSV SVG
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSWSUB (SYSTEM)PMONSW SWG
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSXSUB (SYSTEM)PMONSX SXG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSVSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSV
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	MONSWSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSW
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	MONSXSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSX
+ESC	10	
+ESC	10	

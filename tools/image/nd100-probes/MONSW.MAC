@@ -1,0 +1,227 @@
+% MONSW - ND-100 probe: MON 323B back to segment 0 from a program started as a reentrant subsystem, with no
+% swap copy written before (ndmonlib BUGS M45, M99). Five pages: code in page 0 (never in an area, so no
+% return address kept in a page the call replaces), words 51001B-51004B at the start of pages 1-4. Made a
+% subsystem with DUMP-PROGRAM-REENTRANT MONSWSUB (SYSTEM)PMONSW SWG; run as MONSWSUB and as the file PMONSW.
+% Columns: case, N/S of the last 323B, Q (page 0, written), P1 P2 P3 P4 (2000B 4000B 6000B 10000B), A0.
+% 0: Q := 111, P3 := 333                             -> 0 - ..., then 322B SWG " N/S A"
+% 2: 323B (SWG, 1, 1, 4, 1, 1)                       -> 2 N/S ...
+% 3: P1 := 111 (own copy of an area page)            -> 3 N/S ...
+% 4: 323B (0, 1, 1, 4, 1, 1): back to 0              -> 4 N/S ...
+% 5: P4 := 555                                       -> 5 N/S ...
+% 6: 323B (SWG, 1, 1, 4, 1, 1) again                 -> 6 N/S ...
+START,  SAA     111
+        STA     Q
+        LDA     K333
+        STA I   K3
+        SAA     55
+        STA     NS
+        LDA     KC0
+        JPL I   KSHW
+        LDA     KN1
+        JPL I   KGET
+        STA     A0
+        STA     C0
+        JPL I   KNL
+        LDA     KLA
+        MON     323
+        JMP     N2
+        SAA     123
+        JMP     G2
+N2,     SAA     116
+G2,     STA     NS
+        LDA     KC2
+        JPL I   KSHW
+        LDA     K111
+        STA I   K1
+        LDA     KC3
+        JPL I   KSHW
+        LDA     KLB
+        MON     323
+        JMP     N4
+        SAA     123
+        JMP     G4
+N4,     SAA     116
+G4,     STA     NS
+        LDA     KC4
+        JPL I   KSHW
+        LDA     K555
+        STA I   K4
+        LDA     KC5
+        JPL I   KSHW
+        LDA     KLC
+        MON     323
+        JMP     N6
+        SAA     123
+        JMP     G6
+N6,     SAA     116
+G6,     STA     NS
+        LDA     KC6
+        JPL I   KSHW
+        MON     0
+AL,     A0
+        A1
+        A2
+        A3
+        A4
+        A5
+A0,     0
+A1,     1
+A2,     1
+A3,     4
+A4,     1
+A5,     1
+KLA,    AL
+BL,     B0
+        B1
+        B2
+        B3
+        B4
+        B5
+B0,     0
+B1,     1
+B2,     1
+B3,     4
+B4,     1
+B5,     1
+KLB,    BL
+CL,     C0
+        C1
+        C2
+        C3
+        C4
+        C5
+C0,     0
+C1,     1
+C2,     1
+C3,     4
+C4,     1
+C5,     1
+KLC,    CL
+Q,      0
+KN1,    PN1
+PN1,    NM1
+NM1,    'SWG'''
+KC,     START
+K1,     P1
+K2,     P2
+K3,     P3
+K4,     P4
+K111,   111
+K222,   222
+K333,   333
+K555,   555
+KC0,    60
+KC2,    62
+KC3,    63
+KC4,    64
+KC5,    65
+KC6,    66
+KSHW,   SHOW
+KGET,   GET
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+VA,     0
+SRT,    0
+GRT,    0
+% A = the name list; MON 322; prints " N/S A"; A = the segment number on return
+GET,    STA     VA
+        COPY    SL DA
+        STA     GRT
+        JPL I   KSPC
+        LDA     VA
+        MON     322
+        JMP     GN
+        STA     VA
+        SAA     123
+        JMP     GS
+GN,     STA     VA
+        SAA     116
+GS,     JPL I   KOUT
+        JPL I   KSPC
+        LDA     VA
+        JPL I   KPOCT
+        LDA     VA
+        JMP I   GRT
+% A = the case character: case, N/S, Q, P1, P2, P3, P4, A0
+SHOW,   STA     VA
+        COPY    SL DA
+        STA     SRT
+        LDA     VA
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     Q
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K2
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K3
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K4
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     A0
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   SRT
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SPRT
+        SAA     40
+        JPL     OUT
+        JMP I   SPRT
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SPRT,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+START+2000/
+P1,     51001
+START+4000/
+P2,     51002
+START+6000/
+P3,     51003
+START+10000/
+P4,     51004
+)FILL
