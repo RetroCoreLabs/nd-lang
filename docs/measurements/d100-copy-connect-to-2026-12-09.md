@@ -137,3 +137,66 @@ answered, the same message at 99.381 not answered, 5 resends, then `7e 01 3f 00 
 
 Neither fault was fixed (another agent works in ndmonlib and sintranx). What SINTRAN does on a message for a
 port that is not open is not measured; sintranx says so in its own message.
+
+## Results
+
+Work done afterwards by an agent for the sintranx session, in ndmonlib (`c937530`, `15c0c68`, `a56bc08`,
+`cf1259a`, `2d5bd01`) and NDInsight (`791c7d95`). The rerun against the D100 copy was NOT made (see the end).
+
+### Fault 1: MON 336B function 12B
+
+What COS-CONN-TO-E02 passes, read from its :PROG file (Bank 1 words 130542B-130623B, the file's bytes in
+ND order): it asks MON 312 whether 336 is there, then fills function 12B, length 2, array word 1 = 0, array
+word 2 = the routine's argument, sets D = 1, and calls MON 336 with A = the list's address.
+
+Measured on lane 2 (SINTRAN III VSX/500 L on nd100x, base pack ND5000.IMG, real FMAC-1408D and
+BRF-LINKER-C01; run by the same agent with `tools/image/lane2-nd100.sh`, probe `tools/image/nd100-probes/MONIF.MAC`,
+in the MONIB frame: case, N = P+1, A D T X after the call, the four array words after the call), on the
+console, a line with 7-bit characters:
+
+```
+A N 000356 000001 000000 000000  000000 000000 000005 000044   12B len 2 [0, 0]
+B N 000356 000001 000000 000000  000000 000001 000005 000044   12B len 2 [0, 1]
+C N 000356 000001 000000 000000  000001 000000 000005 000044   12B len 2 [1, 0]
+D N 000356 000001 000000 000000  000001 000001 000005 000044   12B len 2 [1, 1]
+E N 000356 000001 000000 000000  000000 000000 000005 000044   12B len 2 [0, 0] again
+F N 000354 000001 000000 000000  000000 000000 000005 000044   12B len 1
+G N 000354 000001 000000 000000  000000 000000 000005 000044   12B len 0
+H N 000356 000001 000000 000000  000000 000002 000005 000044   12B len 2 [0, 2]
+I N 000356 000001 000000 000000  000007 000000 000005 000044   12B len 2 [7, 0]
+```
+
+Every length-2 case: P+1 with 356B NOT 8 BITS CHARACTER LENGTH, array and D T X kept; length 0 or 1: 354B.
+ndmonlib `c937530` answers so (`mon_work_336B_Terminal`; a line with 8-bit characters stops by name);
+`test_calling` 4 checks failed before. YAML 336B updated in both copies.
+
+### Fault 2: a message for a port that is not open
+
+The 6-byte message is D100's TADADM poll of a TAD: body `00 00 00 02 fd 00` (the FD poll), role 54h (type
+XMTHI on receipt), from port word 0353 on system 100, to the dead CONNECT-TO's TAD port on sintranx, about
+every 60 s. Run 2 shows sintranx sending the same body to D100 (215.509).
+
+What a real SINTRAN does with data for a closed port: no lane-2 measurement exists. Captures between real
+systems (NDInsight `SINTRAN/XMSG/DOC/captures/TRIO-SEQUENCE-2026-08-11/FINDINGS.md`, decoded lists `seq.txt`
+and `allpairs.txt`; read in the decoded lists, the pcap bytes not decoded again) show a subtype-07 error frame,
+Flags1 the refused frame's own, Flags2 FFEDh (XEIMA), and no acknowledgement. libxmsg's node does the same
+(`reject_closed_ports`), and so did RetroServer (`retroserver-sintranx-2026-12-08.md` row 13).
+
+NOT FIXED. ndmonlib runs the libxmsg node with `reject_closed_ports` off, because only the kernel knows
+which ports are open; the node has acknowledged the frame before the kernel sees it, and libxmsg has no call
+for the host to send an error frame. Sending the real answer needs a libxmsg change (a host "is this port
+open" callback, or a call that sends the error frame). Asked of the libxmsg owner in ndmonlib BUGS.md M79
+item 6. Until then sintranx still stops the link, now with a text that names what SINTRAN sends.
+
+### The "R@" prompt
+
+Correct. On lane 2, real SINTRAN B sent `0d 0a 13 02 00 0a 01 02 52 40 02 00` for the prompt of a CONNECT-TO
+session (`connect-to-remote-lane2-2026-12-08.md`, 864.776), and real D100 sent `"R@" 02 00` to libxmsg's
+TAD (`tad-del-keys-2026-12-07.md`). sintranx's bytes are the same.
+
+### Not done
+
+- The rerun of `COS-CONN-TO-E02 D100` against the D100 copy: building sintranx with the new ndmonlib needs
+  either the pin moved in `~/repos/sintranx` (another agent works there) or a copy of the repository in a
+  scratch folder (against the owner's rule never to build in a copy). Neither was done.
+- 336B function 12B on a line with 8-bit characters (stops by name).
