@@ -1,0 +1,32 @@
+# chatui-keys.txt - the keys tools/snx/chat-typing.py types into ndchat's CHATUI (BUGS.md P42).
+# One key a line: text in double quotes (C escapes), or a sintranx terminal_send key name.
+# The function keys are given as the VT100 (terminal type 6) bytes, so both sides get the same bytes.
+# CHATUI (main loop of CHATUI.PLNC) acts on: PAGE UP (201), PAGE DOWN (197), ESC (27, leaves),
+# RETURN (says the line, or leaves on /exit or /quit), BACKSPACE and DEL, printable 32-126.
+# It has no /help and no other command, so the list ends with /exit RETURN; ESC is not typed
+# (it would end the program, and ESC followed by a byte is the P42 case, typed by chat-keys.txt).
+"h"
+"e"
+"l"
+"l"
+"o"
+" "
+"x"
+"\b"
+"\x7f"
+"\r"
+"\x1b[A"
+"\x1b[B"
+"\x1b[D"
+"\x1b[C"
+"\x1b[5~"
+"\x1b[6~"
+"\x17"
+"a"
+"\r"
+"/"
+"e"
+"x"
+"i"
+"t"
+"\r"
