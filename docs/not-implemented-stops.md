@@ -1,0 +1,86 @@
+# Not-implemented stops: what sintranx, ndmonlib, nd100x and nd500x refuse by name
+
+**Next:** 241B NewUser with a project password (17 programs, and it is the stop before most of the 21 function 7
+stops that are left): measure on lane 2, then build it.
+
+A living list of outstanding work only. Each row is one thing that is not built or not measured, the programs or
+commands it stops, and the line that stops them. When a row is built, delete it. Owner's instruction
+(2026-12-09): every such stop is a to-do; it is implemented from a measurement, never answered with an invented
+value.
+
+Navigation: [Programs](#programs) | [Loader refusals](#loader-refusals) | [Commands](#commands) |
+[How it was measured](#how-it-was-measured)
+
+## How it was measured
+
+Measured 2026-12-09 by an AI session in WSL; no real ND hardware. `src/tests/test_console_sweep.py` from the
+sintranx repository, `programs` part, 6 jobs, on a copy of the owner's test root (788 programs in `SYSTEM`).
+sintranx master with `SX_NDMONLIB_DIR` set to an export of ndmonlib main (c9604c1, then fef2442) and
+`SX_ND100X_DIR` set to an export of nd100x main a932406. Each program is typed at `@`, left with ESCAPE, EXIT,
+ctrl-C or QUIT when it waits, and the next program runs on the same terminal.
+
+The `commands` part of the same script gave no usable rows (after the first command every row has an empty
+screen, then it ended with "no such terminal"; the same fault as in
+`measurements/sintranx-user-sweep-2026-12-09.md` section 7.2). The 252 command names were therefore typed one
+by one through the MCP `run` tool, each on a fresh terminal.
+
+Code lines below are those of ndmonlib 6b7059f, nd100x a932406, sintranx 7af235b.
+
+Not in this list, because they are SINTRAN III's own answer and not a gap: `ERROR 24 ... PRIVILEGED INSTRUCTION`
+(93 programs) and `ILLEGAL INSTRUCTION` (7), measured on lane 2; `FREE SEGMENT NOT FOUND` for a :DOM whose
+segment is not on the pack (TEST-REAL:DOM, BM-FILERE-B02:DOM).
+
+## Programs
+
+Ranked by programs stopped. "MON nnnB: no ND-100 calling form" means the call's YAML has no `calling.nd100`
+block, so no ND-100 program can make it yet (`src/core/mon_calling.c:24` in ndmonlib).
+
+| # | Not built or not measured | Programs | Which | Stops at |
+|---|---|---|---|---|
+| 1 | 321B function 7 after a program that ended by a stop by name or a loader refusal (BUGS M42). No SINTRAN III counterpart to measure: these go away as the rows below are built. All 21 follow such a stop (checked from the sweep order). | 21 | INST-WP-100-M02, -M03, -M04, UE-MEMAIN-NO-B01, UE-MEMAIN-C02, -C03, UE-RUN-NO-B02, UE-RUN-C03, IN-NLL-XX-H02, INSTALL-UNIQ, UE-MENU-B00, UE-MENU-C00, XCOM-L02, XTRA-IN-S1-C06, XTRA-IN-S5-C06, DS-XCOM-A06, PLANC-100-A-I01, INST-BASY-H00, INST-BASY-I04, UNIQ-IN-S1-C06, UNIQ-IN-S5-C06 | ndmonlib `src/handlers/mon_321B_UEAdministrator.c:241` |
+| 2 | 241B NewUser with a project password | 17 | ADA-INST-DD-A00, INST-BASY-I05, WP-INST-100-N08, COS-BAS-IN-E04, COS-LIB-IN-B02, INSTALL-ADA-A00, 210636C00-IN-EN, IN-CONV-XX-A03, NEW, XMSG-IN-L03, 210733C00-IN, DOC-IN-S5-C05, INSTALL-FH-C01, UE-INST-C07, IN-LINK-XX-B01, TEXT-SYS-IN, UE-INSTALL-C | ndmonlib `src/handlers/mon_241B_NewUser.c:36` |
+| 3 | 200B XROUT: a letter it could not answer is still held | 14 | NOTIS-DS-NO-D04, OES-MAIN-A00, START-OSEBERG, UE-FUNC-C02, OEV-VERIF-A00, TO-B06, UE-PMAN-MAIN-C03, X25P-DEMO-L-C00, DS-BACKUP-NO-D03, DS-SERVICE-D03, OEA-AREAS-A00, UE-RUN-C02, WP-N-TO-M-N05, WP-OUT-TO-S-N05 | ndmonlib `src/support/mon_xrout.c:993` |
+| 4 | 220B DirectOpen for user SYSTEM or RT on another user's file | 10 | ID-MS-500-B03, UE-PSERVER-B00, -C02, -C03, DS-DS-500-D03, DS-BS-500-D03, ID-TSSERVER-B03, ID-USSERVER-B03, OEC-SERVER-A00, INSTALL-TABLES | ndmonlib `src/handlers/mon_220B_DirectOpen.c:67` |
+| 5 | MON 60B: no ND-100 calling form | 8 | ND-500-MON-J, ND-500-MON-J04, ND-500-MONITOR, NFS-PLACE-PM-A00, NFS-PLACE-FS-A00, NFS-PLACE-PC-A00, OEP-PERFO-A00, SYSTEM-CONFIG | ndmonlib `src/core/mon_calling.c:24` |
+| 6 | 70B CallCommand from an ND-100 program: a command ndmonlib does not carry out (TERMINAL-MODE 2, SET-LOCAL-MODE, COPY-FILE, PRLS, HOLD, ENABLE-ESCAPE-FUNCTION 1 each), a name that is no command and would start a program (3), an empty or long name (2) | 12 | LIMERICKS, BONDESJAKK, INSTALL-DS-D, INSTALL-WP-100-L, PO-STOP-D02, BACKGAMMON, CASTLE; SIB2-DRL-500-F02, FILE-TEST, SIB2-DBM-500-F04; WP-MAIN-EN-M05, WP-MAIN-NO-M05 | ndmonlib `src/support/mon_command.c:637`, `:678`, `:609` |
+| 7 | 200B XMSG functions not built (BUGS M59): XFSND 2, XFDMM 2, XFGET 1; XROUT XSCRS without parameter 2 (2 *VISSERVER, 1 OECCLIENT); XSGIN of a name that is no remote system 1; a name of 54 bytes 1; XFCLS of port 0 1 | 11 | COS-XFTRA-D00, COS-XFTRA-E02, FTP-SERVER-B05, TELNET-CLIEN-B05, IDB-XREF, VISI-SERVER-A04, -A05, OEC-MAIN-A00, ID-SERVICE-B03, COS-SPOO-SER-F03, PC-FT-B00 | ndmonlib `src/handlers/mon_200B_XMSGFunction.c:824`, `:655`; `src/support/mon_xrout.c:933`, `:511`, `:881` |
+| 8 | MON 254B: no ND-100 calling form (rows measured in BUGS M103, not built) | 6 | XMSG-XR-S-NX-J00:BPUN, XMSG-XR-S-CX-J00:BPUN, XMSG-XROU-CX-J00:BPUN, XMSG-XROU-NX-J00:BPUN, DS-SERVICE-C02, ENNS0-LNK | ndmonlib `src/core/mon_calling.c:24` |
+| 9 | 321B functions 3 to 6 and 8 from an ND-100 program | 5 | NEW-SYSTEM, UE-LOGIN-C02, UE-LOGIN-C03, UE-LOGIN-NO-B00, MULTI-FUNCTION | ndmonlib `src/handlers/mon_321B_UEAdministrator.c:251` |
+| 10 | MON 347B: no ND-100 calling form | 5 | ECHOPL, ECHOUD, ECHOMA, TCCOM, FINGER | ndmonlib `src/core/mon_calling.c:24` |
+| 11 | 343B Configuration function 2B index 22B (a live count in SINTRAN) | 5 | S3-CONFIG, S3-CONFIGURATION, S3CFG-COPY, S3-CONFIG-C00, S3-CONFIG-D00 | ndmonlib `src/handlers/mon_343B_Configuration.c:147` |
+| 12 | MON 151B: its YAML has the ND-100 form, the handler has no work part `mon_work_151B` | 5 | X25-PTEST-C00, X25-CLEAR-C00, X25-COMMAND-C00, X25-LTEST-C00, XMSG-FIDO-L03 | ndmonlib `src/core/mon_calling.c:21` |
+| 13 | 122B ReserveResource from an ND-100 program: this device, part or wait flag | 5 | BACKUP-SERV-I02, BACKUP-SERV-I05, P-BACKUP-SERV-I, PICDISP-07, SERVER-ADM | ndmonlib `src/handlers/mon_122B_ReserveResource.c:188` |
+| 14 | 323B SegmentOverlay: the area page has no page of the segment (BUGS M45) | 4 | WP-PRINT-N09, BG-UI0-EN-C04, NOTIS-ID-B06N, DRAW0-B04 | ndmonlib `src/handlers/mon_323B_SegmentOverlay.c:113` |
+| 15 | MON 250B: no ND-100 calling form (rows measured in BUGS M103, not built) | 4 | UE-RENAME-A00, UE-RENAME-A01, UEER-RENAME-D00, FILE-MANAGER | ndmonlib `src/core/mon_calling.c:24` |
+| 16 | 230B GetEscLocalChars on a terminal other than 1 | 3 | UTBILDNING, ERFAR-S, STOP-OSEBERG | ndmonlib `src/handlers/mon_230B_GetEscLocalChars.c:29` |
+| 17 | MON 152B: no ND-100 calling form | 3 | DS-SUPPORT-D03, DS-SUPPORT-D04, DS-SERVICE-D04 | ndmonlib `src/core/mon_calling.c:24` |
+| 18 | MON 237B: no ND-100 calling form | 3 | TLX-SERVICE-B01, SSY-SERVER-A04, SSY-SERVER-A05 | ndmonlib `src/core/mon_calling.c:24` |
+| 19 | MON 134B: no ND-100 calling form | 3 | ACCRT-203074C:BPUN, ACCRT-F00:BPUN, ZSB0001 | ndmonlib `src/core/mon_calling.c:24` |
+| 20 | 50B OpenFile, file name read from the terminal: the input ended (2), a control byte other than RETURN and ctrl-A (1) | 3 | DITAP, DITAP-1880D:BPUN, ADVENTURE-RAW | ndmonlib `src/handlers/mon_50B_OpenFile.c:94`, `:108` |
+| 21 | MON 140B, 217B, 325B, 315B, 67B, 274B: no ND-100 calling form, 2 programs each | 12 | 140B BACKUP-SERV-H01, -H04; 217B COS-FA-SERV-E04, OEB-BCKUP-A00; 325B JEC, JEC-B00; 315B TELNET-SERV-B05, XBU0001R; 67B TPE-MON-100-B00, TELEFIX-A-TRAN-C; 274B BACKUP-H02, BACKUP-H06 | ndmonlib `src/core/mon_calling.c:24` |
+| 22 | 336B TerminalFunction from an ND-100 program: function 100B (array length 20), function 2B (array length 2) | 2 | OWS-MAIN-A01, TCPIP-MONITOR | ndmonlib `src/handlers/mon_336B_Terminal.c:319` |
+| 23 | 104B SuspendProgram: unit type 0 from an ND-100 program; a negative count or a unit type above 4 | 2 | PICDISP-02, FTPRT-D02 | ndmonlib `src/handlers/mon_104B_SuspendProgram.c:56`, `:70` |
+| 24 | MON 54B, 342B, 331B, 212B, 205B, 243B, 334B: no ND-100 calling form, 1 program each | 7 | 54B IR-SPADOK-SW-G03; 342B UE-ST-LAMU-C01; 331B ER-S3WD-MANA-D01; 212B WP-MAIN-SWE-K:BPUN; 205B DEBUGGER; 243B INSTALL-GAMES-NO; 334B XCL001FD | ndmonlib `src/core/mon_calling.c:24` |
+| 25 | 221B CreateFile from an ND-100 program with a start address and a page count, both not 0 | 1 | IN-COS-BAS-F03 | ndmonlib `src/handlers/mon_221B_CreateFile.c:71` |
+| 26 | 65B ErrorMessage for error number 127252B | 1 | SIBINTER-F00 | ndmonlib `src/handlers/mon_65B_ErrorMessage.c:50` |
+
+## Loader refusals
+
+What SINTRAN III does with each of these files is not measured; some may be SINTRAN's answer too (a :BPUN with
+no start of its own is loaded, not started, by `@LOAD-BINARY`). Each needs a lane-2 run before anything is
+built.
+
+| # | Refusal | Programs | Which | Stops at |
+|---|---|---|---|---|
+| L1 | a :BPUN that does not start by itself (an action word other than start) | 33 | DUMPFL-2327A, MAIN-SEGMENT-D, SIBINTER-MH, TCP-SER-B0-D02, TCP-SER-B1-D02, WP-PRINT-K, WP-PRINT-L00, WP-EDITOR-K, WP-EDITOR-L00, XMSG-XROUT-K, XMSG-XROUT-L03, XMSG-XROU-CX-L03, XMSG-XROU-NX-L03, DEBUGGER, DEBUGGER-F01, F32-EXTR-2232B, SIB2-PROG-F02, VTM-SEGMENT-E-D, VTM-SEGMENT-N-D, COS-FAU-F03, COS-FAU-VSX-E03, PED-ENG-J, DS-BSSEG-D03, DS-BSSEG-D04, DS-DSSEG-D04, ISAM-INTER-G, NOTIS-TF-SWE-K, NOTIS-TF-NO-L00, PLANC-100-A, SIBAS-SERV-MH-D, DB-SEGMENT-D, GRAFS, RONNY (all :BPUN) | sintranx `src/subsys/nd100/nd100.c:221` |
+| L2 | Could not load BPUN | 29 | COS-COSP-F03, COS-COSP-VSE-D00, COS-COSP-VSX-D00, COS-COSP-VSX-E02, COS-COSPO-C01, COS-FAU-VSE1-D00, COS-FAU-VSE1-E03, COS-FAU-VSE2-D00, COS-FAU-VSE2-E03, COS-FSART-D00, TPE-MON-100-A01, -A02, -B00, FILSYS-INV-O01, FLOPPY-MON-2010F, FLOPPY-MON-G01, MCOPY-TANB-1649I, PERFORM-E, PERFORM-2412D, UUU, ACCOUNTS-2183A, FS, INSTRUCTION-B, VTM-SEGMENT, CONFIGURATIO-C08, DB-GRAFS, MAIN-GRAFS, MEMTOF-2326A, WP-MAIN-NO-L00 (all :BPUN) | nd100x `src/ndmon/nd100_run.c:130` |
+| L3 | BPUN gives no start address (empty preamble) | 17 | BACKUP-SYSTEM-B, BACKUP-SYSTEM-C, D2, ENCOS-SER-B0-B01, -B1-B01, -B2-B01, -B3-B01, ENCOSE0-DUMP, TCP-SER-B0-B05, -B1-B05, -B2-B05, -B3-B05, TCP-SER-B2-D02, TCP-SER-B3-D02, TPE-MON-100-B01, ND500-MONITOR, XDA0002 (all :BPUN) | nd100x `src/ndmon/nd100_run.c:159` |
+| L4 | Could not load Bank 2 | 15 | CVS, MELD-CONF-BITMSK, S3-CONFIG-E01, SNPCAL, FLOTE, K2, DACBM, INST-ENCRYPT-A01, COS-FS-ADMIN-F03, FM-SIN-EN-C01, PREP2B, TRUE-TRMH-OE-A00, STIN-CONFIG, DEVTEST, FILE-PATCHER | nd100x `src/ndmon/nd100_run.c:113` |
+| L5 | Could not load :PROG (5 with no reason given, 5 with the file shorter than its bank: 1 word for F48MAC-1408D, FMAC-1408D, FMAC-1920C; 4008 for LIST-RANKING; 7025 for AIM) | 10 | IN-NFS-XX-A00, ER-S3WD-MANA-D, ER-S3WD-LOG-D, EEE, WP-MAIN-SWE-K; F48MAC-1408D, FMAC-1408D, FMAC-1920C, LIST-RANKING, AIM | nd100x `src/ndmon/nd100_run.c:96`, `src/ndlib/load_prog.c:150` |
+
+## Commands
+
+| # | Not built | Commands | Stops at |
+|---|---|---|---|
+| C1 | `<name>: not in sintranx yet` | 195 of 252 (RECOVER, CONTINUE, GOTO-USER, DUMP, LOAD-BINARY, PLACE-BINARY, LOOK-AT, STATUS, COPY, MEMORY, ... ; the full list is the 252 names of ndmonlib `metadata/sintran_commands.txt` less the rows below and the 47 that answer or ask their first question) | sintranx `src/shell/shell.c:476` |
+| C2 | `not done:` a form not measured: RT, ABORT, RTOFF, LIST-RT-DESCRIPTION without an RT program name; SET-ERROR-DEVICE other than 1; GET-ERROR-DEVICE before SET-ERROR-DEVICE; DUMP-PROGRAM-REENTRANT without a subsystem name; LOAD-REENTRANT-SEGMENT without its file; TAKE-USER-SPACE without both parameters | 9 | sintranx `src/shell/shell.c:472`, the reason from ndmonlib's command code |
