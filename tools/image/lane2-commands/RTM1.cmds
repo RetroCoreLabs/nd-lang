@@ -1,0 +1,54 @@
+# RTM1: the RT LOADER lines of the COSMOS MODE files COS-COSP-VSX-E02, COS-FSART-E02, COS-XFTRA-E02 and
+# COS-FAU-VSX-E03, typed at the * prompt as SYSTEM, twice where the second time finds the first's work.
+# Run: ND_WORK_USER=SYSTEM, the pack with user COSMOS-BASIC added (ndtool --useradd) holding the four E files.
+# docs/measurements/rt-loader-cosmos-modes-lane2-2026-12-09.md
+(\*|:|\?) *$	25	RT-LOADER
+(\*|:|\?) *$	25	
+(\*|:|\?) *$	25	CLEAR-SEGMENT NOSUCHSG
+(\*|:|\?) *$	25	DELETE-PROGRAM NOSUCHRT
+(\*|:|\?) *$	25	CHANGE-RT-DESCRIPTION COSPO,,0,,,,,,,
+(\*|:|\?) *$	25	CLEAR-SEGMENT COSPOOL
+(\*|:|\?) *$	25	SET-PAGE-TABLE 1
+(\*|:|\?) *$	25	NEW-SEGMENT COSPOOL,2,DM,,,,,,,
+(\*|:|\?) *$	25	READ-BINARY (COSMOS-BASIC)COS-COSP-VSX-E02,COSPOOL,,,
+(\*|:|\?) *$	25	END-LOAD
+(\*|:|\?) *$	25	WRITE-SEGMENT COSPOOL,,,,
+(\*|:|\?) *$	25	CHANGE-RT-DESCRIPTION COSPO,,COSPOOL,,,,,,,,
+(\*|:|\?) *$	25	DELETE-PROGRAM FSART
+(\*|:|\?) *$	25	CLEAR-SEGMENT FSASG
+(\*|:|\?) *$	25	NEW-SEGMENT FSASG,,DM,,,,,
+(\*|:|\?) *$	25	READ-BINARY (COSMOS-BASIC)COS-FSART-E02 FSASG,,,
+(\*|:|\?) *$	25	END-LOAD
+(\*|:|\?) *$	25	DECLARE-PROGRAM FSART,,,
+(\*|:|\?) *$	25	CHANGE-RT-DESCRIPTION FSART 40 FSASG 0 0,,,,
+(\*|:|\?) *$	25	END-LOAD
+(\*|:|\?) *$	25	CLEAR-SEGMENT XFTRAD
+(\*|:|\?) *$	25	YES
+(\*|:|\?) *$	25	NEW-SEGMENT XFTRAD,2,,,,,,,,,,,,,,,
+(\*|:|\?) *$	25	READ-PROGFILE (COSMOS-BASIC)COS-XFTRA-E02,,,,,
+(\*|:|\?) *$	25	END-LOAD
+(\*|:|\?) *$	25	DECLARE-PROGRAM XFTRAD,,
+(\*|:|\?) *$	25	CHANGE-RT-DESCRIPTION XFTRAD 30 XFTRAD,,0,,,,,,
+(\*|:|\?) *$	25	WRITE-SEGMENT FSASG,,,,
+(\*|:|\?) *$	25	WRITE-PROGRAMS
+(\*|:|\?) *$	25	TERMINAL
+(\*|:|\?) *$	25	DELETE-PROGRAM FSART
+(\*|:|\?) *$	25	CLEAR-SEGMENT FSASG
+(\*|:|\?) *$	25	YES
+(\*|:|\?) *$	25	CLEAR-SEGMENT XFTRAD
+(\*|:|\?) *$	25	YES
+(\*|:|\?) *$	25	CLEAR-SEGMENT COSPOOL
+(\*|:|\?) *$	25	NO
+(\*|:|\?) *$	25	EXIT-LOADER
+(\*|:|\?) *$	25	LIST-RT-DESCRIPTION XFTRAD
+(\*|:|\?) *$	25	LIST-RT-DESCRIPTION COSPO
+(\*|:|\?) *$	25	RT-LOADER
+(\*|:|\?) *$	25	READ-BINARY (COSMOS-BASIC)NOSUCHF,22
+(\*|:|\?) *$	25	RT-LOADER
+(\*|:|\?) *$	25	READ-BINARY (COSMOS-BASIC)COS-FAU-VSX-E:BPUN 22
+(\*|:|\?) *$	25	
+(\*|:|\?) *$	25	RT-LOADER
+(\*|:|\?) *$	25	READ-BINARY (COSMOS-BASIC)COS-FAU-VSX-E:BPUN 22
+(\*|:|\?) *$	25	Y
+(\*|:|\?) *$	25	END-LOAD
+(\*|:|\?) *$	25	EXIT-LOADER
