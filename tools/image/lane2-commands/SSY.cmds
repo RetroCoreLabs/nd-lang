@@ -1,0 +1,11 @@
+# SSY: MON 323B back to a subsystem's own segment after another one (FILE-RESTORE-A's order), probe MONSY, made a
+# subsystem and run as subsystem and as the file. Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after
+# MONSY on the SIX1 pack (PGBATC2 made there). docs/measurements/reentrant-subsystem-start-2026-12-09.md section 8
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSYSUB (SYSTEM)PMONSY SYG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSYSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSY
+ESC	10	
+ESC	10	

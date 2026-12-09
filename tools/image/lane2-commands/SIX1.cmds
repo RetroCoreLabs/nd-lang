@@ -1,0 +1,33 @@
+# SIX1: the six programs that part from lane 2 in sintranx after ndmonlib 377dab6, run on lane 2 with the console
+# set to sintranx's window terminal type 103 (sintranx run.h SX_WINDOW_TERMINAL_TYPE). Run: ND_WORK_USER=SYSTEM,
+# LANE2_FILES the :PROG files below and the UE-ERMSG :ERR files put on (SYSTEM) from the sintranx test root.
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 8
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT FILE-RESTORE-A (SYSTEM)OEB-FIRE1-A00 FIRMAI
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)OEB-FIRE2-EN-A00 FIRSUB
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT BATCH-PG (SYSTEM)PG-BATCH-1-K66 PGBATC1
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-BATCH-2-K66 PGBATC2
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-BATCH-3-K66 PGBATC3
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-EDITOR-K66 PGEDITO
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-UTILITY-K66 PGUTILI
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-JULIE-K66 PGJULIE
+(\*|:|[?]|@) *$	90	LOAD-REENTRANT-SEGMENT (SYSTEM)PG-PAGINATE-K66 PGPAGIN
+(\*|:|[?]|@) *$	30	SET-TERMINAL-TYPE 1 103
+(\*|:|[?]|@) *$	30	GET-TERMINAL-TYPE 1
+(type?|\*|:|[?]|@) *$	60	FILE-RESTORE-A
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	BATCH-PG
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	BG-UI0-EN-C04
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	WP-PRINT-N09
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	NOTIS-ID-B06N
+ESC	20	
+ESC	20	
+(type?|\*|:|[?]|@) *$	60	DRAW0-B04
+ESC	20	
+ESC	20	

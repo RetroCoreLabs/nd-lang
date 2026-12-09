@@ -278,6 +278,77 @@ MCP port 5893, typed as SYSTEM:
 FILE-RESTORE-A and BATCH-PG now go past every 323B and part from lane 2 later; why was not looked into here. The four
 file programs were not run on lane 2 in this round, so their lines are not compared.
 
+## 8. Back to its own segment after another one (MONSY), and the six programs on lane 2
+
+Why: after ndmonlib 377dab6, FILE-RESTORE-A and BATCH-PG ended in sintranx with `STACK OVERFLOW AT 071354B` and
+`002511B`, and four file programs had not been run on lane 2 (section 7, last table).
+
+Where: lane 2, run by Claude for the owner, private pack copies, no telnet port, as SYSTEM. sintranx 9b8020f built
+with `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=...` (headless, MCP port 5910, a fresh copy of the test root each run,
+`--mon-log`).
+
+### The six on lane 2 with sintranx's terminal type
+
+sintranx gives a window session terminal type 103 (sintranx `run.h` SX_WINDOW_TERMINAL_TYPE; MON 16B answered 147B in
+the MON log); the lane-2 console is type 0, which is why FILE-RESTORE-A asked for the terminal type there (section 2).
+`SIX1.cmds` makes the FILE-RESTORE-A and BATCH-PG segments as in `RSS.cmds`, gives `SET-TERMINAL-TYPE 1 103` (GET
+answered 103) and runs the six; `SIX2.cmds`, on the pack SIX1 left, makes the segments of the four file programs with
+the names of the test root's SEGMENTS.JSON (LOAD-REENTRANT-SEGMENT) and runs them again.
+
+| Typed | Lane 2, type 103 | sintranx, ndmonlib 377dab6 + ea84e00 | sintranx after ndmonlib 880e50d |
+|---|---|---|---|
+| `FILE-RESTORE-A` | `QPL10\PL20\PL30\PL40\`, `NO SUCH FILE NAME`; error device: `ERROR * 15B:35B ... BAK01.163460B`, File-system error, No such file name | ` - STACK OVERFLOW AT 071354B` | `NO SUCH FILE NAME` |
+| `BATCH-PG` | `PG:NTXWP-PARAM:NTXP - PG:`, ` - STACK OVERFLOW AT 065362B` | ` - STACK OVERFLOW AT 002511B` | the lane-2 two lines |
+| `BG-UI0-EN-C04` | `QPL10\PL20\PL30\PL40\"17hNO ROUTINEERROR HANDLER, ERRETURN=000057B` | the menu line drawn again and again | the same |
+| `WP-PRINT-N09` | `NO ROUTINEERROR HANDLER, ERRETURN=000057B` | stop: 200B XROUT XSCRS without parameter 2, P=122060 | the same |
+| `NOTIS-ID-B06N` | `QPL10\PL20\PL30\PL40\NO SUCH SEGMENT NAME` | `UE-ERMSG-SW-C:ERR filen saknas ...`, the information page | the same |
+| `DRAW0-B04` | `NO SUCH SEGMENT NAME` | nothing printed | the same |
+
+The four file programs part from lane 2 before the point sintranx reaches: the lane-2 pack does not hold their whole
+install (a segment name they ask for, and what ERRETURN 57B is, were not found here). They are not compared further.
+
+### The first call whose answer differs: 323B back to the program's own segment
+
+sintranx's MON log of FILE-RESTORE-A: 323B (176B FIRMAI, 0, 51B, 126B, 46B, 1), 322B FIRSUB, 323B (177B FIRSUB, 0, 75B,
+101B, 25B, 0), the terminal calls (16B, 50B, 144B, 17B, 162B, 22B), then 323B (176B FIRMAI, 0, 51B, 126B, 46B, 0) and
+right after it the bytes of the STACK OVERFLOW text. No page fault stopped it, so it read a mapped page with other
+words than on lane 2. Its stack frame is in page 164B (B 150370B; reentrant-segments-over-another-2026-12-09.md section
+5): a FIRMAI area page the program wrote (its own copy), not in FIRSUB's areas. BATCH-PG has the same order: 323B
+PGBATC1 (0, 11B, 111B, 26B, 1), PGBATC3 (0, 61B, 106B, 3B, 0), PGBATC1 again with clear flag 0, then the overflow.
+ndmonlib put the segment's own page over such a copy when the segment came back after another one; that was not
+measured. Probe `nd100-probes/MONSY.MAC` measures it: MONSX with its own segment SYG, PGBATC2 over pages 2-3, then SYG
+again over pages 1 and 4 with clear flag 0 (FILE-RESTORE-A's order). Built on the SIX1 pack with `lane2-nd100.sh`
+(MAC 0 diagnostics), made a subsystem and run with `SSY.cmds` (MONSYSUB, segment 143B):
+
+| Case | Subsystem MONSYSUB | File PMONSY |
+|---|---|---|
+| 0: before | `0- 000111 051001 051002 000333 051004 000000` | the same |
+| 2: 323B (SYG, 1, 1, 4, 1, 1) | `2N 000111 051001 044602 000333 051004 000143` | `2N 000111 051001 051002 000333 051004 000143` |
+| 3: page 1 := 111 | `3N 000111 000111 044602 000333 051004 000143` | `3N 000111 000111 051002 000333 051004 000143` |
+| 4: 323B (PGBATC2, 2, 2, 100B, 0, 0) | `4N 000111 000111 135314 050410 050055 000143` | the same |
+| 5: 323B (SYG, 1, 1, 4, 1, 0) | `5N 000111 000111 044602 172761 051004 000143` | the same |
+
+Read:
+
+- Case 5: page 1, the program's own copy of an SYG page written under SYG and not covered by PGBATC2, still reads 111
+  when SYG comes back. Page 4, an SYG area page not written, reads SYG's word. Pages 2 and 3, PGBATC2's pages that are
+  not in SYG's areas, read the words no one wrote (section 7).
+- With MONSO5 and MONSO7 (a copy of DS1D's page is not kept under DSD) and MONSW case 6 (after a SegmentNo 0 the copy is
+  gone when the segment comes back): a copy is kept when the segment it was made from comes over it again, and not
+  after a SegmentNo 0.
+
+Built in ndmonlib 880e50d: MonProgram.own_copy_of keeps the segment each copy was made from (WREENT); overlay() keeps
+a copy of the same segment; a SegmentNo 0 clears the record. Test `test_command_line` subsystem_swap_unwritten (MONSY
+cases): case 5 failed before, passes now; ctest 45 of 45; ndmonlib CI green (72eca02).
+
+### Where the words no one wrote come from: not the two disc runs found
+
+The four words (011546B, 044602B, 172761B, 050055B, pages 1-4) start two runs of consecutive pages in the base pack's
+SYSTEM/SEGFIL0:DATA (disc pages 3081-3084 and 7470-7473, segment-file pages 2953-2956 and 7342-7345, in no segment of
+the pack's segment table). The first word of disc pages 3082 and 7471 was changed to 012345B and 054321B on the pack
+before the SSY boot; MONSYSUB case 2 still read 044602B in page 2. So those two disc runs are not where the words
+come from. Where they do come from is still not measured (another copy, or memory filled at the boot, are guesses).
+
 ## Used by
 
 ndmonlib `mon_command.c` (reentrant_lookup, mon_command_program), `mon_segments.c` (the buffer at a start), tests
@@ -290,3 +361,4 @@ Section 6: ndmonlib `mon_323B_SegmentOverlay.c` (subsystem_first, overlay keep_o
 Section 7: ndmonlib `mon_323B_SegmentOverlay.c` (swap_never_written, undo, the same segment over other areas), test
 `test_command_line` (subsystem_swap_unwritten), BUGS M45 and M99; probes `nd100-probes/MONSV.MAC`, `MONSW.MAC`,
 `MONSX.MAC`, command file `SSV.cmds`.
+Section 8: ndmonlib `mon_323B_SegmentOverlay.c` (overlay, own_copy_of; mon_nd100_protect_violation), test `test_command_line` (subsystem_swap_unwritten, the MONSY cases); probe `nd100-probes/MONSY.MAC`, command files `SIX1.cmds`, `SIX2.cmds`, `SSY.cmds`.
