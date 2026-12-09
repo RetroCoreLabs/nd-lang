@@ -50,7 +50,7 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
 fail=0
-for p in SCROUT SCRKEY SCRCHR; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then
@@ -133,7 +133,8 @@ done
 #   e07  the function word of byte 235B (part 3 word 32, file bytes 38D6h-38D7h, `05 5c`) becomes
 #        `07 00`: entry 0 with first byte 7 on the 10-bit path.
 # golden/SCRCHR.103t02.out, .103t02c.out and .103e07.out were cut by golden-from-log.py from runs of the
-# REAL VTM on the ND-500 in sintranx with those edited tables (2026-12-09).
+# REAL VTM on the ND-500 in sintranx with those edited tables (2026-12-09); golden/SCRMUL.103.out,
+# .6.out and .103e07.out the same way, on the same day.
 for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00; do
     n=${c%%:*} edits=${c#*:}
     [ -x "$work/SCRCHR" ] || continue
@@ -158,15 +159,21 @@ for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00; do
         fail=1
         continue
     fi
-    PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \
-        PLANC_ECHO_FILE="$work/SCRCHR.103$n.echo" PLANC_MON_OUT_FILE="$work/SCRCHR.103$n.mon" \
-        "$work/SCRCHR" < /dev/null > "$work/SCRCHR.103$n.got" 2> "$work/SCRCHR.103$n.err"
-    if cmp -s "$work/SCRCHR.103$n.mon" "$here/golden/SCRCHR.103$n.out"; then
-        echo "ok   SCRCHR type 103 $n (table edited)"
-    else
-        echo "FAIL SCRCHR type 103 $n (table edited): the bytes differ from golden/SCRCHR.103$n.out"
-        cmp "$work/SCRCHR.103$n.mon" "$here/golden/SCRCHR.103$n.out" | head -1
-        fail=1
-    fi
+    # Every probe with a golden for this edit runs on it. SCRMUL (several bytes in one VTWRIT call)
+    # has e07 only: with one byte per call (SCRCHR) e07 cannot tell a refusal from "nothing sent".
+    for p in SCRCHR SCRMUL; do
+        [ -f "$here/golden/$p.103$n.out" ] || continue
+        [ -x "$work/$p" ] || continue
+        PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \
+            PLANC_ECHO_FILE="$work/$p.103$n.echo" PLANC_MON_OUT_FILE="$work/$p.103$n.mon" \
+            "$work/$p" < /dev/null > "$work/$p.103$n.got" 2> "$work/$p.103$n.err"
+        if cmp -s "$work/$p.103$n.mon" "$here/golden/$p.103$n.out"; then
+            echo "ok   $p type 103 $n (table edited)"
+        else
+            echo "FAIL $p type 103 $n (table edited): the bytes differ from golden/$p.103$n.out"
+            cmp "$work/$p.103$n.mon" "$here/golden/$p.103$n.out" | head -1
+            fail=1
+        fi
+    done
 done
 exit $fail

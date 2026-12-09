@@ -1115,7 +1115,7 @@ code, unit 47 words 1416B-1636B, for a byte c:
   0-102B): first byte with bit 7 set sends the second byte; else a second byte b other than 0 sends
   output entry b (record word part 5 + byte 24h + 5 + b); a second byte 0 sends nothing, except
   first byte 7 (a special case) and bit 6 (error 10033B). The first byte, AND 177B, is returned to
-  VTWRIT, which stores it as VTPREVE (words 1640B-1764B); it does not change the bytes sent.
+  VTWRIT, which stores it as VTPREVE (words 1640B-1764B); on the ND-500 it moves the cursor (see "Several bytes in one call" below).
 
 Measured against the words: every `81 xx` sent xx; every `00 b` and `04 b` sent entry b (type 103: 92
 words, e.g. `04 1a` -> entry `83 38` -> `ESC N 8`, `00 b3` -> `ESC [80h`; type 6: `00 47` -> `0E 10
@@ -1163,13 +1163,37 @@ edited copies of DDBTABLES-E (gate cases in `tests/screen/gate.sh`):
 |---|---|
 | t02: template 3 `c6 00 1b 00 4e 03` -> `c6 00 1b 02 4e 03` (3BBDh) | `ESC 5 6` for entry `83 38` (ch 56); `ESC 6 9` for ch 45h |
 | t02c: t02 and entry 1Ah `83 38` -> `83 c8` (3C6Fh) | `ESC D 0` (ch 200: '0' + 20, '0' + 0) |
-| e07: byte 235B's word `05 5c` -> `07 00` (38D6h) | nothing, and no BEL (no other monitor call either) |
+| e07: byte 235B's word `05 5c` -> `07 00` (38D6h) | nothing, and no BEL (no other monitor call either); NOT entry 0 - the 10-bit entry is 300h, past the record (corrected below) |
 | e40: the same word -> `40 00` | nothing for that call |
 
 So the digits are tens then units, with no limit on the first. On type 103 the word is on the 10-bit path:
 `07` becomes F = 1 after the bit moves (bit 0 := bit 2), so the BEL test, which reads F, does not fire;
 `40` stays F = 40h, bit 6, error 10033B (the status is not in the MON log, so not seen). F = 7 on the
-second-byte path (type 6) is not measured.
+second-byte path (type 6) is not measured. Correction (2026-12-09, later): on the 10-bit path the entry
+is the word AND 3FFh, so `07 00` names entry 300h, past the record, and `40 00` entry 0; the e07 run
+says nothing about entry 0.
+
+**Several bytes in one call; the cursor move (VTPREVE), read and measured 2026-12-09.** Module VTWRIT
+(byte offsets from its start; code address = offset + 8000D99h in the SCRMUL probe linked by ndlink):
+the frame word B+5Ch is the byte's answer F: 1 before every byte (756h), 0 for 200B-237B (7E3h),
+VTINTERPRET's answer for a part 3 word (88Ch). After the bytes are buffered it is kept in cell 1D78h,
+VTPREVE (93Dh). The local routine at FBh-465h turns F into a column move (F AND 7 or F AND 3 with a
+sign, the line move from bits 5-3; which form goes with which bit-6 value is not settled), checks the
+edge (width + 1, one less on the last line, 10Dh-139h), and adds the move to the cursor (3EDh-3F8h).
+A byte that made no output does not move (8A0h-8A2h). An answer that differs from a non-zero VTPREVE
+makes VTWRIT flush its buffer first, which only splits the monitor calls.
+
+Probe `tests/screen/SCRMUL.PLNC` on the real VTM (status shown as a 'Z'/'N' mark):
+
+| case | type 103 | type 6 |
+|---|---|---|
+| `A 235B B` col 1 | `A FF FF 80 B`, Z | `A 0E 10 80 B`, Z |
+| twenty 236B col 70 (answer 0) | twenty `ESC [80h`, Z | twenty `ESC =`, Z |
+| `ABCDEFGHIJ` col 75 | `ABCDEF`, N | `ABCDEF`, N |
+| four 235B col 78 (103: answer 1) | three `FF FF 80`, N | four, Z |
+
+So a byte that would leave the cursor past column width + 1 is not sent and ends the call, the bytes
+before it are sent. VTWRIT in VTLIB.PLNC copies this for answers 0 and 1 (BUGS P37 for the rest).
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.

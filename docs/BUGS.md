@@ -6342,20 +6342,49 @@ DDBTABLES-E (gate cases t02, t02c, e07 in `tests/screen/gate.sh`, goldens cut by
   sent `ESC 5 6`; with entry 1Ah's ch edited to C8h, `ESC D 0` (no limit on the first digit). t02 and
   t02c fail with the VTWRIT before this round;
 - entry 0: the 7 and bit-6 tests read the cell F after the bit moves of the 10-bit path, not the table
-  byte. Type 103 byte 235B with its word edited to `07 00` (F = 1) sent nothing and no BEL; ours
-  refused it before. e07 does not fail with the old code: SCRCHR writes one byte per call, so the old
+  byte. (Wrong evidence, corrected in the fourth round below: `07 00` is entry 300h, not entry 0.) e07 does not fail with the old code: SCRCHR writes one byte per call, so the old
   refusal also sent nothing, and the probe does not print the status.
+
+Fixed 2026-12-09 (fourth round), several bytes in one call and the cursor move (VTPREVE). New probe
+`tests/screen/SCRMUL.PLNC` (six cases, each one VTWRIT call of several bytes, then a 'Z'/'N' mark for
+status 0 / not 0); goldens SCRMUL.103.out and SCRMUL.6.out cut by golden-from-log.py from the real
+ND-500 VTM in sintranx. Read in module VTWRIT (COBOL-85-LIB:NRF, `ndlink -v` then `nd500-dis`):
+
+- the frame word B+5Ch is the answer for the byte: 1 before every byte (module bytes 756h), 0 for
+  200B-237B (7E3h), VTINTERPRET's answer for a part 3 word (88Ch). It is kept as VTPREVE (cell 1D78h)
+  after the bytes are buffered (93Dh); the routine at FBh-465h turns it into a column/line move, adds it
+  to the cursor (3EDh-3F8h) and checks the edge; a changed answer flushes the buffer first (only splits
+  the monitor calls, the bytes stay the same). A byte that made no output does not move (8A0h-8A2h);
+- measured, type 103: twenty 236B (answer 0) at column 70 all sent, status 0; four 235B (answer 1) at
+  column 78 send three, then status not 0; ten letters at column 75 send six (to column 80), then not
+  0. Type 6: four 235B and twenty 236B (answer 0 there) all sent. So the cursor moves by the answer,
+  and a byte that would leave it past column width + 1 is not sent and ends the call; the bytes before
+  it are sent. VTWRIT now does this; before, it refused the whole call when n bytes did not fit.
+  Both SCRMUL goldens fail with the VTWRIT before this round (type 103 at byte 108, type 6 at byte 69).
+
+Corrected: gate case e07 (word `07 00` on type 103) is NOT entry 0. On the 10-bit path the entry is the
+word AND 3FFh = 300h, past the record (its last entry is 15Ch). SCRMUL on that table (measured): 'A'
+235B 'B' in one call sent `A B`, status 0 - the real VTM sent nothing for 235B and went on; ours
+refuses the call (status 8), so SCRMUL is not in the gate for e07 (it would be red until the case
+below is known). And no table edit can test the entry-0 F rule: on the 10-bit path entry 0 needs bits
+1-0 of the first byte clear, so F = 7 cannot occur and bit 6 stays; on type 6 F is the byte itself.
 
 Still OPEN, refused with status 8 (template: 2) by name:
 
+- the cursor move for an answer other than 0 and 1 (read two ways in the code: F AND 7 and line F AND
+  70B, or F AND 3 with sign bit 2 and line from bits 4-3 with sign bit 5 - which applies to which bit-6
+  value is not settled), and any line move: status 8 when such a byte made output;
+- a write that reaches the last column of the last line (the code takes one column off there, module
+  bytes 10Dh-139h, not measured): status 8;
+- the status the real VTWRIT returns at the right edge (the MON log does not show it; ours is 6);
+
 - an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
   21Ah - the real VTM sent nothing, ours refuses; what lies past the record in the real VTM's memory is
-  not known;
+  not known. Also `07 00` (entry 300h, gate table e07): nothing sent for the byte, the rest of the call
+  sent, status 0 (SCRMUL, measured 2026-12-09);
 - entry 0 with F = 7 (second-byte path, e.g. type 6 `07 00`: BEL through VTOPSTRING at once) and with
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
-- VTWRIT keeps VTINTERPRET's answer (VTPREVE) and uses it again later; what that changes for the next
-  characters is not read;
 - character sets other than group 1 (VTAOCSN; VTWRIT sets it from the text after the byte in VTACI,
   unit 47 words 1105B-1116B, not validated) and how places count in later groups;
 - a record whose legal output range (bytes 16h-17h) is not 0-377B: refused with status 5 (no record in

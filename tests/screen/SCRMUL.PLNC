@@ -1,0 +1,92 @@
+% SCRMUL - screen library gate: several bytes in ONE VTWRIT call (SCRCHR writes one byte per call).
+% Each case starts with VTPCUR(row, col) and writes its bytes in one call; after it a mark goes on
+% row 12 + case: 'Z' when VTWRIT gave status 0, 'N' when it gave any other status. The cases:
+%   1  'A' 235B 'B' at column 1 (type 103: 235B is the byte of gate case e07, entry 0)
+%   2  'A' 200B 'B' 7 'C' 377B 'D' at column 1 (nothing, a control code, a byte with no place)
+%   3  twenty 236B at column 70 (type 103: function word 00 B3, VTINTERPRET's answer 0)
+%   4  'ABCDEFGHIJ' at column 75 (past the last column)
+%   5  four 235B at column 78 (type 103: answer 1 on the 10-bit path)
+%   6  235B 236B 235B 236B at column 1 (the answer changes from byte to byte)
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrmul
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+
+    % mark(k, st) - 'Z' (status 0) or 'N' (any other) at row 12 + k, column 1.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : mark(k, st)
+        INTEGER : n, s
+        VTPCUR(12 + k, 1) =: s
+        1 =: n
+        IF st = 0 THEN
+            VTWRIT(1, 4, 'Z', n, 1) =: s
+        ELSE
+            VTWRIT(1, 4, 'N', n, 1) =: s
+        ENDIF
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrMul
+        INTEGER : st, n, i, s
+        INISTACK stack
+        VTINIT =: st
+        % case 1
+        101B =: t(0)
+        235B =: t(1)
+        102B =: t(2)
+        VTPCUR(1, 1) =: s
+        3 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(1, st) =: s
+        % case 2
+        101B =: t(0)
+        200B =: t(1)
+        102B =: t(2)
+        7 =: t(3)
+        103B =: t(4)
+        377B =: t(5)
+        104B =: t(6)
+        VTPCUR(2, 1) =: s
+        7 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(2, st) =: s
+        % case 3
+        FOR i IN 0:19 DO
+            236B =: t(i)
+        ENDFOR
+        VTPCUR(3, 70) =: s
+        20 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(3, st) =: s
+        % case 4
+        FOR i IN 0:9 DO
+            101B + i =: t(i)
+        ENDFOR
+        VTPCUR(4, 75) =: s
+        10 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(4, st) =: s
+        % case 5
+        FOR i IN 0:3 DO
+            235B =: t(i)
+        ENDFOR
+        VTPCUR(5, 78) =: s
+        4 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(5, st) =: s
+        % case 6
+        235B =: t(0)
+        236B =: t(1)
+        235B =: t(2)
+        236B =: t(3)
+        VTPCUR(6, 1) =: s
+        4 =: n
+        VTWRIT(1, 4, t, n, 1) =: st
+        mark(6, st) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

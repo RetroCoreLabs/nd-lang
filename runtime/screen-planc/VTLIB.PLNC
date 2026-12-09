@@ -47,6 +47,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER ARRAY : vtUnkTab(0:3) := (-1, 0, 0, 3)   % echo and break table of the unknown-type question (ND-500)
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
+    INTEGER : vtAns := 0            % VTWRIT's answer for the last byte made (VTPREVE, see putChar)
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
     INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
@@ -402,10 +403,11 @@ $ENDIF
         IF e = 0 THEN
             % VTINTERPRET: entry 0 sends nothing, but a cell F of 7 sends BEL through VTOPSTRING at
             % once, and bit 6 of F returns error 10033B. F is the first byte after the bit moves of
-            % the 10-bit path (fFlag), not the byte as it is in the table: measured 2026-12-09 on the
-            % real ND-500 VTM, type 103 byte 235B with its word edited to `07 00` (F = 1) sent
-            % nothing and no BEL (gate case e07). F = 7 (BEL) and bit 6 (the status VTWRIT then
-            % returns) are not measured: refused.
+            % the 10-bit path (fFlag), as VTINTERPRE reads it. On the 10-bit path an entry 0 needs
+            % first-byte bits 1-0 clear, and then F = 7 cannot occur and bit 6 stays, so this order
+            % changes nothing measurable there. (Gate case e07, word `07 00`, is NOT entry 0: the
+            % 10-bit entry is 300h, past the record; see BUGS P37.) F = 7 (BEL) and bit 6 (the
+            % status VTWRIT then returns) are not measured: refused.
             IF fFlag(w, f1) = 7 OR (fFlag(w, f1) AND 100B) >< 0 THEN
                 8 RETURN
             ENDIF
@@ -429,8 +431,12 @@ $ENDIF
     %   the ND-500 VTINTERPRET does (COBOL-85-LIB:NRF): a first byte with bit 7 set sends the second
     %   byte; otherwise the output entry named by the word (see the code below) is sent (putEntry).
     % - any other byte below 177B: the byte itself; 200B-237B: nothing; 240B-377B: VTSUBST.
+    % It also sets vtAns, the answer the ND-500 VTWRIT keeps in its frame word B+5Ch for the byte
+    % (module VTWRIT, from its start: bytes 756h, 1 before every byte; 7E3h, 0 for 200B-237B; 88Ch,
+    % VTINTERPRET's answer, see fFlag). VTWRIT moves its cursor by it (see VTWRIT).
     ROUTINE VOID, INTEGER (INTEGER) : putChar(c)
         INTEGER : k, w, f1, f2, e, st
+        1 =: vtAns
         IF (c >= rdByte(30B) AND c <= rdByte(31B)) OR c = 177B THEN
             putByte(46B)
             0 RETURN
@@ -444,6 +450,8 @@ $ENDIF
                 putByte(c)
             ELSIF c >= 240B THEN
                 putByte(46B)
+            ELSE
+                0 =: vtAns
             ENDIF
             0 RETURN
         ENDIF
@@ -455,6 +463,7 @@ $ENDIF
         % module VTWRIT, bytes 890h-89Eh of the module). Measured: type 103 byte 235B, entry 15Ch
         % (03 FF FF 80): word 05 5C sends FF FF 80, word 01 5C (edited) sends nothing.
         vtOutLen =: st
+        fFlag(w, f1) =: vtAns
         putWord(w, f1, f2) =: e
         IF e >< 0 THEN
             e RETURN
@@ -473,7 +482,7 @@ $ENDIF
     % not measured. Text that would run past the viewport's last column is not measured and gives
     % status 6.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st
+        INTEGER : i, st, col, before
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
@@ -483,18 +492,47 @@ $ENDIF
         IF rdByte(26B) >< 0 OR rdByte(27B) >< 377B THEN
             5 RETURN
         ENDIF
-        IF (vtCol + n) - 1 > vtWide THEN
-            6 RETURN
-        ENDIF
+        % The cursor moves by the answer of each byte that made output (vtAns, putChar), not by one
+        % per byte: the ND-500 VTWRIT's routine at module bytes FBh-465h (code address 8000E94h in a
+        % probe linked by ndlink) works the column move from the answer F and adds it at 3EDh-3F8h;
+        % a byte that made no output does not move it (8A0h-8A2h). Measured on the real ND-500 VTM
+        % (probe SCRMUL, types 103 and 6): twenty 236B at column 70 of type 103 (answer 0) are all
+        % sent, status 0; four 235B at column 78 (answer 1) send three, then a status that is not 0;
+        % ten letters at column 75 send six (to column 80), then not 0. So a byte that would leave the
+        % cursor past column vtWide + 1 is not sent and ends the call; the bytes before it are sent.
+        % Only answers 0 and 1 are measured: another answer that made output gives status 8 (the
+        % move it makes is read two ways in the code, F AND 7 or F AND 3 with a sign, not settled),
+        % and so does a byte that would reach the last column of the last line (the code takes one
+        % column off there, bytes 10Dh-139h, not measured). The status the real VTWRIT returns at the
+        % edge is not in the MON log; ours is 6.
+        vtCol =: col
         FOR i IN 0:n - 1 DO
+            vtOutLen =: before
             putChar(text(i) AND 377B) =: st
             IF st >< 0 THEN
                 0 =: vtOutLen
                 st RETURN
             ENDIF
+            IF vtOutLen > before THEN
+                IF vtAns >< 0 AND vtAns >< 1 THEN
+                    0 =: vtOutLen
+                    8 RETURN
+                ENDIF
+                IF col + vtAns > vtWide + 1 THEN
+                    before =: vtOutLen
+                    flush
+                    col =: vtCol
+                    6 RETURN
+                ENDIF
+                IF vtRow = vtHigh AND col + vtAns > vtWide THEN
+                    0 =: vtOutLen
+                    8 RETURN
+                ENDIF
+                col + vtAns =: col
+            ENDIF
         ENDFOR
         flush
-        vtCol + n =: vtCol
+        col =: vtCol
         0 RETURN
     ENDROUTINE
 
