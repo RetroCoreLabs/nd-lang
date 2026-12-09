@@ -53,3 +53,16 @@ element 0) and BCH01 37 (45B, element 7) and 16.
   which is itself the CPU user.
 - After log-out: a logged-out BAKnn cannot be listed from its own terminal; another terminal is needed.
 - A break character in a program's input (only the command line's RETURN was used).
+
+## 5. Read in the L07 bytes afterwards (2026-12-09)
+
+Read by an AI session in NDInsight `re/RTSLI/README.md` section 3 (no lane-2 run):
+
+- **CPU time.** The level-13 clock routine ENT13 (071153B, S3IMPIT) adds 1 to words 2-3 (CPUTI) of the slicer record of
+  the RT description in CURPR on every 20 ms tick that interrupts level 1 or level 4. The record is GTSLT + 5 x the RT
+  description's number, in bank GLTMB.
+- **Break and escape bits.** The resident routines XSTBA/STBAC/TSTBA (005170B-005211B) set status bit 4 and
+  XS5ES/S5ESC (005212B-005231B) set bit 3 of the RT description, each only when bit 2 (time-sliced) is set. Their
+  callers are known by address only; which one is the terminal's break-character test is not read.
+
+Still not measured: everything in section 4.
