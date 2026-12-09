@@ -32,6 +32,7 @@ $INCLUDE VTFILE:DEFS
     EXPORT VTWBUF
     EXPORT VTCREC
     EXPORT VTDSCR
+    EXPORT VTSSYM
     EXPORT VTINBT
     EXPORT VTDBUF
     EXPORT VTEXIT
@@ -66,9 +67,15 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtRow := 1            % where VTM last put the cursor
     INTEGER : vtCol := 1
     INTEGER : vtOrgR := 0           % the viewport (VTDSCR): its top-left corner minus 1,
-    INTEGER : vtOrgC := 0           % added to every cursor move
+    INTEGER : vtOrgC := 0           % added to every cursor move (cells 8001B74h, 8001B78h in SCRREC's
+                                    % link; VTINIT puts record bytes 0Eh, 0Fh there, see fullView)
     INTEGER : vtHigh := 0           % its size in lines and columns
     INTEGER : vtWide := 0
+    INTEGER : vtLastR := 0          % its last line and column, less 1 (8001B7Ch, 8001B80h)
+    INTEGER : vtLastC := 0
+    BYTES : vtSym(0:139)            % VTSSYM's symbol as it stored it (8001CCCh), kept over VTINIT
+    INTEGER : vtSymLen := 0         % how many bytes VTSSYM stored (8001E04h), VTINIT clears it
+    INTEGER : vtSymRow := 0         % the symbol's line (8001B9Ch), set by VTINIT
     INTEGER : vtPend := 0           % record byte of the next key code still to hand back (key word 00 b)
     INTEGER : vtPendN := 0          % how many key codes are still to hand back from there
     BYTES : vtSeq(0:63)             % the bytes of the escape sequence being read
@@ -308,20 +315,33 @@ $ENDIF
         0 =: vtOutLen
     ENDROUTINE
 
-    % fullView - the viewport is the whole screen: record word 6 is lines << 8 | columns.
+    % fullView - VTINIT's viewport: the whole screen (record word 6 is lines << 8 | columns), its
+    % corner record bytes 0Eh and 0Fh (ND-500 VTINIT 8001589h-80015CBh in probe SCRREC linked by
+    % ndlink -v: 8001B6Ch/8001B70h the lines and columns, 8001B74h/8001B78h the corner from cells
+    % 8001DACh/8001DB0h, which hold record bytes 0Eh/0Fh (80014A3h-80014BCh), 8001B7Ch/8001B80h the
+    % lines and columns less 1). Measured with record bytes 0Eh/0Fh edited to 1 and 2 (probe SCRCOR,
+    % type 103): VTINIT's home is `ESC [2;3H`.
     ROUTINE VOID, VOID : fullView
-        0 =: vtOrgR
-        0 =: vtOrgC
+        rdByte(16B) =: vtOrgR
+        rdByte(17B) =: vtOrgC
         (rdWord(6) SHIFT -8) AND 377B =: vtHigh
         rdWord(6) AND 377B =: vtWide
+        vtHigh - 1 =: vtLastR
+        vtWide - 1 =: vtLastC
+        % VTINIT also clears VTSSYM's length (8000EC5h) and sets the symbol's line to the screen's
+        % lines (8001615h; to 1 when VTINIT's argument is 1, 800160Ch - this VTINIT has no argument).
+        % Measured (probe SCRSYM): VTSSYM writes on line 25 (type 103) and 24 (type 6).
+        0 =: vtSymLen
+        vtHigh =: vtSymRow
     ENDROUTINE
 
     % VTPCUR(row, col) - move the cursor; row first (NDInsight VTM-API-REFERENCE, measured).
     % Part 4 word 6: the lead-in, an output entry. Word 7: high byte the format, low byte the final
     % letter. Only the format E6h is built - decimal row, ';', decimal column, final letter, as
-    % measured on types 6 and 103; any other format gives status 3. Record bytes 0Eh and 0Fh are
-    % added to row and column, and so is the viewport's corner (VTDSCR). A position outside the
-    % viewport gives status 7: what the real VTM does then is not measured. Status 1 before VTINIT.
+    % measured on types 6 and 103; any other format gives status 3. Only the viewport's corner is
+    % added to row and column (ND-500 VTPCUR 8002603h, 800253Ch-80025B8h in probe SCRREC): VTINIT
+    % puts record bytes 0Eh and 0Fh there, VTDSCR its own corner (see fullView, VTDSCR). Status 1
+    % before VTINIT.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR(row0, col0)
         INTEGER : p4, fmt, st, row, col
         row0 =: row
@@ -336,8 +356,7 @@ $ENDIF
         % - then 0 is the cursor's column or line; a cursor cell FFh gives 10036B (column, tested
         %   first) or 10037B (line) (8002314h-800234Dh);
         % - both 254 (FEh): a position built from the cells 8001DB0h and 8001B9Ch, with no range
-        %   test (800234Eh-800237Ah); 8001B9Ch is set by VTINIT from its argument and not followed
-        %   here, so refused with 8 (BUGS.md P37);
+        %   test (800234Eh-800237Ah); 8001B9Ch is the symbol's line (vtSymRow, see fullView);
         % - a column below 1 or past the width gives 10030B; the width is one more when the
         %   viewport does not end at the screen's last column (8001B70h + 8001B78h >< 8001DA8h,
         %   800237Ch-80023ACh); then a line below 1 or past the height gives 10031B (80023ADh-80023BFh).
@@ -364,18 +383,23 @@ $ENDIF
             ENDIF
             vtRow =: row
         ENDIF
+        % Both 254: the symbol's place (VTSSYM), the screen's corner column and the symbol's line
+        % (8001DB0h - 8001B78h + 1, 8001B9Ch - 8001B74h), with no range test. Measured (probe SCRSYM):
+        % VTSSYM's move is `ESC [25;1H` on type 103.
         IF row = 254 AND col = 254 THEN
-            8 RETURN
-        ENDIF
-        0 =: p4
-        IF (vtWide + vtOrgC) >< (rdWord(6) AND 377B) THEN
-            1 =: p4
-        ENDIF
-        IF col < 1 OR col > vtWide + p4 THEN
-            10030B RETURN
-        ENDIF
-        IF row < 1 OR row > vtHigh THEN
-            10031B RETURN
+            (rdByte(17B) - vtOrgC) + 1 =: col
+            vtSymRow - vtOrgR =: row
+        ELSE
+            0 =: p4
+            IF (vtWide + vtOrgC) >< (rdWord(6) AND 377B) THEN
+                1 =: p4
+            ENDIF
+            IF col < 1 OR col > vtWide + p4 THEN
+                10030B RETURN
+            ENDIF
+            IF row < 1 OR row > vtHigh THEN
+                10031B RETURN
+            ENDIF
         ENDIF
         % The ND-500 VTPCUR (COBOL-85-LIB module VTPCUR, code addresses 8001E39h-8001E62h in probe
         % SCRATR linked by ndlink -v) first sends the VTM's common text buffer (data 8001D30h) when
@@ -400,9 +424,9 @@ $ENDIF
             0 =: vtOutLen
             st RETURN
         ENDIF
-        putDec((row + vtOrgR) + rdByte(16B))
+        putDec(row + vtOrgR)
         putByte(73B)
-        putDec((col + vtOrgC) + rdByte(17B))
+        putDec(col + vtOrgC)
         putByte(rdWord(p4 + 7) AND 377B)
         % The move's mark (ND-500 VTPCUR, 36022B; see dbPut).
         1 =: vtDbMk
@@ -1173,8 +1197,7 @@ $ENDIF
 
     % hasFn(w) - VTINTERPRE's answer cell (8001E00h) is not 0 for part 4 word w: on the second-byte
     % path it is the entry's first byte, its length (VTINTERPRE 8002DECh-8002DFBh), so an entry of
-    % length 0 counts as missing. VTSSYM's symbol (cell 8001E04h) is not built here, so the
-    % VTSSYM call VTCLAREA makes after its clear (8000647h-8000666h) never happens.
+    % length 0 counts as missing.
     ROUTINE VOID, INTEGER (INTEGER) : hasFn(w)
         IF rdByte(2 * (vtBase + rdWord(rdWord(4) + w))) = 0 THEN
             0 RETURN
@@ -1213,12 +1236,14 @@ $ENDIF
         rdWord(6) AND 377B =: sw
         0 =: w
         0 =: st
-        IF a = 0 AND b = sw AND hasFn(14) >< 0 THEN
+        % "column 1" is the screen's corner column, record byte 0Fh (cell 8001DB0h; VTCLLINE
+        % 80007FAh, 80008B6h). Measured with that byte edited to 2 (probe SCRCOR): word 13 per row.
+        IF a = rdByte(17B) AND b = sw AND hasFn(14) >< 0 THEN
             14 =: w
         ELSIF b = sw AND hasFn(12) >< 0 THEN
             12 =: w
             VTPCUR(ln, c1) =: st
-        ELSIF a = 0 AND hasFn(13) >< 0 THEN
+        ELSIF a = rdByte(17B) AND hasFn(13) >< 0 THEN
             13 =: w
             VTPCUR(ln, c2) =: st
         ENDIF
@@ -1246,6 +1271,76 @@ $ENDIF
         VTPCUR(ln, c1) RETURN
     ENDROUTINE
 
+    % VTSSYM(text) - write a symbol on the symbol line, as the ND-500 VTSSYM (COBOL-85-LIB, 8000A2Ch-
+    % 8000B88h in probe SCRREC linked by ndlink -v; text is the BYTES as address, first and last index):
+    % - the cursor cells are kept (8001B94h, 8001B98h), then VTPCUR(254, 254), the symbol's place;
+    % - at most 140 bytes of text are copied to the symbol buffer (8001CCCh): 220B and the byte after
+    %   it are copied and not counted, a byte from 40B up (unsigned) is counted and copied while the
+    %   count is not above the limit, any other byte copied and not counted. The limit is the
+    %   screen's width, one less when the symbol line is the screen's last line;
+    % - the number copied is kept (8001E04h), then spaces up to the limit are put behind them;
+    % - VTWRIT(terminal, mode 2, the buffer, the number, flag 3); when its status AND 77B is below
+    %   30B, VTPCUR to the kept cursor cells, and that status is returned.
+    % Measured on the real ND-500 VTM, types 103 and 6 (probe SCRSYM): 'AB' 220B 'C' 'D' 7 'E' sends
+    % `ESC [25;1H AB ESC [1;2;7m D 7 E`, 75 spaces, then the move back; 100 letters send 79.
+    ROUTINE VOID, INTEGER (BYTES) : VTSSYM(text)
+        INTEGER : kr, kc, st, lim, n, cnt, out, skip, pr, i, c
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        vtRow =: kr
+        vtCol =: kc
+        VTPCUR(254, 254) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        rdWord(6) AND 377B =: lim
+        IF vtSymRow = ((rdWord(6) SHIFT -8) AND 377B) THEN
+            lim - 1 =: lim
+        ENDIF
+        (MAXINDEX(text, 1) - MININDEX(text, 1)) + 1 =: n
+        IF n > 140 THEN
+            140 =: n
+        ENDIF
+        0 =: cnt
+        0 =: out
+        0 =: skip
+        IF n > 0 THEN
+            FOR i IN MININDEX(text, 1):MININDEX(text, 1) + n - 1 DO
+                text(i) AND 377B =: c
+                0 =: pr
+                IF skip = 1 THEN
+                    0 =: skip
+                ELSIF c = 220B THEN
+                    1 =: skip
+                ELSIF c >= 40B THEN
+                    1 =: pr
+                    cnt + 1 =: cnt
+                ENDIF
+                IF pr = 0 OR cnt <= lim THEN
+                    c =: vtSym(out)
+                    out + 1 =: out
+                ENDIF
+            ENDFOR
+        ENDIF
+        out =: vtSymLen
+        % The real VTSSYM puts the spaces behind the 140-byte buffer too, into the cells after it:
+        % not followed here, refused with 8 (BUGS.md P37).
+        IF out + (lim - cnt) > 140 THEN
+            8 RETURN
+        ENDIF
+        DO WHILE cnt < lim
+            40B =: vtSym(out)
+            out + 1 =: out
+            cnt + 1 =: cnt
+        ENDDO
+        VTWRIT(1, 2, vtSym, out, 3) =: st
+        IF (st AND 77B) < 30B THEN
+            VTPCUR(kr, kc) =: st
+        ENDIF
+        st RETURN
+    ENDROUTINE
+
     % VTCREC(r1, c1, r2, c2) - clear a rectangle of the viewport, as VTCLAREA (800037Bh-800070Bh):
     % - an argument -1 is the viewport's last line (r) or column (c) (the cells VTDSCR sets);
     % - then an argument 0 is the cursor's line or column; a cursor cell FFh (after VTWRIT mode 1)
@@ -1261,9 +1356,10 @@ $ENDIF
     % - else c2 < c1 gives 10030B, and each row r1..r2: a move to (r, c1), then clLine; at the end a
     %   move to (r1, c1).
     % 77B is a column or line like any other. Measured on the real ND-500 VTM, types 103 and 6,
-    % probe tests/screen/SCRREC.PLNC (19 cases). VTCLAREA compares with the screen's corner cells
-    % (record bytes 0Eh, 0Fh); this VTLIB adds those in VTPCUR only, so a table where they are not 0
-    % is refused with 8 (both are 0 in DDBTABLES-E for types 103 and 6).
+    % probe tests/screen/SCRREC.PLNC (19 cases). The screen's first line and column are the corner
+    % cells 8001DACh/8001DB0h (record bytes 0Eh, 0Fh), not 0 (VTCLAREA 800056Ah-8000678h in probe
+    % SCRREC); the start-of-screen test is "the viewport's last column cell + 1 is the screen's
+    % width" (8000670h). Measured with record bytes 0Eh/0Fh edited to 1 and 2 (probe SCRCOR, type 103).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC(q1, k1, q2, k2)
         INTEGER : r1, c1, r2, c2, r, st, sh, sw, a, b, ra, rb, w
         q1 =: r1
@@ -1272,9 +1368,6 @@ $ENDIF
         k2 =: c2
         IF vtType < 0 THEN
             1 RETURN
-        ENDIF
-        IF rdByte(16B) >< 0 OR rdByte(17B) >< 0 THEN
-            8 RETURN
         ENDIF
         IF c1 = -1 THEN
             vtWide =: c1
@@ -1325,15 +1418,15 @@ $ENDIF
         c2 + vtOrgC =: b
         r2 + vtOrgR =: rb
         0 =: w
-        IF a = 0 AND ra = 0 AND b = sw AND rb = sh AND hasFn(11) >< 0 THEN
+        IF a = rdByte(17B) AND ra = rdByte(16B) AND b = sw AND rb = sh AND hasFn(11) >< 0 THEN
             11 =: w
-        ELSIF b = sw AND rb = sh AND vtOrgC = 0 AND a = 0 AND hasFn(9) >< 0 THEN
+        ELSIF b = sw AND rb = sh AND vtOrgC = rdByte(17B) AND a = rdByte(17B) AND hasFn(9) >< 0 THEN
             9 =: w
             VTPCUR(r1, c1) =: st
             IF st >< 0 THEN
                 st RETURN
             ENDIF
-        ELSIF a = 0 AND ra = 0 AND (vtOrgC + vtWide) = sw AND b = sw AND hasFn(10) >< 0 THEN
+        ELSIF a = rdByte(17B) AND ra = rdByte(16B) AND vtLastC + 1 = sw AND b = sw AND hasFn(10) >< 0 THEN
             10 =: w
             VTPCUR(r2, c2) =: st
             IF st >< 0 THEN
@@ -1345,8 +1438,14 @@ $ENDIF
             IF st >< 0 THEN
                 st RETURN
             ENDIF
-            % VTCLAREA sets the cursor's line cell to FFh after the clear (8000644h); the move follows.
+            % VTCLAREA sets the cursor's line cell to FFh after the clear (80006FEh), then sends the
+            % symbol again when VTSSYM's length is above 0 (8000707h-8000720h: VTSSYM of the whole
+            % 140-byte buffer, its status not used); the move follows. Measured (probe SCRSYM): the
+            % symbol, its spaces and the buffer's zero bytes after `ESC [2J`.
             255 =: vtRow
+            IF vtSymLen > 0 THEN
+                VTSSYM(vtSym) =: st
+            ENDIF
             VTPCUR(r1, c1) RETURN
         ENDIF
         IF c2 < c1 THEN
@@ -1366,33 +1465,84 @@ $ENDIF
     ENDROUTINE
 
     % VTDSCR(r1, c1, r2, c2) - set the viewport: later positions count from its corner. Sends
-    % nothing (probe VTPRD). (1, 1, -1, -1) is the whole screen again; VTINIT also resets it
-    % (NDInsight VTM-API-REFERENCE). Any other form not inside the screen gives status 8; the real
-    % VTM answered a turned-round rectangle with 4121 (NDInsight), not copied yet.
+    % nothing (probe VTPRD). (1, 1, -1, -1) is the whole screen again, with the corner 0 (VTINIT's
+    % corner is record bytes 0Eh/0Fh, see fullView). The statuses below; NDInsight's 4121 for a
+    % turned-round rectangle is 10031B.
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR(r1, c1, r2, c2)
+        INTEGER : q1, k1, q2, k2, sh, sw
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        % VTINFO refuses the cursor after this until the next VTPCUR (vtCurDs; the real VTDSCR moves
-        % its cursor cells to the new corner, code not copied).
+        % VTINFO refuses the cursor after this until the next VTPCUR (vtCurDs): the real VTDSCR also
+        % sets cells 8001B94h and 8001B98h to FFh (8002CA2h-8002CACh), not known here, and VTINFO's
+        % cursor cells were read in another link.
         1 =: vtCurDs
-        IF r1 = 1 AND c1 = 1 AND r2 = -1 AND c2 = -1 THEN
-            fullView
-            0 RETURN
+        % As the ND-500 VTDSCR (COBOL-85-LIB, 8002BA3h-8002D2Ah in probe SCRREC linked by ndlink -v):
+        % - -1 is the screen's last line (r1, r2) or column (c1, c2), record bytes 0Ch, 0Dh;
+        % - 0 is the viewport's corner + 1 (r1, c1) or its last line or column (r2, c2);
+        % - r1 outside 1..lines 10031B, c1 outside 1..columns 10030B, r2 below r1 or past the lines
+        %   10031B, c2 below c1 or past the columns 10030B; the viewport unchanged;
+        % - the cursor keeps its place on the screen: line + old corner - r1 + 1, the same for the
+        %   column; outside the new viewport it is not known (FFh, 8002CF2h-8002D1Fh);
+        % - the corner r1 - 1, c1 - 1, also for (1, 1, -1, -1): record bytes 0Eh/0Fh are not used.
+        % Measured on the real ND-500 VTM (probe SCRCOR, types 103 and 6 and type 103 with record
+        % bytes 0Eh/0Fh edited to 1 and 2; probe SCRVPT: r2 past the screen 10031B).
+        (rdWord(6) SHIFT -8) AND 377B =: sh
+        rdWord(6) AND 377B =: sw
+        r1 =: q1
+        c1 =: k1
+        r2 =: q2
+        c2 =: k2
+        IF q1 = -1 THEN
+            sh =: q1
         ENDIF
-        % r2 past the screen's last line: status 10031B, the viewport unchanged (measured on the real
-        % ND-500 VTM, type 6, VTDSCR(2, 1, 25, 80) and (1, 2, 25, 80), probe SCRVPT: the writes after
-        % it went to the whole screen). The other cases not measured.
-        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR c2 > (rdWord(6) AND 377B) THEN
-            8 RETURN
+        IF k1 = -1 THEN
+            sw =: k1
         ENDIF
-        IF r2 > ((rdWord(6) SHIFT -8) AND 377B) THEN
+        IF q2 = -1 THEN
+            sh =: q2
+        ENDIF
+        IF k2 = -1 THEN
+            sw =: k2
+        ENDIF
+        IF q1 = 0 THEN
+            vtOrgR + 1 =: q1
+        ENDIF
+        IF k1 = 0 THEN
+            vtOrgC + 1 =: k1
+        ENDIF
+        IF q2 = 0 THEN
+            vtLastR + 1 =: q2
+        ENDIF
+        IF k2 = 0 THEN
+            vtLastC + 1 =: k2
+        ENDIF
+        IF q1 < 1 OR q1 > sh THEN
             10031B RETURN
         ENDIF
-        r1 - 1 =: vtOrgR
-        c1 - 1 =: vtOrgC
-        (r2 - r1) + 1 =: vtHigh
-        (c2 - c1) + 1 =: vtWide
+        IF k1 < 1 OR k1 > sw THEN
+            10030B RETURN
+        ENDIF
+        IF q2 < q1 OR q2 > sh THEN
+            10031B RETURN
+        ENDIF
+        IF k2 < k1 OR k2 > sw THEN
+            10030B RETURN
+        ENDIF
+        (vtRow + vtOrgR - q1) + 1 =: vtRow
+        (vtCol + vtOrgC - k1) + 1 =: vtCol
+        q1 - 1 =: vtOrgR
+        k1 - 1 =: vtOrgC
+        (q2 - q1) + 1 =: vtHigh
+        (k2 - k1) + 1 =: vtWide
+        q2 - 1 =: vtLastR
+        k2 - 1 =: vtLastC
+        IF vtCol < 1 OR vtCol > vtWide THEN
+            255 =: vtCol
+        ENDIF
+        IF vtRow < 1 OR vtRow > vtHigh THEN
+            255 =: vtRow
+        ENDIF
         0 RETURN
     ENDROUTINE
 

@@ -1,0 +1,80 @@
+% SCRSYM - screen library gate: VTSSYM, the symbol line, and the VTCREC clear that sends it again. Steps:
+%   1 VTPCUR(3, 5), VTSSYM('AB' 220B 'C' 'D' 7 'E'), 'X'      2 VTCREC(2, 2, 3, 4), 'Y'
+%   3 VTCREC(1, 1, -1, -1), 'Z'                                   4 VTPCUR(4, 1), VTSSYM(100 letters)
+%   5 VTCREC(1, 1, -1, -1)
+% then the five statuses (VTSSYM, VTCREC, VTCREC, VTSSYM, VTCREC) as octal digits at columns 3, 11,
+% ... 35 of line 10. Built once with the real VTM (ND-500, the golden) and once with
+% runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal
+% (tests/screen/gate.sh).
+MODULE scrsym
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
+    IMPORT ( ROUTINE VOID, INTEGER (BYTES) : VTSSYM )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    INTEGER ARRAY : sts(1:5)
+    BYTES : d(0:0)
+    BYTES : s1(0:6)
+    BYTES : s2(0:99)
+
+    % letter(c) - the byte c in one VTWRIT call (mode 4, flag 1).
+    ROUTINE VOID, INTEGER (INTEGER) : letter(c)
+        INTEGER : n, s
+        c =: d(0)
+        1 =: n
+        VTWRIT(1, 4, d, n, 1) =: s
+        0 RETURN
+    ENDROUTINE
+
+    % status(k, c, st) - st in octal digits at line k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            letter(dg(p - i)) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrSym
+        INTEGER : st, s, i
+        INISTACK stack
+        VTINIT =: st
+        101B =: s1(0)
+        102B =: s1(1)
+        220B =: s1(2)
+        103B =: s1(3)
+        104B =: s1(4)
+        7 =: s1(5)
+        105B =: s1(6)
+        VTPCUR(3, 5) =: s
+        VTSSYM(s1) =: sts(1)
+        letter(130B) =: s
+        VTCREC(2, 2, 3, 4) =: sts(2)
+        letter(131B) =: s
+        VTCREC(1, 1, -1, -1) =: sts(3)
+        letter(132B) =: s
+        FOR i IN 0:99 DO
+            141B + (i MOD 26) =: s2(i)
+        ENDFOR
+        VTPCUR(4, 1) =: s
+        VTSSYM(s2) =: sts(4)
+        VTCREC(1, 1, -1, -1) =: sts(5)
+        FOR i IN 1:5 DO
+            status(10, (8 * i) - 5, sts(i)) =: s
+        ENDFOR
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

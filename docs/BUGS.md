@@ -6558,6 +6558,35 @@ Still OPEN, refused with status 8 (template: 2) by name:
   (only a row / r2 past the last line is, ninth round);
 - a mode outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
 
+Fixed 2026-12-09 (twelfth round), the screen's corner, VTDSCR and VTSSYM. Read in probe SCRREC linked by
+`ndlink -v` against COBOL-85-LIB:NRF, `nd500-dis` (VTINIT 800159Fh-80015AAh, VTDSCR 8002BA3h-8002D2Ah,
+VTCLAREA 800056Ah-8000720h, VTCLLINE 80007FAh-80008B6h, VTSSYM 8000A2Ch-8000B88h, VTPCUR
+800234Eh-800237Ah and 8002603h), measured with two new probes on the real ND-500 VTM in sintranx,
+goldens cut by golden-from-log.py:
+
+- the corner: VTINIT puts record bytes 0Eh/0Fh into the viewport's corner cells and VTPCUR adds only
+  those cells; VTCLAREA and VTCLLINE take the screen's first line and column as those record bytes,
+  not 0, and the start-of-screen test is "the viewport's last column cell + 1 is the width". VTLIB
+  added the bytes again in VTPCUR and refused VTCREC with 8 for such a table: both gone;
+- VTDSCR: -1 is the screen's last line or column, 0 the corner + 1 or the last line / column; r1
+  10031B, c1 10030B, r2 10031B, c2 10030B (before: 8); the cursor keeps its screen place, FFh when
+  outside; the corner r1 - 1, c1 - 1 also for (1, 1, -1, -1);
+- VTSSYM(text) (new in VTLIB): VTPCUR(254, 254) - the screen's corner column and the symbol line (the
+  screen's last line; VTINIT's argument 1 would make it 1) - then up to 140 bytes into a kept buffer
+  (220B and its next byte not counted, bytes from 40B counted up to the width, less 1 on the last
+  line), spaces to the limit, VTWRIT mode 2 flag 3, then VTPCUR back. VTCREC's whole / end / start of
+  screen clear sends the whole 140-byte buffer again through VTSSYM when a symbol was set (its zero
+  bytes too).
+
+Probe `tests/screen/SCRCOR.PLNC` (types 103, 6, and 103 with record bytes 0Eh/0Fh edited to `01 02`,
+gate case cor) and `tests/screen/SCRSYM.PLNC` (types 103 and 6) are in the gate; with VTLIB.PLNC of
+ae969e8e SCRCOR fails (type 103 at byte 133, type 6 at byte 95, cor at byte 69) and SCRSYM does not
+link (no VTSSYM). Still open from it: VTSSYM's spaces past the 140-byte buffer (the real one writes
+into the cells after it) are refused with 8; VTDSCR's FFh into cells 8001B94h/8001B98h and VTINFO's
+cursor after VTDSCR (still 9); VTCLAREA's skip of the column test when its w1 is 11 (8000680h) is not
+followed. Not done this round: the cursor answers other than 0 and 1, the 10020B check after a mid-call
+flush, the 220B sequence for VTCBOL, VTCLIN, VTCSCR and VTWRIT.
+
 Fixed 2026-12-09 (eleventh round), VTPCUR's range tests and VTINIT called again. Read in the ND-500
 VTPCUR (COBOL-85-LIB:NRF, probe SCRREC relinked by `ndlink -v`, `nd500-dis`; VTPCUR at 80022CEh) and
 VTINIT (same link, main entry 8000E34h; and probe SCRRST linked with INTERF:NRF, VTINIT entry 800049Bh):
@@ -6574,12 +6603,9 @@ VTINIT (same link, main entry 8000E34h; and probe SCRRST linked with INTERF:NRF,
 
 SCRBY0 and SCRRST are in the gate; both fail with VTLIB.PLNC of 92733c81 (SCRBY0 type 103 at byte 80,
 type 6 at byte 42; SCRRST ends after the first RESETSCREEN, bytes 80 and 26). Still open from it:
-VTPCUR(254, 254) (a place from cells 8001DB0h and 8001B9Ch) is refused with 8; VTINIT's argument (a
+VTINIT's argument (a
 negative one always reads the file) does not exist here; VTINIT's clears of 800376Ch, 8003770h,
-8003748h-8003754h are not followed; the ND-100 VTINIT's second call is not read. Also read, not built:
-the real VTINIT puts record bytes 0Eh/0Fh into the viewport's corner (800159Fh-80015AAh) and VTPCUR
-adds only that corner (8002603h), so VTLIB's extra addition of 0Eh/0Fh in VTPCUR and VTCREC's
-status 8 for such a table are both still to be replaced (not done: no measurement yet).
+8003748h-8003754h are not followed; the ND-100 VTINIT's second call is not read. (The corner and VTPCUR(254, 254): twelfth round.)
 
 Fixed 2026-12-09 (tenth round), VTCREC's area rule. Read in VTCLAREA and VTCLLINE (COBOL-85-LIB:NRF,
 new probe `tests/screen/SCRREC.PLNC` linked by `ndlink -v`, `nd500-dis`; VTCLAREA at 800037Bh, VTCLLINE
@@ -6599,7 +6625,8 @@ VTCREC in VTLIB.PLNC copies all of it (before: status 7 for any area past the vi
 SCRREC is in the gate; it fails with VTLIB.PLNC of c6a584e3 (type 103 at byte 68, type 6 at byte 30).
 Still open from it: a table whose record bytes 0Eh/0Fh are not 0 is refused with 8 (VTLIB adds them
 in VTPCUR only); VTSSYM's re-send after a clear is not built (no VTSSYM here); a function word other
-than the plain second-byte form is not checked for "missing" (entry length 0 is); the one-space-less
+than the plain second-byte form is not checked for "missing" (entry length 0 is) (the corner and VTSSYM:
+twelfth round); the one-space-less
 rule on the last line is read, not measured (both tables have the end-of-line clear).
 
 Fixed 2026-12-09 (ninth round), VTWRIT's flag and the viewport's last line. Read in module VTWRIT

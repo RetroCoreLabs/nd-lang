@@ -1781,6 +1781,26 @@ golden-from-log.py): every case as read. Type 103 (1, 1, 24, 80): `ESC [24;80H E
 type 6 the same rectangle is the whole screen: `ESC [2J ESC [1;1H`. End of screen: `ESC [0J` (103),
 `ESC [J` (6). The `ESC [1;1H` before BLANKSCREEN's `ESC [2J` in golden/SCRBLK is VTINIT's home.
 
+### The screen's corner, VTDSCR and VTSSYM (read and measured 2026-12-09)
+
+Same SCRREC link as above. Cells: 8001B7Ch/8001B80h the viewport's last line/column less 1, 8001B94h/8001B98h
+the kept cursor, 8001B9Ch the symbol line, 8001BACh the attribute byte 90h (220B), 8001CCCh the symbol buffer
+(descriptor at data 8000FF4h: index 0 to 8Bh, 140 bytes), 8001E04h the symbol's length.
+
+- VTINIT (8001589h-80015CBh): viewport = the screen, corner = record bytes 0Eh/0Fh, last line/column = lines
+  and columns less 1; cursor and kept cursor FFh; symbol line = lines, or 1 when its argument is 1 (8001607h).
+- VTPCUR adds only the corner (8002603h and the other format routines). (254, 254): column 8001DB0h -
+  corner + 1, line 8001B9Ch - corner, no range test.
+- VTCLAREA/VTCLLINE compare with 8001DACh/8001DB0h (record bytes 0Eh/0Fh), not 0; start of screen needs
+  8001B80h + 1 = width.
+- VTDSCR (8002BA3h): -1 = screen lines/columns; 0 = corner + 1 or last + 1; 10031B/10030B/10031B/10030B
+  for r1, c1, r2, c2; cursor + old corner - new first + 1, FFh when outside; 8001B94h/8001B98h FFh.
+- VTSSYM(BYTES): see VTLIB.PLNC. VTCLAREA calls it with the whole buffer after a clear when 8001E04h > 0.
+
+Measured with probes SCRCOR (also type 103 with record bytes 0Eh/0Fh `01 02`: VTINIT home `ESC [2;3H`,
+VTCREC(1, 1, -1, -1) per row `ESC [1K`) and SCRSYM (`ESC [25;1H AB ESC [1;2;7m D 7 E` + 75 spaces; after
+`ESC [2J` the symbol again with 58 zero bytes).
+
 ## #GETTERMINA, RESETSCREEN, BLANKSCREEN read in full (2026-12-09, P41)
 
 Read again in the same KEYPROB link (same addresses as above), every instruction:
