@@ -1441,7 +1441,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Manual ND-60.128.5 page 157, format `@HOLD <no. of units>,<time unit>`.
 - ndmonlib `src/support/mon_command_line.c` row `HOLD` (doors `PROMPT`, handler `run_hold`, `mon_command_wait_end`; the host waits: sintranx `src/shell/shell.c` hold_wait).
 - `commands.json`: 10 case(s), 2 question(s), 1 refusal(s), 0 difference(s), 1 note(s); enabled yes. ndmonlib test `command_line` (the HOLD lines of hold_files_batch).
-- Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), `measurements/commands-hold-files-batch-2026-12-09.md` (not yet in the repository), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
+- Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), [commands-hold-files-batch-2026-12-09.md](measurements/commands-hold-files-batch-2026-12-09.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
 
 ## TERMINAL-MODE
 
@@ -1887,7 +1887,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- Stops by name: "LIST-RT-PROGRAMS: the priority, state, P register and actual segments of the background program %s are not kept (BUGS.md M106)" - measure that form on lane 2, then build it.
+- Stops by name: "LIST-RT-PROGRAMS while the RT program %s runs or waits" (an RT-LOADER program; its queue and time left are not kept) - measure that form on lane 2, then build it. The background programs BAK01-BAK99 are built: priority and state from the time slicer RTSLI (ndmonlib bf4a327, fd21e96; sintranx clock), see `measurements/rtsli-time-slicer-2026-12-09.md` section 7. BAK01 at the @ prompt shows 64 where lane 2 shows 48 (the program waits between commands, so RTSLI never gives it the escape priority).
 - Compare every form, parameter, question and refusal in the manual (page 183) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
