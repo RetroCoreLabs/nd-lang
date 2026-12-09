@@ -80,6 +80,9 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtPendN := 0          % how many key codes are still to hand back from there
     BYTES : vtSeq(0:63)             % the bytes of the escape sequence being read
     INTEGER : vtSeqLen := 0
+    INTEGER : vtSeqAt := 0          % where the next key starts in vtSeq: bytes before it are used
+    INTEGER : vtSeqUsed := 0        % bytes the key escPlace found takes (escPlace sets it)
+    INTEGER : vtSeqErr := 0         % 1: vtSeq is full and another byte was needed (see seqByte)
     INTEGER : vtKeepPar := 0        % 1: the next byte read keeps its parity bit (see VTINBT)
     % The output buffer VTDBUF defines (ND-500 VTM cells, code addresses of probe KEYPROB linked by
     % ndlink -v with COBOL-85-LIB:NRF: data 40334B the buffer's descriptor, 40360B on/off, 40350B the
@@ -1727,8 +1730,18 @@ $ELSE
 $ENDIF
     ENDROUTINE
 
+    % Byte j counts from vtSeqAt: bytes read for one key and not used by it stay for the next
+    % (BUGS.md P42). The real ND-500 VTBREAD keeps at most 50 bytes and gives error 10071B when one
+    % more is needed (COBOL-85-LIB, its read-more routine: count >= 62B); not measured, so here
+    % that is vtSeqErr and VTINBT refuses with status 9.
     ROUTINE VOID, INTEGER (INTEGER) : seqByte(j)
-        DO WHILE vtSeqLen <= j
+        INTEGER : at
+        vtSeqAt + j =: at
+        DO WHILE vtSeqLen <= at
+            IF vtSeqLen >= 50 THEN
+                1 =: vtSeqErr
+                -1 RETURN
+            ENDIF
             IF vtKeepPar = 1 THEN
                 keyByte =: vtSeq(vtSeqLen)
                 0 =: vtKeepPar
@@ -1737,7 +1750,7 @@ $ENDIF
             ENDIF
             vtSeqLen + 1 =: vtSeqLen
         ENDDO
-        (vtSeq(j) AND 377B) RETURN
+        (vtSeq(at) AND 377B) RETURN
     ENDROUTINE
 
     % escPlace - match the escape sequence against part 5's key entries and give its place (the
@@ -1752,6 +1765,139 @@ $ENDIF
     % on the real ND-500 VTM, type 103: 04 01 gives ESC [50_ place 6, 04 02 gives place 88 through
     % the next entry, and VTAIFC(2, 0) on the unedited file gives the codes of the 04 01 edit
     % (docs/screen-library-analysis.md, "The record read through VTINTER's word 6").
+$IF ECHO34 = 0 $THEN
+    % The ND-500 VTM (COBOL-85-LIB:NRF module VTBREAD; probe tests/screen/SCRESC.PLNC linked by ndlink -v,
+    % nd500-dis; addresses of that link, module at 6723B; BUGS.md P42) differs from the above:
+    % - every key's first byte goes through part 5, not ESC only (12567B-12672B). The entries of types
+    %   6 and 103 all start 00 1B, so any other byte fails at once, without a read;
+    % - a byte is read only when an element needs one: the routine at 10562B, called before every
+    %   element while the entry still matches (12774B-13010B), element 04 too;
+    % - element 02 is two characters: the first a digit (13326B-13362B), the second read and taken as
+    %   its code - 60B, not tested (13364B-13435B). Measured on the real VTM (SCRESC): type 6
+    %   ESC [ 2 / ~ gave the code of ESC [19~, type 103 ESC [ 1 Z _ the code of ESC [52_;
+    % - an entry's count of places is that of its last 01 or 02 element, its value that element's
+    %   (13200B-13270B, 13620B-13655B); an entry with neither is error 10055B (13605B-13615B), here -2;
+    %   an element of another kind is error 10055B too (13575B), here -2;
+    % - entry lengths are rounded up to even (12703B-12720B, 13627B-13643B);
+    % - a head byte with bit 7 clear ends the entries. 0: no key (14174B). n > 0: n first bytes, then
+    %   strings (a length, the bytes, each rounded up to even; a length 0 ends them); a string equal
+    %   to the bytes read gives the next place after the entries' places (13663B-14164B). Type 6 has
+    %   n = 1, ESC; measured: ESC [ Z (its fourth string) gave 31B, that place's word. For n > 1 the
+    %   next first byte is read from a moved base (13747B), not measured: -2.
+    % vtSeqUsed gets the number of bytes the key takes.
+    ROUTINE VOID, INTEGER : escPlace
+        INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num
+        2 * (rdWord(5) + 6) =: at
+        6 =: place
+        DO WHILE 1 = 1
+            rdByte(at) =: e
+            IF (e AND 200B) = 0 THEN
+                IF e = 0 THEN
+                    -1 RETURN
+                ENDIF
+                IF e > 1 THEN
+                    -2 RETURN
+                ENDIF
+                IF seqByte(0) >< rdByte(at + 1) THEN
+                    -1 RETURN
+                ENDIF
+                at + 2 =: k
+                DO WHILE rdByte(k) >< 0
+                    rdByte(k) =: len
+                    1 =: ok
+                    0 =: j
+                    DO WHILE ok = 1 AND j < len
+                        IF seqByte(j) >< rdByte((k + 1) + j) THEN
+                            0 =: ok
+                        ENDIF
+                        j + 1 =: j
+                    ENDDO
+                    IF ok = 1 THEN
+                        len =: vtSeqUsed
+                        place RETURN
+                    ENDIF
+                    place + 1 =: place
+                    k + (((len + 2) / 2) * 2) =: k
+                ENDDO
+                -1 RETURN
+            ENDIF
+            e AND 77B =: len
+            IF len = 0 THEN
+                -1 RETURN
+            ENDIF
+            IF (e AND 100B) = 0 THEN
+                at + 1 =: k
+                at + len =: stop
+                0 =: j
+                1 =: ok
+                0 =: v
+                0 =: cnt
+                DO WHILE k < stop
+                    rdByte(k) =: e
+                    -1 =: b
+                    IF ok = 1 THEN
+                        seqByte(j) =: b
+                    ENDIF
+                    IF e = 0 THEN
+                        IF ok = 1 THEN
+                            IF b >< rdByte(k + 1) THEN
+                                0 =: ok
+                            ENDIF
+                            j + 1 =: j
+                        ENDIF
+                        k + 2 =: k
+                    ELSIF e = 1 THEN
+                        (rdByte(k + 2) - rdByte(k + 1)) + 1 =: cnt
+                        IF ok = 1 THEN
+                            IF b < rdByte(k + 1) OR b > rdByte(k + 2) THEN
+                                0 =: ok
+                            ELSE
+                                b - rdByte(k + 1) =: v
+                            ENDIF
+                            j + 1 =: j
+                        ENDIF
+                        k + 3 =: k
+                    ELSIF e = 2 THEN
+                        (rdByte(k + 2) - rdByte(k + 1)) + 1 =: cnt
+                        IF ok = 1 THEN
+                            b - 60B =: num
+                            IF num < 0 OR num > 9 THEN
+                                0 =: ok
+                            ELSE
+                                j + 1 =: j
+                                ((num * 10) + seqByte(j)) - 60B =: num
+                                IF num < rdByte(k + 1) OR num > rdByte(k + 2) THEN
+                                    0 =: ok
+                                ELSE
+                                    num - rdByte(k + 1) =: v
+                                    j + 1 =: j
+                                ENDIF
+                            ENDIF
+                        ENDIF
+                        k + 3 =: k
+                    ELSIF e = 4 THEN
+                        IF rdByte(k + 1) >< 1 THEN
+                            0 =: ok
+                        ENDIF
+                        k + 2 =: k
+                    ELSE
+                        -2 RETURN
+                    ENDIF
+                ENDDO
+                IF cnt = 0 THEN
+                    -2 RETURN
+                ENDIF
+                IF ok = 1 THEN
+                    j =: vtSeqUsed
+                    place + v RETURN
+                ENDIF
+                place + cnt =: place
+            ENDIF
+            at + (((len + 1) / 2) * 2) =: at
+        ENDDO
+        -1 RETURN
+    ENDROUTINE
+$ELSE
     ROUTINE VOID, INTEGER : escPlace
         INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num, digits
         2 * (rdWord(5) + 6) =: at
@@ -1829,6 +1975,7 @@ $ENDIF
         ENDDO
         -1 RETURN
     ENDROUTINE
+$ENDIF
 
     % putKey(k, code) - give key code k back in the form this machine's VTM uses (KEYTOP).
     ROUTINE VOID, VOID (INTEGER, INTEGER WRITE) : putKey(k, code)
@@ -1884,6 +2031,47 @@ $IF ECHO34 = 1 $THEN
         MONITOR_CALL('SetEcho', 1, 5, vtBrkTab(0))
 $ENDIF
         DO WHILE 1 = 1
+$IF ECHO34 = 0 $THEN
+            % The real ND-500 VTBREAD (COBOL-85-LIB:NRF, the SCRESC link of escPlace, BUGS.md P42): bytes
+            % read and not used by the last key stay and are matched again from the start; only when
+            % all are used does the buffer empty and the next read wait for a key's first byte
+            % (12032B-12060B). Every first byte goes through escPlace. When no key matches, the first
+            % byte alone is used (14174B-14212B): with a code from the record's range (cells set by
+            % VTINIT from record bytes 22B and 23B, compared at 14220B-14236B) its part 0 word,
+            % else the byte itself (14240B-14354B; VTEXRANGE, called there when two cells are not 0,
+            % is not in this library). Measured on the real VTM (SCRESC, types 6 and 103): ESC / gave
+            % 33B then /, ESC ESC c gave 33B, 33B, c, type 103 ESC [ A gave 33B, [, A; the VTM itself
+            % wrote each such later byte from 40B-175B (the / in the MON 504B/2B log), as for the
+            % codes of part 2 below; a key's first byte, read with echo, was not written.
+            IF vtSeqAt >= vtSeqLen THEN
+                0 =: vtSeqAt
+                0 =: vtSeqLen
+            ENDIF
+            0 =: vtSeqErr
+            seqByte(0) =: b
+            -1 =: w
+            escPlace =: pl
+            IF vtSeqErr = 1 OR pl = -2 THEN
+                9 RETURN
+            ENDIF
+            IF pl >= 0 THEN
+                vtSeqAt + vtSeqUsed =: vtSeqAt
+                rdWord(rdWord(1) + pl) =: w
+            ELSE
+                vtSeqAt =: bc
+                vtSeqAt + 1 =: vtSeqAt
+                IF b >= rdByte(22B) AND b <= rdByte(23B) THEN
+                    rdWord((rdWord(0) + 6) + b) =: w
+                ELSE
+                    putKey(b, code)
+                    IF bc > 0 AND b >= 40B AND b <= 175B THEN
+                        putByte(b)
+                        flush
+                    ENDIF
+                    0 RETURN
+                ENDIF
+            ENDIF
+$ELSE
             0 =: vtSeqLen
             seqByte(0) =: b
             -1 =: w
@@ -1899,6 +2087,7 @@ $ENDIF
                 putKey(b, code)
                 0 RETURN
             ENDIF
+$ENDIF
             IF w = 100037B THEN
                 1 =: vtKeepPar
             ELSE

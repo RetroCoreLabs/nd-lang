@@ -6238,10 +6238,43 @@ typed into both, the bytes passed to MON 504B/2B compared key by key.
   byte with no time limit (MON 511B, words 0, -1, -1; the first byte of a key is read with 5, 5, -1),
   and after ESC `/` the following read takes the next typed byte (`a`), so ESC and `/` are taken in one
   VTINBT call. Ours (VTLIB VTINBT): escPlace finds no entry, VTINBT gives status 9 and drops the bytes.
-- Not copied yet: what the real VTBREAD does with a sequence that matches no entry (which byte it
-  gives, how many it reads first, e.g. ESC `[` `Z` or ESC ESC). Two results are known; the rule is not
-  read, so nothing is coded. To close: read that path in COBOL-85-LIB's VTINBT (ndlink -v + nd500-dis),
-  then a gate probe typed ESC `/`, ESC `[` `Z`, ESC ESC `c` with goldens from the real VTM.
+- Read and copied (2026-12-09): COBOL-85-LIB's VTBREAD (probe `tests/screen/SCRESC.PLNC` linked by
+  `ndlink -v`, `nd500-dis`; the addresses are in VTLIB's escPlace and VTINBT). When no key matches, only
+  the first byte read is given (its part 0 word if in the record's range, else the byte itself); the
+  bytes read after it stay and are matched again from the start, each giving its own key on the next
+  calls. A byte is read only when an element needs one. The VTM itself writes such a later byte when it
+  is 40B-175B. Also read and copied: element 02 is exactly two characters (the second not tested), an
+  entry's count is that of its last range element, lengths are rounded up to even, and type 6's second
+  list after the entries (head 01 ESC, then strings) gives keys too.
+  Measured on the real VTM in sintranx (SCRESC goldens, in the gate, which failed on the old VTLIB):
+  type 6: ESC `/` gave 33B, `/`; ESC `[` `Z` gave 31B (second list); ESC ESC `c` gave 33B, 33B, `c`;
+  ESC `[` `2` `/` `~` gave the ESC [19~ code 335B. Type 103: ESC `[` `A` gave 33B, `[`, `A`; ESC `[` `1`
+  `Z` `_` gave the ESC [52_ code 214B.
+  This explains both chat runs: on type 103 ESC `[` `A` gives 27 first (CHATUI takes its ESC branch),
+CHATUI again after ndchat 1f7d9ff (VTKEY:DEFS included, the key shifted down when KEYTOP=1), keys
+`tools/snx/chatui-keys.txt` (CHATUI's own keys: no `/help`, no ESC, ends with `/exit` RETURN), both builds
+from that commit:
+- Type 6: equal for the start screen and all 25 keys; `/exit` RETURN ends both. The CHATUI fault above is
+  gone.
+- Type 103: equal up to the VT100 cursor-up bytes ESC `[` `A`. Both sides read the same three bytes
+  (MON 511B on the ND-500, MON 503B on .snx, the same wait words). The real VTM's CHATUI then leaves
+  (it clears the screen and resets the terminal), which only its ESC branch does with an empty input
+  line, so the real VTINBT gave ESC (27) for the sequence (taken from the branch, the value itself is not
+  in the log). Ours gives no key and the program goes on; the next six keys print nothing on either side, then every key is SKEW (one side
+  has ended, the other's timer still fires).
+  This is this bug: a sequence that matches no entry. It agrees with the CHAT measurement above: the
+  real VTM gives 27, then `[`, then `A` (the rule read above).
+
+  then `[` and `A` (CHAT ignores the 27 and puts `[A` into its line). The parity bit on `[` (333B in
+  the log) is dropped before matching, as for every key (ESC [17~ decoded with 261B 267B in SCRKEY).
+  Not done: ESC at the end of input (the real VTM waits with no time limit, nothing to measure); the
+  second list with more than one first byte (refused, status 9); the ND-100 VTM (not read, unchanged).
+  Still open: the VTM's own echo of a later byte. In SCRESC the real VTM wrote it (the `/` after ESC);
+  in CHAT (chat-typing.py rerun, 2026-12-09) it did not, and ours does in both. So the keys now act
+  the same (CHAT types `/exit` and ends with `bye` on both, types 6 and 103), but the bytes differ by
+  that echo: type 6 at the key after ESC `/`; type 103 at each VT100 key (`[A`, `[B`, ... written by
+  ours only). What decides the echo (VTBREAD 14746B-15073B: the bit tables at 17522B and 17602B, the
+  cell 17350B) is not read.
 
 Not ours, written down for their owners:
 - ndchat CHATUI: no key ever acts on the ND-500 build or the .snx build. CHATUI compares VTINBT's

@@ -2041,6 +2041,31 @@ mv2), cursor read with VTINFO:
 
 VTWRIT in VTLIB.PLNC copies this; what is not measured is refused with 8 (BUGS.md P37).
 
+## Bytes that start no key: the ND-500 VTBREAD (read and measured 2026-12-09, BUGS.md P42)
+
+Read in probe `tests/screen/SCRESC.PLNC` linked by `ndlink -v` against COBOL-85-LIB:NRF (VTINBT module at
+354B, VTBREAD module at 6723B-15405B, program addresses of that link), `nd500-dis -o -a -S 1`. The bytes of a
+key go into a buffer (16220B, a use index and a count); the read-more routine at 10562B reads one byte only
+when the index has reached the count (at most 50, then error 10071B). Every first byte is matched against
+part 5 (12567B-13660B); when nothing matches (14174B) the byte at the index is used alone, through part 0 when
+it lies in the range VTINIT took from record bytes 22B-23B, else as itself; the rest stay for the next call.
+Rules of the entries, other than the ND-100 notes above: element 02 is two characters (the first a digit, the
+second taken as code - 60B), the count of places is the last range element's, lengths round up to even, and a
+head byte n with bit 7 clear (type 6: `01 1B`) starts a list of strings matched after the entries
+(13663B-14164B). Measured on the real VTM in sintranx (goldens `tests/screen/golden/SCRESC.*`):
+
+| type | typed | real VTM gave (octal) |
+|---|---|---|
+| 6 | ESC `/` | 33, `/` (the VTM wrote the `/` itself) |
+| 6 | ESC `[` `Z` | 31 (second list, fourth string) |
+| 6 | ESC ESC `c` | 33, 33, `c` |
+| 6 | ESC `[` `2` `/` `~` | 335 (the code of ESC [19~) |
+| 103 | ESC `[` `A` | 33, `[`, `A` |
+| 103 | ESC `[` `1` `Z` `_` | 214 (the code of ESC [52_) |
+
+Copied into `runtime/screen-planc/VTLIB.PLNC` (escPlace and VTINBT, ND-500 only; the ND-100 VTBREAD is
+not read for this).
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.
