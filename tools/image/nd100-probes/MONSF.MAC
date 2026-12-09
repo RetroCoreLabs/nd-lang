@@ -1,0 +1,154 @@
+% MONSF - ND-100 probe: 70B SET-FILE-ACCESS from an ND-100 program (as SYSTEM), A the address of the
+% text ending with an apostrophe, D T X loaded 1 2 3. Each case: CR LF, the case, ":", " N" (P+1) or
+% " S" (skip), A D T X after the call. The access is read back from the pack with ndtool --stat.
+% docs/measurements/set-file-access-2026-12-09.md
+%   01 CREATE-FILE SF1:DATA,0   02 SET-FILE-ACCESS SF1:DATA RWACD,RWACD,RWACD (the form of the 16 programs)
+%   03 SET-FILE-ACCESS SF1:DATA,N,R,RWA   04 SET-FILE-ACCESS ZZNOFIL:DATA,R,R,R
+%   05 SET-FILE-ACCESS SF1:DATA,X,R,R     06 CREATE-FILE SF2:DATA,0
+%   12 SET-FILE-ACCESS SF1:DATA,R,,  (the open-file case is measured at @, lane2-commands/SFA2.cmds)
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C70
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C70
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (C70
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (C70
+        SAA     12
+        STA I   (CN
+        LDA     (T12
+        JPL I   (C70
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     'CREATE-FILE SF1:DATA,0'''
+T2,     'SET-FILE-ACCESS SF1:DATA RWACD,RWACD,RWACD'''
+T3,     'SET-FILE-ACCESS SF1:DATA,N,R,RWA'''
+T4,     'SET-FILE-ACCESS ZZNOFIL:DATA,R,R,R'''
+T5,     'SET-FILE-ACCESS SF1:DATA,X,R,R'''
+T6,     'CREATE-FILE SF2:DATA,0'''
+T12,    'SET-FILE-ACCESS SF1:DATA,R,,'''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

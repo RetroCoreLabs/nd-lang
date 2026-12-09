@@ -1,0 +1,12 @@
+# SFA2: SET-FILE-ACCESS as SYSTEM on its own file while that file is open for write (the 16 installation
+# programs give it on their own open MODE file through 70B). docs/measurements/set-file-access-2026-12-09.md
+@|[:?] *$	20	CREATE-FILE SFB1:DATA,0
+@|[:?] *$	20	FILE-STATISTICS SFB1:DATA,TERMINAL
+@|[:?] *$	20	CONNECT-FILE SFB1:DATA,101,W
+@|[:?] *$	20	LIST-OPEN-FILES TERMINAL
+@|[:?] *$	20	SET-FILE-ACCESS (SYSTEM)SFB1:DATA RWACD,RWACD,RWACD
+@|[:?] *$	20	FILE-STATISTICS SFB1:DATA,TERMINAL
+@|[:?] *$	20	SET-FILE-ACCESS SFB1:DATA,N,R,RWA
+@|[:?] *$	20	FILE-STATISTICS SFB1:DATA,TERMINAL
+@|[:?] *$	20	CLOSE-FILE 101
+@|[:?] *$	20	FILE-STATISTICS SFB1:DATA,TERMINAL
