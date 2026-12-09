@@ -1441,7 +1441,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Manual ND-60.128.5 page 157, format `@HOLD <no. of units>,<time unit>`.
 - ndmonlib `src/support/mon_command_line.c` row `HOLD` (doors `PROMPT`, handler `run_hold`, `mon_command_wait_end`; the host waits: sintranx `src/shell/shell.c` hold_wait).
 - `commands.json`: 10 case(s), 2 question(s), 1 refusal(s), 0 difference(s), 1 note(s); enabled yes. ndmonlib test `command_line` (the HOLD lines of hold_files_batch).
-- Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), measurements/commands-hold-files-batch-2026-12-09.md (not yet in the repository), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
+- Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), `measurements/commands-hold-files-batch-2026-12-09.md` (not yet in the repository), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
 
 ## TERMINAL-MODE
 
