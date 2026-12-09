@@ -6236,6 +6236,14 @@ typed into both, the bytes passed to MON 504B/2B compared key by key.
   change it (measured: SCRESC with MON 3B -1 first, and with ESC and `/` typed apart, still echoed `/`).
   CHAT did echo: the echo goes through VTOPSTRING into CHAT's VTDBUF buffer (INTERF's #GETTERMINA turns
   it on), and before its next read the real VTBREAD sends that buffer as the output part of MON 511B
+  Why PLANC cannot make that call (read 2026-12-10, probe SCRESC linked by `ndlink -v` against COBOL-85-LIB,
+  MON-CALL-LIB-A00, PLANC-LIB, `nd500-dis -o`): the real VTBREAD does not use MONITOR_CALL. At 7266B-7455B
+  it fills the next frame (R := B.10; R.24 to R.114) and calls 31323B, the COBOL-85-LIB module VTSTOI,
+  whose only work is `CALL` MON 511B with 16 operands (31331B), as VTINST (31244B) is MON 503B with 14 and
+  VTOUTS (31301B) MON 504B with 3. PLANC's MONITOR_CALL goes through #MON_P, and #MON_P's table of ways
+  (MON-CALL-LIB-A00, runtime/planc_monp.c monp_way) has way 7 for 511B: no call, error 76B. No 511 line in
+  MON-CALL-NAMES.DATA either. So the same call needs a VTSTOI of our own (on the PC a runtime routine that
+  hands the 16 words to MON 511B; ndmonlib has 511B DVIO with 16), which is new runtime code: not built.
   (read routine 6727B-7174B; with the buffer off it calls VTWBUF and reads with MON 503B). chat-typing.py
   cut only MON 504B and 2B, so the `/` looked missing; ours sent it later, with CHAT's next VTWBUF.
   Copied: VTLIB's keyByte calls VTWBUF before each read (the same bytes in the same order, but with
