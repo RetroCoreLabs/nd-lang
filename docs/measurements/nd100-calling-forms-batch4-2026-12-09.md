@@ -164,13 +164,48 @@ in it too), a fresh copy of the test root, user SYSTEM, the MCP `run` tool with 
 | FILE-MANAGER | 244B no form | 244B stops by name: no directory entry is kept |
 | BACKUP-H02, BACKUP-H06 | 274B (sweep) | 230B GetEscLocalChars on a terminal other than 1 (the run tool opens a new terminal; 274B is after it) |
 
-## 7. Not done in this batch
+## 7. MONWH: 215B where no file is (2026-12-09)
+
+Probe `tools/image/nd100-probes/MONWH.MAC`, the row form of MONWE with 215B rows only, run with
+`tools/image/lane2-nd100.sh` on a fresh copy of the base pack, one boot, SYSTEM on terminal 1. Run by an AI session;
+no real ND hardware. A the buffer (filled with 177777B), D 0, T and X as in the row:
+
+```
+row  T     X     what
+a    0     200   SYSTEM, past its last file (slots 0-133B, 135B-137B on the base pack)
+b    0     134   SYSTEM, free on the base pack (the probe's own MONWH:MAC took it)
+c    2     3     UTILITY, past its last file (0-2)
+d    10    0     TEST, no files
+e    11    0     no user 11B
+f    400   0     directory 1
+g    7     1     RONNY, past its one file
+h    2     0     UTILITY object 0
+i    0     377   SYSTEM
+j    0     400   SYSTEM
+```
+
+Results: rows a, c, d, e, f, g and i: N, A 000247 (247B Object entry not used), D T X as loaded, the buffer not
+written. Row j: N, A 000305 (305B Object index too large), as object 777B in MONWE row d. Row b: S, MONWH:MAC, header
+100000, words 11, 12 and 17 000134, access 002367, type 10, opened 1 time, pointer 040000 043260. Row h: S,
+BACKUP-SERV-I05:PROG, header 110000, words 11, 12 and 17 001000, word 16 0, pointer 040000 041535.
+
+Built in ndmonlib 5359209 (BUGS M108): the entry of a closed file comes from the routine that makes the COSMOS file
+server's directory walk entry; 247B and 305B as above; the file pointer's low word (the disc place) is 0. A caller
+other than SYSTEM, a directory above 1 and an open file stop by name.
+
+Rerun (sintranx 07c7c05 built against ndmonlib with 5359209, a copy of the test root, user SYSTEM, MCP `run` with
+20 s): UE-RENAME-A00, UE-RENAME-A01 and UEER-RENAME-D00 now find SYSTEM's object 0, 100-ERRCOR-2339B:BPUN, and stop
+because a program file's open count is not kept (loads are not counted, ndmonlib BUGS M48). Before: 215B stopped
+for every file not open (section 6). FILE-MANAGER showed its screen and was waiting for input at 20 s; the area
+listing was not reached in this run.
+
+## 8. Not done in this batch
 
 - **315B LAMUFunction** (TELNET-SERV-B05, XBU0001R): not measured.
-- **215B** for a closed file and **244B**: measured, not built (section 5).
+- **215B** for a closed file and **244B**: measured, not built (section 5); 215B built later (section 7).
 - **60B** and **347B**: left for their own work, as asked.
 
-## 8. A difference seen in sintranx (not changed here)
+## 9. A difference seen in sintranx (not changed here)
 
 sintranx `src/subsys/nd100/nd100.c` prints a user break as `"\r\nUSER BREAK AT %8oB\r\n"`: a space after AT and
 then 8 characters, 9 in all. SINTRAN III printed `AT` and then 8 characters, both here (`USER BREAK AT      12B`)
