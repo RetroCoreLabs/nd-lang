@@ -146,6 +146,7 @@ SECTIONS = [
         "docs/BUGS.md",
         "docs/not-implemented-stops.md",
         "docs/plan-sintran-commands.md",
+        "docs/sintran-commands-manual-differences.md",
         "docs/cosmos-coverage.md",
         "docs/task-queue.md",
         "docs/repo-hygiene.md",

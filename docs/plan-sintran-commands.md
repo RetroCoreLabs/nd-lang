@@ -34,7 +34,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## Summary
 
-61 partly done, 191 not built, 0 done.
+62 partly done, 190 not built, 0 done.
 
 | Command | State | Open items |
 |---|---|---|
@@ -82,7 +82,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [LIST-BATCH-PROCESS](#list-batch-process) | partly done | 2 |
 | [MODE](#mode) | partly done | 1 |
 | [TERMINAL-STATUS](#terminal-status) | not built | 4 |
-| [STOP-TERMINAL](#stop-terminal) | not built | 4 |
+| [STOP-TERMINAL](#stop-terminal) | partly done | 2 |
 | [DMAC](#dmac) | not built | 4 |
 | [SCHEDULE](#schedule) | partly done | 6 |
 | [RTENTER](#rtenter) | not built | 4 |
@@ -187,9 +187,9 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [CHANGE-USER-ENTRY](#change-user-entry) | not built | 4 |
 | [CHANGE-PASSWORD](#change-password) | partly done | 2 |
 | [CLEAR-PASSWORD](#clear-password) | partly done | 3 |
-| [CREATE-FRIEND](#create-friend) | partly done | 3 |
-| [DELETE-FRIEND](#delete-friend) | partly done | 2 |
-| [SET-FRIEND-ACCESS](#set-friend-access) | partly done | 2 |
+| [CREATE-FRIEND](#create-friend) | partly done | 2 |
+| [DELETE-FRIEND](#delete-friend) | partly done | 1 |
+| [SET-FRIEND-ACCESS](#set-friend-access) | partly done | 1 |
 | [LIST-FRIENDS](#list-friends) | partly done | 4 |
 | [CREATE-FILE](#create-file) | partly done | 19 |
 | [CREATE-NEW-VERSION](#create-new-version) | not built | 4 |
@@ -278,7 +278,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [CLEAR-BATCH-QUEUE](#clear-batch-queue) | not built | 4 |
 | [GIVE-OBJECT-BLOCKS](#give-object-blocks) | not built | 4 |
 | [TAKE-OBJECT-BLOCKS](#take-object-blocks) | not built | 4 |
-| [SET-INITIAL-FRIEND-ACCESS](#set-initial-friend-access) | partly done | 3 |
+| [SET-INITIAL-FRIEND-ACCESS](#set-initial-friend-access) | partly done | 2 |
 | [SET-INITIAL-FILE-ACCESS](#set-initial-file-access) | not built | 4 |
 | [LIST-MASS-STORAGE-UNITS](#list-mass-storage-units) | not built | 4 |
 | [DEFINE-MASS-STORAGE-UNIT](#define-mass-storage-unit) | not built | 4 |
@@ -747,7 +747,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 47, format `@CLADJ <no. of time units>,<time unit>`.
+- Manual ND-60.128.5 page 47, format `@CLADJ <no. of time units>,<time unit>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@CLADJ` or `` `CLADJ`` ).
 
@@ -1097,21 +1097,25 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## STOP-TERMINAL
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `STOP-TERMINAL: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-TERMINAL <terminal number>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Not built, stops by name: SYSTEM stopping a terminal with a user on it (lane 2 logs that user out with
+  ` *** ABORTED BY SYSTEM ***`, the date line and `--EXIT--` there, its open files closed;
+  [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md) section 5) and SYSTEM on its own terminal
+  (the `...WAIT` and ESCOFF question). Both need sintranx to end another terminal's session
+  ([not-implemented-stops.md](not-implemented-stops.md#commands) row C7).
+- Not measured, stops by name: a terminal at `ENTER`, a negative number, an empty answer to `TERMINAL NUMBER: `.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 294, format `@STOP-TERMINAL <terminal number>`.
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
-- Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
+- ndmonlib `src/support/mon_command_line.c` row `STOP-TERMINAL` (doors `PROMPT`, handler `run_stop_terminal`),
+  ndmonlib 5289384, built from [stop-terminal-2026-12-09.md](measurements/stop-terminal-2026-12-09.md) (command
+  file STT1, LANE2, RT and SYSTEM) and log-in-out-2026-12-02.md section 5. Test `command_line` stop_terminal.
+- `commands.json`: 8 case(s), 1 question(s), 2 refusal(s); enabled yes. Passed in `sintran_commands`.
+- Differs from the manual (RT is refused like any user but SYSTEM): the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md).
 
 ## DMAC
 
@@ -1404,7 +1408,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 160, format `@INITIAL-COMMAND \<command string\>`.
+- Manual ND-60.128.5 page 160, format `@INITIAL-COMMAND \<command string\>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1585,7 +1589,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 309, format `@WFILE <file no.>,<memory address>,<block no.>,<no. of words>`.
+- Manual ND-60.128.5 page 309, format `@WFILE <file no.>,<memory address>,<block no.>,<no. of words>`. The help's text of the page has `RFILE` where the OCR copy had a Cyrillic letter (ndmonlib 5289384; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@WFILE` or `` `WFILE`` ).
 
@@ -2827,7 +2831,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 42, format `@CHANGE-DIRECTORY-ENTRY <device name>,<unit>[,<'F' or 'R'>,<subunit>]`.
+- Manual ND-60.128.5 page 42, format `@CHANGE-DIRECTORY-ENTRY <device name>,<unit>[,<'F' or 'R'>,<subunit>]`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3022,16 +3026,15 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Stops by name: "USERS.JSON: " - measure that form on lane 2, then build it.
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 66) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 66, format `@CREATE-FRIEND <user name>`.
-- ndmonlib `src/support/mon_command_line.c` row `CREATE-FRIEND` (doors `PROMPT`, handler `run_create_friend`).
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
+- ndmonlib `src/support/mon_command_line.c` row `CREATE-FRIEND` (doors `PROMPT`, handler `run_create_friend`); test `command_line` friends.
+- `commands.json`: 3 case(s) (ndmonlib 5289384: a new friend gets READ; NO SUCH USER NAME IN MAIN DIRECTORY); enabled yes. Passed in `sintran_commands` and sintranx `commands_console`.
+- Differs from the manual (READ, not RWA; sintranx matches real SINTRAN III): the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md).
+- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md) (FRA1, FRA2), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
 ## DELETE-FRIEND
 
@@ -3039,16 +3042,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 84) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 84, format `@DELETE-FRIEND <user name>`.
-- ndmonlib `src/support/mon_command_line.c` row `DELETE-FRIEND` (doors `PROMPT`, handler `run_delete_friend`).
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
+- ndmonlib `src/support/mon_command_line.c` row `DELETE-FRIEND` (doors `PROMPT`, handler `run_delete_friend`); test `command_line` friends.
+- `commands.json`: 1 case(s) (ndmonlib 5289384: NO SUCH USER NAME); enabled yes. Passed in `sintran_commands` and sintranx `commands_console`.
+- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md) (FRA1), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
 ## SET-FRIEND-ACCESS
 
@@ -3056,16 +3057,15 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 260) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 260, format `@SET-FRIEND-ACCESS <friend name>,<access type>`.
-- ndmonlib `src/support/mon_command_line.c` row `SET-FRIEND-ACCESS` (doors `PROMPT`, handler `run_set_friend_access`).
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
+- Manual ND-60.128.5 page 260 (printed 254), format `@SET-FRIEND-ACCESS <friend name>,<access type>`.
+- ndmonlib `src/support/mon_command_line.c` row `SET-FRIEND-ACCESS` (doors `PROMPT`, handler `run_set_friend_access`); test `command_line` friends.
+- `commands.json`: 5 case(s) (ndmonlib 5289384: an empty access gives NONE; NO SUCH USER NAME); enabled yes. Passed in `sintran_commands` and sintranx `commands_console`.
+- Differs from the manual (an empty access is NONE, not "no change"; sintranx matches real SINTRAN III), and the printed page's "see see": the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md).
+- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md) (FRA1), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
 ## LIST-FRIENDS
 
@@ -3511,7 +3511,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 253, format `@SET-BLOCK-SIZE <file no.>, <block size>`.
+- Manual ND-60.128.5 page 253, format `@SET-BLOCK-SIZE <file no.>, <block size>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4722,16 +4722,15 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Stops by name: "USERS.JSON could not be written (" - measure that form on lane 2, then build it.
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 262) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 262, format `@SET-INITIAL-FRIEND-ACCESS <access>`.
-- ndmonlib `src/support/mon_command_line.c` row `SET-INITIAL-FRIEND-ACCESS` (doors `PROMPT`, handler `run_set_initial_friend_access`).
-- `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
+- ndmonlib `src/support/mon_command_line.c` row `SET-INITIAL-FRIEND-ACCESS` (doors `PROMPT`, handler `run_set_initial_friend_access`); test `command_line` friends.
+- `commands.json`: 4 case(s), as SYSTEM (ndmonlib 5289384: an empty access, then a new friend gets NONE); enabled yes. Passed in `sintran_commands` (the console test skips cases typed as SYSTEM).
+- Differs from the manual (an empty access is NONE, not "no change"; sintranx matches real SINTRAN III): the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md).
+- Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md) (FRA2), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
 ## SET-INITIAL-FILE-ACCESS
 

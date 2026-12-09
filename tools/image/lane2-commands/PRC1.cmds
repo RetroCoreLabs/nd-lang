@@ -1,0 +1,19 @@
+# PRC1: the commands HELP,,, marks RT or SYSTEM, typed as an ordinary user (LANE2), then as RT.
+# docs/measurements/protected-commands-2026-12-09.md
+@|[:?] *$	20	RT XYZ
+@|[:?] *$	20	LIST-RT-PROGRAMS
+@|[:?] *$	20	LIST-RT-ACCOUNT
+@|[:?] *$	20	LIST-INITIAL-COMMANDS
+@|[:?] *$	20	GET-ERROR-DEVICE
+@|[:?] *$	20	LIST-SERVERS
+@|[:?] *$	20	LIST-RT-DESCRIPTION XYZ
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RT
+@	30	
+@|[:?] *$	20	RT XYZ
+@|[:?] *$	20	LIST-INITIAL-COMMANDS
+@|[:?] *$	20	GET-ERROR-DEVICE
+@|[:?] *$	20	LIST-SERVERS
+@|[:?] *$	20	
+--EXIT--	30	LOGOUT
