@@ -1673,6 +1673,10 @@ entries of part 4 word 21. VTINFO after VTINIT (type 103): 147B 31B 31B 120B 31B
 after VTDSCR(3,4,10,20) and VTPCUR(5,7) words 4-9 were 10B 21B 2 3 5 7. Record byte 34B of type 103 is
 ECh, so words 10-14 are its bits 6 to 2.
 
+VTINFO right after VTDSCR (probe SCRIDS, 2026-12-09; SCRINF link: VTINFO 80001A5h reads cursor cells
+8001B84h/8001B88h, the ones VTDSCR moves and sets to FFh when outside, 800238Eh-8002437h): VTPCUR(5, 7),
+VTDSCR(3, 4, 10, 20) gave cursor 3, 4; then VTDSCR(10, 10, -1, -1) gave 0, 0 (FFh). Status 0.
+
 ## BYTDIS, its inner routines and INTERF's data (read 2026-12-09, P41)
 
 Read in ndchat's KEYPROB built by our planc for the ND-500, linked by `ndlink -v` with the real

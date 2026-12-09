@@ -1,0 +1,83 @@
+% SCRSQ2 - screen library gate: what VTCBOL, VTCLIN, VTWRIT and VTCSCR do with the 220B sequence a
+% VTWRIT left (BUGS.md P37; VTPCUR, VTCEOL and VTCREC: probes SCRATR, SCREDG). Each case: VTPCUR(k, 10),
+% 'A' 220B 'B' in one call (mode 4), then the routine; the statuses as octal digits at columns 40 and 50.
+%   1  VTCBOL            2  VTCLIN
+%   3  'C' 'D' in a second VTWRIT call, then 'E' in a third (column 60 its status)
+%   4  VTCSCR(1, 1, -1, -1), the statuses on row 6
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrsq2
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCBOL )
+    IMPORT ( ROUTINE VOID, INTEGER : VTCLIN )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    % seq(k) - VTPCUR(k, 10), then 'A' 220B 'B' in one call (mode 4); its status.
+    ROUTINE VOID, INTEGER (INTEGER) : seq(k)
+        INTEGER : s, c
+        VTPCUR(k, 10) =: s
+        101B =: t(0)
+        220B =: t(1)
+        102B =: t(2)
+        3 =: c
+        VTWRIT(1, 4, t, c, 1) RETURN
+    ENDROUTINE
+
+    PROGRAM : scrSq2
+        INTEGER : st, s1, s2, s, c
+        INISTACK stack
+        VTINIT =: st
+        seq(1) =: st
+        VTCBOL =: s1
+        status(1, 40, st) =: s
+        status(1, 50, s1) =: s
+        seq(2) =: st
+        VTCLIN =: s1
+        status(2, 40, st) =: s
+        status(2, 50, s1) =: s
+        seq(3) =: st
+        103B =: t(0)
+        104B =: t(1)
+        2 =: c
+        VTWRIT(1, 4, t, c, 1) =: s1
+        105B =: t(0)
+        1 =: c
+        VTWRIT(1, 4, t, c, 1) =: s2
+        status(3, 40, st) =: s
+        status(3, 50, s1) =: s
+        status(3, 60, s2) =: s
+        seq(4) =: st
+        VTCSCR(1, 1, -1, -1) =: s1
+        status(6, 40, st) =: s
+        status(6, 50, s1) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

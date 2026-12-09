@@ -6553,8 +6553,8 @@ Still OPEN, refused with status 8 (template: 2) by name:
   F bit 6 (error 10033B): not measured. Type 103 `40 00` (edited, F = 40h) sent nothing for that call,
   as our refusal does; the status VTWRIT returns is not seen in the MON log;
 - the 220B sequence left in the buffer: VTPCUR sends it first (measured), and VTCEOL at column 1 and
-  VTCREC send it through their VTPCUR calls (measured, eighth round); the other routines (VTCBOL,
-  VTCLIN, VTCSCR, VTWRIT itself) are not measured. Step 13 with an answer above 0 (MON 104B Hold,
+  VTCREC send it through their VTPCUR calls (measured, eighth round); VTCBOL, VTCLIN, VTCSCR and
+  VTWRIT measured in the fourteenth round (SCRSQ2). Step 13 with an answer above 0 (MON 104B Hold,
   VTWRIT 80019F3h-8001A0Ch in probe SCRATR) and a place step 14 did not write: status 8;
 - after mode 1 (cursor cells FFh): VTCEOL and VTWRIT are copied (eighth round); what VTCBOL, VTCLIN
   and the other routines do with the FFh cursor is not read, ours keeps row and column 255 there;
@@ -6574,6 +6574,22 @@ VTPCUR at 8001A96h), `nd500-dis`; measured on the real ND-500 VTM in sintranx wi
 - a column move below 1 with flag 1: 10021B, the byte not sent (8001284h-80012A2h, flag routine);
 - a line move past the viewport (80012CDh-8001311h): 10020B, the byte not sent, flags other than 4;
 - a bit-6 byte flushes the bytes before it (80011EEh) and is range-tested against the width and the
+Fixed 2026-12-09 (fourteenth round), VTINFO after VTDSCR; the 220B sequence measured for VTCBOL,
+VTCLIN, VTCSCR and VTWRIT. Read in probe SCRINF linked by `ndlink -v` against COBOL-85-LIB:NRF,
+`nd500-dis` (VTINFO 80001A5h, VTDSCR 80022BBh): VTINFO words 8 and 9 read the cursor cells
+8001B84h/8001B88h, the ones VTDSCR moves (800238Eh-80023B4h) and sets to FFh when outside the new
+viewport (800240Ah-8002437h). The other FFh cells, 8001B94h/8001B98h, are read only by VTSSYM, which
+writes them first (SCRREC link 8000A3Fh, read at 8000B68h). So VTINFO after VTDSCR answers the moved
+cursor (0 for FFh); VTLIB refused it with 9. Measured on the real ND-500 VTM in sintranx (build of
+the binary dated Dec 9 21:38), types 103 and 6, new probe `tests/screen/SCRIDS.PLNC`: VTPCUR(5, 7),
+VTDSCR(3, 4, 10, 20), VTINFO: cursor 3, 4; VTDSCR(10, 10, -1, -1), VTINFO: 0, 0; status 0 both.
+New probe `tests/screen/SCRSQ2.PLNC` ('A' 220B 'B', then the routine): VTCBOL sends the sequence
+before its move (its VTPCUR); VTCLIN and VTCSCR send their clear, then the sequence and the move;
+a VTWRIT call after it does not send it ('C' 'D', then 'E' sent bare), the next VTPCUR does.
+Goldens cut by golden-from-log.py. SCRIDS is in the gate; VTLIB.PLNC of 797727d3 fails it (type 103
+at byte 72, type 6 at byte 34). SCRSQ2 is NOT in the gate: VTLIB.PLNC of 797727d3 already equals both
+goldens (golden/SCRSQ2.103.out, .6.out), so it only measures what we already did.
+
   height (8001377h-80013E3h, read: 10020B);
 - after the move (8001483h-800149Ch) a column past the width less E calls the flag routine: one byte
   with answer 1 at 6;80, flag 2, is followed by `ESC [7;1H` (F 9: `ESC [8;1H`). VTLIB's VTWRIT only
@@ -6606,8 +6622,7 @@ Probe `tests/screen/SCRCOR.PLNC` (types 103, 6, and 103 with record bytes 0Eh/0F
 gate case cor) and `tests/screen/SCRSYM.PLNC` (types 103 and 6) are in the gate; with VTLIB.PLNC of
 ae969e8e SCRCOR fails (type 103 at byte 133, type 6 at byte 95, cor at byte 69) and SCRSYM does not
 link (no VTSSYM). Still open from it: VTSSYM's spaces past the 140-byte buffer (the real one writes
-into the cells after it) are refused with 8; VTDSCR's FFh into cells 8001B94h/8001B98h and VTINFO's
-cursor after VTDSCR (still 9); VTCLAREA's skip of the column test when its w1 is 11 (8000680h) is not
+into the cells after it) are refused with 8; (VTINFO after VTDSCR: fourteenth round); VTCLAREA's skip of the column test when its w1 is 11 (8000680h) is not
 followed. Not done this round: the cursor answers other than 0 and 1, the 10020B check after a mid-call
 flush, the 220B sequence for VTCBOL, VTCLIN, VTCSCR and VTWRIT.
 

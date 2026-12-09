@@ -75,7 +75,7 @@ fi
 fail=0
 # SCRBYT (BYTDIS: lengths, blank texts, attributes, out-of-range places; goldens cut on 2026-12-09
 # from SCRBYT linked with the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx).
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM SCRMOV; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM SCRINT SCRCOR SCRSYM SCRMOV SCRIDS; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then

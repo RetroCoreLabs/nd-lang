@@ -91,7 +91,6 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtDbPos := 0          % 40350B, counted from 0
     INTEGER : vtDbAt := 0           % 40354B, counted from 0
     INTEGER : vtDbMk := 0           % 40364B
-    INTEGER : vtCurDs := 0          % 1: VTDSCR ran after the last VTPCUR (see VTINFO)
     INTEGER : vtLastT := -1         % the type whose record is loaded, -1 none (ND-500 VTINIT cell 8001E54h)
 
     % rdByte(off) - the byte at offset `off` of the record.
@@ -433,7 +432,6 @@ $ENDIF
         flush
         row =: vtRow
         col =: vtCol
-        0 =: vtCurDs
         0 RETURN
     ENDROUTINE
 
@@ -1256,9 +1254,12 @@ $ENDIF
     %   8, 9  the cursor's line and column in the viewport, 0 when not known (36560B, 36564B; 377B)
     %   10-14 bits 6, 5, 4, 3, 2 of record byte 34B (word 6 + 20B bytes), 1 when set
     % Status 0. Measured on types 103 and 6 (probe SCRINF): after VTINIT, and after VTDSCR(3, 4, 10,
-    % 20) and VTPCUR(5, 7). Refused with status 9: n above 15 (words 15 and 16 are never set by the
-    % real one); record bytes 16B or 17B not 0 (where VTINIT and VTDSCR differ, not measured); the
-    % cursor after a VTDSCR with no VTPCUR since (vtCurDs); the ND-100 (VTMR's VTINFO is not read).
+    % 20) and VTPCUR(5, 7). Words 8 and 9 are the cursor cells VTDSCR moves (8001B84h/8001B88h in
+    % probe SCRINF's link: VTINFO 80001A5h, VTDSCR 800238Eh-8002437h); VTDSCR's other FFh cells
+    % (8001B94h/8001B98h) are only VTSSYM's kept cursor, written before read (SCRREC link 8000A3Fh).
+    % Measured (probe SCRIDS): VTINFO right after VTDSCR gives the moved cursor, 0 when outside.
+    % Refused with status 9: n above 15 (words 15 and 16 are never set by the real one); record
+    % bytes 16B or 17B not 0 (not measured); the ND-100 (VTMR's VTINFO is not read).
     ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO(a, n)
         INTEGER ARRAY : t(0:14)
         INTEGER : i, lo, rb
@@ -1268,7 +1269,7 @@ $ENDIF
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        IF n > 15 OR rdByte(16B) >< 0 OR rdByte(17B) >< 0 OR vtCurDs = 1 THEN
+        IF n > 15 OR rdByte(16B) >< 0 OR rdByte(17B) >< 0 THEN
             9 RETURN
         ENDIF
         vtType =: t(0)
@@ -1586,10 +1587,8 @@ $ENDIF
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        % VTINFO refuses the cursor after this until the next VTPCUR (vtCurDs): the real VTDSCR also
-        % sets cells 8001B94h and 8001B98h to FFh (8002CA2h-8002CACh), not known here, and VTINFO's
-        % cursor cells were read in another link.
-        1 =: vtCurDs
+        % The real VTDSCR also sets cells 8001B94h and 8001B98h to FFh (8002CA2h-8002CACh in SCRREC's
+        % link): VTSSYM's kept cursor, which VTSSYM writes before it reads, so nothing to do here.
         % As the ND-500 VTDSCR (COBOL-85-LIB, 8002BA3h-8002D2Ah in probe SCRREC linked by ndlink -v):
         % - -1 is the screen's last line (r1, r2) or column (c1, c2), record bytes 0Ch, 0Dh;
         % - 0 is the viewport's corner + 1 (r1, c1) or its last line or column (r2, c2);
