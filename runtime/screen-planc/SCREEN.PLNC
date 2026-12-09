@@ -5,8 +5,9 @@
 % built by our planc for the ND-500 and linked by ndlink -v with INTERF.NRF, COBOL-85-LIB.NRF,
 % MON-CALL-LIB-A00.NRF and PLANC-LIB.NRF; they stand only for that link.
 %
-% Built so far: RESETSCREEN, BLANKSCREEN and their set-up routine #GETTERMINA (getTermina here).
-% Not built yet (docs/BUGS.md P41): BYTDIS, INTDIS, FRAME, FULLBAR and the other routines.
+% Built so far: RESETSCREEN, BLANKSCREEN, BYTDIS and their inner routines #GETTERMINA, #GETDISATTR,
+% #FANCY, #WTEXT, #MERK, #XCHAR, #BELL (getTermina, getDisAttr, fancy, wText, merk, xChar, bell here).
+% Not built yet (docs/BUGS.md P41): INTDIS, FRAME, FULLBAR and the other routines.
 %
 % The VT routines are the ones of VTLIB.PLNC. The real VTM routines give an error by returning with
 % K set and the status in W1 (VTINIT's error exit, 13633B-13643B: `w1 := b.14`, `retk`); VTLIB's
@@ -24,15 +25,19 @@ $INCLUDE VTFILE:DEFS
     IMPORT ( ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO )
     IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
     IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )                     % DisableEscape
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
 
     EXPORT BLANKSCREEN
     EXPORT RESETSCREEN
+    EXPORT BYTDIS
 
     % INTERF's data (KEYPROB link):
     INTEGER : scrSet := 0           % 14144B: 1 once getTermina's first-call part has run
     INTEGER : scrLine := 0          % 14054B: the line BYTDIS keeps
     INTEGER : scrCol := 0           % 14060B: the column BYTDIS keeps
-    INTEGER : scrAttr := 0          % 14064B: the attribute bits (#GETDISATTR)
+    INTEGER : scrAttr := 0          % 14064B: the attribute bits (#GETDISATTR), bit n = 2**n (below)
+    INTEGER : scrBwz := 0           % 14064B bit 37B (BLANK-WHEN-ZERO), kept apart: 2**31 is the sign
     INTEGER : scrLines := 0         % 14150B: word 2 of VTINFO, the number of lines
     INTEGER : scrCols := 0          % 14154B: word 3 of VTINFO, the number of columns
     % 13150B: INTERF's record, as 4-byte words; only the words written so far are known: word 0
@@ -40,6 +45,24 @@ $INCLUDE VTFILE:DEFS
     INTEGER ARRAY : scrRec(0:157B)
     % 13134B: the descriptor of INTERF's own output buffer, high 307B: 200 bytes, handed to VTDBUF.
     BYTES : scrBuf(0:307B)
+    % 14160B: BYTDIS's copy of the text it sends, padded with blanks (1774B-2137B); from index 0, not
+    % at the place on the screen. Its size is not read in INTERF: 14120B bytes is the room between
+    % 14160B and the next module's data (COBOL-85-LIB VTCREC, data 30300B) in this link.
+    BYTES : scrWork(0:14117B)
+    % The tables BYTDIS step 9 (AUTO-ERASE) fills in the record at 13150B, index record word 6
+    % (0-143B): bytes at record byte 34B (line), 344B (column), 510B (last column), 200B (0), and
+    % bits at 654B (1 when any of bits 12B, 13B, 14B, 16B). Kept here as arrays of their own: no
+    % routine built so far reads them back.
+    INTEGER ARRAY : tabLine(0:143B)
+    INTEGER ARRAY : tabCol(0:143B)
+    INTEGER ARRAY : tabEnd(0:143B)
+    INTEGER ARRAY : tabZero(0:143B)
+    INTEGER ARRAY : tabFancy(0:143B)
+    % INTERF's constant texts (data read in the linked domain): 12630B a descriptor of one byte 7
+    % (BEL); 13104B 80 blanks and 13120B 80 '.' (low 0, high 117B). Filled by fillTexts.
+    BYTES : txBel(0:0)
+    BYTES : txBlank(0:117B)
+    BYTES : txDot(0:117B)
 
     % #GETTERMINA (5525B-5764B). Status 0, or the status of the VT routine that failed (the real one
     % returns at once with K set, `ifkret` after each call). The cell 14144B is set before VTINIT, so
@@ -58,6 +81,7 @@ $INCLUDE VTFILE:DEFS
         0 =: scrRec(6)                  % 5576B
         0 =: scrRec(157B)               % 5600B: byte 674B
         0 =: scrAttr                    % 5604B
+        0 =: scrBwz
         1 =: scrLine                    % 5612B-5614B
         1 =: scrCol                     % 5622B
         VTINIT =: st                    % 5630B-5634B (argument 0, which VTINIT does not read)
@@ -117,5 +141,338 @@ $ENDIF
         ENDIF
         1 =: scrLine                    % 1511B-1521B
         1 =: scrCol
+    ENDROUTINE
+
+    % The bits of 14064B, as GETBI/PUTBI number them; bit n is taken as 2**n here: BYTDIS's end masks
+    % the word with 56000B, which so numbered is bits 12B, 13B, 14B, 16B, the four that give a start
+    % mark. 1 SPACE-FILL, 10B PROMPT, 11B BEEP, 12B INVERSE-VIDEO, 13B BLINK, 14B UNDERLINE, 15B
+    % NORMAL, 16B LOW-INTENSITY, 17B AUTO-ERASE (37B BLANK-WHEN-ZERO is scrBwz).
+
+    % fillTexts - INTERF's constant texts at 12630B, 13104B, 13120B (data of the linked domain).
+    ROUTINE VOID, VOID : fillTexts
+        INTEGER : i
+        7 =: txBel(0)
+        FOR i IN 0:117B DO
+            40B =: txBlank(i)
+            56B =: txDot(i)
+        ENDFOR
+    ENDROUTINE
+
+    % eqPad(t, at, n, w) - BY SCOPA with pad 0 (#GETDISATTR, and BYTDIS 2160B): the n bytes of t from
+    % index at against the word w, the shorter one taken as followed by 0 bytes. 1 when equal.
+    ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER, BYTES) : eqPad(t, at, n, w)
+        INTEGER : i, m, a, b
+        MAXINDEX(w, 1) + 1 =: m
+        IF n > m THEN
+            n =: m
+        ENDIF
+        IF m > 0 THEN
+            FOR i IN 0:m - 1 DO
+                0 =: a
+                0 =: b
+                IF i < n THEN
+                    t(at + i) AND 377B =: a
+                ENDIF
+                IF i <= MAXINDEX(w, 1) THEN
+                    w(i) AND 377B =: b
+                ENDIF
+                IF a >< b THEN
+                    0 RETURN
+                ENDIF
+            ENDFOR
+        ENDIF
+        1 RETURN
+    ENDROUTINE
+
+    % #GETDISATTR (3546B-4640B): the attribute text t, words split at ',' (54B), each byte a-z of a
+    % word put in capitals IN t ITSELF (3622B-3650B: less 40B, stored back) and the word compared
+    % (pad 0) with the list at 12340B-12614B. A word found sets its bit (some also clear bit 15B,
+    % NORMAL); an empty word (3673B-3706B) or a word not in the list (4622B-4626B) ends the walk. The
+    % walk goes on only while the word's start is below t's high index (3566B-3571B), so a last word
+    % of one byte is not looked at.
+    ROUTINE VOID, VOID (BYTES) : getDisAttr(t)
+        INTEGER : st, en, hi, j, c, n
+        MININDEX(t, 1) =: st            % 3554B-3560B: b.40 and b.44
+        st =: en
+        MAXINDEX(t, 1) =: hi            % 3562B-3564B: b.50
+        DO WHILE en < hi                % 3566B-3571B
+            st =: j                     % 3574B-3577B
+            hi + 1 =: en                % 3665B-3671B, unless a ',' is found
+            DO WHILE j <= hi            % 3602B-3605B, loop 3653B
+                t(j) AND 377B =: c
+                IF c = 54B THEN         % 3607B-3620B, 3661B
+                    j =: en
+                    hi + 1 =: j
+                ELSE
+                    IF c >= 141B AND c <= 172B THEN   % 3622B-3650B
+                        c - 40B =: t(j)
+                    ENDIF
+                    j + 1 =: j
+                ENDIF
+            ENDDO
+            IF st = en THEN             % 3673B-3706B: an empty word ends the walk
+                hi + 1 =: en
+            ELSE
+                en - st =: n            % 3711B-3731B
+                IF eqPad(t, st, n, 'AUTO-ERASE') >< 0 THEN            % 3735B
+                    scrAttr OR 100000B =: scrAttr
+                ELSIF eqPad(t, st, n, 'BEEP') >< 0 THEN               % 4011B
+                    scrAttr OR 1000B =: scrAttr
+                ELSIF eqPad(t, st, n, 'BLINK') >< 0 THEN              % 4063B
+                    (scrAttr OR 4000B) AND (-1 - 20000B) =: scrAttr
+                ELSIF eqPad(t, st, n, 'BLANK-WHEN-ZERO') >< 0 THEN    % 4146B
+                    1 =: scrBwz
+                ELSIF eqPad(t, st, n, 'INVERSE-VIDEO') >< 0 THEN      % 4220B
+                    (scrAttr OR 2000B) AND (-1 - 20000B) =: scrAttr
+                ELSIF eqPad(t, st, n, 'LOW-INTENSITY') >< 0 THEN      % 4303B
+                    (scrAttr OR 40000B) AND (-1 - 20000B) =: scrAttr
+                ELSIF eqPad(t, st, n, 'NORMAL') >< 0 THEN             % 4366B
+                    scrAttr OR 20000B =: scrAttr
+                ELSIF eqPad(t, st, n, 'PROMPT') >< 0 THEN             % 4440B
+                    scrAttr OR 400B =: scrAttr
+                ELSIF eqPad(t, st, n, 'SPACE-FILL') >< 0 THEN         % 4511B
+                    scrAttr OR 2B =: scrAttr
+                ELSIF eqPad(t, st, n, 'UNDERLINE') >< 0 THEN          % 4562B
+                    (scrAttr OR 10000B) AND (-1 - 20000B) =: scrAttr
+                ELSE                    % 4622B-4626B: not in the list, the walk ends
+                    hi + 1 =: en
+                ENDIF
+            ENDIF
+            en + 1 =: en                % 4630B-4632B
+            en =: st
+        ENDDO
+    ENDROUTINE
+
+    % #XCHAR (5435B-5524B): the byte c through VTWRIT (record word 0, mode 2, the one byte, count 1,
+    % flag 3). No VTWBUF.
+    ROUTINE VOID, INTEGER (INTEGER) : xChar(c)
+        BYTES : b(0:0)
+        INTEGER : n
+        c =: b(0)
+        1 =: n
+        VTWRIT(scrRec(0), 2, b, n, 3) RETURN
+    ENDROUTINE
+
+    % #BELL (4641B-4731B): the text at 12630B (BEL) through VTWRIT (record word 0, mode 1, count 1,
+    % flag 3), then VTWBUF.
+    ROUTINE VOID, INTEGER : bell
+        INTEGER : st, n
+        1 =: n
+        VTWRIT(scrRec(0), 1, txBel, n, 3) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        VTWBUF RETURN
+    ENDROUTINE
+
+    % #FANCY (4732B-5132B): VTPCUR(line, col); then one byte through xChar: 20B when bit 15B (NORMAL)
+    % is set or the third argument is 0; else 21B (13B BLINK), 22B (16B LOW-INTENSITY), 23B (14B
+    % UNDERLINE), 24B (12B INVERSE-VIDEO), the first set in that order; none set: nothing.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : fancy(line, col, start)
+        INTEGER : st
+        VTPCUR(line, col) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        IF (scrAttr AND 20000B) >< 0 OR start = 0 THEN
+            xChar(20B) RETURN
+        ENDIF
+        IF (scrAttr AND 4000B) >< 0 THEN
+            xChar(21B) RETURN
+        ENDIF
+        IF (scrAttr AND 40000B) >< 0 THEN
+            xChar(22B) RETURN
+        ENDIF
+        IF (scrAttr AND 10000B) >< 0 THEN
+            xChar(23B) RETURN
+        ENDIF
+        IF (scrAttr AND 2000B) >< 0 THEN
+            xChar(24B) RETURN
+        ENDIF
+        0 RETURN
+    ENDROUTINE
+
+    % #WTEXT (5133B-5246B): when the record word at byte 674B is 0, the text through VTWRIT (record
+    % word 0, mode 2 when the flag is not 0, else 1, count high - low + 1, flag 3); then VTWBUF.
+    % The real one gets a descriptor of BYTDIS's copy with low 0 and high n - 1; here the copy and n.
+    ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER) : wText(t, n, fl)
+        INTEGER : st, mode
+        IF scrRec(157B) = 0 THEN
+            1 =: mode
+            IF fl >< 0 THEN
+                2 =: mode
+            ENDIF
+            VTWRIT(scrRec(0), mode, t, n, 3) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+        ENDIF
+        VTWBUF RETURN
+    ENDROUTINE
+
+    % #MERK (5247B-5434B): VTPCUR(line, col); then endCol - col + 1 bytes of the 80 blanks (13104B)
+    % when the byte is 40B, else of the 80 '.' (13120B), through VTWRIT (record word 0, mode 1,
+    % flag 3). No VTWBUF. More than 80 bytes: what VTWRIT does past the text's end is not read, so
+    % refused here with status 9.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : merk(line, col, endCol, b)
+        INTEGER : st, n
+        VTPCUR(line, col) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        endCol - col + 1 =: n
+        IF n > 80 THEN
+            9 RETURN
+        ENDIF
+        IF (b AND 377B) = 40B THEN
+            VTWRIT(scrRec(0), 1, txBlank, n, 3) RETURN
+        ENDIF
+        VTWRIT(scrRec(0), 1, txDot, n, 3) RETURN
+    ENDROUTINE
+
+    % BYTDIS(line, col, len, text, attr) (1530B-3545B). An error from a routine it calls leaves at
+    % once through the routine at 1547B (`entd`, `w1 =: b.14`, `ret`: BYTDIS returns with K set and
+    % the status in W1): ERRETURN with that status here.
+    ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, BYTES, BYTES) : BYTDIS(line, col, len, text, attr)
+        INTEGER : st, lo, hi, n, tl, i, endM, allBl, hi8, alo
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        fillTexts
+        getTermina =: st                % 1536B-1544B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        MININDEX(text, 1) =: lo         % 1562B-1570B: b.70 low, b.74 high
+        MAXINDEX(text, 1) =: hi
+        IF hi < lo THEN                 % 1572B-1576B: nothing sent
+            RETURN
+        ENDIF
+        hi - lo + 1 =: tl
+        tl =: n                         % 1577B-1613B: b.100, the length
+        IF len > 0 THEN
+            len =: n
+        ENDIF
+        IF line >= 1 AND line <= scrLines THEN   % 1616B-1634B
+            line =: scrLine
+        ENDIF
+        IF col >= 1 AND col <= scrCols THEN      % 1643B-1661B
+            col =: scrCol
+        ENDIF
+        IF (scrLine - 1) * scrCols + n + scrCol > scrLines * scrCols THEN   % 1670B-1736B
+            RETURN
+        ENDIF
+        IF n > 14120B THEN              % past scrWork: not in the real code (see scrWork)
+            9 ERRETURN
+        ENDIF
+        IF n <= tl THEN                 % 1737B-2026B: the first n bytes
+            FOR i IN 0:n - 1 DO
+                text(lo + i) =: scrWork(i)
+            ENDFOR
+        ELSE                            % 2030B-2137B: the whole text, then blanks
+            FOR i IN 0:tl - 1 DO
+                text(lo + i) =: scrWork(i)
+            ENDFOR
+            FOR i IN tl:n - 1 DO
+                40B =: scrWork(i)
+            ENDFOR
+        ENDIF
+        % 2142B-2212B: #GETDISATTR unless attr equals the empty text at 12314B (pad 0)
+        MININDEX(attr, 1) =: alo
+        IF eqPad(attr, alo, MAXINDEX(attr, 1) - alo + 1, '') = 0 THEN
+            getDisAttr(attr)
+        ENDIF
+        n =: scrRec(4)                  % 2220B-2226B
+        0 =: scrRec(157B)               % 2231B: byte 674B
+        40B =: scrRec(1)                % 2235B
+        IF (scrAttr AND 400B) >< 0 THEN % 2241B-2255B: PROMPT, the fill byte is word 2
+            scrRec(2) =: scrRec(1)
+        ENDIF
+        IF (scrAttr AND 1000B) >< 0 THEN   % 2257B-2301B: BEEP
+            bell =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        0 =: endM
+        IF (scrAttr AND 76000B) >< 0 THEN  % 2307B-2367B: any of bits 12B-16B
+            scrCol + n - 1 =: endM         % 2371B-2411B: b.110
+            fancy(scrLine, endM + 1, 0) =: st   % 2413B-2442B
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            fancy(scrLine, scrCol - 1, 1) =: st % 2450B-2505B
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st                   % 2513B-2523B
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        % 2531B-3002B: AUTO-ERASE, and room in the tables (record word 6 not above 143B)
+        IF (scrAttr AND 100000B) >< 0 AND scrRec(6) <= 143B THEN
+            scrLine AND 377B =: tabLine(scrRec(6))
+            scrCol AND 377B =: tabCol(scrRec(6))
+            (scrCol + scrRec(4) - 1) AND 377B =: tabEnd(scrRec(6))
+            0 =: tabZero(scrRec(6))
+            0 =: tabFancy(scrRec(6))
+            IF (scrAttr AND 56000B) >< 0 THEN
+                1 =: tabFancy(scrRec(6))
+            ENDIF
+            scrRec(6) + 1 =: scrRec(6)
+        ENDIF
+        % 3004B-3071B: the first byte of the copy that is not a blank; b.114 stays 1 when there is
+        % none, b.120 is 1 when that byte is above 177B
+        1 =: allBl
+        0 =: hi8
+        0 =: i
+        DO WHILE i <= scrRec(4) - 1
+            IF (scrWork(i) AND 377B) >< 40B THEN
+                0 =: allBl
+                IF (scrWork(i) AND 377B) > 177B THEN
+                    1 =: hi8
+                ENDIF
+                scrRec(4) =: i
+            ELSE
+                i + 1 =: i
+            ENDIF
+        ENDDO
+        IF allBl >< 0 THEN              % 3077B-3213B: #MERK with the fill byte, then VTWBUF
+            merk(scrLine, scrCol, scrCol + scrRec(4) - 1, scrRec(1)) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ELSE                            % 3215B-3324B: VTPCUR, then #WTEXT
+            VTPCUR(scrLine, scrCol) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            wText(scrWork, scrRec(4), hi8) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        scrCol + scrRec(4) =: scrCol    % 3332B-3340B
+        IF (scrAttr AND 76000B) >< 0 THEN  % 3347B-3500B: the end mark again, then VTWBUF
+            fancy(scrLine, endM + 1, 0) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+            VTWBUF =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        IF (scrAttr AND 56000B) >< 0 THEN  % 3506B-3537B
+            20000B =: scrAttr
+        ELSE
+            0 =: scrAttr
+        ENDIF
+        0 =: scrBwz
     ENDROUTINE
 ENDMODULE

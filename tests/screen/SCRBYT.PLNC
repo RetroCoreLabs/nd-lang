@@ -1,0 +1,40 @@
+% SCRBYT - screen library gate: the PLANC-SCREEN-H routine BYTDIS (runtime/screen-planc/SCREEN.PLNC):
+% plain text, a length longer and shorter than the text, an all-blank text (#MERK, blanks and with
+% PROMPT dots), line and column out of range (kept from before), a text past the screen's end (nothing
+% sent), the attributes INVERSE-VIDEO (given in small letters), BLINK, UNDERLINE, LOW-INTENSITY, NORMAL,
+% BEEP, AUTO-ERASE, a word not in the list before BEEP (the walk ends there), a plain call after an
+% attribute call (bit 15B left set), and a byte above 177B (#WTEXT mode 2). SCRBY0 holds the attribute
+% call at column 1. Built once with the real
+% library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and once with SCREEN.PLNC and
+% VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+MODULE scrbyt
+    IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, BYTES, BYTES) : BYTDIS )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : att(0:12)
+    BYTES : hb(0:2)
+
+    PROGRAM : scrByt
+        INISTACK stack
+        BYTDIS(1, 1, 0, 'ABC', '')
+        BYTDIS(2, 5, 6, 'DE', '')
+        BYTDIS(3, 1, 2, 'FGHIJ', '')
+        BYTDIS(4, 10, 0, '    ', '')
+        BYTDIS(5, 10, 3, ' ', 'PROMPT')
+        BYTDIS(99, 99, 0, 'K', '')
+        BYTDIS(24, 79, 5, 'LMNOP', '')
+        'inverse-video' =: att
+        BYTDIS(6, 3, 0, 'QR', att)
+        BYTDIS(7, 3, 0, 'ST', '')
+        BYTDIS(8, 3, 0, 'UV', 'BLINK')
+        BYTDIS(9, 3, 0, 'WX', 'UNDERLINE')
+        BYTDIS(10, 3, 0, 'YZ', 'LOW-INTENSITY')
+        BYTDIS(11, 3, 0, 'ab', 'NORMAL')
+        BYTDIS(12, 3, 0, 'cd', 'BEEP')
+        BYTDIS(13, 3, 0, 'ef', 'XX,BEEP')
+        BYTDIS(14, 3, 0, 'gh', 'AUTO-ERASE,BLINK')
+        41B =: hb(0)
+        301B =: hb(1)
+        42B =: hb(2)
+        BYTDIS(16, 3, 0, hb, '')
+    ENDROUTINE
+ENDMODULE

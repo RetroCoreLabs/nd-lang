@@ -1,0 +1,15 @@
+% SCRBY0 - screen library probe, waiting (not in the gate, docs/BUGS.md P41): BYTDIS with an attribute
+% at column 1. Its start mark goes to column 0 (#FANCY with col - 1), which the real VTPCUR takes as the
+% cursor's column; VTLIB's VTPCUR refuses a column 0. Goldens cut on 2026-12-09 from SCRBY0 linked with
+% the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx.
+MODULE scrby0
+    IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, BYTES, BYTES) : BYTDIS )
+    INTEGER ARRAY : stack(0:1000)
+
+    PROGRAM : scrBy0
+        INISTACK stack
+        BYTDIS(3, 7, 0, 'AB', '')
+        BYTDIS(5, 1, 0, 'ij', 'BLINK')
+        BYTDIS(6, 3, 0, 'kl', '')
+    ENDROUTINE
+ENDMODULE
