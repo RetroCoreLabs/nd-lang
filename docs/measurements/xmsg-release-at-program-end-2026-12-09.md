@@ -80,7 +80,7 @@ from the commit's tree, did not change. No YAML changed.
 
 ## 5. Before and after
 
-sintranx 07c7c05, `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=/tmp/m107/build` (with /mnt taken out of PATH),
+sintranx 07c7c05, `make NDMONLIB=~/repos/ndmonlib BUILD_DIR=<a temporary folder>` (with the Windows folders taken out of PATH),
 `src/tests/test_console_sweep.py programs --jobs 1 --only "OEC-MAIN-A00|VISI-SERVER-A04|VISI-SERVER-A05"`,
 headless, one sintranx on a copy of the test root (the script makes the copy and picks a free MCP port itself).
 
