@@ -136,6 +136,7 @@ SECTIONS = [
         "docs/plan-moncall-tests.md",
         "docs/plan-ndmonlib-file-layer.md",
         "docs/plan-modern-sintran.md",
+        "docs/plan-xmsg-library.md",
         "docs/plan-sintran-state.md",
         "docs/plan-crash-dump.md",
         "docs/plan-many-cpus.md",
