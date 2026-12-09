@@ -123,3 +123,94 @@ checked, not what is inside each tool.
 | 14 | `not done` without parameters (RT, ABORT, ...) | 9 commands | NEW |
 | 15 | MODE files: every one aborts (ILLEGAL PARAMETER / ILLEGAL COMMAND after the missing commands) | 8 MODE files | NEW |
 | 16 | 343B function 2B index 22B | 6 programs | M67 |
+
+## 7. Second run, same day: the owner's test sintranx rebuilt (sintranx `5e0562d`, ndmonlib `6fd9d4a`)
+
+What was run: the owner's test setup in WSL (`~/sintranx-test`), Debug build of sintranx master `5e0562d`
+(the working tree as it was, which held another session's uncommitted changes to `src/CMakeLists.txt`,
+`src/net/xlink.c` and the ndmonlib pin), built with `SX_NDMONLIB_DIR` against ndmonlib main `6fd9d4a`
+exported with its submodules (cJSON `fb16e5c`, libxmsg `6c47e5a`). Before the sweep the root was completed
+once by the root completion script: user GAMES (7 files) and COSMOS-BASIC (21 files), `PASCAL-ERR-J:SYMB`,
+`UE-ERMSG-EN-D02:ERR`, `UE-ERMSG-NO-C06:ERR`, and 54 product install lines typed at `@` as SYSTEM (53 answered
+nothing, as on lane 2; 19 reentrant programs listed by LIST-REENTRANT afterwards). The sweep ran
+`src/tests/test_console_sweep.py` (all five parts, 8 jobs) on a copy of that root; each sintranx it starts
+takes a port from the system (`--mcp-port 0`). Done by an AI session; no real ND hardware.
+
+### 7.1 Programs (788)
+
+| Result | Earlier run (section 1) | This run |
+|---|---|---|
+| stopped | 405 | 391 |
+| needs input (running after 6 s with text on the screen) | 169 | 200 |
+| no output, still running after 20 s | 121 | 121 |
+| ended | 90 | 73 (32 of them with an error text) |
+| terminal closed | 2 | 1 (BACKGAMMON) |
+| typed name is a command | 1 | 2 (CLEAR-DEVICE: not in sintranx yet; RTC:BPUN: AMBIGUOUS COMMAND) |
+
+The `run` tool's stop reason is now never empty (0 of 391; it was empty for 279 of 405).
+
+Stop causes, ranked (programs; one example):
+
+| # | Cause | Programs | Example |
+|---|---|---|---|
+| 1 | ERROR 24 PRIVILEGED INSTRUCTION (now written as SINTRAN writes it; earlier `[STOP] privileged instruction`) | 92 | `100-ERRCOR-2339B:BPUN`: ERROR 24 AT 4556; PRIVILEGED INSTRUCTION |
+| 2 | Loader: Could not load the :PROG / :BPUN (72), a :BPUN that does not start by itself (6) | 78 | `ACCOUNTS-2183A:BPUN` |
+| 3 | MON call with no ND-100 calling form, 22 calls (60B 8, 327B 7, 254B 6, 347B 5, 152B 4, 250B 4, 237B 3, 140B/134B/244B/67B/315B/325B/274B 2 each, 331B/205B/342B/217B/54B/212B/243B/334B 1 each). 57B, which blocked 28 programs, is gone from the list. | 59 | `BACKUP-SERV-H01`: MON 140B |
+| 4 | 321B UEAdministrator function 7 not measured (M42) | 36 | `CONNECT-TO` |
+| 5 | protect violation | 13 | `WP-MAIN-NO-M07`: at P=000314B, address 004000B |
+| 6 | 220B DirectOpen for SYSTEM on another user's file not measured | 10 | `ID-MS-500-B03` |
+| 7 | ERROR 24 ILLEGAL INSTRUCTION | 8 | `MASTERMIND-48-NO` |
+| 8 | 200B XMSG (XROUT holds a letter 5, XFDMM 2, XFSND 2, XSCRS *VISSERVER 2) | 11 | `OEF-FUNCT-A00` |
+| 9 | 241B NewUser with a project password not measured | 6 | `210636C00-IN-EN` |
+| 10 | 321B functions 3-6 and 8; 343B function 2B index 22B; 151B no work part; 122B ReserveResource | 5 each | `NEW-SYSTEM`, `S3-CONFIGURATION`, `X25-PTEST-C00`, `BACKUP-SERV-I02` |
+| 11 | 70B CallCommand (ND-500 name 3, TERMINAL-MODE 2, COPY-FILE 1, ENABLE-ESCAPE-FUNCTION 1) | 7 | `SIB2-DBM-500-F04` |
+| 12 | 230B GetEscLocalChars on a terminal other than 1 | 4 | `ERFAR-S` |
+| 13 | 323B SegmentOverlay over another reentrant segment (M45) | 3 | `BG-PR0-EN-C04` |
+| - | One each: 104B SuspendProgram unit type 0, 260B UserControl | 2 | `PICDISP-02` |
+
+Ended with an error text (32): NO SUCH FILE NAME 10, NO ROUTINEERROR HANDLER 4, BATCH JOB ABORTED 4,
+NO SUCH SEGMENT NAME 1 (20 earlier), others one or two each.
+
+### 7.2 SINTRAN commands (252)
+
+The `commands` part of the sweep gave no usable result on this build: after the first command (RECOVER,
+`not in sintranx yet`, left by ESCAPE) all 505 later rows have an empty screen and were counted as working.
+The cause is not found; it is a fault of the sweep against this build, not a measurement. The 252 full
+names were therefore typed again one by one through the MCP `run` tool on a copy of the root (port 5884),
+reading only the text after the typed line and leaving a subsystem prompt with EXIT, then ESCAPE:
+
+| Result | Commands |
+|---|---|
+| `<name>: not in sintranx yet` | 193 |
+| asks its first question (FILE NAME:, USER NAME:, TERMINAL NUMBER:, ...) | 24 |
+| answers and is back at `@` | 13 (DATCL, RT-LOADER, BATCH, LIST-BATCH-PROCESS, SCHEDULE, WHO-IS-ON, TIME-USED, CC, SET-AVAILABLE, LIST-REENTRANT, TADADM, START-TADADM, STOP-TADADM) |
+| `not done: <why>` | 8 (RT, ABORT, RTOFF, LIST-RT-DESCRIPTION, SET-ERROR-DEVICE, GET-ERROR-DEVICE, DUMP-PROGRAM-REENTRANT, LOAD-REENTRANT-SEGMENT) |
+| ends the session | 1 (LOGOUT) |
+| not measured cleanly (terminal still busy with the question of the command before) | 13 |
+
+Abbreviations and the remote forms were not typed in this second pass.
+
+### 7.3 Everyday, MODE, desktop
+
+Everyday 15 checks and desktop 16 checks: no fault. MODE: all 8 files still end in `*** BATCH JOB
+ABORTED ***`. New lines seen: `MON 274B: no ND-100 calling form` in COS-DEF-PRIN-E02 and COS-START-E04
+(the spooling server), `HOLD for a time: a wait at the @ prompt is not built (BUGS M97)`, RT-LOADER
+`READ-BINARY onto segment 22B` not built, `LOOK-AT: not in sintranx yet` in COS-XFTRA-E02. COS-FSART-E02
+now fails only on one ILLEGAL PARAMETER.
+
+### 7.4 GAMES programs and access to another user's files
+
+Typed as SYSTEM on a copy of the root (port 5884):
+
+- `(GAMES)DUNGEON:PROG` and `(GAMES)DUNGEON` both start: `Welcome to Dungeon. This version created 16-OCT-84.
+  You are in an open field west of a big white house ...` and the `>` prompt.
+- `DIGGER-32-NO` starts: `Skriv navnet ditt , avslutt ved } trykke <CR>...`.
+
+Access words in the `.xat` side files of (GAMES) (own tier bits 0-4, friend 5-9, public 10-14, ndmonlib
+`mon_file_rights.h`): DUNGEON:PROG, DINDX:DAT, DTEXT:DAT, TIDER:DUN 2077B (public R, friend R, own all);
+DUNGEON:LOG 6077B (public RW); DIGGER-BUILDING:SYMB and DIGGER-DATA:DATA 17777B. USERS.JSON has no
+`ndfs.friends` for GAMES or SYSTEM, so SYSTEM reaches these files through the public tier.
+
+`CREATE-FRIEND` and `LIST-FRIENDS` answer `not in sintranx yet` (as do DELETE-FRIEND, SET-FRIEND-ACCESS and
+SET-INITIAL-FRIEND-ACCESS); HELP lists both. ndmonlib reads a friend list from `ndfs.friends`, but there is
+no command to set or show it.
