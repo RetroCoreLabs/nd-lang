@@ -1,0 +1,32 @@
+# DOMF1: does a program name with no type find a :DOM at the @ prompt? Files made as LANE2 by COPY-FILE
+# from SYSTEM's HELLO:DOM, FMAC-1408D:PROG and DMAC-1915G:BPUN.
+# docs/measurements/bare-name-dom-2026-12-09.md
+@	60	COPY-FILE "KEYD:DOM",(SYSTEM)HELLO:DOM
+@	60	COPY-FILE "ZB:PROG",(SYSTEM)FMAC-1408D:PROG
+@	60	COPY-FILE "ZB:DOM",(SYSTEM)HELLO:DOM
+@	60	COPY-FILE "ZC:BPUN",(SYSTEM)DMAC-1915G:BPUN
+@	60	COPY-FILE "ZC:DOM",(SYSTEM)HELLO:DOM
+@	60	COPY-FILE "QWDOMA:DOM",(SYSTEM)HELLO:DOM
+@	60	COPY-FILE "WHO:DOM",(SYSTEM)HELLO:DOM
+@	60	LIST-FILES ,TERMINAL
+# a :DOM only in SYSTEM
+@	120	HELLO
+@	120	PHELLO
+# a :DOM only in the own folder
+@	120	KEYD
+# the same with its type
+@	120	KEYD:DOM
+# shortened
+@	120	QWD
+# :PROG and :DOM
+\*|@	120	ZB
+ESC	30
+# :BPUN and :DOM
+@	120	ZC
+ESC	30
+# a command's short form with WHO:DOM there
+@	60	WHO
+# control: the ND-500 monitor runs it
+@	120	ND KEYD
+ESC	30
+@	30
