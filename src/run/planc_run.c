@@ -168,10 +168,12 @@
  * which the program must link too (the same as tests/host/e2e_host.c). ndmonlib's mon_password.c,
  * carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
-#define SYSLIB "-lws2_32 -lbcrypt"
+#define SYSLIB "-lws2_32"
+#define SYSLIB2 "-lbcrypt" /* a second argument: one argv element each */
 #define EXE_SUFFIX ".exe"
 #else
 #define SYSLIB NULL
+#define SYSLIB2 NULL
 #define EXE_SUFFIX ""
 #endif
 
@@ -662,6 +664,10 @@ static int run_on_host(const run_options *o)
     if (SYSLIB != NULL)
     {
         argv[na++] = SYSLIB;
+    }
+    if (SYSLIB2 != NULL)
+    {
+        argv[na++] = SYSLIB2;
     }
     argv[na] = NULL;
     rc = step(argv, 4);

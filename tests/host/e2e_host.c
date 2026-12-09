@@ -570,9 +570,11 @@ static const program programs[] = {
  * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). ndmonlib's
  * mon_password.c, carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
-#define SYSLIBS "-lws2_32 -lbcrypt"
+#define SYSLIBS "-lws2_32"
+#define SYSLIBS2 "-lbcrypt" /* a second argument: one argv element each */
 #else
 #define SYSLIBS ""
+#define SYSLIBS2 ""
 #endif
 
 /* The words of a flag string such as CMAKE_C_FLAGS, split at blanks, written into `words`
@@ -806,6 +808,10 @@ static int cc_step(const host_paths *hp)
     if (SYSLIBS[0] != '\0')
     {
         cc_argv[na++] = SYSLIBS;
+    }
+    if (SYSLIBS2[0] != '\0')
+    {
+        cc_argv[na++] = SYSLIBS2;
     }
     cc_argv[na] = NULL;
     if (runcmd_to_log(cc_argv, log, NULL) != 0)
