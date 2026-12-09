@@ -68,7 +68,43 @@ Why the sintranx test root had no WPNOM: the root's install list types this line
 ndmonlib stopped on it ("the loader's buffer word 33753B before any load since the start ... not known"). ndmonlib now
 starts the buffer as 0, from these two cases.
 
+## 5. The start: registers, start and restart words, another user (RSR.cmds)
+
+Run by Claude for the owner on lane 2: `tools/image/lane2-nd100.sh` built probe `nd100-probes/REGSA.MAC` (it prints
+X T A D L B as it was started, in octal, then sets X 11 T 22 D 33 A 44 B 55 and ends with MON 0) into PREGSA:PROG,
+header start 0B, restart 0B, Bank 1 0-130B, one bank. Then `lane2-commands.sh` with `lane2-commands/RSR.cmds`,
+ND_WORK_USER=SYSTEM, PREGSA:PROG put on (SYSTEM). The carve of the same path: NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/REENTRANT-START/README.md`.
+
+| Typed | Printed |
+|---|---|
+| `DUMP-PROGRAM-REENTRANT REGSUB (SYSTEM)PREGSA REGSG` | empty line, `@` |
+| `LIST-REENTRANT` | `0B      0B    132B   REGSUB` (BACKUP-SYSTEM-I above it with 0B 1B) |
+| `REGSUB` (the first program after the dump) | `001130 000001 000001 000000 001133 000560` |
+| `PREGSA` | `000011 000022 000044 000033 000064 000055` |
+| `REGSUB` | `000011 000022 000044 000033 000064 000055` |
+| `REGSUB ABC,DEF` | the same |
+| `PREGSA ABC,DEF` | the same |
+| LOGOUT, log in as RONNY, `REGSUB` | `000042 000001 000000 026125 027034 144200` |
+| `REGS` (as RONNY) | `000011 000022 000044 000033 000064 000055` |
+| `(SYSTEM)PREGSA` (as RONNY) | the same |
+
+Read:
+
+- DUMP-PROGRAM-REENTRANT takes START and RESTART from the :PROG header: REGSUB's header restart 0B is listed 0B. The
+  products (WP-MAIN-NO-M08, OEB-FIRE1-A00, PG-BATCH-1-K66, NOTIS-DS-NO-D04) all have header 0B 1B, listed 0B 1B.
+- A subsystem and a :PROG file start with the same registers: what the program before left (REGSA's own end values
+  after the first run). Neither start sets a register of its own. The first run after the dump and the first after
+  RONNY's log in got values nobody here set. The text after the name changes nothing at the start.
+- As RONNY the subsystem starts (whole name and shortening): the class word of a subsystem DUMP-PROGRAM-REENTRANT
+  made lets a user who is not SYSTEM start it.
+- Also seen in `lane2-nd100.sh`'s own run of PREGSA (the first program after BRF-LINKER-C01): `027514 000001 000000
+  003777 027515 002602`, again the registers left by the program before. nd100x's :PROG loader starts with all
+  registers 0.
+
 ## Used by
 
 ndmonlib `mon_command.c` (reentrant_lookup, mon_command_program), `mon_segments.c` (the buffer at a start), tests
-`test_command_files` (reentrant_subsystems) and `test_command_line` (the first load after a start).
+`test_command_files` (reentrant_subsystems) and `test_command_line` (the first load after a start). Section 5:
+ndmonlib `mon_command.c` (MON_COMMAND_START_REENTRANT for every user, mon_command_reentrant_found),
+`mon_323B_SegmentOverlay.c` (mon_nd100_reentrant_enter), test `test_command_files` (reentrant_enter), BUGS M99.

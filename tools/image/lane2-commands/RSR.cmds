@@ -1,0 +1,23 @@
+# RSR: the start of a reentrant subsystem (S3CP RECOVER 070213B, resident 014164B): the registers and the start
+# address a subsystem gets, against the same program started as a file, and the class check (045503B) for a user
+# other than SYSTEM. Run: ND_WORK_USER=SYSTEM, LANE2_FILES the probe REGSA's :PROG (lane2-nd100.sh, PREGSA) put on
+# (SYSTEM) as PREGSA:PROG. REGSA prints X T A D L B as it was started, in octal, then ends with MON 0.
+# docs/measurements/reentrant-subsystem-start-2026-12-09.md section 5
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT REGSUB (SYSTEM)PREGSA REGSG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+# The subsystem, then the file, then each again (registers after an earlier program)
+(\*|:|[?]|@) *$	30	REGSUB
+(\*|:|[?]|@) *$	30	PREGSA
+(\*|:|[?]|@) *$	30	REGSUB
+(\*|:|[?]|@) *$	30	REGSUB ABC,DEF
+(\*|:|[?]|@) *$	30	PREGSA ABC,DEF
+# A user other than SYSTEM
+--EXIT--	30	LOGOUT
+ESC	10
+ESC	10
+PASSWORD|@	30	RONNY
+(\*|:|[?]|@) *$	30
+(\*|:|[?]|@) *$	30	REGSUB
+(\*|:|[?]|@) *$	30	REGS
+(\*|:|[?]|@) *$	30	(SYSTEM)PREGSA
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
