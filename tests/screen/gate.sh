@@ -11,7 +11,9 @@
 # status VTWRIT returns at the right edge and on the last line, VTWRIT mode 1 and what VTCEOL and
 # VTWRIT do after it, VTCEOL at column 1 and VTCREC after a 220B sequence; goldens 2026-12-09) and
 # SCRFLG (VTWRIT's fifth argument, the flag, at the right edge and on the last line) and SCRVPT
-# (VTWRIT on the last line of a viewport set by VTDSCR; VTDSCR and VTPCUR past the last line) on
+# (VTWRIT on the last line of a viewport set by VTDSCR; VTDSCR and VTPCUR past the last line) and
+# SCRREC (VTCREC's area rule: -1 and 0 arguments, the statuses, the whole-screen, end and start of
+# screen clears, and per row the line, end and start of line clears or spaces) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
 # terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -56,10 +58,21 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
         > "$work/vtlib.log" 2>&1; then
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
+# runtime/screen-planc/SCREEN.PLNC, the PLANC-SCREEN-H routines (BUGS.md P41), linked with every probe.
+# SCRRS1 (RESETSCREEN once; goldens cut on 2026-12-09 the same way, from SCRRS1 linked with the real
+# INTERF:NRF and COBOL-85-LIB:NRF). Not in the loop yet: SCRRST (RESETSCREEN twice; goldens cut the
+# same way) waits for VTLIB's VTINIT called a second time, which gives status 1 where the real one sets
+# the terminal up again without opening the table file; SCRBLK (BLANKSCREEN) waits for VTCREC's rule
+# for an argument 77B (BUGS.md P41).
+if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/SCREEN.PLNC" -o "$work/screen.c"         > "$work/screen.log" 2>&1; then
+    echo "FAIL SCREEN: planc refused it"; cat "$work/screen.log"; exit 1
+fi
 fail=0
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF; do
+# SCRBYT (BYTDIS: lengths, blank texts, attributes, out-of-range places; goldens cut on 2026-12-09
+# from SCRBYT linked with the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx).
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
-       ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$lib" $syslibs -o "$work/$p" \
+       ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then
         echo "FAIL $p: did not build"; cat "$work/$p.log"; fail=1; continue
     fi

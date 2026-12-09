@@ -6218,6 +6218,60 @@ PLANC-SCREEN-H routines are still not written (`runtime/screen-planc/SCREEN.PLNC
 `#GETTERMINA` calls VTINFO with two arguments (an array 0:16B and the count 17B), not four as the
 analysis first said.
 
+Read 2026-12-09 (second round; docs/screen-library-analysis.md, "BYTDIS, its inner routines and INTERF's
+data"): INTERF's own buffer is 200 bytes (descriptor at data 13134B: high 307B). `#GETDISATTR`'s ten
+attribute words and the bit each sets (AUTO-ERASE, BEEP, BLINK, BLANK-WHEN-ZERO, INVERSE-VIDEO,
+LOW-INTENSITY, NORMAL, PROMPT, SPACE-FILL, UNDERLINE); BYTDIS's steps 1-8 and 10; `#FANCY`'s byte codes
+20B-24B; the screen copy at 14160B. VTCLAREA's rule for an argument 77B: lines become data 36530B, columns
+36534B, before the checks (10030B columns, 10031B lines); 0 becomes 36560B/36564B (10037B/10036B when
+377B). For SCRBLK to join the gate, VTCREC must call that rule instead of refusing with 7 - which cells
+36530B-36564B are (screen or viewport) must be read first. Still not read: BYTDIS step 9 (AUTO-ERASE,
+2531B-3213B), what COBOL-85-LIB's entry 32174B (inside VTWRIT's module) does with the arguments
+`#XCHAR`, `#BELL`, `#WTEXT` and `#MERK` give it, the two 80-byte texts at 13104B/13120B, the error return
+(1547B), and FRAME, FULLBAR, INTDIS (not in KEYPROB's link; CHATUI's link is next). So
+`runtime/screen-planc/SCREEN.PLNC` is still not written: no routine is copied until its whole code is read.
+
+Third round (2026-12-09; docs/screen-library-analysis.md, "#GETTERMINA, RESETSCREEN, BLANKSCREEN read in
+full" and "BYTDIS step 9, as far as read"): `runtime/screen-planc/SCREEN.PLNC` now holds RESETSCREEN,
+BLANKSCREEN and `#GETTERMINA`, every instruction read (code addresses in the comments); on the ND-100
+(INTRF1B not read) both give ERRETURN 9. A VTLIB status not 0 is taken as the real routine's error
+return (K set, status in W1), which is how the real VT routines give an error; whether every non-zero
+status VTLIB gives is an error with K on the real VTM is not checked. `tools/snx/build-snx.sh` adds
+SCREEN.PLNC when a program calls BLANKSCREEN or RESETSCREEN. Probe `tests/screen/SCRRS1.PLNC`
+(RESETSCREEN once) is in the gate, goldens cut by golden-from-log.py from the real INTERF's runs in
+sintranx (types 103, 6); it could not build before (RESETSCREEN undefined), and with VTEXIT left out of a
+scratch copy it fails on both types. Built as .snx and run in sintranx, SCRRS1's bytes equal the goldens
+on both types. Waiting, not in the gate:
+- SCRRST (RESETSCREEN twice; goldens `golden/SCRRST.103.out`, `.6.out` cut the same way): VTLIB's VTINIT
+  called a second time gives status 1; the real one sets the terminal up again and does not open the
+  table file (MON 262B, 143B, 13B, 16B, 17B, then its two writes). A VTLIB change.
+- SCRBLK (BLANKSCREEN): VTCREC still refuses the argument 77B with 7 (VTCLAREA's rule, a VTLIB change).
+KEYPROB for .snx now stops only at `BYTDIS`; BYTDIS step 9 is read only in part (see the analysis), and
+FRAME, FULLBAR, INTDIS are not read (CHATUI's link loads them: FRAME 7476B, FULLBAR 12030B, INTDIS 12531B).
+
+Fourth round (2026-12-09; docs/screen-library-analysis.md, "BYTDIS read to the end"): BYTDIS and its inner
+routines `#GETDISATTR`, `#FANCY`, `#WTEXT`, `#MERK`, `#XCHAR`, `#BELL` read to the end and written in
+`runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments). The entry 32174B they call is VTWRIT
+(checked by linking a VTWRIT probe). Two earlier readings were wrong and are corrected in the analysis:
+14160B is BYTDIS's copy of the text from index 0, not a copy of the screen; a word of the attribute text
+not in the list ends the walk. `tools/snx/build-snx.sh` adds SCREEN.PLNC for BYTDIS too. Probe
+`tests/screen/SCRBYT.PLNC` is in the gate (goldens cut by golden-from-log.py from the real INTERF's runs in
+sintranx, types 103 and 6); it could not build before (BYTDIS undefined), and with an unknown word not
+ending the walk it fails on both types. KEYPROB built as .snx and run in sintranx (type 103) sends the
+same bytes as KEYPROB built for the ND-500 with the real libraries, except BLANKSCREEN's `ESC [2J ESC [1;1H`
+(the VTCREC 77B rule above, a VTLIB change). Refused by name in SCREEN.PLNC (status 9): `#MERK` for more than
+80 bytes (VTWRIT past the 80-byte text is not read) and a BYTDIS length above 14120B (the room INTERF's
+data has for the copy in this link; its declared size is not read). Not checked: who reads the AUTO-ERASE
+tables (kept as arrays, written as read); BLANK-WHEN-ZERO (bit 37B) is kept but nothing built reads it.
+Waiting, not in the gate:
+- SCRBY0 (BYTDIS with an attribute at column 1; goldens `golden/SCRBY0.103.out`, `.6.out`): `#FANCY`
+  calls VTPCUR(line, 0), which the real VTPCUR takes as the cursor's column (measured: `ESC [5;3H`);
+  VTLIB's VTPCUR gives an error for a column 0, so BYTDIS leaves with that error and its attribute bits
+  stay set. A VTLIB change (VTPCUR: 0 is the cursor's line or column; whether a line 0 does the same is
+  not measured).
+Still not read: FRAME, FULLBAR, INTDIS (CHATUI's link: FRAME 7476B, FULLBAR 12030B, INTDIS 12531B), so
+CHATUI and CHAT still do not build for .snx.
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real
@@ -6456,6 +6510,27 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - VTPCUR with row 0 or a column outside, and VTDSCR's other wrong forms: still 7 and 8, not measured
   (only a row / r2 past the last line is, ninth round);
 - a mode outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
+
+Fixed 2026-12-09 (tenth round), VTCREC's area rule. Read in VTCLAREA and VTCLLINE (COBOL-85-LIB:NRF,
+new probe `tests/screen/SCRREC.PLNC` linked by `ndlink -v`, `nd500-dis`; VTCLAREA at 800037Bh, VTCLLINE
+at 800070Ch) and measured with SCRREC (19 cases) on the real ND-500 VTM in sintranx, types 103 and 6,
+goldens cut by golden-from-log.py; details in docs/screen-library-analysis.md "VTCREC's area rule":
+
+- -1 is the viewport's last line or column; 77B is NOT (the earlier reading "77B" was the short
+  literal 3Fh, which is -1): VTCREC(1, 1, 77B, 77B) gave 10031B, (1, 1, 4, 77B) cleared to column 63;
+- 0 is the cursor's line or column (cursor cell FFh: 10036B column, 10037B line); a column outside
+  gives 10030B, then a line outside or r1 > r2 10031B; c2 < c1 gives 10030B on the row path;
+- the whole screen sends the screen clear (part 4 word 11) and a move to (r1, c1) - BLANKSCREEN's
+  `ESC [2J ESC [1;1H` (the `ESC [1;1H` before it in golden/SCRBLK is VTINIT's); end of screen word 9,
+  start of screen word 10; per row the line clear (14), the end-of-line clear (12), the start-of-line
+  clear (13) or spaces, each with its moves.
+
+VTCREC in VTLIB.PLNC copies all of it (before: status 7 for any area past the viewport, spaces always).
+SCRREC is in the gate; it fails with VTLIB.PLNC of c6a584e3 (type 103 at byte 68, type 6 at byte 30).
+Still open from it: a table whose record bytes 0Eh/0Fh are not 0 is refused with 8 (VTLIB adds them
+in VTPCUR only); VTSSYM's re-send after a clear is not built (no VTSSYM here); a function word other
+than the plain second-byte form is not checked for "missing" (entry length 0 is); the one-space-less
+rule on the last line is read, not measured (both tables have the end-of-line clear).
 
 Fixed 2026-12-09 (ninth round), VTWRIT's flag and the viewport's last line. Read in module VTWRIT
 (COBOL-85-LIB:NRF, probe SCREDG relinked by `ndlink -v` with today's planc: module at 8001841h, VTPCUR

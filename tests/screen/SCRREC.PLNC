@@ -1,0 +1,98 @@
+% SCRREC - screen library gate: VTCREC's area rule (the real VTCLAREA in COBOL-85-LIB). Each case k:
+% VTPCUR(5, 10), 'A' written, then one VTCREC(r1, c1, r2, c2) and VTWBUF; then the statuses of
+% VTCREC and of a VTWRIT of 'B' after it as octal digits at columns 60 and 70 of screen row k + 1.
+% The cases (k: r1, c1, r2, c2; -1 = to the last line or column of the viewport, 0 = the cursor's):
+%   1: 1,1,-1,-1     2: 3,1,-1,-1     3: 4,1,4,-1      4: 2,5,3,-1      5: 2,2,-1,-1
+%   6: 1,1,30,10     7: 1,1,3,90      8: 0,1,2,10      9: 1,0,2,10     10: 3,2,2,10
+%  11: 1,1,24,80    12: 1,1,25,80    13: 4,1,4,63     14: 5,3,6,9
+%  15: viewport 3,5-10,40, then 1,1,-1,-1      16: viewport 3,5-10,40, then 2,3,4,-1
+%  17: viewport 3,1-10,80, then 1,1,-1,-1      18: viewport 20,1-24,80, then 1,1,-1,-1
+%  19: 1,1,4,77B (77B is a column number, not "to the end")
+% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
+MODULE scrrec
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        VTWBUF =: s
+        0 RETURN
+    ENDROUTINE
+
+    % one(k, v, r1, c1, r2, c2) - see the head of the file; v 1, 2, 3 set the viewport 3,5-10,40,
+    % 3,1-10,80 or 20,1-24,80 first.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : one(k, v, r1, c1, r2, c2)
+        INTEGER : s0, s1, s, n
+        IF v = 1 THEN
+            VTDSCR(3, 5, 10, 40) =: s
+        ELSIF v = 2 THEN
+            VTDSCR(3, 1, 10, 80) =: s
+        ELSIF v = 3 THEN
+            VTDSCR(20, 1, 24, 80) =: s
+        ENDIF
+        VTPCUR(5, 10) =: s
+        101B =: d(0)
+        1 =: n
+        VTWRIT(1, 4, d, n, 1) =: s
+        VTCREC(r1, c1, r2, c2) =: s0
+        VTWBUF =: s
+        102B =: d(0)
+        1 =: n
+        VTWRIT(1, 4, d, n, 1) =: s1
+        VTWBUF =: s
+        VTDSCR(1, 1, -1, -1) =: s
+        status(k + 1, 60, s0) =: s
+        status(k + 1, 70, s1) =: s
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrRec
+        INTEGER : st, s
+        INISTACK stack
+        VTINIT =: st
+        one(1, 0, 1, 1, -1, -1) =: s
+        one(2, 0, 3, 1, -1, -1) =: s
+        one(3, 0, 4, 1, 4, -1) =: s
+        one(4, 0, 2, 5, 3, -1) =: s
+        one(5, 0, 2, 2, -1, -1) =: s
+        one(6, 0, 1, 1, 30, 10) =: s
+        one(7, 0, 1, 1, 3, 90) =: s
+        one(8, 0, 0, 1, 2, 10) =: s
+        one(9, 0, 1, 0, 2, 10) =: s
+        one(10, 0, 3, 2, 2, 10) =: s
+        one(11, 0, 1, 1, 24, 80) =: s
+        one(12, 0, 1, 1, 25, 80) =: s
+        one(13, 0, 4, 1, 4, 63) =: s
+        one(14, 0, 5, 3, 6, 9) =: s
+        one(15, 1, 1, 1, -1, -1) =: s
+        one(16, 1, 2, 3, 4, -1) =: s
+        one(17, 2, 1, 1, -1, -1) =: s
+        one(18, 3, 1, 1, -1, -1) =: s
+        one(19, 0, 1, 1, 4, 77B) =: s
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE

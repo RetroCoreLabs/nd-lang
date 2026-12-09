@@ -1120,29 +1120,204 @@ $ENDIF
         0 RETURN
     ENDROUTINE
 
-    % VTCREC(r1, c1, r2, c2) - clear a rectangle, row first, inside the viewport. Measured on types 6
-    % and 103 (probe VTPRD): per row r the move to (r, c1) twice, c2 - c1 + 1 spaces as one write,
-    % the move again; at the end the move to (r1, c1). No clear sequence of the table is used.
-    % A rectangle not inside the viewport, or turned round, gives status 7 (not measured).
-    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC(r1, c1, r2, c2)
-        INTEGER : r, i, st
+    % The ND-500 VTCREC (COBOL-85-LIB) loads W1 with 14B and calls VTCLAREA with its four arguments;
+    % VTCLAREA clears a whole row with VTCLLINE. Code addresses below are in probe
+    % tests/screen/SCRREC.PLNC linked by ndlink -v against COBOL-85-LIB:NRF (VTCREC 8000349h,
+    % VTCLAREA 800037Bh, VTCLLINE 800070Ch, VTIMPLFUNC 8000918h, VTPCUR 8002214h, VTINTERPRE
+    % 8002C71h), disassembled with nd500-dis. VTCLAREA asks VTINTERPRE for function D9C + n, D9C
+    % being record word 4 (part 4): that is the function word of part 4 word n + 6 here (n 5 is
+    % VTCSCR's word 11: measured ESC [2J on both types).
+
+    % hasFn(w) - VTINTERPRE's answer cell (8001E00h) is not 0 for part 4 word w: on the second-byte
+    % path it is the entry's first byte, its length (VTINTERPRE 8002DECh-8002DFBh), so an entry of
+    % length 0 counts as missing. VTSSYM's symbol (cell 8001E04h) is not built here, so the
+    % VTSSYM call VTCLAREA makes after its clear (8000647h-8000666h) never happens.
+    ROUTINE VOID, INTEGER (INTEGER) : hasFn(w)
+        IF rdByte(2 * (vtBase + rdWord(rdWord(4) + w))) = 0 THEN
+            0 RETURN
+        ENDIF
+        1 RETURN
+    ENDROUTINE
+
+    % sendFn(w) - send the entry of part 4 word w as its own write (VTIMPLFUNC).
+    ROUTINE VOID, INTEGER (INTEGER) : sendFn(w)
+        INTEGER : st
+        putEntry(rdWord(rdWord(4) + w)) =: st
+        IF st >< 0 THEN
+            0 =: vtOutLen
+            st RETURN
+        ENDIF
+        flush
+        0 RETURN
+    ENDROUTINE
+
+    % clLine(c1, c2) - VTCLLINE for VTCREC (800070Ch-8000917h): clear columns c1-c2 of the cursor's
+    % line. a = c1 + origin - 1 and b = c2 + origin (screen columns counted from 0 and from 1);
+    % nothing when a >= b. The whole screen width: the line clear (word 14), then a move to c1. To
+    % the last column: a move to c1, the clear to the end (word 12), a move to c1. From the first
+    % column: a move to c2, the clear to the start (word 13), a move to c1. Else (or when such an
+    % entry is missing, or that first move failed) a move to c1, then c2 - c1 + 1 spaces as one
+    % write, one less when the line is the screen's last line and b the last column (80008A4h-80008B5h),
+    % then a move to c1. Measured on types 103 and 6 (probe SCRREC).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : clLine(c1, c2)
+        INTEGER : ln, a, b, sw, w, st, n, i
+        vtRow =: ln
+        (c1 + vtOrgC) - 1 =: a
+        c2 + vtOrgC =: b
+        IF a >= b THEN
+            0 RETURN
+        ENDIF
+        rdWord(6) AND 377B =: sw
+        0 =: w
+        0 =: st
+        IF a = 0 AND b = sw AND hasFn(14) >< 0 THEN
+            14 =: w
+        ELSIF b = sw AND hasFn(12) >< 0 THEN
+            12 =: w
+            VTPCUR(ln, c1) =: st
+        ELSIF a = 0 AND hasFn(13) >< 0 THEN
+            13 =: w
+            VTPCUR(ln, c2) =: st
+        ENDIF
+        IF w >< 0 AND st = 0 THEN
+            sendFn(w) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+            VTPCUR(ln, c1) RETURN
+        ENDIF
+        VTPCUR(ln, c1) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        (c2 - c1) + 1 =: n
+        IF (ln + vtOrgR) = ((rdWord(6) SHIFT -8) AND 377B) AND b = sw THEN
+            n - 1 =: n
+        ENDIF
+        IF n > 0 THEN
+            FOR i IN 1:n DO
+                putByte(40B)
+            ENDFOR
+        ENDIF
+        flush
+        VTPCUR(ln, c1) RETURN
+    ENDROUTINE
+
+    % VTCREC(r1, c1, r2, c2) - clear a rectangle of the viewport, as VTCLAREA (800037Bh-800070Bh):
+    % - an argument -1 is the viewport's last line (r) or column (c) (the cells VTDSCR sets);
+    % - then an argument 0 is the cursor's line or column; a cursor cell FFh (after VTWRIT mode 1)
+    %   gives 10036B for a column, 10037B for a line (checked c1, r1, c2, r2);
+    % - a column outside 1..width gives 10030B (c1 first, then c2), then a line outside 1..height
+    %   or r1 > r2 gives 10031B;
+    % - the whole screen: the screen clear (part 4 word 11), then a move to (r1, c1);
+    % - from column 1 of the screen to its last line and column, the viewport starting in screen
+    %   column 1: a move to (r1, c1), the clear to the end of the screen (word 9), a move to (r1, c1);
+    % - from the screen's line 1 column 1, the viewport ending at the screen's last column, to the
+    %   last column: a move to (r2, c2), the clear to the start of the screen (word 10), a move to
+    %   (r1, c1);
+    % - else c2 < c1 gives 10030B, and each row r1..r2: a move to (r, c1), then clLine; at the end a
+    %   move to (r1, c1).
+    % 77B is a column or line like any other. Measured on the real ND-500 VTM, types 103 and 6,
+    % probe tests/screen/SCRREC.PLNC (19 cases). VTCLAREA compares with the screen's corner cells
+    % (record bytes 0Eh, 0Fh); this VTLIB adds those in VTPCUR only, so a table where they are not 0
+    % is refused with 8 (both are 0 in DDBTABLES-E for types 103 and 6).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTCREC(q1, k1, q2, k2)
+        INTEGER : r1, c1, r2, c2, r, st, sh, sw, a, b, ra, rb, w
+        q1 =: r1
+        k1 =: c1
+        q2 =: r2
+        k2 =: c2
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > vtHigh OR c2 > vtWide THEN
-            7 RETURN
+        IF rdByte(16B) >< 0 OR rdByte(17B) >< 0 THEN
+            8 RETURN
+        ENDIF
+        IF c1 = -1 THEN
+            vtWide =: c1
+        ENDIF
+        IF r1 = -1 THEN
+            vtHigh =: r1
+        ENDIF
+        IF c2 = -1 THEN
+            vtWide =: c2
+        ENDIF
+        IF r2 = -1 THEN
+            vtHigh =: r2
+        ENDIF
+        IF c1 = 0 THEN
+            IF vtCol = 255 THEN
+                10036B RETURN
+            ENDIF
+            vtCol =: c1
+        ENDIF
+        IF r1 = 0 THEN
+            IF vtRow = 255 THEN
+                10037B RETURN
+            ENDIF
+            vtRow =: r1
+        ENDIF
+        IF c2 = 0 THEN
+            IF vtCol = 255 THEN
+                10036B RETURN
+            ENDIF
+            vtCol =: c2
+        ENDIF
+        IF r2 = 0 THEN
+            IF vtRow = 255 THEN
+                10037B RETURN
+            ENDIF
+            vtRow =: r2
+        ENDIF
+        IF c1 < 1 OR c1 > vtWide OR c2 < 1 OR c2 > vtWide THEN
+            10030B RETURN
+        ENDIF
+        IF r1 < 1 OR r1 > vtHigh OR r2 < 1 OR r2 > vtHigh OR r1 > r2 THEN
+            10031B RETURN
+        ENDIF
+        (rdWord(6) SHIFT -8) AND 377B =: sh
+        rdWord(6) AND 377B =: sw
+        (c1 + vtOrgC) - 1 =: a
+        (r1 + vtOrgR) - 1 =: ra
+        c2 + vtOrgC =: b
+        r2 + vtOrgR =: rb
+        0 =: w
+        IF a = 0 AND ra = 0 AND b = sw AND rb = sh AND hasFn(11) >< 0 THEN
+            11 =: w
+        ELSIF b = sw AND rb = sh AND vtOrgC = 0 AND a = 0 AND hasFn(9) >< 0 THEN
+            9 =: w
+            VTPCUR(r1, c1) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+        ELSIF a = 0 AND ra = 0 AND (vtOrgC + vtWide) = sw AND b = sw AND hasFn(10) >< 0 THEN
+            10 =: w
+            VTPCUR(r2, c2) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+        ENDIF
+        IF w >< 0 THEN
+            sendFn(w) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
+            % VTCLAREA sets the cursor's line cell to FFh after the clear (8000644h); the move follows.
+            255 =: vtRow
+            VTPCUR(r1, c1) RETURN
+        ENDIF
+        IF c2 < c1 THEN
+            10030B RETURN
         ENDIF
         FOR r IN r1:r2 DO
             VTPCUR(r, c1) =: st
             IF st >< 0 THEN
                 st RETURN
             ENDIF
-            VTPCUR(r, c1) =: st
-            FOR i IN c1:c2 DO
-                putByte(40B)
-            ENDFOR
-            flush
-            VTPCUR(r, c1) =: st
+            clLine(c1, c2) =: st
+            IF st >< 0 THEN
+                st RETURN
+            ENDIF
         ENDFOR
         VTPCUR(r1, c1) RETURN
     ENDROUTINE
