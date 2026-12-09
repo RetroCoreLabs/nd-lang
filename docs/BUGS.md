@@ -6422,6 +6422,12 @@ Still OPEN:
   Found on the way: the ND-100 PLANC-100 F refuses VTLIB.PLNC as committed in 92733c81 (and as in the
   working copy): "LINE IS TOO LONG" at a 159-character comment line in VTWRIT (the one ending "group 2,
   3, 0 (no"), then "ILLEGAL SYNTAX". The measurement used a scratch copy with that one comment line split.
+  (FIXED 2026-12-09) The line is wrapped; PLANC-100 F reads 149 characters and refuses 150, a tab
+  counted as its blanks (docs/measurements/planc100-f-line-limit-2026-12-09.md); the real compiler then
+  gives VTLIB.PLNC 0 diagnostics. ctest screen_line_length (tests/screen/line-length.sh) fails on a
+  line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
+  counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). Still open: past 151
+  characters the real F carries the rest of the line over as a line of its own (LLC159); ours drops it.
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
   type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the
@@ -6438,12 +6444,6 @@ Fixed for every byte whose part 3 word has a first byte 00, 04 or 80-FF. `VTWRIT
 1416B-1636B, and unit 76 VTINTER; measured for every byte 0-377B on the real ND-500 VTM in sintranx,
 types 103 and 6, probe `tests/screen/SCRCHR.PLNC`):
 
-  (FIXED 2026-12-09) The line is wrapped; PLANC-100 F reads 149 characters and refuses 150, a tab
-  counted as its blanks (docs/measurements/planc100-f-line-limit-2026-12-09.md); the real compiler then
-  gives VTLIB.PLNC 0 diagnostics. ctest screen_line_length (tests/screen/line-length.sh) fails on a
-  line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
-  counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). Still open: past 151
-  characters the real F carries the rest of the line over as a line of its own (LLC159); ours drops it.
 - control codes 0-37B (record bytes 18h-19h) and 177B send the cell VTSUBST, which VTINIT sets to 46B
   `&` (unit 68 word 2332B). This is for modes 4 and 5 (unit 47 word 1543B);
 - a byte in group 1 of the output ranges (record word 6 + byte 22h) at place k sends the function word
