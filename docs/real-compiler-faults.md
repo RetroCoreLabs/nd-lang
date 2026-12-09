@@ -1076,3 +1076,25 @@ These come up in the same entries but the entries do not call them faults:
   is (perhaps the NUCLEUS function code or a length - a guess); what FE77 does. What would settle it: the only real
   ND-500 control store (`CONT-STORE-10611.DATA`: does FE9F reach a hole or a TOS routine), an older ND-500 manual or
   the NUCLEUS programmer's manual, or a real ND program that uses FE9F.
+
+## ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN: what ends a routine (RRQ1 to RRQ3, 2026-12-09)
+
+PLANC-100 F and PLANC-500 G give the same warnings, on the line of the `ENDROUTINE` (probes RRQ1, RRQ2,
+RRQ3 in `tests/oracle/dcl` and `tests/oracle100-fe`; NMA6). The check looks only at the shape of the
+last statement, not at where the program can go:
+
+- **A loop never ends the routine,** even `DO` / `1 RETURN` / `ENDDO`, which can only be left by its
+  RETURN; the same for `DO WHILE` and `FOR` with a RETURN inside (RRQ1 r4 to r6). A `GO` as the last
+  statement gets the warning too (r11).
+- **A CASE ends the routine when every INCASE group, and the ELSE group if there is one, ends with a
+  RETURN** - also without ELSE (r8). F then gives REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE
+  PARTS twice for the same CASE, and still no RETURN warning.
+- **ERRETURN with no value does not end the routine, RETURN with no value does.** In a routine with an
+  out-value both give ILLEGAL DATA TYPE; after `ERRETURN` the RETURN warning follows (RRQ2 t9), after
+  `RETURN` it does not (TYP09 q6).
+- A body with no statement (empty, or only a nested routine) gets the warning (r1, RRQ3 o1); a
+  statement after the last RETURN gets it (r12). Every out-value type measured gets it (RRQ2: BOOLEAN,
+  INTEGER1, INTEGER2, INTEGER4, REAL, enumeration, pointers, BYTE).
+
+Not measured: a handler (`ON ... DO`) or a labelled RETURN as the last statement; our front end gives
+no warning for them.

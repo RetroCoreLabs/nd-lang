@@ -655,7 +655,8 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
 
 /* Does a statement end the routine on every way through it? Only the shapes that were
  * measured are judged (probe TYP09): RETURN and ERRETURN do; an IF does when it has an
- * ELSE and every group ends so; a store, a call and an IF without ELSE do not. Returns 1
+ * ELSE and every group ends so; a CASE does when every group ends so; a store, a call, an
+ * IF without ELSE, a loop and a GO do not (probe RRQ1). Returns 1
  * (it does), 0 (it does not), -1 (another kind of statement: not measured). */
 static int ends_routine(const fe_node *st)
 {
@@ -691,6 +692,40 @@ static int ends_routine(const fe_node *st)
             }
         }
         return 1;
+    case N_CASE:
+        /* every INCASE group, and the ELSE group when there is one, must end so; a CASE
+         * without ELSE whose groups all end with a RETURN gets no warning (probe RRQ1,
+         * r7 to r9, both real compilers) */
+        if (st->nkids < 2)
+        {
+            return -1;
+        }
+        for (i = 1; i < st->nkids; i++)
+        {
+            const fe_node *b = st->kids[i];
+            int r;
+            if (b && b->kind == N_INCASE)
+            {
+                b = b->nkids ? b->kids[b->nkids - 1] : NULL;
+            }
+            if (!b || b->kind != N_BLOCK || !b->nkids)
+            {
+                return -1;
+            }
+            r = ends_routine(b->kids[b->nkids - 1]);
+            if (r != 1)
+            {
+                return r;
+            }
+        }
+        return 1;
+    case N_FOR:
+    case N_DO:
+    case N_WHILE:
+    case N_GO:
+        /* a loop, even DO ... ENDDO with only a RETURN in it, and a GO do not end the
+         * routine for the real compilers (probe RRQ1, r4 to r6 and r11) */
+        return 0;
     default:
         return -1;
     }

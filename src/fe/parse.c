@@ -4313,16 +4313,17 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
     }
     else
     {
-        /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34;
-         * docs/measurements/types-2026-10-12.md section 7). The warning is given only
-         * for the last statements that were measured - a store, a call, an IF without
-         * ELSE (ends_routine gives 0). For a CASE, a loop, a GO or a handler as the
-         * last statement nothing was measured and no warning is given (section 8 of the
-         * same file): ends_routine gives -1, and only 0 is asked for here. */
+        /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34, NMA6,
+         * RRQ1 to RRQ3; docs/measurements/types-2026-10-12.md section 7). The warning is
+         * given for a body with no statement (only declarations or nothing) and for the
+         * last statements that were measured - a store, a call, an IF without ELSE, a
+         * loop, a GO (ends_routine gives 0). For a handler or a labelled statement as
+         * the last statement nothing was measured and no warning is given (section 8
+         * of the same file): ends_routine gives -1, and only 0 is asked for here. */
         const fe_node *body = r->kids[r->nkids - 1];
         if (is_kw(p, PLANC_KW_ENDROUTINE) && body && body->kind == N_BLOCK &&
-            body->nkids > body->ivalue && class_of(rt->out) != C_UNKNOWN &&
-            class_of(rt->out) != C_VOID && ends_routine(body->kids[body->nkids - 1]) == 0)
+            class_of(rt->out) != C_UNKNOWN && class_of(rt->out) != C_VOID &&
+            (body->nkids <= body->ivalue || ends_routine(body->kids[body->nkids - 1]) == 0))
         {
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
                     planc_message_text(PLANC_D_RETURN_REQUIRED));
@@ -6408,6 +6409,19 @@ static fe_node *parse_statement(parser *p)
             return parse_assert_statement(p);
         case PLANC_KW_RETURN: /* S-055: RETURN with no value */
             return parse_return_statement(p, t);
+        case PLANC_KW_ERRETURN:
+            /* ERRETURN with no value in a routine with an out-value: ILLEGAL DATA TYPE
+             * "ERRETURN", and it does not end the routine - the warning ROUTINE WITH AN
+             * OUT-VALUE REQUIRES A RETURN follows at ENDROUTINE (probe RRQ2, t9, both real
+             * compilers). Without an out-value nothing was measured: it goes on below. */
+            if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
+            {
+                fe_node *n = node(p, N_EXPR); /* no value: ends_routine gives 0 */
+                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+                next(p);
+                return n;
+            }
+            break;
         default:
             break;
         }

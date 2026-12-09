@@ -6535,7 +6535,7 @@ Still OPEN:
   counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). (FIXED
   2026-12-09) The real F, and G the same, shows a name of more than ten characters in ten in every
   message measured; ours showed the whole name, now ten (parse.c tok_name; LLA300, LLB255 and probes
-  NMA1 to NMA5 in the MANIFESTs of tests/oracle100-fe and tests/oracle). Open: NMA6 (beside them, not in the MANIFESTs): a routine with an out-value and no RETURN gets the warning ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN on both real compilers, ours gives none and then ILLEGAL DATA TYPE for the call `jklmnopqrstuv(a) =: a`, where the real gives none.
+  NMA1 to NMA5 in the MANIFESTs of tests/oracle100-fe and tests/oracle). (FIXED 2026-12-09) NMA6: a routine with an out-value and no statement gets the warning ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN on both real compilers, ours gave none (the ILLEGAL DATA TYPE for the call `jklmnopqrstuv(a) =: a` after it is the real compilers' too). Ours now gives it for an empty body, a loop, a GO, a CASE with a group that does not end with RETURN and an ERRETURN with no value as the last statement (parse.c routine_body_and_end, types.inc ends_routine; probes RRQ1 to RRQ3 and NMA6 in both MANIFESTs; docs/real-compiler-faults.md).
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
   type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the
