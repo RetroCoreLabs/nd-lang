@@ -1,0 +1,111 @@
+# FRA1: the friend commands as an ordinary user (LANE2): questions, refusals, LIST-FRIENDS layout, access letters,
+# slot order after DELETE-FRIEND, and RONNY opening LANE2's file before and after. docs/measurements/friends-2026-12-09.md
+# Every question is answered by the next line; ESC then name then RETURN logs another user in.
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	LIST-FRIENDS
+@|[:?] *$	20	
+@|[:?] *$	20	
+@|[:?] *$	20	CREATE-FRIEND RONNY
+@|[:?] *$	20	CREATE-FRIEND TE
+@|[:?] *$	20	CREATE-FRIEND UTILITY,X
+@|[:?] *$	20	CREATE-FRIEND SCRATCH
+@|[:?] *$	20	CREATE-FRIEND BPUN-FILES
+@|[:?] *$	20	CREATE-FRIEND RT
+@|[:?] *$	20	CREATE-FRIEND DOMAIN-USER
+@|[:?] *$	20	CREATE-FRIEND FLOPPY-USER
+@|[:?] *$	20	CREATE-FRIEND RONNY
+@|[:?] *$	20	CREATE-FRIEND rt
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	LIST-FRIENDS R,,
+@|[:?] *$	20	LIST-FRIENDS r,TERMINAL
+@|[:?] *$	20	LIST-FRIENDS NOSUCH,,
+@|[:?] *$	20	LIST-FRIENDS SYSTEM,,
+@|[:?] *$	20	LIST-FRIENDS ,FRL:SYMB
+@|[:?] *$	20	CREATE-FILE FRL:SYMB,0
+@|[:?] *$	20	LIST-FRIENDS ,FRL:SYMB
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,RWACD
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,
+@|[:?] *$	20	
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST
+@|[:?] *$	20	
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,N
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,DCA
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,X
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,rwa
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,NR
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	SET-FRIEND-ACCESS TEST,RWAX
+@|[:?] *$	20	LIST-FRIENDS TEST,,
+@|[:?] *$	20	DELETE-FRIEND TEST
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND RONNY
+@|[:?] *$	20	CREATE-FRIEND SYSTEM
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	CREATE-FRIEND TEST
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND SYSTEM
+@|[:?] *$	20	CREATE-FRIEND RONNY
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	SET-INITIAL-FRIEND-ACCESS
+@|[:?] *$	20	RW
+@|[:?] *$	20	CREATE-FILE FA1:DATA,0
+@|[:?] *$	20	SET-FILE-ACCESS FA1:DATA,N,RW,RWACD
+@|[:?] *$	20	SET-FRIEND-ACCESS RONNY,R
+@|[:?] *$	20	LIST-FRIENDS RONNY,,
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RONNY
+@	30	
+@|[:?] *$	20	LIST-FRIENDS ,,
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,R
+@|[:?] *$	20	CLOSE-FILE -1
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,W
+@|[:?] *$	20	CLOSE-FILE -1
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	LANE2
+@	30	
+@|[:?] *$	20	SET-FRIEND-ACCESS RONNY,W
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RONNY
+@	30	
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,R
+@|[:?] *$	20	CLOSE-FILE -1
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,W
+@|[:?] *$	20	CLOSE-FILE -1
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	LANE2
+@	30	
+@|[:?] *$	20	SET-FRIEND-ACCESS RONNY,N
+@|[:?] *$	20	SET-FILE-ACCESS FA1:DATA,R,RW,RWACD
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RONNY
+@	30	
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,R
+@|[:?] *$	20	CLOSE-FILE -1
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	LANE2
+@	30	
+@|[:?] *$	20	DELETE-FRIEND RONNY
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RONNY
+@	30	
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,R
+@|[:?] *$	20	CLOSE-FILE -1
+@|[:?] *$	20	OPEN-FILE (LANE2)FA1:DATA,W
+@|[:?] *$	20	CLOSE-FILE -1
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	LANE2
+@	30	
