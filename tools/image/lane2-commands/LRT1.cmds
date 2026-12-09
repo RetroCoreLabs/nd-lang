@@ -1,0 +1,25 @@
+# LRT1: LIST-RT-PROGRAMS, LIST-RT-ACCOUNT and LIST-SERVERS as SYSTEM on terminal 1: the question, an answer on the
+# line, extra parameters, a file that is not there, a new file, abbreviations. docs/measurements/list-rt-commands-2026-12-09.md
+# Every question is answered by the next line.
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL
+@|[:?] *$	60	LIST-RT-PROGRAMS
+@|[:?] *$	60
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL,X
+@|[:?] *$	60	LIST-RT-PROGRAMS NOSUCHFILE
+@|[:?] *$	60	LIST-RT-PROGRAMS "LRTX"
+@|[:?] *$	60	COPY-FILE TERMINAL,LRTX
+@|[:?] *$	60	LIST-RT-PRO TERMINAL
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	LIST-RT-ACCOUNT DUMMY
+@|[:?] *$	60	LIST-RT-ACCOUNT TERMINAL
+@|[:?] *$	60	LIST-RT-ACCOUNT X,Y
+@|[:?] *$	60	LIST-SERVERS TERMINAL
+@|[:?] *$	60	LIST-SERVERS
+@|[:?] *$	60
+@|[:?] *$	60	LIST-SERVERS TERMINAL,X
+@|[:?] *$	60	LIST-SERVERS NOSUCHFILE
+@|[:?] *$	60	LIST-SERVERS "LSVX"
+@|[:?] *$	60	COPY-FILE TERMINAL,LSVX
+@|[:?] *$	60	LIST-SERV TERMINAL
+@|[:?] *$	60	DELETE-FILE LRTX
+@|[:?] *$	60	DELETE-FILE LSVX
