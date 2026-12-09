@@ -92,6 +92,18 @@ for w in ${SNX_WITH:-}; do
     with_objects+=("$work/with$k.o")
 done
 
+# The screen library (runtime/screen-planc/VTLIB.PLNC, the VTM routines in PLANC) only when the
+# program calls one of the routines it exports, built with the .snx settings
+# (runtime/screen-planc/snx/*.DEFS, the ND-500's values) ahead of the program's own -I folders, and
+# --no-main like an SNX_WITH source.
+vtlib_names='planc_p_VT(INIT|PCUR|CEOL|CBOL|CLIN|CSCR|WRIT|WBUF|CREC|DSCR|INBT)\b'
+if grep -qE "$vtlib_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
+    k=$((k + 1))
+    "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/VTLIB.PLNC" \
+        -o "$work/with$k.c"
+    with_objects+=("$work/with$k.o")
+fi
+
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
 # The XMP routines (runtime/xmp_snx.c: the real XMP-500-B02's monitor calls through the door)

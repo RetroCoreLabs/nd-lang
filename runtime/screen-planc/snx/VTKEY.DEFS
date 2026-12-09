@@ -1,0 +1,7 @@
+% VTKEY - where VTINBT puts the key code in its INTEGER WRITE argument in a .snx program.
+% KEYTOP=1: the code is in the top byte of the word; KEYTOP=0: the word holds the code.
+% .snx follows the ND-500 (owner decision): the ND-500 VTM writes the key as one byte at the address of
+% the INTEGER, the top byte of the 32-bit word (500/VTKEY.DEFS; docs/screen-library-analysis.md,
+% "The .snx build", the owner's answer for the key form).
+$CONSTANT KEYTOP=1
+$EOF

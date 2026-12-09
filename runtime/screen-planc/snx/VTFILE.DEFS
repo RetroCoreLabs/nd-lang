@@ -1,0 +1,14 @@
+% VTFILE - which terminal table file VTINIT opens in a .snx program.
+% A .snx program follows the ND-500 for its monitor calls (owner decision, docs/snx-format.md), so these
+% are the ND-500 values of 500/VTFILE.DEFS. This library built with them as a .snx module and run in
+% sintranx gave SCROUT's and SCRKEY's bytes equal to the real ND-500 VTM's goldens
+% (docs/screen-library-analysis.md, "The .snx build").
+% TABLEE=1: DDBTABLES-E, and DDBTABLES-D when there is no E file; TABLEE=0: DDBTABLES-D only.
+$CONSTANT TABLEE=1
+% OPENMODE: the OpenFile (MON 50B) access code, 3 as on the ND-500.
+$CONSTANT OPENMODE=3
+% OUT162=0: flush sends with OutputString (MON 504B), as the real ND-500 VTM does.
+$CONSTANT OUT162=0
+% ECHO34=0: VTINBT reads with InputString (503B) and calls no SetEcho, as the real ND-500 VTINBT.
+$CONSTANT ECHO34=0
+$EOF
