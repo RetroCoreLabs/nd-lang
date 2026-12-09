@@ -1,0 +1,240 @@
+% MONZI - ND-100 probe: what the local XROUT answers to XSGIN (82, get information about a name)
+% for the local system's own name and for a name it does not know. DS-SERVICE-C02 (sintranx
+% MON-LOG calls 15-26) first asks XROUT service 69 (XSGNI, letter 00 45 00 00) for the local name,
+% then sends XSGIN with that name: 00 52 00 0A FF 08 "SINTRANX", XFSND 023014B A=0 D=16B.
+% Run once with no XMSG-COMMAND set-up, and once after DEFINE-LOCAL-SYSTEM 100 and
+% DEFINE-REMOTE-NAME 100,LANEA,100 (the lane-2 local name LANEA).
+% A: T=12B XFOPN.  B: T=2 XFGET 2000B.  Then three exchanges, each four calls (case letters go on):
+%   XFWRI the letter (T=7, X=0), XFSND 023014B A=0 to XROUT, XFRCV 040015B (XFWAK) on the port,
+%   XFREA 40B bytes (T=6) into RBUF; then the 16 words of RBUF on a line of their own.
+%   1: XSGNI 00 45 00 00 (D=4).  2: XSGIN "LANEA" 00 52 00 08 FF 05 "LANEA" 00 (D=14B).
+%   3: XSGIN "SINTRANX" 00 52 00 0A FF 08 "SINTRANX" (D=16B).
+% Last case: T=1 XFDCT.
+% Per case: the case letter, " N" (P+1) or " S" (skip), then A D T X after the call.
+START,  SAA     12
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        LDA     RA
+        STA     P1
+        SAA     2
+        STA     VT
+        LDA     K2000
+        STA     VA
+        JPL     DOIT
+        LDA     KL1
+        STA     XL
+        SAA     4
+        STA     XN
+        JPL     XCH
+        LDA     KL2
+        STA     XL
+        SAA     14
+        STA     XN
+        JPL     XCH
+        LDA     KL3
+        STA     XL
+        SAA     16
+        STA     XN
+        JPL     XCH
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        STA     VD
+        STA     VX
+        JPL     DOIT
+        MON     0
+% XCH: one exchange with XROUT; XL the letter, XN its length in bytes
+XCH,    COPY    SL DA
+        STA     XRET
+        SAA     7
+        STA     VT
+        LDA     XL
+        STA     VA
+        LDA     XN
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     XN
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        SAA     40
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     WI
+WL,     LDA     KRBUF
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     WI
+        LDA     WI
+        SUB     K20
+        JAN     WL
+        JPL I   KNL
+        JMP I   XRET
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+XL,     0
+XN,     0
+XRET,   0
+KL1,    L1
+KL2,    L2
+KL3,    L3
+KRBUF,  RBUF
+K20,    20
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% L1: XSGNI (69), as DS-SERVICE-C02 call 15
+L1,     000105
+        000000
+% L2: XSGIN "LANEA"
+L2,     000122
+        000010
+        177405
+        046101
+        047105
+        040400
+% L3: XSGIN "SINTRANX", as DS-SERVICE-C02 call 25
+L3,     000122
+        000012
+        177410
+        051511
+        047124
+        051101
+        047130
+% RBUF: 32 bytes the XFREA reads into
+RBUF,   '00000000000000000000000000000000'
+)FILL

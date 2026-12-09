@@ -1,0 +1,12 @@
+# XSG1: XSGIN of the local system name on lane 2, as SYSTEM: XMSG-COMMAND DEFINE-LOCAL-SYSTEM 100 and
+# DEFINE-REMOTE-NAME 100,LANEA,100 (the set-up of docs/measurements/connect-to-remote-lane2-2026-12-08.md
+# section 2), then the probe MONZI (put as SYSTEM PMONZI:PROG). docs/measurements/xrout-held-letter-2026-12-09.md
+@|[:?] *$	60	SET-AVAILABLE
+@|[:?] *$	60	XMSG-COMMAND
+@|[:?] *$	60	DEFINE-LOCAL-SYSTEM 100
+@|[:?] *$	60	DEFINE-REMOTE-NAME 100,LANEA,100
+@|[:?] *$	60	LIST-SYSTEMS
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	EXIT
+@|[:?] *$	60	PMONZI
