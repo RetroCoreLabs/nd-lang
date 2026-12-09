@@ -2096,16 +2096,17 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
+- No case in ndmonlib `test/commands/commands.json`: add the lane-2 cases of [escape-function-2026-12-10.md](measurements/escape-function-2026-12-10.md) sections 1 and 2 (empty, own number, `1,2`, `X`, 0/2/670, another terminal by LANE2 and by SYSTEM).
+- Still stopped by name in ndmonlib (BUGS M94), each to be measured: user RT for another terminal; a terminal of the system nobody uses; a TAD terminal (what the driver sends); another terminal from a program by a user other than SYSTEM; `NAME` alone and `NAME 1` from a program; a MODE job.
 - Compare every form, parameter, question and refusal in the manual (page 126) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 126, format `@DISABLE-ESCAPE-FUNCTION <terminal number>`.
-- ndmonlib `src/support/mon_command_line.c` row `DISABLE-ESCAPE-FUNCTION` (doors `PROMPT | MON_DOOR_70B_ND100`, handler `run_disable_escape`).
+- ndmonlib `src/support/mon_command_line.c` row `DISABLE-ESCAPE-FUNCTION` (doors `PROMPT | MON_DOOR_70B_ND100`, handler `run_disable_escape`; from a program `escape_from_program`, 70B and 317B), ported from S3CP CDESC/CEESC 075671B (ndmonlib d30fd50).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [create-user-entry-and-escape-function-2026-12-09.md](measurements/create-user-entry-and-escape-function-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
+- Measurement pages that name it: [escape-function-2026-12-10.md](measurements/escape-function-2026-12-10.md), [create-user-entry-and-escape-function-2026-12-09.md](measurements/create-user-entry-and-escape-function-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
 ## ENABLE-ESCAPE-FUNCTION
 
@@ -2113,16 +2114,17 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
+- No case in ndmonlib `test/commands/commands.json`: add the lane-2 cases of [escape-function-2026-12-10.md](measurements/escape-function-2026-12-10.md) sections 1 and 2 (empty, own number, `1,2`, `X`, 0/2/670, another terminal by LANE2 and by SYSTEM).
+- Still stopped by name in ndmonlib (BUGS M94), each to be measured: user RT for another terminal; a terminal of the system nobody uses; a TAD terminal (what the driver sends); another terminal from a program by a user other than SYSTEM; `NAME` alone and `NAME 1` from a program; a MODE job.
 - Compare every form, parameter, question and refusal in the manual (page 138) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 138.
-- ndmonlib `src/support/mon_command_line.c` row `ENABLE-ESCAPE-FUNCTION` (doors `PROMPT | MON_DOOR_70B_ND100`, handler `run_enable_escape`).
+- ndmonlib `src/support/mon_command_line.c` row `ENABLE-ESCAPE-FUNCTION` (doors `PROMPT | MON_DOOR_70B_ND100`, handler `run_enable_escape`; from a program `escape_from_program`, 70B and 317B), ported from S3CP CDESC/CEESC 075671B (ndmonlib d30fd50).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
-- Measurement pages that name it: [create-user-entry-and-escape-function-2026-12-09.md](measurements/create-user-entry-and-escape-function-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
+- Measurement pages that name it: [escape-function-2026-12-10.md](measurements/escape-function-2026-12-10.md), [create-user-entry-and-escape-function-2026-12-09.md](measurements/create-user-entry-and-escape-function-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
 ## DEFINE-ESCAPE-CHARACTER
 
