@@ -33,6 +33,9 @@ $INCLUDE VTFILE:DEFS
     EXPORT VTCREC
     EXPORT VTDSCR
     EXPORT VTINBT
+    EXPORT VTDBUF
+    EXPORT VTEXIT
+    EXPORT VTINFO
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -71,6 +74,17 @@ $INCLUDE VTFILE:DEFS
     BYTES : vtSeq(0:63)             % the bytes of the escape sequence being read
     INTEGER : vtSeqLen := 0
     INTEGER : vtKeepPar := 0        % 1: the next byte read keeps its parity bit (see VTINBT)
+    % The output buffer VTDBUF defines (ND-500 VTM cells, code addresses of probe KEYPROB linked by
+    % ndlink -v with COBOL-85-LIB:NRF: data 40334B the buffer's descriptor, 40360B on/off, 40350B the
+    % fill place, 40354B the place the last cursor move started, 40364B the cursor-move mark; see dbPut).
+    % The real VTM keeps the bytes in the caller's own BYTES; this library keeps them in vtDbBuf.
+    BYTES : vtDbBuf(0:4095)
+    INTEGER : vtDbLen := 0          % its size, 0: no buffer defined
+    INTEGER : vtDbOn := 0           % 40360B: 1 while output goes into the buffer
+    INTEGER : vtDbPos := 0          % 40350B, counted from 0
+    INTEGER : vtDbAt := 0           % 40354B, counted from 0
+    INTEGER : vtDbMk := 0           % 40364B
+    INTEGER : vtCurDs := 0          % 1: VTDSCR ran after the last VTPCUR (see VTINFO)
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -179,12 +193,78 @@ $INCLUDE VTFILE:DEFS
         0 RETURN
     ENDROUTINE
 
+    % dbSend(n) - send the first n bytes of the VTDBUF buffer straight out: the ND-500 VTOPSTRING's path
+    % with the buffer off (code addresses 43252B-43346B in probe KEYPROB linked by ndlink -v): the mark
+    % (40364B) is cleared, then OutputString (MON 504B, through VTOUTS at 43635B) for each 4000B bytes.
+    ROUTINE VOID, VOID (INTEGER) : dbSend(n)
+        INTEGER : k, m, i
+        BYTES : piece(0:2047)
+        0 =: vtDbMk
+        0 =: k
+        DO WHILE k < n
+            n - k =: m
+            IF m > 4000B THEN
+                4000B =: m
+            ENDIF
+            FOR i IN 0:m - 1 DO
+                vtDbBuf(k + i) =: piece(i)
+            ENDFOR
+            MONITOR_CALL('OutputString', 1, m, piece)
+            k + m =: k
+        ENDDO
+    ENDROUTINE
+
+    % dbPut - put the write built so far into the VTDBUF buffer: the ND-500 VTOPSTRING with the buffer
+    % on (code addresses 42760B-43247B in probe KEYPROB). It starts at the place of the last cursor move
+    % when the mark is set (VTPCUR sets it before its move, 36022B), so a move that follows a move
+    % replaces it; else at the fill place. A byte that finds the buffer full first sends the whole
+    % buffer (the buffer off and the mark cleared for that send, 43045B-43136B) and starts again at its
+    % start. At the end: with the mark, the mark is cleared and the fill place set; without, both the
+    % fill place and the move place are set. Measured on the real ND-500 VTM in sintranx, types 103
+    % and 6 (probe SCRDBF, a buffer of 20 bytes): VTPCUR(2, 3) then VTPCUR(4, 5) leaves only the
+    % second move; the 21st byte sends the 20 before it.
+    ROUTINE VOID, VOID : dbPut
+        INTEGER : p, i
+        IF vtDbMk >< 0 THEN
+            vtDbAt =: p
+        ELSE
+            vtDbPos =: p
+        ENDIF
+        IF vtOutLen > 0 THEN
+            FOR i IN 0:vtOutLen - 1 DO
+                IF p > vtDbLen - 1 THEN
+                    0 =: vtDbOn
+                    dbSend(vtDbLen)
+                    1 =: vtDbOn
+                    0 =: p
+                ENDIF
+                vtOut(i) =: vtDbBuf(p)
+                p + 1 =: p
+            ENDFOR
+        ENDIF
+        IF vtDbMk >< 0 THEN
+            0 =: vtDbMk
+            p =: vtDbPos
+        ELSE
+            p =: vtDbAt
+            p =: vtDbPos
+        ENDIF
+        0 =: vtOutLen
+    ENDROUTINE
+
     % flush - send the write built so far as one OutputString (MON 504B) on the terminal.
+    % With a VTDBUF buffer on, the bytes go into it instead (dbPut); without, the mark is cleared as
+    % the real VTOPSTRING's path with the buffer off does (43252B).
     ROUTINE VOID, VOID : flush
 $IF OUT162 = 2 $THEN
         INTEGER : i, k, b
         BYTES : grp(0:7)
 $ENDIF
+        IF vtDbOn = 1 THEN
+            dbPut
+        ELSE
+            0 =: vtDbMk
+        ENDIF
         IF vtOutLen > 0 THEN
 $IF OUT162 = 2 $THEN
             % The real ND-100 VTOPSTR (VTMR:BRF unit 77, words 114B-371B): OutString (162B) only when the
@@ -246,7 +326,12 @@ $ENDIF
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        IF row < 1 OR col < 1 OR row > vtHigh OR col > vtWide THEN
+        % A row past the viewport's last line: status 10031B, nothing sent, the cursor stays (measured
+        % on the real ND-500 VTM, type 6, VTPCUR(25, 77), probe SCRVPT). The other cases not measured.
+        IF row > vtHigh THEN
+            10031B RETURN
+        ENDIF
+        IF row < 1 OR col < 1 OR col > vtWide THEN
             7 RETURN
         ENDIF
         % The ND-500 VTPCUR (COBOL-85-LIB module VTPCUR, code addresses 8001E39h-8001E62h in probe
@@ -276,9 +361,12 @@ $ENDIF
         putByte(73B)
         putDec((col + vtOrgC) + rdByte(17B))
         putByte(rdWord(p4 + 7) AND 377B)
+        % The move's mark (ND-500 VTPCUR, 36022B; see dbPut).
+        1 =: vtDbMk
         flush
         row =: vtRow
         col =: vtCol
+        0 =: vtCurDs
         0 RETURN
     ENDROUTINE
 
@@ -655,7 +743,7 @@ $ENDIF
     % refuses bytes, see below. Text that would run past the viewport's last column ends the call
     % with status 10021B (see below).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT(dev, mode, text, n, flag)
-        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k
+        INTEGER : i, st, col, before, c, skip, grpNext, mark90, mark36, prevE, colSent, k, fl, nr, h
         BYTES : held(0:63)  % one byte's bytes while the bytes before it are flushed
         IF vtType < 0 THEN
             1 RETURN
@@ -678,9 +766,12 @@ $ENDIF
         % it is, status 0; the VTCEOL after it sent nothing, status 0 (see VTCEOL); a VTWRIT mode 4
         % after it sent nothing, status 10020B (see the edge tests below); VTPCUR moves as usual.
         % What VTCBOL, VTCLIN and the others do with the FFh cursor is not read: they are not changed.
-        IF dev >< 1 OR mode < 0 OR mode > 255 OR flag >< 1 THEN
+        % The flag (fifth argument): only its low byte is used, copied to frame byte b.71
+        % (800165Bh-800165Dh in probe SCREDG). Measured (probe SCRFLG): flag 401B acts as flag 1.
+        IF dev >< 1 OR mode < 0 OR mode > 255 THEN
             5 RETURN
         ENDIF
+        flag AND 377B =: fl
         IF mode = 1 THEN
             % one write of n bytes: more than vtOut holds is refused (status 5)
             IF n > 256 THEN
@@ -807,25 +898,70 @@ $ENDIF
                     0 =: vtOutLen
                     8 RETURN
                 ENDIF
-                % E of the edge tests (80012AEh-80012C6h), whole-screen viewport only
+                % E of the edge tests (80012AEh-80012C6h in probe SCREDG): the viewport's first line and
+                % column cells hold VTDSCR's r1 - 1 and c1 - 1 (vtOrgR, vtOrgC). Measured on the real
+                % ND-500 VTM (probe SCRVPT, types 103 and 6): VTDSCR(2,1,25,80) row 24 and (1,2,25,80)
+                % row 25 on type 103, (2,1,24,80) row 23 and (1,2,24,80) row 24 on type 6 send two of
+                % four 'A' from column 78 (E = 1); (1,1,24,79), (1,1,23,80), (3,5,10,40) three (E = 0).
                 0 =: k
-                IF vtRow = vtHigh THEN
-                    IF vtOrgR = 0 AND vtOrgC = 0 AND vtHigh = ((rdWord(6) SHIFT -8) AND 377B) AND vtWide = (rdWord(6) AND 377B) THEN
-                        1 =: k
-                    ELSIF col + vtAns > vtWide THEN
-                        0 =: vtOutLen
-                        8 RETURN
-                    ENDIF
+                IF vtRow + vtOrgR = ((rdWord(6) SHIFT -8) AND 377B) AND vtWide + vtOrgC = (rdWord(6) AND 377B) THEN
+                    1 =: k
                 ENDIF
+                % Flag 3 skips every edge test: the edge routine's table at data 800126Ch (probe SCRFLG
+                % linked by ndlink -v, module VTWRIT at 8001841h) sends flags 0, 1, 2 and above 3 to
+                % 8001A40h, flag 3 to 8001BDCh (the return). Measured (SCRFLG): four letters at column 78
+                % with flag 3 are all sent, status 0, and the cursor stands past the width.
+                IF fl >< 3 THEN
                 IF colSent > vtWide - k THEN
                     0 =: vtOutLen
                     10020B RETURN
                 ENDIF
-                IF col + vtAns > (vtWide + 1) - k THEN
+                % A byte with column move 0 skips the column tests (8001A60h-8001A66h).
+                IF vtAns > 0 AND col + vtAns > (vtWide + 1) - k THEN
+                    % The bytes before this byte are flushed, then the flag routine (module start,
+                    % 8001841h in probe SCRFLG; table at data 8001254h, flags above 4 at 8001849h):
+                    %   1 returns 1011h (10021B); 0 and above 4 return 1029h (10051B);
+                    %   2 and 4 (column move above 0, 8001868h-80018D4h): the next line, column 1; on the
+                    %   viewport's last line (line cell not below the height cell) flag 2 returns 1010h
+                    %   (10020B) and flag 4 goes to line 1, column 1. The move is a call of VTPCUR
+                    %   (800228Dh, VTPCUR's own place in that link), whose status is returned when not 0.
+                    % Then the byte is sent at its new place and the call goes on. Measured on the real
+                    % ND-500 VTM, types 103 and 6 (probe SCRFLG): flags 2 and 4 at column 78 send ABC, a
+                    % move to the next line's column 1, D; 30 letters from column 70 wrap once; on the last
+                    % line flag 2 sends AB, 10020B, flag 4 AB, a move to 1;1, CD; flags 0 and 5 send ABC,
+                    % 10051B. A column move below 1 (answers other than 0 and 1) is refused above.
+                    vtOutLen - before =: h
+                    FOR nr IN 0:h - 1 DO
+                        vtOut(before + nr) =: held(nr)
+                    ENDFOR
                     before =: vtOutLen
                     flush
                     col =: vtCol
-                    10021B RETURN
+                    IF fl = 1 THEN
+                        10021B RETURN
+                    ENDIF
+                    IF fl >< 2 AND fl >< 4 THEN
+                        10051B RETURN
+                    ENDIF
+                    vtRow + 1 =: nr
+                    IF vtRow >= vtHigh THEN
+                        IF fl = 2 THEN
+                            10020B RETURN
+                        ENDIF
+                        1 =: nr
+                    ENDIF
+                    VTPCUR(nr, 1) =: st
+                    IF st >< 0 THEN
+                        st RETURN
+                    ENDIF
+                    FOR nr IN 0:h - 1 DO
+                        putByte(held(nr))
+                    ENDFOR
+                    0 =: before
+                    1 =: col
+                    1 =: colSent
+                    0 =: prevE
+                ENDIF
                 ENDIF
                 % The flush rule (routine 80013F6h, module bytes FBh on, at 800148Eh-80014BDh in probe
                 % SCRATR): an answer that differs from a VTPREVE that is not 0 returns 100Fh, and
@@ -857,9 +993,129 @@ $ENDIF
         0 RETURN
     ENDROUTINE
 
-    % VTWBUF - every routine here sends its own writes at once, and the real VTWBUF sent nothing
-    % after them in probes VTPRW and VTPRV, so there is nothing left to send.
+    % VTWBUF - without a VTDBUF buffer every routine here sends its own writes at once, and the real
+    % VTWBUF sent nothing after them in probes VTPRW and VTPRV, so there is nothing left to send.
+    % With bytes in the buffer: the ND-500 VTWBUF (code addresses 21077B-21256B in probe KEYPROB):
+    % the bytes sent with the buffer off for that send (dbSend), then the fill place and the move
+    % place back to the start. Measured: probe SCRDBF.
     ROUTINE VOID, INTEGER : VTWBUF
+        INTEGER : was
+        IF vtDbLen > 0 AND vtDbPos > 0 THEN
+            vtDbOn =: was
+            0 =: vtDbOn
+            dbSend(vtDbPos)
+            was =: vtDbOn
+            0 =: vtDbPos
+            0 =: vtDbAt
+        ENDIF
+        0 RETURN
+    ENDROUTINE
+
+    % VTDBUF(b, sw) - define the caller's output buffer and switch it on or off: the ND-500 VTDBUF
+    % (code addresses 20764B-21053B in probe KEYPROB): the on flag is kept; a buffer other than the
+    % one defined has its descriptor kept and the fill place and move place set to its start; the
+    % same buffer is only switched. Status 0. This library cannot tell the caller's buffer from the
+    % one defined before (the real VTM compares the address), so a VTDBUF while bytes wait in the
+    % buffer is refused with status 9; with the buffer empty both ways give the same state. Status 9
+    % too for a buffer over 4096 bytes (vtDbBuf), and on the ND-100 (VTMR's VTDBUF is not read).
+    % Measured: probe SCRDBF on types 103 and 6.
+    ROUTINE VOID, INTEGER (BYTES, BOOLEAN) : VTDBUF(b, sw)
+        INTEGER : n
+$IF ECHO34 = 1 $THEN
+        9 RETURN
+$ENDIF
+        IF vtDbPos > 0 THEN
+            9 RETURN
+        ENDIF
+        (MAXINDEX(b, 1) - MININDEX(b, 1)) + 1 =: n
+        IF n > 4096 OR n < 1 THEN
+            9 RETURN
+        ENDIF
+        n =: vtDbLen
+        0 =: vtDbPos
+        0 =: vtDbAt
+        IF sw THEN
+            1 =: vtDbOn
+        ELSE
+            0 =: vtDbOn
+        ENDIF
+        0 RETURN
+    ENDROUTINE
+
+    % VTEXIT - the ND-500 VTEXIT (code addresses 20536B-20763B in probe KEYPROB): when its terminal
+    % cell (data 40044B) is 1 to 3, the output entry of part 4 word 21 (VTINTERPRET, 20653B; then
+    % VTOPSTRING, so into a VTDBUF buffer when one is on), then VTWBUF. Status 0. Measured on types
+    % 103 and 6 (probe SCRDBF): `ESC [1;2;3;4R ESC [66;62;80l` and `ESC > ESC [q`, the entries of word
+    % 21. Not copied: the cell 40044B, which the ND-500 VTINIT sets (7 on some paths, 14570B-15174B);
+    % with 7 the real VTEXIT sends no entry. Status 9 on the ND-100 (VTMR's VTEXIT is not read).
+    ROUTINE VOID, INTEGER : VTEXIT
+        INTEGER : st
+$IF ECHO34 = 1 $THEN
+        9 RETURN
+$ENDIF
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        putEntry(rdWord(rdWord(4) + 21)) =: st
+        IF st >< 0 THEN
+            0 =: vtOutLen
+            st RETURN
+        ENDIF
+        flush
+        VTWBUF RETURN
+    ENDROUTINE
+
+    % VTINFO(a, n) - the terminal information, n elements into a from its lowest index: the ND-500
+    % VTINFO (code addresses 11616B-12166B in probe KEYPROB) builds 17 words and copies n of them:
+    %   0  the terminal type (40070B)           1  the lines (36610B: VTINIT puts the record's lines
+    %   2  the record's lines (37620B)              there unless its argument is 1; ours has none)
+    %   3  the record's columns (37624B)        4, 5  the viewport's lines and columns (36530B, 36534B)
+    %   6, 7  the viewport's corner minus 1 (36540B, 36544B; VTINIT puts record bytes 16B and 17B
+    %         there, VTDSCR the corner)
+    %   8, 9  the cursor's line and column in the viewport, 0 when not known (36560B, 36564B; 377B)
+    %   10-14 bits 6, 5, 4, 3, 2 of record byte 34B (word 6 + 20B bytes), 1 when set
+    % Status 0. Measured on types 103 and 6 (probe SCRINF): after VTINIT, and after VTDSCR(3, 4, 10,
+    % 20) and VTPCUR(5, 7). Refused with status 9: n above 15 (words 15 and 16 are never set by the
+    % real one); record bytes 16B or 17B not 0 (where VTINIT and VTDSCR differ, not measured); the
+    % cursor after a VTDSCR with no VTPCUR since (vtCurDs); the ND-100 (VTMR's VTINFO is not read).
+    ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO(a, n)
+        INTEGER ARRAY : t(0:14)
+        INTEGER : i, lo, rb
+$IF ECHO34 = 1 $THEN
+        9 RETURN
+$ENDIF
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        IF n > 15 OR rdByte(16B) >< 0 OR rdByte(17B) >< 0 OR vtCurDs = 1 THEN
+            9 RETURN
+        ENDIF
+        vtType =: t(0)
+        (rdWord(6) SHIFT -8) AND 377B =: t(1)
+        (rdWord(6) SHIFT -8) AND 377B =: t(2)
+        rdWord(6) AND 377B =: t(3)
+        vtHigh =: t(4)
+        vtWide =: t(5)
+        vtOrgR =: t(6)
+        vtOrgC =: t(7)
+        vtRow =: t(8)
+        vtCol =: t(9)
+        IF vtRow = 255 THEN
+            0 =: t(8)
+        ENDIF
+        IF vtCol = 255 THEN
+            0 =: t(9)
+        ENDIF
+        rdByte(34B) =: rb
+        FOR i IN 10:14 DO
+            (rb SHIFT (i - 16)) AND 1 =: t(i)
+        ENDFOR
+        MININDEX(a, 1) =: lo
+        IF n > 0 THEN
+            FOR i IN 0:n - 1 DO
+                t(i) =: a(lo + i)
+            ENDFOR
+        ENDIF
         0 RETURN
     ENDROUTINE
 
@@ -898,11 +1154,20 @@ $ENDIF
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
+        % VTINFO refuses the cursor after this until the next VTPCUR (vtCurDs; the real VTDSCR moves
+        % its cursor cells to the new corner, code not copied).
+        1 =: vtCurDs
         IF r1 = 1 AND c1 = 1 AND r2 = -1 AND c2 = -1 THEN
             fullView
             0 RETURN
         ENDIF
-        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR r2 > ((rdWord(6) SHIFT -8) AND 377B) OR c2 > (rdWord(6) AND 377B) THEN
+        % r2 past the screen's last line: status 10031B, the viewport unchanged (measured on the real
+        % ND-500 VTM, type 6, VTDSCR(2, 1, 25, 80) and (1, 2, 25, 80), probe SCRVPT: the writes after
+        % it went to the whole screen). The other cases not measured.
+        IF r2 > ((rdWord(6) SHIFT -8) AND 377B) THEN
+            10031B RETURN
+        ENDIF
+        IF r1 < 1 OR c1 < 1 OR r2 < r1 OR c2 < c1 OR c2 > (rdWord(6) AND 377B) THEN
             8 RETURN
         ENDIF
         r1 - 1 =: vtOrgR

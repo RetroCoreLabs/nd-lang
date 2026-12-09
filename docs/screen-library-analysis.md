@@ -1606,6 +1606,27 @@ VTCREC in COBOL-85-LIB (5765B) loads W1 with 14B and calls VTCLAREA with its fou
 `VTDBUF` and `VTEXIT` are not in VTLIB; their code in COBOL-85-LIB is not read yet (BUGS P41). Not read
 yet either: what each data cell above means, and the error return's form.
 
+## VTDBUF, VTEXIT, VTINFO on the ND-500 (read and measured 2026-12-09)
+
+Read in KEYPROB linked by ndlink -v with `INTERF.NRF`, `COBOL-85-LIB.NRF`, `MON-CALL-LIB-A00.NRF`,
+`PLANC-LIB.NRF`, disassembled with `nd500-dis -o -a`; addresses stand only for that link. Measured on
+the real ND-500 VTM in sintranx (--mon-log), types 103 and 6, probes SCRDBF, SCRINF, SCRBLK.
+
+| what | where | what it does |
+|---|---|---|
+| `VTDBUF(b, on)` | 20764B | data 40360B := on; when b's address is not 0 and not the one kept, b's descriptor (address, low, high) goes to 40334B and 40350B, 40354B := low. Status 0. |
+| `VTOPSTRING` | 42723B | the write path of every routine. Another device: VTWBUF first. Buffer off: mark 40364B := 0, MON 504B per 4000B bytes. On: start at 40354B when the mark is set, else 40350B; a byte with the buffer full first sends the whole buffer (buffer and mark off for that send); at the end the mark is cleared and 40350B set, or (no mark) 40350B and 40354B set. |
+| `VTPCUR` | 36022B | sets the mark before its move's write, so a move right after a move overwrites it in the buffer. |
+| `VTWBUF` | 21054B | bytes waiting: sent with the buffer off, 40350B and 40354B back to the start. |
+| `VTEXIT` | 20536B | cell 40044B in 1-3: VTINTERPRET of part 4 word 21, written through VTOPSTRING; then VTWBUF. |
+| `VTINFO(a, n)` | 11573B | 17 words built, n copied to a from its lowest index; the words are listed at VTINFO in VTLIB.PLNC. |
+
+Measured: with a 20-byte buffer, `VTPCUR(2,3) VTPCUR(4,5)` left only `ESC [4;5H`; the 21st byte sent the
+20 before it; VTEXIT sent `ESC [1;2;3;4R ESC [66;62;80l` (type 103) and `ESC > ESC [q` (type 6), the
+entries of part 4 word 21. VTINFO after VTINIT (type 103): 147B 31B 31B 120B 31B 120B 0 0 1 1 1 1 0 1 1;
+after VTDSCR(3,4,10,20) and VTPCUR(5,7) words 4-9 were 10B 21B 2 3 5 7. Record byte 34B of type 103 is
+ECh, so words 10-14 are its bits 6 to 2.
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

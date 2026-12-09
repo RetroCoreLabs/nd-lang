@@ -6195,6 +6195,29 @@ MON log's output bytes with the same programs built for the ND-500 with the real
 `src/include/snx/VTKEY.DEFS` says `KEYTOP=0`; VTLIB for .snx gives the key in the top byte (`KEYTOP=1`,
 as the ND-500), so that file has to change to 1 when the chat runs as .snx.
 
+Done 2026-12-09: `VTDBUF`, `VTEXIT` and `VTINFO` are in VTLIB (ND-500 and .snx), read in COBOL-85-LIB
+(code addresses in the routines' comments) and measured on the real ND-500 VTM in sintranx, types 103
+and 6 (probes `tests/screen/SCRDBF.PLNC`, `SCRINF.PLNC`, goldens cut by golden-from-log.py; both in the
+gate, which could not build them before). The VTDBUF buffer works as the real one: bytes go in, the byte
+that finds it full sends the whole buffer first, VTWBUF sends the rest, a VTPCUR right after a VTPCUR
+replaces it (the mark). Proof the gate sees the mark: with VTPCUR not setting it, SCRDBF failed on both
+types. Still open, refused with status 9 by name in the code: VTDBUF while bytes wait in the buffer (the
+real one compares the buffer's address; ours keeps the bytes in its own copy, not in the caller's
+BYTES); VTINFO for more than 15 words, with record bytes 16B/17B not 0, or for the cursor after a VTDSCR
+with no VTPCUR since; all three on the ND-100 (VTMR's are not read). Not copied: the ND-500 VTINIT's
+cell 40044B (VTEXIT sends its entry only when it is 1-3; on the console it is, measured).
+
+Measured, not yet copied (2026-12-09, real INTERF and COBOL-85-LIB, golden/SCRBLK.103.out and .6.out
+kept for the gate case still to come; probe `tests/screen/SCRBLK.PLNC`): BLANKSCREEN sends VTINIT's
+start-up string and its move to 1;1 (each its own write), then, after VTDBUF, `ESC [2J ESC [1;1H` as one
+write: `VTCREC(1, 1, 77B, 77B)`, an area past the screen, clears the whole screen. Our VTCREC refuses an
+area past the screen with 7, so BLANKSCREEN cannot be written yet: VTCLAREA's rule for such an area has
+to be read first (COBOL-85-LIB module VTCLAREA). RESETSCREEN sends VTEXIT's entry. Not read yet: the size
+of INTERF's own buffer (its descriptor at INTERF data 13134B in the KEYPROB link), and the six
+PLANC-SCREEN-H routines are still not written (`runtime/screen-planc/SCREEN.PLNC` does not exist).
+`#GETTERMINA` calls VTINFO with two arguments (an array 0:16B and the count 17B), not four as the
+analysis first said.
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real

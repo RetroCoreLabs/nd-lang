@@ -1,0 +1,67 @@
+% SCRDBF - screen library gate: VTDBUF (the caller's output buffer), VTWBUF and VTEXIT. With a buffer of
+% 20 bytes defined by VTDBUF(b, TRUE): two moves in a row, a VTWRIT of 3 bytes, a move, a VTWRIT of 30
+% bytes (more than the buffer holds), VTWBUF; then VTEXIT. Every status goes on row 20 + k as octal
+% digits, after VTDBUF(b, FALSE) and VTWBUF. Built once with the real VTM (ND-500, the golden) and once
+% with runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+MODULE scrdbf
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    IMPORT ( ROUTINE VOID, INTEGER : VTEXIT )
+    IMPORT ( ROUTINE VOID, INTEGER (BYTES, BOOLEAN) : VTDBUF )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : t(0:31)
+    BYTES : b(0:19)
+    BYTES : d(0:0)
+    INTEGER ARRAY : sts(0:9)
+
+    % status(k, st) - st in octal digits at row 20 + k, column 1 (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : status(k, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(14 + k, 1) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrDbf
+        INTEGER : i, m, k
+        INISTACK stack
+        VTINIT =: sts(0)
+        VTDBUF(b, TRUE) =: sts(1)
+        VTPCUR(2, 3) =: sts(2)
+        VTPCUR(4, 5) =: sts(3)
+        101B =: t(0)
+        102B =: t(1)
+        103B =: t(2)
+        3 =: m
+        VTWRIT(1, 4, t, m, 1) =: sts(4)
+        VTPCUR(6, 1) =: sts(5)
+        FOR i IN 0:29 DO
+            141B + i - ((i / 26) * 26) =: t(i)
+        ENDFOR
+        30 =: m
+        VTWRIT(1, 4, t, m, 1) =: sts(6)
+        VTWBUF =: sts(7)
+        VTEXIT =: sts(8)
+        VTDBUF(b, FALSE) =: sts(9)
+        FOR k IN 0:9 DO
+            status(k, sts(k)) =: i
+        ENDFOR
+        VTWBUF =: i
+    ENDROUTINE
+ENDMODULE

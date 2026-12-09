@@ -1,0 +1,62 @@
+% SCRINF - screen library gate: VTINFO, the terminal information array. VTINIT, VTINFO into an array
+% of 15 elements (the length PLANC-SCREEN-H's set-up routine asks for); then VTDSCR(3, 4, 10, 20),
+% VTPCUR(5, 7) and VTINFO into a second array; then, after VTDSCR(1, 1, -1, -1), each element of
+% both on row k + 2 as octal digits (the first array at column 1, the second at column 20; the two
+% statuses on row 1). Built once with the real VTM (ND-500, the golden) and once with
+% runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+MODULE scrinf
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES, INTEGER READ WRITE, INTEGER) : VTWRIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER) : VTDSCR )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO )
+    INTEGER ARRAY : stack(0:1000)
+    INTEGER ARRAY : a(0:14)
+    INTEGER ARRAY : a2(0:14)
+    BYTES : d(0:0)
+
+    % status(k, c, st) - st in octal digits at row k, column c (st 0 gives one '0').
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : status(k, c, st)
+        INTEGER : n, s, v, p, i
+        BYTES : dg(0:11)
+        VTPCUR(k, c) =: s
+        st =: v
+        60B + (v AND 7) =: dg(0)
+        1 =: p
+        v SHIFT -3 =: v
+        DO WHILE v >< 0 AND p < 11
+            60B + (v AND 7) =: dg(p)
+            p + 1 =: p
+            v SHIFT -3 =: v
+        ENDDO
+        FOR i IN 1:p DO
+            dg(p - i) =: d(0)
+            1 =: n
+            VTWRIT(1, 4, d, n, 1) =: s
+        ENDFOR
+        0 RETURN
+    ENDROUTINE
+
+    PROGRAM : scrInf
+        INTEGER : k, st, st2, s
+        INISTACK stack
+        FOR k IN 0:14 DO
+            7777B =: a(k)
+            7777B =: a2(k)
+        ENDFOR
+        VTINIT =: st
+        VTINFO(a, 15) =: st
+        VTDSCR(3, 4, 10, 20) =: s
+        VTPCUR(5, 7) =: s
+        VTINFO(a2, 15) =: st2
+        VTDSCR(1, 1, -1, -1) =: s
+        status(1, 1, st) =: s
+        status(1, 20, st2) =: s
+        FOR k IN 0:14 DO
+            status(k + 2, 1, a(k)) =: s
+            status(k + 2, 20, a2(k)) =: s
+        ENDFOR
+        VTWBUF =: st
+    ENDROUTINE
+ENDMODULE
