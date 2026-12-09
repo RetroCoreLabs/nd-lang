@@ -357,7 +357,10 @@ $ENDIF
     % ND-500 (ECHO34=0): InputString (MON 503B) as the real ND-500 VTINBT: at most 1 byte, break and echo
     % strategy 5, break and echo tables -1 0 0 3 (its MON log, 2026-12-07) for the first byte of a key; every
     % later byte of the same key with break strategy 0 and echo strategy -1, the same tables (real SCRKEY,
-    % type 103, MON log 2026-12-08: ESC with 5 5, then [ 5 0 _ each with 0 -1). The buffer
+    % type 103, MON log 2026-12-08: ESC with 5 5, then [ 5 0 _ each with 0 -1). The byte read after a
+    % key word 80 1F (vtKeepPar) counts as a later byte of the same key and is read with 0 -1 too
+    % (same log: after ESC [42_ the next read is 0 -1, it waits and gets 'a' as 341B). So that byte
+    % is not echoed when it arrives while this read waits. The buffer
     % is an INTEGER ARRAY element, one operand: a BYTES buffer is three operands and moves every later
     % parameter (real-compiler-faults.md 3.20). #MON_P takes the error exit after a normal read too (the
     % same entry), so the byte count the call returns decides: a read is 1 byte, anything else is refused.
@@ -371,7 +374,7 @@ $ELSE
         0 =: vtKeyBuf(0)
         ON ROUTINEERROR DO
         ENDON
-        IF vtSeqLen = 0 THEN
+        IF vtSeqLen = 0 AND vtKeepPar = 0 THEN
             MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 5, 5, tm1, 0, 0, 3, tm1, 0, 0, 3)
         ELSE
             MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 0, tm1, tm1, 0, 0, 3, tm1, 0, 0, 3)

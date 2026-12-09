@@ -54,9 +54,14 @@ for p in SCROUT SCRKEY; do
     for t in 103 6; do
         in=/dev/null
         [ -f "$here/golden/$p.$t.in" ] && in="$here/golden/$p.$t.in"
-        # The echo of the typed keys goes to its own file (PLANC_ECHO_FILE): the golden files are
-        # the program's own output only, as golden-from-log.py cuts them from the log. The echo is
-        # not compared here yet: its reference is still to be recorded (BUGS.md P35).
+        # The echo of the typed keys goes to its own file (PLANC_ECHO_FILE): golden/PROBE.TYPE.out
+        # is the program's own output only, as golden-from-log.py cuts it from the log. The echo is
+        # held to golden/PROBE.TYPE.echo where there is one: what the REAL VTM's run in sintranx showed
+        # as echo on the screen (2026-12-09, the same keys typed 0.7 s apart and all at once, the same
+        # echo both times: `z` on type 103, nothing on type 6). The MON log holds no echo, so this file
+        # was written from the screen, not cut by a script. Not measurable there: whether a control
+        # byte (ESC, CR, Control-A) is echoed; ECH5, the echo table in force for a key's first byte,
+        # echoes printable characters only (BUGS.md P35).
         PLANC_SINTRAN_ROOT="$work/root" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=$t \
             PLANC_ECHO_FILE="$work/$p.$t.echo" \
             "$work/$p" < "$in" > "$work/$p.$t.got" 2> "$work/$p.$t.err"
@@ -68,6 +73,15 @@ for p in SCROUT SCRKEY; do
             echo "FAIL $p type $t: the bytes differ from golden/$p.$t.out"
             cmp "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr" | head -1
             fail=1
+        fi
+        if [ -f "$here/golden/$p.$t.echo" ]; then
+            if cmp -s "$work/$p.$t.echo" "$here/golden/$p.$t.echo"; then
+                echo "ok   $p type $t echo"
+            else
+                echo "FAIL $p type $t echo: differs from golden/$p.$t.echo"
+                od -c "$work/$p.$t.echo" | head -2
+                fail=1
+            fi
         fi
     done
 done

@@ -6068,7 +6068,7 @@ wrong, has not been checked against the real compiler's code for a MON74 call (n
 golden listings). Until it is: `VTLIB` positions with `MONITOR_CALL('SetStartByte', ...)`, a different
 call path, and this entry stays open.
 
-## P35 - Screen library: the echo of the keys VTINBT reads differs from the real VTM's (OPEN, 2026-12-08)
+## P35 - Screen library: the echo of the keys VTINBT reads differs from the real VTM's (FIXED, 2026-12-09)
 
 The real ND-500 VTINBT reads with InputString (MON 503B): at most 1 byte, break and echo strategy 5,
 tables -1 0 0 3 (its MON log, 2026-12-07); the real ND-100 VTINBT calls SetBreak (4B) and SetEcho (3B) with
@@ -6135,6 +6135,17 @@ result before and after. In that test `a` goes unechoed only when it arrives whi
 waits on an empty buffer, and that needs a read with echo -1 issued after a key's last byte. The MON
 logs show the read after a key is a first-byte read with echo 5, so that case does not fit them. The
 cause is not found.
+2026-12-09, cause found: that last point was wrong for the real VTM. In its MON log (type 103) the
+read after ESC [42_ - a key word 80 1F, which gives no code and reads on - is a read with break 0 and
+echo -1; it waits, and `a` arrives during it (341B, parity kept). On type 6 the same after Control-_
+and ESC O Q. Ours read that byte as the first byte of a new key (5 5), so `a` was echoed. `keyByte`
+now reads the byte after 80 1F with 0 -1 as well. Measured in sintranx, keys 0.7 s apart and all at
+once, types 103 and 6: the 503B calls of ours equal the real VTM's in order, strategies and bytes;
+both screens show only `z` on type 103 and no echo on type 6. The PC gate's echo files are now `z`
+(type 103) and empty (type 6), and `screen_gate` holds them to golden/SCRKEY.103.echo and
+golden/SCRKEY.6.echo, written from the real VTM's screen (the MON log holds no echo). Not measured:
+whether a control byte (ESC, CR, Control-A) is echoed (the screen cannot show it; ECH5 echoes printable
+characters only), and the MON log has no arrival time per byte (only "return waits").
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 
