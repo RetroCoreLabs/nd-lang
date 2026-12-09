@@ -4551,6 +4551,17 @@ in A,D as any 32-bit value - the back end's record of what the pair holds (`d_va
 behind `STD I q` - then `COPY SD DA` and the one-word store. All six and BE05 are the real objects. Refused by name,
 not measured: the same inside a routine inside a routine.
 
+### D51 - Arrays declared in a routine with more than 255 words of elements were refused on the ND-100 (FIXED 2026-12-09)
+
+`runtime/screen-planc/VTLIB.PLNC` line 218 (`BYTES : piece(0:2047)` in `dbSend`) was refused with `arrays declared
+inside a routine that take more than 255 words`; PLANC-100 F compiles it. The limit was never measured. Probes
+`tests/oracle100/LBA` (INTEGER arrays of 255 and 256 words), `LBB` (BYTES of 1024 words beside an INTEGER array of
+300, in a routine that calls itself) and `LBC` (BYTES of 255 and 256 words): the real compiler writes the same entry
+code as for small arrays - a delta over 127 is `ADD *` of a word of the list (LBA: 377B, 400B; LBB: 1777B) - and only
+the count word behind `5ENTR` grows (LBA `AFR 1010,...`, LBB `AFR 2461,...`). The back end (`emit100_arrays.inc`)
+now takes them; the three probes are on the `must` list of `e2e_nd100`, byte for byte the real objects and
+programs. Refused by name, not measured: more than 32767 words of elements.
+
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
 The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
@@ -6167,17 +6178,6 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
-## P41 - Screen library for .snx: the PLANC-SCREEN-H routines and three VTM routines they call do not exist (OPEN, 2026-12-09)
-
-ndchat's CHAT, CHATUI and KEYPROB do not link as .snx modules. Since 2026-12-09 `tools/snx/build-snx.sh`
-adds `runtime/screen-planc/VTLIB.PLNC` (with `runtime/screen-planc/snx/*.DEFS`, the ND-500 values) when a
-program calls one of its routines, so every VTM name the three programs call is defined. What wasm-ld still
-refuses by name (measured, the three builds of 2026-12-09):
-
-- KEYPROB: `BLANKSCREEN` `BYTDIS` `RESETSCREEN`
-- CHATUI: those and `FRAME` `FULLBAR` `INTDIS`
-- CHAT (with CHATARR, CHATLIB): `BYTDIS` `FRAME` `FULLBAR` `INTDIS`
-
 ## P42 - chat typing on .snx: an ESC that starts no key sequence loses the byte after it (OPEN, 2026-12-09)
 
 Measured with `tools/snx/chat-typing.py` (keys `tools/snx/chat-keys.txt`): ndchat's CHAT and CHATUI built as
@@ -6214,6 +6214,17 @@ Not ours, written down for their owners:
 The every-five-seconds output of CHATUI is cut out on both sides: output between a MON 11B (Time) and
 the next MON 104B (Hold) is the timer's, counted per side and not compared. Not in ctest: it needs
 sintranx, ndchat, wasi-sdk and the real ND-500 libraries, none of which the screen gate needs.
+
+## P41 - Screen library for .snx: the PLANC-SCREEN-H routines and three VTM routines they call do not exist (OPEN, 2026-12-09)
+
+ndchat's CHAT, CHATUI and KEYPROB do not link as .snx modules. Since 2026-12-09 `tools/snx/build-snx.sh`
+adds `runtime/screen-planc/VTLIB.PLNC` (with `runtime/screen-planc/snx/*.DEFS`, the ND-500 values) when a
+program calls one of its routines, so every VTM name the three programs call is defined. What wasm-ld still
+refuses by name (measured, the three builds of 2026-12-09):
+
+- KEYPROB: `BLANKSCREEN` `BYTDIS` `RESETSCREEN`
+- CHATUI: those and `FRAME` `FULLBAR` `INTDIS`
+- CHAT (with CHATARR, CHATLIB): `BYTDIS` `FRAME` `FULLBAR` `INTDIS`
 
 These are PLANC-SCREEN-H (`SCREEN:SYMB`; the ND-500 code is `INTERF.NRF`, the ND-100 code `INTRF1B:BRF`).
 `runtime/ndlibscreen/screen_planc.c` has them in C for a VT100 only, written from console bytes, not from

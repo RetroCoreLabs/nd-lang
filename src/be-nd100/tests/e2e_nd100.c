@@ -280,7 +280,10 @@ static const char *const must[] = {
      * character), LVH, LVI and LVP (30, 30 and 64 names), LVJ to LVO (names that differ in
      * one character only: the second, third, fourth, fifth, sixth, and in length: only the
      * first and the third matter), LVQ (a delta of 0 leaves the AAA out), LVV (A is not
-     * kept over a store through the pointer word) */
+     * kept over a store through the pointer word). LBA, LBB, LBC: more than 255 words of
+     * elements (255 and 256 words, a BYTES of 1024 words in a routine that calls itself,
+     * BYTES of 255 and 256 words): the same code, the count word grows (AFR 1010B, 2461B) */
+    "LBA", "LBB", "LBC",
     "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD", "LVE",
     "LVF", "LVG", "LVH", "LVI", "LVJ", "LVK", "LVL", "LVM", "LVN", "LVO", "LVP", "LVQ", "LVR",
     "LVV",

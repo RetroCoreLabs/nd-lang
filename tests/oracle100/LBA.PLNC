@@ -1,0 +1,19 @@
+MODULE lba
+INTEGER ARRAY : stack(0:3000)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : two(n)
+  INTEGER ARRAY : p(0:254)
+  INTEGER ARRAY : q(0:255)
+  INTEGER ARRAY : r(0:3)
+  n =: p(0)
+  n =: p(254)
+  n + 1 =: q(255)
+  n + 2 =: r(1)
+  p(0) + p(254) + q(255) + r(1) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+two(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

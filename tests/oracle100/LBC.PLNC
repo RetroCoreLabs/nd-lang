@@ -1,0 +1,23 @@
+MODULE lbc
+INTEGER ARRAY : stack(0:3000)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : one(n)
+  BYTES : b(0:509)
+  INTEGER ARRAY : c(0:0)
+  n =: b(509)
+  n =: c(0)
+  b(509) + c(0) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : two(n)
+  BYTES : b(0:511)
+  INTEGER ARRAY : c(0:0)
+  n =: b(511)
+  n =: c(0)
+  b(511) + c(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+one(3) + two(4) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

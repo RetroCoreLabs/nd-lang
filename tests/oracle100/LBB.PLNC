@@ -1,0 +1,21 @@
+MODULE lbb
+INTEGER ARRAY : stack(0:6000)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : rec(n)
+  INTEGER : k
+  BYTES : piece(0:2047)
+  INTEGER ARRAY : w(1:300)
+  n =: piece(2047)
+  n =: w(300)
+  n =: k
+  IF n > 0 THEN
+    rec(n - 1) + k =: k
+  ENDIF
+  piece(2047) + w(300) + k RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rec(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

@@ -467,7 +467,8 @@ order of the declarations among the plain locals (LV1: `a` -170B, `p` -167B, `b`
 
 **Not built, refused by name**: arrays of records (D15), BYTES with a
 negative lowest index (a warning of the real compiler), a start value (`INITIAL VALUE ILLEGAL
-HERE` in the real compiler, probe `LVS`), more than 255 words of elements, a 32-bit in-value in
+HERE` in the real compiler, probe `LVS`), more than 32767 words of elements (not measured; up to 1324 words built 2026-12-09,
+probes `LBA`, `LBB`, `LBC`: the same code, only the deltas and the count word grow), a 32-bit in-value in
 such a routine, a whole array of two dimensions as an argument.
 
 ### 2.7 Where a BYTES data-element lies - built (a negative odd lowest index refused, D13)

@@ -38,6 +38,8 @@
  * LIMIT: arrays of one or two dimensions of one-word elements and BYTES, as many as ARR_MAX;
  * the frame must stay within the reach of AAA (the word the elements start at is at most
  * word 255 of the stack element); a delta in a word of a list is a plain constant word.
+ * The ELEMENTS may take more than 255 words (LBA, LBB, LBC: only the deltas and the count
+ * word grow); above 32767 words refused, not measured.
  */
 
 #define ARR_MAX 128
@@ -95,9 +97,13 @@ static void arrays_reset(emitter *em)
     {
         em->arr_off[i] = (int)at;
         at += em->arr[i]->words;
-        if (at > 255)
+        /* No limit at 255 words: PLANC-100 F writes the same entry code for more (probes
+         * LBA, LBB, LBC of tests/oracle100: arrays of 255 and 256 words, a BYTES of 1024
+         * words, the delta as "ADD *" of a word of the list, count words 1010B and 2461B).
+         * Above 32767 words nothing was measured. */
+        if (at > 32767)
         {
-            refuse(em, "arrays declared inside a routine that take more than 255 words");
+            refuse(em, "arrays declared inside a routine that take more than 32767 words");
             return;
         }
     }
