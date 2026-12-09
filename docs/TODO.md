@@ -8,6 +8,11 @@ ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id
 bottom, and inside a phase the items run top to bottom. A finished item is deleted here; its facts go to the files
 above or to `docs/`.
 
+The modern SINTRAN (sintranx), its XMSG/COSMOS work and the emulator side have their own plan, in phases, in the
+sintranx repository: `src/docs/PLAN.md` (re-ordered by the owner on 2026-12-09: 1 a test sintranx for the owner,
+2 CONNECT-TO and the COSMOS file server against real SINTRAN, 3 directories, disc images and the file apps, 4 the
+Control Panel, 5 printing, 6 links further out, 7 the other XMSG services, 8 defects and desktop).
+
 ## State (each row dated)
 
 | Gate | Result |
