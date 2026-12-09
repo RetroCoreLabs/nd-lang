@@ -85,6 +85,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtDbAt := 0           % 40354B, counted from 0
     INTEGER : vtDbMk := 0           % 40364B
     INTEGER : vtCurDs := 0          % 1: VTDSCR ran after the last VTPCUR (see VTINFO)
+    INTEGER : vtLastT := -1         % the type whose record is loaded, -1 none (ND-500 VTINIT cell 8001E54h)
 
     % rdByte(off) - the byte at offset `off` of the record.
     ROUTINE VOID, INTEGER (INTEGER) : rdByte(off)
@@ -321,18 +322,59 @@ $ENDIF
     % measured on types 6 and 103; any other format gives status 3. Record bytes 0Eh and 0Fh are
     % added to row and column, and so is the viewport's corner (VTDSCR). A position outside the
     % viewport gives status 7: what the real VTM does then is not measured. Status 1 before VTINIT.
-    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR(row, col)
-        INTEGER : p4, fmt, st
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR(row0, col0)
+        INTEGER : p4, fmt, st, row, col
+        row0 =: row
+        col0 =: col
         IF vtType < 0 THEN
             1 RETURN
         ENDIF
-        % A row past the viewport's last line: status 10031B, nothing sent, the cursor stays (measured
-        % on the real ND-500 VTM, type 6, VTPCUR(25, 77), probe SCRVPT). The other cases not measured
-        % (status 7 kept), nor which status a row and a column both outside give.
-        IF row < 1 OR col < 1 OR col > vtWide THEN
-            7 RETURN
+        % The range tests as the ND-500 VTPCUR (COBOL-85-LIB, code addresses in probe
+        % tests/screen/SCRREC.PLNC linked by ndlink -v, VTPCUR at 80022CEh, read 2026-12-09):
+        % - both arguments 0: status 0, nothing sent, nothing changed (80022F1h-80022FBh);
+        % - else -1 (the short literal 3Fh) is the viewport's width or height (80022FCh-8002313h);
+        % - then 0 is the cursor's column or line; a cursor cell FFh gives 10036B (column, tested
+        %   first) or 10037B (line) (8002314h-800234Dh);
+        % - both 254 (FEh): a position built from the cells 8001DB0h and 8001B9Ch, with no range
+        %   test (800234Eh-800237Ah); 8001B9Ch is set by VTINIT from its argument and not followed
+        %   here, so refused with 8 (BUGS.md P37);
+        % - a column below 1 or past the width gives 10030B; the width is one more when the
+        %   viewport does not end at the screen's last column (8001B70h + 8001B78h >< 8001DA8h,
+        %   800237Ch-80023ACh); then a line below 1 or past the height gives 10031B (80023ADh-80023BFh).
+        % Measured: VTPCUR(25, 77) on type 6 gives 10031B (probe SCRVPT); a column 0 goes to the
+        % cursor's column (BYTDIS's start mark, probe SCRBY0).
+        IF row = 0 AND col = 0 THEN
+            0 RETURN
         ENDIF
-        IF row > vtHigh THEN
+        IF col = -1 THEN
+            vtWide =: col
+        ENDIF
+        IF row = -1 THEN
+            vtHigh =: row
+        ENDIF
+        IF col = 0 THEN
+            IF vtCol = 255 THEN
+                10036B RETURN
+            ENDIF
+            vtCol =: col
+        ENDIF
+        IF row = 0 THEN
+            IF vtRow = 255 THEN
+                10037B RETURN
+            ENDIF
+            vtRow =: row
+        ENDIF
+        IF row = 254 AND col = 254 THEN
+            8 RETURN
+        ENDIF
+        0 =: p4
+        IF (vtWide + vtOrgC) >< (rdWord(6) AND 377B) THEN
+            1 =: p4
+        ENDIF
+        IF col < 1 OR col > vtWide + p4 THEN
+            10030B RETURN
+        ENDIF
+        IF row < 1 OR row > vtHigh THEN
             10031B RETURN
         ENDIF
         % The ND-500 VTPCUR (COBOL-85-LIB module VTPCUR, code addresses 8001E39h-8001E62h in probe
@@ -1716,8 +1758,8 @@ $ENDIF
 $IF ECHO34 = 1 $THEN
         % ND-100: the real VTINIT's key loop (VTMR:BRF unit 68, words 1637B-1765B, read with nd100-dis on
         % the unit's words, 2026-12-09), the number kept in VTTERMI:
-        % - CR (15B) or LF (12B) ends the number (words 1651B-1656B; LF read, not run: the oracle
-        %   script cannot type a LF);
+        % - CR (15B) or LF (12B) ends the number (words 1651B-1656B; LF measured 2026-12-09 with
+        %   nd100x --console-lf=lf: "103<LF>" and "10<DEL>03<LF>", InByte gave 012, equal to the real VTMR);
         % - a digit: number * 10 + digit, the digit echoed by a one-byte write (1657B-1677B);
         % - '?', 'H' or 'h': number := 999, the record of type 999 is looked up and its bytes are
         %   written (it is the list of types, ending "What is your terminal type?  "), then number := 0,
@@ -1776,9 +1818,20 @@ $ENDIF
     % Status 0 when done; 1 when the type is not in the table (the real VTM then prints the file's
     % own "This terminal type is unknown" text - not copied yet).
     ROUTINE VOID, INTEGER : VTINIT
-        INTEGER : n, k, i, t, off, len, found, st, failed, asked, skip, past
+        INTEGER : n, k, i, t, off, len, found, st, failed, asked, skip, past, reload
         INTEGER4 : pos
         0 =: skip
+        1 =: reload
+        % Every ND-500 VTINIT call forgets the VTDBUF buffer: descriptor, fill place, move place, on
+        % flag and move mark := 0 (code addresses 8000505h-800051Ah in probe tests/screen/SCRRST.PLNC
+        % linked by ndlink -v with INTERF:NRF and COBOL-85-LIB:NRF, VTINIT at 80001F0h, its entry
+        % 800049Bh; the cells 800385Ch-8003874h, VTDBUF at 8000EFCh). It also clears 800376Ch,
+        % 8003770h and 8003748h-8003754h, not followed here (BUGS.md P37).
+        0 =: vtDbLen
+        0 =: vtDbPos
+        0 =: vtDbAt
+        0 =: vtDbOn
+        0 =: vtDbMk
         % VTAOCSN, the output character group, is 1 after VTINIT (ND-500 VTINIT: `w set1` of the
         % cell at code address 8000DDBh in probe SCRGRP linked by ndlink; unit 68 words 2356B-2363B
         % on the ND-100).
@@ -1842,8 +1895,32 @@ $IF ECHO34 = 1 $THEN
         ENDIF
         MON16(vtDevNo) AND 377B =: vtType
 $ELSE
-        MON16(1) =: vtType
+        % The type is the low byte of GetTerminalType's answer (ND-500 VTINIT 8001155h-800115Fh:
+        % `w1 and FFh` into 8001E4Ch, probe SCRREC linked by ndlink -v). After SetTerminalType with
+        % record word 14 (166006B on type 6) the host's MON 16B answers that whole word, so a
+        % second VTINIT needs the mask to find the type.
+        MON16(1) AND 377B =: vtType
+        % Called again for the type whose record is loaded, the ND-500 VTINIT does not open the
+        % table file: when its argument is not negative, the type (8001E4Ch) equals the cell
+        % 8001E54h and the execution mode from ExecutionInfo (MON 143B, cell 8001E50h) is not 3, it
+        % goes on at SetTerminalType (code addresses in probe tests/screen/SCRREC.PLNC linked by
+        % ndlink -v against COBOL-85-LIB:NRF: 800134Dh-8001365h, on to 80013A2h). 8001E54h is -1
+        % after a record is read (8000D5Ah) and the type after SetTerminalType (80013E7h).
+        % Measured (probe SCRRST, RESETSCREEN twice, real INTERF and COBOL-85-LIB in sintranx): the
+        % second VTINIT gives MON 262B, 143B, 13B, 16B, 17B and the same two writes, no 50B.
+        % This VTINIT has no argument (INTERF's #GETTERMINA passes 0), so the negative-argument
+        % path (always read the file) is not built (BUGS.md P37). Of the calls before 16B only
+        % 143B is made here, for the mode.
+        0 =: n
+        0 =: off
+        0 =: len
+        0 =: i
+        MONITOR_CALL('ExecutionInfo', n, off, len, i)
+        IF vtType = vtLastT AND n >< 3 THEN
+            0 =: reload
+        ENDIF
 $ENDIF
+        IF reload = 1 THEN
         % OpenFile (MON 50B) raises ROUTINEERROR when the file is not there.
         0 =: failed
         ON ROUTINEERROR DO
@@ -1937,15 +2014,20 @@ $ENDIF
             ENDIF
         ENDFOR
         ENDDO
+        IF found = 1 THEN
+            -1 =: vtLastT
+        ENDIF
         MON43(vtFile)
         IF found = 0 THEN
             1 RETURN
+        ENDIF
         ENDIF
         % SetTerminalType (MON 17B) with record word 14, after CloseFile, as the real VTINIT on both
         % machines: its value in the MON logs (166147B on type 103, 166006B on type 6) is that word of
         % each record (bytes 34B-35B: EC 67, EC 06; read in the E file 2026-12-08).
         rdWord(14) =: st
         MONITOR_CALL('SetTerminalType', 1, st)
+        vtType =: vtLastT
         % Output strings: base = part 5 + byte 44B (0x24) + 5 (words); part 4 word 8 is VTINIT's offset.
         % The 5 is the 6 of the real VTINTER (every table function n is read at record word 6 + n,
         % VTMR:BRF unit 76 words 15B-17B, 107B-117B), less 1 because the entry's second byte counts

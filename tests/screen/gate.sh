@@ -48,6 +48,9 @@ if [ -z "${VTM_TABLE:-}" ] || [ ! -f "$VTM_TABLE" ]; then
     exit 77
 fi
 mkdir -p "$work/root/SYSTEM"
+# The user file every SINTRAN root of nd-lang gets (tools/sintran-users.json): VTINIT asks
+# ExecutionInfo (MON 143B) for the execution mode, which needs the user's entry.
+cp "$src/tools/sintran-users.json" "$work/root/USERS.JSON"
 cp "$VTM_TABLE" "$work/root/SYSTEM/DDBTABLES-E.VTM"
 syslibs="-lm"
 case "$(uname -s)" in
@@ -60,17 +63,19 @@ if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runt
 fi
 # runtime/screen-planc/SCREEN.PLNC, the PLANC-SCREEN-H routines (BUGS.md P41), linked with every probe.
 # SCRRS1 (RESETSCREEN once; goldens cut on 2026-12-09 the same way, from SCRRS1 linked with the real
-# INTERF:NRF and COBOL-85-LIB:NRF). Not in the loop yet: SCRRST (RESETSCREEN twice; goldens cut the
-# same way) waits for VTLIB's VTINIT called a second time, which gives status 1 where the real one sets
-# the terminal up again without opening the table file; SCRBLK (BLANKSCREEN) waits for VTCREC's rule
-# for an argument 77B (BUGS.md P41).
+# INTERF:NRF and COBOL-85-LIB:NRF). SCRRST (RESETSCREEN twice; goldens cut the same way; VTINIT
+# called a second time, BUGS.md P37 eleventh round) and SCRBY0 (BYTDIS at column 1: VTPCUR with
+# column 0) are in the loop. Not in the loop yet: SCRBLK (BLANKSCREEN and RESETSCREEN twice)
+# waits for the same (BUGS.md P41). SCRBL1 (BLANKSCREEN once), SCRFUL (FULLBAR) and SCRFRM (FRAME):
+# goldens cut on 2026-12-09 the same way, from each probe linked with the real INTERF:NRF and
+# COBOL-85-LIB:NRF.
 if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/SCREEN.PLNC" -o "$work/screen.c"         > "$work/screen.log" 2>&1; then
     echo "FAIL SCREEN: planc refused it"; cat "$work/screen.log"; exit 1
 fi
 fail=0
 # SCRBYT (BYTDIS: lengths, blank texts, attributes, out-of-range places; goldens cut on 2026-12-09
 # from SCRBYT linked with the real INTERF:NRF and COBOL-85-LIB:NRF, run in sintranx).
-for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT; do
+for p in SCROUT SCRKEY SCRCHR SCRMUL SCRGRP SCRLGO SCRMOD SCRATR SCREDG SCRFLG SCRVPT SCRDBF SCRINF SCRREC SCRRS1 SCRBYT SCRBY0 SCRRST SCRBL1 SCRFUL SCRFRM; do
     if ! "$planc" --emit c "$here/$p.PLNC" -o "$work/$p.c" > "$work/$p.log" 2>&1 ||
        ! "$cc" -std=c99 -I"$rtinc" "$work/$p.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/$p" \
             >> "$work/$p.log" 2>&1; then
@@ -130,6 +135,7 @@ for c in p2:003:063 p2z:000:001; do
     fi
     [ -x "$work/SCRKEY" ] || continue
     mkdir -p "$work/root$n/SYSTEM"
+    cp "$src/tools/sintran-users.json" "$work/root$n/USERS.JSON"
     cp "$VTM_TABLE" "$work/root$n/SYSTEM/DDBTABLES-E.VTM"
     printf "\\$cnt" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3816)) conv=notrunc 2>/dev/null
     printf "\\$sec" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3818)) conv=notrunc 2>/dev/null
@@ -164,6 +170,7 @@ for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA
     n=${c%%:*} edits=${c#*:}
     [ -x "$work/SCRCHR" ] || continue
     mkdir -p "$work/root$n/SYSTEM"
+    cp "$src/tools/sintran-users.json" "$work/root$n/USERS.JSON"
     cp "$VTM_TABLE" "$work/root$n/SYSTEM/DDBTABLES-E.VTM"
     ok=1
     while [ -n "$edits" ]; do

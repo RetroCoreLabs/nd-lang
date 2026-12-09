@@ -1874,6 +1874,58 @@ call, a text past the screen's end sends nothing (type 6, line 24 column 79), li
 range keep the old ones. Probe SCRBY0: an attribute call at column 1 gives `#FANCY` column 0, and the
 real VTPCUR(5, 0) moves to the cursor's column (`ESC [5;3H` after `ESC [5;3H ESC [0m`).
 
+## FRAME and FULLBAR read in full (2026-12-09, P41)
+
+Read in ndchat's CHATUI built by our planc for the ND-500, linked by `ndlink -v` with the real
+`INTERF.NRF`, `COBOL-85-LIB.NRF`, `MON-CALL-LIB-A00.NRF`, `PLANC-LIB.NRF`, disassembled with
+`nd500-dis -o -a`; data read from the domain file (data part at file byte 602000h, checked on KEYPROB's
+BEL text first). Addresses stand only for that link: FRAME 7476B, FULLBAR 12030B, INTDIS 12531B,
+`#GETTERMINA` 20600B, `#XCHAR` 20510B, VTPCUR 50661B, VTWBUF 34660B, VTWRIT's entry 46000B (module
+43545B + 2233B, as in KEYPROB). INTERF's common block `#CB00` is at data 73244B here and 13150B in
+KEYPROB, so CHATUI 74150B/74154B/74244B/74250B are KEYPROB's 14054B/14060B/14150B/14154B (line, column,
+lines, columns). Two cells new here: 74170B (KEYPROB 14074B) the width, 74174B (14100B) the height.
+
+BLANKSCREEN (KEYPROB 1447B, 1452B) passes `w move $77`: the short constant 3Fh, which the real compilers
+write for -1 (docs/be-nd500/code-patterns.md); so the call is VTCREC(1, 1, -1, -1), the whole viewport.
+
+FULLBAR(line, col, height, width), a vertical bar standing on `line`, the height in quarter lines:
+
+| code | what it does |
+|---|---|
+| 12036B-12060B | `#GETTERMINA`, `ifkret`; the error routine at 12047B as FRAME's. |
+| 12062B-12156B | plain return (nothing sent) when line < 1 or > lines, col < 1 or > columns, height < 1, line * 4 - height < 0, width < 1, or width - 1 + col > columns. |
+| 12160B-12213B | line, col, height, width into 74150B, 74154B, 74174B, 74170B. |
+| 12217B-12247B | b.64 := 244B; b.54 := height / 4; `W2 DIV4 height, 4, R3`: the remainder (ND-05.009.4 11.14: quotient to the third operand, remainder to the register) into b.60. |
+| 12251B-12371B | for i = 1 .. b.54: VTPCUR(line - i + 1, col), then width times `#XCHAR` 244B. |
+| 12372B-12432B | VTPCUR(line - b.54, col), also when no part is left. |
+| 12433B-12511B | b.60 > 0: width times `#XCHAR` (240B + b.60). |
+| 12512B-12530B | VTWBUF; return. |
+
+FRAME(line, col, height, width, attr):
+
+| code | what it does |
+|---|---|
+| 7504B-7526B | `#GETTERMINA`, `ifkret`; the error routine at 7515B (`entd`, `l =: b.134`, `w1 =: b.14`, `ret`). |
+| 7530B-7704B | plain return when line < 1 or > lines - 1, col < 1 or > columns - 1, height < 2 or height + line > lines + 1, width < 2 or width + col > columns + 1. Then the four into 74150B, 74154B, 74174B, 74170B. |
+| 7705B-7745B | b.60, b.64, b.70, b.74 := 0; the attribute text (b.44 address, b.50 low, b.54 high) against the empty text at 72164B (`by scopa`, pad 0): equal, no walk. |
+| 7750B-10357B | the same walk as `#GETDISATTR`: words split at `,`, a-z put in capitals in the text itself, an empty word or a word not in the list ends it, the walk goes on only while the start is below the high index. The words (descriptors length + address in the data): `HEADING` (72204B) sets b.60 and `REMARKS` (72224B) b.64, each only when the height is 4 or more (10144B, 10221B; else the word falls to the next compares, finds nothing and ends the walk); `AUTO-ERASE` (72250B) b.70; `SPACE-FILL` (72274B) b.74. |
+| 10362B-10530B | b.70 and record word 6 not above 143B: at index word 6, record bytes 34B := line, 344B := col, 510B := col + width - 1, 200B := line + height - 1 (BYTDIS writes 0 there); word 6 + 1. Byte 654B is not written. |
+| 10532B-11122B | b.100 := width - 2. VTPCUR(line, col), `#XCHAR` 267B, VTWRIT(record word 0, mode 2, the text at 72304B, count b.100, flag 3) with b.100 read back, `#XCHAR` 271B. VTPCUR(line + height - 1, col), 261B, the text at 72320B, 263B. |
+| 11123B-11416B | for i = 1 .. height - 2: VTPCUR(line + i, col), 256B; with SPACE-FILL VTWRIT(record word 0, mode 1, the text at 72334B, b.100, flag 3), else VTPCUR(line + i, col + width - 1); then 256B. (nd500-dis decodes the `loopi` at 11412B wrong: its displacement is the two bytes 377B 133B, back to 11145B; the next instruction is `w test b.60` at 11417B.) |
+| 11417B-11610B | HEADING: VTPCUR(line + 2, col), 264B, the text at 72350B, 266B. |
+| 11611B-12010B | REMARKS: VTPCUR(line + height - 3, col), 264B, the text at 72364B, 266B. |
+| 12011B-12027B | VTWBUF; return. |
+
+Data: 72304B, 72320B, 72350B, 72364B name 80 bytes of 260B (data 71724B, low 0, high 117B); 72334B
+names 80 bytes at 72044B: 79 blanks and a 0 byte at index 117B (FRAME sends at most 116B bytes).
+
+Measured on the real ND-500 VTM with the real INTERF in sintranx (--mon-log), types 103 and 6, probes
+`tests/screen/SCRBL1.PLNC`, `SCRFUL.PLNC`, `SCRFRM.PLNC` (goldens cut by golden-from-log.py): our
+SCREEN.PLNC with VTLIB gives the same bytes on both types.
+
+INTDIS (12531B-14602B) is not read: it calls `#GETDISATTR`, `#BELL`, `#FANCY`, `#MERK`, `#WTEXT`, VTPCUR,
+VTWBUF and `#SINTASC` (21040B, INTERF's number-to-text routine, not read either).
+
 ## Where things are
 
 - Index decode and record dump: done by hand with `ndtool -x` and `xxd`. No tool is in the repo yet.

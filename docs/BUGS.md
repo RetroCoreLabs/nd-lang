@@ -6272,6 +6272,17 @@ Waiting, not in the gate:
 Still not read: FRAME, FULLBAR, INTDIS (CHATUI's link: FRAME 7476B, FULLBAR 12030B, INTDIS 12531B), so
 CHATUI and CHAT still do not build for .snx.
 
+Fifth round (2026-12-09; docs/screen-library-analysis.md, "FRAME and FULLBAR read in full"): BLANKSCREEN
+now calls VTCREC(1, 1, -1, -1) (its `$77` is the short constant 3Fh, -1). FRAME and FULLBAR read to the end
+in CHATUI's link and written in `runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments);
+`tools/snx/build-snx.sh` adds SCREEN.PLNC for them too. New probes in the gate, goldens cut by
+golden-from-log.py from runs with the real INTERF and COBOL-85-LIB in sintranx (types 103, 6):
+`SCRBL1` (BLANKSCREEN once; fails on the old code, which passed 77B), `SCRFUL` (FULLBAR) and `SCRFRM`
+(FRAME) (both could not build before: FULLBAR, FRAME undefined). All three equal on both types.
+SCRBLK (BLANKSCREEN and RESETSCREEN twice) still waits: its first half now equals the golden; the second
+BLANKSCREEN meets VTLIB's VTINIT called again (the SCRRST matter). Still not read: INTDIS (12531B-14602B)
+and the INTERF routine it calls, `#SINTASC` (21040B), so CHAT and CHATUI still need INTDIS for .snx.
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real
@@ -6395,12 +6406,21 @@ Still OPEN:
   100B-177B, words 1312B-1433B) and the code at word 2105B (VTOUTYP outside 1-3) - VTINIT gives status 9;
   VTINBT mode 1 (status 5, its break/echo strategies now read but not built). On the console the InByte
   path is not reachable on ours (VTINTYP stays 1; execution mode 1 or 2 is not reached by the oracle).
-- LF ending the number: CANNOT be run through the oracle. Read 2026-12-09: nd100x turns every LF from the
-  console keyboard into CR before the guest sees it (src/frontend/nd100x/nd100x.c, "ND doesnt like \n",
-  after the input trace's K line). Measured: "103" and a LF written to the keyboard fifo (ORACLE_LIVE)
-  gave `K 000000 012` then `Q 000300 015` in the input trace, and InByte gave 215B on both the real VTMR
-  and ours; both printed the same text and status 0. Closing it needs a way into the guest that keeps a
-  LF; nd100x's console does not, and nd100x is not this repository's.
+- (MEASURED, EQUAL 2026-12-09) LF ending the number. nd100x f57841b passes a typed LF on as 012 with
+  `--console-lf=lf`; planc100-oracle.sh writes it into oracle.ini when `ND100_CONSOLE_LF=lf` (default
+  unchanged, cr). Run: type 7, VTINIT and its status, the bytes written one at a time to the keyboard
+  fifo (ORACLE_LIVE), ND100X_GUEST_MON_TRACE=1; real = VTMR, VTMDATA, VTMARR, VTMR (loaded twice: once
+  gives VTPCUR undefined), MON-CALL-1B-A00; ours = VTLIB.PLNC with runtime/screen-planc/100. Input trace
+  on every run: `K 000000 012`, `Q 000300 012`, `C 000300 012`. Inputs `103<LF>` and `10<DEL>03<LF>`:
+  console text equal byte for byte ("Terminal type? 103" or "Terminal type? 10^03", then the type-103
+  start-up string, `ST 0`); device-1 calls equal: InByte gives 261B 060B 063B (and 377B for DEL, echoed
+  136B), then 012B, which ends the loop with no echo, then the same 22B writes. (One 22B's return comes
+  late in the real run's trace, after another program's call - the timing matter above.) Not compared:
+  the record look-up's file calls after the LF (the real shows 74B and no InByte on the file, ours 74B
+  and InByte on 101B) - the same with CR, outside this item.
+  Found on the way: the ND-100 PLANC-100 F refuses VTLIB.PLNC as committed in 92733c81 (and as in the
+  working copy): "LINE IS TOO LONG" at a 159-character comment line in VTWRIT (the one ending "group 2,
+  3, 0 (no"), then "ILLEGAL SYNTAX". The measurement used a scratch copy with that one comment line split.
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted
   type but 205B; VTINIT's error path (word 721B) makes it ERRETURN 10066B, no CloseFile. Measured on the
@@ -6510,6 +6530,29 @@ Still OPEN, refused with status 8 (template: 2) by name:
 - VTPCUR with row 0 or a column outside, and VTDSCR's other wrong forms: still 7 and 8, not measured
   (only a row / r2 past the last line is, ninth round);
 - a mode outside 0-255 (high byte not read), and mode 1 with more than 256 bytes: status 5.
+
+Fixed 2026-12-09 (eleventh round), VTPCUR's range tests and VTINIT called again. Read in the ND-500
+VTPCUR (COBOL-85-LIB:NRF, probe SCRREC relinked by `ndlink -v`, `nd500-dis`; VTPCUR at 80022CEh) and
+VTINIT (same link, main entry 8000E34h; and probe SCRRST linked with INTERF:NRF, VTINIT entry 800049Bh):
+
+- VTPCUR(0, 0): status 0, nothing sent; -1 is the viewport's width or height; 0 is the cursor's column
+  or line (cursor unknown: 10036B column, 10037B line); a column outside gives 10030B (one more column
+  allowed when the viewport does not end at the screen's last column), then a line outside 10031B
+  (before: 7 for both). Measured by SCRBY0 (BYTDIS at column 1, the mark at column 0).
+- VTINIT: every call forgets the VTDBUF buffer (8000505h-800051Ah); the type is the low byte of
+  MON 16B's answer (8001155h; the host's 16B answers the whole word SetTerminalType gave); the same
+  type again with an execution mode (MON 143B) other than 3 skips the table file (800134Dh-8001365h).
+  Measured by SCRRST (MON 16B, 143B, 17B, then the same two writes). VTINIT now calls 143B on the
+  ND-500 path, so the gate's roots get tools/sintran-users.json as USERS.JSON.
+
+SCRBY0 and SCRRST are in the gate; both fail with VTLIB.PLNC of 92733c81 (SCRBY0 type 103 at byte 80,
+type 6 at byte 42; SCRRST ends after the first RESETSCREEN, bytes 80 and 26). Still open from it:
+VTPCUR(254, 254) (a place from cells 8001DB0h and 8001B9Ch) is refused with 8; VTINIT's argument (a
+negative one always reads the file) does not exist here; VTINIT's clears of 800376Ch, 8003770h,
+8003748h-8003754h are not followed; the ND-100 VTINIT's second call is not read. Also read, not built:
+the real VTINIT puts record bytes 0Eh/0Fh into the viewport's corner (800159Fh-80015AAh) and VTPCUR
+adds only that corner (8002603h), so VTLIB's extra addition of 0Eh/0Fh in VTPCUR and VTCREC's
+status 8 for such a table are both still to be replaced (not done: no measurement yet).
 
 Fixed 2026-12-09 (tenth round), VTCREC's area rule. Read in VTCLAREA and VTCLLINE (COBOL-85-LIB:NRF,
 new probe `tests/screen/SCRREC.PLNC` linked by `ndlink -v`, `nd500-dis`; VTCLAREA at 800037Bh, VTCLLINE

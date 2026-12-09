@@ -57,6 +57,9 @@
 #                    the script says "attach now" and waits for a debug client to finish its
 #                    set-up (ND100_DEBUG_WAIT s, default 600) before it starts the program; the
 #                    run stage waits ND100_DEBUG_RUN_TIMEOUT s (3600)
+#   ND100_CONSOLE_LF what a LF typed on the console keyboard reaches the program as: cr (015,
+#                    nd100x's default) or lf (012); written as console_lf in [runtime] of
+#                    oracle.ini (nd100x --console-lf). Empty = not written.  (default: empty)
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #   ORACLE_LIVE      a folder (planc-run --terminal): the program reads a person's typing while it runs.
 #                    At the run stage the script writes there, each a file of one line: `keys` (the
@@ -556,6 +559,7 @@ device = smd.0.0
 
 [runtime]
 memory = 4
+${ND100_CONSOLE_LF:+console_lf = $ND100_CONSOLE_LF}
 $FLOPPY_INI
 EOF
 

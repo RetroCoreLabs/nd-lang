@@ -5,9 +5,11 @@
 % built by our planc for the ND-500 and linked by ndlink -v with INTERF.NRF, COBOL-85-LIB.NRF,
 % MON-CALL-LIB-A00.NRF and PLANC-LIB.NRF; they stand only for that link.
 %
-% Built so far: RESETSCREEN, BLANKSCREEN, BYTDIS and their inner routines #GETTERMINA, #GETDISATTR,
-% #FANCY, #WTEXT, #MERK, #XCHAR, #BELL (getTermina, getDisAttr, fancy, wText, merk, xChar, bell here).
-% Not built yet (docs/BUGS.md P41): INTDIS, FRAME, FULLBAR and the other routines.
+% Built so far: RESETSCREEN, BLANKSCREEN, BYTDIS, FRAME, FULLBAR and the inner routines #GETTERMINA,
+% #GETDISATTR, #FANCY, #WTEXT, #MERK, #XCHAR, #BELL (getTermina, getDisAttr, fancy, wText, merk, xChar, bell here).
+% Not built yet (docs/BUGS.md P41): INTDIS and the other routines. FRAME and FULLBAR were read in
+% ndchat's CHATUI linked the same way (FRAME 7476B, FULLBAR 12030B; INTERF's common block #CB00 at data
+% 73244B there, 13150B in KEYPROB, so a CHATUI data address less 60074B is the KEYPROB one).
 %
 % The VT routines are the ones of VTLIB.PLNC. The real VTM routines give an error by returning with
 % K set and the status in W1 (VTINIT's error exit, 13633B-13643B: `w1 := b.14`, `retk`); VTLIB's
@@ -31,6 +33,8 @@ $INCLUDE VTFILE:DEFS
     EXPORT BLANKSCREEN
     EXPORT RESETSCREEN
     EXPORT BYTDIS
+    EXPORT FRAME
+    EXPORT FULLBAR
 
     % INTERF's data (KEYPROB link):
     INTEGER : scrSet := 0           % 14144B: 1 once getTermina's first-call part has run
@@ -40,6 +44,8 @@ $INCLUDE VTFILE:DEFS
     INTEGER : scrBwz := 0           % 14064B bit 37B (BLANK-WHEN-ZERO), kept apart: 2**31 is the sign
     INTEGER : scrLines := 0         % 14150B: word 2 of VTINFO, the number of lines
     INTEGER : scrCols := 0          % 14154B: word 3 of VTINFO, the number of columns
+    INTEGER : scrWid := 0           % 14074B (CHATUI 74170B): the width FRAME and FULLBAR keep
+    INTEGER : scrHgt := 0           % 14100B (CHATUI 74174B): the height FRAME and FULLBAR keep
     % 13150B: INTERF's record, as 4-byte words; only the words written so far are known: word 0
     % (MON71's argument), words 2 and 3 (56B, '.'), word 6, and the word at byte 674B (word 157B).
     INTEGER ARRAY : scrRec(0:157B)
@@ -52,7 +58,8 @@ $INCLUDE VTFILE:DEFS
     % The tables BYTDIS step 9 (AUTO-ERASE) fills in the record at 13150B, index record word 6
     % (0-143B): bytes at record byte 34B (line), 344B (column), 510B (last column), 200B (0), and
     % bits at 654B (1 when any of bits 12B, 13B, 14B, 16B). Kept here as arrays of their own: no
-    % routine built so far reads them back.
+    % routine built so far reads them back. FRAME with AUTO-ERASE fills the same four bytes (not 654B)
+    % for its box (CHATUI 10362B-10530B): line, column, last column, and at 200B its last line.
     INTEGER ARRAY : tabLine(0:143B)
     INTEGER ARRAY : tabCol(0:143B)
     INTEGER ARRAY : tabEnd(0:143B)
@@ -63,6 +70,12 @@ $INCLUDE VTFILE:DEFS
     BYTES : txBel(0:0)
     BYTES : txBlank(0:117B)
     BYTES : txDot(0:117B)
+    % FRAME's texts (CHATUI link, data read in the domain file at data part + address): the
+    % descriptors at 72304B, 72320B, 72350B, 72364B all name 80 bytes of 260B (data 71724B, low 0,
+    % high 117B); 72334B names 80 bytes at 72044B: 79 blanks and,
+    % at index 117B, a 0 byte (as read; FRAME never sends past index 115B).
+    BYTES : txLine(0:117B)
+    BYTES : txSpace(0:117B)
 
     % #GETTERMINA (5525B-5764B). Status 0, or the status of the VT routine that failed (the real one
     % returns at once with K set, `ifkret` after each call). The cell 14144B is set before VTINIT, so
@@ -120,8 +133,9 @@ $ENDIF
         0 =: scrSet
     ENDROUTINE
 
-    % BLANKSCREEN (1407B-1527B): getTermina; VTCREC(1, 1, 77B, 77B) (77B: to the last line and
-    % column, VTCLAREA's rule); VTWBUF; 14054B := 1 and 14060B := 1.
+    % BLANKSCREEN (1407B-1527B): getTermina; VTCREC(1, 1, -1, -1) (1447B, 1452B: `w move $77`, the
+    % short constant 3Fh, which is -1 - docs/be-nd500/code-patterns.md; -1 is "to the last line and
+    % column of the viewport", VTCLAREA's rule); VTWBUF; 14054B := 1 and 14060B := 1.
     ROUTINE VOID, VOID : BLANKSCREEN
         INTEGER : st
 $IF ECHO34 = 1 $THEN
@@ -131,7 +145,7 @@ $ENDIF
         IF st >< 0 THEN
             st ERRETURN
         ENDIF
-        VTCREC(1, 1, 77B, 77B) =: st    % 1441B-1455B
+        VTCREC(1, 1, -1, -1) =: st      % 1441B-1455B
         IF st >< 0 THEN
             st ERRETURN
         ENDIF
@@ -155,7 +169,10 @@ $ENDIF
         FOR i IN 0:117B DO
             40B =: txBlank(i)
             56B =: txDot(i)
+            260B =: txLine(i)
+            40B =: txSpace(i)
         ENDFOR
+        0 =: txSpace(117B)
     ENDROUTINE
 
     % eqPad(t, at, n, w) - BY SCOPA with pad 0 (#GETDISATTR, and BYTDIS 2160B): the n bytes of t from
@@ -474,5 +491,229 @@ $ENDIF
             0 =: scrAttr
         ENDIF
         0 =: scrBwz
+    ENDROUTINE
+
+    % frmLine(line, col, left, mid, cnt, right) - one edge line of FRAME: VTPCUR(line, col), xChar
+    % left, VTWRIT(record word 0, mode 2, the 260B text, cnt, flag 3) (cnt read back, as FRAME keeps
+    % b.100), xChar right. CHATUI 10544B-10716B, 10727B-11122B, 11433B-11610B, 11615B-12010B.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER, INTEGER READ WRITE, INTEGER) : frmLine(line, col, left, cnt, right)
+        INTEGER : st
+        VTPCUR(line, col) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        xChar(left) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        VTWRIT(scrRec(0), 2, txLine, cnt, 3) =: st
+        IF st >< 0 THEN
+            st RETURN
+        ENDIF
+        xChar(right) RETURN
+    ENDROUTINE
+
+    % FRAME(line, col, height, width, attr) (CHATUI 7476B-12027B). An error from a routine it calls
+    % leaves through the routine at 7515B (`entd`, `w1 =: b.14`, `ret`): ERRETURN with the status.
+    ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER, BYTES) : FRAME(line, col, hgt, wid, attr)
+        INTEGER : st, lo, hi, s, e, j, c, n, i, cnt
+        INTEGER : head, rem, aut, spf   % b.60 HEADING, b.64 REMARKS, b.70 AUTO-ERASE, b.74 SPACE-FILL
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        fillTexts
+        getTermina =: st                % 7504B-7512B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        % 7530B-7704B: nothing is done (plain return) for a place or size outside the screen
+        IF line < 1 OR line > scrLines - 1 OR col < 1 OR col > scrCols - 1 THEN
+            RETURN
+        ENDIF
+        IF hgt < 2 OR hgt + line > scrLines + 1 OR wid < 2 OR wid + col > scrCols + 1 THEN
+            RETURN
+        ENDIF
+        line =: scrLine                 % 7646B-7701B
+        col =: scrCol
+        hgt =: scrHgt
+        wid =: scrWid
+        0 =: head                       % 7705B-7714B
+        0 =: rem
+        0 =: aut
+        0 =: spf
+        % 7716B-7745B: the attribute text against the empty text at 72164B (pad 0): equal, no walk
+        MININDEX(attr, 1) =: lo
+        MAXINDEX(attr, 1) =: hi
+        IF eqPad(attr, lo, hi - lo + 1, '') = 0 THEN
+            % 7750B-10357B: words split at ',' (54B), a-z put in capitals in attr itself
+            % (10016B-10044B), each word compared (pad 0) with the texts at 72204B, 72224B, 72250B,
+            % 72274B. An empty word or a word not in the list ends the walk; the walk goes on only
+            % while the word's start is below the high index (7762B-7765B).
+            lo =: s                     % b.110, b.114
+            lo =: e
+            DO WHILE e < hi
+                s =: j                  % 7770B-7773B: b.124, b.130
+                hi + 1 =: e             % 10061B-10065B, unless a ',' is found
+                DO WHILE j <= hi        % 7776B-10051B
+                    attr(j) AND 377B =: c
+                    IF c = 54B THEN     % 10003B-10014B, 10055B
+                        j =: e
+                        hi + 1 =: j
+                    ELSE
+                        IF c >= 141B AND c <= 172B THEN   % 10016B-10044B
+                            c - 40B =: attr(j)
+                        ENDIF
+                        j + 1 =: j
+                    ENDIF
+                ENDDO
+                IF s = e THEN           % 10067B-10102B: an empty word ends the walk
+                    hi + 1 =: e
+                ELSE
+                    e - s =: n          % 10105B-10125B
+                    % HEADING and REMARKS count only when the height is 4 or more (10144B,
+                    % 10221B); else the word goes on to the next compares and so ends the walk.
+                    IF eqPad(attr, s, n, 'HEADING') >< 0 AND scrHgt >= 4 THEN       % 10131B
+                        1 =: head
+                    ELSIF eqPad(attr, s, n, 'REMARKS') >< 0 AND scrHgt >= 4 THEN    % 10206B
+                        1 =: rem
+                    ELSIF eqPad(attr, s, n, 'AUTO-ERASE') >< 0 THEN                % 10262B
+                        1 =: aut
+                    ELSIF eqPad(attr, s, n, 'SPACE-FILL') >< 0 THEN                % 10325B
+                        1 =: spf
+                    ELSE                % 10344B-10350B: not in the list, the walk ends
+                        hi + 1 =: e
+                    ENDIF
+                ENDIF
+                e + 1 =: e              % 10352B-10357B
+                e =: s
+            ENDDO
+        ENDIF
+        % 10362B-10530B: AUTO-ERASE and record word 6 not above 143B: the box into the tables
+        IF aut >< 0 AND scrRec(6) <= 143B THEN
+            scrLine AND 377B =: tabLine(scrRec(6))
+            scrCol AND 377B =: tabCol(scrRec(6))
+            (scrCol + scrWid - 1) AND 377B =: tabEnd(scrRec(6))
+            (scrLine + scrHgt - 1) AND 377B =: tabZero(scrRec(6))
+            scrRec(6) + 1 =: scrRec(6)
+        ENDIF
+        scrWid - 2 =: cnt               % 10532B-10542B: b.100
+        % 10544B-10716B: top edge, 267B, the line, 271B
+        frmLine(scrLine, scrCol, 267B, cnt, 271B) =: st
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        % 10727B-11122B: bottom edge, 261B, the line, 263B
+        frmLine(scrLine + scrHgt - 1, scrCol, 261B, cnt, 263B) =: st
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        % 11123B-11416B: the sides, lines 1 to height - 2 below the top: 256B at the left; with
+        % SPACE-FILL then cnt blanks (mode 1, the text at 72334B) and 256B, else VTPCUR to the last
+        % column and 256B
+        IF hgt - 2 >= 1 THEN
+            FOR i IN 1:scrHgt - 2 DO
+                VTPCUR(scrLine + i, scrCol) =: st
+                IF st >< 0 THEN
+                    st ERRETURN
+                ENDIF
+                xChar(256B) =: st
+                IF st >< 0 THEN
+                    st ERRETURN
+                ENDIF
+                IF spf >< 0 THEN        % 11230B-11314B
+                    VTWRIT(scrRec(0), 1, txSpace, cnt, 3) =: st
+                    IF st >< 0 THEN
+                        st ERRETURN
+                    ENDIF
+                ELSE                    % 11316B-11366B
+                    VTPCUR(scrLine + i, scrCol + scrWid - 1) =: st
+                    IF st >< 0 THEN
+                        st ERRETURN
+                    ENDIF
+                ENDIF
+                xChar(256B) =: st       % 11370B-11410B
+                IF st >< 0 THEN
+                    st ERRETURN
+                ENDIF
+            ENDFOR
+        ENDIF
+        IF head >< 0 THEN               % 11417B-11610B: HEADING, a rule on the third line
+            frmLine(scrLine + 2, scrCol, 264B, cnt, 266B) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        IF rem >< 0 THEN                % 11611B-12010B: REMARKS, a rule on the third line from the end
+            frmLine(scrLine + scrHgt - 3, scrCol, 264B, cnt, 266B) =: st
+            IF st >< 0 THEN
+                st ERRETURN
+            ENDIF
+        ENDIF
+        VTWBUF =: st                    % 12011B-12021B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+    ENDROUTINE
+
+    % FULLBAR(line, col, height, width) (CHATUI 12030B-12530B): a bar of width columns standing on
+    % line, height in quarter lines. Error return through 12047B as FRAME's.
+    ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER) : FULLBAR(line, col, hgt, wid)
+        INTEGER : st, q, r, ch, i, j
+$IF ECHO34 = 1 $THEN
+        9 ERRETURN
+$ENDIF
+        getTermina =: st                % 12036B-12044B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        % 12062B-12156B: nothing is done (plain return) outside these
+        IF line < 1 OR line > scrLines OR col < 1 OR col > scrCols OR hgt < 1 THEN
+            RETURN
+        ENDIF
+        IF line * 4 - hgt < 0 OR wid < 1 OR wid - 1 + col > scrCols THEN
+            RETURN
+        ENDIF
+        line =: scrLine                 % 12160B-12213B
+        col =: scrCol
+        hgt =: scrHgt
+        wid =: scrWid
+        244B =: ch                      % 12217B: b.64, a whole cell
+        scrHgt / 4 =: q                 % 12224B-12234B: b.54
+        scrHgt - q * 4 =: r             % 12236B-12247B: W2 DIV4, the remainder (height >= 1)
+        % 12251B-12371B: the whole lines, upwards from line: VTPCUR(line - i + 1, col), width
+        % times ch
+        IF q >= 1 THEN
+            FOR i IN 1:q DO
+                VTPCUR(scrLine - i + 1, scrCol) =: st
+                IF st >< 0 THEN
+                    st ERRETURN
+                ENDIF
+                IF scrWid >= 1 THEN
+                    FOR j IN 1:scrWid DO
+                        xChar(ch) =: st
+                        IF st >< 0 THEN
+                            st ERRETURN
+                        ENDIF
+                    ENDFOR
+                ENDIF
+            ENDFOR
+        ENDIF
+        VTPCUR(scrLine - q, scrCol) =: st   % 12372B-12432B: also when no part is left
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
+        IF r > 0 THEN                   % 12433B-12511B: the part, 240B + quarters, width times
+            240B + r =: ch
+            FOR j IN 1:scrWid DO
+                xChar(ch) =: st
+                IF st >< 0 THEN
+                    st ERRETURN
+                ENDIF
+            ENDFOR
+        ENDIF
+        VTWBUF =: st                    % 12512B-12527B
+        IF st >< 0 THEN
+            st ERRETURN
+        ENDIF
     ENDROUTINE
 ENDMODULE

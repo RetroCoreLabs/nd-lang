@@ -1,0 +1,22 @@
+% SCRFUL - screen library gate: the PLANC-SCREEN-H routine FULLBAR (runtime/screen-planc/SCREEN.PLNC):
+% a bar of whole lines (height 8: two lines of 244B), whole lines and a part (height 7: one line, then
+% 243B), a part only (height 1: 241B), and the calls that send nothing (line 0, a width past the
+% last column, a height above four times the line, a height 0). Built once with the real library
+% (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and once with SCREEN.PLNC and
+% VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+MODULE scrful
+    IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER) : FULLBAR )
+    INTEGER ARRAY : stack(0:1000)
+
+    PROGRAM : scrFul
+        INISTACK stack
+        FULLBAR(10, 5, 8, 3)
+        FULLBAR(12, 20, 7, 2)
+        FULLBAR(20, 40, 1, 4)
+        FULLBAR(0, 5, 1, 1)
+        FULLBAR(5, 79, 1, 3)
+        FULLBAR(2, 1, 9, 1)
+        FULLBAR(5, 1, 0, 1)
+        FULLBAR(22, 60, 5, 1)
+    ENDROUTINE
+ENDMODULE

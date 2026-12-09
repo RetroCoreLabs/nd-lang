@@ -1,0 +1,15 @@
+% SCRBL1 - screen library gate: the PLANC-SCREEN-H routine BLANKSCREEN called once
+% (runtime/screen-planc/SCREEN.PLNC): VTINIT's set-up, then VTCREC(1, 1, -1, -1), the whole screen.
+% SCRBLK (BLANKSCREEN and RESETSCREEN twice) waits for VTLIB's VTINIT called a second time (BUGS.md
+% P41). Built once with the real library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden)
+% and once with SCREEN.PLNC and VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be
+% equal.
+MODULE scrbl1
+    IMPORT ( ROUTINE VOID, VOID : BLANKSCREEN )
+    INTEGER ARRAY : stack(0:1000)
+
+    PROGRAM : scrBl1
+        INISTACK stack
+        BLANKSCREEN
+    ENDROUTINE
+ENDMODULE

@@ -1,0 +1,29 @@
+% SCRFRM - screen library gate: the PLANC-SCREEN-H routine FRAME (runtime/screen-planc/SCREEN.PLNC):
+% the whole screen with SPACE-FILL (as ndchat's CHATUI), a plain box, HEADING and REMARKS (given in
+% small letters), HEADING with a height below 4 (not drawn), AUTO-ERASE with SPACE-FILL, a word not in
+% the list before SPACE-FILL (the walk ends there), the smallest box (2 by 2), and the calls that send
+% nothing (line past lines - 1, a box past the last line, a box past the last column, a width 1).
+% Built once with the real library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and
+% once with SCREEN.PLNC and VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be
+% equal.
+MODULE scrfrm
+    IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER, BYTES) : FRAME )
+    INTEGER ARRAY : stack(0:1000)
+    BYTES : att(0:14)
+
+    PROGRAM : scrFrm
+        INISTACK stack
+        FRAME(1, 1, 24, 80, 'SPACE-FILL')
+        FRAME(3, 5, 6, 20, '')
+        'heading,remarks' =: att
+        FRAME(5, 10, 8, 30, att)
+        FRAME(2, 2, 3, 10, 'HEADING')
+        FRAME(4, 4, 5, 12, 'AUTO-ERASE,SPACE-FILL')
+        FRAME(6, 40, 4, 10, 'XX,SPACE-FILL')
+        FRAME(10, 60, 2, 2, '')
+        FRAME(24, 1, 2, 5, '')
+        FRAME(1, 1, 25, 5, '')
+        FRAME(1, 75, 3, 7, '')
+        FRAME(1, 1, 3, 1, '')
+    ENDROUTINE
+ENDMODULE
