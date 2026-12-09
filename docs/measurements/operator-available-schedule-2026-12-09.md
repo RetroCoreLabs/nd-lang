@@ -126,3 +126,60 @@ in both runs; the test root has no user COSMOS-BASIC, so every `(COSMOS-BASIC)` 
 
 `STATUS`: eight lines `P=   2176B` ... `B=    560B` (the registers, `%7oB` after `X=`), no empty line before.
 `USER-STATISTICS SYSTEM` asked `OUTPUT FILE: ` (not answered in this run).
+
+## 10. SCHEDULE again, SET-PERIPHERAL-FILE files in LIST-FILES and an open (run OPA3)
+
+Run 3, `tools/image/lane2-commands/OPA3.cmds`, the same set-up as runs 1 and 2. L07 has no command LIST-RESERVED or
+WHO-HAS-RESERVED (not in `cmdtable-L07.generated.md`); LIST-DEVICE was used. It asks `INPUT/OUTPUT(0 OR 1): ` when
+only the device number is given, so both parts were typed.
+
+| Typed | Printed |
+|---|---|
+| `LIST-DEVICE 503,0` and `,1`, `LIST-DEVICE 5,0` and `,1`, `LIST-DEVICE 1205,1` | `NO SUCH DEVICE` |
+| `LIST-DEVICE 1205,0` | `NOT RESERVED`, empty line |
+| `SCHEDULE 503`, `SCHEDULE 1205` | empty line |
+| `LIST-DEVICE 503,0` and `,1` after it | `NO SUCH DEVICE` |
+| `LIST-DEVICE 1205,0` after `SCHEDULE 1205` | `NOT RESERVED` |
+| `SCHEDULE 5`, `SCHEDULE 5,503` | empty line, `DEVICE NUMBER OUT OF RANGE` |
+| `SCHEDULE 503,5` | empty line, `DEVICES MUST BE SCHEDULED IN ASCENDING ORDER` |
+
+So after SCHEDULE of a free device nothing is shown reserved. The numbers SCHEDULE took (77, 503, 1205) are the ones
+whose input part MON 122B reserved on this pack (63, 323, 645 decimal), and the ones it refused (5, 767) are ones 122B
+gave -1 for. L07 SCEDU (105014B) checks the order before it turns the number into a device (LOGPH 010376B), and
+reserves with MON 122B (105141B).
+
+SET-PERIPHERAL-FILE `"PFX1",1731B` and `"PFX5",5`: nothing printed. Then:
+
+    LIST-FILES PFX          OUTPUT FILE: , then
+                            FILE 92 : (PACK-ONE:SYSTEM)PFX1:;1
+                            FILE 96 : (PACK-ONE:SYSTEM)PFX5:;1
+
+The type is empty (`PFX1:`). FILE-STATISTICS PFX5 as for PFX1 in section 6, with `DEVICE NUMBER: 000005`, `OPENED 0
+TIMES` before and after its open below (which failed).
+
+| Typed | Printed |
+|---|---|
+| `OPEN-FILE PFX5,W` (5: no such device here) | `NO SUCH LOGICAL UNIT`; nothing opened |
+| `OPEN-FILE PFX1,R` (1731B) | `FILE NUMBER IS 001731`; LIST-OPEN-FILES then shows `FILE NUMBER 000101 : (PACK-ONE:SYSTEM)PFX1:;1` |
+
+The open of a peripheral file gives the device number as the file number, while LIST-OPEN-FILES lists it under the
+next free file number (101B). What reads and writes on 1731B then do is not measured.
+
+## 11. The eight MODE files with user COSMOS-BASIC, before and after ndmonlib cf484b0 (SCHEDULE)
+
+Headless sintranx (sintranx master, built with `SX_NDMONLIB_DIR` set to the ndmonlib checkout, so other sessions'
+uncommitted ndmonlib changes are in both builds), MCP port 5882, on a copy of the sintranx test root completed by the
+root-completion script with user COSMOS-BASIC added: user [010] and all 21 of its files from the archive pack
+`Frode2/Studio-54/adventure/nd100x/SMD0.IMG` (COSMOS basic module version E). The two builds differ only by
+`run_schedule`. All eight MODE files still end with `*** BATCH JOB ABORTED ***` in both runs.
+
+| MODE file | first stop, both runs unless said |
+|---|---|
+| COS-COSP-VSX-E02 | STOP-SPOOLING, SET-PERIPHERAL-FILE not built; HOLD 0,0 and 12,2; CHANGE-RT-DESCRIPTION of COSPO (not loaded); before only: SCHEDULE not built |
+| COS-DEF-PRIN-E02 | the program `(COSMOS-BASIC)COS-SPOO-SER-E02` now runs and stops at MON 274B (no ND-100 calling form) |
+| COS-FA-SERV-E04 | RT FSART: ILLEGAL PARAMETER; HOLD; FS-ADMINISTRATOR: NO SUCH FILE NAME |
+| COS-FAU-VSX-E03 | before: SCHEDULE not built. After: SCHEDULE 503B passes; READ-BINARY onto segment 22B, a SINTRAN segment ndmonlib has no words for |
+| COS-FSART-E02 | before: SCHEDULE not built. After: SCHEDULE 503 passes; the loader goes on (DELETE-PROGRAM, CLEAR-SEGMENT FSASG: SEGMENT NAME NOT DEFINED) |
+| COS-HENT-E04 | DUMP-PROGRAM-REENTRANT of a :PROG not found; then a MODE file missing |
+| COS-START-E04 | RTON COSPO: ILLEGAL PARAMETER; START-SPOOLING not built; the inner COS-DEF-PRIN as above |
+| COS-XFTRA-E02 | before: SCHEDULE not built. After: SCHEDULE passes, the loader loads `(COSMOS-BASIC)COS-XFTRA-E02` onto a new segment 220 and declares XFTRAD; stops at LOOK-AT (`@LOOK S XFTRAD`), not built |
