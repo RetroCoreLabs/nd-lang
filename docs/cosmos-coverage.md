@@ -1,7 +1,7 @@
 # COSMOS user functions: what is built, what is tested, what is outstanding
 
-**Next:** LIST-SYSTEMS in CONNECT-TO (CT10) and CONNECT-TO of an unknown system (CT17) stop by name in sintranx
-(`not-implemented-stops.md` rows C4, C5); measure what XROUT and XFM2P give there on lane 2, then build them.
+**Next:** the CR LF after a command typed at `C-T:` (item 1): find which call makes SINTRAN's own line reader
+read the line (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 5).
 
 The items are those of the COSMOS User Guide ND-60.163.4 (COSMOS D, SINTRAN III K). The compact reference with every
 command, question, text and page: NDInsight `Operations/Cosmos/COSMOS-USER-COMMANDS-COMPACT.md`; the ids (CT1, RF7,
@@ -15,17 +15,15 @@ pushed) and RetroIO main. No real ND hardware.
 
 Only open items; a finished one is deleted.
 
-1. **CT10 LIST-SYSTEMS** stops in sintranx at 200B XFM2P of 000144B 000001B, port field 0 (row C4); the closed-port
-   answer is measured and built (ndmonlib 151d36b). Lane 2 prints the system table. Next: measure XFM2P of a
-   port-0 magic number on the ND-100 door (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 2).
-2. **CT17 CONNECT-TO an unknown system** stops in sintranx at XROUT's secure XSLET to `*TADADM` (row C5). Lane 2
-   prints `UNSUCCESSFUL CONNECT:` / `Unknown remote system name NOSUCH` and stays at `C-T:`.
-3. **C-T: echo**: after a command typed at `C-T:` lane 2 writes CR LF before the program's answer; sintranx writes
+1. **C-T: echo**: after a command typed at `C-T:` lane 2 writes CR LF before the program's answer; sintranx writes
    none (`HELP,,,The ASCII ...`, measurement section 1). The program reads the line byte by byte with 1B after
    4B 1 and 3B 1; on lane 2 those settings echo no CR or LF and 1B gives RETURN as 215B, as in sintranx
    (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 1). So the CR LF is written by the program
    on lane 2, sent another way by an earlier answer; which one is not found. Open defect, not yet in a BUGS file.
-4. **Remote file names in the other SINTRAN commands** (RF6-RF15, RF17-RF19): lane 2 takes a remote name in every
+   The MON trace of lane 2 (section 5) shows SINTRAN's own line reader (the one of the `@` prompt, P=027153B)
+   reading the line while the program waits in 1B, and writing the CR LF with 2B; the program then reads the
+   line from its second byte. Which call sets this up is not found.
+2. **Remote file names in the other SINTRAN commands** (RF6-RF15, RF17-RF19): lane 2 takes a remote name in every
    file command; sintranx carries only LIST-FILES and COPY-FILE (with a COSMOS link). CREATE-FILE and DELETE-FILE now
    stop by name (ndmonlib 91c9ccc); FILE-STATISTICS, OPEN-FILE, SET-DEFAULT-REMOTE-SYSTEM, SET-REMOTE-MODE,
    SET-LOCAL-MODE say "not in sintranx yet" (rows C1, C6). A remote name in a MON call from a program (RF20) does not
@@ -68,14 +66,14 @@ classes under `src/RetroIO.Protocols.Xmsg*/tests/`.
 | CT7 once after LOGOUT | T | connect_to_app, link_app, link_real_app | T | TwoNodeTerminalTests.ServerHost_Leave_* |
 | CT8 timeouts | P: TADADM hold-loop clock only; texts untested | test_tad.c tad_hold_loop_clock | - (no idle timeout) | |
 | CT9 HELP | P (ND prog): text T; the CR LF echo differs (outstanding 3) | connect_to_commands_app | n/a | |
-| CT10 LIST-SYSTEMS | - stops (row C4) | | T (route answer, TADADM count) | ListRouteNodeTests, TwoNodeTerminalTests.ServerHost_TadadmAnswer_* |
+| CT10 LIST-SYSTEMS | P: the table (XFM2P of a port-0 magic number, ndmonlib d1b7fb8; T-ACC NO without START-TADADM) | | T (route answer, TADADM count) | ListRouteNodeTests, TwoNodeTerminalTests.ServerHost_TadadmAnswer_* |
 | CT11 LIST-LOCAL-CHARACTER | T (ND prog) | connect_to_commands_app | n/a | |
 | CT12 LIST-TIMEOUT-VALUES | T (ND prog) | connect_to_commands_app | n/a | |
 | CT13 EXIT | T (ND prog) | connect_to_commands_app | n/a | |
 | CT14 SERVICE-PROGRAM | U (ND prog) | | n/a | |
 | CT15 SCRIPT | U (ND prog) | | n/a | |
 | CT16 already connected / batch | U (ND prog) | | n/a | |
-| CT17 UNSUCCESSFUL CONNECT | P: "not running" T; unknown name stops (row C5); other three untested | link_app not_running | T (refusal codes) | TadConnectRequestTests.FullForm_*, TadServerLimitTests |
+| CT17 UNSUCCESSFUL CONNECT | P: "not running" T; unknown name as lane 2 (secure XRUKS, ndmonlib d1b7fb8); other three untested | link_app not_running | T (refusal codes) | TadConnectRequestTests.FullForm_*, TadServerLimitTests |
 | CT18 MALFUNCTION texts | U (ND prog) | | P (TAD protocol rejects) | TwoNodeTerminalTests.ServerHost_UnknownTadOpcode_* |
 | CT19 command errors | U (ND prog; lane 2 measured) | | n/a | |
 | UE1 User Environment | - | | n/a | |
