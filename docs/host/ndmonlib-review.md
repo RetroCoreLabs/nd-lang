@@ -52,6 +52,19 @@ are built for the ND-100 form only: from an ND-500 program, which is the form th
 runtime uses, each stops the program by name (`mon_request_halt`, "... from an ND-500 program
 was not measured"), so on the host they never give an answer.
 
+Counted again at 91382ed (2026-12-09, from ndmonlib's `metadata/mon_status.json`, which it
+makes from the registry and which `test_mon_binding.c` holds to the run-time count): 242 calls,
+24 `VALIDATED`, 84 `IN_PROGRESS`, 134 `NOT_IMPLEMENTED`. New: 260B UserControl, 343B
+Configuration, 512B XMSGCallA, 513B XMSGCallB. ndmonlib 66cfed3 moved 27 calls from validated to
+in progress, as its evidence stands (among them 1B, 2B, 50B, 117B, 120B, 504B); their code for
+this host did not change with that. Stub to handler: 14B, 44B, 105B, 124B, 140B, 200B, 227B,
+230B, 241B, 242B, 267B, 276B, 277B, 302B, 303B, 306B, 322B, 323B, 330B, 332B. Each of these
+24 handler files was read for two things only: none uses the emulator's machine (the host
+gives none), and each stops the program by name (`mon_request_halt`) on a form it does not
+carry out, 512B and 513B excepted, which go through ndmonlib's XMSG kernel. Their answers were
+not held against SINTRAN III here. The rows of section 4 for these calls still say what they
+said before this count.
+
 The dispatcher never calls a stub: for status `NOT_IMPLEMENTED` it sets K through the callback,
 sets `break_requested` and returns (`mon_dispatch.c` 173-226).
 

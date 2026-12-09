@@ -502,6 +502,24 @@ static void con_write(void *context, int ch)
     planc_outbt(1u, (uint32_t)ch & 0xFFu);
 }
 
+/* The file named by PLANC_ECHO_FILE, open while the program runs; NULL when not asked for. */
+static FILE *echo_file;
+
+/* ndmonlib's ConsoleIO write_echo: the terminal driver's echo of a typed byte, the BEL it
+ * sends for a byte it drops, and the echo of a line read whole (ndmonlib mon_file_table.h).
+ * With PLANC_ECHO_FILE set these bytes go to that file, so the program's own output and the
+ * echo can each be compared with their own reference (tests/screen/gate.sh, BUGS.md P35);
+ * without it they go to the terminal with everything else, as before. */
+static void con_write_echo(void *context, int ch)
+{
+    if (echo_file)
+    {
+        (void)fputc(ch & 0xFF, echo_file);
+        return;
+    }
+    con_write(context, ch);
+}
+
 /* 13B ClearInBuffer: the keys typed ahead are thrown away, as SINTRAN III does (probe
  * MC26, docs/measurements/moncalls-lane2-break-2026-11-30.md 2). Only when standard input
  * is a keyboard, or the test hook: the bytes of a pipe or a file are the next lines of a
@@ -529,9 +547,13 @@ static void con_discard(void *context)
  * is_typed stays NULL: ndmonlib then runs each byte through its terminal driver step when a
  * read takes it, the script form (mon_terminal_input.h), as before that field existed.
  * line_gone stays NULL: ndmonlib then takes the line as gone when con_read gives the end of
- * the input, and every read after it answers 316B as SINTRAN III does (BUGS.md P14). */
+ * the input, and every read after it answers 316B as SINTRAN III does (BUGS.md P14).
+ * even_parity and converts_when_typed are false, as they were before the fields were written
+ * out here (a missing field is zero).
+ * write_echo is con_write_echo: the echo goes to PLANC_ECHO_FILE when that is set. */
 static ConsoleIO console = {con_read,    con_write,        con_available, NULL, NULL, NULL, NULL,
-                            con_discard, con_peek_waiting, NULL,          NULL, NULL};
+                            con_discard, con_peek_waiting, NULL,          NULL, NULL,
+                            false,       false,            con_write_echo};
 
 /* ---- start and stop ------------------------------------------------------------------
  *
@@ -612,6 +634,8 @@ void planc_mon_start(void)
     /* 6. the terminal. The console pointer outlives mon_init and mon_file_table_init. */
     ahead_head = 0u;
     ahead_n = 0u;
+    s = getenv("PLANC_ECHO_FILE");
+    echo_file = (s && s[0]) ? fopen(s, "wb") : NULL;
     mon_file_table_set_console(&console);
 
     /* 6b. monitor call 70B CallCommand: the commands ndmonlib carries out as SINTRAN III
@@ -663,6 +687,11 @@ void planc_mon_stop(void)
      * write is applied, then the file is closed. NULL: no segments to write back. */
     mon_file_table_close_all_for_exit(NULL);
     mon_file_table_set_console(NULL);
+    if (echo_file)
+    {
+        (void)fclose(echo_file);
+        echo_file = NULL;
+    }
     planc_term_raw(0); /* the tty as it was                            */
     mon_shutdown();    /* the table of handlers is given back          */
     state = 2;

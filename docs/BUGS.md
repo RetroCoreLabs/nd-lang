@@ -6068,7 +6068,7 @@ wrong, has not been checked against the real compiler's code for a MON74 call (n
 golden listings). Until it is: `VTLIB` positions with `MONITOR_CALL('SetStartByte', ...)`, a different
 call path, and this entry stays open.
 
-## P35 - Screen library: VTINBT echoes the keys it reads on the PC; the real VTM echoes nothing (OPEN, 2026-12-08)
+## P35 - Screen library: the echo of the keys VTINBT reads differs from the real VTM's (OPEN, 2026-12-08)
 
 The real ND-500 VTINBT reads with InputString (MON 503B): at most 1 byte, break and echo strategy 5,
 tables -1 0 0 3 (its MON log, 2026-12-07); the real ND-100 VTINBT calls SetBreak (4B) and SetEcho (3B) with
@@ -6120,6 +6120,21 @@ device 44B still showed `a`. On the PC the extra text is now `a` and `z` (type 1
 no longer the bytes of the escape keys. Also found: the golden files are cut from the MON log
 (`golden-from-log.py`), so they hold the program's own output only and never an echo, while the PC gate
 compares the whole terminal stream, echo included.
+2026-12-09: ndmonlib 91382ed gives ConsoleIO an optional `write_echo` that gets the terminal driver's
+echo (and the BEL for a dropped byte); the program's own output stays on `write_char`. The PC runtime
+sets it (`con_write_echo` in `runtime/planc_mon_ndmon.c`): with `PLANC_ECHO_FILE` set, the echo goes to
+that file. `screen_gate` now compares the program's own output only, as the golden files hold, and
+SCROUT and SCRKEY are equal on types 103 and 6. The echo files of that run: `az` on type 103, `a` on
+type 6. Still open: (1) the echo is not compared with anything, since there is no echo reference yet;
+one has to be recorded in sintranx with the arrival time of each key against each 503B call. (2) Why
+the real VTM's run in sintranx did not echo `a` while ours did. The sintranx session read SINTRAN's
+terminal driver and TTGET (13-MRES-SINI.NPL) and found ndmonlib following them; ECH5 echoes both `a`
+and `z`. ndmonlib c811217 then added the two parts of SINTRAN's driver it did not model, the count
+break and the flag 5ALEC (XC-P2-1.NPL, 13-MRES-SINI.NPL); its test vtm_key_timing gives the same
+result before and after. In that test `a` goes unechoed only when it arrives while a read with echo -1
+waits on an empty buffer, and that needs a read with echo -1 issued after a key's last byte. The MON
+logs show the read after a key is a first-byte read with echo 5, so that case does not fit them. The
+cause is not found.
 
 ## P36 - Screen library on the ND-100: OutputString to the terminal ended in ERRETURN -2 (FIXED, 2026-12-08)
 

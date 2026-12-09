@@ -4,7 +4,8 @@
 # runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
 # with the ND-500's key form (runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
 # runs the probes SCROUT (every output routine) and SCRKEY (eight keys read with VTINBT) on
-# terminal types 103 (TDV 2200) and 6 (VT100). Everything each run sends to the terminal must
+# terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
+# terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
 # REAL VTM (COBOL-85-LIB:NRF) and ran on the ND-500 in sintranx, cut out of the monitor-call log
 # by golden-from-log.py. SCRKEY reads golden/SCRKEY.TYPE.in, the bytes the terminal delivered to
@@ -53,7 +54,11 @@ for p in SCROUT SCRKEY; do
     for t in 103 6; do
         in=/dev/null
         [ -f "$here/golden/$p.$t.in" ] && in="$here/golden/$p.$t.in"
+        # The echo of the typed keys goes to its own file (PLANC_ECHO_FILE): the golden files are
+        # the program's own output only, as golden-from-log.py cuts them from the log. The echo is
+        # not compared here yet: its reference is still to be recorded (BUGS.md P35).
         PLANC_SINTRAN_ROOT="$work/root" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=$t \
+            PLANC_ECHO_FILE="$work/$p.$t.echo" \
             "$work/$p" < "$in" > "$work/$p.$t.got" 2> "$work/$p.$t.err"
         tr -d '' < "$work/$p.$t.got" > "$work/$p.$t.got.nocr"
         tr -d '' < "$here/golden/$p.$t.out" > "$work/$p.$t.want.nocr"

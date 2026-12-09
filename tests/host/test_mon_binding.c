@@ -147,7 +147,7 @@ static void test_registry(void)
 {
     /* ndmonlib de96316: 21B, 36B, 66B and 307B have handlers now (in progress) - read
      * and held to SINTRAN III below (test_settled), 66B refused (test_refused). */
-    CHECK(mon_get_total_count() == 238);
+    CHECK(mon_get_total_count() == 242);
     /* ndmonlib 430df6d: 214B GetUserName and 67B OutBufferSpace went from in progress to
      * not implemented (their answers were made up: ndmonlib BUGS.md M3,
      * docs/measurements/moncalls-m7-122b-214b-2026-11-30.md section 4). */
@@ -182,10 +182,16 @@ static void test_registry(void)
      * SINTRAN's RT tables stops by name), 237B SetFileAccess (the access word kept in the
      * file's .xat side file) and 310B In8AndFlag (ND-100 form built, ND-500 form stops by
      * name) went from not implemented to in progress; metadata/mon_status.json of ndmonlib
-     * gives the same 50, 34, 154. */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 50);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 34);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 154);
+     * gives the same 50, 34, 154.
+     * ndmonlib 1955c9f to 91382ed: 242 calls (260B, 343B, 512B, 513B new); 66cfed3 moved 27
+     * calls from validated to in progress "as the evidence stands", and 24 stubs got handlers
+     * (14B 44B 105B 124B 140B 200B 227B 230B 241B 242B 267B 276B 277B 302B 303B 306B 322B 323B
+     * 330B 332B, with the four new ones). Read for this host: none uses the emulator's machine,
+     * each stops by name on a form it does not carry out (docs/host/ndmonlib-review.md
+     * section 1). metadata/mon_status.json of ndmonlib gives the same 24, 84, 134. */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 24);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 84);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 134);
 }
 
 /* An integer in, an integer out. */
@@ -481,7 +487,7 @@ static void test_counts_waiting(void)
 }
 
 /* Calls that cannot be carried out stop the program and say which call it was.
- * Tested: a stub (267B), a call a native program cannot give what it needs (30B), a
+ * Tested: a stub (102B; 267B was the stub here until ndmonlib built it, cdef7f0), a call a native program cannot give what it needs (30B), a
  * number above the table of #MON_P (515B), and the four calls of BUGS.md H1 that
  * runtime/planc_mon_ndmon.c not_settled refuses (122B, 214B). (Input that has
  * ended is no refusal any more: test_end_of_input.) */
@@ -593,9 +599,9 @@ static void test_refused(void)
     }
     CHECK(strstr(stopped, "only the three-argument form is measured") != NULL);
 
-    MUST_STOP(monitor_call(183u, 3u, op)); /* 267B TimeOut: a stub         */
-    CHECK(strstr(stopped, "267B") != NULL);
-    CHECK(strstr(stopped, "TimeOut") != NULL);
+    MUST_STOP(monitor_call(66u, 3u, op)); /* 102B StartupTime: a stub     */
+    CHECK(strstr(stopped, "102B") != NULL);
+    CHECK(strstr(stopped, "StartupTime") != NULL);
     CHECK(strstr(stopped, "stub") != NULL);
 
     MUST_STOP(monitor_call(24u, 1u, op)); /* 30B GetOwnRTAddress          */
@@ -812,7 +818,7 @@ static void test_start_and_stop(void)
     planc_mon_start();
     CHECK(planc_mon_state() == 1);
     mon_config_set_sintran_root(MON_TEST_ROOT);
-    CHECK(mon_get_total_count() == 238);
+    CHECK(mon_get_total_count() == 242);
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
     CHECK(planc_w1 == 0123u); /* 123B: 2B to a file not open (probe MONP4)  */
