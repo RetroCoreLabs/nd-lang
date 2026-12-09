@@ -15,12 +15,16 @@ pushed) and RetroIO main. No real ND hardware.
 
 Only open items; a finished one is deleted.
 
-1. **CT10 LIST-SYSTEMS** stops in sintranx at 200B XFM2P after XEIMA (row C4). Lane 2 prints the system table.
+1. **CT10 LIST-SYSTEMS** stops in sintranx at 200B XFM2P of 000144B 000001B, port field 0 (row C4); the closed-port
+   answer is measured and built (ndmonlib 151d36b). Lane 2 prints the system table. Next: measure XFM2P of a
+   port-0 magic number on the ND-100 door (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 2).
 2. **CT17 CONNECT-TO an unknown system** stops in sintranx at XROUT's secure XSLET to `*TADADM` (row C5). Lane 2
    prints `UNSUCCESSFUL CONNECT:` / `Unknown remote system name NOSUCH` and stays at `C-T:`.
 3. **C-T: echo**: after a command typed at `C-T:` lane 2 writes CR LF before the program's answer; sintranx writes
-   none (`HELP,,,The ASCII ...`, measurement section 1). Cause not found yet: which call reads the C-T: line and
-   which part echoes the RETURN. Open defect, not yet in a BUGS file of sintranx or ndmonlib.
+   none (`HELP,,,The ASCII ...`, measurement section 1). The program reads the line byte by byte with 1B after
+   4B 1 and 3B 1; on lane 2 those settings echo no CR or LF and 1B gives RETURN as 215B, as in sintranx
+   (`measurements/cosmos-ct-echo-xfm2p-lane2-2026-12-09.md` section 1). So the CR LF is written by the program
+   on lane 2, sent another way by an earlier answer; which one is not found. Open defect, not yet in a BUGS file.
 4. **Remote file names in the other SINTRAN commands** (RF6-RF15, RF17-RF19): lane 2 takes a remote name in every
    file command; sintranx carries only LIST-FILES and COPY-FILE (with a COSMOS link). CREATE-FILE and DELETE-FILE now
    stop by name (ndmonlib 91c9ccc); FILE-STATISTICS, OPEN-FILE, SET-DEFAULT-REMOTE-SYSTEM, SET-REMOTE-MODE,
