@@ -85,8 +85,62 @@ diagnostics, but the STA B0 before each 323B left B0 at 0 (shown by printing B0 
 so every call there was 323B with SegmentNo 0. Those runs are not used. With the lists next to the
 code, B0 printed the number stored.
 
+## 4. A page written under the old segment, outside the new areas (probe MONSO8)
+
+Section 2 does not cover a page the program wrote (its own copy, WREENT) that is in the old areas
+but not in the new ones: in MONSO5 case 9 page 60B had no write under DS1D (case 8). MONSO8 is
+MONSO5 without cases 6-8, on the same SEGD pack, run with `tools/image/lane2-nd100.sh`
+(ND_BASE_IMAGE = the SEGD pack). MAC: 0 diagnostics.
+
+```
+MONSO8                                  W := 111, Y := 444 first
+1N 000111 000000 030701 000444 000000   323B (0, 0, 100B, 0, 0, 1)
+3 S 000132 S 000133                     322B DS1D, 322B DSD
+4N 144151 050077 054622 000444 000132   323B (DS1D, 60B, 10B, 100B, 0, 0)
+5N 000222 050077 054622 000444 000132   W := 222
+9N 000222 050077 030701 044762 000133   323B (DSD, 40B, 10B, 100B, 0, 0)
+AN 000222 050077 030701 000444 000000   323B (0, 40B, 10B, 100B, 0, 0)
+```
+
+Read:
+- Case 9: page 60B, written under DS1D, keeps the program's own copy: W = 222 and V = DS1D's
+  050077B (the rest of the copied page), not the swap copy (111, 0). Page 64B, never written,
+  reads the swap copy (030701B, as in case 1).
+- Case A: back to 0 leaves page 60B with the copy too (222); page 40B gets the swap copy (444).
+- So the rule of section 2 ("pages outside the new areas come back from the swap copy") holds only
+  for pages the program did not write while the old segment was over them.
+
+## 5. The ND-100 product programs that stop with this root (lane 2 against sintranx)
+
+The five programs that stopped in sintranx on the test root once 323B, WREENT and a segment over
+another one worked, run on lane 2 with the same segments made by the same install lines as SYSTEM
+(`tools/image/lane2-commands/PRODS.cmds`; the :PROG files from the test root put on (SYSTEM)).
+OEB-FIRE1-A00 asks for the terminal type on lane 2 (the console is type 0); answered 103.
+
+| program | lane 2 (SINTRAN III VSX/500 L) | sintranx |
+|---|---|---|
+| NOTIS-DS-NO-D03 | ` - STACK OVERFLOW AT 013704B` | the same |
+| OEB-FIRE1-A00 | ` - STACK OVERFLOW AT 071354B` | the same |
+| PG-BATCH-1-K66 | `PG:NTXWP-PARAM:NTXP - PG:` then ` - STACK OVERFLOW AT 065362B` | the same |
+| PG-MAIN-NO-K66 | `PG:NTXWP-PARAM:NTXP - PG:` then `NO ROUTINEERROR HANDLER, ERRETURN=010053B` | the same |
+| WP-MAIN-NO-M08 | `NOTIS-WP-NO-M:ERR mangler - NOTIS-WP avslutter`, `NO SUCH FILE NAME`, `Ingen }pen kladdefil - NOTIS-WP avslutter`, `NO SUCH FILE NAME`, `NO ROUTINEERROR HANDLER, ERRETURN=011035B` | the same |
+| NOTIS-DS-NO-D04 | `Error occured when trying to communicate with UE server: 16962` | the same |
+
+So none of the five is an emulator fault. What each one is, from the traces and the MON logs:
+- NOTIS-DS-NO-D03 puts DS1D and DSD over itself, but the root has DS1D, DS2D and DSD made from the
+  D04 files. With DS-SEG1-D03, DS-SEG2-D03 and NOTIS-DS-NO-D03 loaded under those names (a copy of
+  the root), sintranx runs D03 as far as D04 (the UE server line).
+- OEB-FIRE1-A00 started as a :PROG runs with FIRSUB, then puts FIRMAI over pages 0-50B and
+  126B-173B. Its stack frame (B = 150370B, page 164B) is in the new area, so it reads FIRMAI's
+  page; the PLANC entry at 066420B reads 0 at B-176B and the stack check fails (nd100x trace).
+- PG-BATCH-1-K66 and PG-MAIN-NO-K66 do not find `NTXWP-PARAM:NTXP` (not on the root, and not in the
+  `ndtool -t` file lists of the 231 `.img` files over 1 MB in the ND archive). PG-BATCH-1 then calls its error path again
+  and again (B 073007B, 073742B, 074675B through the same routines) until ENTR at 065360B overflows.
+- WP-MAIN-NO-M08 does not find `(NOTIS)NOTIS-WP-NO-M:ERR` (the root has no user NOTIS; the archive
+  has NOTIS-WP-NO-M02:ERR only) nor its draft file.
+
 ## Used by
 
 ndmonlib `mon_work_323B_SegmentOverlay` (`src/handlers/mon_323B_SegmentOverlay.c`), its test
-`test_command_line` (segment_overlay), BUGS.md M45, and the 323B YAML (NDInsight
-`Developer/MON/calls` and ndmonlib `metadata/calls`).
+`test_command_line` (segment_overlay; reentrant_write for section 4), BUGS.md M45, and the 323B YAML
+(NDInsight `Developer/MON/calls` and ndmonlib `metadata/calls`).
