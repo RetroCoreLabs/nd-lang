@@ -1,0 +1,10 @@
+% PEA - ND-100 probe: prints A and ends at once with MON 0, no file opened.
+% Used in a MODE job and after OPEN-FILE at the @ prompt: docs/measurements/program-exit-open-files-2026-12-09.md
+START,  SAA     101
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
+)FILL
+% An unused area, as MONVA (its short form gave no output on lane 2).
+PAD,    *+400/

@@ -1,0 +1,4 @@
+# PE2: the job's output file after a program's end and CLOSE-FILE -1 in the job (PEJ3 here), as SYSTEM.
+# docs/measurements/program-exit-open-files-2026-12-09.md
+@ *$	90	MODE PEJ3,"PEO"
+@ *$	30	LIST-OPEN-FILES,,

@@ -1,0 +1,54 @@
+% PEB - ND-100 probe: opens the new file "PEBF":DATA with 50B (access 0), prints S (skip return) or
+% N (no skip) and the A register in octal, and ends with MON 0 WITHOUT closing the file.
+% docs/measurements/program-exit-open-files-2026-12-09.md
+START,  SAT     0
+        LDX     KFN
+        LDA     KFT
+        MON     50
+        JMP     NOSK
+        STA     FNO
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     FNO
+        SAA     116
+SHOW,   JPL I   KOUT
+        LDA     FNO
+        JPL I   KPOCT
+        MON     0
+KOUT,   OUT
+KPOCT,  POCT
+FNO,    0
+KFN,    FNAM
+KFT,    FTYP
+FNAM,   '"PEBF"'
+FTYP,   'DATA'
+)FILL
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+PAD,    *+400/

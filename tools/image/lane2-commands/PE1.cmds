@@ -1,0 +1,15 @@
+# PE1: which open files survive a program's end (PPEA, PPEB from nd100-probes PEA/PEB; job files PEJ0-PEJ2, PEI here),
+# as SYSTEM (ND_WORK_USER=SYSTEM). docs/measurements/program-exit-open-files-2026-12-09.md
+@ *$	60	MODE PEJ0,TERMINAL
+@ *$	60	MODE PEJ1,TERMINAL
+@ *$	30	CREATE-FILE PEX:DATA,0
+@ *$	30	OPEN-FILE PEX:DATA,W
+@ *$	30	LIST-OPEN-FILES,,
+@ *$	30	PPEA
+@ *$	30	LIST-OPEN-FILES,,
+@ *$	30	PPEB
+@ *$	30	LIST-OPEN-FILES,,
+@ *$	30	CLOSE-FILE -1
+@ *$	30	LIST-OPEN-FILES,,
+@ *$	60	MODE PEJ2,TERMINAL
+@ *$	30	LIST-OPEN-FILES,,
