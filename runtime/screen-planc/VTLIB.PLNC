@@ -43,6 +43,7 @@ $INCLUDE VTFILE:DEFS
     BYTES : vtOut(0:255)            % one write being built
     INTEGER ARRAY : vtBrkTab(0:7) := (-1, -1, 0, 0, 0, 0, 0, 3)   % break and echo table, ND-100 VTINBT
     INTEGER ARRAY : vtKeyBuf(0:0)   % InputString buffer, ND-500 path (one operand)
+    BYTES : vtInBuf(0:7)            % In8AndFlag (MON 310B) buffer, ND-100 path
     INTEGER ARRAY : vtUnkTab(0:3) := (-1, 0, 0, 3)   % echo and break table of the unknown-type question (ND-500)
     INTEGER : vtOutSt               % ReturnStatus of OutString (MON 162B), the ND-100 path
     INTEGER : vtOutLen := 0
@@ -52,7 +53,8 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtOrgC := 0           % added to every cursor move
     INTEGER : vtHigh := 0           % its size in lines and columns
     INTEGER : vtWide := 0
-    INTEGER : vtPend := -1          % a second key code still to hand back (key word 00 xx)
+    INTEGER : vtPend := 0           % record byte of the next key code still to hand back (key word 00 b)
+    INTEGER : vtPendN := 0          % how many key codes are still to hand back from there
     BYTES : vtSeq(0:63)             % the bytes of the escape sequence being read
     INTEGER : vtSeqLen := 0
     INTEGER : vtKeepPar := 0        % 1: the next byte read keeps its parity bit (see VTINBT)
@@ -101,45 +103,40 @@ $INCLUDE VTFILE:DEFS
         putByte(48 + (n - ((n / 10) * 10)))
     ENDROUTINE
 
-    % putTemplate(n, ch) - add part 5 template n (the first template entry is number 3), with ch for
-    % its 03 element. Part 5: a 6-word head, then entries; an entry's first byte is 80h + its length
-    % in bytes (itself included), with bit 6 set on a template. A template's elements: 00 c = the
-    % byte c, 03 = ch. Any other element (01, 02) gives status 2: not measured for output.
+    % putTemplate(n, ch) - add template n, with ch for its 01, 02 and 03 elements, as the ND-500
+    % VTINTERPRET does (COBOL-85-LIB:NRF, module VTINTERPRE): the templates are the entries from
+    % record word 6 + part 5 on, counted from 0, each entry's length in bytes (itself included) in
+    % the low 6 bits of its first byte and rounded up to an even number. The elements after the
+    % first byte, up to the length: 00 c sends c; 03 sends ch; 01 x y sends ch; 04 x sends nothing.
+    % 02 x y sends two digits made from ch with a divide by 10 (module bytes 22Fh-277h);
+    % which result of the ND-500 divide each digit is was not read for certain: status 2 (BUGS P37).
+    % Any other element is VTINTERPRET's error 10055B: status 2 here too. (Measured: type 103
+    % templates 3 and up, type 6 template 14, probes SCROUT and SCRCHR. Elements 01, 04 read only.)
     ROUTINE VOID, INTEGER (INTEGER, INTEGER) : putTemplate(n, ch)
-        INTEGER : at, num, len, e, stop
+        INTEGER : at, i, len, e, j
         2 * (rdWord(5) + 6) =: at
-        3 =: num
-        0 =: stop
-        DO WHILE stop = 0
-            rdByte(at) =: e
-            IF (e AND 200B) = 0 THEN
+        0 =: len
+        FOR i IN 0:n DO
+            at + ((len + 1) AND 177776B) =: at
+            IF at >= vtRecLen THEN
                 2 RETURN
             ENDIF
-            e AND 77B =: len
-            IF len = 0 THEN
-                2 RETURN
-            ENDIF
-            IF (e AND 100B) >< 0 THEN
-                IF num = n THEN
-                    1 =: stop
-                ELSE
-                    num + 1 =: num
-                    at + len =: at
-                ENDIF
-            ELSE
-                at + len =: at
-            ENDIF
-        ENDDO
-        at + len =: stop
-        at + 1 =: at
-        DO WHILE at < stop
-            rdByte(at) =: e
+            rdByte(at) AND 77B =: len
+        ENDFOR
+        1 =: j
+        DO WHILE j < len
+            rdByte(at + j) =: e
             IF e = 0 THEN
-                putByte(rdByte(at + 1))
-                at + 2 =: at
+                putByte(rdByte(at + j + 1))
+                j + 2 =: j
             ELSIF e = 3 THEN
                 putByte(ch)
-                at + 1 =: at
+                j + 1 =: j
+            ELSIF e = 1 THEN
+                putByte(ch)
+                j + 3 =: j
+            ELSIF e = 4 THEN
+                j + 2 =: j
             ELSE
                 2 RETURN
             ENDIF
@@ -357,6 +354,62 @@ $ENDIF
         m RETURN
     ENDROUTINE
 
+    % fFlag(w, f1) - what the ND-500 VTINTERPRET hands back for the function word at record word w
+    % with first byte f1: f1 AND 177B; on the 10-bit path (see putWord) bits 7 and 6 of f1 stay and
+    % the rest is moved (bit 6 set: bit 4 := bit 5, bit 1 := bit 3; else bit 5 := bit 5,
+    % bit 2 := bit 3, bit 3 := bit 4, bit 0 := bit 2), then AND 177B (module bytes 6Eh-EAh, 2C9h-2D0h).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER) : fFlag(w, f1)
+        INTEGER : r
+        IF f1 >= 200B OR rdByte(45B) >< 1 OR (w - 6) >= rdWord(4) THEN
+            f1 AND 177B RETURN
+        ENDIF
+        f1 AND 100B =: r
+        IF (f1 AND 100B) >< 0 THEN
+            IF (f1 AND 40B) >< 0 THEN r + 20B =: r ENDIF
+            IF (f1 AND 10B) >< 0 THEN r + 2 =: r ENDIF
+        ELSE
+            IF (f1 AND 40B) >< 0 THEN r + 40B =: r ENDIF
+            IF (f1 AND 10B) >< 0 THEN r + 4 =: r ENDIF
+            IF (f1 AND 20B) >< 0 THEN r + 10B =: r ENDIF
+            IF (f1 AND 4) >< 0 THEN r + 1 =: r ENDIF
+        ENDIF
+        r RETURN
+    ENDROUTINE
+
+    % putWord(w, f1, f2) - add what the ND-500 VTINTERPRET sends for the function word f1 f2 at
+    % record word w (COBOL-85-LIB:NRF, module VTINTERPRE). A first byte with bit 7 set sends f2.
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER) : putWord(w, f1, f2)
+        INTEGER : e
+        IF f1 >= 200B THEN
+            putByte(f2)
+            0 RETURN
+        ENDIF
+        % The entry number. The ND-500 VTINTERPRET (COBOL-85-LIB:NRF, module VTINTERPRE) takes the low
+        % 10 bits of the word when the cell VTMDATA+1E88h is 1 and the function number lies between
+        % part 3 and part 4 (both left out); otherwise the second byte alone. VTINIT sets that cell to
+        % 1 when record byte 25h is 1 (type 103: 1, type 6: 0 in DDBTABLES-E). Measured: type 103
+        % 235B, word 05 5C, sends entry 15Ch; type 6 words 01 b send entry b (SCRCHR).
+        f2 =: e
+        IF rdByte(45B) = 1 AND (w - 6) < rdWord(4) THEN
+            ((f1 AND 3) SHIFT 8) + f2 =: e
+        ENDIF
+        IF e = 0 THEN
+            % VTINTERPRET: entry 0 sends nothing, but a first byte 7 (second-byte path) sends BEL
+            % through VTOPSTRING at once, and bit 6 of the first byte returns error 10033B. Neither
+            % is measured: refused.
+            IF f1 = 7 OR (f1 AND 100B) >< 0 THEN
+                8 RETURN
+            ENDIF
+            0 RETURN
+        ENDIF
+        % The real code reads the entry with no check against the record's end; past it is memory
+        % this library does not have: refused.
+        IF 2 * (vtBase + e) >= vtRecLen THEN
+            8 RETURN
+        ENDIF
+        putEntry(e) RETURN
+    ENDROUTINE
+
     % putChar(c) - add what VTWRIT (mode 4) sends for the byte c (VTMR:BRF unit 47, words 1416B-1636B;
     % measured for every byte 0-377B on the real ND-500 VTM, types 6 and 103, probe SCRCHR):
     % - a control code (record bytes 18h-19h, VTLOTRO-VTHITRO: 0-37B) and 177B: the byte in VTSUBST,
@@ -364,14 +417,11 @@ $ENDIF
     %   this library takes mode 4 only.
     % - a byte found in group 1 of the output ranges (see chPlace) at place k: the function word at
     %   record word 6 + part 3 + 32 + k - 1 (32 = the control codes, VTHITRO - VTLOTRO + 1), worked as
-    %   VTINTER does (unit 76): a first byte with bit 7 set sends the second byte; a first byte 00 or
-    %   04 with a second byte b other than 0 sends output entry b (putEntry). Any other first byte
-    %   gives status 8: measured, they do not act the same on all types (type 103: 05 sends entry
-    %   b + 256, 01 and 02 send nothing; type 6: 01 and 05 send entry b), and the rule is not known
-    %   (BUGS P37). A second byte 0 is not measured and gives status 8 too.
+    %   the ND-500 VTINTERPRET does (COBOL-85-LIB:NRF): a first byte with bit 7 set sends the second
+    %   byte; otherwise the output entry named by the word (see the code below) is sent (putEntry).
     % - any other byte below 177B: the byte itself; 200B-237B: nothing; 240B-377B: VTSUBST.
     ROUTINE VOID, INTEGER (INTEGER) : putChar(c)
-        INTEGER : k, w, f1, f2
+        INTEGER : k, w, f1, f2, e, st
         IF (c >= rdByte(30B) AND c <= rdByte(31B)) OR c = 177B THEN
             putByte(46B)
             0 RETURN
@@ -391,14 +441,19 @@ $ENDIF
         ((rdWord(3) + 6) + (rdByte(31B) - rdByte(30B)) + 1) + k - 1 =: w
         (rdWord(w) SHIFT -8) AND 377B =: f1
         rdWord(w) AND 377B =: f2
-        IF f1 >= 200B THEN
-            putByte(f2)
-            0 RETURN
+        % VTWRIT, after VTINTERPRET: when the first byte made for c is 377B and VTINTERPRET's answer
+        % (the first byte AND 177B, see fFlag) is 0, nothing is sent for c (the ND-500 VTWRIT, COBOL-85-LIB
+        % module VTWRIT, bytes 890h-89Eh of the module). Measured: type 103 byte 235B, entry 15Ch
+        % (03 FF FF 80): word 05 5C sends FF FF 80, word 01 5C (edited) sends nothing.
+        vtOutLen =: st
+        putWord(w, f1, f2) =: e
+        IF e >< 0 THEN
+            e RETURN
         ENDIF
-        IF f2 >< 0 AND (f1 = 0 OR f1 = 4) THEN
-            putEntry(f2) RETURN
+        IF vtOutLen > st AND (vtOut(st) AND 377B) = 377B AND fFlag(w, f1) = 0 THEN
+            st =: vtOutLen
         ENDIF
-        8 RETURN
+        0 RETURN
     ENDROUTINE
 
     % VTWRIT(dev, mode, text, n, flag) - write the first n bytes of text at the cursor, as one write
@@ -493,7 +548,13 @@ $ENDIF
     % Bytes come without parity (measured: 'a' 97, CR 13, DEL 127), except the first byte read after
     % a key word 80 1F (vtKeepPar, see VTINBT).
     % keyByte - one byte from the terminal, with its parity bit.
-    % ND-100 (ECHO34=1): InByte, after VTINBT's SetBreak and SetEcho.
+    % ND-100 (ECHO34=1): In8AndFlag (MON 310B) on device 1, after VTINBT's SetBreak and SetEcho, as the
+    % real VTBREAD (VTMR:BRF unit 42: the library routine MN310 with a BYTES piece of VT1INBU, one byte
+    % long). SetBreak's count 1 makes each call give one byte: typed "abc" and RETURN in one write gave
+    % one byte per call, T=100001B (P38A probe, PLANC-100 F, SINTRAN K, nd100x MON trace, 2026-12-09).
+    % MONITOR_CALL('In8AndFlag', 1, n, buf) with a BYTES buf gives the count (bit 15 the break flag) in n
+    % and the first byte, parity bit kept, in buf(0) (measured: 'a' 341B); with an INTEGER ARRAY element
+    % as buf the bytes do not arrive (measured). A count other than 1 is not measured and is refused (-1).
     % ND-500 (ECHO34=0): InputString (MON 503B) as the real ND-500 VTINBT: at most 1 byte, break and echo
     % strategy 5, break and echo tables -1 0 0 3 (its MON log, 2026-12-07) for the first byte of a key; every
     % later byte of the same key with break strategy 0 and echo strategy -1, the same tables (real SCRKEY,
@@ -506,7 +567,13 @@ $ENDIF
     % same entry), so the byte count the call returns decides: a read is 1 byte, anything else is refused.
     ROUTINE VOID, INTEGER : keyByte
 $IF ECHO34 = 1 $THEN
-        MON1(1) RETURN
+        INTEGER : n8
+        0 =: n8
+        MONITOR_CALL('In8AndFlag', 1, n8, vtInBuf)
+        IF (n8 AND 77777B) >< 1 THEN
+            -1 RETURN
+        ENDIF
+        vtInBuf(0) RETURN
 $ELSE
         INTEGER : got, tm1
         -1 =: tm1
@@ -649,7 +716,7 @@ $ENDIF
     % CR as 215B, while ESC O R still decoded (type 6, probe VTPRK, 2026-12-07). That byte is read
     % with break 0 and echo -1 (keyByte, the real MON log); that this read is what keeps the parity
     % bit is NOT VALIDATED;
-    % 80 xx gives xx; 00 xx gives 159 and, on the next call, (xx + 1) / 2. Status 9: a
+    % 80 xx gives xx; 00 b gives the codes of value b of part 2, one per call. Status 9: a
     % sequence or a key word of another form (not measured).
     ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT(dev, mode, code, arg4)
         INTEGER : b, w, pl, bc
@@ -659,15 +726,23 @@ $ENDIF
         IF dev >< 1 OR mode >< 2 OR arg4 >< 3 THEN
             5 RETURN
         ENDIF
-        IF vtPend >= 0 THEN
-            putKey(vtPend, code)
-            -1 =: vtPend
+        IF vtPendN > 0 THEN
+            putKey(rdByte(vtPend), code)
+            % A code of part 2 was never typed, so the real VTBREAD echoes it itself (unit 42 words
+            % 2251B-2440B, its echo table; VTMR:BRF unit 68 VTIECH5 leaves 40B-175B to echo). Measured on
+            % the real ND-500 VTM: code 63B came with a one-byte OutputString of '3'; 0 and 237B with none.
+            IF rdByte(vtPend) >= 40B AND rdByte(vtPend) <= 175B THEN
+                putByte(rdByte(vtPend))
+                flush
+            ENDIF
+            vtPend + 1 =: vtPend
+            vtPendN - 1 =: vtPendN
             0 RETURN
         ENDIF
 $IF ECHO34 = 1 $THEN
         % The real ND-100 VTINBT, before each read: SetBreak (MON 4B) and SetEcho (MON 3B), strategy 5,
-        % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). The real
-        % one then reads with In8AndFlag (MON 310B); this library reads with InByte.
+        % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). Then both
+        % read with In8AndFlag (MON 310B, keyByte).
         % SetBreak's fourth parameter, the character count, is 1: the real VTBREAD passes it (VTMR:BRF
         % unit 42, word 52B) and its MON 4 came with D=1 on SINTRAN K (ND100X_GUEST_MON_TRACE, 2026-12-09).
         1 =: bc
@@ -697,12 +772,41 @@ $ENDIF
                     putKey((w AND 377B), code)
                     0 RETURN
                 ENDIF
-                IF ((w SHIFT -8) AND 377B) = 0 THEN
-                    ((w + 1) / 2) =: vtPend
-                    putKey(237B, code)
+                % 00 b: value b of part 2 (VTITTVM, header word 2), as the real VTBREAD hands it to
+                % VTINTER (VTMR:BRF unit 42 words 2133B-2145B; unit 76 words 103B-125B and 400B-445B):
+                % value b is record word 6 + part 2 + b - 1; its first byte is a count, the codes follow.
+                % The first code comes back now, the others one per later call (VT2INBU, VT2INX,
+                % VT2INLE; unit 42 words 742B-754B and 2154B-2170B). Measured on the real ND-500 VTM
+                % with edited tables (docs/screen-library-analysis.md, the part 2 section).
+                % A count of 0 gives no code and the next key is read (unit 42 words 2154B-2156B and
+                % 2477B go back to the read at 734B; measured: ESC [68_ with count 0 gave nothing, the
+                % next VTINBT call returned the next key).
+                % Refused with status 9, not measured: b = 0; no part 2 (the real one: error 10053B);
+                % a count with bit 7 set (the real one then takes another path, unit 76 words 127B-375B);
+                % a count above 50 (the real one: error 10056B, its buffer holds 50 codes).
+                IF ((w SHIFT -8) AND 377B) >< 0 THEN
+                    9 RETURN
+                ENDIF
+                IF (w AND 377B) = 0 OR rdWord(2) = 0 THEN
+                    9 RETURN
+                ENDIF
+                2 * ((6 + rdWord(2)) + ((w AND 377B) - 1)) =: pl
+                rdByte(pl) =: b
+                IF b > 50 THEN
+                    9 RETURN
+                ENDIF
+                IF b > 0 THEN
+                    pl + 2 =: vtPend
+                    b - 1 =: vtPendN
+                    putKey(rdByte(pl + 1), code)
+                    % Echoed as the later codes above (the same path in VTBREAD, words 2172B-2251B; for a
+                    % first code from 40B-175B read in the code, not measured).
+                    IF rdByte(pl + 1) >= 40B AND rdByte(pl + 1) <= 175B THEN
+                        putByte(rdByte(pl + 1))
+                        flush
+                    ENDIF
                     0 RETURN
                 ENDIF
-                9 RETURN
             ENDIF
         ENDDO
         9 RETURN
@@ -721,7 +825,7 @@ $ENDIF
     % 2026-12-09): SetEcho A=-1, SetBreak A=0 D=1, InByte, each digit echoed by OutByte. Not equal: SetEcho's
     % D register (real 177B) and the table address (docs/screen-library-analysis.md).
     ROUTINE VOID, INTEGER : askType
-        INTEGER : i, c, v, cnt
+        INTEGER : i, c, v, cnt, nd
         INTEGER4 : pos
         34B =: pos
         MONITOR_CALL('SetStartByte', vtFile, pos)
@@ -735,15 +839,40 @@ $ENDIF
         1 =: cnt
         MONITOR_CALL('SetBreak', 1, v, vtUnkTab(0), cnt)
         0 =: v
+        0 =: nd
         DO
             MON1(1) AND 177B =: c
         WHILE c >< 15B
+$IF ECHO34 = 1 $THEN
+            % ND-100, measured on the real VTMR (SINTRAN K, type 7, nd100x MON trace, 2026-12-09): 'x' is
+            % answered with BEL (OutByte 7) and dropped ("1x03" gave type 103); DEL after digits is answered
+            % with '^' (OutByte 136B) and drops the last digit ("15<DEL>03" gave 103). Not copied, refused
+            % with -1: LF, '?', 'H', 'h' ('?' prints the list of types, then "What is your terminal type?"),
+            % ESC (the real VTINIT then ends in ERRETURN 10041B), Control-A and DEL with no digit.
+            IF c >= 60B AND c <= 71B THEN
+                putByte(c)
+                flush
+                (v * 10) + (c - 60B) =: v
+                nd + 1 =: nd
+            ELSIF c = 177B AND nd > 0 THEN
+                putByte(136B)
+                flush
+                v / 10 =: v
+                nd - 1 =: nd
+            ELSIF c = 12B OR c = 77B OR c = 110B OR c = 150B OR c = 33B OR c = 1 OR c = 177B THEN
+                -1 RETURN
+            ELSE
+                putByte(7)
+                flush
+            ENDIF
+$ELSE
             IF c < 60B OR c > 71B THEN
                 -1 RETURN
             ENDIF
             putByte(c)
             flush
             (v * 10) + (c - 60B) =: v
+$ENDIF
         ENDDO
         v RETURN
     ENDROUTINE

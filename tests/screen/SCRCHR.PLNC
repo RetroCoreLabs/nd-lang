@@ -1,8 +1,6 @@
 % SCRCHR - screen library gate: every byte 0-377B written through VTWRIT, one byte per call. Each
 % byte is written after a '|' of its own, so the output of every byte stands between two marks.
-% 16 bytes per line, each line starting with VTPCUR(line, 1). Left out: the bytes whose part 3 word
-% has a first byte other than 00, 04 or 80-FF on type 103 or type 6 (235B; 240B, 244B, 250B, 252B,
-% 253B, 256B, 260B-272B, 277B, 360B), as what such a word sends is not known (BUGS P37).
+% 16 bytes per line, each line starting with VTPCUR(line, 1). No byte is left out.
 % Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes sent to the terminal must be equal (tests/screen/gate.sh).
 MODULE scrchr
@@ -12,16 +10,6 @@ MODULE scrchr
     IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
     INTEGER ARRAY : stack(0:1000)
     BYTES : one(0:0)
-    % skip(c) - 1 for a byte left out (see the head of this file).
-    ROUTINE VOID, INTEGER (INTEGER) : skip(c)
-        IF c = 235B OR c = 240B OR c = 244B OR c = 250B OR c = 252B OR c = 253B OR c = 256B THEN
-            1 RETURN
-        ENDIF
-        IF (c >= 260B AND c <= 272B) OR c = 277B OR c = 360B THEN
-            1 RETURN
-        ENDIF
-        0 RETURN
-    ENDROUTINE
 
     PROGRAM : scrChr
         INTEGER : st, n, c
@@ -31,13 +19,11 @@ MODULE scrchr
             IF (c AND 17B) = 0 THEN
                 VTPCUR((c / 16) + 1, 1) =: st
             ENDIF
-            IF skip(c) = 0 THEN
-                1 =: n
-                VTWRIT(1, 4, '|', n, 1) =: st
-                c =: one(0)
-                1 =: n
-                VTWRIT(1, 4, one, n, 1) =: st
-            ENDIF
+            1 =: n
+            VTWRIT(1, 4, '|', n, 1) =: st
+            c =: one(0)
+            1 =: n
+            VTWRIT(1, 4, one, n, 1) =: st
         ENDFOR
         VTWBUF =: st
     ENDROUTINE

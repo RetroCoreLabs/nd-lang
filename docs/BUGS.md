@@ -6165,28 +6165,68 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
-## P39 - Screen library: VTINBT makes a key word `00 xx` into 159 and (xx+1)/2; the real VTM reads part 2 (OPEN, 2026-12-09)
+## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (OPEN, 2026-12-09)
 
-The real VTBREAD (VTMR:BRF) puts value xx of part 2 into the input buffer for a key word `00 xx`:
-a count byte, then that many codes. On type 103 every entry is `02 9f n 00`, so the old rule "159,
-then (xx+1)/2" only matches how this table is laid out. Measured on the real ND-500 VTM, type 103,
-one byte of part 2 edited at a time: `ESC [68_` gave 237 63 instead of 237 1 (second code edited),
-236 (first code edited), 237 alone (count set to 1); entry 14 edited made `ESC [81_` give 237 100.
-Ours gives the same as the real VTM on the D and E files of types 53-106 as they are; it is wrong on
-an edited table, and on types 110 and 113, whose part 2 entries are in another order (read from the
-file bytes, not run) (docs/screen-library-analysis.md, the part 2 section).
+The golden files hold the bytes the program passed to the output monitor calls (cut from the real
+VTM's MON log). The PC run is compared through its terminal stream, and ndmonlib's host terminal takes
+bit 7 off (mon_terminal_put_byte, as SINTRAN III to a terminal not in 8-bit mode) and drops a 0 byte
+(stdio_write_char). So `tests/screen/gate.sh` puts the golden through the same two steps before the
+comparison. What this hides: a wrong bit 7 or a missing or extra 0 byte in what our library sends
+(SCRCHR type 103, byte 235B: the real `FF FF 80` is compared as `7F 7F`). Closes when the gate compares
+the bytes our library passes to the monitor calls (for example from the PC run's own monitor-call log,
+`PLANC_MON_LOG`) with the golden as it is.
 
-## P38 - Screen library on the ND-100: VTINBT reads with InByte (MON 1B), the real VTMR with In8AndFlag (MON 310B) (OPEN, 2026-12-09)
+## P39 - Screen library: VTINBT made a key word `00 xx` into 159 and (xx+1)/2; the real VTM reads part 2 (FIXED, 2026-12-09)
 
-Measured on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`: the real VTBREAD calls SetBreak (A=5,
-D=1), SetEcho (A=5, D=177B), then 310B on device 1; each answer held one byte in the top byte of A,
-T=100001B. Ours gives the same SetBreak (D=1 since 2026-12-09), the same SetEcho except D and the table
-address, then InByte. With keys typed one at a time both give the same bytes; with several typed ahead
-the real one takes up to 8 per call. Not built because PLANC-100's MONITOR_CALL form for 310B's results
-is not measured (docs/screen-library-analysis.md, point 5). Also not copied: the real type question's
-handling of `?`, `H`, ESC, Control-A, DEL and numbers from 384 up (read in the code, not run).
+Fixed: `VTINBT` in `runtime/screen-planc/VTLIB.PLNC` now does what the real VTBREAD does (read in
+`VTMR:BRF` unit 42 and unit 76 VTINTER; docs/screen-library-analysis.md, the part 2 section): a key word
+`00 b` takes value b of part 2, record word 6 + part 2 + b - 1; its first byte is a count, the codes follow;
+the first code comes back at once, the others one per later call. A code from 40B-175B is also sent to
+the terminal by the VTM itself (its echo: the code was never typed). A count of 0 gives no code and the
+next key is read. Measured on the real ND-500 VTM in sintranx, type 103, E file with value 1 (key
+`ESC [68_`) edited: `03 9f 33 00` gave 237, 63, 0 and a one-byte write of `3`; `00 9f 01 00` gave
+nothing, the call returned the next key. Both runs are in `tests/screen/gate.sh` (SCRKEY p2, p2z; the gate
+makes the edited table from VTM_TABLE); the old code fails both.
 
-## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (PARTLY FIXED, 2026-12-09)
+Still open, refused by VTINBT with status 9 (read in the code, not measured): a key word `00 00`; a
+table with no part 2 (header word 2 = 0; the real VTINTER gives error 10053B); a count with bit 7 set
+(VTINTER then takes its parameter path, unit 76 words 127B-375B, not read through); a count above 50 (the
+real one gives error 10056B: its input buffer holds 50 codes); a key word whose first byte is not 00 or
+80 (the ND-100 code treats any first byte below 80 like 00, but on output the ND-500 VTM was measured to
+differ, P37). Not measured: the echo of a FIRST code from 40B-175B (the same path in the code as the
+later codes); that the echo table VTBREAD uses here is VTIECH5's (bits read in unit 68; it fits the three
+codes measured). Types 110 and 113 (part 2 in another order) are not run.
+
+## P38 - Screen library on the ND-100: VTINBT reads with InByte (MON 1B), the real VTMR with In8AndFlag (MON 310B) (PARTLY FIXED, 2026-12-09)
+
+Fixed: `keyByte` on the ND-100 reads with `MONITOR_CALL('In8AndFlag', 1, n, buf)`, buf a `BYTES (0:7)`.
+Measured with the real PLANC-100 F (probe of that call, SINTRAN K, nd100x `ND100X_GUEST_MON_TRACE`): n
+gets T (count, bit 15 the break flag), buf(0) the byte with its parity bit; with an INTEGER ARRAY element
+as buf no bytes arrive. Several keys typed ahead in one write ("abcdefg" and RETURN): the real VTMR and
+ours both make one 310B call per key, each giving one byte, T=100001B - SetBreak's count 1 (D=1) ends
+every read after one byte. SCRKEY on type 103, real VTMR and this library: equal program output, the same
+SetBreak / SetEcho / 310B calls in the same order with the same answers. A count other than 1 is not
+measured and is refused (-1).
+
+Also copied (ND-100 only, the unknown-type question, measured on the real VTMR, type 7): a character that
+is not a digit is answered with BEL (OutByte 7) and dropped; DEL after a digit is answered with `^` and
+drops the last digit. Output of "1x03" and "15<DEL>03" equal to the real one's.
+
+Still OPEN:
+- registers SINTRAN does not read by the manual differ: SetEcho's D (real 177B: VTMR passes the table to
+  the library routine MON3 as an array with top index 177B, VTMR:BRF unit 42 words 40B-53B; ours leaves
+  what was there), A and D on entry to 310B (real 0, ours left-over), and the real uses two tables
+  (VTBBRKV for SetBreak, VTBECHV for SetEcho) where ours passes one (same contents, measured earlier).
+  The real goes through the MON-CALL-1B-A00 routines MON4, MON3, MN310; their parameter types are not read.
+- the InByte case of VTBREAD (input device type above 3 or execution mode 1 or 2, read in unit 42 words
+  70B-102B and 472B-520B): not built, ours always uses 310B.
+- the type question's other keys, measured on the real VTMR and not copied (ours gives up with -1): `?`
+  prints the list of terminal types from the file and asks "What is your terminal type?"; ESC ends VTINIT
+  in ERRETURN 10041B (SCRKEY, no handler: "NO ROUTINEERROR HANDLER"); 999 prints the whole question
+  again. Not run: `H`, `h`, LF, Control-A, DEL with no digit, and whether the bound for asking again is
+  384 or "not in the table".
+
+## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (MOSTLY FIXED, 2026-12-09)
 
 Fixed for every byte whose part 3 word has a first byte 00, 04 or 80-FF. `VTWRIT` in
 `runtime/screen-planc/VTLIB.PLNC` now does what the real VTWRIT does (read in `VTMR:BRF` unit 47, words
@@ -6203,16 +6243,37 @@ types 103 and 6, probe `tests/screen/SCRCHR.PLNC`):
 `screen_gate` compares SCRCHR's output with the real VTM's (golden/SCRCHR.103.out, SCRCHR.6.out); with
 the old VTWRIT both fail.
 
-Still OPEN, refused with status 8 and left out of SCRCHR so the gate does not hide them:
+Fixed 2026-12-09 (second round), the other first bytes. Read in the ND-500 code itself (COBOL-85-LIB:NRF,
+modules VTINTERPRE and VTWRIT, disassembled with nd500-dis from a probe linked by ndlink):
 
-- a part 3 word whose first byte is not 00, 04 or 80-FF. Measured with edited words: on type 103 a
-  first byte 05 sends entry b + 256 (`05 5c`, byte 235B, sends `03 FF FF 80` at entry 15Ch; `05 1a`
-  sent entry 11Ah), 01 and 02 send nothing, 0C sends entry b; on type 6, 01 and 05 send entry b. The
-  ND-100 VTINTER reads only the second byte for the entry, so the ND-500 VTM does something else; its
-  code is not read. Bytes left out of the probe for this: 235B (type 103); 240B, 244B, 250B, 252B,
-  253B, 256B, 260B-272B, 277B, 360B (type 6 words `01 b`).
-- a function word with second byte 0 and first byte below 80h (VTINTER: 07 is a special case, bit 6 an
-  error, else nothing; not measured);
+- VTINTERPRET takes the entry number as the low 10 bits of the word when the cell VTINIT sets from record
+  byte 25h is 1 (type 103: 1, type 6: 0) and the function number lies between part 3 and part 4; otherwise
+  the second byte alone. This explains every measured case (type 103 `05 5c` entry 15Ch, `05 1a` and
+  `01 1a` entry 11Ah, `0C b` and `00 b` entry b; type 6 `01 b`, `05 b` entry b). An earlier note here,
+  "01 sends nothing", was for another second byte: `01 1a` (edited, measured) sends entry 11Ah;
+- what VTINTERPRET hands back (the first byte AND 177B, its bits moved on the 10-bit path) is used by
+  VTWRIT: when the first byte made for the character is 377B and that answer is 0, nothing is sent.
+  Measured with an edited table: `01 5c` on type 103 sends nothing where `05 5c` sends `FF FF 80`;
+- the templates are the entries from part 5 on, counted from 0, each length rounded up to even - not
+  "the bit-6 entries from number 3": type 6 template 14 (`0E ch 0F`) is now sent right. Elements 01 x y
+  (sends ch) and 04 x (nothing) are built from the code.
+
+SCRCHR now writes every byte 0-377B; new goldens cut by golden-from-log.py from the real VTM's MON log
+(with the VTWRIT before this round both types fail). The gate takes bit 7 off and drops 0 bytes in the
+golden, as ndmonlib's host terminal does with the program's bytes (`tests/screen/gate.sh` says what
+that hides). Our VTWRIT also equals the real one on the three edited tables above (checked by hand, not in
+the gate).
+
+Still OPEN, refused with status 8 (template: 2) by name:
+
+- an entry past the end of the record (the real code reads on with no check): type 103 `02 1a`, entry
+  21Ah - the real VTM sent nothing, ours refuses;
+- entry 0 with first byte 7 (VTINTERPRET sends BEL through VTOPSTRING at once) or with bit 6 (error
+  10033B): read, not measured;
+- template element 02 x y: two digits from a divide by 10; which result of the ND-500 divide is which
+  digit was not read for certain;
+- VTWRIT keeps VTINTERPRET's answer (VTPREVE) and uses it again later; what that changes for the next
+  characters is not read;
 - character sets other than group 1 (VTAOCSN; VTWRIT sets it from the text after the byte in VTACI,
   unit 47 words 1105B-1116B, not validated) and how places count in later groups;
 - a record whose legal output range (bytes 16h-17h) is not 0-377B: refused with status 5 (no record in

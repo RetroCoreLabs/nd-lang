@@ -4,7 +4,7 @@
 # runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
 # with the ND-500's key form (runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
 # runs the probes SCROUT (every output routine), SCRKEY (eight keys read with VTINBT) and SCRCHR
-# (the bytes 0-377B written with VTWRIT, less the ones BUGS P37 leaves open) on
+# (every byte 0-377B written with VTWRIT) on
 # terminal types 103 (TDV 2200) and 6 (VT100). Everything the program itself sends to the
 # terminal (the echo of typed keys goes to a file of its own, PLANC_ECHO_FILE) must
 # equal, byte for byte, golden/PROBE.TYPE.out: what the same probe sent when it was built with the
@@ -26,6 +26,12 @@
 # the PC runtime ends an OUTPUT line with a line feed only (runtime/planc_io.c), the ND-500 with
 # carriage return and line feed. WHAT THIS HIDES: a carriage return the library itself sends too
 # many or too few. None of the routines measured sends one.
+# The golden file holds the bytes the program PASSED to the monitor calls (golden-from-log.py); the PC
+# program's terminal stream is what ndmonlib's host terminal makes of them: bit 7 off (the parity bit,
+# mon_terminal_put_byte, as SINTRAN III sends to a terminal not in 8-bit mode) and a 0 byte dropped
+# (stdio_write_char). So the golden goes through the same two steps before the comparison. WHAT THIS
+# HIDES: bit 7 of a byte and a 0 byte the library sends (SCRCHR type 103, byte 235B: FF FF 80 is
+# compared as 7F 7F).
 # Exit 0 all equal, 1 a difference or a build failure (named), 77 NOT RUN.
 set -u
 planc=$1 cc=$2 rtinc=$3 lib=$4 names=$5 work=$6
@@ -68,7 +74,7 @@ for p in SCROUT SCRKEY SCRCHR; do
             PLANC_ECHO_FILE="$work/$p.$t.echo" \
             "$work/$p" < "$in" > "$work/$p.$t.got" 2> "$work/$p.$t.err"
         tr -d '' < "$work/$p.$t.got" > "$work/$p.$t.got.nocr"
-        tr -d '' < "$here/golden/$p.$t.out" > "$work/$p.$t.want.nocr"
+        tr '\200-\377' '\000-\177' < "$here/golden/$p.$t.out" | tr -d '\r\000' > "$work/$p.$t.want.nocr"
         if cmp -s "$work/$p.$t.got.nocr" "$work/$p.$t.want.nocr"; then
             echo "ok   $p type $t"
         else
@@ -86,5 +92,40 @@ for p in SCROUT SCRKEY SCRCHR; do
             fi
         fi
     done
+done
+# BUGS P39: a key word 00 b hands back value b of record part 2 (a count, then that many codes). SCRKEY
+# again on type 103 with a copy of the table in which part 2's value 1 (the value of the key ESC [68_,
+# record bytes 152h-155h of type 103 = file bytes 3816h-3819h of DDBTABLES-E:VTM, the record starts at
+# file byte 36C4h) is changed from `02 9f 01 00`:
+#   p2  `03 9f 33 00`: ESC [68_ gave 237B, 63B, 0, and the VTM itself sent '3' (the echo of 63B);
+#   p2z `00 9f 01 00`: ESC [68_ gave nothing, the call returned the next key.
+# golden/SCRKEY.103p2*.out and .in were cut by golden-from-log.py from runs of the REAL VTM on the
+# ND-500 in sintranx with those edited tables (2026-12-09; in the p2z run the first key typed,
+# ESC [00_, did not reach the program, so its .in starts at ESC [68_).
+was=$(od -An -tx1 -j $((0x3816)) -N 4 "$VTM_TABLE" | tr -d ' \n')
+for c in p2:003:063 p2z:000:001; do
+    n=${c%%:*} cnt=${c#*:} cnt=${cnt%%:*} sec=${c##*:}
+    if [ "$was" != "029f0100" ]; then
+        echo "FAIL SCRKEY type 103 $n: the table has '$was' at file byte 3816h, not 029f0100 (another DDBTABLES-E?)"
+        fail=1
+        continue
+    fi
+    [ -x "$work/SCRKEY" ] || continue
+    mkdir -p "$work/root$n/SYSTEM"
+    cp "$VTM_TABLE" "$work/root$n/SYSTEM/DDBTABLES-E.VTM"
+    printf "\\$cnt" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3816)) conv=notrunc 2>/dev/null
+    printf "\\$sec" | dd of="$work/root$n/SYSTEM/DDBTABLES-E.VTM" bs=1 seek=$((0x3818)) conv=notrunc 2>/dev/null
+    PLANC_SINTRAN_ROOT="$work/root$n" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=103 \
+        PLANC_ECHO_FILE="$work/SCRKEY.103$n.echo" \
+        "$work/SCRKEY" < "$here/golden/SCRKEY.103$n.in" > "$work/SCRKEY.103$n.got" 2> "$work/SCRKEY.103$n.err"
+    tr -d '\r' < "$work/SCRKEY.103$n.got" > "$work/SCRKEY.103$n.got.nocr"
+    tr '\200-\377' '\000-\177' < "$here/golden/SCRKEY.103$n.out" | tr -d '\r\000' > "$work/SCRKEY.103$n.want.nocr"
+    if cmp -s "$work/SCRKEY.103$n.got.nocr" "$work/SCRKEY.103$n.want.nocr"; then
+        echo "ok   SCRKEY type 103 $n (part 2 edited)"
+    else
+        echo "FAIL SCRKEY type 103 $n (part 2 edited): the bytes differ from golden/SCRKEY.103$n.out"
+        cmp "$work/SCRKEY.103$n.got.nocr" "$work/SCRKEY.103$n.want.nocr" | head -1
+        fail=1
+    fi
 done
 exit $fail

@@ -850,14 +850,13 @@ return the code in a form that is the same on every target.
    the real VTM (measured earlier).
 4. **The echo and break calls of the unknown-type question on the ND-100**: closed 2026-12-09, see "The
    ND-100 VTM's monitor calls on SINTRAN K" below. Equal to the real VTMR except the D register of
-   SetEcho and the table address (not known to matter, NOT VALIDATED).
-5. **The ND-100 VTM's In8AndFlag read and its OutString / OutUpTo8Bytes choice**: the output side is
-   closed 2026-12-09 (same section): every output call now equals the real VTMR's. Still open: the read.
-   The real VTMR reads with In8AndFlag (310B); ours reads with InByte (1B). How PLANC-100's MONITOR_CALL
-   hands over 310B's results (two words of bytes, a count and a flag in T) is not measured, so it is not
-   built. With keys typed one at a time both give the same bytes (measured); with several bytes typed
-   ahead the real one takes up to 8 per call into its buffer VT1INBU, ours one - what follows from that
-   is not measured.
+   SetEcho and the table address (not known to matter, NOT VALIDATED). Since 2026-12-09 a non-digit
+   (BEL) and DEL (`^`) are copied too; `?`, ESC and the asking again are measured, not copied (BUGS P38).
+5. **The ND-100 VTM's In8AndFlag read and its OutString / OutUpTo8Bytes choice**: both closed
+   2026-12-09 (same section). Ours reads with In8AndFlag through `MONITOR_CALL('In8AndFlag', 1, n, buf)`,
+   buf a BYTES: n gets T, buf(0) the byte (measured with the real PLANC-100; an INTEGER ARRAY element as
+   buf gets nothing). Keys typed ahead come one per call on the real one too (SetBreak count 1). Left
+   open in BUGS P38: registers SINTRAN does not read, and the InByte case of VTBREAD.
 
 ## The ND-100 VTM's monitor calls on SINTRAN K (read in VTMR:BRF and measured, 2026-12-09)
 
@@ -892,7 +891,18 @@ Then In8AndFlag (310B) with T=1; each answer here held one byte in the top byte 
 execution mode from 143B is 1 or 2. Ours: SetBreak now passes the count 1 (D=1, measured equal); before,
 D held whatever was left there. Still different: SetEcho's D (ours left-over), one table for both calls
 where the real passes two (strategy 5 uses no user table by the SetBreak call's YAML in ndmonlib - the
-manual's word, not measured here), and InByte for 310B (point 5).
+manual's word, not measured here).
+
+Read in VTMR:BRF unit 42 with BRF-LINKER's code listing (2026-12-09): VTBREAD does not give MON
+instructions itself, it calls the MON-CALL-1B-A00 routines MON4 (table VTBBRKV), MON3 (table VTBECHV)
+and MN310. MON3 gets the table as an array with top index 177B (words 40B-53B: `SAA 177` before the
+table address), which is the D=177B seen in the trace. MN310 gets the device and a BYTES piece of
+VT1INBU, 1 byte long (word 372B sets the length 1). Measured: typed "abcdefg" and RETURN in one write,
+the real VTMR makes one 310B call per key, each giving one byte, T=100001B. Since 2026-12-09 ours reads
+with `MONITOR_CALL('In8AndFlag', 1, n, buf)`, buf a BYTES (measured with the real PLANC-100: n gets T,
+buf(0) the byte with parity; an INTEGER ARRAY element as buf gets nothing): SCRKEY on type 103 gives
+the same 4B, 3B, 310B calls in the same order with the same answers and the same output as the real
+VTMR. Registers left different: X (table and buffer addresses), SetEcho's D, A and D on entry to 310B.
 
 **The unknown-type question (VTINIT, unit 68, words 1610B-2030B).** After the 48-byte question:
 SetEcho T=1, A=-1, D=177B; SetBreak T=1, A=0, D=1; then InByte on device 1 for each character (AND 177B).
@@ -900,8 +910,12 @@ Read in the code, not all run: CR or LF ends the number; a digit is echoed by a 
 measured); `?`, `H` or `h` sets the number to 0 and jumps back (where to, not read); ESC takes the error
 exit; Control-A or DEL echo `^` and drop the last digit (number / 10), or BEL when there is no number; any
 other character echoes BEL (7). A number below 0 or from 600B up prints the question again. Ours: the same
-SetEcho, SetBreak (D=1), InByte and echo calls (measured, type 7, `103`); it does not have the `?`, ESC,
-delete and BEL cases (it gives up with -1), which are not run on the real one either.
+SetEcho, SetBreak (D=1), InByte and echo calls (measured, type 7, `103`).
+Run on the real VTMR (type 7, 2026-12-09): `1x03` - BEL by OutByte, type 103; `15<DEL>03` - `^` by
+OutByte, type 103; `999` - the whole question again; `?` - the list of terminal types, two to a line,
+then "What is your terminal type?"; ESC - VTINIT ends in ERRETURN 10041B. Ours copies the BEL and DEL
+cases on the ND-100 (output equal for both inputs); `?`, ESC, LF, `H`, `h`, Control-A and DEL with no
+digit give -1 (BUGS P38).
 6. **The higher-level screen routines** (BYTDIS, FRAME, BLANKSCREEN, ...): not now (owner, 2026-12-07:
    VTM first).
 
@@ -999,6 +1013,29 @@ the code: b counts words from 1 and each entry is 2 words. In the D and E files 
 is not (b + 1) / 2 (read from the bytes; not run on a terminal of those types). Types 2, 3, 6, 121, 134,
 135 have no part 2; 131 and 132 have one word `00 00`.
 
+**How VTBREAD hands part 2's codes back (read in VTMR:BRF, measured 2026-12-09; built, BUGS P39).**
+VTBREAD calls VTINTER with the function number, VTITTVM, the buffer VT2INBU (start 0, last 49) and
+VT2INLE (unit 42 words 2133B-2145B). VTINTER (unit 76 words 103B-125B) reads value b at record word 6 +
+VTITTVM + b - 1 (b counts from 1; value base 0 gives error 10053B); its first byte is the count and is
+returned as the length. Count with bit 7 clear (words 400B-445B): the count bytes after it are copied into
+the buffer, error 10056B if more than 50; count with bit 7 set: another path (words 127B-375B, uses
+VTOTTVM, not read through). Back in VTBREAD the length goes to VT2INLE; 0 or less goes back to the read
+(words 2154B-2156B, then 2477B to 734B: the next key is read); else byte VT2INX = 0 is the code and VT2INX
+moves on. On each later call words 742B-754B hand back VT2INBU(VT2INX) while VT2INX < VT2INLE, before
+any read. Every such code then goes through the echo check (words 2251B-2440B, table VTBECHT): measured,
+a queued code 63B made the VTM send `3` itself in a one-byte OutputString; 0 and 237B sent nothing. VTIECH5
+(unit 68 words 60B-77B, bit 15 of word c/16 is code c) leaves 40B-175B to echo; that VTBECHT holds that
+table here is NOT VALIDATED beyond these three codes.
+
+Measured with SCRKEY on the real ND-500 VTM (type 103, E file, the keys of golden/SCRKEY.103):
+
+| value 1 (record bytes 152h-155h) | `ESC [68_` gave |
+|---|---|
+| `03 9f 33 00` | 237, 63 (and `3` sent by the VTM), 0 |
+| `00 9f 01 00` | nothing; the call returned the next key (`a` after `ESC [42_`) |
+
+Both are in `tests/screen/gate.sh` (SCRKEY p2 and p2z).
+
 **The `04 x` element of a key entry is a condition on VTAIFSN (read and measured).** VTBREAD's entry
 loop (unit 42, words 1307B-1437B): an entry byte with bit 7 clear ends the list; bit 6 set (the `C6`/`C8`
 output templates) skips the entry without counting places; else the low 6 bits are the length. For an
@@ -1075,9 +1112,29 @@ words, e.g. `04 1a` -> entry `83 38` -> `ESC N 8`, `00 b3` -> `ESC [80h`; type 6
 | 6 | 01 (in the file: 240B, 244B, ... 360B) | entry b (e.g. `01 22` -> `8E 7E` -> `0E 7E 0F`) |
 | 6 | 05 (edited) | entry b |
 
-So the ND-500 VTM does something with the first byte that the ND-100 VTMR does not, and it differs
-between the two records. The rule is NOT known; our VTWRIT refuses such a word with status 8 and
-SCRCHR leaves those bytes out (BUGS P37).
+**The ND-500 code (read 2026-12-09).** A probe linked by ndlink against COBOL-85-LIB:NRF (`ndlink -v`
+names where each module lands) was disassembled with `nd500-dis -a -S 1 -s START -l END`. Module
+VTINTERPRE (byte offsets from its start):
+
+- 19h-29h: the first byte goes to a word cell F and, with the second, into a halfword H (first byte high);
+- 2Ah-EAh: if the cell VTINIT sets to 1 when record byte 25h is 1 (VTINIT: `by comp2 record(0x0C+0x19), 1`)
+  is 1, F bit 7 is clear, and the function number lies strictly between part 3 and part 4 (cells loaded
+  from record words 3 and 4): the entry is H AND 3FFh, and F keeps bits 7-6 with the others moved
+  (bit 6 set: bit 4 := bit 5, bit 1 := bit 3; else bit 5 := 5, bit 2 := 3, bit 3 := 4, bit 0 := 2);
+- else (ECh-F8h): the entry is the second byte alone;
+- F bit 7 set: the second byte is sent; entry 0: F = 7 sends BEL by VTOPSTRING, bit 6 is error 10033B,
+  else nothing; else the entry at output base + entry - 1: first byte bit 7 clear = that many bytes, set =
+  template (byte AND 177B), walked from record word 6 + part 5, entry 0 first, each length (AND 77B)
+  rounded up to even; elements 00 c, 03 (ch), 01 x y (ch), 02 x y (two digits of ch), 04 x (nothing),
+  others error 10055B;
+- at the end F AND 177B is handed back.
+
+Record byte 25h in DDBTABLES-E: 1 on types 90, 93, 100, 103, 110, 113; 0 on the others (6 included).
+Module VTWRIT, bytes 890h-89Eh after the call: if the first byte made is 377B and the answer is 0, the
+count is set to 0 (nothing sent for that character). Measured with edited copies of the table, byte 235B
+on type 103: `01 1a` sends entry 11Ah (`ESC D $`), `01 5c` nothing, `02 1a` nothing (entry 21Ah lies past
+the record). With the file as it is, SCRCHR now writes every byte (golden from the real VTM). What is
+still open: BUGS P37.
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
