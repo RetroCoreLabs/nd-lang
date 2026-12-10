@@ -1,0 +1,35 @@
+% SCRESN - ND-100 screen library probe: keys read with VTINBT until Q, each code and status printed
+% in octal. Run on the ND-100 three ways with tools/oracle/screen100-compare.sh (our compiler and
+% VTLIB, the real compiler and the real VTM, the real compiler and VTLIB) while the keys are typed.
+% The keys are bytes that start no key of the table, start one and then differ, or are one
+% (BUGS.md P41): ESC [ A, ESC A, ESC [ 1 Z _ (two-character number), ESC [ 5 0 _ on type 103.
+% The typing comes as lines, each ended by CR: a few lines of "a" come first, so the escape keys
+% arrive after MON71 has turned the break key off.
+MODULE scresn
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, INTEGER WRITE, INTEGER) : VTINBT )
+    INTEGER ARRAY : stack(0:1000)
+    PROGRAM : scrEsn
+        INTEGER : st, ch, n
+        INISTACK stack
+        VTINIT =: st
+        MON71(1)
+        OUTPUT(1, 'AL', 'READY$')
+        0 =: n
+        0 =: ch
+        DO WHILE n < 60 AND ch >< 121B
+            0 =: ch
+            VTINBT(1, 2, ch, 3) =: st
+            OUTPUT(1, 'AL', 'KEY ')
+            OUTPUT(1, 'O', ch)
+            OUTPUT(1, 'AL', ' ')
+            OUTPUT(1, 'O', st)
+            OUTPUT(1, 'AL', '$')
+            IF st >< 0 THEN
+                121B =: ch
+            ENDIF
+            n + 1 =: n
+        ENDDO
+    ENDROUTINE
+ENDMODULE

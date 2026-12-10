@@ -6489,6 +6489,37 @@ equal calls apart from registers SINTRAN does not read (D/X left-overs) and T of
 The real RESETSCREEN does send VTEXIT's entry (three 22B calls after DisableEscape; the terminal takes it,
 so the console text does not show it); the earlier note above that it sends nothing read only the text.
 
+ND-100 round, third part (2026-12-10): ndchat's CHATUI typed key by key on SINTRAN K in nd100x (planc100-oracle.sh
+with ORACLE_LIVE, terminal type 103, one key every 3 s), ours (planc --target 100 + VTLIB + SCREEN, no ND screen
+library) against the real object of `tests/nd100-golden/ndchat` linked with INTRF1B, VTMR, VTMDATA, VTMARR. The
+keys of `tools/snx/chatui-keys.txt` without `ESC [6~`: nd100x's console takes those bytes as its F12 menu key
+(nd100x src/ndlib/keyboard.c), so they cannot be typed through its keyboard pipe. Start screen and every key up
+to RETURN the same (console text, the clock taken out: each boot has its own time); the same line said. At the
+first `ESC [ A` the real CHATUI left (VTINBT gave 27, CHATUI's ESC), ours went on. Probe: ndchat's KEYPROB with
+`ESC [ A`, `a`, `ESC`, `b`, `ESC A`, `Q`: the real VTMR gives 27 91 65 97 27 98 27 65 81; ours gave 3 1 2 81.
+Our ND-100 VTINBT refused an ESC that starts no key and dropped the bytes read after it. Fixed: such an ESC gives
+27 alone and the bytes after it come back one per call (VTLIB.PLNC, ND-100 branch of VTINBT); KEYPROB now gives
+the real codes. Then the VTBREAD of VTMR:BRF unit 42 was read with nd100-dis (word addresses in the comments
+of VTINBT, seqByte and escPlace in VTLIB.PLNC): it keeps the bytes of a key in VT1INBU (VT1INX the next to
+use, VT1INLE the count) and reads a first byte only when none is left (1001B-1007B); every first byte goes
+through part 5 (1255B-1266B), the same matcher as the ND-500 one (two-character 02 element, last element's
+count, 04 against VTAIFSN, entries rounded to even, the string list), later bytes read only as an element
+needs one (353B), each read after SetBreak and SetEcho (word 0B: strategy 5 and 5 for a first byte, 0 and
+-1 for a later one); a matching key moves VT1INX past the bytes it took, no key uses the byte at VT1INX
+alone (2031B-2036B), then VTLOTRI..VTHITRI through part 0, else VTEXRAN when VTEXTRI is set (refused, not
+in the library), else the byte. Ours now does these steps (the ND-500 escPlace is used on both; the old
+ND-100 one read any number of digits for 02). Probe `tests/screen/SCRESN.PLNC` with
+`tools/oracle/screen100-compare.sh`, type 103, keys `ESC [ A`, `ESC A`, `ESC [ 1 Z _`, `ESC [ 5 0 _`: codes
+and statuses equal to the real VTMR (33 133 101, 33 101, 214, 204); console and calls equal to F; against
+R the calls from CloseFile on are equal apart from three OutByte calls. OPEN: the real VTM writes a byte
+it hands back from VT1INBU itself (OutByte of `[` and `A`, measured); its echo step (2251B-2441B: VTOPSTR
+or VTWRIT, chosen by the VTBECHT, VTBBRKT and VTBECHV bit tables and VTUSECH) is not read through and not
+built, so ours writes nothing there. Type 6 not run on the ND-100. CHATUI and KEYPROB not run again.
+CHAT (with CHATARR, CHATLIB and the pack's XMP-100-1-B02) runs on the same SINTRAN K with the pack's own XMSG: both
+builds (ours with the fix) joined LOBBY ("2 here", so a *CHAT server is up on that pack) and said the typed lines;
+`hello` and `ESC [A ESC [B ESC [D ESC [C ESC [5~` (said as the text `[A[B[D[C[5~`) the same on both. The keys after
+that were not compared (a stray `/exit` typed into the real run).
+
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
 The golden files hold the bytes the program passed to the output monitor calls (cut from the real

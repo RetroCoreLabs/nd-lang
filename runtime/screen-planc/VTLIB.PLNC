@@ -1799,15 +1799,40 @@ $ENDIF
     % Byte j counts from vtSeqAt: bytes read for one key and not used by it stay for the next
     % (BUGS.md P42). The real ND-500 VTBREAD keeps at most 50 bytes and gives error 10071B when one
     % more is needed (COBOL-85-LIB, its read-more routine: count >= 62B); not measured, so here
-    % that is vtSeqErr and VTINBT refuses with status 9.
+    % that is vtSeqErr and VTINBT refuses with status 9. The ND-100 one the same (VTMR:BRF unit 42,
+    % words 362B-367B: VT1INLE >= 62B gives 10071B).
     ROUTINE VOID, INTEGER (INTEGER) : seqByte(j)
         INTEGER : at
+$IF ECHO34 = 1 $THEN
+        INTEGER : st0, em1, bc1
+$ENDIF
         vtSeqAt + j =: at
         DO WHILE vtSeqLen <= at
             IF vtSeqLen >= 50 THEN
                 1 =: vtSeqErr
                 -1 RETURN
             ENDIF
+$IF ECHO34 = 1 $THEN
+            % Every read of the real ND-100 VTBREAD goes through its inner read routine (VTMR:BRF unit 42,
+            % word 0B): SetBreak (MON 4B, the VTBBRKV table, count 1, words 37B-53B) and SetEcho (MON 3B,
+            % the VTBECHV table, words 54B-66B), then the read. A key's first byte is read only when no
+            % byte is left (1001B-1007B), with strategy 5 for both (VTINBT mode 2; its MON log in sintranx,
+            % docs/screen-library-analysis.md; table -1 -1 0 0 0 0 0 3). A later byte (read-more routine,
+            % words 353B-411B) with break strategy 0 and echo strategy -1 (words 402B-404B). Measured on
+            % the real VTMR, SINTRAN K, type 103 (SCRESN, 2026-12-10): ESC [ A gave 4B A=5, 3B A=5, 310B,
+            % then 4B A=0, 3B A=-1, 310B for each of [ and A, and the calls that gave [ and A made no 4B,
+            % 3B or 310B. The count's D=1 measured 2026-12-09. Both tables are vtBrkTab here.
+            1 =: bc1
+            IF vtSeqLen > vtSeqAt THEN
+                0 =: st0
+                -1 =: em1
+            ELSE
+                5 =: st0
+                5 =: em1
+            ENDIF
+            MONITOR_CALL('SetBreak', 1, st0, vtBrkTab(0), bc1)
+            MONITOR_CALL('SetEcho', 1, em1, vtBrkTab(0))
+$ENDIF
             IF vtKeepPar = 1 THEN
                 keyByte =: vtSeq(vtSeqLen)
                 0 =: vtKeepPar
@@ -1822,7 +1847,7 @@ $ENDIF
     % escPlace - match the escape sequence against part 5's key entries and give its place (the
     % key word is part 1 + place), or -1 when nothing matches. Part 5: a 6-word head, then entries;
     % an entry is 80h + its length in bytes, then elements: 00 c the byte c, 01 lo hi one character
-    % lo..hi, 02 lo hi a decimal number lo..hi. Each value an entry accepts takes the next place,
+    % lo..hi, 02 lo hi a number lo..hi of two characters (below). Each value an entry accepts takes the next place,
     % the first place being 6 (record word 6 + n, VTINTER). Template entries (bit 6 set) are not keys and are passed over.
     % Element 04 x: a condition. The entry is used only when the cell VTAIFSN equals x; an entry that
     % fails still counts its places (real ND-100 VTM, VTMR:BRF unit 42 VTBREAD, words 1356B-1400B and
@@ -1831,7 +1856,17 @@ $ENDIF
     % on the real ND-500 VTM, type 103: 04 01 gives ESC [50_ place 6, 04 02 gives place 88 through
     % the next entry, and VTAIFC(2, 0) on the unedited file gives the codes of the 04 01 edit
     % (docs/screen-library-analysis.md, "The record read through VTINTER's word 6").
-$IF ECHO34 = 0 $THEN
+    % The ND-100 VTBREAD (VTMR:BRF unit 42, nd100-dis; word addresses of the unit, read 2026-12-10) runs
+    % the same steps as the ND-500 one below, so both use this routine: every key's first byte goes
+    % through part 5 (1255B-1266B; none when VTOTTVM is 0, then no key, 2031B); before every element
+    % while the entry still matches it calls the read-more routine (1352B-1355B, routine at 353B: it
+    % reads one byte only when VT1INX has reached VT1INLE, at most 50, else error 10071B); 00 b one byte
+    % (1405B-1437B); 01 lo hi one byte, its value byte - lo (1502B-1505B, 1555B-1625B); 02 lo hi two
+    % characters, the first a digit, the second taken as code - 60B untested (1523B-1554B); 04 x
+    % against VTAIFSN (1356B-1404B); another element or no 01/02 element: error 10055B (1635B, 1640B);
+    % a failed entry adds its last element's count to the place (1645B-1651B) and the length rounded up
+    % to even moves on (1652B-1656B); a head byte with bit 7 clear: 0 no key, n > 0 the first byte
+    % against n head bytes, then the strings (1666B-2030B; n > 1 not measured, here -2 as below).
     % The ND-500 VTM (COBOL-85-LIB:NRF module VTBREAD; probe tests/screen/SCRESC.PLNC linked by ndlink -v,
     % nd500-dis; addresses of that link, module at 6723B; BUGS.md P42) differs from the above:
     % - every key's first byte goes through part 5, not ESC only (12567B-12672B). The entries of types
@@ -1963,85 +1998,6 @@ $IF ECHO34 = 0 $THEN
         ENDDO
         -1 RETURN
     ENDROUTINE
-$ELSE
-    ROUTINE VOID, INTEGER : escPlace
-        INTEGER : at, e, len, place, j, k, stop, ok, v, cnt, b, num, digits
-        2 * (rdWord(5) + 6) =: at
-        6 =: place
-        DO WHILE 1 = 1
-            rdByte(at) =: e
-            IF (e AND 200B) = 0 THEN
-                -1 RETURN
-            ENDIF
-            e AND 77B =: len
-            IF len = 0 THEN
-                -1 RETURN
-            ENDIF
-            IF (e AND 100B) = 0 THEN
-                at + 1 =: k
-                at + len =: stop
-                0 =: j
-                1 =: ok
-                0 =: v
-                1 =: cnt
-                DO WHILE k < stop
-                    rdByte(k) =: e
-                    IF e = 0 THEN
-                        IF ok = 1 THEN
-                            IF seqByte(j) >< rdByte(k + 1) THEN
-                                0 =: ok
-                            ENDIF
-                            j + 1 =: j
-                        ENDIF
-                        k + 2 =: k
-                    ELSIF e = 1 THEN
-                        IF ok = 1 THEN
-                            seqByte(j) =: b
-                            IF b < rdByte(k + 1) OR b > rdByte(k + 2) THEN
-                                0 =: ok
-                            ELSE
-                                (v * ((rdByte(k + 2) - rdByte(k + 1)) + 1)) + (b - rdByte(k + 1)) =: v
-                            ENDIF
-                            j + 1 =: j
-                        ENDIF
-                        cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
-                        k + 3 =: k
-                    ELSIF e = 2 THEN
-                        IF ok = 1 THEN
-                            0 =: num
-                            0 =: digits
-                            DO WHILE seqByte(j) >= 60B AND seqByte(j) <= 71B
-                                (num * 10) + (seqByte(j) - 60B) =: num
-                                digits + 1 =: digits
-                                j + 1 =: j
-                            ENDDO
-                            IF digits = 0 OR num < rdByte(k + 1) OR num > rdByte(k + 2) THEN
-                                0 =: ok
-                            ELSE
-                                (v * ((rdByte(k + 2) - rdByte(k + 1)) + 1)) + (num - rdByte(k + 1)) =: v
-                            ENDIF
-                        ENDIF
-                        cnt * ((rdByte(k + 2) - rdByte(k + 1)) + 1) =: cnt
-                        k + 3 =: k
-                    ELSIF e = 4 THEN
-                        IF rdByte(k + 1) >< 1 THEN
-                            0 =: ok
-                        ENDIF
-                        k + 2 =: k
-                    ELSE
-                        -1 RETURN
-                    ENDIF
-                ENDDO
-                IF ok = 1 THEN
-                    place + v RETURN
-                ENDIF
-                place + cnt =: place
-            ENDIF
-            at + len =: at
-        ENDDO
-        -1 RETURN
-    ENDROUTINE
-$ENDIF
 
     % putKey(k, code) - give key code k back in the form this machine's VTM uses (KEYTOP).
     ROUTINE VOID, VOID (INTEGER, INTEGER WRITE) : putKey(k, code)
@@ -2087,14 +2043,8 @@ $ENDIF
             0 RETURN
         ENDIF
 $IF ECHO34 = 1 $THEN
-        % The real ND-100 VTINBT, before each read: SetBreak (MON 4B) and SetEcho (MON 3B), strategy 5,
-        % table -1 -1 0 0 0 0 0 3 (its MON log in sintranx, docs/screen-library-analysis.md). Then both
-        % read with In8AndFlag (MON 310B, keyByte).
-        % SetBreak's fourth parameter, the character count, is 1: the real VTBREAD passes it (VTMR:BRF
-        % unit 42, word 52B) and its MON 4 came with D=1 on SINTRAN K (ND100X_GUEST_MON_TRACE, 2026-12-09).
-        1 =: bc
-        MONITOR_CALL('SetBreak', 1, 5, vtBrkTab(0), bc)
-        MONITOR_CALL('SetEcho', 1, 5, vtBrkTab(0))
+        % The SetBreak and SetEcho of the real ND-100 VTINBT come with each read, not with each call:
+        % see seqByte (a call that uses a byte left from the last key reads nothing and makes neither).
 $ENDIF
         DO WHILE 1 = 1
 $IF ECHO34 = 0 $THEN
@@ -2138,20 +2088,47 @@ $IF ECHO34 = 0 $THEN
                 ENDIF
             ENDIF
 $ELSE
-            0 =: vtSeqLen
+            % The real ND-100 VTBREAD (VTMR:BRF unit 42, nd100-dis, read 2026-12-10; word addresses of the unit).
+            % VT1INBU holds the bytes of a key, VT1INX the next one to use, VT1INLE the count. Before a read
+            % (1001B-1007B): when VT1INX < VT1INLE bytes are left and no read is made (to 1203B); else both
+            % are set to 0 and the first byte is read. Every first byte, left or read, is matched through
+            % part 5 from VT1INX (1255B-1266B, escPlace); later bytes are read only as an element needs one
+            % (read-more routine at 353B, seqByte). A matching entry moves VT1INX past the bytes it took
+            % (1431B-1433B, 1534B, 1623B-1625B) and leaves the rest. No key (2031B-2036B): the byte at
+            % VT1INX alone is used and VT1INX moves on by one; the bytes after it stay for the next calls.
+            % Then from VTLOTRI to VTHITRI (VTINIT: record bytes 22B and 23B) its part 0 word (2037B-2045B,
+            % 2106B-2113B); else, when VTEXTRI (record byte 37B) and VTAICSN are not 0, VTEXRAN, which is not
+            % in this library: refused, 9 (2046B-2064B); else the byte itself (2065B-2076B). Measured on
+            % the real ND-100 VTMR, type 103 (KEYPROB, BUGS.md P41): ESC [ A gave 27, 91, 65; ESC A gave
+            % 27, 65. NOT built: the echo of a code at 2251B-2441B (VTOPSTR and VTWRIT, decided by the
+            % VTBECHT, VTBBRKT and VTBECHV bit tables and VTUSECH) is not read through.
+            IF vtSeqAt >= vtSeqLen THEN
+                0 =: vtSeqAt
+                0 =: vtSeqLen
+            ENDIF
+            0 =: vtSeqErr
             seqByte(0) =: b
             -1 =: w
-            IF b = 33B THEN
+            -1 =: pl
+            IF rdWord(5) >< 0 THEN
                 escPlace =: pl
-                IF pl < 0 THEN
-                    9 RETURN
-                ENDIF
+            ENDIF
+            IF vtSeqErr = 1 OR pl = -2 THEN
+                9 RETURN
+            ENDIF
+            IF pl >= 0 THEN
+                vtSeqAt + vtSeqUsed =: vtSeqAt
                 rdWord(rdWord(1) + pl) =: w
-            ELSIF b <= rdByte(23B) THEN
-                rdWord((rdWord(0) + 6) + b) =: w
             ELSE
-                putKey(b, code)
-                0 RETURN
+                vtSeqAt + 1 =: vtSeqAt
+                IF b >= rdByte(22B) AND b <= rdByte(23B) THEN
+                    rdWord((rdWord(0) + 6) + b) =: w
+                ELSIF rdByte(37B) >< 0 THEN
+                    9 RETURN
+                ELSE
+                    putKey(b, code)
+                    0 RETURN
+                ENDIF
             ENDIF
 $ENDIF
             IF w = 100037B THEN
