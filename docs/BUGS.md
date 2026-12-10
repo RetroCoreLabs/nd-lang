@@ -6606,23 +6606,6 @@ Still OPEN:
   Still refused, by name: the InByte loop and what follows it (words 153B-345B: a record byte at VTDDB + 6
   and VTCAPSO decide parity and case) - keyByte gives -1; VTINIT's 262B/263B code (VTDEVNO not 1 and not
   100B-177B, words 1312B-1433B) and the code at word 2105B (VTOUTYP outside 1-3) - VTINIT gives status 9;
-- (MEASURED 2026-12-10) VTLIB.PLNC compiled by OUR compiler (planc --target 100, nd100-as, aout2brf,
-  loaded by the real BRF-LINKER with MON-CALL-1B-A00 and PLANC-1BANK) runs as the same VTLIB compiled
-  by the real PLANC-100 F: SINTRAN K, type 103, nd100x MON trace, `tools/oracle/screen100-compare.sh`.
-  Console text equal byte for byte, ours against F, for SCROUT, SCRKEY (keys "abcdefg" and RETURN),
-  SCRCHR, SCRATR, SCRMOV. The calls (call and T) are the same in the same order for SCROUT and SCRCHR
-  (for the other three the run's end was cut too late in the trace - fixed in the script after, not
-  run again). Only left-over
-  registers and addresses differ (D, X: our data lies a few words off F's). Against the real VTMR:
-  console text equal for SCROUT, SCRKEY, SCRCHR, SCRATR; from VTINIT's CloseFile on the same calls
-  (SCROUT, SCRCHR; SCRKEY with the register differences listed above, 310B A/D, 3B D), apart from
-  T at the runtime's MON 0 (ours 377B or 1, real 0; whether SINTRAN reads T there is not checked).
-  Before CloseFile the table read differs as known: ours OpenFile access 1 and InByte per byte (about
-  1,900 calls), the real VTMR access 3 and two DeviceFunction (144B) reads; not copied yet.
-  OPEN: SCRMOV (bytes 235B-237B, VTWRIT mode 4) differs from the real VTMR in both builds of VTLIB
-  (ours = F, so not our compiler): the real gives statuses other than 0 (printed "05120612007103..."
-  where ours prints "000000...") and sends no 22B cursor move, ours sends 22B moves. The real ND-100
-  VTWRIT's code for these bytes is not read yet; the ND-500 rule (P37, SCRMOV) is what ours does.
   VTINBT mode 1 (status 5, its break/echo strategies now read but not built). On the console the InByte
   path is not reachable on ours (VTINTYP stays 1; execution mode 1 or 2 is not reached by the oracle).
 - (MEASURED, EQUAL 2026-12-09) LF ending the number. nd100x f57841b passes a typed LF on as 012 with
@@ -6649,6 +6632,40 @@ Still OPEN:
   counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). (FIXED
   2026-12-09) The real F, and G the same, shows a name of more than ten characters in ten in every
   message measured; ours showed the whole name, now ten (parse.c tok_name; LLA300, LLB255 and probes
+- (MEASURED 2026-12-10) VTLIB.PLNC compiled by OUR compiler (planc --target 100, nd100-as, aout2brf,
+  loaded by the real BRF-LINKER with MON-CALL-1B-A00 and PLANC-1BANK) runs as the same VTLIB compiled
+  by the real PLANC-100 F: SINTRAN K, type 103, nd100x MON trace, `tools/oracle/screen100-compare.sh`.
+  Console text equal byte for byte, ours against F, for SCROUT, SCRKEY (keys "abcdefg" and RETURN),
+  SCRCHR, SCRATR, SCRMOV. The calls (call and T) are the same in the same order for SCROUT and SCRCHR
+  (for the other three the run's end was cut too late in the trace - fixed in the script after, not
+  run again). Only left-over
+  registers and addresses differ (D, X: our data lies a few words off F's). Against the real VTMR:
+  console text equal for SCROUT, SCRKEY, SCRCHR, SCRATR; from VTINIT's CloseFile on the same calls
+  (SCROUT, SCRCHR; SCRKEY with the register differences listed above, 310B A/D, 3B D), apart from
+  T at the runtime's MON 0 (ours 377B or 1, real 0; whether SINTRAN reads T there is not checked).
+  Before CloseFile the table read differs as known: ours OpenFile access 1 and InByte per byte (about
+  1,900 calls), the real VTMR access 3 and two DeviceFunction (144B) reads; not copied yet.
+  OPEN: SCRMOV (bytes 235B-237B, VTWRIT mode 4) differs from the real VTMR in both builds of VTLIB
+  (ours = F, so not our compiler): the real gives statuses other than 0 (printed "05120612007103..."
+  where ours prints "000000...") and sends no 22B cursor move, ours sends 22B moves. The real ND-100
+  VTWRIT's code for these bytes is not read yet; the ND-500 rule (P37, SCRMOV) is what ours does.
+- (MEASURED 2026-12-10, second run) The OPEN item above was misread. SCRMOV prints status, line and
+  column for each case, and the real VTMR printed `0 5 12`, `0 6 120`, `0 7 1`, `0 31 12` for every
+  byte 235B-237B: status 0, and the cursor where VTPCUR put it. Ours printed `0 0 0`: status 0 from
+  VTWRIT too, but our ND-100 VTINFO refused (status 9), so line and column stayed 0, and case D's
+  VTPCUR went to "last line" 0. The 22B cursor moves in the cases (A and D registers, the bytes)
+  were the same in R and O apart from case D. Fixed: the ND-100 VTINFO now builds its words as the
+  real one does (VTMR:BRF unit 37, read with nd100-dis; see VTINFO in VTLIB.PLNC). After it, with
+  `tools/oracle/screen100-compare.sh`: SCRMOV and SCRINF console text equal to the real VTMR and to
+  F, calls from CloseFile on equal apart from T at the runtime's MON 0 (known, above). SCRKEY and
+  SCRATR were run again with the fixed cut (before this change): console equal, calls from CloseFile
+  on equal apart from that MON 0 T. Still different, before and after: the X register of some 22B
+  calls (real 0, 1 or 104B; ours 2 or 217B), the same left-over register difference as above.
+  Read, not changed: the real VTWRIT (unit 47, entry 746B) per byte at 1416B-1636B does the same
+  legal-range test (status 10032B), group look-up (VTEXRAN) and VTINTER call as the ND-500 one; its
+  move and edge routine is at words 200B-673B (column F AND 3, line (F AND 30B) >> 3 into VTXEXT and
+  VTYEXT, words 234B-241B; a changed answer with VTPREVE not 0 gives 10017B, 265B-307B). The rest of
+  that routine is not read in full, and no edited table was run on the ND-100.
   NMA1 to NMA5 in the MANIFESTs of tests/oracle100-fe and tests/oracle). (FIXED 2026-12-09) NMA6: a routine with an out-value and no statement gets the warning ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN on both real compilers, ours gave none (the ILLEGAL DATA TYPE for the call `jklmnopqrstuv(a) =: a` after it is the real compilers' too). Ours now gives it for an empty body, a loop, a GO, a CASE with a group that does not end with RETURN and an ERRETURN with no value as the last statement (parse.c routine_body_and_end, types.inc ends_routine; probes RRQ1 to RRQ3 and NMA6 in both MANIFESTs; docs/real-compiler-faults.md).
 - (FIXED 2026-12-09, third round) a table file with no record 999. Read: the look-up routine (unit 68
   words 241B-346B) ends at the index's end and gives 10066B (word 361B) on its error exit for any wanted

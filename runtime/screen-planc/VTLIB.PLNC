@@ -1262,12 +1262,20 @@ $ENDIF
     % (8001B94h/8001B98h) are only VTSSYM's kept cursor, written before read (SCRREC link 8000A3Fh).
     % Measured (probe SCRIDS): VTINFO right after VTDSCR gives the moved cursor, 0 when outside.
     % Refused with status 9: n above 15 (words 15 and 16 are never set by the real one); record
-    % bytes 16B or 17B not 0 (not measured); the ND-100 (VTMR's VTINFO is not read).
+    % bytes 16B or 17B not 0 (not measured).
+    % ND-100: VTMR:BRF unit 37 (VTINFO, words 14B-162B, put through nd100-dis) builds the same words
+    % from the cells VTTERMI, VTSMLIN, VTPHYLI, VTPHYCO, VTVLIN, VTVCOL, VTVYORG, VTVXORG, VTVYNOW and
+    % VTVXNOW (8 and 9: 0 when the cell is 377B, words 44B-65B), and 10-14 from bits 6-2 of VTDDB word
+    % 6 byte 20B (an EXR of BSKP ONE, words 66B-125B); it copies at most 21B words (126B-160B) and
+    % returns 0 with no test of its own. Not tested there: the type before VTINIT (here status 9,
+    % refused, not the ND-500's 1).
     ROUTINE VOID, INTEGER (INTEGER ARRAY, INTEGER) : VTINFO(a, n)
         INTEGER ARRAY : t(0:14)
         INTEGER : i, lo, rb
 $IF ECHO34 = 1 $THEN
-        9 RETURN
+        IF vtType < 0 THEN
+            9 RETURN
+        ENDIF
 $ENDIF
         IF vtType < 0 THEN
             1 RETURN
