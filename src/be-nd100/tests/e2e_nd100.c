@@ -734,6 +734,11 @@ static const char *const object_only[] = {
  * the monitor program and the test program are the real object and program file and
  * stand in `must` (loaded, not started). The list keeps its place for the next one. */
 static const char *const open_object_only[] = {NULL};
+/* NDCHAT'S CURRENT SOURCES (tests/corpus/ndchat, copied from the ndchat repository; see the
+ * README there), compared as objects with what the real PLANC-100 F made of the same files
+ * (tests/nd100-golden/ndchat). BUGS.md nd100 D52: CHAT is the real object only with the
+ * reach of a jump back counted after the words already taken away. Built with ndchat_set. */
+static const char *const ndchat_object[] = {"CHAT", "CHATARR", "CHATLIB", "CHATUI", "KEYPROB"};
 /* CHAT, the chat client, was on this list in round ten (BUGS.md nd100 D42, 25969 words
  * against 25968, five places); in round eleven it became the real object and is a probe of
  * `must` above, loaded with the real BRF-LINKER. */
@@ -1087,6 +1092,24 @@ static const char *libs_of(const char *probe)
     return lib ? lib : "";
 }
 
+/* WHERE A MODULE OF A REAL PROGRAM IS TAKEN FROM. The probes and the older chat sources use
+ * `probe_set`; ndchat's current sources (tests/corpus/ndchat, ndchat_object below) use
+ * `ndchat_set`: their own folder for the source and the $INCLUDE files, their own golden
+ * folder, and "NC-" in front of every file of the work folder, so their files do not take
+ * the place of the older CHAT, CHATUI, ... of the same names. */
+typedef struct
+{
+    const char *src_dir;     /* NULL: tests/oracle100, else tests/corpus/ndinsight */
+    const char *inc_dir;     /* the -I folder */
+    const char *golden_dir;  /* NAME.BRF of the real PLANC-100 F */
+    const char *work_prefix; /* put in front of the name of every work file */
+} module_set;
+
+static const module_set probe_set = {NULL, E2E100_INCLUDE_DIR, E2E100_GOLDEN_DIR, ""};
+static const module_set ndchat_set = {E2E100_NDCHAT_DIR, E2E100_NDCHAT_DIR "/include",
+                                      E2E100_GOLDEN_DIR "/ndchat", "NC-"};
+static const module_set *g_set = &probe_set;
+
 /* planc -g adds source line entries (.stabs / .stabn) to the text and nothing else: nd100-as and
  * aout2brf must give the same BRF file from it as from the plain text. Returns 1 when they do,
  * else 0 with the reason in `why`. */
@@ -1113,7 +1136,7 @@ static int g_object_same(const char *name, const char *src, const char *as,
     planc_argv[2] = "100";
     planc_argv[3] = "-g";
     planc_argv[4] = "-I";
-    planc_argv[5] = E2E100_INCLUDE_DIR;
+    planc_argv[5] = g_set->inc_dir;
     planc_argv[6] = src;
     planc_argv[7] = "-o";
     planc_argv[8] = s_path;
@@ -1160,9 +1183,10 @@ static int g_object_same(const char *name, const char *src, const char *as,
     return same;
 }
 
-static void build_module(const char *name, const char *as, result *r)
+static void build_module(const char *mod, const char *as, result *r)
 {
     char why[300] = "";
+    char name[72];
     unsigned char *ours;
     unsigned char *real;
     size_t no = 0;
@@ -1183,12 +1207,21 @@ static void build_module(const char *name, const char *as, result *r)
 
     r->built = 0;
     r->brf_same = 0;
+    snprintf(name, sizeof name, "%.8s%.60s", g_set->work_prefix, mod);
     /* the source: a probe of tests/oracle100, or else one of the chat sources in
-     * tests/corpus/ndinsight; $INCLUDE files come from tests/corpus/include */
-    snprintf(src, sizeof src, E2E100_PROBE_DIR "/%s.PLNC", name);
-    if (!is_readable(src))
+     * tests/corpus/ndinsight; $INCLUDE files come from tests/corpus/include. For
+     * ndchat_set: its own folder for both */
+    if (g_set->src_dir != NULL)
     {
-        snprintf(src, sizeof src, E2E100_CHAT_DIR "/%s.PLNC", name);
+        snprintf(src, sizeof src, "%s/%s.PLNC", g_set->src_dir, mod);
+    }
+    else
+    {
+        snprintf(src, sizeof src, E2E100_PROBE_DIR "/%s.PLNC", mod);
+        if (!is_readable(src))
+        {
+            snprintf(src, sizeof src, E2E100_CHAT_DIR "/%s.PLNC", mod);
+        }
     }
     snprintf(s_path, sizeof s_path, E2E100_WORK_DIR "/%s.s", name);
     snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.planc.log", name);
@@ -1196,7 +1229,7 @@ static void build_module(const char *name, const char *as, result *r)
     planc_argv[1] = "--target";
     planc_argv[2] = "100";
     planc_argv[3] = "-I";
-    planc_argv[4] = E2E100_INCLUDE_DIR;
+    planc_argv[4] = g_set->inc_dir;
     planc_argv[5] = src;
     planc_argv[6] = "-o";
     planc_argv[7] = s_path;
@@ -1231,7 +1264,7 @@ static void build_module(const char *name, const char *as, result *r)
         snprintf(r->note, sizeof r->note, "aout2brf failed (see %s.brf.log)", name);
         return;
     }
-    snprintf(golden_path, sizeof golden_path, E2E100_GOLDEN_DIR "/%s.BRF", name);
+    snprintf(golden_path, sizeof golden_path, "%s/%s.BRF", g_set->golden_dir, mod);
     snprintf(real_path, sizeof real_path, E2E100_WORK_DIR "/R%s.BRF", name);
     cp_argv[0] = "cp";
     cp_argv[1] = golden_path;
@@ -1239,7 +1272,7 @@ static void build_module(const char *name, const char *as, result *r)
     cp_argv[3] = NULL;
     if (runcmd(cp_argv, NULL) != 0)
     {
-        snprintf(r->note, sizeof r->note, "no golden object tests/nd100-golden/%s.BRF", name);
+        snprintf(r->note, sizeof r->note, "no golden object %.300s", golden_path);
         return;
     }
     r->built = 1;
@@ -1249,7 +1282,7 @@ static void build_module(const char *name, const char *as, result *r)
         snprintf(oname, sizeof oname, "O%s", name);
         ours = slurp(E2E100_WORK_DIR, oname, ".BRF", &no);
     }
-    real = slurp(E2E100_GOLDEN_DIR, name, ".BRF", &nr);
+    real = slurp(g_set->golden_dir, mod, ".BRF", &nr);
     if (ours && !g_object_same(name, src, as, ours, no, why, sizeof why))
     {
         snprintf(r->note, sizeof r->note, "object of %s: %s", name, why);
@@ -1691,6 +1724,31 @@ static void report_object_only(const char *as, int *failed)
     }
 }
 
+/* ndchat's current sources (ndchat_object), with their own folders (ndchat_set). */
+static void report_ndchat_object(const char *as, int *failed)
+{
+    size_t i;
+    g_set = &ndchat_set;
+    for (i = 0; i < sizeof ndchat_object / sizeof ndchat_object[0]; i++)
+    {
+        result r;
+        memset(&r, 0, sizeof r);
+        build(ndchat_object[i], as, &r);
+        if (!r.built || !r.brf_same)
+        {
+            printf("FAIL  ndchat %-8s %s\n", ndchat_object[i], r.note);
+            (*failed)++;
+        }
+        else
+        {
+            printf("ok    ndchat %-8s object is the real compiler's, word for word (compared as "
+                   "an object: not loaded)\n",
+                   ndchat_object[i]);
+        }
+    }
+    g_set = &probe_set;
+}
+
 /* The real programs that are open (open_object_only). */
 static void report_open_object_only(const char *as, int *failed, int *still_open)
 {
@@ -1806,6 +1864,9 @@ int main(void)
         return 1;
     }
     report_loaded(total, res, &failed, &matched, &still_open);
+    /* ndchat's current sources are compared at object level in every run, E2E100_ONLY too:
+     * five compiles, no boot */
+    report_ndchat_object(as, &failed);
     /* the designed probes at object level (those not loaded above) */
     if (only_count > 0)
     {

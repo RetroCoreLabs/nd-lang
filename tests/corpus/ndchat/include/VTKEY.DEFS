@@ -1,0 +1,5 @@
+% VTKEY - where VTINBT puts the key code in its INTEGER WRITE argument, for this machine.
+% KEYTOP=1: the code is in the top byte of the word; KEYTOP=0: the word holds the code.
+% the ND-100 VTM (VTMR) writes the whole 16-bit word: KEYPROB read PAGE UP as 201 straight from the INTEGER (measured 2026-08-25, CHAT.PLNC pollKey).
+$CONSTANT KEYTOP=0
+$EOF

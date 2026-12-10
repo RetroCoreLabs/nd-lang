@@ -4597,6 +4597,8 @@ only the VTM part). KEYPROB built that way (ours + VTLIB + INTRF1B + MON-CALL-1B
 `abcQ`: the console text is the same byte for byte (`0=97 1=98 2=99 3=81`). CHAT and CHATUI were not run
 (XMSG on the ND-100 is not in this work). Note for whoever owns the goldens: `tests/corpus/ndinsight/CHAT.PLNC`
 and `CHATUI.PLNC` are older than ndchat's (CHATUI now includes `VTKEY:DEFS`); the gate still builds the old ones.
+Now a lasting test: ndchat's current five sources are in `tests/corpus/ndchat` with the real PLANC-100 F
+objects in `tests/nd100-golden/ndchat`, and `e2e_nd100` (list `ndchat_object`) fails when ours differ.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 

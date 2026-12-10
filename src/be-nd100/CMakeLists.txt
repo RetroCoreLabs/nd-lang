@@ -20,6 +20,7 @@ target_compile_definitions(e2e_nd100 PRIVATE
   E2E100_AOUT2BRF="$<TARGET_FILE:aout2brf>"
   E2E100_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle100"
   E2E100_CHAT_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight"
+  E2E100_NDCHAT_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/ndchat"
   E2E100_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"
   E2E100_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/nd100-golden"
   E2E100_SCRIPT="${CMAKE_SOURCE_DIR}/tools/oracle/planc100-oracle.sh"
