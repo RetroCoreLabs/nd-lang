@@ -99,3 +99,50 @@ is missing, and the date is shifted as sintranx shifts dates.
 Open (sintranx BUGS S41): after the job ran XMSG-COMMAND, WHO-IS-ON listed a SYSTEM on terminal 1 and the desktop
 terminal got 36, so `CONNECT-TO` stopped at 230B ("on a terminal other than 1 was not measured"). With a job of
 only `@CC` the desktop terminal was 1. `C-T: LIST-SYSTEMS` after start-up is therefore not shown yet.
+
+## 7. The second heading line: the system title (lane 2, 2026-12-10)
+
+Why: section 6 - sintranx writes no second heading line. sintranx PLAN D1.
+
+How: a private copy of the lane-2 pack (`tools/image/lane2-commands.sh`, ND_WORK_USER=SYSTEM, three job files
+`@ENTER SYSTEM,,,` / `@CC D1 JOB` / two ESC put on the pack). Typed: `LIST-TITLE`; `APPEND-BATCH 1 BJ1:BATC
+SYSTEM-OUTPUT-1`; SINTRAN-SERVICE-PROGRAM `DEFINE-TITLE` with `D1 TITLE ONE'`, MEMORY? `Y`, SAVE-AREA? `N`;
+`LIST-TITLE`; the second job; `DEFINE-TITLE` with `$LINE A$LINE B$'` (Y, N); `LIST-TITLE`; the third job. The
+output file read back with ndtool, parity bit taken off. Run once.
+
+What the three jobs wrote (from the form feed that starts each heading to the version line's end, then up to the
+batch processor line):
+
+| Title stored | Heading bytes |
+|---|---|
+| `$--- RETROCORE EMULATED L ---$'` (the pack's own) | `\f\r\n SINTRAN III - VSX/500 L\r\n--- RETROCORE EMULATED L ---\r\n\r\n --- SINTRAN III BATCH PROCESSOR ---\r\n` |
+| `D1 TITLE ONE'` | `\f\r\n SINTRAN III - VSX/500 LD1 TITLE ONE\r\n --- SINTRAN III BATCH PROCESSOR ---\r\n` |
+| `$LINE A$LINE B$'` | `\f\r\n SINTRAN III - VSX/500 L\r\nLINE A\r\nLINE B\r\n\r\n --- SINTRAN III BATCH PROCESSOR ---\r\n` |
+
+The rest of each heading and the trailer are as in section 1. So the heading is, exactly:
+`\f\r\n SINTRAN III - VSX/500 L` + the title with each `$` written as `\r\n` and the closing `'` not written +
+`\r\n --- SINTRAN III BATCH PROCESSOR ---\r\n\r\n USER ...`. There is no line break of its own between the version
+text and the title, nor between the title and the batch processor line's `\r\n`: the breaks all come from the
+title's `$`. On the console `LIST-TITLE` printed the version line and the title the same way (for the second title
+the line ` SINTRAN III - VSX/500 LD1 TITLE ONE`, then ` STANDARD CONFIGURATION: ...`; the console bytes were not
+recorded, the transcript has CR taken out).
+
+Where the text comes from:
+
+- The command that sets it: SINTRAN-SERVICE-PROGRAM `*DEFINE-TITLE <text>,<memory?>,<save area?>` (manual
+  ND-60.128.5, section SINTRAN-Service-Program commands; ND-30.003.7, the DEFINE-PROMPT-STRING / DEFINE-TITLE example): text up to 120 characters including
+  the closing `'`, `$` starts a new line on output, the title is also printed at log-in and by `@LIST-TITLE`. The
+  run above shows MEMORY? `Y` changes the next job's heading at once.
+- Where it is kept: on the lane-2 pack the bytes `$--- RETROCORE EMULATED L ---$'` (stored as typed, `$` and `'`
+  included, no parity bit, zero bytes after) are in `(SYSTEM)SEGFIL0:DATA` twice: page 1412 word 552B (segment 003
+  S3CP, base 030000B, page 4) and page 459 word 552B (segment 013 S3SCP, base 026000B, page 5, its save copy); both
+  are address 040552B (`ndtool --segments` for the table). The L07 symbol list (NDInsight
+  `SINTRAN/NPL-SOURCE/SYMBOLS/L07/SYMBOL-1-LIST.SYMB.TXT`) names that address `USTXT=040552`; the word before the
+  buffer region, 040527B, holds 040526B in both copies (its meaning not read). Which copy MEMORY? and SAVE-AREA?
+  write is not tested (the run answered SAVE-AREA? `N` and did not reboot or read the pack after DEFINE-TITLE).
+- Not found: no NPL source for the code that writes the heading or reads USTXT (NDInsight `SINTRAN/NPL-SOURCE*`
+  has none); the S3CP code that reads 040552B was not disassembled. NDInsight `SINTRAN/NPL-SOURCE-2/BOUT-6.SYMB`
+  is a real batch output from 1985 whose heading has a title of several lines after ` SINTRAN III - VSX J`
+  (`***************`, `* ND-100-1016 *`, `*   SI-GEN    *`, `***************`).
+- Not measured: the log-in banner after DEFINE-TITLE (the manual says it uses the title too); a title of only `'`;
+  a title longer than 120 characters; DEFINE-TITLE inside a batch job (the manual forbids it).
