@@ -66,11 +66,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       BOOLEAN parameters on the ND-500; two-dimension BYTES parameters on the ND-100 (measured, probe DBP2; our compiler
       refuses the heading); arrays of more than three dimensions. Each needs a probe on the real compiler first. A3 and A7
       are changes in the nd100x and nd500x repositories, which this repository's work does not touch without the owner.
-- [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
-      1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
-      other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count
-      of a paged segment (fixed 50 and 100, "Approximate") instead of reading it; an NDIX kernel init file with bare decimal
-      numbers would now be read as octal (none found in the WSL home).
+- [ ] A7 nd500x monitor in the radix: one NDIX kernel init file is left (the rest is in nd500x 40bb85d). `run-console.init`
+      beside the NDIX-C kernel (`kernel/MASTER/GENERIC`) has `step 300000`, which the monitor now reads as octal
+      (98304 steps); its other numbers are `0x` forms, and `vmunix.init` there reads the same as before (`set CAD 1`).
+      The owner says whether that file is changed to `step 300000D`.
 
 ## Phase 5 - The editor
 
