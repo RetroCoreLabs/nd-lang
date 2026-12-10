@@ -1,0 +1,19 @@
+MODULE r8n35
+% REAL8 on the ND-100: a routine inside a routine uses a REAL8 local of the routine round it
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, c
+ROUTINE VOID,VOID : p
+  REAL8 : f
+  ROUTINE VOID,VOID : q
+    a =: f
+  ENDROUTINE
+  q
+  f =: c
+  OUTPUT(1,'F8.3',c)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  2.5 =: a
+  p
+ENDROUTINE
+ENDMODULE

@@ -114,6 +114,23 @@ static int r8_is_pelem(const ir_expr *e)
            (is_const(ix, &k) ? (k >= 0 && k <= 31) : !has_store(ix));
 }
 
+/* 1: the element e (r8_is_pelem) is of a REAL8 ARRAY declared in the routine, not of an array
+ * parameter: its frame word is one of the routine's arrays (emit100_arrays.inc). Both are
+ * reached through their frame word the same way (R8N30, R8N32); this tells them apart where
+ * only one of the two was measured. */
+static int r8_in_local_array(const emitter *em, const ir_expr *e)
+{
+    int i;
+    for (i = 0; i < em->narr; i++)
+    {
+        if ((int32_t)em->arr[i]->offset == e->a->value)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int r8_is_elem(const ir_expr *e)
 {
     if (r8_is_pelem(e))
@@ -785,6 +802,22 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
             temp_put(em);
             return;
         }
+        if (r8_is_local(v) && is_k && k != 0 && r8_in_local_array(em, p))
+        {
+            /* "e =: m(2)", e a REAL8 local, m a REAL8 ARRAY declared in the routine (R8N32
+             * line 23): LDX ,B m ; AAX 4k ; LDF ,B e ; STF ,X 0 ; LDA ,B e+3 ; STA ,X 3.
+             * Into m(0) and m(i), and into an element of an array parameter, were not
+             * measured. */
+            int vl = frame_at(em, v->value);
+            insn(em, "ldx ,b %d", pa);
+            insn(em, "aax %d", (int)(4 * k));
+            insn(em, "ldf ,b %d", vl);
+            insn(em, "stf ,x 0");
+            insn(em, "lda ,b %d", vl + 3);
+            insn(em, "sta ,x 3");
+            r8_forget(em);
+            return;
+        }
         refuse(em, "a store into an element of a REAL8 ARRAY parameter on the ND-100 (not "
                    "measured, BUGS.md B3)");
         return;
@@ -1102,6 +1135,40 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
+    if (r8_is_pelem(v) && pl != 0 &&
+        (r8_elem_const(v, &k) ||
+         (index_16(v->b)->kind == IRX_VAR && index_16(v->b)->var != NULL &&
+          !index_16(v->b)->var->is_array && !index_16(v->b)->var->is_record &&
+          !index_16(v->b)->var->external)))
+    {
+        /* an element of a REAL8 ARRAY declared in the routine or of a REAL8 ARRAY parameter
+         * into a REAL8 local s (R8N31 line 13, R8N32 lines 9, 12, 20, 24): X the address of
+         * the element - LDX ,B a ; AAX 4k (no AAX for k = 0), or for an index that is an
+         * INTEGER of the module LDA I i ; SHA 2 ; LDX ,B a ; RADD SA DX - then LDF ,X 0 ; STF
+         * ,B s ; LDA ,X 3 ; STA ,B s+3. Other indexes were not measured. */
+        int pa = frame_at(em, v->a->value);
+        if (r8_elem_const(v, &k))
+        {
+            insn(em, "ldx ,b %d", pa);
+            if (k != 0)
+            {
+                insn(em, "aax %d", (int)(4 * k));
+            }
+        }
+        else
+        {
+            eval(em, index_16(v->b));
+            insn(em, "sha 2");
+            insn(em, "ldx ,b %d", pa);
+            insn(em, "radd sa dx");
+        }
+        insn(em, "ldf ,x 0");
+        insn(em, "stf ,b %d", pl);
+        insn(em, "lda ,x 3");
+        insn(em, "sta ,b %d", pl + 3);
+        r8_forget(em);
+        return;
+    }
     if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v) || r8_is_elem(v)) && pl == 0)
     {
         /* w(i + 1) =: d (R8N18 line 25): i + 1 ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t ; STA ,B
@@ -1173,6 +1240,20 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         insn(em, "lda ,b %d", t + 3);
         insn(em, "sta ,x 3");
         slot_free(em, t);
+        r8_forget(em);
+        return;
+    }
+    if (r8_is_var(v) && pl != 0)
+    {
+        /* "a =: e", a a REAL8 of the module, e a REAL8 local: LDX (a) ; LDF ,X 0 ; STF ,B e ;
+         * LDA ,X 3 ; STA ,B e+3 - in a routine (R8N37 line 7) and in a routine inside a
+         * routine (R8N34 line 9: e its own local; R8N35 line 8: e a local of the routine
+         * round it, which shares the frame) */
+        ref(em, "ldx", address_of_x(em, v));
+        insn(em, "ldf ,x 0");
+        insn(em, "stf ,b %d", pl);
+        insn(em, "lda ,x 3");
+        insn(em, "sta ,b %d", pl + 3);
         r8_forget(em);
         return;
     }

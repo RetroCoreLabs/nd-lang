@@ -226,9 +226,14 @@ data-element into w(i) and w(i) into a data-element, w(k) into v(i) and w(i) int
 literal into a(0) and a data-element into a(k) and a(i) of a REAL8 ARRAY parameter, `-d` into a REAL8 WRITE
 parameter, `ABS d` into w(i), w(i) and a component as REAL8 WRITE arguments, a product and `-d` as REAL8
 in-values; and the rule that the four words of the REAL8 copy loop are not parted by a list (limit 120 in
-front of its LDA, R8N20 to R8N27). Still refused by name: the forms section 5 of the measurement lists (an array
-declared in a routine, a REAL8 in a routine inside a routine, INPUT into a REAL8 that is not a data-element
-of the module, and the neighbours of the built forms that no probe held).
+front of its LDA, R8N20 to R8N27). Built 2026-12-10 (R8N30 to R8N32, R8N34, R8N35, R8N37 in `must`;
+measurement section 11): a REAL8 ARRAY declared in a routine (its frame word, the entry code, elements in
+and out through the word as for an array parameter), an element of it or of a REAL8 ARRAY parameter into a
+REAL8 local, a local into m(k), a REAL8 of the module into a REAL8 local, and that form in a routine
+inside a routine. Still refused by name: the forms section 5 of the measurement lists (INPUT into a REAL8
+that is not a data-element of the module: its code was read, R8N33, but with run-probes100.sh no program with INPUT runs in the
+oracle on 2026-12-10, NIN8 too, so no output to compare; and the neighbours of the built forms that no
+probe held).
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in

@@ -565,9 +565,24 @@ static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *si
 {
     int32_t per = 8 * (int32_t)L->unit;
     const fe_type *t = y->type;
-    if (!t || t->kind != TY_ARRAY || !t->packed || !t->base || t->base->kind != TY_BOOLEAN)
+    if (!t || t->kind != TY_ARRAY || !t->packed || !t->base ||
+        (t->base->kind != TY_BOOLEAN &&
+         !(t->base->kind == TY_ARRAY && t->base->base && t->base->base->kind == TY_BOOLEAN)))
     {
         return 0;
+    }
+    if (y->nbounds == 2 && t->base->kind == TY_ARRAY && y->bound_lo[0] == 0 &&
+        y->bound_lo[1] == 0 && y->bound_hi[0] >= 0 && y->bound_hi[1] >= 0)
+    {
+        /* A row of bits of two dimensions, "BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)": the
+         * bits one after the other row by row, bit (i,j) is bit i * (length of a row) + j,
+         * laid out as a row of one dimension of that many bits. Measured on PLANC-500 G
+         * and PLANC-100 F (tests/oracle/be PKU11, PKU25; docs/measurements/
+         * bit-rows-2026-12-10.md): SIZE(pm) is 4, after TRUE into (0,3), (1,0), (2,9) the
+         * bytes are 16 32 0 4. Limit: both lowest indexes 0 - nothing else was measured. */
+        int32_t bits = (y->bound_hi[0] + 1) * (y->bound_hi[1] + 1);
+        *size = (uint32_t)(floor_div(bits - 1, per) + 1) * L->unit;
+        return 1;
     }
     if (y->nbounds != 1 || y->count == 0 || y->bound_hi[0] < y->bound_lo[0])
     {
@@ -621,7 +636,10 @@ int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint3
 /* Is the type a BOOLEAN ARRAY PACKED (BITS)? */
 static int is_bit_array(const fe_type *t)
 {
-    return t && t->kind == TY_ARRAY && t->packed && t->base && t->base->kind == TY_BOOLEAN;
+    /* also of two dimensions, BOOLEAN ARRAY ARRAY PACKED (bit_array_bytes, probe PKU11) */
+    return t && t->kind == TY_ARRAY && t->packed && t->base &&
+           (t->base->kind == TY_BOOLEAN ||
+            (t->base->kind == TY_ARRAY && t->base->base && t->base->base->kind == TY_BOOLEAN));
 }
 
 /* Size of a component or a data-element of the module: bit_array_bytes for a row of bits,

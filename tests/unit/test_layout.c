@@ -471,38 +471,55 @@ static void t_bytes_odd_lowest_index_nd100(void)
  * it the 120 bytes of an array of BOOLEAN without PACKED and compiled the program; the bit
  * code is measured but not built, so it must have no place and the lowering must refuse it
  * (docs/measurements/bit-rows-2026-12-10.md). */
-static void t_bit_row_two_dimensions_refused_nd500(void)
+/* A row of bits of two dimensions on the ND-500 layout: 4 bytes for pm(0:2,0:9), the 30 bits
+ * row by row (probes tests/oracle/be PKU11, PKU25; docs/measurements/bit-rows-2026-12-10.md),
+ * and it compiles. With a lowest index that is not 0 (not measured) it is refused. */
+static int bit_row2_case(const char *decl, uint64_t *size)
 {
-    static const char text[] = "MODULE m\nINTEGER ARRAY : stack(0:400)\n"
-                               "BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)\n"
-                               "PROGRAM : main\nINISTACK stack\nTRUE =: pm(0,3)\n"
-                               "ENDROUTINE\nENDMODULE\n";
+    char text[256];
     planc_options opt;
-    planc_source *src = planc_source_from_buffer("PKU11", text, sizeof text - 1);
+    planc_source *src;
     planc_result *res;
     planc_data_info d;
     size_t i;
     size_t n;
+    int lowered;
 
+    snprintf(text, sizeof text,
+             "MODULE m\nINTEGER ARRAY : stack(0:400)\n%s\n"
+             "PROGRAM : main\nINISTACK stack\nTRUE =: pm(1,3)\nENDROUTINE\nENDMODULE\n",
+             decl);
+    src = planc_source_from_buffer("PKU25", text, strlen(text));
     memset(&opt, 0, sizeof opt);
     opt.target_machine = 500;
     opt.data_layout = 500;
     res = planc_analyse(src, &opt);
+    *size = 0;
     n = planc_data_count(res);
     for (i = 0; i < n; i++)
     {
         if (planc_data_get(res, i, &d) && strcmp(d.name, "PM") == 0)
         {
-            CHECK(d.size != 120);
+            *size = d.size;
         }
     }
-    CHECK(planc_lower(res) == NULL);
+    lowered = planc_lower(res) != NULL;
     planc_free(res);
     planc_source_free(src);
+    return lowered;
+}
+
+static void t_bit_row_two_dimensions_nd500(void)
+{
+    uint64_t size;
+    CHECK(bit_row2_case("BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)", &size) == 1);
+    CHECK(size == 4);
+    CHECK(bit_row2_case("BOOLEAN ARRAY ARRAY PACKED : pm(1:3,0:9)", &size) == 0);
+    CHECK(size != 120);
 }
 
 const ptest_case layout_cases[] = {
-    {"layout.bit_row_two_dimensions_refused_nd500", t_bit_row_two_dimensions_refused_nd500},
+    {"layout.bit_row_two_dimensions_nd500", t_bit_row_two_dimensions_nd500},
     {"layout.simple_types_lie_where_planc500_puts_them", t_simple_types},
     {"layout.arrays_records_sets_pointers", t_composite_types},
     {"layout.packed_records_nd500", t_packed_records},

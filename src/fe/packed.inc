@@ -59,6 +59,13 @@ static int packed_is_bit_array(const fe_type *t)
     return t && t->kind == TY_ARRAY && t->packed && t->base && t->base->kind == TY_BOOLEAN;
 }
 
+/* Is the type a row of bits of two dimensions, BOOLEAN ARRAY ARRAY PACKED (probe PKU11)? */
+static int packed_is_bit_row2(const fe_type *t)
+{
+    return t && t->kind == TY_ARRAY && t->packed && t->base && t->base->kind == TY_ARRAY &&
+           t->base->base && t->base->base->kind == TY_BOOLEAN;
+}
+
 /* Is the place that is being lowered one of the two uses that are built - read as a
  * value, or the target of a plain store? The mark is taken: whatever is lowered inside
  * the place (an index, a pointer) starts without it. */
@@ -179,8 +186,12 @@ static int32_t packed_byte_of(int32_t i)
  *   752B: ..752B(W2); pd(-8:7) at 755B: ..756B(W2), one byte AFTER its start; la(0:19)
  *   declared in a routine: BI STZ B.24B(W1); a parameter: BI TEST IND(B.24B)(W1).
  * Limit: one dimension; a data-element of the module, one declared in a routine, or a
- *   parameter. Inside a record: measured, not built. The ND-100: not measured.
+ *   parameter. Inside a record: lower.c, packed_field_bit_elem (probe PKU10).
  */
+static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n); /* lower.c */
+static ir_expr *binary(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_expr *a,
+                       ir_expr *b); /* lower.c */
+
 static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
 {
     const fe_node *arr = n->kids[0];
@@ -200,6 +211,54 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
                "this use of an element of a BOOLEAN ARRAY PACKED (BITS) - only a "
                "read and a plain store are built (BUGS.md A2)");
         return NULL;
+    }
+    if (arr->kind == N_FIELD && n->nkids == 2 && n->kids[1] && n->kids[1]->kind != N_RANGE)
+    {
+        /* a row of bits that is a component of a record (probe PKU10) */
+        return packed_field_bit_elem(lw, n);
+    }
+    if (y && y->kind == SY_VAR && packed_is_bit_row2(y->type) && n->nkids == 3 && !nd100 &&
+        y->nbounds == 2 && y->bound_lo[0] == 0 && y->bound_lo[1] == 0 && n->kids[1] &&
+        n->kids[2] && n->kids[1]->kind != N_RANGE && n->kids[2]->kind != N_RANGE &&
+        !find_fsym(lw, y) && var_of(lw, y) && var_of(lw, y)->elem_size == 0)
+    {
+        /*
+         * AN ELEMENT OF A ROW OF BITS OF TWO DIMENSIONS (ND-500 layout)
+         *
+         * Rule: the place of one dimension (as below) with the index
+         *   first * (length of a row) + second; both constant: the number.
+         * Why: PLANC-500 G writes that: tests/oracle/be PKU25 (PKU11 without its BYTES)
+         *   "TRUE =: pm(0,3)": W2 := 3B; BI SET1 pm(W2); "pm(1,0)": W3 := 12B;
+         *   "pm(n,k)": W4 := n; W4 * 12B; W4 + k; BI SET1 pm(W4).
+         * Limit: a data-element of the module, both lowest indexes 0. The ND-100 is
+         *   measured (bit-rows-2026-12-10.md section 2) but not built: refused below.
+         */
+        ir_expr *i1 = fit(lw, lower_expr(lw, n->kids[1]), 4);
+        ir_expr *i2 = fit(lw, lower_expr(lw, n->kids[2]), 4);
+        int32_t len = y->bound_hi[1] + 1;
+        if (!i1 || !i2)
+        {
+            return NULL;
+        }
+        if (i1->kind == IRX_CONST && i2->kind == IRX_CONST)
+        {
+            index = new_const(lw, i1->value * len + i2->value);
+        }
+        else
+        {
+            index = binary(lw, n, IRX_ADD, binary(lw, n, IRX_MUL, i1, new_const(lw, len)), i2);
+            if (!index)
+            {
+                return NULL;
+            }
+        }
+        base = new_expr(lw, IRX_VAR, 1);
+        set_var(lw, base, y);
+        e = new_expr(lw, IRX_BITELEM, 4);
+        e->a = base;
+        e->b = index;
+        e->is_bool = 1;
+        return e;
     }
     if (!y || y->kind != SY_VAR || n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE)
     {

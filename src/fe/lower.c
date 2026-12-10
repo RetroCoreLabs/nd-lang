@@ -3423,7 +3423,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     int nidx = (int)n->nkids - 1;
     int k;
 
-    if (arr && packed_is_bit_array(arr->type)) /* src/fe/packed.inc */
+    if (arr && (packed_is_bit_array(arr->type) || packed_is_bit_row2(arr->type))) /* packed.inc */
     {
         return packed_bit_elem(lw, n);
     }
@@ -4022,6 +4022,64 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     e->b = index;
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
+    return e;
+}
+
+/*
+ * AN ELEMENT OF A ROW OF BITS THAT IS A COMPONENT OF A RECORD: record . name ( index )
+ *
+ * Rule (ND-500 layout): the place is IRX_BITELEM as for a row of the module
+ *   (packed_bit_elem in packed.inc), its array the byte of index 0 said as a component of
+ *   the record - IRX_VAR with shape 1, as the array of an element of any array in a
+ *   record (elem_base_in_record). The back end takes the address of that byte into a
+ *   word of the frame and reaches the bit through it (be-nd500/packed.inc,
+ *   packed_elem_operand).
+ * Why: PLANC-500 G writes that.
+ * Evidence: tests/oracle/be PKU10 (docs/measurements/bit-rows-2026-12-10.md section 2),
+ *   i2(0:9) at byte 1 of v: "TRUE =: v.i2(3)": R := address of v; W1 LADDR R.1B;
+ *   W1 =: B.24B:S; W2 := 3B; BI SET1 IND(B.24B)(W2).
+ * Limit: a record that is a data-element of the module, not a component of another
+ *   record, not in an array of records, not behind an address; one dimension. Everything
+ *   else, and the ND-100 layout, is refused by name.
+ */
+static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
+{
+    const fe_node *fn = n->kids[0];
+    const fe_sym *fld = fn->sym;
+    recloc loc;
+    ir_expr *e;
+    ir_expr *base;
+    ir_expr *index;
+
+    if (lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n,
+               "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record on the ND-100 "
+               "(BUGS.md A2)");
+        return NULL;
+    }
+    if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
+        !record_where(lw, fn->kids[0], &loc) || !loc.var || loc.addr || loc.comp ||
+        loc.off != 0 || loc.var->is_array)
+    {
+        refuse(lw, n,
+               "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record that is not a "
+               "record data-element of the module (BUGS.md A2)");
+        return NULL;
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+    {
+        return NULL;
+    }
+    base = new_expr(lw, IRX_VAR, 1);
+    base->var = loc.var;
+    base->value = (int32_t)fld->offset - packed_byte_of(fld->bound_lo[0]);
+    base->shape = 1;
+    e = new_expr(lw, IRX_BITELEM, 4);
+    e->a = base;
+    e->b = index;
+    e->is_bool = 1;
     return e;
 }
 
@@ -9787,6 +9845,16 @@ static void lower_local(lowerer *lw, const fe_node *d)
         size = 8;
         align = 2;
     }
+    else if (lw->res->opt.data_layout == 100 && y->kind == SY_VAR &&
+             y->type && y->type->kind == TY_ARRAY && array_element(y->type) &&
+             array_element(y->type)->kind == TY_REAL && array_element(y->type)->bits == 64)
+    {
+        /* a REAL8 ARRAY of the ND-100: one frame word for its address, the elements four
+         * words each behind (lower_local_array_100 below; tests/oracle100 R8N30, R8N31) */
+        real_local = 1;
+        size = 2;
+        align = 2;
+    }
     if (y->kind != SY_VAR || (!real_local && !storage_of(lw, y->type, &size, &align)) ||
         y->count == 0 || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
     {
@@ -9817,6 +9885,15 @@ static void lower_local(lowerer *lw, const fe_node *d)
              * rec_size / 2 words to an element; the record is not a scalar, so the size
              * is handed over as it is. Components are reached through record_where. */
             lower_local_array_100(lw, d, et->rec_size, &dims);
+            return;
+        }
+        if (et && et->kind == TY_REAL && et->bits == 64)
+        {
+            /* a REAL8 ARRAY (R8N30, R8N31): PLANC-100 F gives it a frame word that holds the
+             * address for index 0, filled on entry by COPY SB DA ; AAA n ; STA ,B word, and
+             * reaches an element through that word as through an array parameter's (LDA ,B
+             * word ; AAA 4k) - four words to an element, as an array of 8-byte records */
+            lower_local_array_100(lw, d, 8, &dims);
             return;
         }
         if (!elem_scalar_of(lw, et, &es))

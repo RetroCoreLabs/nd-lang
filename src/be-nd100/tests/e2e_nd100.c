@@ -253,6 +253,19 @@ static const char *const must[] = {
     /* w(i) and a component as REAL8 WRITE arguments, a * b and -a as worked-out in-values
      * (R8N29) */
     "R8N29",
+    /* a REAL8 ARRAY declared in a routine: its frame word, the entry code, elements in and
+     * out (R8N30); lowest index 1 beside other locals and an INTEGER ARRAY (R8N31); an
+     * element of it and of a REAL8 ARRAY parameter into a REAL8 local, a local into m(2)
+     * (R8N32) */
+    "R8N30",
+    "R8N31",
+    "R8N32",
+    /* in a routine inside a routine, a REAL8 of the module into a REAL8 local: its own
+     * (R8N34), one of the routine round it (R8N35) */
+    "R8N34",
+    "R8N35",
+    /* a REAL8 of the module into a REAL8 local of a routine (R8N37) */
+    "R8N37",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

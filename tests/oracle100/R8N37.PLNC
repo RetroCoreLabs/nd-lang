@@ -1,0 +1,16 @@
+MODULE r8n37
+% REAL8 on the ND-100: a REAL8 of the module into a REAL8 local of a routine
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, c
+ROUTINE VOID,VOID : p
+  REAL8 : e
+  a =: e
+  e =: c
+  OUTPUT(1,'F8.3',c)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1.25 =: a
+  p
+ENDROUTINE
+ENDMODULE

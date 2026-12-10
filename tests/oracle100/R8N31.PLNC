@@ -1,0 +1,24 @@
+MODULE r8n31
+% REAL8 on the ND-100: a REAL8 ARRAY declared in a routine, lowest index 1, beside other locals
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+REAL8 : a, c
+ROUTINE VOID,VOID : p
+  INTEGER : k
+  REAL8 ARRAY : m(1:3)
+  REAL8 : e
+  INTEGER ARRAY : n(0:1)
+  3 =: k
+  a =: m(k)
+  m(3) =: e
+  e =: c
+  OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  7 =: n(1)
+  OUTPUT(1,'I4',n(1))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.75 =: a
+p
+ENDROUTINE
+ENDMODULE

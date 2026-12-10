@@ -116,8 +116,30 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     char base[96];
     value v;
     int r;
+    int t = -1;
 
-    if (p->a->kind == IRX_VAR)
+    if (p->a->kind == IRX_VAR && p->a->shape == 1)
+    {
+        /* A row of bits that is a component of a record of the module (ir.h shape 1,
+         * lower.c packed_field_bit_elem): its address with Wm LADDR into the register
+         * GIREG gives, stored into a word of the frame, the bit reached through that
+         * word - as for an array in a record (regs.inc, "AN ARRAY THAT IS A COMPONENT OF
+         * A RECORD"). The word is free again once the index is loaded. Probe
+         * tests/oracle/be PKU10 53B: R := address of v; W1 LADDR R.1B; W1 =: B.24B:S;
+         * W2 := 3B; BI SET1 IND(B.24B)(W2); 402B: the next free word, B.30B, while the
+         * value waits in B.24B. */
+        struct regmem *rm = rm_of(em);
+        char comp[96];
+        int ra = giveout(em);
+        rm->busy[ra] = 1;
+        asm_place(em, p->a, NULL, comp, sizeof comp);
+        rm->busy[ra] = 0;
+        t = temp_take(em, 4);
+        out(em, "        w%d laddr %s\n", ra - E_W1 + 1, comp);
+        out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, t);
+        snprintf(base, sizeof base, "ind(b.%d)", t);
+    }
+    else if (p->a->kind == IRX_VAR)
     {
         sym_text(p->a, base, sizeof base);
     }
@@ -136,6 +158,10 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     }
     r = load_value(em, inner, 0);
     consume(em, inner);
+    if (t >= 0)
+    {
+        temp_free(em, t);
+    }
     operand_fits(snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1), cap);
     return buf;
 }
@@ -700,6 +726,33 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
             out(em, "        bi %s %s\n", one ? "set1" : "stz", op);
             goto written;
         }
+    }
+    if (dst->a->kind == IRX_VAR && dst->a->shape == 1)
+    {
+        /* A row of bits inside a record (lower.c, packed_field_bit_elem), any other
+         * value: the value into a register first, then the address of the row into a
+         * word of the frame (packed_elem_operand), then BIn =: - not W BICONV. Probe
+         * tests/oracle/be PKU10 353B to 416B, "n > 3 =: v.i2(n + 1)": the relation in
+         * B.24B:S; W2 := n; W2 + 1B; W3 := B.24B:S; R := address of v; W4 LADDR R.1B;
+         * W4 =: B.30B:S; BI3 =: IND(B.30B)(W2). Limit: the store used as a value was
+         * not measured. */
+        if (res)
+        {
+            limit_hit("a store into an element of a BOOLEAN ARRAY PACKED inside a record used "
+                      "as a value (not measured)");
+            return;
+        }
+        r = load_value(em, &v, 0);
+        if (v.kind != V_CONST && v.size < 4)
+        {
+            make_clean(em, r, v.size);
+        }
+        rm->busy[r] = 1;
+        packed_elem_operand(em, dst, din, op, sizeof op);
+        rm->busy[r] = 0;
+        out(em, "        bi%d =: %s\n", r - E_W1 + 1, op);
+        consume(em, &v);
+        goto written;
     }
     if (res || v.kind == V_CONST || v.size != 4 || (v.kind == V_MEM && packed_is(v.place)))
     {
