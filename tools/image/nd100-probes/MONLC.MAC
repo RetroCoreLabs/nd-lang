@@ -1,0 +1,461 @@
+% MONLC - 315B LAMUFunction from an ND-100 program, second round (sintranx PLAN.md H3, 2026-12-11); the
+% engine of MONLB (a row prints its four parameter cells after the call). Numbers are octal.
+% Rows (function, para2): a 10 0  b 10 1  c 10 2  d 4 2  e 4 77  f 4 377  g 4 400  h 4 177777
+% i 3 1  j 7 1  k 11 0  l 12 0  m 13 1  n 4 1  o 2 1  p 4 1 para3 1 para4 1
+START,  LDA     KTAB
+        STA     TP
+LOOP,   LDA I   TP
+        JAZ     DONE
+        STA     CL
+        MIN     TP
+        LDA I   TP
+        STA     MI
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     A0
+        MIN     TP
+        LDA I   TP
+        STA     D0
+        MIN     TP
+        LDA I   TP
+        STA     T0
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     X0
+        MIN     TP
+        LDA I   TP
+        STA     RP0
+        MIN     TP
+        LDA I   TP
+        STA     PO
+        MIN     TP
+        LDA     RP0
+        JAZ     NOB
+NOB,    LDD     A0
+        LDT     T0
+        LDX     X0
+MI,     MON     0
+        JMP     GN
+        STA     RA
+        SAA     123
+        JMP     GC
+GN,     STA     RA
+        SAA     116
+GC,     STA     NS
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        JPL I   KROW
+        LDA     PO
+        JAZ     LOOP
+        AAA     -1
+        JAZ     PO1
+        LDA     RA
+        STA     OWN
+        STA     RTZ
+        JMP     LOOP
+PO1,    LDA     RA
+        STA     FNO
+        JMP     LOOP
+DONE,   MON     0
+% MARK: A 177776 gives FNO, 177775 gives OWN, anything else is kept.
+MARK,    STA     FV
+        AAA     2
+        JAZ     F1
+        LDA     FV
+        AAA     3
+        JAZ     F2
+        LDA     FV
+        EXIT
+F1,     LDA     FNO
+        EXIT
+F2,     LDA     OWN
+        EXIT
+% FIL: 177777 into the 40 words of BUF.
+FIL,    LDA     KBUF
+        STA     FP
+        SAA     -50
+        STA     FCN
+FL,     SAA     -1
+        STA I   FP
+        MIN     FP
+        MIN     FCN
+        JMP     FL
+        EXIT
+KTAB,   TAB
+KBUF,   BUF
+KROW,   ROW
+TP,     0
+FV,     0
+FP,     0
+FCN,    0
+PO,     0
+A0,     0
+D0,     0
+T0,     0
+X0,     0
+CL,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RP0,    0
+FNO,    0
+OWN,    0
+PL,     RTZ
+RTZ,    0
+)FILL
+TAB,    141
+        153315
+        L00
+        22
+        33
+        44
+        C00
+        0
+        142
+        153315
+        L01
+        22
+        33
+        44
+        C01
+        0
+        143
+        153315
+        L02
+        22
+        33
+        44
+        C02
+        0
+        144
+        153315
+        L03
+        22
+        33
+        44
+        C03
+        0
+        145
+        153315
+        L04
+        22
+        33
+        44
+        C04
+        0
+        146
+        153315
+        L05
+        22
+        33
+        44
+        C05
+        0
+        147
+        153315
+        L06
+        22
+        33
+        44
+        C06
+        0
+        150
+        153315
+        L07
+        22
+        33
+        44
+        C07
+        0
+        151
+        153315
+        L08
+        22
+        33
+        44
+        C08
+        0
+        152
+        153315
+        L09
+        22
+        33
+        44
+        C09
+        0
+        153
+        153315
+        L10
+        22
+        33
+        44
+        C10
+        0
+        154
+        153315
+        L11
+        22
+        33
+        44
+        C11
+        0
+        155
+        153315
+        L12
+        22
+        33
+        44
+        C12
+        0
+        156
+        153315
+        L13
+        22
+        33
+        44
+        C13
+        0
+        157
+        153315
+        L14
+        22
+        33
+        44
+        C14
+        0
+        160
+        153315
+        L15
+        22
+        33
+        44
+        C15
+        0
+        0
+L00,    C00
+        C00+1
+        C00+2
+        C00+3
+C00,    10
+        0
+        0
+        0
+L01,    C01
+        C01+1
+        C01+2
+        C01+3
+C01,    10
+        1
+        0
+        0
+L02,    C02
+        C02+1
+        C02+2
+        C02+3
+C02,    10
+        2
+        0
+        0
+L03,    C03
+        C03+1
+        C03+2
+        C03+3
+C03,    4
+        2
+        0
+        0
+L04,    C04
+        C04+1
+        C04+2
+        C04+3
+C04,    4
+        77
+        0
+        0
+L05,    C05
+        C05+1
+        C05+2
+        C05+3
+C05,    4
+        377
+        0
+        0
+L06,    C06
+        C06+1
+        C06+2
+        C06+3
+C06,    4
+        400
+        0
+        0
+L07,    C07
+        C07+1
+        C07+2
+        C07+3
+C07,    4
+        177777
+        0
+        0
+L08,    C08
+        C08+1
+        C08+2
+        C08+3
+C08,    3
+        1
+        0
+        0
+L09,    C09
+        C09+1
+        C09+2
+        C09+3
+C09,    7
+        1
+        0
+        0
+L10,    C10
+        C10+1
+        C10+2
+        C10+3
+C10,    11
+        0
+        0
+        0
+L11,    C11
+        C11+1
+        C11+2
+        C11+3
+C11,    12
+        0
+        0
+        0
+L12,    C12
+        C12+1
+        C12+2
+        C12+3
+C12,    13
+        1
+        0
+        0
+L13,    C13
+        C13+1
+        C13+2
+        C13+3
+C13,    4
+        1
+        0
+        0
+L14,    C14
+        C14+1
+        C14+2
+        C14+3
+C14,    2
+        1
+        0
+        0
+L15,    C15
+        C15+1
+        C15+2
+        C15+3
+C15,    4
+        1
+        1
+        1
+)FILL
+ROW,    COPY    SL DA
+        STA     RRET
+        LDA I   KCL
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KNS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KRA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRX
+        JPL I   KPOCT
+        LDA I   KRP0
+        JAZ     RE
+        STA     RP
+        SAA     -4
+        STA     RCN
+RL,     JPL I   KSPC
+        LDA I   RP
+        JPL I   KPOCT
+        MIN     RP
+        MIN     RCN
+        JMP     RL
+RE,     JPL I   KNL
+        JMP I   RRET
+RRET,   0
+RCN,    0
+RP,     0
+KCL,    CL
+KNS,    NS
+KRA,    RA
+KRD,    RD
+KRT,    RT
+KRX,    RX
+KRP0,   RP0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL2,    LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL2
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+47/
+)FILL
