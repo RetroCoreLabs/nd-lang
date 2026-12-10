@@ -200,11 +200,15 @@ static const char *const must[] = {
      * in code (RM01 to RM05, RM08, RH04), parameters, in-values and out-values with the value
      * saved over the copy back (RH02, RN01 to RN04), `**` (RP01, RP05), a REAL ARRAY of the
      * module (RH03, RQ01, RQ02); OUTPUT of a REAL literal, the four words made by the compiler
-     * itself (RM06, RK01; src/fe/realnum100.c nd100_real_wide) */
+     * itself (RM06, RK01; src/fe/realnum100.c nd100_real_wide); arithmetic on two REAL literals,
+     * folded in the four-word form and cut to three words (RM07, RK02; nd100_real_fold; the *
+     * rule: RM60; a fold beside a variable: RM61); INPUT of a REAL of the module (RP03,
+     * input_real); REAL8 and REAL PRECISION (RP04, the 5D.. routines of emit100_real8.inc); a
+     * product with a ** on one side, in the four-word form (RP06, real_wide_mul) */
     "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
     "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05", "RM01", "RM02", "RM03", "RM04", "RM05",
     "RM08", "RH02", "RH04", "RN01", "RN02", "RN03", "RN04", "RP01", "RP05", "RH03", "RQ01",
-    "RQ02", "RM06", "RK01",
+    "RQ02", "RM06", "RK01", "RM07", "RK02", "RM60", "RM61", "RP03", "RP04", "RP06",
     /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
      * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
      * an INTEGER and a REAL, OUTPUT (R8N01, RD01); / (R8N02), every relation (R8N03), a

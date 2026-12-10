@@ -4275,6 +4275,24 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-12-10 update (`docs/measurements/real-nd100-fold-2026-10-21.md` sections 3 to 5):** built, all on the
+`must` list of `e2e_nd100`, the real object and program file byte for byte:
+- ARITHMETIC ON TWO REAL LITERALS (RM07, RK02, RM60, RM61): folded in the four-word form and cut to three words
+  where stored (`src/fe/realnum100.c` `nd100_real_fold`, `nd100_real_cut`; `lower.c` `real_binary`). The `*`
+  rounding is derived from 732 measured products (section 5; all in `tests/unit/realnum100_mul_table.inc`, unit
+  test `realnum100: the fold of a product ...`): only bits 109 to 48 of the exact product count, rounded to
+  nearest with a tie to even at the bit above the last mantissa bit, then normalised with that bit kept when the
+  product has its top bit at 108. A fold beside a variable (`g + 2.0 * 3.0`) is the same fold (RM61).
+- `**` AS ONE SIDE OF A PRODUCT (RP06, `(h + 1.0) ** 2 * h`, `h * h ** 2`): both sides go to slots of four words,
+  the product is 5DMUL, then 5DCVR (`emit100_real.inc` `real_wide_mul`; faults 2.32).
+- INPUT of a REAL of the module (RP03) and REAL8 / `REAL PRECISION` (RP04) were already built by later slices
+  (`input_real`, BUGS.md B3); they match and are now on the `must` list (RP03's `.out` was made again with the
+  real chain: `0.500`, the same text).
+Still refused by name: `++`/`--` (fault 1.46); `**` inside an expression other than one side of a product
+(`+ - /` beside a `**`, two `**`); a fold beyond the exponent range, `**` and ABS of literals, a division by a
+zero literal; a REAL array as a parameter, in a routine or with two dimensions. The fold of a literal times a
+power of ten that rounds (`1.0E30`) is still refused; it was not checked against the `*` rule.
+
 **2026-10-21 update (`docs/measurements/real-nd100-fold-2026-10-21.md`):** OUTPUT of a REAL literal is built (RM06, RK01 equal the real
 object; the four words are the nearest 55 bits, `nd100_real_wide`); doubt 2 is answered (55 bits, then cut). Literals whose
 product with a power of ten rounds, a division above 10^23 and 17-digit numbers of 2^55 or more are refused for OUTPUT. Open: the

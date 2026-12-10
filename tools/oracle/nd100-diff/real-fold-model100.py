@@ -12,7 +12,6 @@ wide = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(wide)
 
 W = 55
-TIE = "up"         # mul tie rule
 LITTIE = "down"
 
 def lit(s):
@@ -80,35 +79,29 @@ def add(a, b, sub=False):
     return (na, e, S)
 
 def mul(a, b):
+    # derived 2026-12-10 from 732 measured products (real-nd100-fold-2026-10-21.md section 5):
+    # only bits 109..48 of the exact product count; Z = bits 109..54, g its last bit; 1 is added
+    # at g when g is 1 and (a bit 53..48 is 1 or the bit above g is 1); then normalised, and with
+    # the top bit at 108 g stays in the mantissa.
     if a is None or b is None:
         return None
     na, ea, Ma = a
     nb, eb, Mb = b
-    P = Ma * Mb                    # exact, 2^108 <= P < 2^110, value P/2^110 * 2^(ea+eb)
-    # p = P/2^110 in [0.25,1): round to W fraction bits at that scale
-    sh = 110 - W
-    q = P >> sh
-    r = P & ((1 << sh) - 1)
-    half = 1 << (sh - 1)
-    if TIE == "even":
-        up = r > half or (r == half and (q & 1))
-    elif TIE == "up":
-        up = r >= half
-    elif TIE == "down":
-        up = r > half
-    else:
-        up = False
-    if up:
-        q += 1
+    P = Ma * Mb
+    top = P >= 1 << 109
+    Z = P >> 54
+    sticky = (P >> 48) & 0x3F
+    if (Z & 1) and (sticky or (Z & 2)):
+        Z += 1
     e = ea + eb
-    # q is the W-bit rounded fraction: p' = q/2^W, in [0.25, 1]
-    if q >= 1 << W:
-        q >>= 1
-        e += 1
-    while q < 1 << (W - 1):
-        q <<= 1
+    if top or Z >= 1 << 55:
+        Z >>= 1
+    else:
         e -= 1
-    return (na != nb, e, q)
+    if top and Z >= 1 << 55:
+        Z >>= 1
+        e += 1
+    return (na != nb, e, Z)
 
 def div(a, b):
     v = tofrac(a) / tofrac(b)

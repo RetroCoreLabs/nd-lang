@@ -1,0 +1,15 @@
+MODULE rm61
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+PROGRAM : main
+INISTACK stack
+1.5 =: g
+g + 2.0 * 3.0 =: h
+OUTPUT(1,'F8.3',h)
+g * (0.1 + 0.2) =: h
+OUTPUT(1,'F8.3',h)
+(1.0 / 3.0) - g =: h
+OUTPUT(1,'F8.3',h)
+IF g < 0.5 * 4.0 THEN OUTPUT(1,'F8.3',g + 1.0 / 8.0) ENDIF
+ENDROUTINE
+ENDMODULE

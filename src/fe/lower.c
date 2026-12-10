@@ -6911,6 +6911,32 @@ static ir_expr *real_binary(lowerer *lw, const fe_node *n, ir_expr_kind k, ir_ex
         refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
         return NULL;
     }
+    if (a->kind == IRX_CONST && b->kind == IRX_CONST && lw->res->opt.data_layout == 100 &&
+        a->real == IR_REAL_F && b->real == IR_REAL_F && k != IRX_POW)
+    {
+        /* ND-100: PLANC-100 F folds two literals in the four-word form and cuts the result
+         * to three words where it is stored (RM07, RK02; nd100_real_fold, the * rule from 732
+         * measured products, docs/measurements/real-nd100-fold-2026-10-21.md section 5) */
+        uint16_t r[4];
+        uint16_t w[3];
+        int op = k == IRX_ADD   ? '+'
+                 : k == IRX_SUB ? '-'
+                 : k == IRX_MUL ? '*'
+                 : k == IRX_DIV ? '/'
+                                : 0;
+
+        if (op == 0 || !a->has_wide || !b->has_wide ||
+            nd100_real_fold(op, a->wide, b->wide, r) != 1 || nd100_real_cut(r, w) != 1)
+        {
+            refuse(lw, n,
+                   "arithmetic on two REAL literals outside what is measured (BUGS.md nd100 D45)");
+            return NULL;
+        }
+        e = new_real_const_100(lw, w);
+        e->has_wide = 1;
+        memcpy(e->wide, r, sizeof e->wide);
+        return e;
+    }
     if (a->kind == IRX_CONST && b->kind == IRX_CONST)
     {
         /* The real compiler folds "0.1 + 0.2" and "(1.5 + 2.5) * 2.0" into one constant

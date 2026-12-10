@@ -102,6 +102,37 @@ static void four_words_equal_the_real_compilers(void)
     }
 }
 
+typedef struct
+{
+    const char *a;
+    const char *b;
+    uint16_t w[4];
+} mul_row;
+
+static const mul_row mul_rows[] = {
+#include "realnum100_mul_table.inc"
+};
+
+/* a * b of two literals: nd100_real_fold gives the words the real compiler put in the list,
+ * all 732 measured products (the * rule, real-nd100-fold-2026-10-21.md section 5) */
+static void the_fold_of_a_product_equals_the_real_compilers(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof mul_rows / sizeof mul_rows[0]; i++)
+    {
+        uint16_t a[4];
+        uint16_t b[4];
+        uint16_t r[4] = {1, 1, 1, 1};
+        CHECK(nd100_real_wide(mul_rows[i].a, 0, a) == 1);
+        CHECK(nd100_real_wide(mul_rows[i].b, 0, b) == 1);
+        CHECK(nd100_real_fold('*', a, b, r) == 1);
+        CHECK(r[0] == mul_rows[i].w[0]);
+        CHECK(r[1] == mul_rows[i].w[1]);
+        CHECK(r[2] == mul_rows[i].w[2]);
+        CHECK(r[3] == mul_rows[i].w[3]);
+    }
+}
+
 static void texts_it_cannot_read(void)
 {
     uint16_t w[3];
@@ -116,5 +147,7 @@ const ptest_case realnum100_cases[] = {
      literal_words_equal_the_real_compilers},
     {"realnum100: the four words of OUTPUT equal the real PLANC-100 F's",
      four_words_equal_the_real_compilers},
+    {"realnum100: the fold of a product of two literals equals the real PLANC-100 F's",
+     the_fold_of_a_product_equals_the_real_compilers},
     {"realnum100: a text it cannot read", texts_it_cannot_read},
     {NULL, NULL}};

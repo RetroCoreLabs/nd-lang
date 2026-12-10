@@ -37,7 +37,19 @@ int nd100_real_words(const char *text, int negative, uint16_t words[3]);
  * mantissa the NEAREST 55 bits (a tie goes down). Returns 1 and the words; 0 for a text that
  * cannot be read; -1 for what is not derived: more than 55 bits of digits (RM11 holds four ties),
  * a power of ten above 10^23 in a division, a product by a power of ten that does not fit 55
- * bits (the real compiler's multiply rounds in a way that is not derived, BUGS.md nd100 D45). */
+ * bits (that product was not checked against the * rule of nd100_real_fold, BUGS.md nd100 D45). */
 int nd100_real_wide(const char *text, int negative, uint16_t words[4]);
+
+/* The fold of two REAL literals, `a op b` (op '+', '-', '*' or '/'), in the four-word form, as
+ * PLANC-100 F works it out at compile time (docs/measurements/real-nd100-fold-2026-10-21.md;
+ * probes RM07, RK02, RM41, RM51 to RM53; the * rule from 732 products, section 5). Returns 1 and
+ * the four words of the result; 0 for an unknown op; -1 where it is not measured (a division by
+ * zero, an exponent outside the 9 bits). */
+int nd100_real_fold(int op, const uint16_t a[4], const uint16_t b[4], uint16_t r[4]);
+
+/* The three words a four-word value is cut to when it is stored: the top 32 bits of the
+ * mantissa, not rounded (section 2 of the same note). Returns -1 outside the range of
+ * nd100_real_words. */
+int nd100_real_cut(const uint16_t wide[4], uint16_t words[3]);
 
 #endif

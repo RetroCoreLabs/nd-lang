@@ -50,13 +50,16 @@
  *   - an element of a REAL ARRAY of the module: X is three times the index (SAX 3k, or LDA I n ;
  *     MPY * 3 ; COPY SA DX), then LDF ,X I ra (RH03, RQ01, RQ02; real_elem_prep)
  *   - g ** n as the whole value stored: 5RCVD, 5DXI, 5DCVR (RP01, RP05; real_pow)
+ *   - a product with a ** on one side, made in the four-word form: 5RCVD, 5DXI, 5DMUL, 5DCVR
+ *     (RP06; real_wide_mul)
+ *   - arithmetic on two REAL literals is folded by the front end (src/fe/realnum100.c
+ *     nd100_real_fold; RM07, RK02, RM60) and reaches this file as a literal
  *
  * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): arrays as parameters
- * and in routines, record components, INPUT, ++ and -- (a fault of PLANC-100 F, 1.46), REAL8, a
- * store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, arithmetic
- * on two REAL literals (the real compiler works it out at compile time, RM07), OUTPUT of a REAL
- * literal (RM06), ** inside an expression (RP06), and the operand shapes no probe has measured
- * (named where they are refused).
+ * and in routines, record components, ++ and -- (a fault of PLANC-100 F, 1.46), a store inside
+ * a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, ** inside an expression
+ * other than one side of a product (RP06), and the operand shapes no probe has measured (named
+ * where they are refused).
  */
 
 /* A REAL data-element of the module, or three words of the stack element (a local), the whole
@@ -745,6 +748,107 @@ static void real_pow(emitter *em, const ir_expr *e)
     slot_free(em, d);
 }
 
+/* The four words at A (behind 5RCVD or 5DXI) copied into a new slot of four words of the frame
+ * (RP06 513-517): COPY SA DX ; LDF ,X 0 ; STF ,B d ; LDA ,X 3 ; STA ,B d+3. Returns d. */
+static int wide_to_slot(emitter *em)
+{
+    int d = slot_get(em, 4);
+    insn(em, "copy sa dx");
+    insn(em, "ldf ,x 0");
+    insn(em, "stf ,b %d", d);
+    insn(em, "lda ,x 3");
+    insn(em, "sta ,b %d", d + 3);
+    em->x_frees = 0;
+    return d;
+}
+
+/* One operand of a product in the four-word form (RP06), into a new slot: a ** is 5RCVD of the
+ * base, the exponent, 5DXI and the result copied (RP06 510-533); any other REAL value is worked
+ * out into T,A,D, then 5RCVD and the copy (RP06 534-543). Returns the slot, 0 refused. */
+static int wide_operand(emitter *em, const ir_expr *e, int *base)
+{
+    int d;
+    int32_t v;
+    if (e->kind == IRX_POW)
+    {
+        if (!real_no_call(e->a) || !real_pow_exponent_ok(em, e->b) ||
+            (is_const(e->b, &v) && v == 0))
+        {
+            refuse(em, "** on a REAL inside a product with a call in the base or an exponent not "
+                       "measured (BUGS.md nd100 D45)");
+            return 0;
+        }
+        real_eval(em, e->a);
+        ref(em, "jpl i", library(em, "5RCVD"));
+        error_exit(em, em->on_force);
+        d = wide_to_slot(em);
+        /* the base slot is given back with the others at the end of the product (RP06: the
+         * result goes to the next slot, -166, not into the base slot) */
+        *base = d;
+        pow_exponent(em, e->b, 0, 0);
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", d);
+        ref(em, "jpl i", library(em, "5DXI"));
+        error_exit(em, em->on_force);
+        return em->why ? 0 : wide_to_slot(em);
+    }
+    real_eval(em, e);
+    ref(em, "jpl i", library(em, "5RCVD"));
+    error_exit(em, em->on_force);
+    return em->why ? 0 : wide_to_slot(em);
+}
+
+/*
+ * A product with a ** on one side (RP06; real-compiler-faults.md 2.32): PLANC-100 F does not turn
+ * the result of 5DXI back into a REAL but makes the product in the four-word form. Each operand,
+ * left first, goes into a slot of four words (wide_operand); then
+ *     COPY SB DA ; AAA right ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA left ; JPL I 5DMUL ;
+ *     JPL I 5ERET ; JPL I 5DCVR ; JPL I 5ERET                     (the value is in T,A,D)
+ * `(h + 1.0) ** 2 * h` and `h * h ** 2` (RP06 510-556, 575-645). The slots are given back at the
+ * end, none is used twice inside the product.
+ * LIMIT: only `*` with one ** and the other side a REAL without a ** (+ - / in this form, two **
+ * and a ** deeper in the expression were not measured); inside an argument of a call refused.
+ */
+static void real_wide_mul(emitter *em, const ir_expr *e)
+{
+    int l;
+    int r;
+    int base = 0;
+    if (em->block_at > X_PARAM || (e->a->kind == IRX_POW) == (e->b->kind == IRX_POW) ||
+        !real_no_call(e->a->kind == IRX_POW ? e->b : e->a))
+    {
+        refuse(em, "** on a REAL inside a product here (not measured, BUGS.md nd100 D45)");
+        return;
+    }
+    l = wide_operand(em, e->a, &base);
+    if (em->why || l == 0)
+    {
+        return;
+    }
+    r = wide_operand(em, e->b, &base);
+    if (em->why || r == 0)
+    {
+        return;
+    }
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", r);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM);
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", l);
+    ref(em, "jpl i", library(em, "5DMUL"));
+    error_exit(em, em->on_force);
+    ref(em, "jpl i", library(em, "5DCVR"));
+    error_exit(em, em->on_force);
+    em->x_frees = 0;
+    slot_free(em, r);
+    slot_free(em, l);
+    if (base != 0)
+    {
+        slot_free(em, base);
+    }
+}
+
 /* The value of a REAL expression into T,A,D. */
 static void real_eval(emitter *em, const ir_expr *e)
 {
@@ -783,6 +887,11 @@ static void real_eval(emitter *em, const ir_expr *e)
         real_commutative(em, "fad", e->a, e->b);
         break;
     case IRX_MUL:
+        if (e->a->kind == IRX_POW || e->b->kind == IRX_POW)
+        {
+            real_wide_mul(em, e); /* RP06: the product in the four-word form */
+            break;
+        }
         real_commutative(em, "fmu", e->a, e->b);
         break;
     case IRX_SUB:
