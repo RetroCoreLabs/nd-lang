@@ -1,0 +1,1547 @@
+     1          % =========================================================================
+     2          % CHATLIB - the chat wire format, in ONE place, separately compiled.
+     3          %
+     4          % WHY THIS EXISTS, and it is not tidiness.
+     5          %
+     6          % 1. THE PROTOCOL WAS DECLARED TWICE. The client names 24 message kinds and
+     7          %    the server 35, with TWENTY in both. They agree today only because
+     8          %    somebody keeps checking; nothing makes them agree. A kind that drifts
+     9          %    does not fail loudly - an unhandled kind is SILENT, which is the worst
+    10          %    failure this product has. Declared here and IMPORTed by both, a mismatch
+    11          %    becomes a LINK error, and LIST-ENTRIES-UNDEFINED already runs in every
+    12          %    link we do.
+    13          %
+    14          % 2. IT MAKES SMALL TEST PROGRAMS POSSIBLE, which is the bigger prize. The
+    15          %    whole client is 6400 lines and takes about TWENTY MINUTES to compile, so
+    16          %    every one-line change has been tested by building the entire product and
+    17          %    driving two live machines. A program that links this library and checks
+    18          %    the codec builds in EIGHT SECONDS - measured with SPLITTEST - and needs
+    19          %    no XMSG, no server and nobody typing. See CHATTEST.PLNC.
+    20          %
+    21          % THE WIRE SHAPE, taken from the client's buildOwn and the server's
+    22          % buildFromSlot, which independently built the same thing:
+    23          %
+    24          %   byte 0            kind
+    25          %   byte 1            name length
+    26          %   bytes 2..         the name
+    27          %   next two bytes    text length, HIGH byte then LOW
+    28          %   then              the text
+    29          %
+    30          % The length is two bytes and the high one has always been zero in practice,
+    31          % because a message never approaches 256 characters. It is written and read as
+    32          % two bytes anyway - the format says two, and a reader that assumed one would
+    33          % be wrong the first time somebody sent a long line.
+    34          %
+    35          % NAMES ARE UNIQUE IN SEVEN CHARACTERS ACROSS A BRF BOUNDARY, so everything
+    36          % exported here is six or seven long and distinct within that. cmEnc, cmKind,
+    37          % cmNmLen, cmTxAt, cmTxLen.
+    38          % =========================================================================
+    39          % AN ADDRESS ON THIS MACHINE IS 16 BITS. THAT IS THE WHOLE STORY HERE.
+    40          %
+    41          % ADDR(buf(0)) FORCE INTEGER4 draws
+    42          %     *** WARNING - ILLEGAL DATA-ELEMENT TO BE CONVERTED
+    43          % and so does forcing to any 32-bit alias of INTEGER4. The reason is a width
+    44          % mismatch, not the name: the product's own working calls force to
+    45          % XMUSERADDRESS, and XMP-B02:IMPT declares
+    46          %
+    47          %     TYPE XMUSERADDRESS = INTEGER          % NB: NEW MC68000 compiler!!
+    48          %
+    49          % INTEGER - SIXTEEN BITS. The line above it in that file reads
+    50          %
+    51          %     %        modify XMUSERADDRESS = INTEGER4                      %
+    52          %
+    53          % which is a COMMENT telling you to widen it FOR THE MC68000. Reading that
+    54          % commented instruction as the declaration is what produced a 32-bit force, a
+    55          % warning on every ADDR line, and two meaningless numbers that reproduced
+    56          % perfectly across builds because the adjacent word was stable.
+    57          %
+    58          % This library deliberately does not include XMP-B02:DEFS, because it links into
+    59          % the test program which has no XMSG at all, so it declares its own of the same
+    60          % width. TYPE outside a MODULE is a compiler-level thing, globally available and
+    61          % not linked (manual 8.7 p.223), so it costs the test build nothing.
+    62          TYPE xrAddr = INTEGER
+    63          MODULE chatlib
+                  63    0B: (BEG,2 0B 2B)
+                  63    0B: (DMO,0)
+    64          
+    65              EXPORT cmEnc
+    66              EXPORT cmEncAt
+    67              EXPORT cmEncTo
+    68              EXPORT trHLen
+    69              EXPORT trOrig
+    70              EXPORT trHops
+    71              EXPORT trId
+    72              EXPORT trStrip
+    73              EXPORT xrClamp
+    74              EXPORT xrAddrOf
+    75              EXPORT trEnc
+    76              EXPORT cmKind
+    77              EXPORT cmNmLen
+    78              EXPORT cmTxAt
+    79              EXPORT cmTxLen
+    80              EXPORT cmLenN
+    81              EXPORT cmSane
+    82              EXPORT hsSec
+    83              EXPORT hsMin
+    84              EXPORT hsHour
+    85              EXPORT hsDay
+    86              EXPORT hsMon
+    87              EXPORT hsYear
+    88          
+    89              % ---- THE MESSAGE KINDS ----------------------------------------------
+    90              %
+    91              % ALL TWENTY that the client and the server BOTH declared. They agreed
+    92              % only because somebody kept checking; nothing made them agree, and an
+    93              % unhandled kind is SILENT - the worst failure this product has. Declared
+    94              % here and IMPORTed by both, a drift becomes a LINK error instead, and
+    95              % LIST-ENTRIES-UNDEFINED already runs in every link.
+    96              %
+    97              % THE NUMBERS ARE THE WIRE AND MAY NEVER BE RENUMBERED. A machine running
+    98              % an older build is on the other end of the trunk and will read whatever
+    99              % it is sent. CHATTST asserts every one of these values for that reason -
+   100              % a test that only checks a round trip would happily agree with a renumber.
+   101              %
+   102              % TWO NAMES CHANGED, and only because they could not cross a BRF boundary:
+   103              % names are unique in SEVEN characters there, so kRename/kRenamed both
+   104              % read KRENAME and kDirect/kDirected both read KDIRECT. The SECOND of each
+   105              % pair was renamed - kRenamed became kRenOk, kDirected became kDirGot -
+   106              % which is two renames rather than four.
+   107              EXPORT kJoin
+   108              EXPORT kWelcome
+   109              EXPORT kReject
+   110              EXPORT kSay
+   111              EXPORT kSaid
+   112              EXPORT kLeave
+   113              EXPORT kJoined
+   114              EXPORT kLeft
+   115              EXPORT kRename
+   116              EXPORT kRenOk
+   117              EXPORT kWho
+   118              EXPORT kMap
+   119              EXPORT kRooms
+   120              EXPORT kTopic
+   121              EXPORT kAllWho
+   122              EXPORT kHist
+   123              EXPORT kDirect
+   124              EXPORT kDirGot
+   125              EXPORT kDirSent
+   126              EXPORT kDirBad
+   127          
+   128              % THE TRUNK KINDS ARE EXPORTED HERE, WITH THE REST, AND NOT BESIDE THEIR
+   129              % OWN DECLARATIONS FURTHER DOWN - WHERE THEY READ BETTER AND DO NOT WORK.
+   130              %
+   131              % EXPORT obeys the same rule as IMPORT: it belongs in the block BEFORE any
+   132              % ordinary declaration. Ten of them sat under their own comment after the
+   133              % client kinds were declared, and every one drew
+   134              %
+   135              %     131  *** ERROR   - MISPLACED STATEMENT "EXPORT"
+   136              %
+   137              % MEASURED 2026-08-27, and the reason it survived a whole build cycle is
+   138              % worth more than the fix: the linker reported NO undefined entries, the
+   139              % test program ran, and all 139 checks PASSED - including the ones that
+   140              % read kTrkRly back as 52. A compile with ten errors linked and ran and
+   141              % said 'codec is good'. Only the LISTING said otherwise.
+   142              EXPORT kTrkHello
+   143              EXPORT kTrkWho
+   144              EXPORT kTrkMbrs
+   145              EXPORT kTrkSaid
+   146              EXPORT kTrkRly
+   147              EXPORT kTrkRlId
+   148              EXPORT kTrkDir
+   149              EXPORT kTrkDBad
+   150              EXPORT trkAsk
+   151              EXPORT trkAnswer
+   152              EXPORT maxHops
+   153          
+   154              INTEGER : kJoin     := 1     % a client asking to come in
+                 154    0B: (DDF,0 KJOIN=#DCLC)
+                 154    0B: (LDI,4) DATA 1B     
+   155              INTEGER : kWelcome  := 2     % you are in, and this is your name
+                 155    4B: (DDF,0 KWELCOME=#DCLC)
+                 155    4B: (LDI,4) DATA 2B     
+   156              INTEGER : kReject   := 3     % you are not, and this is why
+                 156    10B: (DDF,0 KREJECT=#DCLC)
+                 156    10B: (LDI,4) DATA 3B     
+   157              INTEGER : kSay      := 4     % a client speaking
+                 157    14B: (DDF,0 KSAY=#DCLC)
+                 157    14B: (LDI,4) DATA 4B     
+   158              INTEGER : kSaid     := 5     % the room being told, SPEAKER INCLUDED
+                 158    20B: (DDF,0 KSAID=#DCLC)
+                 158    20B: (LDI,4) DATA 5B     
+   159              INTEGER : kLeave    := 6     % a client going
+                 159    24B: (DDF,0 KLEAVE=#DCLC)
+                 159    24B: (LDI,4) DATA 6B     
+   160              INTEGER : kJoined   := 7     % somebody arrived - everyone EXCEPT them
+                 160    30B: (DDF,0 KJOINED=#DCLC)
+                 160    30B: (LDI,4) DATA 7B     
+   161              INTEGER : kLeft     := 8     % somebody went - everyone EXCEPT them
+                 161    34B: (DDF,0 KLEFT=#DCLC)
+                 161    34B: (LDI,4) DATA 10B     
+   162              INTEGER : kRename   := 9     % change my nickname
+                 162    40B: (DDF,0 KRENAME=#DCLC)
+                 162    40B: (LDI,4) DATA 11B     
+   163              INTEGER : kRenOk    := 10    % it changed - everyone, ASKER INCLUDED
+                 163    44B: (DDF,0 KRENOK=#DCLC)
+                 163    44B: (LDI,4) DATA 12B     
+   164              INTEGER : kWho      := 11    % who is in this room
+                 164    50B: (DDF,0 KWHO=#DCLC)
+                 164    50B: (LDI,4) DATA 13B     
+   165              INTEGER : kMap      := 12    % the machines and their trunks
+                 165    54B: (DDF,0 KMAP=#DCLC)
+                 165    54B: (LDI,4) DATA 14B     
+   166              INTEGER : kRooms    := 13    % what rooms exist
+                 166    60B: (DDF,0 KROOMS=#DCLC)
+                 166    60B: (LDI,4) DATA 15B     
+   167              INTEGER : kTopic    := 14    % the room topic, asked or set
+                 167    64B: (DDF,0 KTOPIC=#DCLC)
+                 167    64B: (LDI,4) DATA 16B     
+   168              INTEGER : kAllWho   := 15    % everybody, every room
+                 168    70B: (DDF,0 KALLWHO=#DCLC)
+                 168    70B: (LDI,4) DATA 17B     
+   169              INTEGER : kHist     := 16    % a replayed line, MARKED as history
+                 169    74B: (DDF,0 KHIST=#DCLC)
+                 169    74B: (LDI,4) DATA 20B     
+   170              INTEGER : kDirect   := 17    % a private message going out
+                 170    100B: (DDF,0 KDIRECT=#DCLC)
+                 170    100B: (LDI,4) DATA 21B     
+   171              INTEGER : kDirGot   := 18    % a private message arriving
+                 171    104B: (DDF,0 KDIRGOT=#DCLC)
+                 171    104B: (LDI,4) DATA 22B     
+   172              INTEGER : kDirSent  := 19    % it reached them
+                 172    110B: (DDF,0 KDIRSENT=#DCLC)
+                 172    110B: (LDI,4) DATA 23B     
+   173              INTEGER : kDirBad   := 20    % it did not, and this is why
+                 173    114B: (DDF,0 KDIRBAD=#DCLC)
+                 173    114B: (LDI,4) DATA 24B     
+   174          
+   175              % ---- THE TRUNK KINDS, SERVER TO SERVER ------------------------------
+   176              %
+   177              % 48 and up, left clear of the admin block so a future admin verb cannot
+   178              % collide with a trunk one. Only the SERVER speaks these - a client never
+   179              % sees one - so they live here for the FORMAT's sake rather than to remove
+   180              % a duplicate declaration: the relay header below is the most intricate
+   181              % framing in the product and it had no test of any kind.
+   182              %
+   183              % TWO NAMES CHANGED, and it is the seven-character rule again: kTrkRelay and
+   184              % kTrkRelId BOTH read KTRKREL across a BRF boundary, so exporting both would
+   185              % silently resolve every import to whichever the linker met first. They are
+   186              % kTrkRly and kTrkRlId here - KTRKRLY and KTRKRLI, distinct. THE WIRE
+   187              % NUMBERS, 52 AND 53, ARE UNCHANGED.
+   188          
+   189              % ONE KIND, BOTH DIRECTIONS, and the TEXT'S FIRST BYTE says which way: 0 is
+   190              % "I am here, are you?" and 1 is "I am here, and I am answering you".
+   191              % Without that byte two servers answering each other's HELLO would say hello
+   192              % for ever. An ANSWER is never answered.
+   193              INTEGER : kTrkHello := 48
+                 193    120B: (DDF,0 KTRKHELLO=#DCLC)
+                 193    120B: (LDI,4) DATA 60B    0
+   194              INTEGER : trkAsk    := 0
+                 194    124B: (DDF,0 TRKASK=#DCLC)
+                 194    124B: (LDI,4) DATA 0B     
+   195              INTEGER : trkAnswer := 1
+                 195    130B: (DDF,0 TRKANSWER=#DCLC)
+                 195    130B: (LDI,4) DATA 1B     
+   196          
+   197              % "Tell me who is on you" and the answer. TWO kinds, unlike the hello: the
+   198              % ask is empty and the answer is a list, so one kind would force a receiver
+   199              % to judge by length.
+   200              INTEGER : kTrkWho   := 49
+                 200    134B: (DDF,0 KTRKWHO=#DCLC)
+                 200    134B: (LDI,4) DATA 61B    1
+   201              INTEGER : kTrkMbrs  := 50
+                 201    140B: (DDF,0 KTRKMBRS=#DCLC)
+                 201    140B: (LDI,4) DATA 62B    2
+   202          
+   203              % Somebody spoke on another machine. NAME = the speaker as their own machine
+   204              % knows them; TEXT = "ROOM/what they said". The RECEIVER adds the "@Dnnn",
+   205              % because only it knows which system the letter came from - taken from the
+   206              % magic, not from anything the sender claimed. A speaker cannot forge the
+   207              % machine they are on. NOT relayed onward: that is kTrkRly.
+   208              INTEGER : kTrkSaid  := 51
+                 208    144B: (DDF,0 KTRKSAID=#DCLC)
+                 208    144B: (LDI,4) DATA 63B    3
+   209          
+   210              % A line being RELAYED onward: kTrkSaid with THREE bytes in front - the
+   211              % origin system big-endian, then how many hops it may still take.
+   212              INTEGER : kTrkRly   := 52
+                 212    150B: (DDF,0 KTRKRLY=#DCLC)
+                 212    150B: (LDI,4) DATA 64B    4
+   213          
+   214              % A relayed line that also carries the number its ORIGIN gave it: two more
+   215              % bytes after the hop count. THE ID MUST COME FROM THE ORIGIN - a machine
+   216              % with two peers sends one line to both, and if each relay stamped its own
+   217              % number a machine further out would see two names for one line and show it
+   218              % twice, which is the very thing it exists to stop.
+   219              INTEGER : kTrkRlId  := 53
+                 219    154B: (DDF,0 KTRKRLID=#DCLC)
+                 219    154B: (LDI,4) DATA 65B    5
+   220          
+   221              % A private message crossing a trunk. SAME six-byte header as kTrkRlId; what
+   222              % differs is only what the text holds - TARGET/message rather than
+   223              % ROOM/message.
+   224              INTEGER : kTrkDir   := 54
+                 224    160B: (DDF,0 KTRKDIR=#DCLC)
+                 224    160B: (LDI,4) DATA 66B    6
+   225          
+   226              % A private message that could NOT be delivered at the far end, travelling
+   227              % BACK to the machine the sender is on. SAME six-byte header again, but read
+   228              % it the other way round: the origin is where the SENDER sits, which is what
+   229              % routes this home, and the lineId is the one the FAILED message carried, so
+   230              % the sender's own server can say which message it was.
+   231              %
+   232              % The text is TARGET/reason - the same shape kDirBad already uses locally,
+   233              % which is the whole point: the receiving server hands it to the code it
+   234              % already has and no client changes at all.
+   235              %
+   236              % Named kTrkDBad and not kTrkDirBad. Names collide at SEVEN characters across
+   237              % a BRF, where kTrkDirBad would read KTRKDIR and be folded into kTrkDir by a
+   238              % linker that does not call it a duplicate - it just resolves every import to
+   239              % whichever it met first. kTrkDBa is clear of every other exported name.
+   240              INTEGER : kTrkDBad  := 55
+                 240    164B: (DDF,0 KTRKDBAD=#DCLC)
+                 240    164B: (LDI,4) DATA 67B    7
+   241          
+   242              % How far a line may travel from the machine it was typed on. The count is
+   243              % what makes a loop terminate, not the topology.
+   244              INTEGER : maxHops   := 3
+                 244    170B: (DDF,0 MAXHOPS=#DCLC)
+                 244    170B: (LDI,4) DATA 3B     
+   245          
+   246              % The relay header's own routines are further down, AFTER the chat-frame
+   247              % encoders they build on. PLANC is single-pass: a routine used above its
+   248              % declaration draws ILLEGAL SYNTAX at the CALL, which reads like a
+   249              % punctuation problem and sends you to the wrong line entirely.
+   250          
+   251              % ---- ENCODE, THE ONE THAT DOES THE WORK -----------------------------
+   252              %
+   253              % Writes a chat frame into buf STARTING AT dstAt, reading its text from src
+   254              % starting at srcAt. Answers the position just past what it wrote.
+   255              %
+   256              % WHY A DESTINATION OFFSET EXISTS. A relayed line is a chat frame with a
+   257              % relay header in front of it, so something has to write a frame that does
+   258              % not start at zero. The obvious way is to hand the encoder a subarray -
+   259              % cmEncAt(buf(hlen : bufMax - 1), ...) - and THAT IS THE ONE FORM THIS
+   260              % PROJECT KNOWS IS BROKEN: a subarray with both bounds computed compiled
+   261              % clean, ran, and wrote NOTHING AT ALL. An offset costs one addition and
+   262              % cannot fail that way.
+   263              %
+   264              % cmEnc and cmEncAt are both this routine with the offsets fixed, so there
+   265              % is exactly ONE piece of code that knows the frame layout.
+   266              %
+   267              % buf, name and src must be THREE DIFFERENT ARRAYS. Passing two subarrays of
+   268              % one array to a single routine corrupts both, compiles clean, and has cost
+   269              % this project a day.
+   270              %
+   271              % bufMax is the size of the WHOLE buffer, not what is left after dstAt.
+   272              ROUTINE VOID, INTEGER (BYTES, INTEGER, BYTES, INTEGER, BYTES, &
+   273                      INTEGER, INTEGER, INTEGER) : &
+   274                      cmBody(buf, dstAt, name, nameLen, src, srcAt, srcLen, bufMax)
+   275                  INTEGER : i
+   276                  INTEGER : at
+   277                  INTEGER : nl
+   278                  INTEGER : tl
+   279                  INTEGER : room
+   280          
+   281                  % What is actually available from dstAt onwards. Everything below is
+   282                  % clamped against THIS, not against bufMax, or an offset frame would be
+   283                  % allowed to run off the end by exactly dstAt bytes.
+   284                  %
+   285                  % THREE, not four: the kind byte is NOT part of the body.
+   286                  bufMax - dstAt =: room
+   287                  IF room < 3 THEN
+   288                      dstAt RETURN
+   289                  ENDIF
+   290          
+   291                  nameLen =: nl
+   292                  IF nl < 0 THEN
+   293                      0 =: nl
+   294                  ENDIF
+   295                  IF nl > 255 THEN
+   296                      255 =: nl
+   297                  ENDIF
+   298          
+   299                  % THE NAME MUST FIT TOO, and for a long time it did not - the clamp
+   300                  % below reduced only the TEXT, so a 255-byte name wrote past the end
+   301                  % while the text clamped to nothing. A name needs room for its own
+   302                  % length byte and the 2-byte text length, so the most that fits is
+   303                  % room - 3.
+   304                  IF nl > room - 3 THEN
+   305                      room - 3 =: nl
+   306                  ENDIF
+   307          
+   308                  srcLen =: tl
+   309                  IF tl < 0 THEN
+   310                      0 =: tl
+   311                  ENDIF
+   312                  IF 3 + nl + tl > room THEN
+   313                      room - 3 - nl =: tl
+   314                      IF tl < 0 THEN
+   315                          0 =: tl
+   316                      ENDIF
+   317                  ENDIF
+   318          
+   319                  nl =: buf(dstAt)
+   320                  dstAt + 1 =: at
+   321          
+   322                  % SUBSCRIPT FROM ZERO. A PLANC string literal starts at index 0, and
+   323                  % writing name(i) inside a 1:n loop skips the first character and reads
+   324                  % one byte past the end - which is how a nickname went out as ONNY
+   325                  % instead of RONNY, with nothing reporting it.
+   326                  IF nl > 0 THEN
+   327                      FOR i IN 1:nl DO
+   328                          name(i - 1) =: buf(at)
+   329                          at + 1 =: at
+   330                      ENDFOR
+   331                  ENDIF
+   332          
+   333                  tl / 256 =: buf(at)
+   334                  tl MOD 256 =: buf(at + 1)
+   335                  at + 2 =: at
+   336          
+   337                  IF tl > 0 THEN
+   338                      FOR i IN 1:tl DO
+   339                          src(srcAt + i - 1) =: buf(at)
+   340                          at + 1 =: at
+   341                      ENDFOR
+   342                  ENDIF
+   343          
+   344                  at RETURN
+   345              ENDROUTINE
+                 345    174B: (PMO,0)
+                 345    0B: (LDI,1) ENTS 
+                 345    1B: (LDI,1) 
+                 345    2B: (LDI,4) +0B
+                 286    6B: (LDI,2) W1 := B.110B:S
+                 286    10B: (LDI,2) W1 - B.40B:S
+                 286    12B: (LDI,2) W1 =: B.140B:S
+                 287    14B: (LDI,2) W1 COMP 3B
+                 287    16B: (LDI,1) IF >= GO 
+                 287    17B: (LDI,1) 5B
+                 288    20B: (LDI,2) W1 := B.40B:S
+                 288    22B: (LDI,1) RET
+                 291    23B: (LDI,2) W MOVE B.60B:S,
+                 291    25B: (LDI,1) B.130B:S
+                 292    26B: (LDI,2) W TEST B.130B:S
+                 292    30B: (LDI,1) IF >= GO 
+                 292    31B: (LDI,1) 4B
+                 293    32B: (LDI,2) W STZ B.130B:S
+                 295    34B: (LDI,2) W COMP2 B.130B:S,
+                 295    36B: (LDI,3) 377B
+                 295    41B: (LDI,1) IF <= GO 
+                 295    42B: (LDI,1) 7B
+                 296    43B: (LDI,4) W MOVE 377B,
+                 296    47B: (LDI,1) B.130B:S
+                 304    50B: (LDI,2) W1 := B.140B:S
+                 304    52B: (LDI,2) W1 - 3B
+                 304    54B: (LDI,2) W COMP2 B.130B:S,
+                 304    56B: (LDI,1) W1
+                 304    57B: (LDI,1) IF <= GO 
+                 304    60B: (LDI,1) 10B
+                 305    61B: (LDI,2) W2 := B.140B:S
+                 305    63B: (LDI,2) W2 - 3B
+                 305    65B: (LDI,2) W2 =: B.130B:S
+                 308    67B: (LDI,2) W MOVE B.104B:S,
+                 308    71B: (LDI,1) B.134B:S
+                 309    72B: (LDI,2) W TEST B.134B:S
+                 309    74B: (LDI,1) IF >= GO 
+                 309    75B: (LDI,1) 4B
+                 310    76B: (LDI,2) W STZ B.134B:S
+                 312    100B: (LDI,2) W2 := 3B
+                 312    102B: (LDI,2) W2 + B.130B:S
+                 312    104B: (LDI,2) W2 + B.134B:S
+                 312    106B: (LDI,2) W2 COMP B.140B:S
+                 312    110B: (LDI,1) IF <= GO 
+                 312    111B: (LDI,1) 20B
+                 313    112B: (LDI,2) W2 := B.140B:S
+                 313    114B: (LDI,2) W2 - 3B
+                 313    116B: (LDI,2) W2 - B.130B:S
+                 313    120B: (LDI,2) W2 =: B.134B:S
+                 314    122B: (LDI,2) W TEST W2
+                 314    124B: (LDI,1) IF >= GO 
+                 314    125B: (LDI,1) 4B
+                 315    126B: (LDI,2) W STZ B.134B:S
+                 319    130B: (LDI,2) W2 := B.130B:S
+                 319    132B: (LDI,2) W3 := B.40B:S
+                 319    134B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 320    137B: (LDI,2) W3 + 1B
+                 320    141B: (LDI,2) W3 =: B.124B:S
+                 326    143B: (LDI,2) W TEST B.130B:S
+                 326    145B: (LDI,1) IF <= GO 
+                 326    146B: (LDI,1) 33B
+                 327    147B: (LDI,2) W SET1 B.120B:S
+                 327    151B: (LDI,2) W COMP2 B.120B:S,
+                 327    153B: (LDI,1) B.130B:S
+                 327    154B: (LDI,1) IF >  GO 
+                 327    155B: (LDI,1) 24B
+                 328    156B: (LDI,2) W1 := B.120B:S
+                 328    160B: (LDI,2) W1 - 1B
+                 328    162B: (LDI,3) BY2 := IND(B.44B)(W1)
+                 328    165B: (LDI,2) W3 := B.124B:S
+                 328    167B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 329    172B: (LDI,2) W INCR B.124B:S
+                 330    174B: (LDI,1) W LOOPI 
+                 330    175B: (LDI,1) B.120B:S,
+                 330    176B: (LDI,1) B.130B:S,
+                 330    177B: (LDI,1) -16B
+                 333    200B: (LDI,2) W1 := B.134B:S
+                 333    202B: (LDI,4) W1 / 400B
+                 333    206B: (LDI,2) W2 := B.124B:S
+                 333    210B: (LDI,3) BY1 =: IND(B.24B)(W2)
+                 334    213B: (LDI,3) W3 DIV4 B.134B:S,
+                 334    216B: (LDI,3) 400B,
+                 334    221B: (LDI,1) W4
+                 334    222B: (LDI,2) W2 + 1B
+                 334    224B: (LDI,3) BY3 =: IND(B.24B)(W2)
+                 335    227B: (LDI,2) W ADD2 B.124B:S,
+                 335    231B: (LDI,1) 2B
+                 337    232B: (LDI,2) W TEST B.134B:S
+                 337    234B: (LDI,1) IF <= GO 
+                 337    235B: (LDI,1) 35B
+                 338    236B: (LDI,2) W SET1 B.120B:S
+                 338    240B: (LDI,2) W COMP2 B.120B:S,
+                 338    242B: (LDI,1) B.134B:S
+                 338    243B: (LDI,1) IF >  GO 
+                 338    244B: (LDI,1) 26B
+                 339    245B: (LDI,2) W1 := B.100B:S
+                 339    247B: (LDI,2) W1 + B.120B:S
+                 339    251B: (LDI,2) W1 - 1B
+                 339    253B: (LDI,3) BY2 := IND(B.64B)(W1)
+                 339    256B: (LDI,2) W3 := B.124B:S
+                 339    260B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 340    263B: (LDI,2) W INCR B.124B:S
+                 341    265B: (LDI,1) W LOOPI 
+                 341    266B: (LDI,1) B.120B:S,
+                 341    267B: (LDI,1) B.134B:S,
+                 341    270B: (LDI,1) -20B
+                 344    271B: (LDI,2) W1 := B.124B:S
+                 344    273B: (LDI,1) RET
+                 344    274B: (DMO,0)
+                 344    174B: (PMO,0)
+                 344    274B: (FMO,4 #PCLC-272B)
+                 344    2B: (ADI,4) DATA (#DCLC)+144B
+                 344    6B: (DMO,0)
+   346          
+   347              % ---- A WHOLE FRAME: the kind byte, then the body --------------------
+   348              %
+   349              % Answers the position just past what it wrote.
+   350              %
+   351              % THE SPLIT BETWEEN THIS AND cmBody IS THE WIRE FORMAT, not tidiness. An
+   352              % ordinary message is kind + body. A RELAYED one is kind + relay header +
+   353              % body - THE KIND IS NOT REPEATED in front of the body, which is exactly
+   354              % what the server's own kind-53 builder has always done:
+   355              %
+   356              %     kTrkRelId =: outBuf(0)          the kind
+   357              %     ...origin, hops, id...          bytes 1..5
+   358              %     memberLen(slot) =: outBuf(6)    the NAME LENGTH - no second kind byte
+   359              %
+   360              % MEASURED 2026-08-27: writing a whole frame after the relay header put a
+   361              % kind byte where the name length belongs, and trStrip then answered 53 as
+   362              % the name length. Four tests caught it in thirty seconds, which is the
+   363              % entire argument for this file existing.
+   364              ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER, BYTES, INTEGER, BYTES, &
+   365                      INTEGER, INTEGER, INTEGER) : &
+   366                      cmEncTo(buf, dstAt, kind, name, nameLen, src, srcAt, srcLen, bufMax)
+   367                  IF bufMax - dstAt < 4 THEN
+   368                      dstAt RETURN
+   369                  ENDIF
+   370                  kind =: buf(dstAt)
+   371                  cmBody(buf, dstAt + 1, name, nameLen, src, srcAt, srcLen, bufMax) RETURN
+   372              ENDROUTINE
+                 372    174B: (PMO,0)
+                 372    274B: (DEF,0 CMENCTO=#PCLC)
+                 372    274B: (LDI,1) ENTS 
+                 372    275B: (LDI,1) 
+                 372    276B: (LDI,4) +0B
+                 367    302B: (LDI,2) W1 := B.114B:S
+                 367    304B: (LDI,2) W1 - B.40B:S
+                 367    306B: (LDI,2) W1 COMP 4B
+                 367    310B: (LDI,1) IF >= GO 
+                 367    311B: (LDI,1) 5B
+                 368    312B: (LDI,2) W1 := B.40B:S
+                 368    314B: (LDI,1) RET
+                 370    315B: (LDI,2) W2 := B.44B:S
+                 370    317B: (LDI,2) W3 := B.40B:S
+                 370    321B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 371    324B: (LDI,2) R := B.10B:S
+                 371    326B: (LDI,3) BY BMOVE B.24B:S,
+                 371    331B: (LDI,1) R.24B:S,
+                 371    332B: (LDI,1) 14B
+                 371    333B: (LDI,2) W3 + 1B
+                 371    335B: (LDI,2) W3 =: R.40B:S
+                 371    337B: (LDI,3) BY BMOVE B.50B:S,
+                 371    342B: (LDI,1) R.44B:S,
+                 371    343B: (LDI,1) 14B
+                 371    344B: (LDI,2) W MOVE B.64B:S,
+                 371    346B: (LDI,1) R.60B:S
+                 371    347B: (LDI,3) BY BMOVE B.70B:S,
+                 371    352B: (LDI,1) R.64B:S,
+                 371    353B: (LDI,1) 14B
+                 371    354B: (LDI,2) W MOVE B.104B:S,
+                 371    356B: (LDI,1) R.100B:S
+                 371    357B: (LDI,2) W MOVE B.110B:S,
+                 371    361B: (LDI,1) R.104B:S
+                 371    362B: (LDI,2) W MOVE B.114B:S,
+                 371    364B: (LDI,1) R.110B:S
+                 371    365B: (LDI,1) CALL 
+                 371    366B: (APA,4) #PCLC+37'777777412B,
+                 371    372B: (LDI,1) 0B
+                 371    373B: (LDI,1) IF K  RET
+                 371    374B: (LDI,1) RET
+                 371    375B: (DMO,0)
+                 371    174B: (PMO,0)
+                 371    375B: (FMO,4 #PCLC-77B)
+                 371    276B: (ADI,4) DATA (#DCLC)+124B
+                 371    302B: (DMO,0)
+   373          
+   374              % ---- THE RELAY HEADER -----------------------------------------------
+   375              %
+   376              % Three shapes share one buffer, and telling them apart is the whole job:
+   377              %
+   378              %   any other kind     0 kind | 1 nameLen | 2.. name | len | text
+   379              %   kTrkRly    (52)    0 kind | 1-2 origin | 3 hops              | BODY
+   380              %   kTrkRlId   (53)    0 kind | 1-2 origin | 3 hops | 4-5 lineId | BODY
+   381              %   kTrkDir    (54)    the same six as kTrkRlId
+   382              %   kTrkDBad   (55)    the same six again - a refusal traveling home
+   383              %
+   384              % BODY is nameLen | name | text length | text - the frame WITHOUT its kind
+   385              % byte, because the kind is already at byte 0 and is not repeated.
+   386              %
+   387              % The origin is BIG-ENDIAN, high byte first, like every other two-byte field
+   388              % in this protocol.
+   389              %
+   390              % THIS WAS PARSED BY HAND IN TWO PLACES with the length tests written out
+   391              % twice, and it is the most intricate framing the product has. A truncated
+   392              % relay header read as a chat frame produces a PLAUSIBLE-LOOKING message out
+   393              % of rubbish - the origin's high byte lands where the name length belongs -
+   394              % which is why the tests below matter more than the ones on the chat frame.
+   395          
+   396              % How many bytes of relay header this kind carries. 0 for anything that is
+   397              % not a relayed line, so a caller can ask about ANY kind and act on the
+   398              % answer without a special case.
+   399              % A HISTORY LINE IS NOT A RELAY, AND IT STILL HAS A HEADER. The seven
+   400              % bytes are the ND calendar - see hsSec and friends below - and they sit
+   401              % exactly where a relay header sits, so trStrip removes them with no new
+   402              % code and the frame underneath is an ordinary chat message again.
+   403              %
+   404              % THE TWO CAN NEVER BOTH BE PRESENT. History is local to one machine and
+   405              % deliberately does not cross a trunk, so no kind needs both headers and
+   406              % this routine never has to add them together.
+   407              ROUTINE VOID, INTEGER (INTEGER) : trHLen(kind)
+   408                  IF kind = kHist THEN
+   409                      8 RETURN
+   410                  ENDIF
+   411                  IF kind = kTrkRly THEN
+   412                      4 RETURN
+   413                  ENDIF
+   414                  IF kind = kTrkRlId THEN
+   415                      6 RETURN
+   416                  ENDIF
+   417                  IF kind = kTrkDir THEN
+   418                      6 RETURN
+   419                  ENDIF
+   420                  IF kind = kTrkDBad THEN
+   421                      6 RETURN
+   422                  ENDIF
+   423                  0 RETURN
+   424              ENDROUTINE
+                 424    174B: (PMO,0)
+                 424    375B: (DEF,0 TRHLEN=#PCLC)
+                 424    375B: (LDI,1) ENTS 
+                 424    376B: (LDI,1) 
+                 424    377B: (LDI,4) +0B
+                 408    403B: (LDI,2) W COMP2 B.24B:S,
+                 408    405B: (LDI,1) 
+                 408    406B: (DRF,0) KHIST
+                 408    412B: (LDI,1) IF >< GO 
+                 408    413B: (LDI,1) 5B
+                 409    414B: (LDI,2) W1 := 10B
+                 409    416B: (LDI,1) RET
+                 411    417B: (LDI,2) W COMP2 B.24B:S,
+                 411    421B: (LDI,1) 
+                 411    422B: (DRF,0) KTRKRLY
+                 411    426B: (LDI,1) IF >< GO 
+                 411    427B: (LDI,1) 5B
+                 412    430B: (LDI,2) W1 := 4B
+                 412    432B: (LDI,1) RET
+                 414    433B: (LDI,2) W COMP2 B.24B:S,
+                 414    435B: (LDI,1) 
+                 414    436B: (DRF,0) KTRKRLID
+                 414    442B: (LDI,1) IF >< GO 
+                 414    443B: (LDI,1) 5B
+                 415    444B: (LDI,2) W1 := 6B
+                 415    446B: (LDI,1) RET
+                 417    447B: (LDI,2) W COMP2 B.24B:S,
+                 417    451B: (LDI,1) 
+                 417    452B: (DRF,0) KTRKDIR
+                 417    456B: (LDI,1) IF >< GO 
+                 417    457B: (LDI,1) 5B
+                 418    460B: (LDI,2) W1 := 6B
+                 418    462B: (LDI,1) RET
+                 420    463B: (LDI,2) W COMP2 B.24B:S,
+                 420    465B: (LDI,1) 
+                 420    466B: (DRF,0) KTRKDBAD
+                 420    472B: (LDI,1) IF >< GO 
+                 420    473B: (LDI,1) 5B
+                 421    474B: (LDI,2) W1 := 6B
+                 421    476B: (LDI,1) RET
+                 423    477B: (LDI,2) W1 := 0B
+                 423    501B: (LDI,1) RET
+                 423    502B: (DMO,0)
+                 423    174B: (PMO,0)
+                 423    502B: (FMO,4 #PCLC-103B)
+                 423    377B: (ADI,4) DATA (#DCLC)+34B
+                 423    403B: (DMO,0)
+   425          
+   426              % The machine the line was TYPED on - not the one that passed it along.
+   427              ROUTINE VOID, INTEGER (BYTES) : trOrig(buf)
+   428                  buf(1) * 256 + buf(2) RETURN
+   429              ENDROUTINE
+                 429    174B: (PMO,0)
+                 429    502B: (DEF,0 TRORIG=#PCLC)
+                 429    502B: (LDI,1) ENTS 
+                 429    503B: (LDI,1) 
+                 429    504B: (LDI,4) +0B
+                 428    510B: (LDI,2) W2 := 1B
+                 428    512B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 428    515B: (LDI,5) H1 * 400B
+                 428    522B: (LDI,2) W4 := 2B
+                 428    524B: (LDI,3) BY3 := IND(B.24B)(W4)
+                 428    527B: (LDI,3) H3 + H1
+                 428    532B: (LDI,2) W1 := W3
+                 428    534B: (LDI,1) RET
+                 428    535B: (DMO,0)
+                 428    174B: (PMO,0)
+                 428    535B: (FMO,4 #PCLC-31B)
+                 428    504B: (ADI,4) DATA (#DCLC)+44B
+                 428    510B: (DMO,0)
+   430          
+   431              % How many more hops this line may take.
+   432              ROUTINE VOID, INTEGER (BYTES) : trHops(buf)
+   433                  buf(3) RETURN
+   434              ENDROUTINE
+                 434    174B: (PMO,0)
+                 434    535B: (DEF,0 TRHOPS=#PCLC)
+                 434    535B: (LDI,1) ENTS 
+                 434    536B: (LDI,1) 
+                 434    537B: (LDI,4) +0B
+                 433    543B: (LDI,2) W2 := 3B
+                 433    545B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 433    550B: (LDI,1) RET
+                 433    551B: (DMO,0)
+                 433    174B: (PMO,0)
+                 433    551B: (FMO,4 #PCLC-12B)
+                 433    537B: (ADI,4) DATA (#DCLC)+44B
+                 433    543B: (DMO,0)
+   435          
+   436              % The number the ORIGIN gave this line. Only on kinds 53 and 54.
+   437              %
+   438              % A peer that sent a high byte over 127 overflows a signed 16-bit INTEGER
+   439              % and lands here NEGATIVE. Ugly and harmless: this number is only ever
+   440              % compared for equality, never used as a size or an index, so a negative one
+   441              % still names the line perfectly well.
+   442              ROUTINE VOID, INTEGER (BYTES) : trId(buf)
+   443                  buf(4) * 256 + buf(5) RETURN
+   444              ENDROUTINE
+                 444    174B: (PMO,0)
+                 444    551B: (DEF,0 TRID=#PCLC)
+                 444    551B: (LDI,1) ENTS 
+                 444    552B: (LDI,1) 
+                 444    553B: (LDI,4) +0B
+                 443    557B: (LDI,2) W2 := 4B
+                 443    561B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 443    564B: (LDI,5) H1 * 400B
+                 443    571B: (LDI,2) W4 := 5B
+                 443    573B: (LDI,3) BY3 := IND(B.24B)(W4)
+                 443    576B: (LDI,3) H3 + H1
+                 443    601B: (LDI,2) W1 := W3
+                 443    603B: (LDI,1) RET
+                 443    604B: (DMO,0)
+                 443    174B: (PMO,0)
+                 443    604B: (FMO,4 #PCLC-31B)
+                 443    553B: (ADI,4) DATA (#DCLC)+44B
+                 443    557B: (DMO,0)
+   445          
+   446              % ---- WHEN A REPLAYED LINE WAS SAID -----------------------------------
+   447              %
+   448              % Only on kHist, and only in the seven bytes trHLen accounts for. Read
+   449              % them BEFORE trStrip, exactly like the relay fields: afterwards they are
+   450              % gone and buf(1) is the name length again.
+   451              %
+   452              % THE ND'S OWN CALENDAR, kept as the machine gives it - no epoch, no text.
+   453              % Second first and the year last, big-endian like every other two-byte
+   454              % field here, which is also the order MN113 fills its array.
+   455              %
+   456              % A YEAR OF ZERO MEANS THE TIME WAS NEVER RECORDED - the line came out of
+   457              % a history block written before there was anywhere to put one. Say so on
+   458              % the screen; do not invent a moment. The year is the test and not the
+   459              % whole value, because midnight exactly is a real time and must not read
+   460              % as unknown.
+   461              ROUTINE VOID, INTEGER (BYTES) : hsSec(buf)
+   462                  buf(1) RETURN
+   463              ENDROUTINE
+                 463    174B: (PMO,0)
+                 463    604B: (DEF,0 HSSEC=#PCLC)
+                 463    604B: (LDI,1) ENTS 
+                 463    605B: (LDI,1) 
+                 463    606B: (LDI,4) +0B
+                 462    612B: (LDI,2) W2 := 1B
+                 462    614B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 462    617B: (LDI,1) RET
+                 462    620B: (DMO,0)
+                 462    174B: (PMO,0)
+                 462    620B: (FMO,4 #PCLC-12B)
+                 462    606B: (ADI,4) DATA (#DCLC)+44B
+                 462    612B: (DMO,0)
+   464          
+   465              ROUTINE VOID, INTEGER (BYTES) : hsMin(buf)
+   466                  buf(2) RETURN
+   467              ENDROUTINE
+                 467    174B: (PMO,0)
+                 467    620B: (DEF,0 HSMIN=#PCLC)
+                 467    620B: (LDI,1) ENTS 
+                 467    621B: (LDI,1) 
+                 467    622B: (LDI,4) +0B
+                 466    626B: (LDI,2) W2 := 2B
+                 466    630B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 466    633B: (LDI,1) RET
+                 466    634B: (DMO,0)
+                 466    174B: (PMO,0)
+                 466    634B: (FMO,4 #PCLC-12B)
+                 466    622B: (ADI,4) DATA (#DCLC)+44B
+                 466    626B: (DMO,0)
+   468          
+   469              ROUTINE VOID, INTEGER (BYTES) : hsHour(buf)
+   470                  buf(3) RETURN
+   471              ENDROUTINE
+                 471    174B: (PMO,0)
+                 471    634B: (DEF,0 HSHOUR=#PCLC)
+                 471    634B: (LDI,1) ENTS 
+                 471    635B: (LDI,1) 
+                 471    636B: (LDI,4) +0B
+                 470    642B: (LDI,2) W2 := 3B
+                 470    644B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 470    647B: (LDI,1) RET
+                 470    650B: (DMO,0)
+                 470    174B: (PMO,0)
+                 470    650B: (FMO,4 #PCLC-12B)
+                 470    636B: (ADI,4) DATA (#DCLC)+44B
+                 470    642B: (DMO,0)
+   472          
+   473              ROUTINE VOID, INTEGER (BYTES) : hsDay(buf)
+   474                  buf(4) RETURN
+   475              ENDROUTINE
+                 475    174B: (PMO,0)
+                 475    650B: (DEF,0 HSDAY=#PCLC)
+                 475    650B: (LDI,1) ENTS 
+                 475    651B: (LDI,1) 
+                 475    652B: (LDI,4) +0B
+                 474    656B: (LDI,2) W2 := 4B
+                 474    660B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 474    663B: (LDI,1) RET
+                 474    664B: (DMO,0)
+                 474    174B: (PMO,0)
+                 474    664B: (FMO,4 #PCLC-12B)
+                 474    652B: (ADI,4) DATA (#DCLC)+44B
+                 474    656B: (DMO,0)
+   476          
+   477              ROUTINE VOID, INTEGER (BYTES) : hsMon(buf)
+   478                  buf(5) RETURN
+   479              ENDROUTINE
+                 479    174B: (PMO,0)
+                 479    664B: (DEF,0 HSMON=#PCLC)
+                 479    664B: (LDI,1) ENTS 
+                 479    665B: (LDI,1) 
+                 479    666B: (LDI,4) +0B
+                 478    672B: (LDI,2) W2 := 5B
+                 478    674B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 478    677B: (LDI,1) RET
+                 478    700B: (DMO,0)
+                 478    174B: (PMO,0)
+                 478    700B: (FMO,4 #PCLC-12B)
+                 478    666B: (ADI,4) DATA (#DCLC)+44B
+                 478    672B: (DMO,0)
+   480          
+   481              % The FULL year - 1998, not 98. Halving it into one byte was a real defect
+   482              % once: a three-digit value indexed past the end of a ten-byte literal and
+   483              % printed a blank where a digit belonged.
+   484              ROUTINE VOID, INTEGER (BYTES) : hsYear(buf)
+   485                  buf(6) * 256 + buf(7) RETURN
+   486              ENDROUTINE
+                 486    174B: (PMO,0)
+                 486    700B: (DEF,0 HSYEAR=#PCLC)
+                 486    700B: (LDI,1) ENTS 
+                 486    701B: (LDI,1) 
+                 486    702B: (LDI,4) +0B
+                 485    706B: (LDI,2) W2 := 6B
+                 485    710B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 485    713B: (LDI,5) H1 * 400B
+                 485    720B: (LDI,2) W4 := 7B
+                 485    722B: (LDI,3) BY3 := IND(B.24B)(W4)
+                 485    725B: (LDI,3) H3 + H1
+                 485    730B: (LDI,2) W1 := W3
+                 485    732B: (LDI,1) RET
+                 485    733B: (DMO,0)
+                 485    174B: (PMO,0)
+                 485    733B: (FMO,4 #PCLC-31B)
+                 485    702B: (ADI,4) DATA (#DCLC)+44B
+                 485    706B: (DMO,0)
+   487          
+   488              % TAKE THE RELAY HEADER OFF, leaving an ordinary chat frame in place.
+   489              %
+   490              % Slides everything after the header down so that buf(1) is the name length
+   491              % again, and answers the NEW length. The kind byte is left alone, so the
+   492              % caller still knows what it was reading.
+   493              %
+   494              % Answers -1 if the message is too short to hold the header it claims -
+   495              % which is the case that would otherwise build a whole message out of
+   496              % rubbish. Read the origin, hops and id BEFORE calling this: they are gone
+   497              % afterwards.
+   498              %
+   499              % A kind with no relay header answers the length unchanged and touches
+   500              % nothing, so a receive loop can call it unconditionally.
+   501              ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER) : trStrip(buf, arrived, kind)
+   502                  INTEGER : i
+   503                  INTEGER : hlen
+   504                  INTEGER : gone
+   505          
+   506                  trHLen(kind) =: hlen
+   507                  IF hlen = 0 THEN
+   508                      arrived RETURN
+   509                  ENDIF
+   510          
+   511                  % STRICTLY GREATER, not "at least". A message exactly the length of its
+   512                  % own header carries no chat frame at all, and sliding zero bytes would
+   513                  % leave the old name length in place.
+   514                  IF arrived <= hlen THEN
+   515                      -1 RETURN
+   516                  ENDIF
+   517          
+   518                  % The kind byte stays at 0, so what disappears is hlen - 1 bytes.
+   519                  hlen - 1 =: gone
+   520                  FOR i IN 1:arrived - hlen DO
+   521                      buf(i + gone) =: buf(i)
+   522                  ENDFOR
+   523          
+   524                  arrived - gone RETURN
+   525              ENDROUTINE
+                 525    174B: (PMO,0)
+                 525    733B: (DEF,0 TRSTRIP=#PCLC)
+                 525    733B: (LDI,1) ENTS 
+                 525    734B: (LDI,1) 
+                 525    735B: (LDI,4) +0B
+                 506    741B: (LDI,2) R := B.10B:S
+                 506    743B: (LDI,2) W MOVE B.44B:S,
+                 506    745B: (LDI,1) R.24B:S
+                 506    746B: (LDI,1) CALL 
+                 506    747B: (REF,0) TRHLEN,
+                 506    753B: (LDI,1) 0B
+                 506    754B: (LDI,1) IF K  RET
+                 506    755B: (LDI,2) W1 =: B.60B:S
+                 507    757B: (LDI,2) W TEST W1
+                 507    761B: (LDI,1) IF >< GO 
+                 507    762B: (LDI,1) 5B
+                 508    763B: (LDI,2) W1 := B.40B:S
+                 508    765B: (LDI,1) RET
+                 514    766B: (LDI,2) W COMP2 B.40B:S,
+                 514    770B: (LDI,1) B.60B:S
+                 514    771B: (LDI,1) IF >  GO 
+                 514    772B: (LDI,1) 5B
+                 515    773B: (LDI,2) W1 := -1B
+                 515    775B: (LDI,1) RET
+                 519    776B: (LDI,2) W2 := B.60B:S
+                 519    1000B: (LDI,2) W2 - 1B
+                 519    1002B: (LDI,2) W2 =: B.64B:S
+                 520    1004B: (LDI,2) W SET1 B.54B:S
+                 520    1006B: (LDI,2) W3 := B.40B:S
+                 520    1010B: (LDI,2) W3 - B.60B:S
+                 520    1012B: (LDI,2) W3 =: B.70B:S
+                 520    1014B: (LDI,2) W COMP2 B.54B:S,
+                 520    1016B: (LDI,1) W3
+                 520    1017B: (LDI,1) IF >  GO 
+                 520    1020B: (LDI,1) 22B
+                 521    1021B: (LDI,2) W1 := B.54B:S
+                 521    1023B: (LDI,2) W1 + B.64B:S
+                 521    1025B: (LDI,3) BY2 := IND(B.24B)(W1)
+                 521    1030B: (LDI,2) W3 := B.54B:S
+                 521    1032B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 522    1035B: (LDI,1) W LOOPI 
+                 522    1036B: (LDI,1) B.54B:S,
+                 522    1037B: (LDI,1) B.70B:S,
+                 522    1040B: (LDI,1) -14B
+                 524    1041B: (LDI,2) W1 := B.40B:S
+                 524    1043B: (LDI,2) W1 - B.64B:S
+                 524    1045B: (LDI,1) RET
+                 524    1046B: (DMO,0)
+                 524    174B: (PMO,0)
+                 524    1046B: (FMO,4 #PCLC-111B)
+                 524    735B: (ADI,4) DATA (#DCLC)+74B
+                 524    741B: (DMO,0)
+   526          
+   527              % PUT A RELAY HEADER ON, in front of a chat frame this routine also writes.
+   528              %
+   529              % Answers the total length, or -1 if the buffer cannot hold even the header
+   530              % and an empty frame.
+   531              %
+   532              % lineId is ignored for kind 52, which has no room for it - passing one is
+   533              % not an error, because a caller that relays both kinds should not have to
+   534              % branch just to call this.
+   535              %
+   536              % buf, name and src must be THREE DIFFERENT ARRAYS, as for cmEnc.
+   537              ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER, INTEGER, INTEGER, BYTES, &
+   538                      INTEGER, BYTES, INTEGER, INTEGER, INTEGER) : &
+   539                      trEnc(buf, kind, origin, hops, lineId, name, nameLen, &
+   540                            src, srcAt, srcLen, bufMax)
+   541                  INTEGER : hlen
+   542                  INTEGER : body
+   543          
+   544                  trHLen(kind) =: hlen
+   545                  IF hlen = 0 THEN
+   546                      -1 RETURN
+   547                  ENDIF
+   548                  IF bufMax < hlen + 4 THEN
+   549                      -1 RETURN
+   550                  ENDIF
+   551          
+   552                  kind =: buf(0)
+   553                  origin / 256 =: buf(1)
+   554                  origin MOD 256 =: buf(2)
+   555                  hops =: buf(3)
+   556                  IF hlen = 6 THEN
+   557                      lineId / 256 =: buf(4)
+   558                      lineId MOD 256 =: buf(5)
+   559                  ENDIF
+   560          
+   561                  % THE BODY GOES STRAIGHT AFTER THE HEADER, with NO second kind byte -
+   562                  % byte hlen is the name length. That is what the server has always put
+   563                  % on the wire, and getting it wrong here produced a message whose name
+   564                  % length read as 53.
+   565                  %
+   566                  % Written at an OFFSET rather than by handing an encoder a subarray:
+   567                  % buf(hlen : bufMax - 1) has both bounds computed, and this project has
+   568                  % a measured case of exactly that form compiling clean, running, and
+   569                  % writing NOTHING AT ALL.
+   570                  cmBody(buf, hlen, name, nameLen, src, srcAt, srcLen, bufMax) =: body
+   571          
+   572                  body RETURN
+   573              ENDROUTINE
+                 573    174B: (PMO,0)
+                 573    1046B: (DEF,0 TRENC=#PCLC)
+                 573    1046B: (LDI,1) ENTS 
+                 573    1047B: (LDI,1) 
+                 573    1050B: (LDI,4) +0B
+                 544    1054B: (LDI,2) R := B.10B:S
+                 544    1056B: (LDI,2) W MOVE B.40B:S,
+                 544    1060B: (LDI,1) R.24B:S
+                 544    1061B: (LDI,1) CALL 
+                 544    1062B: (REF,0) TRHLEN,
+                 544    1066B: (LDI,1) 0B
+                 544    1067B: (LDI,1) IF K  RET
+                 544    1070B: (LDI,2) W1 =: B.134B:S
+                 545    1072B: (LDI,2) W TEST W1
+                 545    1074B: (LDI,1) IF >< GO 
+                 545    1075B: (LDI,1) 5B
+                 546    1076B: (LDI,2) W1 := -1B
+                 546    1100B: (LDI,1) RET
+                 548    1101B: (LDI,2) W1 := B.134B:S
+                 548    1103B: (LDI,2) W1 + 4B
+                 548    1105B: (LDI,2) W COMP2 B.124B:S,
+                 548    1107B: (LDI,1) W1
+                 548    1110B: (LDI,1) IF >= GO 
+                 548    1111B: (LDI,1) 5B
+                 549    1112B: (LDI,2) W1 := -1B
+                 549    1114B: (LDI,1) RET
+                 552    1115B: (LDI,2) W2 := B.40B:S
+                 552    1117B: (LDI,2) W3 := 0B
+                 552    1121B: (LDI,3) BY2 =: IND(B.24B)(W3)
+                 553    1124B: (LDI,2) W4 := B.44B:S
+                 553    1126B: (LDI,4) W4 / 400B
+                 553    1132B: (LDI,2) W1 := 1B
+                 553    1134B: (LDI,3) BY4 =: IND(B.24B)(W1)
+                 554    1137B: (LDI,3) W2 DIV4 B.44B:S,
+                 554    1142B: (LDI,3) 400B,
+                 554    1145B: (LDI,1) W3
+                 554    1146B: (LDI,2) W4 := 2B
+                 554    1150B: (LDI,3) BY2 =: IND(B.24B)(W4)
+                 555    1153B: (LDI,2) W1 := B.50B:S
+                 555    1155B: (LDI,2) W3 := 3B
+                 555    1157B: (LDI,3) BY1 =: IND(B.24B)(W3)
+                 556    1162B: (LDI,2) W COMP2 B.134B:S,
+                 556    1164B: (LDI,1) 6B
+                 556    1165B: (LDI,1) IF >< GO 
+                 556    1166B: (LDI,1) 31B
+                 557    1167B: (LDI,2) W2 := B.54B:S
+                 557    1171B: (LDI,4) W2 / 400B
+                 557    1175B: (LDI,2) W4 := 4B
+                 557    1177B: (LDI,3) BY2 =: IND(B.24B)(W4)
+                 558    1202B: (LDI,3) W1 DIV4 B.54B:S,
+                 558    1205B: (LDI,3) 400B,
+                 558    1210B: (LDI,1) W3
+                 558    1211B: (LDI,2) W2 := 5B
+                 558    1213B: (LDI,3) BY1 =: IND(B.24B)(W2)
+                 570    1216B: (LDI,2) R := B.10B:S
+                 570    1220B: (LDI,3) BY BMOVE B.24B:S,
+                 570    1223B: (LDI,1) R.24B:S,
+                 570    1224B: (LDI,1) 14B
+                 570    1225B: (LDI,2) W MOVE B.134B:S,
+                 570    1227B: (LDI,1) R.40B:S
+                 570    1230B: (LDI,3) BY BMOVE B.60B:S,
+                 570    1233B: (LDI,1) R.44B:S,
+                 570    1234B: (LDI,1) 14B
+                 570    1235B: (LDI,2) W MOVE B.74B:S,
+                 570    1237B: (LDI,1) R.60B:S
+                 570    1240B: (LDI,3) BY BMOVE B.100B:S,
+                 570    1243B: (LDI,1) R.64B:S,
+                 570    1244B: (LDI,1) 14B
+                 570    1245B: (LDI,2) W MOVE B.114B:S,
+                 570    1247B: (LDI,1) R.100B:S
+                 570    1250B: (LDI,2) W MOVE B.120B:S,
+                 570    1252B: (LDI,1) R.104B:S
+                 570    1253B: (LDI,2) W MOVE B.124B:S,
+                 570    1255B: (LDI,1) R.110B:S
+                 570    1256B: (LDI,1) CALL 
+                 570    1257B: (APA,4) #PCLC+37'777776521B,
+                 570    1263B: (LDI,1) 0B
+                 570    1264B: (LDI,1) IF K  RET
+                 570    1265B: (LDI,2) W1 =: B.140B:S
+                 572    1267B: (LDI,1) RET
+                 572    1270B: (DMO,0)
+                 572    174B: (PMO,0)
+                 572    1270B: (FMO,4 #PCLC-220B)
+                 572    1050B: (ADI,4) DATA (#DCLC)+144B
+                 572    1054B: (DMO,0)
+   574          
+   575              % ---- ENCODE, from the start of a name and a text --------------------
+   576              %
+   577              % The ordinary case: a whole name and a whole text, both read from the
+   578              % beginning of their arrays. Answers the total length written into buf.
+   579              %
+   580              % ONE LINE, because it is cmEncTo with BOTH offsets at zero. There is exactly
+   581              % one routine in this product that knows the frame layout, which is the
+   582              % entire argument for the library - three copies of it agreed only because
+   583              % somebody kept checking.
+   584              %
+   585              % buf, name and text must be THREE DIFFERENT ARRAYS - see cmEncTo.
+   586              ROUTINE VOID, INTEGER (BYTES, INTEGER, BYTES, INTEGER, BYTES, INTEGER, &
+   587                      INTEGER) : cmEnc(buf, kind, name, nameLen, text, textLen, bufMax)
+   588                  cmEncTo(buf, 0, kind, name, nameLen, text, 0, textLen, bufMax) RETURN
+   589              ENDROUTINE
+                 589    174B: (PMO,0)
+                 589    1270B: (DEF,0 CMENC=#PCLC)
+                 589    1270B: (LDI,1) ENTS 
+                 589    1271B: (LDI,1) 
+                 589    1272B: (LDI,4) +0B
+                 588    1276B: (LDI,2) R := B.10B:S
+                 588    1300B: (LDI,3) BY BMOVE B.24B:S,
+                 588    1303B: (LDI,1) R.24B:S,
+                 588    1304B: (LDI,1) 14B
+                 588    1305B: (LDI,2) W STZ R.40B:S
+                 588    1307B: (LDI,2) W MOVE B.40B:S,
+                 588    1311B: (LDI,1) R.44B:S
+                 588    1312B: (LDI,3) BY BMOVE B.44B:S,
+                 588    1315B: (LDI,1) R.50B:S,
+                 588    1316B: (LDI,1) 14B
+                 588    1317B: (LDI,2) W MOVE B.60B:S,
+                 588    1321B: (LDI,1) R.64B:S
+                 588    1322B: (LDI,3) BY BMOVE B.64B:S,
+                 588    1325B: (LDI,1) R.70B:S,
+                 588    1326B: (LDI,1) 14B
+                 588    1327B: (LDI,2) W STZ R.104B:S
+                 588    1331B: (LDI,2) W MOVE B.100B:S,
+                 588    1333B: (LDI,1) R.110B:S
+                 588    1334B: (LDI,2) W MOVE B.104B:S,
+                 588    1336B: (LDI,1) R.114B:S
+                 588    1337B: (LDI,1) CALL 
+                 588    1340B: (REF,0) CMENCTO,
+                 588    1344B: (LDI,1) 0B
+                 588    1345B: (LDI,1) IF K  RET
+                 588    1346B: (LDI,1) RET
+                 588    1347B: (DMO,0)
+                 588    174B: (PMO,0)
+                 588    1347B: (FMO,4 #PCLC-55B)
+                 588    1272B: (ADI,4) DATA (#DCLC)+114B
+                 588    1276B: (DMO,0)
+   590          
+   591              % ---- ENCODE, WITH THE TEXT AT AN OFFSET -----------------------------
+   592              %
+   593              % The same message, but the text is read from `src` starting at `srcAt`
+   594              % rather than from the beginning of an array. The server's text sits inside
+   595              % its receive buffer at an offset, so this is the shape it needs.
+   596              %
+   597              % IT IS NOT A SUBARRAY, and that is the whole point. The obvious call would
+   598              % be cmEnc(..., inBuf(textAt : textAt + textLength - 1), ...), which is a
+   599              % subarray with BOTH bounds computed - and this project has one measured case
+   600              % of exactly that form compiling clean, running, and WRITING NOTHING AT ALL.
+   601              % An offset costs one addition and cannot fail that way.
+   602              %
+   603              % ONE LINE, because it is cmEncTo with the DESTINATION offset at zero. Every
+   604              % rule about clamping, subscripting from zero and the two-byte length lives
+   605              % there and is stated once.
+   606              %
+   607              % buf, name and src must be THREE DIFFERENT ARRAYS - see cmEncTo.
+   608              ROUTINE VOID, INTEGER (BYTES, INTEGER, BYTES, INTEGER, BYTES, INTEGER, &
+   609                      INTEGER, INTEGER) : &
+   610                      cmEncAt(buf, kind, name, nameLen, src, srcAt, srcLen, bufMax)
+   611                  cmEncTo(buf, 0, kind, name, nameLen, src, srcAt, srcLen, bufMax) RETURN
+   612              ENDROUTINE
+                 612    174B: (PMO,0)
+                 612    1347B: (DEF,0 CMENCAT=#PCLC)
+                 612    1347B: (LDI,1) ENTS 
+                 612    1350B: (LDI,1) 
+                 612    1351B: (LDI,4) +0B
+                 611    1355B: (LDI,2) R := B.10B:S
+                 611    1357B: (LDI,3) BY BMOVE B.24B:S,
+                 611    1362B: (LDI,1) R.24B:S,
+                 611    1363B: (LDI,1) 14B
+                 611    1364B: (LDI,2) W STZ R.40B:S
+                 611    1366B: (LDI,2) W MOVE B.40B:S,
+                 611    1370B: (LDI,1) R.44B:S
+                 611    1371B: (LDI,3) BY BMOVE B.44B:S,
+                 611    1374B: (LDI,1) R.50B:S,
+                 611    1375B: (LDI,1) 14B
+                 611    1376B: (LDI,2) W MOVE B.60B:S,
+                 611    1400B: (LDI,1) R.64B:S
+                 611    1401B: (LDI,3) BY BMOVE B.64B:S,
+                 611    1404B: (LDI,1) R.70B:S,
+                 611    1405B: (LDI,1) 14B
+                 611    1406B: (LDI,2) W MOVE B.100B:S,
+                 611    1410B: (LDI,1) R.104B:S
+                 611    1411B: (LDI,2) W MOVE B.104B:S,
+                 611    1413B: (LDI,1) R.110B:S
+                 611    1414B: (LDI,2) W MOVE B.110B:S,
+                 611    1416B: (LDI,1) R.114B:S
+                 611    1417B: (LDI,1) CALL 
+                 611    1420B: (REF,0) CMENCTO,
+                 611    1424B: (LDI,1) 0B
+                 611    1425B: (LDI,1) IF K  RET
+                 611    1426B: (LDI,1) RET
+                 611    1427B: (DMO,0)
+                 611    174B: (PMO,0)
+                 611    1427B: (FMO,4 #PCLC-56B)
+                 611    1351B: (ADI,4) DATA (#DCLC)+120B
+                 611    1355B: (DMO,0)
+   613          
+   614              % ---- DECODE ---------------------------------------------------------
+   615              %
+   616              % Four small readers rather than one routine handing back a record: PLANC
+   617              % has no multiple return, and a record would have to be declared in both
+   618              % programs - which is the duplication this library exists to remove.
+   619          
+   620              ROUTINE VOID, INTEGER (BYTES) : cmKind(buf)
+   621                  buf(0) RETURN
+   622              ENDROUTINE
+                 622    174B: (PMO,0)
+                 622    1427B: (DEF,0 CMKIND=#PCLC)
+                 622    1427B: (LDI,1) ENTS 
+                 622    1430B: (LDI,1) 
+                 622    1431B: (LDI,4) +0B
+                 621    1435B: (LDI,2) W2 := 0B
+                 621    1437B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 621    1442B: (LDI,1) RET
+                 621    1443B: (DMO,0)
+                 621    174B: (PMO,0)
+                 621    1443B: (FMO,4 #PCLC-12B)
+                 621    1431B: (ADI,4) DATA (#DCLC)+44B
+                 621    1435B: (DMO,0)
+   623          
+   624              ROUTINE VOID, INTEGER (BYTES) : cmNmLen(buf)
+   625                  buf(1) RETURN
+   626              ENDROUTINE
+                 626    174B: (PMO,0)
+                 626    1443B: (DEF,0 CMNMLEN=#PCLC)
+                 626    1443B: (LDI,1) ENTS 
+                 626    1444B: (LDI,1) 
+                 626    1445B: (LDI,4) +0B
+                 625    1451B: (LDI,2) W2 := 1B
+                 625    1453B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 625    1456B: (LDI,1) RET
+                 625    1457B: (DMO,0)
+                 625    174B: (PMO,0)
+                 625    1457B: (FMO,4 #PCLC-12B)
+                 625    1445B: (ADI,4) DATA (#DCLC)+44B
+                 625    1451B: (DMO,0)
+   627          
+   628              % Where the text starts. The name length decides it, so a corrupt length
+   629              % moves the text - which is why every caller clamps before using this.
+   630              ROUTINE VOID, INTEGER (BYTES) : cmTxAt(buf)
+   631                  buf(1) + 4 RETURN
+   632              ENDROUTINE
+                 632    174B: (PMO,0)
+                 632    1457B: (DEF,0 CMTXAT=#PCLC)
+                 632    1457B: (LDI,1) ENTS 
+                 632    1460B: (LDI,1) 
+                 632    1461B: (LDI,4) +0B
+                 631    1465B: (LDI,2) W2 := 1B
+                 631    1467B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 631    1472B: (LDI,3) BY1 + 4B
+                 631    1475B: (LDI,1) RET
+                 631    1476B: (DMO,0)
+                 631    174B: (PMO,0)
+                 631    1476B: (FMO,4 #PCLC-15B)
+                 631    1461B: (ADI,4) DATA (#DCLC)+44B
+                 631    1465B: (DMO,0)
+   633          
+   634              % HIGH BYTE TIMES 256 PLUS LOW. Reading only the low byte would work for
+   635              % every message this product has ever sent and would be wrong for the
+   636              % first one that did not.
+   637              %
+   638              % IT READS TWO BYTES THE CALLER MAY NOT HAVE. The pair sits at
+   639              % buf(1) + 2, and buf(1) is ONE BYTE off a wire - it can say 255, which
+   640              % points at buf(257) in a 256-byte buffer. The callers' guard
+   641              % (2 + nameLength + 1 > readLength) permits nameLength + 3 = readLength, so
+   642              % a 256-byte message with a 253-byte name still reads one past the end.
+   643              % Narrow, and a READ rather than a write, but it is exactly the kind of
+   644              % thing that is impossible to see in PLANC.
+   645              %
+   646              % cmLenN is the safe form: it is told how many bytes ARRIVED and answers
+   647              % -1 if the length field is not wholly inside them. cmTxLen is kept as it
+   648              % was so no existing caller changes behaviour without being edited.
+   649              ROUTINE VOID, INTEGER (BYTES) : cmTxLen(buf)
+   650                  INTEGER : at
+   651                  buf(1) + 2 =: at
+   652                  buf(at) * 256 + buf(at + 1) RETURN
+   653              ENDROUTINE
+                 653    174B: (PMO,0)
+                 653    1476B: (DEF,0 CMTXLEN=#PCLC)
+                 653    1476B: (LDI,1) ENTS 
+                 653    1477B: (LDI,1) 
+                 653    1500B: (LDI,4) +0B
+                 651    1504B: (LDI,2) W2 := 1B
+                 651    1506B: (LDI,3) BY1 := IND(B.24B)(W2)
+                 651    1511B: (LDI,3) BY1 + 2B
+                 651    1514B: (LDI,2) W1 =: B.44B:S
+                 652    1516B: (LDI,3) BY3 := IND(B.24B)(W1)
+                 652    1521B: (LDI,5) H3 * 400B
+                 652    1526B: (LDI,2) W1 + 1B
+                 652    1530B: (LDI,3) BY4 := IND(B.24B)(W1)
+                 652    1533B: (LDI,3) H4 + H3
+                 652    1536B: (LDI,2) W1 := W4
+                 652    1540B: (LDI,1) RET
+                 652    1541B: (DMO,0)
+                 652    174B: (PMO,0)
+                 652    1541B: (FMO,4 #PCLC-41B)
+                 652    1500B: (ADI,4) DATA (#DCLC)+50B
+                 652    1504B: (DMO,0)
+   654          
+   655              % The same reading, bounded by what actually arrived.
+   656              %
+   657              % Answers -1 when the message is too short to hold the field, which is a
+   658              % value no real length can take - so a caller that ignores it gets an
+   659              % obviously wrong answer rather than a plausible one built out of whatever
+   660              % the previous, longer message left in the buffer.
+   661              ROUTINE VOID, INTEGER (BYTES, INTEGER) : cmLenN(buf, arrived)
+   662                  INTEGER : at
+   663          
+   664                  % Two bytes for kind and name length must be there before buf(1) means
+   665                  % anything at all. Nothing in either program checked even this.
+   666                  IF arrived < 2 THEN
+   667                      -1 RETURN
+   668                  ENDIF
+   669          
+   670                  buf(1) + 2 =: at
+   671          
+   672                  % Both bytes of the pair must be inside the message: the last one is at
+   673                  % at + 1, so the message needs at + 2 bytes.
+   674                  IF at + 2 > arrived THEN
+   675                      -1 RETURN
+   676                  ENDIF
+   677          
+   678                  buf(at) * 256 + buf(at + 1) RETURN
+   679              ENDROUTINE
+                 679    174B: (PMO,0)
+                 679    1541B: (DEF,0 CMLENN=#PCLC)
+                 679    1541B: (LDI,1) ENTS 
+                 679    1542B: (LDI,1) 
+                 679    1543B: (LDI,4) +0B
+                 666    1547B: (LDI,2) W COMP2 B.40B:S,
+                 666    1551B: (LDI,1) 2B
+                 666    1552B: (LDI,1) IF >= GO 
+                 666    1553B: (LDI,1) 5B
+                 667    1554B: (LDI,2) W1 := -1B
+                 667    1556B: (LDI,1) RET
+                 670    1557B: (LDI,2) W3 := 1B
+                 670    1561B: (LDI,3) BY2 := IND(B.24B)(W3)
+                 670    1564B: (LDI,3) BY2 + 2B
+                 670    1567B: (LDI,2) W2 =: B.50B:S
+                 674    1571B: (LDI,2) W2 + 2B
+                 674    1573B: (LDI,2) W2 COMP B.40B:S
+                 674    1575B: (LDI,1) IF <= GO 
+                 674    1576B: (LDI,1) 5B
+                 675    1577B: (LDI,2) W1 := -1B
+                 675    1601B: (LDI,1) RET
+                 678    1602B: (LDI,2) W4 := B.50B:S
+                 678    1604B: (LDI,3) BY2 := IND(B.24B)(W4)
+                 678    1607B: (LDI,5) H2 * 400B
+                 678    1614B: (LDI,2) W4 + 1B
+                 678    1616B: (LDI,3) BY3 := IND(B.24B)(W4)
+                 678    1621B: (LDI,3) H3 + H2
+                 678    1624B: (LDI,2) W1 := W3
+                 678    1626B: (LDI,1) RET
+                 678    1627B: (DMO,0)
+                 678    174B: (PMO,0)
+                 678    1627B: (FMO,4 #PCLC-64B)
+                 678    1543B: (ADI,4) DATA (#DCLC)+54B
+                 678    1547B: (DMO,0)
+   680          
+   681              % Is this buffer a message at all? Answers FALSE for anything too short to
+   682              % hold the fixed part of a header, or whose name and length fields do not
+   683              % fit inside what arrived.
+   684              %
+   685              % WHY IT EXISTS: neither program checked that TWO bytes had arrived before
+   686              % reading buf(0) and buf(1). A zero-length or one-byte delivery decoded
+   687              % stale bytes left by the previous message and acted on them.
+   688              ROUTINE VOID, BOOLEAN (BYTES, INTEGER) : cmSane(buf, arrived)
+   689                  IF arrived < 4 THEN
+   690                      FALSE RETURN
+   691                  ENDIF
+   692                  IF buf(1) + 4 > arrived THEN
+   693                      FALSE RETURN
+   694                  ENDIF
+   695                  TRUE RETURN
+   696              ENDROUTINE
+                 696    174B: (PMO,0)
+                 696    1627B: (DEF,0 CMSANE=#PCLC)
+                 696    1627B: (LDI,1) ENTS 
+                 696    1630B: (LDI,1) 
+                 696    1631B: (LDI,4) +0B
+                 689    1635B: (LDI,2) W COMP2 B.40B:S,
+                 689    1637B: (LDI,1) 4B
+                 689    1640B: (LDI,1) IF >= GO 
+                 689    1641B: (LDI,1) 5B
+                 690    1642B: (LDI,2) W1 := 0B
+                 690    1644B: (LDI,1) RET
+                 692    1645B: (LDI,2) W3 := 1B
+                 692    1647B: (LDI,3) BY2 := IND(B.24B)(W3)
+                 692    1652B: (LDI,3) BY2 + 4B
+                 692    1655B: (LDI,2) W2 COMP B.40B:S
+                 692    1657B: (LDI,1) IF <= GO 
+                 692    1660B: (LDI,1) 5B
+                 693    1661B: (LDI,2) W1 := 0B
+                 693    1663B: (LDI,1) RET
+                 695    1664B: (LDI,2) W1 := 1B
+                 695    1666B: (LDI,1) RET
+                 695    1667B: (DMO,0)
+                 695    174B: (PMO,0)
+                 695    1667B: (FMO,4 #PCLC-36B)
+                 695    1631B: (ADI,4) DATA (#DCLC)+50B
+                 695    1635B: (DMO,0)
+   697          
+   698              % -----------------------------------------------------------------------
+   699              % HOW MANY BYTES IS IT SAFE TO READ INTO THIS BUFFER?
+   700              %
+   701              % want is the SENDER'S message size, handed back by XMSG - never a size
+   702              % this program chose. PLANC checks no array bounds, so handing it straight
+   703              % to XMPFREA lets whoever is at the other end write past the end of the
+   704              % buffer. That happens BEFORE a single field is parsed, so none of the
+   705              % careful field checks in this library can save it.
+   706              %
+   707              % BOTH PROGRAMS DID THIS BY HAND, and both compared against a hand-kept
+   708              % constant sitting beside the declaration:
+   709              %
+   710              %     INTEGER : inBufSize := 256
+   711              %     BYTES : inBuf(0:255)
+   712              %
+   713              % Two facts that have to agree, written in two places, checked by nobody.
+   714              % Widen the array and forget the constant and the clamp quietly keeps the
+   715              % old smaller value; SHRINK the array and forget it and the clamp lets a
+   716              % write past the end. MAXINDEX asks the array itself, so the size cannot
+   717              % drift from the declaration - the same fix as the eighteen hand-counted
+   718              % string lengths in TESTUI.
+   719              %
+   720              % AND IT CLAMPS THE LOW END, WHICH NEITHER PROGRAM DID. I have not measured
+   721              % XMSG returning a negative length and I am not claiming it can. What is in
+   722              % the guide is that on a RETURNED message (XMTRE) the length field carries
+   723              % an error status instead of a length - so the field is not always a length
+   724              % at all, and CHATSV keeps its own copy in receiveStat for exactly that
+   725              % reason. One compare removes the question rather than reasoning about it.
+   726              % -----------------------------------------------------------------------
+   727              ROUTINE VOID, INTEGER (INTEGER, BYTES) : xrClamp(want, buf)
+   728                  INTEGER : room
+   729          
+   730                  % The array's own declared size, asked of the array. MAXINDEX gives the
+   731                  % upper BOUND, so a (0:255) buffer answers 255 and holds 256 bytes.
+   732                  MAXINDEX(buf, 1) + 1 =: room
+   733          
+   734                  IF want < 0 THEN
+   735                      0 RETURN
+   736                  ENDIF
+   737                  IF want > room THEN
+   738                      room RETURN
+   739                  ENDIF
+   740                  want RETURN
+   741              ENDROUTINE
+                 741    174B: (PMO,0)
+                 741    1667B: (DEF,0 XRCLAMP=#PCLC)
+                 741    1667B: (LDI,1) ENTS 
+                 741    1670B: (LDI,1) 
+                 741    1671B: (LDI,4) +0B
+                 732    1675B: (LDI,2) W1 := B.40B:S
+                 732    1677B: (LDI,2) W1 + 1B
+                 732    1701B: (LDI,2) W1 =: B.50B:S
+                 734    1703B: (LDI,2) W TEST B.24B:S
+                 734    1705B: (LDI,1) IF >= GO 
+                 734    1706B: (LDI,1) 5B
+                 735    1707B: (LDI,2) W1 := 0B
+                 735    1711B: (LDI,1) RET
+                 737    1712B: (LDI,2) W COMP2 B.24B:S,
+                 737    1714B: (LDI,1) B.50B:S
+                 737    1715B: (LDI,1) IF <= GO 
+                 737    1716B: (LDI,1) 5B
+                 738    1717B: (LDI,2) W1 := B.50B:S
+                 738    1721B: (LDI,1) RET
+                 740    1722B: (LDI,2) W1 := B.24B:S
+                 740    1724B: (LDI,1) RET
+                 740    1725B: (DMO,0)
+                 740    174B: (PMO,0)
+                 740    1725B: (FMO,4 #PCLC-34B)
+                 740    1671B: (ADI,4) DATA (#DCLC)+54B
+                 740    1675B: (DMO,0)
+   742          
+   743              % -----------------------------------------------------------------------
+   744              % THE ADDRESS OF A BUFFER THIS ROUTINE WAS HANDED.
+   745              %
+   746              % This exists to ANSWER A QUESTION, and the answer decides whether the XMSG
+   747              % transport can move into a library at all.
+   748              %
+   749              % Every ADDR in this product is taken of a MODULE-LEVEL array - inBuf,
+   750              % outBuf, letterBuf - because every XMSG call sits in the same module as its
+   751              % buffer:
+   752              %
+   753              %     xmpfrea(0, 0, ADDR(inBuf(0)) FORCE XMUSERADDRESS, 0, want, got)
+   754              %
+   755              % A shared transport routine cannot do that. It is HANDED the buffer, so it
+   756              % must take the address of a PARAMETER, and NOTHING IN THIS PRODUCT HAS EVER
+   757              % DONE THAT. PLANC passes arrays by reference, so it should give the caller's
+   758              % own array - but "should" is how a wrong address gets written to, and a
+   759              % wrong address handed to XMPFREA is a write to memory nobody owns. PLANC
+   760              % checks no array bounds and would report nothing at all.
+   761              %
+   762              % So it is measured rather than assumed, by a test that needs no XMSG: ask
+   763              % this routine for the address, take ADDR of the same array at the call site,
+   764              % and compare. Equal means a parameter address is the caller's array and the
+   765              % transport can safely be shared. See CHATTST.
+   766              %
+   767              % xrAddr rather than XMUSERADDRESS: that type lives in the XMSG include, which
+   768              % this library deliberately does not pull in. It is the SAME WIDTH - 16-bit
+   769              % INTEGER - and the width is the part that matters; see the note above the
+   770              % MODULE for what a 32-bit force costs.
+   771              % -----------------------------------------------------------------------
+   772              ROUTINE VOID, xrAddr (BYTES) : xrAddrOf(buf)
+   773                  ADDR(buf(0)) FORCE xrAddr RETURN
+   774              ENDROUTINE
+                 774    174B: (PMO,0)
+                 774    1725B: (DEF,0 XRADDROF=#PCLC)
+                 774    1725B: (LDI,1) ENTS 
+                 774    1726B: (LDI,1) 
+                 774    1727B: (LDI,4) +0B
+                 773    1733B: (LDI,2) W1 := 0B
+                 773    1735B: (LDI,4) BY1 LADDR IND(B.24B)(W1)
+                 773    1741B: (LDI,1) RET
+                 773    1742B: (DMO,0)
+                 773    174B: (PMO,0)
+                 773    1742B: (FMO,4 #PCLC-13B)
+                 773    1727B: (ADI,4) DATA (#DCLC)+44B
+                 773    1733B: (DMO,0)
+   775          
+   776          ENDMODULE
+                 776    174B: (END,0)
+   777          

@@ -1479,6 +1479,32 @@ enum
     NOT_AS_STATED = -2
 }; /* has a list of places and does not hold to it */
 
+/*
+ * NDCHAT'S CURRENT SOURCES
+ *
+ * tests/corpus/ndchat holds ndchat's five programs as they are now (its README names the
+ * commit). Their base names are those of the older copies in tests/corpus/ndinsight, whose
+ * real objects are tests/bytes/golden/NAME.NRF, so their real objects lie in a folder of
+ * their own, tests/bytes/golden/ndchat. Their $INCLUDE files are their own too: first
+ * include/500 (the ND-500 VTKEY:DEFS), then include. Each must match, as a line of MATCH
+ * must. The real objects were made by PLANC-500 G with 0 diagnostics (BUGS.md nd100 D52,
+ * the ND-500 paragraph).
+ */
+typedef struct
+{
+    const char *src_dir;    /* the folder of NAME.PLNC                    */
+    const char *include1;   /* the first -I                               */
+    const char *include2;   /* the second -I                              */
+    const char *golden_dir; /* the folder of the real NAME.NRF, NAME.LIST */
+} probe_set;
+
+static const probe_set ndchat_set = {BYTES_NDCHAT_DIR, BYTES_NDCHAT_DIR "/include/500",
+                                     BYTES_NDCHAT_DIR "/include", BYTES_DATA_DIR "/golden/ndchat"};
+static const char *const ndchat_probe[] = {"CHAT", "CHATARR", "CHATLIB", "CHATUI", "KEYPROB"};
+
+/* The set the probe being built belongs to; NULL: a probe of MATCH or OPEN. */
+static const probe_set *g_set;
+
 
 /* The file names of one probe. */
 typedef struct
@@ -1523,6 +1549,12 @@ static int build_probe_object(const char *probe, const probe_paths *pp, char *fi
     snprintf(log, sizeof log, "%s.planc.log", pp->work);
     snprintf(corpus_include, sizeof corpus_include, "%s/../corpus/include", BYTES_PROBE_DIR);
     snprintf(as_input, sizeof as_input, "%s.s", pp->work);
+    if (g_set != NULL)
+    {
+        snprintf(src, sizeof src, "%s/%s.PLNC", g_set->src_dir, probe);
+        snprintf(dir, sizeof dir, "%s", g_set->include1);
+        snprintf(corpus_include, sizeof corpus_include, "%s", g_set->include2);
+    }
     planc_argv[0] = BYTES_PLANCC;
     planc_argv[1] = "-I";
     planc_argv[2] = dir;
@@ -1652,9 +1684,18 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     name = name ? name + 1 : probe;
     first[0] = 0;
     pp.name = name;
-    snprintf(pp.work, sizeof pp.work, "%s/%s", BYTES_WORK_DIR, name);
-    snprintf(pp.golden, sizeof pp.golden, "%s/golden/%s.NRF", BYTES_DATA_DIR, name);
-    snprintf(pp.list, sizeof pp.list, "%s/golden/%s.LIST", BYTES_DATA_DIR, name);
+    /* a name is one file name, at most 255 bytes on the hosts this runs on; the bound
+     * lets the compiler see that the paths fit (-Werror=format-truncation in CI) */
+    snprintf(pp.work, sizeof pp.work, "%s/%.255s", BYTES_WORK_DIR, name);
+    snprintf(pp.golden, sizeof pp.golden, "%s/golden/%.255s.NRF", BYTES_DATA_DIR, name);
+    snprintf(pp.list, sizeof pp.list, "%s/golden/%.255s.LIST", BYTES_DATA_DIR, name);
+    if (g_set != NULL)
+    {
+        /* the work files get a prefix too: the MATCH probes of the same names use them */
+        snprintf(pp.work, sizeof pp.work, "%s/NC-%.255s", BYTES_WORK_DIR, name);
+        snprintf(pp.golden, sizeof pp.golden, "%s/%.255s.NRF", g_set->golden_dir, name);
+        snprintf(pp.list, sizeof pp.list, "%s/%.255s.LIST", g_set->golden_dir, name);
+    }
     snprintf(pp.obj, sizeof pp.obj, "%s.o", pp.work);
 
     if (build_probe_object(probe, &pp, first, cap) != 0)
@@ -2029,6 +2070,39 @@ int main(void)
     run_list("MATCH", 0, bugs, &matched, &open, &failed);
     run_list("OPEN", 1, bugs, &matched, &open, &failed);
     free(bugs);
+
+    /* ndchat's current sources: each must match, as a probe of MATCH */
+    g_set = &ndchat_set;
+    for (size_t i = 0; i < sizeof ndchat_probe / sizeof ndchat_probe[0]; i++)
+    {
+        char first[1300];
+        const char *detail_env = getenv("BYTES_DETAIL");
+        int detail = detail_env && (strcmp(detail_env, "all") == 0 ||
+                                    strcmp(detail_env, ndchat_probe[i]) == 0);
+        int r = one_probe(ndchat_probe[i], detail, first, sizeof first, NULL, 0);
+        if (r == MATCHES)
+        {
+            printf("match   ndchat %s\n", ndchat_probe[i]);
+            matched++;
+        }
+        else if (r == BROKEN)
+        {
+            printf("FAILED  ndchat %s: %s\n", ndchat_probe[i], first);
+            failed++;
+        }
+        else
+        {
+            printf("FAILED  ndchat %s: its bytes are not the real compiler's "
+                   "(tests/bytes/golden/ndchat)\n",
+                   ndchat_probe[i]);
+            if (!detail)
+            {
+                one_probe(ndchat_probe[i], 1, first, sizeof first, NULL, 0);
+            }
+            failed++;
+        }
+    }
+    g_set = NULL;
 
     printf("%d probes: %d match the real compiler byte for byte, %d open (named in "
            "tests/bytes/OPEN, not passed), %d failed\n",

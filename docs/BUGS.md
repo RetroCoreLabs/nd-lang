@@ -4600,6 +4600,15 @@ and `CHATUI.PLNC` are older than ndchat's (CHATUI now includes `VTKEY:DEFS`); th
 Now a lasting test: ndchat's current five sources are in `tests/corpus/ndchat` with the real PLANC-100 F
 objects in `tests/nd100-golden/ndchat`, and `e2e_nd100` (list `ndchat_object`) fails when ours differ.
 
+The ND-500 (measured 2026-12-10): the real PLANC-500 G under nd500x compiles the same five sources with 0
+diagnostics (the same line counts), with ndchat's ND-500 `VTKEY:DEFS` (copied to
+`tests/corpus/ndchat/include/500`) and the other include files of `tests/corpus/ndchat/include` put in the
+user folder with parity. Ours (`planc`, then `nd500-as -L`) gives the real object for all five, byte for byte
+as `bytes_nd500` compares them, with no change to the compiler. The real objects and listings are in
+`tests/bytes/golden/ndchat` (a folder of their own: the names are those of the older `tests/corpus/ndinsight`
+copies); `bytes_nd500` builds the five from `tests/corpus/ndchat` (`-I include/500`, then `-I include`) and
+fails when one differs (checked: one constant changed in CHATLIB's text in a scratch build fails it).
+
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
 The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program

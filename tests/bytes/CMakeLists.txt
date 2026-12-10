@@ -15,6 +15,7 @@ target_compile_definitions(bytes_nd500 PRIVATE
   BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   BYTES_BUGS_FILE="${CMAKE_SOURCE_DIR}/docs/BUGS.md"
+  BYTES_NDCHAT_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/ndchat"
   BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work")
 add_test(NAME bytes_nd500 COMMAND bytes_nd500)
 set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)

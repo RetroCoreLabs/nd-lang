@@ -18,3 +18,9 @@ copies here. `VTKEY:DEFS` was put on the pack from `include/VTKEY.DEFS`.
 
 The test `e2e_nd100` (list `ndchat_object`) compiles each file with our compiler and fails if the object
 is not the real one (BUGS.md nd100 D52).
+
+For the ND-500: `include/500/VTKEY.DEFS` is ndchat's `src/include/500/VTKEY.DEFS` at the same commit, copied
+byte for byte. The real PLANC-500 G objects and listings of the five are in `tests/bytes/golden/ndchat`, made with
+`tools/oracle/planc500-oracle.sh` (0 diagnostics for all five; the include files put in the user folder, the
+ND-500 `VTKEY:DEFS` in place of the ND-100 one). The test `bytes_nd500` compiles each file with our compiler
+(`-I include/500`, then `-I include`) and fails if the object is not the real one (BUGS.md nd100 D52).
