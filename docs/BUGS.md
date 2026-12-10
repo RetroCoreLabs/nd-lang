@@ -2618,13 +2618,20 @@ entry has it:
 
 ### H21 - REAL on the host: built 2026-10-19; what is left (PLAN.md B3)
 
-**Open, measured 2026-12-10 (uncommitted host edits for INPUT into a REAL8 and OUTPUT behind
-`$REAL-PRECISION`, waiting to be finished):** with them, e2e_host passes every new case but RD66.
-RD66's second line prints `v(n)` with n = 5 for `REAL ARRAY : v(0:2)`, a read past the array: the
-real PLANC-500 G prints `0.000` (the word after the array is 0 on the ND-500), the host prints
-`*******`. So the difference is what lies after an array in the host's module data, not the new
-OUTPUT code. R8X03 and R8X05 failed only because their stored output had been made with no line
-typed; made again with the oracle in commit 7f721157.
+**Open, measured 2026-12-10: RD66 stays out of `e2e_host`.** Its second line prints `v(n)` with
+n = 5 for `REAL ARRAY : v(0:2)` (REAL8 behind `$REAL-PRECISION 15`), a read 16 bytes past the
+array. The real PLANC-500 G prints `0.000`, the host `*******`. Cause, read in the real domain
+(`RD66.DOM` of the oracle run, data of module rd66): behind the last data-element (`i`, ends at
+2344B) PLANC-500 G puts the first statement's text `F8.3` at 2344B and then that text's
+descriptor at 2350B (address word `08 0004E8`, then 0, then 3, the length less one); `v(5)` at
+2354B reads the descriptor's last two words, 0 and 3, a double with exponent 0, printed as zero.
+The host lays only the characters of the texts behind the data (`string_layout` in
+`src/be-c/emit_c.c`, BUGS.md A9: "the descriptors ... not copied"), so at the same place it has
+the next `F8.3`. To build: lay the host's module data as the ND-500 back end does (texts, padding,
+then every descriptor and pooled constant of the statement in the order the code uses them,
+`src/be-nd500/emit.c` pool_flush), with the host's own addresses in the address words. Not
+guessed with zeros. INPUT into a REAL8 and OUTPUT behind `$REAL-PRECISION` are built
+(item 1); R8X03, R8X05, RD56, RD57, RD67 to RD69, RD72, RD73 are in `e2e_host`.
 
 **Built** (`docs/measurements/real-host-2026-10-19.md`): a 32-bit REAL is the ND-500 float word in a
 `uint32_t`; `+ - * /`, negation, `ABS`, the six relations, `++` and `--`, `i CONVERT REAL`,
@@ -2652,10 +2659,14 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    `RD01`, `RD50`, `RD52` to `RD55`, `RD62`, `RD65`, `RD70`, `RD71`, `RD82`, `RD86`), `tutorial_host`
    `ch17/T1702`. Built 2026-11-29: a REAL8 parameter (its 8-byte slot), in-value and out-value
    (D1, `planc_d1`): `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`, `RD88`,
-   `RD90` to `RD95` in `e2e_host`; `R8A03` and `RD87` the same day (B3). Still refused by name by
-   `src/be-c/emit_c.c`: INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
-   OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`: `RD56`, `RD57`,
-   `RD59`, `RD66` to `RD69`, `RD72`, `RD73`); `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
+   `RD90` to `RD95` in `e2e_host`; `R8A03` and `RD87` the same day (B3). Built 2026-12-10: INPUT into a REAL8
+   (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03`, `R8X05`; `D MOVE R.44B,x` behind the directive,
+   `RD74`, not in `e2e_host`: its stored output does not say which lines were typed; `R8X04` prints 7.250 but its stored
+   output lacks the echo of the typed line) and OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`:
+   `RD56`, `RD57`, `RD67` to `RD69`, `RD72`, `RD73`; `RD59` stops at `**` on a REAL8; `RD66` see the top of
+   H21); under
+   -DPLANC_REAL_IEEE that OUTPUT stops the program by name. Still refused by name by
+   `src/be-c/emit_c.c`: `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
    pass `tutorial_host` since the nd500x fix of item 5 (2026-11-23).
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
@@ -2716,6 +2727,9 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    library routine leaves at that depth. Also not reached by any line, and stopping by name: a carry
    or overflow out of the high word in U 0F3A (the unknown bit 3 of the status register, as item 6).
    The register F1 is taken as the high word of D1 for `F1 NEG` at U 092A, as `F1 ABS` in `#UTRE`.
+   The manual does not settle it either (read 2026-12-10): ND-60.117.5 section 9.2.3 says "the
+   rightmost d digits are interpreted as the fractional part", but its own example reads `33` with
+   `F10.3` as `33.0`; and `#INRE` reads the `d` of `Fw.d` but never uses it.
 4. **A REAL that does not fit the INTEGER** (`r CONVERT INTEGER` with 40000.0 into INTEGER2, or 1.0E10
    into INTEGER4): the manual says "may cause integer overflow" and names no value (15.2). nd500x
    leaves the low bits for a small excess and the largest or smallest word for a large one (the

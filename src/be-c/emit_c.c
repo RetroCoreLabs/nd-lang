@@ -60,7 +60,9 @@
  *     DECR, W/H/BY DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR.
  *     A REAL8 in-value and out-value go in planc_d1 (D1), a REAL8 parameter in its 8-byte
  *     slot. `r ** n` on a REAL: planc_f_axi (the manual-settled cases; the rest stops the
- *     program by name). Refused by name: `**` on a REAL8, INPUT into a REAL8, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
+ *     program by name). INPUT into a REAL8 (F DCONV of the REAL, or the eight bytes behind
+ *     $REAL-PRECISION) and OUTPUT of the eight bytes behind $REAL-PRECISION are built.
+ *     Refused by name: `**` on a REAL8, a REAL8 read
  *     served from a register; INPUT of a REAL typed without a point stops the program
  *     (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
@@ -2471,19 +2473,23 @@ static void gen_output(cg *g, const ir_stmt *s)
     txt d[3];
     ir_expr fmt;
 
-    if (s->kind == IRS_INPUT_REAL && (s->wide_real || !s->e2 || s->e2->size != 4))
+    /* the eight bytes of a REAL8 behind $REAL-PRECISION 8 or more: OUTPUT moves them into
+     * R.44B as they are (D MOVE x,R.44B) and #UTRE reads all eight (planc_utre); INPUT moves
+     * the eight bytes #INRE left there back (D MOVE R.44B,x). real-compiler-faults.md, the
+     * directive $REAL-PRECISION; docs/measurements/real8-2026-10-19.md 6.1 (RD56, RD74) */
+    int wide = (s->kind == IRS_INPUT_REAL || s->kind == IRS_OUTPUT_REAL) && s->wide_real;
+    if (s->kind == IRS_INPUT_REAL &&
+        (!s->e2 || (s->e2->size != 4 && s->e2->size != 8) || (wide && s->e2->size != 8)))
     {
-        /* a REAL8 place: F DCONV R.44B,D1 behind the call; REAL8 is not built on the host */
-        refuse(g, "INPUT into a REAL8 (REAL8 on the host back end, BUGS.md H21)");
+        refuse(g, "INPUT into a REAL of this size (BUGS.md H21)");
         return;
     }
-    if (s->kind == IRS_OUTPUT_REAL && (s->wide_real || !s->e2 || s->e2->real != IR_REAL_F))
+    if (s->kind == IRS_OUTPUT_REAL &&
+        (!s->e2 || (wide ? s->e2->real != IR_REAL_D : s->e2->real != IR_REAL_F)))
     {
-        /* behind $REAL-PRECISION 8 the eight bytes go to R.44B as they are (D MOVE x,R.44B,
-         * real-compiler-faults.md, the directive $REAL-PRECISION; probes RD56, RD74); not built
-         * on the host. Without the
-         * directive the lowering puts D FCONR in front (1.37), so e2 is a REAL. */
-        refuse(g, "OUTPUT of a REAL8 with its eight bytes (D MOVE x,R.44B; BUGS.md H21)");
+        /* without the directive the lowering puts D FCONR in front of a REAL8 (1.37), so
+         * e2 is a REAL; with it every floating value is a REAL8 */
+        refuse(g, "OUTPUT of a REAL of this kind (BUGS.md H21)");
         return;
     }
     dev = val = mk("0u");
@@ -2491,7 +2497,7 @@ static void gen_output(cg *g, const ir_stmt *s)
     {
         dev = gen(g, s->e);
     }
-    if (!is_text && !in_int && !is_operand(s->e2, 4))
+    if (!is_text && !in_int && !is_operand(s->e2, wide ? 8 : 4))
     {
         val = gen(g, s->e2);
     }
@@ -2526,6 +2532,16 @@ static void gen_output(cg *g, const ir_stmt *s)
     {
         gen_descriptor(g, s->e2, "R + 36u");
     }
+    else if (wide && s->kind == IRS_OUTPUT_REAL)
+    {
+        /* D MOVE x,R.44B: the eight bytes. Under -DPLANC_REAL_IEEE a REAL8 is an IEEE double
+         * and #UTRE takes an IEEE single at R.44B, so the host stops there by name */
+        out(g, "#if defined(PLANC_REAL_IEEE)\n");
+        out(g, "    planc_stop(\"OUTPUT of a REAL8 behind $REAL-PRECISION with an IEEE REAL "
+               "(BUGS.md H21)\");\n");
+        out(g, "#endif\n");
+        store(g, 8, "R + 36u", is_operand(s->e2, 8) ? operand(g, s->e2, 8).s : val.s);
+    }
     else if (!in_int)
     {
         store(g, 4, "R + 36u", is_operand(s->e2, 4) ? operand(g, s->e2, 4).s : val.s);
@@ -2547,7 +2563,28 @@ static void gen_output(cg *g, const ir_stmt *s)
         txt at = place_addr(g, s->e2, pr);
         /* the address text of the place may use R itself: the word is read through
          * B.10B without changing R */
-        out(g, "    planc_st4(%s, planc_ld4(planc_ld4(B + 8u) + 36u));\n", at.s);
+        if (s->kind == IRS_INPUT_REAL && wide)
+        {
+            /* D MOVE R.44B,x: the eight bytes #INRE left (RD74). Under -DPLANC_REAL_IEEE
+             * #INRE leaves an IEEE single and a zero word, so the REAL is made a REAL8 */
+            out(g, "#if defined(PLANC_REAL_IEEE)\n");
+            out(g, "    planc_st8(%s, planc_d_from_f(planc_ld4(planc_ld4(B + 8u) + 36u)));\n",
+                at.s);
+            out(g, "#else\n");
+            out(g, "    planc_st8(%s, planc_ld8(planc_ld4(B + 8u) + 36u));\n", at.s);
+            out(g, "#endif\n");
+        }
+        else if (s->kind == IRS_INPUT_REAL && s->e2->size == 8)
+        {
+            /* F DCONV R.44B:S,D1; D1 =: x - the REAL #INRE left, made a REAL8 exactly
+             * (15.2; R8X03, R8X05) */
+            out(g, "    planc_st8(%s, planc_d_from_f(planc_ld4(planc_ld4(B + 8u) + 36u)));\n",
+                at.s);
+        }
+        else
+        {
+            out(g, "    planc_st4(%s, planc_ld4(planc_ld4(B + 8u) + 36u));\n", at.s);
+        }
     }
 }
 

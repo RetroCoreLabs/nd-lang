@@ -466,9 +466,8 @@ static const program programs[] = {
      * argument (R8A03: the index worked out after the call), a REAL for a REAL8 WRITE or READ
      * WRITE parameter and the other way (RD87: one conversion on each way). Not here, each
      * refused by name:
-     * R8X01, RD63 (`**`), R8X03 to R8X05, RD74 (INPUT
-     * into a REAL8), RD56, RD57, RD59, RD66 to RD69, RD72, RD73 (OUTPUT of the eight bytes
-     * behind $REAL-PRECISION 8 or more). */
+     * R8X01, RD63 (`**`). INPUT into a REAL8 and OUTPUT behind $REAL-PRECISION: below,
+     * with RX03. */
     P("real/R8A01"),
     P("real/R8L01"),
     P("real/R8L02"),
@@ -525,6 +524,25 @@ static const program programs[] = {
     {"real/RX20", 0, 0, NULL, NULL,
      "12.5\n-3.5\n  .5\n1.5E-3\n1.5E80\n1.5E-80\n+7.0\n1.5D2\n1.5+2\n1234567.8901\n3.14159265\n"
      "-0.0\n0.12345678901234567890123\n12345678901234567890.5\n1.5E3  \n  -2.5E+1"},
+    /* INPUT into a REAL8 (docs/measurements/real8-2026-10-19.md 6.1): without the directive
+     * F DCONV of the REAL #INRE left at R.44B (R8X03, R8X05). Not here: RD74 (behind the
+     * directive, D MOVE R.44B,x): its recorded output does not say which lines were typed.
+     * R8X04 compiles and prints 7.250 on the host, but its stored output has no echo of the
+     * typed line (R8X03 and R8X05 were made again with it, commit 96a35248); not made again here.
+     * OUTPUT of the eight bytes behind the
+     * directive (D MOVE x,R.44B, real-compiler-faults.md, the directive $REAL-PRECISION):
+     * RD56, RD57, RD67 to RD69, RD72, RD73. Not here: RD59 (`**` on a REAL8, item 2); RD66, a
+     * read past an array
+     * that finds a descriptor on the ND-500 the host does not lay (BUGS.md H21). */
+    {"real/R8X03", 0, 0, NULL, NULL, "12.5"},
+    {"real/R8X05", 0, 0, NULL, NULL, "-3.5"},
+    P("real/RD56"),
+    P("real/RD57"),
+    P("real/RD67"),
+    P("real/RD68"),
+    P("real/RD69"),
+    P("real/RD72"),
+    P("real/RD73"),
     {"real/RX21", 0, 0, NULL, NULL, "abc"},
     {"real/RX22", 0, 0, NULL, NULL, "12.5x"},
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
