@@ -109,5 +109,6 @@ extern const ntest_case dom_cases[];
 extern const ntest_case linkinfo_cases[];
 extern const ntest_case oracle_cases[];
 extern const ntest_case lists_cases[];
+extern const ntest_case nrfdump_cases[];
 
 #endif /* NDLINK_NTEST_H */

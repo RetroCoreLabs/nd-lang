@@ -176,6 +176,7 @@ int main(int argc, char **argv)
         failed += run_table("dom", dom_cases, &run);
         failed += run_table("link information", linkinfo_cases, &run);
         failed += run_table("lists", lists_cases, &run);
+        failed += run_table("nrfdump", nrfdump_cases, &run);
     }
     printf("%d cases run, %d failed", run, failed);
     if (ntest_not_run != 0)

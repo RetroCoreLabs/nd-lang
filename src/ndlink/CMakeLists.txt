@@ -30,6 +30,7 @@ add_executable(ndlink_unit_tests
   tests/test_linkinfo.c
   tests/test_lists.c
   tests/test_oracle.c
+  tests/test_nrfdump.c
 )
 target_link_libraries(ndlink_unit_tests PRIVATE ndlinklib)
 # Where the checked-in test files are. Passed in by the build so that no path is written
