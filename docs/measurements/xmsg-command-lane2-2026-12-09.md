@@ -138,3 +138,79 @@ Every line answered `Ok`. See `docs/cosmos-coverage.md` for LIST-SYSTEMS and CON
 Not measured, so still stopped by name: XMSG-COMMAND's own `LIST-SYSTEMS` (it calls XMSG function XFSIN,
 ndmonlib BUGS M59), a route via a system with no name, a second route for a system, what a route does for
 a message, and XFSND 022014B (no XFSEC) to this system by number.
+
+## 8. Refusals, REMOVE-SYSTEM and a user who is not SYSTEM (lane 2, runs 4 and 5, 2026-12-10)
+
+What was run, by an AI session for the owner; no real ND hardware: lane 2 as above (SINTRAN III VSX/500 L on
+nd100x, system 100, a private copy of `ND5000.IMG`), `tools/image/lane2-commands.sh` with
+`ND100X_GUEST_MON_TRACE=1`, the pack's own XMSG-COMMAND (210373M of 88.08.18). The command files were scratch
+files and are not kept; every line typed is in the tables below. Run 4 as SYSTEM; run 5 first as the user LANE2,
+then as SYSTEM.
+
+`HELP` with an empty answer lists the commands; the only remove commands for systems are `Remove-System` and
+`Remove-Friend-System` (also `Remove-Alternative-Link`, `Remove-Network-...`, and the restart and dump files). `REM`
+alone: `** Ambiguous command **`.
+
+Run 4, after `DEFINE-LOCAL-SYSTEM 100` (letters from the guest MON trace, XFWRI of the program and of XROUT):
+
+| Typed at `X-C:` | Letters to XROUT | XROUT's answer | Printed |
+|---|---|---|---|
+| `DEFINE-REMOTE-NAME,,LANEB,200` | `01 49 00 0C FF 05 LANEB 00 02 02 00 C8` | `01 00 00 00` | `Ok` |
+| `DEFINE-REMOTE-NAME,,SINTRANX,900` | `01 49 00 0E FF 08 SINTRANX 02 02 03 84` | `01 00 00 00` | `Ok` |
+| `DEFINE-REMOTE-NAME,,LANEB,300` (the name again) | `01 49 00 0C FF 05 LANEB 00 02 02 01 2C` | `01 03 00 00` (XRDDF) | `Error in communicating with XROUT.` / `XMSG Routing/Naming error: Another port already has this name` |
+| `DEFINE-REMOTE-NAME,,OTHER,200` (a number that has a name) | `01 49 ... OTHER 00 02 02 00 C8` | `01 00 00 00` | `Ok` |
+| `DEFINE-REMOTE-NAME,,SELF,100` (this system's number) | `01 49 00 0A FF 04 SELF 02 02 00 64` | `01 00 00 00` | `Ok` |
+| `DEFINE-SYSTEM-ROUTE,,LANEB,SINTRANX` | XSGIN `01 52 00 08 FF 05 LANEB 00` -> `01 00 00 04 02 02 00 C8`; XSGIN SINTRANX -> 900; XSDSY `01 4A 00 08 01 02 00 C8 02 02 03 84` | `01 00 00 00` | `Ok` |
+| the same again | the same three letters | `01 00 00 00` | `Ok` |
+| `DEFINE-SYSTEM-ROUTE,,SINTRANX,NOSUCH` | XSGIN SINTRANX -> 900; XSGIN `01 52 00 08 FF 06 NOSUCH` -> `01 02 00 00` (XRUNN); no XSDSY | - | `** System name NOSUCH is not known **` |
+| `DEFINE-SYSTEM-ROUTE,,SINTRANX,LANEB` (while LANEB goes via SINTRANX) | XSGIN both; XSDSY `01 4A 00 08 01 02 03 84 02 02 00 C8` | `01 00 00 00` | `Ok` |
+
+So XROUT refuses a name given before, and nothing else here: a second name for a number and a name for this
+system's own number are accepted. A route via an unknown name is refused by XMSG-COMMAND itself, after XSGIN.
+
+Run 5, as the user LANE2 (not SYSTEM): `DEFINE-LOCAL-SYSTEM 100`, `DEFINE-REMOTE-NAME,,LANEC,300`,
+`DEFINE-SYSTEM-ROUTE,,LANEC,LANEC` and `REMOVE-SYSTEM,,LANEC` each printed `** Command not recognised **`. The
+guest MON trace has no MON 200B call from XMSG-COMMAND in that part, so the program decides on its own, before
+any XMSG call; which monitor call tells it the user was not found in the trace.
+
+Run 5 as SYSTEM, names LANEB 200, SINTRANX 900, RETROIO 901, routes LANEB and RETROIO via SINTRANX:
+
+| Typed | Letters | Answer | Printed |
+|---|---|---|---|
+| `REMOVE-SYSTEM`, then `XROUT system?` RETURN, `System?` LANEB | XSGIN LANEB -> 200; XSDSY with parameter 1 only `01 4A 00 04 01 02 00 C8` | `01 00 00 00` | `Ok` |
+| `REMOVE-SYSTEM,,SINTRANX` (no route) | XSGIN -> 900; `01 4A 00 04 01 02 03 84` | `01 0B 00 00` (XRISY 11) | `Error in communicating with XROUT.` / `XMSG Routing/Naming error: Illegal system number parameter` |
+| `REMOVE-SYSTEM,,NOSUCH` | XSGIN -> XRUNN | - | `** System name NOSUCH is not known **` |
+| `REMOVE-SYSTEM,,LANEB` again | `01 4A 00 04 01 02 00 C8` | `01 0B 00 00` | as for SINTRANX |
+| `DEFINE-REMOTE-NAME,,LANEB,200` | XSDRN | `01 03 00 00` | `Another port already has this name` |
+
+`LIST-ROUTING-INFO` (both questions answered with RETURN) listed 100, 200 and 901 before the remove, and 100 and
+901 after it. So REMOVE-SYSTEM removes the system's route and keeps its name; XMSG-COMMAND has no command that
+removes a system name.
+
+## 9. LIST-SYSTEMS after a second name and a name for this system (lane 2, run 6, 2026-12-10)
+
+As SYSTEM, with the test root's `COS-CONN-TO-E02:PROG` put on the pack: `DEFINE-LOCAL-SYSTEM 100`, names LANEB
+200, OTHER 200, SELF 100, SINTRANX 900 (all `Ok`), then `COS-CONN-TO-E02`:
+
+```
+C-T: LIST-SYSTEMS
+SYSTEM-NAME:
+!  S Y S T E M                              !  SYSTEM   ! T-ACC !   T A D S   !
+!Number ! Name    (synonyms)                !S t a t u s!Running!In use! Free !
+!-------!-----------------------------------!-----------!-------!------!------!
+! 100   ! SELF .............................! < LOCAL > !  NO   !......!......!
+! 200   ! LANEB (OTHER).....................!  UNAVAIL. !.......!......!......!
+! 900   ! SINTRANX .........................!  UNAVAIL. !.......!......!......!
+C-T: CONNECT-TO OTHER
+UNSUCCESSFUL CONNECT:
+Remote system OTHER not available
+C-T: CONNECT-TO SELF
+UNSUCCESSFUL CONNECT:
+Remote terminal access not running on SELF
+```
+
+The XSGNI walk: no parameter -> `00 00 00 0C 01 04 00 64 00 01 FE 04 SELF` (the name for the own number is the
+local row 100/1, as a local system name is); from 0/0 the same; from 100/2 the named ports *XM-FIDO,
+*BOPCOM-CONTROL, *BOPCOM-DATA; from 100/035A -> 200/1 LANEB; from 200/2 -> `00 00 00 0E 01 04 00 C8 00 02 FE 05
+OTHER 00`: the second name for 200 is the next port word; from 200/3 -> 900/1 SINTRANX. The local system had no
+name before SELF was given, so a name for the own number while a local name exists is not measured.
