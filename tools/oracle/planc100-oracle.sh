@@ -192,17 +192,34 @@ fi
 # libraries must be on the pack. U_LIBS and U_NORUN hold them per argument.
 # A last field "%in=TEXT" is the text typed at THIS program after it starts, as ORACLE_INPUT
 # is for every program of the run (and in its place): "NIN1.PLNC%%in=21" for a program that
-# reads with INPUT and loads no library of its own. TEXT may hold no "%"; a "|" in it ends a
+# reads with INPUT and loads no library of its own ("NIN1.PLNC%in=21" is read the same; so is
+# "%norun" for "%%norun"). TEXT may hold no "%"; a "|" in it ends a
 # line ("%in=0012.500|+1.25000E+01" types two lines). U_INPUT holds it.
 ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=(); U_LIBS=(); U_NORUN=(); U_INPUT=()
 for s in "${SRCS[@]}"; do
     up=""; un=""; uk=""; first=1
     plibs=""; pnorun=0; pinput="$ORACLE_INPUT"
+    # The fields behind the first "%" are read one by one: "norun" and "in=TEXT" are known by
+    # their own form, wherever they stand, and only the first field that is neither is the
+    # library list. Before, the first field was always taken as the libraries, so
+    # "NIN8.PLNC%in=000012.625" (one "%", no libraries) loaded a library named
+    # "in=000012.625", BRF-LINKER said nothing about it, no text was typed and the run waited
+    # out ORACLE_TIMEOUT. "in=" stays the last field: its TEXT is everything behind it.
     case "$s" in
         *%*) opt="${s#*%}"; s="${s%%%*}"
-             plibs="${opt%%%*}"
-             case "$opt" in *%in=*) pinput="${opt##*%in=}" ;; esac
-             case "$opt" in *%norun|*%norun%*) pnorun=1 ;; esac ;;
+             fno=0
+             while :; do
+                 case "$opt" in
+                     in=*) pinput="${opt#in=}"; break ;;
+                 esac
+                 f="${opt%%%*}"
+                 case "$f" in
+                     norun) pnorun=1 ;;
+                     *) [ $fno -eq 0 ] && plibs="$f" ;;
+                 esac
+                 fno=$((fno+1))
+                 case "$opt" in *%*) opt="${opt#*%}" ;; *) break ;; esac
+             done ;;
     esac
     U_LIBS+=("${plibs//,/ }"); U_NORUN+=("$pnorun"); U_INPUT+=("$pinput")
     for part in ${s//+/ }; do

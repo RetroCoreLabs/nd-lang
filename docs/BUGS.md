@@ -231,8 +231,9 @@ measurement section 11): a REAL8 ARRAY declared in a routine (its frame word, th
 and out through the word as for an array parameter), an element of it or of a REAL8 ARRAY parameter into a
 REAL8 local, a local into m(k), a REAL8 of the module into a REAL8 local, and that form in a routine
 inside a routine. Still refused by name: the forms section 5 of the measurement lists (INPUT into a REAL8
-that is not a data-element of the module: its code was read, R8N33, but with run-probes100.sh no program with INPUT runs in the
-oracle on 2026-12-10, NIN8 too, so no output to compare; and the neighbours of the built forms that no
+that is not a data-element of the module: its code was read, R8N33; the oracle runs failed on 2026-12-10
+because the typed text was written after one % and taken as a library name, fixed in planc100-oracle.sh,
+so the probes can be made again; and the neighbours of the built forms that no
 probe held).
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
