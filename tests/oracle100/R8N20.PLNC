@@ -1,0 +1,21 @@
+MODULE r8n20
+% REAL8 on the ND-100: w(i) copied out and in, an element into another array
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+REAL8 : d, e
+REAL8 ARRAY : w(0:3), v(0:3)
+PROGRAM : main
+INISTACK stack
+2 =: i
+1.5 =: d
+d =: w(i)
+w(i) =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+w(2) =: v(i)
+v(2) =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+w(i) =: v(1)
+v(1) =: e
+OUTPUT(1,'F8.3',e)
+ENDROUTINE
+ENDMODULE

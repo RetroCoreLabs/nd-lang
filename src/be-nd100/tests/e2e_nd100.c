@@ -235,6 +235,24 @@ static const char *const must[] = {
     /* an in-value worked out first, a local and w(k) as REAL8 WRITE arguments, a REAL8
      * out-value of a call with a WRITE parameter (R8N19) */
     "R8N19",
+    /* a data-element into w(i), w(i) into a data-element, w(k) into v(i) and w(i) into v(k)
+     * of another array (R8N20) */
+    "R8N20",
+    /* the copy loop of a REAL8 at the edge of a list: its LDA 122 to 117 words past the
+     * oldest word; from 120 on the list stands in front of the loop (R8N21 to R8N27) */
+    "R8N21",
+    "R8N22",
+    "R8N23",
+    "R8N24",
+    "R8N25",
+    "R8N26",
+    "R8N27",
+    /* a literal and a data-element into a(0), a(1), a(i) of a REAL8 ARRAY parameter, -d
+     * into a REAL8 WRITE parameter, ABS of a data-element into w(i) (R8N28) */
+    "R8N28",
+    /* w(i) and a component as REAL8 WRITE arguments, a * b and -a as worked-out in-values
+     * (R8N29) */
+    "R8N29",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

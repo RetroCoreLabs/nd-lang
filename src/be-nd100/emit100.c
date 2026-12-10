@@ -200,8 +200,9 @@ typedef struct
                                the instruction behind its last jump: no word of a list
                                is kept for it (pool_first in emit100_regs.inc) */
     int ahead; /* the first line of the skips and jumps of a relation between
-                               32-bit values: the words that must be free in front of
-                               the next list (P5 in emit100_regs.inc); 0: the plain rule */
+                               32-bit values, or the LDA of a REAL8 copy loop: the words
+                               that must be free in front of the next list (P5 in
+                               emit100_regs.inc); 0: the plain rule */
     int errw;  /* IT_JUMP with `call`: the word behind a call under an ON
                                ROUTINEERROR handler, "JPL handler" (emit100_on.inc,
                                error_exit) - not a call of its own */
@@ -933,6 +934,9 @@ static int r8_is_var(const ir_expr *e);
 static int r8_is_local(const ir_expr *e);
 static int r8_is_pelem(const ir_expr *e);
 static int r8_elem_const(const ir_expr *e, int32_t *k);
+static int r8_is_elem(const ir_expr *e);
+static int r8_is_comp(const ir_expr *e);
+static int r8_negabs(emitter *em, const ir_expr *v);
 static int real_call_ok(const ir_expr *e); /* emit100_real.inc */
 static void r8_operand_addr(emitter *em, const ir_expr *x, int s);
 static int r8_value_ok(const ir_expr *e);

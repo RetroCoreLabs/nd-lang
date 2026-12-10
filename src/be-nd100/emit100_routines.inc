@@ -573,12 +573,15 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
         return 1;
     }
     /* "(a + b) twice" (R8N19 line 25): the sum kept in four words s, then COPY SB DA ; AAA s ;
-     * JPL I (twice. Other values, and a worked-out in-value beside parameters, were not
-     * measured. */
+     * JPL I (twice. "(a * b) twice" the same with 5DMUL (R8N29 line 29); "(-a) twice" is the
+     * value in four words s (r8_negabs) and COPY SB DA ; AAA s, no copy (R8N29 line 31).
+     * Other values, and a worked-out in-value beside parameters, were not measured. */
     if (in != NULL && callee->in_size == 8 &&
         !(callee->in_real == IR_REAL_D &&
-          (r8_is_opnd(in) || (in->kind == IRX_ADD && r8_value_ok(in) && !r8_has_call(in) &&
-                               e->nargs == 0))))
+          (r8_is_opnd(in) ||
+           ((in->kind == IRX_ADD || in->kind == IRX_MUL) && r8_value_ok(in) &&
+            !r8_has_call(in) && e->nargs == 0) ||
+           (in->kind == IRX_NEG && r8_is_var(in->a) && e->nargs == 0))))
     {
         refuse(em, "a REAL8 in-value that is worked out first (not measured, BUGS.md B3)");
         return 1;
@@ -619,13 +622,14 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
          * writes the four words of d through the address) - measured for a data-element of
          * the module; a local and w(k) the same (R8N19 lines 18, 29: "put8(l)" is COPY SB DA
          * ; AAA l ; LDX ,B -176 ; STA ,X 6; "put8(w(1))" is LDA (w) ; AAA 4 ; LDX ,B -176 ;
-         * STA ,X 6). Other WRITE arguments were not measured. */
-        int32_t k = 0;
+         * STA ,X 6). w(i) and a component the same (R8N29 lines 23, 26: "put8(w(i))" is LDA I
+         * i ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t ; LDX ,B -176 ; STA ,X 6, "put8(p.x)" LDA
+         * (p) ; AAA 1 ; LDX ,B -176 ; STA ,X 6). Other WRITE arguments were not measured. */
         if (nested ||
             !(a->mode == IRA_VALUE ||
               (a->mode == IRA_WRITE &&
-               (r8_is_var(a->e) || r8_is_local(a->e) ||
-                (r8_elem_const(a->e, &k) && !r8_is_pelem(a->e))))) ||
+               (r8_is_var(a->e) || r8_is_local(a->e) || r8_is_comp(a->e) ||
+                (r8_is_elem(a->e) && !r8_is_pelem(a->e))))) ||
             a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u ||
             !(r8_is_opnd(a->e) ||
@@ -1021,7 +1025,14 @@ static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
     }
     else if (st->in_last)
     {
-        if (callee->in_size == 8 && !r8_is_opnd(in))
+        if (callee->in_size == 8 && in->kind == IRX_NEG && r8_is_var(in->a))
+        {
+            /* "(-a) twice" (R8N29 line 31): the value in four words s, COPY SB DA ; AAA s */
+            int s = r8_negabs(em, in);
+            r8_operand_addr(em, in, s);
+            slot_free(em, s);
+        }
+        else if (callee->in_size == 8 && !r8_is_opnd(in))
         {
             /* a worked-out in-value (R8N19 line 25): kept in four words s, COPY SB DA ; AAA s */
             int s = r8_value_kept(em, in);

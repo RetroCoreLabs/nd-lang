@@ -1,0 +1,39 @@
+MODULE r8n24
+% REAL8 on the ND-100: where the list stands near the copy loop of v(1) =: e (9 one-word stores in front)
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+INTEGER : j1
+INTEGER : j2
+INTEGER : j3
+INTEGER : j4
+INTEGER : j5
+INTEGER : j6
+INTEGER : j7
+INTEGER : j8
+INTEGER : j9
+REAL8 : d, e
+REAL8 ARRAY : w(0:3), v(0:3)
+PROGRAM : main
+INISTACK stack
+0 =: j1
+0 =: j2
+0 =: j3
+0 =: j4
+0 =: j5
+0 =: j6
+0 =: j7
+0 =: j8
+0 =: j9
+2 =: i
+1.5 =: d
+d =: w(i)
+w(i) =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+w(2) =: v(i)
+v(2) =: e
+OUTPUT(1,'F8.3',e)
+w(i) =: v(1)
+v(1) =: e
+OUTPUT(1,'F8.3',e)
+ENDROUTINE
+ENDMODULE

@@ -221,7 +221,12 @@ component, an element of an array parameter with an index worked out, INPUT into
 WRITE parameter, a literal into a(k) and a(i) and a data-element into a(0) of a REAL8 ARRAY parameter, `-d`
 into w(i) and into a component, `**` of w(k), w(i + 1) copied into a data-element, w(k) into w(k2) of the
 same array, a local and w(k) as REAL8 WRITE arguments, a sum as a REAL8 in-value, a REAL8 out-value of a call
-with a REAL8 WRITE parameter. Still refused by name: the forms section 5 of the measurement lists (an array
+with a REAL8 WRITE parameter. Built 2026-12-10 (R8N20 to R8N29 in `must`; measurement section 10): a
+data-element into w(i) and w(i) into a data-element, w(k) into v(i) and w(i) into v(k) of another array, a
+literal into a(0) and a data-element into a(k) and a(i) of a REAL8 ARRAY parameter, `-d` into a REAL8 WRITE
+parameter, `ABS d` into w(i), w(i) and a component as REAL8 WRITE arguments, a product and `-d` as REAL8
+in-values; and the rule that the four words of the REAL8 copy loop are not parted by a list (limit 120 in
+front of its LDA, R8N20 to R8N27). Still refused by name: the forms section 5 of the measurement lists (an array
 declared in a routine, a REAL8 in a routine inside a routine, INPUT into a REAL8 that is not a data-element
 of the module, and the neighbours of the built forms that no probe held).
 

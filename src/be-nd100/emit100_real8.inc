@@ -233,9 +233,11 @@ static int r8_call_parts_ok(const ir_expr *e)
     if (e->a != NULL &&
         (e->callee != NULL && e->callee->in_size == 8
              ? !(r8_is_opnd(e->a) ||
-                 /* worked out first: R8N19 line 25, the check in emit100_routines.inc */
-                 (e->a->kind == IRX_ADD && r8_value_ok(e->a) && !r8_has_call(e->a) &&
-                  e->nargs == 0))
+                 /* worked out first: R8N19 line 25, R8N29 lines 29, 31; the check in
+                  * emit100_routines.inc */
+                 ((e->a->kind == IRX_ADD || e->a->kind == IRX_MUL) && r8_value_ok(e->a) &&
+                  !r8_has_call(e->a) && e->nargs == 0) ||
+                 (e->a->kind == IRX_NEG && r8_is_var(e->a->a) && e->nargs == 0))
              : r8_in(e->a)))
     {
         return 0;
@@ -283,9 +285,19 @@ static int r8_is_lit(const ir_expr *e)
 static void r8_copy_loop(emitter *em, const ir_expr *src, int src_t, const ir_expr *dst, int dst_t)
 {
     int l;
+    size_t first_line;
     insn(em, "sax 3");
     l = own_label(em);
     label(em, l);
+    /* RULE: the four words of the loop (LDA, STA, AAX, JPC) are not parted by a list: in
+     * front of its LDA the limit of P5 (emit100_regs.inc, pool_first) is 120, four words
+     * less than 124. WHY: the LDA of "v(1) =: e" 117 to 122 words past the call of 5INIT,
+     * the oldest word of the list: at 119 the list comes behind the loop, at 120, 121 and
+     * 122 it stands in front of the LDA (tests/oracle100 R8N24, R8N23, R8N22, R8N21; R8N20
+     * at 123). The SAX 3 in front of it is measured like any instruction (R8N23: SAX 3 at
+     * 119, no list in front of it). LIMIT: the copy loops of records (emit100_rec.inc) were
+     * not measured at the edge of a list and keep the plain limit. */
+    first_line = em->nitems;
     if (src_t)
     {
         insn(em, "lda ,x i ,b %d", src_t);
@@ -301,6 +313,10 @@ static void r8_copy_loop(emitter *em, const ir_expr *src, int src_t, const ir_ex
     else
     {
         ref(em, "sta ,x i", address_of_x(em, dst));
+    }
+    if (first_line < em->nitems)
+    {
+        em->items[first_line].ahead = 4;
     }
     insn(em, "aax -2");
     jump(em, l);
@@ -725,18 +741,21 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
     if (r8_is_pelem(p))
     {
         int pa = frame_at(em, p->a->value);
-        if (r8_is_lit(v) && (!is_k || k != 0))
+        if (r8_is_lit(v))
         {
             /* a literal into a(k) or a(i), a a REAL8 ARRAY parameter (R8N17 lines 15, 16): as
              * into w(k) and w(i) with LDX ,B a in place of LDX (w): LDX ,B a ; AAX 4k, or i ;
              * SHA 2 ; LDX ,B a ; RADD SA DX; then LDF lit ; STF ,X 0 ; LDA lit+3 ; STA ,X 3.
-             * Into a(0) was not measured. */
+             * Into a(0) the same with no AAX (R8N28 line 8). */
             size_t first;
             int pool;
             if (is_k)
             {
                 insn(em, "ldx ,b %d", pa);
-                insn(em, "aax %d", (int)(4 * k));
+                if (k != 0)
+                {
+                    insn(em, "aax %d", (int)(4 * k));
+                }
             }
             else
             {
@@ -752,13 +771,14 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
             r8_forget(em);
             return;
         }
-        if (r8_is_var(v) && is_k && k == 0)
+        if (r8_is_var(v))
         {
             /* "d =: a(0)" (R8N17 line 17): LDA ,B a ; STA ,B t, the copy loop from ,X I (d)
-             * to ,X I ,B t. Into a(k) with k > 0 or a(i) was not measured. */
+             * to ,X I ,B t. Into a(1) LDA ,B a ; AAA 4 (R8N28 line 9), into a(i) LDA I i ; SHA
+             * 2 ; STA ,B t ; LDA ,B a ; ADD ,B t (R8N28 line 10), then STA ,B t and the loop:
+             * r8_elem_addr. */
             int t;
-            insn(em, "lda ,b %d", pa);
-            em->a_var = NULL;
+            r8_elem_addr(em, p);
             t = temp_get(em);
             insn(em, "sta ,b %d", t);
             r8_copy_loop(em, v, 0, NULL, t);
@@ -857,11 +877,12 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
-    if (v->kind == IRX_NEG && r8_is_var(v->a) && !is_k)
+    if ((v->kind == IRX_NEG || v->kind == IRX_ABS) && r8_is_var(v->a) && !is_k)
     {
         /* "-d =: w(i)" (R8N18 line 16): the value in four words s (r8_negabs), then i ; SHA 2 ;
-         * LDX (w) ; RADD SA DX ; LDF ,B s ; STF ,X 0 ; LDA ,B s+3 ; STA ,X 3. ABS and other
-         * operands into w(i) were not measured. */
+         * LDX (w) ; RADD SA DX ; LDF ,B s ; STF ,X 0 ; LDA ,B s+3 ; STA ,X 3. "ABS e =: w(i)"
+         * the same with BSET ZRO 170 DA (R8N28 line 29). Other operands into w(i) were not
+         * measured. */
         int t = r8_negabs(em, v);
         eval(em, index_16(p->b));
         insn(em, "sha 2");
@@ -875,11 +896,26 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
-    if (r8_elem_const(v, &k2) && is_k && !r8_is_pelem(v) && v->a->var == p->a->var)
+    if (r8_is_var(v) && !is_k)
+    {
+        /* "d =: w(i)" (R8N20 line 11): LDA I i ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t ; STA
+         * ,B t, the copy loop from ,X I (d) to ,X I ,B t. */
+        int t;
+        r8_elem_addr(em, p);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_copy_loop(em, v, 0, NULL, t);
+        temp_put(em);
+        return;
+    }
+    if (r8_elem_const(v, &k2) && !r8_is_pelem(v) &&
+        ((is_k && v->a->var == p->a->var) || (!is_k && v->a->var != p->a->var)))
     {
         /* "w(2) =: w(3)" (R8N18 line 26): the address of the place first, LDA (w) ; AAA 4k ;
          * STA ,B t, then the one of the value, LDA (w) ; AAA 4k2 ; STA ,B t2, the copy loop
-         * from ,X I ,B t2 to ,X I ,B t. Between two arrays was not measured. */
+         * from ,X I ,B t2 to ,X I ,B t. "w(2) =: v(i)" (R8N20 line 14) the same, v(i) into t
+         * (LDA I i ; SHA 2 ; STA ,B t ; LDA (v) ; ADD ,B t ; STA ,B t). w(k) into v(k2) of
+         * another array was not measured. */
         int t;
         int t2;
         r8_elem_addr(em, p);
@@ -889,6 +925,32 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         t2 = temp_get(em);
         insn(em, "sta ,b %d", t2);
         r8_copy_loop(em, NULL, t2, NULL, t);
+        temp_put(em);
+        temp_put(em);
+        return;
+    }
+    if (r8_is_elem(v) && !r8_is_pelem(v) && !r8_elem_const(v, &k2) && is_k && k != 0 &&
+        v->a->var != p->a->var)
+    {
+        /* "w(i) =: v(1)" (R8N20 line 17): the index of the value first, LDA I i ; SHA 2 ; STA
+         * ,B t, then the place, LDA (v) ; AAA 4 ; STA ,B t2, then the value, LDA (w) ; ADD ,B
+         * t ; STA ,B t, the copy loop from ,X I ,B t to ,X I ,B t2. Into v(0) or a(k) of an
+         * array parameter was not measured. */
+        int t;
+        int t2;
+        eval(em, index_16(v->b));
+        insn(em, "sha 2");
+        em->a_var = NULL;
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_elem_addr(em, p);
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        ref(em, "lda", address_of_x(em, v->a));
+        insn(em, "add ,b %d", t);
+        em->a_var = NULL;
+        insn(em, "sta ,b %d", t);
+        r8_copy_loop(em, NULL, t, NULL, t2);
         temp_put(em);
         temp_put(em);
         return;
@@ -939,6 +1001,22 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
             insn(em, "sta ,b %d", t);
             r8_copy_loop(em, NULL, t, NULL, px);
             temp_put(em);
+            return;
+        }
+        if (v->kind == IRX_NEG && r8_is_var(v->a))
+        {
+            /* "-d =: x" (R8N28 line 13): the value in four words s (r8_negabs), COPY SB DA ;
+             * AAA s ; STA ,B t, the copy loop from ,X I ,B t to ,X I ,B x. ABS and - of
+             * other operands were not measured. */
+            int s = r8_negabs(em, v);
+            int t;
+            insn(em, "copy sb da");
+            insn(em, "aaa %d", s);
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            r8_copy_loop(em, NULL, t, NULL, px);
+            temp_put(em);
+            slot_free(em, s);
             return;
         }
         if (!r8_is_lit(v))
@@ -1024,12 +1102,11 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
-    if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v) ||
-         (r8_is_elem(v) && index_16(v->b)->kind != IRX_VAR)) &&
-        pl == 0)
+    if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v) || r8_is_elem(v)) && pl == 0)
     {
         /* w(i + 1) =: d (R8N18 line 25): i + 1 ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t ; STA ,B
-         * t and the loop. A plain w(i) copied into d was not measured. */
+         * t and the loop. A plain w(i) the same: "w(i) =: e" is LDA I i ; SHA 2 ; STA ,B t ;
+         * LDA (w) ; ADD ,B t ; STA ,B t and the loop (R8N20 line 12). */
         /* w(1) =: d (R8N07 line 14): LDA (w) ; AAA 4 ; STA ,B t, the copy loop from ,X I ,B t.
          * A component the same: "p.v =: d" is LDA (p) ; AAA 1 ; STA ,B t and the loop (R8N14
          * line 18) */

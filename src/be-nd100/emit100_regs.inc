@@ -1347,8 +1347,10 @@ static void pool_first_limit(emitter *em, pass1 *p, const size_t *wait, size_t n
      * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
      * loads in front of the skips are measured like any instruction (QA122: LDD I
      * at 121 has no list in front of it, the skip at 122 has).
-     * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
-     * else. Five is the longest of these sequences; that the three-word one has
+     * The same field gives the copy loop of a REAL8 its limit of 120 (four words;
+     * emit100_real8.inc, r8_copy_loop; tests/oracle100 R8N20 to R8N24).
+     * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by r8_copy_loop,
+     * nothing else. Five is the longest of these sequences; that the three-word one has
      * the same limit says the real compiler asks for the room of the longest. */
     if (p->first < em->nentries &&
         p->lc - pool_oldest(em, p) >= POOL_LIMIT - (it->ahead           ? it->ahead
