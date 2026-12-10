@@ -124,8 +124,10 @@ Every frame, relay time (s), direction, address + control | SINTRAN header | sub
   from fresh 8- and 6-byte buffers = 82h). The test was tried and did not run: probe MONYU (`tools/image/nd100-probes/MONYU.MAC`; A XFOPN,
   send the letter to B's XROUT, XFRCV with XFWTF, XFSND the received message to B) - its XFRCV
   (T 100013B) returned at once with T 1, A 0 before B's return had arrived, so the received-message
-  send never happened (its XFSND gave T 177752B). Next step: the same probe with a wait (MON 104B or
-  XFRCV with the wait the real programs use) between the send and the XFRCV.
+  send never happened (its XFSND gave T 177752B). **Cause, found in round 2: 13B is not XFRCV.** XFRCV
+  is function 13 decimal, T **15B** (CONNECT-TO's own XFRCV calls carry T=000015 in the trace); MONYU's
+  table is octal, so it called function 11B. MONYU.MAC is kept as it ran; MONYW (round 2) does it right.
+  **Settled in round 2, below.**
 - **10h of the frame flags (92h/96h)** came only from B's TAD (the TAD driver inside SINTRAN) and from
   CONNECT-TO's sends to the TAD in the earlier file; no probe can send from a TAD port. NOT MEASURED.
 
@@ -138,8 +140,98 @@ Every frame, relay time (s), direction, address + control | SINTRAN header | sub
 - A started the link's traffic with its own reachability request (Flags1 FFFF) before the first
   message, as in `xmsg-remote-hdlc-2-2026-12-06.md`.
 
-## Still open (M79 items not settled here)
+## Round 2 (same day): frame flag 04h, TADADM's FCh, the received buffer
 
-- Frame flags 04h and 10h (above).
-- TADADM's FCh/FDh buffer size and the -21 on CONNECT-TO's XFWRI, and where the receiving SINTRAN puts
-  a message from another system (M79): not touched by this run.
+Same two machines and relay (nd100x ebe56ff, pack md5 `7fa5fbba0c90...`, no swapper). Four runs:
+probe MONYW (`tools/image/nd100-probes/MONYW.MAC`), the real CONNECT-TO (`COS-CONN-TO-E02`, md5
+`e97354d99c0d...`) from A into B twice (plain; and with `TADADM` typed twice on B's console while the TAD
+was logged in), and probe MONYX (`MONYX.MAC`). MONYW and MONYX add one case kind to the MONYS
+interpreter: T 177777B in the table makes the probe do MON 104B (HOLD) 2 seconds instead of MON 200B
+(row letter H). Frames decoded in order as in round 1.
+
+### Frame flag 04h (86h/96h): MEASURED - the message was received, not taken with XFGET
+
+MONYW rows and every message frame of its run:
+
+```
+A N 000012 000000 000001 000000   XFOPN
+B-E                               XFGET 6, XFWRI 00 45 00 00, XFSCM, XFSND 022014B A 310B D 0: T 1
+F H                               HOLD 2 s
+G N 022475 161616 000002 000004   XFRCV (T 15B): T 2 (XMROU), D 161616B the message, X 4
+H N 000001 002325 000001 000012   XFSND 000014B A 310B D 2325B, the received message unchanged: T 1
+I-L                               XFGET 6, XFWRI 6 bytes, XFSCM, XFSND 000014B A 310B D 2325B: T 1
+M-P                               as B-E: T 1
+Q H                               HOLD
+R N 022475 161624 000002 000004   XFRCV: T 2, D 161624B
+S N 161624 000000 000001 000012   XFSCM A 161624B (the received message)
+T N 000314 000010 177753 000000   XFWRI 8 bytes into it: T 177753B (-21, illegal message size)
+U N 161624 000000 000001 000012   XFSCM again
+V N 000322 000006 000001 000000   XFWRI 6 bytes: T 1
+W N 000001 002325 000001 000012   XFSND 000014B A 310B D 2325B: T 1
+
+591.661 A>B 09 22 | 21 13 00 0e 00 c8 00 64 00 00 00 06 dd ac | 21 00 82 00 00 c8 00 00 00 64 05 3d 00 06 | 00 45 00 00         E
+591.762 B>A 09 44 | 21 13 00 0e 00 64 00 c8 00 00 00 06 dd ac | 21 00 86 60 00 64 05 3d 00 64 05 3d 00 06 | 00 08 00 00         B's XROUT returns it
+593.488 A>B 09 66 | 21 13 00 0e 00 c8 00 64 00 01 00 06 dd ab | 21 00 86 00 00 c8 04 d5 00 64 05 3d 00 06 | 00 08 00 00         H
+593.488 A>B 09 68 | 21 13 00 0e 00 c8 00 64 00 02 00 06 dd aa | 21 00 82 00 00 c8 04 d5 00 64 05 3d 00 06 | 00 00 00 02 46 31   L
+593.588 A>B 09 6a | 21 13 00 0e 00 c8 00 64 00 03 00 06 dd a9 | 21 00 82 00 00 c8 00 00 00 64 05 3d 00 06 | 00 45 00 00         P
+593.689 B>A 09 cc | 21 13 00 0e 00 64 00 c8 00 01 00 06 dd ab | 21 00 86 60 00 64 05 3d 00 64 05 3d 00 06 | 00 08 00 00
+595.603 A>B 09 ee | 21 13 00 0e 00 c8 00 64 00 04 00 06 dd a8 | 21 00 86 00 00 c8 04 d5 00 64 05 3d 00 06 | 00 00 00 02 46 31   W
+```
+
+- Same program, same XFSND 000014B, same destination: the received message went out **86h** (H, and W
+  after a rewrite), a fresh XFGET buffer **82h** (L). The role was 00h both ways.
+- The real CONNECT-TO's run agrees, send by send (A's guest MON trace against the frames): every 86h/96h
+  frame it sent was an XFSND of a message it had received (straight after XFRCV, or after XFSCM to the
+  address XFRCV gave in D); both of its 82h frames (bodies `08 00` and `09 00`) followed an XFGET 10B. 16 sends; for
+  15 the received message was traced back to its XFRCV, for one (XFSCM A 161627B at 716.791) it was not. MONYX's run too: its XFSND of TADADM's received answer went 86h/00h.
+- So: frame flags 04h = the message being sent is one this system received (not one from XFGET). What
+  in the kernel carries this was not read in the carve.
+
+### Frame flag 10h (92h/96h): NOT SETTLED
+
+- MONYX: the probe sent CONNECT-TO's letter to `*TADADM` on B, received TADADM's 12-byte answer and sent
+  it back with XFSND 000014B **A -1 D -1**: frame **86h**/00h (`21 00 86 00 00 c8 04 d7 00 64 05 09 01 00`).
+  MONYW's W used XFSCM and an explicit address: 86h. So neither A -1 D -1 nor XFSCM sets 10h by itself.
+- CONNECT-TO's 96h frames were all XFSND with A -1 D -1 of a message that came from the TAD with 92h or
+  96h; its one send in such a message to an explicit port (D 2545B, 633.838 in the trace) went 86h.
+  **GUESS, NOT VALIDATED:** 10h is kept from the received message when it is sent back to its sender
+  with A -1 D -1. Where the TAD's 10h starts (the TAD driver on B, no trace of it) is not measured; B's
+  TAD also sent one 86h/00h (`20 00`, XMCSM 0008) and many 92h/96h, not explained.
+
+### TADADM's FCh: MEASURED - a 72-byte buffer, and CONNECT-TO writes its 67-byte record into it
+
+- FCh is sent when `TADADM` (the command) is typed while a TAD is logged in; neither CONNECT-TO run
+  without it carried an FCh (log-in, WHO-IS-ON, 75 s idle with an FDh, LOGOUT, CONNECTION TIMEOUT).
+- B's guest trace, first `TADADM` command: XFOPN gave port 13B; XFGET **A 110B** (72 bytes); XFSCM;
+  XFWHD A 0 D 2 X 176000B (header `00 00 00 02 FC 00`); XFSND **121014B** A 144B D 2406B: T 1 after
+  0.12 s (the acknowledgement). Then XFRCV+XFWTF (100015B): X 103B (67), XFREA 67, XFREL.
+- The frames (second command the same, ports 05A1/0506):
+
+```
+113.187 B>A 09 00 | 21 13 00 0e 00 64 00 c8 00 0c 00 48 dd 5e | 21 00 82 14 00 64 05 06 00 c8 05 e8 00 48 | 00 00 00 02 fc 00
+113.287 A>B 89 22 | 21 13 00 0e 00 c8 00 64 00 0b 00 48 dd 5f | 21 00 86 84 00 c8 05 e8 00 64 05 06 00 48 | 00 00 00 3f 28 00 0a 21 4c 41 4e 45 41 27 00 .. (67 bytes)
+```
+
+- XMCSM **0048h** = the 72-byte XFGET. Role **14h**: XFHIP + XFSEC with XFWTF and no XFPRV, as the round-1
+  rule gives (this program did no XFPRV before it).
+- A's trace (CONNECT-TO): XFPST+XFWAK T 3; XFRCV (15B) T 3 (XMTHI), X 6; XFREA 6 bytes; **XFSCM A 161621B**
+  (the received FCh); **XFWRI 67 bytes into it**: T 1; XFSND **001014B A -1 D -1**: T 1. The answer went
+  86h/84h with XMCSM 0048 - the FCh's own buffer (04h: a received message).
+- So the -21 sintranx met is explained by the buffer: CONNECT-TO writes 67 bytes into the FCh message
+  itself, which works in 72 bytes and fails in 6 (MONYW T: 8 bytes into a 6-byte message gives -21).
+  ndmonlib was not run against this here.
+- FDh, for comparison (this run, 675.813 and 732.906): 82h/54h, XMCSM 0006, from TADADM's port 049C;
+  CONNECT-TO did XFPST+XFWAK, XFRCV T 3 X 6, XFREA 6, XFREL (T 3, A -1). Nothing written into it.
+
+### The buffer of a message received from another system: MEASURED for 6 bytes
+
+- MONYW S-V: a message that came from system 200 with XMCSM 0006 took an XFWRI of 6 bytes and refused 8
+  bytes with -21 (XFSCM to it before each). With the FCh above, 67 bytes went into a received message of
+  XMCSM 0048. So the received message's buffer is the sender's XMCSM, at least to within 2 bytes at 6;
+  7 bytes was not tried, nor sizes above 72.
+
+## Still open
+
+- Frame flag 10h (above, guess only).
+- XFPRV with XFBNC and XFFWD.
+- Exact receive-buffer bound (7 bytes into a 6-byte message; large sizes).

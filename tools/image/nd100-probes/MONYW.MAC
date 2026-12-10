@@ -1,0 +1,468 @@
+% MONYW - nd-lang G11: frame flag 04h of a message sent back in the buffer it came in, and the size
+% of a received message from another system. A XFOPN; B-E XFGET 6, letter 00 45 00 00, XFSND 022014B to
+% system 200 XROUT; F HOLD 2 s (MON 104B); G XFRCV (15B); H XFSND 000014B of it unchanged to 200:04D5;
+% I-L fresh XFGET 6 to 200:04D5; M-P as B-E; Q HOLD; R XFRCV; S XFSCM the received message; T XFWRI 8
+% bytes; U XFSCM it again; V XFWRI 6 bytes; W XFSND 000014B to 200:04D5; X XFDCT.
+% Per case: the case letter, N or S (H for a HOLD), A D T X after the call (octal).
+START,  LDA     KTAB
+        STA     TP
+        LDA     KNC
+        STA     CNT
+LOOP,   LDX     TP
+        JPL     ARG
+        STA     VT
+        AAX     2
+        JPL     ARG
+        STA     VA
+        AAX     2
+        JPL     ARG
+        STA     VD
+        AAX     2
+        JPL     ARG
+        STA     VX
+        AAX     2
+        STX     TP
+        JPL     DOIT
+        LDX     TP
+        LDA     ,X 0
+        JAZ     NOSV
+        STA     PTR
+        LDA     RA
+        STA I   PTR
+        MIN     PTR
+        LDA     RD
+        STA I   PTR
+NOSV,   LDX     TP
+        LDA     ,X 1
+        JAZ     NODP
+        JPL     DUMP
+NODP,   LDA     TP
+        AAA     2
+        STA     TP
+        MIN     CNT
+        JMP     LOOP
+        MON     0
+ARG,    LDA     ,X 0
+        JAZ     ARGD
+        LDA     ,X 1
+        STA     PTR
+        LDA I   PTR
+        EXIT
+ARGD,   LDA     ,X 1
+        EXIT
+DUMP,   STA     DCNT
+        COPY    SL DA
+        STA     DRET
+        LDA     KBUF
+        STA     DPTR
+DLOOP,     JPL I   KSPC
+        LDA I   DPTR
+        JPL I   KPOCT
+        LDA     DPTR
+        AAA     1
+        STA     DPTR
+        MIN     DCNT
+        JMP     DLOOP
+        JPL I   KNL
+        JMP I   DRET
+DRET,   0
+DCNT,     0
+DPTR,     0
+PTR,    0
+TP,     0
+CNT,    0
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+P1,     0
+P1D,    0
+P2,     0
+P2D,    0
+Q1A,    0
+Q1D,    0
+Q2A,    0
+Q2D,    0
+M1A,    0
+M1D,    0
+R1A,    0
+R1D,    0
+R2A,    0
+R2D,    0
+R3A,    0
+R3D,    0
+KBUF,   BUF
+KTAB,   TAB
+KNC,    -30
+K5252,  052525
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VT
+        AAA     1
+        JAF     NOHL
+        LDA     KHPL
+        MON     104
+        JPL     SAVE
+        SAA     110
+        JMP     SHOW
+NOHL,    LDX     KBUF
+        LDA     K5252
+        STA     ,X 0
+        STA     ,X 1
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+ORET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL
+KHPL,   HPL
+HPL,    HCNT
+        HUNI
+HCNT,   2
+HUNI,   2
+LT8,    000000
+        000004
+        043062
+        031061
+LXR,    000105
+        000000
+LTA,    000000
+        000002
+        043061
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+TAB,    0
+        12
+        0
+        0
+        0
+        0
+        0
+        0
+        P1
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LXR
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        22014
+        0
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        15
+        0
+        0
+        0
+        0
+        1
+        P1
+        R1A
+        0
+        0
+        14
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        14
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LXR
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        22014
+        0
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        177777
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        15
+        0
+        0
+        0
+        0
+        1
+        P1
+        R1A
+        0
+        0
+        10
+        1
+        R1D
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        7
+        0
+        LT8
+        0
+        10
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        R1D
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        14
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        1
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL
