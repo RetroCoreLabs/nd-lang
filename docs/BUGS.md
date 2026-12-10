@@ -6151,7 +6151,7 @@ sets a flag (`mon_console_stop_flag`) or lets the signal end the process (test `
 Since nd500x d8c6943 a shell with piped input did not end at the end of the input (readline's hook kept it waiting); the hook is now set
 for a terminal only: 9162c37, test `shell_hangup`, two cases that failed first. Runs through the oracle scripts with builds d8c6943 to 373fe76 hung.
 
-## P27 - nd100x: nd120_tpe_pipe sometimes stops with "TPE42 The clock does not work" (OPEN, found 2026-12-02)
+## P27 - nd100x: nd120_tpe_pipe sometimes stopped with "TPE42 The clock does not work" (test FIXED 2026-12-10; hand boot without the setting OPEN)
 
 Cause, measured 2026-12-02: TPE Monitor B01 starts the clock at instruction 1,000,194 and reads its count of clock
 pulses once, 152,001 instructions later (056347B, test at 030566B): 0 is fatal. The default clock (`--rtc=wall`) pulses every
@@ -6160,6 +6160,11 @@ A real ND-100 (0.5275 MIPS) takes 288 ms for them. Older than the many-CPU steps
 (10 of 80 runs, 4 at a time; 1,172,996 instructions, as on 2 December). With it, `--rtc=ticks` 0 of 16 and `--throttle` 0 of 16 fail.
 Not fixed: the wall clock is the chosen default (nd100x e3e93ee), and a longer limit or a retry would only hide it. The owner's
 choice: what a stand-alone program gets (ticks, or a throttled CPU). Also nd100x BUGS.md I2.
+
+Owner's decision, 2026-12-10: the default clock stays the wall clock at full speed. `nd120_tpe_pipe` passes `--rtc=ticks`
+(nd100x eeb9743, `tools/examples/tpe_instruction_nd120.py`): 12 of 12 runs passed (Debug, `HOUSE_WERROR=ON`). A TPE floppy booted
+by hand uses the same setting, `--rtc=ticks` or `[machine] rtc = ticks` (nd100x docs/TPE-AUTORUN.md). Still open: a hand boot of a TPE
+floppy without that setting can stop with TPE42 (nd100x BUGS.md I2 stays open for that).
 
 ## P28 - nd500x: a :DOM that is a FIFO hung the shell; the services pointer raced (FIXED 2026-12-02)
 
