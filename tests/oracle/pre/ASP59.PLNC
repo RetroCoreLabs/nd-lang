@@ -1,0 +1,46 @@
+MODULE assembly
+% loops, F and D registers and typed words with the operands not yet measured, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k
+INTEGER2 : h
+INTEGER1 : q
+REAL : x
+REAL8 : y
+BOOLEAN : f
+ROUTINE VOID, VOID : never
+LABEL : t1
+t1 : n + 1 =: n
+$* BY LOOPI q,BY2,t1
+$* F LOOPI x,F2,t1
+$* D LOOPD y,D2,t1
+$* H LOOPI 3,h,t1
+$* BY LOOPD 3,q,t1
+$* F LOOPI 3,x,t1
+$* D LOOPI 3,y,t1
+$* H LOOP H1,2,H2,t1
+$* BY LOOP q,2,5,t1
+$* F LOOP F1,2,F2,t1
+$* D LOOP y,2,5,t1
+$* W LOOP n,W3,m,t1
+$* F1 - y
+$* F1 * y
+$* F1 / y
+$* D1 + x
+$* D1 * x
+$* D1 / x
+$* F1 =: h
+$* D1 + h
+$* F1 := q
+$* D1 := q
+$* F1 := f
+$* H STZ 500
+$* BY STZ 500
+$* F STZ 70000
+$* D MOVE n,500
+$* H MOVE h,-1000
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

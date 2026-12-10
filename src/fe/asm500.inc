@@ -71,6 +71,30 @@ typedef struct
     unsigned letter; /* a register: A5L_W, A5L_H, A5L_BY, A5L_F or A5L_D */
 } a5_operand;
 
+/* A number outside -128 to 127 in a place that is written to: PLANC-500 G writes it as a
+ * constant of three bytes to 16 bits and of five beyond, whatever the type of the
+ * instruction (probe ASP57: "W1 =: 500" CE, "W1 =: 70000" CF, "BY1 =: 500" CE,
+ * "BY1 =: -200" CE, "H1 =: 70000" CF, "F1 =: 70000" CF, "D1 =: 500" CE, "W STZ -5000" CE,
+ * "W MOVE n,-40000" CF). nd500-as sizes an unmarked constant by the type ("by1 =: $500" is
+ * CD F4), so the size is written into the text: ":h" or ":w". A number from -128 to 127
+ * stays as it is (one or two bytes, ASM53, ASP11, ASP24). */
+static void a5_written_number(a5_operand *op)
+{
+    long v;
+    size_t n;
+    if (op->kind != A5_NUM)
+    {
+        return;
+    }
+    v = strtol(op->text + 1, NULL, 10);
+    if (v >= -128 && v <= 127)
+    {
+        return;
+    }
+    n = strlen(op->text);
+    snprintf(op->text + n, sizeof op->text - n, "%s", v >= -32768 && v <= 32767 ? ":h" : ":w");
+}
+
 /* The line is over with a refusal by name (2) or with a message (1). */
 static int a5_refused(parser *p, const planc_token *t, const char *what)
 {
@@ -407,6 +431,10 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     {
         w1[k] = (char)(w1[k] | 0x20);
     }
+    if (is_store)
+    {
+        a5_written_number(&op[0]); /* "W1 =: 500", "BY1 =: -200", "H1 =: 70000" (probe ASP57) */
+    }
     snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
     add(p, line, a5_node(p, buf, op, 1));
     return 0;
@@ -494,6 +522,10 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
     for (k = 0; k < n1; k++)
     {
         w1[k] = (char)(w1[k] | 0x20);
+    }
+    if (strcmp(opn, "=:") == 0)
+    {
+        a5_written_number(&op[0]); /* "F1 =: 70000", "D1 =: 500" (probe ASP57) */
     }
     snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
     add(c->p, c->line, a5_node(c->p, buf, op, 1));
@@ -662,37 +694,71 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                               "and a label (not measured, BUGS.md A1)");
         }
         {
-            /* W LOOPI and W LOOPD also take a W register as the counter and a number as the
-             * limit (probe ASP38: "W LOOPI n,5,t1", "W LOOPI n,100,t2", "W LOOPI W1,m,t3",
-             * "W LOOPD n,6,t4"; the register is one byte, the number as a W operand). Other
-             * letters, a register as the limit and a number as the counter are not measured. */
-            char od[2][24];
+            /* A register or a number in place of a data-element, as measured on PLANC-500 G
+             * (each register is one byte; a number the short constant of the place, one byte
+             * from -32 to 31, two to -128 and 127). For each place, the letters each kind of
+             * operand was measured with:
+             * - LOOPI and LOOPD: a register as the counter or as the limit, every letter
+             *   (ASP38 "W LOOPI W1,m,t3"; ASP52 to ASP55 "H LOOPI H1,m,t2" and the same for
+             *   BY F D; ASP56 "W LOOPI n,W2,t1", "H LOOPI hn,H2,t1"; ASP59 "BY LOOPI q,BY2,t1",
+             *   "F LOOPI x,F2,t1", "D LOOPD y,D2,t1"); a number from -32 to 31 as the
+             *   counter or the limit, every letter (ASP38 "W LOOPI n,5,t1", ASP52 to ASP55
+             *   "H LOOPD n,6,t3", ASP56 "W LOOPI 3,m,t1", ASP59 "H LOOPI 3,h,t1",
+             *   "BY LOOPD 3,q,t1", "F LOOPI 3,x,t1", "D LOOPI 3,y,t1"); 100 as the limit for
+             *   W H F D (ASP38 "W LOOPI n,100,t2", ASP68 "H LOOPI h,100,t1", "F LOOPI
+             *   x,100,t1", "D LOOPD y,100,t1") and as the counter for W (ASP68 "W LOOPI
+             *   100,m,t1"); any number as the limit of a W loop (ASP38);
+             * - LOOP: a register as the count, the step and the limit, every letter (ASP56
+             *   "W LOOP W1,k,m,t1", "W LOOP n,k,W2,t1"; ASP59 "H LOOP H1,2,H2,t1",
+             *   "F LOOP F1,2,F2,t1", "W LOOP n,W3,m,t1"; ASP68 "BY LOOP BY1,2,BY2,t1",
+             *   "D LOOP D1,2,D2,t1", "H LOOP h,H3,5,t1" and the same for BY F D); a number
+             *   from -32 to 31 as the step and the limit, every letter (ASP56
+             *   "W LOOP n,2,m,t1", "W LOOP n,k,5,t1"; ASP59 "BY LOOP q,2,5,t1",
+             *   "D LOOP y,2,5,t1"; ASP68 "H LOOP h,2,5,t1", "F LOOP x,2,5,t1"); 100 as the
+             *   step for W (ASP68 "W LOOP n,100,m,t1"). A number as the count is not measured.
+             * Other forms are not measured and stay refused by name. */
+            static const unsigned all = A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D;
+            static const unsigned reg3[3] = {all, all, 0};
+            static const unsigned num3[3] = {all, all, 0};
+            static const unsigned mid3[3] = {A5L_W, A5L_W | A5L_H | A5L_F | A5L_D, 0};
+            static const unsigned reg4[3] = {all, all, all};
+            static const unsigned num4[3] = {0, all, all};
+            static const unsigned mid4[3] = {0, A5L_W, 0};
+            char od[3][24];
             int names = 0;
+            int w_let = strcmp(lw, "w") == 0;
             for (k2 = 0; k2 < want - 1; k2++)
             {
-                int w_loop = !is_loop4 && strcmp(lw, "w") == 0;
+                int ok = 0;
+                long nv = op[k2].kind == A5_NUM ? strtol(op[k2].text + 1, NULL, 10) : 0;
+                int small = nv >= -32 && nv <= 31;
+                int mid = nv >= -128 && nv <= 127;
                 if (op[k2].kind == A5_NAME)
                 {
-                    snprintf(od[k2 < 2 ? k2 : 1], sizeof od[0], "%%%d", ++names);
+                    snprintf(od[k2], sizeof od[0], "%%%d", ++names);
+                    continue;
                 }
-                else if (w_loop && k2 == 0 && op[k2].kind == A5_REG && op[k2].letter == A5L_W)
+                if (op[k2].kind == A5_REG && op[k2].letter == letter)
                 {
-                    snprintf(od[0], sizeof od[0], "%.15s", op[k2].text);
+                    ok = ((is_loop4 ? reg4 : reg3)[k2] & letter) != 0;
                 }
-                else if (w_loop && k2 == 1 && op[k2].kind == A5_NUM)
+                else if (op[k2].kind == A5_NUM)
                 {
-                    snprintf(od[1], sizeof od[1], "%.15s", op[k2].text);
+                    ok = (small && ((is_loop4 ? num4 : num3)[k2] & letter) != 0) ||
+                         (mid && ((is_loop4 ? mid4 : mid3)[k2] & letter) != 0) ||
+                         (!is_loop4 && k2 == 1 && w_let);
                 }
-                else
+                if (!ok)
                 {
                     return a5_refused(c->p, c->t,
                                       "LOOPI, LOOPD or LOOP with operands other than "
                                       "data-elements and a label (not measured, BUGS.md A1)");
                 }
+                snprintf(od[k2], sizeof od[0], "%.15s", op[k2].text);
             }
             if (is_loop4)
             {
-                snprintf(buf, sizeof buf, "%s loop %%1,%%2,%%3,%%L", lw);
+                snprintf(buf, sizeof buf, "%s loop %s,%s,%s,%%L", lw, od[0], od[1], od[2]);
             }
             else
             {
@@ -712,6 +778,8 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                               "was not measured (BUGS.md A1)");
         }
     }
+    /* a number outside -128 to 127 in a place the word writes to gets its size in the back
+     * end (src/be-nd500/regs.inc asm_size_written_constants, probes ASP57, ASP59, ASP65) */
     a5_word_text(buf, sizeof buf, first, w2, op, nops);
     add(c->p, c->line, a5_node(c->p, buf, op, nops));
     return 0;
@@ -863,6 +931,14 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         }
         else if (op[0].kind == A5_NUM && from11)
         {
+        }
+        else if (op[0].kind == A5_REG && op[0].letter != A5L_W && from11)
+        {
+            /* a register of another letter than W: WRONG REGISTER TYPE on the real compiler,
+             * for every special register with =: and with := (probes ASP60: "L := H1",
+             * "CED =: H3"; ASP63: each of the 22 with "=: H1", "=: BY2", "=: F3", "=: D4";
+             * ASP64: each of the eleven that take := with ":= H1" ... ":= D4") */
+            return a5_message(p, t, PLANC_D_WRONG_REGISTER_TYPE);
         }
         else if (op[0].kind != A5_NAME)
         {

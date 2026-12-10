@@ -1,0 +1,22 @@
+MODULE assembly
+% loops with a number as the counter or a register as the limit, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k
+INTEGER2 : hn
+ROUTINE VOID, VOID : never
+LABEL : t1
+t1 : n + 1 =: n
+$* W LOOPI 3,m,t1
+$* W LOOPI n,W2,t1
+$* W LOOPD n,W2,t1
+$* H LOOPI hn,H2,t1
+$* W LOOP W1,k,m,t1
+$* W LOOP n,2,m,t1
+$* W LOOP n,k,W2,t1
+$* W LOOP n,k,5,t1
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

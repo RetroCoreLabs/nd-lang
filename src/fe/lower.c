@@ -10362,6 +10362,54 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 refuse(lw, n,
                        "GO inside a routine that is inside a routine, or inside FOR over "
                        "a list");
+            /* an F or D register with a data-element of another type: PLANC-500 G gives no
+             * message and writes its address, the instruction takes the bytes there as its
+             * own type (probes ASP58, ASP59: an INTEGER after F1 and D1, a REAL8 after F1,
+             * a REAL after D1; probe ASP68: an INTEGER2, an INTEGER1 and a BOOLEAN after F1
+             * and D1; each with all six of ":=", "=:", "+", "-", "*", "/") */
+            if (want_real && !int_in_loop && ky && ky->type &&
+                (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
+                 ky->type->kind == TY_BOOLEAN) &&
+                (o[j]->kind == IRX_VAR || o[j]->kind == IRX_LOCAL))
+            {
+                continue;
+            }
+            /* a special register with a data-element of another type: PLANC-500 G gives no
+             * message and writes its address (probe ASP61: "L =: x", "TOS := y", "B =: h",
+             * "R := q", "THA =: f"; probe ASP62: each of the 22 special registers with "=:"
+             * and each of the eleven that take ":=" with ":=", each with a REAL, a REAL8, an
+             * INTEGER2, an INTEGER1 and a BOOLEAN) */
+            {
+                static const char *const specials[] = {
+                    "l",   "hl",  "ll", "st1",  "tos",  "tha",  "cad",  "ote1",  "ote2",  "r",    "b",
+                    "ced", "ces", "cas", "ps",  "p",    "mte1", "mte2", "cte1",  "cte2",  "temm1", "temm2"};
+                size_t st;
+                for (st = 0; st < sizeof specials / sizeof specials[0]; st++)
+                {
+                    size_t sl = strlen(specials[st]);
+                    if (strncmp(ins->text, specials[st], sl) == 0 && ins->text[sl] == ' ' &&
+                        (strncmp(ins->text + sl + 1, ":=", 2) == 0 ||
+                         strncmp(ins->text + sl + 1, "=:", 2) == 0))
+                    {
+                        break;
+                    }
+                }
+                if (st < sizeof specials / sizeof specials[0] && ky && ky->kind == SY_VAR &&
+                    ky->type &&
+                    (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
+                     ky->type->kind == TY_BOOLEAN) &&
+                    (o[j]->kind == IRX_VAR || o[j]->kind == IRX_LOCAL))
+                {
+                    continue;
+                }
+            }
+            /* H MOVE with an INTEGER2 as the first operand (probe ASP59: "H MOVE h,-1000");
+             * other typed words with an INTEGER2 are not measured */
+            if (ky && ky->type && ky->type->kind == TY_INTEGER && !o[j]->real &&
+                !o[j]->is_bool && o[j]->size == 2 && j == 0 && strncmp(ins->text, "h move ", 7) == 0)
+            {
+                small_reg = 1;
+            }
                 return;
             }
             s->label = label_of(lw, ins->sym)->label;

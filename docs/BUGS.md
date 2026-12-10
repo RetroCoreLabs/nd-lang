@@ -745,8 +745,13 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- a number outside -32 to 31 in a place that is written to (`W1 =: 500`): the back end stops on it, its length
-  was not measured. (Built 2026-12-03: a number from -32 to 31 there, `W1 =: 5`, `W STZ 6`, `W MOVE n,5`, ASM53,
+- a number outside -128 to 127 in a place that the words other than `MOVE STZ SWAP ADD2 SUB2 MUL2 DIV2 ADD3
+  SUB3 MUL3 DIV3 SET1 INCR DECR SHL SHA SHR LADDR` write to (the string words, the conversions, `CHAIN REM
+  MUL4` ...): the back end stops on it, its length was not measured. (Built 2026-12-10: after `Wn Hn BYn Fn Dn =:`
+  and in the places those 18 words write to, every letter, two bytes to -128 and 127, three to 16 bits, five
+  beyond, whatever the type letter; ours writes the size into the text, `$500:h`, since nd500-as sizes an
+  unmarked constant by the type; ASP57, ASP59, ASP65 to ASP67, `docs/measurements/inline-asm500-2026-10-21.md`
+  5d. Built 2026-12-03: a number from -32 to 31 there, `W1 =: 5`, `W STZ 6`, `W MOVE n,5`, ASM53,
   ASP11, ASP14, the real object byte for byte and the same output; it needs nd500-as from pcc-nd500 commit
   40aba44, which assembles it with a warning, an older nd500-as stops on it; `real-compiler-faults.md` 1.29, 1.47.)
 - `LOOP`, `LOOPI` and `LOOPD` with operands other than data-elements and a label (built: `W LOOPI` and
@@ -757,11 +762,14 @@ measured", or the text of the back end):
   ASP27 (two bytes of opcode each, as W). The long jump back of an F or D loop and of `LOOP` built 2026-12-04, ASP28 (F LOOPI, D LOOPD, W LOOP, F LOOP over 24 statements). Built 2026-12-04/05: `W LOOPI` and `W LOOPD` with a
   number as the limit or a W register as the counter, ASP38; a BYTES alone as counter or limit, ASP42; a data-element
   of another size or type in a loop of any letter (INTEGER, REAL, REAL8, INTEGER2, INTEGER1, BOOLEAN), ASP43 to
-  ASP47. Not built: other letters with a register as the limit or a number as the counter (not measured)); `IF ST GO` and `IF -ST GO` (the real compiler
+  ASP47. Built 2026-12-10: a register of the loop's letter in every place, every letter; a number from -32 to
+  31 as the counter or limit of LOOPI/LOOPD and as the step or limit of LOOP, every letter; 100 as the limit of
+  a W H F D loop, the counter of W LOOPI and the step of W LOOP; ASP52 to ASP56, ASP59, ASP68. Not built (not
+  measured): a number as the count of LOOP, other numbers beyond -32 to 31 in a loop); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
-  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; not built:
+  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; a data-element of another type (INTEGER, INTEGER2, INTEGER1, BOOLEAN, REAL after D, REAL8 after F) with each of the six operators, its address, built 2026-12-10, ASP58, ASP59, ASP68; not built:
   a data-element named `R`, which is the register R there,
   `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
@@ -771,7 +779,9 @@ measured", or the text of the back end):
   OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), and `CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name`, ASP26 (2026-12-04; the program then stops with "illegal instruction" on nd500x, not known on a real ND-500), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
   GENERAL OPERAND in the real compiler, built 2026-12-04, ASP31); built 2026-12-04: `LL := 5`, `LL =: W1`,
   `LL := W1`, `TOS =: 3`, ASP34; a W register or a number from -32 to 31 with every special register, ASP35, ASP36;
-  a number of any size, ASP37; the real ND-500 Assembler 2.15 does not know WHOLE PLCCN NCPLC MHOLE SSMOV either
+  a number of any size, ASP37; built 2026-12-10: a data-element of any type (REAL, REAL8, INTEGER2, INTEGER1,
+  BOOLEAN) with every special register, its address, ASP61, ASP62, and a register of another letter than W is
+  WRONG REGISTER TYPE as on the real compiler, ASP60, ASP63, ASP64; the real ND-500 Assembler 2.15 does not know WHOLE PLCCN NCPLC MHOLE SSMOV either
   (`docs/measurements/asm500-unknown-words-2026-12-05.md`; the 1987 words: P33); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
   `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
 - an operand that is a record (not measured). An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)

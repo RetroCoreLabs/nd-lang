@@ -3357,13 +3357,24 @@ static void t_inline_float_registers(void)
                                        /* a register of the same letter with * - / =: (ASP20) */
                                        "        f1 * r2\n        f1 - r2\n        f1 / r2\n"
                                        "        f1 =: r3\n        d1 =: r2\n"};
+    static const char other[] = "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : i\nREAL : x\n"
+                                "REAL8 : y\nPROGRAM : main\nINISTACK stack\n"
+                                "$* F1 := i ; D1 =: x ; F1 + y ; D1 / i\n"
+                                "ENDROUTINE\nENDMODULE\n";
+    static const char *const want_other[] = {"        f1 := d_I\n        d1 =: d_X\n        f1 + d_Y\n"
+                                             "        d1 / d_I\n"};
     static const char *const refused[] = {
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : q\nPROGRAM : main\nINISTACK stack\n"
-        "$* F1 := q\nENDROUTINE\nENDMODULE\n",
+        /* a whole INTEGER ARRAY after "F1 :=": not measured (probes ASP58, ASP59, ASP68
+         * measured the single data-elements of every type) */
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : q(0:1)\nPROGRAM : main\n"
+        "INISTACK stack\n$* F1 := q\nENDROUTINE\nENDMODULE\n",
         "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\nINISTACK stack\n"
         "$* F1 := r\nENDROUTINE\nENDMODULE\n"};
     size_t i;
     expect_program("F and D registers", src, want, sizeof want / sizeof want[0]);
+    /* a data-element of another type: its address, the bytes there taken as the register's
+     * type (probes ASP58, ASP59) */
+    expect_program("F and D registers, other types", other, want_other, 1);
     for (i = 0; i < sizeof refused / sizeof refused[0]; i++)
     {
         char *as = compile("F register form not measured", refused[i], strlen(refused[i]), 0);

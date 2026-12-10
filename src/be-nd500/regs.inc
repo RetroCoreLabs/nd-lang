@@ -10311,6 +10311,76 @@ static int val_eval(emitter *em, const ir_stmt *s)
     return val_eval_rest(em, s);
 }
 
+/* A number outside -128 to 127 in a place that a typed word writes to ("w add2 $500,d_N"):
+ * PLANC-500 G writes a constant of three bytes to 16 bits and five beyond, whatever the
+ * type letter (probes ASP57, ASP59, ASP65; the words: jumps.c nd500_written_places);
+ * nd500-as sizes an unmarked constant by the type, so ":h" or ":w" is put behind it. */
+static void asm_size_written_constants(char *line, size_t cap)
+{
+    char out_line[160];
+    size_t at = 0;
+    size_t i = 0;
+    int mask = nd500_written_places(line);
+    int k = 0;
+    int words = 0;
+
+    if (!mask)
+    {
+        return;
+    }
+    /* copy the two words (type letter and word) as they stand */
+    while (line[i] == ' ')
+    {
+        out_line[at++] = line[i++];
+    }
+    while (line[i] && words < 2 && at + 1 < sizeof out_line)
+    {
+        if (line[i] == ' ' && (i == 0 || line[i - 1] != ' '))
+        {
+            words++;
+        }
+        out_line[at++] = line[i++];
+    }
+    while (line[i] && at + 4 < sizeof out_line)
+    {
+        size_t b = i;
+        size_t e;
+        int depth = 0;
+        while (line[i] && (line[i] != ',' || depth))
+        {
+            depth += line[i] == '(' ? 1 : line[i] == ')' ? -1 : 0;
+            i++;
+        }
+        e = i;
+        if (e - b + at + 4 >= sizeof out_line)
+        {
+            return; /* no room: the line stays as it is, unsized */
+        }
+        memcpy(out_line + at, line + b, e - b);
+        at += e - b;
+        if ((mask >> k) & 1 && line[b] == '$')
+        {
+            char *end = NULL;
+            long v = strtol(line + b + 1, &end, 10);
+            if (end == line + e && end != line + b + 1 && (v < -128 || v > 127))
+            {
+                memcpy(out_line + at, v >= -32768 && v <= 32767 ? ":h" : ":w", 2);
+                at += 2;
+            }
+        }
+        if (line[i] == ',')
+        {
+            out_line[at++] = line[i++];
+        }
+        k++;
+    }
+    out_line[at] = 0;
+    if (at < cap)
+    {
+        memcpy(line, out_line, at + 1);
+    }
+}
+
 static int val_asm_stmt(emitter *em, const ir_stmt *s)
 {
     char a[96];
@@ -10361,6 +10431,7 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
         }
     }
     line[at] = 0;
+    asm_size_written_constants(line, sizeof line);
     out(em, "        %s\n", line);
     forget_everything(em);
     if (s->label >= 0)

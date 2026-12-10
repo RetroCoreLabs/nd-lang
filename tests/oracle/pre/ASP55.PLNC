@@ -1,0 +1,21 @@
+MODULE assembly
+% D LOOPI and D LOOPD with a register as the counter or a number as the limit
+INTEGER ARRAY : stack(0:300)
+REAL8 : n, m, z
+INTEGER : s
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0.0 =: n ; 0.0 =: z ; 0 =: s
+t1 : s + 1 =: s
+$* D LOOPI n,5,t1
+  5.0 =: m
+$* D1 := z
+t2 : s + 100 =: s
+$* D LOOPI D1,m,t2
+  9.0 =: n
+t3 : s + 1000 =: s
+$* D LOOPD n,6,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'F8.3',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

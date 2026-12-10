@@ -1,0 +1,34 @@
+MODULE assembly
+% F and D registers with a data-element of another type, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+REAL : x
+REAL8 : y
+INTEGER2 : h
+ROUTINE VOID, VOID : never
+$* F1 := i
+$* F1 =: i
+$* F1 + i
+$* F1 := y
+$* F1 =: y
+$* F1 := h
+$* D1 := i
+$* D1 =: i
+$* D1 * i
+$* D1 := x
+$* D1 =: x
+$* F1 - i
+$* F1 * i
+$* F1 / i
+$* F1 + y
+$* D1 + i
+$* D1 - i
+$* D1 / i
+$* D1 := h
+$* D1 - x
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

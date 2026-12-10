@@ -46,4 +46,15 @@ int nd500_text_labels(const char *text, size_t len,
                       void (*label)(void *ctx, const char *name, size_t name_len, int64_t offset),
                       void *ctx, int64_t *text_size, char *err, size_t errcap);
 
+/**
+ * @brief The operands of a typed inline assembly word that are places written to.
+ *
+ * Only for the words whose long constants there were measured on PLANC-500 G (probes
+ * ASP57, ASP59, ASP65 in tests/oracle/pre); 0 for every other line.
+ *
+ * @param line  one instruction, lower case ("w add2 $500,d_N"), NUL-ended.
+ * @return bit k set when operand k (from 0) is written to.
+ */
+int nd500_written_places(const char *line);
+
 #endif /* PLANC_BE_ND500_JUMPS_H */

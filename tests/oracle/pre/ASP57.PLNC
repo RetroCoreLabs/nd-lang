@@ -1,0 +1,30 @@
+MODULE assembly
+% a number outside -32 to 31 in a place that is written to, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* W1 =: 40
+$* W1 =: 500
+$* W1 =: -1000
+$* W1 =: 70000
+$* W STZ 100
+$* W MOVE n,500
+$* H1 =: 500
+$* BY1 =: 100
+$* F1 =: 500
+$* D1 =: 70000
+$* BY1 =: 500
+$* BY1 =: -200
+$* H1 =: 70000
+$* H1 =: -1000
+$* F1 =: 70000
+$* D1 =: 500
+$* W STZ 70000
+$* W STZ -5000
+$* W MOVE n,-40000
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

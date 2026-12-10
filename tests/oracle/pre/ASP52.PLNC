@@ -1,0 +1,21 @@
+MODULE assembly
+% H LOOPI and H LOOPD with a register as the counter or a number as the limit
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : n, m, z
+INTEGER : s
+PROGRAM : main
+LABEL : t1, t2, t3
+  INISTACK stack
+  0 =: n ; 0 =: z ; 0 =: s
+t1 : s + 1 =: s
+$* H LOOPI n,5,t1
+  5 =: m
+$* H1 := z
+t2 : s + 100 =: s
+$* H LOOPI H1,m,t2
+  9 =: n
+t3 : s + 1000 =: s
+$* H LOOPD n,6,t3
+  OUTPUT(1,'I8',s) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

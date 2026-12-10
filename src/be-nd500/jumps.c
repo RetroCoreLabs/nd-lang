@@ -413,7 +413,9 @@ static int immediate_length(span c, char cls)
          * takes two bytes ("w1 =: $40", "f1 =: $40", "d1 =: $-100": probe ASP24). After a
          * special register a longer constant takes three bytes to 16 bits and five beyond,
          * as a W operand ("ced =: $1000" three, "ote2 =: $-40000" five: probe ASP37);
-         * longer constants after the W, F and D registers were not measured. */
+         * after the W, H, BY, F and D registers and W STZ and W MOVE the front end writes
+         * the size into the text, ":h" or ":w" (probe ASP57, src/fe/asm500.inc
+         * a5_written_number), and the sized constant above gives its length. */
         if (k == c.n && cls == 'D' && v >= -32 && v <= 31)
         {
             return 1;
@@ -1759,4 +1761,69 @@ int nd500_text_labels(const char *text, size_t len,
         *text_size = (int64_t)at;
     }
     return 0;
+}
+
+/*
+ * THE PLACES THAT ARE WRITTEN TO IN A TYPED WORD
+ *
+ * Rule: for "TY word operands" (TY a type letter, not a register), bit k of the result is
+ *   set when operand k is a place that is written to (class 'D' of the word's form row),
+ *   for the words whose long constants there were measured. A number outside -128 to 127
+ *   in such a place is written by PLANC-500 G as a constant of three bytes to 16 bits and
+ *   five beyond, whatever the type letter; nd500-as sizes an unmarked constant by the
+ *   type, so the caller writes the size into the text (":h", ":w").
+ * Evidence: probe tests/oracle/pre ASP57 ("W STZ -5000", "W MOVE n,-40000"), ASP59
+ *   ("H STZ 500", "BY STZ 500", "F STZ 70000", "D MOVE n,500", "H MOVE h,-1000") and ASP65
+ *   (each word below but MOVE and STZ, every letter it takes, 500 in each place that is
+ *   written to: all 74 lines three bytes in the real listing).
+ * Limit: other words (the string words, the conversions, CHAIN, REM, MUL4 ...) give 0:
+ *   their long constants are not measured and the line keeps an unsized constant, which
+ *   the jump pass stops on by name.
+ */
+int nd500_written_places(const char *line)
+{
+    static const char *const measured[] = {"move", "stz",  "swap", "add2", "sub2", "mul2",
+                                           "div2", "add3", "sub3", "mul3", "div3", "set1",
+                                           "incr", "decr", "shl",  "sha",  "shr",  "laddr"};
+    span rest;
+    span w0;
+    span w1;
+    const form *f;
+    int t;
+    int reg;
+    int mask = 0;
+    size_t i;
+
+    rest = trim(line, strlen(line));
+    w0 = word(&rest);
+    t = data_type(w0, &reg);
+    if (t < 0 || reg)
+    {
+        return 0;
+    }
+    w1 = word(&rest);
+    for (i = 0; i < COUNT(measured) && !is(w1, measured[i]); i++)
+        ;
+    if (i == COUNT(measured))
+    {
+        return 0;
+    }
+    /* the hand-made rows of jumps.c win, as in typed_length */
+    f = find_form(typed_forms, COUNT(typed_forms), w1);
+    if (!f || !f->len[t])
+    {
+        f = find_form(generated_typed_forms, COUNT(generated_typed_forms), w1);
+    }
+    if (!f || !f->len[t])
+    {
+        return 0;
+    }
+    for (i = 0; f->ops[i] && i < 8; i++)
+    {
+        if (f->ops[i] == 'D')
+        {
+            mask |= 1 << i;
+        }
+    }
+    return mask;
 }

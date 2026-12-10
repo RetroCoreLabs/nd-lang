@@ -1,0 +1,32 @@
+MODULE assembly
+% the special registers with data-elements of other types and registers of other letters, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h
+INTEGER1 : q
+REAL : x
+REAL8 : y
+BOOLEAN : f
+ROUTINE VOID, VOID : never
+$* L =: x
+$* L := x
+$* TOS =: y
+$* TOS := y
+$* B =: h
+$* B := h
+$* R =: q
+$* R := q
+$* CED =: x
+$* CAS =: h
+$* PS =: q
+$* THA =: f
+$* L := H1
+$* L =: BY2
+$* TOS := F1
+$* B =: D2
+$* CED =: H3
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

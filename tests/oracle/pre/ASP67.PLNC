@@ -1,0 +1,35 @@
+MODULE assembly
+% typed words with a number outside -128 to 127 in each place that is written to, part 3 of 3 (nd500-as stops after 30 warnings), in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* BY SET1 500
+$* H SET1 500
+$* W SET1 500
+$* F SET1 500
+$* D SET1 500
+$* BY INCR 500
+$* H INCR 500
+$* W INCR 500
+$* F INCR 500
+$* D INCR 500
+$* BY DECR 500
+$* H DECR 500
+$* W DECR 500
+$* F DECR 500
+$* D DECR 500
+$* BY SHL 500,2
+$* H SHL 500,2
+$* W SHL 500,2
+$* BY SHA 500,2
+$* H SHA 500,2
+$* W SHA 500,2
+$* BY SHR 500,2
+$* H SHR 500,2
+$* W SHR 500,2
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
