@@ -580,6 +580,13 @@ answer as SINTRAN III does (nd500x is not this repository's; not changed here; w
 the gate `tutorial_nd500` holds them open and names the line that differs. Not measured: why SINTRAN III gives 1040 (the bytes up to the end of the
 last record) and not the page; what the monitor manual says for CLOSE of a number that is not open.
 
+**Checked again 2026-12-10 (sintranx PLAN.md P4): nothing of part 2 is open.** ndmonlib main holds 049fd15 and 67a0037
+(`git merge-base --is-ancestor`); `mon_43B_CloseFile.c` returns normally for a number not open (ndmonlib M15);
+`tests/tutorial/OPEN` names neither program. Run again on lane 1 with the oracle script (nd500x and ndmonlib main of
+2026-12-10): T1907 prints its `.out` exactly; T1905 prints its `.out` exactly (`size   1040`) in a root that gets
+`tools/sintran-users.json` - in a root whose own USERS.JSON has no page quota for GUEST it stops by name at 221B
+CreateFile with a page count (ndmonlib M23), a setting of that root, not a difference from SINTRAN III.
+
 **Part 3: what the library does, measured 2026-10-20** (`docs/measurements/file-routines-library-2026-10-20.md`,
 probes `tests/oracle/filelib/M01` to `M05` with the monitor calls of each run). Now known: the access text is
 cut to its first two characters, upper-cased and looked up in a nine-entry table (W 0, R 1, WX 2, RX 3, RW 4, WA 5,
@@ -2913,6 +2920,23 @@ same 8 warnings, and the fixed nd500x (below) now ends it there too - the old nd
 line 39 (`real-compiler-faults.md` 4.3; `DCL31.diag` measured again). Why that one run waited
 in WriteToFile is not known; it did not come back.
 
+**State 2026-12-10 (sintranx PLAN.md P4).** The segment-0 fix (nd500x d3a66c8) and the operand-type fixes behind PKA01
+(fef4925, b9eaf72) are on nd500x main. Measured again with nd500x main and nd100x as built on 2026-12-10:
+
+- DCL06, lane 1 (`planc500-oracle.sh`) and lane 2 (`lane2-probes.sh`, work user LANE2, private pack copy): both print
+  the 9 messages of `DCL06.diag`, and both end the compiler without its summary; SINTRAN III reports no PROTECT
+  VIOLATION. With `ND500X_PRIVDBG=1` both lanes hand the same 9 protect violations (trap 36) to the compiler's handler
+  08021A4BH (THA 080D91AEH): the read of 24H in segment 0, then 10811A08H (3), 10811A03H, 10811A07H, 10811A03H (3) in
+  segment 2 (the addresses are nd500x's `[MMU] TRAP` lines on lane 1); every one with `in_trap_handler` 0, so each
+  came after the handler before it had returned, none inside a handler. The two lane-2 differences of 2026-10-15
+  (1 message as LANE2; a PV at 10811A03H as SYSTEM) do not come with today's emulators; not run as SYSTEM again.
+  `DCL06.diag` stands. With `--trace-file` (TRACEF) lane 1 now prints the 9 messages too (not 8), but three of them
+  with one leading space fewer; tracing should not change the output; not looked into.
+- DCL31, lane 2 (work user LANE2): the compiler printed the warnings of lines 3 to 10 and then nothing for the
+  script's 600 s - the wait of the first lane-2 pass, now seen a second time. Lane 1 ends the compiler after the same
+  8 warnings. Where lane 2 waits was not read (no ESCAPE was typed). Lane 2 runs the nd500x CPU code in nd100x, and
+  the wait is in a SINTRAN III run on nd100x, so it is not an ndmonlib answer; still open, for the nd100x side.
+
 ### H19 - Output to a logical device other than the terminal: nd500x and the host print it on the console
 
 GEN24's last statement `OUTPUT(a,'I8',a)` with `a` = 5 printed `       5` under nd500x and
@@ -2959,6 +2983,20 @@ nd500x or on the host. 0, 1 and 2 stay on the console (0 not measured). Nothing 
 devices there, so error 83 does not occur. GEN24 measured again on lane 1: its last OUTPUT
 prints nothing, as on lane 2. Other output calls with a logical device (22B, 24B, 504B) were
 not measured and are unchanged.
+
+**Closed 2026-12-10 (sintranx PLAN.md P4).** Read in ndmonlib first: since 2026-12-02 a number with no device (5, 11B,
+42B and every other number missing from the pack's table) gives each call's measured code and another terminal gives
+5 or 1003B (probes MONTN, GTNA, `docs/measurements/terminal-numbers-2026-12-02.md`); 2B of 0 is ndmonlib M13. Left
+were 22B, 24B, 162B and 504B on device 3 (paper tape punch 1, on the pack the one character device below 100B that is
+no terminal) and on device 0: they wrote the bytes on the console. Measured on lane 2 (probes
+`tools/image/nd500-probes/DEV504.PLNC`, `DEV505.PLNC`, `docs/measurements/output-devices-0-3-lane2-2026-12-10.md`):
+device 3 not reserved, all five calls ERRCODE 5; reserved by the program (122B), 2B, 162B and 504B return normally and
+22B, 24B give 240B; device 0, all five return normally and print nothing, before and after 122B of 0 (status -1).
+Built in ndmonlib e9571ec (device 3) and ccb4122 (device 0), test `calling` (`test_plain_device`, `test_device_0`;
+13 checks failed before), both YAML copies (NDInsight 477a8b6, cceabd5). Where SINTRAN III takes bytes for device 3
+the program stops by name: the emulators have no punch. Stopped by name as not measured: an ND-100 program on device 3
+(22B, 24B, 162B, 504B) and 22B, 24B on device 0; device 3 reserved by another program; DVIO 511B on device 3.
+Output to a logical device other than the own terminal and the error device is no longer printed on the console.
 
 ### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 
