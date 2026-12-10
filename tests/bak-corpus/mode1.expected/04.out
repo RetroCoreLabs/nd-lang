@@ -1,0 +1,13 @@
+MODE MD,TERMINAL
+
+@CC D1
+
+@MODE ME,
+
+@CC E1
+
+@CC D END
+
+
+
+@

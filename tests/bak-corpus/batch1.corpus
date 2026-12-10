@@ -1,0 +1,26 @@
+# batch1.corpus - BATCH, APPEND-BATCH, LIST-BATCH-PROCESS and ABORT-BATCH as an ordinary user, for
+# E1 in the sintranx plan (NDInsight .../re/command-processor/MODE-BATCH/BATCH-103047.md).
+# Format: sintranx src/tests/bak-corpus/first.corpus (tools/bak_compare.py). Expected bytes:
+# batch1.expected, recorded on lane 2. A batch job's output file holds the time and date of the
+# run (nd-lang docs/measurements/batch-jobs-2026-12-09.md section 1), and a job runs beside the
+# typed lines, so lines after an APPEND-BATCH can depend on timing. Recorded once (2026-12-10):
+# 05.out holds an error-device report with a time stamp, LOG*.SYMB hold the job times; a
+# second lane-2 run to see which bytes move has not been made.
+USER LANE2
+FILE LANE2/J1:BATC @ENTER LANE2,,,\r\n@CC JOB ONE\r\n@LIST-FILES ,TERMINAL\r\n
+FILE LANE2/J2:BATC @ENTER LANE2,,,\r\n@CC JOB TWO\r\nCC NO AT SIGN\r\n@CC NOT RUN\r\n
+LINE LIST-BATCH-PROCESS
+LINE APPEND-BATCH 1 J1:BATC "LOG1"
+LINE APPEND-BATCH 1 J2:BATC "LOG2"
+LINE APPEND-BATCH 6 J1:BATC "LOG3"
+LINE APPEND-BATCH 1 NOSUCH:BATC "LOG4"
+LINE APPEND-BATCH
+LINE 1
+LINE J1:BATC
+LINE "LOG5"
+LINE APP-B 1,J1:BATC,"LOG6"
+LINE ABORT-BATCH 9
+LINE BATCH
+LINE LIST-BATCH-PROCESS
+LINE WHO-IS-ON
+LINE LIST-FILES ,TERMINAL

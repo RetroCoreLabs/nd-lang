@@ -1,0 +1,40 @@
+# mode1.corpus - MODE jobs at the @ prompt, for E1 in the sintranx plan (the S3CP carve,
+# NDInsight tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/MODE-BATCH/).
+# Format: sintranx src/tests/bak-corpus/first.corpus (tools/bak_compare.py). The job files are
+# written as they are (no parity bit). Expected bytes: mode1.expected, recorded on lane 2.
+USER LANE2
+FILE LANE2/MA:MODE @CC A1\r\n@LIST-FILES ,TERMINAL\r\n@CC A2\r\n
+FILE LANE2/MB:MODE @CC B1\r\nCC NO AT SIGN\r\n@CC B2 NOT RUN\r\n
+FILE LANE2/MC:MODE @LI\r\n@XYZZY\r\n@RT XYZ\r\n@L*ST-FILES ,TERMINAL\r\n@CC C END\r\n
+FILE LANE2/MD:MODE @CC D1\r\n@MODE ME,\r\n@CC D END\r\n
+FILE LANE2/ME:MODE @CC E1\r\n
+FILE LANE2/MF:MODE @CC F1\r\n   \r\n@cc f2\r\n@CC\tF3\r\n\t@CC F4\r\n@CC NOTRUN\r\n
+FILE LANE2/MG:MODE @MODE MG,TERMINAL\r\n
+FILE LANE2/MH:MODE @CC H1\r\n@MODE NOSUCH,TERMINAL\r\n@CC H NOT RUN\r\n
+FILE LANE2/MI:MODE
+FILE LANE2/MJ:MODE @CC J1\r\n@CREATE-FILE\r\n@JNEW:SYMB\r\n@0\r\n@CC J END\r\n
+FILE LANE2/MK:MODE @CC K1\r\n@CC K2 LAST LINE NO CR
+# Output to the terminal.
+LINE MODE MA,TERMINAL
+LINE MODE MB,TERMINAL
+LINE MODE MC,TERMINAL
+LINE MODE MD,TERMINAL
+LINE MODE MF,TERMINAL
+LINE MODE MG,TERMINAL
+LINE MODE MH,TERMINAL
+LINE MODE MI,TERMINAL
+LINE MODE MJ,TERMINAL
+LINE MODE MK,TERMINAL
+# Output to a new file (the file is compared at the end).
+LINE MODE MA,"OA"
+LINE MODE MD,"OD"
+LINE MODE MB,"OB"
+# A file that does not exist, a shortened command, parameters asked.
+LINE MODE NOSUCH,TERMINAL
+LINE MO MA,TERMINAL
+LINE MODE
+LINE ME
+LINE TERMINAL
+LINE MODE ME
+LINE TERMINAL
+LINE LIST-FILES ,TERMINAL

@@ -1,0 +1,16 @@
+MODE MF,TERMINAL
+
+@CC F1
+
+   
+@cc f2
+
+@CC\tF3
+
+\t@CC F4
+
+ILLEGAL COMMAND
+ *** BATCH JOB ABORTED ***
+
+
+@
