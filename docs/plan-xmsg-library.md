@@ -245,23 +245,23 @@ new code stays in ndmonlib, written so it can be lifted out. This plan keeps tha
 4. nd500x's `nd500_xmsg.h:40-46` says only XFOPN is answered; the code answers five functions.
 5. ndmonlib pins libxmsg `6c47e5a`; the libxmsg checkout is 25 commits ahead (`fd9fb36`).
 
-## 8. Questions for the owner
+## 8. Owner decisions (2026-12-10) and questions still open
 
-- **Q1. Where does the kernel layer live?** (a) as a new folder inside libxmsg, owned by the hdlcgw
-  session like the rest of libxmsg - one library, as you asked, one owner; (b) as its own small
-  repository; (c) stays inside ndmonlib with a clean header, and the others take ndmonlib. (a) also
-  settles which part keeps the table of port names: the kernel layer, and the node asks it.
-- **Q2. May ndmonlib start the clean-up (steps 1-2: SINTRAN details behind a table of host
-  functions, nothing moved out) before the chat runs end to end on sintranx?** Yes means the later
-  move is a copy; no means all of it waits.
-- **Q3. nd-lang's host message server (`runtime/ndlibxmsg`) has its own small kernel.** Should it
-  (a) switch to the kernel layer and keep its own TCP request protocol for PLANC programs on the
-  host, (b) be dropped and host PLANC programs talk to sintranx's XMSG instead, or (c) stay as it is
-  under the hold?
+- **Q1, decided: the kernel layer is a new folder inside libxmsg**, owned by the hdlcgw session; it
+  keeps the table of port names and the node asks it. libxmsg was checked first: it is shared
+  messaging only (HDLC, LAPB, XMSG, XROUT, TAD, the COSMOS file client), except the chat protocol's
+  format (`extras/protocols/chat-wire.json` and the generated `src/libxmsg/gen/chat_wire.h`).
+- **Chat format, decided: it moves to ndchat**, so libxmsg holds no chat at all.
+- **Q2, decided: yes** - ndmonlib starts steps 1-2 (SINTRAN details behind a table of host
+  functions, nothing moved out) now, before chat runs end to end on sintranx.
+- **Q3, decided: (a)** - nd-lang's host message server (`runtime/ndlibxmsg`) moves onto the kernel
+  layer and keeps its own TCP request protocol for PLANC programs on the host. Checked: it is plain
+  XMSG; chat appears only in comments that cite the chat sources as evidence of real behaviour.
+- **Q6, parked until the owner and Claude go through it:** the RetroCore Ethernet card is a 68000
+  running its own code in shared memory (owner). What part of it, if any, this library would
+  serve is not known.
 - **Q4. The TADADM and COSMOS servers in ndmonlib are XMSG programs, not kernel.** Stay in ndmonlib,
   or move next to libcosmos later?
 - **Q5. Who owns nd500x for this change, and does its NDIX Ethernet stand-in move onto the kernel
   layer at all?** It answers a different interface (NDIX's ring on the ND-500), today with its own
   port and message handling.
-- **Q6. "RetroCore's Ethernet card" - which code is it?** RetroCore is C#; it would need to call
-  the C library through a native bridge, or use RetroIO's C# kernel instead. Which do you want?
