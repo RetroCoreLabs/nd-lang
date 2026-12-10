@@ -1,36 +1,16 @@
-% MONYT - MONYG with case L XFSND 021014B (XFSEC + XFHIP, no XFWTF) to P1, the form COS-CONN-TO-E02
-% sends from its ESCAPE handler (sintranx, P 120455B, X 2). Otherwise MONYG, cases and table unchanged.
-% Cases, in the order printed (L is 021014B here):
-%  A XFOPN
-%  B XFP2M P1
-%  C XFPRV A -1
-%  D XFPRV A 010214B
-%  E XFPRV A 0
-%  F XFPST P1 empty
-%  G XFRRH P1 empty
-%  H XFGET 10B
-%  I XFWHD ABCDEF
-%  J XFMST -1
-%  K XFRHD -1
-%  L XFSND 021014B to P1
-%  M XFPST P1 one queued
-%  N XFRRH P1
-%  O XFREA 6 at 0
-%  P XFREL -1
-%  Q XFALM 10B x2
-%  R XFGET 20B
-%  S XFWRI XSNAM *TADADM
-%  T XFSND 003014B XROUT
-%  U XFRCV P1
-%  V XFREA 10B
-%  W XFREL -1
-%  X XFGET 10B
-%  Y XFWHD ABCDEF
-%  Z XFSND 14B to P1
-%  [ XFRRH 100040B P1
-%  \ XFREA 6 at 0
-%  ] XFREL -1
-%  ^ XFDCT
+% MONYT - nd-lang G11: role byte and frame flags of XFSND to system 200 (LANEB) over HDLC,
+% with and without XFPRV, and with XFGET sizes 6, 400B, 2000B. The interpreter of MONYQ/MONYS.
+% Per case: the case letter, N or S, A D T X after the call (octal).
+% G1 XFGET 6, XFSND 022014B to 200 XROUT
+% G2 XFGET 400B
+% G3 XFGET 2000B
+% G4 after XFPRV -1, 022014B
+% G5 023014B
+% G6 000014B to 200:04D5
+% G7 121014B to 200:04D5
+% G8 after XFPRV 0, 000014B
+% G9 121014B
+% G10 021014B
 START,  LDA     KTAB
         STA     TP
         LDA     KNC
@@ -69,7 +49,6 @@ NODP,   LDA     TP
         MIN     CNT
         JMP     LOOP
         MON     0
-% ARG: X at a pair (flag, value); flag 0: the value, flag 1: the word at the address the value holds
 ARG,    LDA     ,X 0
         JAZ     ARGD
         LDA     ,X 1
@@ -78,7 +57,6 @@ ARG,    LDA     ,X 0
         EXIT
 ARGD,   LDA     ,X 1
         EXIT
-% DUMP: A minus the number of words of BUF to print, in octal
 DUMP,   STA     DCNT
         COPY    SL DA
         STA     DRET
@@ -128,9 +106,8 @@ R3A,    0
 R3D,    0
 KBUF,   BUF
 KTAB,   TAB
-KNC,    -36
+KNC,    -54
 K5252,  052525
-% one case: call, print
 DOIT,   COPY    SL DA
         STA     ORET
         MIN     CI
@@ -171,7 +148,6 @@ SHOW,   STA     NS
         JPL I   KPOCT
         JPL I   KNL
         JMP I   ORET
-% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
 SAVE,   STA     RA
         STT     RT
         STX     RX
@@ -225,17 +201,13 @@ PV,     0
 PRET,   0
 PCN,    0
 )FILL
-% LET1: the XSNAM letter of TADADM, 0o0 42 00 08 FF 07 *TADADM
-LET1,   000102
-        000010
-        177407
-        025124
-        040504
-        040504
-        046400
+)FILL
+LXR,    000105
+        000000
+LTA,    000000
+        000002
+        043061
 BUF,    0
-        0
-        0
         0
         0
         0
@@ -254,169 +226,9 @@ TAB,    0
         P1
         0
         0
-        27
-        1
-        P1
-        0
-        0
-        0
-        0
-        Q1A
-        0
-        0
-        36
-        0
-        177777
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        36
-        0
-        10214
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        36
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        16
-        1
-        P1
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        40
-        1
-        P1
-        0
-        0
-        0
-        0
-        0
-        0
-        0
         2
-        0
-        10
-        0
-        0
-        0
-        0
-        M1A
-        0
-        0
-        5
-        0
-        40502
-        0
-        41504
-        0
-        42506
-        0
-        0
-        0
-        11
-        0
-        177777
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        4
-        0
-        177777
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        021014
-        1
-        Q1A
-        1
-        Q1D
-        1
-        P1
-        0
-        0
-        0
-        16
-        1
-        P1
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        40
-        1
-        P1
-        0
-        0
-        0
-        0
-        R1A
-        0
         0
         6
-        0
-        BUF
-        0
-        6
-        0
-        0
-        0
-        177775
-        0
-        3
-        0
-        177777
-        0
-        0
-        0
-        0
-        0
-        0
-        0
-        46
-        0
-        10
-        0
-        0
-        0
-        2
-        0
-        0
-        0
-        2
-        0
-        20
         0
         0
         0
@@ -426,17 +238,17 @@ TAB,    0
         0
         7
         0
-        LET1
+        LXR
         0
-        15
-        0
-        0
+        4
         0
         0
         0
-        3014
         0
         0
+        10
+        1
+        M1A
         0
         0
         1
@@ -444,27 +256,97 @@ TAB,    0
         0
         0
         0
-        15
+        22014
+        0
+        310
+        0
+        0
         1
         P1
         0
         0
         0
+        2
         0
-        R2A
+        400
         0
         0
-        6
         0
-        BUF
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LXR
+        0
+        4
+        0
+        0
+        0
+        0
         0
         10
+        1
+        M1A
+        0
+        0
+        1
+        P1
         0
         0
         0
-        177774
+        22014
         0
-        3
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        2000
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LXR
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        22014
+        0
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        36
         0
         177777
         0
@@ -476,7 +358,7 @@ TAB,    0
         0
         2
         0
-        10
+        6
         0
         0
         0
@@ -484,53 +366,283 @@ TAB,    0
         M1A
         0
         0
-        5
+        7
         0
-        40502
+        LXR
         0
-        41504
+        4
         0
-        42506
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        22014
+        0
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LXR
+        0
+        4
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        23014
+        0
+        310
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
         0
         0
         0
         14
-        1
-        Q1A
-        1
-        Q1D
-        1
-        P1
         0
+        310
         0
-        0
-        100040
+        2325
         1
         P1
         0
         0
         0
-        0
-        R3A
-        0
-        0
-        6
-        0
-        BUF
+        2
         0
         6
         0
         0
         0
-        177775
         0
-        3
-        0
-        177777
+        M1A
         0
         0
+        7
+        0
+        LTA
+        0
+        6
         0
         0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        121014
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        36
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        14
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        121014
+        0
+        310
+        0
+        2325
+        1
+        P1
+        0
+        0
+        0
+        2
+        0
+        6
+        0
+        0
+        0
+        0
+        M1A
+        0
+        0
+        7
+        0
+        LTA
+        0
+        6
+        0
+        0
+        0
+        0
+        0
+        10
+        1
+        M1A
+        0
+        0
+        1
+        P1
+        0
+        0
+        0
+        21014
+        0
+        310
+        0
+        2325
+        1
+        P1
         0
         0
         0
