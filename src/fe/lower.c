@@ -10336,32 +10336,6 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                               ins->text[2] >= '1' && ins->text[2] <= '4') ||
                              (o[j]->size == 2 && ins->text[0] == 'h' && ins->text[1] >= '1' &&
                               ins->text[1] <= '4'));
-            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                (o[j]->size != want && !int_in_loop && !small_reg) ||
-                (o[j]->is_bool && !int_in_loop) ||
-                (o[j]->real != want_real && !int_in_loop))
-            {
-                refuse(lw, ins->kids[j],
-                       "an operand of an inline assembly line that is not an INTEGER "
-                       "data-element (BUGS.md A1)");
-                return;
-            }
-        }
-        s = emit(lw, IRS_ASM, n);
-        s->format = 500;
-        s->text = ins->text;
-        s->e = o[0];
-        s->e2 = o[1];
-        s->e3 = o[2];
-        s->e4 = o[3];
-        s->label = -1;
-        if (ins->sym)
-        {
-            if (lw->sub_depth || lw->in_nested)
-            {
-                refuse(lw, n,
-                       "GO inside a routine that is inside a routine, or inside FOR over "
-                       "a list");
             /* an F or D register with a data-element of another type: PLANC-500 G gives no
              * message and writes its address, the instruction takes the bytes there as its
              * own type (probes ASP58, ASP59: an INTEGER after F1 and D1, a REAL8 after F1,
@@ -10410,6 +10384,32 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             {
                 small_reg = 1;
             }
+            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
+                (o[j]->size != want && !int_in_loop && !small_reg) ||
+                (o[j]->is_bool && !int_in_loop) ||
+                (o[j]->real != want_real && !int_in_loop))
+            {
+                refuse(lw, ins->kids[j],
+                       "an operand of an inline assembly line that is not an INTEGER "
+                       "data-element (BUGS.md A1)");
+                return;
+            }
+        }
+        s = emit(lw, IRS_ASM, n);
+        s->format = 500;
+        s->text = ins->text;
+        s->e = o[0];
+        s->e2 = o[1];
+        s->e3 = o[2];
+        s->e4 = o[3];
+        s->label = -1;
+        if (ins->sym)
+        {
+            if (lw->sub_depth || lw->in_nested)
+            {
+                refuse(lw, n,
+                       "GO inside a routine that is inside a routine, or inside FOR over "
+                       "a list");
                 return;
             }
             s->label = label_of(lw, ins->sym)->label;
