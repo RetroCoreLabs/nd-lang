@@ -120,6 +120,8 @@ for arg in "$@"; do
     done
     # SCR100_KEEP_TRACE=1 keeps the whole trace as OUTDIR/NAME/trace.txt (tens of MB)
     [ "${SCR100_KEEP_TRACE:-0}" = 1 ] && cp "$tr" "$d/trace.txt"
+    # and nd100x's console input trace (ND100X_INPUT_TRACE, every typed byte and what became of it)
+    [ "${SCR100_KEEP_TRACE:-0}" = 1 ] && [ -f "$run/input-trace.txt" ] && cp "$run/input-trace.txt" "$d/input-trace.txt"
     rm -rf "$wk"
     {
         for k in R F; do

@@ -84,6 +84,7 @@ $INCLUDE VTFILE:DEFS
     INTEGER : vtSeqUsed := 0        % bytes the key escPlace found takes (escPlace sets it)
     INTEGER : vtSeqErr := 0         % 1: vtSeq is full and another byte was needed (see seqByte)
     INTEGER : vtKeepPar := 0        % 1: the next byte read keeps its parity bit (see VTINBT)
+    INTEGER : vtEchoRd := 0         % ND-100: 1 when this VTINBT call's last read had echo on (echoKey)
     % The output buffer VTDBUF defines (ND-500 VTM cells, code addresses of probe KEYPROB linked by
     % ndlink -v with COBOL-85-LIB:NRF: data 40334B the buffer's descriptor, 40360B on/off, 40350B the
     % fill place, 40354B the place the last cursor move started, 40364B the cursor-move mark; see dbPut).
@@ -1832,6 +1833,13 @@ $IF ECHO34 = 1 $THEN
             ENDIF
             MONITOR_CALL('SetBreak', 1, st0, vtBrkTab(0), bc1)
             MONITOR_CALL('SetEcho', 1, em1, vtBrkTab(0))
+            % The read routine keeps whether this read had echo on (word 4B-14B: frame cell B-123 is 0
+            % when the echo strategy is -1, else 1); echoKey uses it.
+            IF em1 = -1 THEN
+                0 =: vtEchoRd
+            ELSE
+                1 =: vtEchoRd
+            ENDIF
 $ENDIF
             IF vtKeepPar = 1 THEN
                 keyByte =: vtSeq(vtSeqLen)
@@ -2008,6 +2016,45 @@ $ELSE
 $ENDIF
     ENDROUTINE
 
+$IF ECHO34 = 1 $THEN
+    % echoKey(c) - the real ND-100 VTBREAD's echo of a code it hands back (VTMR:BRF unit 42, read with
+    % nd100-dis 2026-12-10; every code VTINBT hands back passes word 2251B: part 0 and no-key bytes
+    % through VT2INBU, 2065B-2105B and 2154B-2172B, left codes from 742B-754B to 2251B).
+    % Bit c of a table: bit 15 - (c MOD 16) of word c / 16 (2252B-2263B, the shift done by EXR).
+    % Path one (2251B-2352B): bit c of VTBECHT set, of VTBBRKT clear, VTUSECH >= 3: a byte 7 (2311B)
+    % goes out through VTOPSTR and the code is not handed back. VTINBT's strategies are 5 and 5
+    % (measured SetBreak and SetEcho A=5); 5 copies VTIECH5 into VTBECHT and VTIBRK5 into VTBBRKT
+    % (words 566B and 701B through the tables at 2543B and 2563B, 5MOVE at 572B-603B and 705B-716B;
+    % VTBECHT is VTIECHT and VTBBRKT is VTIBRKT, the same words in VTMDATA:BRF). The two tables are
+    % equal (unit 68 words 60B-77B and 160B-177B), so path one is never taken here.
+    % Path two (2353B-2440B): the code is stored for the caller; it is written with VTWRIT when its
+    % VTBECHT bit is clear and (cell B-123 is 0, or its VTBECHV bit is set). VTIECH5 is clear for
+    % 40B-175B only, as vtBrkTab. B-123 is set to 0 on each call (465B) and by each read (seqByte,
+    % vtEchoRd). VTBECHV is VTIECHV = VTIECHT OR VTIBRKB, words 0-6 (720B-733B); that is vtBrkTab
+    % as the table passed to SetEcho here (VTIBRKB of type 103 not read). Measured on the real VTMR,
+    % type 103 (SCRESN): the left [ and A after ESC were each written with one OutByte.
+    ROUTINE VOID, VOID (INTEGER) : echoKey(c)
+        INTEGER : w, n
+        IF c < 40B OR c > 175B THEN
+            RETURN
+        ENDIF
+        vtBrkTab(c / 16) =: w
+        15 - (c - (16 * (c / 16))) =: n
+        DO WHILE n > 0
+            w SHIFT -1 =: w
+            n - 1 =: n
+        ENDDO
+        IF (w AND 1) = 1 THEN
+            RETURN
+        ENDIF
+        IF vtEchoRd = 1 THEN
+            RETURN
+        ENDIF
+        putByte(c)
+        flush
+    ENDROUTINE
+$ENDIF
+
     % VTINBT(dev, mode, code, arg4) - read one key, decoded; the code comes back in the top byte of
     % the INTEGER on the ND-500, as the whole word on the ND-100 - each machine's own VTM form
     % (KEYTOP). Only device 1, mode 2, arg4 3 are
@@ -2029,6 +2076,9 @@ $ENDIF
         IF dev >< 1 OR mode >< 2 OR arg4 >< 3 THEN
             5 RETURN
         ENDIF
+$IF ECHO34 = 1 $THEN
+        0 =: vtEchoRd
+$ENDIF
         IF vtPendN > 0 THEN
             putKey(rdByte(vtPend), code)
             % A code of part 2 was never typed, so the real VTBREAD echoes it itself (unit 42 words
@@ -2100,8 +2150,7 @@ $ELSE
             % 2106B-2113B); else, when VTEXTRI (record byte 37B) and VTAICSN are not 0, VTEXRAN, which is not
             % in this library: refused, 9 (2046B-2064B); else the byte itself (2065B-2076B). Measured on
             % the real ND-100 VTMR, type 103 (KEYPROB, BUGS.md P41): ESC [ A gave 27, 91, 65; ESC A gave
-            % 27, 65. NOT built: the echo of a code at 2251B-2441B (VTOPSTR and VTWRIT, decided by the
-            % VTBECHT, VTBBRKT and VTBECHV bit tables and VTUSECH) is not read through.
+            % 27, 65. Each code handed back then goes through the echo step at 2251B (echoKey).
             IF vtSeqAt >= vtSeqLen THEN
                 0 =: vtSeqAt
                 0 =: vtSeqLen
@@ -2127,6 +2176,7 @@ $ELSE
                     9 RETURN
                 ELSE
                     putKey(b, code)
+                    echoKey(b)
                     0 RETURN
                 ENDIF
             ENDIF
@@ -2136,6 +2186,9 @@ $ENDIF
             ELSE
                 IF ((w SHIFT -8) AND 377B) = 200B THEN
                     putKey((w AND 377B), code)
+$IF ECHO34 = 1 $THEN
+                    echoKey(w AND 377B)
+$ENDIF
                     0 RETURN
                 ENDIF
                 % 00 b: value b of part 2 (VTITTVM, header word 2), as the real VTBREAD hands it to
@@ -2167,10 +2220,14 @@ $ENDIF
                     putKey(rdByte(pl + 1), code)
                     % Echoed as the later codes above (the same path in VTBREAD, words 2172B-2251B; for a
                     % first code from 40B-175B read in the code, not measured).
+$IF ECHO34 = 1 $THEN
+                    echoKey(rdByte(pl + 1))
+$ELSE
                     IF rdByte(pl + 1) >= 40B AND rdByte(pl + 1) <= 175B THEN
                         putByte(rdByte(pl + 1))
                         flush
                     ENDIF
+$ENDIF
                     0 RETURN
                 ENDIF
             ENDIF

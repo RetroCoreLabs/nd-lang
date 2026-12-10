@@ -6511,10 +6511,22 @@ in the library), else the byte. Ours now does these steps (the ND-500 escPlace i
 ND-100 one read any number of digits for 02). Probe `tests/screen/SCRESN.PLNC` with
 `tools/oracle/screen100-compare.sh`, type 103, keys `ESC [ A`, `ESC A`, `ESC [ 1 Z _`, `ESC [ 5 0 _`: codes
 and statuses equal to the real VTMR (33 133 101, 33 101, 214, 204); console and calls equal to F; against
-R the calls from CloseFile on are equal apart from three OutByte calls. OPEN: the real VTM writes a byte
-it hands back from VT1INBU itself (OutByte of `[` and `A`, measured); its echo step (2251B-2441B: VTOPSTR
-or VTWRIT, chosen by the VTBECHT, VTBBRKT and VTBECHV bit tables and VTUSECH) is not read through and not
-built, so ours writes nothing there. Type 6 not run on the ND-100. CHATUI and KEYPROB not run again.
+R the calls from CloseFile on were equal apart from three OutByte calls: the real VTM writes a byte it hands
+back from VT1INBU itself (OutByte of `[` and `A`). Its echo step is now read (unit 42, nd100-dis, 2026-12-10)
+and built (`echoKey` in VTLIB.PLNC, ND-100 branch). Every code VTINBT hands back passes word 2251B; bit c of a
+table is bit 15 - (c MOD 16) of word c / 16. Path one (2251B-2352B: VTBECHT bit set, VTBBRKT bit clear,
+VTUSECH >= 3) writes the constant 7 (`SAA 7` at 2311B, stored with SBYT into a one-byte local) through
+VTOPSTR and hands nothing back. Path two (2353B-2440B) stores the code and writes it with VTWRIT when its
+VTBECHT bit is clear and (frame cell B-123 = 0 or its VTBECHV bit set). B-123 is 0 at each call (465B) and set
+by each read: 0 for echo strategy -1, else 1 (words 4B-14B). The table set-up (520B-603B, jump table at 2543B)
+copies VTIECH5 into VTIECHT for strategies 2-6 and 9-17B, and VTMDATA:BRF puts VTBECHT at the same word as
+VTIECHT (VTBECHV = VTIECHV, VTBBRKT = VTIBRKT); the break side (650B-716B, table 2563B) copies VTIBRK5 into
+VTIBRKT. VTIECH5 and VTIBRK5 (unit 68 words 60B-77B, 160B-177B) are equal and clear for 40B-175B only, so
+with VTINBT's strategy 5 path one is never taken; `[` (133B) and `A` (101B) take path two, and a left byte
+is handed back with no read, B-123 = 0, so it is written; ESC (33B) is not. VTBECHV is VTIECHT OR VTIBRKB
+(720B-733B); ours uses vtBrkTab for it, as for SetEcho (VTIBRKB of type 103 not read). Measured after the
+change (SCRESN, keys typed after 3 lines of `a` and with none): console O-R and O-F equal, calls from
+CloseFile on equal to R and F. Type 6 not run on the ND-100. CHATUI and KEYPROB not run again.
 CHAT (with CHATARR, CHATLIB and the pack's XMP-100-1-B02) runs on the same SINTRAN K with the pack's own XMSG: both
 builds (ours with the fix) joined LOBBY ("2 here", so a *CHAT server is up on that pack) and said the typed lines;
 `hello` and `ESC [A ESC [B ESC [D ESC [C ESC [5~` (said as the text `[A[B[D[C[5~`) the same on both. The keys after
