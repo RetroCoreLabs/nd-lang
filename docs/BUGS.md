@@ -673,6 +673,11 @@ stands behind. The full list, with file and function for each, is section 8 of
 something else than the real compiler, or gives a wrong result without saying so.
 
 The front-end entries were worked through on 2026-10-12, each measured on the real compilers
+**OPEN (2026-12-10): `domains_nd500` fails on ASP52 to ASP68.** The D4 commit (6a55c8be) put these 14 probes in
+`tests/bytes/MATCH` but made no real domain file for them under `tests/ndlink/order/`, so the test says "no real
+domain file" for each. To fix: make each real domain with the real PLANC-500 G and the real linker, with the clock
+pinned as the other files there were made.
+
 first (`docs/measurements/commands-2026-10-12.md`, `frontend-2026-10-12.md`,
 `constants-2026-10-12.md`). Closed and taken out: A4, A5, A7, A8, A12. Rewritten to what is
 still open: A1, A2, A3, A6, A14, A15, A16, A17 (the last one measured, not built). A9, A10
