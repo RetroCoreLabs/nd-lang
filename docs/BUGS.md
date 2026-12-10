@@ -5982,6 +5982,8 @@ STRING_sskip.json written again by TestND500_DualWriter (36 cases st 32 to 0); E
 
 ## P18 - nd500x and RetroCore: a restarted string instruction starts again instead of going on (OPEN, found 2026-12-02)
 
+All facts on this question are gathered for the CPU designer in NDInsight `SINTRAN/ND500/ND500-1987-INSTRUCTIONS-AND-STRING-RESTART.md` (2026-12-10), with marked readings of the ND-500 and ND-5000 control stores.
+
 ND-05.009.4 section 4 ("During") and the PD (Part Done) bit in the status register: the real CPU
 continues a string instruction after a page fault from where it stopped. Neither emulator keeps
 part-done state; after P15/P16 they leave I1/I2 as they were and run the whole instruction again.
@@ -6202,6 +6204,8 @@ that uses the default store - and two starts on two threads raced (ThreadSanitiz
 CPU's own store around the reset now. nd500x, with ndmonlib 3d7c4d9; check "a machine start leaves the thread's other trap store alone" failed first.
 
 ## P33 - nd500x and RetroCore's ND-500 CPU: five of the six 1987 words PLANC-500 G writes are not decoded, PLCCN has two operands where the compiler writes three (OPEN, 2026-12-05)
+
+All facts on this question are gathered for the CPU designer in NDInsight `SINTRAN/ND500/ND500-1987-INSTRUCTIONS-AND-STRING-RESTART.md` (2026-12-10), with marked readings of the ND-500 and ND-5000 control stores.
 
 PLANC-500 G compiles `W PLCCN`, `W NCPLC`, `BY WHOLE`, `BY RHOLE`, `BY MHOLE` and `BY SSMOV` in `$*`, each with three
 data-element operands, to the codes FFFD, FFFE, FE9D, FE9E, FE9F and FE77 (real object of `tests/oracle/pre/ASP51`;
