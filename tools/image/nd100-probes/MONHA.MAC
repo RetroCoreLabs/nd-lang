@@ -1,6 +1,9 @@
-% MONHA - MON 331B MSYSU from an ND-100 program (2026-12-10, sintranx PLAN H1): where the
-% parameter list is read from. Rows a-d with the lists below (BUF filled with 177777 first and printed),
-% row e the registers of ER-S3WD-MANA-D01 (A 66, T 117000, X 66), last because its list is the probe code.
+% MONHA - ND-100 forms of 217B, 67B and 325B (sintranx PLAN.md H3, 2026-12-10). Same loop and row form
+% as MONWD.MAC: per row the letter, N (normal return) or S (skip return), then A D T X after the call.
+% a 50B OpenFile of the probe's own source (X the name, A the default type, T 1); A kept as the file no.
+% b 217B A the file number, D a 40-word buffer   c 217B A 0   d 217B A 1   e 217B A 177
+% f 67B T 1   g 67B T 1   h 67B T 0   i 67B T 177776 (the file marker is put in place in A and X only)   j 67B T 3   k 67B T 77
+% l 325B A -1   m 325B A 5   n 325B A -1   o 325B A 0   p 325B A -1   q 67B T 1 (last row)
 START,  LDA     KTAB
         STA     TP
 LOOP,   LDA I   TP
@@ -32,14 +35,9 @@ LOOP,   LDA I   TP
         MIN     TP
         LDA     RP0
         JAZ     NOB
-        STA     RPF
         JPL     FIL
         LDA     KBUF
         STA     RP0
-        LDA     RPF
-        AAA     1
-        JAF     NOB
-        LDA     KBUF
         STA     X0
 NOB,    LDD     A0
         LDT     T0
@@ -112,55 +110,153 @@ RD,     0
 RT,     0
 RX,     0
 RP0,    0
-RPF,    0
 FNO,    0
 OWN,    0
 PL,     RTZ
 RTZ,    0
 )FILL
 TAB,    141
-        153331
-        DAT0
-        0
-        0
+        153050
+        TYS
         0
         1
+        NMS
         0
+        1
         142
-        153331
-        DAT1
+        153217
+        177776
+        BF2
+        33
+        44
         0
-        0
-        0
-        1
         0
         143
-        153331
-        DAT1
+        153217
         0
-        DAT0
-        DAT0
-        1
+        BF2
+        33
+        44
+        0
         0
         144
-        153331
-        DAT2
-        0
-        0
-        0
+        153217
         1
+        BF2
+        33
+        44
+        0
         0
         145
-        153331
-        66
+        153217
+        177
+        BF2
+        33
+        44
         0
-        117000
-        66
+        0
+        146
+        153067
+        11
+        22
+        1
+        44
+        0
+        0
+        147
+        153067
+        11
+        22
+        1
+        44
+        0
+        0
+        150
+        153067
+        11
+        22
+        0
+        44
+        0
+        0
+        151
+        153067
+        11
+        22
+        177776
+        44
+        0
+        0
+        152
+        153067
+        11
+        22
+        3
+        44
+        0
+        0
+        153
+        153067
+        11
+        22
+        77
+        44
+        0
+        0
+        154
+        153325
+        177777
+        22
+        33
+        44
+        0
+        0
+        155
+        153325
+        5
+        22
+        33
+        44
+        0
+        0
+        156
+        153325
+        177777
+        22
+        33
+        44
+        0
+        0
+        157
+        153325
+        0
+        22
+        33
+        44
+        0
+        0
+        160
+        153325
+        177777
+        22
+        33
+        44
+        0
+        0
+        161
+        153067
+        11
+        22
+        1
+        44
         0
         0
         0
+TYS,    'MAC'''
+NMS,    'MONHA:MAC'''
+BF2,    0
+        *+47/
 )FILL
-% ROW: letter, N/S, A D T X after, and 16 words of BUF when RP0 is not 0, new line
 ROW,    COPY    SL DA
         STA     RRET
         LDA I   KCL
@@ -183,7 +279,7 @@ ROW,    COPY    SL DA
         LDA I   KRP0
         JAZ     RE
         STA     RP
-        SAA     -40
+        SAA     -20
         STA     RCN
 RL,     JPL I   KSPC
         LDA I   RP
@@ -252,18 +348,4 @@ PCN,    0
 )FILL
 BUF,    0
         *+47/
-)FILL
-% DAT0: function 0, D1 BUF+2, D2 BUF+1, 0. DAT1: function 20. DAT2: function 1.
-DAT0,   0
-        BUF+2
-        BUF+1
-        0
-DAT1,   20
-        BUF+2
-        BUF+1
-        0
-DAT2,   1
-        BUF+2
-        BUF+1
-        0
 )FILL
