@@ -1823,6 +1823,12 @@ $IF ECHO34 = 1 $THEN
             % the real VTMR, SINTRAN K, type 103 (SCRESN, 2026-12-10): ESC [ A gave 4B A=5, 3B A=5, 310B,
             % then 4B A=0, 3B A=-1, 310B for each of [ and A, and the calls that gave [ and A made no 4B,
             % 3B or 310B. The count's D=1 measured 2026-12-09. Both tables are vtBrkTab here.
+            % First the inner read routine calls VTWBUF (unit 42 words 0B-3B: X := L, STX B-113, JPL I to
+            % the VTWBUF reference at 176B, word 3 its error exit), so what waits in a VTDBUF buffer (the
+            % VTM's own echo of a left-over byte too) goes out before SetBreak. Measured (KEYPROB, type
+            % 103, keys ESC [ A, a, ESC, b, ESC A, Q, 2026-12-10): the real VTMR sent `[A` with 22B, then
+            % `b` and `A` each with OutByte, each just before the next 4B; ours held them to the end.
+            VTWBUF =: st0
             1 =: bc1
             IF vtSeqLen > vtSeqAt THEN
                 0 =: st0

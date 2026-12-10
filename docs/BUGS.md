@@ -6531,6 +6531,16 @@ CHAT (with CHATARR, CHATLIB and the pack's XMP-100-1-B02) runs on the same SINTR
 builds (ours with the fix) joined LOBBY ("2 here", so a *CHAT server is up on that pack) and said the typed lines;
 `hello` and `ESC [A ESC [B ESC [D ESC [C ESC [5~` (said as the text `[A[B[D[C[5~`) the same on both. The keys after
 that were not compared (a stray `/exit` typed into the real run).
+ND-100 round, fourth part (2026-12-10). KEYPROB, keys `ESC [ A`, `a`, `ESC`, `b`, `ESC A`, `Q`: codes equal
+(27 91 65 97 27 98 27 65 81), console text not: the real VTMR wrote its echo of a left-over byte at once (`[A` with
+22B, `b` and `A` each with OutByte, each just before the next SetBreak), ours held them in the VTDBUF buffer to the
+end. Read in VTMR:BRF unit 42 with nd100-dis: the inner read routine's first call (words 0B-3B) is VTWBUF. Ours now
+calls VTWBUF there too (seqByte, ND-100 branch); KEYPROB console text then equal. CHATUI with chatui-keys.txt less
+`ESC [6~`: the input line after every key equal up to the first `ESC [ A`, where both now leave. The amount of
+screen text differs: CHATUI makes up lines on a timer, so it follows run time. CHAT with chat-keys.txt less
+`ESC [6~`, all keys typed: every input line and every line said equal (`hello`, `[A[B[D[C[5~/help`, then `q/exit`
+said as text on both, since `q` and the ignored ESC leave `q` in front); both left on a later `/exit`. The start
+screens differ only in what the *CHAT server held from the earlier run on the same boot.
 
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 
