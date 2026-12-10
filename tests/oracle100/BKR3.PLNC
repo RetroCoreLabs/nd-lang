@@ -1,0 +1,35 @@
+MODULE bkr3
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt, k
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+0 =: g
+ON ROUTINEERROR DO
+  cnt + 1 =: cnt
+ENDON
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+IF g = 0 THEN h + 1 =: h ENDIF
+OUTPUT(1,'I6',h)
+0 =: k
+0 =: k
+0 =: k
+OUTPUT(1,'I6',cnt)
+ENDROUTINE
+ENDMODULE

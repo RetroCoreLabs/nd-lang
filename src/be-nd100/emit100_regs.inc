@@ -1510,6 +1510,34 @@ static void pool_first_jump_forward(emitter *em, pass1 *p, item *it, size_t i)
     }
 }
 
+/* RULE: a call back that is short (JPL to the handler of an ON ... ENDON, in reach) puts
+ * the word of its target on the list all the same, as a far call does; the word is
+ * written only if a later far call to the same target needs it (pool_write, P3), and that
+ * call then uses this word.
+ * WHY: tests/oracle100 BKR3: the first OUTPUT's call of the handler is "JPL *-..." (short),
+ * the second one, 129 words back when the words taken away are gone, goes through a word,
+ * and the real PLANC-100 F writes that word in the list in front of the word of the
+ * variable the stores between the two calls use (the word was put on the list at the first
+ * call). BKR0 to BKR2: two short calls, no word written, the lists unchanged.
+ * LIMIT: measured for the calls of a handler; a jump back that is not a call is left as it
+ * was. */
+static void pool_first_call_back_short(emitter *em, pass1 *p, const item *it, size_t i)
+{
+    size_t k;
+    if (!it->call)
+    {
+        return;
+    }
+    for (k = p->first; k < em->nentries; k++)
+    {
+        if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
+        {
+            return; /* already on the list */
+        }
+    }
+    (void)new_entry(em, K_BACK, -1, it->n, p->lc, (int)i);
+}
+
 /* A jump back that is too long.
  * Split out of pool_first(); the code is unchanged. */
 static void pool_first_jump_far_back(emitter *em, pass1 *p, item *it, size_t i)
@@ -1660,11 +1688,20 @@ static void pool_first(emitter *em, int64_t start)
             {
                 pool_first_jump_forward(em, &p, it, i);
             }
-            else if (p.label1[it->n] - p.lc >= -128)
+            /* P8 for a jump back: the reach is counted in the addresses as they are when
+             * the words already known to be taken away are gone (pool_compact), as for a
+             * word of a list. WHY: the chat client CHAT (ndchat 1f7d9ff, real PLANC-100 F
+             * object at 62724): "JPL *-177" to the routine at 62525, 135 words back in the
+             * first count and 128 when the 7 words taken away in between are gone; a
+             * JPL I through a word was ours. Probes BKR0 to BKR3 (tests/oracle100): the
+             * second call of the handler 128 words back in that count is short (BKR2),
+             * 129 goes through a word (BKR3). */
+            else if (pool_compact(&p, p.label1[it->n]) - pool_compact(&p, p.lc) >= -128)
             {
                 pool_note_short(em, &p, it); /* P8: a jump back that is short */
+                pool_first_call_back_short(em, &p, it, i);
             }
-            else if (p.label1[it->n] - p.lc < -128)
+            else
             {
                 pool_first_jump_far_back(em, &p, it, i);
             }

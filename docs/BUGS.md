@@ -4569,6 +4569,35 @@ the count word behind `5ENTR` grows (LBA `AFR 1010,...`, LBB `AFR 2461,...`). Th
 now takes them; the three probes are on the `must` list of `e2e_nd100`, byte for byte the real objects and
 programs. Refused by name, not measured: more than 32767 words of elements.
 
+### D52 - A call of an ON handler back in reach went through a word on the ND-100 (FIXED 2026-12-10)
+
+Found building ndchat's chat programs (ndchat 1f7d9ff, its working tree) with `planc --target 100`. The real
+PLANC-100 F compiles all of them with 0 diagnostics (CHAT 7268 lines, CHATARR 1069, CHATLIB 777, CHATUI 1183,
+KEYPROB 219; the `(PARITY ERRORS)` of D23 in the summary). Ours compiled all five; KEYPROB, CHATLIB, CHATARR
+and CHATUI were the real objects already (loaded image, `tools/oracle/nd100-diff/imgcmp.py`). CHAT differed at
+62724: the real `JPL *-177` (134201B) to the handler at 62525, ours `JPL I` through a word of a list, and the
+lists behind it one word apart. Two rules, both in `pool_first` (`src/be-nd100/emit100_regs.inc`):
+- the reach of a jump back is counted in the addresses as they are when the words already known to be taken
+  away are gone (`pool_compact`, P8), as for a word of a list: in CHAT 135 words back in the first count, 128
+  after the 7 words taken away;
+- a short call of the handler still puts the handler's word on the list; a later far call uses it and it is
+  written there (before: put on the list only at the first far call).
+
+Probes `tests/oracle100/BKR0` to `BKR3` (a handler, 18 short IFs, OUTPUT, 0 to 3 one-word stores, OUTPUT:
+the second call of the handler 126, 127, 128 and 129 words back in the counted addresses). With the old back
+end all four differ from the real objects; now all four are the real objects and programs, on the `must` list of
+`e2e_nd100` (`E2E100_ONLY=BKR0:BKR1:BKR2:BKR3`: 4 of 4). Sweep of every `tests/nd100-golden` object: 1448
+the same, 0 different (10 refused, as before). With the change CHAT is the real object too.
+
+Link (real BRF-LINKER-C01 under nd100x, our objects and our `runtime/screen-planc/VTLIB.PLNC` built by ours):
+KEYPROB, CHATUI and CHAT+CHATARR+CHATLIB load with NO undefined entries when `INTRF1B` is loaded (it holds
+BLANKSCREEN, BYTDIS, RESETSCREEN, INTDIS, FRAME, FULLBAR; without it those six are undefined - VTLIB carries
+only the VTM part). KEYPROB built that way (ours + VTLIB + INTRF1B + MON-CALL-1B-A00) and the real KEYPROB
+(real object + INTRF1B, VTMR, VTMDATA, VTMARR, MON-CALL-1B-A00) were run in one boot, terminal type 103, keys
+`abcQ`: the console text is the same byte for byte (`0=97 1=98 2=99 3=81`). CHAT and CHATUI were not run
+(XMSG on the ND-100 is not in this work). Note for whoever owns the goldens: `tests/corpus/ndinsight/CHAT.PLNC`
+and `CHATUI.PLNC` are older than ndchat's (CHATUI now includes `VTKEY:DEFS`); the gate still builds the old ones.
+
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
 The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program

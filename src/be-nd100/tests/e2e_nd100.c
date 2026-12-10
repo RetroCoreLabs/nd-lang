@@ -458,6 +458,10 @@ static const char *const must[] = {
      * (DA3D). PLANC-100 F keeps one address word per NAME, so each equivalence has its own
      * (ir.h, ir_expr.equiv; BUGS.md P5 item 4) */
     "EQR1", "EQR2", "EQR3", "DA3D",
+    /* a call of an ON handler back: short while it is in reach when the words taken away are
+     * gone (BKR0 to BKR2), through a word put on the list at the first call (BKR3); BUGS.md
+     * D52, the chat client of ndchat 1f7d9ff */
+    "BKR0", "BKR1", "BKR2", "BKR3",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
