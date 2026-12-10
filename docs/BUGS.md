@@ -2618,6 +2618,14 @@ entry has it:
 
 ### H21 - REAL on the host: built 2026-10-19; what is left (PLAN.md B3)
 
+**Open, measured 2026-12-10 (uncommitted host edits for INPUT into a REAL8 and OUTPUT behind
+`$REAL-PRECISION`, waiting to be finished):** with them, e2e_host passes every new case but RD66.
+RD66's second line prints `v(n)` with n = 5 for `REAL ARRAY : v(0:2)`, a read past the array: the
+real PLANC-500 G prints `0.000` (the word after the array is 0 on the ND-500), the host prints
+`*******`. So the difference is what lies after an array in the host's module data, not the new
+OUTPUT code. R8X03 and R8X05 failed only because their stored output had been made with no line
+typed; made again with the oracle in commit 7f721157.
+
 **Built** (`docs/measurements/real-host-2026-10-19.md`): a 32-bit REAL is the ND-500 float word in a
 `uint32_t`; `+ - * /`, negation, `ABS`, the six relations, `++` and `--`, `i CONVERT REAL`,
 `r CONVERT INTEGER`, REAL constants (the float word, or a whole number the machine converts),
