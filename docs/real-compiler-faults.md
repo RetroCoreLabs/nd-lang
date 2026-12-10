@@ -1099,9 +1099,9 @@ last statement, not at where the program can go:
 Not measured: a handler (`ON ... DO`) or a labelled RETURN as the last statement; our front end gives
 no warning for them.
 
-## A parameter of the caller as a WRITE or READ WRITE argument (RWA1 to RWA4, 2026-12-10)
+## A parameter of the caller as a WRITE or READ WRITE argument (RWA1 to RWA4, RWB1 to RWB11, 2026-12-10)
 
-Measured the same on PLANC-100 F and PLANC-500 G, INTEGER parameters only. When an argument is a
+Measured the same on PLANC-100 F and PLANC-500 G. When an argument is a
 formal parameter of the calling routine (or of a routine around it), its access must hold the access
 of the parameter it is given for; a value parameter counts as READ. Else the call gets ILLEGAL DATA
 TYPE with the name of the routine called (`"P"`, `"VTWRIT"`), not the WRITE message:
@@ -1110,6 +1110,12 @@ TYPE with the name of the routine called (`"P"`, `"VTWRIT"`), not the WRITE mess
 - for a WRITE parameter: a value or READ parameter is refused (RWA2);
 - for a READ parameter: a WRITE parameter is refused (RWA3);
 - a local, a module data-element and an array element are taken everywhere.
+
+The same twelve pairs (value, READ, WRITE, READ WRITE parameter of the caller passed to a READ,
+WRITE and READ WRITE parameter) for each type, RWB1 to RWB11: BOOLEAN, INTEGER1, INTEGER2, INTEGER4,
+REAL, an INTEGER POINTER and an enumeration are refused exactly as INTEGER. BYTES (RWB6), a record
+(RWB7) and a whole INTEGER ARRAY (RWB10) get no message for any of the twelve: for them the access
+of the caller's parameter is not looked at. A set was not measured.
 
 A number, an expression and a named constant for a WRITE or READ WRITE parameter get INVALID ACTUAL
 PARAMETER, FORMAL PARAMETER DECLARED AS WRITE. The odd part is the message: the

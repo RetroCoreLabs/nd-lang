@@ -1,0 +1,29 @@
+MODULE rwb7
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : ra, rb
+ENDRECORD
+ROUTINE VOID,VOID (rec READ) : pr(x)
+ENDROUTINE
+ROUTINE VOID,VOID (rec WRITE) : pw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (rec READ WRITE) : prw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (rec, rec READ, rec WRITE, rec READ WRITE) : r(v, rd, wr, rw)
+  pr(v)
+  pr(rd)
+  pr(wr)
+  pr(rw)
+  pw(v)
+  pw(rd)
+  pw(wr)
+  pw(rw)
+  prw(v)
+  prw(rd)
+  prw(wr)
+  prw(rw)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

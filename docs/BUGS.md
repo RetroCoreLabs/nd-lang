@@ -6458,7 +6458,9 @@ as VTWRIT's INTEGER READ WRITE count; wText now passes a local, as the real 5WTE
 gives the same message: a parameter of the caller whose access does not hold the access of the
 parameter it is given for is ILLEGAL DATA TYPE "<routine>", and a named constant for a WRITE
 parameter is INVALID ACTUAL PARAMETER (probes RWA1 to RWA4 in both MANIFESTs, measured equal on
-PLANC-100 F and PLANC-500 G; real-compiler-faults.md).
+PLANC-100 F and PLANC-500 G; real-compiler-faults.md). The same rule for BOOLEAN, INTEGER1, INTEGER2,
+INTEGER4, REAL, a pointer and an enumeration; none for BYTES, a record or a whole array, as the real
+compilers (probes RWB1 to RWB11, both MANIFESTs).
 Run on the ND-100 (screen100-compare.sh with SCREEN added, terminal type 103, a scratch VTLIB with the
 ND-100 status-9 refusals of VTDBUF and VTEXIT taken out): SCRRS1, SCRRST, SCRBL1, SCRFUL, SCRFRM,
 SCRINT, SCRBY0, SCRBYT all stop with ` - STACK OVERFLOW AT 0132xxB-0141xxB` right after VTINIT's

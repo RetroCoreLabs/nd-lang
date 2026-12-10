@@ -1,0 +1,26 @@
+MODULE rwb1
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (BOOLEAN READ) : pr(x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN WRITE) : pw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN READ WRITE) : prw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN, BOOLEAN READ, BOOLEAN WRITE, BOOLEAN READ WRITE) : r(v, rd, wr, rw)
+  pr(v)
+  pr(rd)
+  pr(wr)
+  pr(rw)
+  pw(v)
+  pw(rd)
+  pw(wr)
+  pw(rw)
+  prw(v)
+  prw(rd)
+  prw(wr)
+  prw(rw)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

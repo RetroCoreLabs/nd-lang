@@ -1,0 +1,27 @@
+MODULE rwb9
+INTEGER ARRAY : stack(0:300)
+TYPE col = ENUMERATION (red, green)
+ROUTINE VOID,VOID (col READ) : pr(x)
+ENDROUTINE
+ROUTINE VOID,VOID (col WRITE) : pw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (col READ WRITE) : prw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (col, col READ, col WRITE, col READ WRITE) : r(v, rd, wr, rw)
+  pr(v)
+  pr(rd)
+  pr(wr)
+  pr(rw)
+  pw(v)
+  pw(rd)
+  pw(wr)
+  pw(rw)
+  prw(v)
+  prw(rd)
+  prw(wr)
+  prw(rw)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

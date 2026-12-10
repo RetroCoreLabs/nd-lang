@@ -588,6 +588,25 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
     }
 }
 
+/* The types whose parameters get the READ / WRITE check of a formal parameter passed on as
+ * an argument (check_user_call; probes RWA1 to RWA4, RWB1 to RWB11, the same on PLANC-100 F
+ * and PLANC-500 G). BYTES, a record and a whole array are not checked by the real compilers
+ * (RWB6, RWB7, RWB10); a set, a routine and a label were not measured and are not checked. */
+static int access_checked_type(const fe_type *t)
+{
+    switch (t->kind)
+    {
+    case TY_INTEGER:
+    case TY_BOOLEAN:
+    case TY_REAL:
+    case TY_POINTER:
+    case TY_ENUM:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 /* A call of a routine of the program: its in-value and its parameters against what the
  * routine was declared with. `first` is the kid the parameters start at (1 when kid 0 is
  * the in-value). The messages name the routine (probes TYP07, TYP08):
@@ -647,11 +666,15 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
         /* A formal parameter of the calling routine (also of a routine around it) as the
          * argument: its access must hold the access of the parameter it is given for. A
          * value parameter counts as READ. Else ILLEGAL DATA TYPE "<R>". Measured the same on
-         * PLANC-100 F and PLANC-500 G for INTEGER parameters only (probes RWA1 to RWA4): a
-         * value, READ or WRITE parameter for a READ WRITE one; a value or READ parameter for
-         * a WRITE one; a WRITE parameter for a READ one. Other types: not measured, passed. */
+         * PLANC-100 F and PLANC-500 G (probes RWA1 to RWA4 for INTEGER, RWB1 to RWB11 for
+         * the other types): a value, READ or WRITE parameter for a READ WRITE one; a value or
+         * READ parameter for a WRITE one; a WRITE parameter for a READ one. Checked for
+         * INTEGER, INTEGER1, INTEGER2, INTEGER4, BOOLEAN, REAL, a pointer and an enumeration.
+         * Not checked, as the real compilers: BYTES, a record and a whole array get no
+         * message for any of the twelve pairs (RWB6, RWB7, RWB10). Other types (a set, a
+         * routine, a label): not measured, passed. */
         if (a->kind == N_NAME && a->sym && a->sym->kind == SY_VAR && a->sym->formal &&
-            a->sym->type && a->sym->type->kind == TY_INTEGER && ft->kind == TY_INTEGER)
+            a->sym->type && access_checked_type(a->sym->type) && access_checked_type(ft))
         {
             unsigned have = a->sym->type->access ? a->sym->type->access : ACC_READ;
             if (ft->access & ~have)

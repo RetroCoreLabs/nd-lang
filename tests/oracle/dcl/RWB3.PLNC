@@ -1,0 +1,26 @@
+MODULE rwb3
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (INTEGER2 READ) : pr(x)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER2 WRITE) : pw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER2 READ WRITE) : prw(x)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER2, INTEGER2 READ, INTEGER2 WRITE, INTEGER2 READ WRITE) : r(v, rd, wr, rw)
+  pr(v)
+  pr(rd)
+  pr(wr)
+  pr(rw)
+  pw(v)
+  pw(rd)
+  pw(wr)
+  pw(rw)
+  prw(v)
+  prw(rd)
+  prw(wr)
+  prw(rw)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE
