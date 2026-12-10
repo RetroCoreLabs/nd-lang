@@ -1,0 +1,122 @@
+# Instruction forms for asm500-compare.py: the real ND-500 Assembler 2.15 against nd500-as.
+# One case a line: REAL | OURS. Inside a side, ';' ends an instruction. '@' is a label that is
+# placed in the case (L<n> on the real side, a local label on the nd500-as side).
+# Frame names V20, V24 ... V60 sit at frame places 20, 24 ... 60 (decimal), so B.V24 is b.24.
+# The OURS side is written as src/be-nd500 writes it (see the .s output of the corpus).
+# --- register loads, stores and arithmetic, operand in the frame
+W1 := B.V24 | w1 := b.24
+W2 := B.V28 | w2 := b.28
+W3 := B.V28 | w3 := b.28
+W4 := B.V20 | w4 := b.20
+BY1 := B.V28 | by1 := b.28
+H2 := B.V28 | h2 := b.28
+W1 =: B.V24 | w1 =: b.24
+W2 =: B.V32 | w2 =: b.32
+BY1 =: B.V28 | by1 =: b.28
+W1 + B.V36 | w1 + b.36
+W1 - B.V40 | w1 - b.40
+W1 * B.V20 | w1 * b.20
+W1 COMP B.V24 | w1 comp b.24
+# --- immediates
+W1 := 0 | w1 := $0
+W1 := 5 | w1 := $5
+W1 := 63 | w1 := $63
+W1 := 64 | w1 := $64
+W1 := 127 | w1 := $127
+W1 := 128 | w1 := $128
+W1 := 1000 | w1 := $1000
+W1 := 32767 | w1 := $32767
+W1 := 32768 | w1 := $32768
+W1 := 100000 | w1 := $100000
+W1 := -1 | w1 := $-1
+W1 := -64 | w1 := $-64
+W1 := -65 | w1 := $-65
+W1 := -100 | w1 := $-100
+W1 := -40000 | w1 := $-40000
+W1 + 1 | w1 + $1
+W1 + 48 | w1 + $48
+W1 - 1 | w1 - $1
+W2 - 16960 | w2 - $16960
+W1 * 16 | w1 * $16
+W1 / 10 | w1 / $10
+W1 COMP 32 | w1 comp $32
+W1 COMP -1 | w1 comp $-1
+W1 AND 16384 | w1 and $16384
+H1 * 256 | h1 * $256
+BY1 + 4 | by1 + $4
+BY3 - 48 | by3 - $48
+# --- no operand
+W1 CLR | w1 clr
+W1 NEG | w1 neg
+RET | ret
+RETK | retk
+CLRK | clrk
+ENTD | entd
+# --- two-operand memory forms
+W MOVE 2,B.V28 | w move $2,b.28
+W MOVE 256,B.V40 | w move $256,b.40
+W MOVE -1,B.V40 | w move $-1,b.40
+W MOVE B.V20,B.V32 | w move b.20,b.32
+H MOVE 2,B.V28 | h move $2,b.28
+BY MOVE 58,B.V28 | by move $58,b.28
+W ADD2 B.V28,2 | w add2 b.28,$2
+W ADD2 B.V48,B.V52 | w add2 b.48,b.52
+W SUB2 B.V28,75 | w sub2 b.28,$75
+W MUL2 B.V44,77 | w mul2 b.44,$77
+W DIV2 B.V32,10 | w div2 b.32,$10
+W COMP2 B.V32,16896 | w comp2 b.32,$16896
+W COMP2 B.V36,B.V28 | w comp2 b.36,b.28
+W1 DIV4 B.V28,100,R2 | w1 div4 b.28,$100,r2
+H WCONV 512,B.V20 | h wconv $512,b.20
+BY WCONV 2,B.V32 | by wconv $2,b.32
+# --- one-operand memory forms
+W STZ B.V20 | w stz b.20
+W SET1 B.V24 | w set1 b.24
+W TEST B.V32 | w test b.32
+W INCR B.V28 | w incr b.28
+W DECR B.V28 | w decr b.28
+BY STZ B.V28 | by stz b.28
+W1 LADDR B.V20 | w1 laddr b.20
+BY1 LADDR B.V36 | by1 laddr b.36
+JUMPG B.V52 | jumpg b.52
+L =: B.V52 | l =: b.52
+R := B.V20 | r := b.20
+# --- register operands
+W1 + R2 | w1 + r2
+W2 - R1 | w2 - r1
+W1 := R3 | w1 := r3
+W TEST R1 | w test r1
+W1 COMP R2 | w1 comp r2
+H3 + R1 | h3 + r1
+# --- record register (R.n), index, indirect
+W MOVE 2,R.0 | w move $2,r.0
+W MOVE B.V20,R.32 | w move b.20,r.32
+W1 =: R.36 | w1 =: r.36
+W STZ R.20 | w stz r.20
+W SET1 R.20 | w set1 r.20
+R := R.8 | r := r.8
+TOS := R.0 | tos := r.0
+W1 := B.V20(R2) | w1 := b.20(r2)
+BY3 := B.V44(R1) | by3 := b.44(r1)
+W1 := IND(B.V20) | w1 := ind(b.20)
+BY1 := IND(B.V20)(R2) | by1 := ind(b.20)(r2)
+BY BMOVE B.V20,R.36,12 | by bmove b.20,r.36,$12
+# --- jumps (short, back to the label @)
+@: W1 COMP 5; IF < GO @ | @: w1 comp $5; if < go @:b
+@: W1 COMP 5; IF >= GO @ | @: w1 comp $5; if >= go @:b
+@: W1 COMP 5; IF = GO @ | @: w1 comp $5; if = go @:b
+@: W1 COMP 5; IF >< GO @ | @: w1 comp $5; if >< go @:b
+@: W1 COMP 5; IF > GO @ | @: w1 comp $5; if > go @:b
+@: W1 COMP 5; IF <= GO @ | @: w1 comp $5; if <= go @:b
+@: W1 COMP 5; GO @ | @: w1 comp $5; go @:b
+@: W1 COMP 5; IF K RET | @: w1 comp $5; if k ret
+@: W LOOPI B.V20,31,@ | @: w loopi b.20,$31,@:b
+@: W LOOPI B.V24,B.V28,@ | @: w loopi b.24,b.28,@:b
+# --- monitor call by absolute address (segment 37B, call 0)
+CALLG 37B9,0 | call 0xf8000000,$0
+CALL MONX,0 | call 0xf8000000,$0
+CALLG MONX,0 | call 0xf8000000,$0
+CALL 37B9,0 | call 0xf8000000,$0
+# --- jumps over more than 127 bytes (70 two-byte adds between label and jump)
+@: W1 COMP 5; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; IF < GO @ | @: w1 comp $5; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; if < go @:h
+@: W1 COMP 5; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; GO @ | @: w1 comp $5; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; go @:h
