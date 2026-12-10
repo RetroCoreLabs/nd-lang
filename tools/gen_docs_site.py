@@ -119,6 +119,7 @@ SECTIONS = [
         "tools/oracle/README.md",
         "tools/oracle/README-ND100.md",
         "tests/corpus/README.md",
+        "tests/corpus/ndchat/README.md",
         ("Disk image with both PLANC tool chains", [
             "tools/image/README.md",
             "tools/image/nd500-c-include/README.md",
