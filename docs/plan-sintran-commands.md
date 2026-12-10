@@ -334,8 +334,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `NUMBER (OCT): `; ILLEGAL PARAMETER (a word), NOT OCTAL NUMBER (an 8 or 9); an empty field or answer takes the last address written (a program start, LOAD-BINARY's start, GOTO-USER's own number); 16 bits (200000 and -1 ran).
-- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
-- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; a block past 177777B (sintranx, nd100x `nd100_run_place`); which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
@@ -368,8 +367,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `FILE NAME: `; the default type :BPUN; NO SUCH FILE NAME, AMBIGUOUS FILE NAME (empty answer), END OF FILE (no 125001B and start, no `!`; the preamble's numbers are six digits each), CHECKSUM ERROR (words placed, not started).
-- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
-- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; a block past 177777B (sintranx, nd100x `nd100_run_place`); which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
@@ -384,8 +382,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - ndmonlib carries out the command as measured on lane 2 ([load-place-goto](measurements/load-place-goto-2026-12-10.md), command files `LBP1`, `LBP2`) and as S3CP's code reads (ndmonlib `src/support/mon_binary.c`, bdd2cb9): it asks `FILE NAME: `; no preamble read; an empty line when placed; CHECKSUM ERROR (words placed); END OF FILE (no `!`).
-- sintranx stops it by name after ndmonlib's texts: the terminal's ND-100 memory kept between commands is not built ([stops row C9](not-implemented-stops.md#commands)). Build that in sintranx `src/subsys/nd100/nd100.c`, then a sintranx test that runs LBA, PLACE and GOTO.
-- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
+- Not measured, stopped by name: GOTO-USER's default before any program of the log-in; a :BPUN that ends inside its block or before its checksum; a block past 177777B (sintranx, nd100x `nd100_run_place`); which addresses CHKAD (015435B) refuses; the refusal `COMMAND ILLEGAL WHEN CU...` (031315B) GOTO-USER gives when no program was placed.
 
 **Evidence:**
 
