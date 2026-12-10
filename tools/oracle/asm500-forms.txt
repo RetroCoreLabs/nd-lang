@@ -120,3 +120,94 @@ CALL 37B9,0 | call 0xf8000000,$0
 # --- jumps over more than 127 bytes (70 two-byte adds between label and jump)
 @: W1 COMP 5; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; IF < GO @ | @: w1 comp $5; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; if < go @:h
 @: W1 COMP 5; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; W1 + 1; GO @ | @: w1 comp $5; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; w1 + $1; go @:h
+# --- names the linker fills in (D60, second round). Data names are declared at the start of the
+# data area on both sides ('<' lines), in the same order, so a data place is the same number on
+# both; PX is a program label after the cases ('>'); XP and XD are outside names ('^' IMPORT on
+# the real side, ndref_ / nddrf_ on the nd500-as side).
+^IMPORT-P XP
+^IMPORT-D XD
+<DA: W DATA 0 | d_DA: .long 0
+<DB: W DATA 0 | d_DB: .long 0
+<DF: W DATA 0 | d_DF: .long 0
+<DG: W DATA 0 | d_DG: .long 0
+<DD: W DATA 0,0 | d_DD: .long 0,0
+<DE: W DATA 0,0 | d_DE: .long 0,0
+<DS: W DATA 0,0,0,0 | d_DS: .long 0,0,0,0
+<DT: W DATA 0,0,0,0 | d_DT: .long 0,0,0,0
+>PX: RET | p_PX: ret
+# data names as operands
+W1 := DA | w1 := d_DA
+W1 =: DB | w1 =: d_DB
+W STZ DB | w stz d_DB
+W MOVE 4,DA | w move $4,d_DA
+W MOVE DA,R.20 | w move d_DA,r.20
+W MOVE DA,DB | w move d_DA,d_DB
+W COMP2 DA,DB | w comp2 d_DA,d_DB
+BY STZ DA(R1) | by stz d_DA(r1)
+W1 := DS(R2) | w1 := d_DS(r2)
+@: BY LOOPI DA,DB,@ | @: by loopi d_DA,d_DB,@:b
+W1 := XD | w1 := nddrf_XD
+W MOVE XD,R.32 | w move nddrf_XD,r.32
+# the address as an immediate ($name)
+R := ADDR(DA) | r := $d_DA
+W2 := ADDR(DB) | w2 := $d_DB
+# name-N(reg)
+W1 := DS-4(R2) | w1 := d_DS-4(r2)
+W MOVE DT-8(R1),R.20 | w move d_DT-8(r1),r.20
+W1 := XD-4(R2) | w1 := nddrf_XD-4(r2)
+W TEST XD-8(R1) | w test nddrf_XD-8(r1)
+# INIT, ENTM, ENTS
+INIT DA,24:W,1204:H | init d_DA,$24:w,$1204:h
+ENTM DA,24:W,16384:H | entm d_DA,$24:w,$16384:h
+ENTS 24:W | ents $24:w
+ENTS 100:W | ents $100:w
+# CALL: program label, outside name, local label, with parameters
+CALL PX,0 | call p_PX,$0
+CALL XP,0 | call ndref_XP,$0
+@: W1 CLR; CALL @,0 | @: w1 clr; call @,$0
+CALL PX,1,B.V20 | call p_PX,$1,b.20
+CALL XP,3,B.V20,DA,IND(B.V24) | call ndref_XP,$3,b.20,d_DA,ind(b.24)
+# string words
+BY SMOVE DS,B.V32 | by smove d_DS,b.32
+BY SMOVE DS,DT | by smove d_DS,d_DT
+BY3 SFILL DS | by3 sfill d_DS
+BY RLADDR B.V32 | by rladdr b.32
+BY RLADDR R.4 | by rladdr r.4
+BY SMVTR 5,DA,DB | by smvtr $5,d_DA,d_DB
+BY SMVTR DB,DA,DB | by smvtr d_DB,d_DA,d_DB
+# floating point (F 32 bits, D 64 bits)
+F1 := DF | f1 := d_DF
+F1 =: DG | f1 =: d_DG
+D1 := DD | d1 := d_DD
+D1 =: DE | d1 =: d_DE
+F1 =: R.36 | f1 =: r.36
+D1 =: R.20 | d1 =: r.20
+F1 := B.V20 | f1 := b.20
+D1 := B.V24 | d1 := b.24
+F1 + DF | f1 + d_DF
+D1 + R2 | d1 + r2
+F1 * R2 | f1 * r2
+F1 NEG | f1 neg
+D1 NEG | d1 neg
+D1 ABS | d1 abs
+D FCONR R1,R2 | d fconr r1,r2
+F DCONV R1,R2 | f dconv r1,r2
+D FCONR DF,R2 | d fconr d_DF,r2
+F MOVE DF,R.20 | f move d_DF,r.20
+D MOVE DD,R.20 | d move d_DD,r.20
+F COMP2 DF,DG | f comp2 d_DF,d_DG
+D COMP2 DD,DE | d comp2 d_DD,d_DE
+F STZ DF | f stz d_DF
+D STZ DD | d stz d_DD
+F ADD2 DF,DG | f add2 d_DF,d_DG
+D1 AXI DD,2 | d1 axi d_DD,$2
+F MOVE 1,DF | f move $1,d_DF
+D MOVE 1,DD | d move $1,d_DD
+D MOVE -1,DD | d move $-1,d_DD
+F MOVE 40600000H,DF | f move $0x40600000,d_DF
+F1 := 40600000H | f1 := $0x40600000
+F MOVE 0FFFFFFFFH:W,DG | f move $0xFFFFFFFF:w,d_DG
+F DCONV 0C0600000H,R1 | f dconv $0xC0600000,r1
+F3 * 2 | f3 * $2
+D1 * 2 | d1 * $2
+D1 := 3 | d1 := $3

@@ -4,6 +4,7 @@
  *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
  *            [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
+ *     ndlink --dump-nrf OBJECT.NRF   (what the file loads, one line per load: nrfdump.h)
  *
  * The files are loaded in the order they are written, the way one would type them to the
  * ND Linker:
@@ -69,6 +70,7 @@
 #include "link.h"
 #include "linkinfo.h"
 #include "nrf.h"
+#include "nrfdump.h"
 #include "srcmap.h"
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
@@ -602,6 +604,20 @@ int main(int argc, char **argv)
     opt.language = NRF_LANG_PLANC;
     opt.table_segment = LIT_DEFAULT_TABLE_SEGMENT;
     opt.file_segment = NDL_DEFAULT_FILE_SEGMENT;
+    if (argc == 3 && strcmp(argv[1], "--dump-nrf") == 0)
+    {
+        size_t len = 0;
+        uint8_t *buf = read_file(argv[2], &len);
+        int r;
+        if (buf == NULL)
+        {
+            fprintf(stderr, "ndlink: cannot read %s\n", argv[2]);
+            return 1;
+        }
+        r = ndl_dump_nrf(buf, len, stdout);
+        free(buf);
+        return r == 0 ? 0 : 1;
+    }
     if (parse_options(argc, argv, &opt) != 0)
     {
         return 1;
