@@ -6091,17 +6091,16 @@ Two races of the telnet line, found by the sanitizer run, are fixed too. nd500x 
 `verify-nd-planc-img.sh` step 4 starts PLANC-100-I01 after a new boot; both scripts run, steps 1 to 8 ok (`docs/image/verification.md`).
 Why PLANC-100-B-I01 printed nothing, and why ESCAPE often did not stop it: `docs/measurements/nd100-compilers-shell-2026-11-30.md` sections 26 and 27.
 
-## P30 - nd500x: `nd500_domain.c` puts and reads the domain boundary marks at virtual B-8 and B-4 as physical addresses (OPEN, 2026-12-02)
+## P30 - nd500x: `nd500_domain.c` puts and reads the domain boundary marks at virtual B-8 and B-4 as physical addresses (FIXED, 2026-12-10)
 
-`nd500_domain_switch` and `nd500_domain_is_boundary` read and write `cpu->B - 8` and `cpu->B - 4` with `nd500_bus_read32` / `write32`,
-which take physical addresses. They also have the wrong places: the entry instructions put PREVB at B+0 and RETA at B+4
-(`Ents.c`, `Retk.c`). ND-05.009.4 says of a domain call that TOS, PREVB and RETA are stored in the domain information table and
-restored on return (the ENTM text), not that marks are written on the stack.
+`nd500_domain_switch` and `nd500_domain_is_boundary` read and wrote `cpu->B - 8` and `cpu->B - 4` with `nd500_bus_read32` / `write32`,
+which take physical addresses, at the wrong places (the entry instructions put PREVB at B+0 and RETA at B+4, `Ents.c`, `Retk.c`).
+Nothing called them; a domain call goes through `nd500_indirect.c`.
 
-Nothing runs it: a search of nd500x `src`, `test`, `tools`, and of nd100x and sintranx `src`, 2026-12-02, finds no call of `nd500_domain_switch`,
-`nd500_domain_return` or `nd500_domain_is_boundary` outside their own file. A domain call goes through `nd500_indirect.c`. They came
-with c57aa15 (2025-10-15). There is no test that can fail through them. To do, the owner's choice: remove the
-three functions, or make them the domain call of the manual and call them.
+Fixed by removal: nd500x be8208e (2026-12-03, on origin/main) removed the 21 never-called functions of `nd500_domain.c`, these three
+among them; init, allocate and free stay. Checked 2026-12-10 on nd500x 624ad36: `nd500_domain.c` is 94 lines with only those three
+functions, and a search of `src` finds no access at B-8 or B-4. No CPU instruction changed, so there is no RetroCore counterpart: the
+removed code was nd500x's own domain helper, never part of the instruction set.
 
 ## P31 - nd500x: a debugger's pause ended a program of the run library (FIXED 2026-12-02)
 
