@@ -6440,6 +6440,35 @@ Refused by name in SCREEN.PLNC (status 9): `#SINTASC` for a number of -2**31 (it
 gives those); an INTDIS length above 14120B (as BYTDIS). Two nd500x results differ from the code and the
 manual and are left out of the probe (nd500x is not ours to change here):
 - SMOVE with overlap: field 4, number 123 gives ` 111` on nd500x (its Smove.c copies forward);
+ND-100 round (2026-12-10). INTRF1B:BRF (SYSTEM on BIGDISK0-K-100.IMG, MD5 c9f6c580...) read with
+brfdump and nd100-dis for RESETSC (unit 1), BLANKSC (2), FULLBAR (5), 5GETTER (23), 5BELL (17), 5FANCY
+(18), 5WTEXT (19), 5MERK (20), 5XCHAR (21), and the start of INTDIS (8) and 5SINTAS (31). They are the
+same steps as INTERF's, in the same order with the same values (VTCREC(1, 1, -1, -1); VTINFO array 0:16B,
+count 17B; VTDBUF buffer 0:307B, on; MON71 with record word 0; #FANCY's bytes 20B-24B and bit order;
+#MERK's blanks/dots by byte 40B). What differs is only width and layout: the attribute word 5CB04 is a
+double word (bits 0-17B in its low word, BLANK-WHEN-ZERO bit 17B of the high word, as bit 37B on the
+ND-500); the record word INTERF has at byte 674B is word 326B; #SINTASC works on double words (start and
+high index too); errors come back through the word after the call (ELEAV or a jump to the routine's
+error exit), the same meaning as K set. FRAME (unit 4), BYTDIS (9), 5GETDIS (13) not read in full.
+Not found in INTERF: 5WCHAR (unit 22, VTWRIT mode 1 of one byte when record word 326B is 0); none of
+the six routines calls it.
+SCREEN.PLNC compiles with planc --target 100 with its ND-100 refusals taken out (no back-end refusal).
+The real PLANC-100 F refused it once: `ILLEGAL DATA TYPE "VTWRIT"` at wText, a value parameter passed
+as VTWRIT's INTEGER READ WRITE count; wText now passes a local, as the real 5WTEXT. Our front end takes
+that call without a message (not fixed here).
+Run on the ND-100 (screen100-compare.sh with SCREEN added, terminal type 103, a scratch VTLIB with the
+ND-100 status-9 refusals of VTDBUF and VTEXIT taken out): SCRRS1, SCRRST, SCRBL1, SCRFUL, SCRFRM,
+SCRINT, SCRBY0, SCRBYT all stop with ` - STACK OVERFLOW AT 0132xxB-0141xxB` right after VTINIT's
+start-up string, built by ours and by the real PLANC-100 F alike, in VTLIB's code (inner routines
+before VTPCUR), so not a back-end fault. With the VTLIB as it is, RESETSCREEN gives ERRETURN 11B
+(VTDBUF/VTEXIT status 9). Measured on the real INTRF1B + VTMR, type 103: RESETSCREEN sends nothing
+after VTINIT's string (no VTEXIT entry); BLANKSCREEN sends nothing either (no `ESC [2J`); INTDIS,
+BYTDIS, FULLBAR, FRAME send their text with no cursor moves seen in the console text. So the ND-100
+VTM part (VTLIB) has to be done before SCREEN.PLNC's ND-100 path can be compared; its ERRETURN 9 stays.
+Link (real BRF-LINKER, our objects of KEYPROB, CHATUI, CHAT+CHATARR+CHATLIB with our VTLIB and SCREEN,
+no INTRF1B): no undefined entries for any of the three. KEYPROB run that way stops with the same stack
+overflow; the real KEYPROB prints its text and key codes.
+
   ND-05.009.4 says SMOVE takes care of overlap, which gives ` 123`. SCREEN.PLNC copies as the manual.
 - 2147483647 in a field of 12 gives `2121212121` on nd500x; the code worked through by hand gives
   `2147483647`; 30000, 100000 and their negatives are equal.

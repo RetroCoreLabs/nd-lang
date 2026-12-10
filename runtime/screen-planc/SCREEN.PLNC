@@ -314,14 +314,18 @@ $ENDIF
     % #WTEXT (5133B-5246B): when the record word at byte 674B is 0, the text through VTWRIT (record
     % word 0, mode 2 when the flag is not 0, else 1, count high - low + 1, flag 3); then VTWBUF.
     % The real one gets a descriptor of BYTDIS's copy with low 0 and high n - 1; here the copy and n.
+    % The count goes to VTWRIT through a local, as the real one (ND-100 5WTEXT words 7B-12B: high - low
+    % + 1 into a local); PLANC-100 F refuses n itself there: ILLEGAL DATA TYPE "VTWRIT" (a value
+    % parameter as a READ WRITE argument).
     ROUTINE VOID, INTEGER (BYTES, INTEGER, INTEGER) : wText(t, n, fl)
-        INTEGER : st, mode
+        INTEGER : st, mode, cnt
         IF scrRec(157B) = 0 THEN
             1 =: mode
             IF fl >< 0 THEN
                 2 =: mode
             ENDIF
-            VTWRIT(scrRec(0), mode, t, n, 3) =: st
+            n =: cnt
+            VTWRIT(scrRec(0), mode, t, cnt, 3) =: st
             IF st >< 0 THEN
                 st RETURN
             ENDIF
