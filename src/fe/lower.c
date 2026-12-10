@@ -12614,7 +12614,25 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
                       (ye->kind == TY_INTEGER || ye->kind == TY_REAL) &&
                       (ge->kind == TY_INTEGER || ge->kind == TY_REAL);
 
-    if (!scalar_view &&
+    /*
+     * BYTES OVER A ROW OF BITS OF THE MODULE ("BYTES : wa(0:1) = pa")
+     *
+     * Rule: the bytes of the row from its first byte, byte n of the BYTES is byte n of
+     *   the row, the same bytes for each of the row's bits as the row has (packed_bit_elem).
+     * Why / evidence: PLANC-500 G, tests/oracle/be PKA01 - TRUE into pa(3) and pa(15) of
+     *   pa(0:15) reads 16 and 1 through wa(0:1); TRUE into pd(-8), pd(-1), pd(7) of pd(-8:7)
+     *   reads 129 and 1 through wd(0:1) (PKA01.out, docs/measurements/bit-rows-2026-12-10.md).
+     * Limit: a row of one dimension, a BYTES of the same number of bytes as the row, the
+     *   ND-500 layout and the host. A BYTES longer than the row reads what follows it
+     *   (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F) - refused; the ND-100 is not
+     *   measured for a row of one dimension (PKA01 stops at its NEGATIVE BOUND warning).
+     */
+    int bytes_over_bits = gv && g->kind == SY_VAR && packed_is_bit_array(g->type) &&
+                          array_dims(g->type) == 1 && gv->elem_size == 0 && ye &&
+                          ye->kind == TY_BYTE && array_dims(y->type) == 1 &&
+                          y->count == gv->size && L->machine != 100;
+
+    if (!bytes_over_bits && !scalar_view &&
         (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
          ge->kind == TY_RECORD || ye->kind != ge->kind || !storage_of(lw, ye, &ys, &al) ||
          !storage_of(lw, ge, &gs, &al) || ys != gs || y->count == 0 ||

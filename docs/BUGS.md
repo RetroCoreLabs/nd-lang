@@ -938,16 +938,20 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
 - a row of bits declared in a routine as a whole argument, and a start value of one
   declared in a routine: **not measured**;
 - a data-element of the module declared `= other` over a row of bits (`BYTES : wa(0:1) =
-  pa`, probe `PKA01`): the lowering gives a data-element declared `= other` no bounds
-  (`an array whose bounds are not known here`); this is not a fault of the bit code and has
-  no entry of its own yet;
+  pa`, probe `PKA01`): BUILT 2026-12-10 for the ND-500 layout and the host, a row of one
+  dimension and a BYTES of the same number of bytes (docs/measurements/bit-rows-2026-12-10.md);
+  a BYTES longer than the row (PKU11 `wm`, it reads what follows) and the ND-100 (not
+  measured: PKA01 stops at NEGATIVE BOUND there) stay refused;
+- `BOOLEAN ARRAY ARRAY PACKED` (PKU11): until 2026-12-10 the ND-500 layout gave it the size of
+  an unpacked array of BOOLEAN and compiled a wrong program; now refused (no place), measured on
+  both machines (4 bytes for pm(0:2,0:9), same bit order), code not built;
 - the ND-100: measured and built for a read, a plain store and a BOOLEAN condition since
   2026-10-13 - what is built and what is refused there is A21, `INTEGER1 ARRAY PACKED` A20;
 - a packed record with a range the real compiler gives too few bits: A19;
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
 
-**`PKA01`, `PKR04`, `PKR02`, `PKU03`, `PKU10`, `PKU11`** stay out of the run
+**`PKR04`, `PKR02`, `PKU03`, `PKU10`, `PKU11`** stay out of the run
 lists (`PKU01`, `PKU02`, `PKU04`, `PKU05` are in the list of `e2e_nd500` since round fifteen),
 each refused by name for one of the reasons above (PKR04 passes an array that is a
 record component as a parameter and has a row of bits inside a record; PKR02 has the ranges

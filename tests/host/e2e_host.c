@@ -311,6 +311,7 @@ static const program programs[] = {
     P("dcl/PKR03"),
     P("be/PKR06"),
     P("be/PKR07"),
+    P("be/PKA01"), /* BYTES over a row of bits, D8 */
     P("be/PKA02"),
     P("be/PKA03"),
     /* ... and the four that came after them. dcl/PKR05 and dcl/PKR08 to PKR11 are in

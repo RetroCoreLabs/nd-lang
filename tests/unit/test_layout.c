@@ -7,6 +7,7 @@
  */
 #include "ptest.h"
 #include "planc.h"
+#include "planc_lower.h"
 
 #include <inttypes.h>
 #include <stdlib.h>
@@ -465,7 +466,43 @@ static void t_bytes_odd_lowest_index_nd100(void)
     check_layout_on("oracle100", "DA10", 100, w, sizeof w / sizeof w[0]);
 }
 
+/* A row of bits of two dimensions, "BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)": PLANC-500 G
+ * gives it 4 bytes (SIZE(pm) prints 4, tests/oracle/be PKU11). Until 2026-12-10 ours gave
+ * it the 120 bytes of an array of BOOLEAN without PACKED and compiled the program; the bit
+ * code is measured but not built, so it must have no place and the lowering must refuse it
+ * (docs/measurements/bit-rows-2026-12-10.md). */
+static void t_bit_row_two_dimensions_refused_nd500(void)
+{
+    static const char text[] = "MODULE m\nINTEGER ARRAY : stack(0:400)\n"
+                               "BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)\n"
+                               "PROGRAM : main\nINISTACK stack\nTRUE =: pm(0,3)\n"
+                               "ENDROUTINE\nENDMODULE\n";
+    planc_options opt;
+    planc_source *src = planc_source_from_buffer("PKU11", text, sizeof text - 1);
+    planc_result *res;
+    planc_data_info d;
+    size_t i;
+    size_t n;
+
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = 500;
+    opt.data_layout = 500;
+    res = planc_analyse(src, &opt);
+    n = planc_data_count(res);
+    for (i = 0; i < n; i++)
+    {
+        if (planc_data_get(res, i, &d) && strcmp(d.name, "PM") == 0)
+        {
+            CHECK(d.size != 120);
+        }
+    }
+    CHECK(planc_lower(res) == NULL);
+    planc_free(res);
+    planc_source_free(src);
+}
+
 const ptest_case layout_cases[] = {
+    {"layout.bit_row_two_dimensions_refused_nd500", t_bit_row_two_dimensions_refused_nd500},
     {"layout.simple_types_lie_where_planc500_puts_them", t_simple_types},
     {"layout.arrays_records_sets_pointers", t_composite_types},
     {"layout.packed_records_nd500", t_packed_records},

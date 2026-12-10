@@ -937,6 +937,7 @@ static const program programs[] = {
     P("dcl/PKR03"),
     P("be/PKR06"),
     P("be/PKR07"),
+    P("be/PKA01"), /* BYTES over a row of bits, D8 */
     P("be/PKA02"),
     P("be/PKA03"),
     /* more of the same: ranges with a negative lowest value and a sign bit (PKW03), OR

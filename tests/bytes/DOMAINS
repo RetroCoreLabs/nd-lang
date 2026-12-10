@@ -48,7 +48,6 @@ link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATAR
 #
 # planc does not compile the source yet, so our chain makes no domain (the test tries
 # it, and the line fails when planc compiles the source):
-refused PKA01 oracle/be/PKA01 BUGS.md A2: a row of bits declared "= other" has no bounds in the lowering ("an array whose bounds are not known here"); the real domain is tests/ndlink/whole/PKA01.packed and ndlink_oracle holds it for the real object
 #
 # Real domains our chain does not make. ndlink_oracle links their objects
 # (tests/ndlink/order/NAME.NRF) and compares the whole file:

@@ -306,6 +306,18 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
         {
             return 0;
         }
+        /* A row of bits of two dimensions, "BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)" (the
+         * PACKED is on the outer array, the inner one is an array of BOOLEAN): NO SIZE,
+         * refused. PLANC-500 G and PLANC-100 F give it 4 bytes, the 30 bits one after the
+         * other row by row (SIZE(pm) prints 4; tests/oracle/be PKU11,
+         * docs/measurements/bit-rows-2026-12-10.md); before this it fell through to the
+         * size of an array of BOOLEAN without PACKED (120 bytes, W SET1 on whole words),
+         * which compiled a wrong program. The bit code of PKU11 is measured, not built. */
+        if (t->packed && t->base && t->base->kind == TY_ARRAY && t->base->base &&
+            t->base->base->kind == TY_BOOLEAN)
+        {
+            return 0;
+        }
         /* a record ARRAY PACKED is as big as without PACKED: pr2 ARRAY PACKED (1:3) with
          * three words to a record is nine words (probe LY4 of tests/oracle100) */
         if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE &&
