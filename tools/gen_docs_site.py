@@ -117,6 +117,7 @@ SECTIONS = [
     ("The real ND tools", [
         "docs/real-compiler-faults.md",
         "tools/oracle/README.md",
+        "tools/planc-check/README.md",
         "tools/oracle/README-ND100.md",
         "tests/corpus/README.md",
         "tests/corpus/ndchat/README.md",
