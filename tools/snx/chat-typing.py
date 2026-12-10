@@ -2,8 +2,11 @@
 """chat-typing.py - type the same keys into one program built two ways and compare, key by key, the
 bytes each sends to its terminal (BUGS.md P42).
 
-    chat-typing.py --sintranx BIN --root DIR --name NAME --snx FILE --dom FILE --type T
-                   --work DIR [--ports A,B] [--keys FILE]
+    chat-typing.py --sintranx BIN --root DIR --name NAME (--snx FILE | --ours-dom FILE) --dom FILE
+                   --type T --work DIR [--ports A,B] [--keys FILE]
+
+--ours-dom in place of --snx: the first side is the program built for the ND-500 by our tools with
+our screen library (runtime/screen-planc), run as NAME:DOM; its results are labelled `ours`.
 
 Each build runs in a sintranx of its own (a copy of --root under --work, the program put into the
 SYSTEM user as NAME:SNX or NAME:DOM, any other NAME:SNX/NAME:DOM taken out of that copy so the name
@@ -125,7 +128,7 @@ class Side:
         shutil.rmtree(logdir, ignore_errors=True)
         os.makedirs(logdir)
         ext = 'SNX' if kind == 'snx' else 'DOM'
-        prog = args.snx if kind == 'snx' else args.dom
+        prog = {'snx': args.snx, 'ours': args.ours_dom, '500': args.dom}[kind]
         users = json.load(open(os.path.join(self.root, 'USERS.JSON')))
         system = [u for u in users['users'] if u['name'] == 'SYSTEM'][0]
         idx = system['object_indexes']
@@ -202,7 +205,9 @@ def main():
     ap.add_argument('--sintranx', required=True)
     ap.add_argument('--root', required=True)
     ap.add_argument('--name', required=True)
-    ap.add_argument('--snx', required=True)
+    first = ap.add_mutually_exclusive_group(required=True)
+    first.add_argument('--snx')
+    first.add_argument('--ours-dom')
     ap.add_argument('--dom', required=True)
     ap.add_argument('--type', required=True)
     ap.add_argument('--work', required=True)
@@ -229,7 +234,8 @@ def main():
     ports = [int(p) for p in args.ports.split(',')]
     sides = []
     try:
-        for kind, port in (('snx', ports[0]), ('500', ports[1])):
+        a = 'snx' if args.snx else 'ours'
+        for kind, port in ((a, ports[0]), ('500', ports[1])):
             sides.append(Side.__new__(Side))
             Side.__init__(sides[-1], args, kind, port, Sintranx)
         for s in sides:
@@ -279,8 +285,8 @@ def main():
 
     sl = {k: slices(k) for k in texts}
     fail = 0
-    tsum = {'snx': 0, '500': 0}
-    state = {'snx': False, '500': False}
+    tsum = {a: 0, '500': 0}
+    state = {a: False, '500': False}
     names = ['start'] + [repr(v) if t == 'text' else v for t, v in keys] + ['after the last key']
     for i, name in enumerate(names):
         got = {}
@@ -288,18 +294,18 @@ def main():
             got[kind], t, state[kind] = cut(cutter, sl[kind][i], state[kind])
             tsum[kind] += t
             open(os.path.join(args.work, f'{i:02d}.{kind}.out'), 'wb').write(got[kind])
-        note = f' (timer blocks so far: snx {tsum["snx"]}, 500 {tsum["500"]})'
-        if got['snx'] == got['500']:
-            print(f'ok   {i:2d} {name}: {len(got["snx"])} bytes' + note)
-        elif tsum['snx'] != tsum['500']:
+        note = f' (timer blocks so far: {a} {tsum[a]}, 500 {tsum["500"]})'
+        if got[a] == got['500']:
+            print(f'ok   {i:2d} {name}: {len(got[a])} bytes' + note)
+        elif tsum[a] != tsum['500']:
             print(f'SKEW {i:2d} {name}: the timer fired a different number of times' + note)
             fail = 1
         else:
-            n = next((j for j in range(min(len(got['snx']), len(got['500'])))
-                      if got['snx'][j] != got['500'][j]), min(len(got['snx']), len(got['500'])))
-            print(f'DIFF {i:2d} {name}: snx {len(got["snx"])} bytes, 500 {len(got["500"])}, '
+            n = next((j for j in range(min(len(got[a]), len(got['500'])))
+                      if got[a][j] != got['500'][j]), min(len(got[a]), len(got['500'])))
+            print(f'DIFF {i:2d} {name}: {a} {len(got[a])} bytes, 500 {len(got["500"])}, '
                   f'first difference at byte {n}' + note)
-            print(f'     snx: {got["snx"][max(0, n - 16):n + 24]!r}')
+            print(f'     {a}: {got[a][max(0, n - 16):n + 24]!r}')
             print(f'     500: {got["500"][max(0, n - 16):n + 24]!r}')
             fail = 1
     for kind, scr in screens.items():
