@@ -1,0 +1,25 @@
+MODULE rwa3
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+INTEGER ARRAY : ga(0:4)
+CONSTANT k = 3
+ROUTINE VOID,VOID (INTEGER READ) : p(x)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER READ, INTEGER WRITE, INTEGER READ WRITE) : r(v, rd, wr, rw)
+  INTEGER : l
+  p(v)
+  p(rd)
+  p(wr)
+  p(rw)
+  p(5)
+  p(k)
+  p(g + 1)
+  p(l)
+  p(g)
+  p(ga(2))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r(1, 2, g, g)
+ENDROUTINE
+ENDMODULE

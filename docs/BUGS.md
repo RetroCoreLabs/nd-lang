@@ -6454,8 +6454,11 @@ Not found in INTERF: 5WCHAR (unit 22, VTWRIT mode 1 of one byte when record word
 the six routines calls it.
 SCREEN.PLNC compiles with planc --target 100 with its ND-100 refusals taken out (no back-end refusal).
 The real PLANC-100 F refused it once: `ILLEGAL DATA TYPE "VTWRIT"` at wText, a value parameter passed
-as VTWRIT's INTEGER READ WRITE count; wText now passes a local, as the real 5WTEXT. Our front end takes
-that call without a message (not fixed here).
+as VTWRIT's INTEGER READ WRITE count; wText now passes a local, as the real 5WTEXT. Our front end now
+gives the same message: a parameter of the caller whose access does not hold the access of the
+parameter it is given for is ILLEGAL DATA TYPE "<routine>", and a named constant for a WRITE
+parameter is INVALID ACTUAL PARAMETER (probes RWA1 to RWA4 in both MANIFESTs, measured equal on
+PLANC-100 F and PLANC-500 G; real-compiler-faults.md).
 Run on the ND-100 (screen100-compare.sh with SCREEN added, terminal type 103, a scratch VTLIB with the
 ND-100 status-9 refusals of VTDBUF and VTEXIT taken out): SCRRS1, SCRRST, SCRBL1, SCRFUL, SCRFRM,
 SCRINT, SCRBY0, SCRBYT all stop with ` - STACK OVERFLOW AT 0132xxB-0141xxB` right after VTINIT's

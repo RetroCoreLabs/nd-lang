@@ -644,7 +644,26 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
             error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
             return;
         }
-        if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY))
+        /* A formal parameter of the calling routine (also of a routine around it) as the
+         * argument: its access must hold the access of the parameter it is given for. A
+         * value parameter counts as READ. Else ILLEGAL DATA TYPE "<R>". Measured the same on
+         * PLANC-100 F and PLANC-500 G for INTEGER parameters only (probes RWA1 to RWA4): a
+         * value, READ or WRITE parameter for a READ WRITE one; a value or READ parameter for
+         * a WRITE one; a WRITE parameter for a READ one. Other types: not measured, passed. */
+        if (a->kind == N_NAME && a->sym && a->sym->kind == SY_VAR && a->sym->formal &&
+            a->sym->type && a->sym->type->kind == TY_INTEGER && ft->kind == TY_INTEGER)
+        {
+            unsigned have = a->sym->type->access ? a->sym->type->access : ACC_READ;
+            if (ft->access & ~have)
+            {
+                error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
+                return;
+            }
+        }
+        /* a named constant for a WRITE parameter: as a number (probes RWA1, RWA2 line 15) */
+        if ((ft->access & ACC_WRITE) &&
+            (a->kind == N_INT || a->kind == N_BINARY ||
+             (a->kind == N_NAME && a->sym && a->sym->kind == SY_CONST)))
         {
             error_text(p, &p->t[a->tok], PLANC_D_ACTUAL_NOT_WRITE,
                        planc_message_text(PLANC_D_ACTUAL_NOT_WRITE));

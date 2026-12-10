@@ -1098,3 +1098,22 @@ last statement, not at where the program can go:
 
 Not measured: a handler (`ON ... DO`) or a labelled RETURN as the last statement; our front end gives
 no warning for them.
+
+## A parameter of the caller as a WRITE or READ WRITE argument (RWA1 to RWA4, 2026-12-10)
+
+Measured the same on PLANC-100 F and PLANC-500 G, INTEGER parameters only. When an argument is a
+formal parameter of the calling routine (or of a routine around it), its access must hold the access
+of the parameter it is given for; a value parameter counts as READ. Else the call gets ILLEGAL DATA
+TYPE with the name of the routine called (`"P"`, `"VTWRIT"`), not the WRITE message:
+
+- for a READ WRITE parameter: a value, READ or WRITE parameter is refused (RWA1);
+- for a WRITE parameter: a value or READ parameter is refused (RWA2);
+- for a READ parameter: a WRITE parameter is refused (RWA3);
+- a local, a module data-element and an array element are taken everywhere.
+
+A number, an expression and a named constant for a WRITE or READ WRITE parameter get INVALID ACTUAL
+PARAMETER, FORMAL PARAMETER DECLARED AS WRITE. The odd part is the message: the
+refusal of a parameter has nothing to do with its type, it is the same rule as a store into a
+parameter that is not WRITE (`... =: n`, also ILLEGAL DATA TYPE, BE25). What the manual says about it
+was not read for this. The way round is a local: `n =: cnt` and pass `cnt` (SCREEN.PLNC
+wText, as ND's own 5WTEXT).
