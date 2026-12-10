@@ -3,9 +3,16 @@
 # Format: sintranx src/tests/bak-corpus/first.corpus (tools/bak_compare.py). Expected bytes:
 # batch1.expected, recorded on lane 2. A batch job's output file holds the time and date of the
 # run (nd-lang docs/measurements/batch-jobs-2026-12-09.md section 1), and a job runs beside the
-# typed lines, so lines after an APPEND-BATCH can depend on timing. Recorded once (2026-12-10):
-# 05.out holds an error-device report with a time stamp, LOG*.SYMB hold the job times; a
-# second lane-2 run to see which bytes move has not been made.
+# typed lines, so lines after an APPEND-BATCH can depend on timing. Recorded twice on lane 2
+# (2026-12-10, one run at a time, each from a fresh copy of the pack); every other byte was the same
+# in both runs. The bytes that moved are only the time of day:
+#   05.out             the seconds of the error-device line "1988-12-16 09:34:SS * BCH01.12214B"
+#                      (byte offsets 0170-0171 octal; 50 in run 1, 59 in run 2)
+#   files/LOG1.SYMB    the time in "USER LANE2 ENTERED AT 09.MM.SS" and in "LOGGED OUT AT 09.MM.SS"
+#   files/LOG2.SYMB    (minutes and seconds digits; even parity, so a digit is stored with or
+#   files/LOG5.SYMB    without bit 7 and the byte value changes with the digit)
+#   files/LOG6.SYMB
+# The date (16 DECEMBER 1988) did not move. The expected files are run 1.
 USER LANE2
 FILE LANE2/J1:BATC @ENTER LANE2,,,\r\n@CC JOB ONE\r\n@LIST-FILES ,TERMINAL\r\n
 FILE LANE2/J2:BATC @ENTER LANE2,,,\r\n@CC JOB TWO\r\nCC NO AT SIGN\r\n@CC NOT RUN\r\n
