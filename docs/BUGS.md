@@ -2934,8 +2934,10 @@ in WriteToFile is not known; it did not come back.
   with one leading space fewer; tracing should not change the output; not looked into.
 - DCL31, lane 2 (work user LANE2): the compiler printed the warnings of lines 3 to 10 and then nothing for the
   script's 600 s - the wait of the first lane-2 pass, now seen a second time. Lane 1 ends the compiler after the same
-  8 warnings. Where lane 2 waits was not read (no ESCAPE was typed). Lane 2 runs the nd500x CPU code in nd100x, and
-  the wait is in a SINTRAN III run on nd100x, so it is not an ndmonlib answer; still open, for the nd100x side.
+  8 warnings. The script then typed ESCAPE: `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT:  1    411545B`, the same
+  address as in the first pass, the return of monitor call 120B WriteToFile. Which lane does what a real machine does
+  is not known: on lane 2 the call goes through SINTRAN III and the ND-100/ND-5000 interface of nd100x, on lane 1
+  through ndmonlib. Still open.
 
 ### H19 - Output to a logical device other than the terminal: nd500x and the host print it on the console
 
