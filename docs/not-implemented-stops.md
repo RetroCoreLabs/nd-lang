@@ -28,7 +28,7 @@ by one through the MCP `run` tool, each on a fresh terminal.
 Code lines below are those of ndmonlib 6b7059f, nd100x a932406, sintranx 7af235b.
 
 Not in this list, because they are SINTRAN III's own answer and not a gap: `ERROR 24 ... PRIVILEGED INSTRUCTION`
-(93 programs) and `ILLEGAL INSTRUCTION` (7), measured on lane 2; `FREE SEGMENT NOT FOUND` for a :DOM whose
+(93 programs) and `ILLEGAL INSTRUCTION` (7), measured on lane 2; of these, the 86 stand-alone :BPUN programs were compared one by one on 2026-12-10 (sintranx PLAN B3): the same line, to the address, on both (`measurements/bpun-standalone-b3-2026-12-10.md`; the lines around it differ, sintranx BUGS S75); `FREE SEGMENT NOT FOUND` for a :DOM whose
 segment is not on the pack (TEST-REAL:DOM, BM-FILERE-B02:DOM).
 
 ## Programs
