@@ -206,7 +206,58 @@ $INCLUDE VTFILE:DEFS
     % dbSend(n) - send the first n bytes of the VTDBUF buffer straight out: the ND-500 VTOPSTRING's path
     % with the buffer off (code addresses 43252B-43346B in probe KEYPROB linked by ndlink -v): the mark
     % (40364B) is cleared, then OutputString (MON 504B, through VTOUTS at 43635B) for each 4000B bytes.
+$IF OUT162 = 2 $THEN
+    % sendOut(s, n) - send the first n bytes of s on the terminal as the real ND-100 VTOPSTR does with
+    % the buffer off (VTMR:BRF unit 77, words 114B-371B): OutString (162B) only when the write is
+    % longer than 600B bytes, the device is not 1, CheckMonCall found 162B and the device type is at
+    % most 3; this library writes only on device 1, so never here. One byte: OutByte (2B). Else
+    % OutUpTo8Bytes (22B) for each 8 bytes; a 0 byte ends the group (22B stops at a 0 byte) and is sent
+    % alone by OutByte. Measured on SINTRAN K: the real VTMR sends with 22B.
+    ROUTINE VOID, VOID (BYTES, INTEGER) : sendOut(s, n)
+        INTEGER : i, k, b
+        BYTES : grp(0:7)
+        IF n = 1 THEN
+            s(0) =: b
+            MONITOR_CALL('OutByte', 1, b)
+        ELSE
+            0 =: k
+            FOR i IN 0:n - 1 DO
+                s(i) =: grp(k)
+                IF s(i) = 0 THEN
+                    IF k > 0 THEN
+                        MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+                    ENDIF
+                    0 =: b
+                    MONITOR_CALL('OutByte', 1, b)
+                    0 =: k
+                ELSIF k = 7 THEN
+                    MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+                    0 =: k
+                ELSE
+                    k + 1 =: k
+                ENDIF
+            ENDFOR
+            IF k > 0 THEN
+                0 =: grp(k)
+                MONITOR_CALL('OutUpTo8Bytes', 1, grp)
+            ENDIF
+        ENDIF
+    ENDROUTINE
+$ENDIF
+
+    % On the ND-100 dbSend is the real VTWBUF's call (VTMR:BRF unit 72, words 17B-45B): VTOPSTR on
+    % VTDEVNO with the buffer itself and the count, the on flag (VTBUFFL) 0 for that call; VTOPSTR's
+    % path with the flag off clears the mark VTBPOSF first (unit 77 word 113B). The bytes go out
+    % straight from the buffer (sendOut): no copy on the stack. The ND-500 path below copies up to
+    % 2048 bytes into a local; on the ND-100 that local (1024 words) is larger than a program's whole
+    % stack (probes have 0:1000) and stopped every VTWBUF with STACK OVERFLOW (BUGS.md P41).
     ROUTINE VOID, VOID (INTEGER) : dbSend(n)
+$IF OUT162 = 2 $THEN
+        0 =: vtDbMk
+        IF n > 0 THEN
+            sendOut(vtDbBuf, n)
+        ENDIF
+$ELSE
         INTEGER : k, m, i
         BYTES : piece(0:2047)
         0 =: vtDbMk
@@ -222,6 +273,7 @@ $INCLUDE VTFILE:DEFS
             MONITOR_CALL('OutputString', 1, m, piece)
             k + m =: k
         ENDDO
+$ENDIF
     ENDROUTINE
 
     % dbPut - put the write built so far into the VTDBUF buffer: the ND-500 VTOPSTRING with the buffer
@@ -266,10 +318,6 @@ $INCLUDE VTFILE:DEFS
     % With a VTDBUF buffer on, the bytes go into it instead (dbPut); without, the mark is cleared as
     % the real VTOPSTRING's path with the buffer off does (43252B).
     ROUTINE VOID, VOID : flush
-$IF OUT162 = 2 $THEN
-        INTEGER : i, k, b
-        BYTES : grp(0:7)
-$ENDIF
         IF vtDbOn = 1 THEN
             dbPut
         ELSE
@@ -277,37 +325,7 @@ $ENDIF
         ENDIF
         IF vtOutLen > 0 THEN
 $IF OUT162 = 2 $THEN
-            % The real ND-100 VTOPSTR (VTMR:BRF unit 77, words 114B-371B): OutString (162B) only when the
-            % write is longer than 600B bytes, the device is not 1, CheckMonCall found 162B and the device
-            % type is at most 3. Our writes are at most 256 bytes on device 1, so never here. One byte:
-            % OutByte (2B). Else OutUpTo8Bytes (22B) for each 8 bytes; a 0 byte ends the group (22B stops
-            % at a 0 byte) and is sent alone by OutByte. Measured on SINTRAN K: the real VTMR sends with 22B.
-            IF vtOutLen = 1 THEN
-                vtOut(0) =: b
-                MONITOR_CALL('OutByte', 1, b)
-            ELSE
-                0 =: k
-                FOR i IN 0:vtOutLen - 1 DO
-                    vtOut(i) =: grp(k)
-                    IF vtOut(i) = 0 THEN
-                        IF k > 0 THEN
-                            MONITOR_CALL('OutUpTo8Bytes', 1, grp)
-                        ENDIF
-                        0 =: b
-                        MONITOR_CALL('OutByte', 1, b)
-                        0 =: k
-                    ELSIF k = 7 THEN
-                        MONITOR_CALL('OutUpTo8Bytes', 1, grp)
-                        0 =: k
-                    ELSE
-                        k + 1 =: k
-                    ENDIF
-                ENDFOR
-                IF k > 0 THEN
-                    0 =: grp(k)
-                    MONITOR_CALL('OutUpTo8Bytes', 1, grp)
-                ENDIF
-            ENDIF
+            sendOut(vtOut, vtOutLen)
 $ELSIF OUT162 = 1 $THEN
             MONITOR_CALL('OutString', 1, vtOut, vtOutLen, vtOutSt)
 $ELSE
@@ -1199,13 +1217,13 @@ $ENDIF
     % same buffer is only switched. Status 0. This library cannot tell the caller's buffer from the
     % one defined before (the real VTM compares the address), so a VTDBUF while bytes wait in the
     % buffer is refused with status 9; with the buffer empty both ways give the same state. Status 9
-    % too for a buffer over 4096 bytes (vtDbBuf), and on the ND-100 (VTMR's VTDBUF is not read).
-    % Measured: probe SCRDBF on types 103 and 6.
+    % too for a buffer over 4096 bytes (vtDbBuf). Measured: probe SCRDBF on types 103 and 6.
+    % ND-100: VTMR:BRF unit 71 (VTDBUF, 22B words, put through nd100-dis) does the same: word 3-4 the
+    % on flag VTBUFFL := sw, always; words 5-12B nothing more when the buffer's address is 0 or equal
+    % to the one kept in VTEXBUF; else words 13B-17B keep the three-word descriptor in VTEXBUF and set
+    % the fill place VTEXBCU and the move place VTEXBPO to its low index; words 20B-21B status 0.
     ROUTINE VOID, INTEGER (BYTES, BOOLEAN) : VTDBUF(b, sw)
         INTEGER : n
-$IF ECHO34 = 1 $THEN
-        9 RETURN
-$ENDIF
         IF vtDbPos > 0 THEN
             9 RETURN
         ENDIF
@@ -1229,11 +1247,41 @@ $ENDIF
     % VTOPSTRING, so into a VTDBUF buffer when one is on), then VTWBUF. Status 0. Measured on types
     % 103 and 6 (probe SCRDBF): `ESC [1;2;3;4R ESC [66;62;80l` and `ESC > ESC [q`, the entries of word
     % 21. Not copied: the cell 40044B, which the ND-500 VTINIT sets (7 on some paths, 14570B-15174B);
-    % with 7 the real VTEXIT sends no entry. Status 9 on the ND-100 (VTMR's VTEXIT is not read).
+    % with 7 the real VTEXIT sends no entry.
+    % ND-100: VTMR:BRF unit 70 (VTEXIT, 64B words, put through nd100-dis): words 11B-17B go on to the
+    % entry only when VTOUTYP is 1 to 3; words 20B-37B VTINTER(VTOTTFM + 17B, VTOTTVM + VTOTTVO,
+    % VTOUTBU, n), part 4 step 15, the same word as the ND-500's word 21 above; words 40B-57B, when n
+    % is above 0, VTOPSTR(VTDEVNO, VTOUTBU, n) (into the VTDBUF buffer when it is on); words 60B-63B
+    % VTWBUF, then status 0. VTINTER on that word (docs/screen-library-analysis.md, unit 76 words
+    % 0-102B): a first byte with bit 7 set sends the second byte; else a second byte b not 0 sends
+    % output entry b; b = 0 sends nothing, except a first byte 7 or one with bit 6 set (not built:
+    % status 9). Before VTINIT (VTOUTYP then has VTMDATA's start value 1) the real one reads tables
+    % that are not loaded: status 9 here, not read further.
     ROUTINE VOID, INTEGER : VTEXIT
         INTEGER : st
 $IF ECHO34 = 1 $THEN
-        9 RETURN
+        INTEGER : w, f1, f2
+        IF vtType < 0 THEN
+            9 RETURN
+        ENDIF
+        IF vtOutTyp >= 1 AND vtOutTyp <= 3 THEN
+            rdWord(rdWord(4) + 21) =: w
+            (w SHIFT -8) AND 377B =: f1
+            w AND 377B =: f2
+            IF f1 >= 200B THEN
+                putByte(f2)
+            ELSIF f2 >< 0 THEN
+                putEntry(f2) =: st
+                IF st >< 0 THEN
+                    0 =: vtOutLen
+                    st RETURN
+                ENDIF
+            ELSIF f1 = 7 OR (f1 AND 100B) >< 0 THEN
+                9 RETURN
+            ENDIF
+            flush
+        ENDIF
+        VTWBUF RETURN
 $ENDIF
         IF vtType < 0 THEN
             1 RETURN
@@ -1726,14 +1774,6 @@ $ELSE
         0 =: vtKeyBuf(0)
         ON ROUTINEERROR DO
         ENDON
-        IF vtSeqLen = 0 AND vtKeepPar = 0 THEN
-            MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 5, 5, tm1, 0, 0, 3, tm1, 0, 0, 3)
-        ELSE
-            MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 0, tm1, tm1, 0, 0, 3, tm1, 0, 0, 3)
-        ENDIF
-        IF got >< 1 THEN
-            -1 RETURN
-        ENDIF
         % Before every read the real ND-500 VTBREAD sends what waits in a VTDBUF buffer (COBOL-85-LIB:NRF,
         % probe SCRESC linked by ndlink -v, read routine 6727B-7174B): with the buffer on, same device,
         % the type cell 1 and a record byte at 17521B >= 111B it clears the cursor-move mark, sends
@@ -1744,6 +1784,14 @@ $ELSE
         % Here VTWBUF: the same bytes in the same order, sent with OutputString (no 511B name here).
         VTWBUF =: got
         0 =: got
+        IF vtSeqLen = 0 AND vtKeepPar = 0 THEN
+            MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 5, 5, tm1, 0, 0, 3, tm1, 0, 0, 3)
+        ELSE
+            MONITOR_CALL('InputString', 1, 1, got, vtKeyBuf(0), 0, tm1, tm1, 0, 0, 3, tm1, 0, 0, 3)
+        ENDIF
+        IF got >< 1 THEN
+            -1 RETURN
+        ENDIF
         ((vtKeyBuf(0) SHIFT -24) AND 377B) RETURN
 $ENDIF
     ENDROUTINE

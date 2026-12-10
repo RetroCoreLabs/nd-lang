@@ -6475,15 +6475,19 @@ VTM part (VTLIB) has to be done before SCREEN.PLNC's ND-100 path can be compared
 Link (real BRF-LINKER, our objects of KEYPROB, CHATUI, CHAT+CHATARR+CHATLIB with our VTLIB and SCREEN,
 no INTRF1B): no undefined entries for any of the three. KEYPROB run that way stops with the same stack
 overflow; the real KEYPROB prints its text and key codes.
-
-  ND-05.009.4 says SMOVE takes care of overlap, which gives ` 123`. SCREEN.PLNC copies as the manual.
-- 2147483647 in a field of 12 gives `2121212121` on nd500x; the code worked through by hand gives
-  `2147483647`; 30000, 100000 and their negatives are equal.
-
-Both FIXED in nd500x 568b0aa, one cause: SMOVE did not take care of overlap (ND-05.009.4 page 246).
-The two cases are back in SCRINT (INTDIS(3,10,4,123), INTDIS(7,10,12,2147483647)); goldens cut again
-the same way on 2026-12-09 with an nd500x that holds 568b0aa: they show ` 123` and `  2147483647`
-and differ from the old goldens only by those two calls' bytes, on types 103 and 6.
+ND-100 round, second part (2026-12-10). The stack overflow: VTLIB's dbSend (VTWBUF's send of the VTDBUF
+buffer) had a local `BYTES piece(0:2047)`, 1024 words, more than a program's whole stack (probes: 0:1000);
+the overflow is at dbSend's entry (link map of SCRRST and SCRDBF, our build and PLANC-100 F's alike). The
+real VTWBUF (VTMR:BRF unit 72, nd100-dis) calls VTOPSTR on the buffer itself with the on flag 0; ours now
+sends straight from the buffer with the same 2B/22B steps as flush (sendOut), no copy on the stack.
+VTDBUF (unit 71) and VTEXIT (unit 70) read with nd100-dis and built (comments in VTLIB.PLNC); the status-9
+refusals are gone. #SINTASC took INTDIS's INTEGER4 as INTEGER (16 bits on the ND-100): 2147483647 printed
+-1; now INTEGER4. SCREEN's ND-100 ERRETURN 9 taken out. Measured three ways (our build / PLANC-100 F on our
+source / real INTRF1B+VTMR, type 103): SCRDBF, SCRRS1, SCRRST, SCRBL1, SCRFUL, SCRFRM, SCRINT, SCRBY0,
+SCRBYT and KEYPROB (typed `abQ`, linked with our VTLIB+SCREEN, no INTRF1B) have equal console text and
+equal calls apart from registers SINTRAN does not read (D/X left-overs) and T of the runtime's final MON 0.
+The real RESETSCREEN does send VTEXIT's entry (three 22B calls after DisableEscape; the terminal takes it,
+so the console text does not show it); the earlier note above that it sends nothing read only the text.
 
 ## P40 - screen_gate cannot see bit 7 or a 0 byte the screen library sends (FIXED, 2026-12-09)
 

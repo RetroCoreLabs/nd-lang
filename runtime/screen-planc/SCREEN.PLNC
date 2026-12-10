@@ -15,7 +15,8 @@
 % The VT routines are the ones of VTLIB.PLNC. The real VTM routines give an error by returning with
 % K set and the status in W1 (VTINIT's error exit, 13633B-13643B: `w1 := b.14`, `retk`); VTLIB's
 % give the status as their value, 0 when done. Here a status not 0 is taken as that error return.
-% The ND-100's library (INTRF1B:BRF) is not read: on the ND-100 every routine gives ERRETURN 9.
+% On the ND-100 the same routines run on VTLIB's ND-100 path; measured equal to the real INTRF1B and
+% VTMR (console text and calls, type 103, probes SCRRS1 to SCRBYT; docs/BUGS.md P41).
 MODULE screen
 
 % ECHO34 (VTFILE.DEFS, one file per target as for VTLIB): 1 on the ND-100.
@@ -121,9 +122,6 @@ $INCLUDE VTFILE:DEFS
     % terminal up again. An error from VTEXIT leaves before 14144B is cleared (1370B-1372B).
     ROUTINE VOID, VOID : RESETSCREEN
         INTEGER : st
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         getTermina =: st
         IF st >< 0 THEN
             st ERRETURN
@@ -140,9 +138,6 @@ $ENDIF
     % column of the viewport", VTCLAREA's rule); VTWBUF; 14054B := 1 and 14060B := 1.
     ROUTINE VOID, VOID : BLANKSCREEN
         INTEGER : st
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         getTermina =: st
         IF st >< 0 THEN
             st ERRETURN
@@ -358,9 +353,6 @@ $ENDIF
     % the status in W1): ERRETURN with that status here.
     ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, BYTES, BYTES) : BYTDIS(line, col, len, text, attr)
         INTEGER : st, lo, hi, n, tl, i, endM, allBl, hi8, alo
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         fillTexts
         getTermina =: st                % 1536B-1544B
         IF st >< 0 THEN
@@ -520,8 +512,12 @@ $ENDIF
     % Here only what INTDIS gives it is built: rad 10, start 0, val above -2**31. The unsigned forms
     % (another rad, -2**31) need udiv on a 32-bit unsigned word, which PLANC's INTEGER is not:
     % refused with 9, as are the empty-descriptor cases (INTDIS never makes them).
-    ROUTINE VOID, INTEGER (BYTES, INTEGER READ WRITE, INTEGER, INTEGER, INTEGER) : sintAsc(t, start, hiIx, val, rad)
-        INTEGER : n, neg, hi, lo, q, num, nd, i, d
+    % val and the numbers made from it are INTEGER4: on the ND-100 INTEGER is 16 bits, and the real
+    % INTRF1B's #SINTASC works on double words (docs/BUGS.md P41, ND-100 round); before, INTDIS's
+    % INTEGER4 was cut to 16 bits here (probe SCRINT on the ND-100: 2147483647 gave -1, 100000 -31072).
+    ROUTINE VOID, INTEGER (BYTES, INTEGER READ WRITE, INTEGER, INTEGER4, INTEGER) : sintAsc(t, start, hiIx, val, rad)
+        INTEGER4 : n, hi, lo, q, num, r
+        INTEGER : neg, nd, i, d
         IF hiIx < start OR rad >< 10 THEN
             9 RETURN
         ENDIF
@@ -544,10 +540,10 @@ $ENDIF
         n AND 177777B =: lo
         (hi / rad) * 65536 + lo / rad + ((hi - (hi / rad) * rad) * 65536 + lo - (lo / rad) * rad) / rad =: q
         1 =: nd                         % 21057B, 21266B-21307B
-        q =: i
-        DO WHILE i >< 0
+        q =: r
+        DO WHILE r >< 0
             nd + 1 =: nd
-            i / rad =: i
+            r / rad =: r
         ENDDO
         IF start + nd - 1 > hiIx OR (neg >< 0 AND start + nd - 1 = hiIx) THEN   % 21311B-21344B
             FOR i IN start:hiIx DO      % 21346B-21376B
@@ -565,11 +561,11 @@ $ENDIF
         i =: start
         n =: num                        % b.104
         DO WHILE num >< 0               % 21441B-21543B
-            num - q * rad =: i
-            IF i < 10 THEN
-                i + 60B =: t(d)
+            num - q * rad =: r
+            IF r < 10 THEN
+                r + 60B =: t(d)
             ELSE
-                i - 10 + 101B =: t(d)
+                r - 10 + 101B =: t(d)
             ENDIF
             d - 1 =: d
             q =: num
@@ -583,9 +579,6 @@ $ENDIF
     % through the routine at 12550B (`entd`, `w1 =: b.14`, `ret`): ERRETURN with the status.
     ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER4, BYTES) : INTDIS(line, col, len, val, attr)
         INTEGER : st, i, cnt, endM, allBl, hi8, alo
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         fillTexts
         getTermina =: st                % 12537B-12545B
         IF st >< 0 THEN
@@ -758,9 +751,6 @@ $ENDIF
     ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER, BYTES) : FRAME(line, col, hgt, wid, attr)
         INTEGER : st, lo, hi, s, e, j, c, n, i, cnt
         INTEGER : head, rem, aut, spf   % b.60 HEADING, b.64 REMARKS, b.70 AUTO-ERASE, b.74 SPACE-FILL
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         fillTexts
         getTermina =: st                % 7504B-7512B
         IF st >< 0 THEN
@@ -899,9 +889,6 @@ $ENDIF
     % line, height in quarter lines. Error return through 12047B as FRAME's.
     ROUTINE VOID, VOID (INTEGER, INTEGER, INTEGER, INTEGER) : FULLBAR(line, col, hgt, wid)
         INTEGER : st, q, r, ch, i, j
-$IF ECHO34 = 1 $THEN
-        9 ERRETURN
-$ENDIF
         getTermina =: st                % 12036B-12044B
         IF st >< 0 THEN
             st ERRETURN
