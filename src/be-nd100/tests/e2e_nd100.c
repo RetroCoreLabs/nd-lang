@@ -222,6 +222,15 @@ static const char *const must[] = {
     "R8N13", "R8N14", "R8N15",
     /* - , ABS and ** of an element and of a component (R8N16) */
     "R8N16",
+    /* a data-element and a sum stored into a REAL8 WRITE parameter; literals and a
+     * data-element stored into elements of a REAL8 ARRAY parameter (R8N17) */
+    "R8N17",
+    /* - of a data-element into w(i) and into a component, ** of w(k), w(i + 1) into a
+     * data-element, an element into another of the same array (R8N18) */
+    "R8N18",
+    /* an in-value worked out first, a local and w(k) as REAL8 WRITE arguments, a REAL8
+     * out-value of a call with a WRITE parameter (R8N19) */
+    "R8N19",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

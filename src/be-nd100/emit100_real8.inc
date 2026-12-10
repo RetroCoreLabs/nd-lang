@@ -231,7 +231,12 @@ static int r8_call_parts_ok(const ir_expr *e)
 {
     int i;
     if (e->a != NULL &&
-        (e->callee != NULL && e->callee->in_size == 8 ? !r8_is_opnd(e->a) : r8_in(e->a)))
+        (e->callee != NULL && e->callee->in_size == 8
+             ? !(r8_is_opnd(e->a) ||
+                 /* worked out first: R8N19 line 25, the check in emit100_routines.inc */
+                 (e->a->kind == IRX_ADD && r8_value_ok(e->a) && !r8_has_call(e->a) &&
+                  e->nargs == 0))
+             : r8_in(e->a)))
     {
         return 0;
     }
@@ -343,11 +348,10 @@ static int r8_value_ok(const ir_expr *e)
         /* d ** k, d a data-element, k an INTEGER of 16 bits (R8N10 lines 12, 15) */
         /* of a local too: COPY SB DA ; AAA a in place of LDA (d) (R8N12 line 15) */
         /* of a parameter: LDA ,B x (R8N15 line 8) */
-        /* of a component, and of w(i) with i worked out (R8N16 lines 27, 29); of w(k) was
-         * not measured */
+        /* of a component, and of w(i) with i worked out (R8N16 lines 27, 29); of w(k) (R8N18
+         * line 22) */
         return (r8_is_place(e->a) || r8_is_ref(e->a) || r8_is_comp(e->a) ||
-                (r8_is_elem(e->a) && !r8_is_pelem(e->a) &&
-                 !is_const(index_16(e->a->b), &(int32_t){0}))) &&
+                (r8_is_elem(e->a) && !r8_is_pelem(e->a))) &&
                e->b != NULL && e->b->size == 2 &&
                !e->b->real &&
                !has_store(e->b);
@@ -501,8 +505,9 @@ static void r8_value(emitter *em, const ir_expr *e)
          * STA ,X 6 - the value, not an address - then LDA (d) ; JPL I (5DXI ; JPL I (5ERET.
          * Of a component p.x at word w: LDA (p) ; AAA w in place of LDA (d) (R8N16 line 29).
          * Of w(i): the index first, i ; SHA 2 ; STA ,B t, then k to X+6, then LDA (w) ; ADD
-         * ,B t (R8N16 line 27) */
-        if (r8_is_elem(e->a) && !r8_is_pelem(e->a))
+         * ,B t (R8N16 line 27). Of w(k): k to X+6 first, then LDA (w) ; AAA 4k (R8N18 line 22:
+         * "w(1) ** 2" is SAA 2 ; LDX ,B -176 ; STA ,X 6 ; LDA (w) ; AAA 4 ; JPL I (5DXI) */
+        if (r8_is_elem(e->a) && !r8_is_pelem(e->a) && !is_const(index_16(e->a->b), &(int32_t){0}))
         {
             int t;
             eval(em, index_16(e->a->b));
@@ -715,9 +720,51 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
     /* Set to 0 so GCC -O3 does not report "may be used uninitialized": k is only read when
      * r8_elem_const returned true, and then it has always been written. */
     int32_t k = 0;
+    int32_t k2 = 0;
     int is_k = r8_elem_const(p, &k);
     if (r8_is_pelem(p))
     {
+        int pa = frame_at(em, p->a->value);
+        if (r8_is_lit(v) && (!is_k || k != 0))
+        {
+            /* a literal into a(k) or a(i), a a REAL8 ARRAY parameter (R8N17 lines 15, 16): as
+             * into w(k) and w(i) with LDX ,B a in place of LDX (w): LDX ,B a ; AAX 4k, or i ;
+             * SHA 2 ; LDX ,B a ; RADD SA DX; then LDF lit ; STF ,X 0 ; LDA lit+3 ; STA ,X 3.
+             * Into a(0) was not measured. */
+            size_t first;
+            int pool;
+            if (is_k)
+            {
+                insn(em, "ldx ,b %d", pa);
+                insn(em, "aax %d", (int)(4 * k));
+            }
+            else
+            {
+                eval(em, index_16(p->b));
+                insn(em, "sha 2");
+                insn(em, "ldx ,b %d", pa);
+                insn(em, "radd sa dx");
+            }
+            pool = r8_ldf_lit(em, v, &first);
+            insn(em, "stf ,x 0");
+            r8_lda_lit4(em, pool, first);
+            insn(em, "sta ,x 3");
+            r8_forget(em);
+            return;
+        }
+        if (r8_is_var(v) && is_k && k == 0)
+        {
+            /* "d =: a(0)" (R8N17 line 17): LDA ,B a ; STA ,B t, the copy loop from ,X I (d)
+             * to ,X I ,B t. Into a(k) with k > 0 or a(i) was not measured. */
+            int t;
+            insn(em, "lda ,b %d", pa);
+            em->a_var = NULL;
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            r8_copy_loop(em, v, 0, NULL, t);
+            temp_put(em);
+            return;
+        }
         refuse(em, "a store into an element of a REAL8 ARRAY parameter on the ND-100 (not "
                    "measured, BUGS.md B3)");
         return;
@@ -810,6 +857,42 @@ static void r8_store_elem(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
+    if (v->kind == IRX_NEG && r8_is_var(v->a) && !is_k)
+    {
+        /* "-d =: w(i)" (R8N18 line 16): the value in four words s (r8_negabs), then i ; SHA 2 ;
+         * LDX (w) ; RADD SA DX ; LDF ,B s ; STF ,X 0 ; LDA ,B s+3 ; STA ,X 3. ABS and other
+         * operands into w(i) were not measured. */
+        int t = r8_negabs(em, v);
+        eval(em, index_16(p->b));
+        insn(em, "sha 2");
+        ref(em, "ldx", address_of_x(em, p->a));
+        insn(em, "radd sa dx");
+        insn(em, "ldf ,b %d", t);
+        insn(em, "stf ,x 0");
+        insn(em, "lda ,b %d", t + 3);
+        insn(em, "sta ,x 3");
+        slot_free(em, t);
+        r8_forget(em);
+        return;
+    }
+    if (r8_elem_const(v, &k2) && is_k && !r8_is_pelem(v) && v->a->var == p->a->var)
+    {
+        /* "w(2) =: w(3)" (R8N18 line 26): the address of the place first, LDA (w) ; AAA 4k ;
+         * STA ,B t, then the one of the value, LDA (w) ; AAA 4k2 ; STA ,B t2, the copy loop
+         * from ,X I ,B t2 to ,X I ,B t. Between two arrays was not measured. */
+        int t;
+        int t2;
+        r8_elem_addr(em, p);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        r8_elem_addr(em, v);
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        r8_copy_loop(em, NULL, t2, NULL, t);
+        temp_put(em);
+        temp_put(em);
+        return;
+    }
     refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
 }
 
@@ -830,16 +913,41 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
     {
         /* a literal into a REAL8 WRITE parameter x (R8N14 line 11): LDX ,B x ; LDF lit ; STF
          * ,X 0 ; LDA lit+3 ; STA ,X 3 - as into a data-element, X from the word of the
-         * parameter. Other values were not measured. */
+         * parameter. */
         size_t first;
         int pool;
+        int px = frame_at(em, p->a->value);
+        if (r8_is_var(v) || (v->kind == IRX_ADD && r8_value_ok(v)))
+        {
+            /* "d =: x" (R8N17 line 9): LDA (d) ; STA ,B t, the copy loop from ,X I ,B t to ,X
+             * I ,B x. "d + e =: x" (R8N17 line 12): the sum (5DADD), STA ,B t and the same
+             * loop. Other values (-, *, /, a call, an element...) were not measured. */
+            int t;
+            if (r8_is_var(v))
+            {
+                r8_lda_addr(em, v);
+            }
+            else
+            {
+                r8_value(em, v);
+                if (em->why)
+                {
+                    return;
+                }
+            }
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            r8_copy_loop(em, NULL, t, NULL, px);
+            temp_put(em);
+            return;
+        }
         if (!r8_is_lit(v))
         {
             refuse(em, "a store of this value into a REAL8 parameter on the ND-100 (not "
                        "measured, BUGS.md B3)");
             return;
         }
-        insn(em, "ldx ,b %d", frame_at(em, p->a->value));
+        insn(em, "ldx ,b %d", px);
         pool = r8_ldf_lit(em, v, &first);
         insn(em, "stf ,x 0");
         r8_lda_lit4(em, pool, first);
@@ -882,6 +990,24 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
             temp_put(em);
             return;
         }
+        if (v->kind == IRX_NEG && r8_is_var(v->a))
+        {
+            /* "-d =: p.x" (R8N18 line 19): the value in four words s (r8_negabs), LDX (p) ;
+             * LDF ,B s ; STF ,X w ; LDA ,B s+3 ; STA ,X w+3. ABS and other operands into a
+             * component were not measured. */
+            int t = r8_negabs(em, v);
+            memset(&c, 0, sizeof c);
+            c.kind = RC_MODULE;
+            c.var = p->var;
+            rec_x(em, &c);
+            insn(em, "ldf ,b %d", t);
+            insn(em, "stf ,x %d", w);
+            insn(em, "lda ,b %d", t + 3);
+            insn(em, "sta ,x %d", w + 3);
+            slot_free(em, t);
+            r8_forget(em);
+            return;
+        }
         if (!r8_is_lit(v))
         {
             refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
@@ -898,8 +1024,12 @@ static void r8_store(emitter *em, const ir_expr *v, const ir_expr *p)
         r8_forget(em);
         return;
     }
-    if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v)) && pl == 0)
+    if ((r8_elem_const(v, &k) || r8_is_pelem(v) || r8_is_comp(v) ||
+         (r8_is_elem(v) && index_16(v->b)->kind != IRX_VAR)) &&
+        pl == 0)
     {
+        /* w(i + 1) =: d (R8N18 line 25): i + 1 ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t ; STA ,B
+         * t and the loop. A plain w(i) copied into d was not measured. */
         /* w(1) =: d (R8N07 line 14): LDA (w) ; AAA 4 ; STA ,B t, the copy loop from ,X I ,B t.
          * A component the same: "p.v =: d" is LDA (p) ; AAA 1 ; STA ,B t and the loop (R8N14
          * line 18) */

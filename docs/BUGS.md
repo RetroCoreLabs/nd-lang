@@ -216,7 +216,14 @@ messages): the forms named as not measured in section 5 of the measurement. Buil
 (R8N13 to R8N15, NIN8; measurement section 7): RETURN of a REAL8 data-element or parameter, `-` and
 `ABS` of a parameter, `**` of a parameter, a literal into a REAL8 WRITE parameter and the call with a
 data-element as its argument, a component copied into a data-element, a value worked out into a
-component, an element of an array parameter with an index worked out, INPUT into a REAL8 of the module.
+component, an element of an array parameter with an index worked out, INPUT into a REAL8 of the module. Built
+2026-12-10 (R8N17 to R8N19 in `must`; measurement section 9): a data-element and a sum stored into a REAL8
+WRITE parameter, a literal into a(k) and a(i) and a data-element into a(0) of a REAL8 ARRAY parameter, `-d`
+into w(i) and into a component, `**` of w(k), w(i + 1) copied into a data-element, w(k) into w(k2) of the
+same array, a local and w(k) as REAL8 WRITE arguments, a sum as a REAL8 in-value, a REAL8 out-value of a call
+with a REAL8 WRITE parameter. Still refused by name: the forms section 5 of the measurement lists (an array
+declared in a routine, a REAL8 in a routine inside a routine, INPUT into a REAL8 that is not a data-element
+of the module, and the neighbours of the built forms that no probe held).
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in

@@ -930,6 +930,9 @@ static int r8_statement(emitter *em, const ir_stmt *s); /* emit100_real8.inc */
  * a REAL (R8N06, RD90) */
 static int r8_is_opnd(const ir_expr *e);
 static int r8_is_var(const ir_expr *e);
+static int r8_is_local(const ir_expr *e);
+static int r8_is_pelem(const ir_expr *e);
+static int r8_elem_const(const ir_expr *e, int32_t *k);
 static int real_call_ok(const ir_expr *e); /* emit100_real.inc */
 static void r8_operand_addr(emitter *em, const ir_expr *x, int s);
 static int r8_value_ok(const ir_expr *e);

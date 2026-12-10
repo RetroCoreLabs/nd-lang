@@ -572,7 +572,13 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
                    "BUGS.md B3)");
         return 1;
     }
-    if (in != NULL && callee->in_size == 8 && !(callee->in_real == IR_REAL_D && r8_is_opnd(in)))
+    /* "(a + b) twice" (R8N19 line 25): the sum kept in four words s, then COPY SB DA ; AAA s ;
+     * JPL I (twice. Other values, and a worked-out in-value beside parameters, were not
+     * measured. */
+    if (in != NULL && callee->in_size == 8 &&
+        !(callee->in_real == IR_REAL_D &&
+          (r8_is_opnd(in) || (in->kind == IRX_ADD && r8_value_ok(in) && !r8_has_call(in) &&
+                               e->nargs == 0))))
     {
         refuse(em, "a REAL8 in-value that is worked out first (not measured, BUGS.md B3)");
         return 1;
@@ -611,8 +617,15 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         /* a WRITE parameter (R8N14: "put8(d)" is LDA (d) ; LDX ,B -176 ; STA ,X 6 ; JPL I
          * (put8, the same as a value parameter, and nothing is copied back: the routine
          * writes the four words of d through the address) - measured for a data-element of
-         * the module only */
-        if (nested || !(a->mode == IRA_VALUE || (a->mode == IRA_WRITE && r8_is_var(a->e))) ||
+         * the module; a local and w(k) the same (R8N19 lines 18, 29: "put8(l)" is COPY SB DA
+         * ; AAA l ; LDX ,B -176 ; STA ,X 6; "put8(w(1))" is LDA (w) ; AAA 4 ; LDX ,B -176 ;
+         * STA ,X 6). Other WRITE arguments were not measured. */
+        int32_t k = 0;
+        if (nested ||
+            !(a->mode == IRA_VALUE ||
+              (a->mode == IRA_WRITE &&
+               (r8_is_var(a->e) || r8_is_local(a->e) ||
+                (r8_elem_const(a->e, &k) && !r8_is_pelem(a->e))))) ||
             a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u ||
             !(r8_is_opnd(a->e) ||
@@ -1008,7 +1021,14 @@ static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
     }
     else if (st->in_last)
     {
-        if (callee->in_size == 8)
+        if (callee->in_size == 8 && !r8_is_opnd(in))
+        {
+            /* a worked-out in-value (R8N19 line 25): kept in four words s, COPY SB DA ; AAA s */
+            int s = r8_value_kept(em, in);
+            r8_operand_addr(em, in, s);
+            slot_free(em, s);
+        }
+        else if (callee->in_size == 8)
         {
             r8_operand_addr(em, in, 0);
         }
