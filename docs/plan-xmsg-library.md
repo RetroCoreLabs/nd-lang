@@ -250,7 +250,8 @@ new code stays in ndmonlib, written so it can be lifted out. This plan keeps tha
 - **Q1, decided: the kernel layer is a new folder inside libxmsg**, owned by the hdlcgw session; it
   keeps the table of port names and the node asks it. libxmsg was checked first: it is shared
   messaging only (HDLC, LAPB, XMSG, XROUT, TAD, the COSMOS file client), except the chat protocol's
-  format (`extras/protocols/chat-wire.json` and the generated `src/libxmsg/gen/chat_wire.h`).
+  format (`extras/protocols/chat-wire.json` and the generated `src/libxmsg/gen/chat_wire.h`; both left
+  libxmsg in its commit e70fcbf, and ndchat now makes its own header from its copy of the format).
 - **Chat format, decided: it moves to ndchat**, so libxmsg holds no chat at all.
 - **Q2, decided: yes** - ndmonlib starts steps 1-2 (SINTRAN details behind a table of host
   functions, nothing moved out) now, before chat runs end to end on sintranx.
