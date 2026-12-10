@@ -6277,7 +6277,7 @@ OutByte for one byte, 22B per 8 bytes, a 0 byte alone; VTMR:BRF unit 77, which u
 a write over 384 bytes to a device other than 1); the 65 calls of SCROUT equal the real VTMR's, traced
 on SINTRAN K with nd100x's `ND100X_GUEST_MON_TRACE`.
 
-## P44 - sintranx: a line sent at once while a program reads device 0 keeps only 72 bytes (OPEN, 2026-12-10)
+## P44 - sintranx: a line sent at once while a program reads device 0 keeps only 72 bytes (FIXED, 2026-12-10)
 
 At COS-CONN-TO-E02's `C-T:` prompt, 110 characters and RETURN sent in one piece: lane 2 echoed all 110 (MONED
 reads each byte as it comes), sintranx kept the first 72 and lost the rest and the RETURN
@@ -6285,6 +6285,16 @@ reads each byte as it comes), sintranx kept the first 72 and lost the rest and t
 (type-ahead, P43); in sintranx the bytes come into it before the program's 1B empties it. How SINTRAN III's
 driver and MONED share the buffer while a read is waiting is not read. Seen with the MCP `terminal_send` tool,
 which gives the whole text at once; typing at human speed was not tried.
+
+Fixed in ndmonlib 7542a84 (its BUGS.md M112). Read in ndmonlib: `mon_tin_arrive` moved every byte a typed console
+held into the 72-byte buffer at the next monitor call or ESCAPE poll, before MONED's read took the first one, and
+threw the rest away as a full buffer does. MONED waits for each byte and takes it as it comes, so while MONED
+reads, the bytes now stay in the console and MONED's read takes them one at a time; the 72-byte limit is
+unchanged for bytes typed while no read waits (`measurements/type-ahead-2026-12-09.md`). sintranx built with
+ndmonlib 7542a84 (pin not moved), the same 110 characters and RETURN through `terminal_send` at `C-T:`: 110 X,
+then `\r\nTOO LONG STRING\r\n\r\n`, then `\r\nIllegal command`, as on lane 2. ndmonlib test
+`test_nd100_device0_line_reader`: 1 check failed before, 0 now. No new lane-2 run was needed: the 110-character
+case was measured already (section 4 of the measurement above).
 
 ## P42 - chat typing on .snx: an ESC that starts no key sequence loses the byte after it (OPEN, 2026-12-09)
 
