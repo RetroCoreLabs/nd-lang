@@ -33,15 +33,18 @@
  *     the place takes the mark.
  *   - A BOOLEAN ARRAY PACKED inside a record (PLANC-500 G: the address into a word of the
  *     frame, BI SET1 IND(B.24B)(W2) - probes tests/oracle/dcl PKR04, tests/oracle/be
- *     PKU10; measured, not built), one of two dimensions (PKU11: measured, not built),
- *     a start value of one declared in a routine, one declared in a routine as an
+ *     PKU10; built 2026-12-10 for a record of the module, packed_field_bit_elem in
+ *     lower.c), one of two dimensions (PKU25, PKU11; built 2026-12-10 with lowest indexes
+ *     0), a start value of one declared in a routine, one declared in a routine as an
  *     argument (not measured).
  *   Also built on the ND-500 layout: the start value of a record with components of
  *   some bits (packed_field_init, probe PKU09).
  *   - On the ND-100 (measured 2026-10-13 on PLANC-100 F, tests/oracle100 PKM1 to PKM9
  *     and PKN1 to PKN6; the code is src/be-nd100/emit100_packed.inc): built are the same
  *     two uses of a component of some bits and of an element of a row of bits of the
- *     module or of a parameter, the row as an argument, and the start values. Refused:
+ *     module or of a parameter, the row as an argument, and the start values; since
+ *     2026-12-10 an element of a row in a record of the module and of a row of two
+ *     dimensions (tests/oracle100 PKQ1, PKQ2). Refused:
  *     a row of bits declared in a routine (BUGS.md nd100 D13) and INTEGER1 ARRAY PACKED
  *     elements (PLANC-100 F reads them without sign: BUGS.md A20).
  *
@@ -217,7 +220,7 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
         /* a row of bits that is a component of a record (probe PKU10) */
         return packed_field_bit_elem(lw, n);
     }
-    if (y && y->kind == SY_VAR && packed_is_bit_row2(y->type) && n->nkids == 3 && !nd100 &&
+    if (y && y->kind == SY_VAR && packed_is_bit_row2(y->type) && n->nkids == 3 &&
         y->nbounds == 2 && y->bound_lo[0] == 0 && y->bound_lo[1] == 0 && n->kids[1] &&
         n->kids[2] && n->kids[1]->kind != N_RANGE && n->kids[2]->kind != N_RANGE &&
         !find_fsym(lw, y) && var_of(lw, y) && var_of(lw, y)->elem_size == 0)
@@ -230,11 +233,16 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
          * Why: PLANC-500 G writes that: tests/oracle/be PKU25 (PKU11 without its BYTES)
          *   "TRUE =: pm(0,3)": W2 := 3B; BI SET1 pm(W2); "pm(1,0)": W3 := 12B;
          *   "pm(n,k)": W4 := n; W4 * 12B; W4 + k; BI SET1 pm(W4).
-         * Limit: a data-element of the module, both lowest indexes 0. The ND-100 is
-         *   measured (bit-rows-2026-12-10.md section 2) but not built: refused below.
+         * ND-100: the same index, worked out in one word as any index there, and the
+         *   place of a row of one dimension of the module (below): PLANC-100 F, tests/
+         *   oracle100 PKQ2 (PKU25 for the ND-100), "pm(0,3)": SAA 3; "pm(1,0)": SAA 12;
+         *   "pm(n,k)": LDA I n ; MPY * (a word with 12B) ; ADD I k; "pm(n,3)": LDA I n ;
+         *   MPY * ; AAA 3 - then SAD ZIN SHR 4 ; LDX * ; RADD SA DX as for pa(i).
+         * Limit: a data-element of the module, both lowest indexes 0.
          */
-        ir_expr *i1 = fit(lw, lower_expr(lw, n->kids[1]), 4);
-        ir_expr *i2 = fit(lw, lower_expr(lw, n->kids[2]), 4);
+        int isz = nd100 ? 2 : 4;
+        ir_expr *i1 = fit(lw, lower_expr(lw, n->kids[1]), isz);
+        ir_expr *i2 = fit(lw, lower_expr(lw, n->kids[2]), isz);
         int32_t len = y->bound_hi[1] + 1;
         if (!i1 || !i2)
         {
@@ -251,10 +259,11 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
             {
                 return NULL;
             }
+            index = fit(lw, index, 4); /* ND-100: the one-word index widened, as pa(i) */
         }
         base = new_expr(lw, IRX_VAR, 1);
         set_var(lw, base, y);
-        e = new_expr(lw, IRX_BITELEM, 4);
+        e = new_expr(lw, IRX_BITELEM, nd100 ? bool_size(lw) : 4);
         e->a = base;
         e->b = index;
         e->is_bool = 1;

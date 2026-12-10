@@ -266,6 +266,13 @@ static const char *const must[] = {
     "R8N35",
     /* a REAL8 of the module into a REAL8 local of a routine (R8N37) */
     "R8N37",
+    /* INPUT into a REAL8 local (R8N33: COPY SB DA ; AAA -172), into w(1) of the module (R8N36:
+     * LDA (w) ; AAA 4), into a REAL8 WRITE parameter (R8N38: LDA ,B -172), into w(i) (R8N39:
+     * LDA I i ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t) */
+    "R8N33%%in=000012.625",
+    "R8N36%%in=000012.625",
+    "R8N38%%in=000012.625",
+    "R8N39%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -292,6 +299,11 @@ static const char *const must[] = {
      * (PKO2) */
     "PKM1", "PKM2", "PKM3", "PKM4", "PKM5", "PKN5", "PKN6", "PKN2", "PKO1", "PKO3", "PKM6", "PKM7",
     "PKM8", "PKN7", "PKO2",
+    /* rows of bits (docs/measurements/bit-rows-2026-12-10.md): a row inside a record of
+     * the module (PKQ1, tests/oracle/be PKU10 for the ND-100), a row of two dimensions
+     * with lowest indexes 0 (PKQ2, PKU25), BYTES "= other" over a row of as many bytes
+     * (PKQ3, PKA01 without its negative bound). PKQ1 is on the open list (D53). */
+    "PKQ2", "PKQ3",
     /* a store into an element, every order of value and index: each part is described
      * first, and what stands in A or X is saved with STA / STX when something else needs
      * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
@@ -788,12 +800,18 @@ static const char *const ndchat_object[] = {"CHAT", "CHATARR", "CHATLIB", "CHATU
  * `must` above, loaded with the real BRF-LINKER. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
-static const char *const open_d1[] = {/* none open for D1 at the moment. The NULL ends the list. */
+static const char *const open_d1[] = {/* a row of bits in a record: the bit code is the real
+                                       * one; a list stands one word later (D53). The NULL
+                                       * ends the list. */
+                                      "PKQ1",
                                       NULL};
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    (void)name; /* none open for another cause at the moment */
+    if (strcmp(name, "PKQ1") == 0)
+    {
+        return "D53";
+    }
     return "D1";
 }
 /* room for this many probes in the tables of main() */

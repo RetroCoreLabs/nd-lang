@@ -4051,11 +4051,18 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
     ir_expr *base;
     ir_expr *index;
 
-    if (lw->res->opt.data_layout == 100)
+    /* ND-100 (PLANC-100 F, tests/oracle100 PKQ1, PKU10 for the ND-100): the same place,
+     * its value the bytes from the start of the record to the word of index 0. The back
+     * end loads the address of the record and adds the words (emit100_packed.inc,
+     * pk_address): "TRUE =: v.i2(3)" is SAA 3 ; SAD ZIN SHR 4 ; LDX * ; AAX 1 ; RADD SA
+     * DX. Limit: lowest index 0 (layout.inc, layout_packed_field) and a row that does
+     * not start the record (no AAX 0 was measured). */
+    if (lw->res->opt.data_layout == 100 &&
+        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] != 0 || fld->offset == 0))
     {
         refuse(lw, n,
                "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record on the ND-100 "
-               "(BUGS.md A2)");
+               "other than a row with lowest index 0 behind the first word (BUGS.md A2)");
         return NULL;
     }
     if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
@@ -4076,7 +4083,7 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
     base->var = loc.var;
     base->value = (int32_t)fld->offset - packed_byte_of(fld->bound_lo[0]);
     base->shape = 1;
-    e = new_expr(lw, IRX_BITELEM, 4);
+    e = new_expr(lw, IRX_BITELEM, lw->res->opt.data_layout == 100 ? bool_size(lw) : 4);
     e->a = base;
     e->b = index;
     e->is_bool = 1;
@@ -7681,8 +7688,14 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         !(val->kind == N_NAME && is_array_node(val)) &&
         !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
           (base->sym->type->kind == TY_INTEGER || real_type(lw, base->sym->type)) &&
+          (base->sym->type->access & ACC_WRITE)) &&
+        !(lw->res->opt.data_layout == 100 && f->kind == F_REF && val->kind == N_NAME &&
+          base->sym->type && base->sym->type->kind == TY_REAL && base->sym->type->bits == 64 &&
           (base->sym->type->access & ACC_WRITE)))
     {
+        /* ND-100: a REAL8 WRITE parameter, its frame word holds the address, which goes to
+         * 5INRE (tests/oracle100 R8N38: LDA ,B -172 ; STA ,X 12). A REAL8 value parameter
+         * was not measured. */
         /* A parameter. An INTEGER WRITE parameter is a word of the frame copied back at
          * the return, and INPUT goes into it as into a local: W MOVE R.44B,B.24B (probe
          * IN05 line 12 on PLANC-500 G). An INTEGER value parameter gets ILLEGAL DATA TYPE
@@ -12699,15 +12712,21 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      * Why / evidence: PLANC-500 G, tests/oracle/be PKA01 - TRUE into pa(3) and pa(15) of
      *   pa(0:15) reads 16 and 1 through wa(0:1); TRUE into pd(-8), pd(-1), pd(7) of pd(-8:7)
      *   reads 129 and 1 through wd(0:1) (PKA01.out, docs/measurements/bit-rows-2026-12-10.md).
-     * Limit: a row of one dimension, a BYTES of the same number of bytes as the row, the
-     *   ND-500 layout and the host. A BYTES longer than the row reads what follows it
-     *   (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F) - refused; the ND-100 is not
-     *   measured for a row of one dimension (PKA01 stops at its NEGATIVE BOUND warning).
+     *   ND-100, PLANC-100 F, tests/oracle100 PKQ3 (PKA01 without pd and its negative
+     *   bound): pa(0:15) with 3 and 15 set reads 16 1 through wa(0:1), 20 1 after pa(5);
+     *   pb(1:16), two words, with 1, 7, 16 set reads 65 0 128 0 through wb(0:3); an
+     *   element is SAX n ; LDT * ; LBYT as for any BYTES.
+     * Limit: a row of one dimension, a BYTES of the same number of bytes as the row (on
+     *   the ND-100 the row's whole words), lowest index 0 or 1 on the ND-100 (the two measured; below 0
+     *   PLANC-100 F warns NEGATIVE BOUND ILLEGAL and does not link, PKA01). A BYTES longer
+     *   than the row reads what follows it (PKU11: 73 54 on PLANC-500 G, 205 103 on
+     *   PLANC-100 F) - refused.
      */
     int bytes_over_bits = gv && g->kind == SY_VAR && packed_is_bit_array(g->type) &&
                           array_dims(g->type) == 1 && gv->elem_size == 0 && ye &&
                           ye->kind == TY_BYTE && array_dims(y->type) == 1 &&
-                          y->count == gv->size && L->machine != 100;
+                          y->count == gv->size &&
+                          (L->machine != 100 || g->bound_lo[0] == 0 || g->bound_lo[0] == 1);
 
     if (!bytes_over_bits && !scalar_view &&
         (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||

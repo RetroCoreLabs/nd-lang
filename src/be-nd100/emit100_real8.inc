@@ -1438,6 +1438,49 @@ static void r8_return(emitter *em, const ir_expr *e)
     em->d_var = NULL;
 }
 
+/* 1: p is an element of a REAL8 ARRAY of the module with one dimension, not imported, its
+ * address for index 0 a whole word (any lowest index: R8N36 and R8N39 have 1) */
+static int r8_melem(const ir_expr *p)
+{
+    return p->kind == IRX_ELEM && p->real == IR_REAL_D && p->size == 8 && p->a != NULL &&
+           p->a->kind == IRX_VAR && p->a->var != NULL && p->a->var->is_array &&
+           !p->a->var->external && !p->a->var->is_record && p->a->value % 2 == 0 &&
+           index_16(p->b) != NULL;
+}
+
+/* The address of w(k) or w(i) into A, w a REAL8 ARRAY of the module (r8_melem).
+ * The word of the list is the address of w(0) (R8N36: w(1:3) at 456, the word holds 452), the
+ * same word for every element (R8N39: INPUT into w(i) and OUTPUT of w(2) share it):
+ *     w(k)   LDA (w) ; AAA 4k                              (R8N36 line 7, k = 1)
+ *     w(i)   LDA I i ; SHA 2 ; STA ,B t ; LDA (w) ; ADD ,B t  (R8N39 line 9) */
+static void r8_melem_addr(emitter *em, const ir_expr *p)
+{
+    int32_t k;
+    const ir_expr *ix = index_16(p->b);
+    int word = base_word_eq(em, p->a->var, bytes_index0(p->a->value), p->a->equiv);
+    if (is_const(ix, &k))
+    {
+        ref(em, "lda", word);
+        if (k != 0)
+        {
+            insn(em, "aaa %d", (int)(4 * k));
+        }
+    }
+    else
+    {
+        int t;
+        eval(em, ix);
+        insn(em, "sha 2");
+        em->a_var = NULL;
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        ref(em, "lda", word);
+        insn(em, "add ,b %d", t);
+        temp_put(em);
+    }
+    em->a_var = NULL;
+}
+
 /* A statement with a REAL8 in it: returns 1 when it was taken here (code made, or refused by
  * name), 0 when it has no REAL8 or is left to the code of a call or of RETURN, which take
  * the REAL8 forms built here (call_check_arg, routine_return). */
@@ -1533,6 +1576,28 @@ static int r8_statement(emitter *em, const ir_stmt *s)
         ref(em, "jpl i", library(em, "5UTRE"));
         error_exit(em, s->handler);
         return 1;
+    }
+    if (s->kind == IRS_OUTPUT_REAL && !r8_in(s->e) && s->e2 != NULL)
+    {
+        /* OUTPUT of w(k), w a REAL8 ARRAY of the module with lowest index 1: LDA (w) ; AAA 4k ;
+         * STA ,X 12 ; JPL I (5UTRE (R8N36 line 8 w(1), R8N39 line 10 w(2)). A variable index
+         * was not measured here. */
+        const ir_expr *v = s->e2->kind == IRX_DTOF ? s->e2->a : s->e2;
+        int32_t k;
+        if (v != NULL && r8_melem(v) && is_const(index_16(v->b), &k) && k >= 0 && k <= 31)
+        {
+            output_head(em, s);
+            if (em->why)
+            {
+                return 1;
+            }
+            r8_melem_addr(em, v);
+            need_x(em);
+            insn(em, "sta ,x %d", X_PARAM + 4);
+            ref(em, "jpl i", library(em, "5UTRE"));
+            error_exit(em, s->handler);
+            return 1;
+        }
     }
     refuse(em, "this form of REAL8 on the ND-100 (not measured, BUGS.md B3)");
     return 1;

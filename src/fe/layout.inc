@@ -843,8 +843,15 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
                                int w, pack_cursor *cur)
 {
     const uint32_t wbits = cur->wbits;
+    /* ND-100: a row of bits of one dimension with lowest index 0 is placed by rule 3, the
+     * next word, its bits from the top of that word (bit_array_bytes): PLANC-100 F, tests/
+     * oracle100 PKQ1 - BOOLEAN, BOOLEAN ARRAY PACKED (0:9), BOOLEAN is three words, and
+     * "v.i2(3)" is LDX * (the address of v) ; AAX 1. Other rows are not measured. */
+    int nd100_bit_row = L->machine == 100 && f->type->kind == TY_ARRAY && f->type->packed &&
+                        f->type->base && f->type->base->kind == TY_BOOLEAN && f->nbounds == 1 &&
+                        f->bound_lo[0] == 0;
     if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
-                  f->type->base->kind != TY_BYTE))
+                  f->type->base->kind != TY_BYTE && !nd100_bit_row))
     {
         rec->rec_size = 0; /* not measured: see the limit in the comment of layout_record */
         return 0;
@@ -928,7 +935,8 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
  *   the record of RM 12004 lies as the manual draws it).
  * Limit - what makes the record have NO size (rec_size 0; every data-element of it is
  *   refused by name, BUGS.md A2): a component pack_width() refuses; on the ND-100 an
- *   array in a packed record other than BYTES.
+ *   array in a packed record other than BYTES and a row of bits with lowest index 0
+ *   (layout_packed_field, tests/oracle100 PKQ1).
  *   An equivalence in a PACKED record is only placed where the measured place is sound:
  *   the component is an array, BYTES or a record and the other one starts on a byte, or
  *   it takes a whole word (ND-100: also two) and the other one starts a pack word, or

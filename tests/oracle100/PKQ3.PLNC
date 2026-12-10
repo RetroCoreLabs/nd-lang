@@ -1,0 +1,27 @@
+MODULE pkq3
+INTEGER ARRAY : stack(0:400)
+INTEGER : i, j
+BOOLEAN ARRAY PACKED : pa(0:15)
+BYTES : wa(0:1) = pa
+BOOLEAN ARRAY PACKED : pb(1:16)
+BYTES : wb(0:3) = pb
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(3)
+  TRUE =: pa(8)
+  TRUE =: pa(15)
+  FALSE =: pa(8)
+  p(wa(0)); p(wa(1))
+  5 =: i
+  TRUE =: pa(i)
+  p(wa(0)); p(wa(1))
+  TRUE =: pb(1)
+  TRUE =: pb(16)
+  7 =: j
+  TRUE =: pb(j)
+  p(wb(0)); p(wb(1)); p(wb(2)); p(wb(3))
+ENDROUTINE
+ENDMODULE

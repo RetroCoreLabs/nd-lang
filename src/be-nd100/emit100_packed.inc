@@ -618,6 +618,8 @@ typedef struct
     int through_frame;  /* a parameter: the address word is ",B d" */
     int d;
     int word; /* else: the word of a list with the address for index 0 */
+    int rec_words; /* a row inside a record of the module: `word` holds the address of the
+                    * record, and the row's word of index 0 lies these words further */
 } pk_elem;
 
 /* Which way the index goes into A (pk_index). */
@@ -676,6 +678,22 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
         refuse(em, "an element of this kind of BOOLEAN ARRAY PACKED (declared in a "
                    "routine: BUGS.md nd100 D13)");
         return 0;
+    }
+    if (base->shape == 1)
+    {
+        /* a row inside a record of the module (src/fe/lower.c, packed_field_bit_elem):
+         * the word with the address of the record, then AAX (pk_address) - PLANC-100 F,
+         * tests/oracle100 PKQ1 "v.i2(3)": LDX * (the word LR v, the same word for every
+         * use) ; AAX 1 */
+        if (base->value <= 0 || base->var->external)
+        {
+            refuse(em, "an element of a BOOLEAN ARRAY PACKED in a record, at the start of "
+                       "the record or in an imported record: not measured (BUGS.md A2)");
+            return 0;
+        }
+        el->word = base_word(em, base->var, 0);
+        el->rec_words = (int)(base->value / 2);
+        return em->why == NULL;
     }
     el->word = base_word_eq(em, base->var, base->value, base->equiv);
     return em->why == NULL;
@@ -765,6 +783,11 @@ static void pk_address(emitter *em, const pk_elem *el, unsigned insn_word)
     else
     {
         ref(em, "ldx", el->word);
+        if (el->rec_words != 0)
+        {
+            /* a row inside a record: PKQ1 700-701, LDX * ; AAX 1 (pk_elem_of) */
+            insn(em, "aax %d", el->rec_words);
+        }
     }
     insn(em, "radd sa dx");
     pk_word(em, PK_SHD_ZIN_SHR_12);

@@ -247,22 +247,51 @@ static void input_value(emitter *em, const ir_expr *e)
     }
 }
 
-/* INPUT of a number into a REAL8 data-element of the module (NIN8 501-513, the code is
- * BRF-LINKER's LIST-BRF-CODE): the head of OUTPUT, then the ADDRESS of the REAL8 at X+12 and
- * the library routine 5INRE, which writes the four words itself:
+/* INPUT of a number into a REAL8 (NIN8 501-513, the code is BRF-LINKER's LIST-BRF-CODE): the
+ * head of OUTPUT, then the ADDRESS of the REAL8 at X+12 and the library routine 5INRE, which
+ * writes the four words itself:
  *     SAA 1 ; LDX ,B -176 ; STA ,X 6 ; SAA 4 ; SWAP CLD SA DD ; LDT * ; STF ,X 7
  *     LDA (d) ; STA ,X 12 ; JPL I (5INRE ; JPL I (5ERET
  * Nothing is stored behind the call (no word for A, as 5INI4 has). With "000012.625" typed
- * at 'F10.3' the program prints 12.625 (NIN8.out).
- * LIMIT: a REAL8 of the module only; a local, an element and a component are refused by
- * name (BUGS.md nd100 D46). A REAL: input_real below. */
+ * at 'F10.3' the program prints 12.625 (NIN8.out). The address in A, by the place
+ * (tests/oracle100, typed text 000012.625, each prints 12.625):
+ *     a data-element of the module   LDA (d)                                  (NIN8)
+ *     a REAL8 local of a routine     COPY SB DA ; AAA -172                    (R8N33 line 6)
+ *     w(1), w a REAL8 ARRAY of the   LDA (w) ; AAA 4 - the word of w is the   (R8N36 line 7)
+ *       module, lowest index 1         address of w(0)
+ *     a REAL8 WRITE parameter        LDA ,B -172 - the word holds the address (R8N38 line 6)
+ *     w(i), i an INTEGER of the      LDA I i ; SHA 2 ; STA ,B t ; LDA (w) ;   (R8N39 line 9)
+ *       module                         ADD ,B t
+ * LIMIT: those forms only; a REAL8 value parameter, an element of an array parameter or of an
+ * array of the frame, another index and a component are refused by name (BUGS.md nd100 D46,
+ * B3). A REAL: input_real below. */
+static int input_real8_place_ok(emitter *em, const ir_expr *p)
+{
+    if (input_module_var(p) || r8_is_local(p))
+    {
+        return 1; /* NIN8, R8N33 */
+    }
+    if (r8_is_ref(p))
+    {
+        /* R8N38: the front end lets only a REAL8 WRITE parameter through (lower_input) */
+        return 1;
+    }
+    if (r8_melem(p))
+    {
+        int32_t k;
+        const ir_expr *ix = index_16(p->b);
+        return (is_const(ix, &k) && k >= 0 && k <= 31) || is_global(em, ix); /* R8N36, R8N39 */
+    }
+    return 0;
+}
+
 static void input_real8(emitter *em, const ir_stmt *s)
 {
     const ir_expr *place = s->e2;
-    if (place == NULL || place->real != IR_REAL_D || !input_module_var(place))
+    if (place == NULL || place->real != IR_REAL_D || !input_real8_place_ok(em, place))
     {
-        refuse(em, "INPUT on the ND-100 into a REAL8 that is not a data-element of the module "
-                   "(not measured, BUGS.md nd100 D46)");
+        refuse(em, "INPUT on the ND-100 into this kind of REAL8 (not measured, BUGS.md nd100 "
+                   "D46)");
         return;
     }
     output_head(em, s);
@@ -270,7 +299,14 @@ static void input_real8(emitter *em, const ir_stmt *s)
     {
         return;
     }
-    r8_lda_addr(em, place);
+    if (r8_melem(place))
+    {
+        r8_melem_addr(em, place);
+    }
+    else
+    {
+        r8_operand_addr(em, place, 0);
+    }
     need_x(em);
     insn(em, "sta ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5INRE"));

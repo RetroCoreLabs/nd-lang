@@ -230,11 +230,12 @@ front of its LDA, R8N20 to R8N27). Built 2026-12-10 (R8N30 to R8N32, R8N34, R8N3
 measurement section 11): a REAL8 ARRAY declared in a routine (its frame word, the entry code, elements in
 and out through the word as for an array parameter), an element of it or of a REAL8 ARRAY parameter into a
 REAL8 local, a local into m(k), a REAL8 of the module into a REAL8 local, and that form in a routine
-inside a routine. Still refused by name: the forms section 5 of the measurement lists (INPUT into a REAL8
-that is not a data-element of the module: its code was read, R8N33; the oracle runs failed on 2026-12-10
-because the typed text was written after one % and taken as a library name, fixed in planc100-oracle.sh,
-so the probes can be made again; and the neighbours of the built forms that no
-probe held).
+inside a routine. Built 2026-12-10 (R8N33, R8N36, R8N38, R8N39 in `must`, each with the typed text 000012.625;
+measurement section 12): INPUT into a REAL8 local, into w(1) and w(i) of a REAL8 ARRAY of the module with
+lowest index 1 (i an INTEGER of the module), into a REAL8 WRITE parameter, and OUTPUT of w(k) of such an
+array. Still refused by name: the forms section 5 of the measurement lists (INPUT into a REAL8 value
+parameter, an element of an array parameter or of a routine's array, a component) and the neighbours of
+the built forms that no probe held.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
@@ -864,6 +865,12 @@ host back end). Measurements with every probe line: `docs/measurements/packed-20
   `BIn := array(Wn)`, `BIn AND / OR / XOR array(Wn)` (OR and XOR measured with `PKU06`);
 - the start value of a row of bits of the module and of a record with components of some
   bits (`PKU09`);
+**Built, ND-100, 2026-12-10** (`docs/measurements/bit-rows-2026-12-10.md` section 4): an element of a
+row of bits with lowest index 0 in a packed record of the module (`tests/oracle100` PKQ1, open for
+nd100 D53: a list one word later), an element of a row of two dimensions with lowest indexes 0 (PKQ2)
+and BYTES `= other` over a row of as many bytes with lowest index 0 or 1 (PKQ3); PKQ2 and PKQ3 are the
+real objects and program files in `e2e_nd100`.
+
 - a range with a negative lowest value whose highest value has more binary digits than the
   size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
   the rule and the ranges that stay refused);
@@ -4494,6 +4501,9 @@ real object, 21 open (20 written differences held to exact places, `OE02`), `dom
   20 `IRS_SUB_END`, 8 `OUTPUT` of a text that `val_output` does not take (a BYTES of the frame: BE14, BE33, GEN35, TX01), and
   one STANDARD call with a WRITE parameter that is an element with an index that needs code (OC01 line 28, its bytes are the
   real ones). Gone from it this round: the call of a local subroutine (`IRS_SUB_CALL`, 129 uses; written by `val_statement`
+**More built 2026-12-10** (R8N33, R8N36, R8N38, R8N39; B3, real8 measurement section 12): INPUT into a
+REAL8 local, a REAL8 WRITE parameter, and w(1), w(i) of a REAL8 ARRAY of the module (`5INRE`, its address at X+12).
+
   now with the rule HST02 shows: the registers are saved and forgotten and W1 gets NO stamp), the copy of a NEW descriptor
   and `NIL =: ap` (`val_copy`), and the expression fallback `eval_old` (deleted). `push_temp` and `gen` are still used by
   the statements above. These are real mechanisms (what a handler entry does to the tables) that have not been read in the
@@ -4680,6 +4690,23 @@ code as for small arrays - a delta over 127 is `ADD *` of a word of the list (LB
 the count word behind `5ENTR` grows (LBA `AFR 1010,...`, LBB `AFR 2461,...`). The back end (`emit100_arrays.inc`)
 now takes them; the three probes are on the `must` list of `e2e_nd100`, byte for byte the real objects and
 programs. Refused by name, not measured: more than 32767 words of elements.
+
+### D53 - A list one word later than the real one in front of the value of a relation (OPEN, found 2026-12-10)
+
+Probe `tests/oracle100/PKQ1` (a row of bits in a packed record, D8 of `docs/PLAN.md`;
+`docs/measurements/bit-rows-2026-12-10.md` section 4). Ours runs and prints the real text (`1 1 0 1`) and
+every instruction of the program is the real one, but the first list of the main program stands one word
+later: the call of 5INIT (listing 666) is `JPL I * 171` in the real object (its word at 1057), ours `JPL I
+* 172` (e2e_nd100: "word 665: plain 135172, the other has plain 135171"; all addresses octal).
+The real code of `n > 3 =: v.i2(n + 1)` (PKQ1.CODE 1051-1075): `LDA I n ; SAT 3 ; SKP DT LST SA ; JMP
+(false) ; SAA 1 ; JMP (over the list) ; the list ; JMP (end) ; SAA 0`. The list goes in FRONT of the `JMP`
+that ends the TRUE arm of the relation, at 120 words past the oldest word (the call of 5INIT at 666); there
+was no list in front of the `SAA 1` at 119. Ours writes `SAA 1 ; JMP (end) ; JMP (over the list) ; the
+list ; SAA 0`: it puts the list in front of the label of the FALSE arm at 121 (`pool_first_limit`,
+`src/be-nd100/emit100_regs.inc`, POOL_LIMIT 124). One probe gives only that the limit in front of that
+`JMP` is 120 or less, not the rule. To close: probes with that `JMP` 117 to 123 words past the oldest
+word, as QA118 to QC119 did for the skips of a relation between 32-bit values. PKQ1 is on the open list
+of `e2e_nd100` with this entry.
 
 ### D52 - A call of an ON handler back in reach went through a word on the ND-100 (FIXED 2026-12-10)
 
