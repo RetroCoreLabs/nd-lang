@@ -302,8 +302,12 @@ static const char *const must[] = {
     /* rows of bits (docs/measurements/bit-rows-2026-12-10.md): a row inside a record of
      * the module (PKQ1, tests/oracle/be PKU10 for the ND-100), a row of two dimensions
      * with lowest indexes 0 (PKQ2, PKU25), BYTES "= other" over a row of as many bytes
-     * (PKQ3, PKA01 without its negative bound). PKQ1 is on the open list (D53). */
-    "PKQ2", "PKQ3",
+     * (PKQ3, PKA01 without its negative bound). */
+    "PKQ1", "PKQ2", "PKQ3",
+    /* the list in front of the jump behind SAA 1 of a relation as a value ("n > 3 =: f"),
+     * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
+     * emit100_data.inc, bool_value) */
+    "VJ115", "VJ116", "VJ117", "VJ118", "VJ119", "VJ120", "VJ121", "VJ122", "VJ123", "VJ124",
     /* a store into an element, every order of value and index: each part is described
      * first, and what stands in A or X is saved with STA / STX when something else needs
      * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
@@ -800,18 +804,13 @@ static const char *const ndchat_object[] = {"CHAT", "CHATARR", "CHATLIB", "CHATU
  * `must` above, loaded with the real BRF-LINKER. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
-static const char *const open_d1[] = {/* a row of bits in a record: the bit code is the real
-                                       * one; a list stands one word later (D53). The NULL
-                                       * ends the list. */
-                                      "PKQ1",
+static const char *const open_d1[] = {/* The NULL ends the list; it keeps its place for
+                                       * the next one. */
                                       NULL};
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    if (strcmp(name, "PKQ1") == 0)
-    {
-        return "D53";
-    }
+    (void)name;
     return "D1";
 }
 /* room for this many probes in the tables of main() */

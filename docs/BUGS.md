@@ -866,10 +866,10 @@ host back end). Measurements with every probe line: `docs/measurements/packed-20
 - the start value of a row of bits of the module and of a record with components of some
   bits (`PKU09`);
 **Built, ND-100, 2026-12-10** (`docs/measurements/bit-rows-2026-12-10.md` section 4): an element of a
-row of bits with lowest index 0 in a packed record of the module (`tests/oracle100` PKQ1, open for
-nd100 D53: a list one word later), an element of a row of two dimensions with lowest indexes 0 (PKQ2)
-and BYTES `= other` over a row of as many bytes with lowest index 0 or 1 (PKQ3); PKQ2 and PKQ3 are the
-real objects and program files in `e2e_nd100`.
+row of bits with lowest index 0 in a packed record of the module (`tests/oracle100` PKQ1), an element
+of a row of two dimensions with lowest indexes 0 (PKQ2) and BYTES `= other` over a row of as many bytes
+with lowest index 0 or 1 (PKQ3); all three are the real objects and program files in `e2e_nd100` (PKQ1
+since nd100 D53 was closed).
 
 - a range with a negative lowest value whose highest value has more binary digits than the
   size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
@@ -4691,7 +4691,22 @@ the count word behind `5ENTR` grows (LBA `AFR 1010,...`, LBB `AFR 2461,...`). Th
 now takes them; the three probes are on the `must` list of `e2e_nd100`, byte for byte the real objects and
 programs. Refused by name, not measured: more than 32767 words of elements.
 
-### D53 - A list one word later than the real one in front of the value of a relation (OPEN, found 2026-12-10)
+### D53 - A list one word later than the real one in front of the value of a relation (CLOSED 2026-12-10)
+
+**Closed 2026-12-10.** Measured with ten probes `tests/oracle100` VJ115 to VJ124 (`n > 3 =: f`, the
+jump behind `SAA 1` 115 to 124 words past the call of 5INIT, the oldest word of the list; PLANC-100 F,
+one boot): at 115 to 121 no list stands in front of that jump, at 122, 123 and 124 the list stands in
+front of it (`SAA 1 ; JMP (over the list) ; the list ; JMP (end) ; SAA 0`), and never in front of
+`SAA 1`. The rule built: in front of that jump the limit is 122, two words less than 124, as for a skip
+and its jump (`item.ahead = 2`, `bool_value` in `src/be-nd100/emit100_data.inc`). PKQ1's jump stands at
+120 in the final addresses; the limits count in the addresses of the first pass, before the two
+shortenings, and with the rule PKQ1 is the real object (its first-pass count was not printed). VJ122 and VJ123 were not the real objects before the change
+(failing first); PKQ1 and VJ115 to VJ124 are in `must` of `e2e_nd100`. Not measured: a relation of
+32-bit or REAL values as a value (other code, other rules); whether the room asked for is the jump and
+the `SAA 0` behind it or something else - the probes do not tell. Measurement:
+`docs/measurements/bit-rows-2026-12-10.md` section 4.1.
+
+The text below is the entry as it was opened.
 
 Probe `tests/oracle100/PKQ1` (a row of bits in a packed record, D8 of `docs/PLAN.md`;
 `docs/measurements/bit-rows-2026-12-10.md` section 4). Ours runs and prints the real text (`1 1 0 1`) and

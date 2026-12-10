@@ -1,0 +1,65 @@
+MODULE vj118
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, v
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+7 =: n
+n =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+1 =: v
+n > 3 =: f
+IF f THEN 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+ENDROUTINE
+ENDMODULE

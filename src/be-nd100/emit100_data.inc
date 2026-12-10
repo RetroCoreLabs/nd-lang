@@ -130,6 +130,17 @@ static int bool_value(emitter *em, const ir_expr *e)
         t = em->t_var;
         insn(em, "saa 1");
         jump(em, lend);
+        /* RULE: in front of the jump behind SAA 1 the limit of a list is 122, two words
+         * less than 124, as in front of a skip and its jump.
+         * WHY: probes with that jump 115 to 124 words past the call of 5INIT, the oldest
+         * thing on the list (tests/oracle100 VJ115 to VJ124, "n > 3 =: f"): at 121 no
+         * list stands in front of it, at 122, 123 and 124 the list does, with SAA 1 at
+         * 121 to 123 and no list in front of SAA 1. PKQ1 ("n > 3 =: v.i2(n + 1)", the
+         * jump at 120 in the final addresses) is the real object with this rule, which
+         * counts in first-pass addresses (BUGS.md nd100 D53).
+         * LIMIT: measured for a relation of 16-bit values as a value; the room asked for
+         * may be the jump and the SAA 0 behind its label, the probes do not say which. */
+        em->items[em->nitems - 1].ahead = 2;
         regs_dead(em); /* SAA 0 is reached through its label only */
         /* RULE: the two labels of a relation as a value are joined like the label of an IF
          * (label_fwd below: every jump to them stands in front of them), so what X holds
