@@ -7,7 +7,7 @@
 # (2026-12-10, one run at a time, each from a fresh copy of the pack); every other byte was the same
 # in both runs. The bytes that moved are only the time of day:
 #   05.out             the seconds of the error-device line "1988-12-16 09:34:SS * BCH01.12214B"
-#                      (byte offsets 0170-0171 octal; 50 in run 1, 59 in run 2)
+#                      (one byte, offset 0173 octal: 09:34:50 in run 1, 09:34:59 in run 2)
 #   files/LOG1.SYMB    the time in "USER LANE2 ENTERED AT 09.MM.SS" and in "LOGGED OUT AT 09.MM.SS"
 #   files/LOG2.SYMB    (minutes and seconds digits; even parity, so a digit is stored with or
 #   files/LOG5.SYMB    without bit 7 and the byte value changes with the digit)
