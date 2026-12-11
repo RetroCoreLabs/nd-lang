@@ -1,0 +1,132 @@
+% MONMT - ND-100 probe: MON 343B CONFG function 6 (special) of index 42B (HDLC TYPE) with the
+% subindexes 1, 0, 14B and 15B. List form as MONIE/MONMA (A the address of the list of the
+% addresses of FUNCTION, INDEX, SUBINDEX, VALUE). Before each call D 0, T 0, X the list address,
+% the value word 123456B. Each line: function, index, subindex, " N" (P+1) or " S" (skip), then
+% A, D, T, X after the call and the value word after the call (all octal).
+% RP-P2-CONFG.NPL: 42B's special routine is DELOGNO over HDDESC; run as SYSTEM and as another user.
+START,  SAA     1
+        STA     VS
+        JPL I   KDO
+        SAA     0
+        STA     VS
+        JPL I   KDO
+        SAA     14
+        STA     VS
+        JPL I   KDO
+        SAA     15
+        STA     VS
+        JPL I   KDO
+        MON     0
+KDO,    DOIT
+K1234,  123456
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+DRET,   0
+PLIST,  VF
+        VI
+        VS
+        VV
+VF,     6
+VI,     42
+VS,     0
+VV,     0
+        0
+        0
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDA     K1234
+        STA     VV
+        LDA     VF
+        JPL     POCT
+        JPL     SPC
+        LDA     VI
+        JPL     POCT
+        JPL     SPC
+        LDA     VS
+        JPL     POCT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        LDX     KLST
+        LDA     KLST
+        MON     343
+        JMP     DN
+        STA     RA
+        SAA     123
+        JMP     DSH
+DN,     STA     RA
+        SAA     116
+DSH,    STA     NS
+        COPY    SD DA
+        STA     RD
+        COPY    ST DA
+        STA     RT
+        COPY    SX DA
+        STA     RX
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        JPL     SPC
+        LDA     VV
+        JPL     POCT
+        JPL     NL
+        JMP I   DRET
+KLST,   PLIST
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
