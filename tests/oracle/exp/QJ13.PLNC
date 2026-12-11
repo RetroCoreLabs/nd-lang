@@ -1,0 +1,8 @@
+MODULE qj13
+INTEGER ARRAY : stack(0:300)
+$* hello % comment
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

@@ -732,16 +732,48 @@ Measured and left open:
 - **QR27** (routines D-14): `EXPORT r1` after a data declaration, the routine declared after it. Real:
   MISPLACED STATEMENT "EXPORT" only. Ours: also ILLEGAL SYNTAX "R1" (IMP08's rule, measured with a name
   that was already declared).
-- **QH04** (routines D-21, `tests/oracle/exp`): `q DISPOSE`. Real: ILLEGAL SYNTAX "END OF
-  STATEMENT" only. Ours: EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT", then ILLEGAL SYNTAX "END OF
-  STATEMENT". Not read in the compiler.
 - **QH10** (routines D-24, `tests/oracle/exp`): `ROUTINE INLINE SPECIAL VOID,INTEGER (INTEGER) : f(x)`,
   called as `f(4) =: n`. Real: WARNING TEMPORARY STACK SPACE REQUIRED on the line of the call (9/F).
   Ours: no message of the compiler's (the heading is refused as not compiled yet).
-- **QH15** (routines D-40, `tests/oracle/exp`): `IMPORT xg`, xg declared nowhere. Real: ERROR NOT
-  PREVIOUSLY DECLARED on line 2, with no name in the message. Ours: nothing.
+- **QJ02** (`tests/oracle/exp`): a one-parameter word behind a value with the end of the statement
+  after it, for the words that give the store warning: `i SIZE`, `i ADDR`, `i BIT_SIZE`,
+  `i BIT_POSITION`, `i NEW` give WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "END
+  OF STATEMENT"; `i INISTACK` the warning and MISPLACED STATEMENT "INISTACK"; `i MININDEX`,
+  `i MAXINDEX` the warning, EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT" and ILLEGAL SYNTAX "END
+  OF STATEMENT"; `i MONITOR_CALL` nothing. Ours: EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT" and
+  ILLEGAL SYNTAX "END OF STATEMENT" for each. Not read in the compiler.
+- **QJ03** (routines D-40, `tests/oracle/exp`): `TYPE t = INTEGER`, then `IMPORT t`. Real: EXPECTS
+  ":" ILLEGAL SYNTAX "END OF STATEMENT", WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF
+  STATEMENT", ILLEGAL SYNTAX "INTEGER" on the next line. Ours: nothing (`parse_import` takes a
+  bare type name as a name of an outer module's type).
+- **QJ06** (routines D-46, `tests/oracle/exp`): `TYPE t = INTEGER`, `$KILL t`, `TYPE t = REAL`.
+  Real: on line 3 UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME, EXPECTS ":" ILLEGAL SYNTAX "END OF
+  STATEMENT", WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT". Ours: on line 3
+  the first, then MISPLACED STATEMENT "T" and WARNING EXPRESSION DOES NOT STORE A VALUE. Line 4
+  is the same.
+- **QJ08** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +++?` reads `+++?` as
+  one name (the real compile ends with no summary line, so the probe is not compared and not in
+  the MANIFEST). Ours: ILLEGAL SYNTAX "PROGRAM" and other messages.
+- **QJ10** (routines D-42, `tests/oracle/exp`): `ROUTINE VOID,VOID : r1? ALIAS 'XR1'`. Real: taken,
+  the program runs. Ours: ILLEGAL SYNTAX "ALIAS".
+- **QJ13, QJ14** (routines D-48, `tests/oracle/exp`): `$* hello % comment`. Real: MISPLACED
+  STATEMENT "" and OPERATION   NOT RECOGNIZED. Ours: the first only. `$ * hello`. Real: MISPLACED
+  STATEMENT "*", ILLEGAL SYNTAX "HELLO". Ours: ILLEGAL SYNTAX "*", NOT PREVIOUSLY DECLARED "HELLO"
+  and two more.
 - **QG23** (routines D-45, `tests/oracle/pre`): a line `'open string` in a skipped `$IF` part. Real:
   the compile ends with no summary line, so the probe is not compared and not in the MANIFEST.
+
+Closed in the fifth round, 2026-12-11 (probes in the MANIFEST): QH04 and QJ01, a one-parameter
+word behind a value with the end of the statement after it (`q DISPOSE`; also CLOSE, ABS, IND,
+PRED, SUCC, FILESIZE, NOT): only ILLEGAL SYNTAX "END OF STATEMENT". The parameter list reader
+(`0800FC5B`) looks at the count in the routine's entry (`0800FC9A`); a count of 1 reads the operand
+with no "(" (`0800FD56`, `0800FE10`). INPUT, OPEN and BIT behind a value still give EXPECTS "("
+(QJ01); their count in the entry was not read.
+Followed in an nd500x trace of QH04. `routine_name_after_value`. QH15 and QJ04, a name in
+`IMPORT name`: declared nowhere gives NOT PREVIOUSLY DECLARED with no name (`08005B13` looks it
+up with `0800BD99`, finds nothing, gives the message with entry 0 at `08005CD3`, then reads on to
+the "," or the end of the statement); a CONSTANT of the module gives NOT PREVIOUSLY DECLARED "K"
+(measured, not traced). `import_name_known`, called from `parse_import`.
 
 Closed in the fourth round, 2026-12-11 (probes in the MANIFEST): QD07, QD29 and QG10, a declaration
 or CONSTANT at the outer level of a module that ends at a ":" or ":=" behind a name: that word gets

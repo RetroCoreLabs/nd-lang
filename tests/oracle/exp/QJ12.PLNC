@@ -1,0 +1,17 @@
+MODULE qj12
+INTEGER ARRAY : stack(0:300)
+TYPE arec = RECORD
+  INTEGER : f
+ENDRECORD
+arec : v1
+PROGRAM : main
+LABEL : out
+INISTACK stack
+USING v1
+  5 =: f
+  GO out
+  6 =: f
+ENDUSING
+out : OUTPUT(1,'I4',v1.f)
+ENDROUTINE
+ENDMODULE

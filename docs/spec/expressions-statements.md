@@ -702,8 +702,10 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-06** **Settled (QE02):** `300 =: by =: iv` with `BYTE : by` gives iv = 44: the rest of the expression sees the cut value (RM 6148). Was: The value of a store when the target is smaller than the value: RM 6163 says the
   value is unchanged, RM 6148 says the stored value is cut off. Which one does the rest of the
   expression see? Probe: `300 =: byteVar =: intVar`.
-- **D-07** The result TYPE of `=:` and `:=:` is not stated (type of the left side, or of the
-  target).
+- **D-07** **Partly measured (QJ09):** with h INTEGER2 and n INTEGER, `(70000 =: h) =: n` is taken
+  with no message and n gets 4464, the value h holds: the store passes on the target's value, not
+  the left side's (QJ09). `:=:` not measured. Was: The result TYPE of `=:` and `:=:` is not stated
+  (type of the left side, or of the target).
 - **D-08** **Settled (QE03):** `a1 :=: a2` on two INTEGER ARRAYs is ILLEGAL DATA TYPE "A2". Was: `:=:` is listed for "all simple" types only (RM 6158). What the compiler says for an
   array or record operand is not stated.
 - **D-09** **Settled (EXP01, QE19):** `i :=: j =: i` swaps (EXP01: 3 and 4 become 4 and 3); `a:=:b=:a` inside an OUTPUT parameter gives the value 3 and swaps 5 and 3 (QE19). Was: `a:=:b` measured as a = 3, b = 3 fits the manual. Still to confirm: `a:=:b=:a` really
@@ -919,7 +921,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   level is reached containing a routine exception handler". Handlers of an enclosing routine
   for the text of a nested routine: not stated. An exception raised inside a handler: not
   stated.
-- **D-76** **Partly measured (QE56, QF19):** `5 =: ERRCODE` is taken with no message (QE56). Before any ERRETURN ERRCODE is 0 (QF19). Per routine or one for the program not measured. Was: ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
+- **D-76** **Settled (QE56, QF19, QJ11):** `5 =: ERRCODE` is taken with no message (QE56). Before any ERRETURN ERRCODE is 0 (QF19). ERRCODE is per routine: routine r1 calls a routine that does `v ERRETURN` with 7; r1's handler and r1 after the call print 7, and the PROGRAM routine after the call of r1 prints 0 (QJ11). Was: ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
   per routine or one for the program (appendix C speaks of an "ERRCODE position in the invoker's
   stack element", RM 12243)? Not stated in chapters 5 to 7.
 - **D-77** **Settled (QE57, QF20):** a bare `ERRETURN` in a routine is ILLEGAL DATA TYPE "ERRETURN" (QE57). `5 ERRETURN` in the PROGRAM routine compiles with no message; when run under nd500x it prints the OUTPUT before it and then stops with nd500x's line `protection violation: at program address 1 53B, data address 0 10B, not handled by the program` and no PLANC message (QF20). Was: ERRETURN with no expression: the form requires one (RM 8417). An ERRETURN in the
@@ -928,7 +930,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-78** **Settled (QR06):** `5 RETURN` in a routine with a VOID out-value is ILLEGAL DATA TYPE "RETURN" (routines-modules-commands.md D-39). Was: RETURN with an expression in a routine whose out-value is VOID: not covered by the
   RM. The UG says RETURN then has no in-value (UG 10077). A routine with an out-value that can
   run into its ENDROUTINE: the compiler only checks "at least one RETURN" (RM 8423).
-- **D-79** **Partly measured (QF21):** a local `INTEGER : f` in the PROGRAM routine, where a global record has a component f, gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"; linked anyway, `1 =: f`, then `USING v1` with `5 =: f`, prints 5 for f and 5 for v1.f. A GO into or out of a USING not measured. Was: USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
+- **D-79** **Partly measured (QF21):** a local `INTEGER : f` in the PROGRAM routine, where a global record has a component f, gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"; linked anyway, `1 =: f`, then `USING v1` with `5 =: f`, prints 5 for f and 5 for v1.f. A GO out of a USING to a label after ENDUSING is taken with no message, and the statement after the GO is not run (QJ12, prints 5). A GO into a USING not measured. Was: USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
   declared twice in nested routines, yet a USING scope hides names (RM 6815). Whether a
   component name may hide a local variable is to be measured.
 - **D-80** RM 7812 prints "ERRRETURN"; UG 10263 and 9405 print "ERRRETURN" and "ERRORRETURN";

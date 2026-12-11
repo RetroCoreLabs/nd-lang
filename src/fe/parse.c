@@ -4214,6 +4214,20 @@ static void infix_word_variable_step(parser *p, const planc_token *t)
 static void routine_name_after_value(parser *p, const planc_token *t)
 {
     fe_sym *r = lookup(p, t->text);
+    if (r && r->kind == SY_ROUTINE && r->std && peek1(p)->kind == PLANC_TOK_EOS &&
+        r->type->nparams == 1 && !r->store_operand)
+    {
+        /* a predeclared word that takes one parameter: the parameter list reader (0800FC5B)
+         * sees a count other than FFH in the routine's entry (0800FC9A) and, for a count of 1,
+         * reads the operand with no "(" (0800FD56, call of 0800FE10): only ILLEGAL SYNTAX "END
+         * OF STATEMENT". Trace of probe exp/QH04 ("q DISPOSE"); the same message for CLOSE,
+         * ABS, IND, PRED, SUCC, FILESIZE and NOT (probe exp/QJ01). The one-parameter words
+         * that give the warning EXPRESSION DOES NOT STORE A VALUE first (SIZE, ADDR, NEW, ...;
+         * probe exp/QJ02) are not built and keep the message below. */
+        next(p);
+        error_syntax(p);
+        return;
+    }
     if (r && r->kind == SY_ROUTINE && r->std && peek1(p)->kind == PLANC_TOK_EOS)
     {
         /* a predeclared routine word behind a value with the end of the statement after it:
@@ -5711,6 +5725,37 @@ static int starts_local_declaration(parser *p)
  *     refuses them because what the real compiler writes for them is not measured
  *     (docs/measurements/backend-2026-10-11.md 1.11).
  *   - an imported array without bounds: see parse_declaration (probe BE34, SPLITB). */
+/* A name in "IMPORT name { , name }" that is declared nowhere: the real IMPORT (08005B13)
+ * looks the name up (0800BD99, called at 08005C0A), finds nothing and gives ERROR NOT
+ * PREVIOUSLY DECLARED with no name, as there is no entry to name (08005CD3, message text at
+ * 08009954, entry 0 passed to 0800500A); then it reads on to the "," or the end of the
+ * statement (08005CFD, 0800C786 with kind 2F) and takes the next name of the list. Trace of
+ * probe exp/QH15 ("IMPORT xg"). A CONSTANT of the same module ("CONSTANT k = 4", then
+ * "IMPORT k") gives NOT PREVIOUSLY DECLARED "K", with the name (probe exp/QJ04; where the
+ * real code gives it was not traced). Other kinds of names found are not measured and give
+ * nothing here. */
+static void import_name_known(parser *p)
+{
+    const fe_sym *y;
+    char buf[300];
+    if (tk(p)->kind != PLANC_TOK_IDENT)
+    {
+        return;
+    }
+    y = lookup(p, tk(p)->text);
+    if (y == NULL)
+    {
+        error_text_at_force(p, tk(p), PLANC_D_NOT_DECLARED,
+                            planc_message_head_str(PLANC_D_NOT_DECLARED));
+    }
+    else if (y->kind == SY_CONST)
+    {
+        snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_NOT_DECLARED),
+                 tok_name(tk(p)));
+        error_text_at_force(p, tk(p), PLANC_D_NOT_DECLARED, buf);
+    }
+}
+
 static void parse_import(parser *p, fe_node *parent)
 {
     fe_node *im = node(p, N_IMPORT);
@@ -5751,6 +5796,7 @@ static void parse_import(parser *p, fe_node *parent)
             /* names of an outer module's types: nothing to declare, they are in scope */
             do
             {
+                import_name_known(p);
                 next(p);
             } while (accept_punct(p, ','));
             p->importing--;
@@ -5769,6 +5815,7 @@ static void parse_import(parser *p, fe_node *parent)
             p->importing--;
             return;
         }
+        import_name_known(p);
         next(p);
     } while (accept_punct(p, ','));
     p->importing--;
