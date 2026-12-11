@@ -1,0 +1,87 @@
+% MONUH - ND-100 probe (ndmonlib BUGS M10, sintranx PLAN.md H14): 2B 'B' to every device number from
+% 1000B up to below 2000B. Only the numbers whose answer is not "N 123B" are printed: CR LF, the
+% number, " N" or " S" and A. A "." is printed before every 100B numbers, so a call that never comes
+% back shows where; "E" at the end.
+START,  LDA     (1000
+        STA     DV
+LOOP,   LDA     DV
+        AND     (77
+        JAF     NODOT
+        SAA     56
+        JPL I   (OUT
+NODOT,  LDT     DV
+        SAA     102
+        MON     2
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        SUB     (123
+        JAZ     NEXT
+        SAA     116
+SHOW,   STA     NS
+        JPL I   (NL
+        LDA     DV
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+NEXT,   MIN     DV
+        LDA     DV
+        SUB     (2000
+        JAF     LOOP
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+DV,     0
+RA,     0
+NS,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
