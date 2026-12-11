@@ -2265,7 +2265,52 @@ static void completion_inside_using(void)
     lsp_server_free(s);
 }
 
+/* Lint rule L006 reaches the editor: the text of probe EXS06 (tests/oracle/dcl), which
+ * both real compilers take with no message, gives the one diagnostic L006 on the name in
+ * the IMPORT (line 1 counted from 0, columns 15 to 21). */
+static void import_differs_from_export_reaches_the_editor(void)
+{
+    static const char text[] = "MODULE cmd\n"
+                               "IMPORT (REAL : shared)\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "OUTPUT(1,'F10.4',shared)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n"
+                               "MODULE lib\n"
+                               "EXPORT shared\n"
+                               "INTEGER : shared := 5\n"
+                               "ENDMODULE\n";
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
+    const json_value *list;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    open_or_change(s, 1, "file:///work/EXS06.PLNC", 1, text, &out);
+    CHECK_INT(out.n, 1);
+    v = answer(&out, 0);
+    list = diagnostics_of(v, "file:///work/EXS06.PLNC");
+    CHECK(list != NULL && list->count == 1);
+    if (list != NULL && list->count == 1)
+    {
+        check_diagnostic(list->items[0], 1, 15, 1, 21, 2, "L006",
+                         "\"shared\" is imported as \"IMPORT (REAL : shared)\" but exported as "
+                         "\"INTEGER : shared := 5\" at line 11: neither the compiler nor the "
+                         "loader compares the two");
+    }
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
+    {"lsp.import_differs_from_export_reaches_the_editor",
+     import_differs_from_export_reaches_the_editor},
     {"lsp.target_from_initialize", target_from_initialize},
     {"lsp.reports_past_four_chained_illegal_characters",
      reports_past_four_chained_illegal_characters},

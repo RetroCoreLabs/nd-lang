@@ -50,6 +50,9 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   property). Nothing else.
 - PLANC diagnostics: didOpen gives 0 diagnostics; didChange with a bad line gives C002 ILLEGAL SYNTAX ")" at line 2 etc.
   run-tests.js: 40 PLANC probes, diagnostics equal planc --lint.
+  Lint rule L006 (2026-12-11, an IMPORT whose type differs from the EXPORT in the same file; docs/tools/lint-rules.md):
+  reaches the editor as a warning with code L006 on the name in the IMPORT. tools_unit_tests case
+  lsp.import_differs_from_export_reaches_the_editor opens the text of probe EXS06 and checks the one diagnostic.
 - PLANC outline: module lines with stack, n, total, twice, show ... with correct ranges.
 - PLANC hover on total (21:9) -> "INTEGER : n, total"; on twice (21:16) -> "ROUTINE INTEGER,INTEGER : twice".
   Definition of the same -> line 3 col 13 and line 5 col 26, both right. Only module-level names were tried, not

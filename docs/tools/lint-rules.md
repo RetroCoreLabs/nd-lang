@@ -44,6 +44,23 @@ when it is linted on its own.
 | `L004` | only with `--target 100`: two declarations of the file that are named in an `EXPORT` have the same linked name - the `ALIAS` text when there is one, else the name in upper case, either cut to 7 characters. Reported at the later name: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>: the BRF loader keeps the first and binds an import of this one to it`. An `ALIAS` is compared as written (small letters in an `ALIAS` not measured); names in two different files are `L005` | 6 |
 | `L005` | only with `--target 100`: the same as `L004`, but the two names are in two different files of one `planc --lint` run. Reported at the name in the file given LATER on the command line: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" in <file> line <n>: when the files are loaded in this order the BRF loader keeps the first and binds an import of this one to it`. These findings come after those of the last file. The linter does not see the order of the loader's commands; given in the other order, the finding moves to the other file | 53 |
 
+| `L006` | an `IMPORT` whose type is not the type of the declaration another module of the same file exports under that name (the first such export: both loaders keep the first). Reported at the name in the `IMPORT`: `"<name>" is imported as "<import>" but exported as "<export>" at line <n>: neither the compiler nor the loader compares the two`. Both targets; the sizes are those of the target | 55 (inside one file) |
+
+**What L006 rests on.** `docs/measurements/export-names-2026-10-19.md` section 1: probes `EXS06`
+(REAL against INTEGER), `EXS07` (an array against an INTEGER), `EXS14` (INTEGER2 against INTEGER),
+`EXS15` (a routine with two parameters against one), on PLANC-500 G and PLANC-100 F with their
+loaders. No compiler or loader says anything. The two types are compared as a key made by the front
+end (`planc_symbol_type_key`, `src/fe/symkey.c`, header `src/fe/planc_symkey.h`): INTEGER and REAL
+by their size on the target from the measured table in `src/fe/layout.inc`, so `EXS14` is reported
+for 500 (four bytes against two; G printed 0) and not for 100 (one word each; F printed 5, the right
+value); INTEGER1 is a key of its own; BOOLEAN, BYTE; an array by its number of dimensions and its
+element; a routine by its in-type, out-type and parameter types. NOT compared (silence, never a
+report): INTEGER RANGE, records, sets, enumerations, pointers (a record or set that differs was not
+measured), the bounds of an array, an `ALIAS`, and a pair in two different files. Unit tests
+`lint.rule_l006_import_differs_from_export` (the four probes at both targets, `EXS05` with equal
+types, and the tutorial program `tests/tutorial/ch14/T1406.PLNC`) and
+`lsp.import_differs_from_export_reaches_the_editor`.
+
 **What L004 rests on.** `docs/measurements/export-names-2026-10-19.md`: on PLANC-100 F with
 BRF-LINKER C01 the compiler is silent, the loader says `Redefinition. First applies` and an
 import of the second name gets the first one's variable (probes `EXS01`, `EXS02`, `EXS04`,
@@ -158,13 +175,13 @@ Groups:
 | 50 | a carriage return that is not part of a line end | c other | bytes, not tokens: the reader of the front end takes CR, LF and CR LF as line ends |
 | 51 | `bytdis` given a subarray and a width of 0 | c project | the PLANC-SCREEN library |
 | 52 | CR LF and bare LF mixed in one file | c other | bytes, not tokens; as 50 |
-| 53 | across files: two modules export names equal in 7 characters | c symbols | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`); for two separately compiled files too (probes `EXF01` + `EXF02`, 2026-12-11). Built: `L005` |
+| 53 | across files: two modules export names equal in 7 characters | b | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`); for two separately compiled files too (probes `EXF01` + `EXF02`, 2026-12-11). Built: `L005` |
 | 54 | across files: an `EXPORT` of a name nothing in the file defines | a (dropped as a lint rule) | MEASURED: both real compilers give `WARNING - IDENTIFIER IN EXPORT, BUT NO DECLARATION "X"`, per module, also when another module declares the name (`EXQ01` to `EXQ05`, `EXS13`); the front end gives the same text word for word |
-| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | c symbols | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). A true rule, kept as a lint rule; it needs the declarations of both modules |
+| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | b (one file) | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). Built for two modules in ONE file: `L006` (section 1). Across two files it is not built yet: `planc --lint` would have to keep the type keys of every file, as it keeps the exports for `L005` |
 | 56 | a `.MODE` build file with two `COMPILE` commands in one compiler session | c other | not PLANC source |
 
-Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 5 in group b
-(6, 7, 15, 22, 35, as four lint ids), 38 in group c - 17 compiler, 5 symbols, 10 project,
+Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 7 in group b
+(6, 7, 15, 22, 35, 53, 55, as six lint ids), 36 in group c - 17 compiler, 3 symbols, 10 project,
 6 other.
 
 The 17 "compiler" rows are a list for the front end: mistakes the old linter saw the real

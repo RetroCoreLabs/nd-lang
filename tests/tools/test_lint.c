@@ -700,6 +700,91 @@ static void rule_l005_export_names_across_files_100(void)
     sbuf_free(&err);
 }
 
+/* Checks the L006 findings of one probe of tests/oracle100-fe linted for a target: `want`
+ * of them, the place of the first, and its text when `text` is not NULL. */
+static void check_l006(const char *probe, int target, size_t want, uint32_t line, uint32_t column,
+                       const char *text)
+{
+    lint_findings found;
+    const lint_finding *f;
+
+    if (analyse_probe100(probe, target, &found))
+    {
+        CHECK_INT(count_id(&found, "L006"), want);
+        f = nth_id(&found, "L006", 0);
+        if (f != NULL)
+        {
+            CHECK_INT(f->severity, PLANC_SEV_WARNING);
+            CHECK_INT(f->from_compiler, 0);
+            CHECK_INT(f->line, line);
+            CHECK_INT(f->column, column);
+            if (text != NULL)
+            {
+                CHECK_STR(f->text, text);
+            }
+        }
+    }
+    lint_findings_free(&found);
+}
+
+/* L006: an IMPORT whose type is not the type of the declaration another module of the file
+ * exports. The probes are the ones run on PLANC-500 G and PLANC-100 F with their loaders
+ * (docs/measurements/export-names-2026-10-19.md section 1): no compiler or loader message
+ * in any of them. */
+static void rule_l006_import_differs_from_export(void)
+{
+    /* EXS06: imported as REAL, exported as INTEGER. G printed 0.0000, F 25.6756. */
+    check_l006("EXS06", 500, 1, 2, 16,
+               "\"shared\" is imported as \"IMPORT (REAL : shared)\" but exported as "
+               "\"INTEGER : shared := 5\" at line 11: neither the compiler nor the loader "
+               "compares the two");
+    check_l006("EXS06", 100, 1, 2, 16, NULL);
+    /* EXS07: imported as an array, exported as one INTEGER. */
+    check_l006("EXS07", 500, 1, 2, 25, NULL);
+    check_l006("EXS07", 100, 1, 2, 25, NULL);
+    /* EXS14: INTEGER2 against INTEGER. Four bytes against two on the ND-500 (G printed 0);
+     * one word each on the ND-100 (layout.inc), and F printed 5, the right value. */
+    check_l006("EXS14", 500, 1, 2, 20, NULL);
+    check_l006("EXS14", 100, 0, 0, 0, NULL);
+    /* EXS15: a routine imported with two parameters, exported with one. */
+    check_l006("EXS15", 500, 1, 2, 52, NULL);
+    check_l006("EXS15", 100, 1, 2, 52, NULL);
+    /* EXS05: imported with the type it is exported with: nothing. */
+    check_l006("EXS05", 500, 0, 0, 0, NULL);
+    check_l006("EXS05", 100, 0, 0, 0, NULL);
+    /* The tutorial program of chapter 14 that imports both names wrongly on purpose: two
+     * findings, one per name, at each name of the one IMPORT. */
+    {
+        char path[1024];
+        char *src;
+        size_t len = 0;
+        tool_files files;
+        lint_findings found;
+        const lint_finding *f;
+
+        snprintf(path, sizeof path, "%s/tutorial/ch14/T1406.PLNC", TOOLS_TEST_DATA_DIR);
+        src = tool_read_file(path, &len);
+        CHECK(src != NULL);
+        if (src != NULL)
+        {
+            tool_files_init(&files);
+            lint_findings_init(&found);
+            CHECK(lint_analyse("T1406", src, len, &files, 500, &found));
+            CHECK_INT(count_id(&found, "L006"), 2);
+            f = nth_id(&found, "L006", 1);
+            if (f != NULL)
+            {
+                CHECK_INT(f->line, 10);
+                CHECK_INT(f->column, 60);
+                CHECK(strstr(f->text, "\"addto\" is imported as") == f->text);
+            }
+            lint_findings_free(&found);
+            tool_files_free(&files);
+            free(src);
+        }
+    }
+}
+
 /* L002 and L003: the width of a text field against the string after it.
  * The lines that must give NO finding are as much the rule as the ones that do; each
  * stands for a row of the measurement in docs/tools/lint-rules.md section 1:
@@ -1013,6 +1098,7 @@ const ttest_case lint_cases[] = {
     {"lint.rule_l002_l003_field_width", rule_l002_l003_field_width},
     {"lint.rule_l004_export_names_100", rule_l004_export_names_100},
     {"lint.rule_l005_export_names_across_files_100", rule_l005_export_names_across_files_100},
+    {"lint.rule_l006_import_differs_from_export", rule_l006_import_differs_from_export},
     {"lint.rule_l002_long_field_text", rule_l002_long_field_text},
     {"lint.field_width_rules_keep_off_a_program_s_own_output",
      field_width_rules_keep_off_a_program_s_own_output},

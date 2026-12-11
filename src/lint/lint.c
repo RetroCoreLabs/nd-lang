@@ -1,7 +1,7 @@
 /*
  * lint.c - the findings for one source: every diagnostic of the front end, and the lint
- * rules. L001 to L003 look at the token list only; L004 reads the symbols of the front
- * end (planc_symbol_get). See lint.h.
+ * rules. L001 to L003 look at the token list only; L004 to L006 read the symbols of the front
+ * end (planc_symbol_get; L006 also planc_symbol_type_key). See lint.h.
  *
  * The rules and why there are so few of them: docs/tools/lint-rules.md.
  *
@@ -28,6 +28,7 @@
  *     L<nnn>   a lint rule of this file
  */
 #include "lint.h"
+#include "planc_symkey.h"
 
 #include <inttypes.h>
 #include <stdarg.h>
@@ -708,6 +709,105 @@ static void rule_export_names_100(const rule_input *in)
 }
 
 /*
+ * L006 - an IMPORT whose type is not the type of the declaration that another module of
+ * the same source exports. Old rule 55 of docs/tools/lint-rules.md, inside one file.
+ *
+ * For every IMPORT of the source itself (not in an included file, not made by a macro
+ * call) the exported declaration is looked for: the first declaration of the source,
+ * in another module, that is named in an EXPORT and has the same name (upper case, first
+ * ten characters, RM 3801) - the first, because both loaders keep the first of two
+ * exports of one name (probe EXS05). Both types are turned into a key
+ * (planc_symbol_type_key, src/fe/symkey.c) with the sizes of the target; when both have
+ * a key and the keys differ, the IMPORT gets, at its name:
+ *
+ *     "<name>" is imported as "<import text>" but exported as "<export text>" at line
+ *     <n>: neither the compiler nor the loader compares the two
+ *
+ * Measured 2026-10-19 (docs/measurements/export-names-2026-10-19.md, probes EXS06,
+ * EXS07, EXS14, EXS15 of tests/oracle/dcl and tests/oracle100-fe): neither PLANC-500 G
+ * and its linker nor PLANC-100 F and BRF-LINKER C01 says anything about an IMPORT of a
+ * different type, array or parameter list. The sizes come from the measured table in
+ * src/fe/layout.inc, so INTEGER2 against INTEGER is reported for the ND-500 (four bytes
+ * against two; G printed 0) and not for the ND-100 (one word each; F printed 5).
+ *
+ * LIMIT: types with no key are not compared (INTEGER RANGE, records, sets, enumerations,
+ * pointers; a record or set that differs was not measured), and the bounds of an array
+ * are not in the key, only the number of dimensions and the element. An ALIAS is not
+ * looked at: the names are compared. A pair in two different files is not compared.
+ */
+static void name_key(const char *name, char out[PLANC_IDENT_SIGNIFICANT + 1])
+{
+    size_t i;
+    for (i = 0; i < PLANC_IDENT_SIGNIFICANT && name[i] != '\0'; i++)
+    {
+        char c = name[i];
+        out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    out[i] = '\0';
+}
+
+static void rule_import_differs(const rule_input *in)
+{
+    size_t n;
+    size_t i;
+    size_t j;
+    int machine = in->target == 100 ? 100 : 500;
+
+    if (in->res == NULL)
+    {
+        return;
+    }
+    n = planc_symbol_count(in->res);
+    for (i = 0; i < n; i++)
+    {
+        planc_symbol_info si;
+        char ki[PLANC_IDENT_SIGNIFICANT + 1];
+        char ti[256];
+
+        if (!planc_symbol_get(in->res, i, &si) || !si.imported || si.from_macro ||
+            si.file != 0 || si.name == NULL)
+        {
+            continue;
+        }
+        name_key(si.name, ki);
+        for (j = 0; j < n; j++)
+        {
+            planc_symbol_info sj;
+            char kj[PLANC_IDENT_SIGNIFICANT + 1];
+            char tj[256];
+            const planc_token *at;
+
+            if (!planc_symbol_get(in->res, j, &sj) || !is_own_export(&sj) ||
+                sj.parent == si.parent)
+            {
+                continue;
+            }
+            name_key(sj.name, kj);
+            if (strcmp(ki, kj) != 0)
+            {
+                continue;
+            }
+            /* the first export of the name is the one the loaders keep */
+            if (planc_symbol_type_key(in->res, i, machine, ti, sizeof ti) &&
+                planc_symbol_type_key(in->res, j, machine, tj, sizeof tj) && strcmp(ti, tj) != 0)
+            {
+                at = token_at_offset(in, si.name_offset);
+                if (at != NULL)
+                {
+                    report_format(in, "L006", at,
+                                  "\"%s\" is imported as \"%s\" but exported as \"%s\" at line "
+                                  "%" PRIu32 ": neither the compiler nor the loader compares "
+                                  "the two",
+                                  si.name, si.type_text ? si.type_text : "",
+                                  sj.type_text ? sj.type_text : "", sj.name_line);
+                }
+            }
+            break;
+        }
+    }
+}
+
+/*
  * L005 - two FILES of one lint run export names that are one name to the ND-100 BRF
  * loader. Old rule 53 of docs/tools/lint-rules.md: L004 over several files.
  *
@@ -1107,6 +1207,7 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
     rule_comment_words(&in);
     rule_output_width(&in);
     rule_export_names_100(&in);
+    rule_import_differs(&in);
     keep_exports_100(&in, exports);
 
     planc_free(res);
