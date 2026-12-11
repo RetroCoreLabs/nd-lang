@@ -1,0 +1,19 @@
+MODULE rx23
+% INPUT of a REAL typed without a point (#INRE, BUGS.md H21 item 3). Run with the 6 lines of
+% RX23 in tests/host/e2e_host.c (ORACLE_INPUT, one form per line). ND-60.117.5 9.2.3 and
+% 9.2.4: the examples read 33 with F10.3 and E10.3 as 33.0 and 987654E-3 with E10.3 as 987.654.
+INTEGER ARRAY : stack(0:300)
+REAL : x
+INTEGER : got, i
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 1:3 DO
+    INPUT(1,'F10.3',x) =: got
+    OUTPUT(1,'E16.9',x) ; OUTPUT(1,'I4',got) ; OUTPUT(1,'A','$')
+  ENDFOR
+  FOR i IN 1:3 DO
+    INPUT(1,'E10.3',x) =: got
+    OUTPUT(1,'E16.9',x) ; OUTPUT(1,'I4',got) ; OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

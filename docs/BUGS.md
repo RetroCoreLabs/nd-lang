@@ -2844,23 +2844,27 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    nd500x `src/cpu/instructions/ARITHMETIC/Axi.c` and RetroCore `Instructions/ARITHMETIC/Axi.cs` now
    say this instead of citing the control store as proof. `D FCONR` (item 5) is fully covered by
    15.3 ("The result is rounded") and the 7.2.7 rule.
-3. **INPUT of a REAL: a number typed without a point** (`#INRE`, ported 2026-11-21 to
+3. **INPUT of a REAL: what is left** (`#INRE`, ported 2026-11-21 to
    `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
-   `e2e_host` `RX03`, `RX05`, `RX20` to `RX22` (`RX04` is refused as `RA03`), `tutorial_host` `ch17/T1705`). When no point was
-   read the routine takes the digits after the point from `B.114B` (U 08E1, B.4CB of the frame of
-   U 07A6, at R + 210B of the caller), a word only the point sets (U 08CA). For such a line the
-   value comes from what an earlier routine left in that stack word: under nd500x it was 0 in every
-   run so far (a first run of probe RX20 on 2026-11-21, before it was cut to forms with a point: `12`, `-3`, `1E3`
-   and a 24-digit number read right after OUTPUT calls), but the host does not keep the frames of
-   the library routines, so the host stops the program there by name instead of reading a word it
-   does not hold. To build: either keep the library frames on the host stack, or measure what every
-   library routine leaves at that depth. Also not reached by any line, and stopping by name: a carry
-   or overflow out of the high word in U 0F3A (the unknown bit 3 of the status register, as item 6).
-   The register F1 is taken as the high word of D1 for `F1 NEG` at U 092A, as `F1 ABS` in `#UTRE`.
-   The manual does not settle it either (read 2026-12-10): ND-60.117.5 section 9.2.3 says "the
-   rightmost d digits are interpreted as the fractional part", but its own example reads `33` with
-   `F10.3` as `33.0`; and `#INRE` reads the `d` of `Fw.d` but never uses it.
+   `e2e_host` `RX03`, `RX05`, `RX20` to `RX23` (`RX04` is refused as `RA03`), `tutorial_host` `ch17/T1705`).
+   **Built 2026-12-11: a number typed without a point is the whole number.** On the ND-500 the
+   routine then takes the digits after the point from `B.114B` (U 08E1, B.4CB of the frame of
+   U 07A6, at R + 210B of the caller), a word only the point sets (U 08CA), so the value depends on
+   what an earlier routine left there. The host takes no digits after the point. Source: the
+   examples of ND-60.117.5 9.2.3 and 9.2.4 (`33` with `F10.3` and with `E10.3` is 33.0,
+   `987654E-3` with `E10.3` is 987.654). The text of 9.2.3 says the other thing ("the rightmost d
+   digits are interpreted as the fractional part"); the examples were taken because PLANC-500 G
+   does the same: probe RX23 (`33`, `-12`, `7` with F10.3, `987654E-3`, `33`, `1E3` with E10.3,
+   the first read before any OUTPUT) printed the whole numbers under nd500x on 2026-12-11, and
+   `#INRE` never uses the `d` of `Fw.d`. RX23 is in `e2e_host` (it stopped by name before the
+   change). Still open, and not done by the host as the manual says: the examples `1.2` with
+   `F5.0` = 1.0 and `3.2543` with `F10.3` = 3.254 cut the digits to `d`; `#INRE`, and so the host,
+   does not (RX20: `12.5` with `F12.2` is 12.5, `3.14159265` is 3.14159265); not measured with a
+   `d` smaller than the digits typed, not changed. Also not reached by any line, and stopping by
+   name: a carry or overflow out of the high word in U 0F3A (the unknown bit 3 of the status
+   register, as item 6). The register F1 is taken as the high word of D1 for `F1 NEG` at U 092A,
+   as `F1 ABS` in `#UTRE`.
 4. **A REAL that does not fit the INTEGER** (`r CONVERT INTEGER` with 40000.0 into INTEGER2, or 1.0E10
    into INTEGER4): the manual says "may cause integer overflow" and names no value (15.2). nd500x
    leaves the low bits for a small excess and the largest or smallest word for a large one (the

@@ -99,7 +99,7 @@ static const char *fail_word = "FAILED ";
  * belongs here too, or this comment must say why not. Not in either list: a probe with
  * a diagnostic (the harness makes no .out for it) and the probes that print a REAL
  * through `**` on a REAL (BUGS.md H21). Here and not there: the probes of INPUT of a REAL
- * (RX03, RX05, RX20 to RX22; RX04 is refused as RA03), with the line each one reads. BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
+ * (RX03, RX05, RX20 to RX23; RX04 is refused as RA03), with the line each one reads. BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
  * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
     P("be/BE01"),
@@ -544,6 +544,10 @@ static const program programs[] = {
     P("real/RD69"),
     P("real/RD72"),
     P("real/RD73"),
+    /* INPUT of a REAL typed without a point (BUGS.md H21 item 3): the whole number, as the
+     * examples of ND-60.117.5 9.2.3 and 9.2.4 (33 with F10.3 and E10.3 is 33.0, 987654E-3 with
+     * E10.3 is 987.654) and as PLANC-500 G printed it under nd500x on 2026-12-11. */
+    {"real/RX23", 0, 0, NULL, NULL, "33\n-12\n7\n987654E-3\n33\n1E3"},
     {"real/RX21", 0, 0, NULL, NULL, "abc"},
     {"real/RX22", 0, 0, NULL, NULL, "12.5x"},
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */

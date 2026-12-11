@@ -415,14 +415,20 @@ count_down: /* U 08B4 */
 to_double: /* U 08D2 */
     if (f->b58 == 0)
     {
-        /* U 08DB: B.80B := B.4CB. Without a point B.4CB was never written by #INRE: it is
-         * the word the stack held there before (frame of U 07A6 at R + 3CH, so R + 210B of
-         * the caller). The host does not keep the frames of the library routines that ran
-         * before, so that word is not known here (BUGS.md H21). */
-        planc_stop("#INRE: a REAL typed without a point reads a word of the stack the routine "
-                   "never wrote (U 08E1, B.114B); the host does not hold it (BUGS.md H21)");
+        /* U 08DB: B.80B := B.4CB. Without a point B.4CB was never written by #INRE: on the
+         * ND-500 it is the word the stack held there before (frame of U 07A6 at R + 3CH, so
+         * R + 210B of the caller). The host takes no digits after the point, so the number
+         * typed is the whole number: the examples of ND-60.117.5 9.2.3 and 9.2.4 (33 with
+         * F10.3 and E10.3 is 33.0, 987654E-3 with E10.3 is 987.654), against the text of
+         * 9.2.3 ("the rightmost d digits are interpreted as the fractional part"), which
+         * #INRE never does: it does not use d. PLANC-500 G read the same under nd500x, the
+         * word was 0 (probe RX23, BUGS.md H21 item 3). */
+        f->b80 = 0;
     }
-    f->b80 = f->b50; /* U 08D6 */
+    else
+    {
+        f->b80 = f->b50; /* U 08D6 */
+    }
     f->b50 = 0;      /* U 08E4 */
 
     /* U 08E6: the 64-bit number as a double, low word and high word each through W DCONV
