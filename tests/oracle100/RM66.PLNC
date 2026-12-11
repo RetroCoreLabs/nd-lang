@@ -1,0 +1,9 @@
+MODULE rm66
+INTEGER ARRAY : stack(0:300)
+REAL : g
+PROGRAM : main
+INISTACK stack
+2.0 ** 0 =: g
+OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE

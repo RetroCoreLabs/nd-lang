@@ -509,8 +509,12 @@ static int real_two_elems(emitter *em, const char *op, const ir_expr *a, const i
  * `v(0) + v(m)`; RQ06 `la(1) + la(n)` of an array declared in a routine). The same for * - /
  * (RQ11 `v(1) * v(n)`, `v(1) - v(n)`, `v(1) / v(n)`) and in an array of the module (RQ12
  * `ra(1) + ra(n)`, `ra(1) * ra(n)`: SAX 3 ; LDF ,X I ra ; LDX ,B t ; FAD ,X I ra).
- * LIMIT: measured with both elements of the same array of one dimension; two arrays or two
- * dimensions are refused. Returns 1 when it did it (or refused). */
+ * Two arrays of the module are the same, each element through its own array (RQ19 541-547
+ * `ra(1) + rb(n)`: LDA I n ; MPY * 3 ; STA ,B -172 ; SAX 3 ; LDF ,X I ra ; LDX ,B -172 ;
+ * FAD ,X I rb).
+ * LIMIT: measured with both elements of the same array of one dimension, or of two arrays of
+ * the module of one dimension; two other arrays or two dimensions are refused. Returns 1 when
+ * it did it (or refused). */
 static int real_const_and_worked(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
     int32_t k;
@@ -522,8 +526,9 @@ static int real_const_and_worked(emitter *em, const char *op, const ir_expr *a, 
     {
         return 0;
     }
-    if (index_16(a->b) == NULL || index_16(b->b) == NULL || a->a->kind != b->a->kind ||
-        a->a->var != b->a->var || a->a->value != b->a->value)
+    if (index_16(a->b) == NULL || index_16(b->b) == NULL ||
+        !((a->a->kind == b->a->kind && a->a->var == b->a->var && a->a->value == b->a->value) ||
+          (a->a->kind == IRX_VAR && b->a->kind == IRX_VAR)))
     {
         refuse(em, "an element of a REAL array with a constant index beside one with an index "
                    "that is worked out, of two arrays or of two dimensions (not measured, "
@@ -820,36 +825,26 @@ static int real_pow_exponent_ok(const emitter *em, const ir_expr *b)
            is_const(b->b, &v);
 }
 
-/*
- * A REAL literal as the base of ** (RM63): no 5RCVD; the exponent is stored first, then the four
- * words the compiler made for the literal (the OUTPUT form, RM06) are copied from the list into a
- * new slot of four words with two LDD:
- *     SAA k ; LDX ,B -176 ; STA ,X 6 ; LDD * w ; STD ,B d ; LDD * w+2 ; STD ,B d+2
- * (RM63 510-516 `2.0 ** 3`, 553-561 `1.5 ** 2 + h`). An exponent that is a data-element of the
- * module is the same with LDA I n in place of SAA k (RM65 510-516 `2.0 ** n`, 553-561
- * `1.5 ** n + h`). Returns the slot, 0 refused.
- * LIMIT: only a constant exponent other than 0 and a data-element of the module were measured
- * with a literal base.
- */
-static int pow_lit_base(emitter *em, const ir_expr *e)
+/* The four words the compiler made for a REAL literal (the OUTPUT form, RM06) copied from the
+ * list into a new slot of four words with two LDD: LDD * w ; STD ,B d ; LDD * w+2 ; STD ,B d+2
+ * (RM63 513-516; a literal beside a ** in a relation, RP22 526-531). Returns d, 0 refused. */
+static int lit_to_slot(emitter *em, const ir_expr *lit)
 {
     char w[4][28];
     int k;
     int pool;
     int d;
-    int32_t v;
     size_t first;
 
-    if (!e->a->has_wide || !((is_const(e->b, &v) && v != 0) || is_global(em, e->b)))
+    if (!lit->has_wide)
     {
-        refuse(em, "** on a REAL literal with this exponent or a literal outside the range "
-                   "derived (not measured, BUGS.md nd100 D45)");
+        refuse(em, "a REAL literal outside the range derived in the four-word form (BUGS.md "
+                   "nd100 D45)");
         return 0;
     }
-    pow_exponent(em, e->b, 0, 0);
     for (k = 0; k < 4; k++)
     {
-        check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)e->a->wide[k]), sizeof w[k]);
+        check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)lit->wide[k]), sizeof w[k]);
     }
     pool = content_of4(em, w[0], w[1], w[2], w[3]);
     d = slot_get(em, 4);
@@ -861,6 +856,33 @@ static int pow_lit_base(emitter *em, const ir_expr *e)
     em->items[em->nitems - 1].half = 2;
     insn(em, "std ,b %d", d + 2);
     return d;
+}
+
+/*
+ * A REAL literal as the base of ** (RM63): no 5RCVD; the exponent is stored first, then the
+ * literal goes to a new slot (lit_to_slot):
+ *     SAA k ; LDX ,B -176 ; STA ,X 6 ; LDD * w ; STD ,B d ; LDD * w+2 ; STD ,B d+2
+ * (RM63 510-516 `2.0 ** 3`, 553-561 `1.5 ** 2 + h`). An exponent that is a data-element of the
+ * module is the same with LDA I n in place of SAA k (RM65 510-516 `2.0 ** n`, 553-561
+ * `1.5 ** n + h`). The exponent 0 is LDX ,B -176 ; STZ ,X 6, not folded (RM66 500-501
+ * `2.0 ** 0`). A local and a worked-out exponent are worked out into A as for a base that is
+ * a data-element (RM67 465-470 `2.0 ** k`: SAA 3 ; STA ,B -172 left k in A, no load; RM68
+ * 501-505 `2.0 ** (n + 1)`: SAA 2 ; STA I n ; AAA 1). Returns the slot, 0 refused.
+ * LIMIT: the exponent forms of real_pow_exponent_ok.
+ */
+static int pow_lit_base(emitter *em, const ir_expr *e)
+{
+    int32_t v;
+    int zero = is_const(e->b, &v) && v == 0;
+
+    if (!e->a->has_wide || !real_pow_exponent_ok(em, e->b))
+    {
+        refuse(em, "** on a REAL literal with this exponent or a literal outside the range "
+                   "derived (not measured, BUGS.md nd100 D45)");
+        return 0;
+    }
+    pow_exponent(em, e->b, 0, zero);
+    return lit_to_slot(em, e->a);
 }
 
 /*
@@ -1366,50 +1388,100 @@ static void real_store(emitter *em, const ir_expr *st)
  * and the test on A as for a comparison with 0 (cond_skip_zero): JAF for = (RP15), JAZ for ><
  * (RP16), JAP for < (RP17, and RP20 `g < h ** 2`: g -172, base -166, result -162), JAN for >=
  * (RP19), SKP LST SA ; JMP for > (RP14 522-557), SKP GRE SA ; JMP for <= (RP18).
- * LIMIT: one ** and a data-element on the other side; two **, a literal or any other value
- * beside the ** are not measured. */
+ * A ** on both sides is the same, each ** a slot for its base and one for its result (RP23
+ * 504-567 `h ** 2 < g ** 2`: -172, -166, then -162, -156).
+ * A literal on the other side is copied into its slot with two LDD (lit_to_slot) only where its
+ * address is wanted, after the ** is worked out: on the right just before COPY SB DA ; AAA right
+ * (RP22 526-541 `h ** 2 > 2.0`: base -172, result -166, literal -162); on the left after the
+ * address of the right is stored, COPY SB DA ; AAA right ; LDX ,B -176 ; STA ,X 6 ; LDD * w ;
+ * STD ,B d ; LDD * w+2 ; STD ,B d+2 ; COPY SB DA ; AAA d ; JPL I 5DCMP (RP22 567-623
+ * `3.0 < h ** 2`).
+ * LIMIT: a data-element, a literal or a ** on the other side; any other value beside the ** is
+ * not measured. */
 static void real_pow_relation(emitter *em, const ir_expr *e, ir_cmp stay, int l)
 {
     wide_slots ws;
     int i;
     int base = 0;
-    int left;
+    int left = 0;
     int right = 0;
     const ir_expr *other = e->a->kind == IRX_POW ? e->b : e->a;
     ws.n = 0;
-    if (!real_is_place(other) || em->block_at > X_PARAM)
+    if ((!real_is_place(other) && !real_is_lit(other) && other->kind != IRX_POW) ||
+        em->block_at > X_PARAM)
     {
         refuse(em, "** on a REAL in a relation beside this kind of value (not measured, BUGS.md "
                    "nd100 D45)");
         return;
     }
-    left = wide_operand(em, e->a, &base);
-    if (base != 0)
+    if (real_is_lit(e->a))
     {
-        wide_keep(em, &ws, base);
-    }
-    if (left != 0)
-    {
-        wide_keep(em, &ws, left);
-        base = 0;
-        right = em->why ? 0 : wide_operand(em, e->b, &base);
+        /* RP22 `3.0 < h ** 2`: the ** first, its address stored, then the literal */
+        right = wide_operand(em, e->b, &base);
         if (base != 0)
         {
             wide_keep(em, &ws, base);
         }
-        if (right != 0)
+        if (right != 0 && !em->why)
         {
             wide_keep(em, &ws, right);
+            insn(em, "copy sb da");
+            insn(em, "aaa %d", right);
+            need_x(em);
+            insn(em, "sta ,x %d", X_PARAM);
+            left = lit_to_slot(em, e->a);
+            if (left != 0)
+            {
+                wide_keep(em, &ws, left);
+                insn(em, "copy sb da");
+                insn(em, "aaa %d", left);
+            }
+        }
+    }
+    else
+    {
+        left = wide_operand(em, e->a, &base);
+        if (base != 0)
+        {
+            wide_keep(em, &ws, base);
+        }
+        if (left != 0)
+        {
+            wide_keep(em, &ws, left);
+            base = 0;
+            if (em->why)
+            {
+                right = 0;
+            }
+            else if (real_is_lit(e->b))
+            {
+                right = lit_to_slot(em, e->b); /* RP22 `h ** 2 > 2.0` */
+            }
+            else
+            {
+                right = wide_operand(em, e->b, &base);
+            }
+            if (base != 0)
+            {
+                wide_keep(em, &ws, base);
+            }
+            if (right != 0)
+            {
+                wide_keep(em, &ws, right);
+            }
+        }
+        if (!em->why && left != 0 && right != 0)
+        {
+            insn(em, "copy sb da");
+            insn(em, "aaa %d", right);
+            need_x(em);
+            insn(em, "sta ,x %d", X_PARAM);
+            insn(em, "copy sb da");
+            insn(em, "aaa %d", left);
         }
     }
     if (!em->why && left != 0 && right != 0)
     {
-        insn(em, "copy sb da");
-        insn(em, "aaa %d", right);
-        need_x(em);
-        insn(em, "sta ,x %d", X_PARAM);
-        insn(em, "copy sb da");
-        insn(em, "aaa %d", left);
         ref(em, "jpl i", library(em, "5DCMP"));
         error_exit(em, em->on_force);
         em->x_frees = 0;
@@ -1588,12 +1660,16 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
          *     LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA d ; JPL I 5DXI ; JPL I 5ERET ;
          *     (the result to a slot r) ; LDA ,B -176 ; AAA -12 ; STA ,B -176 ;
          *     COPY SB DA ; AAA r ; LDX ,B -176 ; STA ,X 12 ; JPL I 5UTRE (RP13 517-556)
-         * LIMIT: measured with a REAL data-element as the base and a constant exponent other
-         * than 0; any other base or exponent is refused. */
+         * An exponent that is a data-element of the module is LDA I n in place of SAA k
+         * (RP24 527 `h ** n`); a base that is worked out is worked out into T,A,D before
+         * 5RCVD, as for a stored ** (RP25 500-512 `(h + 1.0) ** 2`: LDF I h ; FAD * lit).
+         * LIMIT: a base without a call that is not a literal; a constant exponent other than
+         * 0 or a 16-bit data-element of the module; any other base or exponent is refused. */
         int32_t v;
         int r;
-        if (!real_is_place(s->e2->a) || real_is_lit(s->e2->a) || !is_const(s->e2->b, &v) ||
-            v == 0 || s->e2->b->size != 2)
+        if (real_is_lit(s->e2->a) || !real_no_call(s->e2->a) ||
+            !((is_const(s->e2->b, &v) && v != 0 && s->e2->b->size == 2) ||
+              (is_global(em, s->e2->b) && s->e2->b->size == 2)))
         {
             refuse(em, "OUTPUT of a REAL ** with this base or exponent (not measured, BUGS.md "
                        "nd100 D45)");

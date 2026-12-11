@@ -3423,7 +3423,7 @@ static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_e
 
 /* 1 if one index of an element of a REAL ARRAY ARRAY parameter on the ND-100 has a form that
  * was measured (desc_array_index): a constant 0 to 3, or a 16-bit INTEGER of the module, here
- * widened to four bytes (tests/oracle100 RQ10, RQ13, RQ15). */
+ * widened to four bytes (tests/oracle100 RQ10, RQ13, RQ15), or a 16-bit INTEGER local (RQ18). */
 static int real2_index_ok_100(const ir_expr *x)
 {
     if (x == NULL)
@@ -3433,6 +3433,12 @@ static int real2_index_ok_100(const ir_expr *x)
     if (x->kind == IRX_CONST)
     {
         return x->value >= 0 && x->value <= 3;
+    }
+    if (x->kind == IRX_WIDEN && x->a != NULL && x->a->kind == IRX_LOCAL)
+    {
+        /* a 16-bit INTEGER local of the routine: v(a,b) is LDA ,B -167 ; MPY ,B a ;
+         * ADD ,B b (tests/oracle100 RQ18 537-541) */
+        return x->a->size == 2 && !x->a->addr_slot && !x->a->in_record && !x->a->shape;
     }
     return x->kind == IRX_WIDEN && x->a != NULL && x->a->kind == IRX_VAR && x->a->size == 2 &&
            x->a->var != NULL && !x->a->var->is_array && !x->a->var->is_record &&
@@ -5218,20 +5224,14 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (f && f->kind == F_DESC && f->desc2 && lw->res->opt.data_layout == 100)
-    {
-        /* the ND-100 REAL ARRAY ARRAY parameter (RQ10): MININDEX / MAXINDEX of it was not
-         * measured */
-        refuse(lw, call, "MININDEX / MAXINDEX of an array parameter of two dimensions on the "
-                         "ND-100 (not measured, BUGS.md nd100 D45)");
-        return NULL;
-    }
     if (f && f->kind == F_DESC && f->desc2 && dim == 2)
     {
         /* the second dimension of an array parameter of two dimensions: the fifth and
-         * the sixth word of its descriptor (ND-500 only; PLANC-500 G, probe
-         * tests/oracle/be AQ01: W2 := B.44B, W2 := B.50B with the descriptor at B.24B) */
-        ir_expr *word = new_local(lw, f->offset + (want_max ? 20u : 16u), 4);
+         * the sixth word of its descriptor (PLANC-500 G, probe tests/oracle/be AQ01:
+         * W2 := B.44B, W2 := B.50B with the descriptor at B.24B; PLANC-100 F, one word each,
+         * tests/oracle100 RQ17: LDA ,B -166 and LDA ,B -165 with the descriptor at -172) */
+        uint32_t w = fe_layout(lw->res->opt.data_layout)->frame_desc / 3u;
+        ir_expr *word = new_local(lw, f->offset + (want_max ? 5u * w : 4u * w), (int)w);
         word->shape = 2; /* ir.h, ir_expr.shape: read by MININDEX / MAXINDEX */
         return word;
     }

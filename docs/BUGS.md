@@ -4765,6 +4765,78 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-12-11 update, ten more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 8):**
+built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
+- a literal beside a `**` in a relation, on either side (RP22: the literal's four words copied with two LDD
+  where its address is wanted, `lit_to_slot`); a `**` on both sides (RP23; `real_pow_relation`);
+- OUTPUT of `h ** n` (RP24) and of `(h + 1.0) ** 2` (RP25; `statement_output_real`);
+- `**` of a literal with the exponent 0 (RM66, `STZ ,X 6`, not folded), a local (RM67) and `n + 1` (RM68;
+  `pow_lit_base`);
+- MININDEX / MAXINDEX of a REAL ARRAY ARRAY parameter, both dimensions (RQ17; `lower.c` `index_bound`);
+- a 16-bit INTEGER local as an index of that parameter (RQ18; `real2_index_ok_100`);
+- a constant-index element beside a worked-out one of two arrays of the module (RQ19;
+  `real_const_and_worked`).
+Still refused, not measured: for the parameter an index that is not a constant 0 to 3 or a 16-bit INTEGER of
+the module or the routine; a REAL array of two dimensions declared in a routine, imported, or a parameter
+passed on as the argument; a bound or a length beyond -128 to 127; an INTEGER or BYTES array of two dimensions
+as a parameter on the ND-100. `**` in a relation beside anything but a data-element, a literal or a `**`; an
+operation with a `**` operation on the right and anything but a data-element on the left; a constant-index
+and a worked-out element of two arrays not both of the module, or of two dimensions; OUTPUT of a `**` with a
+literal base, a call in the base or another exponent; `**` of a literal inside a product with the exponent 0.
+
+**2026-12-11 update, five more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 7):**
+built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
+- ABS of a literal 0 or above is the literal itself (RM64; `lower.c` `abs_real_const_100`);
+- a literal as the base of `**` with a data-element as the exponent (RM65; `pow_lit_base`);
+- a constant-index element beside a worked-out one under `* - /` and in an array of the module (RQ11,
+  RQ12; `real_const_and_worked`, also from `real_ordered`);
+- an operation with a `**` as the left operand of another (RP12 `(h ** 2 + h) * h`; `wide_part`);
+- OUTPUT of `h ** 2` (RP13; `statement_output_real`).
+- `**` beside a data-element in each of the six relations, on either side (RP14 to RP20: both sides to the
+  four-word form, 5DCMP, the test on A as for a comparison with 0; `real_pow_relation`);
+- an operation with a `**` as the right operand of another (RP21 `h * (h ** 2 + h)`, a data-element on the
+  left; `wide_part`).
+- a REAL array of two dimensions declared in a routine (RQ09 `lm(0:2,0:3)`, RQ14 `lm(1:3,1:4)`): the frame
+  word of RQ04, the elements as those of the module's (RQ03) with `,B -172` for the address word (`lower.c`
+  `lower_local`; `emit100_real.inc` `real_is_elem`);
+- a REAL array of two dimensions as a parameter (RQ10, RQ13, RQ15, RQ16): six words, address for (0,0),
+  lowest and highest first index, length of a row, lowest and highest second index; an index is `LDA ,B
+  -167` (the length) times the first index, plus the second (`lower.c` `array2_param_element`,
+  `lay_out_parameters`, `desc_array_index`, `real2_index_ok_100`; `emit100_data.inc` `desc2_arg`;
+  `emit100_routines.inc` the argument check; `emit100_real.inc` `real_store_elem` for a literal stored).
+Still refused, not measured, for the parameter: an index that is not a constant 0 to 3 or a 16-bit INTEGER
+of the module; MININDEX / MAXINDEX of it; a REAL array of two dimensions declared in a routine, imported, or
+a parameter passed on as the argument; a bound or a length beyond -128 to 127; an INTEGER or BYTES array of
+two dimensions as a parameter on the ND-100. Still refused, not measured: `**` in a relation beside anything but a data-element, or two `**`; an
+operation with such an operation on the right and anything but a data-element on the left; a constant-index and a worked-out element of two arrays or of two dimensions; OUTPUT of a
+`**` with another base or exponent; `**` of a literal with exponent 0, a local or a worked-out exponent.
+
+**2026-12-11 update, the three array forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):**
+built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
+- a REAL array of two dimensions of the module (RQ03 `rm(0:2,0:3)`, RQ08 `rm(1:3,0:2)`): the index as for an
+  INTEGER element (`LDA I i ; SHA 2 ; ADD I j`), then `MPY * 3`; two constants are worked out (`SAX 22`)
+  (`emit100_real.inc` `real_is_elem`, `real_two_dims_const`, `real_elem_prep`);
+- a REAL array declared in a routine (RQ04 `la(0:3)`, RQ06 `la(1:4)`): one frame word for the address of index
+  0, three words to an element (`lower.c` `lower_local`); its elements as those of a parameter;
+- a REAL array as a parameter with an index that is worked out (RQ05, RQ07), and an element with a constant
+  index `+` one with a worked-out index (`v(1) + v(n)`: the worked-out index first; `real_const_and_worked`).
+Refused by name, not measured: a REAL array of two dimensions in a routine or as a parameter; `*` (or any
+operation but `+`) of a constant-index element and a worked-out one, and the same `+` in an array of the module.
+Before: the three probes were refused by our compiler ("a store into this kind of REAL place", "this kind of
+data-element declared inside a routine", "a call or a store inside a REAL expression").
+
+**2026-12-11 update (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):** built, all on the
+`must` list of `e2e_nd100`, the real object and program file byte for byte:
+- `+ - /` beside a `**` and two `**` as the whole value stored (RP08, RP09, RP10, RP11): the four-word
+  form of RP06 with 5DADD, 5DSUB, 5DDIV (`emit100_real.inc` `real_wide_op`, which replaces `real_wide_mul`).
+- ABS of a negative literal is folded, bit 15 of word 0 cleared (RM62; `lower.c` `abs_real_const_100`).
+- A literal as the base of `**` with a constant exponent other than 0 (RM63): not folded; its four words go
+  from the list into a slot with two LDD, then 5DXI (`emit100_real.inc` `pow_lit_base`).
+Measured, not built (refused by name, probes kept without a list entry): a REAL array of two dimensions
+(RQ03, `REAL ARRAY ARRAY`), local to a routine (RQ04), as a parameter (RQ05); their real code is in section 6 (built since: the update above).
+Still refused, not measured: a `**` deeper in an expression; `**` of a literal with another exponent; ABS of
+a literal that is 0 or above; a fold beyond the exponent range; a division by a zero literal; `++`/`--`.
+
 **2026-12-10 update (`docs/measurements/real-nd100-fold-2026-10-21.md` sections 3 to 5):** built, all on the
 `must` list of `e2e_nd100`, the real object and program file byte for byte:
 - ARITHMETIC ON TWO REAL LITERALS (RM07, RK02, RM60, RM61): folded in the four-word form and cut to three words

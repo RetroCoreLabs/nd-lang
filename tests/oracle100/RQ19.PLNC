@@ -1,0 +1,16 @@
+MODULE rq19
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : ra(0:3), rb(0:3)
+REAL : g
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+2 =: n
+1.5 =: ra(1)
+2.5 =: rb(2)
+ra(1) + rb(n) =: g
+OUTPUT(1,'F8.3',g)
+ra(1) * rb(n) =: g
+OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE

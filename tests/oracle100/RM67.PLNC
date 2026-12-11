@@ -1,0 +1,15 @@
+MODULE rm67
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : n
+ROUTINE VOID,VOID : r
+  INTEGER : k
+  3 =: k
+  2.0 ** k =: g
+  OUTPUT(1,'F8.3',g)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r
+ENDROUTINE
+ENDMODULE

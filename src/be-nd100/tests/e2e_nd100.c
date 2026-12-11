@@ -233,6 +233,12 @@ static const char *const must[] = {
     "RQ06", "RQ07", "RQ08", "RM64", "RM65", "RQ11", "RQ12", "RP12", "RP13",
     "RP14", "RP15", "RP16", "RP17", "RP18", "RP19", "RP20", "RP21",
     "RQ09", "RQ10", "RQ13", "RQ14", "RQ15", "RQ16",
+    /* a literal beside a ** in a relation, on either side (RP22); a ** on both sides (RP23);
+     * OUTPUT of h ** n (RP24) and of (h + 1.0) ** 2 (RP25); a literal base with the exponent
+     * 0 (RM66), a local (RM67) and n + 1 (RM68); MININDEX / MAXINDEX of a REAL ARRAY ARRAY
+     * parameter (RQ17); its index a local (RQ18); a constant-index element beside a worked-out
+     * one of two arrays of the module (RQ19) */
+    "RP22", "RP23", "RP24", "RP25", "RM66", "RM67", "RM68", "RQ17", "RQ18", "RQ19",
     /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
      * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
      * an INTEGER and a REAL, OUTPUT (R8N01, RD01); / (R8N02), every relation (R8N03), a
