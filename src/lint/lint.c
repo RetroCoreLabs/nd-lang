@@ -621,7 +621,7 @@ static void rule_output_width(const rule_input *in)
  * LIMIT: an ALIAS is compared byte for byte as written; what the loader does with small
  * letters in an ALIAS was not measured, so an alias "abc..." against a name ABC... is
  * not reported (silence, not a wrong report). Names exported by two different files
- * (old rule 53) are not compared: lint_analyse sees one source at a time.
+ * (old rule 53) are rule L005 below.
  */
 static void linked_name_100(const planc_symbol_info *s, char out[8])
 {
@@ -702,6 +702,156 @@ static void rule_export_names_100(const rule_input *in)
                               "this one to it",
                               si.name, li, sj.name, sj.name_line);
             }
+            break; /* one finding per declaration */
+        }
+    }
+}
+
+/*
+ * L005 - two FILES of one lint run export names that are one name to the ND-100 BRF
+ * loader. Old rule 53 of docs/tools/lint-rules.md: L004 over several files.
+ *
+ * lint_analyse sees one source at a time, so the work is in two steps: keep_exports_100
+ * keeps every name a source exports (the same names L004 compares, is_own_export) with
+ * its linked name (linked_name_100), and lint_cross_file_exports_100, called by
+ * planc --lint after the last file, compares them. An export gets, at its name:
+ *
+ *     "<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" in <file>
+ *     line <n>: when the files are loaded in this order the BRF loader keeps the first
+ *     and binds an import of this one to it
+ *
+ * Measured 2026-12-11 on PLANC-100 F with BRF-LINKER C01 (planc100-oracle.sh, probes
+ * EXF01 + EXF02 of tests/oracle100-fe, each file compiled on its own, loaded in that
+ * order; docs/measurements/export-names-2026-10-19.md section 4): both compiles are
+ * silent, the loader prints "Redefinition. First applies  ABCDEFG" and the import of
+ * abcdefg2 (exported by EXF02) gets the value of abcdefg1 (exported by EXF01): 5.
+ *
+ * LIMIT: which file the loader takes first is the order of the LOAD commands, which the
+ * linter does not see; "earlier" here is earlier on the command line. Only the order
+ * EXF01, EXF02 was run on the real loader. An ALIAS is compared as written, as in L004.
+ */
+static void keep_exports_100(const rule_input *in, lint_exports *ex)
+{
+    size_t n;
+    size_t i;
+
+    if (ex == NULL || ex->failed || in->target != 100 || in->res == NULL)
+    {
+        return;
+    }
+    n = planc_symbol_count(in->res);
+    for (i = 1; i < n; i++)
+    {
+        planc_symbol_info si;
+        const planc_token *at;
+        lint_export *x;
+
+        if (!planc_symbol_get(in->res, i, &si) || !is_own_export(&si))
+        {
+            continue;
+        }
+        at = token_at_offset(in, si.name_offset);
+        if (at == NULL)
+        {
+            continue; /* no token to point at: L004 does not report it either */
+        }
+        if (ex->n == ex->cap)
+        {
+            size_t cap = ex->cap ? ex->cap * 2 : 16;
+            lint_export *nv = (lint_export *)realloc(ex->v, cap * sizeof *nv);
+            if (nv == NULL)
+            {
+                ex->failed = 1;
+                return;
+            }
+            ex->v = nv;
+            ex->cap = cap;
+        }
+        x = &ex->v[ex->n];
+        memset(x, 0, sizeof *x);
+        x->file = copy_string(in->name);
+        x->name = copy_string(si.name);
+        if (x->file == NULL || x->name == NULL)
+        {
+            free(x->file);
+            free(x->name);
+            ex->failed = 1;
+            return;
+        }
+        linked_name_100(&si, x->linked);
+        x->line = at->line;
+        x->column = at->column;
+        x->global_line = at->global_line;
+        tool_end_position(in->text, in->len, at->offset, at->length, at->line, at->column,
+                          &x->end_line, &x->end_column);
+        ex->n++;
+    }
+}
+
+void lint_exports_init(lint_exports *e)
+{
+    memset(e, 0, sizeof *e);
+}
+
+void lint_exports_free(lint_exports *e)
+{
+    size_t i;
+    for (i = 0; i < e->n; i++)
+    {
+        free(e->v[i].file);
+        free(e->v[i].name);
+    }
+    free(e->v);
+    memset(e, 0, sizeof *e);
+}
+
+void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 1; i < exports->n; i++)
+    {
+        const lint_export *xi = &exports->v[i];
+        for (j = 0; j < i; j++)
+        {
+            const lint_export *xj = &exports->v[j];
+            finding_head h;
+            char *msg;
+            int len;
+            const char *fmt = "\"%s\" is linked as \"%s\" on the ND-100, the same as \"%s\" in %s "
+                              "line %" PRIu32 ": when the files are loaded in this order the BRF "
+                              "loader keeps the first and binds an import of this one to it";
+
+            /* The same file is L004's; the names of one file are kept together and in
+             * file order, so a name of the same file never stands for an earlier file. */
+            if (strcmp(xi->file, xj->file) == 0 || strcmp(xi->linked, xj->linked) != 0)
+            {
+                continue;
+            }
+            len = snprintf(NULL, 0, fmt, xi->name, xi->linked, xj->name, xj->file, xj->line);
+            if (len < 0)
+            {
+                out->failed = 1;
+                return;
+            }
+            msg = (char *)malloc((size_t)len + 1);
+            if (msg == NULL)
+            {
+                out->failed = 1;
+                return;
+            }
+            snprintf(msg, (size_t)len + 1, fmt, xi->name, xi->linked, xj->name, xj->file,
+                     xj->line);
+            h.severity = PLANC_SEV_WARNING;
+            h.from_compiler = 0;
+            h.line = xi->line;
+            h.column = xi->column;
+            h.end_line = xi->end_line;
+            h.end_column = xi->end_column;
+            h.global_line = xi->global_line;
+            add_finding(out, &h, "L005", xi->file, msg);
+            free(msg);
             break; /* one finding per declaration */
         }
     }
@@ -884,6 +1034,12 @@ static void sort_new_findings(lint_findings *out, size_t first)
 int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
                  lint_findings *out)
 {
+    return lint_analyse_exports(name, text, len, files, target, out, NULL);
+}
+
+int lint_analyse_exports(const char *name, const char *text, size_t len, tool_files *files,
+                         int target, lint_findings *out, lint_exports *exports)
+{
     planc_options opt;
     planc_source *src;
     planc_result *res;
@@ -951,6 +1107,7 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
     rule_comment_words(&in);
     rule_output_width(&in);
     rule_export_names_100(&in);
+    keep_exports_100(&in, exports);
 
     planc_free(res);
     planc_source_free(src);

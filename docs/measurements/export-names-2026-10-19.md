@@ -56,3 +56,19 @@ first, no `$LIBRARY-MODE` (with it, G does not load the library module and the l
   ours (not verified whether both entry groups are written).
 - Whether the second module's value or only its name is dropped by the loader when it says `First applies`
   (EXS05 and EXS10 print the first module's value; no other case was run).
+
+## 4. Two FILES, compiled on their own (added 2026-12-11)
+
+The probes above put every module in one file. Old rule 53 asks about names in different files, so the
+pair was also run as two files: `tests/oracle100-fe/EXF01.PLNC` (module `cmd` with the main program and
+`IMPORT (INTEGER : abcdefg2)`, module `lib` exporting `abcdefg1` = 5) and `EXF02.PLNC` (module `lib2`
+exporting `abcdefg2` = 6). Run with `tools/oracle/run-probes100.sh` on the argument
+`EXF01.PLNC+EXF02.PLNC` (planc100-oracle.sh: each file compiled on its own by PLANC-100 F, the two BRF
+files loaded in that order by BRF-LINKER C01, then the library; SINTRAN lane, under nd100x).
+
+- Compile: `13 LINES COMPILED. 0 DIAGNOSTICS.` and `5 LINES COMPILED. 0 DIAGNOSTICS.` (`EXF01.diag`).
+- Load (`load.log`): `Brl message: Redefinition. First applies  ABCDEFG....520`; the load goes on.
+- Run: prints `   5` (`EXF01.out`): the import of `abcdefg2` is bound to `abcdefg1` of the file loaded first.
+
+So the loader treats two files as it treats two modules of one file. This is what lint rule `L005` rests
+on. Not run: the files loaded in the other order, and on PLANC-500 G (no 7-character limit there, EXS11).

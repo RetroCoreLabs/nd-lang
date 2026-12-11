@@ -113,13 +113,18 @@ static int parse_lint_args(int argc, char **argv, struct lint_cmd *cmd, sbuf *er
     return 0;
 }
 
-/* Run the front end and the lint rules on every file. Returns 0, or 2 if a file could not be
- * read or the memory ran out (a file that cannot be read does not stop the others). */
+/* Run the front end and the lint rules on every file, then the rules over all files (L005:
+ * the exported names of all files, kept while each file is analysed; its findings come
+ * after those of the last file). Returns 0, or 2 if a file could not be read or the memory
+ * ran out (a file that cannot be read does not stop the others). */
 static int analyse_paths(const struct lint_cmd *cmd, lint_findings *all, sbuf *err)
 {
     size_t p;
     int status = 0;
+    lint_exports exports;
+    int failed_before;
 
+    lint_exports_init(&exports);
     for (p = 0; p < cmd->npaths; p++)
     {
         tool_files files;
@@ -147,7 +152,7 @@ static int analyse_paths(const struct lint_cmd *cmd, lint_findings *all, sbuf *e
         {
             tool_files_add_dir(&files, cmd->dirs.dirs[d]);
         }
-        if (!lint_analyse(cmd->paths[p], text, len, &files, cmd->target, all))
+        if (!lint_analyse_exports(cmd->paths[p], text, len, &files, cmd->target, all, &exports))
         {
             sbuf_adds(err, "planc --lint: out of memory\n");
             status = 2;
@@ -155,6 +160,14 @@ static int analyse_paths(const struct lint_cmd *cmd, lint_findings *all, sbuf *e
         tool_files_free(&files);
         free(text);
     }
+    failed_before = all->failed; /* already said in the loop */
+    lint_cross_file_exports_100(&exports, all);
+    if (exports.failed || (all->failed && !failed_before))
+    {
+        sbuf_adds(err, "planc --lint: out of memory\n");
+        status = 2;
+    }
+    lint_exports_free(&exports);
     return status;
 }
 

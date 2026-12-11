@@ -1,0 +1,12 @@
+MODULE cmd
+IMPORT (INTEGER : abcdefg2)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',abcdefg2)
+ENDROUTINE
+ENDMODULE
+MODULE lib
+EXPORT abcdefg1
+INTEGER : abcdefg1 := 5
+ENDMODULE

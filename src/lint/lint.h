@@ -221,6 +221,69 @@ void lint_findings_free(lint_findings *f);
 int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
                  lint_findings *out);
 
+/* One name a file exports, as the ND-100 BRF loader sees it: for the pass over all files
+ * of one lint run (rule L005, lint_cross_file_exports_100). */
+typedef struct
+{
+    char *file;     /* the name of the source, as given to lint_analyse_exports    */
+    char *name;     /* the declared name, as written                               */
+    char linked[8]; /* the linked name: ALIAS text, else the name in upper case, cut to 7 */
+    uint32_t line;
+    uint32_t column;
+    uint32_t end_line;
+    uint32_t end_column;
+    uint32_t global_line;
+} lint_export;
+
+typedef struct
+{
+    lint_export *v;
+    size_t n;
+    size_t cap;
+    int failed; /* 1: the memory ran out; the list is not complete */
+} lint_exports;
+
+/**
+ * @brief Starts an empty list of exported names.
+ *
+ * @param e  out: the list
+ */
+void lint_exports_init(lint_exports *e);
+
+/**
+ * @brief Frees the names and the list.
+ *
+ * @param e  the list; it is empty afterwards
+ */
+void lint_exports_free(lint_exports *e);
+
+/**
+ * @brief lint_analyse, and with target 100 also keeps the names the source exports.
+ *
+ * Does what lint_analyse does. When `target` is 100 and `exports` is not NULL, every
+ * declaration of the source itself that is named in an EXPORT (the same names rule L004
+ * compares) is added to `exports` with its linked name. With another target nothing is
+ * added: PLANC-500 G has no 7-character limit.
+ *
+ * @param exports  the list the exported names are added to, or NULL
+ * @return nonzero normally; 0 only when the memory ran out.
+ */
+int lint_analyse_exports(const char *name, const char *text, size_t len, tool_files *files,
+                         int target, lint_findings *out, lint_exports *exports);
+
+/**
+ * @brief Rule L005: the same linked name exported by two files of one lint run (ND-100).
+ *
+ * `exports` holds the names of all files, the files in the order they were given. An
+ * export whose linked name an export of an EARLIER file already has gets one finding at
+ * its name, added to the end of `out`. Two exports of the same file are not compared here
+ * (that is L004).
+ *
+ * @param exports  the names of all files, from lint_analyse_exports
+ * @param out      the list the findings are added to
+ */
+void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out);
+
 /**
  * @brief Where a stretch of text ends.
  *

@@ -41,13 +41,22 @@ when it is linted on its own.
 | `L001` | a comment holds one of the slang words `wedge`, `wedged`, `wedges`, `hosed`, `borked`, `clobbered`, `munged`. Every comment is looked at, also one after a statement (the old rule only saw lines that were nothing but a comment) | 7 |
 | `L002` | `OUTPUT(dev, 'An', 'text')` or `'ALn'` where `n` is less than the length of the string: only the first `n` characters are printed | 15, 35 |
 | `L003` | `OUTPUT(dev, 'ALn', 'text$')` where `n` is more than the length of the string and the string ends with `$`: the blanks that fill the field are printed after the new line, at the start of the next line | 22, 35 |
-| `L004` | only with `--target 100`: two declarations of the file that are named in an `EXPORT` have the same linked name - the `ALIAS` text when there is one, else the name in upper case, either cut to 7 characters. Reported at the later name: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>: the BRF loader keeps the first and binds an import of this one to it`. An `ALIAS` is compared as written (small letters in an `ALIAS` not measured); names in two different files are not compared | 6 |
+| `L004` | only with `--target 100`: two declarations of the file that are named in an `EXPORT` have the same linked name - the `ALIAS` text when there is one, else the name in upper case, either cut to 7 characters. Reported at the later name: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>: the BRF loader keeps the first and binds an import of this one to it`. An `ALIAS` is compared as written (small letters in an `ALIAS` not measured); names in two different files are `L005` | 6 |
+| `L005` | only with `--target 100`: the same as `L004`, but the two names are in two different files of one `planc --lint` run. Reported at the name in the file given LATER on the command line: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" in <file> line <n>: when the files are loaded in this order the BRF loader keeps the first and binds an import of this one to it`. These findings come after those of the last file. The linter does not see the order of the loader's commands; given in the other order, the finding moves to the other file | 53 |
 
 **What L004 rests on.** `docs/measurements/export-names-2026-10-19.md`: on PLANC-100 F with
 BRF-LINKER C01 the compiler is silent, the loader says `Redefinition. First applies` and an
 import of the second name gets the first one's variable (probes `EXS01`, `EXS02`, `EXS04`,
 `EXS05`, `EXS11`, `EXS12`). PLANC-500 G has no such limit, so nothing is reported for 500.
 Unit test `lint.rule_l004_export_names_100` lints `EXS01`, `EXS04` and `EXS05`.
+
+**What L005 rests on.** The same measurement, section 4 (2026-12-11): the files `EXF01`
+(main module, exports `abcdefg1`) and `EXF02` (exports `abcdefg2`) of `tests/oracle100-fe`,
+each compiled on its own by PLANC-100 F and loaded in that order by BRF-LINKER C01. Both
+compiles are silent, the loader says `Redefinition. First applies  ABCDEFG`, and the import
+of `abcdefg2` prints 5, the value of `abcdefg1`. Unit test
+`lint.rule_l005_export_names_across_files_100` runs `planc --lint --target 100` on the pair
+in both orders, on one file alone and with `--target 500`.
 
 **What L002 and L003 rest on.** Measured 2026-10-12 with the oracle harness
 (`tools/oracle/planc500-oracle.sh`: the real PLANC-500 G, the real `PLANC-LIB`, run under
@@ -149,7 +158,7 @@ Groups:
 | 50 | a carriage return that is not part of a line end | c other | bytes, not tokens: the reader of the front end takes CR, LF and CR LF as line ends |
 | 51 | `bytdis` given a subarray and a width of 0 | c project | the PLANC-SCREEN library |
 | 52 | CR LF and bare LF mixed in one file | c other | bytes, not tokens; as 50 |
-| 53 | across files: two modules export names equal in 7 characters | c symbols | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`) |
+| 53 | across files: two modules export names equal in 7 characters | c symbols | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`); for two separately compiled files too (probes `EXF01` + `EXF02`, 2026-12-11). Built: `L005` |
 | 54 | across files: an `EXPORT` of a name nothing in the file defines | a (dropped as a lint rule) | MEASURED: both real compilers give `WARNING - IDENTIFIER IN EXPORT, BUT NO DECLARATION "X"`, per module, also when another module declares the name (`EXQ01` to `EXQ05`, `EXS13`); the front end gives the same text word for word |
 | 55 | across files: an `IMPORT` that differs from the exporting module's declaration | c symbols | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). A true rule, kept as a lint rule; it needs the declarations of both modules |
 | 56 | a `.MODE` build file with two `COMPILE` commands in one compiler session | c other | not PLANC source |

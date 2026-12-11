@@ -645,6 +645,61 @@ static void rule_l004_export_names_100(void)
                "line 11: the BRF loader keeps the first and binds an import of this one to it");
 }
 
+/* L005: two files of one run export names equal in 7 characters, ND-100 only. EXF01 (the
+ * main module and abcdefg1) and EXF02 (abcdefg2) are the pair PLANC-100 F compiled on their
+ * own and BRF-LINKER C01 loaded in that order: "Redefinition. First applies  ABCDEFG", and the
+ * import of abcdefg2 printed 5, the value of abcdefg1
+ * (docs/measurements/export-names-2026-10-19.md section 4). The finding is on the file
+ * given later; the IMPORT of abcdefg2 in EXF01 is not an export. */
+static void rule_l005_export_names_across_files_100(void)
+{
+    char p1[1024];
+    char p2[1024];
+    char want[4096];
+    sbuf out;
+    sbuf err;
+    int status;
+
+    snprintf(p1, sizeof p1, "%s/oracle100-fe/EXF01.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(p2, sizeof p2, "%s/oracle100-fe/EXF02.PLNC", TOOLS_TEST_DATA_DIR);
+
+    status = run(&out, &err, "--target", "100", p1, p2, NULL);
+    CHECK_INT(status, 0);
+    snprintf(want, sizeof want,
+             "%s:3:11: warning: \"abcdefg2\" is linked as \"ABCDEFG\" on the ND-100, the same as "
+             "\"abcdefg1\" in %s line 11: when the files are loaded in this order the BRF loader "
+             "keeps the first and binds an import of this one to it [L005]\n",
+             p2, p1);
+    CHECK_STR(out.data, want);
+    CHECK_STR(err.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+
+    /* The other order: the finding moves to the other file. */
+    status = run(&out, &err, "--target", "100", p2, p1, NULL);
+    CHECK_INT(status, 0);
+    snprintf(want, sizeof want,
+             "%s:11:11: warning: \"abcdefg1\" is linked as \"ABCDEFG\" on the ND-100, the same as "
+             "\"abcdefg2\" in %s line 3: when the files are loaded in this order the BRF loader "
+             "keeps the first and binds an import of this one to it [L005]\n",
+             p1, p2);
+    CHECK_STR(out.data, want);
+    sbuf_free(&out);
+    sbuf_free(&err);
+
+    /* One file alone, and the ND-500: nothing. */
+    status = run(&out, &err, "--target", "100", p1, NULL, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+    status = run(&out, &err, "--target", "500", p1, p2, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+}
+
 /* L002 and L003: the width of a text field against the string after it.
  * The lines that must give NO finding are as much the rule as the ones that do; each
  * stands for a row of the measurement in docs/tools/lint-rules.md section 1:
@@ -908,6 +963,7 @@ const ttest_case lint_cases[] = {
     {"lint.rule_l001_comment_words", rule_l001_comment_words},
     {"lint.rule_l002_l003_field_width", rule_l002_l003_field_width},
     {"lint.rule_l004_export_names_100", rule_l004_export_names_100},
+    {"lint.rule_l005_export_names_across_files_100", rule_l005_export_names_across_files_100},
     {"lint.rule_l002_long_field_text", rule_l002_long_field_text},
     {"lint.field_width_rules_keep_off_a_program_s_own_output",
      field_width_rules_keep_off_a_program_s_own_output},

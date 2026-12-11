@@ -9,7 +9,7 @@ what a name is, where it was declared, what it is bound to at a place in the tex
 language server builds hover, go to definition and the outline on them (section 3). Where
 what was built differs from what was first asked for is listed in section 2a. Still open:
 the lint rules of the last three rows of the table in section 3 (old rule 6, one file, is
-built as `L004`; rule 53 across files is not).
+built as `L004`; rule 53 across files as `L005`).
 
 ## 1. Why the token list is not enough
 
@@ -103,7 +103,7 @@ With `lexer_only` there are no symbols.
 | `textDocument/hover` - **done** | `planc_symbol_at`, then `type_text` and `file_name` |
 | `textDocument/definition` - **done** | `planc_symbol_at`, then `file_name` and the place of the name |
 | semantic tokens that tell a routine, a type, a parameter and a constant apart (today every name is `variable`) - not done | `planc_symbol_at` for each name token |
-| lint: two exported names equal in 7 characters on the ND-100 (old rules 6 and 53) - **rule 6 done** (`L004`, one file); rule 53 needs the linter to compare the files of one run | `exported`, `alias`, `name` |
+| lint: two exported names equal in 7 characters on the ND-100 (old rules 6 and 53) - **done**: rule 6 as `L004` (one file), rule 53 as `L005` (the files of one run) | `exported`, `alias`, `name` |
 | lint: `EXPORT` of a name nothing defines; `IMPORT` that differs from the exporter (old rules 54, 55) | `exported`, `imported`, `kind`, `type_text` of both files |
 | lint: a flag set in an `ON ROUTINEERROR` block and never read (old rule 19); `CASE` on a name without a range (old rule 16) | not covered by the functions above: these need the uses of a name and its type as data, which would be a second request once the first is in |
 

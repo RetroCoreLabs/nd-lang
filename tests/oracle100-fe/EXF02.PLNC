@@ -1,0 +1,4 @@
+MODULE lib2
+EXPORT abcdefg2
+INTEGER : abcdefg2 := 6
+ENDMODULE
