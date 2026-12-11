@@ -573,6 +573,78 @@ static void rule_l001_comment_words(void)
     free(text);
 }
 
+/* Lints one probe of tests/oracle100-fe for a target; 1 if it was read. */
+static int analyse_probe100(const char *name, int target, lint_findings *found)
+{
+    char path[1024];
+    char *text;
+    size_t len = 0;
+    tool_files files;
+
+    lint_findings_init(found);
+    snprintf(path, sizeof path, "%s/oracle100-fe/%s.PLNC", TOOLS_TEST_DATA_DIR, name);
+    text = tool_read_file(path, &len);
+    CHECK(text != NULL);
+    if (text == NULL)
+    {
+        return 0;
+    }
+    tool_files_init(&files);
+    CHECK(lint_analyse(name, text, len, &files, target, found));
+    tool_files_free(&files);
+    free(text);
+    return 1;
+}
+
+/* Checks the one L004 of a probe linted for the ND-100, and that the ND-500 gets none. */
+static void check_l004(const char *probe, uint32_t line, uint32_t column, uint32_t end_column,
+                       const char *text)
+{
+    lint_findings found;
+    const lint_finding *f;
+
+    if (analyse_probe100(probe, 100, &found))
+    {
+        CHECK_INT(count_id(&found, "L004"), 1);
+        f = nth_id(&found, "L004", 0);
+        if (f != NULL)
+        {
+            CHECK_INT(f->severity, PLANC_SEV_WARNING);
+            CHECK_INT(f->from_compiler, 0);
+            CHECK_INT(f->line, line);
+            CHECK_INT(f->column, column);
+            CHECK_INT(f->end_line, line);
+            CHECK_INT(f->end_column, end_column);
+            CHECK_STR(f->text, text);
+        }
+    }
+    lint_findings_free(&found);
+    if (analyse_probe100(probe, 500, &found))
+    {
+        CHECK_INT(count_id(&found, "L004"), 0);
+    }
+    lint_findings_free(&found);
+}
+
+/* L004: exported names equal in 7 characters, ND-100 only. The probes are the ones the
+ * loader of PLANC-100 F answered with "Redefinition. First applies"
+ * (docs/measurements/export-names-2026-10-19.md). */
+static void rule_l004_export_names_100(void)
+{
+    /* EXS01: two names, equal in their first 7 characters. */
+    check_l004("EXS01", 4, 11, 19,
+               "\"abcdefg2\" is linked as \"ABCDEFG\" on the ND-100, the same as \"abcdefg1\" at "
+               "line 3: the BRF loader keeps the first and binds an import of this one to it");
+    /* EXS04: different names, the ALIAS texts of the EXPORT are equal in 7. */
+    check_l004("EXS04", 5, 11, 17,
+               "\"second\" is linked as \"ABCDEFG\" on the ND-100, the same as \"first\" at "
+               "line 4: the BRF loader keeps the first and binds an import of this one to it");
+    /* EXS05: one name exported by two modules; the IMPORT of module cmd is not counted. */
+    check_l004("EXS05", 15, 11, 17,
+               "\"shared\" is linked as \"SHARED\" on the ND-100, the same as \"shared\" at "
+               "line 11: the BRF loader keeps the first and binds an import of this one to it");
+}
+
 /* L002 and L003: the width of a text field against the string after it.
  * The lines that must give NO finding are as much the rule as the ones that do; each
  * stands for a row of the measurement in docs/tools/lint-rules.md section 1:
@@ -835,6 +907,7 @@ const ttest_case lint_cases[] = {
     {"lint.end_positions", end_positions},
     {"lint.rule_l001_comment_words", rule_l001_comment_words},
     {"lint.rule_l002_l003_field_width", rule_l002_l003_field_width},
+    {"lint.rule_l004_export_names_100", rule_l004_export_names_100},
     {"lint.rule_l002_long_field_text", rule_l002_long_field_text},
     {"lint.field_width_rules_keep_off_a_program_s_own_output",
      field_width_rules_keep_off_a_program_s_own_output},

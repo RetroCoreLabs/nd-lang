@@ -1,16 +1,17 @@
 /*
  * lint.c - the findings for one source: every diagnostic of the front end, and the lint
- * rules, which look at the token list only. See lint.h.
+ * rules. L001 to L003 look at the token list only; L004 reads the symbols of the front
+ * end (planc_symbol_get). See lint.h.
  *
  * The rules and why there are so few of them: docs/tools/lint-rules.md.
  *
- * LIMIT - why only three rules. The old linter (planc-lint.py in the NDInsight
+ * LIMIT - why only four rules. The old linter (planc-lint.py in the NDInsight
  * repository, 56 rules of regular expressions) is a list of mistakes to test against,
  * not a base. What became of each of its rules is the table in docs/tools/lint-rules.md
- * section 2: 13 are messages of the front end already, 4 are the three rules here, and
- * 39 are NOT carried over. A new rule must not be added here from the token list when
- * it really needs to know what a name is bound to or its type (old rules 6, 16, 19, 53,
- * 54, 55: docs/tools/needed-from-front-end.md section 3), and not when the real
+ * section 2: 13 are messages of the front end already, 5 are the four rules here, and
+ * 38 are NOT carried over. A new rule must not be added here from the token list when
+ * it really needs to know what a name is bound to or its type (old rules 16, 19, 53,
+ * 55: docs/tools/needed-from-front-end.md section 3), and not when the real
  * compiler has a message for the mistake - then the message belongs in the front end
  * (the 17 "compiler" rows of that table), so that planc, the linter and the editor
  * all give it.
@@ -138,6 +139,8 @@ typedef struct
     size_t ntok;
     const planc_diag *diag;
     size_t ndiag;
+    const planc_result *res; /* the symbols, for rules that need what a name is */
+    int target;              /* as lint_analyse's target: 100, 500 or 0 (= 500) */
     lint_findings *out;
 } rule_input;
 
@@ -597,6 +600,113 @@ static void rule_output_width(const rule_input *in)
     }
 }
 
+/*
+ * L004 - two names exported from the source are one name to the ND-100 BRF loader.
+ *
+ * Fires only with --target 100. For every declaration of the source itself (not in an
+ * included file, not made by a macro call, not an IMPORT) that is named in an EXPORT,
+ * the linked name is its ALIAS text when it has one (of the declaration or of the
+ * EXPORT), else its name in upper case; either is cut to its first 7 characters. When
+ * two linked names are equal, the later declaration gets, at its name:
+ *
+ *     "<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>:
+ *     the BRF loader keeps the first and binds an import of this one to it
+ *
+ * Measured 2026-10-19 on PLANC-100 F with BRF-LINKER C01 (probes EXS01, EXS02, EXS04,
+ * EXS05, EXS11, EXS12; docs/measurements/export-names-2026-10-19.md): the compiler says
+ * nothing, the loader prints "Redefinition. First applies" and an import of the second
+ * name gets the first one's variable. PLANC-500 G has no such limit (same probes), so
+ * nothing is reported for 500. Old rule 6 of docs/tools/lint-rules.md.
+ *
+ * LIMIT: an ALIAS is compared byte for byte as written; what the loader does with small
+ * letters in an ALIAS was not measured, so an alias "abc..." against a name ABC... is
+ * not reported (silence, not a wrong report). Names exported by two different files
+ * (old rule 53) are not compared: lint_analyse sees one source at a time.
+ */
+static void linked_name_100(const planc_symbol_info *s, char out[8])
+{
+    const char *n = s->alias != NULL ? s->alias : s->name;
+    size_t i;
+    for (i = 0; i < 7 && n[i] != '\0'; i++)
+    {
+        char c = n[i];
+        if (s->alias == NULL && c >= 'a' && c <= 'z')
+        {
+            c = (char)(c - 'a' + 'A');
+        }
+        out[i] = c;
+    }
+    out[i] = '\0';
+}
+
+/* The token of the source itself that starts at this offset, or NULL. */
+static const planc_token *token_at_offset(const rule_input *in, uint32_t offset)
+{
+    size_t t;
+    for (t = 0; t < in->ntok; t++)
+    {
+        if (in->tok[t].file == 0 && in->tok[t].offset == offset)
+        {
+            return &in->tok[t];
+        }
+    }
+    return NULL;
+}
+
+/* 1: a declaration of the source itself that its module exports. */
+static int is_own_export(const planc_symbol_info *s)
+{
+    return s->exported && !s->imported && !s->from_macro && s->file == 0 && s->name != NULL;
+}
+
+static void rule_export_names_100(const rule_input *in)
+{
+    size_t n;
+    size_t i;
+    size_t j;
+
+    if (in->target != 100 || in->res == NULL)
+    {
+        return;
+    }
+    n = planc_symbol_count(in->res);
+    for (i = 1; i < n; i++)
+    {
+        planc_symbol_info si;
+        char li[8];
+        if (!planc_symbol_get(in->res, i, &si) || !is_own_export(&si))
+        {
+            continue;
+        }
+        linked_name_100(&si, li);
+        for (j = 0; j < i; j++)
+        {
+            planc_symbol_info sj;
+            char lj[8];
+            const planc_token *at;
+            if (!planc_symbol_get(in->res, j, &sj) || !is_own_export(&sj))
+            {
+                continue;
+            }
+            linked_name_100(&sj, lj);
+            if (strcmp(li, lj) != 0)
+            {
+                continue;
+            }
+            at = token_at_offset(in, si.name_offset);
+            if (at != NULL)
+            {
+                report_format(in, "L004", at,
+                              "\"%s\" is linked as \"%s\" on the ND-100, the same as \"%s\" at line "
+                              "%" PRIu32 ": the BRF loader keeps the first and binds an import of "
+                              "this one to it",
+                              si.name, li, sj.name, sj.name_line);
+            }
+            break; /* one finding per declaration */
+        }
+    }
+}
+
 /* ---- one source -------------------------------------------------------------------- */
 
 /* Order: the line as the compiler counts it, then the column. */
@@ -833,11 +943,14 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
     in.ntok = ntok;
     in.diag = diag;
     in.ndiag = ndiag;
+    in.res = res;
+    in.target = target;
     in.out = out;
     add_compiler_findings(&in, files);
     note_include_sources(&in, first);
     rule_comment_words(&in);
     rule_output_width(&in);
+    rule_export_names_100(&in);
 
     planc_free(res);
     planc_source_free(src);

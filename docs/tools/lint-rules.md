@@ -1,7 +1,7 @@
 # planc --lint: what it reports, and what became of the rules of planc-lint.py
 
 `planc --lint` runs the front end library on each file and prints every diagnostic, then runs
-a small number of lint rules of its own on the token list.
+a small number of lint rules of its own on the token list and the symbols.
 
 ```
 planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
@@ -33,14 +33,21 @@ arguments were wrong.
 
 ## 1. The lint rules
 
-Only tokens of the file itself are looked at; an included file is checked when it is
-linted on its own.
+Only tokens and declarations of the file itself are looked at; an included file is checked
+when it is linted on its own.
 
 | id | reports | from which old rule |
 |---|---|---|
 | `L001` | a comment holds one of the slang words `wedge`, `wedged`, `wedges`, `hosed`, `borked`, `clobbered`, `munged`. Every comment is looked at, also one after a statement (the old rule only saw lines that were nothing but a comment) | 7 |
 | `L002` | `OUTPUT(dev, 'An', 'text')` or `'ALn'` where `n` is less than the length of the string: only the first `n` characters are printed | 15, 35 |
 | `L003` | `OUTPUT(dev, 'ALn', 'text$')` where `n` is more than the length of the string and the string ends with `$`: the blanks that fill the field are printed after the new line, at the start of the next line | 22, 35 |
+| `L004` | only with `--target 100`: two declarations of the file that are named in an `EXPORT` have the same linked name - the `ALIAS` text when there is one, else the name in upper case, either cut to 7 characters. Reported at the later name: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>: the BRF loader keeps the first and binds an import of this one to it`. An `ALIAS` is compared as written (small letters in an `ALIAS` not measured); names in two different files are not compared | 6 |
+
+**What L004 rests on.** `docs/measurements/export-names-2026-10-19.md`: on PLANC-100 F with
+BRF-LINKER C01 the compiler is silent, the loader says `Redefinition. First applies` and an
+import of the second name gets the first one's variable (probes `EXS01`, `EXS02`, `EXS04`,
+`EXS05`, `EXS11`, `EXS12`). PLANC-500 G has no such limit, so nothing is reported for 500.
+Unit test `lint.rule_l004_export_names_100` lints `EXS01`, `EXS04` and `EXS05`.
 
 **What L002 and L003 rest on.** Measured 2026-10-12 with the oracle harness
 (`tools/oracle/planc500-oracle.sh`: the real PLANC-500 G, the real `PLANC-LIB`, run under
@@ -95,7 +102,7 @@ Groups:
 | 3 | `('literal', n` where `n` is not the length of the literal | c project | a guess about what a routine's second parameter means |
 | 4 | a call whose last argument is a number larger than the `BYTES` array given first | c project | a guess about what a routine's last parameter means |
 | 5 | a comparison passed where the parameter is `INTEGER` | c compiler | front end silent on the sample |
-| 6 | two `EXPORT` names equal in their first 7 characters (the BRF limit on the ND-100) | c symbols | MEASURED 2026-10-19 (`docs/measurements/export-names-2026-10-19.md`): true on PLANC-100 F only; the compiler is silent, the BRF loader says `Redefinition. First applies` and binds an import to the first name. PLANC-500 G has no such limit. Stays a lint rule for the ND-100 target; the name that is linked is the `ALIAS` when there is one (cut to 7), which `EXPORT` does not show |
+| 6 | two `EXPORT` names equal in their first 7 characters (the BRF limit on the ND-100) | b | `L004` (one file; across files is rule 53). MEASURED 2026-10-19 (`docs/measurements/export-names-2026-10-19.md`): true on PLANC-100 F only; the compiler is silent, the BRF loader says `Redefinition. First applies` and binds an import to the first name. PLANC-500 G has no such limit. Stays a lint rule for the ND-100 target; the name that is linked is the `ALIAS` when there is one (cut to 7), which `EXPORT` does not show |
 | 7 | banned slang word in a comment | b | `L001` |
 | 8 | `IMPORT (BYTES : name)` without bounds (real compiler: `ARRAY BOUNDS MISSING`) | c compiler | front end silent on the sample |
 | 9 | `name := value` as a statement | a | `EXPRESSION DOES NOT STORE A VALUE` (warning) and `ILLEGAL SYNTAX ":="` |
@@ -147,8 +154,8 @@ Groups:
 | 55 | across files: an `IMPORT` that differs from the exporting module's declaration | c symbols | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). A true rule, kept as a lint rule; it needs the declarations of both modules |
 | 56 | a `.MODE` build file with two `COMPILE` commands in one compiler session | c other | not PLANC source |
 
-Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 4 in group b
-(7, 15, 22, 35, as three lint ids), 39 in group c - 17 compiler, 6 symbols, 10 project,
+Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 5 in group b
+(6, 7, 15, 22, 35, as four lint ids), 38 in group c - 17 compiler, 5 symbols, 10 project,
 6 other.
 
 The 17 "compiler" rows are a list for the front end: mistakes the old linter saw the real
