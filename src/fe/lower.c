@@ -849,10 +849,10 @@ static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
 
 /* ABS of a REAL literal on the ND-100: PLANC-100 F folds it, bit 15 of word 0 is cleared
  * (RM62: ABS (-2.5) is 040002 120000 0, ABS (-0.5) in `g + ABS (-0.5)` is 040000 100000 0, one
- * literal in the list each). Only a negative literal was measured; ABS of a literal that is 0
- * or above is refused. The four-word form of the result is not kept: OUTPUT of it was not
- * measured and is refused there. */
-static ir_expr *abs_real_const_100(lowerer *lw, const fe_node *n, const ir_expr *e)
+ * literal in the list each). A literal that is 0 or above is the literal itself (RM64: `ABS 2.5`,
+ * `g + ABS 0.5` and `ABS 0.0` load the literal as it is, one literal in the list each). The
+ * four-word form of the result is not kept: OUTPUT of it was not measured and is refused there. */
+static ir_expr *abs_real_const_100(lowerer *lw, const ir_expr *e)
 {
     uint16_t w[3];
     ir_expr *r;
@@ -860,11 +860,6 @@ static ir_expr *abs_real_const_100(lowerer *lw, const fe_node *n, const ir_expr 
     w[0] = (uint16_t)((uint32_t)e->value >> 16);
     w[1] = (uint16_t)((uint32_t)e->value & 0xffffu);
     w[2] = (uint16_t)e->hi;
-    if ((w[0] & 0x8000u) == 0)
-    {
-        refuse(lw, n, "ABS of a REAL literal that is not negative (not measured, BUGS.md nd100 D45)");
-        return NULL;
-    }
     w[0] &= 0x7fffu;
     r = new_real_const_100(lw, w);
     r->has_wide = 0;
@@ -6774,7 +6769,7 @@ static ir_expr *std_abs_not(lowerer *lw, const fe_node *n, const char *key)
         }
         if (a->kind == IRX_CONST && lw->res->opt.data_layout == 100 && a->real == IR_REAL_F)
         {
-            return abs_real_const_100(lw, n, a);
+            return abs_real_const_100(lw, a);
         }
         e = new_real_cls(lw, IRX_ABS, a->real); /* F2 ABS (BUGS.md B3) */
         e->a = a;

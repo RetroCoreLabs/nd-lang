@@ -499,8 +499,11 @@ static int real_two_elems(emitter *em, const char *op, const ir_expr *a, const i
  * right, both of a REAL ARRAY reached through a frame word: the worked-out index first,
  * waiting in a word, then the left element, then the right (RQ05 501-507: `v(1) + v(n)` is
  * LDA I n ; MPY * 3 ; STA ,B t ; SAX 3 ; LDF ,X I ,B -172 ; LDX ,B t ; FAD ,X I ,B -172; RQ07
- * `v(0) + v(m)`; RQ06 `la(1) + la(n)` of an array declared in a routine). Measured for + only;
- * an array of the module and * are not. Returns 1 when it did it (or refused). */
+ * `v(0) + v(m)`; RQ06 `la(1) + la(n)` of an array declared in a routine). The same for * - /
+ * (RQ11 `v(1) * v(n)`, `v(1) - v(n)`, `v(1) / v(n)`) and in an array of the module (RQ12
+ * `ra(1) + ra(n)`, `ra(1) * ra(n)`: SAX 3 ; LDF ,X I ra ; LDX ,B t ; FAD ,X I ra).
+ * LIMIT: measured with both elements of the same array of one dimension; two arrays or two
+ * dimensions are refused. Returns 1 when it did it (or refused). */
 static int real_const_and_worked(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
     int32_t k;
@@ -512,10 +515,11 @@ static int real_const_and_worked(emitter *em, const char *op, const ir_expr *a, 
     {
         return 0;
     }
-    if (strcmp(op, "fad") != 0 || a->a->kind != IRX_DESC || b->a->kind != IRX_DESC)
+    if (index_16(a->b) == NULL || index_16(b->b) == NULL || a->a->kind != b->a->kind ||
+        a->a->var != b->a->var || a->a->value != b->a->value)
     {
         refuse(em, "an element of a REAL array with a constant index beside one with an index "
-                   "that is worked out, other than + in a REAL ARRAY parameter (not measured, "
+                   "that is worked out, of two arrays or of two dimensions (not measured, "
                    "BUGS.md nd100 D45)");
         return 1;
     }
@@ -646,6 +650,10 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
     if (real_two_elems(em, op, a, b))
     {
         return;
+    }
+    if (real_const_and_worked(em, op, a, b))
+    {
+        return; /* RQ11 `v(1) - v(n)`, `v(1) / v(n)` */
     }
     if (a->kind == IRX_CALL && real_is_mem(b))
     {
@@ -810,8 +818,11 @@ static int real_pow_exponent_ok(const emitter *em, const ir_expr *b)
  * words the compiler made for the literal (the OUTPUT form, RM06) are copied from the list into a
  * new slot of four words with two LDD:
  *     SAA k ; LDX ,B -176 ; STA ,X 6 ; LDD * w ; STD ,B d ; LDD * w+2 ; STD ,B d+2
- * (RM63 510-516 `2.0 ** 3`, 553-561 `1.5 ** 2 + h`). Returns the slot, 0 refused.
- * LIMIT: only a constant exponent other than 0 was measured with a literal base.
+ * (RM63 510-516 `2.0 ** 3`, 553-561 `1.5 ** 2 + h`). An exponent that is a data-element of the
+ * module is the same with LDA I n in place of SAA k (RM65 510-516 `2.0 ** n`, 553-561
+ * `1.5 ** n + h`). Returns the slot, 0 refused.
+ * LIMIT: only a constant exponent other than 0 and a data-element of the module were measured
+ * with a literal base.
  */
 static int pow_lit_base(emitter *em, const ir_expr *e)
 {
@@ -822,7 +833,7 @@ static int pow_lit_base(emitter *em, const ir_expr *e)
     int32_t v;
     size_t first;
 
-    if (!e->a->has_wide || !is_const(e->b, &v) || v == 0)
+    if (!e->a->has_wide || !((is_const(e->b, &v) && v != 0) || is_global(em, e->b)))
     {
         refuse(em, "** on a REAL literal with this exponent or a literal outside the range "
                    "derived (not measured, BUGS.md nd100 D45)");
@@ -980,6 +991,89 @@ static int wide_operand(emitter *em, const ir_expr *e, int *base)
     return em->why ? 0 : wide_to_slot(em);
 }
 
+/* The slots of one operation in the four-word form, given back together at its end. */
+typedef struct
+{
+    int slot[16];
+    int n;
+} wide_slots;
+
+static void wide_keep(emitter *em, wide_slots *ws, int d)
+{
+    if (ws->n >= (int)(sizeof ws->slot / sizeof ws->slot[0]))
+    {
+        refuse(em, "more than 16 slots in one REAL operation in the four-word form");
+        return;
+    }
+    ws->slot[ws->n++] = d;
+}
+
+static int real_is_wide(const ir_expr *e);
+
+/* The operation e in the four-word form, up to and with the call of lib: the address of the
+ * four words of the result is in A. A left operand that is itself such an operation is worked
+ * out first the same way and its result copied into a new slot (RP12 `(h ** 2 + h) * h`: the
+ * slots -172 base and -166 result of h ** 2, -162 for h, 5DADD, -156 for the sum, -152 for h,
+ * 5DMUL). Returns 0 when refused. */
+static int wide_part(emitter *em, const ir_expr *e, wide_slots *ws)
+{
+    int l;
+    int r;
+    int base = 0;
+    const char *lib = e->kind == IRX_ADD   ? "5DADD"
+                      : e->kind == IRX_SUB ? "5DSUB"
+                      : e->kind == IRX_MUL ? "5DMUL"
+                                           : "5DDIV";
+    if ((e->a->kind != IRX_POW && !real_is_wide(e->a) && !real_no_call(e->a)) ||
+        (e->b->kind != IRX_POW && !real_no_call(e->b)) || real_is_wide(e->b))
+    {
+        refuse(em, "** on a REAL inside an expression here (a call beside it, or an operation "
+                   "with a ** as the right operand: not measured, BUGS.md nd100 D45)");
+        return 0;
+    }
+    if (real_is_wide(e->a))
+    {
+        if (!wide_part(em, e->a, ws))
+        {
+            return 0;
+        }
+        l = wide_to_slot(em);
+    }
+    else
+    {
+        l = wide_operand(em, e->a, &base);
+        if (base != 0)
+        {
+            wide_keep(em, ws, base);
+        }
+    }
+    if (em->why || l == 0)
+    {
+        return 0;
+    }
+    wide_keep(em, ws, l);
+    base = 0;
+    r = wide_operand(em, e->b, &base);
+    if (base != 0)
+    {
+        wide_keep(em, ws, base);
+    }
+    if (em->why || r == 0)
+    {
+        return 0;
+    }
+    wide_keep(em, ws, r);
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", r);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM);
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", l);
+    ref(em, "jpl i", library(em, lib));
+    error_exit(em, em->on_force);
+    return em->why ? 0 : 1;
+}
+
 /*
  * A product, sum, difference or quotient with a ** on one side or on both (RP06, RP08 to RP11;
  * real-compiler-faults.md 2.32): PLANC-100 F does not turn the result of 5DXI back into a REAL
@@ -990,65 +1084,43 @@ static int wide_operand(emitter *em, const ir_expr *e, int *base)
  * with lib 5DMUL for * (RP06 510-556, 575-645), 5DADD for + (RP08 504-555: `h ** 2 + h` and
  * `h + h ** 2`), 5DSUB for - (RP09), 5DDIV for / (RP10), and two ** (RP11 504-571: the slots
  * -172 base and -166 result of the left, -162 and -156 of the right). The slots are given back
- * at the end, none is used twice inside the operation.
- * LIMIT: only as the whole value stored (em->wide_ok); a ** deeper in the expression was not
- * measured; inside an argument of a call refused.
+ * at the end, none is used twice inside the operation. A left operand that is itself such an
+ * operation stays in the four-word form (RP12, wide_part).
+ * LIMIT: only as the whole value stored (em->wide_ok); such an operation as the right operand,
+ * and inside an argument of a call, refused.
  */
-static void real_wide_op(emitter *em, const ir_expr *e, const char *lib)
+static void real_wide_op(emitter *em, const ir_expr *e)
 {
-    int l;
-    int r;
-    int lbase = 0;
-    int rbase = 0;
+    wide_slots ws;
+    int i;
     int whole = em->wide_ok;
     em->wide_ok = 0;
-    if (!whole || em->block_at > X_PARAM ||
-        (e->a->kind != IRX_POW && !real_no_call(e->a)) ||
-        (e->b->kind != IRX_POW && !real_no_call(e->b)))
+    ws.n = 0;
+    if (!whole || em->block_at > X_PARAM)
     {
-        refuse(em, "** on a REAL inside an expression here (not the whole value stored, or a "
-                   "call beside it: not measured, BUGS.md nd100 D45)");
+        refuse(em, "** on a REAL inside an expression here (not the whole value stored: not "
+                   "measured, BUGS.md nd100 D45)");
         return;
     }
-    l = wide_operand(em, e->a, &lbase);
-    if (em->why || l == 0)
+    if (wide_part(em, e, &ws))
     {
-        return;
+        ref(em, "jpl i", library(em, "5DCVR"));
+        error_exit(em, em->on_force);
+        em->x_frees = 0;
     }
-    r = wide_operand(em, e->b, &rbase);
-    if (em->why || r == 0)
+    for (i = 0; i < ws.n; i++)
     {
-        return;
-    }
-    insn(em, "copy sb da");
-    insn(em, "aaa %d", r);
-    need_x(em);
-    insn(em, "sta ,x %d", X_PARAM);
-    insn(em, "copy sb da");
-    insn(em, "aaa %d", l);
-    ref(em, "jpl i", library(em, lib));
-    error_exit(em, em->on_force);
-    ref(em, "jpl i", library(em, "5DCVR"));
-    error_exit(em, em->on_force);
-    em->x_frees = 0;
-    slot_free(em, r);
-    if (rbase != 0)
-    {
-        slot_free(em, rbase);
-    }
-    slot_free(em, l);
-    if (lbase != 0)
-    {
-        slot_free(em, lbase);
+        slot_free(em, ws.slot[i]);
     }
 }
 
-/* 1 if e is + - * / with a ** as one of its two operands (real_wide_op). */
+/* 1 if e is + - * / with a ** as one of its two operands, or with such an operation as its left
+ * operand (real_wide_op, RP12). */
 static int real_is_wide(const ir_expr *e)
 {
     return (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
             e->kind == IRX_DIV) &&
-           (e->a->kind == IRX_POW || e->b->kind == IRX_POW);
+           (e->a->kind == IRX_POW || e->b->kind == IRX_POW || real_is_wide(e->a));
 }
 
 /* The value of a REAL expression into T,A,D. */
@@ -1088,7 +1160,7 @@ static void real_eval(emitter *em, const ir_expr *e)
     case IRX_ADD:
         if (real_is_wide(e))
         {
-            real_wide_op(em, e, "5DADD"); /* RP08: the sum in the four-word form */
+            real_wide_op(em, e); /* RP08: the sum in the four-word form */
             break;
         }
         real_commutative(em, "fad", e->a, e->b);
@@ -1096,7 +1168,7 @@ static void real_eval(emitter *em, const ir_expr *e)
     case IRX_MUL:
         if (real_is_wide(e))
         {
-            real_wide_op(em, e, "5DMUL"); /* RP06: the product in the four-word form */
+            real_wide_op(em, e); /* RP06: the product in the four-word form */
             break;
         }
         real_commutative(em, "fmu", e->a, e->b);
@@ -1106,7 +1178,7 @@ static void real_eval(emitter *em, const ir_expr *e)
         if (real_is_wide(e))
         {
             /* RP09, RP10: the difference and the quotient in the four-word form */
-            real_wide_op(em, e, e->kind == IRX_SUB ? "5DSUB" : "5DDIV");
+            real_wide_op(em, e);
             break;
         }
         real_ordered(em, e->kind, e->a, e->b);
@@ -1407,6 +1479,49 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
         insn(em, "sta ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, "5UTRE"));
         error_exit(em, s->handler);
+        slot_free(em, d);
+        return;
+    }
+    if (s->e2->kind == IRX_POW)
+    {
+        /* RP13 `OUTPUT(1,'F8.3',h ** 2)`: no 5DCVR, the result of 5DXI goes to 5UTRE as it is.
+         * The base goes to a slot by 5RCVD; FREES is moved past the device and the format
+         * (AAA 12) while the exponent is stored and 5DXI called, and moved back after:
+         *     LDF I h ; JPL I 5RCVD ; JPL I 5ERET ; COPY SA DX ; LDF ,X 0 ; STF ,B d ;
+         *     LDA ,X 3 ; STA ,B d+3 ; LDA ,B -176 ; AAA 12 ; STA ,B -176 ; SAA 2 ;
+         *     LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA d ; JPL I 5DXI ; JPL I 5ERET ;
+         *     (the result to a slot r) ; LDA ,B -176 ; AAA -12 ; STA ,B -176 ;
+         *     COPY SB DA ; AAA r ; LDX ,B -176 ; STA ,X 12 ; JPL I 5UTRE (RP13 517-556)
+         * LIMIT: measured with a REAL data-element as the base and a constant exponent other
+         * than 0; any other base or exponent is refused. */
+        int32_t v;
+        int r;
+        if (!real_is_place(s->e2->a) || real_is_lit(s->e2->a) || !is_const(s->e2->b, &v) ||
+            v == 0 || s->e2->b->size != 2)
+        {
+            refuse(em, "OUTPUT of a REAL ** with this base or exponent (not measured, BUGS.md "
+                       "nd100 D45)");
+            return;
+        }
+        real_eval(em, s->e2->a);
+        ref(em, "jpl i", library(em, "5RCVD"));
+        error_exit(em, s->handler);
+        d = wide_to_slot(em);
+        frees_add(em, X_PARAM + 4);
+        pow_exponent(em, s->e2->b, 0, 0);
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", d);
+        ref(em, "jpl i", library(em, "5DXI"));
+        error_exit(em, s->handler);
+        r = wide_to_slot(em);
+        frees_add(em, -(X_PARAM + 4));
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", r);
+        need_x(em);
+        insn(em, "sta ,x %d", X_PARAM + 4);
+        ref(em, "jpl i", library(em, "5UTRE"));
+        error_exit(em, s->handler);
+        slot_free(em, r);
         slot_free(em, d);
         return;
     }

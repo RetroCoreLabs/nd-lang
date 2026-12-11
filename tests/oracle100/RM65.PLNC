@@ -1,0 +1,14 @@
+MODULE rm65
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+2 =: n
+1.5 =: h
+2.0 ** n =: g
+OUTPUT(1,'F8.3',g)
+1.5 ** n + h =: g
+OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE
