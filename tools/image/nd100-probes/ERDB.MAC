@@ -1,0 +1,12 @@
+% ERDB - ND-100 probe (sintranx PLAN B9): prints B, then MON 205B with A D T X 0, which SINTRAN III
+% ends with ERROR 14 OUTSIDE SEGMENT BOUNDS (MONHB, moncall-331b-205b-nd100-2026-12-10.md).
+START,  SAA     102
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     0
+        SAT     0
+        SAX     0
+        COPY    SA DD
+        MON     205
+        MON     0

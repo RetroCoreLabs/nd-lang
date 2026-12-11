@@ -1,0 +1,8 @@
+% ERDA - ND-100 probe (sintranx PLAN B9): prints A, then the word 140177B, which SINTRAN III ends with
+% ERROR 24 ILLEGAL INSTRUCTION (fault-loops-2026-12-02.md). Kept: the terminal and error-device bytes.
+START,  SAA     101
+        SAT     1
+        MON     2
+        JMP     *+1
+        140177
+        MON     0
