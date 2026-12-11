@@ -225,9 +225,9 @@ today.
   manual says so (page 147), and the emulator nd100x looks only at bits 5-0.
 - The `e2e_nd100` run of this repository (SINTRAN, the real linker) was not repeated with the
   rewritten files; only the object words were compared.
-- **`banc` is wrong in the assembler's table and was not fixed.** The table has 0177200, the
-  manual says BANC is 177000 (pages 240 and 246; BAND is 177200). It is written down in the
-  assembler's `ASSEMBLER-FIXES.md`. The back end does not write `banc`.
+- **`banc` was wrong in the assembler's table (0177200, the word of `band`).** Fixed 2026-12-11
+  after the real MAC was measured: BANC is 177000, as the manual says (pages 240 and 246;
+  `docs/measurements/banc-real-mac-2026-12-11.md`). The back end does not write `banc`.
 - The assembler limits a shift count to 31 both ways; the manual allows 32 right shifts. Not
   changed.
 - `nd100-dump` (nd100-tools) prints the type of the 2AH entry as `?0a|EXT`; it has no name

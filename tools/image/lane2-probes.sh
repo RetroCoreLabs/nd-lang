@@ -30,9 +30,8 @@
 #      before the one on SYSTEM, and SYSTEM's loads PLANC-LIB alone), the include files of
 #      tests/oracle (NAME.SYMB) and every probe as NAME:PLNC (CR LF line ends, no parity: the
 #      way make-nd-planc-img.sh puts sources for PLANC-500).
-#   3. boots, logs in as SYSTEM, starts the swapper (ND, START-SWAPPER, EXIT), logs out and
-#      logs in as the work user: SYSTEM must start the swapper first after every boot
-#      (docs/image/verification.md section 3).
+#   3. boots, logs in as the work user and waits until the pack's start-up job has ended: the
+#      job ((SYSTEM)LOAD-MODE:BATC, from the initial commands) starts the swapper at every boot.
 #   4. for each probe: ND PLANC-500-G00, LIST ON, OPTION OBLIST ON,
 #      COMPILE NAME:PLNC,"NAME:LIST","NAME:NRF", EXIT - the commands of planc500-oracle.sh;
 #      when lane 1 linked the probe (oracle-out/NAME/NAME.DOM is there): ND LINKER-B01,
@@ -217,7 +216,7 @@ lane2_cobol_probe() {
     lane2_run_program "$name" "$d"
 }
 
-# ---- 3. boot, SYSTEM starts the swapper, the work user logs in (lane2-lib.sh) -----------
+# ---- 3. boot, the work user logs in, the start-up job ends (lane2-lib.sh) ---------------
 lane2_boot_login
 
 # ---- 4. every probe --------------------------------------------------------------------------

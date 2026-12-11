@@ -5808,6 +5808,38 @@ Plan item J3 (move the chat measurement scripts into `tools/`) was stopped. Of t
 session, with `sin/*.sh`; at least `chat-setup.sh` holds drive paths of that machine. They
 stay outside until the owner says which are kept.
 
+**Sorted 2026-12-11** (owner: sort and keep the useful ones; copied, nothing deleted there).
+
+Kept, in `tools/chat/`, each run once on 2026-12-11:
+
+| New file | From | What it does; the test run |
+|---|---|---|
+| `monscan.py` | `chat-monscan.py` | every monitor call instruction in a linked ND-500 domain, with its library module, from an `ndlink -v` log. Run on the chat client linked from `tests/bytes/golden`: 9 calls (512B x1, 513B x8, all in XMP-500-B02) |
+| `real-link-chat.sh` | `chat-reallink.sh` | links the chat client or server with the real ND Linker B01 under nd500x from the real objects and libraries; how `tests/ndlink/chat/*.real-header` were made. Run: both domains made, no undefined entries, first 4096 bytes equal to the `.real-header` files but for byte 1 (the LINKLOCK, 02; today's nd500x varies it, `docs/ndlink/measurements.md`) |
+| `run500.sh` | `chat-run500.sh` | runs one domain under `nd500x --monitor` with the monitor-call log on. Run on the server: placed, stops at 513B with "XMSG is not started in this host" |
+
+Already in the repository, the same file but the name (`tools/oracle/chat100-run/`): `chat-decode.py`
+(`decode.py`), `chat-tn.py` (`tn.py`), `chat-rawsay.sh` (`rawsay.sh`).
+
+Dead, not copied:
+
+| Script | Why |
+|---|---|
+| `chat-cmp.sh` | header compare of the chat domains; the test `ndlink_chat` (`src/ndlink/tests/e2e_chat.c`) does it field by field |
+| `chat-gates.sh` | gates in a private build folder that is gone; `tools/run-gates.sh` does it |
+| `chat-ours.sh` | our chain for client and server; `tools/oracle/chat100-run/build-ours500.sh` and `ndlink_chat` do it; its build folder is gone |
+| `chat-realcc.sh` | real PLANC-500 G compile; reads a source folder that is gone; `tools/oracle/planc500-oracle.sh` does it |
+| `chat-setup.sh` | one-time setup of the old work folder; drive paths of the old machine |
+| `chat-survey.sh` | one-time listing of the old WSL folders |
+| `chat-monstatus.py` | ndmonlib state of a fixed list of calls; ndmonlib work, not this repository's (`metadata/mon_status.json` there) |
+| `chat-monusers.py` | imports `nrfmods` from a scratch folder outside any repository |
+| `chat-run3.sh` | calls scripts in the scratchpad of an old session, gone |
+| `chat-sinpack.sh` | copies helpers from `~/npc-linkinfo`, gone; `chat100-run/prep.sh` makes the run folder for ND-100 |
+| `chat-starttn.sh` | ND-500 form of `chat100-run/start100.sh` (adds START-SWAPPER); needs the run folder of `chat-sinpack.sh` |
+| `chat-pair.sh` | ND-500 form of `chat100-run/pair100.sh`; same run folder |
+
+Open: the owner deletes `~/npc-chat/scripts`.
+
 ## S1 - The front end ends the process on out of memory (opened 2026-10-19)
 
 `src/fe/support.c`, `must()` calls `abort()` when an allocation fails. Library code must return an

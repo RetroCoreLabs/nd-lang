@@ -12,11 +12,15 @@
 #      ever read.
 #   3. collects every file to install in OUT-DIR/stage and checks its MD5 sum against the
 #      sum written in this script. A file with another sum is not installed: the build stops.
-#   4. adds the work user and puts every file on the pack with ndtool.
+#   4. adds the work user, moves the ND-500 domains PLANC-500-G00:DOM and LINKER-B01:DOM from
+#      user SYSTEM to user DOMAIN-USER (the place the install notes give them), and puts every
+#      file on the pack with ndtool.
 #   5. takes every installed file off the pack again and compares it with what was put.
 #   6. writes OUT-DIR/manifest.txt (every file, its size, its sum, where it came from) and
 #      OUT-DIR/machine.ini (the machine nd100x needs for this pack).
-#   7. boots the pack under nd100x, logs in as SYSTEM and defines the standard domains
+#   7. boots the pack under nd100x, logs in as SYSTEM, waits until the base's start-up job has
+#      ended (it starts XMSG, the servers and the ND-500 swapper at every boot; nobody types
+#      START-SWAPPER), and defines the standard domains
 #      PLANC-500 and LINKER in the ND-500 monitor and reads the monitor's list back. With the
 #      I01 files it installs PLANC-100-I01, one program on two reentrant segments (A and B), with
 #      DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT as in lane2-planc100-i.sh, and reads
@@ -25,7 +29,9 @@
 # Step 7 is the only one that needs SINTRAN itself. That was measured, not assumed
 # (docs/image/verification.md): a new-format :DOM file runs from the pack as soon as the file
 # is there, the pack's swap file is already defined, and programs and libraries on user SYSTEM
-# are found from another user by their bare names. verify-nd-planc-img.sh boots a copy of the
+# are found from another user by their bare names. A domain on DOMAIN-USER is NOT found by its
+# bare name (ND PLANC-500-G00 as user PLANC: NO SUCH DOMAIN, measured 2026-12-11); it is found as
+# (DOMAIN-USER)PLANC-500-G00 or by the standard domain name step 7 defines. verify-nd-planc-img.sh boots a copy of the
 # result and runs both tool chains on it.
 #
 # Environment - every default is under ~ or beside this script:
@@ -182,8 +188,6 @@ I01="the loose PLANC-100 I01 files (PLANC_I01_DIR)"
 S="$STAGE/src100"; R="$ND500_ROOT/SYSTEM"
 
 # -- already on the base pack ---------------------------------------------------------------
-present PLANC-500-G00:DOM     SYSTEM b55b3134315b6a85a0ce6215c723bc0b "$BASE"
-present LINKER-B01:DOM        SYSTEM a01e3fd3d307add8b4789e61c2c55e1a "$BASE"
 present LINKER-B01:HELP       SYSTEM c171183fdc2fbcda16a88a0f75493fa1 "$BASE"
 present LINKER-B01:INIT       SYSTEM 3d2c4df1a56f9af52286ff5aecdd457d "$BASE"
 present LINKER-AUTO:JOB       SYSTEM ca19455641a14e32686fffc77865d78d "$BASE"
@@ -196,6 +200,39 @@ present DDBTABLES-C11:VTM     SYSTEM 12b4da75896d027466989627e1cb9a60 "$BASE"
 present DDBTABLES-D11:VTM     SYSTEM 12b4da75896d027466989627e1cb9a60 "$BASE"
 present DDBTABLES-E11:VTM     SYSTEM 67bd2e8c6401ab1b538803e752b3b324 "$BASE"
 present DDBTABLES-G06:VTM     SYSTEM 6c147537db056cae6594e72c5a331807 "$BASE"
+
+# -- ND-500 programs: moved from SYSTEM to DOMAIN-USER ---------------------------------------
+# The install notes put ND-500 domains on user DOMAIN-USER (NDInsight
+# Installation/ND500-PROGRAM-INSTALL-LINKAGE-LOADER-210319.md: "the installer's own convention
+# is DOMAIN-USER"); the base pack already has that user (2000 pages, SYSTEM a friend with RWACD)
+# and keeps CONVERT-DOM-A03:DOM there with its :HELP and :INIT on SYSTEM. So only the :DOM files
+# move; LINKER-B01:HELP and :INIT stay on SYSTEM. DOMAIN-USER's own default file access gives the
+# public nothing, so each file gets the access the SYSTEM copy had: public R, friend RWA,
+# own RWAD. Other users reach them through the standard domains of step 7 (PLANC-500, LINKER)
+# or as (DOMAIN-USER)NAME; a bare file name is looked up on the user and on SYSTEM only.
+move_dom() {  # move_dom NAME:DOM MD5
+    local name="$1" want="$2" f="$STAGE/put/DOMAIN-USER.${1/:/.}"
+    "$NDTOOL" -x -o "$STAGE/put" -F "SYSTEM/$name" "$IMG" < /dev/null > "$STAGE/move.log" 2>&1
+    [ -f "$STAGE/put/${name/:/.}" ] || die "the base pack has no (SYSTEM)$name"
+    mv "$STAGE/put/${name/:/.}" "$f"
+    [ "$(md5of "$f")" = "$want" ] || die "(SYSTEM)$name on the base is not the expected file (MD5 $(md5of "$f"), expected $want)"
+    # The SYSTEM copy goes first: with a file of the same name on SYSTEM, ndtool 0.0.9
+    # --set-file-access DOMAIN-USER/NAME changes (SYSTEM)NAME instead (measured 2026-12-11).
+    # The access is read back below either way.
+    "$NDTOOL" -f --rm "SYSTEM/$name" "$IMG" < /dev/null > "$STAGE/move.log" 2>&1 \
+        || die "ndtool could not delete (SYSTEM)$name"
+    "$NDTOOL" --put "$f" "DOMAIN-USER/$name" "$IMG" < /dev/null >> "$STAGE/move.log" 2>&1 \
+        || die "ndtool could not put $name on DOMAIN-USER: $(tail -1 "$STAGE/move.log")"
+    "$NDTOOL" --set-file-access R,RWA,RWAD "DOMAIN-USER/$name" "$IMG" < /dev/null >> "$STAGE/move.log" 2>&1 \
+        || die "ndtool could not set the access of (DOMAIN-USER)$name"
+    "$NDTOOL" --stat "DOMAIN-USER/$name" "$IMG" < /dev/null 2>&1 | grep -a -q -E '^AccessBits PUBLIC +: READ$' \
+        || die "(DOMAIN-USER)$name does not have public read access after --set-file-access"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" DOMAIN-USER "$(stat -c %s "$f")" "$want" raw "$BASE, moved from SYSTEM" >> "$MANIFEST"
+    NFILES=$((NFILES+1))
+}
+say "moving the ND-500 domains to DOMAIN-USER"
+move_dom PLANC-500-G00:DOM b55b3134315b6a85a0ce6215c723bc0b
+move_dom LINKER-B01:DOM    a01e3fd3d307add8b4789e61c2c55e1a
 
 # -- ND-100: compiler, runtime libraries, Monitor Call Package, screen libraries ------------
 install PLANC-100-F00:PROG    SYSTEM "$S/PLANC-100-F00.PROG"    4794f7248f1e2f28c580ec5155dc0d91 raw "$S100"
@@ -360,6 +397,9 @@ step7_fail() {
 say "booting the pack to define the standard domains PLANC-500 and LINKER"
 ses start "$OUT" 600 || step7_fail "the emulator did not start"
 ses expect "$OUT" "SINTRAN III RUNNING" 120 || step7_fail "SINTRAN did not come up in 120 s"
+# The start-up job starts the servers; the MTAD server's message comes some seconds later and
+# splits if typed into (as in lane2-lib.sh).
+ses expect "$OUT" "MTAD server initiated" 60 || say "no MTAD server message within 60 s"
 ses quiet "$OUT" 3 60
 n=0; ok=0
 while [ $n -lt 10 ]; do
@@ -370,11 +410,15 @@ done
 [ $ok -eq 1 ] || step7_fail "no ENTER prompt after ESCAPE"
 ses keys "$OUT" 'SYSTEM\r\r'
 ses wait "$OUT" "@" 30 "OK" || step7_fail "log in as SYSTEM failed"
+# The base's start-up job (initial commands -> (SYSTEM)LOAD-MODE:BATC) starts XMSG, the servers
+# and the ND-500 swapper at every boot; nothing here may touch the ND-500 before it has ended.
+SU="$(ses startup "$OUT" 300)" || step7_fail "the start-up job did not end in 300 s ($SU)"
+say "$SU"
 ses send "$OUT" "ND"
 ses wait "$OUT" "ND-5000: " 60 || step7_fail "the ND-500 monitor gave no ND-5000: prompt"
-ses send "$OUT" "DEFINE-STANDARD-DOMAIN PLANC-500,(SYSTEM)PLANC-500-G00"
+ses send "$OUT" "DEFINE-STANDARD-DOMAIN PLANC-500,(DOMAIN-USER)PLANC-500-G00"
 ses wait "$OUT" "ND-5000: " 60 || step7_fail "no prompt after DEFINE-STANDARD-DOMAIN PLANC-500"
-ses send "$OUT" "DEFINE-STANDARD-DOMAIN LINKER,(SYSTEM)LINKER-B01"
+ses send "$OUT" "DEFINE-STANDARD-DOMAIN LINKER,(DOMAIN-USER)LINKER-B01"
 ses wait "$OUT" "ND-5000: " 60 || step7_fail "no prompt after DEFINE-STANDARD-DOMAIN LINKER"
 ses send "$OUT" "LIST-STANDARD-DOMAINS"
 ses wait "$OUT" "ND-5000: " 60 || step7_fail "no prompt after LIST-STANDARD-DOMAINS"
@@ -383,6 +427,10 @@ grep -a -q -E '^PLANC-500 +\(Standard domain is initialized\)' "$OUT/standard-do
     || step7_fail "PLANC-500 is not in the monitor's list (see $OUT/standard-domains.txt)"
 grep -a -q -E '^LINKER +\(Standard domain is initialized\)' "$OUT/standard-domains.txt" \
     || step7_fail "LINKER is not in the monitor's list (see $OUT/standard-domains.txt)"
+for d in PLANC-500-G00 LINKER-B01; do
+    grep -a -q -F ":DOMAIN-USER)$d:DOM" "$OUT/standard-domains.txt" \
+        || step7_fail "the standard domain does not point at (DOMAIN-USER)$d (see $OUT/standard-domains.txt)"
+done
 ses send "$OUT" "EXIT"
 ses wait "$OUT" "@" 30 || step7_fail "no SINTRAN prompt after EXIT"
 if [ "$I01_NOTE" = "installed" ]; then
@@ -406,7 +454,7 @@ say "standard domains defined (the monitor's list is in $OUT/standard-domains.tx
 say "PLANC-100 I01: $I01_NOTE"
 say "file system check: exit $FSCK_RC (text in $OUT/fsck.txt)"
 "$NDTOOL" -i "$IMG" < /dev/null | sed 's/^/  /'
-"$NDTOOL" -u "$IMG" < /dev/null | grep -a -E " SYSTEM | $ND_WORK_USER " | sed 's/^/  /'
+"$NDTOOL" -u "$IMG" < /dev/null | grep -a -E " SYSTEM | DOMAIN-USER | $ND_WORK_USER " | sed 's/^/  /'
 say "built: $IMG ($(stat -c %s "$IMG") bytes), $NFILES files listed in $MANIFEST"
 say "next: verify-nd-planc-img.sh $OUT"
 exit 0

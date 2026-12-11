@@ -20,6 +20,15 @@
 #   nd-session.sh quiet  DIR SECONDS MAX   wait until SECONDS pass with no new console text
 #   nd-session.sh show   DIR               print the console text since the last send
 #   nd-session.sh all    DIR               print the whole console text
+#   nd-session.sh startup DIR SECONDS      with a user logged in at @: wait until the start-up
+#                                          job of the pack has ended. Types LIST-BATCH-PROCESS
+#                                          every few seconds until batch processor 1 answers
+#                                          "1 IDLE". While the job runs it answers "1 ACTIVE, USER
+#                                          SYSTEM LOGGED IN" (measured 2026-12-11 on ND5000.IMG,
+#                                          whose initial commands append (SYSTEM)LOAD-MODE:BATC to
+#                                          batch 1: XMSG, the servers, then START-SWAPPER).
+#                                          0 = ended; 1 = still running after SECONDS; 2 = the
+#                                          emulator is gone. Prints whether "1 ACTIVE" was seen.
 #   nd-session.sh alive  DIR               0 if the emulator runs
 #   nd-session.sh stop   DIR               stop the emulator - only the PIDs "start" recorded
 #
@@ -122,6 +131,24 @@ quiet)
         is_alive || exit 2
         [ $SECONDS -ge $max ] && exit 1
         sleep 0.2
+    done
+    ;;
+startup)
+    [ $# -ge 1 ] || die "usage: nd-session.sh startup DIR SECONDS"
+    SELF="$0"; deadline=$(( SECONDS + $1 )); active=0
+    while :; do
+        bash "$SELF" send "$DIR" "LIST-BATCH-PROCESS"
+        bash "$SELF" wait "$DIR" "@" 30; rc=$?
+        [ $rc -eq 2 ] && exit 2
+        txt="$(since_mark)"
+        printf '%s' "$txt" | grep -a -q -E '^ +1 ACTIVE' && active=1
+        if printf '%s' "$txt" | grep -a -q -E '^ +1 IDLE'; then
+            if [ $active -eq 1 ]; then echo "start-up job: seen running, now ended"
+            else echo "start-up job: batch 1 was already idle at the first look"; fi
+            exit 0
+        fi
+        [ $SECONDS -ge $deadline ] && { echo "start-up job: still running after $1 s"; exit 1; }
+        sleep 3
     done
     ;;
 show)  since_mark ;;

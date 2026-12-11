@@ -1,9 +1,11 @@
 # ND-PLANC.IMG - what is on it
 
-Built and measured 2026-10-12 with `tools/image/make-nd-planc-img.sh` on the WSL side
-(`ndtool 0.0.7`, `nd100x 1.0.22`). The image is not in this repository: the script builds it
+First built and measured 2026-10-12; rebuilt 2026-12-11 on the base of that day (which runs a
+start-up job at every boot) with the ND-500 domains moved to DOMAIN-USER (`ndtool 0.0.9`).
+The image is not in this repository: the script builds it
 into a directory you name, `~/nd-planc-image/` by default. It is one SMD pack of 78 643 200
-bytes (38 400 pages): 18 385 pages used, 20 015 free, 10 users, 158 files (`ndtool -i`).
+bytes (38 400 pages): 18 400 pages used, 20 000 free, 10 users, 176 files (`ndtool -i`, 2026-12-11).
+`verify-nd-planc-img.sh` passed all 8 steps on it on 2026-12-11.
 
 Every row below is a line of `manifest.txt`, the list the build script writes. The script
 checks the MD5 sum of each source file against the sum written in the script before it puts
@@ -32,7 +34,7 @@ Sources, as they are named in the table:
 |---|---|---|---|
 | `SINTRAN:DATA`, `SEGFIL0:DATA` and the rest of the system | SYSTEM | - | The pack boots under nd100x and prints `SINTRAN III - VSX/500 L` and `SINTRAN III RUNNING` (verification, step 1) |
 | `ND-500-MON-J:PROG` | SYSTEM | 253 356 | `@ND` answers `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` (step 5) |
-| `SWAPPER-K:PSEG`, `SWAPPER-K:DSEG` | SYSTEM | 38 161, 218 117 | `START-SWAPPER` prints `Loading Swapper` and `Allocating memory - 7342B pages` (step 5) |
+| `SWAPPER-K:PSEG`, `SWAPPER-K:DSEG` | SYSTEM | 38 161, 218 117 | `START-SWAPPER` prints `Loading Swapper` and `Allocating memory - 7342B pages` (step 5, 2026-10-12). Since 2026-12-11 the start-up job gives it at every boot; its output in `SYSTEM-OUTPUT-1:SYMB` shows `Allocating memory - 6502B pages` |
 | `CONTROL-STORE:DATA` | SYSTEM | 262 144 | `START-SWAPPER` prints `Loading Control Store` with no error (step 5). The base also holds `CONT-STORE-5000:DATA` and `CONT-STORE-500:DATA` and the two mode files that copy one of them here |
 | `SWAP-FILE:DATA` | SYSTEM | 2000 pages | `LIST-SWAP-FILE-INFO 0` names it and shows one free part of 3720B pages (step 5) |
 
@@ -71,8 +73,8 @@ repository) name in their `LOAD` lines. The bytes are the vendor's.
 
 | SINTRAN name | user | bytes | from | how we know |
 |---|---|---|---|---|
-| `PLANC-500-G00:DOM` | SYSTEM | 1 050 031 | base | MD5 `b55b3134...`, the same sum as `nd500/planc-500-g00.dom` of this repository and as the file in the 500 root. Ran: banner `- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G` (steps 6, 8) |
-| `LINKER-B01:DOM` | SYSTEM | 724 992 | base | MD5 `a01e3fd3...`, the same sum as the file in the 500 root. Ran: banner `- ND LINKER, Version B01            10. January   1989` (steps 6, 8) |
+| `PLANC-500-G00:DOM` | DOMAIN-USER | 1 050 031 | base, moved from SYSTEM | Access public R, friend RWA, own RWAD (the SYSTEM copy's). MD5 `b55b3134...`, the same sum as `nd500/planc-500-g00.dom` of this repository and as the file in the 500 root. Ran: banner `- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G` (steps 6, 8) |
+| `LINKER-B01:DOM` | DOMAIN-USER | 724 992 | base, moved from SYSTEM | Access as above. MD5 `a01e3fd3...`, the same sum as the file in the 500 root. Ran: banner `- ND LINKER, Version B01            10. January   1989` (steps 6, 8) |
 | `LINKER-B01:HELP` | SYSTEM | 191 618 | base | MD5 `c171183f...`, equal to the 500 root. Not used in a run |
 | `LINKER-B01:INIT` | SYSTEM | 25 | base | MD5 `3d2c4df1...`, equal to the 500 root. Ran: its line `SET-ADVANCED-MODE` shows when the linker starts (step 6) |
 | `LINKER-AUTO:JOB`, `LINKER-AUTO-PLNC:JOB`, `LINKER-AUTO-C:JOB`, `LINKER-AUTO-FORT:JOB` | SYSTEM | 878, 1 431, 1 613, 1 613 | base | MD5 equal to the files in the 500 root, each |
@@ -97,14 +99,19 @@ repository) name in their `LOAD` lines. The bytes are the vendor's.
 
 ## 5. What was set up inside SINTRAN
 
-Two things, by step 7 of the build script, as user SYSTEM. In the ND-500 monitor:
+Two things, by step 7 of the build script, as user SYSTEM, after the base's start-up job has
+ended (section 6). In the ND-500 monitor:
 
 ```
-DEFINE-STANDARD-DOMAIN PLANC-500,(SYSTEM)PLANC-500-G00
-DEFINE-STANDARD-DOMAIN LINKER,(SYSTEM)LINKER-B01
+DEFINE-STANDARD-DOMAIN PLANC-500,(DOMAIN-USER)PLANC-500-G00
+DEFINE-STANDARD-DOMAIN LINKER,(DOMAIN-USER)LINKER-B01
 ```
 
-After that `@ND PLANC-500` and `@ND LINKER` work for every user. The monitor's own list after
+After that `@ND PLANC-500` and `@ND LINKER` work for every user. The bare file name does not:
+`ND PLANC-500-G00` as user PLANC answers `NO SUCH DOMAIN` (a bare name is looked up on the
+user and on SYSTEM); `ND (DOMAIN-USER)PLANC-500-G00` starts the compiler (measured 2026-12-11).
+Without public read on the file, `PLACE-DOMAIN (DOMAIN-USER)PLANC-500-G00` answers
+`NOT READ ACCESS`. The monitor's own list after
 the two commands is kept in `standard-domains.txt` beside the image. The definition is still
 there after the emulator is stopped and the pack is booted again (verification, step 5: the
 list is read from a fresh boot of a copy of the finished image).
@@ -128,8 +135,8 @@ Nothing else was needed, and each of these was measured, not taken from a note:
 | what | why |
 |---|---|
 | `PLANC-100-B-I01:PROG` is not started by name | It is not a program of its own but the second segment of PLANC-100-I01 (`docs/measurements/nd100-compilers-shell-2026-11-30.md` section 24). Its main program address (word 2) is 0: started by name it goes round its own start code for ever and prints nothing (the same file, section 26). ESCAPE stops it only when it comes outside 323B (section 27). Start `PLANC-100-I01` instead |
-| The ND-500 side does not come up by itself after a boot | The pack has no start-up job that starts the swapper. User SYSTEM has to give `START-SWAPPER` in the ND-500 monitor once after every boot, BEFORE any other user starts an ND-500 program: the control store and swap files have no read access for other users, a first try by user PLANC ends with `Error when loading Control Store. NOT READ ACCESS`, and after that try even SYSTEM gets `SWAPPING SPACE NOT AVAILABLE` until the next boot (verification, "The wrong order"). No access bit was changed and no start-up file was written: that is a change to the owner's base system and was left for the owner to decide |
-| The domains are on user SYSTEM, not on `DOMAIN-USER` | The install notes say domains belong on `DOMAIN-USER`. The base pack has them on SYSTEM, where they work and where SYSTEM still has 6881 free pages. They were left where the base has them; moving them would mean deleting files of the base |
+| The ND-500 side is not up at once after a boot | It comes up by itself, but not at once. At every boot the base runs `(SYSTEM)LOAD-MODE:BATC` on batch 1 (`BATCH NUMBER = 1` on the console; its output is appended to `(SYSTEM)SYSTEM-OUTPUT-1:SYMB`, one run per boot with `Allocating memory - 6502B pages`). The job starts XMSG, the servers, then `LOAD-CONTROL-STORE` and `START-SWAPPER` in the ND-500 monitor (that order, ND-895061-1A). Nobody types `START-SWAPPER`. The job takes about 35 s after `SINTRAN III RUNNING`. Until it has ended no user may start an ND-500 program: a first try by another user before the swapper is up ended with `Error when loading Control Store. NOT READ ACCESS`, and after that even SYSTEM got `SWAPPING SPACE NOT AVAILABLE` until the next boot (verification, "The wrong order", measured on the older base without the job). `LIST-BATCH-PROCESS` answers `1 ACTIVE, USER SYSTEM LOGGED IN` while the job runs and `1 IDLE, NO USER LOGGED IN` after; the scripts wait for that (`nd-session.sh startup`) |
+| Only the two `:DOM` files moved to `DOMAIN-USER` | NDInsight `Installation/ND500-PROGRAM-INSTALL-LINKAGE-LOADER-210319.md`: "Domains on SYSTEM are found automatically for every user, so SYSTEM avoids needing a standard domain at all; the installer's own convention is DOMAIN-USER." The base's user DOMAIN-USER (2000 pages, SYSTEM a friend with RWACD) holds `CONVERT-DOM-A03:DOM` with its `:HELP` and `:INIT` on SYSTEM; the same split is used here. Libraries (`:NRF`), linker job files and the base's other domains (`NC-A06`, `CAT-CAT5-B06`, `LED-*` and more) stay on SYSTEM |
 | `UNIQ-DIV-A00:NRF` | The other ND-500 library that holds the VTM modules (`docs/be-nd500/vtm-library-search.md`, 3.2). Not installed: `COBOL-85-LIB:NRF` holds the same modules and is the one the link in that document was proved with |
 | `VTMCPOS:BRF`, `VTMCPAR:BRF` | On the source pack, not installed: the chat build files say `VTMR` already defines both and that they are not loaded |
 | A separate VTM routine library for the ND-500 | None was found as a product of its own; the modules are inside `COBOL-85-LIB:NRF` (see the search document). The NRF files with VTM in their names in the archive catalogue are terminal-type arrays (`VTM-ARRAYS-G06:NRF` and others), not the routines |

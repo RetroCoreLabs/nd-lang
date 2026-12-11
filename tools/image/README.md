@@ -104,22 +104,23 @@ cd ~/nd-planc-image
 
 Press ESCAPE; at `ENTER` type the user name and RETURN twice (no password).
 
-**After every boot, user SYSTEM first.** The ND-500 side does not come up by itself, and
-another user may not start it:
+**The ND-500 side comes up by itself.** At every boot the base pack runs `(SYSTEM)LOAD-MODE:BATC`
+on batch 1 (the console shows `BATCH NUMBER = 1` before `SINTRAN III RUNNING`): XMSG, the
+servers, then `LOAD-CONTROL-STORE` and `START-SWAPPER` in the ND-500 monitor. Nobody logs in as SYSTEM for it. The job takes about 35 s after
+`SINTRAN III RUNNING`; wait for it before the first ND-500 program, or the swapper may not be
+there yet. `LIST-BATCH-PROCESS` answers `1 ACTIVE, USER SYSTEM LOGGED IN` while it runs and
+`1 IDLE, NO USER LOGGED IN` when it has ended (`nd-session.sh startup` waits for that). The
+job's own output is appended to `(SYSTEM)SYSTEM-OUTPUT-1:SYMB`, one run per boot, each with
+`Allocating memory - 6502B pages`. A second `START-SWAPPER` typed by SYSTEM after the job
+gives the prompt back with no message.
 
-```
-ENTER SYSTEM
-@ND
-ND-5000: START-SWAPPER          prints Loading Control Store, Loading Swapper, Allocating memory
-ND-5000: EXIT
-@LOGOUT
-```
+**The ND-500 programs are on user DOMAIN-USER**, as the install notes say:
+`PLANC-500-G00:DOM` and `LINKER-B01:DOM` (public read). `LINKER-B01:HELP` and `:INIT` stay on
+SYSTEM, as the base keeps `CONVERT-DOM-A03`. A bare file name is not found there:
+`ND PLANC-500-G00` answers `NO SUCH DOMAIN`. Use the standard domain names `PLANC-500` and
+`LINKER`, or the full name `ND (DOMAIN-USER)PLANC-500-G00`.
 
-If user PLANC starts an ND-500 program before that, it gets `NOT READ ACCESS`, and after
-that try nobody gets swapping space until the next boot (`docs/image/verification.md`,
-section 3).
-
-Then, as user PLANC:
+As user PLANC:
 
 ```
 @PLANC-100-F00                                   ND-100 compiler; prompt *
@@ -245,10 +246,13 @@ emulator nd500x on a host directory. That directory can be filled from the image
 
 ```
 R=~/some/root; mkdir -p $R/SYSTEM $R/GUEST $R/SCRATCH
-for f in 'PLANC-500-G00:DOM' 'LINKER-B01:*' 'LINKER-AUTO*:JOB' 'PLANC-LIB*:NRF' 'MON-CALL-*' \
+for f in 'LINKER-B01:*' 'LINKER-AUTO*:JOB' 'PLANC-LIB*:NRF' 'MON-CALL-*' \
          'DDBTABLES-*:VTM' 'UE-ERMSG-*' 'XMP-500-B02:NRF' 'INTERF:NRF' 'COBOL-85-LIB:NRF'; do
     ndtool -x -o $R/SYSTEM -F "SYSTEM/$f" ~/nd-planc-image/ND-PLANC.IMG
 done
+# the two domains are on DOMAIN-USER on the image; the oracle script wants them in SYSTEM/
+ndtool -x -o $R/SYSTEM -F 'DOMAIN-USER/LINKER-B01:DOM' ~/nd-planc-image/ND-PLANC.IMG
+ndtool -x -o $R/SYSTEM -F 'DOMAIN-USER/PLANC-500-G00:DOM' ~/nd-planc-image/ND-PLANC.IMG
 SINTRAN_ROOT=$R tools/oracle/planc500-oracle.sh tests/oracle/traps/TRAP2.PLNC
 ```
 
@@ -265,8 +269,8 @@ real ND-500 monitor answers the monitor calls instead of nd500x. The script woul
 twin of `planc100-oracle.sh`:
 
 - put the source on a copy of the pack with `ndtool` (type `:PLNC`, no parity needed);
-- boot with `machine.ini` (the ND-5000 hardware must be there), log in as SYSTEM, `ND`,
-  `START-SWAPPER`, `EXIT`, `LOGOUT`, log in as PLANC;
+- boot with `machine.ini` (the ND-5000 hardware must be there), log in as PLANC, wait until
+  `LIST-BATCH-PROCESS` shows batch 1 idle (the start-up job has started the swapper);
 - `ND PLANC-500`, `LIST ON`, `OPTION OBLIST ON`, `COMPILE N:PLNC,"N:LIST","N:NRF"`, `EXIT`;
 - `ND LINKER`, answer the terminal type question with `2` if it comes, `OPEN-DOMAIN "N"`,
   `LOAD N`, `CLOSE`, `EXIT`;

@@ -8,13 +8,14 @@
 # IMAGE-DIR/verify/transcript.txt; the last lines are one result line per step.
 #
 # Steps:
-#    1  boot SINTRAN III, log in as the work user
+#    1  boot SINTRAN III, log in as the work user, wait until the start-up job has ended
 #    2  ND-100: PLANC-100 F (banner), compile HELLO100, load with BRF-LINKER and
 #       PLANC-1BANK-F00, run
 #    3  ND-100: the same with a MONITOR_CALL program (MCALL100) and MON-CALL-1B-A00
 #    4  ND-100: PLANC-100-I01, the reentrant program on two segments (banner), compile, load with
 #       PLANC-1BANK-I01, run (only if the image holds the I01 files)
-#    5  ND-500: user SYSTEM starts the swapper in the ND-500 monitor (once after every boot)
+#    5  ND-500: wait until the pack's start-up job has ended (it starts the swapper at every
+#       boot; nobody logs in as SYSTEM), list the standard domains (they point at DOMAIN-USER)
 #    6  ND-500: the work user starts PLANC-500 G (banner), compiles HELLO500, links it with
 #       the ND Linker, runs it with "ND HELLO500"
 #    7  ND-500: PLACE-DOMAIN and RUN of the same domain in the ND-500 monitor
@@ -162,9 +163,16 @@ ses start "$V" 1800 >> "$T" || die "the emulator did not start"
 if ! ses expect "$V" "SINTRAN III RUNNING" 120; then
     ses all "$V" >> "$T"; result "1 boot: FAILED (no SINTRAN III RUNNING in 120 s)"; finish; exit 2
 fi
+# The start-up job starts the servers; the MTAD server prints its message some seconds after
+# SINTRAN III RUNNING. Typed into, it splits and its tail lands after the next prompt
+# ("*tarted", measured 2026-12-11). Wait for it, as lane2-lib.sh does.
+ses expect "$V" "MTAD server initiated" 60 || note "no MTAD server message within 60 s"
 ses quiet "$V" 3 60
 ses all "$V" >> "$T"
 if ! login "$U"; then result "1 boot and log in: FAILED (no log in as $U)"; finish; exit 2; fi
+# Wait for the start-up job here, before any program: it starts the ND-500 swapper.
+SU="$(ses startup "$V" 300)"; SURC=$?
+note "$SU"; keep
 result "1 boot and log in as $U: ok"
 
 # ---- 2. PLANC-100 F ------------------------------------------------------------------------
@@ -200,21 +208,18 @@ else
 fi
 
 # ---- 5. bring the ND-500 side up, as SYSTEM -------------------------------------------------
-head1 "5. ND-500: user SYSTEM starts the swapper (START-SWAPPER in the ND-500 monitor)"
+head1 "5. ND-500: the start-up job has started the swapper; the work user lists the standard domains"
+# No SYSTEM step: the pack's start-up job (initial commands -> (SYSTEM)LOAD-MODE:BATC) starts
+# the swapper at every boot. The work user waits until batch processor 1 is idle.
 ok=1
-logout
-login SYSTEM || ok=0
+[ $SURC -eq 0 ] || { note "the start-up job had not ended (step 1): $SU"; ok=0; }
 [ $ok -eq 1 ] && { say "ND-5000: " 60 "ND" || ok=0; }
-[ $ok -eq 1 ] && { say "ND-5000: " 120 "START-SWAPPER" || ok=0; }
-[ $ok -eq 1 ] && { say "ND-5000: " 60 "LIST-SWAP-FILE-INFO 0" || ok=0; }
-[ $ok -eq 1 ] && { seen "Swap file not ok" && ok=0; }
 [ $ok -eq 1 ] && { say "ND-5000: " 60 "LIST-STANDARD-DOMAINS" || ok=0; }
+[ $ok -eq 1 ] && { seen ":DOMAIN-USER\)PLANC-500-G00:DOM" || { note "PLANC-500 does not point at DOMAIN-USER"; ok=0; }; }
 [ $ok -eq 1 ] && { say "@" 60 "EXIT" || ok=0; }
-logout
-login "$U" || ok=0
 UP=$ok
-if [ $ok -eq 1 ]; then result "5 ND-500 swapper started by SYSTEM, swap file listed: ok"
-else result "5 ND-500 bring-up by SYSTEM: FAILED (see the transcript)"; fi
+if [ $ok -eq 1 ]; then result "5 ND-500 start-up job ended, standard domains on DOMAIN-USER: ok"
+else result "5 ND-500 start-up job / standard domains: FAILED (see the transcript)"; fi
 
 # ---- 6. PLANC-500 G, ND Linker, run --------------------------------------------------------
 head1 "6. ND-500: PLANC-500 G - banner, compile, link with the ND Linker, run (as $U)"
