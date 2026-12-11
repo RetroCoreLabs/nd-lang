@@ -1,0 +1,98 @@
+% ON35N - ND-100 probe for 35B OutNumber (IOUT) from a background program on terminal 1 (M19).
+% Each case: CR LF, then T = the format, A = the number, MON 35, then a | so the end of the
+% printed text shows. Formats and numbers are octal here: 10 = 8, 12 = 10, 20 = 16 decimal.
+% Cases in order: (8,42) (10,42) (16,42) (2,42) (8,-1) (10,-1) (16,-1) (2,-1) (10,0) (0,5)
+% (1,5) (3,5) (7,5) (10,32767) (10,-32768) (8,-32768) (16,-32768) (2,-32768) (9,5) (17,5).
+% Then MON 0.
+START,  SAT     10
+        LDA     (52
+        JPL     DOIT
+        SAT     12
+        LDA     (52
+        JPL     DOIT
+        SAT     20
+        LDA     (52
+        JPL     DOIT
+        SAT     2
+        LDA     (52
+        JPL     DOIT
+        SAT     10
+        LDA     (177777
+        JPL     DOIT
+        SAT     12
+        LDA     (177777
+        JPL     DOIT
+        SAT     20
+        LDA     (177777
+        JPL     DOIT
+        SAT     2
+        LDA     (177777
+        JPL     DOIT
+        SAT     12
+        LDA     (0
+        JPL     DOIT
+        SAT     0
+        LDA     (5
+        JPL     DOIT
+        SAT     1
+        LDA     (5
+        JPL     DOIT
+        SAT     3
+        LDA     (5
+        JPL     DOIT
+        SAT     7
+        LDA     (5
+        JPL     DOIT
+        SAT     12
+        LDA     (77777
+        JPL     DOIT
+        SAT     12
+        LDA     (100000
+        JPL     DOIT
+        SAT     10
+        LDA     (100000
+        JPL     DOIT
+        SAT     20
+        LDA     (100000
+        JPL     DOIT
+        SAT     2
+        LDA     (100000
+        JPL     DOIT
+        SAT     11
+        LDA     (5
+        JPL     DOIT
+        SAT     21
+        LDA     (5
+        JPL     DOIT
+        JPL     NL
+        MON     0
+)FILL
+DOIT,   STA     NUM
+        COPY    SL DA
+        STA     DRET
+        COPY    ST DA
+        STA     FM
+        JPL     NL
+        LDT     FM
+        LDA     NUM
+        MON     35
+        SAA     174
+        JPL     OUT
+        JMP I   DRET
+NUM,    0
+FM,     0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL
