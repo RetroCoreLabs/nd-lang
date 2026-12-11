@@ -37,6 +37,7 @@ $INCLUDE VTFILE:DEFS
     EXPORT VTDBUF
     EXPORT VTEXIT
     EXPORT VTINFO
+    EXPORT VTFUNC
 
     % The record of the terminal in use, as bytes; offsets in the file count 16-bit words.
     BYTES : vtRec(0:4095)
@@ -638,6 +639,48 @@ $ENDIF
             8 RETURN
         ENDIF
         putEntry(e) RETURN
+    ENDROUTINE
+
+    % VTFUNC(n, k, f) - output function n of the terminal's table, step n - 1 of part 4: the function
+    % word at record word 6 + part 4 + n - 1, worked as VTINTER does (putWord). Read in VTMR:BRF unit 61
+    % (n in B-172B, k in B-171B, f in B-170B; IVTFUNC, unit 23, copies k back, so k is an output) and
+    % measured with the real VTMR, VTMDATA, VTMARR and INTRF1B on SINTRAN K (ndchat SOURCE-FAULTS.md
+    % SF14, 2026-12-11), and for steps 13-18 on the real ND-500 VTM (docs/screen-library-analysis.md):
+    % - n below 1 or above 20: status 10052B, nothing sent;
+    % - f = 1 sends the step's bytes, f = 0 sends nothing (not even after VTWBUF);
+    % - k is the number of bytes the step makes, either way: 0 for an empty step, and the status is
+    %   0 then too. Type 80: n = 10 and 11 give 3 (ESC [L, ESC [M), n = 3 (the start-up string) 21,
+    %   n = 14 (ESC [) 2, n = 1 gives 1, n = 19 gives 0; type 6: n = 10 and 11 give 0, n = 3 gives 15.
+    % Not measured, refused or left out here: f other than 0 or 1 (status 8); k after a refused n
+    % (left as it was); a call before VTINIT (status 1, as this library's other routines); whether
+    % an empty step with f = 1 touches the VTDBUF buffer's places (nothing is done here).
+    ROUTINE VOID, INTEGER (INTEGER, INTEGER WRITE, INTEGER) : VTFUNC(n, k, f)
+        INTEGER : w, st, at, f1, f2
+        IF n < 1 OR n > 20 THEN
+            10052B RETURN
+        ENDIF
+        IF f >< 0 AND f >< 1 THEN
+            8 RETURN
+        ENDIF
+        IF vtType < 0 THEN
+            1 RETURN
+        ENDIF
+        vtOutLen =: at
+        rdWord(4) + 6 + n - 1 =: w
+        (rdWord(w) SHIFT -8) AND 377B =: f1
+        rdWord(w) AND 377B =: f2
+        putWord(w, f1, f2) =: st
+        IF st >< 0 THEN
+            at =: vtOutLen
+            st RETURN
+        ENDIF
+        vtOutLen - at =: k
+        IF f = 0 THEN
+            at =: vtOutLen
+        ELSIF k > 0 THEN
+            flush
+        ENDIF
+        0 RETURN
     ENDROUTINE
 
     % putChar(c) - add what VTWRIT (mode 4) sends for the byte c (VTMR:BRF unit 47, words 1416B-1636B;

@@ -1,0 +1,66 @@
+% SCRFUN - screen library gate: VTFUNC(n, k, f), output function n of the terminal's table.
+% VTINIT, VTWBUF, then the text #!# through OutputString (a mark: what follows is VTFUNC's own), then
+% VTFUNC(10..13, k, 1), VTFUNC(0, k, 1), VTFUNC(21, k, 1), VTFUNC(10, 11, 3, 14, 1, 19, k, 0), each
+% call's n, f, k and status kept, then the text #!# again and one line "n f k st;" per call (decimal).
+% tests/screen/gate.sh holds what the real VTMR sent and answered for these calls on terminal types
+% 80, 103 and 6 (ndchat SOURCE-FAULTS.md SF14, 2026-12-11) and compares.
+MODULE scrfun
+    IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
+    IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER WRITE, INTEGER) : VTFUNC )
+    INTEGER ARRAY : stack(0:1000)
+    INTEGER ARRAY : cn(0:11) := (10, 11, 12, 13, 0, 21, 10, 11, 3, 14, 1, 19)
+    INTEGER ARRAY : cf(0:11) := (1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0)
+    INTEGER ARRAY : ck(0:11)
+    INTEGER ARRAY : cs(0:11)
+    BYTES : line(0:255)
+    INTEGER : len := 0
+
+    % put(b) - one byte into line.
+    ROUTINE VOID, VOID (INTEGER) : put(b)
+        b =: line(len)
+        len + 1 =: len
+    ENDROUTINE
+
+    % dec(v) - v (0..9999) as decimal digits, then a space.
+    ROUTINE VOID, VOID (INTEGER) : dec(v)
+        IF v >= 1000 THEN put(48 + (v / 1000)) ENDIF
+        IF v >= 100 THEN put(48 + ((v / 100) - ((v / 1000) * 10))) ENDIF
+        IF v >= 10 THEN put(48 + ((v / 10) - ((v / 100) * 10))) ENDIF
+        put(48 + (v - ((v / 10) * 10)))
+        put(32)
+    ENDROUTINE
+
+    % mark - send #!# through OutputString.
+    ROUTINE VOID, VOID : mark
+        0 =: len
+        put(35)
+        put(33)
+        put(35)
+        MONITOR_CALL('OutputString', 1, len, line)
+    ENDROUTINE
+
+    PROGRAM : scrFun
+        INTEGER : i, st, k
+        INISTACK stack
+        VTINIT =: st
+        VTWBUF =: st
+        mark
+        FOR i IN 0:11 DO
+            7777B =: k
+            VTFUNC(cn(i), k, cf(i)) =: cs(i)
+            k =: ck(i)
+        ENDFOR
+        VTWBUF =: st
+        mark
+        0 =: len
+        FOR i IN 0:11 DO
+            dec(cn(i))
+            dec(cf(i))
+            dec(ck(i))
+            dec(cs(i))
+            put(59)
+        ENDFOR
+        MONITOR_CALL('OutputString', 1, len, line)
+    ENDROUTINE
+ENDMODULE

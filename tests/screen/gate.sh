@@ -224,4 +224,59 @@ for c in t02:3BBD:00:02 t02c:3BBD:00:02:3C6F:38:C8 e07:38D6:05:07:38D7:5C:00 lgA
         fi
     done
 done
+# SCRFUN: VTFUNC(n, k, f) on types 80, 103 and 6. No golden file was cut from a run of the real VTM
+# for this probe; what is compared is what the real VTMR (with VTMDATA, VTMARR, INTRF1B, BRF linker,
+# SINTRAN K) sent and answered for the same calls, read in a RetroTerm session log (ndchat
+# SOURCE-FAULTS.md SF14, 2026-12-11). Between the two #!# marks: the bytes VTFUNC sent; after the
+# second: "n f k st " and ; per call. A field marked ? was not measured for that type: not compared.
+#   80, 103: n 10-13 with f 1 send ESC [L, ESC [M, ESC [@, ESC [P, status 0;
+#   6:       n 10-13 with f 1 send nothing, status 0;
+#   all:     n 0 and 21 answer 10052B (4138), f 0 sends nothing, status 0;
+#   k:       type 80 n 10, 11 give 3 (f 1 and f 0), n 3: 21, n 14: 2, n 1: 1, n 19: 0;
+#            type 103 n 10, 11 with f 1 give 3; type 6 n 10, 11 give 0 (f 1 and f 0), n 3: 15.
+if "$planc" --emit c -I "$names" "$here/SCRFUN.PLNC" -o "$work/SCRFUN.c" > "$work/SCRFUN.log" 2>&1 &&
+   "$cc" -std=c99 -I"$rtinc" "$work/SCRFUN.c" "$work/vtlib.c" "$work/screen.c" "$lib" $syslibs -o "$work/SCRFUN" \
+        >> "$work/SCRFUN.log" 2>&1; then
+    for t in 80 103 6; do
+        case $t in
+            80|103) sent='\033[L\033[M\033[@\033[P' ;;
+            6) sent='' ;;
+        esac
+        case $t in
+            80) want='10 1 3 0 ;11 1 3 0 ;12 1 ? 0 ;13 1 ? 0 ;0 1 ? 4138 ;21 1 ? 4138 ;10 0 3 0 ;11 0 3 0 ;3 0 21 0 ;14 0 2 0 ;1 0 1 0 ;19 0 0 0 ;' ;;
+            103) want='10 1 3 0 ;11 1 3 0 ;12 1 ? 0 ;13 1 ? 0 ;0 1 ? 4138 ;21 1 ? 4138 ;10 0 ? 0 ;11 0 ? 0 ;3 0 ? 0 ;14 0 ? 0 ;1 0 ? 0 ;19 0 ? 0 ;' ;;
+            6) want='10 1 0 0 ;11 1 0 0 ;12 1 ? 0 ;13 1 ? 0 ;0 1 ? 4138 ;21 1 ? 4138 ;10 0 0 0 ;11 0 0 0 ;3 0 15 0 ;14 0 ? 0 ;1 0 ? 0 ;19 0 ? 0 ;' ;;
+        esac
+        PLANC_SINTRAN_ROOT="$work/root" PLANC_SINTRAN_USER=SYSTEM NDMON_TERMINAL_TYPE=$t \
+            PLANC_ECHO_FILE="$work/SCRFUN.$t.echo" PLANC_MON_OUT_FILE="$work/SCRFUN.$t.mon" \
+            "$work/SCRFUN" < /dev/null > "$work/SCRFUN.$t.got" 2> "$work/SCRFUN.$t.err"
+        # The part between the marks against the bytes, then each field of the text after them.
+        ok=1
+        printf "$sent" > "$work/SCRFUN.$t.want"
+        mon=$(od -An -c -v "$work/SCRFUN.$t.mon" | tr -d ' \n')
+        mid=${mon#*\#!\#} tail=${mid#*\#!\#} mid=${mid%%\#!\#*}
+        if [ "$mid" != "$(od -An -c -v "$work/SCRFUN.$t.want" | tr -d ' \n')" ] || [ "$mid" = "$mon" ]; then
+            echo "  sent: $mid"; ok=0
+        fi
+        got=$(sed 's/.*#!#//' "$work/SCRFUN.$t.mon")
+        i=1
+        while [ $i -le 12 ]; do
+            g=$(echo "$got" | cut -d';' -f$i) w=$(echo "$want" | cut -d';' -f$i)
+            set -- $w
+            for gv in $g; do
+                [ "$1" = "?" ] || [ "$1" = "$gv" ] || { echo "  call ($w): got ($g)"; ok=0; break; }
+                shift
+            done
+            i=$((i + 1))
+        done
+        if [ $ok = 1 ]; then
+            echo "ok   SCRFUN type $t"
+        else
+            echo "FAIL SCRFUN type $t: differs from the real VTMR's VTFUNC (ndchat SF14)"
+            fail=1
+        fi
+    done
+else
+    echo "FAIL SCRFUN: did not build"; cat "$work/SCRFUN.log"; fail=1
+fi
 exit $fail
