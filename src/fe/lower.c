@@ -7864,6 +7864,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     ir_expr *dev;
     ir_expr *v;
     fsym *f;
+    int r8_elem_100;
 
     if (call->nkids != 3 || !call->kids[1] || call->kids[1]->kind != N_STRING || !call->kids[2])
     {
@@ -7913,18 +7914,27 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         return NULL;
     }
     f = find_fsym(lw, base->sym);
+    /* ND-100: an element of a REAL8 ARRAY parameter or of a REAL8 ARRAY declared in the
+     * routine, its address from the frame word as for any other use of the element
+     * (tests/oracle100 R8N41 a(1), R8N42 a(i), R8N43 m(1), R8N44 m(i); PLANC-100 F, no
+     * message) */
+    r8_elem_100 = lw->res->opt.data_layout == 100 && f && val->kind == N_INDEX &&
+                  base->sym->type && array_element(base->sym->type) &&
+                  array_element(base->sym->type)->kind == TY_REAL &&
+                  array_element(base->sym->type)->bits == 64;
     if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end)) &&
         !(val->kind == N_NAME && is_array_node(val)) &&
         !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
           (base->sym->type->kind == TY_INTEGER || real_type(lw, base->sym->type)) &&
           (base->sym->type->access & ACC_WRITE)) &&
         !(lw->res->opt.data_layout == 100 && f->kind == F_REF && val->kind == N_NAME &&
-          base->sym->type && base->sym->type->kind == TY_REAL && base->sym->type->bits == 64 &&
-          (base->sym->type->access & ACC_WRITE)))
+          base->sym->type && base->sym->type->kind == TY_REAL && base->sym->type->bits == 64) &&
+        !r8_elem_100)
     {
-        /* ND-100: a REAL8 WRITE parameter, its frame word holds the address, which goes to
-         * 5INRE (tests/oracle100 R8N38: LDA ,B -172 ; STA ,X 12). A REAL8 value parameter
-         * was not measured. */
+        /* ND-100: a REAL8 parameter, WRITE or not, its frame word holds the address, which
+         * goes to 5INRE (tests/oracle100 R8N38 a WRITE parameter, R8N40 a value parameter:
+         * LDA ,B -172 ; STA ,X 12; PLANC-100 F gives no message for R8N40, and the number
+         * read is in the caller's REAL8 after the call). */
         /* A parameter. An INTEGER WRITE parameter is a word of the frame copied back at
          * the return, and INPUT goes into it as into a local: W MOVE R.44B,B.24B (probe
          * IN05 line 12 on PLANC-500 G). An INTEGER value parameter gets ILLEGAL DATA TYPE
@@ -7949,7 +7959,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     }
     else
     {
-        if (val->kind == N_INDEX && f)
+        if (val->kind == N_INDEX && f && !r8_elem_100)
         {
             refuse(lw, val, "INPUT into an element of an array of the frame (not measured)");
             return NULL;

@@ -262,9 +262,17 @@ static void input_value(emitter *em, const ir_expr *e)
  *     a REAL8 WRITE parameter        LDA ,B -172 - the word holds the address (R8N38 line 6)
  *     w(i), i an INTEGER of the      LDA I i ; SHA 2 ; STA ,B t ; LDA (w) ;   (R8N39 line 9)
  *       module                         ADD ,B t
- * LIMIT: those forms only; a REAL8 value parameter, an element of an array parameter or of an
- * array of the frame, another index and a component are refused by name (BUGS.md nd100 D46,
- * B3). A REAL: input_real below. */
+ *     a REAL8 value parameter        LDA ,B -172, as the WRITE parameter      (R8N40 line 6)
+ *     a(1), a REAL8 ARRAY parameter  LDA ,B -172 ; AAA 4                      (R8N41 line 6)
+ *     a(i), i an INTEGER of the      LDA I i ; SHA 2 ; STA ,B t ; LDA ,B -172 (R8N42 line 7)
+ *       module                         ; ADD ,B t
+ *     m(1), m(i), m a REAL8 ARRAY    the same through m's frame word           (R8N43 line 6,
+ *       declared in the routine                                                R8N44 line 7)
+ *     p.x, a component at word 1 of  LDA (p) ; AAA 1                          (R8N45 line 12)
+ *       a record of the module
+ * LIMIT: those forms only; an index other than a constant or an INTEGER of the module, a
+ * component of a record that is not a data-element of the module, are refused by
+ * name (BUGS.md nd100 D46, B3). A REAL: input_real below. */
 static int input_real8_place_ok(emitter *em, const ir_expr *p)
 {
     if (input_module_var(p) || r8_is_local(p))
@@ -273,8 +281,21 @@ static int input_real8_place_ok(emitter *em, const ir_expr *p)
     }
     if (r8_is_ref(p))
     {
-        /* R8N38: the front end lets only a REAL8 WRITE parameter through (lower_input) */
-        return 1;
+        return 1; /* R8N38 a WRITE parameter, R8N40 a value parameter: LDA ,B -172 */
+    }
+    if (r8_is_pelem(p))
+    {
+        /* an element of a REAL8 ARRAY parameter or of one declared in the routine, through
+         * its frame word: a(1) LDA ,B -172 ; AAA 4 (R8N41, m(1) R8N43), a(i) LDA I i ; SHA 2 ;
+         * STA ,B t ; LDA ,B -172 ; ADD ,B t (R8N42, m(i) R8N44); i an INTEGER of the module
+         * only, as for w(i) */
+        int32_t k;
+        const ir_expr *ix = index_16(p->b);
+        return is_const(ix, &k) || is_global(em, ix);
+    }
+    if (r8_is_comp(p))
+    {
+        return 1; /* p.x of a record of the module: LDA (p) ; AAA 1 (R8N45) */
     }
     if (r8_melem(p))
     {

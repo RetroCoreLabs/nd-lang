@@ -235,9 +235,13 @@ REAL8 local, a local into m(k), a REAL8 of the module into a REAL8 local, and th
 inside a routine. Built 2026-12-10 (R8N33, R8N36, R8N38, R8N39 in `must`, each with the typed text 000012.625;
 measurement section 12): INPUT into a REAL8 local, into w(1) and w(i) of a REAL8 ARRAY of the module with
 lowest index 1 (i an INTEGER of the module), into a REAL8 WRITE parameter, and OUTPUT of w(k) of such an
-array. Still refused by name: the forms section 5 of the measurement lists (INPUT into a REAL8 value
-parameter, an element of an array parameter or of a routine's array, a component) and the neighbours of
-the built forms that no probe held.
+array. Built 2026-12-11 (R8N40 to R8N45 in `must`, each with the typed text 000012.625; measurement
+section 13): INPUT into a REAL8 value parameter (its frame word holds the address, as the WRITE
+parameter), into a(1) and a(i) of a REAL8 ARRAY parameter and m(1) and m(i) of one declared in the routine
+(through the frame word), into a REAL8 component of a record of the module. Still refused by name: the
+forms section 5 of the measurement lists (INPUT with an index other than a constant or an INTEGER of the
+module, into a component of a record that is not a data-element of the module) and the neighbours of the
+built forms that no probe held.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in

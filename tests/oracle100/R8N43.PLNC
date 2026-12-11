@@ -1,0 +1,13 @@
+MODULE r8n43
+% REAL8 on the ND-100: INPUT into m(1) of a REAL8 ARRAY declared in a routine
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : p
+  REAL8 ARRAY : m(0:2)
+  INPUT(1,'F10.3',m(1))
+  OUTPUT(1,'F10.3',m(1))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

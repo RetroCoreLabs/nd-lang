@@ -1,0 +1,15 @@
+MODULE r8n40
+% REAL8 on the ND-100: INPUT into a REAL8 value parameter
+INTEGER ARRAY : stack(0:300)
+REAL8 : d
+ROUTINE VOID,VOID (REAL8) : p(x)
+  INPUT(1,'F10.3',x)
+  OUTPUT(1,'F10.3',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1.5 =: d
+  p(d)
+  OUTPUT(1,'F10.3',d)
+ENDROUTINE
+ENDMODULE

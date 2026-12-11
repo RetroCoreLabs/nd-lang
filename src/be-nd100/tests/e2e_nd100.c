@@ -286,6 +286,16 @@ static const char *const must[] = {
     "R8N36%%in=000012.625",
     "R8N38%%in=000012.625",
     "R8N39%%in=000012.625",
+    /* INPUT into a REAL8 value parameter (R8N40: LDA ,B -172, as R8N38), into a(1) and a(i)
+     * of a REAL8 ARRAY parameter (R8N41, R8N42) and m(1) and m(i) of one declared in the
+     * routine (R8N43, R8N44): through the frame word; into p.x of a record of the module
+     * (R8N45: LDA (p) ; AAA 1) */
+    "R8N40%%in=000012.625",
+    "R8N41%%in=000012.625",
+    "R8N42%%in=000012.625",
+    "R8N43%%in=000012.625",
+    "R8N44%%in=000012.625",
+    "R8N45%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

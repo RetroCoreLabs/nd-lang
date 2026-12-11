@@ -1,0 +1,15 @@
+MODULE r8n45
+% REAL8 on the ND-100: INPUT into a REAL8 component of a record of the module
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt : p
+PROGRAM : main
+  INISTACK stack
+  3 =: p.k
+  INPUT(1,'F10.3',p.x)
+  OUTPUT(1,'F10.3',p.x)
+ENDROUTINE
+ENDMODULE
