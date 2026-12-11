@@ -844,6 +844,30 @@ static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
     }
 }
 
+/* ABS of a REAL literal on the ND-100: PLANC-100 F folds it, bit 15 of word 0 is cleared
+ * (RM62: ABS (-2.5) is 040002 120000 0, ABS (-0.5) in `g + ABS (-0.5)` is 040000 100000 0, one
+ * literal in the list each). Only a negative literal was measured; ABS of a literal that is 0
+ * or above is refused. The four-word form of the result is not kept: OUTPUT of it was not
+ * measured and is refused there. */
+static ir_expr *abs_real_const_100(lowerer *lw, const fe_node *n, const ir_expr *e)
+{
+    uint16_t w[3];
+    ir_expr *r;
+
+    w[0] = (uint16_t)((uint32_t)e->value >> 16);
+    w[1] = (uint16_t)((uint32_t)e->value & 0xffffu);
+    w[2] = (uint16_t)e->hi;
+    if ((w[0] & 0x8000u) == 0)
+    {
+        refuse(lw, n, "ABS of a REAL literal that is not negative (not measured, BUGS.md nd100 D45)");
+        return NULL;
+    }
+    w[0] &= 0x7fffu;
+    r = new_real_const_100(lw, w);
+    r->has_wide = 0;
+    return r;
+}
+
 /* A REAL literal as a value (lower_expr). */
 static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
 {
@@ -6579,6 +6603,10 @@ static ir_expr *std_abs_not(lowerer *lw, const fe_node *n, const char *key)
             refuse(lw, n, "NOT of a REAL");
             return NULL;
         }
+        if (a->kind == IRX_CONST && lw->res->opt.data_layout == 100 && a->real == IR_REAL_F)
+        {
+            return abs_real_const_100(lw, n, a);
+        }
         e = new_real_cls(lw, IRX_ABS, a->real); /* F2 ABS (BUGS.md B3) */
         e->a = a;
         return e;
@@ -6950,10 +6978,10 @@ static ir_expr *real_binary(lowerer *lw, const fe_node *n, ir_expr_kind k, ir_ex
     if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
     {
         /* ND-100 (RP01, RP05): a REAL base and a 16-bit INTEGER exponent, through the
-         * library (5RCVD, 5DXI, 5DCVR). A literal base and a 32-bit exponent were not
-         * probed. */
-        if (b->real || (b->kind != IRX_CONST && b->size > 2) || a->kind == IRX_CONST ||
-            b->kind == IRX_STORE)
+         * library (5RCVD, 5DXI, 5DCVR). A literal base is not folded either (RM63: its four
+         * words go to 5DXI; the back end refuses the exponents not measured with it). A
+         * 32-bit exponent was not probed. */
+        if (b->real || (b->kind != IRX_CONST && b->size > 2) || b->kind == IRX_STORE)
         {
             refuse(lw, n, "** on a REAL with this base or exponent (BUGS.md nd100 D45)");
             return NULL;

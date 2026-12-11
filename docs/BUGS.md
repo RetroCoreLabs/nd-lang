@@ -4280,6 +4280,18 @@ old list:
    the list stands and is not written (a "ghost"). Built (`emit100_regs.inc`, entry flag
    `ghost`). byte-rules 7.1.
 2. The word of a far jump back (the call of a handler): the reach is 127 words back (EK00 to
+**2026-12-11 update (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):** built, all on the
+`must` list of `e2e_nd100`, the real object and program file byte for byte:
+- `+ - /` beside a `**` and two `**` as the whole value stored (RP08, RP09, RP10, RP11): the four-word
+  form of RP06 with 5DADD, 5DSUB, 5DDIV (`emit100_real.inc` `real_wide_op`, which replaces `real_wide_mul`).
+- ABS of a negative literal is folded, bit 15 of word 0 cleared (RM62; `lower.c` `abs_real_const_100`).
+- A literal as the base of `**` with a constant exponent other than 0 (RM63): not folded; its four words go
+  from the list into a slot with two LDD, then 5DXI (`emit100_real.inc` `pow_lit_base`).
+Measured, not built (refused by name, probes kept without a list entry): a REAL array of two dimensions
+(RQ03, `REAL ARRAY ARRAY`), local to a routine (RQ04), as a parameter (RQ05); their real code is in section 6.
+Still refused, not measured: a `**` deeper in an expression; `**` of a literal with another exponent; ABS of
+a literal that is 0 or above; a fold beyond the exponent range; a division by a zero literal; `++`/`--`.
+
    EK100, EO1 to EO4: `JPL I * - 177` at 127, a new word at 128), ours was the real object at all
    105 values with no change of the code. byte-rules 7.6.
 3. `ctl_var`: `STA ,X 6` (EC1), `STZ ,X I ,B` (EC2) and the end of a loop behind a plain store

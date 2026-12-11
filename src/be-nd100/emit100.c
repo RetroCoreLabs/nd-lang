@@ -398,6 +398,7 @@ typedef struct
      * stands in a shape nobody measured and is refused (tests/oracle100 XI01 to XI23). */
     int incr_ok;
     int pow_ok; /* a REAL ** may be worked out: it is the whole value stored (emit100_real.inc) */
+    int wide_ok; /* a REAL + - * / with a ** beside it is the whole value stored (real_wide_op) */
 
     /* ON ROUTINEERROR handlers and the words of the stack element the front end made
      * (emit100_on.inc) */

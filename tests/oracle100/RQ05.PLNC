@@ -1,0 +1,17 @@
+MODULE rq05
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : ra(0:3)
+REAL : g
+INTEGER : n
+ROUTINE VOID,VOID (REAL ARRAY) : r(v)
+  v(1) + v(n) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: n
+1.5 =: ra(1)
+2.25 =: ra(2)
+r(ra)
+OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE
