@@ -1131,3 +1131,18 @@ refusal of a parameter has nothing to do with its type, it is the same rule as a
 parameter that is not WRITE (`... =: n`, also ILLEGAL DATA TYPE, BE25). What the manual says about it
 was not read for this. The way round is a local: `n =: cnt` and pass `cnt` (SCREEN.PLNC
 wText, as ND's own 5WTEXT).
+
+## A statement refused before the module still runs (CSX22 to CSX28, 2026-12-11)
+
+PLANC-500 G, read in `nd500/planc-500-g00.asm` and followed in nd500x traces. Before the first
+MODULE a statement gets MISPLACED STATEMENT and is then carried out all the same: the catcher of
+the module's statement list resumes behind the order check in parse states 1 and 2 (`0800463A`,
+`08004692`). So one wrong line gives the messages of two readings: `7 FOR` is MISPLACED STATEMENT
+"", the warning, MISPLACED STATEMENT "FOR", and then the FOR's own ILLEGAL SYNTAX and EXPECTS
+"ENDFOR" on the next line (CSX25); `7 WHILE` gives MISPLACED STATEMENT "WHILE" and WHILE NOT INSIDE
+LOOP for the same word (CSX27).
+
+`7 RETURN` before any routine: RETURN after a value takes the versions of the routine being
+compiled (`08008E7C`, `0800F2D7`); with no routine that word is zero, the version check reads the
+entry at address 0 and gives ILLEGAL DATA TYPE with no name (`0800A74A`; trace: `r` is 0 at
+`0800A727`). Inside a routine without an out-value the same line names RETURN (TYP09).

@@ -3986,6 +3986,20 @@ static void infix_word_variable_step(parser *p, const planc_token *t)
 static void routine_name_after_value(parser *p, const planc_token *t)
 {
     fe_sym *r = lookup(p, t->text);
+    if (r && r->kind == SY_ROUTINE && r->std && peek1(p)->kind == PLANC_TOK_EOS)
+    {
+        /* a predeclared routine word behind a value with the end of the statement after it:
+         * the reader of its parameter list (0800FC5B, called at 0800F3D0) expects "(" and
+         * then reads an operand: EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT", then ILLEGAL
+         * SYNTAX "END OF STATEMENT" from the operand reader (0800F104); the version check
+         * is not reached. Trace of probe pre/CSX28 ("7 OUTPUT"). Other words behind the
+         * routine word are not measured and keep the message below. */
+        next(p);
+        error_expects(p, "(");
+        p->failed = 0;
+        error_syntax(p);
+        return;
+    }
     if (r && r->kind == SY_ROUTINE)
     {
         error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
@@ -6034,6 +6048,15 @@ static fe_node *parse_case_statement(parser *p, const planc_token *t)
     next(p);
     sel = parse_expr(p, 1);
     add(p, n, sel);
+    if (p->failed && is_eos(p))
+    {
+        /* the selector gave its error at the end of the statement: the CASE handler
+         * (08009752) has no catcher, the expression's catcher (0800E41E) passes the error
+         * on and the CASE is given up - the catcher of the statement list around it decides
+         * what is read next (trace of probe pre/CSX26, "CASE" alone before the module:
+         * 0800E41E, then 08004628, then the MODULE of the next line) */
+        return n;
+    }
     sc = sel ? class_of(sel->type) : C_UNKNOWN;
     case_selector_checks(p, at, sel, sc, &limit);
     while (tk(p)->kind == PLANC_TOK_EOS)
@@ -7159,6 +7182,14 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
         }
         return SL_CONTINUE;
     }
+    if (!sl->is_body && is_kw(p, PLANC_KW_MODULE))
+    {
+        /* MODULE ends the statement list of a construct: case 080049F2 of the list
+         * 0800488A puts it back for the construct, which then expects its end word (trace
+         * of probe pre/CSX25: the body of a FOR before the module meets the MODULE of the
+         * next line, then EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
+        return SL_BREAK;
+    }
     if (ends_block(p))
     {
         if (sl->main_body && !sl->has_stack && is_kw(p, PLANC_KW_ENDROUTINE))
@@ -7542,11 +7573,34 @@ static int misplaced_value(parser *p)
     if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT ||
         first->kind == PLANC_TOK_STRING)
     {
+        int gave_error;
         p->ranges++;
         p->failed = 0;
         e = parse_expr(p, 1);
+        gave_error = p->failed;
         p->failed = 1;
         p->ranges--;
+        if (gave_error && e && tk(p)->kind == PLANC_TOK_EOS)
+        {
+            /* the expression gave its own error and the expression's catcher (0800E41E)
+             * took the statement to its end: no warning. "7 OUTPUT": OUTPUT is a routine
+             * word after a value, its parameter list is read by 0800FC5B, which expects "("
+             * (trace of probe pre/CSX28: 0800C67E called from 0800FD94, then ILLEGAL SYNTAX
+             * from the operand reader 0800F104). */
+            return 0;
+        }
+        if (e && is_kw(p, PLANC_KW_RETURN) && !p->res->routine)
+        {
+            /* "7 RETURN" before any routine: RETURN after a value is an operator word
+             * (0800F2B5); its versions are those of the routine being compiled
+             * (08008E7C, 0800F2D7), and with no routine there are none: the version check
+             * gives ILLEGAL DATA TYPE with no name (0800A74A; trace of probe pre/CSX22),
+             * and stores no value, so no warning (0800D33C) */
+            p->failed = 0;
+            error_text(p, tk(p), PLANC_D_ILLEGAL_DATA_TYPE,
+                       planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE));
+            return 0;
+        }
     }
     else
     {
@@ -7607,6 +7661,42 @@ static int misplaced_value(parser *p)
     diag_no_store(p, first);
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT ||
            next_statement_word(p);
+}
+
+/* A FOR, CASE or WHILE refused before the module, after its MISPLACED STATEMENT. The order
+ * check raises the error (08004FAF), the catcher of the module's statement list (08004628)
+ * sees parse state 1 or 2 and jumps back behind the call of the order check (0800463A,
+ * 0800465A to 08004692) without skipping anything, and the statement's own handler runs all
+ * the same (jump table at 08004694). Traces of the probes pre/CSX25 (FOR, 08009B27),
+ * pre/CSX26 (CASE, 08009752) and pre/CSX27 (WHILE, 08009D1F). The other statement words
+ * there are not measured. Returns 1 when it took the statement. */
+static int misplaced_construct(parser *p)
+{
+    const planc_token *t = tk(p);
+    p->failed = 0;
+    if (is_kw(p, PLANC_KW_WHILE))
+    {
+        /* no loop is open (08008E8C zero): WHILE NOT INSIDE LOOP and the error goes out to
+         * the module's catcher, which resumes behind the WHILE (08009D2D-08009D3A) */
+        error_text(p, t, PLANC_D_WHILE_NOT_IN_LOOP, planc_message_text(PLANC_D_WHILE_NOT_IN_LOOP));
+        next(p);
+        p->failed = 0;
+        return 1;
+    }
+    if (is_kw(p, PLANC_KW_FOR))
+    {
+        (void)parse_for_statement(p, t);
+        p->failed = 0;
+        return 1;
+    }
+    if (is_kw(p, PLANC_KW_CASE))
+    {
+        (void)parse_case_statement(p, t);
+        p->failed = 0;
+        return 1;
+    }
+    p->failed = 1;
+    return 0;
 }
 
 /* The statement of the name a failed $CONSTANT put back (CMD21, CST01-CST03), after its
@@ -7837,6 +7927,9 @@ static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t,
         if (p->dropped_line)
         {
             after_put_back(p);
+        }
+        else if (misplaced_construct(p))
+        {
         }
         else if (!misplaced_value(p))
         {

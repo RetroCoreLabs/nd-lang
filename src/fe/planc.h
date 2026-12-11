@@ -476,7 +476,10 @@ typedef enum
     PLANC_D_SYNTAX_GENERAL_OPERAND /* "SYNTAX ERROR IN GENERAL OPERAND" */,
     /* both compilers: a type word with POINTER that starts a statement, followed by ":" or ","
      * (probes FIB18, FIB30, FIB31; the reader of a pointer value, 080091EB in PLANC-500 G) */
-    PLANC_D_INCOMPATIBLE_TYPES /* "INCOMPATIBLE DATA TYPES \"<text>\"" */
+    PLANC_D_INCOMPATIBLE_TYPES /* "INCOMPATIBLE DATA TYPES \"<text>\"" */,
+    /* PLANC-500 G: WHILE with no DO or FOR loop open, given by the WHILE handler (08009D1F,
+     * loop word 08008E8C zero); before the module a refused WHILE reaches it (probe pre/CSX27) */
+    PLANC_D_WHILE_NOT_IN_LOOP /* "WHILE NOT INSIDE LOOP" */
 } planc_diag_id;
 
 typedef struct

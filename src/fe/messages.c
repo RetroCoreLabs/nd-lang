@@ -180,6 +180,8 @@ static const planc_message table[] = {
     {PLANC_D_INCOMPATIBLE_TYPES, "PLANC075", "INCOMPATIBLE DATA TYPES \"<text>\"",
      "A value of one type stands where a value of another type is wanted; here: a type word "
      "with POINTER at the start of a statement, followed by a word that is not a value."},
+    {PLANC_D_WHILE_NOT_IN_LOOP, "PLANC076", "WHILE NOT INSIDE LOOP",
+     "A WHILE stands where no DO or FOR loop is open (PLANC-500)."},
 };
 
 const planc_message *planc_messages(size_t *count)
