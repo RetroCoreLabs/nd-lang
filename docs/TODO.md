@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** phase 3 C3 (the REAL leftovers, inline assembly); phase 2 waits on the owner.
+**Next:** phase 3 C3 - D4 (long constants where the string words and conversions write), B3 (REAL8 on the ND-100); then C1 and C2. Phase 2 waits on the owner.
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md`
@@ -46,13 +46,13 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## Phase 3 - What a normal program hits: the back-end gaps
 
-- [ ] C3 ND-500: the REAL leftovers (B3), the inline assembly forms still refused (D4), the real ND-500 Assembler as an oracle (D60). (The 5 objects
-      that differed from the real PLANC-500 G are the real object since 2026-11-28: BUGS.md PD6, A3.)
+- [ ] C3 The inline assembly forms still refused on the ND-500 (D4), the rest of the real ND-500 Assembler as an oracle
+      (D60), REAL8 on the ND-100 (B3, BUGS.md B3).
 - [ ] C1 PC: `r ** n` where the result needs rounding (BUGS.md H21 item 2; stops by name); the programs in
       `tests/tutorial/HOST-OPEN` (3 on 2026-12-05), one at a time; the missing monitor call handlers (A17; the refused list of H1 is empty since 2026-11-30), the inline
       assembly forms still refused on the host (BUGS.md A1), T1406 (A22); T1014 on the PC runs past its storage (H23).
-- [ ] C2 ND-100: REAL leftovers (B6; REAL8: what BUGS.md B3 lists as refused on the ND-100), the INPUT forms still refused (BUGS.md D46)
-      and routines inside routines (E10).
+- [ ] C2 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md D46), the rest of routines inside routines
+      (E10), rows of bits (D8) and packing (E17).
 - Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
   refused on any machine.
 
@@ -66,10 +66,11 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       BOOLEAN parameters on the ND-500; two-dimension BYTES parameters on the ND-100 (measured, probe DBP2; our compiler
       refuses the heading); arrays of more than three dimensions. Each needs a probe on the real compiler first. A3 and A7
       are changes in the nd100x and nd500x repositories, which this repository's work does not touch without the owner.
-- [ ] A7 nd500x monitor in the radix: one NDIX kernel init file is left (the rest is in nd500x 40bb85d). `run-console.init`
-      beside the NDIX-C kernel (`kernel/MASTER/GENERIC`) has `step 300000`, which the monitor now reads as octal
-      (98304 steps); its other numbers are `0x` forms, and `vmunix.init` there reads the same as before (`set CAD 1`).
-      The owner says whether that file is changed to `step 300000D`.
+- [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
+      1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
+      other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count
+      of a paged segment (fixed 50 and 100, "Approximate") instead of reading it; an NDIX kernel init file with bare decimal
+      numbers would now be read as octal (none found in the WSL home).
 
 ## Phase 5 - The editor
 
@@ -99,13 +100,13 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 - [ ] D1 The PLANC-100 F groups not built (K5; `docs/measurements/planc100-f-vs-g-2026-10-18.md`), each read in Ghidra
       first; FLEX90 to FLEX92. B11 and the `$*` line outside a routine (A1) from the tutorial work.
-- [ ] D2 PLANC-500 G: CSX22, CSX25 to CSX29 (C2); the FIB probes after `ILLEGAL SYNTAX ":"` (C7); STD06 (C9).
+- [ ] D2 The last type-word case, FIB23 on PLANC-100 F (C7; C2 closed 2026-12-11).
 - [ ] D3 The front end on the real mechanism: K2, K3, K4, UNK05, C17; LEX77 (K2-1, the macro processor).
-- [ ] D4 The last tutorial message difference, T1212 (C6), the special cases (C10), the 197 doubtful rows (C13).
+- [ ] D4 The last tutorial message difference, T1212 (BUGS.md T17); the doubtful rows of `docs/spec/` (C13, 65 left
+      on 2026-12-11).
 
 ## Phase 7 - Linker and tools
 
-- [ ] E1 `ndlink_unit` on Windows (F5).
 - [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
 - [ ] E4 nd500-as faults C3, C5, C6, C7 (D19, pcc-nd500).
 - [ ] E5 nd500x's own instruction test file (`test/nd500-conformance.json`) and RetroCore's generator have drifted: a
@@ -116,10 +117,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## Phase 8 - Release and documents
 
-- [ ] F1 nd-lang public; the rename of the repository and of `vscode-npl`; the `.vsix` files on the release; Linux and macOS
+- [ ] F1 The rename of the repository and of `vscode-npl`; the `.vsix` files on the release; Linux and macOS
       packages (`docs/plan-npl-mac-editor.md` phases 4, 8, 9).
 - [ ] F2 TSS takes nd-lang as a submodule.
-- [ ] F3 PLANC user documentation (H6); NPL training chapters; the tutorial on GitHub Pages (G6, Q16).
+- [ ] F3 PLANC user documentation (H6); NPL training chapters; the manual text out of the repository (G6; the tutorial is on GitHub Pages already).
 - [ ] F4 Repository sweep (J6). The root holds a stray folder `C:` (2026-10-12, not made by these sessions; look before
       deleting). A second one, named after the user's home folder, was empty and was deleted on 2026-11-30.
 
@@ -147,11 +148,11 @@ compiler is TPH SIMULA (ND 10058), ND-100 only; none of the NDInsight pages has 
 
 | Waits on | Todos |
 |---|---|
-| owner questions | Q3/Q4 and Q7 (E17, D8), Q6 (F6), Q13 (H3), Q16 (G6), Q9 to Q11 (J5) |
+| owner questions | Q9 and Q11 (the image), J3 (which chat scripts to keep) |
 | the XMSG hold | I1, I2, E16 |
 | a real ND-5000 | I3 |
 | a working ND-500 / ND-5000 microcode CPU | R7 below |
-| only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7, J3 |
+| only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7 |
 
 R7 (owner 2026-11-24) - check on a working microcode CPU every ND-500 point decided without hardware (record of each fix:
 RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`):
