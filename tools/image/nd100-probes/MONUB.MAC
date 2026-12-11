@@ -1,0 +1,168 @@
+% MONUB - ND-100 probe (ndmonlib BUGS M10, sintranx PLAN.md H14): what D holds after 22B, 64B and 2B
+% made back to back with nothing printed between them. MONTF saw D 041504B (the D of an earlier 22B)
+% after a 2B that failed, with a 64B in between; MONUA showed 64B leaves the code in D.
+% Steps, A D T X kept after each in cells, printed at the end one line each (step, A, D, T, X):
+%  1 22B 'ABCDEFGH' to 200B, A D L X loaded from the text (D 041504B)
+%  2 64B with the A step 1 gave, D 111111B
+%  3 2B 'X' to device 1 (own terminal), D not loaded
+%  4 2B 'B' to 377B, D not loaded
+%  5 2B 'B' to 377B, D 222222B
+%  6 2B 'X' to device 1, D 333333B
+START,  LDT     (200
+        LDD     BY4
+        LDX     BY4+2
+        COPY    SX DL
+        LDX     BY4+3
+        MON     22
+        JMP     *+1
+        STA     R1
+        STD     R1+1
+        STT     R1+2
+        STX     R1+3
+        LDA     (111111
+        COPY    SA DD
+        LDA     R1
+        LDT     (1234
+        LDX     (4321
+        MON     64
+        STA     R2
+        STD     R2+1
+        STT     R2+2
+        STX     R2+3
+        SAT     1
+        SAA     130
+        MON     2
+        JMP     *+1
+        STA     R3
+        STD     R3+1
+        STT     R3+2
+        STX     R3+3
+        LDT     (377
+        SAA     102
+        MON     2
+        JMP     *+1
+        STA     R4
+        STD     R4+1
+        STT     R4+2
+        STX     R4+3
+        LDA     (222222
+        COPY    SA DD
+        LDT     (377
+        SAA     102
+        MON     2
+        JMP     *+1
+        STA     R5
+        STD     R5+1
+        STT     R5+2
+        STX     R5+3
+        LDA     (333333
+        COPY    SA DD
+        SAT     1
+        SAA     130
+        MON     2
+        JMP     *+1
+        STA     R6
+        STD     R6+1
+        STT     R6+2
+        STX     R6+3
+        JPL I   (SHALL
+        MON     0
+BY4,    'ABCDEFGH'
+R1,     0
+        0
+        0
+        0
+R2,     0
+        0
+        0
+        0
+R3,     0
+        0
+        0
+        0
+R4,     0
+        0
+        0
+        0
+R5,     0
+        0
+        0
+        0
+R6,     0
+        0
+        0
+        0
+)FILL
+% SHALL: six lines, CR LF, step number, then the four cells
+SHALL,  COPY    SL DA
+        STA     HRET
+        LDA     (R1
+        STA     PTR
+        SAA     1
+        STA     STP
+HL,     JPL     NL
+        LDA     STP
+        AAA     60
+        JPL     OUT
+        SAA     -4
+        STA     WCN
+WL,     JPL     SPC
+        LDA I   PTR
+        JPL     POCT
+        MIN     PTR
+        MIN     WCN
+        JMP     WL
+        LDA     STP
+        AAA     1
+        STA     STP
+        SUB     (7
+        JAF     HL
+        JPL     NL
+        JMP I   HRET
+HRET,   0
+PTR,    0
+STP,    0
+WCN,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
