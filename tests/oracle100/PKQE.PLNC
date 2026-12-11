@@ -1,0 +1,30 @@
+MODULE pkqe
+INTEGER ARRAY : stack(0:400)
+INTEGER : i, j
+BOOLEAN ARRAY PACKED : pc(2:17)
+BYTES : wc(0:1) = pc
+BOOLEAN ARRAY PACKED : pe(5:36)
+BYTES : we(0:3) = pe
+BOOLEAN ARRAY PACKED : pg(16:47)
+BYTES : wg(0:3) = pg
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pc(2)
+  TRUE =: pc(10)
+  TRUE =: pc(17)
+  p(wc(0)); p(wc(1))
+  7 =: i
+  TRUE =: pe(5)
+  TRUE =: pe(i + 9)
+  TRUE =: pe(36)
+  p(we(0)); p(we(1)); p(we(2)); p(we(3))
+  20 =: j
+  TRUE =: pg(16)
+  TRUE =: pg(j)
+  TRUE =: pg(47)
+  p(wg(0)); p(wg(1)); p(wg(2)); p(wg(3))
+ENDROUTINE
+ENDMODULE

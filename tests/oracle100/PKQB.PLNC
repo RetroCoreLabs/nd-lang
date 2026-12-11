@@ -1,0 +1,48 @@
+MODULE pkqb
+TYPE rb = RECORD PACKED
+  BOOLEAN : i1
+  BOOLEAN ARRAY PACKED : i2(1:10)
+  BOOLEAN : i3
+ENDRECORD
+TYPE rc = RECORD PACKED
+  INTEGER : c1
+  BOOLEAN ARRAY PACKED : c2(5:24)
+  INTEGER : c3
+ENDRECORD
+TYPE rd = RECORD PACKED
+  BOOLEAN : d1
+  BOOLEAN ARRAY PACKED : d2(12:27)
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+BOOLEAN : f
+rb : v
+rc : w
+rd : u
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: v.i2(3)
+  7 =: n
+  TRUE =: v.i2(n)
+  FALSE =: v.i2(4)
+  v.i2(3) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  IF v.i2(n) THEN p(1) ELSE p(0) ENDIF
+  IF v.i2(4) THEN p(1) ELSE p(0) ENDIF
+  n > 3 =: v.i2(n + 1)
+  IF v.i2(8) THEN p(1) ELSE p(0) ENDIF
+  TRUE =: v.i2(1)
+  TRUE =: v.i2(10)
+  TRUE =: w.c2(5)
+  TRUE =: w.c2(n + 10)
+  TRUE =: w.c2(24)
+  IF w.c2(17) THEN p(1) ELSE p(0) ENDIF
+  TRUE =: u.d2(12)
+  TRUE =: u.d2(n + 13)
+  IF u.d2(20) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(12) THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ENDMODULE

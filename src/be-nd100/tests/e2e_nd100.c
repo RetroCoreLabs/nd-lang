@@ -338,6 +338,15 @@ static const char *const must[] = {
      * with lowest indexes 0 (PKQ2, PKU25), BYTES "= other" over a row of as many bytes
      * (PKQ3, PKA01 without its negative bound). */
     "PKQ1", "PKQ2", "PKQ3",
+    /* a relation of an INTEGER4 (PKQ4) and of a REAL (PKQ5) data-element and a constant
+     * stored into an element of a row of bits (emit100_packed.inc, pk_plain) */
+    "PKQ4", "PKQ5",
+    /* a row in a record with lowest index 1, 5, 12 (PKQG) and 16 (PKQF: index 0 in the
+     * word in front of the row), at the start of the record (PKQC), in an imported record
+     * (PKQ8 with PKQ9) - src/fe/lower.c packed_field_bit_elem, layout.inc
+     * layout_packed_field, emit100_packed.inc pk_elem_of; BYTES "= other" over a row with
+     * lowest index 2, 5, 16, as long as the row or shorter (PKQE; lower_equivalence) */
+    "PKQG", "PKQF", "PKQC", "PKQ8+PKQ9", "PKQE",
     /* the list in front of the jump behind SAA 1 of a relation as a value ("n > 3 =: f"),
      * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
      * emit100_data.inc, bool_value) */
@@ -853,13 +862,19 @@ static const char *const ndchat_object[] = {"CHAT", "CHATARR", "CHATLIB", "CHATU
  * `must` above, loaded with the real BRF-LINKER. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
-static const char *const open_d1[] = {/* The NULL ends the list; it keeps its place for
-                                       * the next one. */
-                                      NULL};
+static const char *const open_d1[] = {
+    /* PKQB: PKQG with "n > 3 =: v.i2(n + 1)"; the next list stands 12 words earlier than
+     * the real one (BUGS.md nd100 D54) */
+    "PKQB",
+    /* The NULL ends the list; it keeps its place for the next one. */
+    NULL};
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    (void)name;
+    if (strcmp(name, "PKQB") == 0)
+    {
+        return "D54";
+    }
     return "D1";
 }
 /* room for this many probes in the tables of main() */

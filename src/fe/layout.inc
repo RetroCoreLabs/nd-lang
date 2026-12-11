@@ -843,13 +843,21 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
                                int w, pack_cursor *cur)
 {
     const uint32_t wbits = cur->wbits;
-    /* ND-100: a row of bits of one dimension with lowest index 0 is placed by rule 3, the
-     * next word, its bits from the top of that word (bit_array_bytes): PLANC-100 F, tests/
-     * oracle100 PKQ1 - BOOLEAN, BOOLEAN ARRAY PACKED (0:9), BOOLEAN is three words, and
-     * "v.i2(3)" is LDX * (the address of v) ; AAX 1. Other rows are not measured. */
+    /* ND-100: a row of bits of one dimension with lowest index 0 to 31 is placed by rule
+     * 3, the next word, as many words as bit_array_bytes gives, element i bit (i MOD 16)
+     * of word (i / 16) counted from the word index 0 would lie in: PLANC-100 F,
+     * tests/oracle100 PKQ1 - BOOLEAN, BOOLEAN ARRAY PACKED (0:9), BOOLEAN is three words,
+     * and "v.i2(3)" is LDX * (the address of v) ; AAX 1; PKQ6 - (1:10) the same three
+     * words, i2(1), (3), (7), (8), (10) set print the word as 81 160; INTEGER, (5:24),
+     * INTEGER is four words, c2(5), (17), (24) set print 4 0 64 128, AAX 1 for both;
+     * PKQ7 - (0:9) first: word 0, no AAX; PKQD - BOOLEAN, (12:27), BOOLEAN is four words,
+     * d2(12), (20), (27) set print 0 8 8 16; BOOLEAN, (16:40), BOOLEAN is four words,
+     * e2(16), (37), (40) set print 128 0 4 128, the row from word 1, and "w.e2(n)" is LDX *
+     * with no AAX: index 0 lies in word 0. (17 for a row of the module: PKM9.) A lowest
+     * index above 31, or below 0, was not measured. */
     int nd100_bit_row = L->machine == 100 && f->type->kind == TY_ARRAY && f->type->packed &&
                         f->type->base && f->type->base->kind == TY_BOOLEAN && f->nbounds == 1 &&
-                        f->bound_lo[0] == 0;
+                        f->bound_lo[0] >= 0 && f->bound_lo[0] <= 31;
     if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
                   f->type->base->kind != TY_BYTE && !nd100_bit_row))
     {

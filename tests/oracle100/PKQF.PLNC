@@ -1,0 +1,35 @@
+MODULE pkqf
+TYPE rd = RECORD PACKED
+  BOOLEAN : d1
+  BOOLEAN ARRAY PACKED : d2(12:27)
+  BOOLEAN : d3
+ENDRECORD
+TYPE re = RECORD PACKED
+  BOOLEAN : e1
+  BOOLEAN ARRAY PACKED : e2(16:40)
+  BOOLEAN : e3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+rd : u
+re : w
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  TRUE =: u.d2(12)
+  TRUE =: u.d2(n + 13)
+  TRUE =: u.d2(27)
+  TRUE =: u.d3
+  TRUE =: w.e2(16)
+  TRUE =: w.e2(n + 30)
+  TRUE =: w.e2(40)
+  TRUE =: w.e3
+  IF u.d2(20) THEN p(1) ELSE p(0) ENDIF
+  IF w.e2(37) THEN p(1) ELSE p(0) ENDIF
+  IF w.e2(38) THEN p(1) ELSE p(0) ENDIF
+  p(SIZE(u)); p(SIZE(w))
+ENDROUTINE
+ENDMODULE

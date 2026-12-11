@@ -684,11 +684,12 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
         /* a row inside a record of the module (src/fe/lower.c, packed_field_bit_elem):
          * the word with the address of the record, then AAX (pk_address) - PLANC-100 F,
          * tests/oracle100 PKQ1 "v.i2(3)": LDX * (the word LR v, the same word for every
-         * use) ; AAX 1 */
-        if (base->value <= 0 || base->var->external)
+         * use) ; AAX 1. At the start of the record no AAX (PKQ7); an imported record
+         * the same with a word REF V (PKQ8 with PKQ9, listing 1055) */
+        if (base->value < 0)
         {
-            refuse(em, "an element of a BOOLEAN ARRAY PACKED in a record, at the start of "
-                       "the record or in an imported record: not measured (BUGS.md A2)");
+            refuse(em, "an element of a BOOLEAN ARRAY PACKED in a record, in front of the "
+                       "record: not measured (BUGS.md A2)");
             return 0;
         }
         el->word = base_word(em, base->var, 0);
@@ -846,6 +847,20 @@ static int pk_plain(const emitter *em, const ir_expr *e)
     case IRX_LOCAL:
         return is_place(em, e);
     case IRX_REL:
+        /* RULE: a relation of a 32-bit or REAL data-element of the module and a constant
+         * is plain as well: the relation as a value (SAA 1 / SAA 0, bool_value) is worked
+         * out first, then BLDA 0 DA ; STA ,B t and the index, as for "n > 3".
+         * WHY: PLANC-100 F, tests/oracle100 PKQ4 "l > 3 =: pa(n)" (INTEGER4 l, listing
+         * 755-1004) and PKQ5 "r > 1.0 =: pa(n)" (REAL r, listing 746-771); with an index
+         * through X ("pa(n + 1)") the same as PKO2: PKQ4 1005-1036, PKQ5 772-1017.
+         * LIMIT: only that place against a constant was measured. */
+        if (e->a != NULL && e->a->kind == IRX_VAR && e->a->var != NULL &&
+            !e->a->var->external && e->a->size > 2 && e->a->value == 0 && e->b != NULL &&
+            e->b->kind == IRX_CONST)
+        {
+            return 1;
+        }
+        return pk_plain(em, e->a) && pk_plain(em, e->b);
     case IRX_AND:
     case IRX_OR:
     case IRX_BNOT:

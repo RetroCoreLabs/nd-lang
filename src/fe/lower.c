@@ -4241,14 +4241,19 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
      * its value the bytes from the start of the record to the word of index 0. The back
      * end loads the address of the record and adds the words (emit100_packed.inc,
      * pk_address): "TRUE =: v.i2(3)" is SAA 3 ; SAD ZIN SHR 4 ; LDX * ; AAX 1 ; RADD SA
-     * DX. Limit: lowest index 0 (layout.inc, layout_packed_field) and a row that does
-     * not start the record (no AAX 0 was measured). */
+     * DX. The value is the row's offset less one word for every 16 below the lowest
+     * index, the word index 0 would lie in, as for a row of the module (packed.inc,
+     * packed_bit_elem): (1:10), (5:24) AAX 1 (PKQ6, PKQB), (12:27) AAX 1, (16:40) one
+     * word into the record, no AAX (PKQD, PKQF). A row at the start of the record has no
+     * AAX (PKQ7, PKQC); in an imported record the word is a REF of the record (PKQ8 with
+     * PKQ9). Limit: what layout.inc, layout_packed_field places (lowest index 0 to 31). */
     if (lw->res->opt.data_layout == 100 &&
-        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] != 0 || fld->offset == 0))
+        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] < 0 ||
+         fld->bound_lo[0] > 31))
     {
         refuse(lw, n,
                "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record on the ND-100 "
-               "other than a row with lowest index 0 behind the first word (BUGS.md A2)");
+               "other than a row with lowest index 0 to 31 (BUGS.md A2)");
         return NULL;
     }
     if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
@@ -4267,7 +4272,9 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
     }
     base = new_expr(lw, IRX_VAR, 1);
     base->var = loc.var;
-    base->value = (int32_t)fld->offset - packed_byte_of(fld->bound_lo[0]);
+    base->value = (int32_t)fld->offset - (lw->res->opt.data_layout == 100
+                                               ? 2 * (fld->bound_lo[0] / 16) /* above */
+                                               : packed_byte_of(fld->bound_lo[0]));
     base->shape = 1;
     e = new_expr(lw, IRX_BITELEM, lw->res->opt.data_layout == 100 ? bool_size(lw) : 4);
     e->a = base;
@@ -13035,17 +13042,24 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      *   bound): pa(0:15) with 3 and 15 set reads 16 1 through wa(0:1), 20 1 after pa(5);
      *   pb(1:16), two words, with 1, 7, 16 set reads 65 0 128 0 through wb(0:3); an
      *   element is SAX n ; LDT * ; LBYT as for any BYTES.
+     *   ND-100, tests/oracle100 PKQA and PKQE: with another lowest index byte 0 is still
+     *   the top half of the row's first word, the word that holds the lowest index -
+     *   pg(16:47) with 16, 20, 47 set reads 136 0 0 1 through wg(0:3); a BYTES shorter
+     *   than the row reads the row's first bytes - pc(2:17) with 2, 10, 17 set reads
+     *   32 32 through wc(0:1), pe(5:36) with 5, 16, 36 set reads 4 0 128 0 through
+     *   we(0:3).
      * Limit: a row of one dimension, a BYTES of the same number of bytes as the row (on
-     *   the ND-100 the row's whole words), lowest index 0 or 1 on the ND-100 (the two measured; below 0
-     *   PLANC-100 F warns NEGATIVE BOUND ILLEGAL and does not link, PKA01). A BYTES longer
-     *   than the row reads what follows it (PKU11: 73 54 on PLANC-500 G, 205 103 on
-     *   PLANC-100 F) - refused.
+     *   the ND-100 the row's whole words, or fewer, PKQA); on the ND-100 a lowest index
+     *   of the row of 0 or more (below 0 PLANC-100 F warns NEGATIVE BOUND ILLEGAL and does
+     *   not link, PKA01) and a BYTES with no unused byte in front (fe_bytes_pad, below; PKQA
+     *   wh(1:2) is measured, not built). A BYTES longer than the row reads what follows it
+     *   (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F) - refused.
      */
     int bytes_over_bits = gv && g->kind == SY_VAR && packed_is_bit_array(g->type) &&
                           array_dims(g->type) == 1 && gv->elem_size == 0 && ye &&
                           ye->kind == TY_BYTE && array_dims(y->type) == 1 &&
-                          y->count == gv->size &&
-                          (L->machine != 100 || g->bound_lo[0] == 0 || g->bound_lo[0] == 1);
+                          (L->machine != 100 ? y->count == gv->size
+                                             : (y->count <= gv->size && g->bound_lo[0] >= 0));
 
     if (!bytes_over_bits && !scalar_view &&
         (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||

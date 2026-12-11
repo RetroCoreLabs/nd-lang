@@ -1,0 +1,30 @@
+MODULE pkq7
+TYPE rb = RECORD PACKED
+  BOOLEAN ARRAY PACKED : i2(0:9)
+  BOOLEAN : i1
+  INTEGER : i3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+BOOLEAN : f
+rb : v
+BYTES : wb(0:5) = v
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: v.i2(3)
+  7 =: n
+  TRUE =: v.i2(n)
+  FALSE =: v.i2(4)
+  v.i2(3) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  IF v.i2(n) THEN p(1) ELSE p(0) ENDIF
+  IF v.i2(4) THEN p(1) ELSE p(0) ENDIF
+  n > 3 =: v.i2(n + 1)
+  IF v.i2(8) THEN p(1) ELSE p(0) ENDIF
+  TRUE =: v.i1
+  p(wb(0)); p(wb(1)); p(wb(2)); p(wb(3))
+ENDROUTINE
+ENDMODULE

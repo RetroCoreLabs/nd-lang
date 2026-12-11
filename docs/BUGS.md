@@ -1074,6 +1074,13 @@ of a row of two dimensions with lowest indexes 0 (PKQ2) and BYTES `= other` over
 with lowest index 0 or 1 (PKQ3); all three are the real objects and program files in `e2e_nd100` (PKQ1
 since nd100 D53 was closed).
 
+**Built, ND-100, 2026-12-11** (`docs/measurements/bit-rows-2026-12-10.md` section 5): a relation of an
+INTEGER4 or REAL data-element and a constant stored into an element of a row (PKQ4, PKQ5); an element of a
+row in a packed record with lowest index 0 to 31 (PKQG, PKQF), at the start of the record (PKQC) and in an
+imported record (PKQ8 with PKQ9); BYTES `= other` over a row with lowest index 0 or more, as long as the
+row or shorter (PKQE). Still refused: a row in a record with lowest index below 0 or above 31, BYTES with
+an unused byte in front over a row (PKQA `wh(1:2)`), BYTES over a packed record, BYTES longer than the row.
+
 - a range with a negative lowest value whose highest value has more binary digits than the
   size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
   the rule and the ranges that stay refused);
@@ -5113,6 +5120,33 @@ list ; SAA 0`: it puts the list in front of the label of the FALSE arm at 121 (`
 `JMP` is 120 or less, not the rule. To close: probes with that `JMP` 117 to 123 words past the oldest
 word, as QA118 to QC119 did for the skips of a relation between 32-bit values. PKQ1 is on the open list
 of `e2e_nd100` with this entry.
+
+### D54 - The list after the one in front of the jump behind SAA 1 stands 12 words earlier than the real one (OPEN 2026-12-11)
+
+Probe `tests/oracle100/PKQB` (rows of bits in records, D8; `docs/measurements/bit-rows-2026-12-10.md`
+section 5). Ours runs and prints the real text; the first list (in front of the jump behind `SAA 1` of
+`n > 3 =: v.i2(n + 1)`, D53) is the real one, but the next list stands 12 words earlier: e2e_nd100 says
+"word 1116: plain 050157, the other has plain 050173" (the `LDT *` of the first store behind the
+relation; all addresses octal). The real list stands at 1312 in front of a `BLDA 0 DA`, 123 words past
+that `LDT` (1117), the oldest word written in it. Ours writes it in front of the `JAZ` of the next IF,
+because the short `JMP * 2` behind the first list (real 1102, its target `SAA 0` one word on) is the
+first entry of our next list and counts as its oldest (`pool_oldest`, `pool_first_limit`,
+`src/be-nd100/emit100_regs.inc`). So in the real compiler that jump does not hold the next list back,
+while the jump of an IF whose target came does (PF01, P4 of `pool_write`). One probe does not give the
+rule (not counted at all, or counted from a later place). To close: probes with a long program behind
+`n > 3 =: f` that has a list in front of its jump, the next list's oldest word moved word by word.
+`PKQG` (PKQB without that statement) is the real object in `must`; PKQB is on the open list of
+`e2e_nd100` with this entry.
+
+## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
+
+The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
+of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
+with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
+print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
+probe `tests/oracle/be/ND01`). The 24 that are left are refused by `planc` by name; each is a line of
+`tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
+until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
 
 ### D52 - A call of an ON handler back in reach went through a word on the ND-100 (FIXED 2026-12-10)
 

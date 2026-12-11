@@ -1,0 +1,23 @@
+MODULE pkq4
+INTEGER ARRAY : stack(0:400)
+INTEGER4 : l
+INTEGER : n
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:15)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  100000 =: l
+  l > 3 =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  l < 3 =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  l > 3 =: pa(n)
+  l < 3 =: pa(n + 1)
+  IF pa(7) THEN p(1) ELSE p(0) ENDIF
+  IF pa(8) THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ENDMODULE
