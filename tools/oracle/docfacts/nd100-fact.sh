@@ -52,7 +52,14 @@ login() {
   ses wait "$W" "@" 40 "OK"
 }
 bash "$SES" start "$W" 3000 < /dev/null | tail -1
+# The MTAD server prints the last boot message some seconds after SINTRAN III RUNNING; typed
+# into before it, a log in's @ can be split by it (lane2-lib.sh lane2_boot_login).
+ses expect "$W" "MTAD server initiated" 180 || echo "no MTAD server message within 180 s"
+ses quiet "$W" 3 60
 login "$U" || { echo "login failed"; ses stop "$W"; exit 2; }
+# The pack's start-up job starts XMSG, the servers and the ND-500 swapper at every boot;
+# nothing may use the ND-500 before it has ended (nd-session.sh startup).
+ses startup "$W" 300 || { echo "the start-up job did not end"; ses stop "$W"; exit 2; }
 : > "$OUT/transcript.txt"
 while IFS=$'\t' read -r prompt cmd; do
   case "$prompt" in ''|'#'*) continue ;; esac

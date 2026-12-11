@@ -32,14 +32,8 @@ Brl: 	BRF-LINKER-C01
 Brl: 	PROGRAM-INFORMATION PDBGD
 @	EXIT
 @	PDBGD
-!LOGOUT
-!LOGIN	SYSTEM
-ND-5000: 	ND
-ND-5000: 	START-SWAPPER
-ND-5000: 	LIST-SWAP-FILE-INFO 0
-@	EXIT
-!LOGOUT
-!LOGIN	PLANC
+# The ND-500 swapper is started by the pack's start-up job (nd100-fact.sh waits for it);
+# LINKER is the standard domain for (DOMAIN-USER)LINKER-B01.
 !SEND	ND LINKER
 !EXPECT	What is your terminal type|NDL
 !IFSEEN	What is your terminal type|2
