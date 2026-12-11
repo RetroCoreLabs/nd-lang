@@ -443,7 +443,8 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
-trap 'KEPT_FAIL=1; exit 2' INT TERM     # a kept machine stopped in the middle of a run is not kept
+# a kept machine stopped in the middle of a run is not kept; the line says why the exit is 2
+trap 'KEPT_FAIL=1; echo "planc100-oracle: stopped by a signal (INT or TERM)" >&2; exit 2' INT TERM
 
 if [ $KEPT_UP -eq 0 ]; then
 cp "$ND100_IMAGE" "$IMG" || die "cannot copy the image to $IMG"
@@ -729,7 +730,14 @@ fi
 # until the script ends; the emulator inherits it. The kept machine does not take it: it lives
 # for an hour.
 if [ -z "$KEPT" ]; then
-    exec 9>>"${ND100_LANE_LOCK:-/tmp/nd100-lane.lock}" && flock 9
+    # Said on standard error when the lock is held: sessions started side by side run one after
+    # the other, and one stopped while it waits ends with exit 2 and no other text (measured
+    # 2026-12-11: five sessions side by side, the three still waiting were stopped together).
+    exec 9>>"${ND100_LANE_LOCK:-/tmp/nd100-lane.lock}" || die "cannot open the lane lock"
+    if ! flock -n 9; then
+        echo "planc100-oracle: waiting for the ND-100 lane lock ${ND100_LANE_LOCK:-/tmp/nd100-lane.lock} (another emulator run holds it)" >&2
+        flock 9
+    fi
 fi
 T0=$SECONDS
 if [ -z "$KEPT" ]; then
