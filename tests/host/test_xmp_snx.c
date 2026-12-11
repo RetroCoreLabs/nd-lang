@@ -19,6 +19,14 @@ void planc_p_XMPFP2M(uint32_t pb);
 void planc_p_XMPFM2P(uint32_t pb);
 void planc_p_XMPINFC(uint32_t pb);
 void planc_p_XMPOPCN(uint32_t pb);
+void planc_p_XMPOPNM(uint32_t pb);
+void planc_p_XMPBLET(uint32_t pb);
+void planc_p_XMPROUT(uint32_t pb);
+void planc_p_XMPSEND(uint32_t pb);
+
+/* -1: the real XMP-500-B02 loads the short constant 3FH, sign extended to a word
+ * (ND-05.009.4 Table 13), for a failed letter step and for "no XFSCM" in XMPROUT/XMPSEND. */
+#define MINUS_ONE 0xFFFFFFFFu
 
 static int failures;
 static int checks;
@@ -351,7 +359,95 @@ static void test_opcn_long_name(void)
     planc_p_XMPOPCN(pb);
     CHECK(ncalls == 2u);
     CHECK(calls[1].word0 == 11u);
-    CHECK(planc_w1 != 0u);
+    CHECK(planc_w1 == MINUS_ONE); /* XMPBAST's failure, W1 := 3FH:S at 6FABH */
+}
+
+/* ---- failure value -1 of the letter routines, and XF_DIRECT -1 ----------------------------- */
+
+static void test_opnm_long_name(void)
+{
+    /* 33 bytes of name (34 with the pad) + 6 do not fit in XMPOPNM's 38: XMPBAST gives -1,
+     * XMPFCLS, then that -1 */
+    static const char name[] = "ABCDEFGHIJABCDEFGHIJABCDEFGHIJABC";
+    uint32_t pb = frame();
+    planc_st4(param(0), 0u);
+    planc_st4(param(1), put_name(name));
+    planc_st4(param(2), 0u);
+    planc_st4(param(3), (uint32_t)strlen(name) - 1u);
+    planc_st4(param(4), 0u);
+    run_script(opcn_ok, 1u);
+    planc_p_XMPOPNM(pb);
+    CHECK(ncalls == 2u && calls[1].word0 == 11u);
+    CHECK(planc_w1 == MINUS_ONE);
+}
+
+/* XMPBLET's parameters: letter (0..2), size 3, offset 4, type 5, system (6..8), name (9..11). */
+static void set_blet(uint32_t low, uint32_t size, uint32_t off, const char *name)
+{
+    planc_st4(param(0), area + 0x600u);
+    planc_st4(param(1), low);
+    planc_st4(param(2), low + 63u);
+    planc_st4(param(3), size);
+    planc_st4(param(4), off);
+    planc_st4(param(5), 'X');
+    planc_st4(param(6), put_name(name));
+    planc_st4(param(7), 0u);
+    planc_st4(param(8), 0xFFFFFFFFu); /* no system: length 0 */
+    planc_st4(param(9), put_name(name));
+    planc_st4(param(10), 0u);
+    planc_st4(param(11), (uint32_t)strlen(name) - 1u);
+}
+
+static void test_blet_failures(void)
+{
+    uint32_t pb = frame();
+    run_script(opcn_ok, 0u);
+
+    set_blet(1u, 32u, 0u, "AB"); /* XMPBINI: odd lowest index (6EBFH) */
+    planc_p_XMPBLET(pb);
+    CHECK(planc_w1 == MINUS_ONE && ncalls == 0u);
+
+    set_blet(0u, 3u, 0u, "AB"); /* XMPBINI: size below 4 (6EC7H) */
+    planc_p_XMPBLET(pb);
+    CHECK(planc_w1 == MINUS_ONE);
+
+    set_blet(0u, 8u, 0u, "ABC"); /* XMPBAST: 0 + 4 + 6 > 8 */
+    planc_p_XMPBLET(pb);
+    CHECK(planc_w1 == MINUS_ONE);
+
+    set_blet(0u, 32u, 0u, "AB"); /* the good case: result 0 */
+    planc_p_XMPBLET(pb);
+    CHECK(planc_w1 == 0u);
+}
+
+static void test_rout_send_direct(void)
+{
+    static const answer ones[] = {{1u, 0u, 0u}, {1u, 0u, 0u}};
+    uint32_t pb = frame();
+
+    /* XMPROUT with -1: no XFSCM, one XFSND (W COMP2 B.18H,3FH:S at 6B43H) */
+    planc_st4(param(0), 0x80u);
+    planc_st4(param(1), MINUS_ONE);
+    planc_st4(param(2), 5u);
+    run_script(ones, 2u);
+    planc_p_XMPROUT(pb);
+    CHECK(ncalls == 1u && calls[0].word0 == (12u | 0x80u | 0x400u));
+    /* 63 is a message number like any other: XFSCM first */
+    planc_st4(param(1), 63u);
+    run_script(ones, 2u);
+    planc_p_XMPROUT(pb);
+    CHECK(ncalls == 2u && calls[0].word0 == (8u | 0x80u));
+
+    /* XMPSEND the same (6B7EH) */
+    planc_st4(param(1), MINUS_ONE);
+    planc_st4(param(3), 0u);
+    run_script(ones, 2u);
+    planc_p_XMPSEND(pb);
+    CHECK(ncalls == 1u && (calls[0].word0 & 0x7Fu) == 12u);
+    planc_st4(param(1), 63u);
+    run_script(ones, 2u);
+    planc_p_XMPSEND(pb);
+    CHECK(ncalls == 2u && (calls[0].word0 & 0x7Fu) == 8u);
 }
 
 int main(void)
@@ -364,6 +460,9 @@ int main(void)
     test_opcn_not_unique();
     test_opcn_refused();
     test_opcn_long_name();
+    test_opnm_long_name();
+    test_blet_failures();
+    test_rout_send_direct();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

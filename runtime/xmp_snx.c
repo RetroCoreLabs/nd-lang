@@ -28,12 +28,20 @@
 
 #include <stdint.h>
 
+/* -1, from the short constant 3FH in the real XMP-500-B02 code. A :S constant is six bits and
+ * is sign extended to a word (ND-05.009.4 Table 13, SX), so 3FH is -1, not 63.
+ *   XMP_FAIL: what XMPBINI, the type routine, XMPBAST and XMPBAIN give on a failure
+ *             (W1 := 3FH:S at 6EBFH, 6EC7H, 6EFAH, 6F26H, 6FABH ... in CHATSV's link).
+ *   XF_DIRECT: the message number that makes XMPROUT/XMPSEND skip XFSCM (W COMP2 B.18H,3FH:S
+ *             at 6B43H and 6B7EH); XMPOPCN passes it with W MOVE 3FH:S (68F1H, 69B7H). */
+#define XMP_FAIL 0xFFFFFFFFu
+#define XF_DIRECT 0xFFFFFFFFu
+
 enum
 {
     MON_XMSG = 0513, /* 513B: the ND-500 XMSG call, function in the first operand  */
     MON_XMSG_W = 0512, /* 512B: the one XMPFWRI uses (F800014AH)                   */
     ARG_BASE = 0x14,   /* B+14H: the first parameter, as in the real ND-500 code    */
-    XF_DIRECT = 63,    /* a message number of 63 makes XMPROUT/XMPSEND skip XFSCM   */
     XMX_BASE = 041000, /* XMPXETS: 4200H - raw                                      */
     BIT_KEEP = 1u << 7,  /* XMPROUT/XMPSEND: only bit 7 of the flags goes to XFSCM   */
     BIT_XFROU = 1u << 10 /* XFROU=10: the message goes to XROUT                       */
@@ -265,7 +273,7 @@ void planc_p_XMPFM2P(uint32_t pb)
 
 /* ---- routines built of the ones above ---------------------------------------------------- */
 
-/* XMPROUT(flags, ident, port) (129AH): own flags := flags AND 2**7; if ident is not 63,
+/* XMPROUT(flags, ident, port) (129AH): own flags := flags AND 2**7; if ident is not -1,
  * XMPFSCM(own flags, port, ident) and return a non-zero result; then own flags + 2**10
  * (XFROU) and XMPFSND(own flags, port, 0). */
 static uint32_t rout(uint32_t flags_at, uint32_t ident_at, uint32_t port_at)
@@ -290,7 +298,7 @@ void planc_p_XMPROUT(uint32_t pb)
     finish(rout(cell(pb, 0), cell(pb, 1), cell(pb, 2)));
 }
 
-/* XMPSEND(flags, ident, port, magic) (84DH in XECHO's link): if ident is not 63,
+/* XMPSEND(flags, ident, port, magic) (84DH in XECHO's link): if ident is not -1,
  * XMPFSCM(flags AND 2**7, port, ident) and return a non-zero result; then
  * XMPFSND(flags, port, magic). */
 void planc_p_XMPSEND(uint32_t pb)
@@ -324,18 +332,18 @@ static int32_t s2(uint32_t a)
     return (int32_t)(int16_t)planc_ld2(a);
 }
 
-/* XMPBINI(buffer, size, offset WRITE) (A86H): an odd lowest index or a size below 4 gives 63;
+/* XMPBINI(buffer, size, offset WRITE) (A86H): an odd lowest index or a size below 4 gives -1;
  * else halfword 0 of the letter := size, halfword 1 := 0, offset := 4, result 0. */
 static uint32_t bini(uint32_t addr0, uint32_t low, uint32_t size, uint32_t off_at)
 {
     uint32_t a;
     if (low & 1u)
     {
-        return 63u;
+        return XMP_FAIL;
     }
     if (planc_s4(size) < 4)
     {
-        return 63u;
+        return XMP_FAIL;
     }
     a = addr0 + low;
     planc_st2(a, size);
@@ -345,7 +353,7 @@ static uint32_t bini(uint32_t addr0, uint32_t low, uint32_t size, uint32_t off_a
 }
 
 /* The routine right after XMPBINI in its module (AC1H; no entry name in the link log):
- * (buffer, b1, b0): an odd lowest index gives 63; else byte 1 := b1, byte 0 := b0, result 0.
+ * (buffer, b1, b0): an odd lowest index gives -1; else byte 1 := b1, byte 0 := b0, result 0.
  * It overwrites halfword 0, the size XMPBINI wrote, with the letter's two type bytes
  * ("{A" = 7BH 41H in the real CHAT-MON's letter, the sintranx MON-LOG). */
 static uint32_t btype(uint32_t addr0, uint32_t low, uint32_t b1, uint32_t b0)
@@ -353,7 +361,7 @@ static uint32_t btype(uint32_t addr0, uint32_t low, uint32_t b1, uint32_t b0)
     uint32_t a;
     if (low & 1u)
     {
-        return 63u;
+        return XMP_FAIL;
     }
     a = addr0 + low;
     planc_st1(a + 1u, b1);
@@ -363,7 +371,7 @@ static uint32_t btype(uint32_t addr0, uint32_t low, uint32_t b1, uint32_t b0)
 
 /* XMPBAST(buffer, offset, string, code) (AEDH): adds one string field.
  *   n = the string's length; even = (n + 1) / 2 * 2; used = halfword 1, size = halfword 0
- *   (both signed); used + even + 6 > size gives 63; offset not equal to used + 4 gives 63;
+ *   (both signed); used + even + 6 > size gives -1; offset not equal to used + 4 gives -1;
  *   at the letter + offset: byte -code, byte n, the n bytes; halfword 1 := used + even + 2;
  *   offset := offset + even + 2; result 0. */
 static uint32_t bast(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t saddr0,
@@ -378,7 +386,7 @@ static uint32_t bast(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t sad
     int32_t i;
     if (low & 1u)
     {
-        return 63u;
+        return XMP_FAIL;
     }
     base = addr0 + low;
     n = blength(slow, shigh);
@@ -387,11 +395,11 @@ static uint32_t bast(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t sad
     size = s2(base);
     if (used + even + 6 > size)
     {
-        return 63u;
+        return XMP_FAIL;
     }
     if (planc_s4(planc_ld4(off_at)) != (int32_t)(int16_t)(used + 4))
     {
-        return 63u;
+        return XMP_FAIL;
     }
     p = base + planc_ld4(off_at);
     planc_st1(p, (uint32_t)(-(int32_t)code));
@@ -422,18 +430,18 @@ static uint32_t bain(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t val
     uint32_t p;
     if (low & 1u)
     {
-        return 0xFFFFFFFFu;
+        return XMP_FAIL;
     }
     base = addr0 + low;
     used = s2(base + 2u);
     size = s2(base);
     if (used + 8 > size)
     {
-        return 0xFFFFFFFFu;
+        return XMP_FAIL;
     }
     if (planc_s4(planc_ld4(off_at)) != (int32_t)(int16_t)(used + 4))
     {
-        return 0xFFFFFFFFu;
+        return XMP_FAIL;
     }
     p = base + planc_ld4(off_at);
     planc_st1(p, code);
@@ -496,7 +504,7 @@ static void opn_release(void)
  *   The letter (38 bytes of its own): XMPBINI(letter 0..37, 38, length); XMPBAST(letter,
  *   length, name, 1); the type routine with 'B' as byte 1, 'S' as byte 0.
  *   XMPFGET(own flags, length, message); XMPFWRI(own flags, 0, the letter, 0, length, out);
- *   XMPROUT(own flags, 63, port) - 63: no XFSCM, the message XMPFGET made is the current one.
+ *   XMPROUT(own flags, -1, port) - -1: no XFSCM, the message XMPFGET made is the current one.
  *   own flags + 2**15; XMPFRCV(own flags, port, type, x, message, x); XMPFREA(own flags, 0,
  *   the letter, 0, 2, out); XMPFREL(own flags, -1) - measured: the real XMP-500-B02 reads -1
  *   from that cell (XECHO.DOM MON-LOG, sintranx 37b8803, 2026-12-05); -1 = the current message.
@@ -690,7 +698,7 @@ static void opn_exchange(uint32_t letter, uint32_t r)
     r = xets(xcall(MON_XMSG_W, XFWRI, own(OPN_FLAGS), 4, ops));
     if (!r)
     {
-        /* XMPROUT(own flags, 63, port): 63 skips XFSCM; XFSND(flags AND 2**7 + XFROU, port, 0) */
+        /* XMPROUT(own flags, -1, port): -1 skips XFSCM; XFSND(flags AND 2**7 + XFROU, port, 0) */
         planc_st4(own(1), (planc_ld4(own(OPN_FLAGS)) & BIT_KEEP) | BIT_XFROU);
         r = fsnd(own(1), own(OPN_PORT), own(OPN_ZERO));
     }

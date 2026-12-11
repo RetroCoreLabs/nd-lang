@@ -7987,3 +7987,20 @@ disassembled with nd500-dis from ndchat's CHATSV.DOM linked with the real librar
 XMPINFC 6A2FH, XMPFP2M 6DB1H, XMPFM2P 6DDCH, XMPBAIN 6F13H). Unit test `host_unit_xmp_snx`
 (tests/host/test_xmp_snx.c) checks each monitor call made, its operands, the letters and the answers.
 ndchat `build-all.sh` with NDLANG set: all 34 lines OK, every .snx links.
+
+## W5 - .snx programs: runtime/xmp_snx.c used 63 where the real XMP-500-B02 uses -1 (FIXED, 2026-12-11)
+
+The real XMP-500-B02 loads the short constant 3FH in two places: as the result of a failed letter
+step (`W1 := 3FH:S` in XMPBINI at 6EBFH and 6EC7H, the type routine at 6EFAH, XMPBAIN at 6F26H,
+6F4DH, 6F61H, XMPBAST at 6FABH, 6FE9H, 6FFDH) and as the message number that makes XMPROUT and
+XMPSEND skip XFSCM (`W COMP2 B.18H,3FH:S` at 6B43H and 6B7EH; XMPOPCN passes it with
+`W MOVE 3FH:S` at 68F1H and 69B7H). Addresses from nd500-dis -a of ndchat's CHATSV.DOM linked with
+the real library. A :S constant is six bits, sign extended to a word (ND-05.009.4 Table 13, "SX");
+nd500x does the same (`nd500_sign_extend_6bit`). So 3FH is -1. `runtime/xmp_snx.c` returned 63
+from XMPBINI, the type routine and XMPBAST (so from XMPBLET, XMPOPNM, XMPOPCN and XMPINFC too),
+and XMPROUT/XMPSEND skipped XFSCM for 63 and called it for -1. XMPBAIN already returned -1.
+
+Fixed: XMP_FAIL and XF_DIRECT are -1. `host_unit_xmp_snx` checks -1 on each failure path that a
+public routine can reach (XMPBLET odd index, size below 4, name too long; XMPOPNM and XMPOPCN name
+too long) and that XMPROUT/XMPSEND skip XFSCM for -1 and call it for 63; 9 checks fail on the old
+code. The host copy `runtime/ndlibxmsg/xmp_planc.c` already returns -1 and is not changed.
