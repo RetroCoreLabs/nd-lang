@@ -605,6 +605,9 @@ uint32_t planc_f_to_int(int size, uint32_t f);
 /** @brief F AXI, r ** n: the value only where ND5 12.1 settles it (n = 0, r = 0 with n above
  * 0, an exact power); every other case stops the program by name (BUGS.md H21 item 2). */
 uint32_t planc_f_axi(uint32_t a, int32_t n);
+/** @brief D AXI, r ** n on a REAL8: the same cases as planc_f_axi (ND5 12.1 gives F AXI and
+ * D AXI one rule) with the 55 significant bits of the double; the rest stops by name. */
+uint64_t planc_d_axi(uint64_t a, int32_t n);
 
 /* The REAL8 (double, 64 bits: sign, 9-bit exponent, 54 stored mantissa bits, 7.2.6) forms
  * the compiled code calls: the D instructions. The value is the raw 64-bit word, never a

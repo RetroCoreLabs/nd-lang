@@ -750,7 +750,7 @@ uint32_t planc_d_to_f(uint64_t d)
 }
 
 /*
- * F AXI: r ** n, n a whole number with its sign (ND-05.009.4 12.1).
+ * F AXI and D AXI: r ** n, n a whole number with its sign (ND-05.009.4 12.1).
  *
  * The manual says what the result is, not how the machine multiplies (BUGS.md H21 item 2):
  * powers by repeated multiplication, by squaring, in single or in double, differ in the last
@@ -759,18 +759,20 @@ uint32_t planc_d_to_f(uint64_t d)
  *   - n = 0: one (12.1 "When <i> is zero, the result is one");
  *   - r = 0 and n above 0: zero (every product with a zero factor is zero, 6.5.1);
  *   - r ** n exact: the significand of r with its low zero bits taken off, raised to |n|,
- *     fits the 23 bits of the single, and for n below 0 that significand is 1 (r a power of
- *     two). Then every partial product of any order is exact too (each is r ** k with k at
- *     most |n|, so it fits both the single and the double), no step rounds, and the 7.2.7
- *     rounding of the end leaves the exact value. The exponent of r ** (2 ** b), b the
- *     number of bits of |n|, must lie inside the range, so that no square the machine may
- *     form overflows or underflows either.
+ *     fits the significant bits of r's format (23 for the single, 55 for the double, 7.2.6),
+ *     and for n below 0 that significand is 1 (r a power of two). Then every partial product
+ *     of any order is exact too (each is r ** k with k at most |n|, so it fits the format
+ *     and any wider one the machine may work in), no step rounds, and the 7.2.7 rounding of
+ *     the end leaves the exact value. The exponent of r ** (2 ** b), b the number of bits of
+ *     |n|, must lie inside the range, so that no square the machine may form overflows or
+ *     underflows either.
  * Every other case stops the program by name rather than print a value nobody has shown
  * to be the machine's: r = 0 with n below 0 (12.1 says IOV and the largest number; the
  * host does not carry the IOV trap), and a power that needs rounding.
  */
-uint32_t planc_f_axi(uint32_t a, int32_t n)
+static uint64_t axi_exact(uint64_t a, int32_t n, int dbl)
 {
+    unsigned keep = mant_bits(dbl) + 1u; /* significant bits: 23 or 55 */
     int neg;
     uint64_t sig;
     int scale;
@@ -783,9 +785,9 @@ uint32_t planc_f_axi(uint32_t a, int32_t n)
     big m;
     if (n == 0)
     {
-        return planc_f_from_int(4, 1u);
+        return dbl ? planc_d_from_int(4, 1u) : planc_f_from_int(4, 1u);
     }
-    unpack(a, 0, &neg, &sig, &scale);
+    unpack(a, dbl, &neg, &sig, &scale);
     if (sig == 0u)
     {
         if (n > 0)
@@ -814,12 +816,14 @@ uint32_t planc_f_axi(uint32_t a, int32_t n)
     p = 1u;
     for (left = odd == 1u ? 0u : k; left; left--)
     {
-        p *= odd;
-        if (p >> 23)
+        /* p and odd are both below 2 ** keep, so the product is worked out in big */
+        big t = big_mul(p, odd);
+        if (big_len(&t) > keep)
         {
             planc_stop("r ** n: the result needs rounding and the order of the products of AXI "
                        "is not known (BUGS.md H21 item 2)");
         }
+        p = (uint64_t)t.w[0] | ((uint64_t)t.w[1] << 32);
     }
     /* r ** n = p * 2 ** e; the largest square formed is r ** (2 ** bits) */
     bits = 0;
@@ -830,31 +834,43 @@ uint32_t planc_f_axi(uint32_t a, int32_t n)
     e = (int64_t)scale * (int64_t)k;
     {
         /* the exponent field of r ** (2 ** bits) is scale * 2**bits + L + 256 (the sum pack
-         * makes), L the length of odd ** (2 ** bits). 2**bits is at most 2 * |n| and
-         * odd ** |n| passed the 23-bit test above, so odd ** (2 ** bits) is below 2**46 and
-         * is worked out exactly. The powers between r and that square lie between the two in
-         * size, so both in the range keep every partial product in it. */
-        uint64_t sq = odd;
+         * makes), L the length of odd ** (2 ** bits). 2 ** (bits - 1) is at most |n|, so
+         * half = odd ** (2 ** (bits - 1)) is at most odd ** |n|, which passed the test above
+         * (below 2 ** keep), and half * half is worked out exactly in big. The powers
+         * between r and that square lie between the two in size, so both in the range keep
+         * every partial product in it. */
+        uint64_t half = odd;
+        big sq;
         int64_t field;
-        unsigned len = 0u;
         int i;
-        for (i = 0; i < bits; i++)
+        for (i = 1; i < bits; i++)
         {
-            sq *= sq;
+            half *= half;
         }
-        for (left = sq; left; left >>= 1)
-        {
-            len++;
-        }
-        field = ((int64_t)scale * ((int64_t)1 << bits)) + (int64_t)len + 256;
+        sq = big_mul(half, half);
+        field = ((int64_t)scale * ((int64_t)1 << bits)) + (int64_t)big_len(&sq) + 256;
         if (field > 511 || field < 1)
         {
-            planc_stop("r ** n: a square of r leaves the range of the REAL (no value is "
-                       "settled for it: BUGS.md H21 item 2)");
+            planc_stop(dbl ? "r ** n: a square of r leaves the range of the REAL8 (no value is "
+                             "settled for it: BUGS.md H21 item 2)"
+                           : "r ** n: a square of r leaves the range of the REAL (no value is "
+                             "settled for it: BUGS.md H21 item 2)");
         }
     }
     m = big_from(p);
-    return (uint32_t)pack(neg && (k & 1u), &m, (int)e, 0, 0, 1);
+    return pack(neg && (k & 1u), &m, (int)e, 0, dbl, 1);
+}
+
+/* F AXI: r ** n on a REAL (axi_exact). */
+uint32_t planc_f_axi(uint32_t a, int32_t n)
+{
+    return (uint32_t)axi_exact(a, n, 0);
+}
+
+/* D AXI: r ** n on a REAL8 (axi_exact); 12.1 gives D AXI the same rule as F AXI. */
+uint64_t planc_d_axi(uint64_t a, int32_t n)
+{
+    return axi_exact(a, n, 1);
 }
 #endif /* !PLANC_REAL_IEEE */
 

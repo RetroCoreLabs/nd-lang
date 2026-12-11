@@ -929,6 +929,35 @@ static void test_power(void)
     CHECK(planc_f_axi(two, 120) == planc_f_mul(planc_f_axi(two, 60), planc_f_axi(two, 60)));
 }
 
+/* D AXI, r ** n on a REAL8: the same cases the manual settles as for F AXI (ND5 12.1: n = 0
+ * gives one; an exact power has no rounding in any order of the products), with the 55
+ * significant bits of the double (7.2.6) in place of the 23 of the single. The expected
+ * values are made with D MUL and D DIV of exact operands, which round nothing either. */
+static void test_power_double(void)
+{
+    uint64_t three = planc_d_from_int(4, 3);
+    uint64_t two = planc_d_from_int(4, 2);
+    uint64_t one = planc_d_from_int(4, 1);
+    uint64_t p17 = planc_d_from_int(4, 129140163u); /* 3**17 */
+    CHECK(planc_d_axi(three, 0) == one);
+    CHECK(planc_d_axi(0u, 0) == one);
+    CHECK(planc_d_axi(0u, 5) == 0u);
+    CHECK(planc_d_axi(three, 1) == three);
+    CHECK(planc_d_axi(three, 2) == planc_d_from_int(4, 9));
+    CHECK(planc_d_axi(three, 3) == planc_d_from_int(4, 27));
+    CHECK(planc_d_axi(planc_d_neg(three), 3) == planc_d_from_int(4, (uint32_t)-27));
+    CHECK(planc_d_axi(planc_d_neg(three), 2) == planc_d_from_int(4, 9));
+    /* 3**20 and 3**34 need more than the 23 bits of the single, and fit the 55 of the double */
+    CHECK(planc_d_axi(three, 20) == planc_d_mul(p17, planc_d_from_int(4, 27)));
+    CHECK(planc_d_axi(three, 34) == planc_d_mul(p17, p17));
+    CHECK(planc_d_axi(two, -3) == planc_d_div(one, planc_d_from_int(4, 8)));
+    CHECK(planc_d_axi(planc_d_div(one, two), 4) == planc_d_div(one, planc_d_from_int(4, 16)));
+    /* 1.5 ** 2 = 2.25, the power of RD59 */
+    CHECK(planc_d_axi(planc_d_div(three, two), 2) ==
+          planc_d_div(planc_d_from_int(4, 9), planc_d_from_int(4, 4)));
+    CHECK(planc_d_axi(two, 120) == planc_d_mul(planc_d_axi(two, 60), planc_d_axi(two, 60)));
+}
+
 /* The edges between the ND-500 float and IEEE (runtime/planc_real_ieee.inc), built in both
  * choices of the REAL switch. */
 static void test_ieee_edges(void)
@@ -970,6 +999,7 @@ int main(void)
     area = planc_place(8192u);
     test_manual();
     test_power();
+    test_power_double();
     test_output();
     test_input();
     test_measured_rows();

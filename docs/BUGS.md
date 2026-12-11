@@ -3093,10 +3093,10 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03`, `R8X05`; `D MOVE R.44B,x` behind the directive,
    `RD74`, not in `e2e_host`: its stored output does not say which lines were typed; `R8X04` prints 7.250 but its stored
    output lacks the echo of the typed line) and OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`:
-   `RD56`, `RD57`, `RD67` to `RD69`, `RD72`, `RD73`; `RD59` stops at `**` on a REAL8; `RD66` see the top of
+   `RD56`, `RD57`, `RD67` to `RD69`, `RD72`, `RD73`, `RD59` (its `1.5 ** 2` is an exact power, item 2); `RD66` see the top of
    H21); under
    -DPLANC_REAL_IEEE that OUTPUT stops the program by name. Still refused by name by
-   `src/be-c/emit_c.c`: `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
+   `src/be-c/emit_c.c`: a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
    pass `tutorial_host` since the nd500x fix of item 5 (2026-11-23).
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
@@ -3126,13 +3126,30 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    value; the range is checked for the largest square any order forms. `T1704` passes `tutorial_host`
    and is off `HOST-OPEN`. Every other case stops the program by name at run time: a power that needs
    rounding (RX01's `3 ** -2`, so RX01 stays out of `e2e_host`), r = 0 with n below 0 (IOV, not
-   carried on the host), a square out of range. `**` on a REAL8 is still refused when compiling.
+   carried on the host), a square out of range.
+   **Built on the host 2026-12-11 for `**` on a REAL8, the same cases** (`planc_d_axi`, the same
+   code as `planc_f_axi` in `runtime/planc_real.c` with the 55 significant bits of the double):
+   ND-05.009.4 12.1 gives `Fn AXI` and `Dn AXI` one text, so n = 0 gives one, r = 0 with n above 0
+   zero, and an exact power that power; every other case stops the program by name at run time.
+   Under -DPLANC_REAL_IEEE (the PC float, owner 2026-12-04) `planc_d_axi` squares in the PC's
+   double, as `planc_f_axi` does there. Tests: `host_unit_real` `test_power_double`,
+   `host_unit_real_ieee`, `e2e_host` `RD59` (refused before). `R8X01` stays out of `e2e_host`:
+   its last line `3 ** -2` needs rounding and stops; `RD63` takes `0 ** -1` (IOV) and stops.
+   **Not settled, so still stopped by name (host default ND-exact, owner 2026-12-04):** a power
+   that needs rounding, on a REAL or a REAL8. Neither ND-60.117.5 chapter 5 nor ND-05.009.4 12.1
+   gives the order of the products or the rounding of the steps (checked again 2026-12-11).
    **Checked 2026-11-29** (`docs/measurements/power-and-moncalls-2026-11-29.md`, probes RX30, RX31):
    PLANC-500 G makes `**` on a REAL or REAL8 one `F AXI` / `D AXI` instruction in line, no library
    call, so there is no library routine whose steps could be ported. The values nd500x printed for
    `3 ** -2`, `1.1 ** 7`, `0.3 ** 5` are written down there; they are nd500x's own `AXI`, not
    evidence. Stays stopped by name until the algorithm is known from a source other than the
    emulator.
+   **Checked against the PLANC manual 2026-12-11 (the host rule):** ND-60.117.5 chapter 5 says only
+   that `**` takes an integer or real first operand and an integer second one; it gives no value,
+   no order of multiplication and no rounding. ND-05.009.4 12.1 (`AXI`) gives no algorithm either.
+   So the PLANC manual is silent and what PLANC-500 G does is one `F AXI` / `D AXI` in hardware,
+   known only through nd500x: the cases that need rounding stay stopped by name, `**` on a REAL8
+   was refused then (built for the exact cases later the same day, above).
    **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the
    behaviour is kept).** The manual supports: n = 0 gives one (12.1 "When <i> is zero, the result is
    one"); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the

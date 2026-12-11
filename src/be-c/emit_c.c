@@ -59,10 +59,11 @@
  *     D routines of the same file (planc_d_*): + - * /, NEG, ABS, the relations, INCR,
  *     DECR, W/H/BY DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR.
  *     A REAL8 in-value and out-value go in planc_d1 (D1), a REAL8 parameter in its 8-byte
- *     slot. `r ** n` on a REAL: planc_f_axi (the manual-settled cases; the rest stops the
- *     program by name). INPUT into a REAL8 (F DCONV of the REAL, or the eight bytes behind
+ *     slot. `r ** n` on a REAL or REAL8: planc_f_axi / planc_d_axi (the manual-settled
+ *     cases; the rest stops the program by name). INPUT into a REAL8 (F DCONV of the REAL,
+ *     or the eight bytes behind
  *     $REAL-PRECISION) and OUTPUT of the eight bytes behind $REAL-PRECISION are built.
- *     Refused by name: `**` on a REAL8, a REAL8 read
+ *     Refused by name: a REAL8 read
  *     served from a register; INPUT of a REAL typed without a point stops the program
  *     (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
@@ -1384,17 +1385,18 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
              * multiplies; powers by repeated multiplication and by squaring differ in the
              * last bit. planc_f_axi gives the value where the manual settles it (n = 0,
              * r = 0, an exact power) and stops the program by name for every other case
-             * (runtime/planc_real.c, BUGS.md H21 item 2). A REAL8 base stays refused. */
-            if (e->size != 4 || e->b == NULL || e->b->real)
+             * (runtime/planc_real.c, BUGS.md H21 item 2). Dn AXI on a REAL8 base is the same
+             * through planc_d_axi (12.1 gives F AXI and D AXI one rule). */
+            if ((e->size != 4 && e->size != 8) || e->b == NULL || e->b->real)
             {
-                refuse(g, "REAL8 ** INTEGER (the algorithm of the AXI instruction is not known: "
-                          "BUGS.md H21)");
+                refuse(g, "REAL ** a power that is not an INTEGER (AXI takes a word integer, "
+                          "ND5 12.1: BUGS.md H21)");
                 return mk("0u");
             }
-            a = is_operand(e->a, 4) ? operand(g, e->a, 4) : gen(g, e->a);
+            a = is_operand(e->a, e->size) ? operand(g, e->a, e->size) : gen(g, e->a);
             b = is_operand(e->b, e->b->size) ? operand(g, e->b, e->b->size) : gen(g, e->b);
-            r = new_temp(g);
-            out(g, "    %s = planc_f_axi(%s, %s(%s));\n", r.s, a.s,
+            r = temp_of(g, e); /* a REAL8: dt[n] */
+            out(g, "    %s = planc_%c_axi(%s, %s(%s));\n", r.s, e->size == 8 ? 'd' : 'f', a.s,
                 e->b->size == 1 ? "planc_s1" : e->b->size == 2 ? "planc_s2" : "planc_s4", b.s);
             return r;
         }
@@ -1658,7 +1660,7 @@ static txt gen_node(cg *g, const ir_expr *e)
         case IRX_SUB:
         case IRX_MUL:
         case IRX_DIV:
-        case IRX_POW: /* refused by name in gen_node_arith (the AXI algorithm) */
+        case IRX_POW: /* D AXI, planc_d_axi in gen_node_arith */
         case IRX_ITOR:
         case IRX_FTOD:
         case IRX_DTOF:

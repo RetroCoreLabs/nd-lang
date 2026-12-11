@@ -94,6 +94,8 @@ static void test_double(void)
     CHECK(planc_d_from_f(fb(0.1f)) == db((double)0.1f));
     CHECK(planc_d_to_f(db(0.1)) == fb(0.1f));
     CHECK(planc_d_cmp(db(2.0), db(1.0)) > 0);
+    CHECK(planc_d_axi(db(2.0), 10) == db(1024.0) && planc_d_axi(db(2.0), -2) == db(0.25));
+    CHECK(planc_d_axi(db(1.5), 2) == db(2.25) && planc_d_axi(db(5.0), 0) == db(1.0));
 }
 
 static void test_edges(void)

@@ -359,6 +359,25 @@ uint32_t planc_f_axi(uint32_t a, int32_t n)
     return ieee_f_bits((float)(n < 0 ? 1.0 / p : p));
 }
 
+/* r ** n on a REAL8: the same as planc_f_axi, the product by squaring in double, n below 0
+ * as 1 / r ** |n|; the C library's way, not the ND-500's AXI. */
+uint64_t planc_d_axi(uint64_t a, int32_t n)
+{
+    double base = ieee_d(a);
+    double p = 1.0;
+    uint32_t k = n < 0 ? (uint32_t)(-(int64_t)n) : (uint32_t)n;
+    while (k)
+    {
+        if (k & 1u)
+        {
+            p *= base;
+        }
+        base *= base;
+        k >>= 1;
+    }
+    return ieee_d_bits(n < 0 ? 1.0 / p : p);
+}
+
 /* ---- the double ---------------------------------------------------------------------- */
 
 uint64_t planc_d_add(uint64_t a, uint64_t b)

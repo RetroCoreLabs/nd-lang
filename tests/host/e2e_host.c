@@ -532,13 +532,15 @@ static const program programs[] = {
      * typed line (R8X03 and R8X05 were made again with it, commit 96a35248); not made again here.
      * OUTPUT of the eight bytes behind the
      * directive (D MOVE x,R.44B, real-compiler-faults.md, the directive $REAL-PRECISION):
-     * RD56, RD57, RD67 to RD69, RD72, RD73. Not here: RD59 (`**` on a REAL8, item 2); RD66, a
+     * RD56, RD57, RD67 to RD69, RD72, RD73, and RD59 (behind the directive a REAL is a REAL8:
+     * `1.5 ** 2` is the exact 2.25, D AXI with no rounding, planc_d_axi). Not here: RD66, a
      * read past an array
      * that finds a descriptor on the ND-500 the host does not lay (BUGS.md H21). */
     {"real/R8X03", 0, 0, NULL, NULL, "12.5"},
     {"real/R8X05", 0, 0, NULL, NULL, "-3.5"},
     P("real/RD56"),
     P("real/RD57"),
+    P("real/RD59"),
     P("real/RD67"),
     P("real/RD68"),
     P("real/RD69"),
