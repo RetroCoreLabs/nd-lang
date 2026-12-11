@@ -590,8 +590,15 @@ static void scanner_error(lexer *lx, planc_token *t, planc_diag_id id, const cha
     /* In an included file the real compiler reads no more of that file after this error:
      * the listing goes straight on with the line after the $INCLUDE (probe PRE04). The
      * text of a macro call is not a file: what the real compiler does there with the rest
-     * of an included file is not measured, and nothing is stopped. */
-    if (lx->file != 0 && !lx->expansion)
+     * of an included file is not measured, and nothing is stopped.
+     * ILLEGAL CHARACTER in an included file: the file stops when the PARSER reads the
+     * token, not here, because a $IF may skip the line, and then PLANC-500 G gives no
+     * message and reads the rest of the file (probe tests/oracle/pre/LKN20: output 7 77).
+     * include_file in directives.inc marks the token and stop_included_file ends the file.
+     * The other scanner errors are not measured in skipped included text and still stop
+     * the file here. */
+    if (lx->file != 0 && !lx->expansion &&
+        !(id == PLANC_D_ILLEGAL_CHARACTER && lx->res->include_stop_later))
     {
         lx->stop = 1;
     }

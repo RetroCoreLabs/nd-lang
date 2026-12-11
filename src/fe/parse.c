@@ -218,6 +218,7 @@ typedef struct
 /* ---- tokens ------------------------------------------------------------------------ */
 
 static int expand_macro(parser *p); /* macros.inc */
+static void stop_included_file(parser *p); /* directives.inc */
 
 /* The token the parser is at. A name that is a macro is replaced here by the tokens of
  * its text, so that no other part of the parser ever sees a macro call: the real compiler
@@ -237,6 +238,15 @@ static const planc_token *tk(parser *p)
         }
         if (p->t[p->i].kind != PLANC_TOK_IDENT || !p->nmacros || p->no_expand || !expand_macro(p))
         {
+            /* An ILLEGAL CHARACTER of an included file, read as source (not skipped by a
+             * $IF: no_expand is 0): the rest of that file goes now (probes PRE04, LKN20;
+             * include_file marks the token) */
+            const planc_token *r = &p->t[p->i];
+            if (r->kind == PLANC_TOK_ERROR && r->sub == PLANC_D_ILLEGAL_CHARACTER && r->file &&
+                r->ivalue && !p->no_expand)
+            {
+                stop_included_file(p);
+            }
             return &p->t[p->i];
         }
     }

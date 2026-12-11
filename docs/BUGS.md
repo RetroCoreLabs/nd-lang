@@ -1267,6 +1267,13 @@ none (section 8 of `docs/comment-audit-2026-10-12.md`, "Special cases built by l
 (`KILL`, `EJECT`, `SEPARATE-DATA`, `ND100-EXTENDED` are measured; `$KILL` too), a name that is
 no command and a name that fits several (`INVALID COMMAND`, `AMBIGUOUS COMMAND`), the
 message of a `$IF` whose test has no value (it was the wrong one, and it was lost with the
+Also settled 2026-12-11: `%%` (ILLEGAL CHARACTER) on a line a `$IF` skips in an INCLUDED file
+(probe `tests/oracle/pre/LKN20` with `LKNINC1.SYMB`, now in the MANIFEST): PLANC-500 G gives no
+message and reads the rest of the file (output `7 77`). Ours now matches: in an included file
+the lexer no longer stops at an ILLEGAL CHARACTER; the parser ends the file when it READS the
+token (`tk` in parse.c, `stop_included_file` and `include_file` in directives.inc,
+`scanner_error` in lexer.c), so a skipped line never stops it. PRE04 (the same error on a
+compiled line) still matches.
 skipped branch), and the character after a double quote in a macro body (only `)` is taken,
 the four others are refused).
 
@@ -1276,12 +1283,10 @@ PRED / MOD / SHIFT, the fold of 140B-177B and `%%` in skipped main-file text. Th
 probes are written at the code (`eval_binary`, `eval_call`, `option_command`, `type_name`).
 
 **Still open or refused by name:**
-- `skip_branch_text` in an INCLUDED file (probe `tests/oracle/pre/LKN20` with `LKNINC1.SYMB`,
-  not in the MANIFEST; run with the include file in the user folder): the real compiler gives
-  no message and reads the rest of the included file (output `7 77`); ours lexes the whole
-  file before the parser decides what `$IF` skips, so the ILLEGAL CHARACTER of the skipped
-  line ends the reading of the included file (`scanner_error`, PRE04 rule) and the compile
-  fails. The cause is the lexer running ahead of `$IF`; not fixed here.
+- Limits of that fix, not measured: an included file with NO `$EOF` that holds an ILLEGAL
+  CHARACTER is read the old way (the first one stops the file, skipped or not), and the other
+  scanner errors (LINE IS TOO LONG, ILLEGAL NUMBER BASE, ...) on a skipped line of an included
+  file still stop it. Written at `include_file` and `scanner_error`.
 - `$OPTION` with no name (probe `LKN14`, not in the MANIFEST): PLANC-500 G reads the NEXT
   line as the option, says INVALID COMMAND there and ends without a summary line. Refused:
   ours gives an error of its own on the `$OPTION` line.

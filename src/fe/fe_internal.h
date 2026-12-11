@@ -104,6 +104,11 @@ struct planc_result
     int include_ran_out; /* set by the lexer: the included file it has just
                                        read ended without $EOF (include_file in
                                        directives.inc takes and clears it) */
+    int include_stop_later; /* 1 while include_file lexes a file: an ILLEGAL
+                                       CHARACTER there does not stop the lexer; the
+                                       parser ends the file when it reads the token
+                                       (stop_included_file in directives.inc; probe
+                                       tests/oracle/pre/LKN20) */
     void **kept;         /* token arrays replaced by a $INCLUDE splice; old
                                        pointers into them stay valid until planc_free */
     size_t nkept;

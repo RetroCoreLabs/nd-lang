@@ -297,8 +297,9 @@ static void drop_diagnostics(parser *p, int file, uint32_t from, uint32_t to)
  * tokens as if it were compiled. Its messages are thrown away, but not what the lexer DID
  * because of them. A malformed token in a skipped line still swallowed the rest of its
  * line and the line end (lexer.c, illegal_character) - so a $ELSE or $ENDIF on the next
- * line can be lost with it - and in an included file it still stopped the reading of that
- * file. A string that is not closed in a skipped line still runs on over the following
+ * line can be lost with it. An ILLEGAL CHARACTER in an included file no longer stops that
+ * file here: the parser stops it only when it reads the token (stop_included_file; probe
+ * LKN20, PLANC-500 G reads on); other scanner errors there still stop it. A string that is not closed in a skipped line still runs on over the following
  * lines. What PLANC-500 G does with such text is not measured (probe MAC22 measured a
  * macro call that is not closed, in a skipped line: no message). No document lists this. */
 static int skip_branch_text(parser *p);
@@ -607,6 +608,58 @@ static void include_insert(parser *p, const include_parts *ip)
     p->i = ip->at + 1;
 }
 
+/* The parser reads an ILLEGAL CHARACTER of an included file as source (tk in parse.c): the
+ * real compiler reads no more of that file, and the listing goes on with the line after the
+ * $INCLUDE (probe PRE04). The tokens of the rest of the file go, with the messages the lexer
+ * made for them, and everything after moves down by the lines that are no longer read (the
+ * error's line was read: the scanner took its line end). The same token on a line a $IF
+ * skips is never read here: no message, the file reads on (probe tests/oracle/pre/LKN20).
+ * The mark (ivalue = lines of the whole file) is set by include_file. */
+static void stop_included_file(parser *p)
+{
+    planc_result *res = p->res;
+    planc_token *t = &res->tokens[p->i];
+    int file = t->file;
+    uint32_t left = t->ivalue > t->line ? t->ivalue - t->line : 0;
+    size_t end = p->i + 1;
+    size_t i;
+
+    t->ivalue = 0;
+    while (end < p->n && p->t[end].file == file)
+    {
+        end++;
+    }
+    drop_diagnostics(p, file, t->offset + 1, UINT32_MAX);
+    /* messages the lexer already made for text after the file: their lines move down, as
+     * include_insert moved them up */
+    for (i = 0; i < res->ndiags; i++)
+    {
+        size_t j;
+        if (res->diag_file[i] == file)
+        {
+            continue;
+        }
+        for (j = end; j < p->n; j++)
+        {
+            if (p->t[j].file == res->diag_file[i])
+            {
+                if (res->diags[i].offset >= p->t[j].offset)
+                {
+                    res->diags[i].global_line -= left;
+                }
+                break;
+            }
+        }
+    }
+    for (i = end; i < p->n; i++)
+    {
+        res->tokens[i].global_line -= left;
+    }
+    memmove(&res->tokens[p->i + 1], &res->tokens[end], (p->n - end) * sizeof *res->tokens);
+    p->n -= end - (p->i + 1);
+    res->ntokens = p->n;
+}
+
 /* $INCLUDE file (RM 10695; probes PRE02, PRE04). The file is lexed and its tokens are put
  * into the token list right after the command, so the parser simply reads on. Line
  * numbers: the real compiler counts every line it reads, so the lines of the file get the
@@ -638,7 +691,9 @@ static void include_insert(parser *p, const include_parts *ip)
  *     summary line (probe PRE05). Ours gives an error of its own and goes on with the
  *     next line, so that the linter and the language server can still show the rest.
  *   - A malformed token in the file ends the reading of that file (probe PRE04); that
- *     part IS built, in lexer.c, illegal_character.
+ *     part IS built: lexer.c, scanner_error, and for ILLEGAL CHARACTER only when the
+ *     parser reads the token (stop_included_file; a line a $IF skips does not stop the
+ *     file, probe LKN20).
  *   - Not measured: how an $INCLUDE counts towards the fifteen levels of nesting the real
  *     compiler allows for includes and macro calls together (probe MAC21 measured macro
  *     calls only). Here includes are not counted at all - see the 4096 below.
@@ -660,6 +715,8 @@ static void include_file(parser *p)
     planc_source *src;
     include_parts ip;
     int ran_out;
+    int marked;
+    size_t i;
 
     ip.at = p->i;
     ip.old = res->tokens;
@@ -692,9 +749,40 @@ static void include_file(parser *p)
     res->tokens = NULL;
     res->ntokens = res->captokens = 0;
     res->include_ran_out = 0;
+    /* An ILLEGAL CHARACTER does not stop this lexing: the file ends when the parser reads
+     * the token (stop_included_file), so a line a $IF skips does not end it (probe
+     * tests/oracle/pre/LKN20: PLANC-500 G gives no message and reads the rest of the file,
+     * output 7 77). */
+    res->include_stop_later = 1;
     ip.lines = fe_lex(res, src, ip.file, cmd->global_line);
+    res->include_stop_later = 0;
     ran_out = res->include_ran_out;
     res->include_ran_out = 0;
+    marked = 0;
+    for (i = 0; i < res->ntokens; i++)
+    {
+        if (res->tokens[i].kind == PLANC_TOK_ERROR &&
+            res->tokens[i].sub == PLANC_D_ILLEGAL_CHARACTER)
+        {
+            marked = 1;
+            res->tokens[i].ivalue = ip.lines; /* the mark: lines of the whole file */
+        }
+    }
+    if (ran_out && marked)
+    {
+        /* LIMIT: a file with no $EOF AND an ILLEGAL CHARACTER. The tokens after the $INCLUDE
+         * are dropped for a file with no $EOF (include_end_source), but they are needed when
+         * the error is read and the file stops. A skipped such line in a file with no $EOF is
+         * not measured, so the file is read again the old way: the first ILLEGAL CHARACTER
+         * stops it, skipped or not (probe PRE04 rule). */
+        drop_diagnostics(p, ip.file, 0, UINT32_MAX);
+        free(res->tokens);
+        res->tokens = NULL;
+        res->ntokens = res->captokens = 0;
+        ip.lines = fe_lex(res, src, ip.file, cmd->global_line);
+        ran_out = res->include_ran_out;
+        res->include_ran_out = 0;
+    }
     ip.inc = res->tokens;
     ip.ninc = res->ntokens - 1; /* without its end-of-file token */
     /* The included tokens go behind the line end of the $INCLUDE line: the real compiler
