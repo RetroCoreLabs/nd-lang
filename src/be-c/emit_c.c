@@ -986,7 +986,11 @@ static txt gen_widen(cg *g, const ir_expr *e)
          * the value, as PLANC-500 G hands it on (card R2; tests/oracle/be PKU08:
          * W1 := m; W1 PUTBF; W1 =: n prints 300 for n where the 3-bit component holds
          * 4; packed.inc, packed_store). */
-        if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size && e->a->b->kind != IRX_BITFIELD)
+        /* A literal stored into a byte or halfword is cut too: "-1 =: by =: iv" hands on
+         * 255 (tests/oracle/exp QE58, PLANC-500 G; the literal stays -1 in the IR, as the
+         * real compiler loads it: lower.c, lower_store_value). */
+        if (e->a->kind == IRX_STORE && e->a->b->kind != IRX_BITFIELD &&
+            (e->a->a->size > e->a->size || (e->a->a->kind == IRX_CONST && e->a->size < 4)))
         {
             /* the value of a store is the value stored (RM 6146): after a store into
              * a narrower place the register still holds the wide value, so it is cut

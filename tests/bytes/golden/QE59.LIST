@@ -1,0 +1,89 @@
+     1          MODULE qe59
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          BYTE : by
+                   3    2264B: (REP,1 1B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          INTEGER : iv, v
+                   4    2265B: (LDI,3) DATA 0B    
+                   4    2270B: (REP,1 4B)
+                   4    2270B: . (LDI,1) DATA 0B  
+                   4    2274B: (REP,1 4B)
+                   4    2274B: . (LDI,1) DATA 0B  
+     5          PROGRAM : main
+     6          INISTACK stack
+     7          300 =: v
+     8          v =: by =: iv
+     9          OUTPUT(1,'I8',iv)
+    10          OUTPUT(1,'I8',by)
+    11          ENDROUTINE
+                  11    2300B: (PMO,0)
+                  11    0B: (MSA,0)
+                  11    0B: (LDI,1) INIT 
+                  11    1B: (ADA,4) #DCLC+37'777775500B,
+                  11    5B: (LDI,1) 
+                  11    6B: (LDI,4) +0B,
+                  11    12B: (LDI,3) 2264B
+                   7    15B: (LDI,4) W MOVE 454B,
+                   7    21B: (LDI,1) 
+                   7    22B: (ADA,4) #DCLC+37777777774B
+                   8    26B: (LDI,2) W1 := 
+                   8    30B: (ADA,4) #DCLC+37777777774B
+                   8    34B: (LDI,2) BY1 =: 
+                   8    36B: (ADA,4) #DCLC+37777777764B
+                   8    42B: (LDI,2) W1 =: 
+                   8    44B: (ADA,4) #DCLC+37777777770B
+                   9    50B: (LDI,2) R := B.10B:S
+                   9    52B: (LDI,2) W SET1 R.24B:S
+                   9    54B: (LDI,3) BY BMOVE 
+                   9    57B: (ADA,4) #DCLC+37777775500B,
+                   9    63B: (LDI,2) R.30B:S,14B
+                   9    65B: (LDI,2) W1 =: R.44B:S
+                   9    67B: (LDI,1) CALL 
+                   9    70B: (REF,0) #UTI4,
+                   9    74B: (LDI,1) 0B
+                   9    75B: (LDI,1) IF K  RET
+                  10    76B: (LDI,2) R := B.10B:S
+                  10    100B: (LDI,2) W SET1 R.24B:S
+                  10    102B: (LDI,3) BY BMOVE 
+                  10    105B: (ADA,4) #DCLC+37777775500B,
+                  10    111B: (LDI,2) R.30B:S,14B
+                  10    113B: (LDI,2) BY2 := 
+                  10    115B: (ADA,4) #DCLC+37777777764B
+                  10    121B: (LDI,2) W2 =: R.44B:S
+                  10    123B: (LDI,1) CALL 
+                  10    124B: (REF,0) #UTI4,
+                  10    130B: (LDI,1) 0B
+                  10    131B: (LDI,1) IF K  RET
+                  11    132B: (LDI,6) CALL 37'0B,0B
+                  11    140B: (DMO,0)
+                  11    2300B: (LDI,1) DATA 111B I
+                  11    2301B: (LDI,1) DATA 70B 8
+                  11    2302B: (LDI,2) DATA 0B   
+                  11    2304B: (PMO,0)
+                  11    140B: (FMO,4 #PCLC-61B)
+                  11    57B: (ADI,4) DATA (#DCLC)+2304B
+                  11    63B: (DMO,0)
+                  11    2304B: (ADA,4) DATA #DCLC+37777777774B
+                  11    2310B: (LDI,4) DATA 0B     
+                  11    2314B: (LDI,4) DATA 1B     
+                  11    2320B: (LDI,1) DATA 111B I
+                  11    2321B: (LDI,1) DATA 70B 8
+                  11    2322B: (LDI,2) DATA 0B   
+                  11    2324B: (PMO,0)
+                  11    140B: (FMO,4 #PCLC-33B)
+                  11    105B: (ADI,4) DATA (#DCLC)+2324B
+                  11    111B: (DMO,0)
+                  11    2324B: (ADA,4) DATA #DCLC+37777777774B
+                  11    2330B: (LDI,4) DATA 0B     
+                  11    2334B: (LDI,4) DATA 1B     
+                  11    2340B: (PMO,0)
+                  11    140B: (FMO,4 #PCLC-132B)
+                  11    6B: (ADI,4) DATA (#DCLC)+24B
+                  11    12B: (DMO,0)
+    12          ENDMODULE
+                  12    2340B: (END,0)
+    13          

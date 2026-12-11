@@ -138,6 +138,18 @@ static int eval_call(const target_layout *L, fe_node *n, int32_t *v)
     {
         return 0;
     }
+    if (strcmp(k, "CONVERT") == 0 && n->nkids == 2 && ka == 1 && n->kids[1] &&
+        n->kids[1]->kind == N_TYPE && n->kids[1]->type &&
+        (n->kids[1]->type->kind == TY_INTEGER || n->kids[1]->type->kind == TY_BYTE))
+    {
+        /* CONVERT of an integer to an integer type in a compile-time value: the value as it
+         * is, NOT cut to the type. PLANC-500 G, tests/oracle/dcl QD47 ("1 CONVERT INTEGER4"
+         * then a name without a value: 2) and QD69 ("300 CONVERT INTEGER1", "70000 CONVERT
+         * INTEGER2" and "300 CONVERT BYTE" count on to 301, 70001, 301). CONVERT to other
+         * types (REAL, BOOLEAN, an enumeration) stays "not known". */
+        *v = a;
+        return 1;
+    }
     if (n->nkids == 1)
     {
         if (strcmp(k, "NOT") == 0)

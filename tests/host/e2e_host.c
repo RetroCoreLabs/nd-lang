@@ -573,6 +573,19 @@ static const program programs[] = {
     P("be/PKU07"),
     P("be/PKU08"),
     P("be/PKU09"),
+    /* BUGS.md B12: a CONSTANT made with CONVERT counts on for the next name (QD47 prints 2),
+     * and the value of a store into a BYTE is the stored low 8 bits (QE02: 300 =: by =: iv
+     * prints 44 44), as PLANC-500 G does */
+    P("dcl/QD47"),
+    P("exp/QE02"),
+    /* the neighbours, run on PLANC-500 G under nd500x: a CONSTANT is not cut by CONVERT
+     * (QD69: 300 CONVERT INTEGER1 counts on to 301); a literal stored into an INTEGER1 or
+     * INTEGER2 is cut and read back with sign, -1 into a BYTE hands on 255 (QE58).
+     * Not here: exp/QE59, "v =: by =: iv" with v = 300 - PLANC-500 G hands on the uncut
+     * register (300), the host follows the manual (RM 6146) and gives 44 (emit_c.c,
+     * gen_widen; BUGS.md B12) */
+    P("dcl/QD69"),
+    P("exp/QE58"),
     /* arrays of records with two dimensions in a routine, and an array of records as a
      * parameter (BUGS.md D48) */
     P("be/RAR1"),

@@ -7405,6 +7405,38 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     {
         place->holds_ptr = 1;
     }
+    if (value->kind == IRX_CONST && place->size < 4 && !place->real && !place->is_bool &&
+        place->kind != IRX_BIT && place->kind != IRX_BITFIELD && place->kind != IRX_BITELEM)
+    {
+        /*
+         * A LITERAL STORED INTO A BYTE OR HALFWORD IS CUT AT COMPILE TIME
+         *
+         * Rule: a literal that does not fit the size of the place, with or without sign,
+         *   is cut to its low bits and read as the place's type says (no sign for BYTE,
+         *   with sign for INTEGER1 and INTEGER2). A literal that fits stays as written:
+         *   -1 into a BYTE is loaded as BY2 := -1B, the short form, not as 255. The value
+         *   handed on in a chain is read from those bits as the place's type says; the
+         *   back ends do that (emit_c.c gen_widen; the ND-500 loads the byte register).
+         * Evidence: PLANC-500 G, tests/oracle/exp QE02 ("300 =: by =: iv" is BY1 := 54B;
+         *   BY1 =: by; W1 =: iv, prints 44 44) and QE58 (70000 into an INTEGER2 is
+         *   H2 := 10560B, prints 4464; -1 into a BYTE is BY2 := -1B and hands on 255).
+         *   The manual says the same of the value: the value of a store is the value
+         *   stored (RM 6146).
+         * Not measured: a cut literal whose bits read with sign are small (511 into an
+         *   INTEGER1); it is written here as the place's type reads it.
+         * Not here: a component of some bits (PKU08 hands on the uncut register).
+         */
+        if (place->size == 1 && !(value->value >= -128 && value->value <= 255))
+        {
+            value->value = place->nonneg ? (int32_t)(uint8_t)value->value : (int32_t)(int8_t)value->value;
+        }
+        else if (place->size == 2 && !(value->value >= -32768 && value->value <= 65535))
+        {
+            value->value =
+                place->nonneg ? (int32_t)(uint16_t)value->value : (int32_t)(int16_t)value->value;
+        }
+        value->nonneg = value->value >= 0;
+    }
     e = new_expr(lw, n->kind == N_STORE ? IRX_STORE : IRX_CHANGE, place->size);
     e->a = fit(lw, value, place->size);
     e->b = place;

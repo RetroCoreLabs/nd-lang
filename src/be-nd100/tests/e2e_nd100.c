@@ -574,6 +574,10 @@ static const char *const must_object[] = {
      * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
      * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
      * (KG2, KG3, KGA), ** (KG4, KG5, KGE), SHIFT (KG6, KG7, KGB, KGC), the word operators,
+    /* BUGS.md B12: the PLANC-500 probes dcl/QD47, dcl/QD69, exp/QE02, exp/QE58, exp/QE59 run on
+     * PLANC-100 F (2026-12-11): CONVERT in a CONSTANT is not cut (QD47 2, QD69 301 70001);
+     * a BYTE and an INTEGER1 are a whole word here, so nothing is cut (QE02 300 300) */
+    "QD47", "QD69", "QE02", "QE58", "QE59",
      * the minus, ABS, CONSTANT names, a condition between constants (KG8, KGI), a part
      * between constants beside a data-element, as an index, a bound and an argument
      * (KG9), divisions at the edges of 16 and 32 bits (KGD, KGH). KGF (a divisor of

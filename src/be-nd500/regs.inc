@@ -5707,7 +5707,17 @@ static int eval_widen(emitter *em, const ir_expr *e, value *res)
          * probe GEN31: BY1 := u1; W1 =: w) - when the rest of the register is zero */
         int from = a.size;
         r = load_value(em, &a, 0);
-        make_clean(em, r, from);
+        /* NOT for the value of a store into a narrow data-element that is never negative:
+         * the register that was stored is handed on whole, as PLANC-500 G does
+         * (tests/oracle/exp QE59: "v =: by =: iv" with v = 300 is W1 := v; BY1 =: by;
+         * W1 =: iv and prints 300 for iv; the same register fault as BE08, see
+         * the head of store_leaf_held). The host follows the manual and gives 44 (emit_c.c,
+         * gen_widen; BUGS.md B12). */
+        if (!(e->a->kind == IRX_STORE && e->a->b->kind != IRX_BITFIELD &&
+              e->a->b->kind != IRX_BITELEM))
+        {
+            make_clean(em, r, from);
+        }
         take(em, res, r, size);
         return 1;
     }

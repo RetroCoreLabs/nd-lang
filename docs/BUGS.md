@@ -737,11 +737,17 @@ when it ran); none of them is in the MANIFEST. The spec row it settles is named.
 Program output (ours built on the host with `planc --emit c` and the runtime, against the probe's
 `.out`; these probes ARE in the MANIFEST because their messages match):
 
-- **QD47** (X-56): `CONSTANT c4 = 1 CONVERT INTEGER4, c5, c6 = -5, c7`. Real prints c5 = 2. Ours prints
-  0: `eval` in `src/fe/directives.inc` does not work out CONVERT, so the count of `parse_constant`
-  starts again at 0. Not a one-line change: `eval` serves bounds, start values and `$IF` too.
-- **QE02** (D-06): `300 =: by =: iv` with `BYTE : by`. Real: iv = 44 (the cut value goes on). Ours on
-  the host: iv = 300. In the lowering or the C back end, not the front end.
+- **QE59** (neighbour of QE02, closed 2026-12-11): `300 =: v; v =: by =: iv` with `BYTE : by`.
+  PLANC-500 G hands on the uncut register: W1 := v; BY1 =: by; W1 =: iv prints 300 for iv (the
+  register fault of BE08). The ND-500 back end copies it (bytes equal, `eval_widen` in
+  `src/be-nd500/regs.inc`); the host follows the manual (RM 6146) and prints 44, so QE59 is not in
+  `tests/host/e2e_host.c`. A difference kept on purpose, as for BE08 (decided 2026-10-12).
+  QD47, QE02, QD69 and QE58 now print the real output on the host and match the real bytes on the
+  ND-500 (`tests/bytes/MATCH`).
+- **ND-100 output of QE02, QE58, QE59** (PLANC-100 F, measured 2026-12-11): a BYTE and an INTEGER1 are
+  not cut there - QE02 prints 300 300, QE58 prints 200 200 4464 4464 300 -1, QE59 300 300. QD47 and
+  QD69 print what PLANC-500 G prints. The probes are in `tests/oracle100` and `tests/nd100-golden`;
+  whether ours matches is in the e2e_nd100 run.
 - **QF21** (D-79): a local `f` in PROGRAM where a global record has a component f, then `1 =: f` and
   `USING v1` with `5 =: f`. Messages match (WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"); linked
   anyway, real prints 5 and 5, ours on the host 1 and 5. Why the real local f is 5 is not read.

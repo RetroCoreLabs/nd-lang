@@ -1,0 +1,21 @@
+MODULE qe58
+INTEGER ARRAY : stack(0:300)
+BYTE : by
+INTEGER1 : i1
+INTEGER2 : i2
+INTEGER : iv, v
+PROGRAM : main
+INISTACK stack
+200 =: i1 =: iv
+OUTPUT(1,'I8',iv)
+OUTPUT(1,'I8',i1)
+70000 =: i2 =: iv
+OUTPUT(1,'I8',iv)
+OUTPUT(1,'I8',i2)
+300 =: v
+v =: i1 =: iv
+OUTPUT(1,'I8',iv)
+-1 =: by =: iv
+OUTPUT(1,'I8',iv)
+ENDROUTINE
+ENDMODULE
