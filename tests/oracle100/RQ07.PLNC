@@ -1,0 +1,30 @@
+MODULE rq07
+% REAL on the ND-100: more forms of a REAL ARRAY parameter
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : ra(0:3)
+REAL : g, h
+INTEGER : n, m
+ROUTINE VOID,VOID (REAL ARRAY) : r(v)
+  g =: v(n)
+  v(n) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  v(m) =: v(n)
+  v(n) + g =: v(m)
+  v(n) * v(m) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  g + v(n) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  v(n) - g =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  v(0) + v(m) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n
+3 =: m
+2.5 =: g
+0.5 =: ra(0)
+r(ra)
+ENDROUTINE
+ENDMODULE

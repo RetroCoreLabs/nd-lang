@@ -55,8 +55,9 @@
  *   - arithmetic on two REAL literals is folded by the front end (src/fe/realnum100.c
  *     nd100_real_fold; RM07, RK02, RM60) and reaches this file as a literal
  *
- * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): arrays as parameters
- * and in routines, record components, ++ and -- (a fault of PLANC-100 F, 1.46), a store inside
+ * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): a REAL ARRAY of two
+ * dimensions declared in a routine or as a parameter (RQ03 to RQ08 measure the other array
+ * forms), record components, ++ and -- (a fault of PLANC-100 F, 1.46), a store inside
  * a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, ** deeper inside an
  * expression than one operand of the whole value stored (RP06, RP08 to RP11), and the operand shapes no probe has measured (named
  * where they are refused).
@@ -100,18 +101,82 @@ static int real_is_elem(const ir_expr *e)
     {
         /* an element of a REAL ARRAY parameter with a constant index: SAX 3k ; LDF ,X I ,B d,
          * d the first word of the descriptor (tests/oracle100 RD90: "a(1) =: d" is SAX 3 ;
-         * LDF ,X I ,B -172 ; JPL I (5RCVD). A worked-out index was not measured. */
+         * LDF ,X I ,B -172 ; JPL I (5RCVD). A worked-out index: real_is_elem below (RQ05, RQ07). */
         return 1;
     }
+    if (e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
+        e->a->kind == IRX_DESC && e->a->var == NULL && index_16(e->b) != NULL)
+    {
+        /* an element of a REAL ARRAY parameter (RQ05) or of a REAL ARRAY declared in a
+         * routine (RQ04), whose frame word holds the address for index 0, with an index that
+         * is worked out: LDA I n ; MPY * 3 ; COPY SA DX ; LDF ,X I ,B -172 (RQ04 507-512) */
+        return 1;
+    }
+    /* an element of a REAL ARRAY of the module: one dimension with a 16-bit index (RH03), or
+     * two dimensions, "first * length + second" worked out in 16 bits (RQ03: rm(i,j) is LDA I
+     * i ; SHA 2 ; ADD I j ; MPY * 3 ; COPY SA DX ; LDF ,X I rm) */
     return e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
            e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_array &&
-           e->a->value % 6 == 0 && index_16(e->b) != NULL;
+           e->a->value % 6 == 0 && (index_16(e->b) != NULL || index_two_dims(e->b));
+}
+
+/* A four-byte index of two dimensions made of constants only, worked out at 16 bits as rec_16
+ * (emit100_rec.inc) works it out: RQ03 `rm(1,2)` of rm(0:2,0:3) is SAX 22 (1 * 4 + 2, three
+ * words each). Returns 0 when a part is not a constant. */
+static int real_two_dims_const(const ir_expr *e, int32_t *k)
+{
+    int32_t x;
+    int32_t y;
+    uint16_t r;
+    if (e == NULL)
+    {
+        return 0;
+    }
+    if (e->kind == IRX_CONST)
+    {
+        *k = (int16_t)e->value;
+        return 1;
+    }
+    if ((e->kind != IRX_ADD && e->kind != IRX_SUB && e->kind != IRX_MUL) || e->size != 4 ||
+        !real_two_dims_const(e->a, &x) || !real_two_dims_const(e->b, &y))
+    {
+        return 0;
+    }
+    r = e->kind == IRX_ADD   ? (uint16_t)((uint16_t)x + (uint16_t)y)
+        : e->kind == IRX_SUB ? (uint16_t)((uint16_t)x - (uint16_t)y)
+                             : (uint16_t)((uint16_t)x * (uint16_t)y);
+    *k = (int16_t)r;
+    return 1;
+}
+
+/* 1 if a four-byte index of two dimensions holds a call or a store in one of its 16-bit
+ * parts (index_two_dims says which shapes there are). */
+static int real_two_dims_store(const ir_expr *e)
+{
+    if (e == NULL || e->kind == IRX_CONST)
+    {
+        return 0;
+    }
+    if (e->size == 2)
+    {
+        return has_store(e);
+    }
+    if (e->kind == IRX_WIDEN)
+    {
+        return has_store(e->a);
+    }
+    return real_two_dims_store(e->a) || real_two_dims_store(e->b);
 }
 
 /* The constant index of an element, or 0 when it is worked out. */
 static int real_elem_const(const ir_expr *e, int32_t *k)
 {
-    return is_const(index_16(e->b), k);
+    const ir_expr *i = index_16(e->b);
+    if (i == NULL)
+    {
+        return real_two_dims_const(e->b, k); /* two dimensions (RQ03) */
+    }
+    return is_const(i, k);
 }
 
 /* An operand that is read from memory: a place, a literal, or an element with a constant index
@@ -136,7 +201,9 @@ static int real_elem_prep(emitter *em, const ir_expr *e, elem *el, int keep_in_a
     {
         return 0;
     }
-    if ((el->through_frame && !is_const(el->idx, &k)) || el->rec || el->bytes)
+    /* a worked-out index through a frame word is the same three times the index into X (RQ04
+     * 507-512, RQ05 501-507) */
+    if (el->rec || el->bytes)
     {
         refuse(em, "an element of a REAL array of this kind (BUGS.md nd100 D45)");
         return 0;
@@ -153,7 +220,9 @@ static int real_elem_prep(emitter *em, const ir_expr *e, elem *el, int keep_in_a
         insn(em, "sax %d", (int)x);
         return 1;
     }
-    if (!is_simple(em, el->idx) || has_store(el->idx))
+    /* two dimensions: "first * length + second" into A as for an INTEGER element (DM1 604-610),
+     * then MPY * 3 (RQ03: LDA I i ; SHA 2 ; ADD I j ; MPY * 3) */
+    if ((!is_simple(em, el->idx) && index_16(e->b) != NULL) || has_store(el->idx))
     {
         refuse(em, "an element of a REAL array with an index that is worked out (not measured, "
                    "BUGS.md nd100 D45)");
@@ -238,7 +307,8 @@ static int real_has_store(const ir_expr *e)
     case IRX_POW:
         return !e->real || e->size != 6 || real_has_store(e->a) || has_store(e->b);
     case IRX_ELEM:
-        return !real_is_elem(e) || has_store(index_16(e->b));
+        return !real_is_elem(e) || (index_16(e->b) != NULL ? has_store(index_16(e->b))
+                                                           : real_two_dims_store(e->b));
     case IRX_CONST:
         return !real_is_lit(e);
     case IRX_VAR:
@@ -425,10 +495,53 @@ static int real_two_elems(emitter *em, const char *op, const ir_expr *a, const i
     return 1;
 }
 
+/* An element with a constant index on the left and one with an index that is worked out on the
+ * right, both of a REAL ARRAY reached through a frame word: the worked-out index first,
+ * waiting in a word, then the left element, then the right (RQ05 501-507: `v(1) + v(n)` is
+ * LDA I n ; MPY * 3 ; STA ,B t ; SAX 3 ; LDF ,X I ,B -172 ; LDX ,B t ; FAD ,X I ,B -172; RQ07
+ * `v(0) + v(m)`; RQ06 `la(1) + la(n)` of an array declared in a routine). Measured for + only;
+ * an array of the module and * are not. Returns 1 when it did it (or refused). */
+static int real_const_and_worked(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
+{
+    int32_t k;
+    elem ea;
+    elem eb;
+    int t;
+    if (!real_is_elem(a) || !real_is_elem(b) || !real_elem_const(a, &k) ||
+        real_elem_const(b, &k))
+    {
+        return 0;
+    }
+    if (strcmp(op, "fad") != 0 || a->a->kind != IRX_DESC || b->a->kind != IRX_DESC)
+    {
+        refuse(em, "an element of a REAL array with a constant index beside one with an index "
+                   "that is worked out, other than + in a REAL ARRAY parameter (not measured, "
+                   "BUGS.md nd100 D45)");
+        return 1;
+    }
+    if (real_elem_prep(em, b, &eb, 1))
+    {
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        if (real_elem_prep(em, a, &ea, 0))
+        {
+            elem_op(em, "ldf", &ea);
+            insn(em, "ldx ,b %d", t);
+            elem_op(em, op, &eb);
+        }
+        temp_put(em);
+    }
+    return 1;
+}
+
 /* a op b for + and *: the instruction `op` is "fad" or "fmu". */
 static void real_commutative(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
     if (real_two_elems(em, op, a, b))
+    {
+        return;
+    }
+    if (real_const_and_worked(em, op, a, b))
     {
         return;
     }

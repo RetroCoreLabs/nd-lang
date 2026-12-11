@@ -206,12 +206,16 @@ static const char *const must[] = {
      * input_real); REAL8 and REAL PRECISION (RP04, the 5D.. routines of emit100_real8.inc); a
      * product with a ** on one side, in the four-word form (RP06, real_wide_op); + - / beside a
      * ** and two ** in the same form (RP08 to RP11); ABS of a literal, folded (RM62); a literal
-     * as the base of ** (RM63, pow_lit_base) */
+     * as the base of ** (RM63, pow_lit_base); a REAL ARRAY with two dimensions (RQ03), declared
+     * in a routine (RQ04), as a parameter with an index that is worked out (RQ05); more element
+     * forms of each: in a routine with lowest index 1 (RQ06), as a parameter (RQ07), two
+     * dimensions with lowest index 1 and a length of 3 (RQ08) */
     "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
     "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05", "RM01", "RM02", "RM03", "RM04", "RM05",
     "RM08", "RH02", "RH04", "RN01", "RN02", "RN03", "RN04", "RP01", "RP05", "RH03", "RQ01",
     "RQ02", "RM06", "RK01", "RM07", "RK02", "RM60", "RM61", "RP03", "RP04", "RP06",
-    "RP08", "RP09", "RP10", "RP11", "RM62", "RM63",
+    "RP08", "RP09", "RP10", "RP11", "RM62", "RM63", "RQ03", "RQ04", "RQ05",
+    "RQ06", "RQ07", "RQ08",
     /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
      * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
      * an INTEGER and a REAL, OUTPUT (R8N01, RD01); / (R8N02), every relation (R8N03), a

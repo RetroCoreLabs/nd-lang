@@ -1,0 +1,36 @@
+MODULE rq06
+% REAL on the ND-100: more forms of a REAL ARRAY declared in a routine
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+INTEGER : n, m
+ROUTINE VOID,VOID : r
+  INTEGER : k
+  REAL ARRAY : la(1:4)
+  3 =: k
+  1.5 =: la(1)
+  g =: la(2)
+  g =: la(n)
+  la(n) + h =: la(k)
+  la(m) =: la(n)
+  la(1) + la(n) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  la(n) * la(m) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  la(k) + g =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  g + la(k) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  la(n) - la(1) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+  la(4) =: h
+  OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: n
+4 =: m
+2.5 =: g
+0.25 =: h
+r
+ENDROUTINE
+ENDMODULE

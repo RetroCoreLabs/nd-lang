@@ -4282,18 +4282,6 @@ old list:
    the list stands and is not written (a "ghost"). Built (`emit100_regs.inc`, entry flag
    `ghost`). byte-rules 7.1.
 2. The word of a far jump back (the call of a handler): the reach is 127 words back (EK00 to
-**2026-12-11 update (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):** built, all on the
-`must` list of `e2e_nd100`, the real object and program file byte for byte:
-- `+ - /` beside a `**` and two `**` as the whole value stored (RP08, RP09, RP10, RP11): the four-word
-  form of RP06 with 5DADD, 5DSUB, 5DDIV (`emit100_real.inc` `real_wide_op`, which replaces `real_wide_mul`).
-- ABS of a negative literal is folded, bit 15 of word 0 cleared (RM62; `lower.c` `abs_real_const_100`).
-- A literal as the base of `**` with a constant exponent other than 0 (RM63): not folded; its four words go
-  from the list into a slot with two LDD, then 5DXI (`emit100_real.inc` `pow_lit_base`).
-Measured, not built (refused by name, probes kept without a list entry): a REAL array of two dimensions
-(RQ03, `REAL ARRAY ARRAY`), local to a routine (RQ04), as a parameter (RQ05); their real code is in section 6.
-Still refused, not measured: a `**` deeper in an expression; `**` of a literal with another exponent; ABS of
-a literal that is 0 or above; a fold beyond the exponent range; a division by a zero literal; `++`/`--`.
-
    EK100, EO1 to EO4: `JPL I * - 177` at 127, a new word at 128), ours was the real object at all
    105 values with no change of the code. byte-rules 7.6.
 3. `ctl_var`: `STA ,X 6` (EC1), `STZ ,X I ,B` (EC2) and the end of a loop behind a plain store
@@ -4309,6 +4297,32 @@ a literal that is 0 or above; a fold beyond the exponent range; a division by a 
 7. A relation with the right side in A and a BYTES element on the left (EF1 to EF3, EF6, EF7)
    and a word element with an index "data-element plus a constant" (EF4): built
    (`rel_left_elem`, `emit100_data.inc`); a BYTES element of the routine (EF5) goes as before.
+**2026-12-11 update, the three array forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):**
+built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
+- a REAL array of two dimensions of the module (RQ03 `rm(0:2,0:3)`, RQ08 `rm(1:3,0:2)`): the index as for an
+  INTEGER element (`LDA I i ; SHA 2 ; ADD I j`), then `MPY * 3`; two constants are worked out (`SAX 22`)
+  (`emit100_real.inc` `real_is_elem`, `real_two_dims_const`, `real_elem_prep`);
+- a REAL array declared in a routine (RQ04 `la(0:3)`, RQ06 `la(1:4)`): one frame word for the address of index
+  0, three words to an element (`lower.c` `lower_local`); its elements as those of a parameter;
+- a REAL array as a parameter with an index that is worked out (RQ05, RQ07), and an element with a constant
+  index `+` one with a worked-out index (`v(1) + v(n)`: the worked-out index first; `real_const_and_worked`).
+Refused by name, not measured: a REAL array of two dimensions in a routine or as a parameter; `*` (or any
+operation but `+`) of a constant-index element and a worked-out one, and the same `+` in an array of the module.
+Before: the three probes were refused by our compiler ("a store into this kind of REAL place", "this kind of
+data-element declared inside a routine", "a call or a store inside a REAL expression").
+
+**2026-12-11 update (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):** built, all on the
+`must` list of `e2e_nd100`, the real object and program file byte for byte:
+- `+ - /` beside a `**` and two `**` as the whole value stored (RP08, RP09, RP10, RP11): the four-word
+  form of RP06 with 5DADD, 5DSUB, 5DDIV (`emit100_real.inc` `real_wide_op`, which replaces `real_wide_mul`).
+- ABS of a negative literal is folded, bit 15 of word 0 cleared (RM62; `lower.c` `abs_real_const_100`).
+- A literal as the base of `**` with a constant exponent other than 0 (RM63): not folded; its four words go
+  from the list into a slot with two LDD, then 5DXI (`emit100_real.inc` `pow_lit_base`).
+Measured, not built (refused by name, probes kept without a list entry): a REAL array of two dimensions
+(RQ03, `REAL ARRAY ARRAY`), local to a routine (RQ04), as a parameter (RQ05); their real code is in section 6 (built since: the update above).
+Still refused, not measured: a `**` deeper in an expression; `**` of a literal with another exponent; ABS of
+a literal that is 0 or above; a fold beyond the exponent range; a division by a zero literal; `++`/`--`.
+
    byte-rules 7.3.
 **Measured 2026-10-19 (E13, `docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md`
 section 4), all the real object:** (a) a third jump to one label whose oldest word is out of reach

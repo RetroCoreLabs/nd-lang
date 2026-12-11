@@ -3468,9 +3468,9 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     et = array_element(y->type);
     if (lw->res->opt.data_layout == 100 && real_type_here(lw, et))
     {
-        /* the ND-100 REAL ARRAY of the module: an element is three words (RH03). The array
-         * as a parameter, in a routine and with two dimensions stay refused. An element of a
-         * REAL8 ARRAY is four words (tests/oracle100 R8N07: w(1) is LDA (w) ; AAA 4). */
+        /* the ND-100 REAL ARRAY of the module: an element is three words (RH03). An array in a
+         * routine (RQ04, RQ06) and with two dimensions (RQ03, RQ08) are built too. An element
+         * of a REAL8 ARRAY is four words (tests/oracle100 R8N07: w(1) is LDA (w) ; AAA 4). */
         memset(&s, 0, sizeof s);
         s.is_real = (uint8_t)real_class_here(lw, et);
         s.size = s.is_real == IR_REAL_D ? 8 : real_size(lw);
@@ -9888,10 +9888,11 @@ static void lower_local(lowerer *lw, const fe_node *d)
     }
     else if (lw->res->opt.data_layout == 100 && y->kind == SY_VAR &&
              y->type && y->type->kind == TY_ARRAY && array_element(y->type) &&
-             array_element(y->type)->kind == TY_REAL && array_element(y->type)->bits == 64)
+             array_element(y->type)->kind == TY_REAL)
     {
         /* a REAL8 ARRAY of the ND-100: one frame word for its address, the elements four
-         * words each behind (lower_local_array_100 below; tests/oracle100 R8N30, R8N31) */
+         * words each behind (lower_local_array_100 below; tests/oracle100 R8N30, R8N31);
+         * a REAL ARRAY the same with three words to an element (RQ04) */
         real_local = 1;
         size = 2;
         align = 2;
@@ -9935,6 +9936,22 @@ static void lower_local(lowerer *lw, const fe_node *d)
              * reaches an element through that word as through an array parameter's (LDA ,B
              * word ; AAA 4k) - four words to an element, as an array of 8-byte records */
             lower_local_array_100(lw, d, 8, &dims);
+            return;
+        }
+        if (et && et->kind == TY_REAL)
+        {
+            /* a REAL ARRAY (tests/oracle100 RQ04, la(0:3)): the same frame word, filled on
+             * entry by COPY SB DA ; AAA 0 ; STA ,B -172, three words to an element; an
+             * element is reached as one of a REAL ARRAY parameter (SAX 3k ; LDF ,X I ,B
+             * -172). Measured with one dimension only. */
+            if (dims.ndims != 1)
+            {
+                refuse(lw, d,
+                       "a REAL ARRAY with two dimensions declared inside a routine (not "
+                       "measured, BUGS.md nd100 D45)");
+                return;
+            }
+            lower_local_array_100(lw, d, 6, &dims);
             return;
         }
         if (!elem_scalar_of(lw, et, &es))

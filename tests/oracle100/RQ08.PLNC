@@ -1,0 +1,25 @@
+MODULE rq08
+% REAL on the ND-100: more forms of a REAL ARRAY of two dimensions
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY ARRAY : rm(1:3,0:2)
+REAL : g, h
+INTEGER : i, j
+PROGRAM : main
+INISTACK stack
+2 =: i
+1 =: j
+1.5 =: g
+g =: rm(i,j)
+rm(i,j) =: h
+OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+2.25 =: rm(3,2)
+rm(3,2) + g =: h
+OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+g + h =: rm(j,i)
+rm(j,i) * rm(i,j) =: h
+OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+rm(i,j) =: rm(j,i)
+rm(j,i) =: h
+OUTPUT(1,'F8.3',h) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
