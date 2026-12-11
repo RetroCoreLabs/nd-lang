@@ -1,0 +1,66 @@
+% MONRG - ND-100 probe: what 64B WarningMessage prints for EVERY error code from 400B to 177777B (sintranx PLAN.md H11;
+% 64B and 65B share one SINTRAN worker, ERMSG/QERMS in the L07 carve, so the text is the one 65B prints).
+% One part: N = 400B, 401B, ... 177777B; MONRF (steps of 100B) showed texts in many ranges, so every code is run.
+% For each N: CR LF, "E", N in six octal digits, ":", then MON 64 with A = N, then "|" after the call
+% comes back. Everything 64B prints stands between ":" and "|".
+START,  LDA     (400
+        STA     N
+LOOP,   JPL     SHOW
+        MIN     N
+        JMP     LOOP
+        JMP     DONE
+DONE,   JPL I   (NL
+        MON     0
+SHOW,   COPY    SL DA
+        STA     SRET
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        LDA     N
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     N
+        MON     64
+        SAA     174
+        JPL I   (OUT
+        JMP I   SRET
+N,      0
+SRET,   0
+% ---- subroutines and their cells (as MONP9) --------------------------------------------
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
