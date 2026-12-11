@@ -3198,14 +3198,22 @@ static fe_node *prefix_one_param(parser *p, fe_node *call, const fe_sym *y,
          * the result of IND - "IND(rp).cb" is (IND(rp)).cb, and "IND(r).pc" with r a
          * record is ILLEGAL DATA TYPE "ONE", not IND(r.pc). Measured on PLANC-100 F and
          * PLANC-500 G, probes IP1, DP2 and DP3 of tests/oracle100 (BUGS.md nd100 D16).
-         * Without brackets the operand is the whole thing as before: "IND r.pc" is
-         * IND(r.pc). */
+         * Without brackets IND takes the name alone (below). */
         next(p);
         arg = parse_expr(p, 2);
         expect_punct(p, ')');
     }
     else
     {
+        if (y->std && strcmp(y->key, "IND") == 0 && tk(p)->kind == PLANC_TOK_IDENT)
+        {
+            /* IND without brackets takes the name alone, as ADDR does: a component or an
+             * index list after it is applied to the result. "IND p.f" with p a record
+             * pointer is (IND p).f (prints the component), "IND r.pc" with r a record is
+             * ILLEGAL DATA TYPE "REC", "IND ap(2)" with ap a pointer array is ILLEGAL DATA
+             * TYPE "" (PLANC-500 G, probes QK03, QK36, QK37 of tests/oracle/exp). */
+            p->no_postfix = 1;
+        }
         p->in_addr = is_addr; /* the address of a data-element of the error type is no error */
         arg = parse_expr(p, y->prio + 1);
         p->in_addr = 0;
@@ -5651,10 +5659,13 @@ static void parse_typedef(parser *p, fe_node *parent)
         ty = parse_type(p);
         p->sym_parent = saved_parent;
         *y->type = *ty;
-        if ((ty->kind == TY_ENUM || ty->kind == TY_RECORD) && !y->type->name)
+        if ((ty->kind == TY_ENUM || ty->kind == TY_RECORD || ty->kind == TY_ARRAY) &&
+            !y->type->name)
         {
             /* for messages: type_name. The literals point at `ty`, every later use of
-             * the type name at a copy of y->type. */
+             * the type name at a copy of y->type. An array TYPE gets its name only so that
+             * type_name can tell it from an array declared without one (QK37): how the
+             * real compiler names an array TYPE in a message is not measured. */
             ty->name = y->type->name = y->key;
         }
         d->sym = y;

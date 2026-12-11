@@ -1198,3 +1198,17 @@ PLANC-500 G under nd500x, plan C13. No summary line in any of them, so none is i
 
 Ours gives the nine messages of QD24 and QD56 and stops normally; for `ABS` of a set ours gives no
 message. Not copied: a compile that never ends is not a behaviour to build.
+
+## A GO into a USING block, and misspelled words that stop the compile (QK06 to QK08, QK12, 2026-12-11)
+
+Plan C13, seventh round.
+
+- A GO from outside a USING block to a label inside it (QK12): PLANC-500 G takes it with no
+  message; `f + 10 =: f` after the label leaves v1.f at 1, so the record of the USING is not set
+  up when the block is entered that way. PLANC-100 F gives ILLEGAL SYNTAX "USING" and QUALIFIER
+  REQUIRED FOR THIS RECORD COMPONENT "F" on the same source. Ours gives no message and the host
+  program stops (BUGS.md B12); not copied, as what the real program wrote was not looked at.
+- `INITSTACK stack`, `INSTACK stack` (QK06, QK07) and a routine ended with `ENDROUTIN` (QK08):
+  the messages come (NOT PREVIOUSLY DECLARED, EXPECTS ":", INISTACK INVOCATION MISSING,
+  MISPLACED STATEMENT "ENDMODULE"), then neither compiler prints a summary line. So these probes
+  are not in the MANIFESTs. Ours gives the same messages and stops normally.

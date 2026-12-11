@@ -1,0 +1,15 @@
+MODULE qk36
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER POINTER : pc
+ENDRECORD
+rec : r
+INTEGER : x, n
+PROGRAM : main
+INISTACK stack
+4 =: x
+ADDR x =: r.pc
+IND r.pc =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

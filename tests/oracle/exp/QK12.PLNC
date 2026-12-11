@@ -1,0 +1,18 @@
+MODULE qk12
+INTEGER ARRAY : stack(0:300)
+TYPE arec = RECORD
+  INTEGER : f
+ENDRECORD
+arec : v1
+PROGRAM : main
+LABEL : inside
+INISTACK stack
+1 =: v1.f
+GO inside
+USING v1
+  6 =: f
+inside : f + 10 =: f
+ENDUSING
+OUTPUT(1,'I4',v1.f)
+ENDROUTINE
+ENDMODULE

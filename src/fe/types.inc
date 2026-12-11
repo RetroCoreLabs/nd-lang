@@ -207,6 +207,8 @@ static const planc_token *expr_token(parser *p, const fe_node *n)
  *                                       is ILLEGAL DATA TYPE "ONE", PLANC-100 F and
  *                                       PLANC-500 G alike)
  *   a pointer             ""           (probes TYP10, TYP11: no name at all)
+ *   an array declared     ""           (probe QK37 of tests/oracle/exp and oracle100-fe:
+ *   without a TYPE name                 IND ap(2) with ap a pointer array, both compilers)
  * For every other type the caller gives a message of our own that says the name is not
  * measured (type_named_message; docs/measurements/types-2026-10-12.md section 8). */
 static const char *type_name(const fe_node *n, const fe_type *t)
@@ -253,6 +255,8 @@ static const char *type_name(const fe_node *n, const fe_type *t)
         return (t->bits == 0 && !t->has_range) ? "INTEGER" : NULL;
     case TY_POINTER:
         return "";
+    case TY_ARRAY:
+        return t->name ? NULL : ""; /* an array TYPE: not measured */
     case TY_ENUM:
         return t->name;
     case TY_RECORD:

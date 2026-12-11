@@ -1,0 +1,14 @@
+MODULE qk01
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+70000 =: n
+1 =: h
+(n :=: h) =: m
+OUTPUT(1,'I8',m)
+OUTPUT(1,'I8',h)
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,14 @@
+MODULE qk30
+INTEGER ARRAY : stack(0:300)
+$MACRO mm (p)
+"p"
+$ENDMACRO
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+$IF 1 = 1 $THEN
+2 =: a
+mm($ENDIF)
+OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

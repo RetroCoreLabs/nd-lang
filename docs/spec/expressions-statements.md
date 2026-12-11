@@ -702,7 +702,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-06** **Settled (QE02):** `300 =: by =: iv` with `BYTE : by` gives iv = 44: the rest of the expression sees the cut value (RM 6148). Was: The value of a store when the target is smaller than the value: RM 6163 says the
   value is unchanged, RM 6148 says the stored value is cut off. Which one does the rest of the
   expression see? Probe: `300 =: byteVar =: intVar`.
-- **D-07** **Partly measured (QJ09):** with h INTEGER2 and n INTEGER, `(70000 =: h) =: n` is taken
+- **D-07** **Settled (QJ09, QK01):** `(n :=: h) =: m` with n INTEGER 70000 and h INTEGER2 1 is taken with no message; m gets 1, h 4464, n 70000 on PLANC-500 G (on PLANC-100 F, where INTEGER is 16 bits, n is 4464 too): the change passes on the value that went into its left operand (QK01). Before: with h INTEGER2 and n INTEGER, `(70000 =: h) =: n` is taken
   with no message and n gets 4464, the value h holds: the store passes on the target's value, not
   the left side's (QJ09). `:=:` not measured. Was: The result TYPE of `=:` and `:=:` is not stated
   (type of the left side, or of the target).
@@ -747,7 +747,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-21** RM 6359-6363: "4. `x*y-z` will add x and y and then subtract z" and "5. `x*y/z` will
   multiply x and y before dividing". Example 4 prints `*` where the text says "add". Both point
   to a "note on page 97" that the scan does not carry under that number.
-- **D-22** Priority of `.` (13), `:` (7) and `,` (6) is given only in the UG. The priority of
+- **D-22** **Partly measured (QK02, QK03, QK36, QK37):** `r.a(2)` (an array component) stores and reads the element (QK02). IND without brackets takes the name alone, as ADDR does: `IND p.f` with p a record pointer is `(IND p).f` and prints the component (QK03); `IND r.pc` with r a record is ERROR ILLEGAL DATA TYPE "REC" (QK36); `IND ap(2)` with ap a pointer array is ERROR ILLEGAL DATA TYPE "" (QK37). The same on PLANC-500 G and PLANC-100 F. The priority of `:` and `,` not measured. Was: Priority of `.` (13), `:` (7) and `,` (6) is given only in the UG. The priority of
   array indexing is given nowhere.
 - **D-23** **Settled (QE06):** `2 ** 3 ** 2` gives 64: `**` binds to the left. Was: Is `**` left-binding like the others? `2**3**2` would be 64. Not shown.
 - **D-24** **Settled (QE07):** `+5 =: a` is ILLEGAL DATA TYPE "+": there is no unary plus. Was: Unary `+` is in no table. Whether `+5` is accepted is not stated.
@@ -908,7 +908,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   RM does not say.
 - **D-72** **Settled (QF18):** text order counts. A call that stands above the handler in the text, reached by a GO back to a label above it after the ON was passed, does not use that handler: the routine is left and the caller's handler runs. Was: "Following ... in the source code" (RM 7549) is about text order. After a GO backwards
   to a point above the handler, is the handler in force? By the text: no. To measure.
-- **D-73** Where running goes on after ENDON. RM 7579: "back to the place where that exception
+- **D-73** **Partly measured (QJ11, QK09, QK11):** after an ON ROUTINEERROR handler, running goes on after the call that failed (QJ11, QK09). After an ON ASSERTFALSE handler it goes on at the statement after the ASSERT: `ASSERT a = 5` with a = 0, the handler prints 1, then the next statement prints 2 (QK11). OVERFLOW in the middle of an expression not measured (no traps are on by default, docs/measurements/nd500-traps-2026-10-11.md). Was: Where running goes on after ENDON. RM 7579: "back to the place where that exception
   condition occurred". UG 9405 and 1155: at the instruction, or the statement, right after the
   one that raised it. For ROUTINEERROR the RM is exact: as if the call had done a RETURN
   (RM 8441), so the rest of that expression runs with an unpredictable out-value. For
@@ -916,7 +916,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-74** Appendix F for expressions is damaged beyond use (RM 14312-14341): brackets do not
   pair, `<operator>` lacks `-`, `**`, `++`, `--`, prints `AB‘S` and `{IN`, and `<void expr>` is
   never tied to `<void expression>`. The grammar in section 4 does not rest on it.
-- **D-75** ROUTINEERROR search up the call chain (RM 8427). In a routine higher up, is the
+- **D-75** **Partly measured (QK09, QK10):** r1 has an ON ROUTINEERROR handler and calls r2, which has none and calls a routine that does ERRETURN: r1's handler runs, the rest of r2 does not, and r1 goes on after its call of r2 (QK09, prints 7 2 3). An ERRETURN inside a handler goes to the handler of the caller: the rest of the handler and of r1 do not run (QK10, prints 7 18 3). The same on both compilers. Handlers of an enclosing routine for a nested routine not measured. Was: ROUTINEERROR search up the call chain (RM 8427). In a routine higher up, is the
   handler the one that stands before the call that is in progress there? The RM says only "a
   level is reached containing a routine exception handler". Handlers of an enclosing routine
   for the text of a nested routine: not stated. An exception raised inside a handler: not
@@ -930,10 +930,10 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-78** **Settled (QR06):** `5 RETURN` in a routine with a VOID out-value is ILLEGAL DATA TYPE "RETURN" (routines-modules-commands.md D-39). Was: RETURN with an expression in a routine whose out-value is VOID: not covered by the
   RM. The UG says RETURN then has no in-value (UG 10077). A routine with an out-value that can
   run into its ENDROUTINE: the compiler only checks "at least one RETURN" (RM 8423).
-- **D-79** **Partly measured (QF21):** a local `INTEGER : f` in the PROGRAM routine, where a global record has a component f, gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"; linked anyway, `1 =: f`, then `USING v1` with `5 =: f`, prints 5 for f and 5 for v1.f. A GO out of a USING to a label after ENDUSING is taken with no message, and the statement after the GO is not run (QJ12, prints 5). A GO into a USING not measured. Was: USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
+- **D-79** **Settled (QF21, QJ12, QK12):** a local `INTEGER : f` in the PROGRAM routine, where a global record has a component f, gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"; linked anyway, `1 =: f`, then `USING v1` with `5 =: f`, prints 5 for f and 5 for v1.f. A GO out of a USING to a label after ENDUSING is taken with no message, and the statement after the GO is not run (QJ12, prints 5). A GO into a USING from outside to a label inside it is taken with no message on PLANC-500 G, and `f + 10 =: f` there leaves v1.f at 1 (QK12, prints 1: the record is not set up when the block is entered that way). PLANC-100 F gives ERROR ILLEGAL SYNTAX "USING" and QUALIFIER REQUIRED for f on that probe. Ours differs on QK12 (the program stops): BUGS.md B12. Was: USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
   declared twice in nested routines, yet a USING scope hides names (RM 6815). Whether a
   component name may hide a local variable is to be measured.
-- **D-80** RM 7812 prints "ERRRETURN"; UG 10263 and 9405 print "ERRRETURN" and "ERRORRETURN";
+- **D-80** **Settled (QK04, QK05, QK06, QK07):** only `ERRETURN` and `INISTACK` are words: `v ERRORRETURN` gives WARNING EXPRESSION DOES NOT STORE A VALUE and ERROR ILLEGAL SYNTAX "ERRORRETUR" (the name cut to 10 letters, QK04), `v ERRRETURN` the same with "ERRRETURN" (QK05); `INITSTACK stack` and `INSTACK stack` give NOT PREVIOUSLY DECLARED and EXPECTS ":" and the compile ends with no summary line (QK06, QK07). The same on both compilers. Was: RM 7812 prints "ERRRETURN"; UG 10263 and 9405 print "ERRRETURN" and "ERRORRETURN";
   RM 2980 prints "INITSTACK" for `INISTACK`. The keyword list has `ERRETURN` (RM 3396).
 - **D-81** RM 7583: "The ALIAS name must be 5STCO, or 5STCO." The same name is printed twice;
   the ND-500 name (with `#`) is lost.

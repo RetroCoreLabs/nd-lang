@@ -759,6 +759,37 @@ Measured and left open:
   and two more.
 - **QG23** (routines D-45, `tests/oracle/pre`): a line `'open string` in a skipped `$IF` part. Real:
   the compile ends with no summary line, so the probe is not compared and not in the MANIFEST.
+- **QK12** (expressions D-79, `tests/oracle/exp`): a GO from outside into a USING block, to a label
+  inside it. PLANC-500 G takes it with no message and the program prints 1 (v1.f is not changed
+  by `f + 10 =: f` there). Ours: no message, but the host program stops with PROTECT VIOLATION
+  (4 bytes at address 0). What the real program wrote instead was not looked at. Messages are
+  equal; QK12 is in both MANIFESTs.
+- **QK16** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +!`. Messages equal (in
+  the MANIFEST); the ND-500 back end has no length for the label "+!:" (`src/be-nd500/jumps.c`),
+  so the program is not compiled. Real prints 6 10.
+- **QK19** (routines D-03, `tests/oracle/exp`, `tests/oracle100-fe`): `EXPORT (COMMON) xs`. Real
+  (both compilers): ILLEGAL SYNTAX ")", NOT PREVIOUSLY DECLARED "XS", EXPECTS ":" ILLEGAL SYNTAX
+  "END OF STATEMENT", the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT" on line
+  2 and three more after it. Ours: ILLEGAL SYNTAX "(" first. Not in the MANIFESTs.
+- **QK20, QK21, QK25** (routines D-04, both folders): routine names `&&`, `@@`, `##`. Real: `&&`
+  is ILLEGAL CHARACTER at the heading, MISPLACED STATEMENT "ENDROUTINE", ILLEGAL CHARACTER at the
+  call; `@@` and `##` give IDENTIFIER ALREADY SPECIFIED/DECLARED ":" at the heading, then
+  MISPLACED STATEMENT "@", ILLEGAL DATA TYPE "+" and more. Ours: ILLEGAL CHARACTER at line 9 only
+  (QK20), ILLEGAL SYNTAX "@" (QK21), ILLEGAL SYNTAX "" (QK25). The fix is in how the lexer reads
+  these characters after `:` (`src/fe/lexer.c`, which another session is changing). Not in the
+  MANIFESTs.
+- **QK30** (routines D-29, `tests/oracle/pre`, `tests/oracle100-fe`): `mm($ENDIF)`, a command as a
+  macro parameter. Real: WARNING INVALID PARAMETER LIST and ERROR ILLEGAL CHARACTER (PLANC-100 F
+  also ILLEGAL SYNTAX "END OF STATEMENT"). Ours: no message. Not in the MANIFESTs.
+- **QK35** (routines D-48, `tests/oracle/pre`): `$* W1 := n &` with `; W1 =: m` on the next line.
+  Real: the `&` carries the `$*` line on, m = 20. Ours: ILLEGAL SYNTAX "W1" on the next line. The
+  `$*` text is one token from the lexer (`src/fe/lexer.c`, another session's). Not in the
+  MANIFEST.
+
+Fixed in the seventh round, 2026-12-11 (probes QK03, QK36, QK37 in both MANIFESTs): IND without
+brackets takes the name alone, as ADDR does (`IND p.f` is `(IND p).f`; `IND r.pc` with r a record
+is ILLEGAL DATA TYPE "REC"); the type of an array declared with no TYPE name is named "" in
+ILLEGAL DATA TYPE. `prefix_one_param` in parse.c, `type_name` in types.inc.
 
 Closed in the fifth round, 2026-12-11 (probes in the MANIFEST): QH04 and QJ01, a one-parameter
 word behind a value with the end of the statement after it (`q DISPOSE`; also CLOSE, ABS, IND,
@@ -844,13 +875,6 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QF36 and QF37 (start value with no bounds), QD42 and QE50 (store of a part of
   an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
-
-Probe `tests/oracle100-fe/ZF5`. The real compiler reads `:-` as one symbol and gives
-`EXPECTS "DO" ILLEGAL SYNTAX ":-"`, the warning `FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION`,
-`ILLEGAL SYNTAX ":-"` (all line 6) and `EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR"` (line 8). Ours gives the
-first three, word for word, and not the fourth. The fourth says the real compiler took the body behind
-the lost `DO` as a `DO ... ENDDO` loop; how it gets there was not measured. ZF5 is not in the folder's
-MANIFEST for this reason. Fault noted in `real-compiler-faults.md` 4.17.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
