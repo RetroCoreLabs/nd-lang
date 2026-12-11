@@ -1,0 +1,19 @@
+MODULE aq03
+% BUGS.md C22: a REFERENCE routine with an in-value, called with a constant and a
+% data-element as the in-value.
+INTEGER ARRAY : stack(0:300)
+INTEGER : v, w
+ROUTINE REFERENCE INTEGER,INTEGER (INTEGER) : addin(x)
+  INTEGER : t
+  @ =: t
+  t + x RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  5 =: v ; 7 =: w
+  10 addin(v) =: w
+  OUTPUT(1,'I4',w)
+  w addin(3) =: w
+  OUTPUT(1,'I4',w)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,18 @@
+MODULE aq07
+% BUGS.md C22: a REFERENCE routine declared inside a routine (UG 10031: "not executed
+% correctly").
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : outer(m)
+  ROUTINE REFERENCE VOID,INTEGER (INTEGER) : inner(k)
+    k * m RETURN
+  ENDROUTINE
+  inner(3) RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(outer(4))
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,22 @@
+MODULE aq04
+% BUGS.md C22: ERRETURN in a REFERENCE routine, and the call of it from an ordinary routine
+% (as probe BE04 does for an ordinary routine).
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE REFERENCE VOID,VOID (INTEGER) : fail(p)
+  IF p = 0 THEN RETURN ENDIF
+  p ERRETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : mid(p)
+  1 =: g
+  fail(p)
+  2 =: g
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  mid(0)
+  OUTPUT(1,'I8',g)
+  mid(7)
+  OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

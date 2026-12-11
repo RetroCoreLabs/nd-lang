@@ -1,0 +1,25 @@
+MODULE aq08
+% BUGS.md C22: the frame words the descriptor of a REFERENCE array argument takes when a
+% routine makes several calls (AQ05 line 24 took new words, B.40B, not B.24B again):
+% one array per statement, a constant between, and two arrays in one statement.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:3) := (7,8,9)
+INTEGER ARRAY : ib(2:5) := (1,2,3,4)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE REFERENCE VOID,INTEGER (INTEGER ARRAY) : hi(a)
+  MAXINDEX(a,1) RETURN
+ENDROUTINE
+ROUTINE REFERENCE VOID,INTEGER (INTEGER) : byref(x)
+  x RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(hi(ia))
+  p(hi(ib))
+  p(byref(9))
+  p(hi(ia))
+  p(hi(ia) + hi(ib))
+ENDROUTINE
+ENDMODULE

@@ -2188,6 +2188,13 @@ static txt gen_call_standard(cg *g, const ir_expr *e, txt in_value)
     }
     for (i = 0; i < e->nargs; i++)
     {
+        if (e->args[i].mode == IRA_DESC)
+        {
+            /* an array of a REFERENCE routine: three addresses in the CALL (probe
+             * tests/oracle/be AQ05); not built for the host (BUGS.md C22) */
+            refuse(g, "an array as a parameter of a REFERENCE routine on the host");
+            return mk("0u");
+        }
         ops[i] = ref_operand(g, &e->args[i], &taken);
     }
     store_call_operands(g, ops, e->nargs);
@@ -2197,6 +2204,12 @@ static txt gen_call_standard(cg *g, const ir_expr *e, txt in_value)
             is_operand(e->a, callee->in_size) ? operand(g, e->a, callee->in_size).s : in_value.s);
     }
     out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
+    if (callee->reference)
+    {
+        /* a REFERENCE routine: IF K RET after the call, as after an ordinary call (probe
+         * tests/oracle/be AQ02 line 16) */
+        after_call(g, e->handler, e->leave_slot);
+    }
     pop_ftemps(g, taken);
     r = new_temp(g);
     out(g, "    %s = planc_w1;\n", r.s);

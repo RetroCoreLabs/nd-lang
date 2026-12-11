@@ -1146,3 +1146,14 @@ LOOP for the same word (CSX27).
 compiled (`08008E7C`, `0800F2D7`); with no routine that word is zero, the version check reads the
 entry at address 0 and gives ILLEGAL DATA TYPE with no name (`0800A74A`; trace: `r` is 0 at
 `0800A727`). Inside a routine without an out-value the same line names RETURN (TYP09).
+
+## A REFERENCE routine inside a routine does not work (AQ07, 2026-12-11)
+
+PLANC-500 G, probe `tests/oracle/be/AQ07` (BUGS.md C22). `ROUTINE REFERENCE VOID,INTEGER (INTEGER) :
+inner(k)` declared inside `outer(m)`, body `k * m RETURN`, called `inner(3) RETURN`: 0 diagnostics,
+but the program prints an empty line where 12 is expected. The listing shows why the two sides do
+not fit: the routine is made as a routine inside a routine (`ENTD; L =: B.34B:S`, reads
+`W1 := IND(B.40B)`, leaves with `CLRK; JUMPG B.34B:S`), while the call is made as a REFERENCE call
+(`W MOVE 3B,B.50B:S; CALL inner,1B,B.50B:S; IF K RET`). The user guide warns of it (UG 10031: "not
+executed correctly"). Ours: refused by name ("a routine inside a routine with this kind of
+heading"); not copied, as the real program does not run.

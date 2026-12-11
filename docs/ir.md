@@ -368,8 +368,16 @@ Measured on PLANC-500 G on 2026-12-11 (PLAN.md C12; these were open items of sec
 - **`REFERENCE`** (probe `tests/oracle/be/AQ02`, prints `6 8 10 13`): parameters go by address as
   for `STANDARD` (code-patterns 3.5) - the argument count and one address per parameter in the
   `CALL` (`CALL byref,1B,w`), a constant or an expression first stored in a frame temporary,
-  inside `W1 := IND(B.24B)` - and the call is followed by `IF K RET` as an ordinary call is. Not
-  compiled by ours yet (refused by name; BUGS.md C22).
+  inside `W1 := IND(B.24B)` - and the call is followed by `IF K RET` as an ordinary call is. More
+  measured the same day (BUGS.md C22): an INTEGER ARRAY parameter is NOT one word as for STANDARD -
+  the caller builds the three words of a descriptor in its own frame and passes three addresses
+  (`CALL sum,3B,IND(B.24B),IND(B.30B),IND(B.34B)`, probe AQ05), and these words are never used
+  again in that routine (AQ08); an in-value comes in W1 loaded just before the CALL and is stored
+  in the value slot behind the parameters (AQ03); WRITE parameters are the address of the
+  data-element (AQ06); ERRETURN is `RETK` as anywhere (AQ04); a REFERENCE routine inside a routine
+  is compiled into a program that does not work (AQ07). In the IR a REFERENCE routine has
+  `standard` and `reference` set, and an array argument is `IRA_DESC` (`src/ir/ir.h`). Ours matches
+  AQ02 to AQ06 and AQ08 byte for byte; the forms not measured are refused by name.
 - **Order of `FOR x IN set`** (probe `tests/oracle/be/FS01`, prints `2 5 6 1 33 40 2 5 6`; FS02):
   the members are visited from the lowest to the highest - the control variable runs from 0 to the
   last literal of an enumeration, or to the last bit of the set's words for a set of numbers, and

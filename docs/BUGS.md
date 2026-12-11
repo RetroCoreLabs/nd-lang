@@ -2140,22 +2140,50 @@ chance.
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
 **Done.** Probes `be/LR04` (depth 2, parameters and values) and `be/LR08` (two routines inside one, a local word, a
-### C22 - `ROUTINE REFERENCE` is not compiled (OPEN, measured 2026-12-11, PLAN.md C12)
+### C22 - `ROUTINE REFERENCE`: built for the ND-500 in the measured forms; the rest refused (OPEN, 2026-12-11, PLAN.md C12)
 
 **What the real compiler does** (PLANC-500 G, probe `be/AQ02`, prints `6 8 10 13`): a REFERENCE routine gets
 every parameter by address, as a STANDARD routine does (`docs/be-nd500/code-patterns.md` 3.5): the caller puts the
 argument count and one address per parameter in the `CALL` itself (`CALL byref,1B,w`); a constant or an
 expression is first stored in a frame temporary (`W MOVE 11B,B.24B:S`; `W2 =: B.24B:S`) and its address goes in
 the `CALL`. Inside, the parameter is read `W1 := IND(B.24B)`. The one difference seen from STANDARD: the call is
-followed by `IF K RET`, as an ordinary call is (a REFERENCE routine may ERRETURN, UG 3822).
+followed by `IF K RET`, as an ordinary call is (a REFERENCE routine may ERRETURN, UG 3822). Inside the value of
+an OUTPUT the call stands between `W ADD2 B.10B,44B` and `W ADD2 B.10B,-44B`, as an ordinary call does.
 
-**Ours:** the heading is refused by name, "not compiled yet: a routine with this kind of heading"
-(`lay_out_signature` in `src/fe/lower.c`), so no wrong code is made. The real object and listing are kept in
-`tests/bytes/golden/AQ02.NRF` and `.LIST`; the probe goes into `tests/bytes/MATCH` when this is built (it cannot
-stand in `tests/bytes/OPEN`, which needs our compiler to make an object).
+Measured the same day, each with its real object and listing in `tests/bytes/golden`:
 
-**Not measured, needed before it is built:** an in-value, ERRETURN, an array parameter (UG 10031 says the
-dimensions travel), WRITE parameters, a REFERENCE routine inside a routine (UG 10031: "not executed correctly").
+- **In-value** (`be/AQ03`, prints `15 18`): loaded into W1 behind the parameters, just before the CALL
+  (`W MOVE 3B,B.24B; W1 := w; CALL addin,1B,B.24B`); the routine stores it in the value slot behind the
+  parameters (`W1 =: B.30B`, first local at `B.34B`).
+- **ERRETURN** (`be/AQ04`, prints `2 1`, as BE04 for an ordinary routine): `W1 := IND(B.24B); RETK`; the caller's
+  `IF K RET` passes it on.
+- **INTEGER ARRAY parameter** (`be/AQ05`, prints `24 6 3`): the dimensions do travel (UG 10031). The caller builds
+  the three words of a descriptor in its own frame (address for index 0, lowest, highest index) and passes three
+  addresses: `CALL sum,3B,IND(B.24B),IND(B.30B),IND(B.34B)`. So the routine holds the address, the lowest and the
+  highest index in three words, as an ordinary routine's descriptor (`MAXINDEX(a,1)` is `W1 := B.34B`). These three
+  words are never given back in the routine: each array argument takes new ones, also in later statements
+  (`be/AQ08`, prints `3 5 9 3 8`: B.24B, B.40B, B.60B, B.74B, B.110B, while a one-word temporary B.54B is reused).
+- **WRITE and READ WRITE** (`be/AQ06`, prints `5 6`): the address of the data-element, written `W1 =: IND(B.24B)`.
+- **REFERENCE routine inside a routine** (`be/AQ07`): compiles with 0 diagnostics but the program prints nothing
+  (an empty line instead of `12`). The routine gets `ENTD; L =: B.34B`, reads `IND(B.40B)` and leaves with
+  `CLRK; JUMPG B.34B`, while the call passes `CALL inner,1B,B.50B`; UG 10031 says it is "not executed correctly".
+  Written in `docs/real-compiler-faults.md`.
+
+**Ours, built** (ND-500 only; `lay_out_reference_signature` in `src/fe/lower.c`, `val_std_call` in
+`src/be-nd500/regs.inc`): INTEGER parameters read or WRITE / READ WRITE, a one-dimension INTEGER ARRAY of the module
+or of the frame with a lowest index other than 0, an INTEGER in-value beside an INTEGER out-value (a constant or a
+data-element of the module as the in-value), an INTEGER out-value, ERRETURN, and a call inside the value of an OUTPUT with a
+data-element, a constant or a plain expression as argument. AQ02 to AQ06 and AQ08 equal byte for byte in
+`tests/bytes/MATCH`. The host back end (`src/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
+an array argument.
+
+**Still refused by name** (not measured): a REFERENCE routine inside a routine (the real one fails, AQ07); a call
+through a pointer to a REFERENCE routine; any REFERENCE routine on the ND-100; REAL, REAL8, record, narrow INTEGER
+or BOOLEAN parameters and values; an array other than a whole one-dimension INTEGER ARRAY with a lowest index
+other than 0 (a part, a WRITE array, two dimensions, BYTES, a lowest index 0, an array parameter passed on); an
+array argument on the host; an in-value without an out-value, or one other than a constant or a data-element of the module. A REFERENCE call with an
+in-value inside the value of an OUTPUT, and a REFERENCE call inside a parameter of another (`byref(byref(v))`,
+written as for STANDARD, BE24), are compiled but their bytes were not measured.
 
 temporary in the last one, a temporary in the routine around) and `be/LR09` (a temporary in an inner routine that is not the last) are MATCH, have a packed real domain and a line in
 `tests/ndlink/order/LIST`, and are in `e2e_nd500`. The layout rule is `docs/be-nd500/byte-differences.md` 22.7.

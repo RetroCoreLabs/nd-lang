@@ -102,7 +102,10 @@ typedef struct
     uint32_t out_rec;
     uint8_t type_size[MAX_PARAMS]; /* STANDARD: bytes of the parameter's type; its
                                            slot holds an address and is a word */
-    int standard;                  /* ROUTINE STANDARD (CP 3.5) */
+    int standard;                  /* ROUTINE STANDARD (CP 3.5), and ROUTINE REFERENCE, which
+                                           is laid out the same (probe tests/oracle/be AQ02) */
+    int reference;                 /* ROUTINE REFERENCE: as STANDARD, and IF K RET follows
+                                           the call (probe AQ02) */
     int32_t value_slot;            /* in-value / out-value slot, or -1 */
     uint8_t in_size;               /* 0: none */
     uint8_t out_size;              /* 0: none */
@@ -1764,7 +1767,8 @@ static fsym *find_fsym(lowerer *lw, const fe_sym *y)
                              ? F_REF
                              : F_SLOT,
                          cx->info->sig.offset[k]);
-            f->one_word = cx->info->sig.standard && cx->info->sig.is_desc[k];
+            f->one_word = cx->info->sig.standard && !cx->info->sig.reference &&
+                          cx->info->sig.is_desc[k]; /* REFERENCE: three words, AQ05 */
             f->std_ref = cx->info->sig.standard;
             f->desc2 = cx->info->sig.is_desc[k] == 2;
             lw->cx = saved;
@@ -2105,6 +2109,89 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
     sig->end = at;
 }
 
+/* The layout of a REFERENCE routine (PLANC-500 G, BUGS.md C22): as a STANDARD routine, every
+ * parameter is its address in the CALL (probe tests/oracle/be AQ02: "CALL byref,1B,w"; a
+ * constant or an expression is stored in a frame word first and that word's address passed),
+ * read inside as "W1 := IND(B.24B)"; the out-value comes back in W1. A WRITE or READ WRITE
+ * parameter is the address of the data-element and is written "W1 =: IND(B.24B)" (AQ06). An
+ * in-value comes in W1, loaded behind the parameters just before the CALL, and the routine
+ * stores it in the value slot behind the parameters (AQ03: W1 =: B.30B, the first local at
+ * B.34B). Measured only with INTEGER parameters, in-value and out-value on the ND-500;
+ * everything else is refused (C22 lists what is not measured). */
+static void lay_out_reference_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
+                                        signature *sig)
+{
+    int i;
+    scalar s;
+
+    sig->standard = 1;
+    sig->reference = 1;
+    if (lw->res->opt.data_layout == 100)
+    {
+        sig->ok = 0; /* not measured on the ND-100 */
+        return;
+    }
+    for (i = 0; i < rt->nparams; i++)
+    {
+        const fe_type *pt = rt->params[i];
+        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && !(pt->access & ACC_WRITE) &&
+            pt->base && pt->base->kind == TY_INTEGER && elem_scalar_of(lw, pt->base, &s) &&
+            s.size == 4)
+        {
+            /* an INTEGER ARRAY (AQ05): the caller builds the three words of a descriptor
+             * in its own frame - the address for index 0, the lowest and the highest index
+             * - and passes all three in the CALL ("CALL sum,3B,IND(B.24B),IND(B.30B),
+             * IND(B.34B)"), so the routine's three words hold the address, the lowest and
+             * the highest index, as the descriptor of an ordinary routine does
+             * (MAXINDEX(a,1) is W1 := B.34B; a(1) is IND(B.24B)(W2)) */
+            sig->offset[i] = at;
+            sig->size[i] = 12;
+            sig->type_size[i] = 12;
+            sig->is_desc[i] = 1;
+            at += 12;
+            continue;
+        }
+        if (!pt || real_type(lw, pt) || !scalar_of(lw, pt, &s) || s.size != 4)
+        {
+            /* a REAL, a record, a narrow INTEGER, another array: not measured */
+            sig->ok = 0;
+            continue;
+        }
+        sig->offset[i] = at;
+        sig->size[i] = 4;
+        sig->type_size[i] = 4;
+        at += 4;
+    }
+    if (rt->out && rt->out->kind != TY_VOID)
+    {
+        if (real_type(lw, rt->out) || !scalar_of(lw, rt->out, &s) || s.size != 4)
+        {
+            sig->ok = 0; /* an out-value other than a 4-byte INTEGER: not measured */
+        }
+        sig->out_size = 4;
+    }
+    if (rt->in && rt->in->kind != TY_VOID)
+    {
+        if (real_type(lw, rt->in) || !scalar_of(lw, rt->in, &s) || s.size != 4 ||
+            !sig->out_size)
+        {
+            /* an in-value other than a 4-byte INTEGER, or one without an out-value beside
+             * it: not measured (AQ03 has both) */
+            sig->ok = 0;
+        }
+        sig->in_size = 4;
+    }
+    if (sig->out_size)
+    {
+        /* the value slot behind the parameters, as for STANDARD (AQ03: the in-value is
+         * stored at B.30B behind one parameter, the first local at B.34B) */
+        at = align_up(at, slot_align(lw, 4));
+        sig->value_slot = (int32_t)at;
+        at += 4;
+    }
+    sig->end = at;
+}
+
 /* Lays out parameters and value slot from `at` on (CP 2.3).
  *
  * The value slot: ONE slot serves the in-value and the out-value, and it has the size of
@@ -2122,9 +2209,14 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
     sig->ok = 1;
     sig->value_slot = -1;
     sig->nparams = rt->nparams;
+    if (rt->nparams >= 0 && rt->nparams <= MAX_PARAMS && rt->mods == MOD_REFERENCE)
+    {
+        lay_out_reference_signature(lw, rt, at, sig);
+        return;
+    }
     if (rt->nparams < 0 || rt->nparams > MAX_PARAMS || (rt->mods & ~(MOD_MAIN | MOD_STANDARD)) != 0)
     {
-        sig->ok = 0; /* INLINE, REFERENCE, SPECIAL: not measured */
+        sig->ok = 0; /* INLINE, SPECIAL, REFERENCE with another word: not measured */
         sig->nparams = 0;
         return;
     }
@@ -5111,6 +5203,25 @@ static int lower_standard_arg(lowerer *lw, const fe_type *rt, const signature *s
      * else is passed as a value in a temporary of that size. */
     a->mode = IRA_REF;
     a->size = sig->type_size[i];
+    if (sig->is_desc[i] && sig->reference)
+    {
+        /* an INTEGER ARRAY of a REFERENCE routine: three words built in this frame, three
+         * addresses in the CALL (probe tests/oracle/be AQ05: an array of the module and
+         * one of the frame, both with the lowest index 1). Other arrays: not measured. */
+        a->mode = IRA_DESC;
+        a->e = is_sub_array(arg) ? NULL : array_argument(lw, arg);
+        if (a->e == NULL && !is_sub_array(arg))
+        {
+            return -1; /* array_argument said why */
+        }
+        if (!a->e || a->e->kind != IRX_ADDR_ARR || a->e->b || a->e->lo == 0 ||
+            a->e->a->shape != 0 || (a->e->a->kind != IRX_VAR && a->e->a->kind != IRX_LOCAL))
+        {
+            refuse(lw, arg, "this kind of array as a parameter of a REFERENCE routine");
+            return -1;
+        }
+        return 0;
+    }
     if (sig->is_desc[i])
     {
         /* an array: the address for index 0 is the parameter (probe SA01) */
@@ -5320,6 +5431,14 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
                 e->a = coerce_real_const(lw, n->kids[first], e->a, sig->in_real, 2);
             }
             e->a = fit(lw, e->a, sig->in_size);
+        }
+        if (sig->reference && e->a && e->a->kind != IRX_CONST &&
+            !(e->a->kind == IRX_VAR && e->a->shape == 0))
+        {
+            /* measured only with a constant and a data-element of the module (probe
+             * tests/oracle/be AQ03) */
+            refuse(lw, n->kids[first], "this in-value of a REFERENCE routine (not measured)");
+            return NULL;
         }
         first++;
     }
@@ -5566,6 +5685,12 @@ static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
     {
         /* not measured: CP 13, "routine pointers" with an in-value */
         refuse(lw, n, "a call through a routine pointer with an in-value");
+        return NULL;
+    }
+    if (sig.reference)
+    {
+        /* not measured: a pointer to a REFERENCE routine (BUGS.md C22) */
+        refuse(lw, n, "a call through a pointer to a REFERENCE routine");
         return NULL;
     }
     ptr = lower_expr(lw, what->kids[0]);
@@ -12996,6 +13121,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
         {
             lay_out_signature(lw, n->sym->type, frame_head(lw), &ri->sig);
             out->standard = ri->sig.standard;
+            out->reference = ri->sig.reference;
         }
         depth++;
     }
@@ -13139,6 +13265,7 @@ static void collect_imported_routines(lowerer *lw, const fe_node *n)
         out->in_real = ri->sig.in_real;
         out->out_real = ri->sig.out_real;
         out->standard = ri->sig.standard;
+        out->reference = ri->sig.reference;
     }
 }
 

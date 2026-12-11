@@ -291,6 +291,8 @@ struct regmem
                                        the descriptor of a part of an array is built
                                        (desc_take): the frame offset of each */
     uint8_t desc_busy[16];
+    uint8_t desc_held[16]; /* 1: taken for the rest of the routine, desc_keep leaves
+                                       it taken (a REFERENCE array argument, desc_hold) */
     int ndesc;
     int in_frame;     /* the parameter block being filled is that of a
                                        routine declared inside this one: its slots are
@@ -754,6 +756,7 @@ static int desc_take(emitter *em)
     k = temp_new(em, 12, 2); /* one temporary of twelve bytes */
     rm->desc_at[rm->ndesc] = (int)em->temp_base + (int)em->slot_at[k];
     rm->desc_busy[rm->ndesc] = 1;
+    rm->desc_held[rm->ndesc] = 0;
     return rm->desc_at[rm->ndesc++];
 }
 
@@ -777,9 +780,28 @@ static void desc_keep(emitter *em)
     int i;
     for (i = 0; i < rm->ndesc; i++)
     {
-        rm->desc_busy[i] = 0;
+        rm->desc_busy[i] = rm->desc_held[i];
         em->slot[temp_index(em, rm->desc_at[i])] = 2;
     }
+}
+
+/* Three words of the frame taken for the rest of the routine: never given back, not even
+ * at the next statement (the descriptor of a REFERENCE array argument, probe
+ * tests/oracle/be AQ08). Always new words: one that was given back is not taken again,
+ * as PLANC-500 G took new words for each of the five arrays of AQ08. */
+static int desc_hold(emitter *em)
+{
+    struct regmem *rm = rm_of(em);
+    int k;
+    if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]))
+    {
+        limit_hit("more words of temporaries in one routine than the back end has room for");
+    }
+    k = temp_new(em, 12, 2); /* one temporary of twelve bytes */
+    rm->desc_at[rm->ndesc] = (int)em->temp_base + (int)em->slot_at[k];
+    rm->desc_busy[rm->ndesc] = 1;
+    rm->desc_held[rm->ndesc] = 1;
+    return rm->desc_at[rm->ndesc++];
 }
 
 /* ---- SAVRG and GIREG ------------------------------------------------------------------ */
@@ -3414,6 +3436,26 @@ static int wrap_expr(const ir_expr *e)
     switch (e->kind)
     {
     case IRX_CALL:
+        if (e->callee && e->callee->reference)
+        {
+            /* a REFERENCE routine: written between the two ADD2 too, its constant or worked
+             * out argument stored into a word of this frame behind the first one (probe
+             * tests/oracle/be AQ02 lines 16 to 18, "OUTPUT(1,'I4',byref(9))": W ADD2
+             * B.10B,44B; W MOVE 11B,B.24B; CALL byref,1B,B.24B; IF K RET; W ADD2
+             * B.10B,-44B). Measured with a data-element, a constant and v + w only. */
+            if (!std_call_plain(e) || e->leave_slot || e->a)
+            {
+                return 0;
+            }
+            for (i = 0; i < e->nargs; i++)
+            {
+                if (!plain_expr(e->args[i].e))
+                {
+                    return 0;
+                }
+            }
+            return 1;
+        }
         /* (an in-value that is a constant or a data-element is loaded into W1 behind
          * the ADD2: BE01 line 53, "sub(fact(4), 4 twice)": W ADD2 B.10B,30B; W1 := 4B;
          * CALL; BE28 line 51 the same under a handler. One that is worked out is not
@@ -7584,6 +7626,12 @@ static int std_arg_plain_form(const ir_arg *a, const ir_expr *x)
 static int std_arg_plain(const ir_arg *a)
 {
     const ir_expr *x = a->e;
+    if (a->mode == IRA_DESC && x && x->kind == IRX_ADDR_ARR && a->size == 12)
+    {
+        /* an INTEGER ARRAY of a REFERENCE routine (lower_standard_arg has let only an
+         * array of the module or of the frame through; probe AQ05) */
+        return 1;
+    }
     if (a->mode == IRA_DESC || !x)
     {
         return 0;
@@ -7646,8 +7694,14 @@ static int std_call_plain(const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
     int i;
-    if (!callee || !callee->standard || callee->outer || e->b || e->a || e->nargs > 64)
+    if (!callee || !callee->standard || callee->outer || e->b || e->nargs > 64)
     {
+        return 0;
+    }
+    if (e->a && !(callee->reference && (e->a->kind == IRX_CONST || is_operand(e->a, 4))))
+    {
+        /* an in-value: measured only for a REFERENCE routine, a constant or a 4-byte
+         * data-element (probe tests/oracle/be AQ03) */
         return 0;
     }
     for (i = 0; i < e->nargs; i++)
@@ -8061,14 +8115,54 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
     int dt[64];
     size_t used = 0;
     int i;
+    /* a REFERENCE call inside the value of a parameter: FREES is moved up around it as
+     * around an ordinary call (call_start; probe tests/oracle/be AQ02 line 16). wrap_expr
+     * lets only a REFERENCE call through, so for STANDARD this stays 0. */
+    const int64_t up = callee->reference ? rm_of(em)->frees_up : 0;
+    int words = e->nargs; /* addresses in the CALL: three for a REFERENCE array (AQ05) */
     ops[0] = 0;
+    rm_of(em)->frees_up = 0;
+    if (up)
+    {
+        out(em, "        w add2 b.8,$%" PRId64 "\n", up);
+        forget(rm_of(em), E_R);
+    }
     for (i = 0; i < e->nargs; i++)
     {
         dt[i] = 0;
+        if (e->args[i].mode == IRA_DESC)
+        {
+            /* an INTEGER ARRAY of a REFERENCE routine: the three words of its descriptor
+             * in this frame and three addresses in the CALL (probe tests/oracle/be AQ05
+             * line 22: W1 := address; W1 =: B.24B; W SET1 B.30B; W MOVE 3B,B.34B;
+             * CALL sum,3B,IND(B.24B),IND(B.30B),IND(B.34B)).
+             * THE THREE WORDS ARE NEVER GIVEN BACK in this routine: every such argument
+             * takes three new words, also in a later statement (AQ08: B.24B, B.40B, B.60B,
+             * B.74B, B.110B for five arrays in four statements, while a one-word
+             * temporary between them, B.54B, is used again). So no desc_free for them. */
+            int t = desc_hold(em);
+            rm_of(em)->in_frame = 1;
+            array_param_addr(em, e->args[i].e, (uint64_t)t);
+            rm_of(em)->in_frame = 0;
+            snprintf(arg[i], sizeof arg[i], "ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
+            wait[i] = 0;
+            words += 2;
+            continue;
+        }
         std_arg(em, &e->args[i], arg[i], sizeof arg[i], &dv[i], &dt[i]);
         wait[i] = arg[i][0] == 0; /* a value that waits in its register (std_arg) */
     }
     call_clobber(em); /* ... is saved here, into the next free word */
+    if (e->a)
+    {
+        /* the in-value of a REFERENCE routine (std_call_plain: a constant or a data-element)
+         * goes into W1 behind the parameters, just before the CALL (probe tests/oracle/be
+         * AQ03 line 16, "w addin(3)": W MOVE 3B,B.24B; W1 := w; CALL addin,1B,B.24B) */
+        value iv;
+        eval(em, e->a, &iv);
+        load_value(em, &iv, E_W1);
+        consume(em, &iv);
+    }
     for (i = 0; i < e->nargs; i++)
     {
         if (wait[i])
@@ -8077,8 +8171,20 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
         }
         used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", arg[i]);
     }
-    out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), e->nargs, ops);
+    out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), words, ops);
     call_done(em);
+    if (callee->reference)
+    {
+        /* a REFERENCE routine: IF K RET after the call, as after an ordinary call (probe
+         * tests/oracle/be AQ02 line 16: CALL byref,1B,w; IF K RET) */
+        after_call(em, e->handler, e->leave_slot);
+    }
+    if (up)
+    { /* FREES back, as in call_finish */
+        out(em, "        w add2 b.8,$-%" PRId64 "\n", up);
+        forget(rm_of(em), E_R);
+        rm_of(em)->frees_up = up;
+    }
     for (i = 0; i < e->nargs; i++)
     {
         if (dt[i])

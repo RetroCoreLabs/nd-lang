@@ -1084,6 +1084,9 @@ struct ir_routine
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds
                                    that address, and no IF K RET follows the call */
+    int reference;        /* ROUTINE REFERENCE (probe tests/oracle/be AQ02): `standard` is
+                                   set too, the call is made as for STANDARD, and IF K
+                                   RET follows it as after an ordinary call */
     int end_unreached;      /* the last statement of the routine is a CASE in which
                                    every group ends with RETURN or ERRETURN (or with
                                    such a CASE). PLANC-500 G then writes no RET for the
