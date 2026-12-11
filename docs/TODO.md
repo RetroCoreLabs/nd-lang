@@ -101,7 +101,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
       first; FLEX90 to FLEX92. B11 and the `$*` line outside a routine (A1) from the tutorial work.
 - [ ] D2 PLANC-500 G: CSX22, CSX25 to CSX29 (C2); the FIB probes after `ILLEGAL SYNTAX ":"` (C7); STD06 (C9).
 - [ ] D3 The front end on the real mechanism: K2, K3, K4, UNK05, C17; LEX77 (K2-1, the macro processor).
-- [ ] D4 The last tutorial message difference, T1212 (C6), the special cases (C10), the ir.md checks (C12), the 197 doubtful rows (C13).
+- [ ] D4 The last tutorial message difference, T1212 (C6), the special cases (C10), the 197 doubtful rows (C13).
 
 ## Phase 7 - Linker and tools
 

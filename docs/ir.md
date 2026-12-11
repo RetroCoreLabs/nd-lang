@@ -335,11 +335,6 @@ printer and checked by the round-trip test; this document fixes only *what* is r
 
 ## 10. Open items (each is a measurement or a decision, not a guess)
 
-- `REFERENCE` modifier: what differs in the generated code (`$OBLIST` of AP 2645).
-- Array descriptor exact byte layout on ND-500 (origo, lower, upper, then per extra dimension
-  "the number of elements in the previous dimension" plus bounds, UG 6202) - take from
-  `$OBLIST` of a two-dimensional array parameter.
-- SET iteration order in `FOR`.
 - Host `$TARGET-MACHINE` value.
 - The option name for checked arithmetic.
 - 48-bit ND-100 REAL (RM Table 1) - only matters for the ND-100 back end.
@@ -358,6 +353,29 @@ differ from what was measured, the measurement holds and the code follows it:
   `B.14B` (code-patterns 2.2, 6.7).
 - **Records** (section 3): a record variable is not aligned in the data area; its components are
   aligned from the start of the record (code-patterns 1.2).
+
+Measured on PLANC-500 G on 2026-12-11 (PLAN.md C12; these were open items of section 10):
+
+- **Array parameter of two dimensions** (probe `tests/oracle/be/AQ01`, `INTEGER ARRAY ARRAY`
+  parameter, argument `m(1:3,2:5)` of the module; prints `1 3 2 5 11 35 24`): six 4-byte words,
+  in this order - the address the array would have for element (0,0), the lowest and the highest
+  first index, the length of a row (the number of elements in the SECOND dimension, here 4), the
+  lowest and the highest second index. The caller writes `W4 := address of m - 24; W4 =: R.24B;
+  W SET1 R.30B; W MOVE 3B,R.34B; W MOVE 4B,R.40B; W MOVE 2B,R.44B; W MOVE 5B,R.50B`. In the routine
+  an element `a(i,j)` is `W2 := B.40B; W2 * i; W2 + j; W3 := IND(B.24B)(W2)`, and MININDEX /
+  MAXINDEX of the second dimension read `B.44B` / `B.50B`. The same six words as a `BYTES ARRAY`
+  (probe RW03, BUGS.md PD1). Our compiler matches AQ01 byte for byte (`tests/bytes/MATCH`).
+- **`REFERENCE`** (probe `tests/oracle/be/AQ02`, prints `6 8 10 13`): parameters go by address as
+  for `STANDARD` (code-patterns 3.5) - the argument count and one address per parameter in the
+  `CALL` (`CALL byref,1B,w`), a constant or an expression first stored in a frame temporary,
+  inside `W1 := IND(B.24B)` - and the call is followed by `IF K RET` as an ordinary call is. Not
+  compiled by ours yet (refused by name; BUGS.md C22).
+- **Order of `FOR x IN set`** (probe `tests/oracle/be/FS01`, prints `2 5 6 1 33 40 2 5 6`; FS02):
+  the members are visited from the lowest to the highest - the control variable runs from 0 to the
+  last literal of an enumeration, or to the last bit of the set's words for a set of numbers, and
+  the body runs for each member that is in the set. `IN REVERSE` over a set gets the warning NOT
+  IMPLEMENTED and runs forward (FS02; docs/real-compiler-faults.md). Ours does the same
+  (`for_set_members` in `src/fe/lower.c`, BUGS.md T9).
 - **Shape of the form** (sections 1 and 5): statements hold expression TREES; values are not
   flattened into temporaries. `src/ir/ir.h` is the definition; this document describes intent.
 - **Not every construct is in the form yet.** `src/ir/ir.h` lists what is covered; the front end

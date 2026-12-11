@@ -1890,6 +1890,32 @@ static void lay_out_standard_signature(const lowerer *lw, const fe_type *rt, uin
     sig->end = at;
 }
 
+/* The size of an element of an array parameter of two dimensions that is passed with the
+ * six-word descriptor, or 0 for any other type: 1 for a BYTES ARRAY (probes RW03 to RW08),
+ * 4 for an array of 4-byte INTEGER (probe tests/oracle/be AQ01: PLANC-500 G writes the same
+ * six words, W4 =: R.24B; W SET1 R.30B; W MOVE 3B,R.34B; W MOVE 4B,R.40B; W MOVE 2B,R.44B;
+ * W MOVE 5B,R.50B for m(1:3,2:5)). Other element types are not measured. */
+static uint32_t array2_param_element(const lowerer *lw, const fe_type *pt)
+{
+    const fe_type *el;
+    scalar s;
+
+    if (pt->kind != TY_ARRAY || array_dims(pt) != 2)
+    {
+        return 0;
+    }
+    el = array_element(pt);
+    if (el->kind == TY_BYTE)
+    {
+        return 1;
+    }
+    if (el->kind == TY_INTEGER && scalar_of(lw, el, &s) && s.size == 4)
+    {
+        return 4;
+    }
+    return 0;
+}
+
 /* The slots of the parameters of an ordinary routine, from `at` on; returns the offset behind
  * the last one. See lay_out_signature. */
 static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_t at,
@@ -1911,12 +1937,11 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             pt = pt->base; /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
         }
-        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 2 &&
-            array_element(pt)->kind == TY_BYTE && lw->res->opt.data_layout != 100)
+        if (pt && array2_param_element(lw, pt) && lw->res->opt.data_layout != 100)
         {
-            /* BYTES ARRAY, two dimensions (probe RW03): six words - the address for
-             * (0,0), the lowest and highest first index, the length of a row, the lowest
-             * and highest second index */
+            /* BYTES ARRAY or INTEGER ARRAY ARRAY, two dimensions (probes RW03, AQ01): six
+             * words - the address for (0,0), the lowest and highest first index, the
+             * length of a row, the lowest and highest second index */
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)(2u * desc);
@@ -3314,7 +3339,9 @@ static int desc_array_index(lowerer *lw, const fe_node *n, const fsym *f, ir_exp
     if (f->desc2)
     {
         /* a BYTES ARRAY parameter, one byte: the length of a row (the fourth word of
-         * the descriptor) times the first index, plus the second (probe RW06) */
+         * the descriptor) times the first index, plus the second (probe RW06); an
+         * element of an INTEGER ARRAY ARRAY parameter the same (probe AQ01: W2 := B.40B;
+         * W2 * 1B; W2 + 2B; W3 := IND(B.24B)(W2)) */
         ir_expr *second = fit(lw, lower_expr(lw, n->kids[2]), 4);
         if (!index || !second)
         {
@@ -4904,11 +4931,12 @@ static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
     bounds *dims = NULL;
     ir_expr *e;
     int32_t len;
+    uint32_t esize;
 
-    if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 2 || array_element(y->type)->kind != TY_BYTE)
+    if (!y || y->kind != SY_VAR || !y->type ||
+        (esize = array2_param_element(lw, y->type)) == 0)
     {
-        refuse(lw, n, "this kind of array as a BYTES ARRAY parameter");
+        refuse(lw, n, "this kind of array as an array parameter of two dimensions");
         return NULL;
     }
     if (f && f->kind == F_SLOT)
@@ -4921,7 +4949,13 @@ static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
     }
     if (!dims || dims->ndims != 2)
     {
-        refuse(lw, n, "a BYTES ARRAY parameter passed on (not measured)");
+        refuse(lw, n, "an array parameter of two dimensions passed on (not measured)");
+        return NULL;
+    }
+    if (f && esize != 1)
+    {
+        /* only an INTEGER array of the module is measured (AQ01) */
+        refuse(lw, n, "a local INTEGER array of two dimensions as a parameter (not measured)");
         return NULL;
     }
     len = dims->hi[1] - dims->lo[1] + 1;
@@ -4935,8 +4969,9 @@ static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
         e->a = new_expr(lw, IRX_VAR, 1);
         set_var(lw, e->a, y);
     }
-    /* the address for the element (0, 0) of the whole array */
-    e->a->value -= (dims->lo[0] * len) + dims->lo[1];
+    /* the address for the element (0, 0) of the whole array, in bytes (AQ01: m(1:3,2:5)
+     * of INTEGER is passed as the address of m less (1*4+2)*4 = 24 bytes) */
+    e->a->value -= ((dims->lo[0] * len) + dims->lo[1]) * (int32_t)esize;
     e->lo = dims->lo[0];
     e->hi = dims->hi[0];
     e->b = new_const(lw, dims->lo[1]);
@@ -5023,6 +5058,15 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
         return NULL;
     }
     f = find_fsym(lw, y);
+    if (f && f->kind == F_DESC && f->desc2 && dim == 2)
+    {
+        /* the second dimension of an array parameter of two dimensions: the fifth and
+         * the sixth word of its descriptor (ND-500 only; PLANC-500 G, probe
+         * tests/oracle/be AQ01: W2 := B.44B, W2 := B.50B with the descriptor at B.24B) */
+        ir_expr *word = new_local(lw, f->offset + (want_max ? 20u : 16u), 4);
+        word->shape = 2; /* ir.h, ir_expr.shape: read by MININDEX / MAXINDEX */
+        return word;
+    }
     if (f && f->kind == F_DESC && dim == 1)
     {
         /* the second and the third word of the descriptor in the frame. A word of a

@@ -1,0 +1,21 @@
+MODULE aq01
+% ir.md section 10 (PLAN.md C12): the descriptor of an INTEGER ARRAY parameter of two
+% dimensions. m(1:3,2:5) of the module goes to a routine that prints the bounds of each
+% dimension and two elements.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY ARRAY : m(1:3,2:5)
+ROUTINE VOID,VOID (INTEGER ARRAY ARRAY) : show(a)
+  OUTPUT(1,'I4',MININDEX(a,1))
+  OUTPUT(1,'I4',MAXINDEX(a,1))
+  OUTPUT(1,'I4',MININDEX(a,2))
+  OUTPUT(1,'I4',MAXINDEX(a,2))
+  OUTPUT(1,'I4',a(1,2))
+  OUTPUT(1,'I4',a(3,5))
+  OUTPUT(1,'I4',a(2,4))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  11 =: m(1,2) ; 35 =: m(3,5) ; 24 =: m(2,4)
+  show(m)
+ENDROUTINE
+ENDMODULE

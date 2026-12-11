@@ -2140,6 +2140,23 @@ chance.
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
 **Done.** Probes `be/LR04` (depth 2, parameters and values) and `be/LR08` (two routines inside one, a local word, a
+### C22 - `ROUTINE REFERENCE` is not compiled (OPEN, measured 2026-12-11, PLAN.md C12)
+
+**What the real compiler does** (PLANC-500 G, probe `be/AQ02`, prints `6 8 10 13`): a REFERENCE routine gets
+every parameter by address, as a STANDARD routine does (`docs/be-nd500/code-patterns.md` 3.5): the caller puts the
+argument count and one address per parameter in the `CALL` itself (`CALL byref,1B,w`); a constant or an
+expression is first stored in a frame temporary (`W MOVE 11B,B.24B:S`; `W2 =: B.24B:S`) and its address goes in
+the `CALL`. Inside, the parameter is read `W1 := IND(B.24B)`. The one difference seen from STANDARD: the call is
+followed by `IF K RET`, as an ordinary call is (a REFERENCE routine may ERRETURN, UG 3822).
+
+**Ours:** the heading is refused by name, "not compiled yet: a routine with this kind of heading"
+(`lay_out_signature` in `src/fe/lower.c`), so no wrong code is made. The real object and listing are kept in
+`tests/bytes/golden/AQ02.NRF` and `.LIST`; the probe goes into `tests/bytes/MATCH` when this is built (it cannot
+stand in `tests/bytes/OPEN`, which needs our compiler to make an object).
+
+**Not measured, needed before it is built:** an in-value, ERRETURN, an array parameter (UG 10031 says the
+dimensions travel), WRITE parameters, a REFERENCE routine inside a routine (UG 10031: "not executed correctly").
+
 temporary in the last one, a temporary in the routine around) and `be/LR09` (a temporary in an inner routine that is not the last) are MATCH, have a packed real domain and a line in
 `tests/ndlink/order/LIST`, and are in `e2e_nd500`. The layout rule is `docs/be-nd500/byte-differences.md` 22.7.
 Two causes were found and fixed: (1) the emitter kept one list of pieces for the first level (`nest_from`, `nest_to`);
@@ -5170,8 +5187,11 @@ callee a row `t(k)` is built from the descriptor words (`W2 := len; W2 * k; W3 :
 and a byte `t(k,j)` is `W1 := len; W1 * k; W1 + j; BY2 := IND(B.24B)(W1)` (RW06); the product has the length
 on the left and the index worked out FIRST (`W2 := len; W2 * W1`), which no other product has (RW08 shows the
 ordinary one). Still refused by name: a BYTES ARRAY parameter passed on to another routine, a BYTES ARRAY of
-the ND-100, an array of INTEGER with two dimensions as a parameter, one index on a BYTES ARRAY parameter other
-than as a row of text. Not measured.
+the ND-100, one index on a BYTES ARRAY parameter other than as a row of text. Not measured.
+An INTEGER ARRAY ARRAY parameter (4-byte INTEGER) with a module array as the argument is built since 2026-12-11
+(probe `be/AQ01`, MATCH): the same six words; an element is `IND(B.24B)(W2)` with `W2 := len; W2 * i; W2 + j`;
+MININDEX / MAXINDEX of the second dimension read the fifth and sixth word. A local INTEGER array of two
+dimensions as the argument, other element types and passing the parameter on stay refused by name (not measured).
 ### PD2 - An array passed to a STANDARD routine (BUILT for one-dimensional INTEGER and BYTES arrays, 2026-10-18, PLAN.md D10; the rest OPEN)
 
 Probes `be/SA01` to `be/SA04` equal to PLANC-500 G byte for byte (object and whole domain). Built: the parameter
