@@ -2647,6 +2647,15 @@ entry has it:
   domain disassembled with `nd500-dis`, the data part read from the `.DOM`): `addto` is
   `ENTS` and reads `a` at `B.24B` and `b` at `B.30B` (byte 0x14 and 0x18 of its frame). The
   caller writes only `R.24B` (`W SET1 R.24B:S`) before `CALL ADDTO`; the word at `R.30B` is
+  Read in the run 2026-12-11 (PLAN.md A22, oracle on nd500x): T1406 run again prints the
+  stored output (`0`, `8`); the listing shows only `W SET1 R.24B:S` between the last OUTPUT's
+  `BY BMOVE ... R.30B:S,14B` and `CALL ADDTO`. A copy of T1406 with `amount` imported as
+  INTEGER and printed with `'I12'` prints `1000`, then `134219993` = 0x080008D9 = 1001 +
+  0x080004F0, so `b` is 0x080004F0 in the run. In `T1406.DOM` the text `I5` (0x49 0x35) lies at
+  data byte 0x4F0, followed by its descriptor `08 0004F0`, 0, 1 - the first word the BMOVE
+  copies. The word is the caller's own argument area, written by the OUTPUT call before it,
+  holding a linker-given ND-500 domain address; it is no rule a host program can copy (its
+  texts have host addresses, BUGS.md H2 has the same cause). Decision: T1406 stays named open.
   the one the OUTPUT before it left there: `BY BMOVE $0x80004F4,R.30B:S,14B` copied the
   12-byte format argument of `'I5'`, whose first word is `0x080004F0`, the domain address of
   the text `I5` in the data part. So `b` = 0x080004F0 and `amount` = 1000 + 1 + 0x080004F0 =
