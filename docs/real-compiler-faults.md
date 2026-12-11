@@ -1230,3 +1230,10 @@ Plan C13, seventh round.
 - A compiler command inside the parameter list of a macro call (QK30, QK42 to QK44, PLANC-500 G):
   the command is carried out, the rest of its line (the closing ")" too) is lost, and the list goes
   on on the next line. Not copied yet (BUGS.md B12).
+
+## An index list behind ADDR or a pointer (PLANC-100 F, K5, 2026-12-11)
+
+- **Real (PLANC-100 F):** ADDR takes the name alone, and an index list behind it is an index of the pointer ADDR gives. Any `(` behind a pointer (`ADDR ia(2)`, `ADDR n(2)` with n an INTEGER, `ip(2)`, `(ADDR ia)(2)`) reads the first index and then gives ERROR MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION, though the operand is no array; the rest of the statement is not read (`ADDR ia(2,3,4)` and `ADDR ia(2)(3)` give that one message), the next statement is. A fault in the first index is given instead (`ADDR ia(zz)`: ILLEGAL SYNTAX "ZZ"); `ADDR ia()` is ILLEGAL SYNTAX ")". PLANC-500 G answers the same sources with ILLEGAL SYNTAX ")" and other messages (`docs/measurements/planc100-f-vs-g-2026-10-18.md`). Probes FADP01 to FADP13, FDCL50, FADQ01 to FADQ11 of `tests/oracle100-fe`.
+- **Ours:** copied for the ND-100 target (`parse_postfix` and `prefix_one_param` in `src/fe/parse.c`). Not copied: `IND(ip)(2) =: n` is ILLEGAL DATA TYPE on F (FADQ12), ours gives nothing (BUGS.md A24).
+- **Real (PLANC-100 F and PLANC-500 G):** a record component with the name of a CONSTANT gets the warning IDENTIFIER ALREADY SPECIFIED/DECLARED, and then the name is still the constant: `k1 =: n` has no message, `6 =: v.k1` is IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "K1" (F probes FDKQ01, FDKQ02; G: DCL58 line 17 has no message). A component named like a data-element or a routine takes the name over (QUALIFIER REQUIRED, DCL58 lines 16 and 18). Ours: not copied (BUGS.md A24).
+- **Real (PLANC-100 F):** DCL31 (40 keywords declared as data-elements) ends after the fourth warning with ` - ASSERT VIOLATION AT 136747B` and no summary line, as KW16 does (section 4); probe FDCL31.

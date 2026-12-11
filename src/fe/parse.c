@@ -2754,6 +2754,27 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
     }
     for (;;)
     {
+        if (is_punct(p, '(') && n->type && n->type->kind == TY_POINTER && p->lay->machine == 100)
+        {
+            /* PLANC-100 F: an index list behind a pointer ("ip(2)", "(ADDR ia)(2)",
+             * "ADDR ia(2)", "ADDR n(2)") is read up to its first index; when that index
+             * has no fault, it is MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION, and the
+             * rest of the statement is not read: "ADDR ia(2,3,4)" and "ADDR ia(2)(3)" give
+             * that one message, a statement behind ";" or on the next line is read again
+             * (probes FADP01-FADP13, FDCL50, FADQ01-FADQ04, FADQ09-FADQ11 of
+             * tests/oracle100-fe). A fault in the index is given instead ("ADDR ia(zz)" is
+             * ILLEGAL SYNTAX "ZZ", FADQ08). */
+            const planc_token *at;
+            next(p);
+            at = tk(p);
+            parse_expr(p, 2);
+            error_text(p, at, PLANC_D_MORE_SUBSCRIPTS, planc_message_text(PLANC_D_MORE_SUBSCRIPTS));
+            while (!is_eos(p))
+            {
+                next(p);
+            }
+            return n;
+        }
         if (is_punct(p, '(') && n->type && n->type->kind == TY_ARRAY)
         {
             n = postfix_index(p, n);
@@ -3231,8 +3252,13 @@ static fe_node *prefix_one_param(parser *p, fe_node *call, const fe_sym *y,
     }
     p->no_postfix = 0;
     add(p, call, arg);
-    if (is_addr && is_punct(p, '(') && !p->failed)
+    if (is_addr && is_punct(p, '(') && !p->failed &&
+        !(p->lay->machine == 100 && peek1(p)->kind != PLANC_TOK_EOS &&
+          !(peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == ')')))
     {
+        /* PLANC-100 F: only "ADDR ia()" comes here (ILLEGAL SYNTAX ")", probe FADQ06);
+         * an index list behind ADDR name is an index of the pointer ADDR gives, read
+         * by parse_postfix (probes FADP01 to FADP13, FDCL50, FADQ02) */
         addr_paren_tail(p);
         return call;
     }

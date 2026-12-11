@@ -1,0 +1,12 @@
+MODULE rs03
+% A start value of a record with MORE values than components (BUGS.md T14): four values
+% for three components.
+TYPE trio = RECORD
+  INTEGER : a, b, c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+trio : t := (1, 2, 3, 4)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

@@ -1657,6 +1657,26 @@ The look-up is measured on both compilers (`tests/oracle-include/RESULTS.txt`, s
 statement as `EXPRESSION DOES NOT STORE A VALUE`. The same for the other operators with a string; not
 probed. For `$DATE` the error stands one line later, as the warning of the bare `$DATE` does
 (`real-compiler-faults.md` 3.13).
+### A24 - PLANC-100 F against G (plan K5): what is measured and not built (2026-12-11)
+
+Each with an F probe in `tests/oracle100-fe` (copies of the G probes; the .diag is the real PLANC-100 F
+output, unchanged), not in that folder's MANIFEST:
+- **FDCL58, FDKQ01, FDKQ02, FDKQ04:** a record component named like a CONSTANT keeps the constant's meaning
+  (`k1 =: n` no message, `v.k1` IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "K1"); ours takes
+  the component (QUALIFIER REQUIRED "K1", and `v.k1` is taken). PLANC-500 G agrees with F on DCL58 line 17.
+  Not built because what the component then is in the layout of the record (a word with no name, or no
+  word) is not measured: three start-value probes gave MISPLACED STATEMENT and settled nothing.
+  (`docs/real-compiler-faults.md`, last section.)
+- **FADQ12:** `IND(ip)(2) =: n` (ip an INTEGER POINTER) is ILLEGAL DATA TYPE on F; ours gives nothing.
+- **FDCL05, FDCL06:** F gives the same nine messages as G (both on line 4) and finishes; ours gives the
+  first, ILLEGAL SYNTAX "[", and nothing more. How the real compiler reads on after it is not read.
+- **FDCL31:** F ends with ` - ASSERT VIOLATION AT 136747B` after four warnings; ours goes on to the end.
+- **FTYN09:** F never finishes (the shell lane stops it waiting for input; SINTRAN: five messages, no
+  summary); ours gives the first of the five.
+- FRS03 and FCSX06 match (in the MANIFEST); the K5 measurement of 2026-10-18 had RS03 not finishing on F,
+  the run of 2026-12-11 finishes with the same three messages as G.
+
+
 ## Compiler (ND-500 back end)
 
 
