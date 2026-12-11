@@ -1,0 +1,22 @@
+MODULE ez4
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+INTEGER4 : l
+BYTES : bs(1:4)
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER) : fail(p)
+    IF p = 0 THEN RETURN ENDIF
+    p ERRETURN
+  ENDROUTINE
+  1 =: x
+  fail(n)
+  2 =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(0)
+OUTPUT(1,'I8',x)
+outer(7)
+OUTPUT(1,'I8',x)
+ENDROUTINE
+ENDMODULE

@@ -534,12 +534,6 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
                    "one that calls it (BUGS.md nd100 D2)");
         return 1;
     }
-    if (nested && callee->in_size == 4)
-    {
-        refuse(em, "a 32-bit in-value of a routine inside a routine (not measured, BUGS.md "
-                   "nd100 D2)");
-        return 1;
-    }
     /* a record in-value is its address, one word (emit100_rec.inc, rec_is_address) */
     /* 32-BIT VALUES (emit100_long.inc; docs/be-nd100/long-patterns.md 6): an INTEGER4
      * parameter is two words of the new stack element, written with STD ,X k; a 32-bit
@@ -682,12 +676,12 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         return 0;
     }
     /* an array or BYTES parameter of a routine inside a routine: the three words of the
-     * descriptor go into the frame with STF ,B d (NR1, NR5); a part of an array and a
-     * text were not measured */
-    if (nested && a->mode == IRA_DESC &&
-        (a->e == NULL || a->e->kind == IRX_SUB_ARR || a->e->kind == IRX_ADDR_STR))
+     * descriptor go into the frame with STF ,B d (NR1, NR5), a text the same (EZ3:
+     * "show('abc')" is SAA 2 ; SWAP CLD SA DD ; LDT * (the text) ; STF ,B -170); a part
+     * of an array was not measured */
+    if (nested && a->mode == IRA_DESC && (a->e == NULL || a->e->kind == IRX_SUB_ARR))
     {
-        refuse(em, "a part of an array or a text as a parameter of a routine inside a "
+        refuse(em, "a part of an array as a parameter of a routine inside a "
                    "routine (not measured, BUGS.md nd100 D2)");
         return 1;
     }
@@ -695,6 +689,21 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         long_is_value(a->e))
     {
         /* a 32-bit value parameter: STD ,B d into the frame round it (NR8) */
+    }
+    else if (nested && a->mode == IRA_WRITE && a->size == 4 && a->e != NULL &&
+             a->e->size == 4 && long_is_place(a->e))
+    {
+        /* a 32-bit WRITE parameter whose argument is a data-element: nothing in front of
+         * the call, LDD ,B d ; STD I l behind it (EZ2). Other arguments and READ WRITE were
+         * not measured. */
+        st->nback++;
+        return 0;
+    }
+    else if (nested && a->mode == IRA_WRITE && a->size == 4)
+    {
+        refuse(em, "a 32-bit WRITE parameter of a routine inside a routine whose argument is "
+                   "not a data-element (not measured, BUGS.md nd100 D2)");
+        return 1;
     }
     else if (nested && a->mode != IRA_DESC &&
              (a->size != 2 || a->e == NULL ||
@@ -1151,6 +1160,12 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
         {
             /* a REAL8 WRITE parameter is passed by its address and is not copied back
              * (R8N14: nothing behind JPL I (put8 ; JPL I (5ERET) */
+            continue;
+        }
+        if (nested && a->size == 4)
+        { /* EZ2: LDD ,B -170 ; STD I l (call_check_arg took a data-element only) */
+            insn(em, "ldd ,b %d", frame_at(em, (int64_t)a->offset));
+            long_place_op(em, "std", a->e);
             continue;
         }
         if (nested)
@@ -1610,6 +1625,14 @@ static void routine_erreturn(emitter *em, const ir_stmt *s)
         return;
     }
     eval_16_of_4(em, s->e, "ERRETURN of a value that is not a 16-bit integer");
+    if (em->sub != NULL)
+    {
+        /* inside a routine inside a routine (EZ4: "p ERRETURN" is JMP I ,B -171): through
+         * the return word to the caller's own JPL I (5ERET), the word the ordinary return
+         * JMP ,X 1 steps over */
+        insn(em, "jmp i ,b %d", frame_at(em, (int64_t)em->sub->sub_slot));
+        return;
+    }
     ref(em, "jpl i", library(em, "5ERET"));
 }
 
@@ -1973,19 +1996,28 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
     const ir_stmt *s;
     const ir_stmt *last = NULL;
 
-    if (rt->hidden != NULL)
+    const ir_hidden *h;
+    for (h = rt->hidden; h != NULL; h = h->next)
     {
-        refuse(em, "a routine inside a routine that has a handler, a FOR over a list or a "
-                   "value of a store into BYTES (not measured, BUGS.md nd100 D2)");
+        /* the value of a store into BYTES (EZ9) and a handler (EZ6) in the routine round it
+         * are built; a FOR over a list is refused everywhere on the ND-100 (on_statement;
+         * EZ7 is measured for it); the other words were not measured */
+        if (h->kind != IRH_FILL_VALUE && h->kind != IRH_HANDLER)
+        {
+            break;
+        }
+    }
+    if (h != NULL)
+    {
+        refuse(em, "a routine inside a routine that has a FOR over a list, or a FOR limit, a CASE "
+                   "selector or another word worked out once (not measured, BUGS.md nd100 D2)");
         return start;
     }
-    if (rt->arrays != NULL)
-    {
-        refuse(em, "a routine inside a routine that has an array declared in it (not "
-                   "measured, BUGS.md nd100 D2)");
-        return start;
-    }
-    if ((sub->in_size != 0 && sub->in_size != 2) ||
+    /* An array declared in the routine round it is built the ordinary way (EZ8: "loc(1:3)"
+     * declared in front of the inner routine, its address word at -171, the inner
+     * routine's return word at -170, COPY SB DA ; AAA -165 ; AAA -1 ; STA ,B -171, the
+     * count word 10). LIMIT: an array declared behind the inner routine was not measured. */
+    if ((sub->in_size != 0 && sub->in_size != 2 && sub->in_size != 4) ||
         (sub->out_size != 0 && sub->out_size != 2 && sub->out_size != 4))
     {
         refuse(em, "a routine inside a routine with an in-value that is not one word or an "
@@ -2036,7 +2068,8 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
     insn(em, "stx ,b %d", frame_at(em, (int64_t)sub_entry->slot));
     if (sub->in_slot >= 0) /* NA9: the in-value into its word, STA ,B -167 */
     {
-        insn(em, "sta ,b %d", frame_at(em, sub->in_slot));
+        /* EZ1: a 32-bit in-value is the pair A,D: STD ,B -170 */
+        insn(em, sub->in_size == 4 ? "std ,b %d" : "sta ,b %d", frame_at(em, sub->in_slot));
     }
     for (s = sub_entry->next; s != end; s = s->next)
     {

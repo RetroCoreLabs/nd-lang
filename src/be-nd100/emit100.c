@@ -3438,15 +3438,9 @@ static void statement_incr_flag(emitter *em, const ir_stmt *s)
     }
 }
 
-/* ERRETURN. Split out of statement(); the code is unchanged. */
+/* ERRETURN, also inside a routine inside a routine (EZ4; routine_erreturn). */
 static void statement_erreturn(emitter *em, const ir_stmt *s)
 {
-    if (em->sub != NULL)
-    {
-        refuse(em, "ERRETURN in a routine inside a routine (not measured, BUGS.md nd100 "
-                   "D2)");
-        return;
-    }
     routine_erreturn(em, s);
 }
 

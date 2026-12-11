@@ -11498,7 +11498,12 @@ static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
 {
     ir_stmt *s;
     ir_expr *v;
-    if (lw->in_nested || lw->sub_depth || (lw->routine->is_main))
+    /* ND-100: ERRETURN in a routine one level inside a routine is built (probe EZ4,
+     * tests/oracle100: the value into A, then JMP I through the inner routine's return
+     * word, which comes back at the caller's JPL I (5ERET). Deeper and on the ND-500 it
+     * was not measured. */
+    if ((lw->in_nested && !(lw->in_nested == 1 && lw->res->opt.data_layout == 100)) ||
+        lw->sub_depth || lw->routine->is_main)
     {
         refuse(lw, n,
                "ERRETURN in the main program, in a routine inside a routine or "

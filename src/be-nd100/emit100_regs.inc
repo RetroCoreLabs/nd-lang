@@ -693,6 +693,9 @@ static void regs_jump(emitter *em, int l, const ir_var *a, const ir_var *t)
  * form that stands BEFORE the label (so that regs_jump has seen them all when the label
  * comes). A label that a later statement jumps to (the start of a loop) is not; nor is
  * any label of a routine with local subroutines, whose ways in this file does not follow. */
+static const ir_routine *sub_routine_of(const emitter *em, const ir_routine *rt,
+                                        const ir_stmt *sub_entry); /* emit100_routines.inc */
+
 static int label_only_from_before(const emitter *em, int l)
 {
     const ir_stmt *s;
@@ -715,7 +718,12 @@ static int label_only_from_before(const emitter *em, int l)
          * it with nothing known); the label behind it has one way in, the jump round the
          * handler, which on_jump_round makes bring nothing. Every other local subroutine
          * is refused by the back end. */
-        if ((s->kind == IRS_SUB_ENTRY && s->e == NULL) || s->kind == IRS_SUB_CALL ||
+        /* A routine inside the routine does not take it away either: its entry is reached
+         * by calls only, and a label inside it by jumps inside it (EZ4: "IF p = 0 THEN
+         * RETURN ENDIF ; p ERRETURN" in the inner routine is LDA ,B -170 ; JAF ; LDX ,B -171
+         * ; JMP ,X 1 ; JMP I ,B -171 - p is known in A behind the label). */
+        if ((s->kind == IRS_SUB_ENTRY && s->e == NULL && sub_routine_of(em, em->rt, s) == NULL) ||
+            s->kind == IRS_SUB_CALL ||
             s->kind == IRS_FATAL)
         {
             return 0;

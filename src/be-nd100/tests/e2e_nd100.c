@@ -701,6 +701,12 @@ static const char *const must_object[] = {
      * routine inside a routine, the innermost code first. */
     "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR4", "NR5", "NR6", "NR7",
     "NR8", "NR9",
+    /* E10 rest (BUGS.md nd100 D2): a routine inside a routine with a 32-bit in-value (EZ1),
+     * a 32-bit WRITE parameter (EZ2), a text as its parameter (EZ3), ERRETURN in it (EZ4) */
+    "EZ1", "EZ2", "EZ3", "EZ4",
+    /* and in the routine round it: a handler (EZ6), a local array (EZ8), the value of a store
+     * into BYTES (EZ9). EZ5 (MONITOR_CALL in it) and EZ7 (FOR over a list) are refused. */
+    "EZ6", "EZ8", "EZ9",
     /* INPUT (emit100_input.inc; BUGS.md nd100 D46): 5INI4 into a 16-bit INTEGER and 5INBY
      * into a BYTES, of the module and of the frame, and the value of INPUT stored into an
      * INTEGER. "%%in=TEXT" is the text typed at the program once it runs (no library of its

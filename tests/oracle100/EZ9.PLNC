@@ -1,0 +1,17 @@
+MODULE ez9
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+INTEGER4 : l
+BYTES : bs(1:4)
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,INTEGER (INTEGER) : twice(a)
+    a * 2 RETURN
+  ENDROUTINE
+  twice(n) + 64 =: bs
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(1)
+OUTPUT(1,'A4',bs)
+ENDROUTINE
+ENDMODULE

@@ -3259,10 +3259,24 @@ behind the main program is BUILT (EN1, EN7).
   outer frame, arguments written with `STA ,B`, a call inside it ends in `JMP I ,B t`, and the
   waiting words of an inner routine are never given back - everything declared behind it
   moves up by them (`em->shift`; `ir_routine.frame_size` is set for a nested routine on the
-  ND-100 for it). `emit_sub` and `emit_subs` in `emit100_routines.inc`. **Still refused,
-  each by name:** a handler, a FOR over a list, a local array or a value of a store into BYTES
-  in a routine that has an inner routine; ERRETURN and MONITOR_CALL inside the inner routine;
-  a text, a WRITE 32-bit parameter or a 32-bit in-value of the inner routine. **Built
+  ND-100 for it). `emit_sub` and `emit_subs` in `emit100_routines.inc`. **Built 2026-12-11
+  (E10 rest, probes EZ1 to EZ4, EZ6, EZ8, EZ9 in `tests/oracle100`, in the `e2e_nd100` must
+  list, object and program file equal):** a 32-bit in-value of the inner routine (EZ1: the pair
+  stored with `STD ,B -170` at the entry); a 32-bit WRITE parameter whose argument is a
+  data-element (EZ2: nothing in front of the call, `LDD ,B -170 ; STD I l` behind it); a text
+  as its parameter (EZ3: `SAA 2 ; SWAP CLD SA DD ; LDT * ; STF ,B -170`); ERRETURN inside the
+  inner routine (EZ4: the value in A, then `JMP I ,B -171` through the return word to the
+  caller's own `JPL I (5ERET`; the front end takes it on the ND-100 one level deep only,
+  `lower_erreturn_statement` in `lower.c`; A stays known over a label inside the inner
+  routine, `label_only_from_before` in `emit100_regs.inc`); a handler (EZ6), a local array
+  declared in front of the inner routine (EZ8) and the value of a store into BYTES (EZ9) in the
+  routine round it - the ordinary code. **Still refused, each by name, measured:** MONITOR_CALL
+  inside the inner routine (EZ5: the real object calls `5MON_P`, which the PLANC-1BANK library
+  on the oracle pack does not have - the real program does not load, no `.out`); a FOR over a
+  list in the routine round it (EZ7, real output 30; a FOR over a list is refused everywhere on
+  the ND-100). Refused, not measured: a 32-bit READ WRITE argument or one that is not a
+  data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
+  two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
   inside a routine, the innermost code first, each a local subroutine of the outermost frame
   (`emit_sub` in `src/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):
