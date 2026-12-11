@@ -1,0 +1,19 @@
+# SSZ: MON 323B probes MONSZ (a subsystem's first 323B with another segment, DS1D) and MONSQ (the same segment
+# over other areas with a page in both that the program has written), as subsystems and as files.
+# Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after MONSZ and MONSQ on the SEGD pack.
+# docs/measurements/reentrant-subsystem-other-segment-2026-12-11.md
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSZSUB (SYSTEM)PMONSZ SZG
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSQSUB (SYSTEM)PMONSQ SQG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSZSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSZ
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	MONSQSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSQ
+ESC	10	
+ESC	10	
