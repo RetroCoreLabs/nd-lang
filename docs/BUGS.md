@@ -5038,6 +5038,41 @@ word. Probe `tests/oracle/be/AD01` is the real object and domain; the tutorial p
 below is as it was opened.
 
 `ADDR(corner.py) =: ip` (`ch12/T1206` line 13): "an expression the register memory does not write"
+### T17 - T1212: the "ND 500 TRAP" of the real compiler is its own stack overflow, after reads through a zero pointer (OPEN, measured 2026-12-11)
+
+`ch12/T1212` (`INTEGER ARRAY : input := (42, 7, 19, 3, 25)`, then `FOR i IN input DO` on line 16). PLANC-500 G
+prints the two messages of line 10 (T14) and then, twice, `ND 500 TRAP NO. 00000007633B  AT ADDR. 01000327565B`,
+and no summary line. Measured under nd500x with `tools/oracle/planc500-oracle.sh` and `TRACEF` (the same four
+messages as `T1212.diag`; compile trace of 405354 instructions):
+
+1. The first wrong step is the compiler's own: the routine at 080145D8H is called from 080193B3H with its parameter
+   0 (the caller takes it from word +0EH of the record at 08017200H, which holds 0) and reads through it,
+   `W1 GETBF R.4B,$30B,$4B` at 080145E0H with R = 0, an address in segment 0. nd500x gives that protect violation
+   (trap 36) to the compiler's own trap handler (08021A4BH, set up by the compiler, see H18), which calls the
+   compiler's routine at 08003A46H with the number 7644B and then goes on with the next instruction. No message is
+   printed for it.
+2. The compiler goes on with what it did not get. Ten more reads through 0 follow (0801460CH, 0801A726H to
+   0801A9B8H), then the routines at 0801ACCEH and 0801AF75H call each other with no end (0801ACCEH calls 0801AF75H
+   at 0801AF6DH, 0801AF75H calls 0801ACCEH at 0801B055H; each round reads through 0 at 0801A4F3H, 0801ACD6H and
+   0801B005H - 0801ACD6H is the same `W MOVE R.6B,B.54B` as in `real-compiler-faults.md` 4.10). 355 traps of this
+   kind in all; the stack (B) grows by C4H bytes a round (frames of 78H and 4CH).
+3. After about 115 rounds the `ENTS #170B` at 0801AF75H finds B + demand at or above TOS (B = 08005D68H, TOS =
+   08005E08H): a stack overflow, trap 27; nd500x calls a handler for it only when it is enabled. Its handler at 080219A9H loads 7633B
+   (0F9BH) and prints the message. So `7633B` is the compiler's number for trap 27 (7600B + 27; the protect violation
+   in step 1 was given 7644B = 7600B + 36) and `01000327565B` = 0801AF75H is the ENTS that overflowed. The second,
+   equal message comes from a second overflow at the same ENTS.
+
+**Cause:** the real compiler follows a zero pointer after the array named INPUT with a start value.
+Not checked: whether an nd500x CPU fault earlier in the compile put it there
+(as in PKA01, H18) - only another CPU can tell. Not traced: which step
+of the compiler should have filled word +0EH of the record at 08017200H. **Not sure:** what follows the first read
+depends on how the protect violation is handled. Under nd500x the compiler's handler is called and the compiler
+goes on; whether SINTRAN III on the machine does the same here or stops the compiler at the first read is the open
+question of H18 (DCL06: the work user GUEST was stopped at the first read, SYSTEM got all messages). So the two
+TRAP messages in `T1212.diag` are what the compiler prints under nd500x. **Ours:** gives the two messages of line
+10 and compiles on; it does not copy a stack overflow of the real compiler. Kept on `tests/tutorial/TEXT-OPEN` with
+this entry; `real-compiler-faults.md` 4.11.
+
 (`addr_known` does not name this address; `PLAN.md` phase 2 todo 4).
 
 ### T13 - Blanks in front of a macro parameter in double quotes (FIXED 2026-10-13; the heading below is how it was opened)

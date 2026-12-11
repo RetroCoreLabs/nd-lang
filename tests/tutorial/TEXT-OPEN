@@ -3,4 +3,4 @@
 # todo 1 (a)). One line a program: its path as in MANIFEST, then the cause and the BUGS.md
 # entry. A program on this list that starts to match fails the test until its line is taken
 # out; one that differs and is not on this list fails the test.
-ch12/T1212 the real compiler stops with an ND 500 TRAP after its messages (docs/real-compiler-faults.md section 4); no message of ours stands for that
+ch12/T1212 the real compiler's ND 500 TRAP is its own stack overflow after reads through a zero pointer (BUGS.md T17, docs/real-compiler-faults.md 4.11); ours does not copy it

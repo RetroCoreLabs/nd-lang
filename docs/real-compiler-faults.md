@@ -868,8 +868,12 @@ The real compiler never comes back from an include file that does not end with `
 Tutorial program `ch12/T1212`: after `INTEGER ARRAY : input := (42, 7, 19, 3, 25)` gave its warning and
 `MISPLACED STATEMENT ""` (2.13), `FOR i IN input DO` on line 16 makes PLANC-500 G print
 `ND 500 TRAP NO. 00000007633B  AT ADDR. 01000327565B` twice as messages, and it never prints its summary line.
-Whether the trap is the compiler's own or the emulator's is not known (as 4.1). **Ours:** gives the first two
-messages and no trap; the program is on `tests/tutorial/TEXT-OPEN`.
+Measured 2026-12-11 under nd500x (`BUGS.md` T17): the compiler reads through a zero pointer (080145E0H, then
+in a loop of two routines, 0801ACCEH and 0801AF75H, that call each other with no end); each read is a protect
+violation the compiler's own handler takes and goes on from. After about 115 rounds the `ENTS` at 0801AF75H
+(= `01000327565B`) overflows the stack, trap 27, and the compiler's handler prints `7633B` = 7600B + 27. Whether
+SINTRAN III on the machine lets the compiler go on after the first read is the open point of `BUGS.md` H18.
+**Ours:** gives the first two messages and no trap; the program is on `tests/tutorial/TEXT-OPEN`.
 
 ### 4.10 `x IN (set OR set)`: the compiler follows a zero name pointer (ND-500)
 Probe `ch13/T1311`. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). `docs/tutorial/new-findings.md` A.7. **Ours:** the entry does not say.
