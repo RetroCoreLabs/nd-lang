@@ -1,0 +1,167 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % typed words with a number outside -128 to 127 in the place that is written to: the string words, BLADDR and RLADDR, in a routine that is never called
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : n
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+     5          ROUTINE VOID, VOID : never
+     6          $* BY SMVTR n,n,500
+     7          $* BY SMVTU n,n,500
+     8          $* BY SCOTR n,n,500
+     9          $* BY SSCAN n,n,500
+    10          $* BY SSPAN n,n,500
+    11          $* BY SCOPT n,n,500,n
+    12          $* BY SMVTR n,n,70000
+    13          $* BY SSCAN n,n,-200
+    14          $* W BLADDR 500
+    15          $* W RLADDR 500
+    16          $* H BLADDR 500
+    17          $* H RLADDR 500
+    18          $* BY BLADDR 500
+    19          $* BY RLADDR 500
+    20          $* F BLADDR 500
+    21          $* F RLADDR 500
+    22          $* D BLADDR 500
+    23          $* D RLADDR 500
+    24          $* W BLADDR 70000
+    25          $* H RLADDR -40000
+    26          ENDROUTINE
+                  26    2270B: (PMO,0)
+                  26    0B: (LDI,1) ENTS 
+                  26    1B: (LDI,1) 
+                  26    2B: (LDI,4) +0B
+                   6    6B: (LDI,2) BY SMVTR 
+                   6    10B: (LDI,1) 
+                   6    11B: (ADA,4) #DCLC+37777777774B,
+                   6    15B: (LDI,1) 
+                   6    16B: (ADA,4) #DCLC+37777777774B,
+                   6    22B: (LDI,3) 764B
+                   7    25B: (LDI,2) BY SMVTU 
+                   7    27B: (LDI,1) 
+                   7    30B: (ADA,4) #DCLC+37777777774B,
+                   7    34B: (LDI,1) 
+                   7    35B: (ADA,4) #DCLC+37777777774B,
+                   7    41B: (LDI,3) 764B
+                   8    44B: (LDI,2) BY SCOTR 
+                   8    46B: (LDI,1) 
+                   8    47B: (ADA,4) #DCLC+37777777774B,
+                   8    53B: (LDI,1) 
+                   8    54B: (ADA,4) #DCLC+37777777774B,
+                   8    60B: (LDI,3) 764B
+                   9    63B: (LDI,2) BY SSCAN 
+                   9    65B: (LDI,1) 
+                   9    66B: (ADA,4) #DCLC+37777777774B,
+                   9    72B: (LDI,1) 
+                   9    73B: (ADA,4) #DCLC+37777777774B,
+                   9    77B: (LDI,3) 764B
+                  10    102B: (LDI,2) BY SSPAN 
+                  10    104B: (LDI,1) 
+                  10    105B: (ADA,4) #DCLC+37777777774B,
+                  10    111B: (LDI,1) 
+                  10    112B: (ADA,4) #DCLC+37777777774B,
+                  10    116B: (LDI,3) 764B
+                  11    121B: (LDI,2) BY SCOPT 
+                  11    123B: (LDI,1) 
+                  11    124B: (ADA,4) #DCLC+37777777774B,
+                  11    130B: (LDI,1) 
+                  11    131B: (ADA,4) #DCLC+37777777774B,
+                  11    135B: (LDI,3) 764B,
+                  11    140B: (LDI,1) 
+                  11    141B: (ADA,4) #DCLC+37777777774B
+                  12    145B: (LDI,2) BY SMVTR 
+                  12    147B: (LDI,1) 
+                  12    150B: (ADA,4) #DCLC+37777777774B,
+                  12    154B: (LDI,1) 
+                  12    155B: (ADA,4) #DCLC+37777777774B,
+                  12    161B: (LDI,5) +210560B
+                  13    166B: (LDI,2) BY SSCAN 
+                  13    170B: (LDI,1) 
+                  13    171B: (ADA,4) #DCLC+37777777774B,
+                  13    175B: (LDI,1) 
+                  13    176B: (ADA,4) #DCLC+37777777774B,
+                  13    202B: (LDI,3) 177470B
+                  14    205B: (LDI,2) W BLADDR 
+                  14    207B: (LDI,3) 764B
+                  15    212B: (LDI,1) W RLADDR 
+                  15    213B: (LDI,3) 764B
+                  16    216B: (LDI,2) H BLADDR 
+                  16    220B: (LDI,3) 764B
+                  17    223B: (LDI,2) H RLADDR 
+                  17    225B: (LDI,3) 764B
+                  18    230B: (LDI,2) BY BLADDR 
+                  18    232B: (LDI,3) 764B
+                  19    235B: (LDI,2) BY RLADDR 
+                  19    237B: (LDI,3) 764B
+                  20    242B: (LDI,2) W BLADDR 
+                  20    244B: (LDI,3) 764B
+                  21    247B: (LDI,1) W RLADDR 
+                  21    250B: (LDI,3) 764B
+                  22    253B: (LDI,2) D BLADDR 
+                  22    255B: (LDI,3) 764B
+                  23    260B: (LDI,2) D RLADDR 
+                  23    262B: (LDI,3) 764B
+                  24    265B: (LDI,2) W BLADDR 
+                  24    267B: (LDI,5) +210560B
+                  25    274B: (LDI,2) H RLADDR 
+                  25    276B: (LDI,5) +37777661700B
+                  26    303B: (LDI,1) RET
+                  26    304B: (DMO,0)
+                  26    2270B: (PMO,0)
+                  26    304B: (FMO,4 #PCLC-302B)
+                  26    2B: (ADI,4) DATA (#DCLC)+24B
+                  26    6B: (DMO,0)
+    27          PROGRAM : main
+    28            INISTACK stack
+    29            OUTPUT(1,'A','ok$')
+    30          ENDROUTINE
+                  30    2270B: (PMO,0)
+                  30    304B: (MSA,0)
+                  30    304B: (LDI,1) INIT 
+                  30    305B: (ADA,4) #DCLC+37'777775510B,
+                  30    311B: (LDI,1) 
+                  30    312B: (LDI,4) +0B,
+                  30    316B: (LDI,3) 2264B
+                  29    321B: (LDI,2) R := B.10B:S
+                  29    323B: (LDI,2) W SET1 R.24B:S
+                  29    325B: (LDI,3) BY BMOVE 
+                  29    330B: (ADA,4) #DCLC+37777775510B,
+                  29    334B: (LDI,2) R.30B:S,14B
+                  29    336B: (LDI,3) BY BMOVE 
+                  29    341B: (ADA,4) #DCLC+37777775510B,
+                  29    345B: (LDI,2) R.44B:S,14B
+                  29    347B: (LDI,1) CALL 
+                  29    350B: (REF,0) #UTBY,
+                  29    354B: (LDI,1) 0B
+                  29    355B: (LDI,1) IF K  RET
+                  30    356B: (LDI,6) CALL 37'0B,0B
+                  30    364B: (DMO,0)
+                  30    2270B: (LDI,1) DATA 101B A
+                  30    2271B: (LDI,1) DATA 157B o
+                  30    2272B: (LDI,1) DATA 153B k
+                  30    2273B: (LDI,1) DATA 44B 
+
+                  30    2274B: (PMO,0)
+                  30    364B: (FMO,4 #PCLC-34B)
+                  30    330B: (ADI,4) DATA (#DCLC)+2274B
+                  30    334B: (DMO,0)
+                  30    2274B: (ADA,4) DATA #DCLC+37777777774B
+                  30    2300B: (LDI,4) DATA 0B     
+                  30    2304B: (LDI,4) DATA 0B     
+                  30    2310B: (PMO,0)
+                  30    364B: (FMO,4 #PCLC-23B)
+                  30    341B: (ADI,4) DATA (#DCLC)+2310B
+                  30    345B: (DMO,0)
+                  30    2310B: (ADA,4) DATA #DCLC+37777777761B
+                  30    2314B: (LDI,4) DATA 0B     
+                  30    2320B: (LDI,4) DATA 2B     
+                  30    2324B: (PMO,0)
+                  30    364B: (FMO,4 #PCLC-52B)
+                  30    312B: (ADI,4) DATA (#DCLC)+24B
+                  30    316B: (DMO,0)
+    31          ENDMODULE
+                  31    2324B: (END,0)
+    32          

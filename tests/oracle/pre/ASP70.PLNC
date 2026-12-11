@@ -1,0 +1,36 @@
+MODULE assembly
+% typed words with a number outside -128 to 127 in the place that is written to: the conversions, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* W BYCONV n,500
+$* H BYCONV n,500
+$* F BYCONV n,500
+$* D BYCONV n,500
+$* W HCONV n,500
+$* BY HCONV n,500
+$* F HCONV n,500
+$* D HCONV n,500
+$* H WCONV n,500
+$* BY WCONV n,500
+$* F WCONV n,500
+$* D WCONV n,500
+$* W FCONV n,500
+$* H FCONV n,500
+$* BY FCONV n,500
+$* D FCONV n,500
+$* W DCONV n,500
+$* H DCONV n,500
+$* BY DCONV n,500
+$* F DCONV n,500
+$* F BYCONR n,500
+$* D HCONR n,500
+$* F WCONR n,500
+$* W FCONR n,500
+$* D FCONR n,500
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -880,9 +880,15 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- a number outside -128 to 127 in a place that the words other than `MOVE STZ SWAP ADD2 SUB2 MUL2 DIV2 ADD3
-  SUB3 MUL3 DIV3 SET1 INCR DECR SHL SHA SHR LADDR` write to (the string words, the conversions, `CHAIN REM
-  MUL4` ...): the back end stops on it, its length was not measured. (Built 2026-12-10: after `Wn Hn BYn Fn Dn =:`
+- a number outside -128 to 127 in the place the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and
+  `BLADDR RLADDR` write to: the back end stops on it by name. Measured 2026-12-11, probe
+  `tests/oracle/pre/ASP71` with the real NRF and LIST in `tests/bytes/golden` (not in MATCH): PLANC-500 G
+  writes three bytes, five beyond 16 bits, as for the other words; but nd500-as (pcc-nd500) refuses a
+  constant in that place (`Operand 3 - invalid type` for the string words, `Operand 1 - invalid type` for
+  BLADDR and RLADDR), so ours cannot write it until nd500-as takes it. (Built 2026-12-11: `CLEBI SETBI`
+  with W H BY, `BY TSET`, every conversion `BYCONV HCONV WCONV FCONV DCONV BYCONR HCONR WCONR FCONR` with
+  each letter PLANC-500 G takes, probes ASP69, ASP70; `PUTBI PUTBF PHYLADR CHAIN MUL4 DIV4 UMUL UDIV REM`
+  and `F CLEBI` with a type letter are OPERATION NOT RECOGNIZED on PLANC-500 G, the same in ours.) (Built 2026-12-10: after `Wn Hn BYn Fn Dn =:`
   and in the places those 18 words write to, every letter, two bytes to -128 and 127, three to 16 bits, five
   beyond, whatever the type letter; ours writes the size into the text, `$500:h`, since nd500-as sizes an
   unmarked constant by the type; ASP57, ASP59, ASP65 to ASP67, `docs/measurements/inline-asm500-2026-10-21.md`

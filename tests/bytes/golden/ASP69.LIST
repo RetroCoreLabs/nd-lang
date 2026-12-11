@@ -1,0 +1,134 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % typed words with a number outside -128 to 127 in the place that is written to: the bit words CLEBI and SETBI, TSET, and long numbers, in a routine that is never called
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : n
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+     5          ROUTINE VOID, VOID : never
+     6          $* W CLEBI 500,n
+     7          $* H CLEBI 500,n
+     8          $* BY CLEBI 500,n
+     9          $* W SETBI 500,n
+    10          $* H SETBI 500,n
+    11          $* BY SETBI 500,n
+    12          $* BY TSET 500
+    13          $* W CLEBI -40000,n
+    14          $* H SETBI 70000,n
+    15          $* BY TSET -200
+    16          $* H WCONV n,70000
+    17          $* D FCONR n,-40000
+    18          $* W BYCONV n,-200
+    19          ENDROUTINE
+                  19    2270B: (PMO,0)
+                  19    0B: (LDI,1) ENTS 
+                  19    1B: (LDI,1) 
+                  19    2B: (LDI,4) +0B
+                   6    6B: (LDI,2) W CLEBI 
+                   6    10B: (LDI,3) 764B,
+                   6    13B: (LDI,1) 
+                   6    14B: (ADA,4) #DCLC+37777777774B
+                   7    20B: (LDI,2) H CLEBI 
+                   7    22B: (LDI,3) 764B,
+                   7    25B: (LDI,1) 
+                   7    26B: (ADA,4) #DCLC+37777777774B
+                   8    32B: (LDI,2) BY CLEBI 
+                   8    34B: (LDI,3) 764B,
+                   8    37B: (LDI,1) 
+                   8    40B: (ADA,4) #DCLC+37777777774B
+                   9    44B: (LDI,2) W SETBI 
+                   9    46B: (LDI,3) 764B,
+                   9    51B: (LDI,1) 
+                   9    52B: (ADA,4) #DCLC+37777777774B
+                  10    56B: (LDI,2) H SETBI 
+                  10    60B: (LDI,3) 764B,
+                  10    63B: (LDI,1) 
+                  10    64B: (ADA,4) #DCLC+37777777774B
+                  11    70B: (LDI,2) BY SETBI 
+                  11    72B: (LDI,3) 764B,
+                  11    75B: (LDI,1) 
+                  11    76B: (ADA,4) #DCLC+37777777774B
+                  12    102B: (LDI,2) BY TSET 
+                  12    104B: (LDI,3) 764B
+                  13    107B: (LDI,2) W CLEBI 
+                  13    111B: (LDI,5) +37777661700B,
+                  13    116B: (LDI,1) 
+                  13    117B: (ADA,4) #DCLC+37777777774B
+                  14    123B: (LDI,2) H SETBI 
+                  14    125B: (LDI,5) +210560B,
+                  14    132B: (LDI,1) 
+                  14    133B: (ADA,4) #DCLC+37777777774B
+                  15    137B: (LDI,2) BY TSET 
+                  15    141B: (LDI,3) 177470B
+                  16    144B: (LDI,2) H WCONV 
+                  16    146B: (LDI,1) 
+                  16    147B: (ADA,4) #DCLC+37777777774B,
+                  16    153B: (LDI,5) +210560B
+                  17    160B: (LDI,2) D FCONR 
+                  17    162B: (LDI,1) 
+                  17    163B: (ADA,4) #DCLC+37777777774B,
+                  17    167B: (LDI,5) +37777661700B
+                  18    174B: (LDI,2) W BYCONV 
+                  18    176B: (LDI,1) 
+                  18    177B: (ADA,4) #DCLC+37777777774B,
+                  18    203B: (LDI,3) 177470B
+                  19    206B: (LDI,1) RET
+                  19    207B: (DMO,0)
+                  19    2270B: (PMO,0)
+                  19    207B: (FMO,4 #PCLC-205B)
+                  19    2B: (ADI,4) DATA (#DCLC)+24B
+                  19    6B: (DMO,0)
+    20          PROGRAM : main
+    21            INISTACK stack
+    22            OUTPUT(1,'A','ok$')
+    23          ENDROUTINE
+                  23    2270B: (PMO,0)
+                  23    207B: (MSA,0)
+                  23    207B: (LDI,1) INIT 
+                  23    210B: (ADA,4) #DCLC+37'777775510B,
+                  23    214B: (LDI,1) 
+                  23    215B: (LDI,4) +0B,
+                  23    221B: (LDI,3) 2264B
+                  22    224B: (LDI,2) R := B.10B:S
+                  22    226B: (LDI,2) W SET1 R.24B:S
+                  22    230B: (LDI,3) BY BMOVE 
+                  22    233B: (ADA,4) #DCLC+37777775510B,
+                  22    237B: (LDI,2) R.30B:S,14B
+                  22    241B: (LDI,3) BY BMOVE 
+                  22    244B: (ADA,4) #DCLC+37777775510B,
+                  22    250B: (LDI,2) R.44B:S,14B
+                  22    252B: (LDI,1) CALL 
+                  22    253B: (REF,0) #UTBY,
+                  22    257B: (LDI,1) 0B
+                  22    260B: (LDI,1) IF K  RET
+                  23    261B: (LDI,6) CALL 37'0B,0B
+                  23    267B: (DMO,0)
+                  23    2270B: (LDI,1) DATA 101B A
+                  23    2271B: (LDI,1) DATA 157B o
+                  23    2272B: (LDI,1) DATA 153B k
+                  23    2273B: (LDI,1) DATA 44B 
+
+                  23    2274B: (PMO,0)
+                  23    267B: (FMO,4 #PCLC-34B)
+                  23    233B: (ADI,4) DATA (#DCLC)+2274B
+                  23    237B: (DMO,0)
+                  23    2274B: (ADA,4) DATA #DCLC+37777777774B
+                  23    2300B: (LDI,4) DATA 0B     
+                  23    2304B: (LDI,4) DATA 0B     
+                  23    2310B: (PMO,0)
+                  23    267B: (FMO,4 #PCLC-23B)
+                  23    244B: (ADI,4) DATA (#DCLC)+2310B
+                  23    250B: (DMO,0)
+                  23    2310B: (ADA,4) DATA #DCLC+37777777761B
+                  23    2314B: (LDI,4) DATA 0B     
+                  23    2320B: (LDI,4) DATA 2B     
+                  23    2324B: (PMO,0)
+                  23    267B: (FMO,4 #PCLC-52B)
+                  23    215B: (ADI,4) DATA (#DCLC)+24B
+                  23    221B: (DMO,0)
+    24          ENDMODULE
+                  24    2324B: (END,0)
+    25          

@@ -1775,16 +1775,29 @@ int nd500_text_labels(const char *text, size_t len,
  * Evidence: probe tests/oracle/pre ASP57 ("W STZ -5000", "W MOVE n,-40000"), ASP59
  *   ("H STZ 500", "BY STZ 500", "F STZ 70000", "D MOVE n,500", "H MOVE h,-1000") and ASP65
  *   (each word below but MOVE and STZ, every letter it takes, 500 in each place that is
- *   written to: all 74 lines three bytes in the real listing).
- * Limit: other words (the string words, the conversions, CHAIN, REM, MUL4 ...) give 0:
- *   their long constants are not measured and the line keeps an unsized constant, which
- *   the jump pass stops on by name.
+ *   written to: all 74 lines three bytes in the real listing), ASP69 (CLEBI SETBI with
+ *   W H BY, BY TSET; 70000 and -40000 five bytes, -200 three, also in a conversion) and
+ *   ASP70 (every conversion BYCONV HCONV WCONV FCONV DCONV BYCONR HCONR WCONR FCONR with
+ *   each letter PLANC-500 G takes).
+ * Limit: other words give 0: their long constants are not measured and the line keeps an
+ *   unsized constant, which the jump pass stops on by name. The string words SMVTR SMVTU
+ *   SCOTR SCOPT SSCAN SSPAN and BLADDR RLADDR are measured too (probe ASP71: three bytes,
+ *   five beyond 16 bits, as above) but nd500-as refuses a constant in that place
+ *   ("Operand 3 - invalid type", "Operand 1 - invalid type"), so they stay out of this
+ *   list and ASP71 is in tests/bytes/OPEN (BUGS.md A1). PUTBI PUTBF PHYLADR CHAIN
+ *   MUL4 DIV4 UMUL UDIV REM with a type letter are OPERATION NOT RECOGNIZED on PLANC-500 G
+ *   (measured 2026-12-11, the same message in ours), so there is nothing to size.
  */
 int nd500_written_places(const char *line)
 {
     static const char *const measured[] = {"move", "stz",  "swap", "add2", "sub2", "mul2",
                                            "div2", "add3", "sub3", "mul3", "div3", "set1",
-                                           "incr", "decr", "shl",  "sha",  "shr",  "laddr"};
+                                           "incr", "decr", "shl",  "sha",  "shr",  "laddr",
+                                           /* probe ASP69 */
+                                           "clebi", "setbi", "tset",
+                                           /* probe ASP70 */
+                                           "byconv", "hconv", "wconv", "fconv", "dconv",
+                                           "byconr", "hconr", "wconr", "fconr"};
     span rest;
     span w0;
     span w1;

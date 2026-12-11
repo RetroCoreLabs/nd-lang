@@ -1,0 +1,24 @@
+MODULE assembly
+% typed words with a number outside -128 to 127 in the place that is written to: the bit words CLEBI and SETBI, TSET, and long numbers, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* W CLEBI 500,n
+$* H CLEBI 500,n
+$* BY CLEBI 500,n
+$* W SETBI 500,n
+$* H SETBI 500,n
+$* BY SETBI 500,n
+$* BY TSET 500
+$* W CLEBI -40000,n
+$* H SETBI 70000,n
+$* BY TSET -200
+$* H WCONV n,70000
+$* D FCONR n,-40000
+$* W BYCONV n,-200
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

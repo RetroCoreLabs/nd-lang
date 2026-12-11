@@ -1,0 +1,31 @@
+MODULE assembly
+% typed words with a number outside -128 to 127 in the place that is written to: the string words, BLADDR and RLADDR, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* BY SMVTR n,n,500
+$* BY SMVTU n,n,500
+$* BY SCOTR n,n,500
+$* BY SSCAN n,n,500
+$* BY SSPAN n,n,500
+$* BY SCOPT n,n,500,n
+$* BY SMVTR n,n,70000
+$* BY SSCAN n,n,-200
+$* W BLADDR 500
+$* W RLADDR 500
+$* H BLADDR 500
+$* H RLADDR 500
+$* BY BLADDR 500
+$* BY RLADDR 500
+$* F BLADDR 500
+$* F RLADDR 500
+$* D BLADDR 500
+$* D RLADDR 500
+$* W BLADDR 70000
+$* H RLADDR -40000
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
