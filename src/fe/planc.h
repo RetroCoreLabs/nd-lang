@@ -490,7 +490,11 @@ typedef enum
     /* PLANC-100 F: "v.k1" where k1 is a CONSTANT that a component of the record was named
      * like (the component was dropped); probe tests/oracle100-fe FDKQ02 */
     /* "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT \"<name>\"" */
-    PLANC_D_DOT_NOT_COMPONENT
+    PLANC_D_DOT_NOT_COMPONENT,
+    /* PLANC-500 G and PLANC-100 F: a level of a start value list below the last that does not
+     * start with "(", from the start-value reader 08008F46 (08008FF6, descriptor 08009EA4);
+     * probes dcl/QL02 and BUGS.md P6 */
+    PLANC_D_INCONSISTENT_DIMENSIONS /* "INCONSISTENT DIMENSIONS \"<name>\"" */
 } planc_diag_id;
 
 typedef struct

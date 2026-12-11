@@ -5407,6 +5407,257 @@ static void declare_bounds(parser *p, decl_state *s)
     }
 }
 
+/*
+ * THE START VALUE OF AN ARRAY OF ARRAYS, READ LEVEL BY LEVEL AS THE REAL COMPILER DOES
+ *
+ * Read in nd500/planc-500-g00.asm and followed in nd500x instruction traces of the compiles of
+ * probes dcl/QL15, QL16 and QL17 (PLANC-500 G). The reader `08008F46` gets the array's type and a
+ * level (b.0x18, 1 for the outer list). It reads a symbol (`08008F67`):
+ * - "(" (kind 30H): a list. For each item: when the level is below the number of dimensions
+ *   (`08008F7A`-`08008F83`) it calls itself for the next level (`08008FA5`) and counts one inner
+ *   list (`08008FAC`); at the last level it reads one value of the element type (`08008F8F`,
+ *   `08008D5B`). Then `0800C786` with kind 31H (")"): a "," means one more item (`08008FC1`
+ *   back to `08008F7A`); a ")" ends the list; any other symbol is put back (`0800C7B4`) and
+ *   `0800C67E` gives EXPECTS ")" ILLEGAL SYNTAX "<symbol>" and puts it back, with no error going
+ *   up, and the list ends there.
+ * - anything else: put back (`08008FC5`) and a string is asked for (`0800C67E` with kind 3CH,
+ *   `08008FD2`): ILLEGAL SYNTAX "<symbol>", put back, no error. The element type is checked
+ *   for class 4 (`0800B455` from `08008FE4`; INTEGER passes). When this level is not the last
+ *   one: ERROR INCONSISTENT DIMENSIONS "<name>" (`08008FF6`, descriptor `08009EA4`, raiser
+ *   `0800500A`), the error goes up and the rest of the statement is skipped (probe QL02, P6:
+ *   two messages). At the last level the symbol is taken as a string value (`0800900A`).
+ * An INTEGER value at the last level is read as a constant expression (`08008DF0`, `0800D60D`):
+ * "(1,2)" there is read with "," as an operator, and `0800D64B` gives ERROR UNABLE TO EVALUATE
+ * EXPRESSION AT COMPILE-TIME; the error goes up to the declaration's catcher (`08006B86`,
+ * `080063DC`), which skips the statement (probe QL17: one message).
+ * When the outer list ends without an error, the declaration ends (`08006D34`: a symbol that is
+ * not "," is put back, `08006D6C`, with no message) and the symbol left starts the next statement
+ * on the same line (probes QL15, QL16: MISPLACED STATEMENT "" and the rest, misplaced_value).
+ *
+ * Used only when this reader leaves the path of an ordinary list (a level below the last that
+ * does not start with "(", a value at the last level that is a list, a list that does not end
+ * with ")"); every other start value goes through parse_init as before. Only for INTEGER
+ * elements (no RANGE) at the outer level of a module with all bounds given: other element
+ * types (class not 4: ILLEGAL DATA TYPE at `0800B455`), a string in place of an inner list,
+ * and more items than a bound has room for together with one of these were not measured and
+ * are refused by name. PLANC-100 F gives the same messages for QL15, QL17 and P6 (its reader
+ * at 3C10 was not read for these).
+ */
+typedef struct sv_walk
+{
+    int emit;     /* 0: only find out whether the real reader leaves the list path */
+    int diverged; /* it does */
+    int unknown;  /* a form met on the way that was not measured */
+    int depth;    /* the number of dimensions */
+} sv_walk;
+
+/* At a value of the last level that starts with "(": the form "(number, number ...)" that
+ * QL17 measured. Leaves the parser where it was. */
+static int sv_number_list(parser *p)
+{
+    size_t at = p->i;
+    int n = 0;
+    int ok = 0;
+    next(p); /* the "(" */
+    for (;;)
+    {
+        if (tk(p)->kind != PLANC_TOK_INT)
+        {
+            break;
+        }
+        next(p);
+        n++;
+        if (is_punct(p, ')'))
+        {
+            ok = n >= 2;
+            break;
+        }
+        if (!is_punct(p, ','))
+        {
+            break;
+        }
+        next(p);
+    }
+    p->i = at;
+    return ok;
+}
+
+/* Steps over one value of the last level: to the "," or ")" that ends it, or the end of the
+ * statement. */
+static void sv_skip_value(parser *p)
+{
+    int nest = 0;
+    while (!is_eos(p))
+    {
+        if (is_punct(p, '('))
+        {
+            nest++;
+        }
+        else if (is_punct(p, ')'))
+        {
+            if (nest == 0)
+            {
+                return;
+            }
+            nest--;
+        }
+        else if (is_punct(p, ',') && nest == 0)
+        {
+            return;
+        }
+        next(p);
+    }
+}
+
+static void sv_skip_lines(parser *p)
+{
+    while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n')
+    {
+        next(p);
+    }
+}
+
+/* One list of the reader `08008F46`; the parser is at its "(". Returns 1 when an error went up. */
+static int sv_list(parser *p, sv_walk *w, const decl_state *s, int level)
+{
+    int64_t items = 0;
+    next(p); /* the "(" */
+    for (;;)
+    {
+        sv_skip_lines(p);
+        if (level < w->depth)
+        {
+            if (is_punct(p, '('))
+            {
+                if (sv_list(p, w, s, level + 1))
+                {
+                    return 1;
+                }
+            }
+            else
+            {
+                /* the next level's reader: no "(", so a string is asked for (`08008FD2`) */
+                w->diverged = 1;
+                if (tk(p)->kind == PLANC_TOK_STRING || is_eos(p))
+                {
+                    w->unknown = 1;
+                    return 1;
+                }
+                if (w->emit)
+                {
+                    char buf[160];
+                    planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 100,
+                                      tok_name(tk(p)), NULL);
+                    error_text_at_force(p, tk(p), PLANC_D_ILLEGAL_SYNTAX, buf);
+                }
+                if (level + 1 != w->depth)
+                {
+                    if (w->emit)
+                    {
+                        error_named(p, s->name, PLANC_D_INCONSISTENT_DIMENSIONS);
+                    }
+                    return 1;
+                }
+                /* the last level takes the symbol as a string value and reads nothing */
+            }
+        }
+        else if (is_punct(p, '('))
+        {
+            if (sv_number_list(p))
+            {
+                w->diverged = 1;
+                if (w->emit)
+                {
+                    sv_skip_value(p);
+                    error_text(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
+                               planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
+                }
+                return 1;
+            }
+            w->unknown = 1; /* another form in brackets: not measured in this reader */
+            sv_skip_value(p);
+        }
+        else
+        {
+            sv_skip_value(p);
+        }
+        items++;
+        if (level <= FE_MAX_BOUNDS && s->y->nbounds >= level &&
+            items > (int64_t)s->y->bound_hi[level - 1] - (int64_t)s->y->bound_lo[level - 1] + 1)
+        {
+            w->unknown = 1; /* more items than the bound: the checks at 08009044 / 080090AF */
+        }
+        sv_skip_lines(p);
+        if (is_punct(p, ','))
+        {
+            next(p);
+            continue;
+        }
+        if (is_punct(p, ')'))
+        {
+            next(p);
+            return 0;
+        }
+        /* `0800C786` with kind 31H: put back, EXPECTS ")" ILLEGAL SYNTAX, no error */
+        w->diverged = 1;
+        if (is_eos(p))
+        {
+            w->unknown = 1;
+            return 1;
+        }
+        if (w->emit)
+        {
+            char buf[200];
+            expects_text(buf, sizeof buf, ")", tok_name(tk(p)));
+            error_text_at_force(p, tk(p), PLANC_D_EXPECTS, buf);
+        }
+        return 0;
+    }
+}
+
+/* Returns 1 when the start value was read here (the real reader leaves the list path). */
+static int start_value_shape(parser *p, decl_state *s)
+{
+    const fe_type *el = s->type;
+    sv_walk w;
+    size_t at = p->i;
+    int depth = 0;
+    while (el && el->kind == TY_ARRAY)
+    {
+        depth++;
+        el = el->base;
+    }
+    if (depth < 2 || !s->strict || p->res->routine || !s->bounded || !is_punct(p, '(') ||
+        s->y->nbounds != depth || !el || el->kind != TY_INTEGER || el->has_range ||
+        s->type->packed)
+    {
+        return 0;
+    }
+    memset(&w, 0, sizeof w);
+    w.depth = depth;
+    (void)sv_list(p, &w, s, 1);
+    p->i = at;
+    if (!w.diverged)
+    {
+        return 0;
+    }
+    if (w.unknown)
+    {
+        fe_refuse(p->res, tk(p),
+                  "a start value of an array of arrays in a form the real reader was not "
+                  "measured with (BUGS.md B12)");
+        return 0;
+    }
+    w.emit = 1;
+    if (!sv_list(p, &w, s, 1))
+    {
+        /* the declaration ends here; the symbol left starts the next statement */
+        p->failed = 0;
+        p->resume = 1;
+    }
+    return 1;
+}
+
 /* A start value: the list or string, the checks on it, and the bounds it gives. */
 static void declare_init(parser *p, decl_state *s)
 {
@@ -5444,6 +5695,10 @@ static void declare_init(parser *p, decl_state *s)
         error_syntax(p);
         p->failed = 0;
         p->resume = 1;
+        return;
+    }
+    if (start_value_shape(p, s))
+    {
         return;
     }
     init = parse_init(p);
@@ -8678,11 +8933,34 @@ static int colon_left(parser *p)
            (tk(p)->sub == PLANC_OP_COLON || tk(p)->sub == PLANC_OP_INIT);
 }
 
+/* A number, or a list in brackets of numbers only (misplaced_value). */
+static int sv_all_numbers(const fe_node *e)
+{
+    uint32_t i;
+    if (e->kind == N_INT)
+    {
+        return 1;
+    }
+    if (e->kind != N_LIST)
+    {
+        return 0;
+    }
+    for (i = 0; i < e->nkids; i++)
+    {
+        if (!e->kids[i] || e->kids[i]->kind != N_INT)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
     fe_node *e;
     int commas = 0;
+    int numbers; /* every item of the list so far is a number */
 
     /* $TARGET-MACHINE is read as the number it stands for: the warning after the error
      * (probe pre/QG10) */
@@ -8701,9 +8979,20 @@ static int misplaced_value(parser *p)
         first->kind == PLANC_TOK_STRING || target)
     {
         int gave_error;
+        const planc_token *saved_stmt = p->stmt;
         p->ranges++;
         p->failed = 0;
+        /* "(7,8,9)" here is the bracket operand (0800E47D calls 0800E416 with 0: a "," inside
+         * is an operator, 0800F15D); the rule of parse_paren_operand for a statement that
+         * starts with "(" in a routine (probes SET01-SET04) is not taken. Trace of the
+         * compile of probe dcl/QL16: MISPLACED STATEMENT "(" (08004FAF), then 0800D33C,
+         * 0800E47D, five "," operators, the ")" at 0800E493, the warning. */
+        if (first->kind == PLANC_TOK_PUNCT && first->sub == '(')
+        {
+            p->stmt = NULL;
+        }
         e = parse_expr(p, 1);
+        p->stmt = saved_stmt;
         gave_error = p->failed;
         p->failed = 1;
         p->ranges--;
@@ -8748,10 +9037,14 @@ static int misplaced_value(parser *p)
     /* a comma goes on with another expression of the same statement; a name that is not
      * declared there is ILLEGAL SYNTAX and ends the statement without the warning (probes
      * ENM01, ENM03, ENM05: "x3, x3)" gives the warning and ILLEGAL SYNTAX ")", "x3, zz)"
-     * gives ILLEGAL SYNTAX "ZZ" only) */
+     * gives ILLEGAL SYNTAX "ZZ" only). A list of numbers goes on past the second comma with
+     * no message: the operator loop takes each "," as a binary operator (0800F3D0) and its
+     * version check passes (0800F3E3, 0800A1BA; traces of the compiles of probes dcl/QL15
+     * and QL16, "1,2,3,4,5,6)" left by a start value). */
+    numbers = sv_all_numbers(e);
     while (is_punct(p, ','))
     {
-        if (commas++ >= 1)
+        if (commas++ >= 1 && !numbers)
         {
             /* a list on the left of the second comma: ILLEGAL DATA TYPE "," and nothing else
              * (probe ADP10, "ADDR ia(2,3,4)") */
@@ -8771,6 +9064,7 @@ static int misplaced_value(parser *p)
         {
             return 0;
         }
+        numbers = numbers && sv_all_numbers(e);
         p->failed = 1;
     }
     /* a ")" that closes nothing ends the expression; the statement list reads it as the next

@@ -196,6 +196,9 @@ static const planc_message table[] = {
     {PLANC_D_DOT_NOT_COMPONENT, "PLANC079",
      "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT \"<name>\"",
      "The name behind the dot is a constant, not a component of the record (PLANC-100)."},
+    {PLANC_D_INCONSISTENT_DIMENSIONS, "PLANC080", "INCONSISTENT DIMENSIONS \"<name>\"",
+     "The start value of an array of arrays has a value where a list in brackets is due, "
+     "above the last level of the array."},
 };
 
 const planc_message *planc_messages(size_t *count)

@@ -887,16 +887,18 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
 - **C13 round 9 (probes QL01-QL21, 2026-12-11).** Equal and in the MANIFEST: QL01, QL03, QL04,
   QL07, QL08, QL10, QL12, QL13 (also in `tests/oracle100-fe` but QL08). Measured and open:
-  - **QL15** (`tests/oracle/dcl`, PLANC-500 G and PLANC-100 F the same): `INTEGER ARRAY ARRAY :
-    w(1:2,1:3) := (1,2,3,4,5,6)`, a flat list for two dimensions. Real: ILLEGAL SYNTAX "", EXPECTS ")"
-    ILLEGAL SYNTAX "", MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE, ILLEGAL
-    SYNTAX ")" - the five of QD37. Ours: nothing. The answer P6 asked for; the rule of the reader
-    `08008F46` for a value where an inner list is due was not read, so not built.
-  - **QL16**: three dimensions with one level of brackets left out, `((1,...,6),(7,...,12))`. Real: ten
-    messages (QL16.diag). Ours: the host refusal only. Same reader, not read.
-  - **QL17** (G and F): two dimensions with one level of brackets too many. Real: ERROR UNABLE TO
-    EVALUATE EXPRESSION AT COMPILE-TIME. Ours: the host refusal only.
-  - **QL02** is P6 itself (three dimensions, flat): measured again, the same two messages.
+  - **QL02, QL15, QL16, QL17: FIXED 2026-12-11**, equal on PLANC-500 G and in `tests/oracle/MANIFEST`;
+    QL15 and QL17 also on PLANC-100 F (`tests/oracle100-fe/MANIFEST`). The reader `08008F46` was read
+    and followed in nd500x traces of QL15-QL17: a level below the last that does not start with "("
+    asks for a string (ILLEGAL SYNTAX "<word>", no error), and when that level is not the last one
+    INCONSISTENT DIMENSIONS "<name>" (`08008FF6`) ends the statement; a list that does not end with
+    ")" gets EXPECTS ")" (`0800C786`) and the declaration ends there, the word left starting the
+    next statement; "(1,2)" where an INTEGER is due is UNABLE TO EVALUATE EXPRESSION AT
+    COMPILE-TIME (`0800D64B`). Built in `start_value_shape` (src/fe/parse.c) with the addresses;
+    `misplaced_value` now lets a list of numbers go on past the second "," (trace of QL16).
+    Still refused by name: those shapes with element types other than INTEGER, a string in place
+    of an inner list, or more items than a bound has room for. QD37 (a record) gives the same five
+    messages through the record reader, which was not read; ours still differs there.
   - **QL18, QL19**: a nested MODULE after a data declaration of the outer module. Real: MISPLACED
     STATEMENT "MODULE", MISPLACED STATEMENT "EXPORT", then on `INISTACK stack` in the second nested
     module EXPECTS "(" ILLEGAL SYNTAX "STACK", ILLEGAL SYNTAX "STACK", EXPECTS ")" ILLEGAL SYNTAX
@@ -6312,13 +6314,12 @@ Still missing (A6 in docs/TODO.md):
    ir_unit.vars that lies on the other one), and address_of must key on the name; DA3D's
    `flat = cube` has the same shape and was never compared at object level either.
 
-## P6 - A flat start value list for an array of three dimensions is taken without a message (OPEN, found 2026-11-23)
+## P6 - A flat start value list for an array of three dimensions is taken without a message (FIXED 2026-12-11)
 
-`INTEGER ARRAY ARRAY ARRAY : cube(0:1,0:2,1:3) := (1,2,...,777)` with 18 values in one list: PLANC-500
-G and PLANC-100 F both give ILLEGAL SYNTAX "" and INCONSISTENT DIMENSIONS "CUBE" on that line
-(docs/real-compiler-faults.md, "Start values of an array of three dimensions"); our front end
-compiles it on the ND-500 with no message. The form one list per dimension is taken by all three.
-Not built: what the real compilers say for a list of two dimensions given flat was not probed.
+`INTEGER ARRAY ARRAY ARRAY : cube(0:1,0:2,1:3) := (1,2,...,777)`: PLANC-500 G and PLANC-100 F give
+ILLEGAL SYNTAX "" and INCONSISTENT DIMENSIONS "CUBE"; ours gave nothing. Now the same, from the
+real start-value reader `08008F46` (BUGS.md B12, round 9; probe dcl/QL02; the flat list of two
+dimensions is QL15).
 
 ## P7 - nd500x: ENTS past the top of the stack does nothing, so `ch10/T1014` loops for ever (OPEN, fix in nd500x not committed; found 2026-11-23)
 Measured with an instruction trace of the T1014 run (`tools/oracle/planc500-oracle.sh`, `TRACEF`).
