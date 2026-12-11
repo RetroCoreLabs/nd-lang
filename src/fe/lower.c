@@ -4255,14 +4255,15 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
      * packed_bit_elem): (1:10), (5:24) AAX 1 (PKQ6, PKQB), (12:27) AAX 1, (16:40) one
      * word into the record, no AAX (PKQD, PKQF). A row at the start of the record has no
      * AAX (PKQ7, PKQC); in an imported record the word is a REF of the record (PKQ8 with
-     * PKQ9). Limit: what layout.inc, layout_packed_field places (lowest index 0 to 31). */
+     * PKQ9). Above 31 the word of index 0 lies in front of the record: (40:60) and (33:47)
+     * from word 1 are AAX -1 (PKQH). Limit: what layout.inc, layout_packed_field places
+     * (lowest index 0 or more; below 0 PKQI does not follow the rule, BUGS.md A21). */
     if (lw->res->opt.data_layout == 100 &&
-        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] < 0 ||
-         fld->bound_lo[0] > 31))
+        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] < 0))
     {
         refuse(lw, n,
                "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record on the ND-100 "
-               "other than a row with lowest index 0 to 31 (BUGS.md A2)");
+               "with a negative lowest index (BUGS.md A21)");
         return NULL;
     }
     if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
@@ -13067,15 +13068,42 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      * Limit: a row of one dimension, a BYTES of the same number of bytes as the row (on
      *   the ND-100 the row's whole words, or fewer, PKQA); on the ND-100 a lowest index
      *   of the row of 0 or more (below 0 PLANC-100 F warns NEGATIVE BOUND ILLEGAL and does
-     *   not link, PKA01) and a BYTES with no unused byte in front (fe_bytes_pad, below; PKQA
-     *   wh(1:2) is measured, not built). A BYTES longer than the row reads what follows it
+     *   not link, PKA01). A BYTES with an odd lowest index has its unused byte in front
+     *   (fe_bytes_pad) over the row's first byte, its index counted from the row's first
+     *   byte: PKQA wh(1:2) over ph(9:24), 9 and 24 set, reads 64 0 - wh(1) is SAX 1 ; LDT *
+     *   (the word with the address of ph) ; LBYT (PKQA.CODE 1254-1256); the unused byte and
+     *   the BYTES together no longer than the row. A BYTES longer than the row reads what
+     *   follows it
      *   (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F) - refused.
      */
     int bytes_over_bits = gv && g->kind == SY_VAR && packed_is_bit_array(g->type) &&
                           array_dims(g->type) == 1 && gv->elem_size == 0 && ye &&
                           ye->kind == TY_BYTE && array_dims(y->type) == 1 &&
-                          (L->machine != 100 ? y->count == gv->size
-                                             : (y->count <= gv->size && g->bound_lo[0] >= 0));
+                          (L->machine != 100
+                               ? y->count == gv->size
+                               : (y->count + fe_bytes_pad(L, y) <= gv->size &&
+                                  g->bound_lo[0] >= 0));
+
+    /*
+     * BYTES OVER A PACKED RECORD OF THE MODULE, ND-100 ("BYTES : wb(0:5) = v", v a RECORD PACKED)
+     *
+     * Rule: byte n of the BYTES is byte n of the record from its first word; the BYTES has
+     *   lowest index 0 and as many bytes as the record.
+     * Evidence: PLANC-100 F, tests/oracle100 PKQ6 - v of type rb (BOOLEAN, row i2(1:10),
+     *   BOOLEAN) is three words, i2 with 1, 3, 7, 8, 10 set reads 81 160 through wb(2), wb(3);
+     *   w of type rc (INTEGER, row c2(5:24), INTEGER) is four words, c2 with 5, 17, 24 set
+     *   reads 4 0 64 128 through wc(2) to wc(5); PKQ7 - the row i2(0:9) first, then a BOOLEAN
+     *   and an INTEGER, reads 17 128 128 0 through wb(0) to wb(3). An element is SAX n ;
+     *   LDT * (a word with the address of the record) ; LBYT as for any BYTES (PKQ6.CODE
+     *   1203-1205, 1336-1340).
+     * Limit: the ND-100, a RECORD PACKED that is a data-element of the module, a BYTES of one
+     *   dimension from index 0 as long as the record; any other BYTES over a record (shorter,
+     *   longer, another lowest index, a plain record) was not measured and stays refused.
+     */
+    int bytes_over_rec = L->machine == 100 && gv && g->kind == SY_VAR && g->type &&
+                         g->type->kind == TY_RECORD && g->type->packed && ye &&
+                         ye->kind == TY_BYTE && array_dims(y->type) == 1 && y->nbounds == 1 &&
+                         y->bound_lo[0] == 0 && y->count == gv->size;
 
     /*
      * BYTES OVER AN INTEGER1 ARRAY ("BYTES : xe(0:3) = pe", pe an INTEGER1 ARRAY PACKED)
@@ -13099,7 +13127,7 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
                      y->bound_lo[0] == 0 && g->count != 0 &&
                      y->count == (g->count + fe_bytes_pad(L, g) + 1u) / 2u * 2u;
 
-    if (!bytes_over_bits && !scalar_view &&
+    if (!bytes_over_bits && !bytes_over_rec && !scalar_view &&
         (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
          ge->kind == TY_RECORD || (ye->kind != ge->kind && !bytes_over_int1) ||
          !storage_of(lw, ye, &ys, &al) ||
@@ -13111,7 +13139,8 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
                "(not measured)");
         return;
     }
-    if (fe_bytes_pad(L, y) || (fe_bytes_pad(L, g) && !int1_words) || !decl_bounds(d, &dims) ||
+    if ((fe_bytes_pad(L, y) && !bytes_over_bits) || (fe_bytes_pad(L, g) && !int1_words) ||
+        !decl_bounds(d, &dims) ||
         dims.ndims != array_dims(y->type))
     {
         refuse(lw, d,

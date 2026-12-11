@@ -1312,8 +1312,22 @@ component of a record of the module, two elements (PKR2, PKR3; `pk_andor`); `pa(
 + c)` (PKR4; `pk_elem_copy`); a relation stored into an element with a constant or a
 worked-out index (PKR5; `pk_elem_store`).
 
+Built 2026-12-11 (PLAN.md D8; `docs/measurements/bit-rows-2026-12-10.md` section 6; `e2e_nd100`
+list `must`: PKQ6, PKQ7, PKQA, PKQH): BYTES over a packed record of the module, from index 0 and
+as long as the record (`bytes_over_rec`, `lower_equivalence`); BYTES with an odd lowest index
+over a row, its unused byte over the row's first byte (PKQA `wh(1:2)`); a row in a record with
+lowest index above 31, the word of index 0 in front of the record, `AAX -1` (PKQH).
+
 Refused by name:
 
+- a row in a record with a negative lowest index: measured (PKQI, `d2(-3:12)` between two
+  BOOLEANs) - PLANC-100 F warns NEGATIVE BOUND ILLEGAL (our warning is the same), the record is
+  six bytes, not the eight the rule for other rows gives, and the element is `SAD ZIN SHR 4 ;
+  LDX * ; AAX 2` with the index shifted as an unsigned number; one probe does not give a rule
+  that is sure, so it stays refused;
+- BYTES longer than the row or the record it lies on (PKU11 `wm`, PKQD `ww`), BYTES over a
+  record shorter than it or with another lowest index, BYTES over a plain record: not
+  measured;
 - of those forms, what the probes did not have: a row in a routine with another lowest index
   or a start value; AND / OR of a BOOLEAN and an element, of a component and an element or
   a component, of a component of a record not of the module; an element stored into an

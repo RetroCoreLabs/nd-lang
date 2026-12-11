@@ -1,0 +1,27 @@
+MODULE pkqi
+TYPE rd = RECORD PACKED
+  BOOLEAN : d1
+  BOOLEAN ARRAY PACKED : d2(-3:12)
+  BOOLEAN : d3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+rd : u
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  TRUE =: u.d2(-3)
+  TRUE =: u.d2(n - 5)
+  TRUE =: u.d2(12)
+  TRUE =: u.d3
+  IF u.d2(-3) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(2) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(3) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(12) THEN p(1) ELSE p(0) ENDIF
+  IF u.d3 THEN p(1) ELSE p(0) ENDIF
+  p(SIZE(u))
+ENDROUTINE
+ENDMODULE

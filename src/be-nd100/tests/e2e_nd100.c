@@ -350,6 +350,10 @@ static const char *const must[] = {
     /* PKQG with "n > 3 =: v.i2(n + 1)": a list in front of the jump behind SAA 1, and that
      * jump puts no word on the next list (BUGS.md nd100 D54, closed) */
     "PKQB",
+    /* BYTES "= other" over a packed record of the module as long as the record (PKQ6, PKQ7)
+     * and BYTES with an unused byte in front over a row (PKQA wh(1:2); lower_equivalence);
+     * a row in a record with lowest index above 31, AAX -1 (PKQH; layout_packed_field) */
+    "PKQ6", "PKQ7", "PKQA", "PKQH",
     /* an INTEGER1 ARRAY PACKED laid out and reached as BYTES, an element read without its
      * sign, BYTES "= other" over its whole words (PKN3; BUGS.md A20, fe_int1_packed_bytes in
      * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit

@@ -869,11 +869,15 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
      * PKQ7 - (0:9) first: word 0, no AAX; PKQD - BOOLEAN, (12:27), BOOLEAN is four words,
      * d2(12), (20), (27) set print 0 8 8 16; BOOLEAN, (16:40), BOOLEAN is four words,
      * e2(16), (37), (40) set print 128 0 4 128, the row from word 1, and "w.e2(n)" is LDX *
-     * with no AAX: index 0 lies in word 0. (17 for a row of the module: PKM9.) A lowest
-     * index above 31, or below 0, was not measured. */
+     * with no AAX: index 0 lies in word 0. (17 for a row of the module: PKM9.) PKQH -
+     * BOOLEAN, (40:60), BOOLEAN is eight bytes, the row words 2 and 3 of index 0 placed
+     * from word 1; BOOLEAN, (33:47), BOOLEAN six bytes; "u.d2(40)" is LDX * ; AAX -1 for
+     * both, the word index 0 would lie in in front of the record (PKQH.CODE 705-706). A
+     * lowest index below 0 is the warning NEGATIVE BOUND ILLEGAL and a layout that does not
+     * follow this rule (PKQI: (-3:12) between two BOOLEANs is six bytes, AAX 2): refused. */
     int nd100_bit_row = L->machine == 100 && f->type->kind == TY_ARRAY && f->type->packed &&
                         f->type->base && f->type->base->kind == TY_BOOLEAN && f->nbounds == 1 &&
-                        f->bound_lo[0] >= 0 && f->bound_lo[0] <= 31;
+                        f->bound_lo[0] >= 0;
     if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
                   f->type->base->kind != TY_BYTE && !nd100_bit_row))
     {

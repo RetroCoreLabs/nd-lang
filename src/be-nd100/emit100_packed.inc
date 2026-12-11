@@ -693,13 +693,9 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
          * the word with the address of the record, then AAX (pk_address) - PLANC-100 F,
          * tests/oracle100 PKQ1 "v.i2(3)": LDX * (the word LR v, the same word for every
          * use) ; AAX 1. At the start of the record no AAX (PKQ7); an imported record
-         * the same with a word REF V (PKQ8 with PKQ9, listing 1055) */
-        if (base->value < 0)
-        {
-            refuse(em, "an element of a BOOLEAN ARRAY PACKED in a record, in front of the "
-                       "record: not measured (BUGS.md A2)");
-            return 0;
-        }
+         * the same with a word REF V (PKQ8 with PKQ9, listing 1055). The word of index 0
+         * in front of the record (lowest index above 31) is a negative AAX: (40:60) and
+         * (33:47) from word 1 are LDX * ; AAX -1 (PKQH.CODE 705-706, 725-726) */
         el->word = base_word(em, base->var, 0);
         el->rec_words = (int)(base->value / 2);
         return em->why == NULL;

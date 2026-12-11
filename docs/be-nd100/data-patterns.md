@@ -1470,7 +1470,8 @@ than 0 or a start value; AND / OR between a BOOLEAN and an element, between a co
 an element or another component, or with a component of a record that is not of the module;
 an element stored into an element where the index of either is anything else than in PKR4,
 or the row is a parameter, in a routine or in a record; a relation stored into an element is
-built only for the plain relations of 3.7.
+built only for the plain relations of 3.7. A row in a record with a negative lowest index
+(measured, PKQI, no sure rule yet: `docs/measurements/bit-rows-2026-12-10.md` section 6).
 
 ## 4. Records, pointers, arrays of other elements, two dimensions
 
