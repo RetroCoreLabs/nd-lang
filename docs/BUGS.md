@@ -4533,9 +4533,23 @@ built, all on the `must` list of `e2e_nd100`, the real object and program file b
   RQ12; `real_const_and_worked`, also from `real_ordered`);
 - an operation with a `**` as the left operand of another (RP12 `(h ** 2 + h) * h`; `wide_part`);
 - OUTPUT of `h ** 2` (RP13; `statement_output_real`).
-Measured, not built (refused by name): `**` in a relation (RP14, `>` in an IF only); a REAL array of two
-dimensions in a routine (RQ09) or as a parameter (RQ10). Still refused, not measured: such an operation as
-the right operand; a constant-index and a worked-out element of two arrays or of two dimensions; OUTPUT of a
+- `**` beside a data-element in each of the six relations, on either side (RP14 to RP20: both sides to the
+  four-word form, 5DCMP, the test on A as for a comparison with 0; `real_pow_relation`);
+- an operation with a `**` as the right operand of another (RP21 `h * (h ** 2 + h)`, a data-element on the
+  left; `wide_part`).
+- a REAL array of two dimensions declared in a routine (RQ09 `lm(0:2,0:3)`, RQ14 `lm(1:3,1:4)`): the frame
+  word of RQ04, the elements as those of the module's (RQ03) with `,B -172` for the address word (`lower.c`
+  `lower_local`; `emit100_real.inc` `real_is_elem`);
+- a REAL array of two dimensions as a parameter (RQ10, RQ13, RQ15, RQ16): six words, address for (0,0),
+  lowest and highest first index, length of a row, lowest and highest second index; an index is `LDA ,B
+  -167` (the length) times the first index, plus the second (`lower.c` `array2_param_element`,
+  `lay_out_parameters`, `desc_array_index`, `real2_index_ok_100`; `emit100_data.inc` `desc2_arg`;
+  `emit100_routines.inc` the argument check; `emit100_real.inc` `real_store_elem` for a literal stored).
+Still refused, not measured, for the parameter: an index that is not a constant 0 to 3 or a 16-bit INTEGER
+of the module; MININDEX / MAXINDEX of it; a REAL array of two dimensions declared in a routine, imported, or
+a parameter passed on as the argument; a bound or a length beyond -128 to 127; an INTEGER or BYTES array of
+two dimensions as a parameter on the ND-100. Still refused, not measured: `**` in a relation beside anything but a data-element, or two `**`; an
+operation with such an operation on the right and anything but a data-element on the left; a constant-index and a worked-out element of two arrays or of two dimensions; OUTPUT of a
 `**` with another base or exponent; `**` of a literal with exponent 0, a local or a worked-out exponent.
 
 **2026-12-11 update, the three array forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 6):**

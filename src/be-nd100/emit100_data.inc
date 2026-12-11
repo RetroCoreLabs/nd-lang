@@ -2025,12 +2025,76 @@ static void desc_emit(emitter *em, const ir_expr *e, int k, const desc_info *di)
     desc_store(em, k);
 }
 
+/* A REAL ARRAY ARRAY of the module as an argument: the six words address for (0,0), lowest
+ * and highest first index, length of a row, lowest and highest second index, as two STF of
+ * three words. The first three as for an array of one dimension (desc_emit); then the second
+ * dimension's bounds into A and D the same way and the length into T with SAT:
+ *     rm(0:2,0:3)  SAA 2 ; SWAP CLD SA DD ; LDT * ; LDX ,B -176 ; STF ,X 6 ;
+ *                  SAA 3 ; SWAP CLD SA DD ; SAT 4 ; STF ,X 11       (tests/oracle100 RQ10)
+ *     rm(1:3,1:4)  SAA 3 ; COPY SA DD ; SAA 1 ; LDT * ; LDX ,B -176 ; STF ,X 6 ;
+ *                  SAA 4 ; COPY SA DD ; SAA 1 ; SAT 4 ; STF ,X 11   (RQ13)
+ * The address word is the one the elements are reached through (RQ13: rm - 15 words).
+ * LIMIT: an array of the module in this module only; bounds and length from -128 to 127. An
+ * array declared in a routine, an imported one or a parameter passed on was not measured. */
+static void desc2_arg(emitter *em, const ir_expr *e, int k)
+{
+    desc_info di;
+    int32_t lo2;
+    int32_t hi2;
+    int32_t len;
+
+    if (e->a == NULL || e->a->kind != IRX_VAR || e->a->var == NULL || !e->a->var->is_array ||
+        e->a->var->external || e->a->equiv != 0 || e->b == NULL || e->c == NULL ||
+        !is_const(e->b, &lo2) || !is_const(e->c, &hi2))
+    {
+        refuse(em, "this kind of array as an array parameter of two dimensions (only a REAL "
+                   "ARRAY ARRAY of the module is measured, BUGS.md nd100 D45)");
+        return;
+    }
+    len = hi2 - lo2 + 1;
+    if (e->lo < -128 || e->lo > 127 || e->hi < -128 || e->hi > 127 || lo2 < -128 ||
+        lo2 > 127 || hi2 < -128 || hi2 > 127 || len < -128 || len > 127)
+    {
+        refuse(em, "an array parameter of two dimensions with a bound or a length that is not "
+                   "from -128 to 127 (not measured, BUGS.md nd100 D45)");
+        return;
+    }
+    memset(&di, 0, sizeof di);
+    di.lo = e->lo;
+    di.hi = e->hi;
+    di.word = base_word_eq(em, e->a->var, e->a->value, 0);
+    di.arr = e->a->var;
+    desc_emit(em, e, k, &di);
+    if (em->why)
+    {
+        return;
+    }
+    insn(em, "saa %d", (int)hi2);
+    if (lo2 == 0)
+    {
+        insn(em, "swap cld sa dd");
+    }
+    else
+    {
+        insn(em, "copy sa dd");
+        insn(em, "saa %d", (int)lo2);
+    }
+    insn(em, "sat %d", (int)len);
+    em->a_var = em->t_var = NULL;
+    desc_store(em, k + 3);
+}
+
 static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
     desc_info di;
 
     if (em->why)
     {
+        return;
+    }
+    if (e != NULL && e->kind == IRX_ADDR_ARR && e->b != NULL)
+    {
+        desc2_arg(em, e, k);
         return;
     }
     if (e != NULL && e->kind == IRX_DESC && e->var == NULL)

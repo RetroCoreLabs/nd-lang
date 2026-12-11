@@ -1,0 +1,18 @@
+MODULE rq14
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : i, j
+ROUTINE VOID,VOID : r
+  REAL ARRAY ARRAY : lm(1:3,1:4)
+  1.5 =: lm(2,3)
+  lm(i,j) + 1.0 =: lm(i,j)
+  lm(2,3) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: i
+3 =: j
+r
+OUTPUT(1,'F8.3',g)
+ENDROUTINE
+ENDMODULE

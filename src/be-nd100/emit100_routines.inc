@@ -718,8 +718,11 @@ static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *
         /* an array, BYTES or a text: three words, written by desc_arg()
          * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
          * that are not built */
-        if (a->size != 6 || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
-            a->offset / 2u > 125u)
+        /* a REAL ARRAY ARRAY: six words, written by desc2_arg (tests/oracle100 RQ10) */
+        int two = a->size == 12 && !nested && a->e != NULL && a->e->kind == IRX_ADDR_ARR &&
+                  a->e->b != NULL;
+        if ((a->size != 6 && !two) || a->offset % 2u != 0 ||
+            a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > (two ? 122u : 125u))
         {
             refuse(em, "an array parameter that is not three words of the stack element");
             return 1;

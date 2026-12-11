@@ -1912,6 +1912,14 @@ static uint32_t array2_param_element(const lowerer *lw, const fe_type *pt)
     {
         return 4;
     }
+    if (lw->res->opt.data_layout == 100 && real_class_here(lw, el) == IR_REAL_F)
+    {
+        /* a REAL ARRAY ARRAY on the ND-100, three words to an element (tests/oracle100
+         * RQ10: rm(0:2,0:3) is passed as the six words address, 0, 2, 4, 0, 3 - SAA 2 ;
+         * SWAP CLD SA DD ; LDT * ; LDX ,B -176 ; STF ,X 6 ; SAA 3 ; SWAP CLD SA DD ;
+         * SAT 4 ; STF ,X 11) */
+        return 6;
+    }
     return 0;
 }
 
@@ -1936,11 +1944,14 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             pt = pt->base; /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
         }
-        if (pt && array2_param_element(lw, pt) && lw->res->opt.data_layout != 100)
+        if (pt && array2_param_element(lw, pt) &&
+            (lw->res->opt.data_layout != 100 || array2_param_element(lw, pt) == 6))
         {
             /* BYTES ARRAY or INTEGER ARRAY ARRAY, two dimensions (probes RW03, AQ01): six
              * words - the address for (0,0), the lowest and highest first index, the
-             * length of a row, the lowest and highest second index */
+             * length of a row, the lowest and highest second index. On the ND-100 only a
+             * REAL ARRAY ARRAY is measured: the same six words, one word each, v at -172 to
+             * -165 (tests/oracle100 RQ10: the length of a row is read with LDA ,B -167) */
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)(2u * desc);
@@ -3410,8 +3421,26 @@ static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_e
     return e;
 }
 
+/* 1 if one index of an element of a REAL ARRAY ARRAY parameter on the ND-100 has a form that
+ * was measured (desc_array_index): a constant 0 to 3, or a 16-bit INTEGER of the module, here
+ * widened to four bytes (tests/oracle100 RQ10, RQ13, RQ15). */
+static int real2_index_ok_100(const ir_expr *x)
+{
+    if (x == NULL)
+    {
+        return 0;
+    }
+    if (x->kind == IRX_CONST)
+    {
+        return x->value >= 0 && x->value <= 3;
+    }
+    return x->kind == IRX_WIDEN && x->a != NULL && x->a->kind == IRX_VAR && x->a->size == 2 &&
+           x->a->var != NULL && !x->a->var->is_array && !x->a->var->is_record &&
+           !x->a->var->external && x->a->value == 0;
+}
+
 /* The index of an element of an array parameter: base and index are the outputs. 0, or -1
- * when the second index is not an expression. */
+ * when the second index is not an expression or is refused. */
 static int desc_array_index(lowerer *lw, const fe_node *n, const fsym *f, ir_expr **base_out,
                             ir_expr **index_out)
 {
@@ -3434,8 +3463,27 @@ static int desc_array_index(lowerer *lw, const fe_node *n, const fsym *f, ir_exp
         {
             return -1;
         }
-        index = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), index);
-        index->shape = 1; /* ir.h, IRX_MUL */
+        if (lw->res->opt.data_layout == 100)
+        {
+            /* the ND-100: the length of a row is the fourth word of the six, one word, and
+             * the index is worked out in 16 bits - v(i,j) is LDA ,B -167 ; MPY I i ; ADD I j
+             * (tests/oracle100 RQ10, the descriptor at -172). Measured index forms: a 16-bit
+             * INTEGER of the module (RQ10, RQ13) or a constant 0 to 3 (v(1,2): LDA ,B -167 ;
+             * AAA 2; v(2,3): SHA 1 ; AAA 3; v(3,1): MPY * 3 ; AAA 1, RQ13; v(0,j): MPY * 0 ;
+             * ADD I j, v(i,0): no add, RQ15). Any other index is refused. */
+            if (!real2_index_ok_100(index) || !real2_index_ok_100(second))
+            {
+                refuse(lw, n, "this index of an array parameter of two dimensions on the ND-100 "
+                              "(not measured, BUGS.md nd100 D45)");
+                return -1;
+            }
+            index = binary(lw, n, IRX_MUL, fit(lw, new_local(lw, f->offset + 6u, 2), 4), index);
+        }
+        else
+        {
+            index = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), index);
+            index->shape = 1; /* ir.h, IRX_MUL */
+        }
         index = binary(lw, n, IRX_ADD, index, second);
     }
     *base_out = base;
@@ -5145,6 +5193,14 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
         return NULL;
     }
     f = find_fsym(lw, y);
+    if (f && f->kind == F_DESC && f->desc2 && lw->res->opt.data_layout == 100)
+    {
+        /* the ND-100 REAL ARRAY ARRAY parameter (RQ10): MININDEX / MAXINDEX of it was not
+         * measured */
+        refuse(lw, call, "MININDEX / MAXINDEX of an array parameter of two dimensions on the "
+                         "ND-100 (not measured, BUGS.md nd100 D45)");
+        return NULL;
+    }
     if (f && f->kind == F_DESC && f->desc2 && dim == 2)
     {
         /* the second dimension of an array parameter of two dimensions: the fifth and
@@ -10149,14 +10205,9 @@ static void lower_local(lowerer *lw, const fe_node *d)
             /* a REAL ARRAY (tests/oracle100 RQ04, la(0:3)): the same frame word, filled on
              * entry by COPY SB DA ; AAA 0 ; STA ,B -172, three words to an element; an
              * element is reached as one of a REAL ARRAY parameter (SAX 3k ; LDF ,X I ,B
-             * -172). Measured with one dimension only. */
-            if (dims.ndims != 1)
-            {
-                refuse(lw, d,
-                       "a REAL ARRAY with two dimensions declared inside a routine (not "
-                       "measured, BUGS.md nd100 D45)");
-                return;
-            }
+             * -172). Two dimensions (RQ09, lm(0:2,0:3)): the same frame word, filled by
+             * COPY SB DA ; AAA 0 ; STA ,B -172, and an element is reached as one of a REAL
+             * ARRAY ARRAY of the module (RQ03) with ,B -172 in place of the address word. */
             lower_local_array_100(lw, d, 6, &dims);
             return;
         }

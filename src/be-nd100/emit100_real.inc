@@ -55,9 +55,8 @@
  *   - arithmetic on two REAL literals is folded by the front end (src/fe/realnum100.c
  *     nd100_real_fold; RM07, RK02, RM60) and reaches this file as a literal
  *
- * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): a REAL ARRAY of two
- * dimensions declared in a routine or as a parameter (RQ03 to RQ08 measure the other array
- * forms), record components, ++ and -- (a fault of PLANC-100 F, 1.46), a store inside
+ * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): the index forms of a
+ * REAL ARRAY ARRAY parameter that RQ10, RQ13, RQ15 and RQ16 did not measure, record components, ++ and -- (a fault of PLANC-100 F, 1.46), a store inside
  * a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, ** deeper inside an
  * expression than one operand of the whole value stored (RP06, RP08 to RP11), and the operand shapes no probe has measured (named
  * where they are refused).
@@ -110,6 +109,14 @@ static int real_is_elem(const ir_expr *e)
         /* an element of a REAL ARRAY parameter (RQ05) or of a REAL ARRAY declared in a
          * routine (RQ04), whose frame word holds the address for index 0, with an index that
          * is worked out: LDA I n ; MPY * 3 ; COPY SA DX ; LDF ,X I ,B -172 (RQ04 507-512) */
+        return 1;
+    }
+    if (e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
+        e->a->kind == IRX_DESC && e->a->var == NULL && index_two_dims(e->b))
+    {
+        /* two dimensions through the frame word: a REAL ARRAY ARRAY declared in a routine
+         * (RQ09: lm(1,2) is SAX 22 ; LDF ,X I ,B -172, lm(i,j) is LDA I i ; SHA 2 ; ADD I j ;
+         * MPY * 3 ; COPY SA DX ; LDF ,X I ,B -172, as rm of the module in RQ03) */
         return 1;
     }
     /* an element of a REAL ARRAY of the module: one dimension with a 16-bit index (RH03), or
@@ -1025,7 +1032,8 @@ static int wide_part(emitter *em, const ir_expr *e, wide_slots *ws)
                       : e->kind == IRX_MUL ? "5DMUL"
                                            : "5DDIV";
     if ((e->a->kind != IRX_POW && !real_is_wide(e->a) && !real_no_call(e->a)) ||
-        (e->b->kind != IRX_POW && !real_no_call(e->b)) || real_is_wide(e->b))
+        (e->b->kind != IRX_POW && !real_is_wide(e->b) && !real_no_call(e->b)) ||
+        (real_is_wide(e->b) && !real_is_place(e->a)))
     {
         refuse(em, "** on a REAL inside an expression here (a call beside it, or an operation "
                    "with a ** as the right operand: not measured, BUGS.md nd100 D45)");
@@ -1053,7 +1061,22 @@ static int wide_part(emitter *em, const ir_expr *e, wide_slots *ws)
     }
     wide_keep(em, ws, l);
     base = 0;
-    r = wide_operand(em, e->b, &base);
+    if (real_is_wide(e->b))
+    {
+        /* RP21 `h * (h ** 2 + h)`: the left data-element goes to its slot first (-172), then
+         * the right operation is worked out the same way (-166 base, -162 result of h ** 2,
+         * -156 for h, 5DADD) and its result copied into a new slot (-152); 5DMUL. Only a
+         * data-element as the left operand is measured. */
+        if (!wide_part(em, e->b, ws))
+        {
+            return 0;
+        }
+        r = wide_to_slot(em);
+    }
+    else
+    {
+        r = wide_operand(em, e->b, &base);
+    }
     if (base != 0)
     {
         wide_keep(em, ws, base);
@@ -1114,13 +1137,14 @@ static void real_wide_op(emitter *em, const ir_expr *e)
     }
 }
 
-/* 1 if e is + - * / with a ** as one of its two operands, or with such an operation as its left
- * operand (real_wide_op, RP12). */
+/* 1 if e is + - * / with a ** as one of its two operands, or with such an operation as one of
+ * its operands (real_wide_op; left RP12, right RP21). */
 static int real_is_wide(const ir_expr *e)
 {
     return (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
             e->kind == IRX_DIV) &&
-           (e->a->kind == IRX_POW || e->b->kind == IRX_POW || real_is_wide(e->a));
+           (e->a->kind == IRX_POW || e->b->kind == IRX_POW || real_is_wide(e->a) ||
+            real_is_wide(e->b));
 }
 
 /* The value of a REAL expression into T,A,D. */
@@ -1231,10 +1255,14 @@ static void real_store_elem(emitter *em, const ir_expr *st)
         const ir_expr *v = st->a;
         int t;
         elem el2;
-        if (real_is_place(v))
+        if (real_is_place(v) ||
+            (real_is_lit(v) && st->b->a->kind == IRX_DESC && index_16(st->b->b) == NULL))
         {
             /* a variable index is worked out first and waits: `g =: ra(n)` is LDA I n ; MPY * 3
-             * ; STA ,B t ; LDF I g ; LDX ,B t ; STF ,X I ra (RH03) */
+             * ; STA ,B t ; LDF I g ; LDX ,B t ; STF ,X I ra (RH03). A literal the same with LDF
+             * * w, measured for two dimensions through a frame word only: `2.5 =: v(2,1)` of a
+             * REAL ARRAY ARRAY parameter is LDA ,B -167 ; SHA 1 ; AAA 1 ; MPY * 3 ; STA ,B t ;
+             * LDF * w ; LDX ,B t ; STF ,X I ,B -172 (tests/oracle100 RQ16) */
             if (!real_elem_prep(em, st->b, &el, 1))
             {
                 return;
@@ -1328,6 +1356,69 @@ static void real_store(emitter *em, const ir_expr *st)
         em->wide_ok = 0;
     }
     real_op(em, "stf", st->b);
+}
+
+/* A relation with a ** of a REAL on one side and a REAL data-element on the other (RP14 to
+ * RP20): both sides go to the four-word form, the left first (wide_operand: a ** takes a slot
+ * for its base and one for its result), then
+ *     COPY SB DA ; AAA right ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA left ; JPL I 5DCMP ;
+ *     JPL I 5ERET
+ * and the test on A as for a comparison with 0 (cond_skip_zero): JAF for = (RP15), JAZ for ><
+ * (RP16), JAP for < (RP17, and RP20 `g < h ** 2`: g -172, base -166, result -162), JAN for >=
+ * (RP19), SKP LST SA ; JMP for > (RP14 522-557), SKP GRE SA ; JMP for <= (RP18).
+ * LIMIT: one ** and a data-element on the other side; two **, a literal or any other value
+ * beside the ** are not measured. */
+static void real_pow_relation(emitter *em, const ir_expr *e, ir_cmp stay, int l)
+{
+    wide_slots ws;
+    int i;
+    int base = 0;
+    int left;
+    int right = 0;
+    const ir_expr *other = e->a->kind == IRX_POW ? e->b : e->a;
+    ws.n = 0;
+    if (!real_is_place(other) || em->block_at > X_PARAM)
+    {
+        refuse(em, "** on a REAL in a relation beside this kind of value (not measured, BUGS.md "
+                   "nd100 D45)");
+        return;
+    }
+    left = wide_operand(em, e->a, &base);
+    if (base != 0)
+    {
+        wide_keep(em, &ws, base);
+    }
+    if (left != 0)
+    {
+        wide_keep(em, &ws, left);
+        base = 0;
+        right = em->why ? 0 : wide_operand(em, e->b, &base);
+        if (base != 0)
+        {
+            wide_keep(em, &ws, base);
+        }
+        if (right != 0)
+        {
+            wide_keep(em, &ws, right);
+        }
+    }
+    if (!em->why && left != 0 && right != 0)
+    {
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", right);
+        need_x(em);
+        insn(em, "sta ,x %d", X_PARAM);
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", left);
+        ref(em, "jpl i", library(em, "5DCMP"));
+        error_exit(em, em->on_force);
+        em->x_frees = 0;
+        cond_skip_zero(em, stay, l);
+    }
+    for (i = 0; i < ws.n; i++)
+    {
+        slot_free(em, ws.slot[i]);
+    }
 }
 
 /* A relation between two REALs: the difference, then the skip that stands over the jump.
@@ -1425,6 +1516,11 @@ static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
             slot_free(em, d);
         }
         cond_skip_zero(em, stay, l);
+        return;
+    }
+    if (e->a->kind == IRX_POW || e->b->kind == IRX_POW)
+    {
+        real_pow_relation(em, e, stay, l);
         return;
     }
     real_ordered(em, IRX_SUB, e->a, e->b);

@@ -219,13 +219,20 @@ static const char *const must[] = {
      * literal itself (RM64); a literal base with a data-element as the exponent (RM65); a
      * constant-index element beside a worked-out one under * - / (RQ11) and in an array of the
      * module (RQ12); a + with a ** as the left operand of a product (RP12);
-     * OUTPUT of a ** (RP13) */
+     * OUTPUT of a ** (RP13); a ** beside a data-element in each of the six relations, on
+     * either side (RP14 to RP20); a + with a ** as the right operand of a product (RP21);
+     * a REAL ARRAY ARRAY declared in a routine (RQ09, lowest indexes 1: RQ14) and as a
+     * parameter, the six-word descriptor (RQ10, lowest indexes 1 and constant indexes: RQ13,
+     * a first or second index 0: RQ15; a data-element, a literal and an element stored into
+     * it, an element beside a data-element and beside another element: RQ16) */
     "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
     "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05", "RM01", "RM02", "RM03", "RM04", "RM05",
     "RM08", "RH02", "RH04", "RN01", "RN02", "RN03", "RN04", "RP01", "RP05", "RH03", "RQ01",
     "RQ02", "RM06", "RK01", "RM07", "RK02", "RM60", "RM61", "RP03", "RP04", "RP06",
     "RP08", "RP09", "RP10", "RP11", "RM62", "RM63", "RQ03", "RQ04", "RQ05",
     "RQ06", "RQ07", "RQ08", "RM64", "RM65", "RQ11", "RQ12", "RP12", "RP13",
+    "RP14", "RP15", "RP16", "RP17", "RP18", "RP19", "RP20", "RP21",
+    "RQ09", "RQ10", "RQ13", "RQ14", "RQ15", "RQ16",
     /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
      * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
      * an INTEGER and a REAL, OUTPUT (R8N01, RD01); / (R8N02), every relation (R8N03), a
