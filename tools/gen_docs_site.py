@@ -145,7 +145,6 @@ SECTIONS = [
         "docs/plan-scheduler.md",
         "docs/snx-format.md",
         "docs/analysis-tools-as-snx.md",
-        "docs/file-rights-xat-analysis.md",
         "docs/design-nd100-monitor-frontend.md",
         "docs/BUGS.md",
         "docs/not-implemented-stops.md",
