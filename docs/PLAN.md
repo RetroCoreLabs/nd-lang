@@ -116,7 +116,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
 | F6 | N19: a REF/DRF/LRF with a 1-3 byte field does what the real ND Linker B01 does (owner 2026-12-04); measure it on the real linker, then build | built, a probe equal to the real domain |
 | F7 | Later: common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer | - |
 
