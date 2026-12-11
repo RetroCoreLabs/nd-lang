@@ -72,6 +72,13 @@ SECTIONS = [
         ("VS Code extension", [
             "vscode-npl/README.md",
             "vscode-npl/CHANGELOG.md",
+            ("Using the editor", [
+                "docs/plugin/index.md",
+                "docs/plugin/writing-code.md",
+                "docs/plugin/reading-code.md",
+                "docs/plugin/errors-and-lint.md",
+                "docs/plugin/features.md",
+            ]),
             "docs/editor-features.md",
             "docs/manual-testing-vscode.md",
         ]),

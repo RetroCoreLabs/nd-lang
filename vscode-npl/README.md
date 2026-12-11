@@ -369,6 +369,14 @@ dump says which machine) and stops it when the session ends. In `launch.json` it
 `planc.nd100.nd100x` and `planc.nd500.nd500x`, on Windows inside WSL; empty: the name on the PATH). `mapFile` and
 `sourceFile` give an ND-500 dump its names and lines.
 
+## Using the editor
+
+What the editor does while you write and read code, one page per task:
+[writing code](../docs/plugin/writing-code.md) (colours, completion, the parameter hint, formatting),
+[reading code](../docs/plugin/reading-code.md) (outline, hover, go to definition, references, rename),
+[errors and lint rules](../docs/plugin/errors-and-lint.md), and
+[what works in which language](../docs/plugin/features.md).
+
 ## Questions and problems
 
 **Is there a list of all the errors?** Yes: the Problems panel (View > Problems, `Ctrl+Shift+M`). A click goes to the
