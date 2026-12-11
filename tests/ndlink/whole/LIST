@@ -282,3 +282,19 @@ MD02       planc
 MD03       planc
 MD04       planc
 MD05       planc
+# AQ01 to AQ08, QD47, QD69, QE02, QE58, QE59 (2026-12-11): made the same way as MD01 to MD05,
+# tests/bytes/golden/NAME.NRF linked by tools/oracle/link-nrf.sh with ND500X_PIN_CLOCK=1 and
+# nd500x 32a1a04.
+AQ01       planc
+AQ02       planc
+AQ03       planc
+AQ04       planc
+AQ05       planc
+AQ06       planc
+AQ07       planc
+AQ08       planc
+QD47       planc
+QD69       planc
+QE02       planc
+QE58       planc
+QE59       planc

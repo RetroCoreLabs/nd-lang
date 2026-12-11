@@ -199,3 +199,14 @@ notours LONG24 written by hand for F3, a reference to a long name (the printed l
 notours LONG58 written by hand for F3, a reference to a long name (the printed list)
 notours LONG59 written by hand for F3, a reference to a long name (the printed list)
 notours LONG70 written by hand for F3, a reference to a long name (the printed list)
+notours N4B written by hand for N19, LRF with a numeric field of 1 and 2 bytes; our compiler writes no LRF
+notours N19A written by hand for N19, REF with a numeric field of 0 to 3 bytes
+notours N19B written by hand for N19, REF with a numeric field of 1 to 3 bytes
+notours N19F written by hand for N19, REF with a numeric field of 1 to 3 bytes, the name defined later
+notours N19U written by hand for N19, DRF with a numeric field of 1 to 3 bytes
+notours N19D written by hand for N19, DRF with a numeric field of 1 to 3 bytes, in the data segment
+notours N19L written by hand for N19, LRF with a numeric field of 0 to 3 bytes; our compiler writes no LRF
+notours N19M written by hand for N19, REF with a numeric field of 0 to 3 bytes, two modules
+notours N19O written by hand for N19, REF with a numeric field over bytes EEH
+notours N19OU written by hand for N19, REF to a name never defined, over bytes EEH
+notours N19OF written by hand for N19, REF with a numeric field over bytes EEH, the name defined later
