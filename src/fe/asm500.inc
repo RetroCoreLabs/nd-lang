@@ -715,15 +715,27 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
              *   from -32 to 31 as the step and the limit, every letter (ASP56
              *   "W LOOP n,2,m,t1", "W LOOP n,k,5,t1"; ASP59 "BY LOOP q,2,5,t1",
              *   "D LOOP y,2,5,t1"; ASP68 "H LOOP h,2,5,t1", "F LOOP x,2,5,t1"); 100 as the
-             *   step for W (ASP68 "W LOOP n,100,m,t1"). A number as the count is not measured.
-             * Other forms are not measured and stay refused by name. */
+             *   step for W (ASP68 "W LOOP n,100,m,t1").
+             * - Any number, measured 2026-12-11 (probes ASP72, ASP73, the real object byte for
+             *   byte): one byte from -32 to 31, two to -128 and 127, three to 16 bits, five
+             *   beyond, whatever the letter, as in the places the typed words write to
+             *   (a5_written_number puts ":h" or ":w" behind a long one). LOOPI and LOOPD: the
+             *   counter and the limit, every letter ("W LOOPI 500,m,t1", 70000, -200, "W LOOPD
+             *   40,m,t1", "H BY F D LOOPI 500,..", "H LOOPI h,500,t1", "H LOOPD h,70000,t1",
+             *   "BY LOOPI q,100,t1", "F LOOPI x,-200,t1", "D LOOPI y,70000,t1" ...). LOOP: the
+             *   count for W and H (5, 500, -3, 40; "H LOOP 500,2,5,t1"), from -32 to 31 for
+             *   BY F D ("BY LOOP 5,2,5,t1"); the step for W H BY F (500, 40, 70000; "H LOOP
+             *   h,100,5,t1", "BY LOOP q,40,5,t1", "F LOOP x,500,5,t1"); the limit, every letter
+             *   (500, 100, 70000; "D LOOP y,2,-200,t1").
+             * Other forms are not measured and stay refused by name: a number outside -32 to
+             *   31 as the count of BY F D LOOP or the step of D LOOP. */
             static const unsigned all = A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D;
             static const unsigned reg3[3] = {all, all, 0};
             static const unsigned num3[3] = {all, all, 0};
-            static const unsigned mid3[3] = {A5L_W, A5L_W | A5L_H | A5L_F | A5L_D, 0};
+            static const unsigned any3[3] = {all, all, 0};
             static const unsigned reg4[3] = {all, all, all};
-            static const unsigned num4[3] = {0, all, all};
-            static const unsigned mid4[3] = {0, A5L_W, 0};
+            static const unsigned num4[3] = {all, all, all};
+            static const unsigned any4[3] = {A5L_W | A5L_H, A5L_W | A5L_H | A5L_BY | A5L_F, all};
             char od[3][24];
             int names = 0;
             int w_let = strcmp(lw, "w") == 0;
@@ -732,7 +744,6 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                 int ok = 0;
                 long nv = op[k2].kind == A5_NUM ? strtol(op[k2].text + 1, NULL, 10) : 0;
                 int small = nv >= -32 && nv <= 31;
-                int mid = nv >= -128 && nv <= 127;
                 if (op[k2].kind == A5_NAME)
                 {
                     snprintf(od[k2], sizeof od[0], "%%%d", ++names);
@@ -745,7 +756,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                 else if (op[k2].kind == A5_NUM)
                 {
                     ok = (small && ((is_loop4 ? num4 : num3)[k2] & letter) != 0) ||
-                         (mid && ((is_loop4 ? mid4 : mid3)[k2] & letter) != 0) ||
+                         (((is_loop4 ? any4 : any3)[k2] & letter) != 0) ||
                          (!is_loop4 && k2 == 1 && w_let);
                 }
                 if (!ok)
@@ -754,6 +765,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                                       "LOOPI, LOOPD or LOOP with operands other than "
                                       "data-elements and a label (not measured, BUGS.md A1)");
                 }
+                a5_written_number(&op[k2]); /* ":h" or ":w" behind a long number */
                 snprintf(od[k2], sizeof od[0], "%.15s", op[k2].text);
             }
             if (is_loop4)

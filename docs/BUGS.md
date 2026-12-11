@@ -1041,12 +1041,15 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- a number outside -128 to 127 in the place the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and
-  `BLADDR RLADDR` write to: the back end stops on it by name. Measured 2026-12-11, probe
-  `tests/oracle/pre/ASP71` with the real NRF and LIST in `tests/bytes/golden` (not in MATCH): PLANC-500 G
-  writes three bytes, five beyond 16 bits, as for the other words; but nd500-as (pcc-nd500) refuses a
-  constant in that place (`Operand 3 - invalid type` for the string words, `Operand 1 - invalid type` for
-  BLADDR and RLADDR), so ours cannot write it until nd500-as takes it. (Built 2026-12-11: `CLEBI SETBI`
+- a number from -128 to 127 in the place the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and
+  `BLADDR RLADDR` write to, a constant in their other places, and a type letter other than BY on a string
+  word: not measured, the back end stops on it by name. (Built 2026-12-11: a number outside -128 to 127
+  there, `BY SMVTR n,n,500` ... `BY SCOPT n,n,500,n`, 70000, -200, `W H BY F D BLADDR` and `RLADDR` with
+  500, 70000, -40000, probe `tests/oracle/pre/ASP71`, in MATCH: three bytes, five beyond 16 bits, as for
+  the other words. nd500-as refuses a constant in that place (`Operand 3 - invalid type`, `Operand 1 -
+  invalid type`), so the back end writes the whole instruction as bytes, `src/be-nd500/emit.c`
+  raw_long_written_line; the opcodes are the ones nd500-as writes for the word, `F BLADDR` = `W BLADDR`
+  FD 63, `F RLADDR` = `W RLADDR` BE, the same in the real object.) (Built 2026-12-11: `CLEBI SETBI`
   with W H BY, `BY TSET`, every conversion `BYCONV HCONV WCONV FCONV DCONV BYCONR HCONR WCONR FCONR` with
   each letter PLANC-500 G takes, probes ASP69, ASP70; `PUTBI PUTBF PHYLADR CHAIN MUL4 DIV4 UMUL UDIV REM`
   and `F CLEBI` with a type letter are OPERATION NOT RECOGNIZED on PLANC-500 G, the same in ours.) (Built 2026-12-10: after `Wn Hn BYn Fn Dn =:`
@@ -1066,8 +1069,12 @@ measured", or the text of the back end):
   of another size or type in a loop of any letter (INTEGER, REAL, REAL8, INTEGER2, INTEGER1, BOOLEAN), ASP43 to
   ASP47. Built 2026-12-10: a register of the loop's letter in every place, every letter; a number from -32 to
   31 as the counter or limit of LOOPI/LOOPD and as the step or limit of LOOP, every letter; 100 as the limit of
-  a W H F D loop, the counter of W LOOPI and the step of W LOOP; ASP52 to ASP56, ASP59, ASP68. Not built (not
-  measured): a number as the count of LOOP, other numbers beyond -32 to 31 in a loop); `IF ST GO` and `IF -ST GO` (the real compiler
+  a W H F D loop, the counter of W LOOPI and the step of W LOOP; ASP52 to ASP56, ASP59, ASP68. Built
+  2026-12-11, probes ASP72 and ASP73 in MATCH: any number as the counter and the limit of LOOPI and LOOPD,
+  every letter; as the count of LOOP for W and H; as the step of LOOP for W H BY F; as the limit of LOOP,
+  every letter - one byte from -32 to 31, two to -128 and 127, three to 16 bits, five beyond, whatever the
+  letter (`src/fe/asm500.inc`, the loop part). Not built (not measured): a number outside -32 to 31 as the
+  count of BY F D LOOP or as the step of D LOOP); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
@@ -1075,8 +1082,11 @@ measured", or the text of the back end):
   a data-element named `R`, which is the register R there,
   `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
-- the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
-  WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
+- the words that nd500-as does not know, so the jump pass has no length: `REXT WEXT AREMB AMODB POLY`, the 1987
+  words with other operands than three data-elements or with another letter (built 2026-12-11, probe ASP51 in
+  MATCH: `W PLCCN`, `W NCPLC`, `BY WHOLE`, `BY RHOLE`, `BY MHOLE`, `BY SSMOV` with three INTEGERs of the module,
+  written as bytes, FF FD, FF FE, FE 9D, FE 9E, FE 9F, FE 77, read from the real object; `emit.c`
+  raw_long_written_line), and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, and `HL LL ST1 THA CAD
   OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), and `CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name`, ASP26 (2026-12-04; the program then stops with "illegal instruction" on nd500x, not known on a real ND-500), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
   GENERAL OPERAND in the real compiler, built 2026-12-04, ASP31); built 2026-12-04: `LL := 5`, `LL =: W1`,

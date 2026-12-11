@@ -669,6 +669,182 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
     return r->text;
 }
 
+/*
+ * A STRING WORD, BLADDR OR RLADDR WITH A LONG CONSTANT IN ITS WRITTEN PLACE, AND THE
+ * 1987 WORDS, AS BYTES
+ *
+ * Rule: "BY SMVTR a,b,n" (also SMVTU SCOTR SSCAN SSPAN, and SCOPT a,b,n,c) and
+ *   "TY BLADDR n", "TY RLADDR n" (TY = W H BY F D) with a number n outside -128 to 127 in
+ *   the place shown: PLANC-500 G writes n as a constant of three bytes (CE hi lo) up to
+ *   16 bits and five (CF and four bytes) beyond, as for the other typed words
+ *   (asm_size_written_constants). nd500-as refuses a constant in that place ("Operand 3 -
+ *   invalid type", "Operand 1 - invalid type"), so the whole instruction is written as
+ *   .byte lines, with a .long for the address of a symbol (as raw_d8_line).
+ * Opcodes: the bytes nd500-as writes for the same word with a symbol in that place:
+ *   by smvtr FD 74, smvtu FD 75, scotr FD AD, sscan FD B1, sspan FD B2, scopt FD BF;
+ *   bladdr: w FD 63, h FD 37, by FC BC, f FD 63, d FD 38;
+ *   rladdr: w BE, h FC B1, by FC 5A, f BE, d FC B2.
+ * Evidence: probe tests/oracle/pre ASP71, the real object in tests/bytes/golden, matched
+ *   byte for byte by bytes_nd500 (every line above with 500, and 70000, -200, -40000).
+ * The 1987 words, which neither nd500-as nor the real ND-500 Assembler 2.15 knows
+ *   (docs/measurements/asm500-unknown-words-2026-12-05.md), with the three operands
+ *   PLANC-500 G takes and no constant: W PLCCN FF FD, W NCPLC FF FE, BY WHOLE FE 9D,
+ *   BY RHOLE FE 9E, BY MHOLE FE 9F, BY SSMOV FE 77, each operand a data-element of the
+ *   module (C4 and its address).
+ *   Evidence: probe tests/oracle/pre ASP51 (three INTEGERs of the module), the opcodes
+ *   read from the real object tests/bytes/golden/ASP51.NRF and matched by bytes_nd500.
+ * Limit: a number from -128 to 127 there, a constant in any other place of these words,
+ *   any other type letter on a string word, and an operand of a 1987 word that is not a
+ *   data-element of the module (a constant, a register, a local, a parameter)
+ *   are not measured: the line is returned NULL and stays as it is (the jump pass stops
+ *   on it by name).
+ */
+static const char *raw_long_written_line(const char *line, rawbuf *r)
+{
+    static const struct
+    {
+        const char *ty;
+        const char *word;
+        unsigned char op[2];
+        int nop;   /* opcode bytes */
+        int nops;  /* operands */
+        int place; /* the written place, from 0 */
+    } rows[] = {
+        {"by", "smvtr", {0xFD, 0x74}, 2, 3, 2}, {"by", "smvtu", {0xFD, 0x75}, 2, 3, 2},
+        {"by", "scotr", {0xFD, 0xAD}, 2, 3, 2}, {"by", "sscan", {0xFD, 0xB1}, 2, 3, 2},
+        {"by", "sspan", {0xFD, 0xB2}, 2, 3, 2}, {"by", "scopt", {0xFD, 0xBF}, 2, 4, 2},
+        {"w", "bladdr", {0xFD, 0x63}, 2, 1, 0}, {"h", "bladdr", {0xFD, 0x37}, 2, 1, 0},
+        {"by", "bladdr", {0xFC, 0xBC}, 2, 1, 0}, {"f", "bladdr", {0xFD, 0x63}, 2, 1, 0},
+        {"d", "bladdr", {0xFD, 0x38}, 2, 1, 0}, {"w", "rladdr", {0xBE, 0}, 1, 1, 0},
+        {"h", "rladdr", {0xFC, 0xB1}, 2, 1, 0}, {"by", "rladdr", {0xFC, 0x5A}, 2, 1, 0},
+        {"f", "rladdr", {0xBE, 0}, 1, 1, 0},    {"d", "rladdr", {0xFC, 0xB2}, 2, 1, 0},
+        /* the 1987 words, no constant (place -1) */
+        {"w", "plccn", {0xFF, 0xFD}, 2, 3, -1}, {"w", "ncplc", {0xFF, 0xFE}, 2, 3, -1},
+        {"by", "whole", {0xFE, 0x9D}, 2, 3, -1}, {"by", "rhole", {0xFE, 0x9E}, 2, 3, -1},
+        {"by", "mhole", {0xFE, 0x9F}, 2, 3, -1}, {"by", "ssmov", {0xFE, 0x77}, 2, 3, -1}};
+    char buf[160];
+    char *ops[4];
+    char *w1;
+    char *w2;
+    char *p;
+    int n = 0;
+    size_t i;
+    int k;
+
+    r->len = 0;
+    r->npend = 0;
+    r->text[0] = 0;
+    if (strlen(line) >= sizeof buf)
+    {
+        return NULL;
+    }
+    snprintf(buf, sizeof buf, "%s", line);
+    w1 = buf;
+    while (*w1 == ' ')
+    {
+        w1++;
+    }
+    w2 = strchr(w1, ' ');
+    if (!w2)
+    {
+        return NULL;
+    }
+    *w2++ = 0;
+    p = strchr(w2, ' ');
+    if (!p)
+    {
+        return NULL;
+    }
+    *p++ = 0;
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        if (strcmp(rows[i].ty, w1) == 0 && strcmp(rows[i].word, w2) == 0)
+        {
+            break;
+        }
+    }
+    if (i == sizeof rows / sizeof rows[0])
+    {
+        return NULL;
+    }
+    /* the operands: no comma inside one (the forms raw_operand takes have none) */
+    while (p && n < 4)
+    {
+        ops[n++] = p;
+        p = strchr(p, ',');
+        if (p)
+        {
+            *p++ = 0;
+        }
+    }
+    if (p || n != rows[i].nops)
+    {
+        return NULL;
+    }
+    for (k = 0; k < n; k++)
+    {
+        if (ops[k][0] == '$' && k != rows[i].place)
+        {
+            return NULL;
+        }
+        /* a 1987 word: only a data-element of the module was measured (d_NAME) */
+        if (rows[i].place < 0 && strncmp(ops[k], "d_", 2) != 0)
+        {
+            return NULL;
+        }
+    }
+    {
+        char *end = NULL;
+        long v = 0;
+        if (rows[i].place >= 0)
+        {
+            const char *c = ops[rows[i].place];
+            if (c[0] != '$')
+            {
+                return NULL;
+            }
+            v = strtol(c + 1, &end, 10);
+            if (end == c + 1 || *end != 0 || (v >= -128 && v <= 127) || v < INT32_MIN ||
+                v > (long)UINT32_MAX)
+            {
+                return NULL;
+            }
+        }
+        raw_byte(r, rows[i].op[0]);
+        if (rows[i].nop == 2)
+        {
+            raw_byte(r, rows[i].op[1]);
+        }
+        for (k = 0; k < n; k++)
+        {
+            if (k == rows[i].place)
+            {
+                const uint32_t u = (uint32_t)v;
+                if (v >= -32768 && v <= 32767)
+                {
+                    raw_byte(r, 0xCEu);
+                    raw_byte(r, (u >> 8) & 0xFFu);
+                    raw_byte(r, u & 0xFFu);
+                }
+                else
+                {
+                    raw_byte(r, 0xCFu);
+                    raw_byte(r, u >> 24);
+                    raw_byte(r, (u >> 16) & 0xFFu);
+                    raw_byte(r, (u >> 8) & 0xFFu);
+                    raw_byte(r, u & 0xFFu);
+                }
+            }
+            else if (!raw_operand(r, ops[k]))
+            {
+                return NULL;
+            }
+        }
+    }
+    raw_flush(r);
+    return r->text;
+}
+
 /* 1 when the line names a temporary of the frame by its offset while the body is written
  * ("b.N" with N from TEMP_VIRTUAL up). */
 static int d8_line_has_temp(const char *line)

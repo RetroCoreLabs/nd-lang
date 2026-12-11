@@ -1,0 +1,17 @@
+MODULE assembly
+% the six words PLANC-500 G accepts, in a routine that is never called (forms from probe ASP50)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb, cc
+ROUTINE VOID, VOID : never
+$* W PLCCN aa,bb,cc
+$* W NCPLC aa,bb,cc
+$* BY WHOLE aa,bb,cc
+$* BY RHOLE aa,bb,cc
+$* BY MHOLE aa,bb,cc
+$* BY SSMOV aa,bb,cc
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

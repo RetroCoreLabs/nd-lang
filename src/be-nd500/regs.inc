@@ -10563,7 +10563,20 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
     }
     line[at] = 0;
     asm_size_written_constants(line, sizeof line);
-    out(em, "        %s\n", line);
+    {
+        /* a long constant where a string word, BLADDR or RLADDR writes: as bytes
+         * (emit.c raw_long_written_line, probe ASP71), and the 1987 words (probe ASP51) */
+        rawbuf raw;
+        const char *bytes = raw_long_written_line(line, &raw);
+        if (bytes)
+        {
+            out(em, "%s", bytes);
+        }
+        else
+        {
+            out(em, "        %s\n", line);
+        }
+    }
     forget_everything(em);
     if (s->label >= 0)
     {

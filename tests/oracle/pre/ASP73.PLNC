@@ -1,0 +1,40 @@
+MODULE assembly
+% LOOP with a number as the count, and numbers beyond -32 to 31 as its step and limit (other than the measured 100), in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k
+INTEGER2 : h
+INTEGER1 : q
+REAL : x
+REAL8 : y
+ROUTINE VOID, VOID : never
+LABEL : t1
+t1 : n + 1 =: n
+$* W LOOP 5,k,m,t1
+$* W LOOP 500,k,m,t1
+$* W LOOP -3,k,m,t1
+$* W LOOP 40,k,m,t1
+$* H LOOP 5,2,5,t1
+$* BY LOOP 5,2,5,t1
+$* F LOOP 5,2,5,t1
+$* D LOOP 5,2,5,t1
+$* H LOOP 500,2,5,t1
+$* W LOOP n,500,m,t1
+$* W LOOP n,40,m,t1
+$* W LOOP n,70000,m,t1
+$* H LOOP h,100,5,t1
+$* H LOOP h,500,5,t1
+$* BY LOOP q,40,5,t1
+$* F LOOP x,500,5,t1
+$* W LOOP n,k,500,t1
+$* W LOOP n,k,100,t1
+$* W LOOP n,k,70000,t1
+$* H LOOP h,2,500,t1
+$* BY LOOP q,2,100,t1
+$* F LOOP x,2,500,t1
+$* D LOOP y,2,-200,t1
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -328,8 +328,8 @@ static void whole_file_list(int with_mon)
     }
     printf("    %u of %u probes (%s): the whole domain file is the real one\n", same, done,
            with_mon ? "MON-CALL-LIB and PLANC-LIB" : "PLANC-LIB");
-    /* The list is not empty: 236 probes with the one library, 32 with the two (ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05; PKU10 and PKU25 to the first list 2026-12-10, MD01 to MD05 2026-12-11, AQ01 to AQ08, QD47, QD69, QE02, QE58, QE59 2026-12-11, PKI02 2026-12-11). */
-    CHECK(done == (with_mon ? 32u : 236u));
+    /* The list is not empty: 236 probes with the one library, 36 with the two (ASP51 and ASP71 to ASP73 added 2026-12-11, ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05; PKU10 and PKU25 to the first list 2026-12-10, MD01 to MD05 2026-12-11, AQ01 to AQ08, QD47, QD69, QE02, QE58, QE59 2026-12-11, PKI02 2026-12-11). */
+    CHECK(done == (with_mon ? 36u : 236u));
     free(list);
     free(lib);
     free(mon);

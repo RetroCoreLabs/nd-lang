@@ -1,0 +1,37 @@
+MODULE assembly
+% loops with a number beyond -32 to 31 as the counter or the limit (other than the measured 100), in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+INTEGER2 : h
+INTEGER1 : q
+REAL : x
+REAL8 : y
+ROUTINE VOID, VOID : never
+LABEL : t1
+t1 : n + 1 =: n
+$* W LOOPI 500,m,t1
+$* W LOOPI 70000,m,t1
+$* W LOOPI -200,m,t1
+$* W LOOPD 40,m,t1
+$* H LOOPI 500,h,t1
+$* BY LOOPI 500,q,t1
+$* F LOOPI 500,x,t1
+$* D LOOPI 500,y,t1
+$* H LOOPI 40,h,t1
+$* BY LOOPD 40,q,t1
+$* H LOOPI h,500,t1
+$* H LOOPD h,70000,t1
+$* BY LOOPI q,100,t1
+$* BY LOOPI q,500,t1
+$* F LOOPI x,500,t1
+$* D LOOPD y,500,t1
+$* F LOOPI x,-200,t1
+$* D LOOPI y,70000,t1
+$* H LOOPI h,40,t1
+$* F LOOPD x,40,t1
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
