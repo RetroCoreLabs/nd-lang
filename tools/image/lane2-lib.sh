@@ -79,14 +79,80 @@ lane2_boot_login() {
 }
 
 # ---- a second terminal (lane2-term2.py) --------------------------------------------------------
-# lane2_term2_ini DIR PORT: let the machine in DIR offer terminals to telnet clients on 127.0.0.1:PORT,
-# as ND5000.ini does (terminals 5-11 present, 8-11 offered to telnet). Use a private port: never
-# one another machine or program uses.
-lane2_term2_ini() {
-    printf '\n[terminals]\nenabled = 5, 6, 7, 8, 9, 10, 11\n\n[runtime]\ntelnet = %s\n' "$2" >> "$1/machine.ini"
+# Several lane-2 runs may run at the same time, each in its own OUT-DIR (pack copy, machine.ini,
+# fifo, logs and PIDs are all inside it). The one thing they can share is a telnet port. Measured
+# 2026-12-11 with three lane2-commands.sh runs at once, two of them given the same port: the second
+# nd100x printed "telnet: bind() failed on port N (err 98)" in emulator.err and went on running, and
+# its lane2-term2.py connected to the OTHER run's machine, with no error anywhere. So:
+#  - LANE2_TELNET_PORT=auto picks a free port (lane2_pick_port) and keeps it in DIR/telnet.port;
+#  - before terminal 2 connects, the port must be listened on by this run's own nd100x PID
+#    (lane2_port_owned), or the run stops.
+# Ports are picked from LANE2_PORT_RANGE (default 21000-21999). A picked port is held for the run
+# in /tmp/lane2-ports/PORT (the PID of the run's shell); a port whose holder is alive, or that any
+# program listens on, is skipped. Ports 5190, 5800, 5811, 5850 and 9000 are never picked.
+LANE2_PORT_DIR="${LANE2_PORT_DIR:-/tmp/lane2-ports}"
+
+# lane2_pick_port: print a free port and hold it for this shell ($$).
+lane2_pick_port() {
+    local range="${LANE2_PORT_RANGE:-21000-21999}" lo hi p holder
+    lo="${range%-*}"; hi="${range#*-}"
+    mkdir -p "$LANE2_PORT_DIR" || return 1
+    (
+        flock 9
+        p=$lo
+        while [ "$p" -le "$hi" ]; do
+            case "$p" in 5190|5800|5811|5850|9000) p=$((p+1)); continue ;; esac
+            holder="$(cat "$LANE2_PORT_DIR/$p" 2>/dev/null)"
+            if { [ -z "$holder" ] || ! kill -0 "$holder" 2>/dev/null; } \
+                && [ -z "$(ss -Htln "sport = :$p" 2>/dev/null)" ]; then
+                echo "$$" > "$LANE2_PORT_DIR/$p"; echo "$p"; exit 0
+            fi
+            p=$((p+1))
+        done
+        exit 1
+    ) 9> "$LANE2_PORT_DIR/.lock"
 }
-# lane2_term2_start DIR PORT: connect the second terminal; its PID goes to DIR/term2.pid.
+
+# lane2_port_owned DIR PORT SECONDS: 0 when PORT is listened on by the nd100x PID of DIR/pids
+# (the second PID nd-session.sh start recorded) within SECONDS.
+lane2_port_owned() {
+    local emu deadline=$(( SECONDS + $3 ))
+    emu="$(awk '{print $2}' "$1/pids" 2>/dev/null)"
+    [ -n "$emu" ] || return 1
+    while :; do
+        ss -Htlnp "sport = :$2" 2>/dev/null | grep -q "pid=$emu," && return 0
+        [ $SECONDS -ge $deadline ] && return 1
+        sleep 0.2
+    done
+}
+
+# lane2_term2_port DIR PORT: the port to use; "auto" is the one lane2_term2_ini picked.
+lane2_term2_port() {
+    if [ "$2" = "auto" ]; then cat "$1/telnet.port"; else echo "$2"; fi
+}
+
+# lane2_term2_ini DIR PORT: let the machine in DIR offer terminals to telnet clients on 127.0.0.1:PORT,
+# as ND5000.ini does (terminals 5-11 present, 8-11 offered to telnet). PORT "auto" picks a free one
+# (lane2_pick_port); a given PORT must be private to this run.
+lane2_term2_ini() {
+    local port="$2"
+    if [ "$port" = "auto" ]; then
+        port="$(lane2_pick_port)" || { echo "lane2: no free port in ${LANE2_PORT_RANGE:-21000-21999}" >&2; return 1; }
+    fi
+    echo "$port" > "$1/telnet.port"
+    printf '\n[terminals]\nenabled = 5, 6, 7, 8, 9, 10, 11\n\n[runtime]\ntelnet = %s\n' "$port" >> "$1/machine.ini"
+}
+# lane2_term2_start DIR PORT: connect the second terminal; its PID goes to DIR/term2.pid. Refuses
+# (1) when PORT is not listened on by this run's own nd100x: then it is another program's.
 lane2_term2_start() {
+    local port
+    port="$(lane2_term2_port "$1" "$2")"
+    if ! lane2_port_owned "$1" "$port" 10; then
+        echo "lane2: port $port is not this run's nd100x (another program has it; see $1/emulator.err)" >&2
+        grep -a "bind() failed" "$1/emulator.err" >&2
+        return 1
+    fi
+    set -- "$1" "$port"
     rm -f "$1/term2.fifo"; mkfifo "$1/term2.fifo" || return 1
     : > "$1/term2.log"; echo 0 > "$1/term2.mark"
     setsid nohup python3 "$HERE/lane2-term2.py" "$2" "$1" < /dev/null > "$1/term2.err" 2>&1 &
@@ -97,6 +163,14 @@ lane2_term2_stop() {
     [ -f "$1/term2.pid" ] || return 0
     kill "$(cat "$1/term2.pid")" 2>/dev/null
     rm -f "$1/term2.pid" "$1/term2.fifo"
+    lane2_port_release "$1"
+}
+# lane2_port_release DIR: give back the port lane2_pick_port held for this shell, if any.
+lane2_port_release() {
+    local p
+    p="$(cat "$1/telnet.port" 2>/dev/null)"
+    [ -n "$p" ] && [ "$(cat "$LANE2_PORT_DIR/$p" 2>/dev/null)" = "$$" ] && rm -f "$LANE2_PORT_DIR/$p"
+    return 0
 }
 t2clean() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r'; }
 t2mark() { stat -c %s "$OUT/term2.log" > "$OUT/term2.mark"; }

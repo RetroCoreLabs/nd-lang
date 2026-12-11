@@ -72,6 +72,32 @@ copy the source onto the pack with `ndtool`, log in over telnet, `@ND-500` / `DE
 Not scripted yet; see the `nd500-apps` and `sintran-install` notes for the exact bring-up order
 and the things that look like faults and are not.
 
+### Lane 2 scripted, and several runs at the same time
+
+The scripts in `tools/image` (`lane2-probes.sh` for ND-500 programs, `lane2-nd100.sh` for ND-100 MAC
+probes, `lane2-commands.sh` for typed commands) each boot their own private copy of the pack in the
+OUT-DIR they are given. Everything a run uses is inside that OUT-DIR: the pack copy, `machine.ini`,
+the keyboard fifo, the console log, the PIDs. The machine has no telnet and no debugger port unless
+asked for. So **several lane-2 runs may run at once, with no lock**, as long as:
+
+- each run has its **own OUT-DIR** (a script refuses a directory whose session is still running);
+- a run that needs a second terminal sets **`LANE2_TELNET_PORT=auto`**. The run picks a free port
+  from `LANE2_PORT_RANGE` (default `21000-21999`), holds it in `/tmp/lane2-ports/PORT` for its life,
+  and writes it to `OUT-DIR/telnet.port`. A fixed port number still works, but must be private to
+  that run. Ports 5190, 5800, 5811, 5850 and 9000 are never picked.
+
+Before the second terminal connects, the run checks that the port is listened on by its own nd100x
+PID; if not, it stops (exit 2) and prints nd100x's `bind() failed` line. Before this check, two runs
+given the same port went on silently, the second run's terminal 2 typing into the FIRST run's machine
+(measured 2026-12-11: nd100x logs `telnet: bind() failed on port N (err 98)` and keeps running).
+
+Measured 2026-12-11, all at once on private packs: three `lane2-probes.sh` runs of AD01 (each
+compile, link and run equal to lane 1, outputs byte-equal to each other), three `lane2-commands.sh`
+runs (transcripts equal apart from clock times), three with `LANE2_TELNET_PORT=auto` (ports 21000,
+21001, 21002, each terminal 2 on its own machine), two `lane2-nd100.sh` runs (program output equal to
+a single run apart from the clock second). The shared nd100x binary (`ND100X`) is read by every run;
+a rebuild of it while runs start is not guarded against.
+
 ## Measured with it
 
 - `docs/measurements/nd500-traps-2026-10-11.md` - what divide by zero and integer overflow do in a
