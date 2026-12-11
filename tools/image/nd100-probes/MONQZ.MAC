@@ -1,14 +1,10 @@
-% MONQZ - ND-100 probe: MON 310B In8AndFlag from an ND-100 program on the own terminal after 4B
-% with break strategy 1 (A 1, T 1: letters do not break, RETURN does), echo as SINTRAN gives it.
-% T 1, A D X loaded 1 2 3. Per case: CR LF, the case, ":", " N" (P+1) or " S" (skip), then
-% A D L X T after the call (octal). Typed: ABC | ABCDEFGHIJK  (each ended with CR). Four calls.
+% MONQZ - ND-100 probe: MONQY (MON 50B OpenFile with X 0, the name read from the terminal) six
+% times, for control bytes in the typed name: the run types each case's line (lane2-nd100.sh
+% RUN_KEYS). CR LF, "n:", " N" (P+1) or " S" (skip), then A D T X after the call (octal).
 START,  SAA     1
-        SAT     1
-        MON     4
-        SAA     1
         STA     CI
 LOOP,   LDA     CI
-        SUB     K5
+        SUB     K3
         JAZ     DONE
         JPL I   KNL
         LDA     CI
@@ -16,26 +12,21 @@ LOOP,   LDA     CI
         JPL I   KOUT
         SAA     72
         JPL I   KOUT
-        SAA     2
-        COPY    SA DD
-        SAA     3
-        COPY    SA DX
-        SAT     1
         SAA     1
-        MON     310
+        COPY    SA DD
+        SAX     0
+        SAT     0
+        LDA     (TY
+        MON     50
         JMP     NRM
         STD     RA
-        COPY    SL DA
-        STA     RL
-        STX     RX
         STT     RT
+        STX     RX
         SAA     123
         JMP     SHOW
 NRM,    STD     RA
-        COPY    SL DA
-        STA     RL
-        STX     RX
         STT     RT
+        STX     RX
         SAA     116
 SHOW,   STA     NS
         JPL I   KSPC
@@ -48,19 +39,17 @@ SHOW,   STA     NS
         LDA     RD
         JPL I   KPOCT
         JPL I   KSPC
-        LDA     RL
+        LDA     RT
         JPL I   KPOCT
         JPL I   KSPC
         LDA     RX
-        JPL I   KPOCT
-        JPL I   KSPC
-        LDA     RT
         JPL I   KPOCT
         MIN     CI
         JMP     LOOP
 DONE,   JPL I   KNL
         MON     0
-K5,     5
+K3,     7
+TY,     'PROG'''
 KPOCT,  POCT
 KOUT,   OUT
 KSPC,   SPC
@@ -69,9 +58,8 @@ CI,     0
 NS,     0
 RA,     0
 RD,     0
-RL,     0
-RX,     0
 RT,     0
+RX,     0
 )FILL
 NL,     COPY    SL DA
         STA     NRET
