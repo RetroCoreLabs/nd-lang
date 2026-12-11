@@ -193,6 +193,9 @@ static const planc_message table[] = {
      "INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ \"<text>\"",
      "A routine type stands as the in-value, the out-value or a parameter of a routine type; "
      "a pointer to a routine may stand there (PLANC-500)."},
+    {PLANC_D_DOT_NOT_COMPONENT, "PLANC079",
+     "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT \"<name>\"",
+     "The name behind the dot is a constant, not a component of the record (PLANC-100)."},
 };
 
 const planc_message *planc_messages(size_t *count)

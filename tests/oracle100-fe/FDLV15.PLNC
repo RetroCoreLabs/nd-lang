@@ -1,0 +1,8 @@
+MODULE TC
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := [qa]
+PROGRAM : main
+INISTACK stack
+5 =: qa
+ENDROUTINE
+ENDMODULE

@@ -1659,23 +1659,23 @@ probed. For `$DATE` the error stands one line later, as the warning of the bare 
 (`real-compiler-faults.md` 3.13).
 ### A24 - PLANC-100 F against G (plan K5): what is measured and not built (2026-12-11)
 
-Each with an F probe in `tests/oracle100-fe` (copies of the G probes; the .diag is the real PLANC-100 F
-output, unchanged), not in that folder's MANIFEST:
-- **FDCL58, FDKQ01, FDKQ02, FDKQ04:** a record component named like a CONSTANT keeps the constant's meaning
-  (`k1 =: n` no message, `v.k1` IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "K1"); ours takes
-  the component (QUALIFIER REQUIRED "K1", and `v.k1` is taken). PLANC-500 G agrees with F on DCL58 line 17.
-  Not built because what the component then is in the layout of the record (a word with no name, or no
-  word) is not measured: three start-value probes gave MISPLACED STATEMENT and settled nothing.
-  (`docs/real-compiler-faults.md`, last section.)
-- **FADQ12:** `IND(ip)(2) =: n` (ip an INTEGER POINTER) is ILLEGAL DATA TYPE on F; ours gives nothing.
-- **FDCL05, FDCL06:** F gives the same nine messages as G (both on line 4) and finishes; ours gives the
-  first, ILLEGAL SYNTAX "[", and nothing more. How the real compiler reads on after it is not read.
-- **FDCL31:** F ends with ` - ASSERT VIOLATION AT 136747B` after four warnings; ours goes on to the end.
+Built since the first version of this entry (all in `tests/oracle100-fe/MANIFEST`, word for word;
+`docs/real-compiler-faults.md`, last section): FADQ12 to FADQ18 (`IND(ip)(2)`), FDCL05, FDCL06 and
+FDLV01 to FDLV18 (a start value `[...]` and an operator run that starts a statement), FDCL58, FDKQ01,
+FDKQ02, FDKQ04 to FDKQ06 (a component named like a CONSTANT: no word in the record, unit test
+`layout.component_named_like_a_constant_nd100`). Still open:
+- **FDCL31:** F ends with ` - ASSERT VIOLATION AT 136747B` after four warnings, as KW16 does. Not
+  copied, the same decision as for KW16 (`docs/real-compiler-faults.md` section 4): ours gives the same
+  four warnings first and goes on to the end. Not in the MANIFEST (that test compares finished probes).
+  Where in F the assert sits (136747B) was not read.
 - **FTYN09:** F never finishes (the shell lane stops it waiting for input; SINTRAN: five messages, no
-  summary); ours gives the first of the five.
+  summary), as PLANC-500 G never finishes TYN09; ours gives the first of the five. F gives the G list
+  without G's line 5 warning ILLEGAL SYNTAX "MAIN". How F goes on after NOT PREVIOUSLY DECLARED
+  "XRADDR" in an IMPORT of a routine was not read; an unfinished probe cannot go into the MANIFEST.
+- A line `[1 2]` alone at the outer level (probe of the K5 round, not kept): F ends with ` - ASSERT
+  VIOLATION` after three messages; the same words left by a start value (FDLV03) finish. Not copied.
 - FRS03 and FCSX06 match (in the MANIFEST); the K5 measurement of 2026-10-18 had RS03 not finishing on F,
   the run of 2026-12-11 finishes with the same three messages as G.
-
 
 ## Compiler (ND-500 back end)
 

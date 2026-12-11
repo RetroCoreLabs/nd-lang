@@ -531,7 +531,20 @@ static void t_bit_row_two_dimensions_nd500(void)
     CHECK(size != 120);
 }
 
+/* A record component named like a CONSTANT takes no word on PLANC-100 F: in FDKQ05 the record
+ * of a1, k1 (CONSTANT k1 = 4 before it), c1 is 2 words and the INTEGER after it lies at word
+ * 460B; in FDKQ06, the same with k2, 3 words and 461B (the BRF of both, written by the real
+ * compiler: AFL 2 / AFL 3 at 456B, and c1 stored at word 1 / word 2 of the record). Bytes. */
+static void t_component_named_like_constant_nd100(void)
+{
+    static const want a[] = {{"V", 602, 4}, {"W", 606, 2}};
+    static const want b[] = {{"V", 602, 6}, {"W", 608, 2}};
+    check_layout_on("oracle100-fe", "FDKQ05", 100, a, sizeof a / sizeof a[0]);
+    check_layout_on("oracle100-fe", "FDKQ06", 100, b, sizeof b / sizeof b[0]);
+}
+
 const ptest_case layout_cases[] = {
+    {"layout.component_named_like_a_constant_nd100", t_component_named_like_constant_nd100},
     {"layout.bit_row_two_dimensions_nd500", t_bit_row_two_dimensions_nd500},
     {"layout.simple_types_lie_where_planc500_puts_them", t_simple_types},
     {"layout.arrays_records_sets_pointers", t_composite_types},

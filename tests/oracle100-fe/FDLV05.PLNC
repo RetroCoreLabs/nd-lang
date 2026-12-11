@@ -1,0 +1,8 @@
+MODULE DLE
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:3) := [qa, qb] : qc
+PROGRAM : main
+INISTACK stack
+5 =: qc
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE TD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:3) := [qa], INTEGER : zq
+PROGRAM : main
+INISTACK stack
+5 =: zq
+ENDROUTINE
+ENDMODULE

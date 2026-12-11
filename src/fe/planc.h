@@ -486,7 +486,11 @@ typedef enum
     /* PLANC-500 G: a routine type as the in-type, out-type or a parameter type of a routine
      * type, from the routine type reader 08008897 (descriptors 08009E38, 08009E44, text at
      * 08009DB4); probe exp/QF24 */
-    PLANC_D_INVALID_PARAM_TYPE /* "INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ \"<text>\"" */
+    PLANC_D_INVALID_PARAM_TYPE /* "INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ \"<text>\"" */,
+    /* PLANC-100 F: "v.k1" where k1 is a CONSTANT that a component of the record was named
+     * like (the component was dropped); probe tests/oracle100-fe FDKQ02 */
+    /* "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT \"<name>\"" */
+    PLANC_D_DOT_NOT_COMPONENT
 } planc_diag_id;
 
 typedef struct

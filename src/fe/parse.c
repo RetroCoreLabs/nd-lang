@@ -1216,6 +1216,11 @@ static fe_sym *declare_find_old(parser *p, const planc_token *t, fe_type *type, 
             {
                 old = NULL;
             }
+            else if (old && old->kind == SY_CONST && p->lay->machine == 100)
+            {
+                /* PLANC-100 F: a component named like a CONSTANT leaves the name the
+                 * constant; declare_how drops the component (probes FDCL58, FDKQ01) */
+            }
             else if (!old || old->kind != SY_TYPE)
             {
                 /* the name alone now means "a component" (probe DCL58: it hides a
@@ -1362,6 +1367,21 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
     {
         /* a standard word that keeps its meaning (A6): the data-element is read through, but
          * the name is not entered, so later uses see the standard entry */
+        sym_record(p, t, sk, y);
+        return y;
+    }
+    if (old && old->kind == SY_CONST && kind == SY_VAR && p->sc->kind == SC_RECORD &&
+        p->lay->machine == 100)
+    {
+        /* PLANC-100 F: a record component named like a CONSTANT gets the warning above and
+         * is not entered: the name keeps the constant's meaning ("k1 =: n" no message,
+         * probes FDCL58, FDKQ01, FDKQ04), "v.k1" is IDENTIFIER USED IN DOT NOTATION IS NOT
+         * A RECORD COMPONENT (FDKQ02), and the component takes no word in the record: with
+         * "INTEGER : a1 / INTEGER : k1 / INTEGER : c1" the record is 2 words and c1 is at
+         * word 1, where a record with k2 for k1 is 3 words and c1 at word 2 (the BRF of
+         * probes FDKQ05 and FDKQ06). PLANC-500 G gives the same meaning on line 17 of DCL58
+         * but never finishes that probe, so its layout is not measured and G is left as it
+         * was. */
         sym_record(p, t, sk, y);
         return y;
     }
@@ -2724,6 +2744,15 @@ static fe_node *postfix_field(parser *p, fe_node *n, int *stop)
         {
             error_syntax(p); /* probe TYP10: "v1.zz" */
         }
+        else if (!fy && p->lay->machine == 100 && lookup(p, tk(p)->text) &&
+                 lookup(p, tk(p)->text)->kind == SY_CONST)
+        {
+            /* PLANC-100 F: a CONSTANT behind the dot (the record's component of that name
+             * was dropped, declare_how) is IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD
+             * COMPONENT "<name>" (probe FDKQ02). Other declared names that are no
+             * component of the record are not measured on F and keep the old message. */
+            error_named(p, tk(p), PLANC_D_DOT_NOT_COMPONENT);
+        }
         else if (!fy)
         {
             error_named(p, tk(p), PLANC_D_NOT_DECLARED);
@@ -3270,6 +3299,22 @@ static fe_node *prefix_one_param(parser *p, fe_node *call, const fe_sym *y,
     if (y->std && strcmp(y->key, "IND") == 0 && arg && arg->type && arg->type->kind == TY_POINTER)
     {
         call->type = arg->type->base;
+        if (p->lay->machine == 100 && is_punct(p, '(') &&
+            (class_of(call->type) == C_INT || class_of(call->type) == C_BOOL ||
+             class_of(call->type) == C_ENUM || class_of(call->type) == C_REAL))
+        {
+            /* PLANC-100 F: an index list behind IND(ip) whose target is no array is read
+             * as a list and then the statement gets ILLEGAL DATA TYPE without a name, as
+             * "3 =: n(2)" does (probes FADQ12, FADQ07 and the K5 round of 2026-12-11:
+             * "IND(ip)(zz)" and "IND(ip)(2,zz)" give ILLEGAL SYNTAX "ZZ" alone, "IND(ip) (2"
+             * EXPECTS ")" then the message, "n2 + IND(ip)(2)" and "IND(ip)(2).x" the message
+             * alone). Measured for an INTEGER target only; G not measured. */
+            fe_node *scratch = node(p, N_BLOCK);
+            parse_list(p, scratch, 0);
+            error_text(p, name, PLANC_D_ILLEGAL_DATA_TYPE,
+                       planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE));
+            return call;
+        }
         return parse_postfix(p, call);
     }
     if (y->std && strcmp(y->key, "IND") == 0 && arg && !p->failed &&
@@ -5304,7 +5349,27 @@ static void declare_init(parser *p, decl_state *s)
     fe_sym *y = s->y;
     fe_type *type = s->type;
     const planc_token *name = s->name;
-    fe_node *init = parse_init(p);
+    fe_node *init;
+    if (type->kind == TY_ARRAY && !p->res->routine &&
+        ((tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN) ||
+         (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))))
+    {
+        /* The start value of an array at the outer level of a module begins with a run of
+         * operator characters that is no operator, or with a name that is not declared:
+         * ILLEGAL SYNTAX "<word>", the word is not read, and the declaration ends there;
+         * the word starts the next statement on the same line (module_item_tail, resume),
+         * which reads it as the type of an unknown declaration. Probes DCL05, DCL06
+         * (PLANC-500 G and PLANC-100 F, nine messages, "{" is folded to "["), FDCL05,
+         * FDCL06 and the K5 round of 2026-12-11 on F: ":= [", ":= [INTEGER]", ":= ]1",
+         * ":= qz", ":= [qa], INTEGER : zq", ":= [qa 7", ":= [7". A plain INTEGER with
+         * ":= [7]" or ":= [INTEGER : qd]" gives the one message and the rest of the
+         * statement goes, as before. In a routine not measured. */
+        error_syntax(p);
+        p->failed = 0;
+        p->resume = 1;
+        return;
+    }
+    init = parse_init(p);
     add(p, d, init);
     if (init && init->kind == N_LIST && !p->set_decl_warned)
     {
@@ -7702,6 +7767,14 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         {
             return 0x33;
         }
+        if (t->sub == PLANC_OP_UNKNOWN)
+        {
+            /* a run that is no operator ("[", "]") gets what an unknown name gets where a
+             * statement starts - NOT PREVIOUSLY DECLARED and the unknown declaration - on
+             * both compilers (probes dcl/DCL05, DCL06; tests/oracle100-fe FDLV07-FDLV18), so
+             * it is taken as kind 01 here; its real kind was not read */
+            return 0x01;
+        }
         return 0x3B;
     case PLANC_TOK_KEYWORD:
     {
@@ -7868,10 +7941,11 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
  * (nothing skipped). Probes: tests/oracle/dcl RB02, RB01, NPD01 (in a routine body: "i + j =:
  * k" gives it for i, j and k in turn), tests/oracle/be LR03 ("x RETURN"), tests/oracle/pre
  * MAC01 line 12. */
+static void unknown_type_name(parser *p, char *buf, size_t cap);
+
 static void unknown_type_statement(parser *p)
 {
     const planc_token *name = tk(p);
-    const planc_token *eos;
     char buf[200];
     error_named(p, name, PLANC_D_NOT_DECLARED);
     p->failed = 0;
@@ -7891,9 +7965,37 @@ static void unknown_type_statement(parser *p)
             y->unknown_type = 1;
         }
     }
-    eos = tk(p);
-    error_expects(p, ":");
-    if (eos->kind == PLANC_TOK_IDENT && !lookup(p, eos->text))
+    /* A ":" behind the word is taken ("] : qc", the K5 round of 2026-12-11: no EXPECTS, qc
+     * is declared). Otherwise EXPECTS ":" and the word there is the first declared name. */
+    if (!accept_op(p, PLANC_OP_COLON))
+    {
+        error_expects(p, ":");
+    }
+    unknown_type_name(p, buf, sizeof buf);
+    /* The declared names are a list: each "," takes the next word as one more name, by the
+     * same rule ("[1,2,3]" warns for each of the three numbers, "[qa, qb]" declares both
+     * with no message, probes DCL05, FDCL05 and the K5 round of 2026-12-11). The list ends
+     * at any other word, which starts the next statement on the same line: "[1 2]" left by
+     * a start value gives MISPLACED STATEMENT "" for the 2. */
+    while (accept_punct(p, ','))
+    {
+        unknown_type_name(p, buf, sizeof buf);
+    }
+}
+
+/* One declared name of unknown_type_statement: the word at the parser. A name that is not
+ * declared, or a run of operator characters that is no operator, is declared with no message
+ * (probes UNK02, UNK04; "qd ]" in the K5 round of 2026-12-11 gives no message for the "]");
+ * any other word gets the warning IDENTIFIER ALREADY SPECIFIED/DECLARED with its name. The
+ * word is dropped. */
+static void unknown_type_name(parser *p, char *buf, size_t cap)
+{
+    const planc_token *eos = tk(p);
+    if (eos->kind == PLANC_TOK_OP && eos->sub == PLANC_OP_UNKNOWN)
+    {
+        ;
+    }
+    else if (eos->kind == PLANC_TOK_IDENT && !lookup(p, eos->text))
     {
         /* another unknown name is taken as the declared name: a data element of the error type,
          * no warning (probes UNK02, UNK04) */
@@ -7905,7 +8007,7 @@ static void unknown_type_statement(parser *p)
     }
     else
     {
-        planc_message_put(PLANC_D_ALREADY_DECLARED, buf, sizeof buf, 0, tok_name(eos), NULL);
+        planc_message_put(PLANC_D_ALREADY_DECLARED, buf, cap, 0, tok_name(eos), NULL);
         diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
         if (eos->kind == PLANC_TOK_OP && eos->sub < PLANC_OP_COUNT)
         {
@@ -8493,9 +8595,13 @@ static int misplaced_value(parser *p)
     /* a ")" that closes nothing ends the expression; the statement list reads it as the next
      * statement (probe TYN12: "1:3)" gives the warning, then ILLEGAL SYNTAX ")"). A name
      * behind the expression starts the next statement (probe ENM02: "x3 zz)") */
-    /* a number behind the expression starts the next statement too (probes CSX05, CSX10) */
+    /* a number behind the expression starts the next statement too (probes CSX05, CSX10),
+     * and so does a run of operator characters that is no operator: "2 ]" gives the warning
+     * and the "]" is read as the next statement (PLANC-100 F, the K5 round of 2026-12-11,
+     * ":= [1 2]" on an array) */
     if (!is_eos(p) && !is_punct(p, ')') && tk(p)->kind != PLANC_TOK_IDENT &&
-        tk(p)->kind != PLANC_TOK_INT && !next_statement_word(p))
+        tk(p)->kind != PLANC_TOK_INT && !next_statement_word(p) &&
+        !(tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN))
     {
         return 0;
     }
@@ -8506,7 +8612,8 @@ static int misplaced_value(parser *p)
     }
     diag_no_store(p, first);
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT ||
-           next_statement_word(p);
+           next_statement_word(p) ||
+           (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN);
 }
 
 /* A FOR, CASE or WHILE refused before the module, after its MISPLACED STATEMENT. The order
@@ -8956,9 +9063,17 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         p->decl_left = !p->failed && colon_left(p);
         return MI_TAIL;
     }
-    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0)
+    if ((t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0) ||
+        (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_UNKNOWN))
     {
         /*
+             * A run of operator characters that is no operator ("[", "]") is read the same
+             * way as a name that is not declared: NOT PREVIOUSLY DECLARED "[" and the rest
+             * below (PLANC-100 F, the K5 round of 2026-12-11: a line "[1,2,3]", "[qa, qb] :
+             * qc", "] , INTEGER : zq" and "[INTEGER : qd]" at the outer level of a module;
+             * PLANC-500 G and F give the same nine messages for DCL05, where the "[" is
+             * left by a start value, declare_init).
+             *
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
              * Rule: it is read as the type of a declaration that is not known - NOT

@@ -1,0 +1,17 @@
+MODULE LYA
+INTEGER ARRAY : stack(0:300)
+CONSTANT k1 = 4
+TYPE rec = RECORD
+  INTEGER : a1
+  INTEGER : k1
+  INTEGER : c1
+ENDRECORD
+rec : v
+INTEGER : w
+PROGRAM : main
+INISTACK stack
+6 =: v.c1
+7 =: w
+8 =: v.a1
+ENDROUTINE
+ENDMODULE
