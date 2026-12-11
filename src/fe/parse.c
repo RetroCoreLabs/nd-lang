@@ -6163,6 +6163,31 @@ static void expect_end(parser *p, planc_keyword kw, const char *word)
     error_expects(p, word);
 }
 
+/* Notes an item of a USING that is a record or a record pointer, for an editor
+ * (fe_using in fe_internal.h, planc_using_components in planc.h). The range is filled in
+ * by parse_using once the item list and the block have been read. */
+static void using_note(parser *p, const fe_type *rec, uint16_t file)
+{
+    planc_result *res = p->res;
+    fe_using *u;
+    if (res->nusings == res->capusings)
+    {
+        size_t cap = res->capusings ? res->capusings * 2 : 16;
+        fe_using *bigger = realloc(res->usings, cap * sizeof *bigger);
+        if (!bigger)
+        {
+            return;
+        }
+        res->usings = bigger;
+        res->capusings = cap;
+    }
+    u = &res->usings[res->nusings++];
+    u->file = file;
+    u->start = 0;
+    u->end = 0;
+    u->rec = rec;
+}
+
 /* One item of a USING: the hidden pointer, the store that sets it and the scope with the names of
  * the components. top is the outermost scope (where ADDR lives); *scopes counts the scopes opened.
  * Returns 0 when the item could not be read or was refused (the item loop stops). */
@@ -6259,6 +6284,10 @@ static int using_item(parser *p, fe_node *n, scope *top, int *scopes)
         y->next = p->sc->syms;
         p->sc->syms = y;
     }
+    if (rec)
+    {
+        using_note(p, rec, at->file);
+    }
     return 1;
 }
 
@@ -6299,6 +6328,9 @@ static fe_node *parse_using(parser *p)
     fe_node *body;
     int scopes = 0;
     scope *top = p->sc;
+    size_t first_using = p->res->nusings;
+    size_t last_using;
+    size_t k;
 
     while (top->up)
     {
@@ -6308,12 +6340,26 @@ static fe_node *parse_using(parser *p)
     while (using_item(p, n, top, &scopes) && accept_punct(p, ','))
     {
     }
+    /* the range where the components can be named alone, for an editor (fe_using) */
+    last_using = p->res->nusings;
+    for (k = first_using; k < last_using; k++)
+    {
+        p->res->usings[k].start = prev_token_end(p, p->res->usings[k].file);
+    }
 
     if (!p->failed)
     {
         p->using_depth++;
         body = parse_statements(p);
         p->using_depth--;
+        for (k = first_using; k < last_using; k++)
+        {
+            fe_using *u = &p->res->usings[k];
+            /* start 0: the token before the block lies in another file */
+            u->end = u->start != 0 && tk(p)->file == u->file && tk(p)->offset > u->start
+                         ? tk(p)->offset
+                                                                         : u->start;
+        }
         add(p, n, body);
         if (body->ivalue)
         {
@@ -7072,6 +7118,20 @@ static fe_node *parse_expression_statement(parser *p)
     fe_node *n;
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
+    if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine != 100)
+    {
+        /* The expression stopped at a malformed token (its message is the lexer's). In
+         * PLANC-500 G the expression's catcher (nd500/planc-500-g00.asm 0800E41E) skips from
+         * it to a symbol of kind 18H to 2FH and leaves that; a malformed token met while it
+         * skips raises a new error out of it (the symbol reader's ifkret at 0800E435). Either
+         * way the statement's catcher (0800D344) ends the statement normally for error code
+         * 0 (0800D34A-0800D355): the statement list does not skip. Probe LEX106: "1 =: a %% 2"
+         * then "1 =: b && 3" then ENDROUTINE - two messages, and the ENDROUTINE ends the
+         * routine. PLANC-100 F is not read for this and keeps the list's catcher. */
+        expression_catcher_skip(p);
+        p->failed = 0;
+        return n;
+    }
     if (!p->failed && n->nkids && is_punct(p, ',') && n->kids[0] && n->kids[0]->kind == N_CALL &&
         n->kids[0]->sym && n->kids[0]->sym->std && strcmp(n->kids[0]->sym->key, "INISTACK") == 0)
     {
@@ -7117,20 +7177,6 @@ static fe_node *parse_expression_statement(parser *p)
             add(p, list, item);
         }
         n->kids[0] = list;
-    }
-    if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine != 100)
-    {
-        /* The expression stopped at a malformed token (its message is the lexer's). In
-         * PLANC-500 G the expression's catcher (nd500/planc-500-g00.asm 0800E41E) skips from
-         * it to a symbol of kind 18H to 2FH and leaves that; a malformed token met while it
-         * skips raises a new error out of it (the symbol reader's ifkret at 0800E435). Either
-         * way the statement's catcher (0800D344) ends the statement normally for error code
-         * 0 (0800D34A-0800D355): the statement list does not skip. Probe LEX106: "1 =: a %% 2"
-         * then "1 =: b && 3" then ENDROUTINE - two messages, and the ENDROUTINE ends the
-         * routine. PLANC-100 F is not read for this and keeps the list's catcher. */
-        expression_catcher_skip(p);
-        p->failed = 0;
-        return n;
     }
     if (is_kw(p, PLANC_KW_RETURN))
     { /* expression RETURN / ERRETURN */

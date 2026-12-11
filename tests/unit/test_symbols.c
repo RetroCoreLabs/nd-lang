@@ -395,7 +395,131 @@ static void t_edges(void)
     planc_source_free(src);
 }
 
+/* planc_record_components and planc_using_components: a record in a record (RM 5355), a
+ * pointer to a record (RM 5343-5349), an array of records (RM 5209-5223), a variant
+ * (RM 5267-5290), a record type's own pointer component (RM 4624-4627) and two USING
+ * blocks, one inside the other (RM 6723-6819). */
+static const char recs[] = "MODULE rc\n"
+                           "TYPE inner = RECORD\n"
+                           "  INTEGER : x, y\n"
+                           "ENDRECORD\n"
+                           "TYPE outer = RECORD\n"
+                           "  INTEGER : a\n"
+                           "  inner : in1\n"
+                           "  outer POINTER : next\n"
+                           "ENDRECORD\n"
+                           "TYPE more = outer RECORD\n"
+                           "  INTEGER : extra\n"
+                           "ENDRECORD\n"
+                           "outer : o\n"
+                           "outer POINTER : op\n"
+                           "outer ARRAY : oa(1:3)\n"
+                           "more : m\n"
+                           "INTEGER : plain\n"
+                           "INTEGER ARRAY : stack(0:100)\n"
+                           "PROGRAM : main\n"
+                           "INISTACK stack\n"
+                           "USING o, op\n"
+                           "  1 =: a\n"
+                           "  USING o.in1\n"
+                           "    2 =: x\n"
+                           "  ENDUSING\n"
+                           "ENDUSING\n"
+                           "3 =: plain\n"
+                           "ENDROUTINE\n"
+                           "ENDMODULE\n";
+
+/* The names of the components the indexes stand for, parted by blanks. */
+static void names_of(const planc_result *res, const int32_t *ix, size_t n, char *buf, size_t cap)
+{
+    size_t i;
+    planc_symbol_info s;
+    buf[0] = 0;
+    for (i = 0; i < n; i++)
+    {
+        if (planc_symbol_get(res, (size_t)ix[i], &s))
+        {
+            if (buf[0])
+            {
+                strncat(buf, " ", cap - strlen(buf) - 1);
+            }
+            strncat(buf, s.name, cap - strlen(buf) - 1);
+        }
+    }
+}
+
+static int components_are(const planc_result *res, planc_symbol_kind kind, const char *decl,
+                          const char *want)
+{
+    int32_t ix[16];
+    char got[200];
+    int32_t d = find(res, kind, decl, 0);
+    size_t n;
+    if (d < 0)
+    {
+        printf("    no declaration %s\n", decl);
+        return 0;
+    }
+    n = planc_record_components(res, (size_t)d, ix, 16);
+    names_of(res, ix, n < 16 ? n : 16, got, sizeof got);
+    if (strcmp(got, want) != 0)
+    {
+        printf("    components of %s: \"%s\", wanted \"%s\"\n", decl, got, want);
+        return 0;
+    }
+    return 1;
+}
+
+static int using_is(const planc_result *res, uint32_t offset, const char *want)
+{
+    int32_t ix[16];
+    char got[200];
+    size_t n = planc_using_components(res, 0, offset, ix, 16);
+    names_of(res, ix, n < 16 ? n : 16, got, sizeof got);
+    if (strcmp(got, want) != 0)
+    {
+        printf("    USING at %u: \"%s\", wanted \"%s\"\n", (unsigned)offset, got, want);
+        return 0;
+    }
+    return 1;
+}
+
+static void t_record_components(void)
+{
+    planc_source *src;
+    planc_result *res = analyse(recs, &src, NULL);
+    size_t ndiag = 0;
+    int32_t ix[2];
+
+    planc_diagnostics(res, &ndiag);
+    CHECK(ndiag == 0);
+    CHECK(components_are(res, PLANC_SYM_DATA, "o", "a in1 next"));
+    CHECK(components_are(res, PLANC_SYM_DATA, "op", "a in1 next"));
+    CHECK(components_are(res, PLANC_SYM_DATA, "oa", "a in1 next"));
+    CHECK(components_are(res, PLANC_SYM_DATA, "m", "a in1 next extra"));
+    CHECK(components_are(res, PLANC_SYM_FIELD, "in1", "x y"));
+    CHECK(components_are(res, PLANC_SYM_FIELD, "next", "a in1 next"));
+    CHECK(components_are(res, PLANC_SYM_TYPE, "inner", "x y"));
+    CHECK(components_are(res, PLANC_SYM_DATA, "plain", ""));
+    CHECK(components_are(res, PLANC_SYM_FIELD, "x", ""));
+    /* the count is the whole number, also when out has less room */
+    CHECK(planc_record_components(res, (size_t)find(res, PLANC_SYM_DATA, "m", 0), ix, 2) == 4);
+    CHECK(planc_record_components(res, (size_t)find(res, PLANC_SYM_DATA, "m", 0), NULL, 0) == 4);
+    CHECK(planc_record_components(res, planc_symbol_count(res), ix, 2) == 0);
+
+    CHECK(using_is(res, place(recs, "1 =: a", 0, 0), "a in1 next a in1 next"));
+    CHECK(using_is(res, place(recs, "2 =: x", 0, 0), "a in1 next a in1 next x y"));
+    CHECK(using_is(res, place(recs, "  ENDUSING\nENDUSING", 0, 11), "a in1 next a in1 next"));
+    CHECK(using_is(res, place(recs, "3 =: plain", 0, 0), ""));
+    CHECK(using_is(res, place(recs, "USING o, op", 0, 0), ""));
+    CHECK(using_is(res, place(recs, "INISTACK", 0, 0), ""));
+    CHECK(planc_using_components(res, 0, place(recs, "2 =: x", 0, 0), NULL, 0) == 8);
+    planc_free(res);
+    planc_source_free(src);
+}
+
 const ptest_case symbols_cases[] = {
+    {"symbols.record_components_and_using", t_record_components},
     {"symbols.every_declaration_in_source_order", t_list},
     {"symbols.parents_exported_imported_predeclared", t_parents_and_flags},
     {"symbols.type_text_and_ranges", t_texts_and_ranges},

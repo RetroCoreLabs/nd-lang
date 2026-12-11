@@ -28,7 +28,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 | Syntax colouring | partial: 2 probes wrong (test FAILS) | yes, no test | yes | yes, no test | yes | yes | VS Code's own C grammar (not ours, not measured) |
 | Errors while typing | yes | yes | yes (our mac) | no | yes (nd100-as) | yes (nd500-as) | partial: on save / view open only |
 | Hover | yes (server + extension words) | yes (server); extension keyword hover not really tested | yes | yes | yes | yes | no (ours) |
-| Completion | yes | yes | yes (commands, permanent symbols, symbols of the file) | no | yes (assembler words, labels) | yes (assembler words, labels) | no (ours) |
+| Completion | yes | yes (incl. record components behind "." and in USING) | yes (commands, permanent symbols, symbols of the file) | no | yes (assembler words, labels) | yes (assembler words, labels) | no (ours) |
 | Signature help | no | yes | no | no | no | no | no |
 | Go to definition | yes | yes | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no (ours) |
 | Find references | yes (open document only) | yes (open document only) | yes (in the file) | yes (in the file) | yes (labels, in the file) | yes (labels, in the file) | no |
@@ -63,10 +63,17 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 - PLANC completion (2026-11-29, src/lsp/server.c do_completion, visible_at): the reserved words and every name declared in
   front of the place whose module, routine or program holds it; components of a record are not offered. run-tests.js on
   the real probe tests/oracle/be/BE15.PLNC: on line 25 (in ADD in NEST) k, m, acc, grid, add, the module's names and the
-  reserved words, and not la, lb (SLOT's), v (P's), twice (declared later), main; in MAIN no names of NEST: pass. Not
-  built: completion inside USING and behind a record and "." (checked 2026-12-11). It needs two calls the front end
-  does not have: the components of the record a declaration's type is, and the record a USING at a place stands for
-  (`planc_symbol_info` gives the type only as source text). PLAN.md H4.
+  reserved words, and not la, lb (SLOT's), v (P's), twice (declared later), main; in MAIN no names of NEST: pass.
+  Record components (2026-12-11, member_target in server.c, front-end calls `planc_record_components` and
+  `planc_using_components`): behind a record and "." only the components of that record; inside USING the
+  components of each item are offered alone, once each. tools_unit (tests/tools/test_lsp.c,
+  completion_behind_a_record_and_dot, completion_inside_using) on real sources: T1201 `pp.` (a record pointer) and
+  `corner.` give px py; T0902 `b1.` title bought pages, `b1.bought.` year month dayno, the same for `shelf(i).` and
+  `shelf(i).bought.` (array of records); FWD07 `xa.` pb va, `xa.pb.` vb (pointer to a record declared later); a
+  half-typed `pp.` that does not compile gives px py, `n.` (no record) and `q.` (not declared) an empty list; USE02
+  inside `USING v1, v2` f g h once each, after ENDUSING none, inside `USING v2` alone f h and no g, behind `v1.` f g;
+  T0904 inside `USING store(1)` partname partno instock, after the block none: pass. Not handled: blanks around the
+  ".", an operand in front that is no name (a call, `IND(p)`): an empty list.
 - PLANC formatting (2026-12-11, src/lsp/server.c do_formatting): sets the blanks at the start of each line to the
   nesting depth, two blanks a step, and takes blanks off line ends; nothing else changes. Rules copied from the
   tutorial programs and the RM's chapter 7 examples: routine body one step in, module body not; IF, CASE, RECORD,

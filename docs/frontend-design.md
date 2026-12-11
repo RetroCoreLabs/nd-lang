@@ -170,6 +170,9 @@ const planc_diag* planc_diagnostics(planc_result*, size_t* count);
 planc_token*    planc_tokens(planc_result*, size_t* count);           /* colouring */
 planc_node*     planc_root(planc_result*);                            /* AST walk */
 planc_symbol*   planc_symbol_at(planc_result*, uint32_t offset);      /* hover, go-to */
+size_t          planc_record_components(planc_result*, size_t index, int32_t* out, size_t cap);
+size_t          planc_using_components(planc_result*, uint16_t file, uint32_t offset,
+                                       int32_t* out, size_t cap);     /* completion */
 planc_ir*       planc_lower(planc_result*, const planc_target_facts*);/* compiler only */
 void            planc_free(planc_result*);
 ```

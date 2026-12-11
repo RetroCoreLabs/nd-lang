@@ -592,6 +592,71 @@ int32_t planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
     return -1;
 }
 
+/* planc.h: the components of a record type, as indexes for planc_symbol_get, in the order
+ * of the record's chain (layout order; a variant has the components of its base record
+ * first, RM 5267-5290 - they are copies that keep the number of the base's entry). A
+ * component without an entry of its own is left out. Gives the number there are; writes
+ * at most `cap`. */
+static size_t record_components(const fe_type *rec, int32_t *out, size_t cap)
+{
+    const fe_sym *f;
+    size_t n = 0;
+    for (f = rec ? rec->fields : NULL; f; f = f->next)
+    {
+        if (!f->decl_id)
+        {
+            continue;
+        }
+        if (n < cap && out)
+        {
+            out[n] = (int32_t)f->decl_id - 1;
+        }
+        n++;
+    }
+    return n;
+}
+
+size_t planc_record_components(const planc_result *res, size_t index, int32_t *out, size_t cap)
+{
+    const fe_type *t;
+    int guard = 64;
+
+    if (index >= res->nsymrecs || !res->symrecs[index].sym)
+    {
+        return 0;
+    }
+    t = res->symrecs[index].sym->type;
+    /* a pointer is followed without a mark (RM 5343-5349); an element of an array of
+     * records has the record's components (RM 5209-5223) */
+    while (t && (t->kind == TY_POINTER || t->kind == TY_ARRAY) && guard-- > 0)
+    {
+        t = t->base;
+    }
+    if (!t || t->kind != TY_RECORD)
+    {
+        return 0;
+    }
+    return record_components(t, out, cap);
+}
+
+size_t planc_using_components(const planc_result *res, uint16_t file, uint32_t offset, int32_t *out,
+                              size_t cap)
+{
+    size_t i;
+    size_t n = 0;
+    for (i = 0; i < res->nusings; i++)
+    {
+        const fe_using *u = &res->usings[i];
+        if (u->file != file || u->end <= u->start || offset < u->start || offset > u->end)
+        {
+            continue;
+        }
+        n += record_components(u->rec, out ? out + (n < cap ? n : cap) : NULL,
+                               n < cap ? cap - n : 0);
+    }
+    return n;
+}
+
 planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
 {
     planc_result *res = must(calloc(1, sizeof *res));
@@ -728,6 +793,7 @@ void planc_free(planc_result *res)
     free(res->symrecs);
     free(res->binds);
     free(res->exports);
+    free(res->usings);
     free(res->data);
     free(res->files);
     free(res->kept);

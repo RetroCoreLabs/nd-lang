@@ -15,8 +15,9 @@
  *   - that the server reports every malformed token where the compiler driver gives
  *     up after four (decided 2026-10-12; lint_analyse in src/lint/lint.c). No case
  *     opens a document with five ILLEGAL CHARACTER errors in a row;
- *   - completion inside USING, and completion of the components behind a record and
- *     ".": neither is built (server.c visible_at);
+ *   - completion behind a record and "." when there are blanks around the "." or the
+ *     operand in front is no name (a call, IND(p)): member_target in server.c gives an
+ *     empty list for those;
  *   - that formatting keeps the meaning of sources other than the tutorial programs: the
  *     test compares tokens and messages on tests/tutorial only;
  *   - find all references and rename across files (an included file, another module):
@@ -2049,6 +2050,221 @@ static void formatting_keeps_the_meaning_of_every_tutorial_program(void)
     lsp_server_free(s);
 }
 
+/* ---- completion of record components ---------------------------------------------- */
+
+/* Opens a file of tests/ as a document; returns its text (the caller frees it) and the URI
+ * in uri. */
+static char *open_test_file(lsp_server *s, lsp_out *out, const char *rel, char *uri, size_t cap)
+{
+    char path[1200];
+    size_t len = 0;
+    char *text;
+    char *m;
+
+    snprintf(path, sizeof path, "%s/%s", TOOLS_TEST_DATA_DIR, rel);
+    snprintf(uri, cap, "%s%s", data_uri_prefix(), path);
+    text = tool_read_file(path, &len);
+    CHECK(text != NULL);
+    if (text == NULL)
+    {
+        return NULL;
+    }
+    m = document_message(1, uri, 1, text);
+    send(s, m, out);
+    free(m);
+    return text;
+}
+
+/* The labels of a completion answer, parted by blanks, in the order given; keywords
+ * (kind 14) left out. *nkw is the number of keywords. */
+static void completion_labels(lsp_server *s, lsp_out *out, const char *uri, int32_t line,
+                              int32_t character, char *buf, size_t cap, size_t *nkw)
+{
+    json_value *v = ask_at(s, out, "textDocument/completion", uri, line, character);
+    const json_value *items = json_get(json_get(v, "result"), "items");
+    size_t i;
+
+    buf[0] = 0;
+    *nkw = 0;
+    CHECK(items != NULL && items->type == JSON_ARRAY);
+    for (i = 0; items != NULL && items->type == JSON_ARRAY && i < items->count; i++)
+    {
+        const char *l = json_str(json_get(items->items[i], "label"));
+        if (num(items->items[i], "kind") == 14)
+        {
+            (*nkw)++;
+            continue;
+        }
+        if (l != NULL)
+        {
+            if (buf[0])
+            {
+                strncat(buf, " ", cap - strlen(buf) - 1);
+            }
+            strncat(buf, l, cap - strlen(buf) - 1);
+        }
+    }
+    json_free(v);
+}
+
+/* 1 if the blank-parted list has the word, once. */
+static int has_once(const char *list, const char *word)
+{
+    size_t wl = strlen(word);
+    const char *p = list;
+    int n = 0;
+    while (*p)
+    {
+        const char *e = strchr(p, ' ');
+        size_t l = e ? (size_t)(e - p) : strlen(p);
+        if (l == wl && strncmp(p, word, wl) == 0)
+        {
+            n++;
+        }
+        p += l;
+        while (*p == ' ')
+        {
+            p++;
+        }
+    }
+    return n == 1;
+}
+
+/* Behind a record and ".": only the components of that record (RM 5343-5355), on real
+ * tutorial programs and a probe. Lines and characters count from 0. */
+static void completion_behind_a_record_and_dot(void)
+{
+    lsp_out out;
+    lsp_server *s = started(&out);
+    char uri[1800];
+    char got[2000];
+    size_t nkw = 0;
+    char *text;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    /* T1201: "  3 =: pp.px" - pp is a point POINTER, followed without a mark */
+    text = open_test_file(s, &out, "tutorial/ch12/T1201.PLNC", uri, sizeof uri);
+    completion_labels(s, &out, uri, 19, 10, got, sizeof got, &nkw);
+    CHECK_STR(got, "px py");
+    CHECK_INT((long)nkw, 0);
+    /* in the middle of the name: the same list, the editor filters it */
+    completion_labels(s, &out, uri, 19, 11, got, sizeof got, &nkw);
+    CHECK_STR(got, "px py");
+    /* "OUTPUT(1,'I4',corner.px)" - a record */
+    completion_labels(s, &out, uri, 21, 23, got, sizeof got, &nkw);
+    CHECK_STR(got, "px py");
+    free(text);
+
+    /* T0902: a record in a record, and an array of records */
+    text = open_test_file(s, &out, "tutorial/ch09/T0902.PLNC", uri, sizeof uri);
+    /* "OUTPUT(1,'I6',b1.bought.year)" */
+    completion_labels(s, &out, uri, 16, 44, got, sizeof got, &nkw);
+    CHECK_STR(got, "title bought pages");
+    completion_labels(s, &out, uri, 16, 51, got, sizeof got, &nkw);
+    CHECK_STR(got, "year month dayno");
+    /* "    1986 + i =: shelf(i).bought.year" */
+    completion_labels(s, &out, uri, 22, 25, got, sizeof got, &nkw);
+    CHECK_STR(got, "title bought pages");
+    completion_labels(s, &out, uri, 22, 32, got, sizeof got, &nkw);
+    CHECK_STR(got, "year month dayno");
+    free(text);
+
+    /* FWD07: "  xa.pb.vb + 1 =: n" - pb is a pointer to a record declared after it */
+    text = open_test_file(s, &out, "oracle/dcl/FWD07.PLNC", uri, sizeof uri);
+    completion_labels(s, &out, uri, 16, 5, got, sizeof got, &nkw);
+    CHECK_STR(got, "pb va");
+    completion_labels(s, &out, uri, 16, 8, got, sizeof got, &nkw);
+    CHECK_STR(got, "vb");
+    /* "  41 =: xb.vb": xb is no pointer; "n" in "=: n" is no record: no list */
+    completion_labels(s, &out, uri, 14, 11, got, sizeof got, &nkw);
+    CHECK_STR(got, "vb");
+    free(text);
+
+    /* while typing: T1201 with line 20 cut to "  pp." - the source does not compile */
+    {
+        const char *src = "MODULE pointing\n"
+                          "TYPE point = RECORD\n"
+                          "  INTEGER : px, py\n"
+                          "ENDRECORD\n"
+                          "INTEGER ARRAY : stack(0:300)\n"
+                          "point POINTER : pp\n"
+                          "INTEGER : n\n"
+                          "PROGRAM : main\n"
+                          "  INISTACK stack\n"
+                          "  pp.\n"
+                          "  n.\n"
+                          "  q.\n"
+                          "ENDROUTINE\n"
+                          "ENDMODULE\n";
+        char *m = document_message(1, "file:///typing.PLNC", 1, src);
+        send(s, m, &out);
+        free(m);
+        completion_labels(s, &out, "file:///typing.PLNC", 9, 5, got, sizeof got, &nkw);
+        CHECK_STR(got, "px py");
+        /* n is no record, q is not declared: an empty list, no reserved words */
+        completion_labels(s, &out, "file:///typing.PLNC", 10, 4, got, sizeof got, &nkw);
+        CHECK_STR(got, "");
+        CHECK_INT((long)nkw, 0);
+        completion_labels(s, &out, "file:///typing.PLNC", 11, 4, got, sizeof got, &nkw);
+        CHECK_STR(got, "");
+        CHECK_INT((long)nkw, 0);
+    }
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* Inside USING the components of each item are named alone (RM 6723-6819): probe USE02
+ * (two items with a component f each, then one USING inside another) and tutorial
+ * program T0904 (USING an element of an array of records). */
+static void completion_inside_using(void)
+{
+    lsp_out out;
+    lsp_server *s = started(&out);
+    char uri[1800];
+    char got[4000];
+    size_t nkw = 0;
+    char *text;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    text = open_test_file(s, &out, "oracle/exp/USE02.PLNC", uri, sizeof uri);
+    /* "  5 =: f" inside USING v1, v2 */
+    completion_labels(s, &out, uri, 17, 2, got, sizeof got, &nkw);
+    CHECK(nkw > 0);
+    CHECK(has_once(got, "f") && has_once(got, "g") && has_once(got, "h"));
+    CHECK(has_once(got, "hh") && has_once(got, "v1") && has_once(got, "v2"));
+    /* "OUTPUT(1,'I8',v1.f)" after ENDUSING: no component alone */
+    completion_labels(s, &out, uri, 22, 0, got, sizeof got, &nkw);
+    CHECK(!has_once(got, "f") && !has_once(got, "g") && !has_once(got, "h"));
+    CHECK(has_once(got, "hh"));
+    /* "    9 =: f" in USING v1 inside USING v2: f, g of v1 and h of v2 */
+    completion_labels(s, &out, uri, 29, 4, got, sizeof got, &nkw);
+    CHECK(has_once(got, "f") && has_once(got, "g") && has_once(got, "h"));
+    /* "  10 =: f" in USING v2 alone: no g */
+    completion_labels(s, &out, uri, 31, 2, got, sizeof got, &nkw);
+    CHECK(has_once(got, "f") && has_once(got, "h") && !has_once(got, "g"));
+    /* behind "v1." inside the USING: v1's components only */
+    completion_labels(s, &out, uri, 20, 10, got, sizeof got, &nkw);
+    CHECK_STR(got, "f g");
+    free(text);
+
+    text = open_test_file(s, &out, "tutorial/ch09/T0904.PLNC", uri, sizeof uri);
+    /* "    19 =: partno" inside USING store(1) */
+    completion_labels(s, &out, uri, 12, 4, got, sizeof got, &nkw);
+    CHECK(has_once(got, "partname") && has_once(got, "partno") && has_once(got, "instock"));
+    /* "  FOR i IN 1:2 DO" after the two USING blocks */
+    completion_labels(s, &out, uri, 20, 2, got, sizeof got, &nkw);
+    CHECK(!has_once(got, "partname") && !has_once(got, "partno"));
+    free(text);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
     {"lsp.target_from_initialize", target_from_initialize},
     {"lsp.reports_past_four_chained_illegal_characters",
@@ -2079,4 +2295,6 @@ const ttest_case lsp_cases[] = {
     {"lsp.formatting_leaves_a_broken_source", formatting_leaves_a_broken_source},
     {"lsp.formatting_keeps_the_meaning_of_every_tutorial_program",
      formatting_keeps_the_meaning_of_every_tutorial_program},
+    {"lsp.completion_behind_a_record_and_dot", completion_behind_a_record_and_dot},
+    {"lsp.completion_inside_using", completion_inside_using},
     {NULL, NULL}};

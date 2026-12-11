@@ -1692,6 +1692,8 @@ static int completion_kind(planc_symbol_kind k)
         return 20; /* EnumMember */
     case PLANC_SYM_LABEL:
         return 18; /* Reference */
+    case PLANC_SYM_FIELD:
+        return 5; /* Field */
     default:
         return 6; /* Variable */
     }
@@ -1710,7 +1712,8 @@ static int completion_kind(planc_symbol_kind k)
  * LIMIT: the offsets of an included file cannot be compared with a place of the open
  *   document, so a name declared in an included file is offered without the order
  *   check, and a parent that lies in an included file is taken to hold the place.
- *   USING is not looked at: a component named alone inside USING is not offered. */
+ *   The components named alone inside USING are added by do_completion
+ *   (planc_using_components), not here. */
 static int visible_at(const planc_result *res, const planc_symbol_info *y, uint32_t offset)
 {
     planc_symbol_info p;
@@ -1758,10 +1761,197 @@ static int same_name(const char *a, const char *b)
     return *a == *b;
 }
 
-/* textDocument/completion: the reserved words of PLANC (RM 3389-3407, the table of the
- * front end) and every name declared in front of the place that can be named there
- * (visible_at). A name declared twice ("?" and the real one) is offered once. The
- * answer is a CompletionList that is complete (isIncomplete false). */
+/* A name and a piece of the text the same but for the case of the letters. */
+static int same_name_n(const char *name, const char *text, size_t len)
+{
+    size_t k;
+    for (k = 0; k < len; k++)
+    {
+        if (name[k] == 0 || toupper((unsigned char)name[k]) != toupper((unsigned char)text[k]))
+        {
+            return 0;
+        }
+    }
+    return name[len] == 0;
+}
+
+/* A character that goes on with a name: a letter, a digit or '_' (src/fe/lexer.c). */
+static int name_char(int c)
+{
+    return isalnum((unsigned char)c) || c == '_';
+}
+
+/* The components of the record declaration `decl` is (planc_record_components), in a
+ * block the caller frees; *n is their number. NULL when there are none. */
+static int32_t *components_of(const planc_result *res, size_t decl, size_t *n)
+{
+    int32_t *ix;
+    *n = planc_record_components(res, decl, NULL, 0);
+    if (*n == 0)
+    {
+        return NULL;
+    }
+    ix = malloc(*n * sizeof *ix);
+    if (ix == NULL)
+    {
+        *n = 0;
+        return NULL;
+    }
+    planc_record_components(res, decl, ix, *n);
+    return ix;
+}
+
+#define MEMBER_CHAIN 16
+
+/* Is the place behind a record and "." (with part of a component name typed, or none)?
+ * Returns 0 when it is not; 1 when it is and *decl is the declaration whose record's
+ * components can be named there; -1 when it is behind a "." but what stands in front
+ * cannot be worked out.
+ * RULE: going back from the place over the name typed so far, a "." must come; in front
+ *   of it a name, maybe with index brackets ("folk(i).", RM 5209-5223); in front of that
+ *   name another "." makes a chain "a.b.c" (RM 5355, 5396). The first name is bound by
+ *   the front end (planc_symbol_at); each name after it is a component of the record the
+ *   one before it is, or points at (RM 5343-5349: a pointer is followed without a mark).
+ * LIMIT: no blanks around the "." and inside the chain; the index brackets must close on
+ *   the same line, and a bracket inside a string in them is counted. An operand that is
+ *   no name (a call, IND(p)) gives -1. */
+static int member_target(const planc_result *res, const char *text, uint32_t offset,
+                         int32_t *decl)
+{
+    uint32_t p = offset;
+    uint32_t start[MEMBER_CHAIN];
+    uint32_t len[MEMBER_CHAIN];
+    int n = 0;
+    int i;
+    int32_t cur;
+
+    while (p > 0 && name_char(text[p - 1]))
+    {
+        p--;
+    }
+    if (p == 0 || text[p - 1] != '.')
+    {
+        return 0;
+    }
+    for (;;)
+    {
+        uint32_t end;
+        p--; /* on the "." */
+        if (p > 0 && text[p - 1] == ')')
+        {
+            int depth = 0;
+            while (p > 0)
+            {
+                char c = text[--p];
+                if (c == '\n')
+                {
+                    return -1;
+                }
+                if (c == ')')
+                {
+                    depth++;
+                }
+                else if (c == '(' && --depth == 0)
+                {
+                    break;
+                }
+            }
+            if (depth != 0)
+            {
+                return -1;
+            }
+        }
+        end = p;
+        while (p > 0 && name_char(text[p - 1]))
+        {
+            p--;
+        }
+        if (p == end || n == MEMBER_CHAIN || isdigit((unsigned char)text[p]))
+        {
+            return -1;
+        }
+        start[n] = p;
+        len[n] = end - p;
+        n++;
+        if (p == 0 || text[p - 1] != '.')
+        {
+            break;
+        }
+    }
+    cur = planc_symbol_at(res, 0, start[n - 1]);
+    for (i = n - 2; i >= 0 && cur >= 0; i--)
+    {
+        size_t k, nc;
+        int32_t *ix = components_of(res, (size_t)cur, &nc);
+        planc_symbol_info c;
+        cur = -1;
+        for (k = 0; k < nc; k++)
+        {
+            if (planc_symbol_get(res, (size_t)ix[k], &c) && c.name != NULL &&
+                same_name_n(c.name, text + start[i], len[i]))
+            {
+                cur = ix[k];
+                break;
+            }
+        }
+        free(ix);
+    }
+    if (cur < 0)
+    {
+        return -1;
+    }
+    *decl = cur;
+    return 1;
+}
+
+/* One completion item for a declaration. */
+static void completion_item(sbuf *b, int *first, const planc_symbol_info *y)
+{
+    if (!*first)
+    {
+        sbuf_addc(b, ',');
+    }
+    *first = 0;
+    sbuf_adds(b, "{\"label\":");
+    json_write_cstring(b, y->name);
+    sbuf_addf(b, ",\"kind\":%d", completion_kind(y->kind));
+    if (y->type_text != NULL)
+    {
+        sbuf_adds(b, ",\"detail\":");
+        json_write_cstring(b, y->type_text);
+    }
+    sbuf_addc(b, '}');
+}
+
+/* Is a name among the declarations ix[from..n)? */
+static int name_among(const planc_result *res, const char *name, const int32_t *ix, size_t from,
+                      size_t n)
+{
+    planc_symbol_info z;
+    size_t k;
+    for (k = from; k < n; k++)
+    {
+        if (planc_symbol_get(res, (size_t)ix[k], &z) && z.name != NULL && same_name(z.name, name))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* textDocument/completion. The answer is a CompletionList that is complete (isIncomplete
+ * false).
+ * Behind a record and "." (member_target): the components of that record and nothing
+ *   else; an empty list when what stands in front of the "." cannot be worked out. A
+ *   record component is a name of the record type, declared between RECORD and ENDRECORD
+ *   (RM 5160-5179), named behind the record and "." (RM 5343).
+ * Anywhere else: the reserved words of PLANC (RM 3389-3407, the table of the front end),
+ *   the components that can be named alone because of the USING blocks around the place
+ *   (planc_using_components; RM 6723-6819), and every name declared in front of the
+ *   place that can be named there (visible_at). A name is offered once: of two USING
+ *   items with the same component the later one (RM 6787-6815), a USING component before
+ *   a declared name of the same spelling (a USING scope hides names, RM 6815), and a name
+ *   declared twice ("?" and the real one) once. */
 static void do_completion(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
     long line = 0;
@@ -1771,7 +1961,10 @@ static void do_completion(lsp_server *s, const json_value *id, const json_value 
     planc_symbol_info y, z;
     uint32_t offset;
     sbuf b;
-    size_t i, j, n;
+    size_t i, j, n, nu = 0;
+    int32_t *uix = NULL;
+    int32_t decl = -1;
+    int member;
     int first = 1;
     int kw;
 
@@ -1791,6 +1984,21 @@ static void do_completion(lsp_server *s, const json_value *id, const json_value 
     }
     sbuf_init(&b);
     sbuf_adds(&b, "{\"isIncomplete\":false,\"items\":[");
+    member = member_target(a.res, d->text, offset, &decl);
+    if (member != 0)
+    {
+        size_t nc = 0;
+        int32_t *ix = member > 0 ? components_of(a.res, (size_t)decl, &nc) : NULL;
+        for (i = 0; i < nc; i++)
+        {
+            if (planc_symbol_get(a.res, (size_t)ix[i], &y) && y.name != NULL && y.name[0] != 0)
+            {
+                completion_item(&b, &first, &y);
+            }
+        }
+        free(ix);
+        goto done;
+    }
     for (kw = 1; kw < (int)PLANC_KW_COUNT; kw++)
     {
         const char *w = planc_keyword_name((planc_keyword)kw);
@@ -1807,12 +2015,28 @@ static void do_completion(lsp_server *s, const json_value *id, const json_value 
         json_write_cstring(&b, w);
         sbuf_adds(&b, ",\"kind\":14}"); /* Keyword */
     }
+    nu = planc_using_components(a.res, 0, offset, NULL, 0);
+    uix = nu ? malloc(nu * sizeof *uix) : NULL;
+    if (uix == NULL)
+    {
+        nu = 0;
+    }
+    planc_using_components(a.res, 0, offset, uix, nu);
+    for (i = 0; i < nu; i++)
+    {
+        /* the later entry of a name is the one a plain name means */
+        if (planc_symbol_get(a.res, (size_t)uix[i], &y) && y.name != NULL && y.name[0] != 0 &&
+            !name_among(a.res, y.name, uix, i + 1, nu))
+        {
+            completion_item(&b, &first, &y);
+        }
+    }
     n = planc_symbol_count(a.res);
     for (i = 0; i < n; i++)
     {
         int seen = 0;
         if (!planc_symbol_get(a.res, i, &y) || y.name == NULL || y.name[0] == 0 ||
-            !visible_at(a.res, &y, offset))
+            !visible_at(a.res, &y, offset) || name_among(a.res, y.name, uix, 0, nu))
         {
             continue;
         }
@@ -1828,21 +2052,10 @@ static void do_completion(lsp_server *s, const json_value *id, const json_value 
         {
             continue;
         }
-        if (!first)
-        {
-            sbuf_addc(&b, ',');
-        }
-        first = 0;
-        sbuf_adds(&b, "{\"label\":");
-        json_write_cstring(&b, y.name);
-        sbuf_addf(&b, ",\"kind\":%d", completion_kind(y.kind));
-        if (y.type_text != NULL)
-        {
-            sbuf_adds(&b, ",\"detail\":");
-            json_write_cstring(&b, y.type_text);
-        }
-        sbuf_addc(&b, '}');
+        completion_item(&b, &first, &y);
     }
+done:
+    free(uix);
     sbuf_adds(&b, "]}");
     if (b.failed)
     {

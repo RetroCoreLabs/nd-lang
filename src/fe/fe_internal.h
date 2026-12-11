@@ -57,6 +57,21 @@ typedef struct
     const char *alias; /* the first ALIAS text, or NULL */
 } fe_export;
 
+/* One item of a USING whose item is a record or a record pointer, for an editor
+ * (planc_using_components in planc.h). Made by parse_using in parse.c. `start` is the
+ * end of the item list, `end` the start of the word that closed the block (ENDUSING,
+ * or the word that ended it without one); both are places in `file`. `start` == `end`:
+ * the range is not known (the list and the end word lie in different files). The
+ * entries are in the order the items were read: an outer USING before the ones inside
+ * it, and the items of one USING in the order written. */
+typedef struct
+{
+    uint16_t file;
+    uint32_t start;
+    uint32_t end;
+    const struct fe_type *rec; /* the record type the item is or points at */
+} fe_using;
+
 /* A compiler command the parser read that changes what the real compiler makes and that
  * this compiler does not carry out (directives.inc, command). The front end takes the
  * command as the real compiler does - the linter and the language server must not
@@ -84,6 +99,9 @@ struct planc_result
     fe_export *exports;
     size_t nexports;
     size_t capexports;
+    fe_using *usings;
+    size_t nusings;
+    size_t capusings;
     planc_options opt;
     fe_block *blocks;
     planc_token *tokens;

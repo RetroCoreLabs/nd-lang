@@ -847,6 +847,51 @@ int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *o
      */
 int32_t planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 
+/* RECORD COMPONENTS, for completion in an editor. A record type is RECORD, component
+ * declarations, ENDRECORD (RM 5160-5179); a component is named behind the record and "."
+ * (RM 5343), "a.b.c" when it is itself a record (RM 5355, 5396), and the left side may be
+ * a record pointer, followed without a mark (RM 5343-5349). Inside USING ... ENDUSING the
+ * components of each item are named alone (RM 6723-6819).
+ *
+ * planc_record_components: `index` is a declaration (planc_symbol_get) - a data-element,
+ * parameter, component, constant or TYPE. If its type is a record, or a pointer to one,
+ * or an array of them (through any number of POINTER and ARRAY steps), gives the
+ * components of that record as indexes for planc_symbol_get, in the order of the record
+ * (a variant: the base record's first, RM 5267-5290). 0 for anything else.
+ *
+ * planc_using_components: the components that can be named alone at this place because
+ * of the USING blocks around it (between the end of the item list and the word that
+ * closes the block), for every item that is a record or a record pointer. The outer
+ * USING comes first, the items of one USING in the order written, so where two have a
+ * component of the same name the LATER entry is the one a plain name means (RM 6787-6815).
+ * `file` and `offset` are as in planc_token.
+ *
+ * Both give the number of indexes there are and write at most `cap` of them to `out`
+ * (`out` may be NULL when `cap` is 0). */
+/**
+     * @brief Gives the components of the record a declaration's type is (rules above).
+     *
+     * @param res   The result of planc_analyse().
+     * @param index Index of the declaration, below planc_symbol_count().
+     * @param out   Out: indexes for planc_symbol_get(), at most cap of them.
+     * @param cap   Room in out.
+     * @return The number of components; 0 when the type is no record.
+     */
+size_t planc_record_components(const planc_result *res, size_t index, int32_t *out, size_t cap);
+
+/**
+     * @brief Gives the components named alone at a place because of USING (rules above).
+     *
+     * @param res    The result of planc_analyse().
+     * @param file   File number, as in planc_token.
+     * @param offset Byte offset in that file, as in planc_token.
+     * @param out    Out: indexes for planc_symbol_get(), at most cap of them.
+     * @param cap    Room in out.
+     * @return The number of components; 0 when no USING holds the place.
+     */
+size_t planc_using_components(const planc_result *res, uint16_t file, uint32_t offset, int32_t *out,
+                              size_t cap);
+
 /**
      * @brief Gives the spelling of a reserved word.
      *
