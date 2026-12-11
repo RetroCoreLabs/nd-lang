@@ -65,23 +65,29 @@ the expression routine `0800E416` (from `0800D3F4`). The operand table `0800A55C
 The tests/oracle100-fe FIB probes (PLANC-100 F) have the same messages, except FIB22 and FIB23, where
 PLANC-100 F goes on: `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` and `ILLEGAL DATA TYPE` with no name.
 
-## 3. Read but not settled
+## 3. Settled later the same day (traces of the compiles of FIC11, FIC12, FB22, FB23)
 
-- FB22, FB23: after the first message `0800B455` reads the class of the symbol's type (`080091AB`); for the end
-  of the statement and for an unknown name that type word looks to be 0 - NOT PROVED: the trace stops being
-  useful after the stop, and the memory word was not dumped. A zero there would make PLANC-500 G read through
-  address 4. PLANC-100 F prints ILLEGAL DATA TYPE with no name for T; in PLANC-500 G a message with no name is
-  what `0800500A` gives for a zero entry (`08005032`), but PLANC-100 F's code was not read. Under nd500x the
-  compile ends with no summary line. Whether a real ND-500 does the same (the read of word 4 of the data
-  segment) is not known, so neither PLANC-500 G nor PLANC-100 F is copied for these two.
-- FIC11 (`,` after the array value): `,` is a binary operator in a statement (`0800F15D`); ours never takes `,`
-  as an operator, so this case is not built.
-- FIC12 (`)` after the array value): the statement list's handling of `)` was not read.
-- A string or `(` after `INTEGER ARRAY`, a constant or ADDR after `INTEGER POINTER`, and other type words
-  before ARRAY (a set, a record, BYTES, a RANGE type) were not followed.
+- FB22, FB23: after the first message `080091A9` takes the word's type word from its entry (+14H) and
+  `0800B455` reads the class through it (`0800B45F`, `getbf 4(R1)`). In both traces R1 is 0: the entry of the
+  end of the statement (`0801486A`) and the entry of an unknown name (`08011608`) have type word 0. The read
+  of address 4 in segment 0 traps under nd500x (`No data capability! domain=1 segment=0 vaddr=0x00000004`);
+  the next instruction in the trace is the compiler's own trap handler `08021A4B`, and the compile ends with
+  no more message and no summary line. SINTRAN III on nd100x with its ND-5000 traps such reads too (BUGS.md
+  H18); these two probes were not run there. Written in `docs/real-compiler-faults.md` 4.18.
+- FIC11: the operator loop takes `,` (kind 34) as a binary operator when the flag at b.18H is 0 (`0800F158`,
+  `0800F15D`, then `0800F185` to `0800F1B3`); its right operand `T` is an unknown name: ILLEGAL SYNTAX "T".
+- FIC12: the inner statement list (dispatch `080048CE` through the table `080094E4`) sends `)` (kind 31) to
+  `080049F2`: put back, the list ends with no message. The IF then wants ENDIF (EXPECTS "ENDIF" ILLEGAL SYNTAX
+  ")"), the body list reads the `)` (ILLEGAL SYNTAX ")", skip to the end of the statement) and the ENDIF of
+  line 14 stands alone (ILLEGAL SYNTAX "ENDIF").
+- Still not followed: a string or `(` after `INTEGER ARRAY`, a constant or ADDR after `INTEGER POINTER`, other
+  type words before ARRAY (a set, a record, BYTES, a RANGE type), `,` after an array value before anything but an
+  unknown name, and PLANC-100 F's code for FIB23.
 
 ## 4. Ours
 
 `type_value_operand` in `src/fe/parse.c` (called from `parse_operand_keyword` and for a type name in
 `parse_name_operand`), the `:` after an array value in `binary_step`, and the warning in the expression
-statement. Only the measured cases above are taken; the others keep the old path.
+statement. Only the measured cases above are taken; the others keep the old path. Added after section 3:
+`array_value_comma` (FIC11), `)` in `stmt_list_closers` (FIC12), and the stop of FB22, FB23 on the ND-500
+(`stop_as_the_real_compiler`; one message of ours, then the compile is left as `leave_compile` leaves it).

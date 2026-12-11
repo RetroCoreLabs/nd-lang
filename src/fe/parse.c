@@ -361,6 +361,28 @@ static void leave_compile(parser *p, const planc_token *t)
     res->quiet_offset = t->offset;
 }
 
+/* The real compiler stops at `t` because of a fault of its own (a read it traps on): it prints
+ * no more messages and no summary line. One message of ours says why, and then the compile
+ * is left as leave_compile leaves it. Like leave_compile, the COMPILER only (owner decision
+ * 2026-10-12, PLAN.md "Decided by Ronny" item 2): with max_chained_illegal_characters 0 (the
+ * linter, the language server) nothing happens here and the reading goes on. Returns 1 when
+ * the compile was left. Used by type_value_operand (probes FB22, FB23). */
+static int stop_as_the_real_compiler(parser *p, const planc_token *t, const char *why)
+{
+    planc_result *res = p->res;
+    if (res->quiet || res->opt.max_chained_illegal_characters <= 0)
+    {
+        return 0;
+    }
+    fe_diag(res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, t, why);
+    res->quiet = 1;
+    res->quiet_ndiags = res->ndiags;
+    res->quiet_file = t->file;
+    res->quiet_offset = t->offset;
+    p->failed = 1;
+    return 1;
+}
+
 /* A statement list inside a construct ended on the malformed token `t` (08004892): it puts
  * back the end of statement it had read last, and the construct reads that next. A message
  * about it carries the line of `t`: PLANC-500 G gives a message the number of the last line
@@ -3478,11 +3500,12 @@ static void syntax_and_go_on(parser *p)
  *   and FB13, FB15 to FB21, FB26 to FB31 (tests/oracle/dcl, PLANC-500 G, the same messages);
  *   the element classes: tests/oracle/dcl FIC01 to FIC07.
  * Taken only where it was measured: the type word is the first word of the statement and is
- *   followed by ARRAY or POINTER alone; for an array the next word is ":", an identifier or
- *   the end of the statement, for a pointer ":" or ",". Not copied: a pointer followed by the
- *   end of the statement or a name (FB22, FB23: PLANC-500 G stops under nd500x after the
- *   first message, in the type check of 080091AB; why is not settled); an array followed by
- *   "," (FIC11) or ")" (FIC12), a string or "(".
+ *   followed by ARRAY or POINTER alone; for an array the next word is ":", an identifier,
+ *   the end of the statement, ")" (FIC12) or "," before an unknown name (FIC11, see
+ *   array_value_comma); for a pointer ":" or ",", and the end of the statement or an unknown
+ *   name (FB22, FB23: PLANC-500 G stops, see below; FIB22 on PLANC-100 F). Not copied: an
+ *   unknown name after a pointer on PLANC-100 F (FIB23: ILLEGAL DATA TYPE with no name; its
+ *   code was not read), an array followed by a string or "(".
  */
 static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
 {
@@ -3497,8 +3520,12 @@ static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
     if (n->type->kind == TY_ARRAY && w->sub == PLANC_KW_ARRAY && n->type->base)
     {
         base = n->type->base;
+        /* "," before an unknown name: probe FIC11 (the "," is then a binary operator, see
+         * array_value_comma); "," before anything else was not measured */
+        int comma = s->kind == PLANC_TOK_PUNCT && s->sub == ',' && s[1].kind == PLANC_TOK_IDENT &&
+                    !lookup(p, s[1].text);
         if (!((s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON) || s->kind == PLANC_TOK_IDENT ||
-              s->kind == PLANC_TOK_EOS))
+              s->kind == PLANC_TOK_EOS || comma || (s->kind == PLANC_TOK_PUNCT && s->sub == ')')))
         {
             return;
         }
@@ -3515,12 +3542,37 @@ static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
         }
         return;
     }
-    if (n->type->kind == TY_POINTER && w->sub == PLANC_KW_POINTER &&
-        ((s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON) ||
-         (s->kind == PLANC_TOK_PUNCT && s->sub == ',')))
+    if (n->type->kind == TY_POINTER && w->sub == PLANC_KW_POINTER)
     {
-        syntax_and_go_on(p);
-        error_named(p, s, PLANC_D_INCOMPATIBLE_TYPES);
+        int nd100 = p->res->opt.target_machine == 100;
+        int eos = s->kind == PLANC_TOK_EOS;
+        if ((s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON) ||
+            (s->kind == PLANC_TOK_PUNCT && s->sub == ',') || (eos && nd100))
+        {
+            /* ":" and "," on both machines; the end of the statement on PLANC-100 F (probe
+             * FIB22: INCOMPATIBLE DATA TYPES "END OF STATEMENT") */
+            syntax_and_go_on(p);
+            error_named(p, s, PLANC_D_INCOMPATIBLE_TYPES);
+        }
+        else if (!nd100 && (eos || (s->kind == PLANC_TOK_IDENT && !lookup(p, s->text))))
+        {
+            /* The end of the statement or an unknown name on PLANC-500 G (probes FB22, FB23):
+             * ILLEGAL SYNTAX "<word>", then 080091A9 takes the word's type word from its
+             * entry (+14H) - 0 for the end of the statement (entry 0801486A) and for an
+             * unknown name (entry 08011608) - and 0800B455 reads the class through it
+             * (0800B45F: getbf 4(R1) with R1 = 0), a read of address 4 in segment 0. Under
+             * nd500x that read traps (No data capability, segment 0, address 4), the
+             * compiler's own trap handler (08021A4B) runs and the compile ends with no
+             * further message and no summary line; seen in the instruction traces of both
+             * probes. SINTRAN III on nd100x with its ND-5000 traps on the same reads
+             * (PROTECT VIOLATION, BUGS.md H18). Copied for the compiler: the compile stops
+             * here. The linter and the language server read on after the first message. */
+            syntax_and_go_on(p);
+            (void)stop_as_the_real_compiler(p, s,
+                                      "PLANC-500 G stops here with no summary line: it reads "
+                                      "the type of this word through a type word that is 0 "
+                                      "(address 4), which traps");
+        }
     }
 }
 
@@ -4272,6 +4324,24 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
     return ES_CONTINUE;
 }
 
+/* "INTEGER ARRAY , t" (probe FIC11, PLANC-500 G): in a statement the operator loop of the real
+ * compiler takes "," (symbol kind 34) as a binary operator when the flag at b.0x18 is 0
+ * (0800F158, 0800F15D, then 0800F185 to the binary operator at 0800F1B3); the right operand
+ * is read and an unknown name there is ILLEGAL SYNTAX "T" (the operand table's default,
+ * 0800F104, 0800F119), the error goes up and the rest of the statement is skipped. Taken only
+ * after an array value read from a type word (type_value_operand) with an unknown name behind
+ * the ","; what the version check of "," does with a right operand that is read was not
+ * measured. */
+static void array_value_comma(parser *p, fe_node **left)
+{
+    fe_node *bin = node(p, N_BINARY);
+    bin->op = ',';
+    next(p);
+    add(p, bin, *left);
+    add(p, bin, parse_expr(p, 6));
+    *left = bin;
+}
+
 static fe_node *parse_expr(parser *p, int min)
 {
     fe_node *left = parse_operand(p);
@@ -4300,6 +4370,11 @@ static fe_node *parse_expr(parser *p, int min)
                  t->sub == ',')
         {
             comma_list_step(p, &left);
+        }
+        else if (t->kind == PLANC_TOK_PUNCT && t->sub == ',' && left->kind == N_TYPE &&
+                 left->ivalue && !p->comma_list)
+        {
+            array_value_comma(p, &left);
         }
         else if (t->kind != PLANC_TOK_OP)
         {
@@ -7225,6 +7300,17 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
          * 0800488A puts it back for the construct, which then expects its end word (trace
          * of probe pre/CSX25: the body of a FOR before the module meets the MODULE of the
          * next line, then EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
+        return SL_BREAK;
+    }
+    if (!sl->is_body && is_punct(p, ')'))
+    {
+        /* ")" (symbol kind 31) where a statement of the list inside a construct starts: the
+         * inner list's table (080094E4, jump at 080048CE) sends it to 080049F2, which puts it
+         * back and ends the list with no message; the construct then wants its end word
+         * (EXPECTS "ENDIF" ILLEGAL SYNTAX ")"), and the list around reads the ")" again.
+         * Followed in an nd500x trace of the compile of probe tests/oracle/dcl FIC12
+         * ("INTEGER ARRAY ) t" in an IF). Other kinds sent to 080049F2 are not listed here
+         * (the table was not read whole). */
         return SL_BREAK;
     }
     if (ends_block(p))

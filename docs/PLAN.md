@@ -83,7 +83,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 
 | # | Todo | Done when |
 |---|---|---|
-| C7 | B4 last four (the rest built 2026-12-11, `docs/measurements/type-word-value-2026-12-11.md`): why PLANC-500 G stops after the first message of `INTEGER POINTER` and `INTEGER POINTER t` (FB22, FB23; PLANC-100 F goes on, FIB22, FIB23); `INTEGER ARRAY , t` (FIC11, needs `,` as a binary operator in a statement, `0800F15D`); `INTEGER ARRAY ) t` (FIC12) | each in a MANIFEST and matching, or refused by name in `BUGS.md` B4 |
+| C7 | B4 last case: `INTEGER POINTER t` on PLANC-100 F (FIB23: `"T"`, then `ILLEGAL DATA TYPE` with no name); read why in PLANC-100 F (the other three and FB22/FB23 built 2026-12-11) | FIB23 in the MANIFEST of `tests/oracle100-fe` and matching, or its cause written in `BUGS.md` B4 |
 | C10 | A14 rest: `$IF` skipping a line of an included file that holds a character the lexer refuses (LKN20): PLANC-500 G reads on; ours lexes the whole include first, so the include stops (BUGS.md A14) | LKN20 in the MANIFEST and matching |
 | C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |
 | C17 | The real lexers and dispatch tables (owner 2026-10-15, relayed by the NPL session): read how the scanner of PLANC-500 G (then PLANC-100 F) works - the per-character table, two-character operators, numbers, names and keyword lookup, strings, comments, `$` commands, case - write it with addresses in `docs/measurements/`, list every place `src/fe/lexer.c` differs, then make ours copy the mechanism; name and comment the routines and tables in Ghidra (the ghidra server did not answer on 2026-10-15) | the list of differences written and each one built or named in `BUGS.md` |

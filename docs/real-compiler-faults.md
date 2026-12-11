@@ -929,6 +929,23 @@ line 180, tests/tutorial/ch21/T2105). Probes tests/oracle100-fe ZF1 to ZF8, ZH1 
 `docs/measurements/for-max-one-2026-11-22.md`. **Ours:** the same since 2026-11-22 (ZF5's last message: BUGS.md
 B11).
 
+### 4.18 `INTEGER POINTER` read as a value, then the end of the statement or an unknown name: the compiler reads through a zero type word (ND-500)
+A line `INTEGER POINTER` or `INTEGER POINTER t` read as a statement (first line of an IF block) gives ILLEGAL
+SYNTAX "END OF STATEMENT" or ILLEGAL SYNTAX "T", and then PLANC-500 G stops: no more message, no summary line.
+Read in `nd500/planc-500-g00.asm` and seen in the nd500x instruction traces of both compiles: the pointer value
+reader (`080091EB`, the piece `08009181`) takes the word's type word from its entry (`080091A9`, entry + 14H); it
+is 0 for the end of the statement (entry `0801486A`) and for an unknown name (entry `08011608`), and the class
+check `0800B455` reads through it (`0800B45F`, `getbf 4(R1)` with R1 = 0): a read of address 4 in segment 0.
+nd500x traps it (`No data capability! domain=1 segment=0 vaddr=0x00000004`) and the compiler's own trap handler
+(`08021A4B`) ends the compile. SINTRAN III on nd100x with its ND-5000 traps on reads of address 4 in segment 0 too
+(PROTECT VIOLATION, BUGS.md H18); this probe was not run there. PLANC-100 F goes on: `INCOMPATIBLE DATA TYPES "END
+OF STATEMENT"` (FIB22) and `ILLEGAL DATA TYPE` with no name (FIB23). Probes tests/oracle/dcl FB22, FB23;
+`docs/measurements/type-word-value-2026-12-11.md` section 3. **Ours:** copied on the ND-500 by the compiler only
+(`type_value_operand`, `stop_as_the_real_compiler` in `src/fe/parse.c`): the first message, one message of ours
+that says the real compiler stops here, and nothing more. The linter and the language server do not stop; they
+read on after the first message, as for the quiet leave after malformed tokens (owner decision 2026-10-12;
+unit test `diag_text.pointer_stop_is_the_compilers_only`). On the ND-100 FIB22 is copied, FIB23 is not (BUGS.md B4).
+
 ---
 
 ## 5. The real linker (ND Linker B01) against its manual and itself

@@ -827,17 +827,73 @@ static void t_real_precision_inside_a_module_is_refused(void)
  *   INI02, INI03, INI06   a main program that ends without INISTACK: INISTACK INVOCATION
  *                         MISSING on every statement and on the ENDROUTINE, then
  *                         MISPLACED STATEMENT "ENDMODULE".
- * Never finishing is a fault of PLANC-500 G and is not copied: ours ends normally. */
+ * Never finishing is a fault of PLANC-500 G and is not copied for these: ours ends normally.
+ *   FB22, FB23            "INTEGER POINTER" and "INTEGER POINTER t" first in an IF: ILLEGAL
+ *                         SYNTAX "<word>", then PLANC-500 G reads through a type word that
+ *                         is 0 and traps. This stop IS copied for the compiler (limit 4,
+ *                         type_value_operand in parse.c): nothing after the first message.
+ *                         The tools (limit 0) read on: t_pointer_stop_is_the_compilers_only. */
 static void t_probes_the_real_compiler_never_finished(void)
 {
     static const char *const names[] = {"dcl/MOD01", "dcl/MOD06", "dcl/MOD07",
-                                        "dcl/INI02", "dcl/INI03", "dcl/INI06"};
+                                        "dcl/INI02", "dcl/INI03", "dcl/INI06",
+                                        "dcl/FB22",  "dcl/FB23"};
     size_t i;
     for (i = 0; i < sizeof names / sizeof names[0]; i++)
     {
-        CHECK(compare_probe_with(names[i], 1, 0, 0) == 1);
+        if (strncmp(names[i], "dcl/FB", 6) != 0)
+        {
+            CHECK(compare_probe_with(names[i], 1, 0, 0) == 1);
+        }
         CHECK(compare_probe_with(names[i], 1, 4, 0) == 1);
     }
+}
+
+/* The messages of `text` on the ND-500 with max_chained_illegal_characters `limit`: how many,
+ * and whether one holds `needle`. */
+static size_t messages_at_limit(const char *text, int limit, const char *needle, int *found)
+{
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    size_t n;
+    size_t i;
+
+    memset(&opt, 0, sizeof opt);
+    opt.max_chained_illegal_characters = limit;
+    src = planc_source_from_buffer("T", text, strlen(text));
+    res = planc_analyse(src, &opt);
+    d = planc_diagnostics(res, &n);
+    *found = 0;
+    for (i = 0; i < n; i++)
+    {
+        if (strstr(d[i].text, needle))
+        {
+            *found = 1;
+        }
+    }
+    planc_free(res);
+    planc_source_free(src);
+    return n;
+}
+
+/* FB22 with a later error: the compiler (limit 4) stops after ILLEGAL SYNTAX "END OF
+ * STATEMENT" as PLANC-500 G does, the linter and the language server (limit 0) read on and
+ * report the later line too (owner decision 2026-10-12, real-compiler-faults.md 4.18). */
+static void t_pointer_stop_is_the_compilers_only(void)
+{
+    static const char text[] = "MODULE fb22\nINTEGER ARRAY : stack(0:300)\nINTEGER : n\n"
+                               "PROGRAM : main\nINISTACK stack\n1 =: n\nIF n = 1 THEN\n"
+                               "  INTEGER POINTER\n  2 =: n\nENDIF\nnosuch =: n\n"
+                               "ENDROUTINE\nENDMODULE\n";
+    int found = 0;
+    CHECK(messages_at_limit(text, 4, "NOSUCH", &found) == 2); /* the message and ours */
+    CHECK(!found);
+    CHECK(messages_at_limit(text, 0, "NOSUCH", &found) == 2); /* the message and NOSUCH */
+    CHECK(found);
+    (void)messages_at_limit(text, 0, "stops here", &found);
+    CHECK(!found);
 }
 
 /* A type named as the target of a pointer before it is declared (BUGS.md A5): the
@@ -1281,6 +1337,7 @@ const ptest_case diag_text_cases[] = {
     {"include.without_eof_ends_the_source", t_include_without_eof_ends_the_source},
     {"diag_text.probes_the_real_compiler_never_finished",
      t_probes_the_real_compiler_never_finished},
+    {"diag_text.pointer_stop_is_the_compilers_only", t_pointer_stop_is_the_compilers_only},
     {"types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later},
     {"diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100},
     {"diag_text.messages_match_tutorial_without_output", t_texts_match_tutorial},

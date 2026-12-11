@@ -369,7 +369,7 @@ floating point. **How to find the cause now:** run the compiler's conversion of 
 a CPU that is not nd500x's (for example the RetroCore ND-5000 that runs the real microcode - not tried), or read the
 conversion routine of PLANC-500 G and work it through by hand for `1.5` and `2.5`.
 
-## B4 - A set constant as the first statement of an inner block was refused (FIXED for both machines 2026-10-18; the cascade of a type word with ARRAY or POINTER stays open)
+## B4 - A set constant as the first statement of an inner block was refused (FIXED for both machines 2026-10-18; the cascade of a type word with ARRAY or POINTER built 2026-12-11; one ND-100 pointer case stays open)
 
 **Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
 `dset (tue) =: gs`. PLANC-500 G compiles the program with no message. Our front end gave
@@ -404,15 +404,23 @@ In the MANIFEST and matching: `tests/oracle100-fe` FIB13, FIB15 to FIB21, FIB26 
 `tests/oracle/dcl` FB13, FB15 to FB21, FB26 to FB31 (the same sources run on PLANC-500 G, the same messages)
 and the new probes FIC01 to FIC10 (element types, right operands, `,` after POINTER).
 
-**Still open, kept with the real `.diag` and NOT in a MANIFEST:**
-- `INTEGER POINTER` and `INTEGER POINTER t` (FIB22, FIB23; FB22, FB23): PLANC-500 G stops under nd500x after the
-  first message, in the type check at `080091AB` (no summary line); PLANC-100 F goes on with
-  `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` and `ILLEGAL DATA TYPE` with no name. Why G stops is not settled
-  (a zero type word read through is a guess, not proved), so neither is copied.
-- `INTEGER ARRAY , t` (FIC11: `","`, `"T"`): `,` is a binary operator in a statement in the real compiler
-  (`0800F15D`); ours never takes `,` as an operator.
-- `INTEGER ARRAY ) t` (FIC12: five messages up to `"ENDIF"` on line 14): how the statement list goes on after
-  `)` was not read.
+**Built later on 2026-12-11 (plan C7 rest; nd500x traces of the four compiles, `docs/measurements/type-word-value-2026-12-11.md`
+section 3):**
+- `INTEGER ARRAY , t` (FIC11): `,` is a binary operator in a statement (`0800F15D`, `0800F1B3`), its right operand
+  the unknown name: ILLEGAL SYNTAX "T". Ours: `array_value_comma`, taken only with an unknown name behind the `,`.
+- `INTEGER ARRAY ) t` (FIC12): the inner list sends `)` (kind 31) to `080049F2` and ends with no message; the IF
+  says EXPECTS "ENDIF", the body reads the `)` again. Ours: `stmt_list_closers`.
+- `INTEGER POINTER` and `INTEGER POINTER t` (FB22, FB23): PLANC-500 G reads the class of the word's type through
+  a type word that is 0 (entries `0801486A`, `08011608`; read of address 4 at `0800B45F`), the read traps and
+  the compile ends with no summary line (`docs/real-compiler-faults.md` 4.18). Copied on the ND-500: the first
+  message, one message of ours, nothing more (`stop_as_the_real_compiler`; FB22 and FB23 are in the list of
+  `diag_text.probes_the_real_compiler_never_finished`). PLANC-100 F FIB22 (INCOMPATIBLE DATA TYPES "END OF
+  STATEMENT") built. All in the MANIFEST and matching: `tests/oracle` dcl/FIC11, FIC12, FB22, FB23;
+  `tests/oracle100-fe` FIB22.
+
+**Still open, kept with the real `.diag` and NOT in a MANIFEST:** `INTEGER POINTER t` on PLANC-100 F (FIB23:
+`"T"`, then `ILLEGAL DATA TYPE` with no name). Ours gives the first message only. PLANC-100 F's code for it was
+not read, and no ND-100 emulator run was allowed in this round.
 Not measured: a string or `(` after `INTEGER ARRAY`, NIL or ADDR after `INTEGER POINTER`, other type words before
 ARRAY (BYTES, a set, a record, a RANGE type), and `TYPE` and `CONSTANT` at the start of an inner block (ours
 keeps them as declarations).
