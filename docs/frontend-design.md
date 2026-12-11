@@ -126,9 +126,10 @@ ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON`.
 from the tree (trivia on the following token). The LSP needs this for colouring, folding and
 formatting; the compiler ignores it.
 
-**As built (2026-10-12):** this paragraph and `planc_root` in section 7 are the plan, not the
-code. The tree holds no comments, no brackets and nothing for skipped `$IF` text, and no
-function hands it out; the tools work from the token list and the symbol lists. What the
+**As built (2026-10-12; `planc_root` 2026-12-11):** this paragraph is the plan, not the
+code. The tree holds no comments, no brackets and nothing for skipped `$IF` text; the tools
+work from the token list and the symbol lists. The tree itself is handed out by `planc_root`
+and `planc_walk` (section 7), for a file with errors too. What the
 parser really builds, node by node, and every walk over it: `docs/algorithms.md` section 5.
 The method of each phase as built, and why not the other methods: the same page, sections 3
 to 7.
@@ -168,7 +169,7 @@ planc_source*   planc_source_from_buffer(const char* name, const char* text, siz
 planc_result*   planc_analyse(planc_source*, const planc_options*);   /* read..check */
 const planc_diag* planc_diagnostics(planc_result*, size_t* count);
 planc_token*    planc_tokens(planc_result*, size_t* count);           /* colouring */
-planc_node*     planc_root(planc_result*);                            /* AST walk */
+const planc_node* planc_root(const planc_result*);                   /* AST walk */
 planc_symbol*   planc_symbol_at(planc_result*, uint32_t offset);      /* hover, go-to */
 size_t          planc_record_components(planc_result*, size_t index, int32_t* out, size_t cap);
 size_t          planc_using_components(planc_result*, uint16_t file, uint32_t offset,
@@ -176,6 +177,15 @@ size_t          planc_using_components(planc_result*, uint16_t file, uint32_t of
 planc_ir*       planc_lower(planc_result*, const planc_target_facts*);/* compiler only */
 void            planc_free(planc_result*);
 ```
+
+The tree as built (`src/fe/planc.h`, "the syntax tree"): `planc_root` gives the FILE node
+(NULL with `lexer_only`); `planc_node_get_kind`, `planc_node_kind_name`, `planc_node_token` (an
+index into `planc_tokens`), `planc_node_op`, `planc_node_kid_count` and `planc_node_kid` read a
+node; `planc_walk` calls a function for every node, a node before its children, with its depth,
+and the function can skip a node's children or end the walk. The walk keeps its stack on the
+heap. A file with errors gives a tree too: `tree.every_prefix_gives_a_tree` and
+`tree.random_words_give_a_tree` (`tests/unit/test_tree.c`) check it on every prefix of eleven
+real probe programs and on 6000 random mixes of the language's words, for both machines.
 
 No global state; all memory is owned by the result and freed in one call, so the LSP can re-run
 on every keystroke. The same API is exported from the WebAssembly build (emsdk is already in

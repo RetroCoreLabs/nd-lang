@@ -530,7 +530,8 @@ visitor.
 
 **The linter and the language server do not use the tree at all.** `planc.h` hands out
 tokens, messages, the data layout and the symbol lists (`planc_symbol_count`,
-`planc_symbol_get`, `planc_symbol_at`); it has no function that hands out a node. The symbol
+`planc_symbol_get`, `planc_symbol_at`), and since 2026-12-11 the tree too (`planc_root`,
+`planc_walk`, `docs/frontend-design.md` 7), which no tool reads yet. The symbol
 lists are two flat arrays the parser fills on the side (`sym_record`, `sym_bind`:
 "Nothing in the compiler itself reads them"). So the tools keep **more** than the compiler
 in one way (comment tokens, and a record of what every name token was bound to) and **less**
@@ -548,7 +549,8 @@ in another (no tree).
 
 `docs/frontend-design.md` 4 promises a "full-fidelity AST: every token, including comments
 and skipped `$IF` regions, is reachable from the tree (trivia on the following token)" and
-section 7 lists `planc_root` in the interface. **Neither is in the code.** That page is the
+section 7 lists `planc_root` in the interface. **The full-fidelity tree is not in the code;**
+`planc_root` is (2026-12-11). That page is the
 plan; this section is what was built.
 
 ### 5.6 Alternatives and why not
@@ -581,8 +583,8 @@ plan; this section is what was built.
 
 ### 5.7 Worth changing
 
-Bring `docs/frontend-design.md` 4 and 7 in line with the code (the tree is not full-fidelity,
-`planc_root` does not exist), or build what they promise. That is a decision for the owner;
+Bring `docs/frontend-design.md` 4 in line with the code (the tree is not full-fidelity), or
+build what it promises. That is a decision for the owner;
 see 15, item 8.
 
 ## 6. The analyser
@@ -1627,8 +1629,8 @@ Places where the method in the code is the weaker one. None is a defect in the s
 7. **No dump of the tree or of the intermediate form.** The textual form of `docs/ir.md` 9
    would let a back end be tested without the front end and would have made the examples on
    this page a command, not a reading. Cost: a printer, a few hundred lines.
-8. **`docs/frontend-design.md` promises a full-fidelity tree and `planc_root`**; neither
-   exists (5.5). Either the page or the code should change; the owner decides which.
+8. **`docs/frontend-design.md` promises a full-fidelity tree**; it does not exist (5.5);
+   `planc_root` does (2026-12-11). Either the page or the code should change; the owner decides which.
 9. **Lint rules guess from tokens what the symbol lists know** (12). Cost: small; it would
    also open the "symbols" rows of `docs/tools/lint-rules.md`.
 10. **The language server analyses the same text twice or more** (13). Keep the last result

@@ -8256,6 +8256,20 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
          * next line, then EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
         return SL_BREAK;
     }
+    if (!sl->is_body && tk(p)->kind == PLANC_TOK_KEYWORD &&
+        (tk(p)->sub == PLANC_KW_ASSERTFALSE || tk(p)->sub == PLANC_KW_OVERFLOW ||
+         tk(p)->sub == PLANC_KW_POINTERERROR || tk(p)->sub == PLANC_KW_RANGEERROR ||
+         tk(p)->sub == PLANC_KW_ROUTINEERROR || tk(p)->sub == PLANC_KW_STACKERROR))
+    {
+        /* A condition word (symbol kind 2EH, see stops_catcher) where a statement of the
+         * list inside a construct starts ends that list with no message; the construct
+         * then wants its end word (EXPECTS "ENDIF" ILLEGAL SYNTAX "OVERFLOW") and the body
+         * around says ILLEGAL SYNTAX "OVERFLOW" and skips the statement. Measured on
+         * PLANC-500 G: "IF a = 1 THEN OVERFLOW", "DO OVERFLOW", "IF a = 1 THEN 1 =:
+         * ROUTINEERROR" (docs/measurements/condition-word-in-inner-list-2026-12-11.md).
+         * Before, the list left the word where it was and read it again forever. */
+        return SL_BREAK;
+    }
     if (!sl->is_body && is_punct(p, ')'))
     {
         /* ")" (symbol kind 31) where a statement of the list inside a construct starts: the

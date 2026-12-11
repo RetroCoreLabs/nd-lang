@@ -803,3 +803,127 @@ void planc_free(planc_result *res)
     free(res->diags);
     free(res);
 }
+
+/* ---- the syntax tree (planc.h; docs/frontend-design.md 7) ---------------------------- */
+
+/* planc_node_kind in planc.h copies node_kind here one for one; the build fails when the
+ * two lists differ in length, and planc_node_kind_name's table names every kind. */
+typedef char fe_node_kinds_match[(N_LIST + 1 == PLANC_NODE_KIND_COUNT) ? 1 : -1];
+
+static const char *const node_kind_names[PLANC_NODE_KIND_COUNT] = {
+    "ERROR",    "FILE",   "MODULE",  "ROUTINE", "PROGRAM",  "DECL",     "TYPEDEF", "CONSTDEF",
+    "IMPORT",   "EXPORT", "DIRECTIVE", "IF",    "CASE",     "INCASE",   "FOR",     "DO",
+    "WHILE",    "ON",     "GO",      "ASSERT",  "RETURN",   "ERRETURN", "LABELLED", "USING",
+    "BLOCK",    "EXPR",   "INT",     "REAL",    "CHAR",     "STRING",   "BOOL",    "NIL",
+    "NAME",     "INVALUE", "ERRCODE", "BINARY", "UNARY",    "STORE",    "CHANGE",  "CALL",
+    "INDEX",    "FIELD",  "TYPE",    "RANGE",   "LIST"};
+
+/* A planc_node is an fe_node: the public name only hides the fields. */
+static const fe_node *as_fe(const planc_node *n)
+{
+    return (const fe_node *)(const void *)n;
+}
+
+const planc_node *planc_root(const planc_result *res)
+{
+    return (const planc_node *)(const void *)res->root;
+}
+
+planc_node_kind planc_node_get_kind(const planc_node *n)
+{
+    return (planc_node_kind)as_fe(n)->kind;
+}
+
+const char *planc_node_kind_name(planc_node_kind kind)
+{
+    if ((unsigned)kind >= (unsigned)PLANC_NODE_KIND_COUNT)
+    {
+        return "";
+    }
+    return node_kind_names[kind];
+}
+
+uint32_t planc_node_token(const planc_node *n)
+{
+    return as_fe(n)->tok;
+}
+
+planc_op planc_node_op(const planc_node *n)
+{
+    const fe_node *f = as_fe(n);
+    if (f->kind != N_BINARY && f->kind != N_UNARY)
+    {
+        return (planc_op)0;
+    }
+    return (planc_op)f->op;
+}
+
+size_t planc_node_kid_count(const planc_node *n)
+{
+    return as_fe(n)->nkids;
+}
+
+const planc_node *planc_node_kid(const planc_node *n, size_t index)
+{
+    const fe_node *f = as_fe(n);
+    if (index >= f->nkids)
+    {
+        return NULL;
+    }
+    return (const planc_node *)(const void *)f->kids[index];
+}
+
+/* One entry of the walk's own stack. */
+typedef struct
+{
+    const fe_node *n;
+    uint32_t depth;
+} walk_entry;
+
+size_t planc_walk(const planc_result *res, planc_walk_fn fn, void *ctx)
+{
+    walk_entry *stack;
+    size_t top = 0;
+    size_t cap = 64;
+    size_t visited = 0;
+    if (!res->root)
+    {
+        return 0;
+    }
+    stack = must(malloc(cap * sizeof *stack));
+    stack[top].n = res->root;
+    stack[top].depth = 0;
+    top++;
+    while (top > 0)
+    {
+        walk_entry e = stack[--top];
+        planc_walk_answer a = fn((const planc_node *)(const void *)e.n, e.depth, ctx);
+        uint32_t k;
+        visited++;
+        if (a == PLANC_WALK_STOP)
+        {
+            break;
+        }
+        if (a == PLANC_WALK_SKIP_KIDS)
+        {
+            continue;
+        }
+        if (top + e.n->nkids > cap)
+        {
+            while (top + e.n->nkids > cap)
+            {
+                cap *= 2;
+            }
+            stack = must_realloc(stack, cap * sizeof *stack);
+        }
+        /* pushed last to first, so the first child comes off the stack first */
+        for (k = e.n->nkids; k > 0; k--)
+        {
+            stack[top].n = e.n->kids[k - 1];
+            stack[top].depth = e.depth + 1;
+            top++;
+        }
+    }
+    free(stack);
+    return visited;
+}

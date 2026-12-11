@@ -886,6 +886,17 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
 
+## B13 - `FOR OVERFLOW` in a routine body: three messages more than the real compilers (OPEN, 2026-12-11)
+
+Found by the parser test `tree.random_words_give_a_tree` (plan H3). A FOR whose control variable
+is a condition word, then `ENDFOR` on the next line, in a routine body (probe FT04 in
+`docs/measurements/condition-word-in-inner-list-2026-12-11.md`). PLANC-500 G and PLANC-100 F both
+give one message, `5/P *** ERROR - ILLEGAL SYNTAX "OVERFLOW"`, and nothing for the ENDFOR. Ours
+gives ILLEGAL SYNTAX "OVERFLOW", EXPECTS "ENDFOR" ILLEGAL SYNTAX "OVERFLOW", ILLEGAL SYNTAX
+"OVERFLOW", ILLEGAL SYNTAX "ENDFOR". What the real compiler does with the rest of the FOR after the
+error in its control variable is not read yet. Before H3 this source made our parser loop until
+memory ran out; that part is fixed (the same measurement, probes FT01 to FT03).
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE

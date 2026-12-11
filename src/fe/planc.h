@@ -669,6 +669,147 @@ const planc_diag *planc_diagnostics(const planc_result *res, size_t *count);
      */
 void planc_free(planc_result *res);
 
+/* ---- the syntax tree ---------------------------------------------------------------- */
+
+/* THE SYNTAX TREE the parser builds (docs/frontend-design.md 7, planc_root; what each node
+ * holds and which parser routine makes it: docs/algorithms.md section 5). An abstract
+ * syntax tree: no node for a bracket, a comma, THEN or ENDIF; those stay in the token list.
+ * A node is owned by the result and freed by planc_free(). A file with errors gives a tree
+ * too: where the parser met a fault it put a PLANC_NODE_ERROR node, or left the part out.
+ * The kinds are in the same order as node_kind in fe_internal.h (checked there). */
+typedef enum
+{
+    PLANC_NODE_ERROR,
+    PLANC_NODE_FILE,
+    PLANC_NODE_MODULE,
+    PLANC_NODE_ROUTINE,
+    PLANC_NODE_PROGRAM,
+    PLANC_NODE_DECL,
+    PLANC_NODE_TYPEDEF,
+    PLANC_NODE_CONSTDEF,
+    PLANC_NODE_IMPORT,
+    PLANC_NODE_EXPORT,
+    PLANC_NODE_DIRECTIVE,
+    PLANC_NODE_IF,
+    PLANC_NODE_CASE,
+    PLANC_NODE_INCASE,
+    PLANC_NODE_FOR,
+    PLANC_NODE_DO,
+    PLANC_NODE_WHILE,
+    PLANC_NODE_ON,
+    PLANC_NODE_GO,
+    PLANC_NODE_ASSERT,
+    PLANC_NODE_RETURN,
+    PLANC_NODE_ERRETURN,
+    PLANC_NODE_LABELLED,
+    PLANC_NODE_USING,
+    PLANC_NODE_BLOCK,
+    PLANC_NODE_EXPR,
+    PLANC_NODE_INT,
+    PLANC_NODE_REAL,
+    PLANC_NODE_CHAR,
+    PLANC_NODE_STRING,
+    PLANC_NODE_BOOL,
+    PLANC_NODE_NIL,
+    PLANC_NODE_NAME,
+    PLANC_NODE_INVALUE,
+    PLANC_NODE_ERRCODE,
+    PLANC_NODE_BINARY,
+    PLANC_NODE_UNARY,
+    PLANC_NODE_STORE,
+    PLANC_NODE_CHANGE,
+    PLANC_NODE_CALL,
+    PLANC_NODE_INDEX,
+    PLANC_NODE_FIELD,
+    PLANC_NODE_TYPE,
+    PLANC_NODE_RANGE,
+    PLANC_NODE_LIST,
+    PLANC_NODE_KIND_COUNT
+} planc_node_kind;
+
+typedef struct planc_node planc_node;
+
+/**
+     * @brief Gives the top of the syntax tree: a PLANC_NODE_FILE node.
+     *
+     * @param res The result of planc_analyse().
+     * @return The node; NULL with planc_options.lexer_only (no parser ran).
+     */
+const planc_node *planc_root(const planc_result *res);
+
+/**
+     * @brief Gives the kind of a node.
+     *
+     * @param n The node.
+     * @return Its kind.
+     */
+planc_node_kind planc_node_get_kind(const planc_node *n);
+
+/**
+     * @brief Gives the name of a node kind ("FILE", "BINARY", ...).
+     *
+     * @param kind The kind.
+     * @return The name; "" for an unknown value. Static, never freed.
+     */
+const char *planc_node_kind_name(planc_node_kind kind);
+
+/**
+     * @brief Gives the token a node starts at, an index into planc_tokens().
+     *
+     * @param n The node.
+     * @return The index; below the count planc_tokens() gives.
+     */
+uint32_t planc_node_token(const planc_node *n);
+
+/**
+     * @brief Gives the operator of a PLANC_NODE_BINARY or PLANC_NODE_UNARY node.
+     *
+     * @param n The node.
+     * @return The operator; 0 for any other kind of node.
+     */
+planc_op planc_node_op(const planc_node *n);
+
+/**
+     * @brief Gives how many child nodes a node has.
+     *
+     * @param n The node.
+     * @return The number of children.
+     */
+size_t planc_node_kid_count(const planc_node *n);
+
+/**
+     * @brief Gives one child node, in the order the parser hung them on.
+     *
+     * @param n     The node.
+     * @param index From 0.
+     * @return The child; NULL when index is not below planc_node_kid_count(). Never NULL
+     *         otherwise.
+     */
+const planc_node *planc_node_kid(const planc_node *n, size_t index);
+
+/* What the walk callback returns. */
+typedef enum
+{
+    PLANC_WALK_ON,        /* go on, into the children of this node */
+    PLANC_WALK_SKIP_KIDS, /* go on, but not into the children of this node */
+    PLANC_WALK_STOP       /* end the walk now */
+} planc_walk_answer;
+
+/* Called once for every node the walk reaches. `depth` is 0 for the root. */
+typedef planc_walk_answer (*planc_walk_fn)(const planc_node *n, uint32_t depth, void *ctx);
+
+/**
+     * @brief Walks the syntax tree depth first, a node before its children, children in order.
+     *
+     * The walk keeps its own stack on the heap, so a deep tree does not use up the C stack.
+     *
+     * @param res The result of planc_analyse().
+     * @param fn  Called for every node reached.
+     * @param ctx Handed to fn.
+     * @return The number of nodes fn was called for; 0 when there is no tree.
+     */
+size_t planc_walk(const planc_result *res, planc_walk_fn fn, void *ctx);
+
 /* Where the data-elements declared at the outer level of the modules lie, for the ND-500
  * (sizes and alignment as measured from PLANC-500 G, docs/be-nd500/code-patterns.md
  * section 1). In declaration order. */
