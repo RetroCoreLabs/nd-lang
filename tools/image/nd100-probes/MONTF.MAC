@@ -1,0 +1,263 @@
+% MONTF - ND-100 monitor-call probe (sintranx PLAN.md H14, ndmonlib BUGS M10): 2B and 22B to device
+% numbers above 177B that are neither terminals nor file numbers. Subroutines as MONP1: after each
+% MON one line  <test character><N or S> <A> <D> <T> <X>  (octal), and for a no-skip return the
+% text 64B prints for A.
+% Tests 0-5: 2B 'B' to 200B, 377B, 400B, 1000B, 7777B, 77777B.
+% Tests A-F: 22B 'ABCDEFGH' to the same six numbers.
+% instruction may follow a MON 2 that has to run: CR LF goes through the subroutine NL.
+START,  JMP     T0
+%
+% ---- subroutines and their cells -------------------------------------------------------
+SVN,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        AAA     1
+        STA     RET
+        SAA     116
+        STA     RW
+        JMP I   RET
+SVS,    STD     RA
+        STT     RT
+        STX     RX
+        COPY    SL DA
+        STA     RET
+        SAA     123
+        STA     RW
+        JMP I   RET
+% REP: A = test character; prints CR LF, the test character, RW and the four registers;
+% after a no-skip return also SINTRAN's text for the code in A (64B), on the next line
+REP,    STA     RCH
+        COPY    SL DA
+        STA     RRET
+        JPL     NL
+        LDA     RCH
+        JPL     OUT
+        LDA     RW
+        JPL     OUT
+        SAA     40
+        JPL     OUT
+        LDA     RA
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RD
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RT
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     RX
+        JPL     POCT
+        LDA     RW
+        SAT     116
+        SKP     ST DA EQL
+        JMP I   RRET
+        JPL     NL
+        LDA     RA
+        MON     64
+        JMP     *+1
+        JMP I   RRET
+% NL: CR LF
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+% POCT: A in six octal digits
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+% OUT: A to the own terminal with 2B. Either return goes on to EXIT.
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RW,     0
+RET,    0
+RCH,    0
+RRET,   0
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% ---- test 0: 2B 'B' to device 200B
+T0,     JPL I   (NL
+        LDT     D0
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     60
+        JPL I   (REP
+        JMP     U0
+D0,     200
+)FILL
+U0,     JPL I   (NL
+        LDT     D0
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     101
+        JPL I   (REP
+        JMP     T1
+)FILL
+% ---- test 1: 2B 'B' to device 377B
+T1,     JPL I   (NL
+        LDT     D1
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     61
+        JPL I   (REP
+        JMP     U1
+D1,     377
+)FILL
+U1,     JPL I   (NL
+        LDT     D1
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     102
+        JPL I   (REP
+        JMP     T2
+)FILL
+% ---- test 2: 2B 'B' to device 400B
+T2,     JPL I   (NL
+        LDT     D2
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     62
+        JPL I   (REP
+        JMP     U2
+D2,     400
+)FILL
+U2,     JPL I   (NL
+        LDT     D2
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     103
+        JPL I   (REP
+        JMP     T3
+)FILL
+% ---- test 3: 2B 'B' to device 1000B
+T3,     JPL I   (NL
+        LDT     D3
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     63
+        JPL I   (REP
+        JMP     U3
+D3,     1000
+)FILL
+U3,     JPL I   (NL
+        LDT     D3
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     104
+        JPL I   (REP
+        JMP     T4
+)FILL
+% ---- test 4: 2B 'B' to device 7777B
+T4,     JPL I   (NL
+        LDT     D4
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     64
+        JPL I   (REP
+        JMP     U4
+D4,     7777
+)FILL
+U4,     JPL I   (NL
+        LDT     D4
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     105
+        JPL I   (REP
+        JMP     T5
+)FILL
+% ---- test 5: 2B 'B' to device 77777B
+T5,     JPL I   (NL
+        LDT     D5
+        SAA     102
+        MON     2
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     65
+        JPL I   (REP
+        JMP     U5
+D5,     77777
+)FILL
+U5,     JPL I   (NL
+        LDT     D5
+        LDD I   (BY4
+        LDX I   (BY4+2
+        COPY    SX DL
+        LDX I   (BY4+3
+        MON     22
+        JPL I   (SVN
+        JPL I   (SVS
+        SAA     106
+        JPL I   (REP
+        JMP     T6
+)FILL
+T6,     JPL I   (NL
+        MON     0
+BY4,    'ABCDEFGH'
+)FILL
