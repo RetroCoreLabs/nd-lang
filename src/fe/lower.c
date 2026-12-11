@@ -10730,11 +10730,45 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 want_real = IR_REAL_D;
             }
         }
+        /* POLY ("f1 poly %1,$2,%2,%3"): its data-elements are a REAL, a REAL8 or an INTEGER
+         * of the module, a local or a parameter, in any place and after F or D alike;
+         * PLANC-500 G gives no message and writes the address (probes ASP80, ASP82: "D4 POLY
+         * da,1,fb,fc", "F4 POLY fa,1,db,aa", "F1 POLY fa,aa,fb", "F1 POLY x,1,fb,p" with a
+         * local REAL x and an INTEGER parameter p, "D1 POLY y,1,y,db" with a local REAL8 y,
+         * "D3 POLY aa,1,db,ia" with INTEGERs). The instruction reads the bytes there as
+         * its own type (ND-05.009.4 section 12.3). Other types (BYTES, INTEGER2, INTEGER1,
+         * BOOLEAN, an element, a record) are not measured. */
+        const int is_poly = (ins->text[0] == 'f' || ins->text[0] == 'd') && ins->text[1] >= '1' &&
+                            ins->text[1] <= '4' && strncmp(ins->text + 2, " poly ", 6) == 0;
+        if (ins->nkids > 4)
+        {
+            refuse(lw, n, "an inline assembly line with more than four data-elements (BUGS.md A1)");
+            return;
+        }
         for (j = 0; j < ins->nkids && j < 4; j++)
         {
             const fe_node *kid = ins->kids[j];
             const fe_sym *ky = kid && kid->kind == N_NAME ? kid->sym : NULL;
             const fsym *kf = ky ? find_fsym(lw, ky) : NULL;
+            if (is_poly)
+            {
+                o[j] = ky && ky->kind == SY_VAR && ky->type &&
+                               (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL)
+                           ? lower_place(lw, kid)
+                           : NULL;
+                if (!o[j] || (o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
+                    o[j]->is_bool || (!o[j]->real && o[j]->size != 4))
+                {
+                    if (!lw->failed)
+                    {
+                        refuse(lw, kid,
+                               "an operand of POLY that is not an INTEGER, REAL or REAL8 "
+                               "data-element (BUGS.md A1)");
+                    }
+                    return;
+                }
+                continue;
+            }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
                 ky->type->base && ky->type->base->kind == TY_BYTE && ky->nbounds == 1 &&
                 !kf && var_of(lw, ky) &&

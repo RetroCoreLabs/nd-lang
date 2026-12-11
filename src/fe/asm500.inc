@@ -71,6 +71,11 @@ typedef struct
     unsigned letter; /* a register: A5L_W, A5L_H, A5L_BY, A5L_F or A5L_D */
 } a5_operand;
 
+/* The most operands of one POLY line that are built: the words of the tables take four at
+ * most; POLY takes more (probes ASP80 to ASP82). The data-elements among them stay at four
+ * (the IR statement holds four, a5_poly_check). */
+#define A5_MAX_POLY_OPS 8
+
 /* A number outside -128 to 127 in a place that is written to: PLANC-500 G writes it as a
  * constant of three bytes to 16 bits and of five beyond, whatever the type of the
  * instruction (probe ASP57: "W1 =: 500" CE, "W1 =: 70000" CF, "BY1 =: 500" CE,
@@ -590,11 +595,11 @@ static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5
         {
             return a5_message(p, t, PLANC_D_TOO_MANY_OPERANDS);
         }
-        if (k >= 4)
+        if (k >= (strcmp(v->name, "POLY") == 0 ? A5_MAX_POLY_OPS : 4))
         {
             return a5_refused(p, t,
-                              "an inline assembly instruction with more than four operands "
-                              "(BUGS.md A1)");
+                              "an inline assembly instruction with more than four operands, or "
+                              "more than eight for POLY (BUGS.md A1)");
         }
         last = a5_trim_end(a5_skip(r, q), q);
         if (a5_skip(r, q) >= last)
@@ -694,7 +699,7 @@ static int a5_1987_register(const char *w2, int k, unsigned letter)
 static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, const a5_vocab *v,
                         const char *w2, const char *r)
 {
-    a5_operand op[4];
+    a5_operand op[A5_MAX_POLY_OPS];
     char buf[160];
     int nops = 0;
     int k;
@@ -826,6 +831,57 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
     if (strcmp(w2, "POLY") == 0 && nops >= 2 && op[1].kind == A5_REG)
     {
         return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+    }
+    /* POLY, "Fn POLY x,m,cm,...,c0" (ND-05.009.4 section 12.3: x, the degree m, then the
+     * coefficients), as PLANC-500 G takes it (probes ASP80 to ASP82, the real object): it
+     * does not check the degree against the count of coefficients, and takes for each place
+     * from the left:
+     * - a data-element (its type is checked in lower.c lower_asm_statement), in every place;
+     * - a register of the letter of the instruction in place 1, 3, 4, 5 and 8 ("D3 POLY
+     *   D2,1,db,dc", "D1 POLY da,1,D2,dc", "D2 POLY da,1,db,D3", "F2 POLY fa,1,F2,F3",
+     *   "F1 POLY fa,3,fb,fc,F2,7", "D2 POLY da,6,db,dc,D3,-3,500,D1");
+     * - a W register in place 3 or 4: WRONG REGISTER TYPE ("F1 POLY fa,1,W2,fc",
+     *   "D1 POLY da,db,W3", "D1 POLY da,db,dc,W4"; probe ASP81);
+     * - a number in places 1 to 4 and 6 to 8 ("F2 POLY 3,1,fb,fc", the degree 0 1 2 6 -1
+     *   40 100, "F3 POLY fa,1,5,fc", "F2 POLY fa,1,500,70000", "F3 POLY fa,1,-200,100",
+     *   "F4 POLY fa,5,fb,F1,fc,fd,40,2").
+     * Not measured, refused by name: a register of another letter (but W in place 3 or 4),
+     * a register in place 6 or 7, a number in place 5, a label, more than eight operands
+     * (a5_operand_list), more than four data-elements (the IR statement holds four). */
+    if (strcmp(w2, "POLY") == 0)
+    {
+        int names = 0;
+        for (k = 0; k < nops; k++)
+        {
+            if (op[k].kind == A5_NAME)
+            {
+                names++;
+                continue;
+            }
+            if (op[k].kind == A5_REG && ((0x9Du >> k) & 1u) != 0 && op[k].letter == letter)
+            {
+                continue;
+            }
+            if (op[k].kind == A5_REG && (k == 2 || k == 3) && op[k].letter == A5L_W)
+            {
+                return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+            }
+            if (op[k].kind == A5_NUM && ((0xEFu >> k) & 1u) != 0)
+            {
+                continue;
+            }
+            return a5_refused(c->p, c->t,
+                              "an operand of POLY of a kind or in a place that was not "
+                              "measured (BUGS.md A1)");
+        }
+        if (names > 4)
+        {
+            return a5_refused(c->p, c->t,
+                              "POLY with more than four data-elements (BUGS.md A1)");
+        }
+        a5_word_text(buf, sizeof buf, first, w2, op, nops);
+        add(c->p, c->line, a5_node(c->p, buf, op, nops));
+        return 0;
     }
     /* AREMB and AMODB after an H or BY register with two W registers: WRONG REGISTER TYPE
      * (probe ASP76: "H1 AMODB W2,W3", "BY1 AREMB W2,W3") */

@@ -1,0 +1,21 @@
+MODULE assembly
+% POLY with a number as the degree and with a data-element as the degree
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc, fd, fr
+REAL8 : da, db, dc, dr
+ROUTINE VOID, VOID (INTEGER) : never(p)
+$* F1 POLY fa,2,fb,fc,fd
+$* F2 POLY fa,1,fb,fc
+$* F3 POLY fa,0,fb
+$* F4 POLY fa,2,fb,fc,fd
+$* D1 POLY da,1,db,dc
+$* D2 POLY da,0,db
+$* D4 POLY da,2,db,dc,da
+$* F1 POLY fa,fb
+$* D1 POLY da,db
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

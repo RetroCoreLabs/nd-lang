@@ -1095,12 +1095,16 @@ measured", or the text of the back end):
   a data-element named `R`, which is the register R there,
   `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
-- the words that nd500-as does not know or the jump pass has no length for: `POLY` (any form: a REAL or
-  REAL8 operand is refused in `lower.c`; on PLANC-500 G "F1 POLY fa,fb", "F2 POLY fa,fb,fc", "F3 POLY
-  fa,fb,fc,fd", "D1 POLY da,db", "D2 POLY da,db,dc,dd" compile with no message, but the real compiler's own
-  listing loses step behind them, UNREASONABLE NO. OF OPERANDS, so the bytes were not read; a register as the
-  second operand is WRONG REGISTER TYPE, built, ASP76; a register in the third or fourth place is WRONG
-  REGISTER TYPE in "D1 POLY da,db,W3,W4" but which place gives it is not known, refused by name); the 1987
+- the words that nd500-as does not know or the jump pass has no length for: `POLY` in the forms not
+  measured (built 2026-12-11, `emit.c` raw_long_written_line, bytes read from the real objects ASP80 and
+  ASP82, not from the listing, which loses step behind POLY, `real-compiler-faults.md`: Fn FC E0+(n-1), Dn
+  FC E4+(n-1), then each operand as written, as for the 1987 words; two to eight operands; INTEGER, REAL
+  and REAL8 data-elements of the module, locals and a parameter in every place; a register of the letter
+  of the instruction in places 1, 3, 4, 5 and 8; numbers of every size in places 1 to 4 and 6 to 8;
+  WRONG REGISTER TYPE for any register in place 2 (ASP76) and a W register in place 3 or 4 (ASP81); one
+  operand MISSING OPERAND(S)). Still refused by name: a register in place 6 or 7 or of another letter, a
+  number in place 5, more than eight operands or four data-elements, an INTEGER2, INTEGER1, BOOLEAN or
+  BYTES data-element, an element, a record; the 1987
   words with an element or a record, a register place not in the list below, a W word with a BY register;
   `REXT WEXT AREMB AMODB` with an element or a record, `AREMB AMODB` after H or BY with one W register
   (with two: WRONG REGISTER TYPE, built, ASP76). Built 2026-12-11 (`emit.c` raw_long_written_line, all as

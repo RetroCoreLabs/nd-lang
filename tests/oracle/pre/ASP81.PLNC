@@ -1,0 +1,33 @@
+MODULE assembly
+% POLY: how many operands, and registers in the later places
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa
+REAL : fa, fb, fc, fd, fr
+REAL8 : da, db, dc, dr
+ROUTINE VOID, VOID (INTEGER) : never(p)
+$* F1 POLY fa
+$* F1 POLY fa,3,fb,fc,fd,fa
+$* F1 POLY fa,6,fa,fa,fa,fa,fa,fa,fa
+$* F1 POLY fa,2,fb
+$* F1 POLY fa,0,fb,fc,fd
+$* D1 POLY da,db,W3
+$* D1 POLY da,db,dc,W4
+$* D1 POLY da,1,D2,dc
+$* D1 POLY da,1,db,D3
+$* D1 POLY D2,1,db,dc
+$* F1 POLY F2,1,fb,fc
+$* F1 POLY fa,1,F2,F3
+$* F1 POLY fa,1,W2,fc
+$* F1 POLY fa,-1,fb
+$* F1 POLY fa,40,fb
+$* F1 POLY fa,aa,fb
+$* F1 POLY 3,1,fb,fc
+$* F1 POLY fa,1,5,fc
+$* D1 POLY da,1,fb,fc
+$* F1 POLY fa,1,db,aa
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

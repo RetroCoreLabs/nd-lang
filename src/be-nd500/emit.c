@@ -711,6 +711,18 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  *   Evidence: probes ASP75 and ASP77 (every word with each of the four registers; the
  *   numbers -3, 5, 100, -200, 500, 70000), the real objects in tests/bytes/golden,
  *   matched by bytes_nd500. nd500-as writes the same bytes for REXT and WEXT.
+ * POLY, "F1 POLY x,m,cm,...,c0": nd500-as does not know it. Two opcode bytes, Fn FC E0 to
+ *   FC E3, Dn FC E4 to FC E7 (ND-05.009.4 section 12.3: 0FCE0H+(n-1), 0FCE4H+(n-1)), then
+ *   every operand as for the 1987 words, in the order written: a data-element of the module
+ *   (C4 and its address), a local or a parameter (40+n/4), a register (D0+K-1, the same
+ *   byte for F2 and D2 as for W2), a number (raw_number). The degree m is one more operand,
+ *   a data-element there too; PLANC-500 G writes no more and no fewer operands than are
+ *   written, whatever m is.
+ *   Evidence: probes ASP80 and ASP82, the real objects in tests/bytes/golden, matched by
+ *   bytes_nd500 ("F1 POLY fa,2,fb,fc,fd" FC E0 C4 .. 02 C4 .. C4 .. C4 ..; "D1 POLY
+ *   da,1,D2,dc" FC E4 C4 .. 01 D1 C4 ..; "F1 POLY x,1,fb,p" FC E0 46 01 C4 .. 45;
+ *   "F2 POLY fa,1,500,70000" FC E1 C4 .. 01 CE 01 F4 CF 00 01 11 70; "F4 POLY fa,100,fb"
+ *   FC E3 C4 .. CD 64 C4 ..).
  * Limit: a number from -128 to 127 in the written place of a string word or BLADDR
  *   RLADDR, a constant in their other places, any other type letter on a string word, and
  *   an operand of the other kinds (an element, a record) are not measured: the line is
@@ -762,6 +774,10 @@ static int raw_number(rawbuf *r, const char *s)
     return 1;
 }
 
+/* The most operands of one line raw_long_written_line writes (POLY, src/fe/asm500.inc
+ * A5_MAX_POLY_OPS) */
+#define RAW_MAX_OPS 8
+
 static const char *raw_long_written_line(const char *line, rawbuf *r)
 {
     static const struct
@@ -770,7 +786,7 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         const char *word;
         unsigned char op[2];
         int nop;   /* opcode bytes */
-        int nops;  /* operands */
+        int nops;  /* operands; 0: from two to RAW_MAX_OPS (POLY) */
         int place; /* the written place, from 0; -1: any operand (1987 and register words) */
         int reg;   /* 1: the first word is a register ("w1"), its number less one is added
                     * to the last opcode byte */
@@ -791,10 +807,12 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         {"w", "rext", {0xFF, 0xE8}, 2, 1, -1, 1},  {"w", "wext", {0xFF, 0xEC}, 2, 1, -1, 1},
         {"w", "aremb", {0xFF, 0xB8}, 2, 2, -1, 1}, {"h", "aremb", {0xFF, 0xB4}, 2, 2, -1, 1},
         {"by", "aremb", {0xFF, 0xB0}, 2, 2, -1, 1}, {"w", "amodb", {0xFF, 0xC4}, 2, 2, -1, 1},
-        {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1}};
+        {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1},
+        /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to eight operands */
+        {"f", "poly", {0xFC, 0xE0}, 2, 0, -1, 1},  {"d", "poly", {0xFC, 0xE4}, 2, 0, -1, 1}};
     unsigned regno = 0;
     char buf[160];
-    char *ops[4];
+    char *ops[RAW_MAX_OPS];
     char *w1;
     char *w2;
     char *p;
@@ -850,7 +868,7 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         return NULL;
     }
     /* the operands: no comma inside one (the forms raw_operand takes have none) */
-    while (p && n < 4)
+    while (p && n < RAW_MAX_OPS)
     {
         ops[n++] = p;
         p = strchr(p, ',');
@@ -859,7 +877,7 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
             *p++ = 0;
         }
     }
-    if (p || n != rows[i].nops)
+    if (p || (rows[i].nops ? n != rows[i].nops : n < 2))
     {
         return NULL;
     }

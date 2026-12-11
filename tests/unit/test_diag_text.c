@@ -725,6 +725,28 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(compile_says(PROG_HEAD "$* W COMP2 n,m; IF = GO 10B\n" PROG_TAIL, 0,
                        "ILLEGAL GO DESTINATION", &front, &compiled));
     CHECK(front == 1);
+    /* POLY (probes ASP80 to ASP82): INTEGER data-elements, numbers and F and D registers in
+     * the measured places compile; a W register in place 3 is WRONG REGISTER TYPE; a W
+     * register in place 5 and a register in place 6 were not measured and are refused by
+     * name; one operand is MISSING OPERAND(S) */
+    CHECK(!compile_says(PROG_HEAD "$* F1 POLY n,2,m,F2,n; D3 POLY D2,1,n,m,D4,7\n" PROG_TAIL,
+                        0, "not compiled yet", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,W2,m\n" PROG_TAIL, 0, "WRONG REGISTER TYPE",
+                       &front, &compiled));
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,W2\n" PROG_TAIL, 0,
+                       "not compiled yet: an operand of POLY of a kind or in a place that "
+                       "was not measured",
+                       &front, &compiled));
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,F2\n" PROG_TAIL, 0,
+                       "not compiled yet: an operand of POLY of a kind or in a place that "
+                       "was not measured",
+                       &front, &compiled));
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n\n" PROG_TAIL, 0, "MISSING OPERAND(S)", &front,
+                       &compiled));
+    CHECK(front == 1);
     /* PLANC-100 F (src/fe/asm100.inc; tests/oracle100 IA.. to JB..): the measured forms
      * compile, a form that was not measured fails the compile by name, a mistake is the
      * real message on the line */

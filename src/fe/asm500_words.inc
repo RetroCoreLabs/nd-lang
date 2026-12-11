@@ -143,7 +143,10 @@ static const a5_vocab a5_register_words[] = {
     {"AXI", A5L_F | A5L_D, 2, 2},
     {"IXI", A5L_W | A5L_H | A5L_BY, 2, 2},
     {"SQRT", A5L_F | A5L_D, 1, 1},
-    {"POLY", A5L_F | A5L_D, 2, 4},
+    /* POLY: one operand is MISSING OPERAND(S); five to nine are taken with no message
+     * (probes ASP80, ASP81, ASP82 on PLANC-500 G). No TOO MANY OPERANDS was met, so no most
+     * is known: a5_operand_list refuses more than eight by name before this one is reached. */
+    {"POLY", A5L_F | A5L_D, 2, 255},
     {"REM", A5L_F | A5L_D, 3, 3},
     {"INT", A5L_F | A5L_D, 1, 1},
     {"INTR", A5L_F | A5L_D, 1, 1},
