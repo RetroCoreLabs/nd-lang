@@ -1,0 +1,56 @@
+MODULE mG321N
+% MON 321B UEAdministrator from an ND-500 program with a function outside 1 to 8 (ndmonlib M33), made
+% as a direct monitor call: ue is an imported STANDARD routine linked with
+% DEFINE-ENTRY UE 37000000321B P before LOAD (LANE2_LINK_PRE), so the Monitor Call Package (which
+% refuses every 321B itself with -2, probes G321G, G321H) is not in the way. Three INTEGER READ
+% WRITE parameters: the function, the user, a third preset to 333 (decimal). Printed per case: the
+% case, N (normal return) or R (the error exit), ERRCODE, the function value, then p1 to p3 after
+% the call (all octal). Cases: function 9, 0, -1, 10, 100, 1000 (decimal), user 0 each time.
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE) : ue)
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER) : t(k, f)
+  INTEGER : p1, p2, p3, fv
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: p1
+  0 =: p2
+  333 =: p3
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  ue(p1, p2, p3) =: fv
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p2)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p3)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 9)
+t(2, 0)
+t(3, -1)
+t(4, 10)
+t(5, 100)
+t(6, 1000)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
