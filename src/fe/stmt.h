@@ -6,9 +6,11 @@
  * symbol kind (byte +4 of the symbol entry, bits 0-6). The table with the target of every kind:
  * docs/measurements/frontend-map-2026-10-15.md part 1 section 1. This file is that table.
  *
- * Only the table of the statement lists at module level and in a routine body is here. The table
- * of the lists inside IF, CASE, FOR, DO and ON (080094E4) differs in a few kinds; which kinds it
- * ends the list for is not read completely, so it is not built.
+ * fe_statement_route is the table of the statement lists at module level and in a routine body
+ * (08009344). fe_inner_route is the table of the lists inside IF, CASE, FOR, DO, WHILE and ON
+ * (080094E4, used by the list 0800488A; its callers are the readers of those words only,
+ * 0800963A to 0800A135 - USING, 08009D5C, reads its head and returns, it has no list of its own).
+ * Both tables read word by word from nd500/planc-500-g00.dom (file offset = address - 07FD9000).
  */
 #ifndef FE_STMT_H
 #define FE_STMT_H
@@ -40,5 +42,34 @@ typedef struct
  * @return The route; there is no error return, ILLEGAL SYNTAX is a route of its own.
  */
 fe_route fe_statement_route(int kind);
+
+typedef enum
+{
+    FE_INNER_END,        /* 080049F2: the word is put back (0800C618) and the list returns with
+                            no message; the construct then wants its end word */
+    FE_INNER_EXPRESSION, /* 080048D4 (kinds 02-04, 07, 10, 30, 36, 3C, 3E, 3F, 42, 43, 47-4A,
+                            54, 55) and 080049D4 (kind 01, an unknown name): the same code - the
+                            word is put back and the expression statement 0800D33C reads the
+                            statement; there is no declaration in this list */
+    FE_INNER_GO_ON,      /* 080048F3, kind 2F (`;`): read the next symbol */
+    FE_INNER_ENDROUTINE, /* 080049B5, kind 2D: MISSING KEYWORD with the text at 080094D8 */
+    FE_INNER_TARGET      /* the routine at `target` reads the statement (a stub that calls the
+                            same reader as the outer table) */
+} fe_inner_kind;
+
+typedef struct
+{
+    fe_inner_kind route;
+    unsigned target; /* the reader's address for FE_INNER_TARGET, otherwise 0 */
+} fe_inner;
+
+/**
+ * @brief Tells where the table of the lists inside a construct (080094E4) sends a statement
+ *        that starts with a symbol of this kind.
+ *
+ * @param kind Kind of the symbol; anything outside 0 to FE_KIND_COUNT - 1 ends the list.
+ * @return The route.
+ */
+fe_inner fe_inner_route(int kind);
 
 #endif /* FE_STMT_H */

@@ -180,6 +180,9 @@ typedef struct
     int in_addr;                  /* the operand of ADDR is being read */
     const planc_token *call_name; /* the standard routine whose argument list is being read */
     int list_nest;                /* statement lists open that are not a routine body */
+    int using_list_pending;       /* the next parse_statements is the body of a USING: not a
+                                     list of the real compiler (USING, 08009D5C, reads its head
+                                     only), so not read with the inner table 080094E4 */
     int leave_list; /* the CASE was given up inside such a list: it ends there (NIC01) */
     int go_extra;   /* REQUIRE ELSE errors of a CASE left by a lost GO (FGOP08) */
     const planc_token *go_label; /* the name behind that GO */
@@ -6986,6 +6989,7 @@ static fe_node *parse_using(parser *p)
     if (!p->failed)
     {
         p->using_depth++;
+        p->using_list_pending = 1;
         body = parse_statements(p);
         p->using_depth--;
         for (k = first_using; k < last_using; k++)
@@ -8255,6 +8259,10 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         {
             return 0x33;
         }
+        if (t->sub == PLANC_OP_QUESTION)
+        {
+            return 0x32; /* frontend-map part 1 section 0; probe K4P04 */
+        }
         if (t->sub == PLANC_OP_UNKNOWN)
         {
             /* a run that is no operator ("[", "]") gets what an unknown name gets where a
@@ -8580,7 +8588,47 @@ typedef struct
     int has_stack;  /* INISTACK has been seen in it */
     int decl_paren; /* "TYPE NAME (" starts a declaration here */
     int is_body;    /* the statement list of a routine body */
+    int is_inner;   /* a list of IF, CASE, FOR, DO, WHILE or ON: table 080094E4 */
+    int at_start;   /* the word is where a statement starts: the list's first word, or a
+                       word after an end of statement */
 } stmt_list;
+
+/* The word where a statement of a list inside IF, CASE, FOR, DO, WHILE or ON starts is one the
+ * list's table (080094E4, jump at 080048CE) sends to 080049F2: the word is put back and the list
+ * ends with no message (stmt.c, fe_inner_route); the construct then wants its end word (EXPECTS
+ * "ENDIF" ILLEGAL SYNTAX "<word>") and the list around reads the word again. Followed in an
+ * nd500x trace for ")" (probe tests/oracle/dcl FIC12) and MODULE (pre/CSX25); probes K4P01 to
+ * K4P12 for ",", ".", ":", "?", INISTACK, TYPE, CONSTANT, IMPORT, EXPORT, RECORD, MODULE,
+ * ENDMODULE. Only words whose kind shadow_kind knows are taken: kind 05 is its bucket of words
+ * not placed, and punctuation or operators it does not name get a kind there by default. */
+static int inner_list_ends(parser *p)
+{
+    const planc_token *t = tk(p);
+    int klass;
+    int kind;
+    if (t->kind == PLANC_TOK_PUNCT && strchr("@(),.", t->sub) == NULL)
+    {
+        return 0;
+    }
+    if (t->kind == PLANC_TOK_OP && t->sub != PLANC_OP_COLON && t->sub != PLANC_OP_QUESTION)
+    {
+        return 0;
+    }
+    if (t->kind == PLANC_TOK_KEYWORD && t->sub == PLANC_KW_ROUTINE)
+    {
+        /* ROUTINE: the list ends there (probe K4P13); its symbol kind is not read, and
+         * shadow_kind gives it the type kind 03, which this table would send to the
+         * expression statement */
+        return 1;
+    }
+    if (t->kind != PLANC_TOK_PUNCT && t->kind != PLANC_TOK_OP && t->kind != PLANC_TOK_KEYWORD &&
+        t->kind != PLANC_TOK_IDENT)
+    {
+        return 0;
+    }
+    kind = shadow_kind(p, t, &klass);
+    return kind != 0x05 && fe_inner_route(kind).route == FE_INNER_END;
+}
 
 /* Words that end the list or that close nothing, at the start of a statement. */
 static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
@@ -8622,14 +8670,6 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
         }
         return SL_CONTINUE;
     }
-    if (!sl->is_body && is_kw(p, PLANC_KW_MODULE))
-    {
-        /* MODULE ends the statement list of a construct: case 080049F2 of the list
-         * 0800488A puts it back for the construct, which then expects its end word (trace
-         * of probe pre/CSX25: the body of a FOR before the module meets the MODULE of the
-         * next line, then EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
-        return SL_BREAK;
-    }
     if (!sl->is_body && tk(p)->kind == PLANC_TOK_KEYWORD &&
         (tk(p)->sub == PLANC_KW_ASSERTFALSE || tk(p)->sub == PLANC_KW_OVERFLOW ||
          tk(p)->sub == PLANC_KW_POINTERERROR || tk(p)->sub == PLANC_KW_RANGEERROR ||
@@ -8644,16 +8684,17 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
          * Before, the list left the word where it was and read it again forever. */
         return SL_BREAK;
     }
-    if (!sl->is_body && is_punct(p, ')'))
+    if (!sl->is_body && (is_punct(p, ')') || is_kw(p, PLANC_KW_MODULE)))
     {
-        /* ")" (symbol kind 31) where a statement of the list inside a construct starts: the
-         * inner list's table (080094E4, jump at 080048CE) sends it to 080049F2, which puts it
-         * back and ends the list with no message; the construct then wants its end word
-         * (EXPECTS "ENDIF" ILLEGAL SYNTAX ")"), and the list around reads the ")" again.
-         * Followed in an nd500x trace of the compile of probe tests/oracle/dcl FIC12
-         * ("INTEGER ARRAY ) t" in an IF). Other kinds sent to 080049F2 are not listed here
-         * (the table was not read whole). */
+        /* ")" behind "INTEGER ARRAY", which the array value reader puts back with no error
+         * (type_value_operand), reaches the table too: trace of FIC12. MODULE: CSX25. Both
+         * were taken in every list that is not a body before the table was built, so the
+         * body of a USING keeps them. */
         return SL_BREAK;
+    }
+    if (sl->is_inner && sl->at_start && inner_list_ends(p))
+    {
+        return SL_BREAK; /* MODULE: also pre/CSX25 (EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
     }
     if (ends_block(p))
     {
@@ -8674,6 +8715,27 @@ static sl_step stmt_list_refused_word(parser *p, const stmt_list *sl, const plan
     if ((is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) &&
         (!sl->is_body || p->shadow_refused))
     { /* the order check runs for a body only */
+        error_named(p, t, PLANC_D_MISPLACED);
+        skip_statement(p);
+        return SL_CONTINUE;
+    }
+    if (sl->is_body && !p->shadow_refused && p->shadow_state == FE_STATE_STATEMENTS &&
+        is_kw(p, PLANC_KW_RECORD))
+    {
+        /* RECORD (kind 0F) among the statements of a body: the table sends it to 0800469A,
+         * which in parse state 4 reads an expression statement (0800D33C): ILLEGAL SYNTAX
+         * "RECORD", and its catcher (0800D344) skips to the end of the statement (probe
+         * K4P10, the word left by the list of an IF) */
+        error_syntax(p);
+        skip_statement(p);
+        return SL_CONTINUE;
+    }
+    if (sl->is_body && p->shadow_refused &&
+        (is_kw(p, PLANC_KW_TYPE) || is_kw(p, PLANC_KW_CONSTANT) || is_kw(p, PLANC_KW_EXPORT)))
+    {
+        /* TYPE, CONSTANT, EXPORT after a statement of the body: the order check refuses
+         * them, MISPLACED STATEMENT "<word>", and the rest of the line goes (probes K4P06,
+         * K4P07, K4P09: the word left by the list of an IF) */
         error_named(p, t, PLANC_D_MISPLACED);
         skip_statement(p);
         return SL_CONTINUE;
@@ -8944,6 +9006,10 @@ static fe_node *parse_statements(parser *p)
     sl.has_stack = 0;
     sl.decl_paren = p->body_pending;
     sl.is_body = p->body_pending; /* the statement list of a routine body */
+    sl.is_inner = !sl.is_body && !p->using_list_pending;
+    sl.at_start = 1;
+    int first = 1;
+    p->using_list_pending = 0;
 
     p->body_pending = 0;
     p->main_pending = 0; /* blocks inside are not the body */
@@ -8957,6 +9023,19 @@ static fe_node *parse_statements(parser *p)
         size_t first_sym;
         sl_step st;
         separators(p);
+        if (!first)
+        {
+            /* the word follows an end of statement: a word a failed statement left
+             * ("INTEGER : t", the ":" after the type word, probes FB08 to FB14) is read
+             * by the real compiler's catcher, not by this table */
+            size_t b = p->i;
+            while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
+            {
+                b--;
+            }
+            sl.at_start = b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS;
+        }
+        first = 0;
         p->failed = 0;
         st = stmt_list_closers(p, &sl);
         if (st == SL_BREAK)

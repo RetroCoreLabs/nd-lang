@@ -125,3 +125,62 @@ fe_route fe_statement_route(int kind)
     }
     return r;
 }
+
+/* The table at 080094E4, word by word (nd500/planc-500-g00.dom). After a statement the list
+ * reads symbols while they are `;` (08004A24 to 08004A37), puts the next one back and goes
+ * round again (08004A47 to 080048B7). */
+/* size exemption: opcode table - one switch over the statement kind, one case per word */
+fe_inner fe_inner_route(int kind)
+{
+    fe_inner r = {FE_INNER_END, 0}; /* 080049F2: every kind not named below */
+    fe_route outer;
+
+    switch (kind)
+    {
+    case 0x01:
+    case 0x02:
+    case 0x03:
+    case 0x04:
+    case 0x07:
+    case 0x10:
+    case 0x30:
+    case 0x36:
+    case 0x3C:
+    case 0x3E:
+    case 0x3F:
+    case 0x42:
+    case 0x43:
+    case 0x47:
+    case 0x48:
+    case 0x49:
+    case 0x4A:
+    case 0x54:
+    case 0x55:
+        r.route = FE_INNER_EXPRESSION;
+        break;
+    case 0x2F:
+        r.route = FE_INNER_GO_ON;
+        break;
+    case FE_KIND_ENDROUTINE:
+        r.route = FE_INNER_ENDROUTINE;
+        break;
+    case 0x17: /* IF, stub 080048F6 */
+    case 0x1C: /* CASE, 08004907 */
+    case 0x1F: /* FOR, 08004918 */
+    case 0x20: /* DO, 08004929 */
+    case 0x25: /* WHILE, 0800493A */
+    case 0x26: /* GO, 0800494B */
+    case 0x27: /* ASSERT, 0800495C */
+    case 0x28: /* ON, 0800496D */
+    case 0x37: /* 0800497E */
+    case 0x56: /* USING, 08004994 */
+    case 0x57: /* ENDUSING, 080049A5 */
+        outer = fe_statement_route(kind);
+        r.route = FE_INNER_TARGET;
+        r.target = outer.target;
+        break;
+    default:
+        break;
+    }
+    return r;
+}
