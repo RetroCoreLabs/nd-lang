@@ -184,3 +184,40 @@ fe_inner fe_inner_route(int kind)
     }
     return r;
 }
+
+/* The operand-start table at 0800A55C, word by word (nd500/planc-500-g00.dom). */
+/* size exemption: opcode table - one switch over the symbol kind, one case per word */
+unsigned fe_operand_start(int kind)
+{
+    switch (kind)
+    {
+    case 0x02:
+    case 0x03:
+    case 0x04:
+    case 0x07:
+    case 0x10:
+    case 0x36:
+    case 0x3C:
+    case 0x3F:
+        return 0x0800E63B; /* the general operand */
+    case 0x30:
+        return 0x0800E475; /* "(" */
+    case 0x3E:
+        return 0x0800E8EB; /* ADDR */
+    case 0x42:
+    case 0x43:
+        return 0x0800E9F0; /* MININDEX, MAXINDEX */
+    case 0x47:
+    case 0x48:
+        return 0x0800EC68; /* SIZE, BIT_SIZE */
+    case 0x49:
+        return 0x0800EB0E; /* BIT_POSITION */
+    case 0x4A:
+        return 0x0800EF74; /* NEW */
+    case 0x54:
+    case 0x55:
+        return 0x0800E4A4; /* "++", "--" */
+    default:
+        return FE_OPERAND_ILLEGAL_SYNTAX;
+    }
+}

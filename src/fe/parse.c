@@ -184,6 +184,8 @@ typedef struct
                                      list of the real compiler (USING, 08009D5C, reads its head
                                      only), so not read with the inner table 080094E4 */
     int leave_list; /* the CASE was given up inside such a list: it ends there (NIC01) */
+    int inner_endroutine; /* a list inside a construct met ENDROUTINE and gave MISSING KEYWORD
+                             (080049B5): the construct does not look for its end word */
     int go_extra;   /* REQUIRE ELSE errors of a CASE left by a lost GO (FGOP08) */
     const planc_token *go_label; /* the name behind that GO */
     int no_postfix;              /* 1: the operand read next takes no index list and
@@ -6688,20 +6690,33 @@ static void parse_export(parser *p, fe_node *parent)
 
 /* ---- statements -------------------------------------------------------------------- */
 
-/* USING and ENDUSING are not in the manual's list of keywords; in version G they are
- * predeclared words that a program may still declare as its own names (probes KW38, KW39).
- * Here they mean the statement unless the program has declared the word. */
-static int is_word(parser *p, const char *word)
+/* The kind of the word at the parser when it is USING or ENDUSING, the statement: kind 56 or 57,
+ * otherwise 0. They are not in the manual's list of keywords; in version G they are predeclared
+ * names (their symbol entries in nd500/planc-500-g00.dom: kind words 0x00001956 at 080145EC and
+ * 0x00001957 at 0801461E, both class 0) that a program may still declare as its own names
+ * (probes KW38, KW39): then the program's entry is found first. PLANC-100 F has no USING
+ * statement: the words are plain names there (probes FUSE01-FUSE06, FKW38, FKW39 in
+ * tests/oracle100-fe). */
+static int using_kind(parser *p, const planc_token *t)
 {
-    const planc_token *t = tk(p);
-    /* PLANC-100 F has no USING statement: the words are plain names there (probes FUSE01-FUSE06,
-     * FKW38, FKW39 in tests/oracle100-fe) */
-    if (p->res->opt.target_machine == 100 &&
-        (strcmp(word, "USING") == 0 || strcmp(word, "ENDUSING") == 0))
+    if (p->res->opt.target_machine == 100 || t->kind != PLANC_TOK_IDENT || lookup(p, t->text))
     {
         return 0;
     }
-    return t->kind == PLANC_TOK_IDENT && strcmp(t->text, word) == 0 && !lookup(p, word);
+    if (strcmp(t->text, "USING") == 0)
+    {
+        return FE_KIND_USING;
+    }
+    if (strcmp(t->text, "ENDUSING") == 0)
+    {
+        return FE_KIND_ENDUSING;
+    }
+    return 0;
+}
+
+static int is_word(parser *p, int kind)
+{
+    return using_kind(p, tk(p)) == kind;
 }
 
 static int ends_block(parser *p)
@@ -6711,7 +6726,7 @@ static int ends_block(parser *p)
     {
         return 1;
     }
-    if (p->using_depth > 0 && is_word(p, "ENDUSING"))
+    if (p->using_depth > 0 && is_word(p, FE_KIND_ENDUSING))
     {
         return 1;
     }
@@ -6775,6 +6790,19 @@ static int go_lost_end(parser *p, const char *word)
     return 1;
 }
 
+/* The list inside the construct met ENDROUTINE (stmt_list_closers, 080049B5): the error is
+ * passed on to the construct, which ends with no look at its end word. */
+static int inner_endroutine_met(parser *p)
+{
+    if (!p->inner_endroutine)
+    {
+        return 0;
+    }
+    p->inner_endroutine = 0;
+    p->failed = 0;
+    return 1;
+}
+
 static void missing_end(parser *p)
 {
     p->failed = 0;
@@ -6789,11 +6817,15 @@ static void missing_end(parser *p)
  * probes LEX72, LEX31, TYP13-TYP15; the FOR and DO of probes NIC05 and T0504). */
 static void expect_end(parser *p, planc_keyword kw, const char *word)
 {
+    if (inner_endroutine_met(p))
+    {
+        return;
+    }
     if (accept_kw(p, kw))
     {
         return;
     }
-    if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
+    if (tk(p)->kind == PLANC_TOK_EOF)
     {
         missing_end(p);
         return;
@@ -7010,7 +7042,7 @@ static fe_node *parse_using(parser *p)
             p->res->diags[p->res->ndiags - 1].from_compiler = 0;
             p->failed = 0;
         }
-        if (is_word(p, "ENDUSING"))
+        if (is_word(p, FE_KIND_ENDUSING))
         {
             next(p);
         }
@@ -7384,13 +7416,17 @@ static fe_node *parse_if_statement(parser *p)
              * a THEN list that ended on a malformed token leaves the end of statement).
              * MISSING KEYWORD is the statement list's message when it meets ENDROUTINE
              * inside a construct (080049B5; probes LEX31, TYP13-TYP15); missing_end. */
+    if (inner_endroutine_met(p))
+    {
+        return n;
+    }
     if (go_lost_end(p, "ENDIF"))
     {
         return n;
     }
     if (!accept_kw(p, PLANC_KW_ENDIF))
     {
-        if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
+        if (tk(p)->kind == PLANC_TOK_EOF)
         {
             missing_end(p);
         }
@@ -7914,12 +7950,12 @@ static fe_node *parse_statement(parser *p)
         return parse_asm(p);
     }
 
-    if (is_word(p, "USING"))
+    if (fe_statement_route(using_kind(p, t)).target == 0x08009D5C)
     {
-        return parse_using(p);
+        return parse_using(p); /* kind 56: the table sends it to 08009D5C */
     }
-    if (is_word(p, "ENDUSING"))
-    {
+    if (fe_statement_route(using_kind(p, t)).target == 0x08009F28)
+    { /* kind 57: 08009F28 */
         /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
         diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
                 planc_message_text(PLANC_D_USING_NESTING));
@@ -8141,9 +8177,15 @@ static int shadow_declaration_word(const planc_token *t, int *klass)
     case PLANC_KW_CONSTANT:
         return FE_KIND_CONSTANT;
     case PLANC_KW_PROGRAM:
-    case PLANC_KW_ROUTINE: /* a routine heading: type kind, class B */
+        /* the predeclared type PROGRAM: kind 03, class B (its entry in
+         * nd500/planc-500-g00.dom, kind word 0xB0001903 at 08013EE4) */
         *klass = FE_CLASS_ROUTINE;
         return FE_KIND_TYPE_NAME;
+    case PLANC_KW_ROUTINE:
+        /* the keyword ROUTINE: kind 12, class 0 (its entry in nd500/planc-500-g00.dom, kind
+         * word 0x00001912 at 08014204); shadow_begin also runs the check the routine start
+         * makes with kind 03, class B */
+        return FE_KIND_ROUTINE;
     case PLANC_KW_LABEL:
         *klass = FE_CLASS_LABEL;
         return FE_KIND_TYPE_NAME;
@@ -8292,7 +8334,8 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         const fe_sym *s = lookup(p, t->text);
         if (s == NULL)
         {
-            return 0x01; /* an unknown name: no check */
+            int u = using_kind(p, t);
+            return u ? u : 0x01; /* an unknown name: no check */
         }
         if (s->std && strcmp(s->key, "INISTACK") == 0)
         {
@@ -8417,6 +8460,22 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     if (kind < 0)
     {
         kind = shadow_kind(p, t, &klass);
+    }
+    if (kind == FE_KIND_ROUTINE)
+    {
+        /* ROUTINE (kind 12): the list runs the check with it (08004F7D: never refused; at
+         * module level 1 or deeper, state 1 becomes 2). Then the table (08009344, kind 12 to
+         * 0800469A) reads an expression statement in state 4 and a declaration otherwise;
+         * the routine start of the declaration (08007248) runs the check again with kind 03,
+         * class B (0800728E), and that check gives the verdict. In state 4 the 08004F7D
+         * check is the only one, made below (docs/measurements/order-check-2026-10-15.md;
+         * 08004F7D never moves the state to 4 or away from it). */
+        if (p->shadow.state != FE_STATE_STATEMENTS)
+        {
+            (void)fe_order_check(&p->shadow, FE_KIND_ROUTINE, 0);
+            kind = FE_KIND_TYPE_NAME;
+            klass = FE_CLASS_ROUTINE;
+        }
     }
     /* The statement list does not run the check for a type name (08004620: "not for kind 3"):
      * at state 4 the statement is an expression (0800469A), otherwise the declaration parser
@@ -8614,13 +8673,6 @@ static int inner_list_ends(parser *p)
     {
         return 0;
     }
-    if (t->kind == PLANC_TOK_KEYWORD && t->sub == PLANC_KW_ROUTINE)
-    {
-        /* ROUTINE: the list ends there (probe K4P13); its symbol kind is not read, and
-         * shadow_kind gives it the type kind 03, which this table would send to the
-         * expression statement */
-        return 1;
-    }
     if (t->kind != PLANC_TOK_PUNCT && t->kind != PLANC_TOK_OP && t->kind != PLANC_TOK_KEYWORD &&
         t->kind != PLANC_TOK_IDENT)
     {
@@ -8630,9 +8682,25 @@ static int inner_list_ends(parser *p)
     return kind != 0x05 && fe_inner_route(kind).route == FE_INNER_END;
 }
 
+/* In parse state 4 the statement table (08009344, 0800469A at 080046A8) reads a statement that
+ * starts with kind 01, 03, 0F, 10 or 12 as an expression statement (0800D33C); its first
+ * operand goes through the operand-start table (0800A55C), which sends 0F (RECORD) and 12
+ * (ROUTINE) to ILLEGAL SYNTAX (0800F104); the statement's catcher (0800D344) skips to the end
+ * of the statement. Kind 01 goes there too but its message is not settled, so it is not
+ * taken; kind 05 is shadow_kind's bucket of words not placed. */
+static int expression_refuses_first_word(parser *p)
+{
+    int klass;
+    int kind = shadow_kind(p, tk(p), &klass);
+    return kind != 0x01 && kind != 0x05 &&
+           fe_statement_route(kind).route == FE_ROUTE_EXPR_OR_DECL &&
+           fe_operand_start(kind) == FE_OPERAND_ILLEGAL_SYNTAX;
+}
+
 /* Words that end the list or that close nothing, at the start of a statement. */
 static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
 {
+    int klass;
     if (is_kw(p, PLANC_KW_ENDDO) && !p->loops)
     {
         /* an ENDDO that ends no DO, in the body of a routine: ILLEGAL SYNTAX "ENDDO",
@@ -8696,6 +8764,21 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
     {
         return SL_BREAK; /* MODULE: also pre/CSX25 (EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE") */
     }
+    if (sl->is_inner && tk(p)->kind == PLANC_TOK_KEYWORD &&
+        fe_inner_route(shadow_kind(p, tk(p), &klass)).route == FE_INNER_ENDROUTINE)
+    {
+        /* kind 2D (ENDROUTINE) in a list inside a construct: the table sends it to 080049B5,
+         * which sets the frame word b.18 and raises MISSING KEYWORD with the text at 080094D8
+         * (error code 0, 0800500A). The list's catcher (08004892) puts the word back and,
+         * b.18 being set, passes the error to the construct (080048A7, retk): the construct
+         * does not look for its end word. The list around it gets the error code 0 and goes
+         * on (080048AD), so it reads the ENDROUTINE again - one MISSING KEYWORD for each
+         * construct open (probes TYP13-TYP15); the body's catcher (08004628, state 4) skips
+         * to the ENDROUTINE and the body reads it (probes LEX31, dcl/K4P14). */
+        missing_end(p);
+        p->inner_endroutine = 1;
+        return SL_BREAK;
+    }
     if (ends_block(p))
     {
         if (sl->main_body && !sl->has_stack && is_kw(p, PLANC_KW_ENDROUTINE))
@@ -8720,12 +8803,10 @@ static sl_step stmt_list_refused_word(parser *p, const stmt_list *sl, const plan
         return SL_CONTINUE;
     }
     if (sl->is_body && !p->shadow_refused && p->shadow_state == FE_STATE_STATEMENTS &&
-        is_kw(p, PLANC_KW_RECORD))
+        expression_refuses_first_word(p))
     {
-        /* RECORD (kind 0F) among the statements of a body: the table sends it to 0800469A,
-         * which in parse state 4 reads an expression statement (0800D33C): ILLEGAL SYNTAX
-         * "RECORD", and its catcher (0800D344) skips to the end of the statement (probe
-         * K4P10, the word left by the list of an IF) */
+        /* a word the expression statement of parse state 4 refuses at once: ILLEGAL SYNTAX
+         * "RECORD" (probe K4P10, the word left by the list of an IF) */
         error_syntax(p);
         skip_statement(p);
         return SL_CONTINUE;
@@ -8817,12 +8898,13 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
     /* parse state 4 of the real compiler: a statement has been taken (08004EEF) */
     int in_statements =
         is_body ? p->shadow.state == FE_STATE_STATEMENTS : block->nkids != block->ivalue;
-    if (in_statements && is_kw(p, PLANC_KW_ROUTINE))
+    if (in_statements && expression_refuses_first_word(p))
     {
-        /* A routine declared behind a statement of the routine around it: ILLEGAL
-         * SYNTAX "ROUTINE", and only the rest of that line is dropped - the body of the
-         * would-be routine is read as statements of this one, and its ENDROUTINE ends
-         * this routine (probe tests/oracle/dcl RB01 on PLANC-500 G: messages at line 8
+        /* A routine declared behind a statement of the routine around it: kind 12 in parse
+         * state 4 is an expression statement that refuses its first word
+         * (expression_refuses_first_word): ILLEGAL SYNTAX "ROUTINE", and only the rest of
+         * that line is dropped - the body of the would-be routine is read as statements of
+         * this one, and its ENDROUTINE ends this routine (probe tests/oracle/dcl RB01 on PLANC-500 G: messages at line 8
          * only, then line 11 is read at the outer level of the module; BUGS.md B7) */
         error_syntax(p);
         skip_statement(p);
@@ -8868,9 +8950,7 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         return SL_GO;
     }
     if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
-        !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0 &&
-        (p->res->opt.target_machine == 100 ||
-         (strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0)))
+        !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0 && using_kind(p, t) == 0)
     {
         /* A name that is not declared where the first statement of a body starts: parse
          * state 3, so the statement table sends the kind to the declaration (0800469A) and the
@@ -9689,6 +9769,21 @@ static void misplaced_statement(parser *p, const planc_token *t)
     if (misplaced_value(p))
     {
         return; /* the ")" starts the next statement */
+    }
+    if (p->shadow_tok == t && p->shadow_state <= FE_STATE_DECLS &&
+        fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX)
+    {
+        /* In parse state 1 or 2 the catcher of the list (08004628: state <= 2 at 0800463A)
+         * returns at once after the MISPLACED STATEMENT, and the list sends the word through
+         * its table all the same (08004692). A kind the table sends to 08004848 gets ILLEGAL
+         * SYNTAX (raised through 0800500A; the same catcher returns again); the word is gone,
+         * the ends of statement behind it are read (08004863 to 08004876) and the next word
+         * starts the next statement (put back at 08004878, list again at 08004662). Probe
+         * dcl/K4P14 line 11: ENDIF after the routine was closed. */
+        p->failed = 0;
+        error_syntax(p);
+        next(p);
+        return;
     }
     /* The real compiler parses the refused statement as an expression statement
              * all the same (0800D33C). A malformed token in it raises the error there: the

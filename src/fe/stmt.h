@@ -72,4 +72,20 @@ typedef struct
  */
 fe_inner fe_inner_route(int kind);
 
+/* 0800F104: ILLEGAL SYNTAX, the operand-start target of every kind not named in
+ * fe_operand_start (00, 01, 05, 06, 08-0F, 11-35 but 30, 37-3B, 3D, 40, 41, 44-46, 4B-53, 56,
+ * 57; read from the table words of the .dom). Kind 01 (an unknown name) goes there too, but
+ * where its NOT PREVIOUSLY DECLARED comes from is not settled (frontend-map part 2 section 2). */
+#define FE_OPERAND_ILLEGAL_SYNTAX 0x0800F104u
+
+/**
+ * @brief Tells which routine of the expression reader (table 0800A55C, used by 0800E416)
+ *        reads an operand that starts with a symbol of this kind.
+ *
+ * @param kind Kind of the symbol.
+ * @return The routine's address in PLANC-500 G; FE_OPERAND_ILLEGAL_SYNTAX for every kind the
+ *         table sends to ILLEGAL SYNTAX.
+ */
+unsigned fe_operand_start(int kind);
+
 #endif /* FE_STMT_H */
