@@ -47,7 +47,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A17 | Fill the missing handlers in the order of `docs/host/monitor-calls-used.md`, each checked on SINTRAN III under nd100x (lane 2) | list empty |
 
 ### Phase B - Lane 2 (SINTRAN III on nd100x with its ND-5000): what it showed; REAL numbers, B3 (next)
 
@@ -111,7 +110,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | # | Todo | Done when |
 |---|---|---|
 | E10 | D2 rest: a text or a WRITE 32-bit parameter and a 32-bit in-value of an inner routine, a handler, a FOR over a list, a local array or a BYTES store in a routine that has an inner routine, ERRETURN and MONITOR_CALL inside an inner routine | probes matching |
-| E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing: the real compiler's width and unsigned read on the ND targets, the manual's width and sign on the host and .snx (owner 2026-12-04); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
 
 ### Phase F - ndlink (in progress)
@@ -148,9 +146,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| I1 | Emulated ND-5000 under SINTRAN III on nd100x: all client commands, two clients, another user | session run, faults to `BUGS.md` |
 | I2 | XMSG under nd500x (513B, 512B) - **XMSG hold** | - |
-| I3 | A real ND-5000 - **needs a machine** | - |
 
 ### Phase J - Test setup and repository
 
