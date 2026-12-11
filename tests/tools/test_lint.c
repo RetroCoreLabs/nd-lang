@@ -948,7 +948,56 @@ static void reports_past_four_chained_illegal_characters(void)
     sbuf_free(&err);
 }
 
+/* A routine's own data-element named like a standard word (here the operator SHIFT) is
+ * reported as C005 IDENTIFIER ALREADY SPECIFIED/DECLARED "SHIFT", at the name, for both
+ * targets. Measured 2026-12-11 with this program (probe SHL01 through
+ * tools/oracle/planc500-oracle.sh and planc100-oracle.sh): PLANC-500 G and PLANC-100 F
+ * both give "4/PAINT *** WARNING - IDENTIFIER ALREADY SPECIFIED/DECLARED "SHIFT"" and
+ * finish with 1 DIAGNOSTICS. The same warning for a module-level SHIFT is probe STE09.
+ * ndchat's CHAT.PLNC (routine paintChat) had such a local and its builds went on. */
+static void routine_local_named_like_a_standard_word(void)
+{
+    static const char src[] = "MODULE shl01\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "ROUTINE VOID, VOID : paint\n"
+                              "    INTEGER : shift\n"
+                              "    INTEGER : k\n"
+                              "    2 =: k\n"
+                              "    k =: shift\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "paint\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const int targets[] = {500, 100};
+    size_t t;
+
+    for (t = 0; t < sizeof targets / sizeof targets[0]; t++)
+    {
+        tool_files files;
+        lint_findings found;
+        const lint_finding *f;
+
+        tool_files_init(&files);
+        lint_findings_init(&found);
+        CHECK(lint_analyse("T.PLNC", src, strlen(src), &files, targets[t], &found));
+        CHECK_INT(count_id(&found, "C005"), 1);
+        f = nth_id(&found, "C005", 0);
+        CHECK(f != NULL);
+        if (f != NULL)
+        {
+            CHECK_INT(f->severity, PLANC_SEV_WARNING);
+            CHECK_INT(f->line, 4);
+            CHECK(strstr(f->text, "\"SHIFT\"") != NULL);
+        }
+        lint_findings_free(&found);
+        tool_files_free(&files);
+    }
+}
+
 const ttest_case lint_cases[] = {
+    {"lint.routine_local_named_like_a_standard_word", routine_local_named_like_a_standard_word},
     {"lint.reports_past_four_chained_illegal_characters",
      reports_past_four_chained_illegal_characters},
     {"lint.probes_print_what_the_real_compiler_says", probes_print_what_the_real_compiler_says},

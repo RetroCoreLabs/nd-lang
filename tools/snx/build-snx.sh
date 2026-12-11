@@ -68,11 +68,38 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 maps="-fdebug-compilation-dir=. -ffile-prefix-map=$runtime=runtime -ffile-prefix-map=$work/= -ffile-prefix-map=$WASI_SDK=wasi-sdk"
 
+# planc_in DIR planc-arguments...: runs planc in DIR and stops the build on ANY message planc
+# writes, a warning included. planc exits 0 after a warning (it writes the message to stderr and
+# the C file all the same), and the real compilers go on after a warning too, so a build that
+# looked only at the exit code shipped a program whose source the real PLANC-500 G and PLANC-100 F
+# both warn about (ndchat CHAT.PLNC, a local named SHIFT, 2026-12-11).
+# SNX_ALLOW_WARNINGS=1 (environment, optional): messages from a planc run that exits 0 are
+# printed and the build goes on. For tests/snx/gate.sh only: its tutorial programs keep the
+# warnings the real compiler gives for them on purpose (their .diag files) and are run to compare
+# what they print. An error (planc exits non-zero) always stops the build.
+planc_in() {
+    local dir=$1
+    shift
+    local msgs="$work/planc-messages"
+    if ! (cd "$dir" && "$@") 2>"$msgs"; then
+        cat "$msgs" >&2
+        exit 1
+    fi
+    if [ -s "$msgs" ]; then
+        cat "$msgs" >&2
+        if [ "${SNX_ALLOW_WARNINGS:-0}" = 1 ]; then
+            return 0
+        fi
+        echo "build-snx.sh: planc gave a message; no module is built" >&2
+        exit 1
+    fi
+}
+
 if [ "$mode" = g ]; then
     planc_abs=$(cd "$(dirname "$planc")" && pwd)/$(basename "$planc")
-    (cd "$(dirname "$src")" && "$planc_abs" --emit c -g "$@" "$(basename "$src")" -o "$work/prog.c")
+    planc_in "$(dirname "$src")" "$planc_abs" --emit c -g "$@" "$(basename "$src")" -o "$work/prog.c"
 else
-    "$planc" --emit c "$@" "$src" -o "$work/prog.c"
+    planc_in . "$planc" --emit c "$@" "$src" -o "$work/prog.c"
 fi
 
 # SNX_WITH (environment, optional): the other PLANC sources of the program, separated by blanks -
@@ -85,9 +112,9 @@ k=0
 for w in ${SNX_WITH:-}; do
     k=$((k + 1))
     if [ "$mode" = g ]; then
-        (cd "$(dirname "$w")" && "$planc_abs" --emit c --no-main -g "$@" "$(basename "$w")" -o "$work/with$k.c")
+        planc_in "$(dirname "$w")" "$planc_abs" --emit c --no-main -g "$@" "$(basename "$w")" -o "$work/with$k.c"
     else
-        "$planc" --emit c --no-main "$@" "$w" -o "$work/with$k.c"
+        planc_in . "$planc" --emit c --no-main "$@" "$w" -o "$work/with$k.c"
     fi
     with_objects+=("$work/with$k.o")
 done
@@ -98,7 +125,7 @@ done
 screen_names='planc_p_(BLANKSCREEN|RESETSCREEN|BYTDIS|FRAME|FULLBAR|INTDIS)\b'
 if grep -qE "$screen_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
     k=$((k + 1))
-    "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/SCREEN.PLNC" \
+    planc_in . "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/SCREEN.PLNC" \
         -o "$work/with$k.c"
     with_objects+=("$work/with$k.o")
 fi
@@ -110,7 +137,7 @@ fi
 vtlib_names='planc_p_VT(INIT|PCUR|CEOL|CBOL|CLIN|CSCR|WRIT|WBUF|CREC|DSCR|INBT)\b'
 if grep -qE "$vtlib_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
     k=$((k + 1))
-    "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/VTLIB.PLNC" \
+    planc_in . "$planc" --emit c --no-main -I "$runtime/screen-planc/snx" "$@" "$runtime/screen-planc/VTLIB.PLNC" \
         -o "$work/with$k.c"
     with_objects+=("$work/with$k.o")
 fi

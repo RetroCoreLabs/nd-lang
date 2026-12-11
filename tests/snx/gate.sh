@@ -103,7 +103,9 @@ while read -r path rest; do
         ;;
     esac
     ok=0
-    if "${date_env[@]}" bash "$repo/tools/snx/build-snx.sh" "$planc" "$tut/$path.PLNC" \
+    # SNX_ALLOW_WARNINGS=1: some tutorial programs keep the real compiler's warnings on purpose
+    # (their .diag files); build-snx.sh otherwise stops on any planc message.
+    if SNX_ALLOW_WARNINGS=1 "${date_env[@]}" bash "$repo/tools/snx/build-snx.sh" "$planc" "$tut/$path.PLNC" \
         "$work/$name.wasm" -I "$tut/$(dirname "$path")" -I "$repo/tests/oracle/be" \
         >"$work/$name.build.log" 2>&1; then
         timeout 60 node "$repo/tools/snx/run-snx.cjs" "$work/$name.wasm" \

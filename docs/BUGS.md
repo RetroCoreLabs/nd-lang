@@ -7979,3 +7979,13 @@ An overflow gives an infinity in IEEE (a division by zero too), where the ND-500
 number (6.5.1). OUTPUT runs the ND routine read from the real #UTRE on the ND double, and an infinity or
 a NaN has no ND double, so the program stops by name (T1706). What OUTPUT should print for them under
 IEEE REAL is not decided.
+
+## W4 - .snx programs: CHATSV, CHATKT and CHATVT do not link, XMP routines missing from runtime/xmp_snx.c (OPEN, 2026-12-11)
+
+ndchat's `src/build/build-all.sh` with NDLANG set (ndchat 3bf5856 plus the SF15 rename, 2026-12-11):
+planc compiles every program with no message, and three .snx links fail in wasm-ld because
+`runtime/xmp_snx.c` does not have the routine: CHATSV `undefined symbol: planc_p_XMPOPCN`, CHATKT and
+CHATVT `undefined symbol: planc_p_XMPFP2M`. The file has XMPFOPN, XMPFCLS, XMPFGET, XMPFREL, XMPFREA,
+XMPFWRI, XMPFSND, XMPFSCM, XMPFRCV, XMPFMST, XMPROUT, XMPSEND, XMPBLET and XMPOPNM. CHAT, CHATMON,
+CHATTST, CHATUI and KEYPROB link. Closes when XMPOPCN and XMPFP2M are built from the real XMP-500-B02's
+monitor calls, as the other routines in that file are.
