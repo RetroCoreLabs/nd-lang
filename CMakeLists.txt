@@ -25,7 +25,6 @@ add_library(plancfe STATIC
   src/fe/parse.c
   src/fe/lower.c
   src/fe/support.c
-  src/fe/symkey.c
   src/fe/grammar.c
   src/fe/messages.c
   src/fe/order.c
