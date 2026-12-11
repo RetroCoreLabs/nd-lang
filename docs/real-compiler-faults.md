@@ -787,10 +787,14 @@ PLANC-100 F and PLANC-500 G read `INTEGER : t`, `INTEGER ARRAY : t(0:3)` and `IN
 line of a `THEN`, `ELSE`, `DO`, `FOR`, `INCASE` or handler list exactly as after a statement: `ILLEGAL SYNTAX ":"`
 and then the messages of a name that was never declared (probes `FIB02` to `FIB12`, `FIB14`; `FB02` to `FB14` on G).
 With `ARRAY` or `POINTER` behind the type word more messages follow on the same line (`ILLEGAL SYNTAX "T"`,
-`INCOMPATIBLE DATA TYPES ":"`, `ILLEGAL DATA TYPE ""`; `FIB13`, `FIB15` to `FIB31`) which our parser does not
-produce. Only a set constant (`dset (tue) =: gs`) may stand first in such a list; at the start of a routine body
+`INCOMPATIBLE DATA TYPES ":"`, `ILLEGAL DATA TYPE ""`; `FIB13`, `FIB15` to `FIB31`): the type word is read as an
+operand and then a value of its type by the start-value reader (`docs/measurements/type-word-value-2026-12-11.md`).
+`INTEGER POINTER` and `INTEGER POINTER t` make PLANC-500 G stop under nd500x after the first message, with no
+summary line (`FB22`, `FB23`); PLANC-100 F goes on (`FIB22`, `FIB23`). Only a set constant (`dset (tue) =: gs`) may stand first in such a list; at the start of a routine body
 the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/inner-block-2026-10-18.md`.
-**Ours:** copies the first message and the cascade of a plain type word; the ARRAY and POINTER messages are open.
+**Ours:** copies the first message and the cascade of a plain type word, and since 2026-12-11 the ARRAY and
+POINTER messages (`type_value_operand` in `src/fe/parse.c`); FB22/FB23, `INTEGER ARRAY , t` and `INTEGER ARRAY ) t`
+are open (`BUGS.md` B4).
 
 ### 3.19 INPUT of a REAL leaves nothing of its line for the next INPUT, and reads the old value first (ND-100, PLANC-100 F with PLANC-1BANK)
 - **Real:** two INPUTs of INTEGERs or of an INTEGER and then a REAL read one typed line one after the other

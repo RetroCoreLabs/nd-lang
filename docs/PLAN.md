@@ -85,7 +85,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | # | Todo | Done when |
 |---|---|---|
 | C2 | B2 rest (the 28 probes of the old list are closed): the tails of `7 WORD` before the module for RETURN, FOR, CASE, WHILE (needs a message id), OUTPUT, ROUTINE - probes CSX22, CSX25 to CSX29 hold the real ones; ELSE and ENDIF match | CSX22, CSX25 to CSX29 in the MANIFEST and matching |
-| C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB23, FIB26 to FIB31 hold the real ones; FIB24 and FIB25 match) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
+| C7 | B4 last four (the rest built 2026-12-11, `docs/measurements/type-word-value-2026-12-11.md`): why PLANC-500 G stops after the first message of `INTEGER POINTER` and `INTEGER POINTER t` (FB22, FB23; PLANC-100 F goes on, FIB22, FIB23); `INTEGER ARRAY , t` (FIC11, needs `,` as a binary operator in a statement, `0800F15D`); `INTEGER ARRAY ) t` (FIC12) | each in a MANIFEST and matching, or refused by name in `BUGS.md` B4 |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |
 | C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |

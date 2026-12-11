@@ -1404,6 +1404,7 @@ static void predeclare(parser *p)
 
 static fe_node *parse_expr(parser *p, int min);
 static fe_type *parse_type(parser *p);
+static void type_value_operand(parser *p, const planc_token *t, fe_node *n);
 static fe_node *parse_statements(parser *p);
 static void shadow_begin(parser *p, const planc_token *t, int kind, int klass);
 static void shadow_end(parser *p);
@@ -3282,6 +3283,7 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
         }
         n = node(p, N_TYPE);
         n->type = parse_type(p);
+        type_value_operand(p, t, n); /* "day ARRAY : t" (probe FIC06) */
         if (is_punct(p, '('))
         { /* set constant: type ( members ) RM 5755 */
             fe_node *list = node(p, N_LIST);
@@ -3410,6 +3412,95 @@ static fe_node *parse_operand_op(parser *p, const planc_token *t)
     return NULL;
 }
 
+/* ILLEGAL SYNTAX "<token>" for the token now read, without ending the statement and without
+ * taking the token: the real compiler's 0800C67E (expect a symbol of one kind) says this when
+ * another kind stands there, puts the symbol back and returns with no error (0800C731,
+ * 0800C738), so the caller reads on. Used by type_value_operand. */
+static void syntax_and_go_on(parser *p)
+{
+    char buf[160];
+    if (p->failed)
+    {
+        return;
+    }
+    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX),
+             tok_name(tk(p)));
+    error_text_at_force(p, tk(p), PLANC_D_ILLEGAL_SYNTAX, buf);
+}
+
+/*
+ * A TYPE WORD WITH ARRAY OR POINTER THAT STARTS A STATEMENT IS READ AS A VALUE OF THAT TYPE
+ *
+ * Rule (read in PLANC-500 G, nd500/planc-500-g00.asm, and followed with nd500x traces of the
+ *   compile; docs/measurements/type-word-value-2026-12-11.md): a type word where an operand
+ *   is wanted (operand table 0800A55C, kind 03, 0800E6FE) is put back, the whole type is read
+ *   by 08008130 (it stops at the first word that is not ARRAY, POINTER, ... and puts it
+ *   back), and then 08009377 / 08008C70 read a VALUE of that type, the same reader a start
+ *   value has. What that reader does with "INTEGER ARRAY" and "INTEGER POINTER":
+ *   - an array (08008F46): a "(" starts a list of values; anything else is put back and a
+ *     string is expected (0800C67E with kind 3CH, 08008FD2): ILLEGAL SYNTAX "<word>", the
+ *     word put back, no error. Then the element type must be of class 4 (0800B455 called at
+ *     08008FE4): INTEGER, INTEGER1, INTEGER2, INTEGER4 and BYTE pass; BOOLEAN, REAL, REAL8 and
+ *     an enumeration give ILLEGAL DATA TYPE "<element type>" and the error goes up (the
+ *     catcher 0800E41E skips to the end of the statement). With no error the array value is
+ *     the operand and the operator loop (0800F143) reads the word that was put back.
+ *   - a pointer (080091EB): a word that is not a constant and not ADDR is put back and a
+ *     data-element is expected (0800C67E with kind 4, 08009194): ILLEGAL SYNTAX "<word>";
+ *     the word's type is then compared with the pointer's (0800AE7A) and, not fitting,
+ *     INCOMPATIBLE DATA TYPES "<word>" (080091DD); the error goes up.
+ * Why: "INTEGER ARRAY : t" in an inner block gave ILLEGAL SYNTAX ":" and then ILLEGAL
+ *   SYNTAX "T" on the same line on both real compilers; ours stopped after the first message
+ *   (BUGS.md B4).
+ * Evidence: probes FIB13, FIB15 to FIB21, FIB26 to FIB31 (tests/oracle100-fe, PLANC-100 F)
+ *   and FB13, FB15 to FB21, FB26 to FB31 (tests/oracle/dcl, PLANC-500 G, the same messages);
+ *   the element classes: tests/oracle/dcl FIC01 to FIC07.
+ * Taken only where it was measured: the type word is the first word of the statement and is
+ *   followed by ARRAY or POINTER alone; for an array the next word is ":", an identifier or
+ *   the end of the statement, for a pointer ":" or ",". Not copied: a pointer followed by the
+ *   end of the statement or a name (FB22, FB23: PLANC-500 G stops under nd500x after the
+ *   first message, in the type check of 080091AB; why is not settled); an array followed by
+ *   "," (FIC11) or ")" (FIC12), a string or "(".
+ */
+static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
+{
+    const planc_token *w = t + 1; /* ARRAY or POINTER */
+    const planc_token *s = tk(p);
+    fe_type *base;
+
+    if (t != p->stmt || !n->type || p->failed || w->kind != PLANC_TOK_KEYWORD || w + 1 != s)
+    {
+        return;
+    }
+    if (n->type->kind == TY_ARRAY && w->sub == PLANC_KW_ARRAY && n->type->base)
+    {
+        base = n->type->base;
+        if (!((s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON) || s->kind == PLANC_TOK_IDENT ||
+              s->kind == PLANC_TOK_EOS))
+        {
+            return;
+        }
+        if (base->kind == TY_INTEGER || base->kind == TY_BYTE)
+        {
+            syntax_and_go_on(p);
+            n->ivalue = 1; /* an array value: an operand for the operator loop */
+            return;
+        }
+        if (base->kind == TY_BOOLEAN || base->kind == TY_REAL || base->kind == TY_ENUM)
+        {
+            syntax_and_go_on(p);
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        }
+        return;
+    }
+    if (n->type->kind == TY_POINTER && w->sub == PLANC_KW_POINTER &&
+        ((s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON) ||
+         (s->kind == PLANC_TOK_PUNCT && s->sub == ',')))
+    {
+        syntax_and_go_on(p);
+        error_named(p, s, PLANC_D_INCOMPATIBLE_TYPES);
+    }
+}
+
 /* A keyword where an operand is wanted: TRUE, FALSE, NIL, ERRCODE or a type. NULL when it is
  * none of them. */
 static fe_node *parse_operand_keyword(parser *p, const planc_token *t)
@@ -3439,6 +3530,7 @@ static fe_node *parse_operand_keyword(parser *p, const planc_token *t)
         {
             n = node(p, N_TYPE);
             n->type = parse_type(p);
+            type_value_operand(p, t, n);
             return n;
         }
         break;
@@ -4081,7 +4173,9 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
  * type is no operand there. */
 static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node **left)
 {
-    int s = (t->sub == PLANC_OP_COLON && !p->ranges && (*left)->kind == N_TYPE)
+    /* an array value read from a type word (type_value_operand, ivalue 1) is an operand */
+    int s = (t->sub == PLANC_OP_COLON && !p->ranges && (*left)->kind == N_TYPE &&
+             !(*left)->ivalue)
                 ? 0
                 : binary_strength(t->sub);
     fe_node *bin;
@@ -4109,6 +4203,20 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
     else
     {
         add(p, bin, parse_expr(p, s + 1)); /* same strength: left to right */
+    }
+    if (bin->kind == N_RANGE && bin->kids[0]->kind == N_TYPE && bin->kids[0]->ivalue &&
+        !p->failed)
+    {
+        /* ":" after an array value read from a type word, with a right operand that was read
+         * (a number, a data-element, "5 + 1"): ILLEGAL DATA TYPE "" - the version check of
+         * ":" (0800A1BA, called at 0800F3E3) wants a pointer on the left (0800B455 with class
+         * 8 at 0800AC2F) and names the left operand's type, an array type with no name.
+         * Probes FIB28, FIB29, FB28, FB29, FIC08. */
+        char head[160];
+        char buf[200];
+        planc_message_head(PLANC_D_ILLEGAL_DATA_TYPE, head, sizeof head);
+        snprintf(buf, sizeof buf, "%s \"\"", head);
+        error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, buf);
     }
     if (bin->kind == N_BINARY && t->sub < PLANC_OP_COUNT && p->op_overwritten[t->sub])
     {
@@ -6403,10 +6511,12 @@ static fe_node *parse_expression_statement(parser *p)
          * message of the parser in front of an earlier one. A type word - INTEGER, or a
          * TYPE name - at the start of such a statement gets no warning: "INTEGER :
          * late := 2" and "mychar : x" behind the first statement are ILLEGAL SYNTAX ":"
-         * alone (probes DCL20, DCL26, DCL27; BUGS.md B2). */
+         * alone (probes DCL20, DCL26, DCL27; BUGS.md B2). An array value read from a type
+         * word (type_value_operand) is a value and gets it: "INTEGER ARRAY" and "INTEGER
+         * ARRAY t" (probes FIB19, FIB20, FB19, FB20). */
         fe_node *e = n->kids[0];
         int stores = e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL ||
-                     e->kind == N_ERROR || e->kind == N_TYPE ||
+                     e->kind == N_ERROR || (e->kind == N_TYPE && !e->ivalue) ||
                      (e->kind == N_NAME && e->sym && e->sym->kind == SY_TYPE) ||
                      (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
         if (!stores)

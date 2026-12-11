@@ -473,7 +473,10 @@ typedef enum
     PLANC_D_WRONG_REGISTER_TYPE /* "WRONG REGISTER TYPE" */,
     /* PLANC-500 G, inline assembly: an operand that is an element, "a(2)" or "txt(1)"
      * (probe tests/oracle/pre ASP29; a BYTES data-element alone takes no message there) */
-    PLANC_D_SYNTAX_GENERAL_OPERAND /* "SYNTAX ERROR IN GENERAL OPERAND" */
+    PLANC_D_SYNTAX_GENERAL_OPERAND /* "SYNTAX ERROR IN GENERAL OPERAND" */,
+    /* both compilers: a type word with POINTER that starts a statement, followed by ":" or ","
+     * (probes FIB18, FIB30, FIB31; the reader of a pointer value, 080091EB in PLANC-500 G) */
+    PLANC_D_INCOMPATIBLE_TYPES /* "INCOMPATIBLE DATA TYPES \"<text>\"" */
 } planc_diag_id;
 
 typedef struct

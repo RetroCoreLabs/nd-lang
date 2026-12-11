@@ -386,30 +386,34 @@ DCL33, DCL57). **Fixed for the ND-500 2026-10-12** (probe `tests/oracle/dcl/FB01
   Ours read a declaration there and compiled it. All these probes match word for word and are in
   the MANIFEST of both folders.
 
-**Re-checked 2026-10-19:** FIB24 and FIB25 match the real messages now (they are in the MANIFEST of `tests/oracle100-fe`). FIB13, FIB15 to FIB23 and FIB26 to FIB31 still differ (ours gives fewer messages).
+**Re-checked 2026-10-19:** FIB24 and FIB25 match the real messages (in the MANIFEST of `tests/oracle100-fe`).
 
-**Open (not derivable from the probes, so refused by the message difference, not guessed):** the
-messages after the first `ILLEGAL SYNTAX ":"` when the type word is followed by `ARRAY`,
-`POINTER` or is `REAL`, in an inner block or after a statement:
+**Built 2026-12-11 (plan C7)** - the messages after the first `ILLEGAL SYNTAX` when the type word is followed
+by `ARRAY` or `POINTER`. Read in PLANC-500 G and followed with nd500x traces of the compile:
+`docs/measurements/type-word-value-2026-12-11.md`. The type word is read as an operand: the whole type is
+read (`08008130`) and then a VALUE of that type, by the reader a start value has (`08009377`, `08008C70`). For
+an array that reader wants `(` or a string: another word gives ILLEGAL SYNTAX "<word>", is put back, and the
+element type must be INTEGER, INTEGER1/2/4 or BYTE, else ILLEGAL DATA TYPE "<element type>"; the array value
+then meets `:` as a binary operator (an unknown name after it: ILLEGAL SYNTAX "T"; a number or a data-element:
+ILLEGAL DATA TYPE "", the version check of `:` wants a pointer), a name (warning, then the name starts the next
+statement) or the end of the statement (warning). For a pointer it wants a data-element: ILLEGAL SYNTAX "<word>"
+and INCOMPATIBLE DATA TYPES "<word>" (a new message, PLANC075). Ours: `type_value_operand` in `src/fe/parse.c`.
+In the MANIFEST and matching: `tests/oracle100-fe` FIB13, FIB15 to FIB21, FIB26 to FIB31 (PLANC-100 F);
+`tests/oracle/dcl` FB13, FB15 to FB21, FB26 to FB31 (the same sources run on PLANC-500 G, the same messages)
+and the new probes FIC01 to FIC10 (element types, right operands, `,` after POINTER).
 
-| Source line | Real compiler (both machines for the ones run on both) | Ours |
-|---|---|---|
-| `INTEGER : t` | `ILLEGAL SYNTAX ":"` | the same |
-| `INTEGER t` | `ILLEGAL SYNTAX "T"` | not compared |
-| `INTEGER ARRAY : t(0:3)` (FIB13, FIB15, FIB17; also `: t`, `: t : u`, `t(0:3), u(0:2)`) | `":"` and then `ILLEGAL SYNTAX "T"` on the same line | `":"` only |
-| `INTEGER ARRAY t` (FIB20) | `"T"`, warning `EXPRESSION DOES NOT STORE A VALUE`, `"T"` | not compared |
-| `INTEGER ARRAY : 5`, `: n` (FIB28, FIB29) | `":"` and `ILLEGAL DATA TYPE ""` | not compared |
-| `INTEGER POINTER : t` (FIB18, FIB30, FIB31) | `":"` and `INCOMPATIBLE DATA TYPES ":"` | `":"` only |
-| `INTEGER POINTER t` (FIB23) | `"T"` and `ILLEGAL DATA TYPE` | not compared |
-| `INTEGER POINTER` (FIB22) | `"END OF STATEMENT"` and `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` | not compared |
-| `REAL ARRAY : t(0:3)` (FIB26) | `":"` and `ILLEGAL DATA TYPE "REAL"` | not compared |
-
-The real compiler reads the type word, ARRAY or POINTER as the start of an expression and goes
-on after the colon; what it reads there is a parse of the real compiler that these probes do not
-show. To find it: read the expression routine of PLANC-100 F or G in Ghidra for a type word
-followed by ARRAY or POINTER. The probes FIB13, FIB15 to FIB31 are kept with the real `.diag`
-and are NOT in a MANIFEST. Not measured: `TYPE` and `CONSTANT` at the start of an inner block
-(ours keeps them as declarations).
+**Still open, kept with the real `.diag` and NOT in a MANIFEST:**
+- `INTEGER POINTER` and `INTEGER POINTER t` (FIB22, FIB23; FB22, FB23): PLANC-500 G stops under nd500x after the
+  first message, in the type check at `080091AB` (no summary line); PLANC-100 F goes on with
+  `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` and `ILLEGAL DATA TYPE` with no name. Why G stops is not settled
+  (a zero type word read through is a guess, not proved), so neither is copied.
+- `INTEGER ARRAY , t` (FIC11: `","`, `"T"`): `,` is a binary operator in a statement in the real compiler
+  (`0800F15D`); ours never takes `,` as an operator.
+- `INTEGER ARRAY ) t` (FIC12: five messages up to `"ENDIF"` on line 14): how the statement list goes on after
+  `)` was not read.
+Not measured: a string or `(` after `INTEGER ARRAY`, NIL or ADDR after `INTEGER POINTER`, other type words before
+ARRAY (BYTES, a set, a record, a RANGE type), and `TYPE` and `CONSTANT` at the start of an inner block (ours
+keeps them as declarations).
 
 ## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing (FIXED 2026-10-14)
 
