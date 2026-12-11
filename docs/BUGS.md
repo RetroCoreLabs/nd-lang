@@ -4996,6 +4996,18 @@ are the real object, 21 open (all written differences held to exact places), `do
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
 
+**More built 2026-12-11** (R8N46 to R8N4B; B3, real8 measurement section 14; objects equal in
+`e2e_nd100`): INPUT into a REAL8 w(j) with j an INTEGER local, w(i + 1), r.x of a record local
+(`COPY SB DA ; AAA -172 ; AAA 1`), q.x of a record WRITE parameter (`LDA ,B -172 ; AAA 1`), ar(i).x of an
+array of records of the module, p.y at word 5; OUTPUT of r.x and ar(2).x. Found on the way: ours compiled
+q.x WRONG with no message before (the word of the component lost: `LDA ,B -172` alone); every other use of
+a REAL8 component behind a parameter word is now refused by name. Still refused by name, not measured: a
+component at word 0 of a record local or behind a parameter word, a record inside a record, other index
+forms (a parameter, a call, an index of 32 bits), ar(k).x with a constant k for INPUT, OUTPUT of q.x.
+
+**More built 2026-12-10** (R8N33, R8N36, R8N38, R8N39; B3, real8 measurement section 12): INPUT into a
+REAL8 local, a REAL8 WRITE parameter, and w(1), w(i) of a REAL8 ARRAY of the module (`5INRE`, its address at X+12).
+
 **More built 2026-11-29 (second part)** (probes NIND, NINE, NINH, in `e2e_nd100` with their typed text;
 objects and output equal): a BOOLEAN of the module (`JPL I (5INBO`, then `LDA ,X 12 ; STA I b`: one word,
 not two), an INTEGER4 that is a local (`LDD ,X 12 ; STD ,B q`), a REAL that is a local (as for one of the

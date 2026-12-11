@@ -4673,6 +4673,14 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     {
         e = new_local(lw, loc.off + fld->offset, s.size);
         e->in_record = 1; /* ir.h: for the register memory of the ND-100 */
+        if (lw->res->opt.data_layout == 100 && n->kids[0]->kind == N_NAME)
+        {
+            /* ir.h, lo and hi of IRX_LOCAL with in_record: the record is a whole local, lo
+             * its frame offset (PLANC-100 F adds the start of the record and the word of
+             * the component one after the other: R8N48) */
+            e->lo = (int32_t)loc.off;
+            e->hi = 1;
+        }
     }
     /* ir.h, ir_expr.shape: "record . name", for the ND-500 back end. A record of the
      * module only when it is the whole data-element (not an element of an array of
@@ -7954,8 +7962,16 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
           val->kids[0]->sym->kind == SY_VAR) &&
         !(val->kind == N_FIELD && val->nkids >= 1 && val->kids[0] &&
           val->kids[0]->kind == N_NAME && val->kids[0]->sym &&
-          val->kids[0]->sym->kind == SY_VAR && !is_bytes_field(val)))
+          val->kids[0]->sym->kind == SY_VAR && !is_bytes_field(val)) &&
+        !(val->kind == N_FIELD && val->nkids >= 1 && val->kids[0] &&
+          val->kids[0]->kind == N_INDEX && val->kids[0]->nkids == 2 && val->kids[0]->kids[0] &&
+          val->kids[0]->kids[0]->kind == N_NAME && val->kids[0]->kids[0]->sym &&
+          val->kids[0]->kids[0]->sym->kind == SY_VAR && val->type &&
+          val->type->kind == TY_REAL && val->type->bits == 64))
     {
+        /* (the last form let through: a REAL8 component of an element of an array of
+         * records, ar(i).x; PLANC-100 F gives no message, tests/oracle100 R8N4A; the back
+         * end takes the measured shape only) */
         /* ND-100 (PLANC-100 F): measured are a whole INTEGER, INTEGER4, REAL8 and BYTES and
          * an element of an INTEGER ARRAY of the module (tests/oracle100 NIN1 to NIN8; the
          * back end takes the measured shapes only), and a component of a named record

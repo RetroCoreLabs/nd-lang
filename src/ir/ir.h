@@ -737,7 +737,10 @@ struct ir_expr
                    start of the record the array is a component of; `value` is the place of
                    index 0 of the array. For an array inside a record reached through an
                    address the ND-100 array is an IRX_AT with shape 1, `a` the record address
-                   and `value` the place of index 0 from it */
+                   and `value` the place of index 0 from it. IRX_LOCAL with in_record, shape 0
+                   and hi = 1 (ND-100 layout, a component of a record that is a whole local
+                   of the routine): the frame offset of the start of that record (lower.c,
+                   for emit100_real8.inc r8_is_lcomp) */
     int32_t hi;
     ir_var *var;
     ir_expr *a;

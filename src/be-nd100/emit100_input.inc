@@ -270,9 +270,27 @@ static void input_value(emitter *em, const ir_expr *e)
  *       declared in the routine                                                R8N44 line 7)
  *     p.x, a component at word 1 of  LDA (p) ; AAA 1                          (R8N45 line 12)
  *       a record of the module
- * LIMIT: those forms only; an index other than a constant or an INTEGER of the module, a
- * component of a record that is not a data-element of the module, are refused by
- * name (BUGS.md nd100 D46, B3). A REAL: input_real below. */
+ *     p.y, the same at word 5         LDA (p) ; AAA 5                          (R8N4B line 13)
+ *     w(j), j an INTEGER local        LDA ,B j ; SHA 2 ; STA ,B t ; LDA (w) ;  (R8N46 line 9)
+ *                                       ADD ,B t
+ *     w(i + 1), i of the module       LDA I i ; AAA 1 ; SHA 2 ; STA ,B t ;     (R8N47 line 9)
+ *                                       LDA (w) ; ADD ,B t
+ *     r.x, r a record local, x at     COPY SB DA ; AAA -172 ; AAA 1 - the      (R8N48 line 12)
+ *       word 1                          start of the record, then the word
+ *     q.x, q a record WRITE           LDA ,B -172 ; AAA 1 - the frame word     (R8N49 line 10)
+ *       parameter, x at word 1          holds the record's address
+ * LIMIT: those forms only; other index forms, a component at word 0, a record inside a
+ * record are refused by name (BUGS.md nd100 D46, B3). A REAL: input_real below.
+ *     ar(i).x, ar an ARRAY of 5-word  LDA I i ; MPY (5 ; STA ,B t ; LDA (ar) ; (R8N4A line 13)
+ *       records, x at word 1            ADD ,B t ; AAA 1 */
+/* A 16-bit INTEGER local of the routine as it is (not a component, not a parameter's
+ * address word): "LDA ,B j" (R8N46 line 9). */
+static int input_plain_local(const ir_expr *e)
+{
+    return e->kind == IRX_LOCAL && e->size == 2 && !e->real && !e->in_record && !e->addr_slot &&
+           e->shape == 0;
+}
+
 static int input_real8_place_ok(emitter *em, const ir_expr *p)
 {
     if (input_module_var(p) || r8_is_local(p))
@@ -297,11 +315,27 @@ static int input_real8_place_ok(emitter *em, const ir_expr *p)
     {
         return 1; /* p.x of a record of the module: LDA (p) ; AAA 1 (R8N45) */
     }
+    if (r8_is_refcomp(p))
+    {
+        return 1; /* q.x of a record WRITE parameter: LDA ,B -172 ; AAA 1 (R8N49) */
+    }
+    if (r8_is_lcomp(p))
+    {
+        return 1; /* r.x of a record local: COPY SB DA ; AAA -172 ; AAA 1 (R8N48) */
+    }
+    if (r8_aelem_comp(em, p, 0))
+    {
+        return 1; /* ar(i).x: the address of ar(i), then AAA 1 (R8N4A) */
+    }
     if (r8_melem(p))
     {
         int32_t k;
         const ir_expr *ix = index_16(p->b);
-        return (is_const(ix, &k) && k >= 0 && k <= 31) || is_global(em, ix); /* R8N36, R8N39 */
+        /* R8N36 w(1), R8N39 w(i), R8N46 w(j) with j an INTEGER local (LDA ,B j), R8N47
+         * w(i + 1) (LDA I i ; AAA 1) */
+        return (is_const(ix, &k) && k >= 0 && k <= 31) || is_global(em, ix) ||
+               input_plain_local(ix) ||
+               (ix->kind == IRX_ADD && is_global(em, ix->a) && is_const(ix->b, &k));
     }
     return 0;
 }
@@ -323,6 +357,16 @@ static void input_real8(emitter *em, const ir_stmt *s)
     if (r8_melem(place))
     {
         r8_melem_addr(em, place);
+    }
+    else if (r8_aelem_comp(em, place, 0))
+    {
+        rec_addr_rec_elem(em, place->a->a); /* R8N4A line 13 */
+        insn(em, "aaa %d", (int)(place->value / 2));
+        em->a_var = NULL;
+    }
+    else if (r8_is_refcomp(place) || r8_is_lcomp(place))
+    {
+        r8_comp_addr(em, place); /* R8N49 line 10, R8N48 line 12 */
     }
     else
     {

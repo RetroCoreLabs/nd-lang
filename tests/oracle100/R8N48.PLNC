@@ -1,0 +1,15 @@
+MODULE r8n48
+% REAL8 on the ND-100: INPUT into r.x, r a record local of the routine
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+PROGRAM : main
+  pt : r
+  INISTACK stack
+  3 =: r.k
+  INPUT(1,'F10.3',r.x)
+  OUTPUT(1,'F10.3',r.x)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,16 @@
+MODULE r8n4b
+% REAL8 on the ND-100: INPUT into p.y, a REAL8 component after another REAL8 in a record of the module
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+  REAL8 : y
+ENDRECORD
+pt : p
+PROGRAM : main
+  INISTACK stack
+  3 =: p.k
+  INPUT(1,'F10.3',p.y)
+  OUTPUT(1,'F10.3',p.y)
+ENDROUTINE
+ENDMODULE

@@ -307,6 +307,18 @@ static const char *const must[] = {
     "R8N43%%in=000012.625",
     "R8N44%%in=000012.625",
     "R8N45%%in=000012.625",
+    /* INPUT into w(j), j an INTEGER local (R8N46: LDA ,B j ; SHA 2 ; STA ,B t ; LDA (w) ;
+     * ADD ,B t), into w(i + 1) (R8N47: LDA I i ; AAA 1 ; SHA 2 ...), into r.x of a record
+     * local (R8N48: COPY SB DA ; AAA -172 ; AAA 1), into q.x of a record WRITE parameter
+     * (R8N49: LDA ,B -172 ; AAA 1), into ar(i).x of an ARRAY of records of the module
+     * (R8N4A: LDA I i ; MPY (5 ; STA ,B t ; LDA (ar) ; ADD ,B t ; AAA 1), into p.y at word 5
+     * (R8N4B: LDA (p) ; AAA 5) */
+    "R8N46%%in=000012.625",
+    "R8N47%%in=000012.625",
+    "R8N48%%in=000012.625",
+    "R8N49%%in=000012.625",
+    "R8N4A%%in=000012.625",
+    "R8N4B%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

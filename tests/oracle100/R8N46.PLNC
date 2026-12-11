@@ -1,0 +1,12 @@
+MODULE r8n46
+% REAL8 on the ND-100: INPUT into w(j), j an INTEGER local of the routine
+INTEGER ARRAY : stack(0:300)
+REAL8 ARRAY : w(0:2)
+PROGRAM : main
+  INTEGER : j
+  INISTACK stack
+  2 =: j
+  INPUT(1,'F10.3',w(j))
+  OUTPUT(1,'F10.3',w(2))
+ENDROUTINE
+ENDMODULE

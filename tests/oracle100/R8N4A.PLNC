@@ -1,0 +1,16 @@
+MODULE r8n4a
+% REAL8 on the ND-100: INPUT into ar(i).x, an element of an ARRAY of records of the module
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt ARRAY : ar(0:2)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  2 =: i
+  INPUT(1,'F10.3',ar(i).x)
+  OUTPUT(1,'F10.3',ar(2).x)
+ENDROUTINE
+ENDMODULE
