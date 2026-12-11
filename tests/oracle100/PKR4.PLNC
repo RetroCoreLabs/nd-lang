@@ -1,0 +1,14 @@
+MODULE pkr4
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+BOOLEAN ARRAY PACKED : pa(0:31)
+PROGRAM : main
+  INISTACK stack
+  5 =: i
+  TRUE =: pa(5)
+  pa(i) =: pa(i + 1)
+  IF pa(6) THEN OUTPUT(1,'I3',6) ENDIF
+  pa(i) =: pa(i - 2)
+  IF pa(3) THEN OUTPUT(1,'I3',3) ENDIF
+ENDROUTINE
+ENDMODULE

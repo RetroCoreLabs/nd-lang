@@ -1,0 +1,24 @@
+MODULE pkr2
+INTEGER ARRAY : stack(0:300)
+TYPE lc = RECORD PACKED
+  INTEGER RANGE (0:255) : c1
+  BOOLEAN : c4
+  INTEGER RANGE (0:7) : c5
+ENDRECORD
+BOOLEAN : f, g
+lc : vc
+PROGRAM : main
+  INISTACK stack
+  TRUE =: f
+  TRUE =: vc.c4
+  vc.c4 AND f =: g
+  OUTPUT(1,'B2',g)
+  f AND vc.c4 =: g
+  OUTPUT(1,'B2',g)
+  FALSE =: f
+  vc.c4 OR f =: g
+  OUTPUT(1,'B2',g)
+  f OR vc.c4 =: g
+  OUTPUT(1,'B2',g)
+ENDROUTINE
+ENDMODULE

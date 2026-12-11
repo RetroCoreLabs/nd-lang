@@ -1,0 +1,19 @@
+MODULE pkr6
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID,INTEGER (INTEGER) : lrow(k)
+  BOOLEAN ARRAY PACKED : lp(0:19)
+  INTEGER : r
+  FALSE =: lp(k)
+  TRUE =: lp(k + 1)
+  0 =: r
+  IF lp(k + 1) THEN 5 =: r ENDIF
+  IF lp(k) THEN 9 =: r ENDIF
+  r RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  lrow(4) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

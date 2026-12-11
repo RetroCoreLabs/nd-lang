@@ -1286,7 +1286,7 @@ and 99; ours is that object byte for byte (tests/bytes/MATCH). The host takes th
 layout and reads with the sign (PKI02 in `e2e_host`). Left: an enumeration `ARRAY PACKED`
 on the ND-100 (size measured in PKL1, code not measured; refused by name).
 
-### A21 - Packing by bits on the ND-100: built for a read and a plain store, the rest refused
+### A21 - Packing by bits on the ND-100: built for the measured uses, the rest refused
 
 Built 2026-10-13 from measurements on PLANC-100 F (`docs/be-nd100/data-patterns.md` section
 3; `src/be-nd100/emit100_packed.inc`; the ND-100 branches of `src/fe/packed.inc`): a
@@ -1297,17 +1297,22 @@ parameter read and stored into; the row as an argument; start values of both. Fi
 probes are the real object and program file byte for byte (`e2e_nd100`, list `must`: PKM1 to
 PKM8, PKN2, PKN5, PKN6, PKN7, PKO1, PKO2, PKO3).
 
-Refused by name, each with the probe that shows what PLANC-100 F does:
+Built 2026-12-11, the forms PKP1 mixed, one probe each, measured on PLANC-100 F (data-patterns
+3.9; `e2e_nd100` list `must`, PKP1 too): a row of bits declared in a routine, lowest index 0
+(PKR6; `packed_local_bits` in `src/fe/packed.inc`); a component of 8 bits on a byte of a
+record declared in a routine stored into, three words (PKR1; `pk_field_store`); a bit as an
+operand of AND / OR as a value - a bit and a BOOLEAN data-element, a data-element and a
+component of a record of the module, two elements (PKR2, PKR3; `pk_andor`); `pa(i) =: pa(i
++ c)` (PKR4; `pk_elem_copy`); a relation stored into an element with a constant or a
+worked-out index (PKR5; `pk_elem_store`).
 
-- a row of bits declared in a routine (PKP1: one word with the address for index 0, filled
-  on entry) - the ND-100 back end builds no array inside a routine (D13);
-- a component of 8 bits on a byte of a record declared in a routine, stored into (PKP1:
-  `COPY SB DT ; AAT d ; SAX n ; SBYT`, measured for the first word only);
-- a bit as an operand of AND / OR as a value (PKP1: with the other operand in A, A is saved
-  in a word of the stack element first; two elements store the left side into two words);
-- an element stored into an element with an index through X (PKP1: `STX` into a word of
-  the stack element), a relation stored into an element with a constant index or an index
-  that is worked out, an index that is an array element, a record component or a call;
+Refused by name:
+
+- of those forms, what the probes did not have: a row in a routine with another lowest index
+  or a start value; AND / OR of a BOOLEAN and an element, of a component and an element or
+  a component, of a component of a record not of the module; an element stored into an
+  element with other indexes or rows than PKR4; an index that is an array element, a record
+  component or a call;
 - a store into a bit used as a value, a call in the value stored into a component, a
   component in an array of records or in the record a routine returns, `OUTPUT` straight
   of a bit: not measured;

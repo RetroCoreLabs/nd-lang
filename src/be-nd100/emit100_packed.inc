@@ -427,9 +427,8 @@ static void pk_field_load(emitter *em, const ir_expr *e)
  *     word or the value, and what PLANC-100 F does with a store used as a value was not
  *     measured;
  *   - a call in the value: not measured, refused;
- *   - the byte store into a record declared in the routine: measured for a byte of its
- *     first word only (PKP1 575-601: COPY SB DT ; AAT -170 ; SAX 1 ; SBYT) - which
- *     address T gets for a later word is not known, refused;
+ *   - the byte store into a record declared in the routine: COPY SB DT ; AAT d ; SAX
+ *     0 or 1 ; SBYT, d the word's displacement (PKR1 462-524, three words; PKP1 575-601);
  *   - a TRUE that A is known to hold is not loaded and goes the way of "anything
  *     else": pk_a_is_true above.
  */
@@ -510,9 +509,18 @@ static void pk_field_store(emitter *em, const ir_expr *st)
         int byte;
         if (p.local)
         {
-            refuse(em, "a component of 8 bits on a byte, stored into in a RECORD PACKED "
-                       "declared in the routine: measured for its first word only "
-                       "(BUGS.md A2)");
+            /* RULE: T := B plus the displacement of the word the byte lies in, X := 0 for
+             * the high byte, 1 for the low one, SBYT.
+             * WHY: "v =: lr.b1" .. "v + 5 =: lr.b6" over three words of a record of the
+             * stack element: COPY SB DT ; AAT -167 ; SAX 0 ; SBYT, then AAT -167 ; SAX 1,
+             * AAT -166 ; SAX 0, ... AAT -165 ; SAX 1 (tests/oracle100 PKR1, code
+             * 462-524); PKP1 575-601 the same for the first word.
+             * LIMIT: AAT takes a displacement of 8 bits; a word of the stack element is
+             * reached ",B d", so d always fits. */
+            insn(em, "copy sb dt");
+            insn(em, "aat %d", p.d);
+            insn(em, "sax %d", p.low == 0);
+            insn(em, "sbyt");
             return;
         }
         byte = (2 * p.c.k) + (p.low == 0);
@@ -774,9 +782,18 @@ static void pk_index(emitter *em, const pk_elem *el, int x_done)
  *   gives a word far above the array - PLANC-100 F warns at the declaration of such an
  *   array ("NEGATIVE BOUND ILLEGAL", first run of PKM9) and so does not define it.
  */
+static void pk_address_rest(emitter *em, const pk_elem *el, unsigned insn_word);
+
 static void pk_address(emitter *em, const pk_elem *el, unsigned insn_word)
 {
     pk_word(em, PK_SAD_ZIN_SHR_4);
+    pk_address_rest(em, el, insn_word);
+}
+
+/* pk_address behind SAD ZIN SHR 4: what follows LDX base. Split out for pk_elem_copy,
+ * which puts STX in between (tests/oracle100 PKR4 523). */
+static void pk_address_rest(emitter *em, const pk_elem *el, unsigned insn_word)
+{
     if (el->through_frame)
     {
         insn(em, "ldx ,b %d", el->d);
@@ -903,14 +920,81 @@ static int pk_plain(const emitter *em, const ir_expr *e)
  *   ("STA ,B t" behind BLDA is a word of the stack element that is written and never
  *   read: PLANC-100 F saves the value it worked out before it takes A for the index.)
  * Why: that is the code PLANC-100 F writes.
- * Limit, each refused by name (BUGS.md A2):
- *   - a value that is worked out with a constant index or an index that is worked out:
- *     not measured;
- *   - a value that is itself an element of a row of bits, an array element, a record
- *     component or a call (PKP1 765 on, "pa(i) =: pa(i + 1)", saves X with STX in a
- *     word of the stack element - one case of a rule that was not worked out);
+ *     a relation           constant      the value ; BLDA 0 DA ; STA ,B t ; the index
+ *                                                                             (PKR5 503-527)
+ *     a relation           worked out    the value ; STA ,B t ; the index ; STA ,B t2 ;
+ *                                        LDA ,B t ; BLDA 0 DA ; LDA ,B t2     (PKR5 556-605)
+ *     an element (index i) through X     pk_elem_copy                         (PKR4)
+ * Limit, each refused by name (BUGS.md A21):
+ *   - another value that is worked out with a constant index or an index that is worked
+ *     out: not measured;
+ *   - an element with another index than in PKR4, an array element, a record component
+ *     or a call as the value;
  *   - the store must be a statement (pk_statement).
  */
+/*
+ * AN ELEMENT STORED INTO AN ELEMENT WITH THE INDEX THROUGH X (DP 3.9)
+ *
+ * Rule: the index of the element stored into goes into X (LDX ; AAX); the index of the
+ *   element read into A and SAD ZIN SHR 4; X is saved in a word t of the stack element
+ *   (STX ,B t) in front of the LDX that takes it; the rest of the read; BLDA 0 DA ; STA
+ *   ,B t+1 (written, never read); LDA ,B t, and the store as for an index in A.
+ * Why: that is the code PLANC-100 F writes.
+ * Evidence:
+ *     pa(i) =: pa(i + 1)   LDX I i ; AAX 1 ; LDA I i ; SAD ZIN SHR 4 ; STX ,B -172 ; LDX *
+ *                          ; RADD SA DX ; SHD ZIN SHR 14 ; LDT * ; RADD SD DT ; LDA ,X 0 ;
+ *                          EXR ST ; SHA ZIN SHR 17 ; BLDA 0 DA ; STA ,B -171 ; LDA ,B -172
+ *                          ; SAD ZIN SHR 4 ; LDX * ; ... ; EXR ST ; STA ,X 0
+ *                                                               (PKR4 517-550)
+ *     pa(i) =: pa(i - 2)   the same with AAX -2                 (PKR4 577-630)
+ * Limit: the element read has a data-element as its index and lies in a row of the
+ *   module, as in PKR4; others are refused by name (pk_elem_store). 1: done.
+ */
+static int pk_elem_copy(emitter *em, const pk_elem *el, const ir_expr *val)
+{
+    pk_elem ev;
+    int32_t v;
+    int t;
+    int t2;
+
+    if (val->kind != IRX_BITELEM || pk_index_kind(em, el->idx) != PKI_X)
+    {
+        return 0;
+    }
+    if (!pk_elem_of(em, val, &ev))
+    {
+        return 1;
+    }
+    if (ev.through_frame || ev.rec_words != 0 || is_const(ev.idx, &v) ||
+        !is_place(em, ev.idx) || el->through_frame || el->rec_words != 0)
+    {
+        refuse(em, "an element stored into an element of a BOOLEAN ARRAY PACKED: only a "
+                   "row of the module, the element read with a data-element as its index, "
+                   "is measured (BUGS.md A21)");
+        return 1;
+    }
+    index_to_x(em, el->idx);
+    pk_index(em, &ev, 0);
+    if (em->why)
+    {
+        return 1;
+    }
+    pk_word(em, PK_SAD_ZIN_SHR_4);
+    t = temp_get(em);
+    insn(em, "stx ,b %d", t);
+    pk_address_rest(em, &ev, PK_SHA_0);
+    insn(em, "lda ,x 0");
+    insn(em, "exr st");
+    pk_word(em, PK_SHA_ZIN_SHR_15_X);
+    insn(em, "blda 0 da");
+    t2 = temp_get(em);
+    insn(em, "sta ,b %d", t2);
+    insn(em, "lda ,b %d", t);
+    temp_put(em);
+    temp_put(em);
+    return 1;
+}
+
 static void pk_elem_store(emitter *em, const ir_expr *st)
 {
     const ir_expr *val = st->a;
@@ -926,7 +1010,20 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
         return;
     }
     kind = pk_index_kind(em, el.idx);
-    if (is_c && (int16_t)v == 0)
+    if (val->kind == IRX_BITELEM)
+    {
+        if (!pk_elem_copy(em, &el, val))
+        {
+            refuse(em, "an element stored into an element of a BOOLEAN ARRAY PACKED whose "
+                       "index is not \"data-element + or - a constant\": not measured "
+                       "(BUGS.md A21)");
+        }
+        if (em->why)
+        {
+            return;
+        }
+    }
+    else if (is_c && (int16_t)v == 0)
     {
         pk_index(em, &el, 0);
         run = PK_BSET_ZRO + (8u * 15u) + PK_REG_A; /* "BSET ZRO 170 DA" */
@@ -966,8 +1063,11 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
             pk_index(em, &el, 1);
         }
     }
-    else if (!is_c && pk_plain(em, val) && kind != PKI_WORKED && !is_const(el.idx, &v))
+    else if (!is_c && pk_plain(em, val) && kind != PKI_WORKED &&
+             (!is_const(el.idx, &v) || val->kind == IRX_REL))
     {
+        /* a constant index: "n > 3 =: pa(2)" is the relation ; BLDA 0 DA ; STA ,B -172 ;
+         * SAA 2 ; ... (tests/oracle100 PKR5 503-527), measured for a relation only */
         eval(em, val);
         if (kind == PKI_X)
         {
@@ -977,6 +1077,27 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
         pk_index(em, &el, 1);
+        temp_put(em);
+    }
+    else if (val->kind == IRX_REL && pk_plain(em, val) && kind == PKI_WORKED)
+    {
+        /* RULE: a relation stored into an element whose index is worked out: the relation,
+         * STA ,B t ; the index, STA ,B t2 ; LDA ,B t ; BLDA 0 DA ; LDA ,B t2.
+         * WHY: "n > 3 =: pa(i * 2)" is LDA I n ; SAT 3 ; SKP DT LST SA ; JMP ; SAA 1 ; JMP ;
+         * SAA 0 ; STA ,B -172 ; LDA I i ; SHA 1 ; STA ,B -171 ; LDA ,B -172 ; BLDA 0 DA ;
+         * LDA ,B -171 ; SAD ZIN SHR 4 ; ... (tests/oracle100 PKR5 556-605).
+         * LIMIT: measured for a relation of a data-element and a constant only. */
+        int t2;
+        eval(em, val);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        eval(em, el.idx);
+        t2 = temp_get(em);
+        insn(em, "sta ,b %d", t2);
+        insn(em, "lda ,b %d", t);
+        insn(em, "blda 0 da");
+        insn(em, "lda ,b %d", t2);
+        temp_put(em);
         temp_put(em);
     }
     else
@@ -994,6 +1115,98 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
     insn(em, "lda ,x 0");
     insn(em, "exr st");
     insn(em, "sta ,x 0");
+}
+
+/*
+ * A BIT AS AN OPERAND OF AND / OR AS A VALUE (DP 3.9)
+ *
+ * Rule, by the kinds of the two operands (f a BOOLEAN data-element of the module):
+ *   a bit AND f       the bit's value ; AND I f (ORA I f)
+ *   f AND a component the value of f ; X := the record ; STA ,B t ; the component's value ;
+ *                     AND ,B t
+ *   an element AND an element   the left value ; STA ,B t ; STA ,B t+1 ; the right value ;
+ *                     AND ,B t   - the left side goes into two words of the stack element,
+ *                     only the first is read
+ * Why: that is the code PLANC-100 F writes.
+ * Evidence:
+ *     vc.c4 AND f =: g    LDA ,X 0 ; SHA 10 ; SHA ZIN SHR 17 ; AND I f   (PKR2 507-512)
+ *     vc.c4 OR f =: g     LDX * ; LDA ,X 0 ; SHA 10 ; SHA ZIN SHR 17 ; ORA I f
+ *                                                                        (PKR2 553-557)
+ *     f AND vc.c4 =: g    LDA I f ; LDX * ; STA ,B -172 ; LDA ,X 0 ; SHA 10 ; SHA ZIN SHR
+ *                         17 ; AND ,B -172                               (PKR2 527-535)
+ *     f OR vc.c4 =: g     the same with ORA ,B -172                      (PKR2 574-602)
+ *     pa(4) AND f =: f    pa(4) ; AND I f                                (PKR3 643-655)
+ *     pa(3) AND pa(i)     pa(3) ; STA ,B -172 ; STA ,B -171 ; pa(i) ; AND ,B -172
+ *                                                                        (PKR3 535-563)
+ *     pa(i) OR pa(4)      pa(i) ; STA ,B -172 ; STA ,B -171 ; pa(4) ; ORA ,B -172
+ *                                                                        (PKR3 600-626)
+ * Limit, refused by name: f AND an element, a component AND an element or a component,
+ *   a bit AND anything that is not a data-element of the module or such a bit, f AND a
+ *   component that is not in a record of the module (only that was measured). 1: done.
+ */
+static int pk_is_bits(const ir_expr *e); /* below */
+
+static int pk_andor(emitter *em, const ir_expr *e)
+{
+    const ir_expr *a = e->a;
+    const ir_expr *b = e->b;
+    const char *op = e->kind == IRX_AND ? "and" : "ora";
+    int t;
+
+    if (!pk_is_bits(a) && !pk_is_bits(b))
+    {
+        return 0;
+    }
+    if (pk_is_bits(a) && b->kind == IRX_VAR && is_place(em, b))
+    {
+        eval(em, a);
+        if (em->why == NULL)
+        {
+            op_simple(em, op, b);
+        }
+        return 1;
+    }
+    if (a->kind == IRX_BITELEM && b->kind == IRX_BITELEM)
+    {
+        eval(em, a);
+        if (em->why)
+        {
+            return 1;
+        }
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        insn(em, "sta ,b %d", temp_get(em));
+        eval(em, b);
+        insn(em, "%s ,b %d", op, t);
+        temp_put(em);
+        temp_put(em);
+        return 1;
+    }
+    if (a->kind == IRX_VAR && is_place(em, a) && b->kind == IRX_BITFIELD)
+    {
+        pk_field p;
+        if (!pk_field_of(em, b, &p))
+        {
+            return 1;
+        }
+        if (p.local || p.c.kind != RC_MODULE)
+        {
+            refuse(em, "a BOOLEAN AND / OR a component of some bits in a record that is not "
+                       "of the module, as a value: not measured (BUGS.md A21)");
+            return 1;
+        }
+        eval(em, a);
+        rec_x(em, &p.c);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        pk_field_load(em, b);
+        insn(em, "%s ,b %d", op, t);
+        temp_put(em);
+        return 1;
+    }
+    refuse(em, "AND or OR between these operands, one of them a bit of a RECORD PACKED or "
+               "a BOOLEAN ARRAY PACKED, as a value: not measured (BUGS.md A21)");
+    return 1;
 }
 
 /* ---- the three doors from emit100.c --------------------------------------------------- */

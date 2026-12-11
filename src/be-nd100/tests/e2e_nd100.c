@@ -355,6 +355,18 @@ static const char *const must[] = {
      * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit
      * added (PKN8; BUGS.md A19, pack_width_integer) */
     "PKN3", "PKN8",
+    /* BUGS.md A21, one probe per form PKP1 mixes: an 8-bit component on a byte of a record
+     * of the stack element stored into, three words (PKR1; pk_field_store) */
+    "PKR1",
+    /* a bit as an operand of AND / OR as a value: a component (PKR2), elements (PKR3);
+     * pk_andor */
+    "PKR2", "PKR3",
+    /* an element stored into an element, the index through X (PKR4; pk_elem_copy); a
+     * relation stored into an element with a constant or a worked-out index (PKR5) */
+    "PKR4", "PKR5",
+    /* a row of bits declared in a routine, as any array there (PKR6; packed_local_bits
+     * in src/fe/packed.inc); PKP1, all these forms in one program */
+    "PKR6", "PKP1",
     /* the list in front of the jump behind SAA 1 of a relation as a value ("n > 3 =: f"),
      * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
      * emit100_data.inc, bool_value) */

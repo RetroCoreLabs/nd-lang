@@ -184,6 +184,11 @@ static int bool_value(emitter *em, const ir_expr *e)
     case IRX_AND:
     case IRX_OR:
         op = e->kind == IRX_AND ? "and" : "ora";
+        if (pk_andor(em, e))
+        { /* a bit of a RECORD PACKED or a BOOLEAN ARRAY PACKED: emit100_packed.inc
+           * (tests/oracle100 PKR2, PKR3) */
+            return 1;
+        }
         if (a->kind == IRX_CONST || b->kind == IRX_CONST)
         {
             refuse(em, "AND or OR between a BOOLEAN and a constant, as a value");

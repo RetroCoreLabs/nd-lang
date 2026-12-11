@@ -277,8 +277,11 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (f && f->kind == F_DESC)
+    if (f && (f->kind == F_DESC || f->kind == F_PTR))
     {
+        /* F_PTR: a row declared in a routine on the ND-100, whose frame word holds the
+         * address of the word of index 0, as the first word of a descriptor does
+         * (packed_local_bits; tests/oracle100 PKR6: LDX ,B -170) */
         base = new_expr(lw, IRX_DESC, 4);
         base->value = (int32_t)f->offset;
     }
@@ -315,9 +318,8 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
          *   in the first word of pg and the address word is one word in front of it;
          *   PKM8 - pb(1:16) as a parameter: LDT * with LR 461, the start of pb
          *   (listing 667).
-         * Limit: a data-element of the module. One declared in a routine is refused at
-         *   its declaration (packed_local_bits; measured in PKP1, the ND-100 back end
-         *   builds no array inside a routine, BUGS.md nd100 D13).
+         * Limit: a data-element of the module. One declared in a routine is reached
+         *   through its frame word (F_PTR above; packed_local_bits, tests/oracle100 PKR6).
          */
         if (nd100)
         {
@@ -460,6 +462,9 @@ static int packed_field_init(lowerer *lw, uint8_t *image, uint32_t size, const f
  * Limit: one dimension, bounds known at compile time, no start value (not measured
  *   inside a routine). The ND-500 layout only.
  */
+static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es,
+                                  const bounds *dims); /* lower.c */
+
 static void packed_local_bits(lowerer *lw, const fe_node *d)
 {
     const fe_sym *y = d->sym;
@@ -467,19 +472,55 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
     uint32_t k;
     fsym *f;
 
-    if (fe_layout(lw->res->opt.data_layout)->machine == 100 || y->kind != SY_VAR ||
-        !decl_bounds(d, &dims) || dims.ndims != 1 || dims.hi[0] < dims.lo[0])
+    if (y->kind != SY_VAR || !decl_bounds(d, &dims) || dims.ndims != 1 ||
+        dims.hi[0] < dims.lo[0])
     {
-        /* ND-100: measured, not built. PLANC-100 F gives it one word among the locals
-         * that is filled on entry with the address for index 0 (COPY SB DA ; AAA d ; STA
-         * ,B -170) and puts the words of the array behind the waiting values, exactly
-         * as for any array declared in a routine (tests/oracle100 PKP1, listing 470-472
-         * and 473-505; docs/be-nd100/data-patterns.md 2.6 and 3.6). The ND-100 back end
-         * builds no array inside a routine yet (BUGS.md nd100 D13). */
         refuse(lw, d,
-               "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
-               "ND-100 (BUGS.md nd100 D13), or not one dimension with known bounds "
-               "(BUGS.md A2)");
+               "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: not one "
+               "dimension with known bounds (BUGS.md A2)");
+        return;
+    }
+    if (fe_layout(lw->res->opt.data_layout)->machine == 100)
+    {
+        /*
+         * ND-100: AS ANY ARRAY DECLARED IN A ROUTINE
+         *
+         * Rule: one word among the locals, filled on entry with the address of the word
+         *   index 0 lies in (COPY SB DA ; AAA d ; STA ,B word), the words of the row behind
+         *   the waiting values - lower_local_array_100 with the row as words; an element
+         *   is reached through that word as through the first word of a parameter's
+         *   descriptor (packed_bit_elem: IRX_DESC).
+         * Why: "BOOLEAN ARRAY PACKED : lp(0:19)" in a routine: COPY SB DA ; AAA 0 ; STA ,B
+         *   -170, then "FALSE =: lp(k)" LDA ,B -172 ; SAD ZIN SHR 4 ; LDX ,B -170 ; ...
+         *   (tests/oracle100 PKR6, code 462-477; PKP1 the same).
+         * Limit: lowest index 0 (the only one measured), no start value. */
+        bounds words;
+        if (dims.lo[0] != 0 || (d->nkids > 1 && d->kids[1]))
+        {
+            refuse(lw, d,
+                   "a BOOLEAN ARRAY PACKED (BITS) declared inside a routine on the ND-100 "
+                   "with a lowest index other than 0 or a start value: not measured "
+                   "(BUGS.md A21)");
+            return;
+        }
+        for (k = 2; k < d->nkids; k++)
+        {
+            if (d->kids[k])
+            {
+                refuse(lw, d->kids[k], "a start value or an equivalence inside a routine");
+                return;
+            }
+        }
+        memset(&words, 0, sizeof words);
+        words.ndims = 1;
+        words.lo[0] = 0;
+        words.hi[0] = dims.hi[0] / 16; /* the words that hold bits 0 .. hi */
+        lower_local_array_100(lw, d, 2, &words);
+        f = find_fsym(lw, y);
+        if (f != NULL)
+        {
+            f->dims = dims; /* the row's own bounds, for MININDEX / MAXINDEX and a debugger */
+        }
         return;
     }
     for (k = 1; k < d->nkids; k++)

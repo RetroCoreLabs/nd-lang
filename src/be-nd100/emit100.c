@@ -879,6 +879,8 @@ static int64_t bytes_index0(int64_t off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
 static int bytes_rel_right(emitter *em, const ir_expr *e);
 static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
+/* emit100_packed.inc, included further down: a bit as an operand of AND / OR */
+static int pk_andor(emitter *em, const ir_expr *e);
 /* emit100_rec.inc, included further down */
 static int rec_eval(emitter *em, const ir_expr *e);
 static int rec_statement(emitter *em, const ir_expr *e);

@@ -1,0 +1,24 @@
+MODULE pkr1
+INTEGER ARRAY : stack(0:300)
+TYPE lb = RECORD PACKED
+  INTEGER RANGE (0:255) : b1, b2, b3, b4, b5, b6
+ENDRECORD
+INTEGER : n
+ROUTINE VOID,INTEGER (INTEGER) : lrec(v)
+  INTEGER : w
+  lb : lr
+  v =: lr.b1
+  v + 1 =: lr.b2
+  v + 2 =: lr.b3
+  v + 3 =: lr.b4
+  v + 4 =: lr.b5
+  v + 5 =: lr.b6
+  lr.b1 + lr.b2 + lr.b3 + lr.b4 + lr.b5 + lr.b6 =: w
+  w RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  lrec(3) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

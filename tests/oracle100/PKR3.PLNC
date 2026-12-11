@@ -1,0 +1,18 @@
+MODULE pkr3
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:31)
+PROGRAM : main
+  INISTACK stack
+  5 =: i
+  TRUE =: pa(3)
+  TRUE =: pa(5)
+  pa(3) AND pa(i) =: f
+  OUTPUT(1,'B2',f)
+  pa(i) OR pa(4) =: f
+  OUTPUT(1,'B2',f)
+  pa(4) AND f =: f
+  OUTPUT(1,'B2',f)
+ENDROUTINE
+ENDMODULE

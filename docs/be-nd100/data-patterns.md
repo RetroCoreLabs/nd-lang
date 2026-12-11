@@ -1355,67 +1355,122 @@ the element with its sign, as the manual says. PKN3 is in the `must` list of `e2
 630     5067 STA I * 67
 ```
 
-### 3.9 Measured, NOT built - each refused by name
+### 3.9 The forms of PKP1, one probe each - built 2026-12-11
 
-**A row of bits declared in a routine** (PKP1; `BUGS.md` nd100 D13). One word among the
-locals, filled on entry with the address for index 0, the words of the row behind the
-waiting values - as any array declared in a routine (2.6); the elements are then reached
-with `LDX ,B d` like those of a parameter.
+(`BUGS.md` A21.) PKP1 mixed four forms in one program; each now has a probe of its own,
+measured on PLANC-100 F, and all six (PKR1 to PKR6) and PKP1 are the real object and program
+file (`e2e_nd100`, list `must`).
 
-```
-470   146135 COPY SB DA
-471   172400 AAA 0
-472     4610 STA ,B - 170
-473    44606 LDA ,B - 172
-474   156774 SAD ZIN SHR 4
-475    54610 LDX ,B - 170
-```
-
-**A component of 8 bits on a byte of a record declared in a routine, stored into** (PKP1;
-`BUGS.md` A2): T := B + the displacement of the record. Measured for the two bytes of the
-first word only.
+**A row of bits declared in a routine** (PKR6; `packed_local_bits` in `src/fe/packed.inc`).
+One word among the locals, filled on entry with the address of the word index 0 lies in,
+the words of the row behind the waiting values - as any array declared in a routine (2.6);
+the elements are then reached with `LDX ,B d` like those of a parameter. Built for a lowest
+index 0 only (the only one measured).
 
 ```
-575    44606 LDA ,B - 172
-576   146136 COPY SB DT
-577   173210 AAT - 170
-600   171401 SAX 1
-601   142600 SBYT
+462   146135 COPY SB DA
+463   172400 AAA 0
+464     4610 STA ,B - 170
+465    44606 LDA ,B - 172
+466   156774 SAD ZIN SHR 4
+467    54610 LDX ,B - 170
 ```
 
-**A bit as an operand of AND / OR as a value** (PKP1; `BUGS.md` A2). `vc.c4 AND f =: f` is
-the component and `AND I f`; with f already in A (the first run of PKM3, `va.a1 AND f =: f`
-behind `va.a4 =: f`) A was saved in a word of the stack element first and the AND taken
-with that word (`STA ,B -172 ; LDA ,X 0 ; SHA ZIN SHR 17 ; AND ,B -172`). `pa(3) AND pa(i) =:
-f` stores the left side into TWO words in a row:
+**A component of 8 bits on a byte of a record declared in a routine, stored into** (PKR1;
+`pk_field_store`): T := B + the displacement of the word the byte lies in, X := 0 for the
+high byte and 1 for the low one. Measured over three words.
 
 ```
-703    46001 LDA ,X 1
-704   156461 SHA ZIN SHR 17
-705    71124 AND I * 124
-733   156561 SHA ZIN SHR 17
-734     4606 STA ,B - 172
-735     4607 STA ,B - 171
+; v =: lr.b1 ; v + 1 =: lr.b2 ; ... ; v + 5 =: lr.b6   (PKR1)
+463   146136 COPY SB DT
+464   173211 AAT - 167
+465   171400 SAX 0
+466   142600 SBYT
+...
+473   171401 SAX 1          ; lr.b2, the same word
+500   173212 AAT - 166      ; lr.b3, the next word
+522   173213 AAT - 165      ; lr.b6
+523   171401 SAX 1
 ```
 
-**An element stored into an element with an index through X**, `pa(i) =: pa(i + 1)` (PKP1;
-`BUGS.md` A2): X is saved with `STX` in a word of the stack element while the value is
-read, as for arrays (2.13).
+**A bit as an operand of AND / OR as a value** (PKR2, PKR3; `pk_andor`). A bit and a
+BOOLEAN data-element: the bit, then `AND I f`. The data-element first and a component: f
+into A, X := the record, A saved (`STA ,B -172`), the component, `AND ,B -172`. Two
+elements: the left side is stored into TWO words in a row, only the first is read.
 
 ```
-765    55043 LDX I * 43
-766   173401 AAX 1
-767    45041 LDA I * 41
-770   156774 SAD ZIN SHR 4
-771    14606 STX ,B - 172
+; f AND vc.c4 =: g   (PKR2)
+527    45072 LDA I * 72
+530    54072 LDX * 72
+531     4606 STA ,B - 172
+532    46000 LDA ,X 0
+533   154410 SHA 10
+534   156461 SHA ZIN SHR 17
+535    70606 AND ,B - 172
+; pa(3) AND pa(i) =: f   (PKR3)
+545   140660 EXR ST
+546   156561 SHA ZIN SHR 17
+547     4606 STA ,B - 172
+550     4607 STA ,B - 171
+...                         ; pa(i)
+563    70606 AND ,B - 172
 ```
 
-Also refused, because no probe had them: any other use than a read and a plain store (ADDR,
-`++`, `:=:`, a WRITE parameter, the variable of a FOR); a store used as a value; a call in
-the value stored into a component; a component of some bits in an array of records or in
-the record a routine returns; an index that is an array element, a record component or a
-call; a relation stored into an element with a constant index or an index that is worked
-out; `OUTPUT` straight of a bit (store it into a BOOLEAN first).
+**An element stored into an element with an index through X**, `pa(i) =: pa(i + 1)` (PKR4;
+`pk_elem_copy`): the index into X first, then the element read, X saved with `STX` just in
+front of the `LDX` that takes it; `BLDA 0 DA`, a `STA` into a word that is never read, the
+index back into A and the store.
+
+```
+517    55142 LDX I * 142
+520   173401 AAX 1
+521    45140 LDA I * 140
+522   156774 SAD ZIN SHR 4
+523    14606 STX ,B - 172
+524    54136 LDX * 136
+...                         ; the rest of the read of pa(i)
+533   156561 SHA ZIN SHR 17
+534   176605 BLDA 0 DA
+535     4607 STA ,B - 171
+536    44606 LDA ,B - 172
+537   156774 SAD ZIN SHR 4  ; the store as for an index in A
+```
+
+**A relation stored into an element with a constant or a worked-out index** (PKR5;
+`pk_elem_store`). A constant index: the relation, `BLDA 0 DA ; STA ,B t`, then the index (as
+for an index that is a data-element). A worked-out index:
+
+```
+; n > 3 =: pa(i * 2)   (PKR5)
+556    45112 LDA I * 112
+557   171003 SAT 3
+560   143056 SKP DT LST SA
+561   124003 JMP * 3
+562   170401 SAA 1
+563   124002 JMP * 2
+564   170400 SAA 0
+565     4606 STA ,B - 172
+566    45101 LDA I * 101
+567   154401 SHA 1
+570     4607 STA ,B - 171
+571    44606 LDA ,B - 172
+572   176605 BLDA 0 DA
+573    44607 LDA ,B - 171
+574   156774 SAD ZIN SHR 4
+```
+
+### 3.10 Not measured - each refused by name
+
+Any other use than a read and a plain store (ADDR, `++`, `:=:`, a WRITE parameter, the
+variable of a FOR); a store used as a value; a call in the value stored into a component; a
+component of some bits in an array of records or in the record a routine returns; an index
+that is an array element, a record component or a call; `OUTPUT` straight of a bit (store
+it into a BOOLEAN first). From the forms above: a row in a routine with a lowest index other
+than 0 or a start value; AND / OR between a BOOLEAN and an element, between a component and
+an element or another component, or with a component of a record that is not of the module;
+an element stored into an element where the index of either is anything else than in PKR4,
+or the row is a parameter, in a routine or in a record; a relation stored into an element is
+built only for the plain relations of 3.7.
 
 ## 4. Records, pointers, arrays of other elements, two dimensions
 
