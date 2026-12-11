@@ -338,7 +338,8 @@ static void t_condition_word_ends_inner_list(void)
         messages_of(src[i], 100, got, sizeof got);
         CHECK_STR(got, want[i]);
     }
-    /* the shortest form the random test found; the messages are BUGS.md B13 */
+    /* the shortest form the random test found; its messages are checked by probe
+     * tests/oracle/exp FT04 (BUGS.md B13, closed) */
     CHECK_INT(check_tree("FOR OVERFLOW", "FOR OVERFLOW", 12, 500), 0);
     CHECK_INT(check_tree("FOR OVERFLOW", "FOR OVERFLOW", 12, 100), 0);
 }

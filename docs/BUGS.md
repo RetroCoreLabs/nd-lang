@@ -911,7 +911,20 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
     (MONITOR_CALL with a stored result; a subarray of an array of arrays; nested modules), so not in
     the MANIFEST.
 
-## B13 - `FOR OVERFLOW` in a routine body: three messages more than the real compilers (OPEN, 2026-12-11)
+## B13 - `FOR OVERFLOW` in a routine body: three messages more than the real compilers - closed 2026-12-11
+
+**Closed:** the real FOR (`08009B27`) reads its head (control variable, IN, ranges, DO) in
+`0800D69F`. An error there goes to that routine's catcher `0800D6A7`, which reads symbols up to the
+end of the statement (`0800BF1A` until kind 2F) and then reads the body (`08009CFC`); back in the FOR,
+EXITFOR, EXITWHILE and ENDFOR are taken as usual, so the ENDFOR on line 6 closes the loop with no
+message. Read in `nd500/planc-500-g00.asm` and seen in an nd500x trace of the PLANC-500 G compile of
+FT04 (`0800E416`, `0800500A`, `0800D6A7`, `0800D6B1`, `08009CFC`, then `08009C1B` takes the ENDFOR).
+PLANC-100 F prints the same one message; its FOR routine was not read in its code. Ours:
+`parse_for_statement` in `src/fe/parse.c` (an error in the head skips to the end of the statement
+and reads the body, with no EXPECTS "DO"). FT04 is in `tests/oracle/exp` and `tests/oracle100-fe`, in
+both MANIFESTs, and matches.
+
+What was open:
 
 Found by the parser test `tree.random_words_give_a_tree` (plan H3). A FOR whose control variable
 is a condition word, then `ENDFOR` on the next line, in a routine body (probe FT04 in

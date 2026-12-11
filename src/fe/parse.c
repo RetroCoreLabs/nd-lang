@@ -1552,6 +1552,7 @@ static fe_type *parse_type(parser *p);
 static void type_value_operand(parser *p, const planc_token *t, fe_node *n);
 static fe_node *parse_statements(parser *p);
 static void shadow_begin(parser *p, const planc_token *t, int kind, int klass);
+static int order_verdict(const parser *p, const planc_token *t);
 static void shadow_end(parser *p);
 static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing);
 static int starts_declaration(parser *p);
@@ -5004,8 +5005,23 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
          * (probe CMD35: $EXIT in the main program ends the source) */
         if (tk(p)->kind != PLANC_TOK_EOF)
         {
+            /* The word that ended the body is, in the real compiler, the next statement of
+             * the same list in parse state 3 or 4, and the order check decides on it: an
+             * ENDMODULE there is refused (08004EF9 wants state 1 or 2), MISPLACED STATEMENT
+             * (probe LEX67). A word the check lets through here is not measured: refused by
+             * name. */
             p->failed = 0;
-            error_named(p, tk(p), PLANC_D_MISPLACED);
+            shadow_begin(p, tk(p), -1, 0);
+            if (order_verdict(p, tk(p)) == 1)
+            {
+                error_named(p, tk(p), PLANC_D_MISPLACED);
+            }
+            else
+            {
+                fe_refuse(p->res, tk(p),
+                          "a word that ends a routine body where the order check allows it "
+                          "(plan K4)");
+            }
         }
     }
     else if (!p->escape && sym_index >= 0)
@@ -7432,6 +7448,19 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
         skip_statement(p);
         p->failed = 0;
     }
+    else if (p->failed)
+    {
+        /* An error in the head (control variable, IN, the ranges): the real FOR (08009B27)
+         * reads its head in 0800D69F, whose catcher 0800D6A7 reads symbols up to the end
+         * of the statement (0800BF1A until kind 2F) and then reads the body (08009CFC);
+         * the FOR then takes EXITFOR/EXITWHILE/ENDFOR as usual. So no EXPECTS "DO", and
+         * the ENDFOR on a later line closes the loop (probe tests/oracle/exp FT04,
+         * "FOR OVERFLOW": the nd500x trace of the compile runs 0800E416, 0800500A,
+         * 0800D6A7, 0800D6B1, 08009CFC, then 08009C1B takes the ENDFOR; PLANC-100 F
+         * prints the same one message, BUGS.md B13). */
+        skip_statement(p);
+        p->failed = 0;
+    }
     else
     {
         expect_kw(p, PLANC_KW_DO);
@@ -7487,11 +7516,24 @@ static fe_node *parse_while_statement(parser *p, const planc_token *t)
     fe_node *n;
     if (!p->loops)
     {
-        /* WHILE in no DO and no FOR body: MISPLACED STATEMENT "WHILE", and the
-                 * rest of the line goes (probe tests/oracle/dcl MS03 on PLANC-500 G,
-                 * "WHILE a < 3 DO" as the head of a loop; BUGS.md B8 row 14). Until
-                 * 2026-10-14 ours took it and the lowering refused it by name. */
-        error_named(p, t, PLANC_D_MISPLACED);
+        /* WHILE in no DO and no FOR body. WHILE is kind 25H, which the order check sends to
+         * the closing words (08004F42): allowed in parse state 4 only. In state 3 (no
+         * statement of the body yet) it is refused, MISPLACED STATEMENT "WHILE", and the
+         * rest of the line goes (probe tests/oracle/dcl MS03 on PLANC-500 G, "WHILE a < 3
+         * DO" as the head of a loop; BUGS.md B8 row 14). Where the check lets it through or
+         * does not run (a list inside a construct), the WHILE handler 08009D1F finds no loop
+         * open and gives WHILE NOT INSIDE LOOP (08009D2D-08009D3A); what the catcher of a
+         * routine body or of an inner list then skips is not measured: refused by name. */
+        if (order_verdict(p, t) == 1)
+        {
+            error_named(p, t, PLANC_D_MISPLACED);
+        }
+        else
+        {
+            fe_refuse(p->res, t,
+                      "WHILE with no loop open where the order check allows it or does not run "
+                      "(the recovery after WHILE NOT INSIDE LOOP is not measured, plan K3)");
+        }
         skip_statement(p);
         p->failed = 0;
         return NULL;
@@ -8093,8 +8135,9 @@ static int shadow_declaration_word(const planc_token *t, int *klass)
  *
  * The check runs at every module-level and routine-body statement and keeps the parse state of
  * the real compiler (p->shadow, read as "the order state"; the name is from step a). A decision
- * of the parser that the real check makes is taken from its verdict (p->shadow_refused) - so
- * far the stray closing word of a body. With opt.order_shadow the verdict is also compared with
+ * of the parser that the real check makes is taken from its verdict (p->shadow_refused,
+ * order_verdict): the stray closing word of a body, the word that ends a routine body, LABEL
+ * and the catch-all at the outer level of a module, WHILE with no loop open. With opt.order_shadow the verdict is also compared with
  * the parser's own MISPLACED STATEMENT and a difference is reported (planc --order-shadow).
  *
  * shadow_kind says what symbol kind of the real compiler the first word of a statement is
@@ -8319,6 +8362,18 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     out = fe_order_check(&p->shadow, kind, klass);
     p->shadow_refused = !out.allowed;
     p->shadow_inistack = out.inistack_check;
+}
+
+/* The verdict of the real order check (08004C5A) on the statement that starts at t: 1 refused
+ * (MISPLACED STATEMENT, 08004F9B), 0 allowed, -1 the check did not run on t (a list inside a
+ * construct, a type name in parse state 4: shadow_begin left p->shadow_tok on another word). */
+static int order_verdict(const parser *p, const planc_token *t)
+{
+    if (p->shadow_tok != t)
+    {
+        return -1;
+    }
+    return p->shadow_refused ? 1 : 0;
 }
 
 /* A name that is not declared where a statement starts is read by the real compiler as the
@@ -9457,8 +9512,22 @@ static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t,
         return parse_program_item(p, parent);
     }
     if (is_kw(p, PLANC_KW_LABEL))
-    { /* probe DCL24 */
-        error_named(p, t, PLANC_D_MISPLACED);
+    {
+        /* LABEL is a declaration of class LABEL: the order check allows it in parse state 3
+         * only (08004D6E), which the outer level of a module never is, so it refuses it
+         * there - MISPLACED STATEMENT "LABEL", the rest of the statement skipped (probe
+         * DCL24). Where the check lets it through, the real LABEL declaration reader is not
+         * read: refused by name. */
+        if (order_verdict(p, t) == 1)
+        {
+            error_named(p, t, PLANC_D_MISPLACED);
+        }
+        else
+        {
+            fe_refuse(p->res, t,
+                      "LABEL where the order check allows it (the declaration reader is not "
+                      "read, plan K4)");
+        }
         skip_statement(p);
         return MI_NEXT;
     }
@@ -9577,7 +9646,19 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         module_catches(p);
         return MI_NEXT;
     }
-    misplaced_statement(p, t);
+    if (order_verdict(p, t) == 1)
+    {
+        /* the order check refused the statement (08004F9B): MISPLACED STATEMENT */
+        misplaced_statement(p, t);
+        return MI_NEXT;
+    }
+    /* The order check let the statement through (or did not run on it), and none of the
+     * branches above took it: the real compiler then sends it through the statement table
+     * (08004694), which is not built for this word (plan K4). Refused by name, not guessed. */
+    fe_refuse(p->res, t,
+              "a statement at the outer level of a module that the order check allows and no "
+              "branch of the parser reads (plan K4)");
+    skip_statement(p);
     return MI_NEXT;
 }
 

@@ -59,4 +59,9 @@ on the next line is ILLEGAL SYNTAX too. Built in `stmt_list_closers` (`src/fe/pa
 gives FT01 to FT03 line for line, and the unit case `tree.condition_word_ends_inner_list` checks
 them.
 
-FT04 still differs: ours gives four messages where both real compilers give one (BUGS.md B13).
+FT04 is another path (BUGS.md B13, closed 2026-12-11): the error is in the head of the FOR, not in
+its body list. The real FOR (`08009B27`) reads its head in `0800D69F`; the error there goes to the
+catcher `0800D6A7`, which reads symbols to the end of the statement and then reads the body
+(`08009CFC`); the ENDFOR on line 6 closes the loop. Seen in an nd500x trace of the PLANC-500 G
+compile. Ours: `parse_for_statement`. FT04 is in `tests/oracle/exp` and `tests/oracle100-fe` and in
+both MANIFESTs.
