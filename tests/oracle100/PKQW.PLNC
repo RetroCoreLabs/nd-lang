@@ -1,0 +1,22 @@
+MODULE pkqw
+INTEGER ARRAY : stack(0:400)
+INTEGER : i
+BOOLEAN ARRAY PACKED : pa(0:15)
+BYTES : wa(0:5) = pa
+INTEGER : k, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  258 =: k
+  772 =: m
+  TRUE =: pa(3)
+  TRUE =: pa(15)
+  p(wa(0)); p(wa(1)); p(wa(2)); p(wa(3)); p(wa(4)); p(wa(5))
+  4 =: i
+  7 =: wa(2)
+  9 =: wa(i + 1)
+  p(k); p(m)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,22 @@
+MODULE pkqy
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, k
+BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)
+BYTES : wm(0:5) = pm
+INTEGER : j
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1029 =: j
+  p(SIZE(pm))
+  TRUE =: pm(0,3)
+  TRUE =: pm(1,0)
+  2 =: n
+  9 =: k
+  TRUE =: pm(n,k)
+  FOR n IN 0:5 DO p(wm(n)) ENDFOR
+  p(j)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,24 @@
+MODULE pkqz
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+BOOLEAN ARRAY PACKED : pb(1:16)
+BYTES : wb(0:4) = pb
+BOOLEAN ARRAY PACKED : pc(0:9)
+BYTES : wc(0:2) = pc
+INTEGER : k
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1029 =: k
+  TRUE =: pb(1)
+  TRUE =: pb(16)
+  TRUE =: pc(0)
+  TRUE =: pc(9)
+  FOR n IN 0:4 DO p(wb(n)) ENDFOR
+  FOR n IN 0:2 DO p(wc(n)) ENDFOR
+  3 =: wc(2)
+  p(k)
+ENDROUTINE
+ENDMODULE

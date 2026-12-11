@@ -1440,11 +1440,18 @@ reaches a word far behind the record (the real code, copied; `layout_packed_fiel
 element, with BYTES "= other" over it and a start value (PKQR, PKQS; `fe_int1_packed_bytes`),
 up to 256 literals.
 
+Built 2026-12-11 (PLAN.md D8; `docs/measurements/bit-rows-2026-12-10.md` section 8; `e2e_nd100`
+list `must`: PKQW, PKQX, PKQY, PKQZ): a BYTES from index 0 longer than the row of one dimension
+(lowest index 0 or more), the row of two dimensions (both lowest indexes 0) or the packed record
+of the module it lies on - it takes no place, its bytes past the end are those of the
+data-elements declared after it, with the plain BYTES code (`lower_equivalence`;
+`docs/real-compiler-faults.md`).
+
 Refused by name:
 
 - an enumeration ARRAY PACKED of more than 256 literals on the ND-100: not measured;
-- BYTES longer than the row or the record it lies on (PKU11 `wm`, PKQD `ww`), BYTES over a
-  record shorter than it or with another lowest index, BYTES over a plain record: not
+- a longer BYTES with an unused byte in front over a row, BYTES over a record shorter than it
+  or with another lowest index, BYTES over a plain record, a longer BYTES on the ND-500: not
   measured;
 - of those forms, what the probes did not have: a row in a routine with another lowest index
   or a start value; AND / OR of a BOOLEAN and an element, of a component and an element or

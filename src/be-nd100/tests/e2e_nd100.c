@@ -377,6 +377,10 @@ static const char *const must[] = {
      * layout_packed_field, lower.c packed_field_bit_elem; BUGS.md A21) */
     "PKQI", "PKQJ", "PKQK", "PKQL", "PKQM", "PKQN", "PKQO", "PKQP", "PKQQ", "PKQT", "PKQU",
     "PKQV",
+    /* BYTES "= other" longer than the row (PKQW, PKQZ), than a row of two dimensions (PKQY)
+     * or than a packed record (PKQX): no place of its own, the bytes past the end are the
+     * data-elements declared after it (lower_equivalence) */
+    "PKQW", "PKQX", "PKQY", "PKQZ",
     /* an enumeration ARRAY PACKED laid out and reached as BYTES, BYTES "= other" over its
      * whole words, a start value (PKQR, PKQS; fe_int1_packed_bytes) */
     "PKQR", "PKQS",

@@ -13128,16 +13128,29 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      *   byte: PKQA wh(1:2) over ph(9:24), 9 and 24 set, reads 64 0 - wh(1) is SAX 1 ; LDT *
      *   (the word with the address of ph) ; LBYT (PKQA.CODE 1254-1256); the unused byte and
      *   the BYTES together no longer than the row. A BYTES longer than the row reads what
-     *   follows it
-     *   (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F) - refused.
+     *   follows it (PKU11: 73 54 on PLANC-500 G, 205 103 on PLANC-100 F).
+     *   On the ND-100 a BYTES from index 0 longer than the row is built: it takes no place
+     *   of its own, its bytes past the row are the bytes of the data-elements declared
+     *   after the row, read and written with the same SAX n ; LDT * ; LBYT / SBYT
+     *   (PLANC-100 F, tests/oracle100 PKQW: wa(0:5) over pa(0:15), then INTEGERs k = 258,
+     *   m = 772, reads 16 1 1 2 3 4, and 7 =: wa(2), 9 =: wa(i + 1) give k = 1794, m = 777;
+     *   PKQZ: wb(0:4) over pb(1:16) reads pc's first byte as wb(4), wc(0:2) over pc(0:9)
+     *   reads k's top byte as wc(2) and 3 =: wc(2) gives k = 773; PKQY: wm(0:5) over the
+     *   row of two dimensions pm(0:2,0:9) reads 16 32 0 4 and then j = 1029 as 4 5). The
+     *   same over a row of two dimensions with both lowest indexes 0 (PKQY). Not measured,
+     *   refused: a longer BYTES with an unused byte in front; any longer BYTES on the ND-500.
      */
-    int bytes_over_bits = gv && g->kind == SY_VAR && packed_is_bit_array(g->type) &&
-                          array_dims(g->type) == 1 && gv->elem_size == 0 && ye &&
-                          ye->kind == TY_BYTE && array_dims(y->type) == 1 &&
-                          (L->machine != 100
-                               ? y->count == gv->size
-                               : (y->count + fe_bytes_pad(L, y) <= gv->size &&
-                                  g->bound_lo[0] >= 0));
+    int bytes_over_bits =
+        gv && g->kind == SY_VAR && gv->elem_size == 0 && ye && ye->kind == TY_BYTE &&
+        array_dims(y->type) == 1 &&
+        (L->machine != 100
+             ? packed_is_bit_array(g->type) && array_dims(g->type) == 1 &&
+                   y->count == gv->size
+             : ((packed_is_bit_array(g->type) && array_dims(g->type) == 1 &&
+                 g->bound_lo[0] >= 0) ||
+                (packed_is_bit_row2(g->type) && g->nbounds == 2 && g->bound_lo[0] == 0 &&
+                 g->bound_lo[1] == 0)) &&
+                   (y->count + fe_bytes_pad(L, y) <= gv->size || fe_bytes_pad(L, y) == 0));
 
     /*
      * BYTES OVER A PACKED RECORD OF THE MODULE, ND-100 ("BYTES : wb(0:5) = v", v a RECORD PACKED)
@@ -13151,14 +13164,19 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      *   and an INTEGER, reads 17 128 128 0 through wb(0) to wb(3). An element is SAX n ;
      *   LDT * (a word with the address of the record) ; LBYT as for any BYTES (PKQ6.CODE
      *   1203-1205, 1336-1340).
+     *   A BYTES longer than the record: its bytes past the record are the bytes of the
+     *   data-elements declared after it, the same code (PLANC-100 F, tests/oracle100 PKQX:
+     *   ww(0:11) over the 8-byte record w, then INTEGERs k = 258, m = 772, reads the record's
+     *   bytes and 1 2 3 4; 5 =: ww(8) and 6 =: ww(n), n = 9, give k = 1286; SIZE(w) stays 8).
      * Limit: the ND-100, a RECORD PACKED that is a data-element of the module, a BYTES of one
-     *   dimension from index 0 as long as the record; any other BYTES over a record (shorter,
-     *   longer, another lowest index, a plain record) was not measured and stays refused.
+     *   dimension from index 0 as long as the record or longer; any other BYTES over a
+     *   record (shorter, another lowest index, a plain record) was not measured and stays
+     *   refused.
      */
     int bytes_over_rec = L->machine == 100 && gv && g->kind == SY_VAR && g->type &&
                          g->type->kind == TY_RECORD && g->type->packed && ye &&
                          ye->kind == TY_BYTE && array_dims(y->type) == 1 && y->nbounds == 1 &&
-                         y->bound_lo[0] == 0 && y->count == gv->size;
+                         y->bound_lo[0] == 0 && y->count >= gv->size;
 
     /*
      * BYTES OVER AN INTEGER1 ARRAY ("BYTES : xe(0:3) = pe", pe an INTEGER1 ARRAY PACKED)

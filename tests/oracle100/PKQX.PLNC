@@ -1,0 +1,28 @@
+MODULE pkqx
+TYPE re = RECORD PACKED
+  BOOLEAN : e1
+  BOOLEAN ARRAY PACKED : e2(16:40)
+  BOOLEAN : e3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+re : w
+BYTES : ww(0:11) = w
+INTEGER : k, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  258 =: k
+  772 =: m
+  TRUE =: w.e2(16)
+  TRUE =: w.e2(40)
+  TRUE =: w.e3
+  FOR n IN 0:11 DO p(ww(n)) ENDFOR
+  5 =: ww(8)
+  9 =: n
+  6 =: ww(n)
+  p(k); p(m); p(SIZE(w))
+ENDROUTINE
+ENDMODULE
