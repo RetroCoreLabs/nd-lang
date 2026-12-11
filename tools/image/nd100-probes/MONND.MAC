@@ -1,0 +1,174 @@
+% MONND - ND-100 probe: 70B (SINTRAN command) from an ND-100 program, the MONQJ call form, as MONNC
+% but without the commands ndmonlib does not run through 70B (WHO-IS-ON), so the same program can be
+% run in the nd100x shell. Each case: CR LF, the case (octal), ":", what SINTRAN printed, " N" (P+1) or
+% " S" (skip), A D T X after the call. (Twelve texts overflow FMAC-1408D's literal list.)
+%   01 'WHO-IS-ON-ON'
+%   02 'WHO-WHO-IS-ON'
+%   03 'CC(X)'
+%   04 'CC(X) HELLO'
+%   05 ' CC X'
+%   06 'TERM-MO,,N,N,,'
+%   07 'T-M,,N,N,,'
+%   10 ' TERMINAL-MODE,,N,N,,'
+%   11 'TERMINAL-MODE-MODE,,N,N,,'
+%   12 'CC(X)WHO-IS-ON'
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C70
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C70
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (C70
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (C70
+        SAA     7
+        STA I   (CN
+        LDA     (T7
+        JPL I   (C70
+        SAA     10
+        STA I   (CN
+        LDA     (T8
+        JPL I   (C70
+        SAA     11
+        STA I   (CN
+        LDA     (T9
+        JPL I   (C70
+        SAA     12
+        STA I   (CN
+        LDA     (T10
+        JPL I   (C70
+        JPL I   (NL
+        MON     0
+T1,     'WHO-IS-ON-ON'''
+T2,     'WHO-WHO-IS-ON'''
+T3,     'CC(X)'''
+T4,     'CC(X) HELLO'''
+T5,     ' CC X'''
+T6,     'TERM-MO,,N,N,,'''
+T7,     'T-M,,N,N,,'''
+T8,     ' TERMINAL-MODE,,N,N,,'''
+T9,     'TERMINAL-MODE-MODE,,N,N,,'''
+T10,    'CC(X)WHO-IS-ON'''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
