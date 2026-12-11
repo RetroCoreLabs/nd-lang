@@ -565,6 +565,24 @@ const char *planc_message_text(planc_diag_id id);
 const char *planc_message_text_for(planc_diag_id id, int machine);
 
 /**
+     * @brief Makes the real text of an id with words put in for its <...>.
+     *
+     * NOT PREVIOUSLY DECLARED "<name>" with w1 "X" gives NOT PREVIOUSLY DECLARED "X". The first
+     * <...> of the form takes w1, the second w2 (EXPECTS "<x>" ILLEGAL SYNTAX "<text>"). Empty
+     * when the entry is missing or its form is a remark in brackets.
+     *
+     * @param id  The message id.
+     * @param buf Out: the text, always ended with a NUL when n is not 0; a longer text is cut
+     *            as snprintf cuts it.
+     * @param n   Size of buf.
+     * @param cut Each word is cut to this many characters; 0 keeps the whole word.
+     * @param w1  The word for the first <...>; NULL leaves the <...> as it stands.
+     * @param w2  The word for the second <...>, or NULL.
+     */
+void planc_message_put(planc_diag_id id, char *buf, size_t n, size_t cut, const char *w1,
+                       const char *w2);
+
+/**
      * @brief Gives planc_message_head() as a string, for printf.
      *
      * @param id The message id.

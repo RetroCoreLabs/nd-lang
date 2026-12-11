@@ -9,10 +9,13 @@
  * id "another text about types"; it is retired (2026-10-18: every text has an id of its own) and
  * is not handed out again.
  *
- * LIMIT (plan C16 is not done): the texts of the messages are still written where each message
- * is made (parse.c, lexer.c, directives.inc, types.inc, macros.inc, lower.c); this table lists
- * them and the test `messages.every_id_has_one_entry` and `diag_text.every_message_has_an_entry`
- * keep it complete, but no message is built from it yet.
+ * Every text the front end gives as the real compiler's is made from this table: a form with no
+ * <...> through planc_message_text(), the words in front of the first <...> through
+ * planc_message_head() (the real compiler prints those bare in some places), and a form with
+ * words put in through planc_message_put(). The test `messages.only_the_table_writes_texts`
+ * reads the front end's sources and fails on a message call that passes a text in quotes. Texts
+ * of our own (the forms in brackets, and fe_diag calls marked not from the compiler) are written
+ * where they are made. `messages.every_id_has_one_entry` keeps the table complete.
  */
 #include "planc.h"
 
@@ -55,10 +58,11 @@ static const planc_message table[] = {
      "The body of a macro refers to a parameter in a way the compiler does not take."},
     {PLANC_D_MACRO_NESTED_DEFINITION, "PLANC017", "ILLEGAL NESTED MACRO DEFINITION",
      "A macro is defined inside the text of another macro call."},
-    {PLANC_D_INVALID_PARAMETER_LIST, "PLANC018", "INVALID PARAMETER LIST",
+    {PLANC_D_INVALID_PARAMETER_LIST, "PLANC018", "INVALID PARAMETER LIST \"<name>\"",
      "The number or the kinds of the parameters do not fit the routine, the macro or the standard "
      "routine."},
-    {PLANC_D_EXPORT_NOT_DECLARED, "PLANC019", "IDENTIFIER IN EXPORT, BUT NO DECLARATION",
+    {PLANC_D_EXPORT_NOT_DECLARED, "PLANC019",
+     "IDENTIFIER IN EXPORT, BUT NO DECLARATION \"<name>\"",
      "A name is exported from the module but the module never declares it."},
     {PLANC_D_MISPLACED_ENDMACRO, "PLANC020", "MISPLACED ENDMACRO COMMAND",
      "$ENDMACRO with no $MACRO open."},
@@ -239,6 +243,61 @@ void planc_message_head(planc_diag_id id, char *buf, size_t n)
     }
     memcpy(buf, e->real, len);
     buf[len] = 0;
+}
+
+/* Appends at most `max` bytes of `s` (all of it when max is 0) to buf, which holds *len bytes
+ * and has room for n - 1; what does not fit is dropped, as snprintf drops it. */
+static void put_part(char *buf, size_t n, size_t *len, const char *s, size_t max)
+{
+    size_t k = strlen(s);
+    if (max && k > max)
+    {
+        k = max;
+    }
+    if (k > n - 1 - *len)
+    {
+        k = n - 1 - *len;
+    }
+    memcpy(buf + *len, s, k);
+    *len += k;
+    buf[*len] = 0;
+}
+
+void planc_message_put(planc_diag_id id, char *buf, size_t n, size_t cut, const char *w1,
+                       const char *w2)
+{
+    const planc_message *e = planc_message_of(id);
+    const char *words[2];
+    const char *s;
+    const char *end;
+    size_t used = 0;
+    size_t len = 0;
+    char one[2];
+    if (n == 0)
+    {
+        return;
+    }
+    buf[0] = 0;
+    if (!e || e->real[0] == '(')
+    {
+        return;
+    }
+    words[0] = w1;
+    words[1] = w2;
+    for (s = e->real; *s; s++)
+    {
+        end = *s == '<' ? strchr(s, '>') : NULL;
+        if (end && used < 2 && words[used])
+        {
+            put_part(buf, n, &len, words[used], cut);
+            used++;
+            s = end;
+            continue;
+        }
+        one[0] = *s;
+        one[1] = 0;
+        put_part(buf, n, &len, one, 0);
+    }
 }
 
 const char *planc_message_text(planc_diag_id id)

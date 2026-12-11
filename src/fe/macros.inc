@@ -478,7 +478,7 @@ static int macro_read_call(parser *p, const fe_macro *m, macro_call *c)
          * the severities: INVALID PARAMETER LIST is a WARNING here, the error is the
          * ILLEGAL CHARACTER that follows. Do not make the warning an error. */
         macro_diag(p, call, PLANC_SEV_WARNING, PLANC_D_INVALID_PARAMETER_LIST,
-                   planc_message_text(PLANC_D_INVALID_PARAMETER_LIST));
+                   planc_message_head_str(PLANC_D_INVALID_PARAMETER_LIST));
         bad_call(p, at, 1);
         return 0;
     }
@@ -1066,8 +1066,7 @@ static int macro_name_taken(parser *p, const planc_token *cmd, size_t at, const 
                 }
             }
         }
-        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
-                 shown);
+        planc_message_put(PLANC_D_ALREADY_DECLARED, buf, sizeof buf, 0, shown, NULL);
         macro_diag(p, cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
         /* The command token stays in the list, in front of the tokens of its line: the
          * messages are put in the order of the token list, and this one comes first. */

@@ -451,18 +451,16 @@ static void conditional(parser *p)
                          (var_side && e->op == PLANC_OP_EQ))
                 {
                     char buf[160];
-                    snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                             planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
-                             tok_name(&p->t[e->tok]));
+                    planc_message_put(PLANC_D_ILLEGAL_DATA_TYPE, buf, sizeof buf, 100,
+                                      tok_name(&p->t[e->tok]), NULL);
                     command_error(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
                     /* ... and the test is then read as a statement where it stands: two
                      * more messages on the line, MISPLACED STATEMENT - naming the
                      * data-element when the test is one, "" for a number and for "n = 1" -
                      * and the warning EXPRESSION DOES NOT STORE A VALUE (probes CMD36,
                      * CMD38, CMD40; BUGS.md B2) */
-                    snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                             planc_message_head_str(PLANC_D_MISPLACED),
-                             is_var ? tok_name(&p->t[e->tok]) : "");
+                    planc_message_put(PLANC_D_MISPLACED, buf, sizeof buf, 100,
+                                      is_var ? tok_name(&p->t[e->tok]) : "", NULL);
                     command_error(p, at, PLANC_D_MISPLACED, buf);
                     diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE,
                             planc_message_text(PLANC_D_NO_STORE));
@@ -1246,7 +1244,7 @@ static int command(parser *p)
         {
             return 0;
         }
-        command_error(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT \"\"");
+        command_error(p, t, PLANC_D_MISPLACED, msg_word(PLANC_D_MISPLACED, ""));
         next(p);
         return 1;
 

@@ -280,8 +280,7 @@ static void type_named_message(parser *p, const planc_token *at, planc_severity 
     }
     if (name)
     {
-        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
-                 name);
+        planc_message_put(PLANC_D_ILLEGAL_DATA_TYPE, buf, sizeof buf, 0, name, NULL);
         diag_at(p, at, sev, PLANC_D_ILLEGAL_DATA_TYPE, buf);
     }
     else
@@ -404,7 +403,8 @@ static void misfit(parser *p, int how, const planc_token *named)
     }
     if (how == 2)
     {
-        diag_at(p, named, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        diag_at(p, named, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
+                planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE));
     }
     error_named(p, named, PLANC_D_ILLEGAL_DATA_TYPE);
 }
@@ -615,10 +615,8 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
          * STL18) */
         if (a->kind == N_NAME && a->sym && a->sym->kind == SY_VAR && ac == C_INT)
         {
-            char head[160];
             char buf[300];
-            planc_message_head(PLANC_D_INVALID_PARAMETER_LIST, head, sizeof head);
-            snprintf(buf, sizeof buf, "%s \"%.100s\"", head, k);
+            planc_message_put(PLANC_D_INVALID_PARAMETER_LIST, buf, sizeof buf, 100, k, NULL);
             error_text(p, op, PLANC_D_INVALID_PARAMETER_LIST, buf);
         }
         return;

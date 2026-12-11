@@ -29,6 +29,7 @@
 #include "planc.h"
 #include "planc_lower.h"
 
+#include <dirent.h>
 #include <stdlib.h>
 
 static int is_open(const char *open_list, const char *name)
@@ -1377,6 +1378,173 @@ static void t_message_table(void)
     CHECK(checked >= 500);
 }
 
+/* The form of the entry `name` (PLANC_D_...) in the source of messages.c, copied to form;
+ * 0 when messages.c has no entry of that name. */
+static int form_of(const char *table_src, const char *name, size_t name_len, char *form,
+                   size_t n)
+{
+    const char *at = table_src;
+    while ((at = strstr(at, "{PLANC_D_")) != NULL)
+    {
+        const char *q;
+        size_t k = 0;
+        at++;
+        if (strncmp(at, name, name_len) != 0 || at[name_len] != ',')
+        {
+            continue;
+        }
+        /* the first string is the code, the second the form */
+        q = strchr(at, '"');
+        q = q ? strchr(q + 1, '"') : NULL;
+        q = q ? strchr(q + 1, '"') : NULL;
+        if (!q)
+        {
+            return 0;
+        }
+        for (q++; *q && *q != '"' && k + 1 < n; q++)
+        {
+            if (*q == '\\' && q[1])
+            {
+                q++;
+            }
+            form[k++] = *q;
+        }
+        form[k] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* Plan C16: the table is the only place a text of the real compiler is written. Reads every
+ * .c and .inc of src/fe and fails on
+ *   - a message call that gives a text in quotes right behind its PLANC_D_ id (diag_at,
+ *     error_text, command_error, ...), or behind "id, 1, <token>," of fe_diag;
+ *   - planc_message_text(PLANC_D_x) for a form that has a <...> in it (the <...> would be
+ *     printed as it stands).
+ * Allowed: the ids whose form is a remark in brackets (texts of our own), and fe_diag with
+ * from_compiler 0 (a refusal in our words). */
+static void t_only_the_table_writes_texts(void)
+{
+    char dir[1024];
+    char path[1400];
+    char *table_src;
+    size_t len;
+    size_t files = 0;
+    size_t ids = 0;
+    DIR *d;
+    struct dirent *e;
+
+    snprintf(dir, sizeof dir, "%s/../src/fe", PLANC_TEST_DATA_DIR);
+    snprintf(path, sizeof path, "%s/messages.c", dir);
+    table_src = test_read_file(path, &len);
+    CHECK(table_src != NULL);
+    d = opendir(dir);
+    CHECK(d != NULL);
+    if (!table_src || !d)
+    {
+        free(table_src);
+        if (d)
+        {
+            closedir(d);
+        }
+        return;
+    }
+    while ((e = readdir(d)) != NULL)
+    {
+        size_t nl = strlen(e->d_name);
+        char *src;
+        const char *at;
+        if (strcmp(e->d_name, "messages.c") == 0 ||
+            !((nl > 2 && strcmp(e->d_name + nl - 2, ".c") == 0) ||
+              (nl > 4 && strcmp(e->d_name + nl - 4, ".inc") == 0)))
+        {
+            continue;
+        }
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        src = test_read_file(path, &len);
+        CHECK(src != NULL);
+        if (!src)
+        {
+            continue;
+        }
+        files++;
+        for (at = strstr(src, "PLANC_D_"); at; at = strstr(at + 1, "PLANC_D_"))
+        {
+            const char *name = at;
+            const char *q = at + 8;
+            size_t name_len;
+            char form[256];
+            int from_compiler = 1;
+            int is_text_call = at - src >= 19 && strncmp(at - 19, "planc_message_text(", 19) == 0;
+            int is_text_for =
+                at - src >= 23 && strncmp(at - 23, "planc_message_text_for(", 23) == 0;
+            /* msg_word(PLANC_D_x, "word") (parse.c) gives the word put in, not a text */
+            int is_word = at - src >= 9 && strncmp(at - 9, "msg_word(", 9) == 0;
+            while ((*q >= 'A' && *q <= 'Z') || (*q >= '0' && *q <= '9') || *q == '_')
+            {
+                q++;
+            }
+            name_len = (size_t)(q - name);
+            if (is_word)
+            {
+                continue;
+            }
+            if ((is_text_call || is_text_for) &&
+                form_of(table_src, name, name_len, form, sizeof form))
+            {
+                ids++;
+                if (strchr(form, '<'))
+                {
+                    printf("    %s: planc_message_text of %.*s, whose form \"%s\" has a <...>\n",
+                           e->d_name, (int)name_len, name, form);
+                    ptest_failed_checks++;
+                }
+                continue;
+            }
+            /* behind the id: ", " then the text, or fe_diag's ", 0|1, <token>, " */
+            while (*q == ' ' || *q == '\n' || *q == '\t' || *q == ',')
+            {
+                q++;
+            }
+            if ((*q == '0' || *q == '1') && (q[1] == ',' || q[1] == ' '))
+            {
+                from_compiler = *q == '1';
+                q++;
+                while (*q == ' ' || *q == ',')
+                {
+                    q++;
+                }
+                while (*q && *q != ',' && *q != '(' && *q != ')' && *q != ';')
+                {
+                    q++;
+                }
+                while (*q == ' ' || *q == '\n' || *q == '\t' || *q == ',')
+                {
+                    q++;
+                }
+            }
+            if (*q != '"' || !from_compiler)
+            {
+                continue;
+            }
+            ids++;
+            if (!form_of(table_src, name, name_len, form, sizeof form) || form[0] != '(')
+            {
+                const char *eol = strchr(q, '\n');
+                printf("    %s: %.*s is given a text in quotes: %.*s\n", e->d_name,
+                       (int)name_len, name, eol ? (int)(eol - q) : 60, q);
+                ptest_failed_checks++;
+            }
+        }
+        free(src);
+    }
+    closedir(d);
+    free(table_src);
+    printf("    %u source files read, %u message calls with a text checked\n", (unsigned)files,
+           (unsigned)ids);
+    CHECK(files >= 10);
+}
+
 const ptest_case diag_text_cases[] = {
     {"layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused},
     {"layout.packed_nd100_int1_and_signed_ranges", t_packed_nd100_int1_and_signed_ranges},
@@ -1399,4 +1567,5 @@ const ptest_case diag_text_cases[] = {
     {"diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch},
     {"diag_text.order_check_agrees_with_the_parser", t_order_check_agrees},
     {"messages.every_id_has_one_entry", t_message_table},
+    {"messages.only_the_table_writes_texts", t_only_the_table_writes_texts},
     {NULL, NULL}};
