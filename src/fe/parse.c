@@ -5415,8 +5415,20 @@ static void declare_init(parser *p, decl_state *s)
     fe_type *type = s->type;
     const planc_token *name = s->name;
     fe_node *init;
+    /* PLANC-100 F, read in nd100/PLANC-100-F00.PROG (word addresses of bank 1) and traced with
+     * nd100x -t: the array start value reader 3C10 reads the word after := (3C39, reader 514B)
+     * and takes a list only when it is "(" (class 30h, 3C3E-3C41). Any other word goes to 3C64:
+     * the word is put back (54AF), then 54E8 asks for a string (class 3Ch, 3C66-3C68, compare at
+     * 54F3-54F5); it is none, so 54E8 gives ILLEGAL SYNTAX "<word>" (5573-5574, raiser 2025) and
+     * puts the word back once more (554A calls 54AF). 3C10 then returns (3C89) and the word
+     * starts the next statement. So on F every word but "(" and a string gives the message: a
+     * number, a declared name, a keyword, "-", "#A", "1.5" (probes of 2026-12-11, each traced to
+     * 3C3F); a string start value does not reach 3C3E (not traced where it turns off). On
+     * PLANC-500 G only "[", "]" and a name that is not declared were measured, so G keeps that. */
+    int f_word = p->res->opt.data_layout == 100 && !is_punct(p, '(') &&
+                 tk(p)->kind != PLANC_TOK_STRING;
     if (type->kind == TY_ARRAY && !p->res->routine &&
-        ((tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN) ||
+        (f_word || (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN) ||
          (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))))
     {
         /* The start value of an array at the outer level of a module begins with a run of
@@ -7886,7 +7898,13 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
             /* a run that is no operator ("[", "]") gets what an unknown name gets where a
              * statement starts - NOT PREVIOUSLY DECLARED and the unknown declaration - on
              * both compilers (probes dcl/DCL05, DCL06; tests/oracle100-fe FDLV07-FDLV18), so
-             * it is taken as kind 01 here; its real kind was not read */
+             * it is kind 01. Read in PLANC-100 F (nd100/PLANC-100-F00.PROG, word addresses
+             * of bank 1, traced with nd100x -t on ":= [", ":= ]", ":= qz"): the word reader
+             * 514B looks the run up in the operator table (5182 calls 50AA, loop 50C3-50D5);
+             * with no entry (5185) it takes the symbol record an unknown name gets (2EE1,
+             * 5186-518A) and kind 01 (518C-518D), stored in the word record 1C43 (5244).
+             * "[", "]" and "qz" all reach the start value reader with kind 01 and record
+             * 2EE1 (3C3B). PLANC-500 G's code was not read. */
             return 0x01;
         }
         return 0x3B;
@@ -8090,9 +8108,23 @@ static void unknown_type_statement(parser *p)
      * same rule ("[1,2,3]" warns for each of the three numbers, "[qa, qb]" declares both
      * with no message, probes DCL05, FDCL05 and the K5 round of 2026-12-11). The list ends
      * at any other word, which starts the next statement on the same line: "[1 2]" left by
-     * a start value gives MISPLACED STATEMENT "" for the 2. */
+     * a start value gives MISPLACED STATEMENT "" for the 2.
+     * Read in PLANC-100 F (nd100/PLANC-100-F00.PROG, word addresses of bank 1, traced with
+     * nd100x -t on "[ qa, qb, 7, qc"): after a declared name the declaration reader reads the
+     * next word (2DB5); a "," (kind 34h, 2DB7-2DB8) reads one more word (2DBA), puts it back
+     * (2DBF) and goes round again for it as the next name (2DC1, 2DC7-2DC9, back to 29D8);
+     * any other word is put back (2DC4) and the list ends (2DC6), so the word starts the next
+     * statement. In the trace the loop ran for qb, 7 and qc, the warning only for the 7.
+     * A "," at the end of a line: the end of statement behind it (kind 2Fh, 2DBC-2DBE) is not
+     * put back, so the loop goes round with the first word of the next line ("[ qa," then
+     * "qb" on the next line: qb is declared with no message, traced 2026-12-11). Only the
+     * line end was measured; a ";" behind the "," is not, and is left as before. */
     while (accept_punct(p, ','))
     {
+        if (p->res->opt.data_layout == 100 && tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n')
+        {
+            next(p);
+        }
         unknown_type_name(p, buf, sizeof buf);
     }
 }
