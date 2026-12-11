@@ -96,6 +96,8 @@ c S 000000 000022 000000 000205     250B, X SYSTEM'
   number 0 gives 132B; 1, 2 and 77B give 133B; 116B not open gives 132B: the numbers G32C gave on the ND-500.
   Built in ndmonlib for functions 1 and 2 (`mon_work_327B_FileSystemFunction`); function 3 and the rest stop by
   name (ndmonlib BUGS M103).
+  Function 3 on an open disk file was built later from row i (2026-12-11, ndmonlib 5f90128, nd500x 095ffda,
+  nd100x 9beb06e): the bytes at X as in row i, the byte after the apostrophe kept, A D T X as loaded.
 - **254B**: A 1 (the error device) and D 023337B, the RT description address 30B gives (BAK01, terminal 1's
   background program); T X as loaded; P+1. Measured from terminal 1 only. Whose RT description comes back when
   the caller is on another terminal was not measured, so no form was added (BUGS M103).

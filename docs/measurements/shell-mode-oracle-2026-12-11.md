@@ -291,3 +291,28 @@ and stores the shifted date at the first open, so the shell's date cannot match 
 booted pack. These probes stay on `tools/oracle/shell-not-trusted.txt` for that reason, so they
 always run on SINTRAN as well; they are not masked. NINB's empty line is with the ndmonlib
 session.
+
+## 8. NINB's empty line: the CR INPUT I4 left (2026-12-11, evening)
+
+Measured on SINTRAN (the SINTRAN lane of `planc100-oracle.sh` with `ND100_KEEP=1`, NINB with `%in=0012.500|0034`):
+the raw session log ends `0012.5000034  12.500    34
+@
+
+@`. The terminal trace shows every key read
+by the driver before the program's output; the CR after `0012.500` was echoed (a CR alone) when the program took
+it, the CR after `0034` was never echoed. So INPUT with I4 took the four digits and left the CR in the
+type-ahead; the command processor took it as an empty command: the echo CR LF, then the prompt's CR LF and `@`.
+An empty line typed at the prompt gives the same `@
+
+@` (`tools/image/lane2-commands.sh`, raw session
+log). The shell took the CR as an empty command too but printed nothing for it (`34
+@
+@`).
+
+Fixed in ndmonlib 8999875 (an empty line, and a line that runs nothing, prints CR LF as CC does), nd500x 9d5ef9c,
+nd100x 0898716 (the shell gives empty lines to ndmonlib and echoes a line typed ahead with CR LF). The shell now
+gives `34
+@
+
+@` for NINB, as SINTRAN does. NINB and ?NINB stay on `tools/oracle/shell-not-trusted.txt`
+until `--recheck-shell` says equal.
