@@ -1,0 +1,29 @@
+MODULE qf18
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, n
+ROUTINE VOID,VOID : fail
+7 ERRETURN
+ENDROUTINE
+ROUTINE VOID,VOID : mid
+  LABEL : top
+  top : ++ n
+  IF n = 2 THEN
+    fail
+    OUTPUT(1,'I8',b)
+    RETURN
+  ENDIF
+  ON ROUTINEERROR DO
+    1 =: b
+  ENDON
+  GO top
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ON ROUTINEERROR DO
+  9 =: a
+ENDON
+mid
+OUTPUT(1,'I8',a)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

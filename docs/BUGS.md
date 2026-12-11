@@ -690,8 +690,26 @@ when it ran); none of them is in the MANIFEST. The spec row it settles is named.
   DOES NOT STORE A VALUE.
 - **QE30, QR24** (D-05 and routines D-33): a store into a routine that has an INTEGER in-value
   (`i =: rtn =: j`, `a =: rtn`). Real: taken; j gets i's value and a is unchanged. Ours: ILLEGAL DATA TYPE
-  "RTN" (the rule of STO02/STO09 was measured only for routines with a VOID in-value). What the real
-  code does with `rtn` there (called or not) is not measured.
+  "RTN" (the rule of STO02/STO09 was measured only for routines with a VOID in-value). QF05: the real
+  code calls `rtn` (its OUTPUT runs once) and j gets i's value; ours gives the same ILLEGAL DATA TYPE.
+- **QF03, QF34** (X-49): a ragged start-value list, `((1,2),(3,4,5))` and `('ab','cde')`. Real: ERROR
+  INITIALIZATION VALUES OVERFLOW DECLARED SIZE "A" ("BA") and MISPLACED STATEMENT on the first
+  statement. Ours: nothing (see QD44: the message is not in `src/fe/messages.c`).
+- **QF07** (D-42): `1 (% inside %) =: a`. Real: ILLEGAL SYNTAX "END OF STATEMENT" only. Ours: also
+  WARNING EXPRESSION DOES NOT STORE A VALUE before it.
+- **QF15** (D-69): `ON OVERFLOW ROUTINEERROR DO` with no comma. Real: EXPECTS "DO" ILLEGAL SYNTAX
+  "ROUTINEERR", EXPECTS "ENDON" ILLEGAL SYNTAX "ROUTINEERR", ILLEGAL SYNTAX "ROUTINEERR", ILLEGAL SYNTAX
+  "ENDON". Ours: nothing.
+- **QF24** (routines D-19): a routine type as a parameter. Real: INVALID TYPE FOR
+  IN-VALUE/OUT-VALUE/PARAMETER/ "", ILLEGAL SYNTAX "(", ILLEGAL SYNTAX "F", ILLEGAL DATA TYPE "R" at the
+  call. Ours: nothing.
+- **QF26** (routines D-50): `$CPU-EXTENSION =: a`. Real: WARNING EXPRESSION DOES NOT STORE A VALUE. Ours:
+  nothing.
+- **QF30** (routines D-46): `$CONSTANT cc = 1` then `$CONSTANT cc = 2`. The first two messages match;
+  then real gives WARNING EXPRESSION DOES NOT STORE A VALUE on line 4, ours ILLEGAL SYNTAX "ARRAY" on
+  line 4 and ILLEGAL SYNTAX "STACK" on line 6.
+- **QF31** (routines D-45): `$THEN` on the line after `$IF`. Real: taken. Ours: EXPECTS "$THEN" ILLEGAL
+  SYNTAX "END OF STATEMENT" and ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND.
 - **QE35** (D-35): `(ts[1,3] =: s)`. Real: ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF
   STATEMENT", the warning. Ours: EXPECTS ")" ILLEGAL SYNTAX "[", ILLEGAL SYNTAX "[".
 - **QR02** (routines D-58): `ENDROUTINE main`. Real: MISPLACED STATEMENT "MAIN". Ours: ILLEGAL SYNTAX
@@ -724,7 +742,15 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   starts again at 0. Not a one-line change: `eval` serves bounds, start values and `$IF` too.
 - **QE02** (D-06): `300 =: by =: iv` with `BYTE : by`. Real: iv = 44 (the cut value goes on). Ours on
   the host: iv = 300. In the lowering or the C back end, not the front end.
-- Refused by name on the host ("not compiled yet"), so not compared: QD42 and QE50 (store of a part of
+- **QF21** (D-79): a local `f` in PROGRAM where a global record has a component f, then `1 =: f` and
+  `USING v1` with `5 =: f`. Messages match (WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"); linked
+  anyway, real prints 5 and 5, ours on the host 1 and 5. Why the real local f is 5 is not read.
+- **QF04** (X-17): record component MOD. Real: `INTEGER2 : a MOD 4, b MOD 4` after an INTEGER1 makes
+  SIZE 10. Ours: 6 - `declare_finish` in `src/fe/parse.c` reads the MOD expression and drops it, so the
+  layout never uses it. Not small: the layout of every target would change.
+- Refused by name on the host ("not compiled yet"), so not compared: QF09 (store through ADDR of an
+  expression), QF10 (`t(2) (3)`, `IND (ap) (2)`), QF19 (ERRCODE outside ON), QF20 (ERRETURN in the main
+  program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QF36 and QF37 (start value with no bounds), QD42 and QE50 (store of a part of
   an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
 

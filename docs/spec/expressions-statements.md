@@ -695,7 +695,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-04** **Settled (EXP01, QE01):** the right side of a store is one operand: `a =: b + 1 =: c`, `x * a =: b + 1 =: c` and `2 + a =: b * 3 =: c` work as read in 1.3 (EXP01); `5 =: r.f`, `6 =: arr(i)` and `7 =: IND(p)` store (QE01). Was: The manual never says in words what "12, right-side" means. The reading in 1.3 is
   taken from examples. Probes: `1 =: a + 2 =: b` (expect a = 1, b = 3); `2 =: a * 3 =: b`;
   `5 =: r.f`; `5 =: arr(i)`; `5 =: IND(p)`; `1 =: a OR b`.
-- **D-05** `... i =: rtn =: j` (RM 8002): "the value of i will be the value stored in j, not the
+- **D-05** **Settled (QE30, QF05):** `i =: rtn =: j` with `ROUTINE INTEGER,INTEGER : rtn` is taken with no message; rtn is called (its OUTPUT runs once) and j gets the value of i (3), not the out-value (5). Was: `... i =: rtn =: j` (RM 8002): "the value of i will be the value stored in j, not the
   out-value of the routine invocation". What happens to `rtn` here is not said: is it called, is
   it the target of the first store, is this an error? The priorities (store right side 12,
   routine 11) point at "`rtn` is taken as the target", but the manual does not say so.
@@ -772,7 +772,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   truly negative first operand. Probe: `(-27) MOD 5` and `x MOD 5` with x = -27.
 - **D-30** **Settled (QE10, QE29):** integer `/` rounds toward zero: -7/2 and 7/-2 give -3. Division by zero gives no trap; the printed value fills the field with `*` (QE29). Was: Integer `/` with a negative operand: which way it rounds is not stated. Division by
   zero: the UG says OVERFLOW (UG 9413); the RM does not say.
-- **D-31** **Partly measured (QE51):** on INTEGERs `2 ** -1` gives 0 and `2 ** 3` gives 8. Other operand mixes and overflow not measured. Was: `**`: result type for each operand mix, a negative integer exponent, and overflow are
+- **D-31** **Partly measured (QE51, QF06, QF32):** on INTEGERs `2 ** -1` gives 0 and `2 ** 3` gives 8 (QE51). REAL ** INTEGER is taken: with r = 2.0, `r ** 3` gives 8.0 and `r ** -1` gives 0.5 (QF32). INTEGER ** REAL and REAL ** REAL are ILLEGAL DATA TYPE "**" (QF06). Overflow not measured. Was: `**`: result type for each operand mix, a negative integer exponent, and overflow are
   not stated in the RM.
 - **D-32** **Settled (QE28):** `-8 SHIFT -1` gives -4 and `-8 SHIFT 1` gives -16: the right shift keeps the sign. Was: `SHIFT`: "the sign bit is not affected by left shifts" (RM 6304) - whether the sign
   bit is kept apart or simply shifted out is not clear. A count larger than the word size and
@@ -796,7 +796,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   the table has. How two BYTES of different length compare is only in the UG (UG 6922-6926).
 - **D-38** RM 6604 prints `.. r11 𐩑 r12 .. % resulting value TRUE`. The operator is lost
   (values 1.5 and 3.7; `<`, `<=` and `><` all fit).
-- **D-39** Not equal: the RM prints `><`. The UG table prints `<>` (UG 6051) and its priority
+- **D-39** **Settled (LEX11, LEX15, EXP08):** `a <> b` and `a =< b` are ILLEGAL SYNTAX "<>" / "=<" with WARNING EXPRESSION DOES NOT STORE A VALUE; `><` and `>=` are taken and work (EXP08). Was: Not equal: the RM prints `><`. The UG table prints `<>` (UG 6051) and its priority
   list prints `=>` (UG 2887). Measured: `><` and `>=` are valid, `<>` and `=<` are errors.
 - **D-40** **Settled (QE26):** `r CONVERT INTEGER` rounds toward zero: 2.7 gives 2, -2.7 gives -2. Was: `CONVERT`: the form says "identifier" on the left (RM 6647), the examples use an
   expression in parentheses and a loop variable. Whether any expression is allowed, how
@@ -805,7 +805,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-41** **Partly measured (DCL36):** FORCE between simple types of different size is WARNING ILLEGAL DATA-ELEMENT TO BE CONVERTED (a warning, three cases). Composite types not measured. Was: `FORCE` with a wrong size: "A compile time message will occur" (RM 6707). Error or
   warning? The UG shows a warning text, "Illegal data-element to be converted" (UG 6326). The RM
   allows any types (RM 6683); the UG allows simple types only (UG 8263).
-- **D-42** **Partly measured (QE52):** `'ab' // 'cd' =: b` is WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "//": PLANC-500 G has no `//`. PRIORITY and `(% ... %)` not measured. Was: `//` (string concatenation), the `PRIORITY` clause and `(% ... %)` comments are in the
+- **D-42** **Partly measured (QE52, QF07):** `'ab' // 'cd' =: b` is WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "//": PLANC-500 G has no `//` (QE52). `1 (% inside %) =: a` is ILLEGAL SYNTAX "END OF STATEMENT": there is no `(% ... %)` comment (QF07). PRIORITY not measured. Was: `//` (string concatenation), the `PRIORITY` clause and `(% ... %)` comments are in the
   UG only. Whether PLANC-500 G has them is not known.
 
 ### Expression forms
@@ -818,15 +818,15 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   symbol table. Not stated: a blank between name and `(`; `f (a)*b` for a one-parameter routine;
   a routine with no in-value written after a value. RM 7953 says the in-value is "the identifier
   immediately preceding", RM 7995 allows a whole expression "by the use of parentheses".
-- **D-45** Routine names made of operator characters: `+!` and `*!` (RM 8222-8269). The rule for
+- **D-45** **Settled (QF08):** a routine declared with the name `+!` (`ROUTINE INTEGER,INTEGER (INTEGER) : +!(y)`) is taken, and `3 +! 4 =: a` calls it (a = 7). Was: Routine names made of operator characters: `+!` and `*!` (RM 8222-8269). The rule for
   such names is not in the chapters read. Measured so far: the runs `!!` and `!+` were reported
   as `ILLEGAL SYNTAX` in the lexer probes. Whether declaring a routine of that name changes
   that has not been measured.
-- **D-46** **Partly measured (QE53):** `ADDR k =: p` and `IND p =: j` without brackets work (j = 6). `ADDR rec.element`: declarations.md X-61. ADDR of a general expression not measured. Was: `ADDR` and `IND` without parentheses: `ADDR myfirst` (RM 7852), `IND mypointer`
+- **D-46** **Settled (QE53, QF09):** `ADDR k =: p` and `IND p =: j` without brackets work (j = 6; QE53). `ADDR (a + 1) =: p` is taken with no message and `IND p` then gives the value of the expression (1 with a = 0; QF09). `ADDR rec.element`: declarations.md X-61. Was: `ADDR` and `IND` without parentheses: `ADDR myfirst` (RM 7852), `IND mypointer`
   (RM 7854), `ADDR rec.element` (RM 5349). With `ADDR` at 14 and `.` at 13 the last one is
   `(ADDR rec).element`, which fits the text. To confirm. `ADDR(10)` takes the address of a
   constant (RM 4258); `ADDR` of a general expression is not stated.
-- **D-47** `IND (arraypointer) (1,10)` and `twod(10) (2)`: two parenthesised lists in a row. How
+- **D-47** **Settled (QF10):** both are taken and index: `t(2) (3)` on a two-dimension array gives t(2,3) (23), and `IND (ap) (2)` on an INTEGER ARRAY POINTER gives element 2 of the array it points at (8). Was: `IND (arraypointer) (1,10)` and `twod(10) (2)`: two parenthesised lists in a row. How
   the parser tells an index list from a parameter list from a parenthesised operand is not
   stated.
 - **D-48** **Settled (QE38):** `TRUE =: BIT(i,3)` is the storing form: i becomes 8. Was: `BIT` as a store target is printed `TRUE:=BIT(int,3)` (RM 8630). The table says the
@@ -869,15 +869,15 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   DO. The general form and RM 2898 say DO is required.
 - **D-59** **Settled (QE45):** `FOR i IN s DO` over an INTEGER RANGE SET is taken and goes through the members (2, 5). Was: FOR over a SET: not in the RM text, `<set>` in the BNF is undefined (RM 14381), the UG
   has it (UG 1405). To measure on PLANC-500 G.
-- **D-60** Order of EXITWHILE and EXITFOR. RM general form: EXITWHILE first (RM 7391-7394). BNF:
+- **D-60** **Settled (GEN18, QF11):** both orders are taken with no message: EXITFOR then EXITWHILE (GEN18) and EXITWHILE then EXITFOR (QF11). When the loop ends through its WHILE, the EXITWHILE part runs and the EXITFOR part does not (QF11 prints 1). Was: Order of EXITWHILE and EXITFOR. RM general form: EXITWHILE first (RM 7391-7394). BNF:
   EXITFOR first (RM 14403-14404). UG: EXITWHILE must come first (UG 1389).
-- **D-61** Which WHILE an EXITWHILE belongs to. The RM says "the relevant WHILE" (RM 7406) and
+- **D-61** **Settled (GEN17, QF12):** one EXITWHILE serves two WHILE in one loop (GEN17, no message). A second EXITWHILE in the same loop is EXPECTS "ENDDO" ILLEGAL SYNTAX "EXITWHILE", ILLEGAL SYNTAX "EXITWHILE" and ILLEGAL SYNTAX "ENDDO" (QF12). Was: Which WHILE an EXITWHILE belongs to. The RM says "the relevant WHILE" (RM 7406) and
   shows two WHILE statements with one EXITWHILE (RM 7490-7496). The UG says one EXITWHILE per
   loop serves all (UG 1336). Two EXITWHILE in one loop: not covered.
-- **D-62** When a pass reaches the word EXITWHILE or EXITFOR in normal running (condition still
+- **D-62** **Settled (QF13):** a pass that reaches the word EXITWHILE ends there and the loop goes on; the EXITWHILE part runs once, when the WHILE is FALSE (a = 4, the body before EXITWHILE ran 3 times, the part after it once). Was: When a pass reaches the word EXITWHILE or EXITFOR in normal running (condition still
   TRUE, list not used up) the pass must end there and the loop go on. The manual implies this
   and never says it.
-- **D-63** WHILE nested in an IF (RM 7456-7458). Then the EXITWHILE stands outside that IF. A
+- **D-63** **Settled (QF14, QF35, GEN17):** a WHILE in no loop is MISPLACED STATEMENT "WHILE" (QF14). A WHILE inside an IF is taken (GEN17), and inside an IF of an inner loop it leaves the inner loop only (QF35 prints 3 3 2). Was: WHILE nested in an IF (RM 7456-7458). Then the EXITWHILE stands outside that IF. A
   WHILE that is in no loop at all, and which loop a WHILE in an inner IF of nested loops leaves
   (taken: the innermost), are not stated.
 - **D-64** **Settled (QE46):** changing the control variable in the body counts: `FOR i IN 1:5` with `i + 1 =: i` in the body runs for 1, 3, 5. Was: The end test of a FOR is "at the end of the loop" (RM 7169). For a list of single
@@ -895,16 +895,16 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-68** FOR example 11 (RM 7347-7356) leaves the loop with `IF sum < limit THEN GO next` and
   sets `FALSE:=sumflag` in the EXITFOR part after starting it as FALSE. The logic looks
   damaged; it does not affect the grammar.
-- **D-69** ON: the general form has commas between conditions (RM 7537), the BNF has none
+- **D-69** **Settled (QF15):** the comma is needed: `ON OVERFLOW ROUTINEERROR DO` is EXPECTS "DO" ILLEGAL SYNTAX "ROUTINEERR", EXPECTS "ENDON" ILLEGAL SYNTAX "ROUTINEERR", ILLEGAL SYNTAX "ROUTINEERR" and ILLEGAL SYNTAX "ENDON" on the ENDON line (the name is cut to 10 characters in the message). `ON RANGEERROR DO` is taken. Was: ON: the general form has commas between conditions (RM 7537), the BNF has none
   (RM 14421). RANGEERROR is in the RM list (RM 7570) and missing from the UG syntax (UG 9371-9376).
-- **D-70** Where may an ON ... ENDON stand? Anywhere among the statements, inside an IF or a
+- **D-70** **Settled (QF16):** ON ... ENDON inside an IF is taken; normal running skips the handler body, and the handler is in force for a later call in the text after the IF (ERRCODE 7 reaches it). Was: Where may an ON ... ENDON stand? Anywhere among the statements, inside an IF or a
   loop, before the first executable statement? Not stated. Is the handler body skipped when
   normal running reaches the ON? Implied, never said.
-- **D-71** Which handler: the RM says "the one immediately preceding the occurrence" (RM 7549).
+- **D-71** **Settled (QF17):** with an ON ROUTINEERROR and then an ON ASSERTFALSE before the call, a routine error goes to the ROUTINEERROR handler, the earlier one for the right condition (as the UG says), and does not go up to the caller. Was: Which handler: the RM says "the one immediately preceding the occurrence" (RM 7549).
   If the nearest handler before the statement is for ANOTHER condition, is an earlier handler
   for the right condition used? The UG says the last handler for that condition (UG 9403). The
   RM does not say.
-- **D-72** "Following ... in the source code" (RM 7549) is about text order. After a GO backwards
+- **D-72** **Settled (QF18):** text order counts. A call that stands above the handler in the text, reached by a GO back to a label above it after the ON was passed, does not use that handler: the routine is left and the caller's handler runs. Was: "Following ... in the source code" (RM 7549) is about text order. After a GO backwards
   to a point above the handler, is the handler in force? By the text: no. To measure.
 - **D-73** Where running goes on after ENDON. RM 7579: "back to the place where that exception
   condition occurred". UG 9405 and 1155: at the instruction, or the statement, right after the
@@ -919,16 +919,16 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   level is reached containing a routine exception handler". Handlers of an enclosing routine
   for the text of a nested routine: not stated. An exception raised inside a handler: not
   stated.
-- **D-76** **Partly measured (QE56):** `5 =: ERRCODE` is taken with no message. Its value before any ERRETURN not measured. Was: ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
+- **D-76** **Partly measured (QE56, QF19):** `5 =: ERRCODE` is taken with no message (QE56). Before any ERRETURN ERRCODE is 0 (QF19). Per routine or one for the program not measured. Was: ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
   per routine or one for the program (appendix C speaks of an "ERRCODE position in the invoker's
   stack element", RM 12243)? Not stated in chapters 5 to 7.
-- **D-77** **Partly measured (QE57):** a bare `ERRETURN` in a routine is ILLEGAL DATA TYPE "ERRETURN". ERRETURN in the main program not measured. Was: ERRETURN with no expression: the form requires one (RM 8417). An ERRETURN in the
+- **D-77** **Settled (QE57, QF20):** a bare `ERRETURN` in a routine is ILLEGAL DATA TYPE "ERRETURN" (QE57). `5 ERRETURN` in the PROGRAM routine compiles with no message; when run under nd500x it prints the OUTPUT before it and then stops with nd500x's line `protection violation: at program address 1 53B, data address 0 10B, not handled by the program` and no PLANC message (QF20). Was: ERRETURN with no expression: the form requires one (RM 8417). An ERRETURN in the
   PROGRAM routine ends the program with a runtime error message (RM 8427); the text of the
   message is not given.
 - **D-78** **Settled (QR06):** `5 RETURN` in a routine with a VOID out-value is ILLEGAL DATA TYPE "RETURN" (routines-modules-commands.md D-39). Was: RETURN with an expression in a routine whose out-value is VOID: not covered by the
   RM. The UG says RETURN then has no in-value (UG 10077). A routine with an out-value that can
   run into its ENDROUTINE: the compiler only checks "at least one RETURN" (RM 8423).
-- **D-79** USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
+- **D-79** **Partly measured (QF21):** a local `INTEGER : f` in the PROGRAM routine, where a global record has a component f, gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"; linked anyway, `1 =: f`, then `USING v1` with `5 =: f`, prints 5 for f and 5 for v1.f. A GO into or out of a USING not measured. Was: USING: a GO into or out of the block is not covered. RM 8593 says a name may not be
   declared twice in nested routines, yet a USING scope hides names (RM 6815). Whether a
   component name may hide a local variable is to be measured.
 - **D-80** RM 7812 prints "ERRRETURN"; UG 10263 and 9405 print "ERRRETURN" and "ERRORRETURN";

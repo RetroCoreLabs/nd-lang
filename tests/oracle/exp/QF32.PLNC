@@ -1,0 +1,12 @@
+MODULE qf32
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+PROGRAM : main
+INISTACK stack
+2.0 =: r
+r ** 3 =: s
+OUTPUT(1,'F10.4',s)
+r ** -1 =: s
+OUTPUT(1,'F10.4',s)
+ENDROUTINE
+ENDMODULE

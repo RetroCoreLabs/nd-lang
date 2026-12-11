@@ -1,0 +1,19 @@
+MODULE qf12
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+DO
+  ++ a
+  WHILE a < 5
+  ++ b
+  WHILE b < 3
+EXITWHILE
+  100 + a =: b
+EXITWHILE
+  200 + a =: b
+ENDDO
+OUTPUT(1,'I8',a)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,16 @@
+MODULE qf11
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, s
+PROGRAM : main
+INISTACK stack
+FOR i IN 1:10 DO
+  s + i =: s
+  WHILE s < 20
+EXITWHILE
+  1 =: s
+EXITFOR
+  2 =: s
+ENDFOR
+OUTPUT(1,'I8',s)
+ENDROUTINE
+ENDMODULE
