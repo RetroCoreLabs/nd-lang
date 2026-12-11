@@ -90,7 +90,9 @@ on them (building the runtime for `wasm32` with the call door as one routine).
 - The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:
   wasi-libc's `vfprintf` pulls in its stderr stream and with it the WASI calls fd_write, fd_seek and
   fd_close. A module built today imports only the door and exports its memory and `_start`.
-- `tools/snx/build-snx.sh` builds a program (planc --emit c, wasi-sdk clang, `-DPLANC_SNX`, `--no-entry`).
+- `tools/snx/build-snx.sh` builds a program (planc --emit c, wasi-sdk clang, `-DPLANC_SNX`, `--no-entry`). It needs
+  0 errors and 0 warnings from planc (`planc --counts`); only a test program that shows the real compiler's
+  warning may state an exact expected count, `SNX_EXPECT_WARNINGS` (docs/how-it-builds.md, "Error and warning counts").
 - Test `snx_tutorial` (`tests/snx/gate.sh`): the tutorial programs as `.snx` under a stand-in host
   (`tools/snx/run-snx.cjs`, monitor calls 0B and 2B to device 1 only): 150 equal to the real compiler's
   program, 21 open in `tests/snx/SNX-OPEN` (BUGS.md W1 the stand-in's limits, W2 where the runtime's stop

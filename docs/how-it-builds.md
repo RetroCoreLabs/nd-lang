@@ -310,6 +310,31 @@ repository are named by environment variables (`NDLINK_PLANC_LIB`, `NDLINK_MON_L
 
 The current number of each gate is in `docs/PLAN.md`.
 
+### Error and warning counts
+
+A build script decides on planc's counts, never on the text of its messages (owner
+2026-12-11). `planc --counts` writes one line on standard output after the compile:
+
+    planc-counts errors=E warnings=W
+
+W is the number of warning diagnostics, E the number of error diagnostics; when the compile
+fails without an error diagnostic (a back end refuses the unit, the source cannot be read, the
+output file cannot be written) E is 1. E is 0 exactly when planc exits 0. planc writes nothing
+else on standard output; the messages go to standard error as before (`src/driver/planc.c`).
+
+The rule for every build (`tools/snx/build-snx.sh`, `planc_in`):
+
+- 0 errors and 0 warnings. Errors are never expected: E > 0 or a non-zero exit stops the build.
+- An expected warning count exists ONLY for a test program whose whole point is to show the
+  real compiler's warning, and there it must match EXACTLY: never "at most N", never "no worse
+  than before". In `build-snx.sh` it is `SNX_EXPECT_WARNINGS=N`, for the main source only.
+  The one caller that sets it is `tests/snx/gate.sh`, for the five tutorial programs T0204,
+  T0211, T0309, T0506 and T0910, each with the count of `*** WARNING` lines in the real
+  compiler's `.diag` (the gate checks the two agree). No other caller - a chat build, a tool -
+  may set it.
+
+Tests: `driver_counts` and `snx_counts` (`tests/snx/counts-test.sh`).
+
 ## 7. Who made what
 
 | Part | Where it comes from |

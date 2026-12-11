@@ -86,6 +86,18 @@ for open_list in "${open_lists[@]}"; do
     done <"$open_list"
 done
 
+# The tutorial programs whose whole point is to show a warning of the real compiler, with the
+# number of warnings PLANC-500 G gave for each (the *** WARNING lines of NAME.diag, its recorded
+# output). build-snx.sh needs exactly this count (SNX_EXPECT_WARNINGS); a changed count fails.
+# Every other program builds with 0 warnings. Each count is checked against the .diag below.
+declare -A expect_warnings=(
+    [ch02/T0204]=1
+    [ch02/T0211]=1
+    [ch03/T0309]=2
+    [ch05/T0506]=1
+    [ch09/T0910]=1
+)
+
 passed=0
 opened=0
 failed=0
@@ -103,9 +115,18 @@ while read -r path rest; do
         ;;
     esac
     ok=0
-    # SNX_ALLOW_WARNINGS=1: some tutorial programs keep the real compiler's warnings on purpose
-    # (their .diag files); build-snx.sh otherwise stops on any planc message.
-    if SNX_ALLOW_WARNINGS=1 "${date_env[@]}" bash "$repo/tools/snx/build-snx.sh" "$planc" "$tut/$path.PLNC" \
+    # The exact warning count of the programs that keep the real compiler's warning on purpose
+    # (expect_warnings above); every other program must build with 0 (build-snx.sh).
+    exp=${expect_warnings[$path]:-0}
+    if [ "$exp" -ne 0 ]; then
+        real_count=$(grep -c '\*\*\* WARNING' "$tut/$path.diag" 2>/dev/null || true)
+        if [ "${real_count:-0}" -ne "$exp" ]; then
+            echo "FAILED  $path: expected $exp warnings here, the real compiler's .diag has ${real_count:-0}"
+            failed=$((failed + 1))
+            continue
+        fi
+    fi
+    if SNX_EXPECT_WARNINGS=$exp "${date_env[@]}" bash "$repo/tools/snx/build-snx.sh" "$planc" "$tut/$path.PLNC" \
         "$work/$name.wasm" -I "$tut/$(dirname "$path")" -I "$repo/tests/oracle/be" \
         >"$work/$name.build.log" 2>&1; then
         timeout 60 node "$repo/tools/snx/run-snx.cjs" "$work/$name.wasm" \

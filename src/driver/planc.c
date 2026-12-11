@@ -2,7 +2,7 @@
  * planc.c - the planc program: the one program of the PLANC language.
  *
  *     planc [-I DIR]... [--target 100|500] [--emit c [--no-main]] [--max-illegal-characters N] [-g]
- *           SOURCE.PLNC -o OUT.s                  the compiler (this file)
+ *           [--counts] SOURCE.PLNC -o OUT.s                  the compiler (this file)
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
  *                                                 (planc_lsp_serve, src/lsp/serve.c)
@@ -58,6 +58,16 @@
  *                     (planc_options.max_chained_illegal_characters in planc.h;
  *                     docs/measurements/recovery-2026-10-15.md). N is no count: the name
  *                     of the option is older than the reading of the real compiler.
+ *     --counts        after the compile, one line on standard output (the compiler writes
+ *                     nothing else there):
+ *                         planc-counts errors=E warnings=W
+ *                     W is the number of warning diagnostics, E the number of error
+ *                     diagnostics; when the compile fails without an error diagnostic
+ *                     (a back end refuses the unit, the source cannot be read, the
+ *                     output file cannot be written) E is 1. So E is 0 exactly when the exit status is 0. Not
+ *                     printed after a usage mistake. For build scripts: they decide on
+ *                     these numbers, never on the text of the messages
+ *                     (docs/how-it-builds.md, "Error and warning counts").
  *
  * Every diagnostic of the front end goes to stderr as
  *
@@ -176,7 +186,7 @@ static planc_source *find_include(void *user, const char *name)
 static void usage(void)
 {
     fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c]\n"
-          "             [--max-illegal-characters N] [-g] SOURCE.PLNC -o OUT\n"
+          "             [--max-illegal-characters N] [-g] [--counts] SOURCE.PLNC -o OUT\n"
           "       planc --lsp\n"
           "       planc --grammar\n"
           "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n",
@@ -210,7 +220,8 @@ typedef struct
     const char *in_path;
     const char *out_path;
     int emit_c;
-    int debug; /* -g */
+    int debug;  /* -g */
+    int counts; /* --counts */
     include_dirs dirs;
     planc_options opt;
 } cli_args;
@@ -300,6 +311,10 @@ static int parse_args(int argc, char **argv, cli_args *c)
         else if (strcmp(argv[a], "--order-shadow") == 0)
         {
             c->opt.order_shadow = 1; /* internal: plan K3, the real order check beside the parser */
+        }
+        else if (strcmp(argv[a], "--counts") == 0)
+        {
+            c->counts = 1;
         }
         else if (strcmp(argv[a], "-g") == 0)
         {
@@ -431,6 +446,16 @@ static int write_output(const char *out_path, const char *assembly, size_t assem
     return 0;
 }
 
+/* --counts: the line build scripts read (see the head of this file). */
+static void print_counts(const cli_args *c, size_t errors, size_t warnings)
+{
+    if (c->counts)
+    {
+        printf("planc-counts errors=%zu warnings=%zu\n", errors, warnings);
+        fflush(stdout);
+    }
+}
+
 int main(int argc, char **argv)
 {
     char *text;
@@ -444,6 +469,8 @@ int main(int argc, char **argv)
     const planc_diag *diags;
     const ir_unit *unit;
     int status;
+    size_t errors = 0;
+    size_t warnings = 0;
     cli_args c;
 
     if (argc >= 2 && strcmp(argv[1], "--lsp") == 0)
@@ -472,6 +499,7 @@ int main(int argc, char **argv)
     if (text == NULL)
     {
         fprintf(stderr, "planc: cannot read %s\n", c.in_path);
+        print_counts(&c, 1, 0);
         return 1;
     }
     src = planc_source_from_buffer(c.in_path, text, len); /* copies the text */
@@ -483,6 +511,7 @@ int main(int argc, char **argv)
     {
         fputs("planc: out of memory\n", stderr);
         planc_source_free(src);
+        print_counts(&c, 1, 0);
         return 1;
     }
 
@@ -498,11 +527,20 @@ int main(int argc, char **argv)
     {
         fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : c.in_path,
                 (uint64_t)diags[i].line, diags[i].text);
+        if (diags[i].severity == PLANC_SEV_ERROR)
+        {
+            errors++;
+        }
+        else
+        {
+            warnings++;
+        }
     }
     if (unit == NULL)
     {
         planc_free(res);
         planc_source_free(src);
+        print_counts(&c, errors != 0 ? errors : 1, warnings);
         return 1;
     }
 
@@ -511,11 +549,15 @@ int main(int argc, char **argv)
     {
         planc_free(res);
         planc_source_free(src);
+        print_counts(&c, errors + 1, warnings);
         return 1;
     }
     status = write_output(c.out_path, assembly, assembly_len);
     free(assembly);
     planc_free(res);
     planc_source_free(src);
+    /* an error diagnostic always stops the compile in planc_lower (src/fe/lower.c), so
+     * errors is 0 here; 1 only when the output file could not be written */
+    print_counts(&c, errors + (size_t)(status != 0), warnings);
     return status;
 }

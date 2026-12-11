@@ -25,6 +25,7 @@ add_library(plancfe STATIC
   src/fe/parse.c
   src/fe/lower.c
   src/fe/support.c
+  src/fe/symkey.c
   src/fe/grammar.c
   src/fe/messages.c
   src/fe/order.c
@@ -65,6 +66,7 @@ add_executable(planc_unit_tests
   tests/unit/test_realnum.c
   tests/unit/test_realnum100.c
   tests/unit/test_be_c.c
+  tests/unit/test_tree.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500 plancbe100)
 # Where the checked-in test programs are. Passed in by the build so that no path is
@@ -149,6 +151,16 @@ if(TUTORIAL_BASH)
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/gate.sh
                    $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_tutorial_ieee ieee)
   set_tests_properties(snx_tutorial_ieee PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  # planc --counts and the rule tools/snx/build-snx.sh keeps on the counts (tests/snx/counts-test.sh;
+  # docs/how-it-builds.md, "Error and warning counts"). driver_counts needs nothing outside the
+  # repository; snx_counts needs WASI_SDK, without it NOT RUN (exit 77, "Skipped").
+  add_test(NAME driver_counts
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/counts-test.sh driver
+                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/driver_counts)
+  add_test(NAME snx_counts
+           COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/counts-test.sh snx
+                   $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_counts)
+  set_tests_properties(snx_counts PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
   # The screen library in PLANC (runtime/screen-planc/VTLIB.PLNC), built for the PC, against the
   # bytes the REAL VTM sent on the ND-500 for the same probes (tests/screen/gate.sh, golden/).
   # Needs VTM_TABLE naming the Norsk Data file DDBTABLES-E:VTM; without it NOT RUN (exit 77).
