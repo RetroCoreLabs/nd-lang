@@ -3628,9 +3628,9 @@ static void syntax_and_go_on(parser *p)
  *   followed by ARRAY or POINTER alone; for an array the next word is ":", an identifier,
  *   the end of the statement, ")" (FIC12) or "," before an unknown name (FIC11, see
  *   array_value_comma); for a pointer ":" or ",", and the end of the statement or an unknown
- *   name (FB22, FB23: PLANC-500 G stops, see below; FIB22 on PLANC-100 F). Not copied: an
- *   unknown name after a pointer on PLANC-100 F (FIB23: ILLEGAL DATA TYPE with no name; its
- *   code was not read), an array followed by a string or "(".
+ *   name (FB22, FB23: PLANC-500 G stops, see below; FIB22 on PLANC-100 F). An unknown name after
+ *   a pointer on PLANC-100 F: FIB23, see below. Not copied: an array followed by a string
+ *   or "(".
  */
 static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
 {
@@ -3678,6 +3678,24 @@ static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
              * FIB22: INCOMPATIBLE DATA TYPES "END OF STATEMENT") */
             syntax_and_go_on(p);
             error_named(p, s, PLANC_D_INCOMPATIBLE_TYPES);
+        }
+        else if (nd100 && s->kind == PLANC_TOK_IDENT && !lookup(p, s->text))
+        {
+            /* An unknown name on PLANC-100 F (probe FIB23), read in PLANC-100-F00 (word
+             * addresses of the program) and measured with breakpoints under nd100x
+             * (docs/measurements/type-word-value-2026-12-11.md section 3b): the pointer value
+             * reader 3D68 asks for a data-element (3D6E, call of 54E8: ILLEGAL SYNTAX "T",
+             * the word put back), then calls the class check 4C24 (3D70-3D75) with the type
+             * word of the word's entry (+9) and the class from its word 1. For T the entry
+             * (2EE1) has class 1 and type word 0. 4C24 reads the class through the type word
+             * (4C2A: word 1 of address 0, which is 0 and does not trap on the ND-100), finds
+             * 0, not 1, and raises ILLEGAL DATA TYPE (4C2F-4C35, text 1C76) named by the
+             * entry at address 0, which has no name: the message has no name. The error goes
+             * up and the statement ends. */
+            char head[160];
+            syntax_and_go_on(p);
+            planc_message_head(PLANC_D_ILLEGAL_DATA_TYPE, head, sizeof head);
+            error_text(p, s, PLANC_D_ILLEGAL_DATA_TYPE, head);
         }
         else if (!nd100 && (eos || (s->kind == PLANC_TOK_IDENT && !lookup(p, s->text))))
         {

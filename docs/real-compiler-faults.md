@@ -944,7 +944,11 @@ OF STATEMENT"` (FIB22) and `ILLEGAL DATA TYPE` with no name (FIB23). Probes test
 (`type_value_operand`, `stop_as_the_real_compiler` in `src/fe/parse.c`): the first message, one message of ours
 that says the real compiler stops here, and nothing more. The linter and the language server do not stop; they
 read on after the first message, as for the quiet leave after malformed tokens (owner decision 2026-10-12;
-unit test `diag_text.pointer_stop_is_the_compilers_only`). On the ND-100 FIB22 is copied, FIB23 is not (BUGS.md B4).
+unit test `diag_text.pointer_stop_is_the_compilers_only`). On the ND-100 FIB22 and FIB23 are copied. PLANC-100 F has the same fault for FIB23 but goes on: its class check
+(`4C24`, called from the pointer value reader at `3D75`) reads word 1 of address 0 through the zero type word of T's
+entry, which does not trap on the ND-100, finds class 0 and gives ILLEGAL DATA TYPE named by the entry at address 0,
+so with no name (measured with breakpoints under nd100x, `docs/measurements/type-word-value-2026-12-11.md` section
+3b; BUGS.md B4).
 
 ---
 

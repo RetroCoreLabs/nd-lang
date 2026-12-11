@@ -373,7 +373,7 @@ floating point. **How to find the cause now:** run the compiler's conversion of 
 a CPU that is not nd500x's (for example the RetroCore ND-5000 that runs the real microcode - not tried), or read the
 conversion routine of PLANC-500 G and work it through by hand for `1.5` and `2.5`.
 
-## B4 - A set constant as the first statement of an inner block was refused (FIXED for both machines 2026-10-18; the cascade of a type word with ARRAY or POINTER built 2026-12-11; one ND-100 pointer case stays open)
+## B4 - A set constant as the first statement of an inner block was refused (FIXED for both machines 2026-10-18; the cascade of a type word with ARRAY or POINTER built 2026-12-11, the last ND-100 pointer case FIB23 too)
 
 **Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
 `dset (tue) =: gs`. PLANC-500 G compiles the program with no message. Our front end gave
@@ -422,9 +422,13 @@ section 3):**
   STATEMENT") built. All in the MANIFEST and matching: `tests/oracle` dcl/FIC11, FIC12, FB22, FB23;
   `tests/oracle100-fe` FIB22.
 
-**Still open, kept with the real `.diag` and NOT in a MANIFEST:** `INTEGER POINTER t` on PLANC-100 F (FIB23:
-`"T"`, then `ILLEGAL DATA TYPE` with no name). Ours gives the first message only. PLANC-100 F's code for it was
-not read, and no ND-100 emulator run was allowed in this round.
+**Built 2026-12-11, the last case:** `INTEGER POINTER t` on PLANC-100 F (FIB23: ILLEGAL SYNTAX "T", then `ILLEGAL
+DATA TYPE` with no name). Read in PLANC-100-F00 and measured with breakpoints under nd100x
+(`docs/measurements/type-word-value-2026-12-11.md` section 3b): the pointer value reader `3D68` calls the class
+check `4C24` with the type word of T's entry (`2EE1`, word 9), which is 0; `4C24` reads the class at address 1
+(0, no trap on the ND-100), it is not class 1, and ILLEGAL DATA TYPE is raised named by the entry at address 0,
+which has no name. Ours: `type_value_operand` in `src/fe/parse.c`. FIB23 is in the MANIFEST of
+`tests/oracle100-fe` and matches word for word.
 Not measured: a string or `(` after `INTEGER ARRAY`, NIL or ADDR after `INTEGER POINTER`, other type words before
 ARRAY (BYTES, a set, a record, a RANGE type), and `TYPE` and `CONSTANT` at the start of an inner block (ours
 keeps them as declarations).

@@ -82,7 +82,29 @@ PLANC-100 F goes on: `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` and `ILLEGAL D
   line 14 stands alone (ILLEGAL SYNTAX "ENDIF").
 - Still not followed: a string or `(` after `INTEGER ARRAY`, a constant or ADDR after `INTEGER POINTER`, other
   type words before ARRAY (a set, a record, BYTES, a RANGE type), `,` after an array value before anything but an
-  unknown name, and PLANC-100 F's code for FIB23.
+  unknown name.
+
+## 3b. PLANC-100 F and FIB23 (`INTEGER POINTER t`), read and measured the same day
+
+Read in `nd100/PLANC-100-F00.PROG` (bank 1 starts at word 100H of the file; the words were byte-swapped and
+disassembled with `nd100-dis`; addresses below are the program's word addresses) and measured with three
+instruction breakpoints under nd100x (`nd100x -d`, the debugger attached, `tools/oracle/planc100-oracle.sh` on
+FIB23; each breakpoint had a condition on its two code words so SINTRAN's own code at the same address did not
+stop it):
+
+- The only use of the text INCOMPATIBLE DATA TYPES (`20AC` in bank 2) is in the pool of the routine `3D68`:
+  F's pointer value reader. It calls `54E8` with kind 4 (a data-element wanted, `3D6C`-`3D6F`): that gives
+  ILLEGAL SYNTAX "T" and puts the word back. Then (`3D70`-`3D76`) it takes the word's entry from its frame
+  (B-170B), the class from word 1 of the entry (`SHR 12B`) and the type word from word 9, and calls `4C24`.
+- `4C24` is the class check: X = the type word, class = word 1 of it, compared with the class wanted; not
+  equal: ILLEGAL DATA TYPE (`4C2F`-`4C35`, text `1C76`), named by the type entry X.
+- Measured at the stop on `3D70`: the entry is `2EE1`, words `0000 1000 0901 0001 5400` (name `T`, class 1),
+  and its word 9 (`2EEA`) is 0. At the stop on `4C2F`: X = 0, A = 0 (word 1 of address 0, which is 0), T = 1.
+  So F reads the class through the zero type word just as PLANC-500 G does, but on the ND-100 the read of
+  address 1 does not trap; the class 0 is not 1 and the message is named by the entry at address 0, which
+  has no name: `ILLEGAL DATA TYPE` with nothing behind it. The stop on `3D7D` (behind the type comparison
+  that gives INCOMPATIBLE DATA TYPES) was not reached: the error goes up from `4C24`.
+- The compile printed the two messages of the real `.diag` and its summary line.
 
 ## 4. Ours
 
@@ -91,3 +113,5 @@ PLANC-100 F goes on: `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` and `ILLEGAL D
 statement. Only the measured cases above are taken; the others keep the old path. Added after section 3:
 `array_value_comma` (FIC11), `)` in `stmt_list_closers` (FIC12), and the stop of FB22, FB23 on the ND-500
 (`stop_as_the_real_compiler`; one message of ours, then the compile is left as `leave_compile` leaves it).
+FIB23 on the ND-100 (section 3b): ILLEGAL SYNTAX "T", then ILLEGAL DATA TYPE with no name, the statement ends;
+in the compiler, the linter and the language server alike (it is a message, not a stop).
