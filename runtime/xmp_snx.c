@@ -51,7 +51,9 @@ enum
     XFOPN = 10,
     XFCLS = 11,
     XFSND = 12,
-    XFRCV = 13
+    XFRCV = 13,
+    XFM2P = 22, /* ndmonlib's handler names T 26B (22) XFM2P: magic number in, port out */
+    XFP2M = 23 /* ndmonlib's handler names T 27B (23) XFP2M: port in, magic number out */
 };
 
 /* ---- the frame and the routine's own cells -------------------------------------------- */
@@ -78,7 +80,8 @@ enum
     OPN_X1 = 12,   /* b.44H: an XMPFRCV output                                       */
     OPN_X2 = 13,   /* b.40H: an XMPFRCV output                                       */
     OPN_X3 = 14,   /* b.38H / b.3CH: XMPFWRI's and XMPFREA's last output             */
-    OPN_LETTER_SIZE = 38 /* 26H: XMPBINI's size; the letter is bytes 0..37 (25H)      */
+    OPN_LETTER_SIZE = 38, /* 26H: XMPOPNM's XMPBINI size; the letter is bytes 0..37 (25H) */
+    OPC_LETTER_SIZE = 46  /* 2EH: XMPOPCN's XMPBINI size; the letter is bytes 0..45 (2DH) */
 };
 
 static uint32_t own(unsigned i)
@@ -86,7 +89,7 @@ static uint32_t own(unsigned i)
     static uint32_t base;
     if (!base)
     {
-        base = planc_place(4u * OWN_CELLS + OPN_LETTER_SIZE + 2u);
+        base = planc_place(4u * OWN_CELLS + OPC_LETTER_SIZE + 2u);
     }
     return base + (4u * i);
 }
@@ -235,27 +238,56 @@ void planc_p_XMPFMST(uint32_t pb)
     finish(xets(raw));
 }
 
+/* XMPFP2M(flags, port, magic WRITE) (6DB1H in CHATSV's link with the real XMP-500-B02):
+ * 513B (23|flags, P1, P2); the result is XMPXETS(W1). */
+void planc_p_XMPFP2M(uint32_t pb)
+{
+    uint32_t ops[2] = {cell(pb, 1), cell(pb, 2)};
+    finish(xets(xcall(MON_XMSG, XFP2M, cell(pb, 0), 2, ops)));
+}
+
+/* XMPFM2P(flags, P1, P2, P3, P4, port WRITE) (6DDCH in CHATSV's link with the real
+ * XMP-500-B02): 513B (22|flags, P1, P2, P3, P4); W1 > 0: P5 := W1, result 0; else the result
+ * is XMPXETS(W1) and P5 is not written (unlike XMPFMST, which writes 0). ndmonlib's handler
+ * names T 26B (22) XFM2P: magic number in, port out. */
+void planc_p_XMPFM2P(uint32_t pb)
+{
+    uint32_t ops[4] = {cell(pb, 1), cell(pb, 2), cell(pb, 3), cell(pb, 4)};
+    uint32_t raw = xcall(MON_XMSG, XFM2P, cell(pb, 0), 4, ops);
+    if (planc_s4(raw) > 0)
+    {
+        planc_st4(cell(pb, 5), raw);
+        finish(0u);
+        return;
+    }
+    finish(xets(raw));
+}
+
 /* ---- routines built of the ones above ---------------------------------------------------- */
 
 /* XMPROUT(flags, ident, port) (129AH): own flags := flags AND 2**7; if ident is not 63,
  * XMPFSCM(own flags, port, ident) and return a non-zero result; then own flags + 2**10
  * (XFROU) and XMPFSND(own flags, port, 0). */
-void planc_p_XMPROUT(uint32_t pb)
+static uint32_t rout(uint32_t flags_at, uint32_t ident_at, uint32_t port_at)
 {
     uint32_t r;
-    planc_st4(own(1), planc_ld4(cell(pb, 0)) & BIT_KEEP);
-    if (planc_ld4(cell(pb, 1)) != XF_DIRECT)
+    planc_st4(own(1), planc_ld4(flags_at) & BIT_KEEP);
+    if (planc_ld4(ident_at) != XF_DIRECT)
     {
-        r = fscm(own(1), cell(pb, 2), cell(pb, 1));
+        r = fscm(own(1), port_at, ident_at);
         if (r)
         {
-            finish(r);
-            return;
+            return r;
         }
     }
     planc_st4(own(1), planc_ld4(own(1)) | BIT_XFROU);
     planc_st4(own(2), 0u);
-    finish(fsnd(own(1), cell(pb, 2), own(2)));
+    return fsnd(own(1), port_at, own(2));
+}
+
+void planc_p_XMPROUT(uint32_t pb)
+{
+    finish(rout(cell(pb, 0), cell(pb, 1), cell(pb, 2)));
 }
 
 /* XMPSEND(flags, ident, port, magic) (84DH in XECHO's link): if ident is not 63,
@@ -373,6 +405,45 @@ static uint32_t bast(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t sad
     return 0u;
 }
 
+/* XMPBAIN(buffer, offset, value INTEGER2, code) (6F13H in CHATSV's link): adds one 2-byte
+ * integer field. Each failure gives -1: the real code loads the short literal 3FH, which is
+ * signed six bits (ND-500 short constants run -32..31; the real compiler writes 2DH and up
+ * in the long form, and the XECHO MON-LOG read the same 3FH as -1 in XMPOPNM's XMPFREL).
+ *   An odd lowest index gives -1; used = halfword 1, size = halfword 0 (both signed);
+ *   used + 8 > size gives -1; offset not equal to used + 4 (halfword sum) gives -1;
+ *   at the letter + offset: byte code (not negated, unlike XMPBAST), byte 2, the halfword
+ *   value; halfword 1 := used + 4; offset := offset + 4; result 0. */
+static uint32_t bain(uint32_t addr0, uint32_t low, uint32_t off_at, uint32_t value,
+                     uint32_t code)
+{
+    uint32_t base;
+    int32_t used;
+    int32_t size;
+    uint32_t p;
+    if (low & 1u)
+    {
+        return 0xFFFFFFFFu;
+    }
+    base = addr0 + low;
+    used = s2(base + 2u);
+    size = s2(base);
+    if (used + 8 > size)
+    {
+        return 0xFFFFFFFFu;
+    }
+    if (planc_s4(planc_ld4(off_at)) != (int32_t)(int16_t)(used + 4))
+    {
+        return 0xFFFFFFFFu;
+    }
+    p = base + planc_ld4(off_at);
+    planc_st1(p, code);
+    planc_st1(p + 1u, 2u);
+    planc_st2(p + 2u, value);
+    planc_st2(base + 2u, (uint32_t)(used + 4));
+    planc_st4(off_at, planc_ld4(off_at) + 4u);
+    return 0u;
+}
+
 /* XMPBLET(letter BYTES, size, offset WRITE, type, system BYTES, name BYTES) (88CH in XPING's
  * link): XMPBINI(letter, size, offset); XMPBAST(letter, offset, name, 1); if the system's
  * length is above 0, XMPBAST(letter, offset, system, 2); then the type routine with 'A' (41H)
@@ -434,12 +505,13 @@ static void opn_release(void)
  *   The answer: a type other than 2, or byte 0 other than 'S' (53H): XMPFCLS and the result
  *   of the last step (XMPFREL, so 0). Else byte 1 not 0: XMPFCLS; the result is
  *   XMPXRTS(byte 1). The caller's port is the port XMPFOPN opened. */
-void planc_p_XMPOPNM(uint32_t pb)
+/* The first steps of XMPOPNM and XMPOPCN (the same code in both): own flags := flags AND
+ * 2**7; XMPFOPN(own flags, port); the caller's port parameter `port_param` := the port
+ * (written before the result is tested). Returns XMPFOPN's result. */
+static uint32_t opn_start(uint32_t pb, unsigned port_param)
 {
-    uint32_t letter = own(OWN_CELLS);
     uint32_t r;
-    uint32_t raw;
-    uint32_t ops[5];
+    uint32_t ops[1];
 
     planc_st4(own(OPN_FLAGS), planc_ld4(cell(pb, 0)) & BIT_KEEP);
     planc_st4(own(OPN_ZERO), 0u);
@@ -448,7 +520,16 @@ void planc_p_XMPOPNM(uint32_t pb)
 
     ops[0] = own(OPN_PORT);
     r = xets(xcall(MON_XMSG, XFOPN, own(OPN_FLAGS), 1, ops));
-    planc_st4(cell(pb, 4), planc_ld4(own(OPN_PORT)));
+    planc_st4(cell(pb, port_param), planc_ld4(own(OPN_PORT)));
+    return r;
+}
+
+static void opn_exchange(uint32_t letter, uint32_t r);
+
+void planc_p_XMPOPNM(uint32_t pb)
+{
+    uint32_t letter = own(OWN_CELLS);
+    uint32_t r = opn_start(pb, 4u);
     if (r)
     {
         finish(r);
@@ -465,6 +546,129 @@ void planc_p_XMPOPNM(uint32_t pb)
     {
         r = btype(letter, 0u, 0x42u, 0x53u);
     }
+    opn_exchange(letter, r);
+}
+
+/* XMPOPCN(flags, name BYTES, unique, seats, port WRITE) (6730H in CHATSV's link with the real
+ * XMP-500-B02), step by step as the code. The same as XMPOPNM but for the letter:
+ *   XMPFOPN as XMPOPNM, into parameter 6 (the port).
+ *   The letter (46 bytes of its own): XMPBINI(letter 0..45, 46, length); XMPBAST(letter,
+ *   length, name, 1); XMPBAIN(letter, length, seats as a halfword (W HCONV), 2); if unique
+ *   is not 0, XMPBAIN(letter, length, 1, 3); the type routine with 'P' (50H) as byte 1, 'S'
+ *   (53H) as byte 0. A failure of any of these: XMPFCLS(own flags, port), that result.
+ *   Then XMPFGET, XMPFWRI, XMPROUT(own flags, -1, port), XMPFRCV, XMPFREA, XMPFREL(-1) and
+ *   the answer exactly as XMPOPNM (the code from 6807H on is XMPOPNM's with other frame
+ *   offsets). */
+void planc_p_XMPOPCN(uint32_t pb)
+{
+    uint32_t letter = own(OWN_CELLS);
+    int32_t seats;
+    uint32_t r = opn_start(pb, 6u);
+    if (r)
+    {
+        finish(r);
+        return;
+    }
+
+    r = bini(letter, 0u, OPC_LETTER_SIZE, own(OPN_OFF));
+    if (!r)
+    {
+        r = bast(letter, 0u, own(OPN_OFF), planc_ld4(cell(pb, 1)), planc_ld4(cell(pb, 2)),
+                 planc_ld4(cell(pb, 3)), 1u);
+    }
+    if (!r)
+    {
+        /* W HCONV of a word outside the halfword range sets overflow on the ND-500; what the
+         * real routine then does is not read here, so it stops by name instead of guessing. */
+        seats = planc_s4(planc_ld4(cell(pb, 5)));
+        if (seats < -32768 || seats > 32767)
+        {
+            planc_stop("XMPOPCN: seats do not fit in a halfword (W HCONV overflow, not built)");
+        }
+        r = bain(letter, 0u, own(OPN_OFF), (uint32_t)seats & 0xFFFFu, 2u);
+    }
+    if (!r && planc_ld4(cell(pb, 4)))
+    {
+        r = bain(letter, 0u, own(OPN_OFF), 1u, 3u);
+    }
+    if (!r)
+    {
+        r = btype(letter, 0u, 0x50u, 0x53u);
+    }
+    opn_exchange(letter, r);
+}
+
+/* XMPINFC(flags, port, value, type) (6A2FH in CHATSV's link with the real XMP-500-B02), step
+ * by step as the code:
+ *   own flags := flags AND 2**7. The letter (8 bytes of its own): XMPBINI(letter 0..7, 8,
+ *   length); XMPBAIN(letter, length, value as a halfword (W HCONV), 1); the type routine with
+ *   'Q' (51H) as byte 1 and the type as byte 0. A failure of any of these: that result, with
+ *   nothing to undo (no port is opened here).
+ *   XMPFGET(own flags, length, message); a failure: its result.
+ *   XMPFWRI(own flags, 0, the letter, 0, length, out); a failure: XMPFREL(own flags, message)
+ *   and the XMPFWRI result.
+ *   XMPROUT(own flags, message, port); a failure: XMPFREL(own flags, message) and the
+ *   XMPROUT result. Else 0. */
+void planc_p_XMPINFC(uint32_t pb)
+{
+    uint32_t letter = own(OWN_CELLS);
+    int32_t value;
+    uint32_t r;
+    uint32_t ops[4];
+
+    planc_st4(own(OPN_FLAGS), planc_ld4(cell(pb, 0)) & BIT_KEEP);
+    planc_st4(own(OPN_ZERO), 0u);
+    r = bini(letter, 0u, 8u, own(OPN_OFF));
+    if (!r)
+    {
+        /* W HCONV overflow: as in XMPOPCN, stopped by name instead of guessed. */
+        value = planc_s4(planc_ld4(cell(pb, 2)));
+        if (value < -32768 || value > 32767)
+        {
+            planc_stop("XMPINFC: value does not fit in a halfword (W HCONV overflow, not built)");
+        }
+        r = bain(letter, 0u, own(OPN_OFF), (uint32_t)value & 0xFFFFu, 1u);
+    }
+    if (!r)
+    {
+        r = btype(letter, 0u, 0x51u, planc_ld4(cell(pb, 3)));
+    }
+    if (!r)
+    {
+        ops[0] = own(OPN_OFF);
+        ops[1] = own(OPN_IDENT);
+        r = xets(xcall(MON_XMSG, XFGET, own(OPN_FLAGS), 2, ops));
+    }
+    if (r)
+    {
+        finish(r);
+        return;
+    }
+
+    /* XMPFWRI(own flags, 0, letter, 0, length, out): (7|flags, P4, @(P2+P3), P1, P5) */
+    ops[0] = own(OPN_OFF);
+    ops[1] = letter;
+    ops[2] = own(OPN_ZERO);
+    ops[3] = own(OPN_X3);
+    r = xets(xcall(MON_XMSG_W, XFWRI, own(OPN_FLAGS), 4, ops));
+    if (!r)
+    {
+        r = rout(own(OPN_FLAGS), own(OPN_IDENT), cell(pb, 1));
+    }
+    if (r)
+    {
+        opn_release();
+    }
+    finish(r);
+}
+
+/* The rest of XMPOPNM and XMPOPCN, from XMPFGET on; `r` is the result of building the
+ * letter, which closes the port when it is not 0. */
+static void opn_exchange(uint32_t letter, uint32_t r)
+{
+    uint32_t raw;
+    uint32_t ops[5];
+
     if (!r)
     {
         ops[0] = own(OPN_OFF);

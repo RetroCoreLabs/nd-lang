@@ -106,6 +106,14 @@ add_executable(host_xmsg_tests test_xmsg.c)
 target_link_libraries(host_xmsg_tests PRIVATE ndlibxmsg planc)
 add_test(NAME host_unit_xmsg COMMAND host_xmsg_tests)
 
+# Unit tests of runtime/xmp_snx.c, the XMP routines of a .snx program: built here with
+# planc_mon_bind_call renamed to test_mon_call, which the test defines to record each
+# monitor call and answer it from a script.
+add_executable(host_xmp_snx_tests test_xmp_snx.c ${CMAKE_SOURCE_DIR}/runtime/xmp_snx.c)
+target_link_libraries(host_xmp_snx_tests PRIVATE planc)
+target_compile_definitions(host_xmp_snx_tests PRIVATE planc_mon_bind_call=test_mon_call)
+add_test(NAME host_unit_xmp_snx COMMAND host_xmp_snx_tests)
+
 # Unit tests of ndlibscreen (runtime/ndlibscreen): the byte strings are those the real
 # VTM and PLANC-SCREEN-H sent to a VT100 on real SINTRAN.
 add_executable(host_screen_tests test_screen.c)

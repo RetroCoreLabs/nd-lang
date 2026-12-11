@@ -7971,7 +7971,7 @@ number (6.5.1). OUTPUT runs the ND routine read from the real #UTRE on the ND do
 a NaN has no ND double, so the program stops by name (T1706). What OUTPUT should print for them under
 IEEE REAL is not decided.
 
-## W4 - .snx programs: CHATSV, CHATKT and CHATVT do not link, XMP routines missing from runtime/xmp_snx.c (OPEN, 2026-12-11)
+## W4 - .snx programs: CHATSV, CHATKT and CHATVT do not link, XMP routines missing from runtime/xmp_snx.c (FIXED, 2026-12-11)
 
 ndchat's `src/build/build-all.sh` with NDLANG set (ndchat 3bf5856 plus the SF15 rename, 2026-12-11):
 planc compiles every program with no message, and three .snx links fail in wasm-ld because
@@ -7980,3 +7980,10 @@ CHATVT `undefined symbol: planc_p_XMPFP2M`. The file has XMPFOPN, XMPFCLS, XMPFG
 XMPFWRI, XMPFSND, XMPFSCM, XMPFRCV, XMPFMST, XMPROUT, XMPSEND, XMPBLET and XMPOPNM. CHAT, CHATMON,
 CHATTST, CHATUI and KEYPROB link. Closes when XMPOPCN and XMPFP2M are built from the real XMP-500-B02's
 monitor calls, as the other routines in that file are.
+
+Fixed: XMPOPCN, XMPFP2M, XMPFM2P and XMPINFC (the last two were the next missing symbols of CHATSV)
+and the helper XMPBAIN built in `runtime/xmp_snx.c` step by step from the real XMP-500-B02's code,
+disassembled with nd500-dis from ndchat's CHATSV.DOM linked with the real library (XMPOPCN 6730H,
+XMPINFC 6A2FH, XMPFP2M 6DB1H, XMPFM2P 6DDCH, XMPBAIN 6F13H). Unit test `host_unit_xmp_snx`
+(tests/host/test_xmp_snx.c) checks each monitor call made, its operands, the letters and the answers.
+ndchat `build-all.sh` with NDLANG set: all 34 lines OK, every .snx links.
