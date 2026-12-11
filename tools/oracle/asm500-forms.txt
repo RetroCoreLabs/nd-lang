@@ -211,3 +211,26 @@ F DCONV 0C0600000H,R1 | f dconv $0xC0600000,r1
 F3 * 2 | f3 * $2
 D1 * 2 | d1 * $2
 D1 := 3 | d1 := $3
+# --- run-time routines #X written ndlib_X (docs/measurements/asm500-vs-nd500as-2026-12-10.md, third round)
+^IMPORT-P #DEMAND
+^IMPORT-P #NEW
+^IMPORT-P #INI4
+^IMPORT-P #UTBY
+^IMPORT-P #APPD
+^IMPORT-P #DISPOSE
+^IMPORT-P #FATA
+^IMPORT-P #MON_P
+^IMPORT-P #UTI4
+^IMPORT-D #XD
+CALL #DEMAND,0 | call ndlib_DEMAND,$0
+CALL #NEW,0 | call ndlib_NEW,$0
+CALL #INI4,0 | call ndlib_INI4,$0
+CALL #UTBY,0 | call ndlib_UTBY,$0
+CALL #APPD,0 | call ndlib_APPD,$0
+CALL #DISPOSE,0 | call ndlib_DISPOSE,$0
+CALL #FATA,0 | call ndlib_FATA,$0
+CALL #MON_P,2,B.V20,B.V24 | call ndlib_MON_P,$2,b.20,b.24
+CALL #UTI4,0 | call ndref_ndlib_UTI4,$0
+CALL #UTI4,1,B.V20 | call ndref_ndlib_UTI4,$1,b.20
+W1 := #XD | w1 := nddrf_ndlib_XD
+W MOVE #XD,R.32 | w move nddrf_ndlib_XD,r.32

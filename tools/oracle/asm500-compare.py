@@ -85,7 +85,7 @@ def real_source(cases):
 
 def field_bytes(tok):
     """One octal field of the listing as bytes: 3 digits one byte, 6 two, 11 four."""
-    if re.match(r"^[A-Z#][A-Z0-9#-]*$", tok):
+    if re.match(r"^[A-Z#][A-Z0-9#_-]*$", tok):
         # An outside name in the place of an address (IMPORT): the listing prints the name
         # for the four bytes the linker fills in. Its value is read from the NRF.
         return bytes(4)
