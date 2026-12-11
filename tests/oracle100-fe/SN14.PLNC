@@ -1,0 +1,10 @@
+MODULE sn14
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% an array of a TYPE name: the message names the type.
+INTEGER ARRAY : stack(0:300)
+TYPE vec = INTEGER ARRAY
+vec : input(0:1) := (1, 2)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

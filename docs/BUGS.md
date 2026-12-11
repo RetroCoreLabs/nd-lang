@@ -5794,8 +5794,21 @@ ALREADY SPECIFIED/DECLARED ""`, `ILLEGAL SYNTAX ")"` - also inside an array of r
 values (probes `dcl/RS01` to `RS05`; `check_record_init` in `src/fe/parse.c`). (2) An ARRAY at the outer level
 named by a keyword or a standard routine and given a start value gets, after the warning, `MISPLACED STATEMENT ""`
 (INTEGER ARRAY) or `MISPLACED STATEMENT "BYTES"` (BYTES); without a start value, or a plain INTEGER, only the
-warning (probes `dcl/SN01` to `SN09`; `parse_declaration`). Other array types and arrays in a routine named so
-with a start value are refused by name (not measured). `ch09/T0908`, `ch12/T1211`, `ch12/T1212` now get the real
+warning (probes `dcl/SN01` to `SN09`; `parse_declaration`).
+Since 2026-12-11 (PLAN.md K3) this follows the real start-value code, not the first word: `08008C70` sends only a
+name whose entry has class 9 to the array reader `08008F46`; a keyword or standard routine keeps its own entry
+(not class 9), so its type goes to `08008D5B`, which jumps on the class of the TYPE entry through the table at
+`08009E68` (4-byte addresses in the domain file: classes 0, 2, 3, 9, 11, 13, 14 to `08008E35`, MISPLACED
+STATEMENT named by the type entry; 1 to `08008E1F`, NOT PREVIOUSLY DECLARED; 4-7 one constant value; 8, 10, 12
+their own readers). An array type has class 9 (nd500x traces of SN01 and SN08), so the message names the type:
+"" for a type built with ARRAY, "BYTES", or a TYPE name; the value is not read and the statement is skipped.
+New probes on PLANC-500 G: `dcl/SN10` (REAL ARRAY), `SN11` (BOOLEAN ARRAY), `SN12` (named ELSE), `SN13` (BYTES with
+bounds), `SN14` and `SN15` (TYPE names VEC and TXT: the message names them), `SN16` (a record: only the warning);
+SN01, SN08, SN10, SN12, SN14 on PLANC-100 F the same (`tests/oracle100-fe`). `predeclared_array_value` in
+`src/fe/parse.c`. Still refused by name: other element types, BYTES ARRAY (G gives ILLEGAL SYNTAX ":=" for any
+name there), TYPE names of other arrays, and all of it in a routine (G gives INITIAL VALUE ILLEGAL HERE "INPUT";
+ours refuses start values in routines). An INTEGER ARRAY ARRAY named INPUT gives the same two messages on G but
+the compile ends with no summary line; not a probe. `ch09/T0908`, `ch12/T1211`, `ch12/T1212` now get the real
 messages. Both are listed in `docs/real-compiler-faults.md`.
 
 The entry as it was opened:

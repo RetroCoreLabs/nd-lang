@@ -1,0 +1,12 @@
+MODULE sn16
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% a record named INPUT: only the warning.
+INTEGER ARRAY : stack(0:300)
+TYPE rr = RECORD
+  INTEGER : a, b
+ENDRECORD
+rr : input := (1, 2)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

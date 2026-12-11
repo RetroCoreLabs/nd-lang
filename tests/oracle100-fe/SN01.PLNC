@@ -1,0 +1,10 @@
+MODULE sn01
+% A data-element named as a standard routine (BUGS.md T14; the tutorial programs T1211,
+% T1212): an INTEGER ARRAY named INPUT with bounds and a start value.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : input(0:2) := (42, 7, 19)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',input(0))
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,10 @@
+MODULE sn15
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% a BYTES of a TYPE name: the message names the type.
+INTEGER ARRAY : stack(0:300)
+TYPE txt = BYTES
+txt : input := 'ab'
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

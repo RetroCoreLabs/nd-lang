@@ -1,0 +1,9 @@
+MODULE sn13
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% a BYTES named INPUT, with bounds.
+INTEGER ARRAY : stack(0:300)
+BYTES : input(0:2) := 'abc'
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

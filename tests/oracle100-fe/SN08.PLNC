@@ -1,0 +1,9 @@
+MODULE sn08
+% A data-element named as a standard routine (BUGS.md T14): a BYTES named INPUT with a
+% start value (a BYTES is an array).
+INTEGER ARRAY : stack(0:300)
+BYTES : input := 'abc'
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

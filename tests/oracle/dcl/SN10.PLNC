@@ -1,0 +1,9 @@
+MODULE sn10
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% a REAL ARRAY named INPUT.
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : input(0:1) := (1.0, 2.0)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

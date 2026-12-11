@@ -217,6 +217,9 @@ typedef struct
     const planc_token *stmt;       /* the first token of the statement being read */
     const planc_token *decl_first; /* the first word of the declaration being read
                                         (parse_decl_statement), or NULL: BUGS.md T14 */
+    int decl_type_words;           /* how many tokens the type of that declaration took
+                                        (parse_decl_statement): 1 = the type is one name,
+                                        a type entry of its own (BYTES, a TYPE name) */
     int loops;                     /* how many DO and FOR bodies the statement being
                                         read stands in (parse_statement, WHILE) */
     int set_decl_warned;           /* the declaration being read got OUT OF RANGE for
@@ -5674,6 +5677,84 @@ static int start_value_shape(parser *p, decl_state *s)
     return 1;
 }
 
+/*
+ * THE START VALUE OF A DATA-ELEMENT WHOSE ENTRY IS NOT AN ARRAY'S (BUGS.md T14)
+ *
+ * Read in nd500/planc-500-g00.asm and followed in nd500x traces of probes dcl/SN01 and SN08
+ * (PLANC-500 G). The start value of a declared name is read by `08008C70`: it takes the class
+ * of the name's entry (`08008C90`, 4 bits at 1CH of word 4) and only class 9 goes to the
+ * array reader `08008F46` (`08008C95`, `08008CFC`). Every other class gives the entry's type
+ * to the reader `08008D5B` (`08008D3B`-`08008D41`), which takes the class of that TYPE entry
+ * (`08008D63`) and jumps through the table at `08009E68` (`08008D7F`, 4-byte addresses, read
+ * from the domain file):
+ *   class 0, 2, 3, 9, 11, 13, 14  `08008E35`: ERROR MISPLACED STATEMENT "<name of the type
+ *                                 entry>" (descriptor `08009E5C`, raiser `0800500A`); the
+ *                                 value is not read, the error goes up and the declaration's
+ *                                 catcher skips the statement;
+ *   class 1                       `08008E1F`: NOT PREVIOUSLY DECLARED "<type entry>";
+ *   class 4 to 7                  `08008DF0`: one constant value (`0800D60D`);
+ *   class 8                       `08008DBE` (`080091EB`); class 10 `08008D85` ("(", a
+ *                                 list through `08008E50`, ")"); class 12 `08008DCD`.
+ * A keyword or a standard routine declared again keeps its own entry, whose class is not 9
+ * (the warning IDENTIFIER ALREADY SPECIFIED/DECLARED is given before). So such a name with an
+ * array type reaches `08008D5B` with the array type, class 9 in both traces, and gets
+ * MISPLACED STATEMENT named by the type entry: "" for a type built with ARRAY (it has no
+ * name), the type's name for BYTES or a TYPE name.
+ * Measured on PLANC-500 G (tests/oracle/dcl SN01 to SN16) and PLANC-100 F (the same
+ * messages for SN01, SN08, SN10, SN12, SN14): INTEGER, REAL, BOOLEAN ARRAY, INTEGER ARRAY
+ * ARRAY ("" ; the ARRAY ARRAY compile of G ends with no summary line, not copied), BYTES with
+ * and without bounds ("BYTES"), a TYPE name of an INTEGER ARRAY ("VEC") and of BYTES ("TXT");
+ * names INPUT, OUTPUT, ABS, THEN, ELSE. A record (class 10) and an INTEGER named so read their
+ * value as for any name (SN02 to SN04; only the warning).
+ * Refused by name, not measured: other element types, BYTES ARRAY (G gives ILLEGAL SYNTAX
+ * ":=" for it with any name), a TYPE name of other arrays, and the same in a routine (G gives
+ * INITIAL VALUE ILLEGAL HERE there, from another path).
+ */
+static void predeclared_array_value(parser *p, decl_state *s)
+{
+    const fe_type *el = s->type;
+    const planc_token *first = p->decl_first;
+    int depth = 0;
+    int bytes;
+    if (p->res->routine)
+    {
+        fe_refuse(p->res, s->name,
+                  "an array in a routine named by a keyword or a standard routine, with a start "
+                  "value (BUGS.md T14: PLANC-500 G gives INITIAL VALUE ILLEGAL HERE, not built)");
+        skip_statement(p);
+        return;
+    }
+    while (el && el->kind == TY_ARRAY)
+    {
+        depth++;
+        el = el->base;
+    }
+    bytes = el && el->kind == TY_BYTE;
+    if (first && p->decl_type_words == 1 && first->text &&
+        ((bytes && depth == 1) ||
+         (!bytes && el && el->kind == TY_INTEGER && !el->has_range && el->bits == 0 &&
+          depth == 1 && first->kind == PLANC_TOK_IDENT)))
+    {
+        /* the type is one name: BYTES, or a TYPE name - its own type entry */
+        error_text(p, s->name, PLANC_D_MISPLACED, msg_word(PLANC_D_MISPLACED, tok_name(first)));
+        return;
+    }
+    if (first && p->decl_type_words == depth + 1 && el && !s->type->packed &&
+        ((el->kind == TY_INTEGER && !el->has_range && el->bits == 0) ||
+         (el->kind == TY_REAL && el->bits == 0 && depth == 1) ||
+         (el->kind == TY_BOOLEAN && depth == 1)) &&
+        (depth == 1 || el->kind == TY_INTEGER) && depth <= 2)
+    {
+        /* a type built of an element word and ARRAY words: an entry with no name */
+        error_text(p, s->name, PLANC_D_MISPLACED, msg_word(PLANC_D_MISPLACED, ""));
+        return;
+    }
+    fe_refuse(p->res, s->name,
+              "an array of this type named by a keyword or a standard routine, with a start "
+              "value (BUGS.md T14: not measured)");
+    skip_statement(p);
+}
+
 /* A start value: the list or string, the checks on it, and the bounds it gives. */
 static void declare_init(parser *p, decl_state *s)
 {
@@ -5692,7 +5773,13 @@ static void declare_init(parser *p, decl_state *s)
      * number, a declared name, a keyword, "-", "#A", "1.5" (probes of 2026-12-11, each traced to
      * 3C3F); a string start value does not reach 3C3E (not traced where it turns off). On
      * PLANC-500 G only "[", "]" and a name that is not declared were measured, so G keeps that. */
-    int f_word = p->res->opt.data_layout == 100 && !is_punct(p, '(') &&
+    int f_word;
+    if (s->predeclared && type->kind == TY_ARRAY && (s->strict || p->res->routine))
+    {
+        predeclared_array_value(p, s);
+        return;
+    }
+    f_word = p->res->opt.data_layout == 100 && !is_punct(p, '(') &&
                  tk(p)->kind != PLANC_TOK_STRING;
     if (type->kind == TY_ARRAY && !p->res->routine &&
         (f_word || (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN) ||
@@ -5726,47 +5813,6 @@ static void declare_init(parser *p, decl_state *s)
     if (s->strict && init && init->kind == N_LIST)
     {
         (void)check_record_init(p, type, init, name); /* the errors fail the compile */
-    }
-    /*
-             * AN ARRAY NAMED BY A PREDECLARED WORD, WITH A START VALUE (BUGS.md T14)
-             *
-             * Rule: at the outer level of a module, an array whose name is a keyword or a
-             *   standard routine and that has a start value gets, after the warning
-             *   IDENTIFIER ALREADY SPECIFIED/DECLARED, the error MISPLACED STATEMENT "" for
-             *   an INTEGER ARRAY and MISPLACED STATEMENT "BYTES" for a BYTES, on the same
-             *   line. Without a start value, and for a plain INTEGER with one, there is
-             *   only the warning.
-             * Evidence: PLANC-500 G, tests/oracle/dcl SN01 (INPUT with bounds), SN05
-             *   (INPUT without bounds, the form of the tutorial programs T1211 and T1212),
-             *   SN06 (OUTPUT), SN07 (ABS), SN09 (THEN), SN08 (BYTES : input := 'abc');
-             *   SN02, SN03, SN04: only the warning.
-             * Limit: other array types and arrays in a routine were not measured: the
-             *   compile is refused by name there.
-             */
-    if (s->predeclared && type->kind == TY_ARRAY && init && !p->failed)
-    {
-        const planc_token *f = p->decl_first;
-        const char *what = NULL;
-        if (s->strict && f && f->text && strcmp(f->text, "BYTES") == 0)
-        {
-            what = msg_word(PLANC_D_MISPLACED, "BYTES");
-        }
-        else if (s->strict && f && f->text && strcmp(f->text, "INTEGER") == 0 && type->base &&
-                 type->base->kind != TY_ARRAY)
-        {
-            what = msg_word(PLANC_D_MISPLACED, "");
-        }
-        if (what)
-        {
-            diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
-        }
-        else
-        {
-            fe_refuse(p->res, name,
-                      "an array of this type, or in a routine, named "
-                      "by a s->predeclared word and with a start value "
-                      "(BUGS.md T14: not measured)");
-        }
     }
     /* A string start value longer than the BYTES it is given to: ERROR INITIALIZATION
      * VALUES OVERFLOW DECLARED SIZE "<name>" (probe QD44, `BYTES : b1(1:2) := 'abcd'`).
@@ -6129,8 +6175,10 @@ static void parse_decl_statement(parser *p, fe_node *parent)
 {
     fe_type *ty;
     const planc_token *first = tk(p);
+    size_t at = p->i;
     p->decl_first = first; /* for the rule of T14 in parse_declaration */
     ty = parse_type(p);
+    p->decl_type_words = (int)(p->i - at);
     if (!p->failed && ty && ty->kind == TY_SET && first->kind == PLANC_TOK_IDENT &&
         small_range_fails(ty->base))
     {
@@ -7005,6 +7053,7 @@ static fe_node *parse_asm(parser *p)
 }
 
 static fe_node *parse_statement(parser *p);
+static int shadow_statement_word(const planc_token *t);
 
 /* PLANC-100 F gives the warning OUT OF RANGE for every selector that is worked out from
  * integers - a sum, a difference, a product, a quotient, a minus sign, MOD, AND, OR - also
@@ -7875,24 +7924,39 @@ static fe_node *parse_statement(parser *p)
     }
     if (t->kind == PLANC_TOK_KEYWORD)
     {
+        /* The statement words go where the real statement table sends their symbol kind
+         * (stmt.c, fe_statement_route). Both tables of PLANC-500 G - the module level and
+         * routine body (08009344) and the lists inside IF, CASE, FOR, DO, ON (080094E4) -
+         * send kinds 17H, 1CH, 1FH, 20H, 25H, 26H, 27H, 28H to stubs that call the same
+         * readers (08004746/080048F6 to 080047BD/0800496D, read in the listing and in the
+         * table words of nd500/planc-500-g00.dom), so this holds for both lists. */
+        fe_route r = fe_statement_route(shadow_statement_word(t));
+        if (r.route == FE_ROUTE_TARGET)
+        {
+            switch (r.target)
+            {
+            case 0x0800960E: /* IF, S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
+                return parse_if_statement(p);
+            case 0x08009752: /* CASE, S-014..S-020 */
+                return parse_case_statement(p, t);
+            case 0x08009B27: /* FOR, S-023..S-035: FOR x IN [REVERSE] list DO */
+                return parse_for_statement(p, t);
+            case 0x08009C66: /* DO, S-021 */
+                return parse_do_statement(p);
+            case 0x08009D1F: /* WHILE, S-036 */
+                return parse_while_statement(p, t);
+            case 0x0800A060: /* ON, S-043: ON cond {, cond} DO .. ENDON */
+                return parse_on_statement(p);
+            case 0x08009FCA: /* GO, S-007 */
+                return parse_go_statement(p, t);
+            case 0x0800A029: /* ASSERT, S-041 */
+                return parse_assert_statement(p);
+            default:
+                break;
+            }
+        }
         switch ((planc_keyword)t->sub)
         {
-        case PLANC_KW_IF: /* S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
-            return parse_if_statement(p);
-        case PLANC_KW_CASE: /* S-014..S-020 */
-            return parse_case_statement(p, t);
-        case PLANC_KW_FOR: /* S-023..S-035: FOR x IN [REVERSE] list DO */
-            return parse_for_statement(p, t);
-        case PLANC_KW_DO: /* S-021 */
-            return parse_do_statement(p);
-        case PLANC_KW_WHILE: /* S-036 */
-            return parse_while_statement(p, t);
-        case PLANC_KW_ON: /* S-043: ON cond {, cond} DO .. ENDON */
-            return parse_on_statement(p);
-        case PLANC_KW_GO: /* S-007 */
-            return parse_go_statement(p, t);
-        case PLANC_KW_ASSERT: /* S-041 */
-            return parse_assert_statement(p);
         case PLANC_KW_RETURN: /* S-055: RETURN with no value */
             return parse_return_statement(p, t);
         case PLANC_KW_ERRETURN:

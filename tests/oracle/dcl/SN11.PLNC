@@ -1,0 +1,9 @@
+MODULE sn11
+% A data-element named as a predeclared word, with a start value (BUGS.md T14):
+% a BOOLEAN ARRAY named INPUT.
+INTEGER ARRAY : stack(0:300)
+BOOLEAN ARRAY : input(0:1) := (TRUE, FALSE)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE
