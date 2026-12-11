@@ -150,7 +150,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | Q | Question | Blocks |
 |---|---|---|
 | Q9, Q11 | The image (`docs/image/contents.md` section 6): who starts the swapper after a boot (START-SWAPPER by hand, a start-up job, or other access bits); whether the domains move from SYSTEM to `DOMAIN-USER`. (Q10, `PLANC-100-B-I01:PROG`, is no question any more: measured, the second segment of PLANC-100-I01, same section) | - |
-| Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic (`docs/ir.md` section 10) | - |
+| Q14 | Option name for checked arithmetic (owner 2026-12-11: `$TARGET-MACHINE` is 500 on the PC and in .snx, as today: both lay out data as the ND-500 and act as one) (`docs/ir.md` section 10) | - |
 | Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout; `docs/ndlink/measurements.md` section 1) | - |
 | Q19, Q20 | Host monitor-call handlers (`runtime/planc_monx.c`); who starts `ndxmsgd` (`docs/host/ndlibxmsg.md`) | XMSG hold |
 

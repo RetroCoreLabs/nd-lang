@@ -335,7 +335,9 @@ printer and checked by the round-trip test; this document fixes only *what* is r
 
 ## 10. Open items (each is a measurement or a decision, not a guess)
 
-- Host `$TARGET-MACHINE` value.
+Decided (owner 2026-12-11): `$TARGET-MACHINE` gives 500 on the host and in .snx, the value the driver
+already uses; both lay out data as the ND-500 does, so a program takes its ND-500 path there.
+
 - The option name for checked arithmetic.
 - 48-bit ND-100 REAL (RM Table 1) - only matters for the ND-100 back end.
 
