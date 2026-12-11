@@ -1365,6 +1365,17 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
         sym_record(p, t, sk, y);
         return y;
     }
+    if (old && old->kind == SY_TYPE && old->unknown_type && kind == SY_VAR)
+    {
+        /* A data-element named like a word that was read as an unknown type before
+         * (unknown_type_statement): after the warning the later uses still find the
+         * unknown type - "1 =: xs" is ILLEGAL OPERAND FOR STORE OPERATOR "XS" and "xs" as
+         * an operand NOT PREVIOUSLY DECLARED "XS" (probe QK19 lines 2, 4, 7, 8, on PLANC-500
+         * G and PLANC-100 F). Measured for this shape only; where in the real compiler the
+         * new entry is dropped was not read. */
+        sym_record(p, t, sk, y);
+        return y;
+    }
     y->next = p->sc->syms;
     p->sc->syms = y;
     sym_record(p, t, sk, y);
@@ -3884,7 +3895,10 @@ static fe_node *parse_operand(parser *p)
         if (t->sub == '@')
         { /* the in-value (R-039) */
             n = node(p, N_INVALUE);
-            n->type = p->in_type;
+            /* outside any routine there is no in-value: "@ + 1" at the outer level of a
+             * module is ILLEGAL DATA TYPE "+" after its MISPLACED STATEMENT "@" (PLANC-500 G,
+             * a probe of 2026-12-11; probes QK21 and QK25 line 4) */
+            n->type = p->in_type ? p->in_type : &p->ty_void;
             next(p);
             return parse_postfix(p, n);
         }
@@ -4024,6 +4038,13 @@ static void check_store(parser *p, fe_node *st)
     {
         /* a routine without an out-value where a value is wanted: the message names the
          * routine (probe TYP08, "pv =: i") */
+        error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
+    }
+    else if (value->kind == N_INVALUE && value->type && value->type->kind == TY_VOID)
+    {
+        /* "@ =: n" in a routine with no in-value (PROGRAM): ILLEGAL DATA TYPE "@" (PLANC-500
+         * G, a probe of 2026-12-11 with "@ =: n" and "5 @ =: n" in PROGRAM : main; probe
+         * QK21 line 9) */
         error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
     }
     else if (value->kind == N_CALL && value->sym && value->sym->std &&
@@ -4933,6 +4954,54 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     int32_t sym_index;
     int32_t saved_parent;
 
+    if (name->kind == PLANC_TOK_ERROR)
+    {
+        /* A malformed token as the name (probe QK20, "ROUTINE INTEGER,INTEGER : &&"): the
+         * routine parser reads the name first (nd500/planc-500-g00.asm 08006F03), before its
+         * order check (0800728E), so the routine is not entered. The error goes to the
+         * declaration's catcher, which skips to the end of the statement, and on to the
+         * module's: module_item_tail does both for a malformed token. The ENDROUTINE after
+         * the body is then MISPLACED STATEMENT "ENDROUTINE", as in the real compiler. */
+        error_syntax(p);
+        return;
+    }
+    if ((name->kind == PLANC_TOK_PUNCT && name->sub == '@') || name->kind == PLANC_TOK_CHAR)
+    {
+        /* "@" or a character constant as the name (probes QK21 "@@", QK25 "##", the same on
+         * PLANC-100 F): the routine parser reads the name (08006F03); it is not kind 1 (a new
+         * name; a character constant has another kind) and not kind 4 with class B ("@" is
+         * kind 4 class 2; test at 08006F44-08006F52), so it calls 0800514A (080070D9): ERROR
+         * IDENTIFIER ALREADY
+         * SPECIFIED/DECLARED with the entry 080114D4, whose name is the last name or
+         * operator run the symbol reader looked up (docs/measurements/lexer-real-2026-10-15.md,
+         * 08011612) - here the ":" before the name. The routine is not entered (the order
+         * check, 0800728E, comes later); the declaration's catcher skips to the end of the
+         * statement and the module's goes on, so the body is read as module statements
+         * and the ENDROUTINE is MISPLACED STATEMENT. Other kinds of token here were not
+         * measured and keep the ILLEGAL SYNTAX below. */
+        const char *last = "";
+        size_t k = p->i;
+        char buf[120];
+        while (k > 0)
+        {
+            const planc_token *b = &p->t[--k];
+            if (b->kind == PLANC_TOK_IDENT || b->kind == PLANC_TOK_KEYWORD ||
+                b->kind == PLANC_TOK_OP)
+            {
+                last = tok_name(b);
+                break;
+            }
+        }
+        planc_message_put(PLANC_D_ALREADY_DECLARED, buf, sizeof buf, 100, last, NULL);
+        error_text(p, name, PLANC_D_ALREADY_DECLARED, buf);
+        while (!is_eos(p))
+        {
+            next(p);
+        }
+        p->failed = 0;
+        p->resume = 1;
+        return;
+    }
     if (name->kind != PLANC_TOK_IDENT && name->kind != PLANC_TOK_OP)
     {
         error_syntax(p);
@@ -5994,18 +6063,38 @@ static void parse_export(parser *p, fe_node *parent)
     fe_export *made = NULL;
     next(p);
     add(p, parent, ex);
-    if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT &&
-        strcmp(peek1(p)->text, "SYSTEM") == 0)
+    /* PLANC-500 G (nd500/planc-500-g00.asm 08005D80-08005DC3): after "(" the next token is
+     * read and its text compared with "SYSTEM" only (descriptor 08009974 -> 0800996C). SYSTEM:
+     * ")" is expected. Anything else: that one token is dropped with no message and the token
+     * after it is read as the first exported name, so "EXPORT (COMMON) xs" gives ILLEGAL
+     * SYNTAX ")" (probe QK19, the same on PLANC-100 F). */
+    if (is_punct(p, '('))
     {
+        int system = peek1(p)->kind == PLANC_TOK_IDENT && strcmp(peek1(p)->text, "SYSTEM") == 0;
         next(p);
         next(p);
-        expect_punct(p, ')');
+        if (system)
+        {
+            expect_punct(p, ')');
+        }
     }
     do
     {
         if (tk(p)->kind != PLANC_TOK_IDENT && tk(p)->kind != PLANC_TOK_OP)
         {
             error_syntax(p);
+            if (p->failed && tk(p)->kind != PLANC_TOK_ERROR && !is_eos(p))
+            {
+                /* The real compiler has read the bad token already (08005DC3 0800BF1A) when
+                 * it reports it (0800500A); the module's catcher (08004628) goes on at once
+                 * in the module head, so the next statement starts at the token after it.
+                 * Probe QK19: "EXPORT (COMMON) xs" - after ILLEGAL SYNTAX ")" the "xs" is
+                 * read as the start of a declaration (NOT PREVIOUSLY DECLARED "XS", EXPECTS
+                 * ":" ...), on PLANC-500 G and PLANC-100 F alike. */
+                next(p);
+                p->failed = 0;
+                p->resume = 1;
+            }
             return;
         }
         /* the node keeps the exported names: one N_NAME each, at the name's token. The
@@ -8289,8 +8378,11 @@ static int misplaced_value(parser *p)
     /* $TARGET-MACHINE is read as the number it stands for: the warning after the error
      * (probe pre/QG10) */
     int target = first->kind == PLANC_TOK_DIRECTIVE && first->sub == PLANC_CMD_TARGET_MACHINE;
+    /* "@" too: "@ + 1 RETURN" at the outer level gives MISPLACED STATEMENT "@" and then
+     * ILLEGAL DATA TYPE "+" from the expression, nothing more (probes QK21, QK25 line 4) */
+    int invalue = first->kind == PLANC_TOK_PUNCT && first->sub == '@';
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
-        first->kind != PLANC_TOK_STRING && !target &&
+        first->kind != PLANC_TOK_STRING && !target && !invalue &&
         !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
     {
         return 0;
@@ -8315,7 +8407,9 @@ static int misplaced_value(parser *p)
              * from the operand reader 0800F104). */
             return 0;
         }
-        if (e && is_kw(p, PLANC_KW_RETURN) && !p->res->routine)
+        /* not after an error of the expression itself: "@ + 1 RETURN" gives ILLEGAL DATA
+         * TYPE "+" and nothing for the RETURN (probes QK21, QK25 line 4) */
+        if (e && !gave_error && is_kw(p, PLANC_KW_RETURN) && !p->res->routine)
         {
             /* "7 RETURN" before any routine: RETURN after a value is an operator word
              * (0800F2B5); its versions are those of the routine being compiled

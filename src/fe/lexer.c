@@ -1501,6 +1501,63 @@ static void lex_directive(lexer *lx, const cchar *first)
         finish_token(lx, &t);
         return;
     }
+    if (t.sub == PLANC_CMD_ASM && lx->res->opt.target_machine != 100)
+    {
+        /* A single '&' with only blanks after it on its line carries the "$*" line on to
+         * the next line, as for any statement (RM 3485): PLANC-500 G takes "$* W1 := n &"
+         * and "; W1 =: m" on the next line as one line, and the program stores n in m
+         * (probe pre/QK35). The '&' and the line end are left out of the text. A '%' after
+         * the '&', an '&' at the end of the file and PLANC-100 F were not measured here:
+         * there the text stays as it is written, as before. */
+        fe_buf joined;
+        int any = 0;
+        uint32_t from = body;
+        uint32_t k;
+        fe_buf_init(&joined);
+        while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
+        {
+            if (c == '&' && raw_at(lx, lx->st.pos + 1) == '&')
+            {
+                advance(lx, 2); /* '&&': one literal '&', kept as written */
+                continue;
+            }
+            if (c == '&')
+            {
+                uint32_t q = lx->st.pos + 1;
+                int d;
+                while ((d = raw_at(lx, q)) == ' ' || d == '\t')
+                {
+                    q++;
+                }
+                if (d >= 0 && is_eol_char(d))
+                {
+                    for (k = from; k < lx->st.pos; k++)
+                    {
+                        fe_buf_put(&joined, lx->src->text[k]);
+                    }
+                    any = 1;
+                    advance(lx, q - lx->st.pos);
+                    take_eol(lx);
+                    from = lx->st.pos;
+                    continue;
+                }
+            }
+            advance(lx, 1);
+        }
+        if (any)
+        {
+            for (k = from; k < lx->st.pos; k++)
+            {
+                fe_buf_put(&joined, lx->src->text[k]);
+            }
+            t.text = fe_strndup(lx->res, joined.p ? joined.p : "", joined.n);
+            t.text_len = joined.n;
+            fe_buf_free(&joined);
+            finish_token(lx, &t);
+            return;
+        }
+        fe_buf_free(&joined);
+    }
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
     {
         advance(lx, 1);

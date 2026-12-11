@@ -1,0 +1,9 @@
+MODULE qk40
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INTEGER : n
+INISTACK stack
+@ =: n
+5 @ =: n
+ENDROUTINE
+ENDMODULE

@@ -767,24 +767,34 @@ Measured and left open:
 - **QK16** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +!`. Messages equal (in
   the MANIFEST); the ND-500 back end has no length for the label "+!:" (`src/be-nd500/jumps.c`),
   so the program is not compiled. Real prints 6 10.
-- **QK19** (routines D-03, `tests/oracle/exp`, `tests/oracle100-fe`): `EXPORT (COMMON) xs`. Real
-  (both compilers): ILLEGAL SYNTAX ")", NOT PREVIOUSLY DECLARED "XS", EXPECTS ":" ILLEGAL SYNTAX
-  "END OF STATEMENT", the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT" on line
-  2 and three more after it. Ours: ILLEGAL SYNTAX "(" first. Not in the MANIFESTs.
-- **QK20, QK21, QK25** (routines D-04, both folders): routine names `&&`, `@@`, `##`. Real: `&&`
-  is ILLEGAL CHARACTER at the heading, MISPLACED STATEMENT "ENDROUTINE", ILLEGAL CHARACTER at the
-  call; `@@` and `##` give IDENTIFIER ALREADY SPECIFIED/DECLARED ":" at the heading, then
-  MISPLACED STATEMENT "@", ILLEGAL DATA TYPE "+" and more. Ours: ILLEGAL CHARACTER at line 9 only
-  (QK20), ILLEGAL SYNTAX "@" (QK21), ILLEGAL SYNTAX "" (QK25). The fix is in how the lexer reads
-  these characters after `:` (`src/fe/lexer.c`, which another session is changing). Not in the
-  MANIFESTs.
+- **QK20 on PLANC-100 F** (routines D-04, `tests/oracle100-fe`): line 9, `5 && =: n` inside the main
+  program. Real F: ILLEGAL CHARACTER only. Ours (target 100): EXPRESSION DOES NOT STORE A VALUE for
+  the 5, then ILLEGAL CHARACTER, then ILLEGAL SYNTAX ")" on line 10. A malformed token that is not
+  the first word of its line is the case `next_line_joins` in parse.c says was not read. Lines 3
+  and 5 are equal. QK20 is in the PLANC-500 MANIFEST, not in the PLANC-100 one.
 - **QK30** (routines D-29, `tests/oracle/pre`, `tests/oracle100-fe`): `mm($ENDIF)`, a command as a
-  macro parameter. Real: WARNING INVALID PARAMETER LIST and ERROR ILLEGAL CHARACTER (PLANC-100 F
-  also ILLEGAL SYNTAX "END OF STATEMENT"). Ours: no message. Not in the MANIFESTs.
-- **QK35** (routines D-48, `tests/oracle/pre`): `$* W1 := n &` with `; W1 =: m` on the next line.
-  Real: the `&` carries the `$*` line on, m = 20. Ours: ILLEGAL SYNTAX "W1" on the next line. The
-  `$*` text is one token from the lexer (`src/fe/lexer.c`, another session's). Not in the
-  MANIFEST.
+  macro parameter. Real: WARNING INVALID PARAMETER LIST and ERROR ILLEGAL CHARACTER on line 12, the
+  line AFTER the call (PLANC-100 F also ILLEGAL SYNTAX "END OF STATEMENT"). Ours: no message. Three
+  more probes on PLANC-500 G, 2026-12-11 (`tests/oracle/pre`, not in the MANIFEST): QK42, the same
+  call with a line holding only `)` after it: 0 diagnostics, the $IF is closed and the program
+  prints 2; QK43, `mm($EJECT)`: the same two messages on the line after the call; QK44, QK30 with
+  one more OUTPUT line: the messages on the first OUTPUT line. So a command in the parameter list
+  is carried out, the rest of its line (the ")" too) is gone, and the list goes on on the next line;
+  `OUTPUT(1,'I4',a)` there then gives the wrong number of parameters. Not built: ours reads the list
+  from the text of its own line (`read_actuals` in macros.inc) and the command token is not kept
+  in front of the expansion; what the parameter holds after the command was not measured.
+
+Fixed in the eighth round, 2026-12-11 (probes in the MANIFESTs: QK19 both, QK20 PLANC-500, QK21 and
+QK25 both, QK35, and two new ones QK40, QK41): EXPORT "(" drops the one word after it unless it is
+SYSTEM (08005D80-08005DC3), and after an ILLEGAL SYNTAX at the first exported name the next
+statement starts behind that token (parse_export); a data element named like an earlier unknown
+type does not hide it (declare_how, measured by QK19 only); a malformed routine name leaves the
+heading before the routine is entered (08006F03 before the order check 0800728E), so its
+ENDROUTINE is MISPLACED STATEMENT; "@" or a character constant as a routine name is ERROR
+IDENTIFIER ALREADY SPECIFIED/DECLARED with the last name looked up (":"; 080070D9 0800514A);
+"@" with no in-value (PROGRAM, outer level) is a value of no type: "@ =: n" ILLEGAL DATA TYPE "@"
+(QK40), "@ + 1 RETURN" at the outer level MISPLACED STATEMENT "@" and ILLEGAL DATA TYPE "+" (QK41);
+a single "&" at the end of a "$*" line carries it on to the next line (lexer.c, PLANC-500 G).
 
 Fixed in the seventh round, 2026-12-11 (probes QK03, QK36, QK37 in both MANIFESTs): IND without
 brackets takes the name alone, as ADDR does (`IND p.f` is `(IND p).f`; `IND r.pc` with r a record

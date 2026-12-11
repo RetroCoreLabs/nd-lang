@@ -1212,3 +1212,21 @@ Plan C13, seventh round.
   the messages come (NOT PREVIOUSLY DECLARED, EXPECTS ":", INISTACK INVOCATION MISSING,
   MISPLACED STATEMENT "ENDMODULE"), then neither compiler prints a summary line. So these probes
   are not in the MANIFESTs. Ours gives the same messages and stops normally.
+
+## Odd things met in C13 round 8 (QK19 to QK44, 2026-12-11)
+
+- `EXPORT (` followed by any word but SYSTEM (QK19): the word is dropped with no message and the
+  token after it is read as the first exported name, so `EXPORT (COMMON) xs` gives ILLEGAL SYNTAX
+  ")" (PLANC-500 G 08005D80-08005DC3, the text compared with "SYSTEM" only; the same messages on
+  PLANC-100 F). IMPORT knows both SYSTEM and COMMON. Copied.
+- After that, `xs` is read as an unknown type, and the later `INTEGER : xs` gets only the warning
+  IDENTIFIER ALREADY SPECIFIED/DECLARED: every later use still finds the unknown type, so the
+  data element can never be used (QK19). Copied for this shape.
+- `@` or a character constant (`##`) as a routine name (QK21, QK25): ERROR IDENTIFIER ALREADY
+  SPECIFIED/DECLARED, named after the last name the symbol reader looked up, the ":" before it
+  (080070D9 calls 0800514A with the entry for an unknown name). Both compilers. Copied.
+- A malformed routine name (`&&`, QK20) leaves the heading before the routine is entered, so the
+  body is read as module statements and the ENDROUTINE is MISPLACED STATEMENT. Copied.
+- A compiler command inside the parameter list of a macro call (QK30, QK42 to QK44, PLANC-500 G):
+  the command is carried out, the rest of its line (the closing ")" too) is lost, and the list goes
+  on on the next line. Not copied yet (BUGS.md B12).
