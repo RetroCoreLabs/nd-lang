@@ -1,0 +1,6 @@
+INTEGER : incv1 := 7
+$IF FALSE $THEN
+1 =: incv1 %% 2
+$ENDIF
+INTEGER : incv2 := 77
+$EOF

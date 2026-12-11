@@ -1,0 +1,46 @@
+MODULE lkn07
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j
+INTEGER1 : b1
+INTEGER2 : h
+INTEGER4 : w4
+INTEGER RANGE (0:10) : r
+BOOLEAN : f, g
+TYPE col = ENUMERATION (red, green)
+TYPE fru = ENUMERATION (apple, pear)
+col : c, c2
+fru : fr
+INTEGER POINTER : ip, ip2
+INTEGER2 POINTER : hp
+TYPE rec = RECORD
+  INTEGER : ra, rb
+ENDRECORD
+TYPE rec2 = RECORD
+  INTEGER : rc, rd
+ENDRECORD
+rec : v1, v1b
+rec2 : v2
+rec POINTER : rp
+rec2 POINTER : rp2
+BYTE : by
+BYTES : bs(0:9), bs2(0:9), bs5(0:4)
+INTEGER ARRAY : ia(1:5), ia2(1:5), ib(1:3)
+INTEGER ARRAY ARRAY : m2(1:2,1:3)
+TYPE dset = col SET
+TYPE nset = INTEGER RANGE (0:40) SET
+dset : ds, ds2
+nset : ns
+REAL : x
+PROGRAM : main
+INISTACK stack
+f MOD i =: i
+f SHIFT i =: i
+c MOD i =: i
+c SHIFT i =: i
+x MOD i =: i
+x SHIFT i =: i
+ip MOD i =: i
+ds SHIFT i =: i
+2 =: j
+ENDROUTINE
+ENDMODULE

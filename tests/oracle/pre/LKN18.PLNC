@@ -1,0 +1,13 @@
+MODULE cmd
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+$IF FALSE $THEN
+1 =: n
+$ENDIF
+INTEGER : z2
+PROGRAM : main
+  INISTACK stack
+  1 =: z2
+  1 =: n
+ENDROUTINE
+ENDMODULE

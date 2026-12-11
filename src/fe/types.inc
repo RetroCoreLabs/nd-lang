@@ -180,13 +180,35 @@ static const planc_token *expr_token(parser *p, const fe_node *n)
  * measured (type_named_message; docs/measurements/types-2026-10-12.md section 8). */
 static const char *type_name(const fe_node *n, const fe_type *t)
 {
-    /* Only the number 1 was measured as "INTEGER1". That every number up to 127 is named
-     * so is taken from that one case ("the smallest integer type that holds it"), and
-     * 127 as the end of it is not measured: no probe has a number between 2 and 255
-     * here. A number above 127 gets our own message. */
-    if (n && n->kind == N_INT)
+    /* A number, also one with a minus before it. Measured on PLANC-500 G with INCASE <number>
+     * on an enumeration (probes LKN05, LKN08; TYP11, TYP16 for 1):
+     *   0                       "INTEGER"
+     *   -128 to -1, 1 to 127    "INTEGER1"   (-128, -1, 1, 2, 127 tried)
+     *   128 to 255              "BYTE"       (128, 255 tried)
+     *   -129, 256 to 65535      "INTEGER2"   (-129, 256, 32767, 32768, 32769, 65535 tried)
+     *   65536                   "INTEGER4"
+     * Below -129 and above 65536 nothing was tried: our own message there. */
+    if (n && (n->kind == N_INT || (n->kind == N_UNARY && n->op == PLANC_OP_MINUS &&
+                                   n->nkids == 1 && n->kids[0] && n->kids[0]->kind == N_INT)))
     {
-        return n->ivalue <= 127 ? "INTEGER1" : NULL;
+        long long v = n->kind == N_INT ? (long long)n->ivalue : -(long long)n->kids[0]->ivalue;
+        if (v == 0)
+        {
+            return "INTEGER";
+        }
+        if (v >= -128 && v <= 127)
+        {
+            return "INTEGER1";
+        }
+        if (v >= 128 && v <= 255)
+        {
+            return "BYTE";
+        }
+        if (v == -129 || (v >= 256 && v <= 65535))
+        {
+            return "INTEGER2";
+        }
+        return v == 65536 ? "INTEGER4" : NULL;
     }
     if (!t)
     {

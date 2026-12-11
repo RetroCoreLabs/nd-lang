@@ -72,6 +72,14 @@ static int eval_binary(const target_layout *L, fe_node *n, int32_t *v)
             *v = a < 0 ? -1 : 1;
             return 1;
         }
+        if (b == 0 && L->machine == 500)
+        {
+            /* PLANC-500 G: x/0 is the largest value for x above 0, the lowest for x below 0
+             * and 0 for 0/0, in a $IF test and in a CONSTANT alike (probes LKN02, LKN09,
+             * LKN19: 1/0, 5/0, -1/0, 0/0 tried; CMD41, CMD44 are 1/0 = 1, FALSE) */
+            *v = a > 0 ? INT32_MAX : a < 0 ? INT32_MIN : 0;
+            return 1;
+        }
         if (b == 0 || (a == INT32_MIN && b == -1))
         {
             return 0; /* what the target machine gives here is not a compile-time fact */
@@ -175,6 +183,11 @@ static int eval_call(const target_layout *L, fe_node *n, int32_t *v)
             *v = a; /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
             return 1;
         }
+        if (b == 0 && L->machine == 500)
+        {
+            *v = 0; /* PLANC-500 G: 7 MOD 0 is 0 ($IF test and CONSTANT: probes LKN09, LKN19) */
+            return 1;
+        }
         if (b == 0 || (a == INT32_MIN && b == -1))
         {
             return 0;
@@ -193,11 +206,10 @@ static int eval_call(const target_layout *L, fe_node *n, int32_t *v)
  * for CONSTANT values, bounds and start values.
  *
  * What comes back as "not known" (0) on purpose, and must stay so:
- *   - a divide or MOD by zero, and the lowest value divided by -1: the result is what
- *     the TARGET machine gives (on the ND-500 the largest value with the sign of the
- *     dividend, docs/measurements/nd500-traps-2026-10-11.md; on the ND-100 `10/0` is 0,
- *     docs/be-nd100/nd100-vs-nd500.md), not something the host's C may work out - in C
- *     both are undefined;
+ *   - the lowest value divided by -1 (in C undefined; what the compilers give is not
+ *     measured). A divide or MOD by zero is worked out as each real compiler does it at
+ *     compile time (eval_binary, eval_call: PLANC-100 F probes FDZ01-FDZ05, DZ06, DZ07;
+ *     PLANC-500 G probes LKN02, LKN09, LKN19);
  *   - `**` with a negative exponent;
  *   - anything with a REAL (no oracle for real constants, BUGS.md B3).
  *
@@ -360,12 +372,13 @@ static int skip_branch_text(parser *p)
  *   a number                                  ILLEGAL DATA TYPE ""       CMD38
  *   data-element = number                     ILLEGAL DATA TYPE "="      CMD36
  *   1/0 = 1                                   FALSE, no message          CMD44
- * The five first are built as measured. After ILLEGAL DATA TYPE the real compiler gives
+ * The five first are built as measured. The last is no special case: 1/0 has a value at
+ * compile time, the largest integer (probes LKN02, LKN09, LKN19; eval_binary), so the test
+ * is a known FALSE. After ILLEGAL DATA TYPE the real compiler gives
  * two more messages on the line (MISPLACED STATEMENT, EXPRESSION DOES NOT STORE A
  * VALUE); ours gives them too since 2026-10-14 (BUGS.md B2), and does not compile the
- * branch. Every other test whose value is not known - `1/0 = 1` too, because what a
- * divide by zero gives at compile time is not settled (eval above) - is an error of OUR
- * OWN, so that nothing is taken for FALSE in silence.
+ * branch. Every other test whose value is not known is an error of OUR OWN, so that
+ * nothing is taken for FALSE in silence.
  *
  * Fixed 2026-10-12: the message used to be placed on the first token AFTER the $THEN and
  * was thrown away together with the skipped branch (drop_diagnostics), so a test like
@@ -808,10 +821,14 @@ static int names_option(const char *given, const char *full)
  *   a name cut short       is taken (OPT6, "SQ"); the option name alone, without ON or
  *                          OFF, is taken too (OPT8) - what state that sets is not
  *                          measured, so only the word OFF counts as "off" here;
- *   a name it does not have is INVALID COMMAND (OPT3, "NOSUCH").
- * Limit: the real compiler's own option table was not read. For a name that fits none of
- * the four, or more than one, ours gives an error of its own and not INVALID COMMAND:
- * the real compiler may know an option this list lacks. */
+ *   a name it does not have is INVALID COMMAND (OPT3 "NOSUCH", LKN11 "XREF").
+ * The real option table, read in nd500/planc-500-g00.dom (its text starts at file offset
+ * 2F170H): HELP, SQUEEZE, ARRAY-INDEX-CHECK, BOOLEAN2-ENUMERATION2, OBLIST. HELP is taken without a
+ * message and the compile goes on (probe LKN10); "OB", "A-I-C" and "B" are taken (LKN12,
+ * LKN13, LKN15). No two of the five start alike, so a name fits one or none.
+ * Not copied: "$OPTION" with no name. PLANC-500 G then reads the NEXT line as the option,
+ * says INVALID COMMAND on it and ends without a summary line (probe LKN14); ours gives an
+ * error of its own on the $OPTION line. */
 static void option_command(parser *p, const planc_token *t)
 {
     static const struct
@@ -819,7 +836,11 @@ static void option_command(parser *p, const planc_token *t)
         const char *name;
         int changes_code;
     } options[] = {
-        {"OBLIST", 0}, {"ARRAY-INDEX-CHECK", 1}, {"SQUEEZE", 1}, {"BOOLEAN2-ENUMERATION2", 1}};
+        {"HELP", 0},
+        {"OBLIST", 0},
+        {"ARRAY-INDEX-CHECK", 1},
+        {"SQUEEZE", 1},
+        {"BOOLEAN2-ENUMERATION2", 1}};
     char name[40];
     char state[8];
     const char *text = t->text ? t->text : "";
@@ -836,12 +857,18 @@ static void option_command(parser *p, const planc_token *t)
             count++;
         }
     }
-    if (count != 1)
+    if (n == 0)
     {
         own_error_here(p, t,
-                       "this $OPTION is not one of OBLIST, ARRAY-INDEX-CHECK, SQUEEZE, "
-                       "BOOLEAN2-ENUMERATION2 (what PLANC-500 does with another "
-                       "name was measured for one name only: INVALID COMMAND)");
+                       "this $OPTION names no option (PLANC-500 reads the next line as "
+                       "the option and ends the compile without a summary)");
+        p->failed = 0;
+        return;
+    }
+    if (count != 1)
+    {
+        command_error(p, t, PLANC_D_INVALID_COMMAND,
+                      planc_message_text(PLANC_D_INVALID_COMMAND)); /* OPT3, LKN11 */
         p->failed = 0;
         return;
     }

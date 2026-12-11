@@ -1,0 +1,11 @@
+MODULE cmd
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+CONSTANT k = 1/0, m = 7 MOD 0, q = -1/0
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I12',k) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I12',m) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I12',q) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

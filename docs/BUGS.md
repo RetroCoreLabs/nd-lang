@@ -1260,18 +1260,24 @@ message of a `$IF` whose test has no value (it was the wrong one, and it was los
 skipped branch), and the character after a double quote in a macro body (only `)` is taken,
 the four others are refused).
 
-**Re-checked 2026-10-19:** CMD41 (real: no message, ours an error of its own), CMD44 (real: one message, ours also the `$IF` error) and OPT3 (real INVALID COMMAND, ours a longer text of its own) still differ.
+**Settled 2026-12-11 (PLAN.md C10)** by probes `LKN01`-`LKN19` in `tests/oracle` (in the
+MANIFEST, with CMD41, CMD44, OPT3): `$IF 1/0 = 1`, the option table, the type name of a number,
+PRED / MOD / SHIFT, the fold of 140B-177B and `%%` in skipped main-file text. The rules and
+probes are written at the code (`eval_binary`, `eval_call`, `option_command`, `type_name`).
 
-**Still open in the front end, nothing changed:**
-- `directives.inc`, `skip_branch_text`: a malformed token in text a `$IF` skips still
-  swallows the next line and ends the reading of an included file. Not measured.
-- `directives.inc`, `conditional`: `$IF 1/0 = 1 $THEN` is FALSE without a message in the
-  real compiler (probes `tests/oracle/pre/CMD41`, `CMD44`, not in the MANIFEST); ours gives an
-  error of its own, like for every test without a value that is none of the five measured
-  shapes.
-- `directives.inc`, `option_command`: an option name ours does not know is an error of our
-  own; PLANC-500 G says `INVALID COMMAND` for the one name tried (probe `OPT3`, not in the
-  MANIFEST). Its option table was not read.
+**Still open or refused by name:**
+- `skip_branch_text` in an INCLUDED file (probe `tests/oracle/pre/LKN20` with `LKNINC1.SYMB`,
+  not in the MANIFEST; run with the include file in the user folder): the real compiler gives
+  no message and reads the rest of the included file (output `7 77`); ours lexes the whole
+  file before the parser decides what `$IF` skips, so the ILLEGAL CHARACTER of the skipped
+  line ends the reading of the included file (`scanner_error`, PRE04 rule) and the compile
+  fails. The cause is the lexer running ahead of `$IF`; not fixed here.
+- `$OPTION` with no name (probe `LKN14`, not in the MANIFEST): PLANC-500 G reads the NEXT
+  line as the option, says INVALID COMMAND there and ends without a summary line. Refused:
+  ours gives an error of its own on the `$OPTION` line.
+- A string not closed in text a `$IF` skips (probe `LKN04`, not in the MANIFEST): PLANC-500 G
+  ends the compile without a summary line; ours gives its own error (string not closed before
+  the end of the file). Refused by name.
 - (closed 2026-10-19, C11, `docs/measurements/lexer-leftovers-2026-10-19.md`: `$` and a digit
   or class-3 character is a command word, `$` and any other character ends the statement and
   takes that character with it; `%%` and `&&` outside a string are ILLEGAL CHARACTER; control
