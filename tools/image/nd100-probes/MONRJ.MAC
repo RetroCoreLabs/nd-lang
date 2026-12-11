@@ -1,0 +1,186 @@
+% MONRJ - ND-100 probe: 221B CreateFile with a start address and a page count both not 0 (sintranx PLAN.md
+% H11; IN-COS-BAS-F03). A D the start address, T the address of the page count (two words), X the name.
+% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A, A again, T and X after the call
+% (NRMR and SKPR store with STD RD, so the second number is A, not D). The pack is listed afterwards.
+%   01 MRJ-A' A 0 D 1 pages 0 1         02 MRJ-B' A 0 D 5 pages 0 1
+%   03 MRJ-C' A 0 D 100000B pages 0 1   04 MRJ-D' A 0 D 177777B pages 0 4
+%   05 MRJ-E' A 1 D 0 pages 0 1         06 MRJ-F' A 177777B D 177777B pages 0 1
+%   07 MRJ-G' A 0 D 60000B pages 0 2    08 MRJ-H' A 0 D 60000B pages 0 1 (the same page as 07)
+START,  LDA     (CTAB
+        STA     CP
+        SAA     1
+        STA     CN
+LOOP,   LDA I   CP
+        JAZ     DONE
+        STA     NM
+        MIN     CP
+        LDA I   CP
+        STA     VA
+        MIN     CP
+        LDA I   CP
+        STA     VD
+        MIN     CP
+        LDA I   CP
+        STA     PG+1
+        MIN     CP
+        LDA     NM
+        JPL I   (C221
+        MIN     CN
+        JMP     LOOP
+DONE,   JPL I   (NL
+        MON     0
+CP,     0
+NM,     0
+CTAB,   T1
+        0
+        1
+        1
+        T2
+        0
+        5
+        1
+        T3
+        0
+        100000
+        1
+        T4
+        0
+        177777
+        4
+        T5
+        1
+        0
+        1
+        T6
+        177777
+        177777
+        1
+        T7
+        0
+        60000
+        2
+        T8
+        0
+        60000
+        1
+        0
+T1,     'MRJ-A'''
+T2,     'MRJ-B'''
+T3,     'MRJ-C'''
+T4,     'MRJ-D'''
+T5,     'MRJ-E'''
+T6,     'MRJ-F'''
+T7,     'MRJ-G'''
+T8,     'MRJ-H'''
+VA,     0
+VD,     0
+PG,     0
+        0
+)FILL
+% C221: 221B with X the name (in A on entry), A D = VA VD, T the address of PG
+C221,   STA     KX
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDA     VD
+        COPY    SA DD
+        LDA     VA
+        LDT     (PG
+        LDX     KX
+        MON     221
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KX,     0
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RD
+        STT     RT
+        STX     RX
+        STA     RA
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

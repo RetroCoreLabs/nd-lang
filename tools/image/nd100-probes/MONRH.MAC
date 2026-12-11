@@ -1,0 +1,166 @@
+% MONRH - ND-100 probe for 244B GetDirEntry (T the directory index, X the buffer) with directory indexes other
+% than 0 (sintranx PLAN.md H11; MONWE measured index 0 and 1). For each T in TAB (ends at 177777B): the
+% buffer filled with 177777B, D and A loaded 0, MON 244. Prints CR LF, T in octal, N (back at P+1) or S
+% (skip), A D T X after the call, then the 25B words of the buffer.
+START,  LDA     (TAB
+        STA     PTR
+LOOP,   LDA I   PTR
+        STA     IDX
+        AAA     1
+        JAZ     DONE
+        JPL     DOIT
+        MIN     PTR
+        JMP     LOOP
+DONE,   JPL     NL
+        MON     0
+PTR,    0
+IDX,    0
+TAB,    1
+        2
+        3
+        4
+        37
+        40
+        77
+        100
+        377
+        400
+        1000
+        177776
+        177777
+)FILL
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDX     (BUF
+        LDA     (-30
+        STA     CNT
+FLP,    SAA     -1
+        STA     ,X 0
+        AAX     1
+        MIN     CNT
+        JMP     FLP
+        SAA     0
+        COPY    SA DD
+        LDT     IDX
+        LDX     (BUF
+        MON     244
+        JMP     NOSK
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NOSK,   JPL     SAVE
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     IDX
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RD
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JPL     SPC
+        LDA     RX
+        JPL     POCT
+        LDA     (BUF
+        STA     BP
+        LDA     (-25
+        STA     CNT
+DUMP,   JPL     SPC
+        LDA I   BP
+        JPL     POCT
+        MIN     BP
+        MIN     CNT
+        JMP     DUMP
+        JMP I   DRET
+SAVE,   STA     RA
+        COPY    SD DA
+        STA     RD
+        COPY    ST DA
+        STA     RT
+        COPY    SX DA
+        STA     RX
+        EXIT
+CH,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+BP,     0
+CNT,    0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+)FILL

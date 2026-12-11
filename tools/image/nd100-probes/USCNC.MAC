@@ -1,0 +1,100 @@
+% USCNC - ND-100 probe for 260B UserControl (USCNT) as USCNB, with A 156B (CONNECT-TO's value) instead of 0
+% device than 1 (sintranx PLAN.md H11; USCNA measured T 1 only). For each T in the table TAB (ends at 177777B):
+% LDT the device, LDA 0, MON 260. Each call prints CR LF, the T given, a space, N (back at P+1) or S (back
+% at P+2), a space, A and T after the call, in octal. Then MON 0. Subroutines from USCNA.MAC.
+START,  LDA     (TAB
+        STA     PTR
+LOOP,   LDA I   PTR
+        STA     DEV
+        AAA     1
+        JAZ     DONE
+        JPL     DOIT
+        MIN     PTR
+        JMP     LOOP
+DONE,   JPL     NL
+        MON     0
+PTR,    0
+DEV,    0
+TAB,    0
+        2
+        5
+        40
+        177776
+        177777
+)FILL
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDT     DEV
+        LDA     (156
+        MON     260
+        JMP     NOSK
+        STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        COPY    ST DA
+        STA     RT
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     DEV
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     RT
+        JPL     POCT
+        JMP I   DRET
+CH,     0
+RA,     0
+RT,     0
+DRET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
