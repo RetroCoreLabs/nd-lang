@@ -5095,9 +5095,29 @@ static void declare_finish(parser *p, decl_state *s)
         }
     }
     if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
-    { /* record component MOD (RM 5167) */
+    { /* record component MOD (RM 5167). It binds to the name just before it, and each
+       * name of a list may have its own (probe tests/oracle/dcl QF04); the value is an
+       * expression worked out at compile time: "d MOD 2+2" is MOD 4 with no message on
+       * PLANC-500 G (probe MD05), so the whole expression is read, as for a bound (the
+       * priority 2 of the bounds; only "+" was measured here). Where it puts the
+       * component: layout_record in layout.inc. */
+        fe_node *m;
+        int32_t v = 0;
         next(p);
-        parse_expr(p, 12);
+        m = parse_expr(p, 2);
+        if (y && p->sc->kind == SC_RECORD) /* a component: still SY_VAR here, SY_FIELD at
+                                              ENDRECORD */
+        {
+            if (m && eval(p->lay, m, &v) && v >= 0)
+            {
+                y->field_mod = 1;
+                y->mod_value = (uint32_t)v;
+            }
+            else
+            {
+                y->field_mod = 2;
+            }
+        }
     }
     if (s->importing && !s->bounded && type->kind == TY_ARRAY)
     {

@@ -592,6 +592,16 @@ static const program programs[] = {
     P("be/RAR2"),
     P("be/RAR3"),
     P("be/RAR4"),
+    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/fe/layout.inc):
+     * the host has the ND-500's sizes and places, which is what the manual says (RM 5257,
+     * "a multiple of the resulting value"); MOD 0 (MD04) the manual does not cover, the
+     * host gives the PLANC-500 G answer */
+    P("dcl/QF04"),
+    P("dcl/MD01"),
+    P("dcl/MD02"),
+    P("dcl/MD03"),
+    P("dcl/MD04"),
+    P("dcl/MD05"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"),
     H("HST02"),

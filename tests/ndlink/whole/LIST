@@ -22,6 +22,10 @@
 # 57f6143; before, 2 and 3), and the LINKLOCK is 0 because the pinned clock gives 11B 0.
 # Ten of them linked under SINTRAN III on lane 2 were the same files but for the LINKLOCK
 # (docs/measurements/realnrf-segments-2026-12-01.md).
+# MD01 to MD05 (2026-12-11): tests/bytes/golden/NAME.NRF linked by tools/oracle/link-nrf.sh
+# with ND500X_PIN_CLOCK=1 and nd500x 32a1a04. An nd500x older than 57f6143 writes 18H in
+# place of 08H as the first byte of each entry of the link information (202000H and on),
+# and without the pinned clock byte 1 (the LINKLOCK) is not 0.
 #
 # probe     libraries
 AL01       planc
@@ -273,3 +277,8 @@ ASP45      mon+planc
 ASP46      mon+planc
 ASP47      mon+planc
 ASP49      mon+planc
+MD01       planc
+MD02       planc
+MD03       planc
+MD04       planc
+MD05       planc

@@ -1,0 +1,24 @@
+MODULE rmd3
+INTEGER ARRAY : stack(0:300)
+TYPE r2 = RECORD
+INTEGER1 : c
+INTEGER2 : a MOD 4, b MOD 4
+INTEGER1 : e MOD 3
+ENDRECORD
+BYTE : by
+r2 : v
+PROGRAM : main
+INISTACK stack
+7 =: by
+1 =: v.c
+300 =: v.a
+-2 =: v.b
+5 =: v.e
+OUTPUT(1,'I6',by)
+OUTPUT(1,'I6',v.c)
+OUTPUT(1,'I6',v.a)
+OUTPUT(1,'I6',v.b)
+OUTPUT(1,'I6',v.e)
+OUTPUT(1,'I6',SIZE v)
+ENDROUTINE
+ENDMODULE

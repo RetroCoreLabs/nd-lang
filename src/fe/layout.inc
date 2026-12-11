@@ -972,6 +972,17 @@ static void layout_record(const target_layout *L, fe_type *rec)
             return;
         }
         w = rec->packed && f->count == 1 ? pack_width(L, f->type) : 0;
+        if (f->field_mod == 2 || (f->field_mod && (rec->packed || f->same_as)))
+        {
+            /* MOD with a value that is not a constant at or above 0, MOD in a RECORD PACKED
+             * and MOD on an equivalence: not measured, so the record gets no size and is
+             * refused (BUGS.md B12, QF04). One point each was read for PACKED and it does not
+             * follow the rule below: "RECORD PACKED INTEGER1 : c; INTEGER2 : a MOD 4" is SIZE 2
+             * on PLANC-500 G (probe tests/oracle/dcl MD02) and 6 on PLANC-100 F (probe
+             * tests/oracle100 RMD2). */
+            rec->rec_size = 0;
+            return;
+        }
         if (f->same_as)
         { /* rule 6 */
             layout_equivalence(L, rec, f, size, w, cur.wbits);
@@ -979,7 +990,44 @@ static void layout_record(const target_layout *L, fe_type *rec)
         }
         if (!rec->packed)
         {
-            cur.pos = (cur.pos + align - 1u) / align * align;
+            if (f->field_mod == 1 && f->mod_value > 0)
+            {
+                /*
+                 * "name MOD n" IN A RECORD THAT IS NOT PACKED
+                 *
+                 * Rule: the component starts on the next multiple of n BYTES from the start
+                 *   of the record, IN PLACE OF its own alignment - also when n is smaller
+                 *   than that alignment. On the ND-100 the place is then rounded up to the
+                 *   next word, and BYTES with an odd lowest index get their unused byte
+                 *   behind that (as without MOD). MOD 0 is no MOD: the component's own
+                 *   alignment. The record's size is not rounded up to n: it ends with its
+                 *   last component, as without MOD, and an array of such records has nothing
+                 *   between its elements.
+                 * Why: those are the sizes and places PLANC-500 G and PLANC-100 F give. The
+                 *   manual (RM 5257) says only "a multiple of the resulting value".
+                 * Evidence: PLANC-500 G, tests/oracle/dcl - QF04: INTEGER1 c then INTEGER2
+                 *   a MOD 4, b MOD 4 is SIZE 10. MD01 (SIZE): INTEGER1 c then
+                 *   INTEGER1 d MOD 4: 5; INTEGER2 a MOD 1: 3; INTEGER1 d MOD 3: 4; MOD 4 on
+                 *   the first component: 2 (with one more INTEGER1); INTEGER2 a MOD 8: 10;
+                 *   INTEGER4 d MOD 2: 6; INTEGER2 a MOD 4 then INTEGER1: 7; INTEGER1 d MOD
+                 *   5: 6. MD02: a record of 3 bytes MOD 4: 8; INTEGER1 ARRAY (1:3) MOD 4:
+                 *   7; BYTES (0:2) MOD 4: 7; an array of two records of 7 bytes: 14. MD03:
+                 *   the values stored into a, b (MOD 4) and e (MOD 3, at 12) read back,
+                 *   SIZE 13. MD04: INTEGER2 a MOD 0 after INTEGER1: 4. PLANC-100 F,
+                 *   tests/oracle100 - RMD1: 6 4 6 4 10 6 8 8 for the records of MD01
+                 *   (MOD 3 and MOD 5 after one word: 4 and 6, the next word after the
+                 *   multiple); RMD2: 8 10 8 16; RMD3: SIZE 14, values read back; RMD4:
+                 *   MOD 0 gives 4, INTEGER then BYTES ob(1:4) MOD 4 then INTEGER: 12.
+                 * Limit: MOD in a RECORD PACKED, on an equivalence and with a value that
+                 *   is not a constant at or above 0 are refused (above).
+                 */
+                cur.pos = (cur.pos + f->mod_value - 1u) / f->mod_value * f->mod_value;
+                cur.pos = (cur.pos + L->unit - 1u) / L->unit * L->unit;
+            }
+            else
+            {
+                cur.pos = (cur.pos + align - 1u) / align * align;
+            }
             /* ND-100: BYTES with an odd lowest index have one unused byte in front, as a
              * data-element of the module has (fe_bytes_pad): "BYTES : ob(1:4)" after one
              * word takes the words 1 to 3 and the next component lies at word 4 (probe
@@ -1000,6 +1048,15 @@ static void layout_record(const target_layout *L, fe_type *rec)
     if (rec->packed)
     {
         cur.pos += (cur.used + 7u) / 8u;
+        cur.pos = (cur.pos + L->unit - 1u) / L->unit * L->unit;
+    }
+    else
+    {
+        /* A record that is not packed ends on a whole unit: on the ND-100 a record whose
+         * last component is BYTES of an odd length is rounded up to the next word. PLANC-100
+         * F: "INTEGER1 : c; BYTES : bb(0:2)" is SIZE 6, "BYTES : bb(0:2)" alone 4, an array
+         * of two of the first 12 (probe tests/oracle100 RMD6); "INTEGER1 : c; BYTES :
+         * bb(0:2) MOD 4" is 8 (RMD2). On the ND-500 the unit is 1 and nothing changes. */
         cur.pos = (cur.pos + L->unit - 1u) / L->unit * L->unit;
     }
     rec->rec_size = cur.pos;

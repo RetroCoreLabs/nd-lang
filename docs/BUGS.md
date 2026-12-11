@@ -751,9 +751,19 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
 - **QF21** (D-79): a local `f` in PROGRAM where a global record has a component f, then `1 =: f` and
   `USING v1` with `5 =: f`. Messages match (WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"); linked
   anyway, real prints 5 and 5, ours on the host 1 and 5. Why the real local f is 5 is not read.
-- **QF04** (X-17): record component MOD. Real: `INTEGER2 : a MOD 4, b MOD 4` after an INTEGER1 makes
-  SIZE 10. Ours: 6 - `declare_finish` in `src/fe/parse.c` reads the MOD expression and drops it, so the
-  layout never uses it. Not small: the layout of every target would change.
+- **QF04** (X-17): record component MOD. **Built 2026-12-11** for a record that is not packed, ND-500,
+  ND-100 and host (layout_record in `src/fe/layout.inc`, the rule and evidence in its comment): the
+  component starts on the next multiple of n bytes from the record start, in place of its own
+  alignment (also when n is smaller); on the ND-100 then the next word; MOD 0 is no MOD; the record
+  size is not rounded up to n; the whole expression is read (`MOD 2+2` is 4). Probes
+  `tests/oracle/dcl` MD01-MD05 (`tests/bytes/MATCH`, e2e_host, e2e_nd500) and `tests/oracle100`
+  RMD1-RMD4 (e2e_nd100 must). Found on the way and fixed: on the ND-100 a record that is not packed
+  ends on a whole word (RMD6: `INTEGER1 : c; BYTES : bb(0:2)` is 6, ours gave 5). **Still open,
+  refused by name** (the record gets no size): MOD in a RECORD PACKED - one point each, not the rule
+  above: `RECORD PACKED INTEGER1 : c; INTEGER2 : a MOD 4` is SIZE 2 on PLANC-500 G (MD06) and 6 on
+  PLANC-100 F (RMD5); MOD on an equivalence (`= name`) and a MOD value that is not a constant at or
+  above 0 - not measured. The manual (RM 5257) says only "a multiple of the resulting value", so the
+  host follows the ND-500; MOD 0 the manual does not cover.
 - Refused by name on the host ("not compiled yet"), so not compared: QF09 (store through ADDR of an
   expression), QF10 (`t(2) (3)`, `IND (ap) (2)`), QF19 (ERRCODE outside ON), QF20 (ERRETURN in the main
   program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QF36 and QF37 (start value with no bounds), QD42 and QE50 (store of a part of

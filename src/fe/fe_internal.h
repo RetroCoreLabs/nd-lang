@@ -418,6 +418,13 @@ struct fe_sym
     uint8_t bit_first;
     uint8_t at_word_top;
     uint32_t word_at;
+    /* SY_FIELD: "name MOD n" in a record (RM 5167, 5257). `field_mod` 0: no MOD; 1: MOD
+     * with the value `mod_value` (bytes; 0 allowed); 2: MOD whose value is no constant the
+     * front end can work out, or is below 0 - not measured, the record gets no size.
+     * The measured rule: layout_record in layout.inc (probes tests/oracle/dcl QF04,
+     * MD01-MD05; tests/oracle100 RMD1-RMD4). */
+    uint8_t field_mod;
+    uint32_t mod_value;
     fe_sym *same_as; /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
                                 RM 4541): the data-element or component it shares its
                                 place with; NULL: none, or the right side was no name */

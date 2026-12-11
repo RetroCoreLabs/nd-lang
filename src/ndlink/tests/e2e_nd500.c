@@ -962,6 +962,13 @@ static const program programs[] = {
     P("dcl/PKR09"),
     P("dcl/PKR10"),
     P("dcl/PKR11"),
+    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/fe/layout.inc) */
+    P("dcl/QF04"),
+    P("dcl/MD01"),
+    P("dcl/MD02"),
+    P("dcl/MD03"),
+    P("dcl/MD04"),
+    P("dcl/MD05"),
     /* round five: a compare of two part results and the register given out behind it
      * (RM11); parts of arrays and whole arrays as parameters, the address of an element
      * as a value, and the words of the frame a descriptor is built in (AP01 to AP03) */

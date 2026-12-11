@@ -535,6 +535,11 @@ static const char *const must[] = {
      * gone (BKR0 to BKR2), through a word put on the list at the first call (BKR3); BUGS.md
      * D52, the chat client of ndchat 1f7d9ff */
     "BKR0", "BKR1", "BKR2", "BKR3",
+    /* "name MOD n" in a record (layout_record in src/fe/layout.inc; BUGS.md B12, QF04):
+     * the sizes of records with MOD (RMD1, RMD2, RMD4) and values stored into and read
+     * from components with MOD (RMD3); a record that ends with BYTES of an odd length ends
+     * on a whole word (RMD6) */
+    "RMD1", "RMD2", "RMD3", "RMD4", "RMD6",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -570,14 +575,14 @@ static const char *const must_object[] = {
     "QD119", "QD120", "QD121", "QD122", "QD123", "QE118", "QE119", "QE120", "QE121", "QE122",
     "QE123", "QF117", "QF118", "QF120", "QF121", "QF122", "QF123", "QG118", "QG119", "QP1", "QP2",
     "QP3", "QP4",
-    /* round six. Arithmetic between constants is worked out by the compiler, in 32 bits
-     * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
-     * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
-     * (KG2, KG3, KGA), ** (KG4, KG5, KGE), SHIFT (KG6, KG7, KGB, KGC), the word operators,
     /* BUGS.md B12: the PLANC-500 probes dcl/QD47, dcl/QD69, exp/QE02, exp/QE58, exp/QE59 run on
      * PLANC-100 F (2026-12-11): CONVERT in a CONSTANT is not cut (QD47 2, QD69 301 70001);
      * a BYTE and an INTEGER1 are a whole word here, so nothing is cut (QE02 300 300) */
     "QD47", "QD69", "QE02", "QE58", "QE59",
+    /* round six. Arithmetic between constants is worked out by the compiler, in 32 bits
+     * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
+     * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
+     * (KG2, KG3, KGA), ** (KG4, KG5, KGE), SHIFT (KG6, KG7, KGB, KGC), the word operators,
      * the minus, ABS, CONSTANT names, a condition between constants (KG8, KGI), a part
      * between constants beside a data-element, as an index, a bound and an argument
      * (KG9), divisions at the edges of 16 and 32 bits (KGD, KGH). KGF (a divisor of
