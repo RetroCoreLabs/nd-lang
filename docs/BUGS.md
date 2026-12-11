@@ -670,11 +670,28 @@ QF15 (`parse_on_statement`), QD44 (`declare_init`, new message INITIALIZATION VA
 SIZE in `src/fe/messages.c`), QF07 (`parse_operand`), QF24 (`parse_routine_type`, new message
 INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/, PLANC078), QE15 (`parse_expression_statement`), QF30
 (`constant_command`, `after_put_back`), QF26 (`lex_directive` in `src/fe/lexer.c`, `command`). None of
-them is in `tests/oracle100-fe`. Found with QF30 and not built: the same probe with `$CONSTANT cc=2`
-(no blanks; real compile 2026-12-11, not kept as a probe) keeps the "=" and gives ILLEGAL SYNTAX ":"
-and ILLEGAL SYNTAX "STACK" on line 4 and four messages on line 6; ours gives ILLEGAL SYNTAX "ARRAY" and
-ILLEGAL SYNTAX "STACK" (`after_put_back` takes INTEGER alone as the operand, the real compiler takes
-INTEGER ARRAY).
+them is in `tests/oracle100-fe`.
+
+Closed later on 2026-12-11, the same way: QD40 with QD70-QD74 (`declare_how`, the type rule in
+`predeclared_same_type` in `src/fe/types.inc`); the count of a ragged start value, QF38-QF41
+(`declare_init`); QF44, QF30 with `cc=2` (`after_put_back`, read in an instruction trace); STI16,
+INISTACK with a name never declared gives the four messages of STI03 (`prefix_inistack`).
+Measured and left open:
+- QF03 and QF34 themselves: the INITIALIZATION VALUES OVERFLOW message is now ours too, but the
+  MISPLACED STATEMENT (no name) that follows comes only at `MAXINDEX(a,1)` of the broken array
+  (`MAXINDEX(a,2)`, `a(1,1)` give nothing; `MAXINDEX(a,1) =: stack(0)` gives ILLEGAL DATA TYPE
+  "STACK"; `MAXINDEX(a,2)` then `MAXINDEX(a,1)` stops the compiler with no summary line). In all
+  of them nd500x logs `[MMU] TRAP: No data capability! segment=0 vaddr=0x00000004`: the real
+  compiler reads through a null pointer, and what it then gets is what nd500x gives for a trapped
+  read, not a rule of the compiler. Not copied; QF03 and QF34 stay out of the MANIFEST.
+- QF42 and QF43 (a shorter later inner list, `((1,2,3),(4,5))`, `('abc','de')`): no message on the
+  real compiler and none from ours, but the host refuses the start value ("not compiled yet: this
+  kind of start value"), so they are not in the MANIFEST.
+- Seen with QD40 and not built (the probes were not kept): `INTEGER ARRAY : x?` with no bounds
+  gives ARRAY BOUNDS MISSING on the predeclaration line as well (ours only on the declaration);
+  `INTEGER : x?` twice gives ERROR IDENTIFIER ALREADY SPECIFIED/DECLARED (ours nothing);
+  `INTEGER ARRAY : x(0:3)?` then `x(0:4)` gives WARNING ARRAY BOUNDS CONFLICT WITH A
+  PREDECLARATION "X" (ours nothing).
 
 - **QD07** (`docs/spec/declarations.md` X-12): `INTEGER RANGE (0:10) : r1:5`. Real: ILLEGAL SYNTAX ":",
   MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE. Ours: the first only.
@@ -686,9 +703,6 @@ INTEGER ARRAY).
   ")"). Ours: three other ones.
 - **QD38** (X-32): `INTEGER2 : h1 >= i1`. Real: MISPLACED STATEMENT ">=", ILLEGAL DATA TYPE ">=". Ours:
   ILLEGAL SYNTAX ">=".
-- **QD40** (X-43): `INTEGER : x?` then `INTEGER2 : x`. Real: WARNING IDENTIFIER ALREADY
-  SPECIFIED/DECLARED "X". Ours: nothing. See also A6. Not built: which type differences count
-  (QR19 shows a routine with other types gets no warning) is not read in `080063D4`.
 - **QD51** (X-66): `days : s1 := days(mo,tu)`. Real: ILLEGAL SYNTAX "". Ours: nothing.
 - **QE19** (D-09): `OUTPUT(1,'I8',a:=:b=:a)`. Real: taken, prints 3 and swaps. Ours: EXPECTS ")"
   ILLEGAL SYNTAX ":=:" and ILLEGAL SYNTAX ")" - a change in a parameter list is refused.
@@ -698,10 +712,6 @@ INTEGER ARRAY).
   (`i =: rtn =: j`, `a =: rtn`). Real: taken; j gets i's value and a is unchanged. Ours: ILLEGAL DATA TYPE
   "RTN" (the rule of STO02/STO09 was measured only for routines with a VOID in-value). QF05: the real
   code calls `rtn` (its OUTPUT runs once) and j gets i's value; ours gives the same ILLEGAL DATA TYPE.
-- **QF03, QF34** (X-49): a ragged start-value list, `((1,2),(3,4,5))` and `('ab','cde')`. Real: ERROR
-  INITIALIZATION VALUES OVERFLOW DECLARED SIZE "A" ("BA") and MISPLACED STATEMENT (with no name) on
-  the first statement. Ours: nothing. The message exists since QD44 (a string too long for its BYTES,
-  `declare_init`); the count for an array of arrays and the MISPLACED STATEMENT after it are not read.
 - **QE35** (D-35): `(ts[1,3] =: s)`. Real: ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF
   STATEMENT", the warning. Ours: EXPECTS ")" ILLEGAL SYNTAX "[", ILLEGAL SYNTAX "[".
 - **QR17** (routines D-15): a nested MODULE after a routine of the outer module. Real: MISPLACED

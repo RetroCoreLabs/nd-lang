@@ -135,6 +135,37 @@ static int same_type(const target_layout *L, const fe_type *a, const fe_type *b)
     }
 }
 
+/* Does the declaration of a data-element predeclared with ? have the type of the
+ * predeclaration (declare_how; PLANC-500 G compares the two types at 08006621)? Measured on
+ * PLANC-500 G 2026-12-11 (`T : x?` then `U : x`, no message when the same):
+ *   INTEGER, INTEGER4                         same      (A1)
+ *   INTEGER, INTEGER2                         other     (QD40)
+ *   INTEGER, REAL / BOOLEAN, INTEGER          other     (A4, B3)
+ *   REAL, REAL8                               other     (B9)
+ *   INTEGER RANGE(0:5), INTEGER RANGE(0:6)    same      (B4: the bounds do not count)
+ *   INTEGER RANGE(0:5), INTEGER               other     (B5)
+ *   INTEGER ARRAY, INTEGER2 ARRAY             other     (A6)
+ *   INTEGER POINTER twice / INTEGER2 POINTER  same / other (A8, B7)
+ *   TYPE t = INTEGER; INTEGER, t              same      (A9)
+ *   two RECORD types with the same body       other     (B6)
+ * Everything else is left to same_type. A RANGE inside an array or a pointer is not
+ * measured, so only the outer type is looked at for RANGE and REAL. */
+static int predeclared_same_type(const target_layout *L, const fe_type *a, const fe_type *b)
+{
+    if (a && b && a != b && a->kind == b->kind)
+    {
+        if (a->kind == TY_INTEGER && (a->has_range != 0) != (b->has_range != 0))
+        {
+            return 0;
+        }
+        if (a->kind == TY_REAL && a->bits != b->bits)
+        {
+            return 0;
+        }
+    }
+    return same_type(L, a, b);
+}
+
 /* The token the real compiler names an expression by in a message about it: the operator
  * that is worked out last, or for a single operand its name - for a component the name of
  * the component, for an array element the name of the array, for IND the name of the

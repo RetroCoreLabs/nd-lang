@@ -1,0 +1,8 @@
+MODULE qf41
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : ba := ('ab','cde','fgh')
+PROGRAM : main
+INISTACK stack
+
+ENDROUTINE
+ENDMODULE

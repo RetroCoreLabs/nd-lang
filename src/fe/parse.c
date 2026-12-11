@@ -1232,6 +1232,7 @@ static int declare_clash(parser *p, const planc_token *t, sy_kind kind, const fe
  * was predeclared with '?' is completed without a message (probe DCL10). Several routines
  * may share a name (a "family", R-014); that is not reported here. */
 static int same_signature_in_scope(parser *p, const char *name, const fe_type *type);
+static int predeclared_same_type(const target_layout *L, const fe_type *a, const fe_type *b);
 
 static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type, int formal)
 {
@@ -1269,6 +1270,20 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
     {
         /* pending == 3 with a TYPE: the pointers made so far point at old->type, so
          * that object is kept and parse_typedef fills it in (probes TYN07, FWD07) */
+        if (old->pending == 1 && old->kind == SY_VAR && kind == SY_VAR &&
+            !predeclared_same_type(p->lay, old->type, type))
+        {
+            /* A data-element predeclared with ? and declared with another type: WARNING
+             * IDENTIFIER ALREADY SPECIFIED/DECLARED at the name of the declaration, and the
+             * new type holds (PLANC-500 G 080065FC-08006643: the old entry's type is compared
+             * with the new one, the message is given with the name, then the new type is
+             * stored). Probes QD40 (INTEGER then INTEGER2), A4/B3/B5/B6/B7/B9 of the
+             * 2026-12-11 round in predeclared_same_type. */
+            char buf[120];
+            snprintf(buf, sizeof buf, "%s \"%s\"",
+                     planc_message_head_str(PLANC_D_ALREADY_DECLARED), old->key);
+            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        }
         if (old->pending != 3)
         {
             old->type = type;
@@ -3047,8 +3062,13 @@ static fe_node *prefix_inistack(parser *p, fe_node *call, const planc_token *nam
         error_text(p, name, PLANC_D_ILLEGAL_SYNTAX, buf);
         return call;
     }
+    /* A name that is not declared is one more such token: "INISTACK stack" with stack
+     * never declared gives the same four messages with "STACK" (PLANC-500 G 2026-12-11,
+     * probe dcl/STI16; and the INISTACK of exp/QF44, where the declaration of stack was
+     * lost) */
     if (!bracket && (tk(p)->kind == PLANC_TOK_INT || tk(p)->kind == PLANC_TOK_EOS ||
                      tk(p)->kind == PLANC_TOK_EOF ||
+                     (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) ||
                      (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_STORE)))
     {
         const planc_token *at = tk(p);
@@ -5100,14 +5120,56 @@ static void declare_init(parser *p, decl_state *s)
      * VALUES OVERFLOW DECLARED SIZE "<name>" (probe QD44, `BYTES : b1(1:2) := 'abcd'`).
      * Read: the start-value reader `08008F46` compares the number of values with
      * high bound - low bound (`080090A3`-`080090AF`) and gives the message with the
-     * declared name through `0800500A` (`080090B3`). A list of values that is too long,
-     * and arrays of BYTES (QF03, QF34: a second message follows), are not built here. */
+     * declared name through `0800500A` (`080090B3`). A list of values that is too long
+     * for a one-level array is not built here; an array of arrays is the next check. */
     if (s->bounded && init && init->kind == N_STRING && type->kind == TY_ARRAY && y &&
         y->nbounds == 1 && type->base && type->base->kind != TY_ARRAY &&
         (int64_t)p->t[init->tok].text_len >
             (int64_t)y->bound_hi[0] - (int64_t)y->bound_lo[0] + 1)
     {
         error_named(p, name, PLANC_D_INIT_OVERFLOW);
+    }
+    /* An array of arrays declared without bounds, with a list of lists or of strings as its
+     * start value: the first inner list (or string) fixes the size of the inner array, and an
+     * inner list that is longer gives ERROR INITIALIZATION VALUES OVERFLOW DECLARED SIZE
+     * "<name>" once for the declaration; a shorter one gives nothing. Measured on PLANC-500 G
+     * 2026-12-11: `((1,2),(3,4,5))` QF03, `('ab','cde')` QF34, `((1,2,3),(4,5))` and
+     * `('abc','de')` nothing, `((1,2),(3,4,5),(6,7))` and `((1,2),(3,4,5),(6,7,8))` one
+     * message (probes QF38-QF41). Read: the start-value reader `08008F46` fixes the bound from
+     * the first list when it has none (`08009112`) and compares later counts with it
+     * (`08009044`, message at `0800904B`). Not measured, so not checked here: an array with
+     * bounds, three levels, a list that mixes lists and single values. What follows in
+     * QF03/QF34 (MISPLACED STATEMENT at `MAXINDEX(a,1)`) comes from the real compiler reading
+     * through address 4 of segment 0, which nd500x traps (BUGS.md B12); not copied. */
+    if (!s->bounded && init && init->kind == N_LIST && init->nkids > 1 &&
+        type->kind == TY_ARRAY && type->base && type->base->kind == TY_ARRAY &&
+        type->base->base && type->base->base->kind != TY_ARRAY)
+    {
+        int64_t first = -1;
+        int ragged = 0;
+        for (uint32_t i = 0; i < init->nkids; i++)
+        {
+            const fe_node *k = init->kids[i];
+            int64_t n;
+            if (!k || (k->kind != N_LIST && k->kind != N_STRING))
+            {
+                first = -1;
+                break;
+            }
+            n = k->kind == N_LIST ? (int64_t)k->nkids : (int64_t)p->t[k->tok].text_len;
+            if (i == 0)
+            {
+                first = n;
+            }
+            else if (n > first)
+            {
+                ragged = 1;
+            }
+        }
+        if (first >= 0 && ragged)
+        {
+            error_named(p, name, PLANC_D_INIT_OVERFLOW);
+        }
     }
     /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
@@ -8076,6 +8138,38 @@ static void after_put_back(parser *p)
          * Before the module only "ka=2" is measured (CMD21, CST01-CST03). */
         diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
         return;
+    }
+    if (p->module_read && o->kind == PLANC_TOK_KEYWORD && starts_type(p))
+    {
+        /* "$CONSTANT cc=2" with cc taken, inside a module, and the next line "INTEGER ARRAY
+         * : stack(0:300)" (probe exp/QF44). Instruction trace of PLANC-500 G, the tokens in
+         * order: the "=" (kind 3B) is the operator after the name; the operand reader puts
+         * INTEGER back (0800E708) and the type reader reads INTEGER and ARRAY (08008149,
+         * 08008388); the start-value reader (08008F46) reads ":" where it wants "(" and gives
+         * ILLEGAL SYNTAX ":" (0800C777), putting ":" back (0800C738); the operator loop then
+         * reads ":" as an operator (0800F143) and the operand reader reads STACK, a name not
+         * declared, and gives ILLEGAL SYNTAX "STACK" (0800E46F to 0800F104-0800F119, 08008E2C
+         * zero). Nothing more on the line. Only this shape is built: a type word, one or
+         * more ARRAY, ":", an unknown name. Any other shape goes on to the rule below. */
+        size_t save = p->i;
+        int arrays = 0;
+        next(p);
+        while (is_kw(p, PLANC_KW_ARRAY))
+        {
+            arrays++;
+            next(p);
+        }
+        if (arrays > 0 && tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_COLON &&
+            peek1(p)->kind == PLANC_TOK_IDENT && !lookup(p, peek1(p)->text))
+        {
+            error_syntax(p);
+            p->failed = 0;
+            next(p);
+            error_syntax(p);
+            skip_statement(p);
+            return;
+        }
+        p->i = save;
     }
     if (o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
         (o->kind == PLANC_TOK_KEYWORD && starts_type(p)))
