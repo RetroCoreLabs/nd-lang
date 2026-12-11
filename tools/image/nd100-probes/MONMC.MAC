@@ -1,0 +1,211 @@
+% MONMC - ND-100 probe: MON 151B GetRTAddress (GRTDA) with the names the stopped programs pass, and
+% MON 122B ReserveResource with wait flag 0 on the devices they reserve (nd-lang
+% docs/not-implemented-stops.md rows 11 and 12). Names (the ND-100 dumps of the programs in the
+% nd100x shell, 2026-12-11): PACT0' (X25-PTEST-C00), DUMMY' (XMSG-FIDO-L03), DMASRV'
+% (BACKUP-SERV-H01). 122B: device 377B input part wait flag 0 (BACKUP-SERV-I02, -I05,
+% P-BACKUP-SERV-I), device 310B input part wait flag 0 (PICDISP-07).
+% 151B: A the address of a one-word list holding the address of the name. Each line: the case
+% letter, " N" (P+1) or " S" (skip), A after the call.
+%   A DUMMY'  B PACT0'  C DMASRV'  D MONMC' (RT-loaded first by the command file)  E BAK01'
+%   F NOSUCH'  G dummy' (small letters)  H DUMMYXY (seven letters, no apostrophe)
+% 122B (A the address of the list DEV, IOF, WF) and 123B (A the address of the list DEV, IOF):
+%   I 122B 377B input wait 0   J 122B 310B input wait 0   K 122B 377B input wait 1 (held by us)
+%   L 123B 377B input          M 123B 310B input
+START,  SAA     101
+        STA     LET
+        LDA     (NA
+        JPL I   KR1
+        SAA     102
+        STA     LET
+        LDA     (NB
+        JPL I   KR1
+        SAA     103
+        STA     LET
+        LDA     (NC
+        JPL I   KR1
+        SAA     104
+        STA     LET
+        LDA     (ND
+        JPL I   KR1
+        SAA     105
+        STA     LET
+        LDA     (NE
+        JPL I   KR1
+        SAA     106
+        STA     LET
+        LDA     (NF
+        JPL I   KR1
+        SAA     107
+        STA     LET
+        LDA     (NG
+        JPL I   KR1
+        SAA     110
+        STA     LET
+        LDA     (NH
+        JPL I   KR1
+        SAA     0
+        STA     IOF
+        STA     WF
+        SAA     111
+        STA     LET
+        LDA     (377
+        STA     DEV
+        JPL I   KR2
+        SAA     112
+        STA     LET
+        LDA     (310
+        STA     DEV
+        JPL I   KR2
+        SAA     113
+        STA     LET
+        LDA     (377
+        STA     DEV
+        SAA     1
+        STA     WF
+        JPL I   KR2
+        SAA     114
+        STA     LET
+        JPL I   KR3
+        SAA     115
+        STA     LET
+        LDA     (310
+        STA     DEV
+        JPL I   KR3
+        MON     0
+KR1,    R1
+KR2,    R2
+KR3,    R3
+NA,     042125
+        046515
+        054447
+NB,     050101
+        041524
+        030047
+NC,     042115
+        040523
+        051126
+        023400
+ND,     046517
+        047115
+        041447
+NE,     041101
+        045460
+        030447
+NF,     047117
+        051525
+        041510
+        023400
+NG,     062165
+        066555
+        074447
+NH,     042125
+        046515
+        054530
+        054400
+)FILL
+LET,    0
+RA,     0
+DEV,    0
+IOF,    0
+WF,     0
+PNAM,   0
+PL2,    DEV
+        IOF
+        WF
+PL3,    DEV
+        IOF
+KL1,    PNAM
+KL2,    PL2
+KL3,    PL3
+R1RET,  0
+R1,     STA     PNAM
+        COPY    SL DA
+        STA     R1RET
+        LDA     LET
+        JPL     OUT
+        LDA     KL1
+        MON     151
+        JMP     R1N
+        STA     RA
+        SAA     123
+        JMP     R1S
+R1N,    STA     RA
+        SAA     116
+R1S,    STA     LET
+        JPL     SPC
+        LDA     LET
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        JMP I   R1RET
+R2,     COPY    SL DA
+        STA     R1RET
+        LDA     LET
+        JPL     OUT
+        LDA     KL2
+        MON     122
+        JMP     R2N
+        STA     RA
+        SAA     123
+        JMP     R1S
+R2N,    STA     RA
+        SAA     116
+        JMP     R1S
+R3,     COPY    SL DA
+        STA     R1RET
+        LDA     LET
+        JPL     OUT
+        LDA     KL3
+        MON     123
+        JMP     R3N
+        STA     RA
+        SAA     123
+        JMP     R1S
+R3N,    STA     RA
+        SAA     116
+        JMP     R1S
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

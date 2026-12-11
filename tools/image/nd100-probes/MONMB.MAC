@@ -1,0 +1,178 @@
+% MONMB - ND-100 probe: MON 343B CONFG (configuration) run by user SYSTEM, the cases MONIE did not
+% read. Entry and exit as MONIE. Each line: function, index, subindex (octal), " N" (P+1) or
+% " S" (skip), A after the call, the value word after the call (123456B before each call).
+% Part 1: functions 0 and 7 at indexes 0 and 56B, subindex 0.
+% Part 2: functions 1, 2, 4 and 5 at the indexes 0-55B with subindex 5 (MNCFG reads the subindex
+% only for the array and descriptor entries).
+% Part 3: functions 1 and 2 at the entries 40B, 41B, 42B, 46B, 47B and 52B-55B, subindexes 0-13B.
+% Not 36B and 37B: function 2 of 36B subindex 1 wrote more than the value word into the program
+% (lane 2, 2026-12-11: STACK OVERFLOW right after it). Nothing here writes to SINTRAN (functions 3
+% and 6 are not called). Lane 2, 2026-12-11: function 2 of 41B subindex 12B did not come back to
+% the probe's next line (USER BREAK AT 132B after ESCAPE); MONMD reads the rest of part 3.
+START,  SAA     0
+        STA     VF
+        STA     VI
+        STA     VS
+        JPL I   KDO
+        SAA     7
+        STA     VF
+        JPL I   KDO
+        LDA     K56
+        STA     VI
+        JPL I   KDO
+        SAA     0
+        STA     VF
+        JPL I   KDO
+        SAA     5
+        STA     VS
+        SAA     1
+        STA     VF
+BF,     SAA     0
+        STA     VI
+BI,     JPL I   KDO
+        MIN     VI
+        LDA     VI
+        SUB     K56
+        JAN     BI
+        MIN     VF
+        LDA     VF
+        SUB     K3
+        JAZ     BSK
+        LDA     VF
+        SUB     K6
+        JAN     BF
+        JMP     PC
+BSK,    MIN     VF
+        JMP     BF
+PC,     SAA     1
+        STA     VF
+CF,     LDA     KIL
+        STA     PX
+CI,     LDA I   PX
+        JAN     CNF
+        STA     VI
+        SAA     0
+        STA     VS
+CS,     JPL I   KDO
+        MIN     VS
+        LDA     VS
+        SUB     K14
+        JAN     CS
+        MIN     PX
+        JMP     CI
+CNF,    MIN     VF
+        LDA     VF
+        SUB     K3
+        JAN     CF
+        MON     0
+K56,    56
+K3,     3
+K6,     6
+K14,    14
+KIL,    ILST
+PX,     0
+ILST,   40
+        41
+        42
+        46
+        47
+        52
+        53
+        54
+        55
+        177777
+KDO,    DOIT
+K1234,  123456
+NS,     0
+RA,     0
+DRET,   0
+PLIST,  VF
+        VI
+        VS
+        VV
+VF,     0
+VI,     0
+VS,     0
+VV,     0
+        0
+        0
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDA     K1234
+        STA     VV
+        LDA     VF
+        JPL     POCT
+        JPL     SPC
+        LDA     VI
+        JPL     POCT
+        JPL     SPC
+        LDA     VS
+        JPL     POCT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        LDX     KLST
+        LDA     KLST
+        MON     343
+        JMP     DN
+        STA     RA
+        SAA     123
+        JMP     DSH
+DN,     STA     RA
+        SAA     116
+DSH,    STA     NS
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     VV
+        JPL     POCT
+        JPL     NL
+        JMP I   DRET
+KLST,   PLIST
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

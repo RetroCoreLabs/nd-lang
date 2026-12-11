@@ -1,0 +1,118 @@
+% MONMA - ND-100 probe: MON 343B CONFG (configuration) run by a user other than SYSTEM. Entry and
+% exit as MONIE (A the address of the list of the addresses of FUNCTION, INDEX, SUBINDEX, VALUE).
+% For the functions 0-7 and the indexes 0-57B, subindex 0, it prints one line: function, index,
+% subindex (octal), " N" (P+1) or " S" (skip), A after the call, the value word after the call
+% (123456B before each call). RP-P2-CONFG.NPL MNCFG answers 25 for a background program of a user
+% other than SYSTEM unless the function is one of the entry's user functions; that check comes
+% before the write of function 3, so the value 123456B is never written when it holds.
+START,  SAA     0
+        STA     VF
+FL,     SAA     0
+        STA     VI
+IL,     JPL I   KDO
+        MIN     VI
+        LDA     VI
+        SUB     K60
+        JAN     IL
+        MIN     VF
+        LDA     VF
+        SUB     K10
+        JAN     FL
+        MON     0
+K60,    60
+K10,    10
+KDO,    DOIT
+K1234,  123456
+NS,     0
+RA,     0
+DRET,   0
+PLIST,  VF
+        VI
+        VS
+        VV
+VF,     0
+VI,     0
+VS,     0
+VV,     0
+        0
+        0
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDA     K1234
+        STA     VV
+        LDA     VF
+        JPL     POCT
+        JPL     SPC
+        LDA     VI
+        JPL     POCT
+        JPL     SPC
+        LDA     VS
+        JPL     POCT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        LDX     KLST
+        LDA     KLST
+        MON     343
+        JMP     DN
+        STA     RA
+        SAA     123
+        JMP     DSH
+DN,     STA     RA
+        SAA     116
+DSH,    STA     NS
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     VV
+        JPL     POCT
+        JPL     NL
+        JMP I   DRET
+KLST,   PLIST
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

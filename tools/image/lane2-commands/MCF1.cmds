@@ -1,0 +1,22 @@
+# MCF1: MON 343B Configuration, the cases MONIE did not read: MONMB as SYSTEM (functions 0 and 7, a subindex
+# other than 0, the array and descriptor entries), MONMA as user RT (every function by another user).
+# Needs LANE2_FILES: MONMA:MAC and MONMB:MAC (with )9BEG ... )LINE, parity) as SYSTEM; ND_WORK_USER=SYSTEM.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONMA:MAC,,"MONMA:BRF"
+DIAGNOSTICS	120	)9ASSM MONMB:MAC,,"MONMB:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONMA"
+Brl: 	120	LOAD MONMA
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONMB"
+Brl: 	120	LOAD MONMB
+@	60	EXIT
+@	300	PMONMB
+--EXIT--	30	LOGOUT
+ESC	15	
+PASSWORD	20	RT
+@|ENTER|NAME	30	
+@	300	(SYSTEM)PMONMA

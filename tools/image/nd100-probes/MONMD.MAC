@@ -1,0 +1,132 @@
+% MONMD - ND-100 probe: MON 343B CONFG (configuration) run by user SYSTEM: function 2 at the
+% entries 40B, 42B, 46B, 47B and 52B-55B, subindexes 0-13B (MONMB stopped at 41B before it got
+% there: function 2 of 41B subindex 12B did not come back to the probe's next line). Entry, exit and
+% the lines as MONIE and MONMB. Nothing here writes to SINTRAN.
+START,  SAA     2
+        STA     VF
+        JMP     CF
+CF,     LDA     KIL
+        STA     PX
+CI,     LDA I   PX
+        JAN     CNF
+        STA     VI
+        SAA     0
+        STA     VS
+CS,     JPL I   KDO
+        MIN     VS
+        LDA     VS
+        SUB     K14
+        JAN     CS
+        MIN     PX
+        JMP     CI
+CNF,    MON     0
+K56,    56
+K3,     3
+K6,     6
+K14,    14
+KIL,    ILST
+PX,     0
+ILST,   40
+        42
+        46
+        47
+        52
+        53
+        54
+        55
+        177777
+KDO,    DOIT
+K1234,  123456
+NS,     0
+RA,     0
+DRET,   0
+PLIST,  VF
+        VI
+        VS
+        VV
+VF,     0
+VI,     0
+VS,     0
+VV,     0
+        0
+        0
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDA     K1234
+        STA     VV
+        LDA     VF
+        JPL     POCT
+        JPL     SPC
+        LDA     VI
+        JPL     POCT
+        JPL     SPC
+        LDA     VS
+        JPL     POCT
+        SAA     0
+        COPY    SA DD
+        COPY    SA DT
+        LDX     KLST
+        LDA     KLST
+        MON     343
+        JMP     DN
+        STA     RA
+        SAA     123
+        JMP     DSH
+DN,     STA     RA
+        SAA     116
+DSH,    STA     NS
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     VV
+        JPL     POCT
+        JPL     NL
+        JMP I   DRET
+KLST,   PLIST
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
