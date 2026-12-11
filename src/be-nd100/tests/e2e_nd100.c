@@ -347,6 +347,9 @@ static const char *const must[] = {
      * layout_packed_field, emit100_packed.inc pk_elem_of; BYTES "= other" over a row with
      * lowest index 2, 5, 16, as long as the row or shorter (PKQE; lower_equivalence) */
     "PKQG", "PKQF", "PKQC", "PKQ8+PKQ9", "PKQE",
+    /* PKQG with "n > 3 =: v.i2(n + 1)": a list in front of the jump behind SAA 1, and that
+     * jump puts no word on the next list (BUGS.md nd100 D54, closed) */
+    "PKQB",
     /* an INTEGER1 ARRAY PACKED laid out and reached as BYTES, an element read without its
      * sign, BYTES "= other" over its whole words (PKN3; BUGS.md A20, fe_int1_packed_bytes in
      * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit
@@ -356,6 +359,10 @@ static const char *const must[] = {
      * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
      * emit100_data.inc, bool_value) */
     "VJ115", "VJ116", "VJ117", "VJ118", "VJ119", "VJ120", "VJ121", "VJ122", "VJ123", "VJ124",
+    /* the jump behind SAA 1 standing behind such a list puts no word on the next list: no
+     * list follows in 80 local stores (VK1), the next list stands 124 words past the first
+     * word put on it (VK2 to VK5; BUGS.md nd100 D54; emit100_data.inc, bool_value) */
+    "VK1", "VK2", "VK3", "VK4", "VK5",
     /* a store into an element, every order of value and index: each part is described
      * first, and what stands in A or X is saved with STA / STX when something else needs
      * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
@@ -868,18 +875,12 @@ static const char *const ndchat_object[] = {"CHAT", "CHATARR", "CHATLIB", "CHATU
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* PKQB: PKQG with "n > 3 =: v.i2(n + 1)"; the next list stands 12 words earlier than
-     * the real one (BUGS.md nd100 D54) */
-    "PKQB",
     /* The NULL ends the list; it keeps its place for the next one. */
     NULL};
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
-    if (strcmp(name, "PKQB") == 0)
-    {
-        return "D54";
-    }
+    (void)name; /* no probe of the open list has another cause now */
     return "D1";
 }
 /* room for this many probes in the tables of main() */

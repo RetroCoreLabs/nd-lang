@@ -141,6 +141,19 @@ static int bool_value(emitter *em, const ir_expr *e)
          * LIMIT: measured for a relation of 16-bit values as a value; the room asked for
          * may be the jump and the SAA 0 behind its label, the probes do not say which. */
         em->items[em->nitems - 1].ahead = 2;
+        /* RULE: that jump puts NO word on the list (as the jumps inside a relation of
+         * 32-bit values, pool_first): when a list stands in front of it, the next list is
+         * measured from the first word put on it behind the jump.
+         * WHY: with the list in front of that jump (as VJ123), 80 stores into a local
+         * behind the relation and no list among them (tests/oracle100 VK1: a word for the
+         * jump would give a list with nothing to write, JMP * 1, 124 words on); with
+         * "n =: w" 0 to 3 stores behind the relation, the next list's jump stands 124
+         * words past STA I w each time (VK2 to VK5: 676/1072, 700/1074, 702/1076,
+         * 704/1100); PKQB, the list at 1312, 123 past LDT * at 1117 in the final
+         * addresses (BUGS.md nd100 D54).
+         * LIMIT: measured with the jump's target, SAA 0, one word on and no list between
+         * them; the jump of an IF whose target came still keeps its word (P4, PF01). */
+        em->items[em->nitems - 1].near = 1;
         regs_dead(em); /* SAA 0 is reached through its label only */
         /* RULE: the two labels of a relation as a value are joined like the label of an IF
          * (label_fwd below: every jump to them stands in front of them), so what X holds

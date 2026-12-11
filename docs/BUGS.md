@@ -5122,7 +5122,21 @@ list ; SAA 0`: it puts the list in front of the label of the FALSE arm at 121 (`
 word, as QA118 to QC119 did for the skips of a relation between 32-bit values. PKQ1 is on the open list
 of `e2e_nd100` with this entry.
 
-### D54 - The list after the one in front of the jump behind SAA 1 stands 12 words earlier than the real one (OPEN 2026-12-11)
+### D54 - The list after the one in front of the jump behind SAA 1 stands 12 words earlier than the real one (CLOSED 2026-12-11)
+
+**Closed 2026-12-11.** Measured with five probes `tests/oracle100` VK1 to VK5 (PLANC-100 F, one boot):
+VJ123 with a local `g` for `f`, so the list stands in front of the jump behind `SAA 1` (real 666, the
+list 667-671, `JMP * 2` at 672). VK1: 80 stores into a local behind the relation, and no list at all
+until the end of the program - a word for that jump would have given a list with nothing to write
+(`JMP * 1`) 124 words on, which ours wrote (1065). VK2 to VK5: `n =: w` behind 0 to 3 of those stores;
+the jump of the next list stands 124 words past `STA I w` each time (676/1072, 700/1074, 702/1076,
+704/1100). Rule: the jump behind `SAA 1` of a relation as a value puts no word on the list (built:
+`item.near` in `bool_value`, `src/be-nd100/emit100_data.inc`, as for the jumps inside a relation of
+32-bit values). The jump of an IF whose target came keeps its word (P4, PF01). VK1 to VK5 and PKQB
+failed first and are now the real objects, all in `must` of `e2e_nd100`. Not measured: a list between
+that jump and `SAA 0`.
+
+The text below is the entry as it was opened.
 
 Probe `tests/oracle100/PKQB` (rows of bits in records, D8; `docs/measurements/bit-rows-2026-12-10.md`
 section 5). Ours runs and prints the real text; the first list (in front of the jump behind `SAA 1` of
