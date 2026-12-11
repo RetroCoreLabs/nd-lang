@@ -1,0 +1,17 @@
+MODULE qg19
+INTEGER ARRAY : stack(0:300)
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+node : n1, n2
+node POINTER : head, q
+PROGRAM : main
+INISTACK stack
+ADDR n1 =: head
+ADDR n2 =: n1.link
+NIL =: n2.link
+ADDR n2 =: q
+IF q IN head:link THEN OUTPUT(1,'I4',1) ELSE OUTPUT(1,'I4',0) ENDIF
+ENDROUTINE
+ENDMODULE

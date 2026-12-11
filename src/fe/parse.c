@@ -78,6 +78,7 @@ typedef struct scope
     int data_seen;      /* SC_MODULE: a data-element, a routine or the main
                                    program has been declared: from here on IMPORT and
                                    EXPORT are misplaced (parse_module_items) */
+    const fe_type *rec_base; /* SC_RECORD of a variant: its base record type, else NULL */
 } scope;
 
 typedef struct
@@ -1143,6 +1144,13 @@ static fe_sym *declare_find_old(parser *p, const planc_token *t, fe_type *type, 
     if (p->sc->kind == SC_RECORD)
     {
         old = find_in(p->sc->syms, t->text); /* twice in one record: probe DCL61 */
+        if (!old && p->sc->rec_base && p->sc->rec_base->kind == TY_RECORD)
+        {
+            /* A variant component with the name of a component of its base record: WARNING
+             * IDENTIFIER ALREADY SPECIFIED/DECLARED, one message (probe QG05 on PLANC-500
+             * G). Which of the two a later "v.a" reaches is not measured. */
+            old = find_in(p->sc->rec_base->fields, t->text);
+        }
         while (home->kind == SC_RECORD && home->up)
         {
             home = home->up;
@@ -1332,6 +1340,7 @@ static void push_scope(parser *p)
     s->kind = SC_OUTER;
     s->data_size = 0;
     s->data_seen = 0;
+    s->rec_base = NULL;
     p->sc = s;
 }
 
@@ -1800,6 +1809,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
      * A variant starts with the components of its base record (RM 5272). */
     push_scope(p);
     p->sc->kind = SC_RECORD;
+    p->sc->rec_base = base;
     for (;;)
     {
         const planc_token *saved_stmt = p->stmt;
@@ -3987,8 +3997,8 @@ static void check_store(parser *p, fe_node *st)
 /* FORCE takes the stored value as it is, so the two types must have the same size (RM
  * 6683). When they have not, the real compiler warns and goes on (probe DCL36: INTEGER
  * FORCE INTEGER1, INTEGER1 FORCE INTEGER, INTEGER FORCE INTEGER2; a pointer FORCE
- * INTEGER and INTEGER FORCE INTEGER4 are taken). Only the simple types are looked at;
- * FORCE between arrays or records of different sizes is not measured. */
+ * INTEGER and INTEGER FORCE INTEGER4 are taken). The simple types are looked at, and a
+ * record on the left (check_force); FORCE between arrays is not measured. */
 static int force_size(const target_layout *L, const fe_type *t, uint32_t *size)
 {
     uint32_t align;
@@ -4015,7 +4025,13 @@ static void check_force(parser *p, const planc_token *at, const fe_type *from, c
 {
     uint32_t a;
     uint32_t b;
-    if (force_size(p->lay, from, &a) && force_size(p->lay, to, &b) && a != b)
+    uint32_t align;
+    /* A record on the left is looked at by its size too: a record of two INTEGERs FORCE
+     * INTEGER warns (probe QG03), a record of one INTEGER FORCE INTEGER is taken (QG26).
+     * A record behind FORCE (on the right) is not measured. */
+    int from_ok = from && from->kind == TY_RECORD ? type_size(p->lay, from, &a, &align)
+                                                  : force_size(p->lay, from, &a);
+    if (from_ok && force_size(p->lay, to, &b) && a != b)
     {
         diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
                 planc_message_text(PLANC_D_ILLEGAL_CONVERT));
@@ -6575,6 +6591,17 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
         /* FOR over the members of a set IN REVERSE: the warning NOT IMPLEMENTED at
                  * the FOR, and the real compiler writes the loop forward (probe
                  * tests/oracle/be FS02 lines 15 and 23; the lowering ignores REVERSE there) */
+        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED,
+                planc_message_text(PLANC_D_NOT_IMPLEMENTED));
+    }
+    else if ((n->flags & NF_REVERSE) && n->nkids == 2 && n->kids[1] &&
+             n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2 && n->kids[1]->kids[0] &&
+             n->kids[1]->kids[0]->type && n->kids[1]->kids[0]->type->kind == TY_POINTER &&
+             !p->failed)
+    {
+        /* FOR over one pointer implied range IN REVERSE: the warning NOT IMPLEMENTED at
+         * the FOR, as for a set (probe tests/oracle/exp QG02 on PLANC-500 G, "FOR cur IN
+         * REVERSE head:link DO"). The code the real compiler then writes is not measured. */
         diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED,
                 planc_message_text(PLANC_D_NOT_IMPLEMENTED));
     }

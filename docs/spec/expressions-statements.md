@@ -772,7 +772,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   truly negative first operand. Probe: `(-27) MOD 5` and `x MOD 5` with x = -27.
 - **D-30** **Settled (QE10, QE29):** integer `/` rounds toward zero: -7/2 and 7/-2 give -3. Division by zero gives no trap; the printed value fills the field with `*` (QE29). Was: Integer `/` with a negative operand: which way it rounds is not stated. Division by
   zero: the UG says OVERFLOW (UG 9413); the RM does not say.
-- **D-31** **Partly measured (QE51, QF06, QF32):** on INTEGERs `2 ** -1` gives 0 and `2 ** 3` gives 8 (QE51). REAL ** INTEGER is taken: with r = 2.0, `r ** 3` gives 8.0 and `r ** -1` gives 0.5 (QF32). INTEGER ** REAL and REAL ** REAL are ILLEGAL DATA TYPE "**" (QF06). Overflow not measured. Was: `**`: result type for each operand mix, a negative integer exponent, and overflow are
+- **D-31** **Settled (QE51, QF06, QF32, QG01):** on INTEGERs `2 ** -1` gives 0 and `2 ** 3` gives 8 (QE51). REAL ** INTEGER is taken: with r = 2.0, `r ** 3` gives 8.0 and `r ** -1` gives 0.5 (QF32). INTEGER ** REAL and REAL ** REAL are ILLEGAL DATA TYPE "**" (QF06). Overflow gives no message and the result wraps: with i = 2, `i ** 40` gives 0 and `i ** 31` gives -2147483648 (QG01). Was: `**`: result type for each operand mix, a negative integer exponent, and overflow are
   not stated in the RM.
 - **D-32** **Settled (QE28):** `-8 SHIFT -1` gives -4 and `-8 SHIFT 1` gives -16: the right shift keeps the sign. Was: `SHIFT`: "the sign bit is not affected by left shifts" (RM 6304) - whether the sign
   bit is kept apart or simply shifted out is not clear. A count larger than the word size and
@@ -802,7 +802,7 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   expression in parentheses and a loop variable. Whether any expression is allowed, how
   real-to-integer rounds, and what happens on overflow are not stated. How far the TYPE on the
   right reaches (`int FORCE REAL POINTER ...`, RM 6692) must be decided by the parser.
-- **D-41** **Partly measured (DCL36):** FORCE between simple types of different size is WARNING ILLEGAL DATA-ELEMENT TO BE CONVERTED (a warning, three cases). Composite types not measured. Was: `FORCE` with a wrong size: "A compile time message will occur" (RM 6707). Error or
+- **D-41** **Settled (DCL36, QG03):** FORCE between simple types of different size is WARNING ILLEGAL DATA-ELEMENT TO BE CONVERTED (a warning, three cases). A record of two INTEGERs FORCE INTEGER gives the same warning (QG03; ours gives no message, BUGS.md B12). Was: `FORCE` with a wrong size: "A compile time message will occur" (RM 6707). Error or
   warning? The UG shows a warning text, "Illegal data-element to be converted" (UG 6326). The RM
   allows any types (RM 6683); the UG allows simple types only (UG 8263).
 - **D-42** **Partly measured (QE52, QF07):** `'ab' // 'cd' =: b` is WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "//": PLANC-500 G has no `//` (QE52). `1 (% inside %) =: a` is ILLEGAL SYNTAX "END OF STATEMENT": there is no `(% ... %)` comment (QF07). PRIORITY not measured. Was: `//` (string concatenation), the `PRIORITY` clause and `(% ... %)` comments are in the
@@ -886,10 +886,10 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   downward direction.
 - **D-65** **Settled (QE55):** `FOR a(1) IN 1:2 DO` is ERROR ILLEGAL CONTROL IDENTIFIER: the control must be a plain name. Was: The FOR control identifier: must it be a plain variable name? An array element or a
   record component is not covered ("identifier", RM 7126).
-- **D-66** In a pointer implied range `listhead:linkptr` the second name is a record COMPONENT
+- **D-66** **Settled (QG20):** the first part may be an expression: `FOR cur IN n1.link:link DO` over n1 -> n2 -> n3 runs for n2 and n3 (prints 2 3), and the second name is the component `link` (QG20). Was: In a pointer implied range `listhead:linkptr` the second name is a record COMPONENT
   (RM 3332). It must not be looked up as a variable. RM 7180 prints `listhead:listpointer`,
   which reads like a variable name. May the first part be an expression? Not stated.
-- **D-67** REVERSE with a pointer control identifier over an array (RM 7159) is allowed; REVERSE
+- **D-67** **Settled (QG02):** `FOR cur IN REVERSE head:link DO` gives WARNING NOT IMPLEMENTED at the FOR line (QG02). Was: REVERSE with a pointer control identifier over an array (RM 7159) is allowed; REVERSE
   with a pointer implied range is not (RM 7157). What the compiler says for the second is not
   stated.
 - **D-68** FOR example 11 (RM 7347-7356) leaves the loop with `IF sum < limit THEN GO next` and

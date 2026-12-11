@@ -737,6 +737,17 @@ Measured and left open:
 - **QR27** (routines D-14): `EXPORT r1` after a data declaration, the routine declared after it. Real:
   MISPLACED STATEMENT "EXPORT" only. Ours: also ILLEGAL SYNTAX "R1" (IMP08's rule, measured with a name
   that was already declared).
+- **QG10** (routines D-50, in `tests/oracle/pre`): `CONSTANT c := $TARGET-MACHINE`. Real: ILLEGAL
+  SYNTAX ":=" twice, MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE, all on line 3.
+  Ours: ILLEGAL SYNTAX ":=" once. Looks like the QD07/QD29 rule; not read in the compiler.
+- **QG23** (routines D-45, `tests/oracle/pre`): a line `'open string` in a skipped `$IF` part. Real:
+  the compile ends with no summary line, so the probe is not compared and not in the MANIFEST.
+
+Closed in the third round, 2026-12-11 (probes in the MANIFEST): QG02, `FOR cur IN REVERSE head:link`
+gives WARNING NOT IMPLEMENTED (`parse_for_statement`, beside the set case); QG03 and QG26, a record on the left of
+FORCE is looked at by its size (`check_force`); QG05, a variant component with the name of a base
+component gives WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED (`declare_find_old`, scope field
+`rec_base`).
 
 Program output (ours built on the host with `planc --emit c` and the runtime, against the probe's
 `.out`; these probes ARE in the MANIFEST because their messages match):
