@@ -1046,6 +1046,12 @@ static void constant_command(parser *p)
         size_t k;
         size_t at = p->put_back - 1;
         planc_token *w = p->res->tokens;
+        /* Does the word behind the name touch it (no space between)? "$CONSTANT cc=2"
+         * keeps the "=" for after_put_back, "$CONSTANT cc = 2" keeps nothing of the line
+         * (probes exp/QF30 and the same with "cc=2", both inside a module). */
+        p->put_back_touches = at + 1 < p->n && w[at + 1].kind != PLANC_TOK_EOS &&
+                              w[at + 1].kind != PLANC_TOK_EOF && w[at + 1].line == w[at].line &&
+                              w[at + 1].offset == w[at].offset + w[at].length;
         for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++)
         {
             int eos = w[k].kind == PLANC_TOK_EOS;
@@ -1280,7 +1286,12 @@ static int command(parser *p)
     {
         char word[8];
         size_t n = command_word(t->text ? t->text : "", word, sizeof word);
-        if (!(n == 0 || (n == 1 && word[0] >= '0' && word[0] <= '2')))
+        /* A run of operator characters as the parameter is read and dropped by the real
+         * compiler, the number stays as with no parameter (lexer.c lex_directive, probe
+         * exp/QF26): taken. */
+        int dropped = t->text && t->text[0] &&
+                      strchr("!\"*+-/:<=>?[\\]^{|}~.", t->text[0]) != NULL;
+        if (!dropped && !(n == 0 || (n == 1 && word[0] >= '0' && word[0] <= '2')))
         {
             fe_refuse(p->res, t,
                       "$CPU-EXTENSION with a parameter other than 0, 1 or 2 "

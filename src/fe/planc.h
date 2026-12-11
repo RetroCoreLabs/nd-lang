@@ -482,7 +482,11 @@ typedef enum
     PLANC_D_WHILE_NOT_IN_LOOP /* "WHILE NOT INSIDE LOOP" */,
     /* PLANC-500 G: a start value with more values than the declaration has room for, from
      * the start-value reader 08008F46 (descriptor 08009EE8); probe dcl/QD44 */
-    PLANC_D_INIT_OVERFLOW /* "INITIALIZATION VALUES OVERFLOW DECLARED SIZE \"<name>\"" */
+    PLANC_D_INIT_OVERFLOW /* "INITIALIZATION VALUES OVERFLOW DECLARED SIZE \"<name>\"" */,
+    /* PLANC-500 G: a routine type as the in-type, out-type or a parameter type of a routine
+     * type, from the routine type reader 08008897 (descriptors 08009E38, 08009E44, text at
+     * 08009DB4); probe exp/QF24 */
+    PLANC_D_INVALID_PARAM_TYPE /* "INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ \"<text>\"" */
 } planc_diag_id;
 
 typedef struct

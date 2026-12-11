@@ -667,7 +667,14 @@ Closed 2026-12-11 (messages now equal word for word, the probes are in the MANIF
 addresses are in the comment of the function named): QD35 and QD41 (`routine_undeclared_names`,
 `late_undeclared_names`), QR02 (`module_item_tail`), QF31 (`conditional` in `directives.inc`),
 QF15 (`parse_on_statement`), QD44 (`declare_init`, new message INITIALIZATION VALUES OVERFLOW DECLARED
-SIZE in `src/fe/messages.c`), QF07 (`parse_operand`). None of them is in `tests/oracle100-fe`.
+SIZE in `src/fe/messages.c`), QF07 (`parse_operand`), QF24 (`parse_routine_type`, new message
+INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/, PLANC078), QE15 (`parse_expression_statement`), QF30
+(`constant_command`, `after_put_back`), QF26 (`lex_directive` in `src/fe/lexer.c`, `command`). None of
+them is in `tests/oracle100-fe`. Found with QF30 and not built: the same probe with `$CONSTANT cc=2`
+(no blanks; real compile 2026-12-11, not kept as a probe) keeps the "=" and gives ILLEGAL SYNTAX ":"
+and ILLEGAL SYNTAX "STACK" on line 4 and four messages on line 6; ours gives ILLEGAL SYNTAX "ARRAY" and
+ILLEGAL SYNTAX "STACK" (`after_put_back` takes INTEGER alone as the operand, the real compiler takes
+INTEGER ARRAY).
 
 - **QD07** (`docs/spec/declarations.md` X-12): `INTEGER RANGE (0:10) : r1:5`. Real: ILLEGAL SYNTAX ":",
   MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE. Ours: the first only.
@@ -683,8 +690,6 @@ SIZE in `src/fe/messages.c`), QF07 (`parse_operand`). None of them is in `tests/
   SPECIFIED/DECLARED "X". Ours: nothing. See also A6. Not built: which type differences count
   (QR19 shows a routine with other types gets no warning) is not read in `080063D4`.
 - **QD51** (X-66): `days : s1 := days(mo,tu)`. Real: ILLEGAL SYNTAX "". Ours: nothing.
-- **QE15** (`docs/spec/expressions-statements.md` D-55): `5 =: a, 6 =: b`. Real: ILLEGAL SYNTAX ",".
-  Ours: WARNING EXPRESSION DOES NOT STORE A VALUE.
 - **QE19** (D-09): `OUTPUT(1,'I8',a:=:b=:a)`. Real: taken, prints 3 and swaps. Ours: EXPECTS ")"
   ILLEGAL SYNTAX ":=:" and ILLEGAL SYNTAX ")" - a change in a parameter list is refused.
 - **QE25** (D-27): `i IN 1,3,5 =: a` (a INTEGER). Real: ILLEGAL DATA TYPE "A". Ours: WARNING EXPRESSION
@@ -697,14 +702,6 @@ SIZE in `src/fe/messages.c`), QF07 (`parse_operand`). None of them is in `tests/
   INITIALIZATION VALUES OVERFLOW DECLARED SIZE "A" ("BA") and MISPLACED STATEMENT (with no name) on
   the first statement. Ours: nothing. The message exists since QD44 (a string too long for its BYTES,
   `declare_init`); the count for an array of arrays and the MISPLACED STATEMENT after it are not read.
-- **QF24** (routines D-19): a routine type as a parameter. Real: INVALID TYPE FOR
-  IN-VALUE/OUT-VALUE/PARAMETER/ "", ILLEGAL SYNTAX "(", ILLEGAL SYNTAX "F", ILLEGAL DATA TYPE "R" at the
-  call. Ours: nothing.
-- **QF26** (routines D-50): `$CPU-EXTENSION =: a`. Real: WARNING EXPRESSION DOES NOT STORE A VALUE. Ours:
-  nothing.
-- **QF30** (routines D-46): `$CONSTANT cc = 1` then `$CONSTANT cc = 2`. The first two messages match;
-  then real gives WARNING EXPRESSION DOES NOT STORE A VALUE on line 4, ours ILLEGAL SYNTAX "ARRAY" on
-  line 4 and ILLEGAL SYNTAX "STACK" on line 6.
 - **QE35** (D-35): `(ts[1,3] =: s)`. Real: ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF
   STATEMENT", the warning. Ours: EXPECTS ")" ILLEGAL SYNTAX "[", ILLEGAL SYNTAX "[".
 - **QR17** (routines D-15): a nested MODULE after a routine of the outer module. Real: MISPLACED

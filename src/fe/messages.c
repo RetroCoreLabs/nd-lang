@@ -185,6 +185,10 @@ static const planc_message table[] = {
     {PLANC_D_INIT_OVERFLOW, "PLANC077", "INITIALIZATION VALUES OVERFLOW DECLARED SIZE \"<name>\"",
      "The start value has more values (or characters) than the declared bounds have room "
      "for (PLANC-500)."},
+    {PLANC_D_INVALID_PARAM_TYPE, "PLANC078",
+     "INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ \"<text>\"",
+     "A routine type stands as the in-value, the out-value or a parameter of a routine type; "
+     "a pointer to a routine may stand there (PLANC-500)."},
 };
 
 const planc_message *planc_messages(size_t *count)

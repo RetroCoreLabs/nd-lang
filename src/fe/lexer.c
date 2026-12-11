@@ -1461,6 +1461,27 @@ static void lex_directive(lexer *lx, const cchar *first)
         }
     }
     body = lx->st.pos;
+    if (t.sub == PLANC_CMD_CPU_EXTENSION && (c = fold(raw_at(lx, lx->st.pos))) >= 0 &&
+        (is_class3(c) || c == '.'))
+    {
+        /* PLANC-500 G: the parameter of $CPU-EXTENSION is ONE call of the scanner
+         * (0800328E calls 08000DEF). An integer (kind 3) is kept as the number
+         * (080032A4-080032A8); any other token is read, dropped with no message, and the
+         * reading goes on behind it (08003464 ends the command). So in
+         * "$CPU-EXTENSION =: a" the run "=:" is the parameter and "a" is a statement of
+         * its own: WARNING EXPRESSION DOES NOT STORE A VALUE (instruction trace of probe
+         * exp/QF26). Built for a run of operator characters (classes 3 and 5, 08000F3B);
+         * a name or another token as the parameter is not measured and keeps the whole
+         * line (refused in directives.inc). */
+        while ((c = fold(raw_at(lx, lx->st.pos))) >= 0 && (is_class3(c) || c == '.'))
+        {
+            advance(lx, 1);
+        }
+        t.text = fe_strndup(lx->res, lx->src->text + body, lx->st.pos - body);
+        t.text_len = lx->st.pos - body;
+        finish_token(lx, &t);
+        return;
+    }
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
     {
         advance(lx, 1);

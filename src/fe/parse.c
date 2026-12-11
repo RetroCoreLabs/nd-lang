@@ -164,6 +164,7 @@ typedef struct
                                         (probes DCL64, ENM01) */
     int dropped_line;           /* set when a failed command put its name back: the scanner then
                                       hands the statement a pseudo-token for the dropped line end */
+    int put_back_touches;       /* the word behind the put-back name touched it (constant_command) */
     size_t put_back;            /* 1 + the index of the name a failed $CONSTANT read last: the
                                       real compiler puts it back (0800C618) and reads on from it;
                                       0 = nothing to put back */
@@ -1847,6 +1848,7 @@ static fe_type *parse_routine_type(parser *p)
                                                     limit is, is not measured. */
     int n = 0;
     int in_refused = 0; /* a STANDARD routine with an in-value: ILLEGAL DATA TYPE given */
+    int invalid_type = 0; /* a routine type as in-, out- or parameter type (08008897) */
 
     for (;;)
     {
@@ -1895,17 +1897,57 @@ static fe_type *parse_routine_type(parser *p)
     }
     expect_punct(p, ',');
     t->out = routine_heading_type(p);
-    if (accept_punct(p, '('))
+    if ((t->in && t->in->kind == TY_ROUTINE) || (t->out && t->out->kind == TY_ROUTINE))
+    {
+        /* 08008A5B-08008A8A: an in-type or out-type of kind 0BH (a routine type) */
+        invalid_type = 1;
+    }
+    else if (accept_punct(p, '('))
     {
         do
         {
             fe_type *pt = parse_type(p);
+            if (pt && pt->kind == TY_ROUTINE)
+            {
+                /* 08008B0E-08008B2F: a parameter type of kind 0BH (probe exp/QF24) */
+                invalid_type = 1;
+                break;
+            }
             if (n < 64)
             {
                 params[n++] = pt;
             }
         } while (accept_punct(p, ','));
-        expect_punct(p, ')');
+        if (!invalid_type)
+        {
+            expect_punct(p, ')');
+        }
+    }
+    if (invalid_type)
+    {
+        /* PLANC-500 G, the routine type reader 08008897: a routine type (kind 0BH) as the
+         * in-type, the out-type or a parameter type is INVALID TYPE FOR IN-VALUE/OUT-VALUE/
+         * PARAMETER/ "" (descriptor 08009E38 or 08009E44, through 0800500A with the new,
+         * unnamed type entry, so the name is empty). The error goes to the reader's catcher
+         * 0800889F: it reads on to the end of the statement or to ":" (kind 2FH or 33H),
+         * puts that symbol back and returns the type as it stands, with no error. The
+         * parameter count (B.30) holds the parameters taken before the bad one; with none,
+         * the list of names behind the routine's name is ILLEGAL SYNTAX "(" and "<name>"
+         * and a call with arguments ILLEGAL DATA TYPE "<routine>", as for the STANDARD
+         * routine below (probe exp/QF24: all four messages). */
+        char buf[120];
+        p->failed = 0;
+        snprintf(buf, sizeof buf, "%s \"\"", planc_message_head_str(PLANC_D_INVALID_PARAM_TYPE));
+        diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INVALID_PARAM_TYPE, buf);
+        while (!is_eos(p) && !is_op(p, PLANC_OP_COLON))
+        {
+            next(p);
+        }
+        p->failed = 0;
+        if (n == 0)
+        {
+            t->params_dropped = 1;
+        }
     }
     if (in_refused)
     {
@@ -6726,6 +6768,14 @@ static fe_node *parse_label_statement(parser *p, const planc_token *t)
     return NULL;
 }
 
+/* A name or a constant: what PLANC-500 G surely reads as the one operand behind a ","
+ * of a statement (parse_expression_statement, probe exp/QE15). */
+static int store_source_is_one_operand(const fe_node *e)
+{
+    return e->kind == N_NAME || e->kind == N_INT || e->kind == N_REAL || e->kind == N_CHAR ||
+           e->kind == N_STRING || e->kind == N_BOOL;
+}
+
 /* A statement that is an expression, a store, a call, or a value with RETURN or ERRETURN. */
 static fe_node *parse_expression_statement(parser *p)
 {
@@ -6747,9 +6797,35 @@ static fe_node *parse_expression_statement(parser *p)
         fe_node *list = node(p, N_LIST);
         list->tok = n->kids[0]->tok;
         add(p, list, n->kids[0]);
-        while (!p->failed && accept_punct(p, ','))
+        while (!p->failed && is_punct(p, ','))
         {
-            add(p, list, parse_expr(p, 1));
+            const planc_token *comma = tk(p);
+            fe_node *item;
+            next(p);
+            item = parse_expr(p, 1);
+            if (!p->failed && item && (item->kind == N_STORE || item->kind == N_CHANGE) &&
+                item->nkids && item->kids[0] && store_source_is_one_operand(item->kids[0]))
+            {
+                /* "5 =: a, 6 =: b" (probe exp/QE15). PLANC-500 G reads the operand after
+                 * a "," of a statement as one operand (0800F23D-0800F245: B.B4 0, B.B8 1),
+                 * so the "=:" that follows has the comma (operator code 2EH) as its left
+                 * operand; the store handler gives ILLEGAL SYNTAX "<operator>" for a left
+                 * operand that is an operator call of code 2EH or 2FH (0800F5FE-0800F62F,
+                 * descriptor 0800A704, through 0800500A) and its catcher 0800E41E skips to
+                 * the end of the statement: that message only, no warning. Built for an
+                 * operand that is a name or a constant; a longer one ("a, b + 1 =: c")
+                 * has another operator as the store's left operand and is not measured. */
+                char buf[40];
+                snprintf(buf, sizeof buf, "%s \",\"",
+                         planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX));
+                error_text(p, comma, PLANC_D_ILLEGAL_SYNTAX, buf);
+                while (!is_eos(p))
+                {
+                    next(p);
+                }
+                break;
+            }
+            add(p, list, item);
         }
         n->kids[0] = list;
     }
@@ -7987,6 +8063,20 @@ static void after_put_back(parser *p)
     p->failed = 0; /* the MISPLACED STATEMENT before did not end the line */
     next(p);       /* the name */
     o = tk(p);
+    if (!p->put_back_touches)
+    {
+        /* "$CONSTANT cc = 2" with cc taken, inside a module (probe exp/QF30): nothing of
+         * the line is left behind the name. Instruction trace: the expression reader reads
+         * the name (0800E416), the operator loop (0800F143-0800F1B0) gets the next line's
+         * first word (INTEGER, kind 3), which goes on no operator, so the expression ends
+         * there (0800FBE2 puts the word back) and the statement gives EXPRESSION DOES NOT
+         * STORE A VALUE (0800D45A-0800D467, through 080050C9) on the line of that word; the
+         * word then starts the next statement. With "cc=2" the "=" is left (the case
+         * below; measured: the same probe with "cc=2" gives ILLEGAL SYNTAX ":" on line 4).
+         * Before the module only "ka=2" is measured (CMD21, CST01-CST03). */
+        diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+        return;
+    }
     if (o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
         (o->kind == PLANC_TOK_KEYWORD && starts_type(p)))
     {
