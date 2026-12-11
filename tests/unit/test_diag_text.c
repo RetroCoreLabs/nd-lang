@@ -1218,6 +1218,52 @@ static void t_packed_by_bits_is_refused(void)
     }
 }
 
+/* BUGS.md A20 and A19 on the ND-100 (owner 2026-12-04: the real compiler's width and read
+ * on the ND targets). INTEGER1 ARRAY PACKED is laid out and reached as BYTES (probe
+ * tests/oracle100 PKN3), BYTES "= other" over its whole words too; a range whose highest
+ * value has more binary digits than the size of its lowest one gets the added sign bit
+ * (PKN4, PKN8). A range PLANC-100 F gives too few bits stays refused (PKN4: (-1:1)). */
+static void t_packed_nd100_int1_and_signed_ranges(void)
+{
+    static const struct
+    {
+        const char *decl;
+        const char *use;
+        int compiles;
+    } rows[] = {
+        {"INTEGER1 ARRAY PACKED : v(1:4)\n", "  -2 =: v(4)\n  v(4) =: m\n", 1},
+        {"INTEGER1 ARRAY PACKED : v(1:4)\nBYTES : x(0:5) = v\n", "  x(1) =: m\n", 1},
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:2) : a9\nENDRECORD\nr9 : v\n",
+         "  -1 =: v.a9\n  v.a9 =: m\n", 1},
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-100:128) : a9\nENDRECORD\nr9 : v\n",
+         "  128 =: v.a9\n  v.a9 =: m\n", 1},
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
+         "  1 =: v.a9\n", 0},
+        /* an enumeration ARRAY PACKED: the size is measured (PKL1), its code is not */
+        {"TYPE c4 = ENUMERATION (red, green)\nc4 ARRAY PACKED : v(1:4)\n", "  green =: v(2)\n",
+         0}};
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        char text[900];
+        size_t front = 99;
+        int compiled = -1;
+        snprintf(text, sizeof text,
+                 "MODULE m\n%sINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n"
+                 "PROGRAM : main\n  INISTACK stack\n%sENDROUTINE\nENDMODULE\n",
+                 rows[i].decl, rows[i].use);
+        (void)compile_says(text, 100, "not compiled yet", &front, &compiled);
+        if (front != 0 || compiled != rows[i].compiles)
+        {
+            printf("    %s    %u front-end messages, compiled %d\n", rows[i].decl,
+                   (unsigned)front, compiled);
+        }
+        CHECK(front == 0);
+        CHECK(compiled == rows[i].compiles);
+    }
+}
+
 /* The table of messages (src/fe/messages.c, plan C16): one entry for each id, unique codes
  * PLANC001 ..., and every message the front end gives on the probes has an entry. */
 static void t_message_table(void)
@@ -1333,6 +1379,7 @@ static void t_message_table(void)
 
 const ptest_case diag_text_cases[] = {
     {"layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused},
+    {"layout.packed_nd100_int1_and_signed_ranges", t_packed_nd100_int1_and_signed_ranges},
     {"include.one_name_mapping_keeps_the_user", t_include_names},
     {"include.without_eof_ends_the_source", t_include_without_eof_ends_the_source},
     {"diag_text.probes_the_real_compiler_never_finished",

@@ -1261,8 +1261,8 @@ ranges where H has more digits than L ((-1:2), (-100:128)) are BUILT since 2026-
 ND-500 layout by rule 1 - one bit more than the digits of H - because there the real
 compiler's width holds the range and is what the manual asks for; probe
 `tests/oracle/dcl/PKW03` (17 such ranges) is the real object byte for byte and runs with the
-real output on the ND-500 and natively. Not measured: the ND-100 (such a range stays refused
-there).
+real output on the ND-500 and natively. ND-100: the same rule is built since 2026-12-11 (probe
+`tests/oracle100/PKN8`, (-1:2) and (-100:128) from PKN4, in the `must` list of `e2e_nd100`).
 
 ### A20 - `INTEGER1 ARRAY PACKED` on the ND-100: PLANC-100 F reads an element without its sign
 
@@ -1273,12 +1273,14 @@ highest - and an element is `SAX i ; LDT * ; SBYT` and `LBYT`. `LBYT` gives 0 to
 pe(4) ; pe(4) =: n` prints 254 and `IF pe(4) < 0` does not hold. The manual gives INTEGER1
 the values -128 to 127, so the real code is not the manual's.
 
-Ours: the array has no size (`type_size_of` in `src/fe/layout.inc`), so every data-element
-of that type is refused by name (`a packed data-element whose layout is not measured ...`).
-To build it the manual's way an element read needs an instruction that widens the byte by
-its sign, and none was measured (PLANC-100 F writes none); to build it the real compiler's
-way would compile programs that read 254 for -2. The owner decides. An enumeration `ARRAY
-PACKED` has the same size (PKL1); its code was not measured.
+**Built 2026-12-11** by the owner's decision of 2026-12-04 (the real compiler's width and read
+on the ND targets, the manual's on the host and .snx). ND-100: laid out and reached as BYTES,
+an element read without its sign (`fe_int1_packed_bytes` in `src/fe/layout.inc`; PKN3 in the
+`must` list of `e2e_nd100`), `BYTES : xe(0:5) = pe` over its whole words. ND-500: PLANC-500 G
+reads the element WITH its sign - `tests/oracle/be/PKI02` (PKN3 with xe(0:3)) prints -2, -1
+and 99; ours is that object byte for byte (tests/bytes/MATCH). The host takes the ND-500
+layout and reads with the sign (PKI02 in `e2e_host`). Left: an enumeration `ARRAY PACKED`
+on the ND-100 (size measured in PKL1, code not measured; refused by name).
 
 ### A21 - Packing by bits on the ND-100: built for a read and a plain store, the rest refused
 
@@ -1306,14 +1308,13 @@ Refused by name, each with the probe that shows what PLANC-100 F does:
   component in an array of records or in the record a routine returns, `OUTPUT` straight
   of a bit: not measured;
 - every other use (ADDR, `++`, `:=:`, WRITE parameter, the variable of a FOR), as A2;
-- `INTEGER1 ARRAY PACKED` (A20) and the ranges of A19.
+- the ranges of A19 that PLANC-100 F gives too few bits.
 
 Measured on the ND-100 for A19 (PKN4, the widths read from the bytes printed): (-1:1) 1 bit,
 1 reads back -1; (-3:3) 2 bits, -3 reads 1 and 3 reads -1; (-129:127) 8 bits, -129 reads
 127; (-3:-2) 2 bits, -3 reads 1; (-1:0) 1, (-8:7) 4, (-1:2) 3 and (-100:128) 9 bits, all
-read back as stored. The same rule as PLANC-500 G. `pack_width` still refuses (-1:2) and
-(-100:128) on the ND-100 layout (the rule of the added sign bit is switched on for the
-ND-500 only): with this measurement it can be switched on there too.
+read back as stored. The same rule as PLANC-500 G; the added sign bit is switched on for
+the ND-100 too since 2026-12-11 (`pack_width_integer`, probe PKN8).
 
 Not measured: TRUE stored into an element of a row of bits straight behind a TRUE stored
 into a component (does PLANC-100 F leave out the `SAA 1`?) - ours always writes it; a

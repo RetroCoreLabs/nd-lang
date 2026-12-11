@@ -347,6 +347,11 @@ static const char *const must[] = {
      * layout_packed_field, emit100_packed.inc pk_elem_of; BYTES "= other" over a row with
      * lowest index 2, 5, 16, as long as the row or shorter (PKQE; lower_equivalence) */
     "PKQG", "PKQF", "PKQC", "PKQ8+PKQ9", "PKQE",
+    /* an INTEGER1 ARRAY PACKED laid out and reached as BYTES, an element read without its
+     * sign, BYTES "= other" over its whole words (PKN3; BUGS.md A20, fe_int1_packed_bytes in
+     * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit
+     * added (PKN8; BUGS.md A19, pack_width_integer) */
+    "PKN3", "PKN8",
     /* the list in front of the jump behind SAA 1 of a relation as a value ("n > 3 =: f"),
      * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
      * emit100_data.inc, bool_value) */

@@ -3637,6 +3637,15 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         s.is_real = (uint8_t)real_class_here(lw, et);
         s.size = s.is_real == IR_REAL_D ? 8 : real_size(lw);
     }
+    else if (fe_int1_packed_bytes(fe_layout(lw->res->opt.data_layout), y->type))
+    {
+        /* an INTEGER1 ARRAY PACKED on the ND-100: an element is a byte of BYTES and is read
+         * without its sign - SAX i ; LDT * ; LBYT gives 0 to 255, -2 stored reads back as
+         * 254 (tests/oracle100 PKN3; BUGS.md A20, the real compiler's read on the ND) */
+        memset(&s, 0, sizeof s);
+        s.size = 1;
+        s.nonneg = 1;
+    }
     else if (!elem_scalar_or_real(lw, et, &s))
     {
         s.size = 0;
@@ -6574,6 +6583,13 @@ static ir_expr *std_size(lowerer *lw, const fe_node *n)
         fsym *f = find_fsym(lw, k->sym);
         if (!f && k->sym->placed && var_of(lw, k->sym) && !var_of(lw, k->sym)->external)
         {
+            /* an INTEGER1 ARRAY PACKED on the ND-100 (laid out as BYTES): SIZE is its whole
+             * words - 6 for (1:4), 4 for (0:3) and (2:5), 2 for (3:3) (tests/oracle100 PKN3;
+             * BUGS.md A20). Measured for this array only, not for BYTES. */
+            if (fe_int1_packed_bytes(fe_layout(lw->res->opt.data_layout), k->sym->type))
+            {
+                return new_const(lw, (int32_t)((k->sym->size + 1u) / 2u * 2u));
+            }
             return new_const(lw, (int32_t)k->sym->size);
         }
         if (f && f->kind == F_SLOT && storage_of(lw, k->sym->type, &size, &align))
@@ -13061,18 +13077,41 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
                           (L->machine != 100 ? y->count == gv->size
                                              : (y->count <= gv->size && g->bound_lo[0] >= 0));
 
+    /*
+     * BYTES OVER AN INTEGER1 ARRAY ("BYTES : xe(0:3) = pe", pe an INTEGER1 ARRAY PACKED)
+     *
+     * Rule: byte n of the BYTES is the byte of the array's n-th element counted from its
+     *   first byte; the two must have as many bytes (the check below, elements of one byte
+     *   on both sides).
+     * Evidence: PLANC-500 G, tests/oracle/be PKI02 - 5, 7, 2, -2 stored into pe(1:4) read
+     *   5 7 2 254 through xe(0:3); PLANC-100 F, tests/oracle100 PKN3 - the same values read
+     *   0 5 7 2 254 0 through xe(0:5) over pe(1:4) (byte 0 is the unused byte in front).
+     * Limit: an INTEGER element of one byte only; other element kinds stay refused below.
+     */
+    int bytes_over_int1 = ye && ge && ye->kind == TY_BYTE && ge->kind == TY_INTEGER;
+    /* on the ND-100 the INTEGER1 element of a PACKED array is a byte, not the word of a
+     * plain INTEGER1 (fe_int1_packed_bytes): its storage is the BYTES element's */
+    const fe_type *gs_type = bytes_over_int1 && fe_int1_packed_bytes(L, g->type) ? ye : ge;
+    /* ND-100, PKN3: "BYTES : xe(0:5) = pe" over pe(1:4) - the BYTES from index 0 over the
+     * array's whole words, the unused byte in front of pe(1) included (xe(0) reads 0,
+     * xe(1) to xe(4) the elements, xe(5) the byte behind them) */
+    int int1_words = bytes_over_int1 && gs_type == ye && y->nbounds == 1 &&
+                     y->bound_lo[0] == 0 && g->count != 0 &&
+                     y->count == (g->count + fe_bytes_pad(L, g) + 1u) / 2u * 2u;
+
     if (!bytes_over_bits && !scalar_view &&
         (!gv || g->kind != SY_VAR || !ye || !ge || ye->kind == TY_RECORD ||
-         ge->kind == TY_RECORD || ye->kind != ge->kind || !storage_of(lw, ye, &ys, &al) ||
-         !storage_of(lw, ge, &gs, &al) || ys != gs || y->count == 0 ||
-         (uint64_t)ys * y->count != (uint64_t)gs * g->count))
+         ge->kind == TY_RECORD || (ye->kind != ge->kind && !bytes_over_int1) ||
+         !storage_of(lw, ye, &ys, &al) ||
+         !storage_of(lw, gs_type, &gs, &al) || ys != gs || y->count == 0 ||
+         ((uint64_t)ys * y->count != (uint64_t)gs * g->count && !int1_words)))
     {
         refuse(lw, d,
                "an equivalence of another type or size than the data-element it lies on "
                "(not measured)");
         return;
     }
-    if (fe_bytes_pad(L, y) || fe_bytes_pad(L, g) || !decl_bounds(d, &dims) ||
+    if (fe_bytes_pad(L, y) || (fe_bytes_pad(L, g) && !int1_words) || !decl_bounds(d, &dims) ||
         dims.ndims != array_dims(y->type))
     {
         refuse(lw, d,

@@ -683,6 +683,16 @@ const target_layout *fe_layout(int data_layout);
 uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y);
 
 /**
+ * @brief Tells if an array type is an INTEGER1 ARRAY PACKED that the ND-100 lays out and
+ *        reaches as BYTES (layout.inc; BUGS.md A20).
+ *
+ * @param L The row of the target machine.
+ * @param t The array type.
+ * @return 1 on the ND-100 for INTEGER1 ARRAY PACKED, else 0.
+ */
+int fe_int1_packed_bytes(const target_layout *L, const fe_type *t);
+
+/**
  * @brief Tells which row entry a simple type is.
  *
  * @param t The type.

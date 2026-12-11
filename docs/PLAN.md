@@ -107,7 +107,7 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | # | Todo | Done when |
 |---|---|---|
 | E10 | D2 rest (the rest built 2026-12-11, BUGS.md nd100 D2, EZ1-EZ9): MONITOR_CALL inside an inner routine (EZ5: the real object needs `5MON_P`, missing from the PLANC-1BANK library on the oracle pack - find a library that has it), a FOR over a list in a routine with an inner routine (EZ7 measured; waits for FOR over a list on the ND-100) | probes matching |
-| E17 | A20, A21 packing: the real compiler's width and unsigned read on the ND targets, the manual's width and sign on the host and .snx (owner 2026-12-04); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
+| E17 | A21 packing on the ND-100: the refused uses of PKP1 (a row of bits in a routine, an 8-bit component of a local record stored into, a bit in AND / OR as a value, an element stored into an element with the index through X), each needs a probe of its own; an enumeration ARRAY PACKED (code not measured) (A20 and the A19 sign bit built 2026-12-11; owner 2026-12-04); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
 
 ### Phase F - ndlink (in progress)
 

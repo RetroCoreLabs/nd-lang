@@ -1331,13 +1331,16 @@ the word of index 0:
 642    32006 STF ,X 6
 ```
 
-### 3.8 Measured, NOT built - each refused by name
+### 3.8 INTEGER1 ARRAY PACKED - built as BYTES
 
-**INTEGER1 ARRAY PACKED** (PKN3; `BUGS.md` A20). PLANC-100 F lays it out and reaches it
-exactly as BYTES: `SIZE` is 6 for (1:4), 4 for (0:3), 4 for (2:5), 2 for (3:3), and an
-element is `SBYT` / `LBYT`. `LBYT` gives 0 to 255, so -2 stored into an element reads back as
-254 and `pe(4) < 0` does not hold - the manual gives INTEGER1 -128 to 127. Ours gives the
-array no size.
+(PKN3; `BUGS.md` A20.) PLANC-100 F lays it out and reaches it exactly as BYTES: `SIZE` is 6
+for (1:4), 4 for (0:3), 4 for (2:5), 2 for (3:3), and an element is `SBYT` / `LBYT`. `LBYT`
+gives 0 to 255, so -2 stored into an element reads back as 254 and `pe(4) < 0` does not hold
+- the manual gives INTEGER1 -128 to 127. Ours copies the real compiler on the ND-100 (owner
+2026-12-04; `fe_int1_packed_bytes` in `src/fe/layout.inc`, the element read in `lower.c`
+without its sign); `BYTES : xe(0:5) = pe` lies over the array's whole words, xe(0) the unused
+byte in front of pe(1). The ND-500 (PLANC-500 G, `tests/oracle/be/PKI02`) and the host read
+the element with its sign, as the manual says. PKN3 is in the `must` list of `e2e_nd100`.
 
 ```
 ; -2 =: pe(4)   (PKN3)
@@ -1351,6 +1354,8 @@ array no size.
 627   142200 LBYT
 630     5067 STA I * 67
 ```
+
+### 3.9 Measured, NOT built - each refused by name
 
 **A row of bits declared in a routine** (PKP1; `BUGS.md` nd100 D13). One word among the
 locals, filled on entry with the address for index 0, the words of the row behind the

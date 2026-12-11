@@ -258,6 +258,15 @@ static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size,
     return *size != 0;
 }
 
+/* See fe_internal.h and type_size_of: an INTEGER1 ARRAY PACKED on the ND-100 is laid out
+ * and reached as BYTES (probe tests/oracle100/PKN3; BUGS.md A20). */
+int fe_int1_packed_bytes(const target_layout *L, const fe_type *t)
+{
+    layout_kind k;
+    return L->machine == 100 && t && t->kind == TY_ARRAY && t->packed && t->base &&
+           t->base->kind == TY_INTEGER && fe_layout_kind(t->base, &k) && k == LK_INTEGER1;
+}
+
 /* Size and alignment of one data-element of a type; `element`: of one element of an array
  * of that type. Returns 0 if the size is not known at compile time or not measured on the
  * machine of `L`. */
@@ -286,22 +295,27 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
          * PACKED on any other element type changes nothing on the ND-500: INTEGER RANGE
          * (0:3) ARRAY PACKED (0:7) is 8 bytes, INTEGER1 (1:4) is 4, INTEGER (1:4) is 16
          * (probe tests/oracle/dcl/PKD02).
-         * ON THE ND-100 PACKED DOES change other element types and that is NOT BUILT:
-         * INTEGER1 ARRAY PACKED (1:4) and an enumeration ARRAY PACKED (1:4) are 6 bytes
-         * each - one byte per element, the bytes numbered like the elements, in whole
-         * words (probe tests/oracle100/PKL1) - where the table above gives a word per
-         * element. BYTES is the one built case and has its own row (element BYTE).
-         * INTEGER1 ARRAY PACKED was measured on 2026-10-13 (probe tests/oracle100/PKN3)
-         * and STAYS WITHOUT A SIZE, refused: PLANC-100 F lays it out and reaches it
-         * exactly as BYTES - (1:4) 6 bytes, (0:3) 4, (2:5) 4, (3:3) 2, the words from the
-         * one that holds the byte of the lowest index to the one with the highest; an
-         * element is SAX i ; LDT * ; SBYT and LBYT - and LBYT gives 0 to 255, so -2
-         * stored into an INTEGER1 element reads back as 254 and "pe(4) < 0" does not
-         * hold. The manual gives INTEGER1 the values -128 to 127, so the real code is
-         * not the manual's, and no instruction that widens the byte by its sign was
-         * measured to build in its place (BUGS.md A20; docs/be-nd100/data-patterns.md
-         * 3.8). An enumeration ARRAY PACKED has the same size (PKL1); its code was not
-         * measured. */
+         * ON THE ND-100 PACKED DOES change other element types: INTEGER1 ARRAY PACKED
+         * (1:4) and an enumeration ARRAY PACKED (1:4) are 6 bytes each - one byte per
+         * element, the bytes numbered like the elements, in whole words (probe
+         * tests/oracle100/PKL1) - where the table above gives a word per element. BYTES has
+         * its own row (element BYTE).
+         * INTEGER1 ARRAY PACKED IS BUILT AS BYTES ON THE ND-100 (fe_int1_packed_bytes below):
+         * PLANC-100 F lays it out and reaches it exactly as BYTES - (1:4) 6 bytes, (0:3) 4,
+         * (2:5) 4, (3:3) 2, the words from the one that holds the byte of the lowest index
+         * to the one with the highest; an element is SAX i ; LDT * ; SBYT and LBYT (probe
+         * tests/oracle100/PKN3). LBYT gives 0 to 255, so -2 stored into an element reads
+         * back as 254 and "pe(4) < 0" does not hold: the real compiler's read, copied on the
+         * ND targets (owner 2026-12-04; BUGS.md A20). The manual gives INTEGER1 the values
+         * -128 to 127; the ND-500 and the host do that (PLANC-500 G reads -2 back: probe
+         * tests/oracle/be PKI02). An enumeration ARRAY PACKED has the same size (PKL1); its
+         * code was not measured, so it stays without a size, refused. */
+        if (fe_int1_packed_bytes(L, t))
+        {
+            *size = L->element[LK_BYTE];
+            *align = *size < L->unit ? L->unit : *size;
+            return *size != 0;
+        }
         if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
         {
             return 0;
@@ -408,7 +422,7 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
     }
     /*
      * A RANGE WITH A NEGATIVE LOWEST VALUE WHOSE HIGHEST VALUE HAS MORE BINARY
-     * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500)
+     * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500 AND ND-100)
      *
      * Rule: with L = -lowest and H = highest, when H has more binary digits than
      *   L the width is (digits of H) + 1. (Otherwise it is the digits of L and no
@@ -423,12 +437,14 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
      *   (-1:2), (-1:3) 3 bits; (-1:4), (-1:7), (-2:4), (-2:5), (-3:4), (-3:7) 4;
      *   (-1:8), (-3:8), (-5:8) 5; (-1:127) 8; (-1:128), (-100:128), (-1:255) 9;
      *   (-1:256) 10; (-1:32767) 16; (-1:32768) 17 - and the lowest and the highest
-     *   value read back as stored (PKW03.out).
-     * Limit: the ND-500. On the ND-100 such a range was not measured: it falls to
-     *   the test below and is refused as before. The ranges the real compiler
-     *   gives too FEW bits stay refused (BUGS.md A19, the owner's decision).
+     *   value read back as stored (PKW03.out). ND-100, PLANC-100 F: tests/oracle100
+     *   PKN4 and PKN8 - (-1:2) 3 bits, (-100:128) 9 bits, read from the bytes of
+     *   the BOOLEAN behind (40; 32 32), the lowest and highest value read back as
+     *   stored: the same rule.
+     * Limit: the ranges the real compiler gives too FEW bits stay refused (BUGS.md
+     *   A19, the owner's decision).
      */
-    if (L->machine != 100 && t->lo < 0 && t->hi > 0 &&
+    if (t->lo < 0 && t->hi > 0 &&
         bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
     {
         w = bits_to_hold((uint32_t)t->hi) + 1;
@@ -466,7 +482,7 @@ static int pack_width_integer(const target_layout *L, const fe_type *t)
  * Evidence: tests/oracle/dcl PKR01 (ranges from 0), PKR02 (ranges with a negative bound,
  *   enumerations), PKR03 (INTEGER1, BYTE, INTEGER2, INTEGER, INTEGER4); tests/oracle100
  *   PKL1 for the ND-100 (ranges (0:7), (-8:7), (0:4095), BYTE, an enumeration of three,
- *   INTEGER1, INTEGER, INTEGER4).
+ *   INTEGER1, INTEGER, INTEGER4), PKN4 and PKN8 (negative lowest values).
  * Limit - returns -1, the record then has no size and the compile is REFUSED (BUGS.md A2):
  *   - a range with a negative bound that the real compiler's bits cannot hold: it gives
  *     (-1:1) ONE bit, (-129:127) 8 and (-3:-2) 2, so 1 reads back as -1 and -129 as 127

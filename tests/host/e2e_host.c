@@ -569,6 +569,9 @@ static const program programs[] = {
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */
     P("dcl/PKW03"),
+    /* INTEGER1 ARRAY PACKED read with its sign on the host, as the manual and PLANC-500 G
+     * (-2 reads back as -2, "pe(4) < 0" holds; BUGS.md A20) */
+    P("be/PKI02"),
     P("be/PKU06"),
     P("be/PKU07"),
     P("be/PKU08"),

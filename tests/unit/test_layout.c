@@ -367,6 +367,19 @@ static void t_packed_components_nd100(void)
                      sizeof e / sizeof e[0]);
 }
 
+/* ND-100, tests/oracle100/PKN8 (BUGS.md A19): a negative lowest value and a highest value
+ * with more binary digits get one bit more than the digits of the highest value, as on the
+ * ND-500. BOOLEAN, (-1:2), BOOLEAN printed 40 0 after 2 and TRUE were stored: 3 bits at
+ * 14-12, the BOOLEAN at bit 11; BOOLEAN, (-100:128), BOOLEAN printed 32 32 after 128 and
+ * TRUE: 9 bits at 14-6, the BOOLEAN at bit 5 (PKN8.out, PKN4.out). */
+static void t_packed_signed_ranges_nd100(void)
+{
+    static const want_component w[] = {{"V3", "A3", 0, 2, 15, 1}, {"V3", "B3", 0, 2, 12, 3},
+                                       {"V3", "C3", 0, 2, 11, 1}, {"V4", "A4", 0, 2, 15, 1},
+                                       {"V4", "B4", 0, 2, 6, 9},  {"V4", "C4", 0, 2, 5, 1}};
+    check_components("oracle100", "PKN8", 100, w, sizeof w / sizeof w[0], NULL, 0);
+}
+
 /* ND-100, tests/oracle100/PKM9: rows of bits whose lowest index is no multiple of 16,
  * printed byte by byte by the program PLANC-100 F built (PKM9.out).
  *   pd(8:15), 2 bytes, 8 and 15 set          0 129
@@ -525,6 +538,7 @@ const ptest_case layout_cases[] = {
     {"layout.packed_records_nd500", t_packed_records},
     {"layout.packed_boolean_arrays_nd500", t_packed_arrays},
     {"layout.packed_nd100", t_packed_nd100},
+    {"layout.packed_signed_ranges_nd100", t_packed_signed_ranges_nd100},
     {"layout.packed_components_nd500", t_packed_components_nd500},
     {"layout.packed_elements_nd500", t_packed_elements_nd500},
     {"layout.packed_equivalence_nd500", t_packed_equivalence_nd500},

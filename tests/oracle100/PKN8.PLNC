@@ -1,0 +1,47 @@
+MODULE pkn8
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE t3 = RECORD PACKED
+  BOOLEAN : a3
+  INTEGER RANGE (-1:2) : b3
+  BOOLEAN : c3
+  BYTES : w3(0:3) = a3
+ENDRECORD
+t3 : v3
+TYPE t4 = RECORD PACKED
+  BOOLEAN : a4
+  INTEGER RANGE (-100:128) : b4
+  BOOLEAN : c4
+  BYTES : w4(0:3) = a4
+ENDRECORD
+t4 : v4
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I3',SIZE(t3))
+  -1 =: v3.b3
+  v3.b3 =: n
+  OUTPUT(1,'I6',n)
+  2 =: v3.b3
+  v3.b3 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v3.c3
+  OUTPUT(1,'I4',v3.w3(0))
+  OUTPUT(1,'I4',v3.w3(1))
+  OUTPUT(1,'I4',v3.w3(2))
+  OUTPUT(1,'I4',v3.w3(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t4))
+  -100 =: v4.b4
+  v4.b4 =: n
+  OUTPUT(1,'I6',n)
+  128 =: v4.b4
+  v4.b4 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v4.c4
+  OUTPUT(1,'I4',v4.w4(0))
+  OUTPUT(1,'I4',v4.w4(1))
+  OUTPUT(1,'I4',v4.w4(2))
+  OUTPUT(1,'I4',v4.w4(3))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
