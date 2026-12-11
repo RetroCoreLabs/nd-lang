@@ -1,0 +1,50 @@
+MODULE assembly
+% REXT WEXT AREMB AMODB with every register and the sizes of numbers (forms of probe ASP75)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb
+INTEGER2 : ha, hb
+INTEGER1 : qa, qb
+ROUTINE VOID, VOID (INTEGER) : never(p)
+  INTEGER : x, y
+$* W1 WEXT aa
+$* W2 REXT aa
+$* W3 WEXT aa
+$* W4 REXT aa
+$* W4 WEXT -3
+$* W1 REXT 100
+$* W2 WEXT -200
+$* W3 REXT 70000
+$* W1 AREMB aa,bb
+$* W2 AREMB aa,bb
+$* W3 AREMB aa,bb
+$* W4 AREMB aa,bb
+$* W1 AMODB aa,bb
+$* W2 AMODB aa,bb
+$* W3 AMODB aa,bb
+$* W4 AMODB aa,bb
+$* H1 AMODB ha,hb
+$* H2 AREMB ha,hb
+$* H3 AREMB ha,hb
+$* H4 AREMB ha,hb
+$* H3 AMODB ha,hb
+$* H4 AMODB ha,hb
+$* BY1 AMODB qa,qb
+$* BY2 AREMB qa,qb
+$* BY3 AREMB qa,qb
+$* BY4 AREMB qa,qb
+$* BY3 AMODB qa,qb
+$* BY4 AMODB qa,qb
+$* H1 AREMB H2,H3
+$* BY1 AMODB BY2,BY3
+$* H2 AMODB x,p
+$* BY3 AREMB p,y
+$* W1 AREMB -3,100
+$* W2 AMODB 70000,-200
+$* H1 AREMB 500,aa
+$* BY1 AMODB aa,5
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

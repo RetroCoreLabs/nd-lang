@@ -1,0 +1,20 @@
+MODULE assembly
+% which place of BY SSMOV refuses a W register (probe ASP76: BY SSMOV W1,W2,W3 is WRONG REGISTER TYPE)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb
+ROUTINE VOID, VOID (INTEGER) : never(p)
+$* BY SSMOV W1,aa,bb
+$* BY SSMOV aa,W2,bb
+$* BY SSMOV aa,bb,W3
+$* BY SSMOV BY1,aa,bb
+$* BY SSMOV aa,BY2,bb
+$* BY SSMOV aa,bb,BY3
+$* BY WHOLE BY1,aa,bb
+$* BY WHOLE aa,BY2,bb
+$* BY WHOLE aa,bb,BY3
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

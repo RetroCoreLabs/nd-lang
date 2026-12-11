@@ -1,0 +1,27 @@
+MODULE assembly
+% registers in the 1987 words and in AREMB AMODB POLY (WRONG REGISTER TYPE for BY1 in probe ASP74)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb, cc
+REAL : fa, fb
+REAL8 : da, db
+ROUTINE VOID, VOID (INTEGER) : never(p)
+  INTEGER : x, y
+$* BY WHOLE W1,W2,W3
+$* BY RHOLE aa,bb,W4
+$* BY MHOLE W2,x,p
+$* BY SSMOV W1,W2,W3
+$* H1 AREMB H2,H3
+$* BY1 AMODB BY2,BY3
+$* H1 AMODB W2,W3
+$* BY1 AREMB W2,W3
+$* F1 POLY W2,W3
+$* F1 POLY fa,W2
+$* D1 POLY W1,W2
+$* F1 POLY fa,F2
+$* D1 POLY da,db,W3,W4
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

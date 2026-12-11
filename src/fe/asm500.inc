@@ -648,6 +648,45 @@ static void a5_word_text(char *buf, size_t cap, const char *first, const char *w
     }
 }
 
+/* A register as operand k (from 0) of a 1987 word, as PLANC-500 G answers it: 1 taken,
+ * 2 WRONG REGISTER TYPE, 3 not measured (refused by name), 0 not a 1987 word. Measured:
+ *   W PLCCN W in every place (ASP74 "W PLCCN W1,W2,W3"); W NCPLC W in place 2 ("aa,W4,bb");
+ *   BY WHOLE W in every place (ASP76 "W1,W2,W3"), BY in every place WRONG (ASP74, ASP78);
+ *   BY RHOLE place 3: W taken (ASP76), BY WRONG (ASP74); BY MHOLE place 1: W taken (ASP76),
+ *   BY WRONG (ASP74); BY SSMOV places 1 and 2: BY taken, W WRONG; place 3: W taken, BY
+ *   WRONG (ASP78, ASP79). */
+static int a5_1987_register(const char *w2, int k, unsigned letter)
+{
+    static const struct
+    {
+        const char *word;
+        unsigned char w_ok;    /* bit k: a W register taken in place k */
+        unsigned char by_ok;   /* bit k: a BY register taken */
+        unsigned char w_bad;   /* bit k: a W register is WRONG REGISTER TYPE */
+        unsigned char by_bad;  /* bit k: a BY register is WRONG REGISTER TYPE */
+    } rows[] = {{"PLCCN", 7, 0, 0, 0}, {"NCPLC", 2, 0, 0, 0}, {"WHOLE", 7, 0, 0, 7},
+                {"RHOLE", 4, 0, 0, 4}, {"MHOLE", 1, 0, 0, 1}, {"SSMOV", 4, 3, 3, 4}};
+    size_t i;
+    unsigned bit = 1u << k;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        if (strcmp(rows[i].word, w2) == 0)
+        {
+            if (letter == A5L_W)
+            {
+                return (rows[i].w_ok & bit) ? 1 : (rows[i].w_bad & bit) ? 2 : 3;
+            }
+            if (letter == A5L_BY)
+            {
+                return (rows[i].by_ok & bit) ? 1 : (rows[i].by_bad & bit) ? 2 : 3;
+            }
+            return 3;
+        }
+    }
+    return 0;
+}
+
 /* "TYPE WORD operands" and "Rn WORD operands" for a word of the tables (a5_typed_words,
  * a5_register_words). first is the letter or the register as written (upper case), letter its bit,
  * v the entry, w2 the word, r the text behind it. A register operand must have the letter of
@@ -781,9 +820,34 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
         add(c->p, c->line, a5_node(c->p, buf, op, nops));
         return 0;
     }
+    /* POLY with a register as its second operand: WRONG REGISTER TYPE on PLANC-500 G (probe
+     * ASP76: "F1 POLY W2,W3", "F1 POLY fa,W2", "D1 POLY W1,W2", "F1 POLY fa,F2"; ASP75 first
+     * run: "F1 POLY F2,F3"). A register in another place is not measured (refused below). */
+    if (strcmp(w2, "POLY") == 0 && nops >= 2 && op[1].kind == A5_REG)
+    {
+        return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+    }
+    /* AREMB and AMODB after an H or BY register with two W registers: WRONG REGISTER TYPE
+     * (probe ASP76: "H1 AMODB W2,W3", "BY1 AREMB W2,W3") */
+    if ((strcmp(w2, "AREMB") == 0 || strcmp(w2, "AMODB") == 0) && letter != A5L_W &&
+        nops == 2 && op[0].kind == A5_REG && op[0].letter == A5L_W && op[1].kind == A5_REG &&
+        op[1].letter == A5L_W)
+    {
+        return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+    }
     for (k = 0; k < nops; k++)
     {
-        if (op[k].kind == A5_LABEL || (op[k].kind == A5_REG && op[k].letter != letter))
+        int r1987 = op[k].kind == A5_REG ? a5_1987_register(w2, k, op[k].letter) : 0;
+        if (r1987 == 2)
+        {
+            return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+        }
+        if (r1987 == 1)
+        {
+            continue;
+        }
+        if (r1987 == 3 || op[k].kind == A5_LABEL ||
+            (op[k].kind == A5_REG && op[k].letter != letter))
         {
             return a5_refused(c->p, c->t,
                               "an operand of an inline assembly instruction of a kind that "

@@ -693,12 +693,75 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  *   module (C4 and its address).
  *   Evidence: probe tests/oracle/pre ASP51 (three INTEGERs of the module), the opcodes
  *   read from the real object tests/bytes/golden/ASP51.NRF and matched by bytes_nd500.
- * Limit: a number from -128 to 127 there, a constant in any other place of these words,
- *   any other type letter on a string word, and an operand of a 1987 word that is not a
- *   data-element of the module (a constant, a register, a local, a parameter)
- *   are not measured: the line is returned NULL and stays as it is (the jump pass stops
- *   on it by name).
+ *   Each operand of a 1987 word can also be a local or a parameter (b.n: 40+n/4, as
+ *   raw_operand), a W register (D0+K-1) and a number (raw_number: one byte from -32 to
+ *   31, CD and one byte to -128 and 127, CE and two bytes to 16 bits, CF and four
+ *   beyond), in every place; probe ASP74 (the real object, matched by bytes_nd500:
+ *   "W PLCCN x,y,p" FF FD 46 47 45, "W PLCCN W1,W2,W3" FF FD D0 D1 D2, "W PLCCN 5,aa,bb"
+ *   FF FD 05 C4 .., "BY WHOLE aa,-3,bb" .. 3D .., "W NCPLC 100,.." CD 64, 500 CE 01 F4,
+ *   70000 CF 00 01 11 70, -200 CE FF 38). Which register letter each place takes is
+ *   decided in the front end (src/fe/asm500.inc a5_1987_register).
+ * The register words REXT WEXT (W) and AREMB AMODB (W H BY), "W1 REXT n", "H2 AREMB a,b":
+ *   nd500-as knows REXT and WEXT but the jump pass has no length for them; it does not
+ *   know AREMB and AMODB. Two opcode bytes, the second one plus the register number less
+ *   one: W REXT FF E8, W WEXT FF EC, W AREMB FF B8, H AREMB FF B4, BY AREMB FF B0,
+ *   W AMODB FF C4, H AMODB FF C0, BY AMODB FF BC (W1 to W4 FF E8 to FF EB ...). The
+ *   operands as for the 1987 words: a data-element of the module, a local, a parameter,
+ *   a register of the letter of the instruction, a number.
+ *   Evidence: probes ASP75 and ASP77 (every word with each of the four registers; the
+ *   numbers -3, 5, 100, -200, 500, 70000), the real objects in tests/bytes/golden,
+ *   matched by bytes_nd500. nd500-as writes the same bytes for REXT and WEXT.
+ * Limit: a number from -128 to 127 in the written place of a string word or BLADDR
+ *   RLADDR, a constant in their other places, any other type letter on a string word, and
+ *   an operand of the other kinds (an element, a record) are not measured: the line is
+ *   returned NULL and stays as it is (the jump pass stops on it by name).
  */
+/* A number "$n" (with ":h" or ":w" behind it, asm_size_written_constants) as bytes: one
+ * byte (n & 3F) from -32 to 31, CD n to -128 and 127, CE and two bytes to 16 bits, CF and
+ * four bytes beyond (probes ASP74, ASP77). Returns 0 for any other text. */
+static int raw_number(rawbuf *r, const char *s)
+{
+    char *end = NULL;
+    long v;
+    uint32_t u;
+
+    if (s[0] != '$' || !((s[1] >= '0' && s[1] <= '9') || s[1] == '-'))
+    {
+        return 0;
+    }
+    v = strtol(s + 1, &end, 10);
+    if (end == s + 1 || (*end != 0 && strcmp(end, ":h") != 0 && strcmp(end, ":w") != 0) ||
+        v < INT32_MIN || v > (long)UINT32_MAX)
+    {
+        return 0;
+    }
+    u = (uint32_t)v;
+    if (v >= -32 && v <= 31)
+    {
+        raw_byte(r, u & 0x3Fu);
+    }
+    else if (v >= -128 && v <= 127)
+    {
+        raw_byte(r, 0xCDu);
+        raw_byte(r, u & 0xFFu);
+    }
+    else if (v >= -32768 && v <= 32767)
+    {
+        raw_byte(r, 0xCEu);
+        raw_byte(r, (u >> 8) & 0xFFu);
+        raw_byte(r, u & 0xFFu);
+    }
+    else
+    {
+        raw_byte(r, 0xCFu);
+        raw_byte(r, u >> 24);
+        raw_byte(r, (u >> 16) & 0xFFu);
+        raw_byte(r, (u >> 8) & 0xFFu);
+        raw_byte(r, u & 0xFFu);
+    }
+    return 1;
+}
+
 static const char *raw_long_written_line(const char *line, rawbuf *r)
 {
     static const struct
@@ -708,20 +771,28 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         unsigned char op[2];
         int nop;   /* opcode bytes */
         int nops;  /* operands */
-        int place; /* the written place, from 0 */
+        int place; /* the written place, from 0; -1: any operand (1987 and register words) */
+        int reg;   /* 1: the first word is a register ("w1"), its number less one is added
+                    * to the last opcode byte */
     } rows[] = {
-        {"by", "smvtr", {0xFD, 0x74}, 2, 3, 2}, {"by", "smvtu", {0xFD, 0x75}, 2, 3, 2},
-        {"by", "scotr", {0xFD, 0xAD}, 2, 3, 2}, {"by", "sscan", {0xFD, 0xB1}, 2, 3, 2},
-        {"by", "sspan", {0xFD, 0xB2}, 2, 3, 2}, {"by", "scopt", {0xFD, 0xBF}, 2, 4, 2},
-        {"w", "bladdr", {0xFD, 0x63}, 2, 1, 0}, {"h", "bladdr", {0xFD, 0x37}, 2, 1, 0},
-        {"by", "bladdr", {0xFC, 0xBC}, 2, 1, 0}, {"f", "bladdr", {0xFD, 0x63}, 2, 1, 0},
-        {"d", "bladdr", {0xFD, 0x38}, 2, 1, 0}, {"w", "rladdr", {0xBE, 0}, 1, 1, 0},
-        {"h", "rladdr", {0xFC, 0xB1}, 2, 1, 0}, {"by", "rladdr", {0xFC, 0x5A}, 2, 1, 0},
-        {"f", "rladdr", {0xBE, 0}, 1, 1, 0},    {"d", "rladdr", {0xFC, 0xB2}, 2, 1, 0},
-        /* the 1987 words, no constant (place -1) */
-        {"w", "plccn", {0xFF, 0xFD}, 2, 3, -1}, {"w", "ncplc", {0xFF, 0xFE}, 2, 3, -1},
-        {"by", "whole", {0xFE, 0x9D}, 2, 3, -1}, {"by", "rhole", {0xFE, 0x9E}, 2, 3, -1},
-        {"by", "mhole", {0xFE, 0x9F}, 2, 3, -1}, {"by", "ssmov", {0xFE, 0x77}, 2, 3, -1}};
+        {"by", "smvtr", {0xFD, 0x74}, 2, 3, 2, 0}, {"by", "smvtu", {0xFD, 0x75}, 2, 3, 2, 0},
+        {"by", "scotr", {0xFD, 0xAD}, 2, 3, 2, 0}, {"by", "sscan", {0xFD, 0xB1}, 2, 3, 2, 0},
+        {"by", "sspan", {0xFD, 0xB2}, 2, 3, 2, 0}, {"by", "scopt", {0xFD, 0xBF}, 2, 4, 2, 0},
+        {"w", "bladdr", {0xFD, 0x63}, 2, 1, 0, 0}, {"h", "bladdr", {0xFD, 0x37}, 2, 1, 0, 0},
+        {"by", "bladdr", {0xFC, 0xBC}, 2, 1, 0, 0}, {"f", "bladdr", {0xFD, 0x63}, 2, 1, 0, 0},
+        {"d", "bladdr", {0xFD, 0x38}, 2, 1, 0, 0}, {"w", "rladdr", {0xBE, 0}, 1, 1, 0, 0},
+        {"h", "rladdr", {0xFC, 0xB1}, 2, 1, 0, 0}, {"by", "rladdr", {0xFC, 0x5A}, 2, 1, 0, 0},
+        {"f", "rladdr", {0xBE, 0}, 1, 1, 0, 0},    {"d", "rladdr", {0xFC, 0xB2}, 2, 1, 0, 0},
+        /* the 1987 words, any operand (place -1) */
+        {"w", "plccn", {0xFF, 0xFD}, 2, 3, -1, 0}, {"w", "ncplc", {0xFF, 0xFE}, 2, 3, -1, 0},
+        {"by", "whole", {0xFE, 0x9D}, 2, 3, -1, 0}, {"by", "rhole", {0xFE, 0x9E}, 2, 3, -1, 0},
+        {"by", "mhole", {0xFE, 0x9F}, 2, 3, -1, 0}, {"by", "ssmov", {0xFE, 0x77}, 2, 3, -1, 0},
+        /* the register words, register 1 (probes ASP75, ASP77) */
+        {"w", "rext", {0xFF, 0xE8}, 2, 1, -1, 1},  {"w", "wext", {0xFF, 0xEC}, 2, 1, -1, 1},
+        {"w", "aremb", {0xFF, 0xB8}, 2, 2, -1, 1}, {"h", "aremb", {0xFF, 0xB4}, 2, 2, -1, 1},
+        {"by", "aremb", {0xFF, 0xB0}, 2, 2, -1, 1}, {"w", "amodb", {0xFF, 0xC4}, 2, 2, -1, 1},
+        {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1}};
+    unsigned regno = 0;
     char buf[160];
     char *ops[4];
     char *w1;
@@ -758,7 +829,18 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
     *p++ = 0;
     for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
     {
-        if (strcmp(rows[i].ty, w1) == 0 && strcmp(rows[i].word, w2) == 0)
+        size_t tl = strlen(rows[i].ty);
+        if (rows[i].reg)
+        {
+            /* "w1" to "w4": the letter and one register digit */
+            if (strncmp(rows[i].ty, w1, tl) == 0 && w1[tl] >= '1' && w1[tl] <= '4' &&
+                w1[tl + 1] == 0 && strcmp(rows[i].word, w2) == 0)
+            {
+                regno = (unsigned)(w1[tl] - '1');
+                break;
+            }
+        }
+        else if (strcmp(rows[i].ty, w1) == 0 && strcmp(rows[i].word, w2) == 0)
         {
             break;
         }
@@ -783,12 +865,24 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
     }
     for (k = 0; k < n; k++)
     {
-        if (ops[k][0] == '$' && k != rows[i].place)
+        if (rows[i].place < 0)
         {
-            return NULL;
+            /* a 1987 or register word: the measured kinds (ASP51, ASP74, ASP75, ASP77) -
+             * a data-element of the module (d_NAME), a local or a parameter (b.n), a
+             * register (rK), a number ($n) */
+            const char *o = ops[k];
+            if (!(strncmp(o, "d_", 2) == 0 || (o[0] == 'b' && o[1] == '.') ||
+                  (o[0] == 'r' && o[1] >= '1' && o[1] <= '4' && o[2] == 0) || o[0] == '$'))
+            {
+                return NULL;
+            }
+            if (strchr(o, '(') != NULL)
+            {
+                return NULL; /* an indexed place: not measured */
+            }
+            continue;
         }
-        /* a 1987 word: only a data-element of the module was measured (d_NAME) */
-        if (rows[i].place < 0 && strncmp(ops[k], "d_", 2) != 0)
+        if (ops[k][0] == '$' && k != rows[i].place)
         {
             return NULL;
         }
@@ -813,11 +907,18 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         raw_byte(r, rows[i].op[0]);
         if (rows[i].nop == 2)
         {
-            raw_byte(r, rows[i].op[1]);
+            raw_byte(r, rows[i].op[1] + regno); /* regno is 0 but for a register word */
         }
         for (k = 0; k < n; k++)
         {
-            if (k == rows[i].place)
+            if (rows[i].place < 0 && ops[k][0] == '$')
+            {
+                if (!raw_number(r, ops[k]))
+                {
+                    return NULL;
+                }
+            }
+            else if (k == rows[i].place)
             {
                 const uint32_t u = (uint32_t)v;
                 if (v >= -32768 && v <= 32767)

@@ -1,0 +1,31 @@
+MODULE assembly
+% REXT WEXT AREMB AMODB with data-elements, a local, a parameter, a register and a number
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb, cc
+INTEGER2 : ha, hb
+INTEGER1 : qa, qb
+ROUTINE VOID, VOID (INTEGER) : never(p)
+  INTEGER : x, y
+$* W1 REXT aa
+$* W2 WEXT aa
+$* W1 REXT x
+$* W2 WEXT p
+$* W3 REXT W4
+$* W4 WEXT 5
+$* W1 REXT 500
+$* W1 AREMB aa,bb
+$* W2 AMODB aa,bb
+$* W1 AREMB x,p
+$* W2 AMODB W3,W4
+$* W1 AREMB 5,aa
+$* W1 AMODB aa,500
+$* H1 AREMB ha,hb
+$* H2 AMODB ha,hb
+$* BY1 AREMB qa,qb
+$* BY2 AMODB qa,qb
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

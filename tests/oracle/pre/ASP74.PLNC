@@ -1,0 +1,32 @@
+MODULE assembly
+% the 1987 words with a local, a parameter, a register and a number (forms of probe ASP51)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb, cc
+ROUTINE VOID, VOID (INTEGER) : never(p)
+  INTEGER : x, y
+$* W PLCCN x,y,p
+$* W NCPLC p,x,aa
+$* BY WHOLE x,p,y
+$* BY RHOLE p,aa,x
+$* BY MHOLE aa,y,p
+$* BY SSMOV p,x,bb
+$* W PLCCN W1,W2,W3
+$* W NCPLC aa,W4,bb
+$* W PLCCN 5,aa,bb
+$* W PLCCN aa,5,bb
+$* W PLCCN aa,bb,5
+$* W NCPLC 100,aa,bb
+$* W NCPLC aa,500,bb
+$* W NCPLC aa,bb,70000
+$* BY WHOLE 5,aa,bb
+$* BY WHOLE aa,-3,bb
+$* BY RHOLE aa,bb,100
+$* BY MHOLE 500,aa,bb
+$* BY SSMOV aa,70000,bb
+$* BY SSMOV aa,bb,-200
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

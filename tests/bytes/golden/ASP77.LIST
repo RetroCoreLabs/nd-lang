@@ -1,0 +1,269 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % REXT WEXT AREMB AMODB with every register and the sizes of numbers (forms of probe ASP75)
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : aa, bb
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+                   4    2270B: (REP,1 4B)
+                   4    2270B: . (LDI,1) DATA 0B  
+     5          INTEGER2 : ha, hb
+                   5    2274B: (REP,1 2B)
+                   5    2274B: . (LDI,1) DATA 0B  
+                   5    2276B: (REP,1 2B)
+                   5    2276B: . (LDI,1) DATA 0B  
+     6          INTEGER1 : qa, qb
+                   6    2300B: (REP,1 1B)
+                   6    2300B: . (LDI,1) DATA 0B  
+                   6    2301B: (REP,1 1B)
+                   6    2301B: . (LDI,1) DATA 0B  
+     7          ROUTINE VOID, VOID (INTEGER) : never(p)
+     8            INTEGER : x, y
+     9          $* W1 WEXT aa
+    10          $* W2 REXT aa
+    11          $* W3 WEXT aa
+    12          $* W4 REXT aa
+    13          $* W4 WEXT -3
+    14          $* W1 REXT 100
+    15          $* W2 WEXT -200
+    16          $* W3 REXT 70000
+    17          $* W1 AREMB aa,bb
+    18          $* W2 AREMB aa,bb
+    19          $* W3 AREMB aa,bb
+    20          $* W4 AREMB aa,bb
+    21          $* W1 AMODB aa,bb
+    22          $* W2 AMODB aa,bb
+    23          $* W3 AMODB aa,bb
+    24          $* W4 AMODB aa,bb
+    25          $* H1 AMODB ha,hb
+    26          $* H2 AREMB ha,hb
+    27          $* H3 AREMB ha,hb
+    28          $* H4 AREMB ha,hb
+    29          $* H3 AMODB ha,hb
+    30          $* H4 AMODB ha,hb
+    31          $* BY1 AMODB qa,qb
+    32          $* BY2 AREMB qa,qb
+    33          $* BY3 AREMB qa,qb
+                  33    2302B: (PMO,0)
+                  33    0B: (LDI,1) ENTS 
+    34          $* BY4 AREMB qa,qb
+                  34    1B: (LDI,1) 
+                  34    2B: (LDI,4) +0B
+                   9    6B: (LDI,2) W1 WEXT 
+                   9    10B: (LDI,1) 
+                   9    11B: (ADA,4) #DCLC+37777777762B
+    35          $* BY3 AMODB qa,qb
+                  10    15B: (LDI,2) W2 REXT 
+                  10    17B: (LDI,1) 
+                  10    20B: (ADA,4) #DCLC+37777777762B
+                  11    24B: (LDI,2) W3 WEXT 
+                  11    26B: (LDI,1) 
+                  11    27B: (ADA,4) #DCLC+37777777762B
+    36          $* BY4 AMODB qa,qb
+                  12    33B: (LDI,2) W4 REXT 
+                  12    35B: (LDI,1) 
+                  12    36B: (ADA,4) #DCLC+37777777762B
+                  13    42B: (LDI,2) W4 WEXT 
+                  13    44B: (LDI,1) -3B
+    37          $* H1 AREMB H2,H3
+                  14    45B: (LDI,2) W1 REXT 
+                  14    47B: (LDI,2) 144B
+                  15    51B: (LDI,2) W2 WEXT 
+    38          $* BY1 AMODB BY2,BY3
+                  38    53B: (LDI,3) 177470B
+    39          $* H2 AMODB x,p
+                  16    56B: (LDI,2) W3 REXT 
+                  16    60B: (LDI,5) +210560B
+    40          $* BY3 AREMB p,y
+                  17    65B: (LDI,2) W1 AREMB 
+    41          $* W1 AREMB -3,100
+                  41    67B: (LDI,1) 
+                  41    70B: (ADA,4) #DCLC+37777777762B,
+    42          $* W2 AMODB 70000,-200
+                  42    74B: (LDI,1) 
+                  42    75B: (ADA,4) #DCLC+37777777766B
+                  18    101B: (LDI,2) W2 AREMB 
+    43          $* H1 AREMB 500,aa
+                  43    103B: (LDI,1) 
+                  43    104B: (ADA,4) #DCLC+37777777762B,
+                  43    110B: (LDI,1) 
+                  43    111B: (ADA,4) #DCLC+37777777766B
+                  19    115B: (LDI,2) W3 AREMB 
+    44          $* BY1 AMODB aa,5
+                  44    117B: (LDI,1) 
+                  44    120B: (ADA,4) #DCLC+37777777762B,
+                  44    124B: (LDI,1) 
+    45          ENDROUTINE
+                  45    125B: (ADA,4) #DCLC+37777777766B
+                  20    131B: (LDI,2) W4 AREMB 
+                  20    133B: (LDI,1) 
+                  20    134B: (ADA,4) #DCLC+37777777762B,
+                  20    140B: (LDI,1) 
+                  20    141B: (ADA,4) #DCLC+37777777766B
+                  21    145B: (LDI,2) W1 AMODB 
+                  21    147B: (LDI,1) 
+                  21    150B: (ADA,4) #DCLC+37777777762B,
+                  21    154B: (LDI,1) 
+                  21    155B: (ADA,4) #DCLC+37777777766B
+                  22    161B: (LDI,2) W2 AMODB 
+                  22    163B: (LDI,1) 
+                  22    164B: (ADA,4) #DCLC+37777777762B,
+                  22    170B: (LDI,1) 
+                  22    171B: (ADA,4) #DCLC+37777777766B
+                  23    175B: (LDI,2) W3 AMODB 
+                  23    177B: (LDI,1) 
+                  23    200B: (ADA,4) #DCLC+37777777762B,
+                  23    204B: (LDI,1) 
+                  23    205B: (ADA,4) #DCLC+37777777766B
+                  24    211B: (LDI,2) W4 AMODB 
+                  24    213B: (LDI,1) 
+                  24    214B: (ADA,4) #DCLC+37777777762B,
+                  24    220B: (LDI,1) 
+                  24    221B: (ADA,4) #DCLC+37777777766B
+                  25    225B: (LDI,2) H1 AMODB 
+                  25    227B: (LDI,1) 
+                  25    230B: (ADA,4) #DCLC+37777777772B,
+                  25    234B: (LDI,1) 
+                  25    235B: (ADA,4) #DCLC+37777777774B
+                  26    241B: (LDI,2) H2 AREMB 
+                  26    243B: (LDI,1) 
+                  26    244B: (ADA,4) #DCLC+37777777772B,
+                  26    250B: (LDI,1) 
+                  26    251B: (ADA,4) #DCLC+37777777774B
+                  27    255B: (LDI,2) H3 AREMB 
+                  27    257B: (LDI,1) 
+                  27    260B: (ADA,4) #DCLC+37777777772B,
+                  27    264B: (LDI,1) 
+                  27    265B: (ADA,4) #DCLC+37777777774B
+                  28    271B: (LDI,2) H4 AREMB 
+                  28    273B: (LDI,1) 
+                  28    274B: (ADA,4) #DCLC+37777777772B,
+                  28    300B: (LDI,1) 
+                  28    301B: (ADA,4) #DCLC+37777777774B
+                  29    305B: (LDI,2) H3 AMODB 
+                  29    307B: (LDI,1) 
+                  29    310B: (ADA,4) #DCLC+37777777772B,
+                  29    314B: (LDI,1) 
+                  29    315B: (ADA,4) #DCLC+37777777774B
+                  30    321B: (LDI,2) H4 AMODB 
+                  30    323B: (LDI,1) 
+                  30    324B: (ADA,4) #DCLC+37777777772B,
+                  30    330B: (LDI,1) 
+                  30    331B: (ADA,4) #DCLC+37777777774B
+                  31    335B: (LDI,2) BY1 AMODB 
+                  31    337B: (LDI,1) 
+                  31    340B: (ADA,4) #DCLC+37777777776B,
+                  31    344B: (LDI,1) 
+                  31    345B: (ADA,4) #DCLC+37777777777B
+                  32    351B: (LDI,2) BY2 AREMB 
+                  32    353B: (LDI,1) 
+                  32    354B: (ADA,4) #DCLC+37777777776B,
+                  32    360B: (LDI,1) 
+                  32    361B: (ADA,4) #DCLC+37777777777B
+                  33    365B: (LDI,2) BY3 AREMB 
+                  33    367B: (LDI,1) 
+                  33    370B: (ADA,4) #DCLC+37777777776B,
+                  33    374B: (LDI,1) 
+                  33    375B: (ADA,4) #DCLC+37777777777B
+                  34    401B: (LDI,2) BY4 AREMB 
+                  34    403B: (LDI,1) 
+                  34    404B: (ADA,4) #DCLC+37777777776B,
+                  34    410B: (LDI,1) 
+                  34    411B: (ADA,4) #DCLC+37777777777B
+                  35    415B: (LDI,2) BY3 AMODB 
+                  35    417B: (LDI,1) 
+                  35    420B: (ADA,4) #DCLC+37777777776B,
+                  35    424B: (LDI,1) 
+                  35    425B: (ADA,4) #DCLC+37777777777B
+                  36    431B: (LDI,2) BY4 AMODB 
+                  36    433B: (LDI,1) 
+                  36    434B: (ADA,4) #DCLC+37777777776B,
+                  36    440B: (LDI,1) 
+                  36    441B: (ADA,4) #DCLC+37777777777B
+                  37    445B: (LDI,2) H1 AREMB 
+                  37    447B: (LDI,1) H2,
+                  37    450B: (LDI,1) H3
+                  38    451B: (LDI,2) BY1 AMODB 
+                  38    453B: (LDI,1) BY2,
+                  38    454B: (LDI,1) BY3
+                  39    455B: (LDI,2) H2 AMODB 
+                  39    457B: (LDI,1) B.30B:S,
+                  39    460B: (LDI,1) B.24B:S
+                  40    461B: (LDI,2) BY3 AREMB 
+                  40    463B: (LDI,1) B.24B:S,
+                  40    464B: (LDI,1) B.34B:S
+                  41    465B: (LDI,2) W1 AREMB 
+                  41    467B: (LDI,1) -3B,
+                  41    470B: (LDI,2) 144B
+                  42    472B: (LDI,2) W2 AMODB 
+                  42    474B: (LDI,5) +210560B,
+                  42    501B: (LDI,3) 177470B
+                  43    504B: (LDI,2) H1 AREMB 
+                  43    506B: (LDI,3) 764B,
+                  43    511B: (LDI,1) 
+                  43    512B: (ADA,4) #DCLC+37777777762B
+                  44    516B: (LDI,2) BY1 AMODB 
+                  44    520B: (LDI,1) 
+                  44    521B: (ADA,4) #DCLC+37777777762B,
+                  44    525B: (LDI,1) 5B
+                  45    526B: (LDI,1) RET
+                  45    527B: (DMO,0)
+                  45    2302B: (PMO,0)
+                  45    527B: (FMO,4 #PCLC-525B)
+                  45    2B: (ADI,4) DATA (#DCLC)+40B
+                  45    6B: (DMO,0)
+    46          PROGRAM : main
+    47            INISTACK stack
+    48            OUTPUT(1,'A','ok$')
+    49          ENDROUTINE
+                  49    2302B: (PMO,0)
+                  49    527B: (MSA,0)
+                  49    527B: (LDI,1) INIT 
+                  49    530B: (ADA,4) #DCLC+37'777775476B,
+                  49    534B: (LDI,1) 
+                  49    535B: (LDI,4) +0B,
+                  49    541B: (LDI,3) 2264B
+                  48    544B: (LDI,2) R := B.10B:S
+                  48    546B: (LDI,2) W SET1 R.24B:S
+                  48    550B: (LDI,3) BY BMOVE 
+                  48    553B: (ADA,4) #DCLC+37777775476B,
+                  48    557B: (LDI,2) R.30B:S,14B
+                  48    561B: (LDI,3) BY BMOVE 
+                  48    564B: (ADA,4) #DCLC+37777775476B,
+                  48    570B: (LDI,2) R.44B:S,14B
+                  48    572B: (LDI,1) CALL 
+                  48    573B: (REF,0) #UTBY,
+                  48    577B: (LDI,1) 0B
+                  48    600B: (LDI,1) IF K  RET
+                  49    601B: (LDI,6) CALL 37'0B,0B
+                  49    607B: (DMO,0)
+                  49    2302B: (LDI,1) DATA 101B A
+                  49    2303B: (LDI,1) DATA 157B o
+                  49    2304B: (LDI,1) DATA 153B k
+                  49    2305B: (LDI,1) DATA 44B 
+
+                  49    2306B: (LDI,2) DATA 0B   
+                  49    2310B: (PMO,0)
+                  49    607B: (FMO,4 #PCLC-34B)
+                  49    553B: (ADI,4) DATA (#DCLC)+2310B
+                  49    557B: (DMO,0)
+                  49    2310B: (ADA,4) DATA #DCLC+37777777772B
+                  49    2314B: (LDI,4) DATA 0B     
+                  49    2320B: (LDI,4) DATA 0B     
+                  49    2324B: (PMO,0)
+                  49    607B: (FMO,4 #PCLC-23B)
+                  49    564B: (ADI,4) DATA (#DCLC)+2324B
+                  49    570B: (DMO,0)
+                  49    2324B: (ADA,4) DATA #DCLC+37777777757B
+                  49    2330B: (LDI,4) DATA 0B     
+                  49    2334B: (LDI,4) DATA 2B     
+                  49    2340B: (PMO,0)
+                  49    607B: (FMO,4 #PCLC-52B)
+                  49    535B: (ADI,4) DATA (#DCLC)+24B
+                  49    541B: (DMO,0)
+    50          ENDMODULE
+                  50    2340B: (END,0)
+    51          

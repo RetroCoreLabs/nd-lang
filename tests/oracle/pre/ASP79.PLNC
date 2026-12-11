@@ -1,0 +1,19 @@
+MODULE assembly
+% the register places of the BY 1987 words that PLANC-500 G takes (probes ASP76, ASP78)
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb
+ROUTINE VOID, VOID (INTEGER) : never(p)
+  INTEGER : x, y
+$* BY WHOLE W1,W2,W3
+$* BY RHOLE aa,bb,W4
+$* BY MHOLE W2,x,p
+$* BY SSMOV BY1,aa,bb
+$* BY SSMOV aa,BY2,bb
+$* BY SSMOV aa,bb,W3
+$* BY SSMOV BY1,BY2,W4
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

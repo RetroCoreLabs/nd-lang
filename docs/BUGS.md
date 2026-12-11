@@ -1082,11 +1082,26 @@ measured", or the text of the back end):
   a data-element named `R`, which is the register R there,
   `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
   ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
-- the words that nd500-as does not know, so the jump pass has no length: `REXT WEXT AREMB AMODB POLY`, the 1987
-  words with other operands than three data-elements or with another letter (built 2026-12-11, probe ASP51 in
-  MATCH: `W PLCCN`, `W NCPLC`, `BY WHOLE`, `BY RHOLE`, `BY MHOLE`, `BY SSMOV` with three INTEGERs of the module,
-  written as bytes, FF FD, FF FE, FE 9D, FE 9E, FE 9F, FE 77, read from the real object; `emit.c`
-  raw_long_written_line), and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
+- the words that nd500-as does not know or the jump pass has no length for: `POLY` (any form: a REAL or
+  REAL8 operand is refused in `lower.c`; on PLANC-500 G "F1 POLY fa,fb", "F2 POLY fa,fb,fc", "F3 POLY
+  fa,fb,fc,fd", "D1 POLY da,db", "D2 POLY da,db,dc,dd" compile with no message, but the real compiler's own
+  listing loses step behind them, UNREASONABLE NO. OF OPERANDS, so the bytes were not read; a register as the
+  second operand is WRONG REGISTER TYPE, built, ASP76; a register in the third or fourth place is WRONG
+  REGISTER TYPE in "D1 POLY da,db,W3,W4" but which place gives it is not known, refused by name); the 1987
+  words with an element or a record, a register place not in the list below, a W word with a BY register;
+  `REXT WEXT AREMB AMODB` with an element or a record, `AREMB AMODB` after H or BY with one W register
+  (with two: WRONG REGISTER TYPE, built, ASP76). Built 2026-12-11 (`emit.c` raw_long_written_line, all as
+  bytes): the 1987 words `W PLCCN` FF FD, `W NCPLC` FF FE, `BY WHOLE` FE 9D, `BY RHOLE` FE 9E, `BY MHOLE`
+  FE 9F, `BY SSMOV` FE 77 with data-elements of the module (ASP51), locals, a parameter, W registers and
+  numbers of every size in every place (ASP74: one byte from -32 to 31, CD and one byte to -128 and 127, CE
+  and two to 16 bits, CF and four beyond); the register places PLANC-500 G takes (ASP79; `asm500.inc`
+  a5_1987_register): W in every place of PLCCN and WHOLE, in place 2 of NCPLC, place 3 of RHOLE and SSMOV,
+  place 1 of MHOLE, BY in places 1 and 2 of SSMOV; WRONG REGISTER TYPE for a BY register in WHOLE (every
+  place), RHOLE place 3, MHOLE place 1, SSMOV place 3, and a W register in SSMOV places 1 and 2 (ASP74,
+  ASP76, ASP78, the real compiler's messages). `W1..W4 REXT` FF E8..EB, `WEXT` FF EC..EF, `AREMB` W FF
+  B8..BB, H FF B4..B7, BY FF B0..B3, `AMODB` W FF C4..C7, H FF C0..C3, BY FF BC..BF, with data-elements of
+  the module, locals, a parameter, registers of their letter and numbers (ASP75, ASP77, every register);
+  each in MATCH, the real object byte for byte. And the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them; built 2026-12-03: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` into an INTEGER data-element, ASP15, and `HL LL ST1 THA CAD
   OTE1 OTE2 =: name`, ASP16, and the same eleven with `:= name`, ASP17 (2026-12-04; `R :=` has a one-byte opcode), and `CED CES CAS PS P MTE1 MTE2 CTE1 CTE2 TEMM1 TEMM2 =: name`, ASP26 (2026-12-04; the program then stops with "illegal instruction" on nd500x, not known on a real ND-500), the real object byte for byte (a data-element named B there is SYNTAX ERROR IN
   GENERAL OPERAND in the real compiler, built 2026-12-04, ASP31); built 2026-12-04: `LL := 5`, `LL =: W1`,
