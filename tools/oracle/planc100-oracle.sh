@@ -77,7 +77,7 @@
 #                    load.log, run.log, summary.txt and status are written as without it.
 #   ND100_KEEP_LIFE  seconds a kept machine lives at most (default 3600); a run that finds less
 #                    than ORACLE_TIMEOUT + 60 s of it left stops it and boots a new one
-#   ORACLE_SHELL     1 = THE SHELL LANE: the batch runs in nd100x --shell, no SINTRAN boot
+#   ORACLE_SHELL     1 (the default) = THE SHELL LANE: the batch runs in nd100x --shell, no SINTRAN boot
 #                    (tools/oracle/shell100.py; a compile in about 0.5 s, docs/measurements/
 #                    shell-mode-oracle-2026-12-11.md). Same result files, plus a "lane:" line in
 #                    summary.txt. An item falls back to the SINTRAN lane, all of them in one boot
@@ -86,7 +86,8 @@
 #                    fallback is a line of shell-fallback.tsv in the out-root (the out dir in the
 #                    single form). Not taken with ND100_KEEP_MACHINE, ND100_DEBUG_PORT, ORACLE_LIVE,
 #                    ORACLE_PUT, ORACLE_TERMTYPE or ND100_CONSOLE_LF: then all runs on SINTRAN.
-#                    (default: 0)
+#                    0 = the SINTRAN lane only (a boot for the batch, no shell).
+#                    (default: 1, the owner's decision 2026-12-11; shell-mode-oracle section 9)
 #   planc100-oracle.sh --recheck-shell <out-root> [file.plnc...]   every item on both lanes,
 #                    printed "equal" or "differs"; without files the arguments named in
 #                    shell-not-trusted.txt. A listed item leaves the list only when it is equal.
@@ -176,7 +177,7 @@ fi
 
 # ---- arguments ---------------------------------------------------------------------------
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORACLE_SHELL="${ORACLE_SHELL:-0}"
+ORACLE_SHELL="${ORACLE_SHELL:-1}"
 RECHECK=0
 if [ "${1:-}" = "--recheck-shell" ]; then
     # every item on BOTH lanes, printed equal or differs; no files: the entries of the
@@ -278,7 +279,7 @@ for s in "${SRCS[@]}"; do
     U_PATHS+=("$up"); U_NAMES+=("$un"); U_KINDS+=("$uk")
 done
 
-# ---- THE SHELL LANE (ORACLE_SHELL=1; docs/measurements/shell-mode-oracle-2026-12-11.md) --------
+# ---- THE SHELL LANE (ORACLE_SHELL=1, the default; docs/measurements/shell-mode-oracle-2026-12-11.md) --------
 # The same tools run in `nd100x --shell`: no SINTRAN is booted, ndmonlib answers the monitor calls
 # (tools/oracle/shell100.py does the work and writes the same result files). An item falls back to
 # this script's SINTRAN lane, all of them in ONE boot after the shell has run the batch, when

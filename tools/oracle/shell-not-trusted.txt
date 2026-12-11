@@ -14,6 +14,6 @@
 # DT01-DT03: the date differs by design (ndmonlib shifts the clock by whole decades; owner
 # 2026-12-01/02), so they stay listed and always run on SINTRAN too (shell-mode-oracle 7.5).
 DT0[123]	-	2026-12-11	tests/oracle100/DT01.PLNC
+?DT0[123]	-	2026-12-11	
 ?NIN1	-	2026-12-11	
-NINB	-	2026-12-11	tests/oracle100/NINB.PLNC%in=0012.500|0034
 ?NINB	-	2026-12-11	

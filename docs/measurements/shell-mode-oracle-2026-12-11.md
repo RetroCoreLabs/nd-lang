@@ -295,7 +295,8 @@ session.
 ## 8. NINB's empty line: the CR INPUT I4 left (2026-12-11, evening)
 
 Measured on SINTRAN (the SINTRAN lane of `planc100-oracle.sh` with `ND100_KEEP=1`, NINB with `%in=0012.500|0034`):
-the raw session log ends `0012.5000034  12.500    34
+the raw session log ends `0012.500
+0034  12.500    34
 @
 
 @`. The terminal trace shows every key read
@@ -316,3 +317,48 @@ gives `34
 
 @` for NINB, as SINTRAN does. NINB and ?NINB stay on `tools/oracle/shell-not-trusted.txt`
 until `--recheck-shell` says equal.
+
+## 9. The shell lane made the default (2026-12-11, night)
+
+The owner's decision: the shell lane is the default, the not-trusted list stays. nd100x binary
+`1.0.22 (git ea2e597-dirty, built 2026-12-11 14:41:38)`; ea2e597 has 0898716 (section 8) in its
+history, and only `nd100x.ini` is changed in that checkout.
+
+### 9.1 NINB on both lanes
+
+`planc100-oracle.sh --recheck-shell` on `tests/oracle100/NINB.PLNC%in=0012.500|0034`: **equal**
+(shell 1.2 s, then one SINTRAN boot; 23 s in all). Both `output.txt` end `34
+@
+
+`. NINB is
+taken off `tools/oracle/shell-not-trusted.txt`. `?NINB` and `?NIN1` stay: `e2e_nd100` has no
+loaded probe ONINB, RNINB, ONIN1 or RNIN1 (none in its run folder), so nothing measured them.
+DT0[123] stays (7.5).
+
+### 9.2 The change
+
+- `tools/oracle/planc100-oracle.sh`: `ORACLE_SHELL` defaults to 1; `ORACLE_SHELL=0` runs the
+  SINTRAN lane only. `run-probes100.sh` calls it, so it follows; a listed item still writes
+  SINTRAN's `.diag` / `.out`.
+- `src/be-nd100/tests/e2e_nd100.c`: the shell lane unless `E2E100_SHELL=0`.
+- `tools/oracle/README.md`, `README-ND100.md`, `docs/setup-new-machine.md`.
+
+### 9.3 The whole e2e_nd100 with the new default
+
+Release build in a fresh build folder, no `E2E100_SHELL` set:
+
+| | result |
+|---|---|
+| result | **728 of 728 match, 486 of 486 designed, 0 open, 0 failed** |
+| probes run again on SINTRAN | none ("failed in the shell lane" was not printed) |
+| `shell-fallback.tsv` | not written: no item fell back |
+| `summary.txt` of the 1454 run folders | every one `lane: shell` |
+| wall time | **15 min 13 s** (36 min 0 s in 7.3, 18 min 36 s in 6.1) |
+
+The time per session cannot be read from this run: the test's output is buffered, so every line
+came out at the end. Why 7.3 took 36 minutes is still not known.
+
+ODT01-03 and RDT01-03 ran in the shell only: the list holds `DT0[123]`, which does not match the
+`O`/`R` names, and `?DT0[123]` was taken off in 7.3. Whether their dates differ from SINTRAN in
+this run was not checked.
+

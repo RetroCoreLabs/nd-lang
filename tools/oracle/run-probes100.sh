@@ -12,11 +12,12 @@
 # and a short report is printed. The full results of each probe (listing, BRF, generated code,
 # PROG, logs) stay under oracle-out/nd100/NAME/ (set ORACLE100_OUT for another place).
 #
-# THE SHELL LANE: with ORACLE_SHELL=1 the probes run in nd100x shell mode, no SINTRAN boot
+# THE SHELL LANE (the default; ORACLE_SHELL=0 for SINTRAN only): the probes run in nd100x shell mode, no SINTRAN boot
 # (planc100-oracle.sh, docs/measurements/shell-mode-oracle-2026-12-11.md); a probe that stops on
 # anything but MON 0B, does not come back or is on shell-not-trusted.txt falls back to ONE SINTRAN
 # boot at the end, and is listed in oracle-out/nd100/shell-fallback.tsv. The .diag and .out files
-# are written the same way from either lane.
+# are written the same way from either lane; for an item on shell-not-trusted.txt they are
+# SINTRAN's result (planc100-oracle.sh writes the SINTRAN lane's files over the shell's).
 #
 # Exit status: 0 when the session itself worked (whatever the probes said), 2 when it did not
 # (no boot, no log in) - then no golden file is touched.

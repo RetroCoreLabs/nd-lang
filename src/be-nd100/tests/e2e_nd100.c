@@ -53,7 +53,7 @@
  * the program, the undefined entries are still listed and judged, the program file and
  * the output are the same files. To read the code of an object, run the oracle by hand.
  *
- * THE SHELL LANE. With E2E100_SHELL=1 the oracle runs the loads and the programs in nd100x
+ * THE SHELL LANE (the default; E2E100_SHELL=0 runs every session on SINTRAN). The oracle runs the loads and the programs in nd100x
  * shell mode (no SINTRAN boot; ORACLE_SHELL=1 of tools/oracle/planc100-oracle.sh), with its
  * own fallback to SINTRAN for a run that stopped on anything but MON 0B. A probe that still
  * fails is run again on SINTRAN before it is reported (shell_rerun). Times and the list of
@@ -1785,7 +1785,7 @@ static int loaded_fails(const result *r, int is_open)
     return !r->built || !r->ran || !r->output_same || (!is_open && !same) || (is_open && same);
 }
 
-/* THE SHELL LANE (E2E100_SHELL=1): the oracle ran the session in nd100x shell mode
+/* THE SHELL LANE (the default, not with E2E100_SHELL=0): the oracle ran the session in nd100x shell mode
  * (tools/oracle/planc100-oracle.sh ORACLE_SHELL=1), with its own fallback to SINTRAN for a
  * run that stopped on anything but MON 0B. A probe that FAILS after that is run again on the
  * SINTRAN lane before it is reported (docs/measurements/shell-mode-oracle-2026-12-11.md 5.2):
@@ -2092,8 +2092,9 @@ int main(void)
         return NOT_RUN;
     }
     load_all = getenv("E2E100_LOAD_ALL") != NULL;
-    /* E2E100_SHELL=1: the session runs in the oracle's shell lane (shell_rerun) */
-    shell_lane = getenv("E2E100_SHELL") != NULL && strcmp(getenv("E2E100_SHELL"), "1") == 0;
+    /* the session runs in the oracle's shell lane (shell_rerun) unless E2E100_SHELL=0
+     * (the shell lane is the default from 2026-12-11, shell-mode-oracle section 9) */
+    shell_lane = getenv("E2E100_SHELL") == NULL || strcmp(getenv("E2E100_SHELL"), "0") != 0;
 #ifdef _WIN32
     (void)_putenv(shell_lane ? "ORACLE_SHELL=1" : "ORACLE_SHELL=0");
 #else

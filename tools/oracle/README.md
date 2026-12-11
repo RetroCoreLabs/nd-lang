@@ -97,4 +97,5 @@ object, linked with `ndlink`, prints `HELLO FROM THE ND-500 ASSEMBLER` on nd500x
 ## The ND-100 oracle
 
 `planc100-oracle.sh`, `run-probes100.sh` and the shell lane without a SINTRAN boot
-(`ORACLE_SHELL=1`, `shell100.py`, `shell-not-trusted.txt`): `README-ND100.md`.
+(`shell100.py`, `shell-not-trusted.txt`): `README-ND100.md`. The shell lane is the default
+from 2026-12-11; `ORACLE_SHELL=0` (scripts) and `E2E100_SHELL=0` (`e2e_nd100`) run on SINTRAN only.
