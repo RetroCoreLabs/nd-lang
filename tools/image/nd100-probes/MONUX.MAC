@@ -1,0 +1,178 @@
+% MONUX - ND-100 probe: 214B GetUserName in the register form of the manual (ND-860228.2 EN page 299):
+% A the address of 16 bytes, X the directory index in its left byte and the user index in its right
+% byte (sintranx PLAN.md H14; ndmonlib BUGS M62). D 12345B and T 54321B are loaded before the call,
+% the buffer filled with 177777B. Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A, D,
+% T, X after the call, then " /" and the 8 buffer words, then " =" and the buffer's address.
+% The pack's users (ndtool -u): 0 SYSTEM, 5 RT, 7 RONNY, 10B TEST, 11B none.
+%   01 X 0       02 X 5       03 X 7       04 X 10B     05 X 11B
+%   06 X 77B     07 X 377B    08 X 400B (directory 1, user 0)       09 X 3400B (directory 7, user 0)
+START,  LDA     (CTAB
+        STA     CP
+        SAA     1
+        STA     CN
+LOOP,   LDA I   CP
+        STA     VX
+        SAA     1
+        ADD     VX
+        JAZ     DONE
+        MIN     CP
+        JPL I   (C214
+        MIN     CN
+        JMP     LOOP
+DONE,   JPL I   (NL
+        MON     0
+CP,     0
+VX,     0
+CTAB,   0
+        5
+        7
+        10
+        11
+        77
+        377
+        400
+        3400
+        177777
+)FILL
+% C214: fill the buffer, 214B with A the buffer, X = VX, D 12345B, T 54321B
+C214,   COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     -10
+        STA     FC
+        LDA     (BUF
+        STA     FP
+        LDA     (177777
+FL,     STA I   FP
+        MIN     FP
+        MIN     FC
+        JMP     FL
+        LDA     (12345
+        COPY    SA DD
+        LDT     (54321
+        LDX     VX
+        LDA     (BUF
+        MON     214
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+FC,     0
+FP,     0
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+NRMR,   STA     RA
+        SAA     116
+        JMP     SHW
+SKPR,   STA     RA
+        SAA     123
+SHW,    STA     NS
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JPL I   (SPC
+        SAA     57
+        JPL I   (OUT
+        SAA     -10
+        STA     BC
+        LDA     (BUF
+        STA     BP
+BL,     JPL I   (SPC
+        LDA I   BP
+        JPL I   (POCT
+        MIN     BP
+        MIN     BC
+        JMP     BL
+        JPL I   (SPC
+        SAA     75
+        JPL I   (OUT
+        LDA     (BUF
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+BC,     0
+BP,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
