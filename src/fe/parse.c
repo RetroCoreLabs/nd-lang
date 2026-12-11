@@ -142,6 +142,8 @@ typedef struct
     int type_of_typedef;        /* 1: the type read next is the whole type of a
                                         TYPE statement (set by parse_typedef, taken and
                                         cleared by parse_type) */
+    int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
+                                        by the module handler, 08005177) */
     int module_broken;          /* 1: the ENDMODULE of the module being read is
                                         MISPLACED STATEMENT "ENDMODULE" in the real
                                         compiler - its name was taken, or its main
@@ -1781,6 +1783,27 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
 
 /* ROUTINE [INLINE|STANDARD|REFERENCE|SPECIAL]... in-type , out-type [ ( param-types ) ]
  * (R-003, R-005, R-010; RM 7684-7700) */
+/* The in-type or out-type of a routine heading. PLANC-500 G calls its type reader
+ * (08008130) for both (08008A05, 08008A2B); a word there that is no type gets ILLEGAL
+ * SYNTAX "<word>", the word is eaten (not put back), and the reader's catcher (08008138)
+ * returns normally with no error, so the heading reads on. Trace of probe pre/CSX29
+ * ("7 ROUTINE" then "MODULE m"): the in-type eats the line end, the "," is EXPECTS ","
+ * ILLEGAL SYNTAX "MODULE", the out-type eats MODULE. Measured for a line end and a
+ * keyword that is no type; other tokens keep the general path of parse_type. */
+static fe_type *routine_heading_type(parser *p)
+{
+    const planc_token *t = tk(p);
+    if ((t->kind == PLANC_TOK_EOS && t->sub == '\n') ||
+        (t->kind == PLANC_TOK_KEYWORD && !starts_type(p)))
+    {
+        error_syntax(p);
+        next(p);
+        p->failed = 0;
+        return &p->ty_err;
+    }
+    return parse_type(p);
+}
+
 static fe_type *parse_routine_type(parser *p)
 {
     fe_type *t = new_type(p, TY_ROUTINE);
@@ -1817,7 +1840,7 @@ static fe_type *parse_routine_type(parser *p)
     {
         const planc_token *in_tok = tk(p);
         int was_failed = p->failed;
-        t->in = parse_type(p);
+        t->in = routine_heading_type(p);
         /* PLANC-500 G: a STANDARD routine takes no in-value. Any in-type but VOID is
          * ILLEGAL DATA TYPE "<the in-type as written>" on the heading, and the routine is
          * still declared: the calls get no message (probes RS32 for REAL and REAL8, RS34
@@ -1837,7 +1860,7 @@ static fe_type *parse_routine_type(parser *p)
         }
     }
     expect_punct(p, ',');
-    t->out = parse_type(p);
+    t->out = routine_heading_type(p);
     if (accept_punct(p, '('))
     {
         do
@@ -4612,6 +4635,20 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->sym_parent = sym_index;
 
     p->res->routine = y->name;
+    if (!p->module_read)
+    {
+        /* a routine heading before any MODULE: the routine is entered (08007220), then the
+         * check of 08008E34 (080072CF) finds no module read and gives MISPLACED STATEMENT
+         * "<name>" inside the routine (080072E8); the declaration's catcher skips to the
+         * end of the statement and the rest is read as the routine's body (parse state 3).
+         * Trace of probe pre/CSX29 ("7 ROUTINE" then "MODULE m": MISPLACED STATEMENT "M"
+         * on line 2/M, the ENDMODULE of line 3 MISPLACED STATEMENT "ENDMODULE", the end of
+         * the file nothing). */
+        p->failed = 0;
+        error_named(p, name, PLANC_D_MISPLACED);
+        skip_statement(p);
+        p->failed = 0;
+    }
     if (extra_comma)
     {
         report_extra_names(p, extra_comma);
@@ -8296,6 +8333,7 @@ static void parse_module(parser *p, fe_node *parent)
     next(p);
     add(p, parent, m);
     p->module_broken = 0;
+    p->module_read = 1;
     if (p->real_double)
     {
         m->flags |= NF_REAL_DOUBLE; /* every REAL of this module is a REAL8 (RD56 to RD73) */

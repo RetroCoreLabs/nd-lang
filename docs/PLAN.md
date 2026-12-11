@@ -83,7 +83,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 
 | # | Todo | Done when |
 |---|---|---|
-| C2 | B2 rest: `7 ROUTINE` before the module (CSX29, the only one left; RETURN, FOR, CASE, WHILE, OUTPUT built 2026-12-11). What PLANC-500 G does is read and traced, `BUGS.md` B2: the type reader `08008130` eats a word that is no type, the routine `M` is entered and refused by name because no MODULE was read (`080072E8`), the rest is read in parse state 3 | CSX29 in the MANIFEST and matching |
 | C7 | B4 last four (the rest built 2026-12-11, `docs/measurements/type-word-value-2026-12-11.md`): why PLANC-500 G stops after the first message of `INTEGER POINTER` and `INTEGER POINTER t` (FB22, FB23; PLANC-100 F goes on, FIB22, FIB23); `INTEGER ARRAY , t` (FIC11, needs `,` as a binary operator in a statement, `0800F15D`); `INTEGER ARRAY ) t` (FIC12) | each in a MANIFEST and matching, or refused by name in `BUGS.md` B4 |
 | C10 | A14 rest: `$IF` skipping a line of an included file that holds a character the lexer refuses (LKN20): PLANC-500 G reads on; ours lexes the whole include first, so the include stops (BUGS.md A14) | LKN20 in the MANIFEST and matching |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |
