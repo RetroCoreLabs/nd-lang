@@ -86,7 +86,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 |---|---|---|
 | C2 | B2 rest (the 28 probes of the old list are closed): the tails of `7 WORD` before the module for RETURN, FOR, CASE, WHILE (needs a message id), OUTPUT, ROUTINE - probes CSX22, CSX25 to CSX29 hold the real ones; ELSE and ENDIF match | CSX22, CSX25 to CSX29 in the MANIFEST and matching |
 | C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB23, FIB26 to FIB31 hold the real ones; FIB24 and FIB25 match) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
-| C9 | A6 rest: `2 mod 3` with MOD declared (STD06): the real compiler gives EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD"; the same shape with MOD not declared is taken without a message (tests/oracle/be/BE05), and one probe does not say what the declaration changes | STD06 is in the MANIFEST and matches |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |
 | C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |

@@ -1,0 +1,8 @@
+MODULE smd02
+INTEGER ARRAY : stack(0:300)
+INTEGER : mod, n
+PROGRAM : main
+INISTACK stack
+n mod 3 =: n
+ENDROUTINE
+ENDMODULE

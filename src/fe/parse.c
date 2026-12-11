@@ -3844,6 +3844,53 @@ static expr_step infix_call_step(parser *p, int min, const planc_token *t, fe_sy
 /* A routine name written after a value is a call with that value as in-value even
  * when the routine takes none; the real compiler then complains about the type and
  * names the routine (probe DCL28: OUTPUT(...) OUTPUT(...) on one line). */
+/* One of the infix words MOD, SHIFT, AND, OR, XOR, IN that the program declared as its own
+ * data-element (the word then names the program's variable, BUGS.md A6). */
+static int infix_word_declared(parser *p, const planc_token *t)
+{
+    static const char *const words[] = {"MOD", "SHIFT", "AND", "OR", "XOR", "IN"};
+    const fe_sym *y = lookup(p, t->text);
+    size_t i;
+    if (!y || y->std || y->kind == SY_ROUTINE)
+    {
+        return 0;
+    }
+    for (i = 0; i < sizeof words / sizeof words[0]; i++)
+    {
+        if (strcmp(y->key, words[i]) == 0)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Such a word behind a value: PLANC-500 G reads it as a call that needs a parameter list in
+ * brackets and refuses the list (probes tests/oracle/dcl/SMD01-SMD08, SMD14, SMD16-SMD25,
+ * STD06; the same for a module and a routine declaration, for all six words):
+ *   "2 mod (3) =: n"  INVALID PARAMETER LIST "MOD" (also with "(3, 4)" and "(3) + 1")
+ *   "2 mod 3 =: n"    EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD": it goes on
+ *                     as if the "(" had been there and reads the operand behind (a name, a
+ *                     number, "-3", "ABS 3" alike); an operand it cannot read gives that
+ *                     operand's message instead ("=:" and the end of the statement ILLEGAL
+ *                     SYNTAX, "*" ILLEGAL DATA TYPE "*"). The rest of the statement is not read.
+ * A plain variable behind a value (SMD06) gives two NO STORE warnings instead, as before. */
+static void infix_word_variable_step(parser *p, const planc_token *t)
+{
+    fe_node *scratch = node(p, N_BLOCK);
+    next(p);
+    if (is_punct(p, '('))
+    {
+        parse_list(p, scratch, 0);
+    }
+    else
+    {
+        error_expects(p, "(");
+        add(p, scratch, parse_expr(p, 2));
+    }
+    error_named(p, t, PLANC_D_INVALID_PARAMETER_LIST);
+}
+
 static void routine_name_after_value(parser *p, const planc_token *t)
 {
     fe_sym *r = lookup(p, t->text);
@@ -4093,6 +4140,11 @@ static fe_node *parse_expr(parser *p, int min)
         if (y)
         { /* value routine [parameters] */
             step = infix_call_step(p, min, t, y, &left);
+        }
+        else if (t->kind == PLANC_TOK_IDENT && infix_word_declared(p, t))
+        {
+            infix_word_variable_step(p, t);
+            break;
         }
         else if (t->kind == PLANC_TOK_IDENT)
         {

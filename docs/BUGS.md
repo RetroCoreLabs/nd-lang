@@ -1156,10 +1156,19 @@ OR XOR AND IN SHIFT MOD BLOCKSIZE first in a statement with "(" behind are ILLEG
 word; `dispose(..)` and `close(..)` as the source of a store are ILLEGAL DATA TYPE with the word
 (`close(f)` alone is taken, probes file/FI02, FI07); `open(n)` with one parameter and
 `bit_position(n)` with a plain INTEGER are INVALID PARAMETER LIST.
-**Still open: STD06** (`2 mod 3 =: n` with `INTEGER : mod` declared: real EXPECTS "(" ILLEGAL SYNTAX ""
-and INVALID PARAMETER LIST "MOD", ours two NO STORE warnings). The same expression with MOD not
-declared is taken without a message (tests/oracle/be/BE05), and this one probe does not say what the declaration
-changes, so nothing is built. Also open: why these words keep their meaning (the flag of the real
+**2026-12-11 (C9): STD06 built**, probes `tests/oracle/dcl/SMD01`-`SMD25` measured on PLANC-500 G under
+nd500x. MOD, SHIFT, AND, OR, XOR or IN declared as a data-element (module or routine, SMD14) and
+written behind a value is read as a call that needs "(" and the list is refused: `2 mod (3)`,
+`(3, 4)`, `(3) + 1` give INVALID PARAMETER LIST "MOD"; with no bracket, EXPECTS "(" ILLEGAL SYNTAX
+"<token>" first, then the operand behind is read (a number, a name, `-3`, `ABS 3`: INVALID PARAMETER
+LIST "MOD"; `=:` and the end of the statement: ILLEGAL SYNTAX with the token). A plain variable there
+(`2 w 3`, SMD06) gives two NO STORE warnings, as ours did. Built in `infix_word_declared` and
+`infix_word_variable_step` (`src/fe/parse.c`, called from `parse_expr`); STD06 and 21 SMD probes in the
+MANIFEST and equal. Left out, measured, not built: `2 mod * 3` (SMD24: real ILLEGAL DATA TYPE "*", ours
+ILLEGAL SYNTAX "*"; what an operand-reader gives for "*" is one probe); MOD declared as a ROUTINE
+(SMD10-SMD12: real refuses the declaration with ERROR IDENTIFIER ALREADY SPECIFIED/DECLARED "MOD" and
+the body becomes MISPLACED STATEMENT; ours takes the routine). A CONSTANT or TYPE named MOD (SMD09,
+SMD13) already matched. Also open: why these words keep their meaning (the flag of the real
 entry is not read). The shapes built are the measured ones; for other tokens behind INISTACK, other
 argument types of DISPOSE and CLOSE, other counts of OPEN and a component for BIT_POSITION, the
 result is not verified.

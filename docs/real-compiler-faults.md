@@ -1007,7 +1007,7 @@ These come up in the same entries but the entries do not call them faults:
 - `STM04`: `INISTACK stack(0)` (a second INISTACK) is taken and the statement gets EXPRESSION DOES NOT STORE A VALUE, as if the INISTACK stored nothing.
 - `STL24`, `STL28`: `close(n) =: n` and `dispose(n) =: n` are ILLEGAL DATA TYPE with the word, but `CLOSE(f)` alone with an INTEGER `f` is taken (`file/FI02`). The check is on the store, because the routine has no value.
 - `STL19`: `bit_position(n)` with a plain INTEGER prints INVALID PARAMETER LIST "BIT_POSITI", the word cut to ten letters; `bit_size(n)` and `size(n)` take the same text without a message.
-- `STD06`: `2 mod 3 =: n` with `INTEGER : mod` declared gives EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD". Not built; `docs/BUGS.md` A6.
+- `STD06`, `SMD01`-`SMD25` (2026-12-11): MOD, SHIFT, AND, OR, XOR or IN declared as a data-element (in the module or in the routine) and then written behind a value is read as a call that needs a parameter list in brackets, and the list is refused: `2 mod (3)` gives INVALID PARAMETER LIST "MOD"; `2 mod 3` gives EXPECTS "(" ILLEGAL SYNTAX "" first and then the same. A plain variable in that place (`2 w 3`) gives two NO STORE warnings instead. Built; `docs/BUGS.md` A6.
 - `CSX22`, `CSX28`: before the module, `7 RETURN` gives MISPLACED STATEMENT and ILLEGAL DATA TYPE with no warning, and `7 OUTPUT` gives EXPECTS "(" with no warning; but `7 ELSE`, `7 ENDIF`, `7 FOR`, `7 CASE`, `7 WHILE`, `7 ROUTINE` all give the warning first (`CSX23` to `CSX27`, `CSX29`). Only ELSE and ENDIF are built; `docs/BUGS.md` B2.
 
 ## Start values of an array of three dimensions (2026-11-23)
