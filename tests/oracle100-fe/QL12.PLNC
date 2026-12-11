@@ -1,0 +1,11 @@
+MODULE ql12
+% D-31: $ENDM closes a $MACRO; the macro used inside an expression.
+INTEGER ARRAY : stack(0:300)
+$macro two
+2
+$endm
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',two)
+ENDROUTINE
+ENDMODULE

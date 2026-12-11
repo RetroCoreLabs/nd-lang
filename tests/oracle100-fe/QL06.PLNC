@@ -1,0 +1,10 @@
+MODULE ql06
+% D-57: the out-value of MONITOR_CALL stored (the table says VOID, RM 8959).
+INTEGER ARRAY : stack(0:300)
+INTEGER : tm, g
+PROGRAM : main
+INISTACK stack
+MONITOR_CALL(11B, tm) =: g
+OUTPUT(1,'I4',g)
+ENDROUTINE
+ENDMODULE

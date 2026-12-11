@@ -1,0 +1,11 @@
+MODULE ql09
+% D-31: $MACRO with no $ENDMACRO at all (to compare with QL05).
+INTEGER ARRAY : stack(0:300)
+$MACRO two
+2
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+n =: n
+ENDROUTINE
+ENDMODULE

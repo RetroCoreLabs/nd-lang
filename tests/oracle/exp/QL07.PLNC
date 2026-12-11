@@ -1,0 +1,14 @@
+MODULE ql07
+% D-05: BIT POSITION and MONITOR CALL written with a blank, as the RM headings print them.
+TYPE rr = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rr : r
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+BIT POSITION(r.b) =: n
+MONITOR CALL(2B, 1, 65)
+ENDROUTINE
+ENDMODULE

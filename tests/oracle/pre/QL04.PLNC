@@ -1,0 +1,13 @@
+MODULE ql04
+% D-31: compiler command names cut short and in small letters.
+INTEGER ARRAY : stack(0:300)
+$mac two
+2
+$endm
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+two =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

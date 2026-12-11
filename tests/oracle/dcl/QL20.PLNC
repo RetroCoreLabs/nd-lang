@@ -1,0 +1,17 @@
+MODULE ql20
+% D-16: two modules nested in one; the routine exported by the first has an ALIAS.
+MODULE m1
+EXPORT r1
+ROUTINE VOID,VOID : r1 ALIAS 'XRONE'
+OUTPUT(1,'I4',7)
+ENDROUTINE
+ENDMODULE
+MODULE m2
+IMPORT (ROUTINE VOID,VOID : r1)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+r1
+ENDROUTINE
+ENDMODULE
+ENDMODULE

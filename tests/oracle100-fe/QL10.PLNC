@@ -1,0 +1,12 @@
+MODULE ql10
+% D-31: $MA cut short, closed by the full $ENDMACRO.
+INTEGER ARRAY : stack(0:300)
+$MA two
+2
+$ENDMACRO
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',two)
+ENDROUTINE
+ENDMODULE

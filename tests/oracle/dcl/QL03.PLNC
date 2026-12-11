@@ -1,0 +1,10 @@
+MODULE ql03
+% X-27: leaving out one index of three gives two dimensions; stored into a one-dimension array.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY ARRAY ARRAY : c(1:2,1:2,1:3)
+INTEGER ARRAY : v(1:3)
+PROGRAM : main
+INISTACK stack
+c(2) =: v
+ENDROUTINE
+ENDMODULE

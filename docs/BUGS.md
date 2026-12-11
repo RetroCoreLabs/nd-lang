@@ -885,6 +885,29 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   program), QF27 ($OPTION BOOLEAN2-ENUMERATION2), QF36 and QF37 (start value with no bounds), QD42 and QE50 (store of a part of
   an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
   (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
+- **C13 round 9 (probes QL01-QL21, 2026-12-11).** Equal and in the MANIFEST: QL01, QL03, QL04,
+  QL07, QL08, QL10, QL12, QL13 (also in `tests/oracle100-fe` but QL08). Measured and open:
+  - **QL15** (`tests/oracle/dcl`, PLANC-500 G and PLANC-100 F the same): `INTEGER ARRAY ARRAY :
+    w(1:2,1:3) := (1,2,3,4,5,6)`, a flat list for two dimensions. Real: ILLEGAL SYNTAX "", EXPECTS ")"
+    ILLEGAL SYNTAX "", MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE, ILLEGAL
+    SYNTAX ")" - the five of QD37. Ours: nothing. The answer P6 asked for; the rule of the reader
+    `08008F46` for a value where an inner list is due was not read, so not built.
+  - **QL16**: three dimensions with one level of brackets left out, `((1,...,6),(7,...,12))`. Real: ten
+    messages (QL16.diag). Ours: the host refusal only. Same reader, not read.
+  - **QL17** (G and F): two dimensions with one level of brackets too many. Real: ERROR UNABLE TO
+    EVALUATE EXPRESSION AT COMPILE-TIME. Ours: the host refusal only.
+  - **QL02** is P6 itself (three dimensions, flat): measured again, the same two messages.
+  - **QL18, QL19**: a nested MODULE after a data declaration of the outer module. Real: MISPLACED
+    STATEMENT "MODULE", MISPLACED STATEMENT "EXPORT", then on `INISTACK stack` in the second nested
+    module EXPECTS "(" ILLEGAL SYNTAX "STACK", ILLEGAL SYNTAX "STACK", EXPECTS ")" ILLEGAL SYNTAX
+    "STACK", INVALID ARRAY FOR INISTACK INVOCATION "INISTACK". Ours: the first two, then ILLEGAL
+    SYNTAX "R1" (as QR27) and none of the INISTACK ones.
+  - **QL05, QL09, QL11**: a `$MACRO` with no `$ENDMACRO` (also `$EN-MA` that does not close it). Real
+    (G, and F for QL09): no message and no summary line. Ours: refused by name ("$MACRO without
+    $ENDMACRO"); an ending with no summary is not copied.
+  - **QL06, QL14, QL20, QL21**: front-end messages equal (none), but the host refuses
+    (MONITOR_CALL with a stored result; a subarray of an array of arrays; nested modules), so not in
+    the MANIFEST.
 
 ## B13 - `FOR OVERFLOW` in a routine body: three messages more than the real compilers (OPEN, 2026-12-11)
 

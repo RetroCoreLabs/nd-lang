@@ -1,0 +1,16 @@
+MODULE ql01
+% X-26: a store into a READ component of a record (RM 5449, 5454).
+TYPE adr = RECORD
+  INTEGER READ : sn
+  INTEGER : nm
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+adr : a1 := (5,6)
+PROGRAM : main
+INISTACK stack
+7 =: a1.sn
+8 =: a1.nm
+OUTPUT(1,'I4',a1.sn)
+OUTPUT(1,'I4',a1.nm)
+ENDROUTINE
+ENDMODULE

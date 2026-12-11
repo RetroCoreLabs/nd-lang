@@ -1,0 +1,12 @@
+MODULE ql11
+% D-31: the full $MACRO, closed by $EN-MA (cut at each hyphen part).
+INTEGER ARRAY : stack(0:300)
+$MACRO two
+2
+$EN-MA
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',two)
+ENDROUTINE
+ENDMODULE

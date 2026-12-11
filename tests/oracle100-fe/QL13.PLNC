@@ -1,0 +1,16 @@
+MODULE ql13
+% X-26: a READ component given no start value, then read.
+TYPE adr = RECORD
+  INTEGER READ : sn
+  INTEGER : nm
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+adr : a1
+adr : a2 := (3,4)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',a1.sn)
+a2 =: a1
+OUTPUT(1,'I4',a1.sn)
+ENDROUTINE
+ENDMODULE

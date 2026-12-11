@@ -1,0 +1,13 @@
+MODULE ql05
+% D-31: command names cut at each hyphen part.
+INTEGER ARRAY : stack(0:300)
+$MA two
+2
+$EN-MA
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+two =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

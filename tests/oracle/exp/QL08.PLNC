@@ -1,0 +1,11 @@
+MODULE ql08
+% D-57: a monitor call with too few parameters, and a REAL parameter.
+INTEGER ARRAY : stack(0:300)
+REAL : x
+PROGRAM : main
+INISTACK stack
+MONITOR_CALL(2B, 1)
+MONITOR_CALL(2B, 1, x)
+MONITOR_CALL(2B, 1, 66, 67)
+ENDROUTINE
+ENDMODULE
