@@ -1,0 +1,151 @@
+% MON3H - MON 334B GetErrorMessage from an ND-100 program for numbers above 377B (ndmonlib M47).
+% For each number in KTAB: BUF (32 words) filled with 177777, A the number, X the address of BUF,
+% MON 334. Prints CR LF, the number in octal, a space, N (back at P+1) or S (skip), a space, A
+% after the call in octal, a space, then the bytes of BUF from the first, up to and with the first
+% apostrophe (47B), at most 64 bytes, each as it is. 1101B and 1102B last (64B stopped there with
+% ERROR 14 OUTSIDE SEGMENT BOUNDS). Then MON 0. The subroutines come first so every JPL is within
+% reach of its relative address.
+START,  JMP     MAIN
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+MAIN,   LDA     KKT
+        STA     TP
+LOOP,   LDA I   TP
+        JAZ     DONE
+        STA     NUM
+        MIN     TP
+        LDA     KBU
+        STA     BPT
+        SAA     -40
+        STA     CNT
+FL,     LDA     (177777
+        STA I   BPT
+        MIN     BPT
+        MIN     CNT
+        JMP     FL
+        LDA     NUM
+        LDX     KBU
+        MON     334
+        JMP     GN
+        STA     RA
+        SAA     123
+        JMP     GC
+GN,     STA     RA
+        SAA     116
+GC,     STA     NSK
+        JPL     NL
+        LDA     NUM
+        JPL     POCT
+        JPL     SPC
+        LDA     NSK
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     KBU
+        STA     BPT
+        SAA     -40
+        STA     CNT
+BL,     LDA I   BPT
+        SHA     SHR 10
+        STA     CH
+        JPL     OUT
+        LDA     CH
+        AAA     -47
+        JAZ     LOOP
+        LDA I   BPT
+        AND     (377
+        STA     CH
+        JPL     OUT
+        LDA     CH
+        AAA     -47
+        JAZ     LOOP
+        MIN     BPT
+        MIN     CNT
+        JMP     BL
+        JMP     LOOP
+DONE,   JPL     NL
+        MON     0
+TP,     0
+NUM,    0
+BPT,     0
+CNT,    0
+RA,     0
+NSK,     0
+CH,     0
+KKT,    KTAB
+KBU,    BUF
+)FILL
+KTAB,   402
+        403
+        477
+        577
+        777
+        1000
+        1001
+        1002
+        1050
+        1100
+        1777
+        2000
+        3000
+        4000
+        7577
+        7600
+        7601
+        7644
+        7700
+        7777
+        10000
+        20000
+        77777
+        100000
+        127252
+        177700
+        1101
+        1102
+        0
+)FILL
+BUF,    *+100/
+)FILL
