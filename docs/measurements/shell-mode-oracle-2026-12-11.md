@@ -225,3 +225,60 @@ has goldens and catches them (rerun on SINTRAN), but `run-probes100.sh` WRITES t
 the shell lane it would write the wrong `.out` for FO2, NIN1, NINB and DT01 with no warning. And
 the full test is not faster today (6.1). Once item 1 of 6.4 is fixed in nd100x / ndmonlib, a
 `--recheck-shell` run decides whether the default can change.
+
+## 7. After nd100x 867947e: the shell's prompt as SINTRAN's (2026-12-11, afternoon)
+
+nd100x 867947e (ndmonlib b1c7186, nd500x 6cd9ab6), the binary the lane uses: `nd100x --version`
+prints `1.0.22 (git 867947e-dirty, built 2026-12-11 12:28:21)`; the two source files of the
+commit were saved before that build.
+
+### 7.1 The bytes
+
+Read from the raw stdout of each `--shell` run of `--recheck-shell` (FO2, RP08, NINB, NIN1, DT01):
+
+| program | last bytes |
+|---|---|
+| RP08 (last OUTPUT without `$`) | `3.750\r\n@\nShell exited.` |
+| FO2 (last OUTPUT with `$`) | `done\r\n\r\n@\nShell exited.` |
+| PLANC-100 F, BRF-LINKER | `...\r\n\r\n@\n` |
+| start of a run | `\n@Loading .../FO2.PROG...` (the command read from stdin is not echoed) |
+
+So after every program the shell writes CR LF and then `@`, no blank. The SINTRAN lane's
+`output.txt` keeps that line end: RP08 `3.750\n`, FO2 `done\n\n`, NIN1 `2\n\n`.
+
+### 7.2 The change
+
+- `tools/oracle/shell100.py` `segments()`: the segment ends in front of the last `@` at the start
+  of a line (it looked for `@ `, which no longer comes: every output got a last line `@`).
+- `tools/moncall/run-nd100.sh`: stops at a line that is just `@`, and no longer adds a line feed
+  (the shell writes it now; with it, every probe had one line feed too many). ctest
+  `moncall_nd100`: 18 of 18 equal (0 of 18 on this nd100x before the change).
+- `tools/oracle/test_shell100.py`: tests from the bytes of 7.1 (both endings); 4 failed on the
+  old code, 22 of 22 pass.
+
+### 7.3 Both lanes
+
+`--recheck-shell` on FO2, RP08, NIN1 (`%in=21`), NINB (`%in=0012.500|0034`), DT01, DT02, DT03:
+
+| probe | result |
+|---|---|
+| FO2, RP08, NIN1 | equal |
+| NINB | shell `34\n@\n`, SINTRAN `34\n@\n\n`: one more empty line on SINTRAN after the second `@` (the second input line is read at the prompt). Why was not measured. |
+| DT01-DT03 | the date (`DECEMBER 11, 1996` against `JUNE 8, 1988`), and the BRF/PROG differ |
+
+The whole `e2e_nd100` in the shell lane (Release, `E2E100_SHELL=1`): **708 of 708 match, 481 of 481
+designed, 0 failed; 0 probes run again on SINTRAN** (49 in 6.1). The only SINTRAN runs were the
+not-trusted items run on both lanes (OFO2, RFO2, ODT01-03, RDT01-03), every one `equal` in
+`shell-fallback.tsv`. Wall time 36 min 0 s (18 min 36 s in 6.1); the time was not broken down,
+so why it is longer is not known.
+
+`tools/oracle/shell-not-trusted.txt`: FO2, NIN1, ?FO2 and ?DT0[123] removed (measured equal above).
+Left: DT0[123] (date), NINB and ?NINB, ?NIN1 (no e2e probe ran it).
+
+### 7.4 Default
+
+Item 1 of 6.4 (the empty line) and the `@ ` of item 3 are gone. Left: the date (DT0x) and NINB's
+empty line after a second prompt. Whether `ORACLE_SHELL` / `E2E100_SHELL` go on by default is for
+the owner; not changed here. Against it today: the full e2e was slower in this run than in 6.1
+(cause not measured), and `run-probes100.sh` in the shell lane would still write a wrong `.out`
+for NINB and DT01-DT03 unless they stay on the not-trusted list (they do).

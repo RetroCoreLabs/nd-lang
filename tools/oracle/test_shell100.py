@@ -86,23 +86,35 @@ class TsvLine(unittest.TestCase):
 
 
 class ConsoleText(unittest.TestCase):
-    STDOUT = ("@ Loading /r/RP08.PROG...\nStarting at 000474B - handing control to the ND-100...\n\n"
-              "   3.750   3.750\n@ \nShell exited.\n")
+    # Bytes of nd100x 1.0.22 (867947e) --shell, RUN-PROGRAM RP08 (last OUTPUT without $): after
+    # the program the shell writes CR LF and "@", no blank (docs/measurements/
+    # shell-mode-oracle-2026-12-11.md section 7). The SINTRAN lane's output.txt: "   3.750   3.750\n".
+    STDOUT = ("\n@Loading /r/RP08.PROG...\nStarting at 000474B - handing control to the ND-100...\n\n"
+              "   3.750   3.750\r\n@\nShell exited.\n")
+    # FO2, last OUTPUT with $: the program's own CR LF, then the shell's CR LF and "@".
+    # The SINTRAN lane's output.txt ends "done\n\n".
+    FO2 = ("\n@Loading /r/FO2.PROG...\nStarting at 000660B - handing control to the ND-100...\n\n"
+           "opened again\r\ndone\r\n\r\n@\nShell exited.\n")
 
     def test_run_segment(self):
         segs = shell100.segments(self.STDOUT)
         self.assertEqual(len(segs), 1)
         self.assertEqual(shell100.program_output(segs[0]), "   3.750   3.750\n")
 
-    def test_two_programs(self):
-        t = ("@ Loading a...\nStarting at 1B - handing control to the ND-100...\n\nA\r\n"
-             "@ RUN-PROGRAM B\nLoading b...\nStarting at 1B - handing control to the ND-100...\n\nB\r\n@ \n"
-             "Shell exited.\n")
-        self.assertEqual(shell100.segments(t), ["A\r\n", "B\r\n"])
+    def test_line_ended_by_program_keeps_empty_line(self):
+        segs = shell100.segments(self.FO2)
+        self.assertEqual(shell100.program_output(segs[0]), "opened again\ndone\n\n")
 
-    def test_no_line_end_before_prompt(self):
-        t = "Starting at 1B - handing control to the ND-100...\n\nNO END@ \nShell exited.\n"
-        self.assertEqual(shell100.program_output(shell100.segments(t)[0]), "NO END\n")
+    def test_two_programs(self):
+        # nd100x reads stdin without echo: the next command is not shown behind the "@"
+        t = ("\n@Loading a...\nStarting at 1B - handing control to the ND-100...\n\nA\r\n"
+             "@Loading b...\nStarting at 1B - handing control to the ND-100...\n\nB\r\n\r\n@\n"
+             "Shell exited.\n")
+        self.assertEqual(shell100.segments(t), ["A\r\n", "B\r\n\r\n"])
+
+    def test_at_inside_a_line_is_program_text(self):
+        t = ("Starting at 1B - handing control to the ND-100...\n\nA@B\r\n@\nShell exited.\n")
+        self.assertEqual(shell100.program_output(shell100.segments(t)[0]), "A@B\n")
 
     def test_progress_line_is_overwritten(self):
         self.assertEqual(shell100.over("LINE:    100\r    12 *** ERROR\r"), "    12 *** ERROR")

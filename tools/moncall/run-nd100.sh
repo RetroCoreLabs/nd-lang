@@ -14,11 +14,12 @@
 # shows as "Skipped" - not as passed (the rule of src/ndlink/tests/e2e_nd500.c).
 #
 # What the program printed: the console text nd100x writes after its line "Starting at ... -
-# handing control to the ND-100..." and the blank line after it, up to the shell's next prompt
-# "@ " (an nd100x that ends with the program: its line "Number of instructions run"). As in
-# run-host.sh, every carriage return is taken out and one line feed is added at the
-# end (the golden ends with the line end SINTRAN's command processor writes after the program).
-# Nothing else is changed. Why the run stopped (nd100x prints "[STOP] ..." on
+# handing control to the ND-100..." and the blank line after it, up to the shell's next prompt,
+# a line that is just "@" (an nd100x that ends with the program: its line "Number of
+# instructions run"). Every carriage return is taken out. nd100x 867947e and later write CR LF
+# before that "@" after every program, as SINTRAN III does (docs/measurements/
+# shell-mode-oracle-2026-12-11.md section 7), so the line end the golden ends with is in the
+# text already and nothing is added. Nothing else is changed. Why the run stopped (nd100x prints "[STOP] ..." on
 # stderr: a call with no ND-100 calling form, or MON 0B) is kept in WORK_DIR/M<n>.stderr.
 #
 # A probe without a golden FAILS. Exit status: 0 all equal, 1 at least one not, 77 not run.
@@ -71,10 +72,9 @@ for src in "$REPO"/tests/moncall/nd100/M*.MAC; do
     awk '
         /handing control to the ND-100\.\.\.$/ { on = 1; skip = 1; next }
         on && skip { skip = 0; if ($0 == "") next }
-        /^@ / || /^Number of instructions run:/ { on = 0 }
+        $0 == "@" || /^Number of instructions run:/ { on = 0 }
         on { print }
     ' "$WORK/$name.stdout" | tr -d '\r' > "$WORK/$name.out"
-    echo >> "$WORK/$name.out"
     if ! cmp -s "$WORK/$name.out" "$GOLD/$name.out"; then
         echo "FAIL $name: differs from SINTRAN III (golden first); nd100x stopped with:"
         grep '^\[STOP\]' "$WORK/$name.stderr" | head -1

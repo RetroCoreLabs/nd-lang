@@ -173,8 +173,12 @@ MARK = re.compile(r"handing control to the ND-100\.\.\.\n\n?")
 def segments(stdout_text):
     """The console text of each program the shell started, in order: from after the line
     "Starting at ... - handing control to the ND-100..." and the blank line after it, up to the
-    shell's next "@ " prompt at the start of a line (tools/moncall/run-nd100.sh cuts the same).
-    Each segment keeps its CRs; the end is the text in front of the prompt."""
+    shell's next prompt "@" at the start of a line (tools/moncall/run-nd100.sh cuts the same).
+    nd100x 867947e and later write CR LF and then "@" (no blank) after every program, also when
+    the program ended its own last line: "3.750\r\n@" and "done\r\n\r\n@" (docs/measurements/
+    shell-mode-oracle-2026-12-11.md section 7). That CR LF stays in the segment, as the
+    SINTRAN lane keeps the line end in front of its "@" ("done\n\n" there). Each segment keeps
+    its CRs."""
     t = stdout_text
     out = []
     pos = 0
@@ -183,25 +187,26 @@ def segments(stdout_text):
         if not m:
             break
         start = m.end()
-        # the segment ends at the shell's prompt: the last "@ " before the next program's start
-        # (the shell writes "@ ", the next command, "Loading ...") or before "Shell exited."
+        # the segment ends at the shell's prompt: the last "@" at the start of a line before the
+        # next program's start (the shell writes "@" and then "Loading ..."; the command read from
+        # stdin is not echoed) or before "Shell exited."
         nxt = MARK.search(t, start)
         limit = nxt.start() if nxt else len(t)
         ex = t.find("\nShell exited.", start, limit)
         if ex >= 0:
             limit = ex + 1
-        end = t.rfind("@ ", start, limit)
-        if end < 0:
-            end = limit
+        end = t.rfind("\n@", start, limit)
+        end = limit if end < 0 else end + 1
         out.append(t[start:end])
         pos = limit
     return out
 
 
 def program_output(seg):
-    """output.txt from a run segment: CRs out, one line end at the end. When the program's last
-    character is no line end the shell's prompt follows on the same line; the SINTRAN lane's
-    form for that case was not measured (NOT VALIDATED), a line end is added."""
+    """output.txt from a run segment: CRs out, one line end at the end. nd100x 867947e and later
+    always end the segment with CR LF (segments()); an older nd100x left the prompt on the
+    program's open line, and for that case a line end is added (the SINTRAN lane's form for it
+    was not measured, NOT VALIDATED)."""
     text = clean(seg).replace("\r", "")
     if text and not text.endswith("\n"):
         text += "\n"
