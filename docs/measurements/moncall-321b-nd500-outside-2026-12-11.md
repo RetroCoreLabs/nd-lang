@@ -40,4 +40,32 @@ What it shows:
   so the third argument may decide this answer. Not measured with a descriptor.
 - The -2 of G321F was the Monitor Call Package's, as M42 found; SINTRAN III itself does not give it.
 
-Built in ndmonlib 2634e42 (functions above 8; function 0 still stops by name); YAML NDInsight 423abbd7.
+Built in ndmonlib 2634e42 (functions above 8); YAML NDInsight 423abbd7.
+
+## 2. Function 0 with a descriptor (probe G321P)
+
+The same run form, probe `tools/image/nd500-probes/G321P.PLNC`: the third argument a descriptor
+[count:4][address:4] of a 16-word area filled with 055132B halfwords. Printed: the case, N or R, ERRCODE, W1,
+the function and user after the call, then the 16 words of the area. Cases: 1 function 0 count 48; 2 function
+0 count 0; 3 function 1 count 48 (the control).
+
+```
+ND G321P
+  1 N            0          201            0            0
+ 13226455132 (16 times)
+  2 N            0          201            0            0
+ 13226455132 (16 times)
+  3 N            0            0            1            0
+           0           0  1300007700           0           0           0           0           0           0           0           0           0 13226455132 13226455132 13226455132 13226455132
+END
+```
+
+(The 16 equal words of cases 1 and 2 are written once here; the console printed all 16.)
+
+- Function 0 with a descriptor: the normal return, 201B in W1, the area not written - the same 201B the ND-100
+  worker gives for a function outside 1 to 8.
+- So the 153B of section 1 belongs to the plain integer in place of the descriptor (the ILLEGAL ADDRESS
+  REFERENCE answer G321L saw), not to function 0.
+- Function 1 read 48 bytes of the record into the area, as G321K.
+
+Built in ndmonlib 561c039 (function 0 with a descriptor; M33 closed); YAML NDInsight c037c9df.

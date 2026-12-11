@@ -1,0 +1,65 @@
+MODULE mG321P
+% MON 321B UEAdministrator from an ND-500 program with function 0, as a direct monitor call (ndmonlib
+% M33; DEFINE-ENTRY UE 37000000321B P before LOAD, as G321N). G321N gave 153B in W1 for function 0 with a
+% plain integer as the third argument. Here the third argument is a descriptor [count:4][address:4]
+% (the form of functions 1 and 2, G321K) of a 16-word area filled with 055132B halfwords. Printed per
+% case: the case, N or R, ERRCODE, the routine value (W1), the function and user after the call, then
+% the 16 words of the area (all octal). Cases: 1 function 0 count 48; 2 function 0 count 0;
+% 3 function 1 count 48 (the control: function 1 reads the record).
+TYPE desc = RECORD
+  INTEGER : dlen
+  INTEGER POINTER : dadr
+ENDRECORD
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, desc READ WRITE) : ue)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:15)
+INTEGER : mr, mec
+desc : d
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : t(k, f, len)
+  INTEGER : p1, p2, fv, i
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  FOR i IN 0:15 DO
+    55132B SHIFT 16 + 55132B =: buf(i)
+  ENDFOR
+  f =: p1
+  0 =: p2
+  len =: d.dlen
+  ADDR(buf(0)) =: d.dadr
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  ue(p1, p2, d) =: fv
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',p2)
+  OUTPUT(1,'A2',crlf)
+  FOR i IN 0:15 DO
+    OUTPUT(1,'O12',buf(i))
+  ENDFOR
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+t(1, 0, 48)
+t(2, 0, 0)
+t(3, 1, 48)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
