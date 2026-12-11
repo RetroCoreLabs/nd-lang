@@ -11,6 +11,8 @@
 #
 # A line is removed only when `planc100-oracle.sh --recheck-shell <out-root>` prints "equal"
 # for it after the fix in ndmonlib, nd100x or sintranx (the owner's rule, 2026-12-11).
+# DT01-DT03: the date differs by design (ndmonlib shifts the clock by whole decades; owner
+# 2026-12-01/02), so they stay listed and always run on SINTRAN too (shell-mode-oracle 7.5).
 DT0[123]	-	2026-12-11	tests/oracle100/DT01.PLNC
 ?NIN1	-	2026-12-11	
 NINB	-	2026-12-11	tests/oracle100/NINB.PLNC%in=0012.500|0034

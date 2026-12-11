@@ -282,3 +282,12 @@ empty line after a second prompt. Whether `ORACLE_SHELL` / `E2E100_SHELL` go on 
 the owner; not changed here. Against it today: the full e2e was slower in this run than in 6.1
 (cause not measured), and `run-probes100.sh` in the shell lane would still write a wrong `.out`
 for NINB and DT01-DT03 unless they stay on the not-trusted list (they do).
+
+### 7.5 The date is a known difference
+
+The date of DT01-DT03, and the date stamps in their object and program files, differ by design:
+the owner decided (2026-12-01, 2026-12-02) that ndmonlib shifts the host clock by whole decades
+and stores the shifted date at the first open, so the shell's date cannot match the clock of a
+booted pack. These probes stay on `tools/oracle/shell-not-trusted.txt` for that reason, so they
+always run on SINTRAN as well; they are not masked. NINB's empty line is with the ndmonlib
+session.
