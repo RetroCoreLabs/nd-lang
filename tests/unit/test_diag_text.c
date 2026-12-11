@@ -1270,9 +1270,10 @@ static void t_packed_nd100_int1_and_signed_ranges(void)
          "  128 =: v.a9\n  v.a9 =: m\n", 1},
         {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
          "  1 =: v.a9\n", 0},
-        /* an enumeration ARRAY PACKED: the size is measured (PKL1), its code is not */
+        /* an enumeration ARRAY PACKED: size (PKL1) and code (tests/oracle100 PKQR, PKQS)
+         * measured, built as BYTES */
         {"TYPE c4 = ENUMERATION (red, green)\nc4 ARRAY PACKED : v(1:4)\n", "  green =: v(2)\n",
-         0}};
+         1}};
     size_t i;
 
     for (i = 0; i < sizeof rows / sizeof rows[0]; i++)

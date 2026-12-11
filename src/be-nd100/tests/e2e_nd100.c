@@ -372,6 +372,14 @@ static const char *const must[] = {
      * and BYTES with an unused byte in front over a row (PKQA wh(1:2); lower_equivalence);
      * a row in a record with lowest index above 31, AAX -1 (PKQH; layout_packed_field) */
     "PKQ6", "PKQ7", "PKQA", "PKQH",
+    /* a row in a record with a negative lowest index (warning NEGATIVE BOUND ILLEGAL): its
+     * own size rule, the word of index 0 with the lowest index rounded down (layout.inc
+     * layout_packed_field, lower.c packed_field_bit_elem; BUGS.md A21) */
+    "PKQI", "PKQJ", "PKQK", "PKQL", "PKQM", "PKQN", "PKQO", "PKQP", "PKQQ", "PKQT", "PKQU",
+    "PKQV",
+    /* an enumeration ARRAY PACKED laid out and reached as BYTES, BYTES "= other" over its
+     * whole words, a start value (PKQR, PKQS; fe_int1_packed_bytes) */
+    "PKQR", "PKQS",
     /* an INTEGER1 ARRAY PACKED laid out and reached as BYTES, an element read without its
      * sign, BYTES "= other" over its whole words (PKN3; BUGS.md A20, fe_int1_packed_bytes in
      * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit

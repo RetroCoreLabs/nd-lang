@@ -1,0 +1,19 @@
+MODULE pkqs
+TYPE col = ENUMERATION (ca, cb, cc, cd, ce)
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+col ARRAY PACKED : pe(3:9) := (ce, ca, cb, cc, cd, ce, cb)
+INTEGER : t := 21845
+BYTES : w(0:7) = pe
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(SIZE(pe))
+  FOR n IN 0:7 DO p(w(n)) ENDFOR
+  FOR n IN 3:9 DO
+    IF pe(n) = cd THEN p(n) ENDIF
+  ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -4262,14 +4262,17 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
      * word into the record, no AAX (PKQD, PKQF). A row at the start of the record has no
      * AAX (PKQ7, PKQC); in an imported record the word is a REF of the record (PKQ8 with
      * PKQ9). Above 31 the word of index 0 lies in front of the record: (40:60) and (33:47)
-     * from word 1 are AAX -1 (PKQH). Limit: what layout.inc, layout_packed_field places
-     * (lowest index 0 or more; below 0 PKQI does not follow the rule, BUGS.md A21). */
-    if (lw->res->opt.data_layout == 100 &&
-        (!fld || !fld->placed || fld->nbounds != 1 || fld->bound_lo[0] < 0))
+     * from word 1 are AAX -1 (PKQH). Below 0 the lowest index is rounded down too: (-3:12)
+     * one word into the record is AAX 2, (-20:-5) AAX 3, (-33:-20) AAX 4 (PKQI, PKQJ, PKQN,
+     * PKQV; the row's size has its own rule, layout_packed_field). The index is then shifted
+     * as an unsigned number (SAD ZIN SHR 4), so a negative index reaches a word far behind
+     * the record - the real code, copied. Limit: what layout.inc, layout_packed_field
+     * places. */
+    if (lw->res->opt.data_layout == 100 && (!fld || !fld->placed || fld->nbounds != 1))
     {
         refuse(lw, n,
                "an element of a BOOLEAN ARRAY PACKED (BITS) inside a record on the ND-100 "
-               "with a negative lowest index (BUGS.md A21)");
+               "that is not placed (BUGS.md A21)");
         return NULL;
     }
     if (!fld || !fld->placed || fld->nbounds != 1 || !fn->nkids ||
@@ -4289,7 +4292,9 @@ static ir_expr *packed_field_bit_elem(lowerer *lw, const fe_node *n)
     base = new_expr(lw, IRX_VAR, 1);
     base->var = loc.var;
     base->value = (int32_t)fld->offset - (lw->res->opt.data_layout == 100
-                                               ? 2 * (fld->bound_lo[0] / 16) /* above */
+                                               ? 2 * (fld->bound_lo[0] >= 0
+                                                          ? fld->bound_lo[0] / 16
+                                                          : -((15 - fld->bound_lo[0]) / 16))
                                                : packed_byte_of(fld->bound_lo[0]));
     base->shape = 1;
     e = new_expr(lw, IRX_BITELEM, lw->res->opt.data_layout == 100 ? bool_size(lw) : 4);
@@ -13130,9 +13135,16 @@ static void lower_equivalence(lowerer *lw, const fe_node *d, const fe_sym *y)
      * Evidence: PLANC-500 G, tests/oracle/be PKI02 - 5, 7, 2, -2 stored into pe(1:4) read
      *   5 7 2 254 through xe(0:3); PLANC-100 F, tests/oracle100 PKN3 - the same values read
      *   0 5 7 2 254 0 through xe(0:5) over pe(1:4) (byte 0 is the unused byte in front).
-     * Limit: an INTEGER element of one byte only; other element kinds stay refused below.
+     *   PLANC-100 F, tests/oracle100 PKQR, PKQS - the same over an enumeration ARRAY PACKED,
+     *   whose element is a byte too (fe_int1_packed_bytes): cc, cb, 0, 0, cc stored into
+     *   pe(0:9) read 2 1 0 0 2 through w; the start value (ce, ca, cb, cc, cd, ce, cb) of
+     *   pe(3:9) reads 0 4 0 1 2 3 4 1, the unused byte in front.
+     * Limit: an INTEGER element of one byte; on the ND-100 an enumeration element of a
+     *   PACKED array; other element kinds stay refused below.
      */
-    int bytes_over_int1 = ye && ge && ye->kind == TY_BYTE && ge->kind == TY_INTEGER;
+    int bytes_over_int1 = ye && ge && ye->kind == TY_BYTE &&
+                          (ge->kind == TY_INTEGER ||
+                           (ge->kind == TY_ENUM && fe_int1_packed_bytes(L, g->type)));
     /* on the ND-100 the INTEGER1 element of a PACKED array is a byte, not the word of a
      * plain INTEGER1 (fe_int1_packed_bytes): its storage is the BYTES element's */
     const fe_type *gs_type = bytes_over_int1 && fe_int1_packed_bytes(L, g->type) ? ye : ge;

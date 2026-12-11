@@ -1363,13 +1363,19 @@ as long as the record (`bytes_over_rec`, `lower_equivalence`); BYTES with an odd
 over a row, its unused byte over the row's first byte (PKQA `wh(1:2)`); a row in a record with
 lowest index above 31, the word of index 0 in front of the record, `AAX -1` (PKQH).
 
+Built 2026-12-11 (PLAN.md D8, E17; `docs/measurements/bit-rows-2026-12-10.md` section 7;
+`e2e_nd100` list `must`): a row in a record with a negative lowest index, twelve probes (PKQI to
+PKQQ, PKQT to PKQV) - the row takes (highest / 16 rounded down) - (lowest / 16 rounded towards 0)
++ 1 words, the word of index 0 is counted with the lowest index rounded down, so index 0 can lie
+on the component behind the row, and a negative index is shifted as an unsigned number and
+reaches a word far behind the record (the real code, copied; `layout_packed_field`,
+`packed_field_bit_elem`); an enumeration ARRAY PACKED laid out and reached as BYTES, one byte per
+element, with BYTES "= other" over it and a start value (PKQR, PKQS; `fe_int1_packed_bytes`),
+up to 256 literals.
+
 Refused by name:
 
-- a row in a record with a negative lowest index: measured (PKQI, `d2(-3:12)` between two
-  BOOLEANs) - PLANC-100 F warns NEGATIVE BOUND ILLEGAL (our warning is the same), the record is
-  six bytes, not the eight the rule for other rows gives, and the element is `SAD ZIN SHR 4 ;
-  LDX * ; AAX 2` with the index shifted as an unsigned number; one probe does not give a rule
-  that is sure, so it stays refused;
+- an enumeration ARRAY PACKED of more than 256 literals on the ND-100: not measured;
 - BYTES longer than the row or the record it lies on (PKU11 `wm`, PKQD `ww`), BYTES over a
   record shorter than it or with another lowest index, BYTES over a plain record: not
   measured;

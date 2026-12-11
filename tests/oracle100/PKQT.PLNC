@@ -1,0 +1,28 @@
+MODULE pkqt
+TYPE rd = RECORD PACKED
+  BOOLEAN : d1
+  BOOLEAN ARRAY PACKED : d2(-20: 10)
+  BOOLEAN : d3
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+rd : u
+BYTES : w(0:7) = u
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: n
+  TRUE =: u.d2(-20)
+  TRUE =: u.d2(n)
+  TRUE =: u.d2(10)
+  TRUE =: u.d3
+  IF u.d2(-20) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(n) THEN p(1) ELSE p(0) ENDIF
+  IF u.d2(4) THEN p(1) ELSE p(0) ENDIF
+  IF u.d3 THEN p(1) ELSE p(0) ENDIF
+  p(SIZE(u))
+  FOR n IN 0:7 DO p(w(n)) ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,28 @@
+MODULE pkqr
+TYPE col = ENUMERATION (ca, cb, cc)
+INTEGER ARRAY : stack(0:400)
+INTEGER : n
+col : c
+col ARRAY PACKED : pe(0:9)
+INTEGER : t := 21845
+BYTES : w(0:9) = pe
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  4 =: n
+  cc =: pe(0)
+  cb =: pe(1)
+  cc =: pe(n)
+  cb =: pe(n + 3)
+  cc =: pe(9)
+  pe(n) =: c
+  IF c = cc THEN p(1) ELSE p(0) ENDIF
+  IF pe(1) = cb THEN p(1) ELSE p(0) ENDIF
+  IF pe(n + 3) = cb THEN p(1) ELSE p(0) ENDIF
+  IF pe(2) = ca THEN p(1) ELSE p(0) ENDIF
+  p(SIZE(pe))
+  FOR n IN 0:9 DO p(w(n)) ENDFOR
+ENDROUTINE
+ENDMODULE

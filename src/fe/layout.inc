@@ -259,12 +259,30 @@ static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size,
 }
 
 /* See fe_internal.h and type_size_of: an INTEGER1 ARRAY PACKED on the ND-100 is laid out
- * and reached as BYTES (probe tests/oracle100/PKN3; BUGS.md A20). */
+ * and reached as BYTES (probe tests/oracle100/PKN3; BUGS.md A20), and so is an enumeration
+ * ARRAY PACKED: PLANC-100 F gives it one byte per element, numbered like the elements in
+ * whole words, and an element is SAX i ; LDT * ; SBYT / LBYT as for BYTES (tests/oracle100
+ * PKQR - (0:9) of three literals, SIZE 10; PKQS - (3:9) of five literals with a start value,
+ * SIZE 8, the element of index 3 the second byte). Limit: an enumeration of up to 256
+ * literals, the values a byte holds (more was not measured). */
 int fe_int1_packed_bytes(const target_layout *L, const fe_type *t)
 {
     layout_kind k;
-    return L->machine == 100 && t && t->kind == TY_ARRAY && t->packed && t->base &&
-           t->base->kind == TY_INTEGER && fe_layout_kind(t->base, &k) && k == LK_INTEGER1;
+    if (L->machine != 100 || !t || t->kind != TY_ARRAY || !t->packed || !t->base)
+    {
+        return 0;
+    }
+    if (t->base->kind == TY_ENUM)
+    {
+        const fe_sym *f;
+        uint32_t literals = 0;
+        for (f = t->base->fields; f; f = f->next)
+        {
+            literals++;
+        }
+        return literals <= 256u;
+    }
+    return t->base->kind == TY_INTEGER && fe_layout_kind(t->base, &k) && k == LK_INTEGER1;
 }
 
 /* Size and alignment of one data-element of a type; `element`: of one element of an array
@@ -308,8 +326,8 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
          * back as 254 and "pe(4) < 0" does not hold: the real compiler's read, copied on the
          * ND targets (owner 2026-12-04; BUGS.md A20). The manual gives INTEGER1 the values
          * -128 to 127; the ND-500 and the host do that (PLANC-500 G reads -2 back: probe
-         * tests/oracle/be PKI02). An enumeration ARRAY PACKED has the same size (PKL1); its
-         * code was not measured, so it stays without a size, refused. */
+         * tests/oracle/be PKI02). An enumeration ARRAY PACKED has the same size (PKL1) and the
+         * same code (PKQR, PKQS): fe_int1_packed_bytes takes it too. */
         if (fe_int1_packed_bytes(L, t))
         {
             *size = L->element[LK_BYTE];
@@ -873,11 +891,22 @@ static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, 
      * BOOLEAN, (40:60), BOOLEAN is eight bytes, the row words 2 and 3 of index 0 placed
      * from word 1; BOOLEAN, (33:47), BOOLEAN six bytes; "u.d2(40)" is LDX * ; AAX -1 for
      * both, the word index 0 would lie in in front of the record (PKQH.CODE 705-706). A
-     * lowest index below 0 is the warning NEGATIVE BOUND ILLEGAL and a layout that does not
-     * follow this rule (PKQI: (-3:12) between two BOOLEANs is six bytes, AAX 2): refused. */
+     * lowest index below 0 is the warning NEGATIVE BOUND ILLEGAL and a size of its own: the
+     * row takes (highest index / 16 rounded down) - (lowest index / 16 rounded towards 0) + 1
+     * words, while the word of index 0 is still counted with the lowest index rounded down
+     * (the AAX in packed_field_bit_elem, lower.c). So index 0 can lie past the row, on the
+     * component behind it. Measured, a BOOLEAN in front and one behind unless named
+     * (tests/oracle100, SIZE and AAX): PKQI and PKQJ (-3:12) 6, AAX 2; PKQK (-1:14) 6, 2;
+     * PKQL (-16:15) 8, 2; PKQM (-3:30) 8, 2; PKQN (-20:-5) 6, 3; PKQO (-3:12) first 4, 1;
+     * PKQP (-17:-2) 6, 3; PKQQ (-5:40) 10, 2; PKQT (-20:10) 8, 3; PKQU (-17:20) 10, 3;
+     * PKQV (-33:-20) 6, 4. In PKQJ index 0 is the top bit of the word of the BOOLEAN
+     * behind: d2(2), d2(12) and that BOOLEAN set read 160 8 through BYTES over the record. */
     int nd100_bit_row = L->machine == 100 && f->type->kind == TY_ARRAY && f->type->packed &&
-                        f->type->base && f->type->base->kind == TY_BOOLEAN && f->nbounds == 1 &&
-                        f->bound_lo[0] >= 0;
+                        f->type->base && f->type->base->kind == TY_BOOLEAN && f->nbounds == 1;
+    if (nd100_bit_row && f->bound_lo[0] < 0 && f->bound_hi[0] >= f->bound_lo[0])
+    {
+        size = (uint32_t)(floor_div(f->bound_hi[0], 16) - f->bound_lo[0] / 16 + 1) * 2u;
+    }
     if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
                   f->type->base->kind != TY_BYTE && !nd100_bit_row))
     {
