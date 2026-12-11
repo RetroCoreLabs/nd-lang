@@ -203,3 +203,22 @@ Only one layer fits the rules. How much of ndmonlib's file layer can be called b
 5. Should the compilers inside sintranx accept only SINTRAN file names, or host paths too?
 6. Is a build family inside sintranx wanted before the VS Code WebAssembly work (TODO G1), or after?
 7. Is the editor's build menu and error list part of the editor plan now, or later?
+
+## 6. POSIX paths in sintranx (owner decisions 2026-12-11)
+
+The POSIX (WASI) door goes into ndmonlib's one file layer, beside the MON door, never around it.
+How a SINTRAN file looks as a POSIX path:
+
+| Decision | What it means |
+|---|---|
+| One true name, full tree | `/DIR/PACK-ONE/USER/FILE.EXT` for `(PACK-ONE:USER)FILE:EXT`; remote `/REMOTE/D100/PACK-ONE/USER/FILE.EXT` for `D100.(PACK-ONE:USER)FILE:EXT`. `getcwd`, `readdir` and error messages always give this form. |
+| Short forms on top | `~/FILE.EXT` (own user, main pack), `/USER/FILE.EXT` (main pack), a bare `FILE.EXT` in the current directory. |
+| Abbreviations | Resolved the SINTRAN way: the file layer looks the name up as SINTRAN does and finds the file's full name; the program then works on, and is told, the full name. |
+| Mount points, as on Unix | Packs, disk images and remote systems are mounted into one tree. Examples: a SINTRAN pack at `/DIR/PACK-ONE`, an NDFS hard-disk image at `/mnt/hdd/HDD1.IMG`, a floppy image at `/mnt/floppy/FLOPP1.IMG`, a remote system at `/REMOTE/D100`. The layout is flexible and modern: where things are mounted is a setting, not fixed in code. |
+| Type and version | The last `.` of the last part is the type (`:`). The newest version by default; `FILE.EXT;2` names an older one. |
+| Case and length | Shown in upper case, any case accepted. A name too long for SINTRAN is refused ("name too long"), never cut. |
+
+Still to measure before building: that ndmonlib's file layer can be called from such a door; what it
+uses as storage today; how `stat` and `readdir` map onto SINTRAN's file fields; whether a SINTRAN
+name may contain a `.` (if so, it needs an escape in a path); how a mounted NDFS image and SINTRAN's
+own pack directories (ENTER-DIRECTORY) relate.
