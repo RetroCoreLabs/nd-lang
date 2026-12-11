@@ -663,24 +663,25 @@ where SINTRAN III puts the check against the file-number and access checks.
 Each probe is in `tests/oracle/dcl` or `tests/oracle/exp` with the real compiler's `.diag` (and `.out`
 when it ran); none of them is in the MANIFEST. The spec row it settles is named.
 
+Closed 2026-12-11 (messages now equal word for word, the probes are in the MANIFEST; the rule and the
+addresses are in the comment of the function named): QD35 and QD41 (`routine_undeclared_names`,
+`late_undeclared_names`), QR02 (`module_item_tail`), QF31 (`conditional` in `directives.inc`),
+QF15 (`parse_on_statement`), QD44 (`declare_init`, new message INITIALIZATION VALUES OVERFLOW DECLARED
+SIZE in `src/fe/messages.c`), QF07 (`parse_operand`). None of them is in `tests/oracle100-fe`.
+
 - **QD07** (`docs/spec/declarations.md` X-12): `INTEGER RANGE (0:10) : r1:5`. Real: ILLEGAL SYNTAX ":",
   MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE. Ours: the first only.
 - **QD29** (X-42): `INTEGER : i2 = i1 := 3`. Real: ILLEGAL SYNTAX ":=", MISPLACED STATEMENT "", the
   warning. Ours: the first only. QD07 and QD29 look like one rule (the rest of a refused declaration is
   read as a statement at the module level); not read in the compiler.
-- **QD35** (X-63): a LABEL declared in a routine and never placed. Real: WARNING NOT PREVIOUSLY DECLARED
-  "L1" on the ENDROUTINE line. Ours: nothing.
 - **QD37** (X-29): a flat start-value list for a record with an array component. Real: five messages
   (ILLEGAL SYNTAX "", EXPECTS ")" ILLEGAL SYNTAX "", MISPLACED STATEMENT "", the warning, ILLEGAL SYNTAX
   ")"). Ours: three other ones.
 - **QD38** (X-32): `INTEGER2 : h1 >= i1`. Real: MISPLACED STATEMENT ">=", ILLEGAL DATA TYPE ">=". Ours:
   ILLEGAL SYNTAX ">=".
 - **QD40** (X-43): `INTEGER : x?` then `INTEGER2 : x`. Real: WARNING IDENTIFIER ALREADY
-  SPECIFIED/DECLARED "X". Ours: nothing. See also A6.
-- **QD41** (X-43): `INTEGER : y?` never declared. Real: WARNING NOT PREVIOUSLY DECLARED "Y" on the
-  ENDMODULE line. Ours: nothing.
-- **QD44** (X-48): `BYTES : b1(1:2) := 'abcd'`. Real: ERROR INITIALIZATION VALUES OVERFLOW DECLARED SIZE
-  "B1". Ours: nothing; the message is not in `src/fe/messages.c`.
+  SPECIFIED/DECLARED "X". Ours: nothing. See also A6. Not built: which type differences count
+  (QR19 shows a routine with other types gets no warning) is not read in `080063D4`.
 - **QD51** (X-66): `days : s1 := days(mo,tu)`. Real: ILLEGAL SYNTAX "". Ours: nothing.
 - **QE15** (`docs/spec/expressions-statements.md` D-55): `5 =: a, 6 =: b`. Real: ILLEGAL SYNTAX ",".
   Ours: WARNING EXPRESSION DOES NOT STORE A VALUE.
@@ -693,13 +694,9 @@ when it ran); none of them is in the MANIFEST. The spec row it settles is named.
   "RTN" (the rule of STO02/STO09 was measured only for routines with a VOID in-value). QF05: the real
   code calls `rtn` (its OUTPUT runs once) and j gets i's value; ours gives the same ILLEGAL DATA TYPE.
 - **QF03, QF34** (X-49): a ragged start-value list, `((1,2),(3,4,5))` and `('ab','cde')`. Real: ERROR
-  INITIALIZATION VALUES OVERFLOW DECLARED SIZE "A" ("BA") and MISPLACED STATEMENT on the first
-  statement. Ours: nothing (see QD44: the message is not in `src/fe/messages.c`).
-- **QF07** (D-42): `1 (% inside %) =: a`. Real: ILLEGAL SYNTAX "END OF STATEMENT" only. Ours: also
-  WARNING EXPRESSION DOES NOT STORE A VALUE before it.
-- **QF15** (D-69): `ON OVERFLOW ROUTINEERROR DO` with no comma. Real: EXPECTS "DO" ILLEGAL SYNTAX
-  "ROUTINEERR", EXPECTS "ENDON" ILLEGAL SYNTAX "ROUTINEERR", ILLEGAL SYNTAX "ROUTINEERR", ILLEGAL SYNTAX
-  "ENDON". Ours: nothing.
+  INITIALIZATION VALUES OVERFLOW DECLARED SIZE "A" ("BA") and MISPLACED STATEMENT (with no name) on
+  the first statement. Ours: nothing. The message exists since QD44 (a string too long for its BYTES,
+  `declare_init`); the count for an array of arrays and the MISPLACED STATEMENT after it are not read.
 - **QF24** (routines D-19): a routine type as a parameter. Real: INVALID TYPE FOR
   IN-VALUE/OUT-VALUE/PARAMETER/ "", ILLEGAL SYNTAX "(", ILLEGAL SYNTAX "F", ILLEGAL DATA TYPE "R" at the
   call. Ours: nothing.
@@ -708,12 +705,8 @@ when it ran); none of them is in the MANIFEST. The spec row it settles is named.
 - **QF30** (routines D-46): `$CONSTANT cc = 1` then `$CONSTANT cc = 2`. The first two messages match;
   then real gives WARNING EXPRESSION DOES NOT STORE A VALUE on line 4, ours ILLEGAL SYNTAX "ARRAY" on
   line 4 and ILLEGAL SYNTAX "STACK" on line 6.
-- **QF31** (routines D-45): `$THEN` on the line after `$IF`. Real: taken. Ours: EXPECTS "$THEN" ILLEGAL
-  SYNTAX "END OF STATEMENT" and ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND.
 - **QE35** (D-35): `(ts[1,3] =: s)`. Real: ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF
   STATEMENT", the warning. Ours: EXPECTS ")" ILLEGAL SYNTAX "[", ILLEGAL SYNTAX "[".
-- **QR02** (routines D-58): `ENDROUTINE main`. Real: MISPLACED STATEMENT "MAIN". Ours: ILLEGAL SYNTAX
-  "MAIN".
 - **QR17** (routines D-15): a nested MODULE after a routine of the outer module. Real: MISPLACED
   STATEMENT "MODULE" and seven more. Ours: the first only.
 - **QR19** (routines D-35): a routine predeclared `VOID,VOID` and declared `VOID,INTEGER`; `1 RETURN` in

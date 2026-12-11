@@ -418,6 +418,15 @@ static void conditional(parser *p)
         else
         {
             e = parse_expr(p, 1);
+            /* the $THEN may stand on the next line: PLANC-500 G takes "$IF 1 = 1", then
+             * "$THEN" alone on the line after it, with no message, and compiles the
+             * branch (probe QF31, prints 2). One line end was measured; more lines
+             * between, or a ";", were not. */
+            if (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' &&
+                peek1(p)->kind == PLANC_TOK_DIRECTIVE && peek1(p)->sub == PLANC_CMD_THEN)
+            {
+                next(p);
+            }
             if (tk(p)->kind == PLANC_TOK_DIRECTIVE && tk(p)->sub == PLANC_CMD_THEN)
             {
                 next(p);

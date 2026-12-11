@@ -479,7 +479,10 @@ typedef enum
     PLANC_D_INCOMPATIBLE_TYPES /* "INCOMPATIBLE DATA TYPES \"<text>\"" */,
     /* PLANC-500 G: WHILE with no DO or FOR loop open, given by the WHILE handler (08009D1F,
      * loop word 08008E8C zero); before the module a refused WHILE reaches it (probe pre/CSX27) */
-    PLANC_D_WHILE_NOT_IN_LOOP /* "WHILE NOT INSIDE LOOP" */
+    PLANC_D_WHILE_NOT_IN_LOOP /* "WHILE NOT INSIDE LOOP" */,
+    /* PLANC-500 G: a start value with more values than the declaration has room for, from
+     * the start-value reader 08008F46 (descriptor 08009EE8); probe dcl/QD44 */
+    PLANC_D_INIT_OVERFLOW /* "INITIALIZATION VALUES OVERFLOW DECLARED SIZE \"<name>\"" */
 } planc_diag_id;
 
 typedef struct

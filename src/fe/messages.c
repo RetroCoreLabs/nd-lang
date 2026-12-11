@@ -182,6 +182,9 @@ static const planc_message table[] = {
      "with POINTER at the start of a statement, followed by a word that is not a value."},
     {PLANC_D_WHILE_NOT_IN_LOOP, "PLANC076", "WHILE NOT INSIDE LOOP",
      "A WHILE stands where no DO or FOR loop is open (PLANC-500)."},
+    {PLANC_D_INIT_OVERFLOW, "PLANC077", "INITIALIZATION VALUES OVERFLOW DECLARED SIZE \"<name>\"",
+     "The start value has more values (or characters) than the declared bounds have room "
+     "for (PLANC-500)."},
 };
 
 const planc_message *planc_messages(size_t *count)

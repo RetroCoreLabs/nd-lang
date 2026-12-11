@@ -134,6 +134,8 @@ typedef struct
     int main_pending;           /* 1: the statement list read next is the body of a
                                         main program (set by parse_routine, taken and
                                         cleared by parse_statements) */
+    size_t endroutine_next;     /* 1 + the token index just behind the last ENDROUTINE
+                                   read (routine_body_and_end), for module_item_tail */
     int body_pending;           /* 1: the statement list read next is the body of a
                                         routine or of the main program - the one statement
                                         list with a declaration part in which "type name
@@ -1978,6 +1980,42 @@ static void forward_types_left(parser *p)
     }
 }
 
+/* At the ENDROUTINE (the cursor is on it): each LABEL of the routine that was never placed
+ * in front of a statement, and each data-element of it predeclared with ? and never
+ * declared, gets the warning NOT PREVIOUSLY DECLARED "<name>" on that line.
+ * Read: ENDROUTINE `08007863` walks the routine's entries (`080079CA`-`08007A64`); an
+ * entry of kind 4 (data-element, label or routine) with flag byte +9 bit 3 clear and bit 0
+ * set, whose bits 10H-12H of the kind word are not 3, gets NOT PREVIOUSLY DECLARED
+ * (descriptor `08009CAC`, through `080050C9`, a warning). An entry that was declared and
+ * placed does not get it (every probe in the MANIFEST), so bit 0 stands for "not yet
+ * defined" here; what sets it was not read.
+ * Measured: probe QD35 (`LABEL : l1` in a routine, never placed: the warning on the
+ * ENDROUTINE line). A predeclared local data-element never declared is the same entry
+ * kind as QD41 at the module level; not measured inside a routine.
+ * Not measured: the order of two such names (the real walk goes by hash chain; here the
+ * order of declaration), and a predeclared routine never declared (left out). */
+static void routine_undeclared_names(parser *p)
+{
+    const fe_sym *left[64]; /* our own limit, as in forward_types_left */
+    const fe_sym *y;
+    int n = 0;
+    for (y = p->sc->syms; y; y = y->next)
+    {
+        if (n < 64 && ((y->kind == SY_LABEL && y->label_unplaced) ||
+                       (y->kind == SY_VAR && y->pending == 1)))
+        {
+            left[n++] = y;
+        }
+    }
+    while (n-- > 0)
+    { /* the scope lists the newest first */
+        char buf[120];
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_NOT_DECLARED),
+                 left[n]->key);
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
+    }
+}
+
 /* ENUMERATION ( name { , name } ): the word has been read (RM 4174). */
 static fe_type *parse_enum_type(parser *p)
 {
@@ -3668,6 +3706,18 @@ static fe_node *parse_operand(parser *p)
             next(p);
             error_syntax(p);
         }
+        else if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_EOS)
+        {
+            /* Probe QF07, "1 (% inside %) =: a" (the % starts a comment to the end of the
+             * line, so the statement is "1 ("): PLANC-500 G gives ILLEGAL SYNTAX "END OF
+             * STATEMENT" only. A "(" after any operand goes on (operator loop `0800F143`,
+             * after-operand table `0800A758`: `0800F20C` reads the list with `0800E416`),
+             * and the end of statement where the first operand of the list should be is
+             * ILLEGAL SYNTAX (`0800F104`). What follows "(" after a number when the list is
+             * not empty was not measured and is left as it was. */
+            next(p);
+            error_syntax(p);
+        }
         return n;
     case PLANC_TOK_REAL:
         /* the literal stays text: no value is worked out (BUGS.md B3, see parse_type) */
@@ -4628,6 +4678,11 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
     if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
     {
         forward_types_left(p); /* probe FWD05: on this line */
+        routine_undeclared_names(p);
+    }
+    if (!p->escape && is_kw(p, PLANC_KW_ENDROUTINE))
+    {
+        p->endroutine_next = p->i + 2; /* the token behind it; module_item_tail */
     }
     if (!p->escape && !accept_kw(p, PLANC_KW_ENDROUTINE))
     { /* p->escape: no ENDROUTINE */
@@ -4999,6 +5054,19 @@ static void declare_init(parser *p, decl_state *s)
                       "(BUGS.md T14: not measured)");
         }
     }
+    /* A string start value longer than the BYTES it is given to: ERROR INITIALIZATION
+     * VALUES OVERFLOW DECLARED SIZE "<name>" (probe QD44, `BYTES : b1(1:2) := 'abcd'`).
+     * Read: the start-value reader `08008F46` compares the number of values with
+     * high bound - low bound (`080090A3`-`080090AF`) and gives the message with the
+     * declared name through `0800500A` (`080090B3`). A list of values that is too long,
+     * and arrays of BYTES (QF03, QF34: a second message follows), are not built here. */
+    if (s->bounded && init && init->kind == N_STRING && type->kind == TY_ARRAY && y &&
+        y->nbounds == 1 && type->base && type->base->kind != TY_ARRAY &&
+        (int64_t)p->t[init->tok].text_len >
+            (int64_t)y->bound_hi[0] - (int64_t)y->bound_lo[0] + 1)
+    {
+        error_named(p, name, PLANC_D_INIT_OVERFLOW);
+    }
     /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
              * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
@@ -5157,6 +5225,7 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     const planc_token *name = tk(p);
     fe_sym *y;
     int predeclared;
+    int taken; /* the name was declared before this declarator */
 
     while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
     {
@@ -5202,7 +5271,15 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
         warn_enumeration_name(p, name, type);
     }
     next(p);
+    taken = lookup(p, name->text) != NULL;
     y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
+    if (y && y->kind == SY_LABEL && !taken && type->access == 0)
+    {
+        /* named at the ENDROUTINE if never placed (QD35); LABEL READ (QD34) and a label
+         * that took over a declared name (DCL63) are not. LABEL WRITE: not measured,
+         * left out. */
+        y->label_unplaced = 1;
+    }
     d->sym = y;
     d->type = type;
     add(p, parent, d);
@@ -6479,6 +6556,14 @@ static fe_node *parse_while_statement(parser *p, const planc_token *t)
     return n;
 }
 
+/* One of the six error names ON takes (symbol kind 2EH). */
+static int is_error_name(int sub)
+{
+    return sub == (int)PLANC_KW_ROUTINEERROR || sub == (int)PLANC_KW_ASSERTFALSE ||
+           sub == (int)PLANC_KW_OVERFLOW || sub == (int)PLANC_KW_RANGEERROR ||
+           sub == (int)PLANC_KW_POINTERERROR || sub == (int)PLANC_KW_STACKERROR;
+}
+
 static fe_node *parse_on_statement(parser *p)
 {
     fe_node *n;
@@ -6522,7 +6607,31 @@ static fe_node *parse_on_statement(parser *p)
         }
         n->ivalue++;
         next(p);
-        accept_punct(p, ',');
+        /* After each condition the real ON (`0800A060`, loop `0800A0A3`-`0800A0F0`) calls
+         * `0800C786`: a "," not followed by the end of the statement means one more
+         * condition; anything else is put back and DO is expected there (`0800C67E`).
+         * So two conditions with no comma between ("ON OVERFLOW ROUTINEERROR DO") give
+         * EXPECTS "DO" ILLEGAL SYNTAX "ROUTINEERR" (probe QF15). */
+        if (!is_punct(p, ',') || peek1(p)->kind == PLANC_TOK_EOS)
+        {
+            break;
+        }
+        next(p);
+    }
+    if (!is_kw(p, PLANC_KW_DO) && tk(p)->kind == PLANC_TOK_KEYWORD && is_error_name(tk(p)->sub))
+    {
+        /* Probe QF15, "ON OVERFLOW ROUTINEERROR DO": PLANC-500 G gives EXPECTS "DO"
+         * ILLEGAL SYNTAX "ROUTINEERR", then EXPECTS "ENDON" ILLEGAL SYNTAX "ROUTINEERR"
+         * (the handler's list ends at once on the error name and ENDON is expected,
+         * `0800A135`-`0800A142`), then the list around gives ILLEGAL SYNTAX
+         * "ROUTINEERR" (its table `08009344` sends kind 2EH to `08004848`) and later
+         * ILLEGAL SYNTAX "ENDON" for the ENDON that is left. Measured only for an
+         * error name where DO should be. */
+        expect_kw(p, PLANC_KW_DO);
+        p->failed = 0;
+        error_expects(p, "ENDON");
+        p->failed = 0;
+        return n;
     }
     expect_kw(p, PLANC_KW_DO);
     add(p, n, parse_statements(p));
@@ -6600,6 +6709,7 @@ static fe_node *parse_label_statement(parser *p, const planc_token *t)
         {
             n = node(p, N_LABELLED);
             n->sym = y;
+            y->label_unplaced = 0; /* routine_undeclared_names */
             next(p);
             next(p);
             while (tk(p)->kind == PLANC_TOK_EOS)
@@ -8276,6 +8386,14 @@ static void module_item_tail(parser *p, size_t first_sym)
              * messages. Without this line the "(" would be ILLEGAL SYNTAX below. */
         return;
     }
+    if (!is_eos(p) && !p->eos_back && p->endroutine_next == p->i + 1)
+    {
+        /* Probe QR02, "ENDROUTINE main": PLANC-500 G gives MISPLACED STATEMENT "MAIN"
+         * only. The ENDROUTINE word ends the routine at once (statement table `08009344`,
+         * kind 2D: `08007863`, then return), so what follows it on the line is the next
+         * statement, read with nothing between, and the order check judges it. */
+        return;
+    }
     if (!is_eos(p))
     {
         error_syntax(p);
@@ -8359,14 +8477,20 @@ static void late_undeclared_names(parser *p)
 {
     /* The names whose declaration failed for want of bounds are named once more
      * when the module ends, as names that were never declared - a warning (probe
-     * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
+     * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE).
+     * The same for a data-element predeclared with ? and never declared (probe QD41:
+     * `INTEGER : y?`, the warning on the ENDMODULE line). Read: ENDMODULE `080053FF`
+     * walks the module's hash chains; an entry of kind 4 with flag byte +9 bits 1 and 3
+     * clear and bit 0 set gets NOT PREVIOUSLY DECLARED (`08005600`-`08005626`, descriptor
+     * `080098E0`, a warning). A predeclared routine never declared is not measured and
+     * left out; the order of several names is not read (here: declaration order). */
     const fe_sym *late[64]; /* our own limit: the 65th such name of one module is not
                                named again */
     const fe_sym *y;
     int n = 0;
     for (y = p->sc->syms; y; y = y->next)
     {
-        if (y->pending == 2 && n < 64)
+        if ((y->pending == 2 || (y->pending == 1 && y->kind == SY_VAR)) && n < 64)
         {
             late[n++] = y;
         }

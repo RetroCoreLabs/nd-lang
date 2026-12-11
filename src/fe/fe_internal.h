@@ -385,6 +385,11 @@ struct fe_sym
                                 per place it was written with POINTER while unknown, two
                                 when that place is the type of a TYPE statement (probes
                                 FWD01, FWD02, FWD12) */
+    int label_unplaced; /* SY_LABEL: 1 from its declaration until "name :" is read in
+                           front of a statement; such a label is named at the ENDROUTINE
+                           (routine_undeclared_names in parse.c; probe QD35). Not set for
+                           a LABEL READ (probe QD34) or a label that took over a name
+                           already declared (probe DCL63): neither is named there. */
     int infix_type;   /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
     int has_value;    /* SY_CONST: the value is known at compile time */
     int32_t value;
