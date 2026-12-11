@@ -697,11 +697,6 @@ Measured and left open:
   `INTEGER ARRAY : x(0:3)?` then `x(0:4)` gives WARNING ARRAY BOUNDS CONFLICT WITH A
   PREDECLARATION "X" (ours nothing).
 
-- **QD07** (`docs/spec/declarations.md` X-12): `INTEGER RANGE (0:10) : r1:5`. Real: ILLEGAL SYNTAX ":",
-  MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE. Ours: the first only.
-- **QD29** (X-42): `INTEGER : i2 = i1 := 3`. Real: ILLEGAL SYNTAX ":=", MISPLACED STATEMENT "", the
-  warning. Ours: the first only. QD07 and QD29 look like one rule (the rest of a refused declaration is
-  read as a statement at the module level); not read in the compiler.
 - **QD37** (X-29): a flat start-value list for a record with an array component. Real: five messages
   (ILLEGAL SYNTAX "", EXPECTS ")" ILLEGAL SYNTAX "", MISPLACED STATEMENT "", the warning, ILLEGAL SYNTAX
   ")"). Ours: three other ones.
@@ -737,11 +732,25 @@ Measured and left open:
 - **QR27** (routines D-14): `EXPORT r1` after a data declaration, the routine declared after it. Real:
   MISPLACED STATEMENT "EXPORT" only. Ours: also ILLEGAL SYNTAX "R1" (IMP08's rule, measured with a name
   that was already declared).
-- **QG10** (routines D-50, in `tests/oracle/pre`): `CONSTANT c := $TARGET-MACHINE`. Real: ILLEGAL
-  SYNTAX ":=" twice, MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE, all on line 3.
-  Ours: ILLEGAL SYNTAX ":=" once. Looks like the QD07/QD29 rule; not read in the compiler.
+- **QH04** (routines D-21, `tests/oracle/exp`): `q DISPOSE`. Real: ILLEGAL SYNTAX "END OF
+  STATEMENT" only. Ours: EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT", then ILLEGAL SYNTAX "END OF
+  STATEMENT". Not read in the compiler.
+- **QH10** (routines D-24, `tests/oracle/exp`): `ROUTINE INLINE SPECIAL VOID,INTEGER (INTEGER) : f(x)`,
+  called as `f(4) =: n`. Real: WARNING TEMPORARY STACK SPACE REQUIRED on the line of the call (9/F).
+  Ours: no message of the compiler's (the heading is refused as not compiled yet).
+- **QH15** (routines D-40, `tests/oracle/exp`): `IMPORT xg`, xg declared nowhere. Real: ERROR NOT
+  PREVIOUSLY DECLARED on line 2, with no name in the message. Ours: nothing.
 - **QG23** (routines D-45, `tests/oracle/pre`): a line `'open string` in a skipped `$IF` part. Real:
   the compile ends with no summary line, so the probe is not compared and not in the MANIFEST.
+
+Closed in the fourth round, 2026-12-11 (probes in the MANIFEST): QD07, QD29 and QG10, a declaration
+or CONSTANT at the outer level of a module that ends at a ":" or ":=" behind a name: that word gets
+ILLEGAL SYNTAX, only it is dropped, and the rest of the line is the next statement (MISPLACED
+STATEMENT "" and the warning for the number). After CONSTANT the word gets ILLEGAL SYNTAX twice: the
+CONSTANT routine (`0800614B`) calls `0800C786` with kind 2F, which puts the word back and expects the
+end of the statement (`0800C67E`); the module's catcher skips nothing. `$TARGET-MACHINE` counts as a
+number there. `module_item_tail`, `colon_left`, `tok_name`, `misplaced_value`, `shadow_kind`. Other
+words left behind a declaration are not measured and still skip the statement.
 
 Closed in the third round, 2026-12-11 (probes in the MANIFEST): QG02, `FOR cur IN REVERSE head:link`
 gives WARNING NOT IMPLEMENTED (`parse_for_statement`, beside the set case); QG03 and QG26, a record on the left of

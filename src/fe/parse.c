@@ -163,6 +163,8 @@ typedef struct
                                         2: an enumeration literal that is taken: the word
                                         also gets ILLEGAL SYNTAX and is not consumed
                                         (probes DCL64, ENM01) */
+    int decl_left;              /* a declaration or CONSTANT at the outer level of a module
+                                      ended at a ":" or ":=" it did not read (module_item_tail) */
     int dropped_line;           /* set when a failed command put its name back: the scanner then
                                       hands the statement a pseudo-token for the dropped line end */
     int put_back_touches;       /* the word behind the put-back name touched it (constant_command) */
@@ -699,8 +701,11 @@ static const char *tok_name(const planc_token *t)
     {
         return "END OF STATEMENT";
     }
-    if (t->kind == PLANC_TOK_INT)
+    if (t->kind == PLANC_TOK_INT ||
+        (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_TARGET_MACHINE))
     {
+        /* $TARGET-MACHINE is a number to the real compiler: MISPLACED STATEMENT "" for a
+         * statement that starts with it (probe pre/QG10) */
         return "";
     }
     if (t->kind == PLANC_TOK_PUNCT)
@@ -7351,6 +7356,12 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         }
         return FE_KIND_VALUE;
     }
+    case PLANC_TOK_DIRECTIVE:
+        if (t->sub == PLANC_CMD_TARGET_MACHINE)
+        {
+            return 0x02; /* a number: MISPLACED STATEMENT "" (probe pre/QG10) */
+        }
+        return 0x2F;
     default:
         return 0x2F; /* end of statement, commands: no check */
     }
@@ -7996,20 +8007,31 @@ static int next_statement_word(parser *p)
             is_kw(p, PLANC_KW_CASE) || is_kw(p, PLANC_KW_WHILE) || is_kw(p, PLANC_KW_ROUTINE));
 }
 
+/* A ":" or ":=" is the word a declaration stopped at (module_item_tail). */
+static int colon_left(parser *p)
+{
+    return tk(p)->kind == PLANC_TOK_OP &&
+           (tk(p)->sub == PLANC_OP_COLON || tk(p)->sub == PLANC_OP_INIT);
+}
+
 static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
     fe_node *e;
     int commas = 0;
 
+    /* $TARGET-MACHINE is read as the number it stands for: the warning after the error
+     * (probe pre/QG10) */
+    int target = first->kind == PLANC_TOK_DIRECTIVE && first->sub == PLANC_CMD_TARGET_MACHINE;
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
-        first->kind != PLANC_TOK_STRING && !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
+        first->kind != PLANC_TOK_STRING && !target &&
+        !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
     {
         return 0;
     }
     /* "(1:3)" left over from "INTEGER : n(1:3)" is read as a value too (probe DCL66) */
     if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT ||
-        first->kind == PLANC_TOK_STRING)
+        first->kind == PLANC_TOK_STRING || target)
     {
         int gave_error;
         p->ranges++;
@@ -8403,6 +8425,20 @@ static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t,
     if (is_kw(p, PLANC_KW_CONSTANT))
     {
         parse_constant(p, parent);
+        if (!p->failed && colon_left(p))
+        {
+            /* After a name the CONSTANT routine (0800614B) calls 0800C786 with kind 2F: a
+             * word that is not "," is put back (0800C618) and 0800C67E expects the end of
+             * the statement, which gives ILLEGAL SYNTAX for that word and leaves it. The
+             * module's catcher skips nothing, so the word then starts the next statement
+             * (module_item_tail) and gets ILLEGAL SYNTAX once more. Probe pre/QG10,
+             * "CONSTANT c := $TARGET-MACHINE": ILLEGAL SYNTAX ":=" twice, MISPLACED
+             * STATEMENT "", the warning. Only ":" and ":=" are taken here: the
+             * statement made of another word left there is not measured. */
+            error_syntax(p);
+            p->failed = 0;
+            p->decl_left = 1;
+        }
         return MI_TAIL;
     }
     if (!in_module && p->shadow_refused)
@@ -8512,6 +8548,7 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
     {
         p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
         parse_decl_statement(p, parent);
+        p->decl_left = !p->failed && colon_left(p);
         return MI_TAIL;
     }
     if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0)
@@ -8553,6 +8590,21 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
 static void module_item_tail(parser *p, size_t first_sym)
 {
     sym_close_statement(p, first_sym);
+    if (p->decl_left)
+    {
+        /* The declaration ended at a ":" or ":=" behind a name: that word starts the next
+         * statement, gets ILLEGAL SYNTAX and only it is dropped, as a ":" that starts a
+         * statement does (probe MAC01); what follows is read as the next statement.
+         * Probes dcl/QD07 ("r1:5": ILLEGAL SYNTAX ":", MISPLACED STATEMENT "" and
+         * EXPRESSION DOES NOT STORE A VALUE for the 5), dcl/QD29 ("i2 = i1 := 3", the same
+         * with ":="), pre/QG10 (after CONSTANT). Other words left there are not measured
+         * and still go to the ILLEGAL SYNTAX below, which skips the statement. */
+        p->decl_left = 0;
+        error_syntax(p);
+        next(p);
+        p->failed = 0;
+        return;
+    }
     if (p->resume)
     {
         if (p->resume == 2 && !is_eos(p))

@@ -1,0 +1,13 @@
+MODULE qh03
+INTEGER ARRAY : stack(0:300)
+INTEGER : two, three, four ALIAS 'QUATRO'
+PROGRAM : main
+INISTACK stack
+2 =: two
+3 =: three
+4 =: four
+OUTPUT(1,'I4',two)
+OUTPUT(1,'I4',three)
+OUTPUT(1,'I4',four)
+ENDROUTINE
+ENDMODULE
