@@ -37,14 +37,14 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 | Workspace symbol search | no | no | no | no | no | no | no |
 | Folding | VS Code indent folding only (not measured) | same | same | same | same | same | VS Code C |
 | Semantic colouring | yes | yes | no | no | no | no | no |
-| Formatting | no | no | no | no | no | no | no |
+| Formatting | no | yes (indent and line ends only) | no | no | no | no | no |
 | Code actions / quick fixes | yes (NPL002 "declare INTEGER") | no | no | no | no | no | no |
 
 ## Evidence
 
 - initialize, planc: textDocumentSync, semanticTokensProvider (keyword, variable, number, string, comment, operator, macro),
   hoverProvider, definitionProvider, documentSymbolProvider, referencesProvider, renameProvider, completionProvider,
-  signatureHelpProvider. Nothing else.
+  signatureHelpProvider, documentFormattingProvider. Nothing else.
 - initialize, npl: textDocumentSync, documentSymbolProvider, definitionProvider, hoverProvider, completionProvider,
   referencesProvider, renameProvider, semanticTokensProvider (keyword, type, variable, number, string, operator, macro,
   property). Nothing else.
@@ -64,7 +64,24 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   front of the place whose module, routine or program holds it; components of a record are not offered. run-tests.js on
   the real probe tests/oracle/be/BE15.PLNC: on line 25 (in ADD in NEST) k, m, acc, grid, add, the module's names and the
   reserved words, and not la, lb (SLOT's), v (P's), twice (declared later), main; in MAIN no names of NEST: pass. Not
-  built: completion inside USING and behind a record and ".".
+  built: completion inside USING and behind a record and "." (checked 2026-12-11). It needs two calls the front end
+  does not have: the components of the record a declaration's type is, and the record a USING at a place stands for
+  (`planc_symbol_info` gives the type only as source text). PLAN.md H4.
+- PLANC formatting (2026-12-11, src/lsp/server.c do_formatting): sets the blanks at the start of each line to the
+  nesting depth, two blanks a step, and takes blanks off line ends; nothing else changes. Rules copied from the
+  tutorial programs and the RM's chapter 7 examples: routine body one step in, module body not; IF, CASE, RECORD,
+  DO, USING open a block; ELSE, ELSIF, INCASE, EXITFOR, EXITWHILE and the END words one step out. Left as they are:
+  lines after a line with '&', `$` lines, macro bodies, lines with a tab in them, lines that would reach 150
+  characters; a source with a bad token or block words that do not pair up gets no edits. Measured: of the 227
+  tutorial programs, 225 are already in this layout; with every line's blanks taken away, 215 come back byte for
+  byte (the other 12: two odd layouts, one '&' line, four macro bodies, five programs with errors on purpose).
+  tests/tools/test_lsp.c: formatting_indents_by_blocks, formatting_leaves_a_broken_source, and
+  formatting_keeps_the_meaning_of_every_tutorial_program (same tokens on the same lines and same messages for all
+  227, and a second formatting changes nothing). A wider check by hand on 5 363 .PLNC files under tests/ and
+  runtime/ (compiled with `planc --emit c` before and after): 4 313 changed by formatting, all 5 363 give the same C
+  and the same messages. The first run of that check found one real change - a tab inside a string turns into
+  blanks up to a tab stop counted from the line start (probe LEX86) - so lines with a tab are now left. Not in run-tests.js (no extension check
+  for formatting); never tried inside VS Code.
 - PLANC find references and rename (2026-11-29, src/lsp/server.c write_uses: every name of the open document the
   front end binds to the declaration, the same question hover asks): tests/tools/test_lsp.c references_find_every_use
   and rename_writes_every_use (a variable, a routine named in EXPORT, a record component after the point, a standard

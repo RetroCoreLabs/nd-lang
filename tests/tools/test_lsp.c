@@ -17,6 +17,8 @@
  *     opens a document with five ILLEGAL CHARACTER errors in a row;
  *   - completion inside USING, and completion of the components behind a record and
  *     ".": neither is built (server.c visible_at);
+ *   - that formatting keeps the meaning of sources other than the tutorial programs: the
+ *     test compares tokens and messages on tests/tutorial only;
  *   - find all references and rename across files (an included file, another module):
  *     the server looks in the open document only.
  */
@@ -24,7 +26,9 @@
 #include "json.h"
 #include "lint.h"
 #include "lsp.h"
+#include "planc.h"
 
+#include <dirent.h>
 #include <stdlib.h>
 
 /* ---- helpers ----------------------------------------------------------------------- */
@@ -252,6 +256,8 @@ static void initialize_says_what_the_server_can_do(void)
           json_get(caps, "completionProvider")->type == JSON_OBJECT);
     CHECK(json_get(caps, "signatureHelpProvider") != NULL &&
           json_get(caps, "signatureHelpProvider")->type == JSON_OBJECT);
+    CHECK(json_get(caps, "documentFormattingProvider") != NULL &&
+          json_get(caps, "documentFormattingProvider")->boolean == 1);
     CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")), "planc");
     json_free(v);
 
@@ -907,14 +913,16 @@ static void unknown_methods(void)
         return;
     }
     /* A request: MethodNotFound (-32601), with the id it came with. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/formatting\",\"params\":{}}",
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/rangeFormatting\","
+         "\"params\":{}}",
          &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32601);
     CHECK_STR(json_str(json_get(v, "id")), "q-1");
     CHECK_STR(json_str(json_get(json_get(v, "error"), "message")),
-              "Method not found: textDocument/formatting");
+              "Method not found: textDocument/rangeFormatting");
     json_free(v);
     /* An id with a fraction comes back with the digits it had. */
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":1.50,\"method\":\"$/unknown\"}", &out);
@@ -1676,6 +1684,371 @@ static void target_from_initialize(void)
     }
 }
 
+/* ---- formatting ---------------------------------------------------------------------- */
+
+/* Sends textDocument/formatting for an open document and gives the answer (to be freed). */
+static json_value *ask_formatting(lsp_server *s, lsp_out *out, const char *uri)
+{
+    char message[1600];
+
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/formatting\",\"params\":"
+             "{\"textDocument\":{\"uri\":\"%s\"},\"options\":{\"tabSize\":4,"
+             "\"insertSpaces\":true}}}",
+             uri);
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+/* The byte offset of a line (from 0) of a text; line ends as in the server (CR LF, LF, CR).
+ * The length of the text if there is no such line. */
+static size_t line_start(const char *text, size_t len, long line)
+{
+    size_t pos = 0;
+
+    while (line > 0 && pos < len)
+    {
+        if (text[pos] == '\r' && pos + 1 < len && text[pos + 1] == '\n')
+        {
+            pos++;
+        }
+        if (text[pos] == '\r' || text[pos] == '\n')
+        {
+            line--;
+        }
+        pos++;
+    }
+    return pos;
+}
+
+/* Applies the TextEdit list `edits` to `text` and gives the new text (to be freed), or NULL
+ * if an edit is malformed, goes over a line end, or the edits are not in order or overlap
+ * (the server sends them in order, each inside one line). */
+static char *apply_edits(const char *text, const json_value *edits)
+{
+    size_t len = strlen(text);
+    size_t i;
+    size_t done = 0; /* bytes of `text` already copied */
+    sbuf b;
+
+    if (edits == NULL || edits->type != JSON_ARRAY)
+    {
+        return NULL;
+    }
+    sbuf_init(&b);
+    for (i = 0; i < edits->count; i++)
+    {
+        const json_value *range = json_get(edits->items[i], "range");
+        const char *nt = json_str(json_get(edits->items[i], "newText"));
+        long l0 = num(json_get(range, "start"), "line");
+        long c0 = num(json_get(range, "start"), "character");
+        long l1 = num(json_get(range, "end"), "line");
+        long c1 = num(json_get(range, "end"), "character");
+        size_t ls = line_start(text, len, l0);
+        size_t from = ls + (size_t)c0;
+        size_t to = ls + (size_t)c1;
+        size_t k;
+
+        if (nt == NULL || l0 != l1 || c0 < 0 || c1 < c0 || to > len || from < done)
+        {
+            sbuf_free(&b);
+            return NULL;
+        }
+        for (k = from; k < to; k++)
+        {
+            if (text[k] == '\r' || text[k] == '\n')
+            {
+                sbuf_free(&b);
+                return NULL;
+            }
+        }
+        sbuf_add(&b, text + done, from - done);
+        sbuf_adds(&b, nt);
+        done = to;
+    }
+    sbuf_add(&b, text + done, len - done);
+    return sbuf_take(&b, NULL);
+}
+
+/* Opens `text`, asks for formatting and gives the formatted text (to be freed), or NULL. */
+static char *formatted(lsp_server *s, lsp_out *out, const char *uri, const char *text)
+{
+    json_value *v;
+    char *r;
+
+    open_or_change(s, 1, uri, 1, text, out);
+    v = ask_formatting(s, out, uri);
+    CHECK_INT(error_code(v), 0);
+    r = apply_edits(text, json_get(v, "result"));
+    CHECK(r != NULL);
+    json_free(v);
+    return r;
+}
+
+/* The nesting of the tutorial's own layout, written badly, comes back as the tutorial
+ * writes it: two blanks a step, the routine body one step in, ELSIF/ELSE and INCASE one
+ * step out, the closing word at the level of the opening one, blanks at the end of a line
+ * gone; a label is indented as a statement. Lines whose start is left: a "$*" line, a line
+ * that follows a line with '&' (a statement or a string that goes on), a line with a tab in a
+ * string (tab stops count from the start of the line, probe LEX86). */
+static void formatting_indents_by_blocks(void)
+{
+    static const char before[] = "MODULE fm\n"
+                                 "  TYPE pair = RECORD\n"
+                                 "INTEGER : first, second   \n"
+                                 "        ENDRECORD\n"
+                                 "INTEGER : n, m\n"
+                                 "PROGRAM : main\n"
+                                 "% a comment\n"
+                                 "FOR n IN 1:3 DO\n"
+                                 "IF n = 1 THEN\n"
+                                 "\t1 =: m\n"
+                                 "        ELSIF n = 2 THEN\n"
+                                 "2 =: m\n"
+                                 "ELSE\n"
+                                 "  3 =: m\n"
+                                 "ENDIF\n"
+                                 "CASE n\n"
+                                 "INCASE 1\n"
+                                 "4 =: m\n"
+                                 "ENDCASE\n"
+                                 "ENDFOR\n"
+                                 "\n"
+                                 "    \n"
+                                 "again : 0 =: m\n"
+                                 "$* W TEST m\n"
+                                 "n + &\n"
+                                 "     m =: n\n"
+                                 "OUTPUT(1,'A','ab&\n"
+                                 "   cd')\n"
+                                 "OUTPUT(1,'A','x\ty')\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
+    static const char after[] = "MODULE fm\n"
+                                "TYPE pair = RECORD\n"
+                                "  INTEGER : first, second\n"
+                                "ENDRECORD\n"
+                                "INTEGER : n, m\n"
+                                "PROGRAM : main\n"
+                                "  % a comment\n"
+                                "  FOR n IN 1:3 DO\n"
+                                "    IF n = 1 THEN\n"
+                                "      1 =: m\n"
+                                "    ELSIF n = 2 THEN\n"
+                                "      2 =: m\n"
+                                "    ELSE\n"
+                                "      3 =: m\n"
+                                "    ENDIF\n"
+                                "    CASE n\n"
+                                "    INCASE 1\n"
+                                "      4 =: m\n"
+                                "    ENDCASE\n"
+                                "  ENDFOR\n"
+                                "\n"
+                                "\n"
+                                "  again : 0 =: m\n"
+                                "$* W TEST m\n"
+                                "  n + &\n"
+                                "     m =: n\n"
+                                "  OUTPUT(1,'A','ab&\n"
+                                "   cd')\n"
+                                "OUTPUT(1,'A','x\ty')\n"
+                                "ENDROUTINE\n"
+                                "ENDMODULE\n";
+    lsp_out out;
+    lsp_server *s = started(&out);
+    char *r;
+    char *again;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    r = formatted(s, &out, "file:///work/FM.PLNC", before);
+    CHECK_STR(r, after);
+    /* Formatting the result again changes nothing. */
+    again = r != NULL ? formatted(s, &out, "file:///work/FM2.PLNC", r) : NULL;
+    CHECK_STR(again, after);
+    free(again);
+    free(r);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* Nothing is changed when the block words do not pair up or the lexer found a bad token. */
+static void formatting_leaves_a_broken_source(void)
+{
+    static const char *const texts[] = {
+        /* ENDIF with no IF */
+        "MODULE b\nINTEGER : n\nPROGRAM : main\n      1 =: n\nENDIF\nENDROUTINE\nENDMODULE\n",
+        /* FOR ... DO never closed */
+        "MODULE b\nINTEGER : n\nPROGRAM : main\nFOR n IN 1:2 DO\n      1 =: n\nENDROUTINE\n"
+        "ENDMODULE\n",
+        /* a string that is not closed */
+        "MODULE b\nPROGRAM : main\n      OUTPUT(1,'A','ab)\nENDROUTINE\nENDMODULE\n"};
+    lsp_out out;
+    lsp_server *s = started(&out);
+    size_t i;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    for (i = 0; i < sizeof texts / sizeof texts[0]; i++)
+    {
+        json_value *v;
+        const json_value *list;
+        open_or_change(s, 1, "file:///work/BROKEN.PLNC", (int32_t)i + 1, texts[i], &out);
+        v = ask_formatting(s, &out, "file:///work/BROKEN.PLNC");
+        list = json_get(v, "result");
+        CHECK(list != NULL && list->type == JSON_ARRAY && list->count == 0);
+        json_free(v);
+    }
+    /* A document that is not open: an error, as for the other requests. */
+    {
+        json_value *v = ask_formatting(s, &out, "file:///work/NOT-OPEN.PLNC");
+        CHECK_INT(error_code(v), -32602);
+        json_free(v);
+    }
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* The front end's view of a text: every token and every message. */
+static planc_result *analysed(const char *text, planc_source **src)
+{
+    planc_options opt;
+
+    memset(&opt, 0, sizeof opt);
+    opt.keep_comments = 1;
+    *src = planc_source_from_buffer("T.PLNC", text, strlen(text));
+    return *src != NULL ? planc_analyse(*src, &opt) : NULL;
+}
+
+/* 1 if two texts give the same tokens (kind, value, text, line) and the same messages
+ * (which, where by line). Columns and offsets may differ: that is what formatting moves. */
+static int same_meaning(const char *a, const char *b)
+{
+    planc_source *sa = NULL;
+    planc_source *sb = NULL;
+    planc_result *ra = analysed(a, &sa);
+    planc_result *rb = analysed(b, &sb);
+    size_t na = 0, nb = 0, i;
+    int same = ra != NULL && rb != NULL;
+
+    if (same)
+    {
+        const planc_token *ta = planc_tokens(ra, &na);
+        const planc_token *tb = planc_tokens(rb, &nb);
+        same = na == nb;
+        for (i = 0; same && i < na; i++)
+        {
+            same = ta[i].kind == tb[i].kind && ta[i].sub == tb[i].sub &&
+                   ta[i].ivalue == tb[i].ivalue && ta[i].line == tb[i].line &&
+                   ta[i].file == tb[i].file && ta[i].text_len == tb[i].text_len &&
+                   (ta[i].text == NULL) == (tb[i].text == NULL) &&
+                   (ta[i].text == NULL || memcmp(ta[i].text, tb[i].text, ta[i].text_len) == 0);
+        }
+    }
+    if (same)
+    {
+        const planc_diag *da = planc_diagnostics(ra, &na);
+        const planc_diag *db = planc_diagnostics(rb, &nb);
+        same = na == nb;
+        for (i = 0; same && i < na; i++)
+        {
+            same = da[i].id == db[i].id && da[i].line == db[i].line &&
+                   da[i].severity == db[i].severity;
+        }
+    }
+    planc_free(ra);
+    planc_free(rb);
+    planc_source_free(sa);
+    planc_source_free(sb);
+    return same;
+}
+
+/* Every program of the tutorial (every .PLNC file in tests/tutorial/chNN), formatted, gives
+ * the same tokens on the same lines and the same messages as before: formatting changed no meaning.
+ * Formatting it a second time changes nothing more. */
+static void formatting_keeps_the_meaning_of_every_tutorial_program(void)
+{
+    lsp_out out;
+    lsp_server *s = started(&out);
+    int ch;
+    size_t files = 0;
+    size_t changed = 0;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    for (ch = 1; ch <= 40; ch++)
+    {
+        char dir[1200];
+        DIR *dp;
+        struct dirent *e;
+        snprintf(dir, sizeof dir, "%s/tutorial/ch%02d", TOOLS_TEST_DATA_DIR, ch);
+        dp = opendir(dir);
+        if (dp == NULL)
+        {
+            continue;
+        }
+        while ((e = readdir(dp)) != NULL)
+        {
+            char path[1600];
+            char uri[1800];
+            size_t n = strlen(e->d_name);
+            size_t len = 0;
+            char *text;
+            char *r;
+            char *again;
+            if (n < 6 || strcmp(e->d_name + n - 5, ".PLNC") != 0)
+            {
+                continue;
+            }
+            snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+            snprintf(uri, sizeof uri, "%s%s", data_uri_prefix(), path);
+            text = tool_read_file(path, &len);
+            CHECK(text != NULL);
+            if (text == NULL)
+            {
+                continue;
+            }
+            files++;
+            r = formatted(s, &out, uri, text);
+            if (r != NULL)
+            {
+                if (!same_meaning(text, r))
+                {
+                    printf("    meaning changed: %s\n", path);
+                    CHECK(0);
+                }
+                if (strcmp(text, r) != 0)
+                {
+                    changed++;
+                }
+                again = formatted(s, &out, uri, r);
+                if (again == NULL || strcmp(again, r) != 0)
+                {
+                    printf("    second formatting changed: %s\n", path);
+                    CHECK(0);
+                }
+                free(again);
+            }
+            free(r);
+            free(text);
+        }
+        closedir(dp);
+    }
+    /* 227 programs on 2026-12-11. */
+    CHECK(files >= 227);
+    printf("    tutorial programs formatted: %zu, of which changed: %zu\n", files, changed);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
     {"lsp.target_from_initialize", target_from_initialize},
     {"lsp.reports_past_four_chained_illegal_characters",
@@ -1702,4 +2075,8 @@ const ttest_case lsp_cases[] = {
     {"lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used},
     {"lsp.survives_random_messages", survives_random_messages},
     {"lsp.bad_frame_answer", bad_frame_answer},
+    {"lsp.formatting_indents_by_blocks", formatting_indents_by_blocks},
+    {"lsp.formatting_leaves_a_broken_source", formatting_leaves_a_broken_source},
+    {"lsp.formatting_keeps_the_meaning_of_every_tutorial_program",
+     formatting_keeps_the_meaning_of_every_tutorial_program},
     {NULL, NULL}};

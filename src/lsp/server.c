@@ -15,6 +15,8 @@
  *                                         named at the place (visible_at)
  *     textDocument/signatureHelp          the declaration of the routine of the call
  *                                         the place is in, and which argument
+ *     textDocument/formatting             the blanks at the start and end of each line
+ *                                         (do_formatting: block depth, two blanks a step)
  *     textDocument/references, rename     the names of this document bound to the
  *                                    declaration (write_uses; planc_symbol_at on each)
  *                                         from the symbols of the front end (planc.h:
@@ -29,8 +31,7 @@
  *
  * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
  * MethodNotFound, and the capabilities do not offer them:
- *     formatting,
- *     code actions, folding,
+ *     range formatting, code actions, folding,
  *     workspace symbols              not built
  *     incremental changes            only whole-document sync (do_did_change)
  *     semantic tokens by kind        every name is "variable" (token_type)
@@ -756,7 +757,8 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
     sbuf_adds(&b, ",\"full\":true},\"hoverProvider\":true,\"definitionProvider\":true,"
                   "\"documentSymbolProvider\":true,\"referencesProvider\":true,"
                   "\"renameProvider\":true,\"completionProvider\":{\"triggerCharacters\":[]},"
-                  "\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]}},"
+                  "\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},"
+                  "\"documentFormattingProvider\":true},"
                   "\"serverInfo\":{\"name\":\"" SERVER_NAME
                   "\",\"version\":\"" SERVER_VERSION "\"}}");
     reply_result(o, id, b.data);
@@ -2078,6 +2080,401 @@ static int gate_by_state(lsp_server *s, const char *method, const json_value *id
     return 0;
 }
 
+/* ---- formatting ---------------------------------------------------------------------- */
+
+/* The longest line formatting may make. A line of 150 characters or more is LINE IS TOO
+ * LONG on PLANC-100 F and one of 256 or more on PLANC-500 G (PLANC044 in the message table;
+ * lexer.c; probes LLE301, LLE450). The smaller limit is taken whatever the target, so that
+ * a formatted source never gets that error on either machine. */
+#define FORMAT_LINE_LIMIT 150
+
+/* How far each step of nesting is indented: two blanks.
+ * COPIED FROM the layout of the tutorial programs (tests/tutorial, 227 .PLNC files) and the
+ * loop examples of the reference manual (ND-60.117.5, chapter 7, RM 7180-7244: two blanks).
+ * Other examples of the manual use three or four (RM 2902, RM 3082); every one of them puts
+ * a body one step in and the END word back at the level of the word that opened it, which
+ * is what is copied. The editor's tabSize and insertSpaces are not read: no source says the
+ * layout should follow them. */
+#define FORMAT_STEP 2
+
+/* Words that open a block: the lines after them go one step in, until the closing word.
+ * IF ... ENDIF, CASE ... ENDCASE, RECORD ... ENDRECORD, and DO, which stands in
+ * FOR ... DO ... ENDFOR, ON ... DO ... ENDON and DO ... ENDDO (RM chapter 7; tutorial
+ * T1311, T1109, T0908 and the DO loops of chapter 10). FOR and ON are not counted: their
+ * DO is. And USING ... ENDUSING (tutorial T0904, T0907, T2106: the statements between one
+ * step in): USING is no reserved word, the lexer gives a name, so it counts only where a
+ * statement begins (`stmt_start`), as the parser takes it (parse_statement). On PLANC-100 F
+ * the words are plain names (probes FUSE01-FUSE06); counting them there moves blanks only. */
+static int format_opens(const planc_token *k, int stmt_start)
+{
+    if (k->kind == PLANC_TOK_IDENT)
+    {
+        return stmt_start && k->text != NULL && strcmp(k->text, "USING") == 0;
+    }
+    if (k->kind != PLANC_TOK_KEYWORD)
+    {
+        return 0;
+    }
+    return k->sub == PLANC_KW_IF || k->sub == PLANC_KW_CASE || k->sub == PLANC_KW_RECORD ||
+           k->sub == PLANC_KW_DO;
+}
+
+/* Words that close a block opened by format_opens. ENDROUTINE and ENDMODULE are not here:
+ * routine bodies come from the declarations (format_routine_depth), and the body of the
+ * module is not indented. */
+static int format_closes(const planc_token *k, int stmt_start)
+{
+    if (k->kind == PLANC_TOK_IDENT)
+    {
+        return stmt_start && k->text != NULL && strcmp(k->text, "ENDUSING") == 0;
+    }
+    if (k->kind != PLANC_TOK_KEYWORD)
+    {
+        return 0;
+    }
+    return k->sub == PLANC_KW_ENDIF || k->sub == PLANC_KW_ENDCASE ||
+           k->sub == PLANC_KW_ENDRECORD || k->sub == PLANC_KW_ENDDO || k->sub == PLANC_KW_ENDFOR ||
+           k->sub == PLANC_KW_ENDON;
+}
+
+/* Words that stand one step out when they begin a line, at the level of the word that
+ * opened the block: the closing words (ENDUSING too); ELSE and ELSIF of IF; INCASE and ELSE of CASE
+ * (tutorial T1311, T0709 and the CASE programs of chapter 8: INCASE at the level of CASE,
+ * its statements one step in); EXITFOR and EXITWHILE (the tutorial's loops with an exit:
+ * the word one step out, the statements after it at the level of the body). */
+static int format_steps_out(const planc_token *k)
+{
+    if (format_closes(k, 1))
+    {
+        return 1;
+    }
+    return k->kind == PLANC_TOK_KEYWORD &&
+           (k->sub == PLANC_KW_ELSE || k->sub == PLANC_KW_ELSIF || k->sub == PLANC_KW_INCASE ||
+            k->sub == PLANC_KW_EXITFOR || k->sub == PLANC_KW_EXITWHILE);
+}
+
+/* How many routine or program bodies of the open document hold the line that begins with
+ * the token `first`. A body is from the heading to the end of ENDROUTINE (decl_offset and
+ * decl_length of the declaration, planc.h); the heading line and the ENDROUTINE line stand
+ * at the level of the routine, the lines between go one step in (tutorial: every PROGRAM
+ * and ROUTINE). The body of the MODULE is not indented (tutorial: every module). A body in
+ * an included file or in the text of a macro call does not count. */
+static int format_routine_depth(const planc_result *res, const planc_token *first)
+{
+    planc_symbol_info y;
+    size_t i;
+    size_t n = planc_symbol_count(res);
+    int depth = 0;
+
+    for (i = 0; i < n; i++)
+    {
+        uint32_t end;
+        if (!planc_symbol_get(res, i, &y) || y.file != 0 || y.from_macro || y.predeclared ||
+            y.decl_length == 0 || (y.kind != PLANC_SYM_ROUTINE && y.kind != PLANC_SYM_PROGRAM))
+        {
+            continue;
+        }
+        end = y.decl_offset + y.decl_length;
+        if (first->offset <= y.decl_offset || first->offset >= end)
+        {
+            continue;
+        }
+        if (first->kind == PLANC_TOK_KEYWORD && first->sub == PLANC_KW_ENDROUTINE &&
+            first->offset + first->length == end)
+        {
+            continue; /* its own ENDROUTINE */
+        }
+        depth++;
+    }
+    return depth;
+}
+
+/* One edit: the bytes [from, to) of line `line` (all counted from 0) become `blanks`
+ * blanks. */
+static void format_edit(sbuf *b, int *first, uint32_t line, size_t from, size_t to, int blanks)
+{
+    int i;
+
+    if (!*first)
+    {
+        sbuf_addc(b, ',');
+    }
+    *first = 0;
+    sbuf_adds(b, "{\"range\":{\"start\":");
+    write_position(b, line + 1, (uint32_t)from + 1);
+    sbuf_adds(b, ",\"end\":");
+    write_position(b, line + 1, (uint32_t)to + 1);
+    sbuf_adds(b, "},\"newText\":\"");
+    for (i = 0; i < blanks; i++)
+    {
+        sbuf_addc(b, ' ');
+    }
+    sbuf_adds(b, "\"}");
+}
+
+/* Does the line whose first character that is not a blank is at `f` keep the blanks in
+ * front of it? `ft` is the token that begins at `f`, or NULL. The rules: do_formatting. A
+ * label ("again : n + 1 =: n") is indented as any statement: the tutorial writes labels at
+ * the level of the body (T0606, T0607, T1103, T1108, T1405, T1407), in one program at the
+ * start of the line (T2004). */
+static int format_keeps_start(const document *d, const planc_token *ft, size_t f)
+{
+    return ft == NULL || ft->kind == PLANC_TOK_DIRECTIVE || (d->text[f] & 0x7F) == '$';
+}
+
+/* textDocument/formatting: the blanks at the start of each line are set to the depth of
+ * nesting (FORMAT_STEP each step), and the blanks and tabs at the end of a line are taken
+ * away. Nothing else is changed: no line is joined or split (a line end ends a statement,
+ * planc.h at PLANC_TOK_EOS), no blank between two tokens is touched, no letter changes
+ * case.
+ *
+ * THE MEANING STAYS. Only blanks and tabs that belong to no token are changed, so the
+ * tokens, their order and their lines stay the same; tests/tools/test_lsp.c formats every
+ * tutorial program and checks that. The start of a line is LEFT AS IT IS:
+ *   - when it follows a line that holds an '&': the line may be joined on to the one
+ *     before, and the blanks at its start are then part of the statement or of a string
+ *     (lexer.c rd_amp; probes LEX21, LEX32). Its end is left too;
+ *   - when its first character begins no token of the document: text skipped by $IF that
+ *     the lexer gives no token for, the middle of a string or comment;
+ *   - when it begins with a compiler command ('$'): "$*" lines are handed on raw, and the
+ *     tutorial writes them at the start of the line (T2004);
+ *   - when a tab stands after its first character that is not a blank: the reader turns a
+ *     tab into blanks up to the next tab stop, counted from the start of the line, so in a
+ *     string the number of blanks would change with the indent (lexer.c tab_stop_after;
+ *     probe LEX86, found by this formatter changing the program of that probe);
+ *   - when it stands in the body of a $MACRO: the body is text that is put in where the
+ *     macro is called (macros.inc, lex_text), and its layout is the writer's (the tutorial
+ *     indents it, ch15). Its block words are not counted either;
+ *   - when the new line would be longer than the old one and FORMAT_LINE_LIMIT or longer.
+ * Blanks at the end of a line are left when a token covers them (a string or comment that
+ * goes on).
+ *
+ * NOTHING IS CHANGED (the answer is an empty list) when the lexer found a token it could
+ * not read, or the block words do not pair up: a closing word with no open block, a
+ * step out past the left edge, or a block still open at the end. A source in that state
+ * has no nesting to copy.
+ *
+ * LIMIT: the routine bodies come from the whole front end, the block words from the
+ * lexer alone, so both arms of a $IF are counted; when that makes the block words not
+ * pair up, nothing is changed. rangeFormatting is not offered. */
+static void do_formatting(lsp_server *s, const json_value *id, const json_value *params,
+                          lsp_out *o)
+{
+    long unused = 0;
+    document *d = position_params(s, id, params, 0, &unused, &unused, o);
+    planc_options opt;
+    planc_source *src;
+    planc_result *lex;
+    analysis a;
+    const planc_token *tok;
+    size_t ntok = 0;
+    int32_t *starts = NULL; /* per byte: index of the token that begins there, or -1 */
+    char *covered = NULL;   /* per byte: 1 if inside a token (not its first byte) */
+    size_t pos = 0;
+    size_t t = 0;
+    size_t i;
+    uint32_t line = 0;
+    int depth = 0;
+    int bad = 0; /* 1: nothing is changed; -1: out of memory */
+    int after_amp = 0;
+    int in_macro = 0;   /* between $MACRO and $ENDMACRO */
+    int stmt_start = 1; /* the next token begins a statement */
+    int first = 1;
+    sbuf b;
+
+    if (d == NULL)
+    {
+        return;
+    }
+    memset(&opt, 0, sizeof opt);
+    opt.keep_comments = 1; /* a comment line is indented too */
+    opt.lexer_only = 1;
+    src = planc_source_from_buffer(d->path, d->text, d->len);
+    lex = src != NULL ? planc_analyse(src, &opt) : NULL;
+    if (lex == NULL)
+    {
+        planc_source_free(src);
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    if (!analyse_document(s, d, &a))
+    {
+        planc_free(lex);
+        planc_source_free(src);
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    tok = planc_tokens(lex, &ntok);
+    starts = (int32_t *)malloc((d->len + 1) * sizeof *starts);
+    covered = (char *)calloc(d->len + 1, 1);
+    sbuf_init(&b);
+    if (starts == NULL || covered == NULL)
+    {
+        bad = -1;
+    }
+    for (i = 0; bad == 0 && i <= d->len; i++)
+    {
+        starts[i] = -1;
+    }
+    for (i = 0; bad == 0 && i < ntok; i++)
+    {
+        const planc_token *k = &tok[i];
+        uint32_t j;
+        if (k->file != 0 || k->kind == PLANC_TOK_EOF)
+        {
+            continue;
+        }
+        if (k->kind == PLANC_TOK_ERROR)
+        {
+            bad = 1;
+            break;
+        }
+        if (k->offset < d->len && starts[k->offset] < 0)
+        {
+            starts[k->offset] = (int32_t)i;
+        }
+        for (j = 1; j < k->length && k->offset + j < d->len; j++)
+        {
+            covered[k->offset + j] = 1;
+        }
+    }
+
+    sbuf_addc(&b, '[');
+    while (bad == 0 && pos < d->len)
+    {
+        size_t ls = pos;
+        size_t le = pos;
+        size_t f;
+        size_t te;
+        int has_amp = 0;
+        int has_tab = 0; /* a tab after the first character that is not a blank */
+        int line_depth = depth;
+        int line_in_macro = in_macro;
+
+        while (le < d->len && (d->text[le] & 0x7F) != '\r' && (d->text[le] & 0x7F) != '\n')
+        {
+            if ((d->text[le] & 0x7F) == '&')
+            {
+                has_amp = 1;
+            }
+            le++;
+        }
+        f = ls;
+        while (f < le && (d->text[f] == ' ' || d->text[f] == '\t'))
+        {
+            f++;
+        }
+        for (te = f; te < le; te++)
+        {
+            if (d->text[te] == '\t')
+            {
+                has_tab = 1;
+            }
+        }
+        te = le;
+        while (te > ls && (d->text[te - 1] == ' ' || d->text[te - 1] == '\t') && !covered[te - 1])
+        {
+            te--;
+        }
+
+        /* The block words of the line, in order. */
+        while (t < ntok && (tok[t].file != 0 || tok[t].offset < ls))
+        {
+            t++;
+        }
+        for (; t < ntok && tok[t].file == 0 && tok[t].offset <= le; t++)
+        {
+            const planc_token *k = &tok[t];
+            if (k->kind == PLANC_TOK_DIRECTIVE && k->sub == PLANC_CMD_MACRO)
+            {
+                in_macro = 1;
+            }
+            else if (k->kind == PLANC_TOK_DIRECTIVE && k->sub == PLANC_CMD_ENDMACRO)
+            {
+                in_macro = 0;
+            }
+            else if (in_macro || k->kind == PLANC_TOK_COMMENT)
+            {
+                continue;
+            }
+            else if (format_opens(k, stmt_start))
+            {
+                depth++;
+            }
+            else if (format_closes(k, stmt_start) && --depth < 0)
+            {
+                bad = 1;
+            }
+            stmt_start = k->kind == PLANC_TOK_EOS;
+        }
+
+        if (f < le && !after_amp && !line_in_macro && !has_tab)
+        {
+            const planc_token *ft = starts[f] >= 0 ? &tok[starts[f]] : NULL;
+            if (!format_keeps_start(d, ft, f))
+            {
+                int level = format_routine_depth(a.res, ft) + line_depth -
+                            (format_steps_out(ft) ? 1 : 0);
+                size_t new_len = (size_t)(level < 0 ? 0 : level) * FORMAT_STEP + (te - f);
+                if (level < 0)
+                {
+                    bad = 1;
+                }
+                else if (new_len <= te - ls || new_len < FORMAT_LINE_LIMIT)
+                {
+                    int same = (f - ls) == (size_t)level * FORMAT_STEP;
+                    size_t n;
+                    for (n = ls; same && n < f; n++)
+                    {
+                        same = d->text[n] == ' ';
+                    }
+                    if (!same)
+                    {
+                        format_edit(&b, &first, line, 0, f - ls, level * FORMAT_STEP);
+                    }
+                }
+            }
+        }
+        if (!after_amp && !line_in_macro && te < le)
+        {
+            /* on a line of blanks only, te == f == ls when no token covers them */
+            format_edit(&b, &first, line, te - ls, le - ls, 0);
+        }
+        after_amp = has_amp;
+
+        pos = le;
+        if (pos < d->len)
+        {
+            if ((d->text[pos] & 0x7F) == '\r' && pos + 1 < d->len &&
+                (d->text[pos + 1] & 0x7F) == '\n')
+            {
+                pos++;
+            }
+            pos++;
+        }
+        line++;
+    }
+    if (bad == 0 && depth != 0)
+    {
+        bad = 1;
+    }
+    sbuf_addc(&b, ']');
+    if (bad < 0 || b.failed)
+    {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    }
+    else
+    {
+        reply_result(o, id, bad ? "[]" : b.data);
+    }
+    sbuf_free(&b);
+    free(starts);
+    free(covered);
+    analysis_free(&a);
+    planc_free(lex);
+    planc_source_free(src);
+}
+
 /* The method table of lsp_handle, for a server that is initialized and not shut down. */
 static void dispatch_method(lsp_server *s, const char *method, const json_value *id,
                             const json_value *params, lsp_out *out)
@@ -2168,6 +2565,13 @@ static void dispatch_method(lsp_server *s, const char *method, const json_value 
         if (is_request)
         {
             do_signature_help(s, id, params, out);
+        }
+    }
+    else if (strcmp(method, "textDocument/formatting") == 0)
+    {
+        if (is_request)
+        {
+            do_formatting(s, id, params, out);
         }
     }
     else if (is_request)
