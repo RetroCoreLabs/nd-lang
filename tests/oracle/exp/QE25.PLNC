@@ -1,0 +1,9 @@
+MODULE qe25
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, i
+PROGRAM : main
+INISTACK stack
+1 =: i
+i IN 1,3,5 =: a
+ENDROUTINE
+ENDMODULE

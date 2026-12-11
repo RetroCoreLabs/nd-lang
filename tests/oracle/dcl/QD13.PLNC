@@ -1,0 +1,7 @@
+MODULE qd13
+INTEGER ARRAY : stack(0:300)
+integer : a1
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

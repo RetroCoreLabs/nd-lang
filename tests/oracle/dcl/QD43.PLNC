@@ -1,0 +1,12 @@
+MODULE qd43
+INTEGER ARRAY : stack(0:300)
+BYTES : b1(1:4) := 'ab'
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+b1(3) =: i
+OUTPUT(1,'I8',i)
+b1(4) =: i
+OUTPUT(1,'I8',i)
+ENDROUTINE
+ENDMODULE

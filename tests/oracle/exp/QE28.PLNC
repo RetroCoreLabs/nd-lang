@@ -1,0 +1,12 @@
+MODULE qe28
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+-8 =: a
+a SHIFT -1 =: b
+OUTPUT(1,'I8',b)
+a SHIFT 1 =: b
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

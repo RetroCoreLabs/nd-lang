@@ -1,0 +1,8 @@
+MODULE qe52
+INTEGER ARRAY : stack(0:300)
+BYTES : b(1:4)
+PROGRAM : main
+INISTACK stack
+'ab' // 'cd' =: b
+ENDROUTINE
+ENDMODULE

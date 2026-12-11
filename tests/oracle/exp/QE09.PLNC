@@ -1,0 +1,14 @@
+MODULE qe09
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, m
+PROGRAM : main
+INISTACK stack
+-27 =: x
+x MOD 5 =: m
+OUTPUT(1,'I8',m)
+x MOD -5 =: m
+OUTPUT(1,'I8',m)
+(-27) MOD 5 =: m
+OUTPUT(1,'I8',m)
+ENDROUTINE
+ENDMODULE

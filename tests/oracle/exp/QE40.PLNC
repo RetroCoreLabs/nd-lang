@@ -1,0 +1,12 @@
+MODULE qe40
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+LABEL : l1
+1 =: a
+GO l1
+2 =: a
+l1 : OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

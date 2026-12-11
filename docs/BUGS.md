@@ -658,6 +658,76 @@ where SINTRAN III puts the check against the file-number and access checks.
 
 ## B11 - `FOR i IN 0:-5 DO` on PLANC-100 F: the last of four messages is missing (found 2026-11-22)
 
+## B12 - Probes of the doubtful spec rows (plan C13) where ours differs from PLANC-500 G (found 2026-12-11)
+
+Each probe is in `tests/oracle/dcl` or `tests/oracle/exp` with the real compiler's `.diag` (and `.out`
+when it ran); none of them is in the MANIFEST. The spec row it settles is named.
+
+- **QD07** (`docs/spec/declarations.md` X-12): `INTEGER RANGE (0:10) : r1:5`. Real: ILLEGAL SYNTAX ":",
+  MISPLACED STATEMENT "", WARNING EXPRESSION DOES NOT STORE A VALUE. Ours: the first only.
+- **QD29** (X-42): `INTEGER : i2 = i1 := 3`. Real: ILLEGAL SYNTAX ":=", MISPLACED STATEMENT "", the
+  warning. Ours: the first only. QD07 and QD29 look like one rule (the rest of a refused declaration is
+  read as a statement at the module level); not read in the compiler.
+- **QD35** (X-63): a LABEL declared in a routine and never placed. Real: WARNING NOT PREVIOUSLY DECLARED
+  "L1" on the ENDROUTINE line. Ours: nothing.
+- **QD37** (X-29): a flat start-value list for a record with an array component. Real: five messages
+  (ILLEGAL SYNTAX "", EXPECTS ")" ILLEGAL SYNTAX "", MISPLACED STATEMENT "", the warning, ILLEGAL SYNTAX
+  ")"). Ours: three other ones.
+- **QD38** (X-32): `INTEGER2 : h1 >= i1`. Real: MISPLACED STATEMENT ">=", ILLEGAL DATA TYPE ">=". Ours:
+  ILLEGAL SYNTAX ">=".
+- **QD40** (X-43): `INTEGER : x?` then `INTEGER2 : x`. Real: WARNING IDENTIFIER ALREADY
+  SPECIFIED/DECLARED "X". Ours: nothing. See also A6.
+- **QD41** (X-43): `INTEGER : y?` never declared. Real: WARNING NOT PREVIOUSLY DECLARED "Y" on the
+  ENDMODULE line. Ours: nothing.
+- **QD44** (X-48): `BYTES : b1(1:2) := 'abcd'`. Real: ERROR INITIALIZATION VALUES OVERFLOW DECLARED SIZE
+  "B1". Ours: nothing; the message is not in `src/fe/messages.c`.
+- **QD51** (X-66): `days : s1 := days(mo,tu)`. Real: ILLEGAL SYNTAX "". Ours: nothing.
+- **QE15** (`docs/spec/expressions-statements.md` D-55): `5 =: a, 6 =: b`. Real: ILLEGAL SYNTAX ",".
+  Ours: WARNING EXPRESSION DOES NOT STORE A VALUE.
+- **QE19** (D-09): `OUTPUT(1,'I8',a:=:b=:a)`. Real: taken, prints 3 and swaps. Ours: EXPECTS ")"
+  ILLEGAL SYNTAX ":=:" and ILLEGAL SYNTAX ")" - a change in a parameter list is refused.
+- **QE25** (D-27): `i IN 1,3,5 =: a` (a INTEGER). Real: ILLEGAL DATA TYPE "A". Ours: WARNING EXPRESSION
+  DOES NOT STORE A VALUE.
+- **QE30, QR24** (D-05 and routines D-33): a store into a routine that has an INTEGER in-value
+  (`i =: rtn =: j`, `a =: rtn`). Real: taken; j gets i's value and a is unchanged. Ours: ILLEGAL DATA TYPE
+  "RTN" (the rule of STO02/STO09 was measured only for routines with a VOID in-value). What the real
+  code does with `rtn` there (called or not) is not measured.
+- **QE35** (D-35): `(ts[1,3] =: s)`. Real: ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF
+  STATEMENT", the warning. Ours: EXPECTS ")" ILLEGAL SYNTAX "[", ILLEGAL SYNTAX "[".
+- **QR02** (routines D-58): `ENDROUTINE main`. Real: MISPLACED STATEMENT "MAIN". Ours: ILLEGAL SYNTAX
+  "MAIN".
+- **QR17** (routines D-15): a nested MODULE after a routine of the outer module. Real: MISPLACED
+  STATEMENT "MODULE" and seven more. Ours: the first only.
+- **QR19** (routines D-35): a routine predeclared `VOID,VOID` and declared `VOID,INTEGER`; `1 RETURN` in
+  it. Real: ILLEGAL DATA TYPE "RETURN" (the predeclared types are kept). Ours: nothing.
+- **QR20** (routines D-41): `EXPORT t1` after a data declaration, TYPE t1 declared after it. Real:
+  MISPLACED STATEMENT "EXPORT", then WARNING ILLEGAL TO EXPORT THIS IDENTIFIER "T1" on the ENDMODULE
+  line. Ours: MISPLACED STATEMENT "EXPORT", ILLEGAL SYNTAX "T1".
+- **QR21** (routines D-49): `$LINE-BIAS 100` is not built: the real compiler numbers the next line 100
+  (decimal) and prints `LINE:    100    102/MAIN  *** ERROR ...`; ours keeps the source line numbers.
+  `tools/oracle/run-probes.sh` does not keep that line form in the `.diag`, so the golden file shows
+  only the summary.
+- **QD62, QD63** (X-53): a CONSTANT and a TYPE inside a RECORD body. Real: taken with no message.
+  Ours: ILLEGAL SYNTAX "CONSTANT" / ILLEGAL SYNTAX "TYPE".
+- **QE55** (D-65): `FOR a(1) IN 1:2 DO`. Real: ERROR ILLEGAL CONTROL IDENTIFIER. Ours: nothing.
+- **QE57** (D-77): a bare `ERRETURN` in a routine. Real: ILLEGAL DATA TYPE "ERRETURN". Ours: ILLEGAL
+  SYNTAX "ERRETURN".
+- **QR27** (routines D-14): `EXPORT r1` after a data declaration, the routine declared after it. Real:
+  MISPLACED STATEMENT "EXPORT" only. Ours: also ILLEGAL SYNTAX "R1" (IMP08's rule, measured with a name
+  that was already declared).
+
+Program output (ours built on the host with `planc --emit c` and the runtime, against the probe's
+`.out`; these probes ARE in the MANIFEST because their messages match):
+
+- **QD47** (X-56): `CONSTANT c4 = 1 CONVERT INTEGER4, c5, c6 = -5, c7`. Real prints c5 = 2. Ours prints
+  0: `eval` in `src/fe/directives.inc` does not work out CONVERT, so the count of `parse_constant`
+  starts again at 0. Not a one-line change: `eval` serves bounds, start values and `$IF` too.
+- **QE02** (D-06): `300 =: by =: iv` with `BYTE : by`. Real: iv = 44 (the cut value goes on). Ours on
+  the host: iv = 300. In the lowering or the C back end, not the front end.
+- Refused by name on the host ("not compiled yet"), so not compared: QD42 and QE50 (store of a part of
+  an array that is not BYTES), QE31 (a part of an array as a target), QR11 and QR14 (BIT), QE38
+  (`TRUE =: BIT(i,3)`), QE56 (`5 =: ERRCODE`).
+
 Probe `tests/oracle100-fe/ZF5`. The real compiler reads `:-` as one symbol and gives
 `EXPECTS "DO" ILLEGAL SYNTAX ":-"`, the warning `FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION`,
 `ILLEGAL SYNTAX ":-"` (all line 6) and `EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR"` (line 8). Ours gives the

@@ -692,49 +692,49 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-03** Change examples are printed with a ratio sign and lost characters: `4∶:=int`,
   `i∶:=j∶i`, `0∶=c(1)∶=:c(2)`, `a∶:=b∶:c(b)` (RM 6226-6242). The readings in 1.4 come from the
   prose only.
-- **D-04** The manual never says in words what "12, right-side" means. The reading in 1.3 is
+- **D-04** **Settled (EXP01, QE01):** the right side of a store is one operand: `a =: b + 1 =: c`, `x * a =: b + 1 =: c` and `2 + a =: b * 3 =: c` work as read in 1.3 (EXP01); `5 =: r.f`, `6 =: arr(i)` and `7 =: IND(p)` store (QE01). Was: The manual never says in words what "12, right-side" means. The reading in 1.3 is
   taken from examples. Probes: `1 =: a + 2 =: b` (expect a = 1, b = 3); `2 =: a * 3 =: b`;
   `5 =: r.f`; `5 =: arr(i)`; `5 =: IND(p)`; `1 =: a OR b`.
 - **D-05** `... i =: rtn =: j` (RM 8002): "the value of i will be the value stored in j, not the
   out-value of the routine invocation". What happens to `rtn` here is not said: is it called, is
   it the target of the first store, is this an error? The priorities (store right side 12,
   routine 11) point at "`rtn` is taken as the target", but the manual does not say so.
-- **D-06** The value of a store when the target is smaller than the value: RM 6163 says the
+- **D-06** **Settled (QE02):** `300 =: by =: iv` with `BYTE : by` gives iv = 44: the rest of the expression sees the cut value (RM 6148). Was: The value of a store when the target is smaller than the value: RM 6163 says the
   value is unchanged, RM 6148 says the stored value is cut off. Which one does the rest of the
   expression see? Probe: `300 =: byteVar =: intVar`.
 - **D-07** The result TYPE of `=:` and `:=:` is not stated (type of the left side, or of the
   target).
-- **D-08** `:=:` is listed for "all simple" types only (RM 6158). What the compiler says for an
+- **D-08** **Settled (QE03):** `a1 :=: a2` on two INTEGER ARRAYs is ILLEGAL DATA TYPE "A2". Was: `:=:` is listed for "all simple" types only (RM 6158). What the compiler says for an
   array or record operand is not stated.
-- **D-09** `a:=:b` measured as a = 3, b = 3 fits the manual. Still to confirm: `a:=:b=:a` really
+- **D-09** **Settled (EXP01, QE19):** `i :=: j =: i` swaps (EXP01: 3 and 4 become 4 and 3); `a:=:b=:a` inside an OUTPUT parameter gives the value 3 and swaps 5 and 3 (QE19). Was: `a:=:b` measured as a = 3, b = 3 fits the manual. Still to confirm: `a:=:b=:a` really
   swaps.
 - **D-10** UG 2930-2933: after `(3 =: i) * (2 =: j) =: k` the UG says "k the value 9". 3 times 2
   is 6. The UG text is wrong or damaged there.
 - **D-11** UG 2922 says "the lefthand side always has higher priority than the righthand side".
   The RM gives the left side 1 (lowest) and the right side 12. The two manuals use the word
   "priority" in opposite senses at this point.
-- **D-12** May `@` be the target of a store? RM: not stated. UG 7071: it "cannot be stored to".
-- **D-13** A single value stored into a whole array fills every element (RM 4924-4946). The
+- **D-12** **Settled (QR12, QR15):** `5 =: @` is ILLEGAL DATA TYPE "@", with a VOID and with an INTEGER in-value. Was: May `@` be the target of a store? RM: not stated. UG 7071: it "cannot be stored to".
+- **D-13** **Settled (QE31):** `9 =: a(2:3)` fills both elements of the subarray (a(1) stays 0). Records not measured here. Was: A single value stored into a whole array fills every element (RM 4924-4946). The
   type checker must allow "element type =: array". Whether this also holds for subarrays and
   for records is not stated.
-- **D-14** Array copy needs "identical declaration characteristics ... the same index sets"
+- **D-14** **Settled (QD42, QE50):** the rule is not checked for subarrays: `a(1:3) =: b(1:2)` (lengths differ) is taken with no message (QD42), and `a(1:2) =: b(3:4)` copies 7, 8 into b(3), b(4) (QE50). Was: Array copy needs "identical declaration characteristics ... the same index sets"
   (RM 4912), but the subarray examples copy between different bounds of the same length
   (RM 4999, 5003-5004). The exact rule is not stated.
 
 ### Order of evaluation
 
-- **D-15** RM 6119 says equal priorities go left to right. RM 6416 says `x+y+z` may be added in
+- **D-15** **Settled (QE04):** `(1 =: i) + (i + 1)` with i = 10 first gives 3: the left half is worked out first. Was: RM 6119 says equal priorities go left to right. RM 6416 says `x+y+z` may be added in
   either order. RM 6406 says the two halves of `(x+y)/(x+z)` may be done in either order. With
   stores or `++` inside the halves the order changes the result. Probe: `(1=:i) + (i+1)`.
-- **D-16** RM 6450-6456: part of an expression "may not be evaluated at all", with an `OR`
+- **D-16** **Settled (QE05, QE20):** the right side of OR and AND is not worked out when the left side decides: `TRUE OR (1 =: x) = 1` and `FALSE AND (2 =: x) = 2` leave x at 0 (QE05), and so do `(x = 0) OR (1 =: y) = 1` and `(x = 0) AND (2 =: y) = 2` with a run-time left side (QE20). Was: RM 6450-6456: part of an expression "may not be evaluated at all", with an `OR`
   example. Whether `OR` and `AND` on Booleans ALWAYS skip the right side, or only sometimes, is
   not stated. Probe: `IF TRUE OR (1=:x) = 1 THEN`.
-- **D-17** The same example, `i=1 OR 1.5+i=:r>10.1` (RM 6454), compares `i` with the integer 1
+- **D-17** **Settled (QE32):** the manual's example `i=1 OR 1.5+i=:r>10.1` is refused: ILLEGAL DATA TYPE "+". The rule (no mixing) wins. Was: The same example, `i=1 OR 1.5+i=:r>10.1` (RM 6454), compares `i` with the integer 1
   and adds `i` to the real 1.5. By T-4 that mix is not allowed. The example and the rule
   disagree.
-- **D-18** When is the address of a store target worked out? Change example 3 (RM 6248) shows
+- **D-18** **Settled (QE21):** `2 =: b =: c(b)` with b = 1 first stores 2 into c(2): the index uses the value b got from the store before it. Was: When is the address of a store target worked out? Change example 3 (RM 6248) shows
   the index `c(b)` using the value `b` got from the operator before it. Probe it.
-- **D-19** Order in which actual parameters are worked out: not stated.
+- **D-19** **Settled (QE33):** `f((1 =: i), i + 1)` with i = 10 first passes 1 and 2: parameters are worked out left to right. Was: Order in which actual parameters are worked out: not stated.
 
 ### Priorities
 
@@ -747,14 +747,14 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   to a "note on page 97" that the scan does not carry under that number.
 - **D-22** Priority of `.` (13), `:` (7) and `,` (6) is given only in the UG. The priority of
   array indexing is given nowhere.
-- **D-23** Is `**` left-binding like the others? `2**3**2` would be 64. Not shown.
-- **D-24** Unary `+` is in no table. Whether `+5` is accepted is not stated.
-- **D-25** A unary `-` right after another operator: the manual writes `27 MOD -5` (RM 6331).
+- **D-23** **Settled (QE06):** `2 ** 3 ** 2` gives 64: `**` binds to the left. Was: Is `**` left-binding like the others? `2**3**2` would be 64. Not shown.
+- **D-24** **Settled (QE07):** `+5 =: a` is ILLEGAL DATA TYPE "+": there is no unary plus. Was: Unary `+` is in no table. Whether `+5` is accepted is not stated.
+- **D-25** **Settled (QE08, QE17, QE18, EXP02):** `a*-1` is WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "*-" (QE17); `a * -1` with blanks is taken (QE08); `a MOD -2` with a = 3 gives 1 (QE18). Was: A unary `-` right after another operator: the manual writes `27 MOD -5` (RM 6331).
   Measured: a run such as `*-` or `=-` is one unknown token. So `a*-1` fails, `a MOD -1` should
   work. To confirm.
-- **D-26** `NOT` at priority 4 lies below the relations (6) and `IN` (5): `NOT a IN s` is
+- **D-26** **Settled (QE48):** `NOT a IN s` with a = 3 and s empty is TRUE, so it is `NOT (a IN s)`. Was: `NOT` at priority 4 lies below the relations (6) and `IN` (5): `NOT a IN s` is
   `NOT (a IN s)`. The manual gives no example that shows it.
-- **D-27** The `IN` list. Where does the comma list end? `int1-1 IN 1,3,5,int2` (RM 6598) has
+- **D-27** **Settled (QE25):** `i IN 1,3,5 =: a` reads the list up to `=:` and the BOOLEAN goes into INTEGER a: ILLEGAL DATA TYPE "A". Was: The `IN` list. Where does the comma list end? `int1-1 IN 1,3,5,int2` (RM 6598) has
   commas inside an expression. In `f(a IN 1,2, b)` or `FOR x IN ...` or `ASSERT a IN 1,2 AND c`
   the parser must decide. The UG lists `IN` only with ONE range or a set, no comma list
   (UG 8510-8513). `IN` with a pointer implied range is named (RM 4281) but never shown.
@@ -762,59 +762,59 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 
 ### Single operators
 
-- **D-28** `++` and `--`: only the form in front of the operand is shown. The RM table allows
+- **D-28** **Settled (QE22, QE23):** `++ i` and `-- i` on an INTEGER step by one (5, 6, 4); `++ r` on a REAL is taken with no message. Was: `++` and `--`: only the form in front of the operand is shown. The RM table allows
   real; the UG lists integer and pointer only (UG 6597-6598), and UG 5914 adds enumerations. On
   a pointer the RM says "add one", the UG says "the size of the variable the pointer points to".
   The text at RM 6378-6385 names a `j` that is not in the printed statement.
-- **D-29** `MOD` sign rule. The examples are `27 MOD 5` = 2, `-27 MOD 5` = -2, `27 MOD -5` = 2,
+- **D-29** **Settled (QE09):** with x = -27: `x MOD 5`, `x MOD -5` and `(-27) MOD 5` all give -2: the sign follows the first operand. Was: `MOD` sign rule. The examples are `27 MOD 5` = 2, `-27 MOD 5` = -2, `27 MOD -5` = 2,
   `-27 MOD -5` = -2 (RM 6319-6340). But unary `-` (10) is weaker than `MOD` (11), so `-27 MOD 5`
   is `-(27 MOD 5)`, and measured: a leading `-` is never part of a number. So NO example has a
   truly negative first operand. Probe: `(-27) MOD 5` and `x MOD 5` with x = -27.
-- **D-30** Integer `/` with a negative operand: which way it rounds is not stated. Division by
+- **D-30** **Settled (QE10, QE29):** integer `/` rounds toward zero: -7/2 and 7/-2 give -3. Division by zero gives no trap; the printed value fills the field with `*` (QE29). Was: Integer `/` with a negative operand: which way it rounds is not stated. Division by
   zero: the UG says OVERFLOW (UG 9413); the RM does not say.
-- **D-31** `**`: result type for each operand mix, a negative integer exponent, and overflow are
+- **D-31** **Partly measured (QE51):** on INTEGERs `2 ** -1` gives 0 and `2 ** 3` gives 8. Other operand mixes and overflow not measured. Was: `**`: result type for each operand mix, a negative integer exponent, and overflow are
   not stated in the RM.
-- **D-32** `SHIFT`: "the sign bit is not affected by left shifts" (RM 6304) - whether the sign
+- **D-32** **Settled (QE28):** `-8 SHIFT -1` gives -4 and `-8 SHIFT 1` gives -16: the right shift keeps the sign. Was: `SHIFT`: "the sign bit is not affected by left shifts" (RM 6304) - whether the sign
   bit is kept apart or simply shifted out is not clear. A count larger than the word size and
   the size of the result are not stated.
-- **D-33** The integer logic example (RM 6509-6517) has `int1:=12B, int2:=14B`. Printed results:
+- **D-33** **Settled (QE11):** 12B XOR 14B is 6 (00110), AND is 8, OR is 14: the manual's XOR line is wrong. Was: The integer logic example (RM 6509-6517) has `int1:=12B, int2:=14B`. Printed results:
   NOT `10101`, AND `01000`, OR `01110`, XOR `10110`. Worked by hand: 12B is 01010 and 14B is
   01100, so XOR is 00110, not 10110. The NOT line shows five bits of a full word. The XOR line
   is wrong or damaged.
 - **D-34** `NOT bright` over the same two sets: RM 6535 says "blue, ash, white, black", RM 5732
   says "ash, yellow, white, black". `bright` holds yellow, so RM 5732 is wrong.
-- **D-35** Set constructor brackets. The general form has parentheses (RM 5755). Every example
+- **D-35** **Settled (QE34, QE35, QE47):** `(ts(1,3) =: s)` with round brackets is taken and fills the set (QE47); `ts[1,3]` is ILLEGAL SYNTAX "[", EXPECTS ")" ILLEGAL SYNTAX "END OF STATEMENT" and the warning EXPRESSION DOES NOT STORE A VALUE (QE35). QE34 adds `ABS s` and never finishes (see declarations.md X-21). Was: Set constructor brackets. The general form has parentheses (RM 5755). Every example
   prints braces: `tnumbers {1,3,5,7} ::=numbers` (RM 5777), `{1,3,5,7,9}=::numbers` (RM 5692).
   Measured: `{` is folded to `[` by the compiler, so braces in a source file become square
   brackets. Which bracket the compiler wants is to be measured. Also to measure: the rule
   "must not be the first statement of a routine" (RM 5787).
-- **D-36** `ABS` of a set is called "cardinal number" in the table (RM 6442) but the text and
+- **D-36** **Settled (QD33):** cannot be measured: `ABS` of a set makes PLANC-500 G stop with no summary line (declarations.md X-21). Was: `ABS` of a set is called "cardinal number" in the table (RM 6442) but the text and
   the example say it is the declared size of the base type, not the count of members
   (RM 6448, 6537).
-- **D-37** Relations and BOOLEAN: the type lists (RM 6553, 6559-6564) do not name Boolean. Is
+- **D-37** **Settled (QE12):** `b1 = b2 =: b3` on BOOLEANs is taken with no message. Was: Relations and BOOLEAN: the type lists (RM 6553, 6559-6564) do not name Boolean. Is
   `bool1 = bool2` legal? The opening sentence (RM 6553) also leaves out bytes and record, which
   the table has. How two BYTES of different length compare is only in the UG (UG 6922-6926).
 - **D-38** RM 6604 prints `.. r11 𐩑 r12 .. % resulting value TRUE`. The operator is lost
   (values 1.5 and 3.7; `<`, `<=` and `><` all fit).
 - **D-39** Not equal: the RM prints `><`. The UG table prints `<>` (UG 6051) and its priority
   list prints `=>` (UG 2887). Measured: `><` and `>=` are valid, `<>` and `=<` are errors.
-- **D-40** `CONVERT`: the form says "identifier" on the left (RM 6647), the examples use an
+- **D-40** **Settled (QE26):** `r CONVERT INTEGER` rounds toward zero: 2.7 gives 2, -2.7 gives -2. Was: `CONVERT`: the form says "identifier" on the left (RM 6647), the examples use an
   expression in parentheses and a loop variable. Whether any expression is allowed, how
   real-to-integer rounds, and what happens on overflow are not stated. How far the TYPE on the
   right reaches (`int FORCE REAL POINTER ...`, RM 6692) must be decided by the parser.
-- **D-41** `FORCE` with a wrong size: "A compile time message will occur" (RM 6707). Error or
+- **D-41** **Partly measured (DCL36):** FORCE between simple types of different size is WARNING ILLEGAL DATA-ELEMENT TO BE CONVERTED (a warning, three cases). Composite types not measured. Was: `FORCE` with a wrong size: "A compile time message will occur" (RM 6707). Error or
   warning? The UG shows a warning text, "Illegal data-element to be converted" (UG 6326). The RM
   allows any types (RM 6683); the UG allows simple types only (UG 8263).
-- **D-42** `//` (string concatenation), the `PRIORITY` clause and `(% ... %)` comments are in the
+- **D-42** **Partly measured (QE52):** `'ab' // 'cd' =: b` is WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "//": PLANC-500 G has no `//`. PRIORITY and `(% ... %)` not measured. Was: `//` (string concatenation), the `PRIORITY` clause and `(% ... %)` comments are in the
   UG only. Whether PLANC-500 G has them is not known.
 
 ### Expression forms
 
-- **D-43** Square brackets where parentheses are meant: `TRUE AND [2=3]` (RM 3743),
+- **D-43** **Settled (QE13):** `4 =: a[2]` is ILLEGAL SYNTAX "[": square brackets are not taken. Was: Square brackets where parentheses are meant: `TRUE AND [2=3]` (RM 3743),
   `vector[intcontrol]` (RM 7348), `matrix[rowelement,colelement]` (RM 7486), `stack[0:1000]`
   (RM 8259), `+![follow]` (RM 8229), `INTEGER RANGE [0:200)` (RM 6586). Taken as scan damage,
   but whether the compiler accepts `[` `]` at all is to be measured.
-- **D-44** Routine calls by placing names side by side. `x f y` can only be cut up with the
+- **D-44** **Settled (QE37):** `f (4) =: a` with a blank before `(` is a call (prints 5). Was: Routine calls by placing names side by side. `x f y` can only be cut up with the
   symbol table. Not stated: a blank between name and `(`; `f (a)*b` for a one-parameter routine;
   a routine with no in-value written after a value. RM 7953 says the in-value is "the identifier
   immediately preceding", RM 7995 allows a whole expression "by the use of parentheses".
@@ -822,52 +822,52 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   such names is not in the chapters read. Measured so far: the runs `!!` and `!+` were reported
   as `ILLEGAL SYNTAX` in the lexer probes. Whether declaring a routine of that name changes
   that has not been measured.
-- **D-46** `ADDR` and `IND` without parentheses: `ADDR myfirst` (RM 7852), `IND mypointer`
+- **D-46** **Partly measured (QE53):** `ADDR k =: p` and `IND p =: j` without brackets work (j = 6). `ADDR rec.element`: declarations.md X-61. ADDR of a general expression not measured. Was: `ADDR` and `IND` without parentheses: `ADDR myfirst` (RM 7852), `IND mypointer`
   (RM 7854), `ADDR rec.element` (RM 5349). With `ADDR` at 14 and `.` at 13 the last one is
   `(ADDR rec).element`, which fits the text. To confirm. `ADDR(10)` takes the address of a
   constant (RM 4258); `ADDR` of a general expression is not stated.
 - **D-47** `IND (arraypointer) (1,10)` and `twod(10) (2)`: two parenthesised lists in a row. How
   the parser tells an index list from a parameter list from a parenthesised operand is not
   stated.
-- **D-48** `BIT` as a store target is printed `TRUE:=BIT(int,3)` (RM 8630). The table says the
+- **D-48** **Settled (QE38):** `TRUE =: BIT(i,3)` is the storing form: i becomes 8. Was: `BIT` as a store target is printed `TRUE:=BIT(int,3)` (RM 8630). The table says the
   storing form has a Boolean in-value (RM 8892). So is it `TRUE =: BIT(int,3)` or
   `TRUE BIT(int,3)`? Not settled by the text.
-- **D-49** An expression that stores nothing and calls nothing, for example `a + b` alone. The
+- **D-49** **Settled (QE14):** `a + b` alone is WARNING EXPRESSION DOES NOT STORE A VALUE. Was: An expression that stores nothing and calls nothing, for example `a + b` alone. The
   measured compiler prints `EXPRESSION DOES NOT STORE A VALUE`. When exactly, and whether it is
   an error or a warning, is not in the manual. RM 14649 says an unused out-value of a user
   routine gives no message.
 - **D-50** RM 8326 prints `twice(3*2*4)=:int1  % result is 22`. Twice 24 is 48. Damaged.
   RM 8387 and 8389 print `→ triple (int)` and `→ triple (3+5)`: the in-value is lost.
-- **D-51** A record value written as a list in an executable store is mentioned only in the UG
+- **D-51** **Settled (QE39):** `(1,2) =: r1` into a record is ILLEGAL SYNTAX ",". Was: A record value written as a list in an executable store is mentioned only in the UG
   (UG 6616).
 
 ### Statements
 
-- **D-52** `name :` at the start of a statement can be a label (`lab1 : 1=:int1`, RM 6872), a
+- **D-52** **Settled (QD55):** see declarations.md X-24: an undeclared name followed by `:` gives NOT PREVIOUSLY DECLARED, IDENTIFIER ALREADY SPECIFIED/DECLARED "" and ILLEGAL SYNTAX "=:". Was: `name :` at the start of a statement can be a label (`lab1 : 1=:int1`, RM 6872), a
   declaration with a user type (`days : thisday`, RM 7046) or the start of a range. The parser
   must look the name up. What happens when the name is not declared is to be measured.
-- **D-53** Labels: must the `LABEL` declaration come before the label is placed and before the
+- **D-53** **Settled (QE40):** a GO forward to a label placed later, with LABEL declared in the routine body, works. Was: Labels: must the `LABEL` declaration come before the label is placed and before the
   GO? May a GO jump forward to a label placed later (the examples do, RM 7100-7103)? May a GO
   reach a label of an outer routine? RM 4291 sends the reader to section 7.8 for this, and 7.8
   (RM 8591-8595) says nothing about labels. A label that is declared but never placed, and a
   label placed twice, are not covered.
-- **D-54** Statements on one line with keywords. Appendix G item 15 (RM 14645) speaks of code
+- **D-54** **Settled (QE16, QE27):** `IF a = 1 THEN 2 =: b ENDIF` and `IF a = 1 THEN 2 =: b ELSE 3 =: b ENDIF` on one line need no `;`. Was: Statements on one line with keywords. Appendix G item 15 (RM 14645) speaks of code
   that follows ELSE, INCASE, EXITFOR, EXITWHILE "on the same line", and the UG says the line
   break after DO is not needed (UG 7865). Whether `IF c THEN x ENDIF` on one line needs `;` is
   not stated.
-- **D-55** A comma between two statements: `5=:int, 5.5=:plactual` (RM 8052), where the twin
+- **D-55** **Settled (QE15):** `5 =: a, 6 =: b` is ILLEGAL SYNTAX ",": scan damage, not a form. Was: A comma between two statements: `5=:int, 5.5=:plactual` (RM 8052), where the twin
   example has `;` (RM 8018). The BNF also writes `<action>[,<action>...]` (RM 14310). Scan
   damage or a real form? To measure.
-- **D-56** IF in the BNF has ELSIF without repeat marks (RM 14365). The text allows any number
+- **D-56** **Settled (QE41):** two ELSIF parts in one IF are taken and the right one runs. Was: IF in the BNF has ELSIF without repeat marks (RM 14365). The text allows any number
   (RM 6884-6885).
-- **D-57** CASE: may `expr` be a plain INTEGER, or must it be INTEGER RANGE(0:x)? May the values
+- **D-57** **Settled (QE42, QE43):** CASE on a plain INTEGER is WARNING OUT OF RANGE on the CASE line; a CASE with no ELSE gets the same warning only, so "ELSE must be present" is not checked. Was: CASE: may `expr` be a plain INTEGER, or must it be INTEGER RANGE(0:x)? May the values
   be CONSTANT names or literal expressions ("literal values", RM 7019; the BNF uses
   `<member list>` with expressions, RM 14373)? Is "ELSE must be present" (RM 7025) checked by
   the compiler? The sentence at RM 7039 about "the nearest higher power of 2" is unclear. An
   INCASE with no statements, and a CASE with no INCASE, are not covered.
-- **D-58** FOR without DO: the note at RM 7180 prints `FOR x IN listhead:listpointer` with no
+- **D-58** **Settled (QE44):** `FOR i IN 1:3` with no DO is EXPECTS "DO" ILLEGAL SYNTAX "END OF STATEMENT". Was: FOR without DO: the note at RM 7180 prints `FOR x IN listhead:listpointer` with no
   DO. The general form and RM 2898 say DO is required.
-- **D-59** FOR over a SET: not in the RM text, `<set>` in the BNF is undefined (RM 14381), the UG
+- **D-59** **Settled (QE45):** `FOR i IN s DO` over an INTEGER RANGE SET is taken and goes through the members (2, 5). Was: FOR over a SET: not in the RM text, `<set>` in the BNF is undefined (RM 14381), the UG
   has it (UG 1405). To measure on PLANC-500 G.
 - **D-60** Order of EXITWHILE and EXITFOR. RM general form: EXITWHILE first (RM 7391-7394). BNF:
   EXITFOR first (RM 14403-14404). UG: EXITWHILE must come first (UG 1389).
@@ -880,11 +880,11 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
 - **D-63** WHILE nested in an IF (RM 7456-7458). Then the EXITWHILE stands outside that IF. A
   WHILE that is in no loop at all, and which loop a WHILE in an inner IF of nested loops leaves
   (taken: the innermost), are not stated.
-- **D-64** The end test of a FOR is "at the end of the loop" (RM 7169). For a list of single
+- **D-64** **Settled (QE46):** changing the control variable in the body counts: `FOR i IN 1:5` with `i + 1 =: i` in the body runs for 1, 3, 5. Was: The end test of a FOR is "at the end of the loop" (RM 7169). For a list of single
   values the effect of changing the control identifier in the body is not stated. Under REVERSE
   the rule "greater than or equal to the final value ... will terminate" is not restated for the
   downward direction.
-- **D-65** The FOR control identifier: must it be a plain variable name? An array element or a
+- **D-65** **Settled (QE55):** `FOR a(1) IN 1:2 DO` is ERROR ILLEGAL CONTROL IDENTIFIER: the control must be a plain name. Was: The FOR control identifier: must it be a plain variable name? An array element or a
   record component is not covered ("identifier", RM 7126).
 - **D-66** In a pointer implied range `listhead:linkptr` the second name is a record COMPONENT
   (RM 3332). It must not be looked up as a variable. RM 7180 prints `listhead:listpointer`,
@@ -919,13 +919,13 @@ Each item says what is wrong or missing and, where it helps, a probe to compile.
   level is reached containing a routine exception handler". Handlers of an enclosing routine
   for the text of a nested routine: not stated. An exception raised inside a handler: not
   stated.
-- **D-76** ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
+- **D-76** **Partly measured (QE56):** `5 =: ERRCODE` is taken with no message. Its value before any ERRETURN not measured. Was: ERRCODE: can a program store into it? What does it hold before any ERRETURN? Is it
   per routine or one for the program (appendix C speaks of an "ERRCODE position in the invoker's
   stack element", RM 12243)? Not stated in chapters 5 to 7.
-- **D-77** ERRETURN with no expression: the form requires one (RM 8417). An ERRETURN in the
+- **D-77** **Partly measured (QE57):** a bare `ERRETURN` in a routine is ILLEGAL DATA TYPE "ERRETURN". ERRETURN in the main program not measured. Was: ERRETURN with no expression: the form requires one (RM 8417). An ERRETURN in the
   PROGRAM routine ends the program with a runtime error message (RM 8427); the text of the
   message is not given.
-- **D-78** RETURN with an expression in a routine whose out-value is VOID: not covered by the
+- **D-78** **Settled (QR06):** `5 RETURN` in a routine with a VOID out-value is ILLEGAL DATA TYPE "RETURN" (routines-modules-commands.md D-39). Was: RETURN with an expression in a routine whose out-value is VOID: not covered by the
   RM. The UG says RETURN then has no in-value (UG 10077). A routine with an out-value that can
   run into its ENDROUTINE: the compiler only checks "at least one RETURN" (RM 8423).
 - **D-79** USING: a GO into or out of the block is not covered. RM 8593 says a name may not be

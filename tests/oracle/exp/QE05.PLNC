@@ -1,0 +1,17 @@
+MODULE qe05
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+PROGRAM : main
+INISTACK stack
+0 =: x ; 0 =: y
+IF TRUE OR (1 =: x) = 1 THEN
+5 =: y
+ENDIF
+OUTPUT(1,'I8',x)
+IF FALSE AND (2 =: x) = 2 THEN
+6 =: y
+ENDIF
+OUTPUT(1,'I8',x)
+OUTPUT(1,'I8',y)
+ENDROUTINE
+ENDMODULE

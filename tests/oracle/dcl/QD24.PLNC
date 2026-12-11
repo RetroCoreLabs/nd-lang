@@ -1,0 +1,8 @@
+MODULE qd24
+INTEGER ARRAY : stack(0:300)
+ENUMERATION (ringnes,becks) : g1
+ENUMERATION (ringnes,fosters) : g2
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

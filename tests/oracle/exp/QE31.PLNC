@@ -1,0 +1,12 @@
+MODULE qe31
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:4)
+PROGRAM : main
+INISTACK stack
+0 =: a
+9 =: a(2:3)
+OUTPUT(1,'I8',a(1))
+OUTPUT(1,'I8',a(2))
+OUTPUT(1,'I8',a(3))
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,9 @@
+MODULE qe06
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+2 ** 3 ** 2 =: a
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

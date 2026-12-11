@@ -3807,6 +3807,13 @@ static void check_store(parser *p, fe_node *st)
         return;
     }
     tt = expr_token(p, target); /* probe TYP10 */
+    if (target->kind == N_INVALUE)
+    {
+        /* the in-value "@" cannot be stored into: ILLEGAL DATA TYPE "@", with a VOID in-value
+         * (probe QR12) and with an INTEGER in-value (probe QR15), PLANC-500 G */
+        error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
+        return;
+    }
     if (!target->type)
     {
         return;
@@ -3815,7 +3822,10 @@ static void check_store(parser *p, fe_node *st)
         (p->lay->machine != 100 && value->type && value->type->kind == TY_REAL &&
          target->type->kind == TY_INTEGER) || /* PLANC-100 F takes a REAL into an INTEGER */
         (st->kind == N_CHANGE && p->lay->machine != 100 && target->type->kind == TY_REAL &&
-         target->type->bits == 64)) /* ":=:" into a REAL8: probes R8X06 to R8X09, RD61 */
+         target->type->bits == 64) || /* ":=:" into a REAL8: probes R8X06 to R8X09, RD61 */
+        (st->kind == N_CHANGE && p->lay->machine != 100 && target->type->kind == TY_ARRAY))
+        /* ":=:" with an array: ILLEGAL DATA TYPE with the name of the target (probe QE03,
+         * two INTEGER ARRAYs, PLANC-500 G; records and PLANC-100 F not measured) */
     {
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
     }

@@ -1,0 +1,11 @@
+MODULE qd28
+INTEGER ARRAY : stack(0:300)
+TYPE mychar = INTEGER RANGE (0:127) % a comment
+TYPE rt = RECORD
+% a comment line
+INTEGER : f1
+ENDRECORD
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

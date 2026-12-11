@@ -1,0 +1,12 @@
+MODULE qr18
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+$IF FALSE $THEN
+1 =: a
+2 =: a
+$ENDIF
+PROGRAM : main
+INISTACK stack
+1 =: nosuch
+ENDROUTINE
+ENDMODULE

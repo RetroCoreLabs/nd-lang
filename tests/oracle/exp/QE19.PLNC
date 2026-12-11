@@ -1,0 +1,11 @@
+MODULE qe19
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+5 =: a ; 3 =: b
+OUTPUT(1,'I8',a:=:b=:a)
+OUTPUT(1,'I8',a)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

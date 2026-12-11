@@ -1,0 +1,7 @@
+MODULE qd56
+INTEGER ARRAY : stack(0:300)
+ENUMERATION (red,blue,green,blue,pink) : c1
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

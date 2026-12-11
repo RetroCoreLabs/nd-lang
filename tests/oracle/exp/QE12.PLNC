@@ -1,0 +1,9 @@
+MODULE qe12
+INTEGER ARRAY : stack(0:300)
+BOOLEAN : b1, b2, b3
+PROGRAM : main
+INISTACK stack
+TRUE =: b1 ; TRUE =: b2
+b1 = b2 =: b3
+ENDROUTINE
+ENDMODULE

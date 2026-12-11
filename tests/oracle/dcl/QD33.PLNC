@@ -1,0 +1,9 @@
+MODULE qd33
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (c1,c2,c3,c4,c5,c6,c7,c8)
+colour SET : s1 := (c2,c5)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',ABS s1)
+ENDROUTINE
+ENDMODULE

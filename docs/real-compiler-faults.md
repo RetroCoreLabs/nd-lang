@@ -1177,3 +1177,17 @@ empty line (`be/AQ07` in `tests/bytes/MATCH`, 2026-12-11). On the host and in .s
 rule: refused by name ("a REFERENCE routine inside a routine on the host"). PLANC-100 F with the
 same source (tools/oracle/planc100-oracle.sh, 2026-12-11): 0 diagnostics, and the program prints
 `12` - the fault is PLANC-500 G's only. Ours refuses REFERENCE on the ND-100 (not measured further).
+
+## Three sources the compiler never finishes (QD24, QD56, QD33, QE34, 2026-12-11)
+
+PLANC-500 G under nd500x, plan C13. No summary line in any of them, so none is in the MANIFEST.
+
+- An enumeration name used in two ENUMERATION lists (QD24) or twice in one list (QD56): nine
+  messages on the line (ILLEGAL SYNTAX "<name>" first), then the compiler runs on with no more
+  output until the oracle's time limit stops it.
+- `ABS` of a set (QD33: `OUTPUT(1,'I8',ABS s1)`; QE34: the same after a set constant): the compiler
+  ends with no message and no summary line (nd500x reports the program as exited). So what ABS of a
+  set gives (manual: the size of the base type, RM 5713 and 5734) cannot be measured on PLANC-500 G.
+
+Ours gives the nine messages of QD24 and QD56 and stops normally; for `ABS` of a set ours gives no
+message. Not copied: a compile that never ends is not a behaviour to build.

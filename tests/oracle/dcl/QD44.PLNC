@@ -1,0 +1,7 @@
+MODULE qd44
+INTEGER ARRAY : stack(0:300)
+BYTES : b1(1:2) := 'abcd'
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

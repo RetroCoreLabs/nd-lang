@@ -1,0 +1,9 @@
+MODULE qd51
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mo,tu,we)
+TYPE days = day SET
+days : s1 := days(mo,tu)
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,9 @@
+MODULE qe35
+INTEGER ARRAY : stack(0:300)
+TYPE ts = INTEGER RANGE (0:7) SET
+ts : s
+PROGRAM : main
+INISTACK stack
+(ts[1,3] =: s)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,14 @@
+MODULE qd65
+INTEGER ARRAY : stack(0:300)
+TYPE rt = RECORD
+INTEGER : f
+ENDRECORD
+rt : r1
+rt POINTER : p
+PROGRAM : main
+INISTACK stack
+ADDR(r1) =: p
+5 =: IND(p).f
+OUTPUT(1,'I8',r1.f)
+ENDROUTINE
+ENDMODULE
