@@ -4213,7 +4213,29 @@ static void infix_word_variable_step(parser *p, const planc_token *t)
 
 static void routine_name_after_value(parser *p, const planc_token *t)
 {
+    /* keys, cut to ten characters: "BIT_POSITI" is BIT_POSITION */
+    static const char *const ends_value[] = {"SIZE", "ADDR",     "BIT_SIZE", "BIT_POSITI",
+                                             "NEW",  "INISTACK", "MININDEX", "MAXINDEX"};
     fe_sym *r = lookup(p, t->text);
+    size_t i;
+    for (i = 0; r && r->kind == SY_ROUTINE && r->std && i < sizeof ends_value / sizeof ends_value[0];
+         i++)
+    {
+        if (strcmp(r->key, ends_value[i]) == 0)
+        {
+            /* "i SIZE": the loop after an operand (0800F143) gets symbol kind 47H for SIZE
+             * (0800F156), which is none of its operator kinds, so the expression ends at "i"
+             * (0800F1B0, 0800FBE2), the statement gets the warning EXPRESSION DOES NOT STORE A
+             * VALUE (0800D45C, 0800D467), and SIZE starts the next statement (0800D33C): its
+             * operand is the end of the statement, ILLEGAL SYNTAX "END OF STATEMENT"
+             * (0800F119). Trace of "i SIZE". The same messages for these eight words, each
+             * then read as a statement (probe exp/QJ02: INISTACK gives MISPLACED STATEMENT,
+             * MININDEX and MAXINDEX EXPECTS "("). Nothing is read here; the word is left for
+             * the next statement. CONVERT, FORCE, INSERT, APPEND, REMOVE and MONITOR_CALL go
+             * the other way (0800F1B3, measured: they give no warning first). */
+            return;
+        }
+    }
     if (r && r->kind == SY_ROUTINE && r->std && peek1(p)->kind == PLANC_TOK_EOS &&
         r->type->nparams == 1 && !r->store_operand)
     {
@@ -4606,6 +4628,16 @@ static void predeclare_routines(parser *p, fe_node *r, fe_type *rt, const planc_
             next(p);
         }
         accept_op(p, PLANC_OP_QUESTION);
+    }
+    if (is_kw(p, PLANC_KW_ALIAS) && peek1(p)->kind == PLANC_TOK_STRING)
+    {
+        /* "ROUTINE VOID,VOID : r1? ALIAS 'XR1'": PLANC-500 G takes it with no message and the
+         * program runs (probe exp/QJ10, routines D-42). Which name the loader then sees for
+         * r1 (the ALIAS of the predeclaration or the name of the declaration) was not
+         * measured, so the ALIAS is read and the program is refused as not compiled. */
+        fe_refuse(p->res, tk(p), "ALIAS on a routine predeclaration");
+        next(p);
+        next(p);
     }
 }
 
@@ -5734,6 +5766,30 @@ static int starts_local_declaration(parser *p)
  * "IMPORT k") gives NOT PREVIOUSLY DECLARED "K", with the name (probe exp/QJ04; where the
  * real code gives it was not traced). Other kinds of names found are not measured and give
  * nothing here. */
+/* Is the name at the cursor a TYPE declared in the module being read (its own scope or one
+ * inside it), not in a module around it? */
+static int type_of_this_module(parser *p)
+{
+    const scope *s;
+    if (tk(p)->kind != PLANC_TOK_IDENT)
+    {
+        return 0;
+    }
+    for (s = p->sc; s; s = s->up)
+    {
+        const fe_sym *y = find_in(s->syms, tk(p)->text);
+        if (y)
+        {
+            return y->kind == SY_TYPE;
+        }
+        if (s->kind == SC_MODULE)
+        {
+            break;
+        }
+    }
+    return 0;
+}
+
 static void import_name_known(parser *p)
 {
     const fe_sym *y;
@@ -5789,6 +5845,32 @@ static void parse_import(parser *p, fe_node *parent)
     if (starts_type(p) && !(tk(p)->kind == PLANC_TOK_IDENT && is_eos(p)))
     {
         const planc_token *n = peek1(p);
+        if (type_of_this_module(p))
+        {
+            /* a TYPE of this same module: the symbol reader gives kind 3 for it and IMPORT
+             * puts it back and reads a declaration (08005BB1, 08005BBF, 08005BCA calls
+             * 080063D4). "TYPE t = INTEGER", then "IMPORT t": EXPECTS ":" ILLEGAL SYNTAX "END
+             * OF STATEMENT" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF
+             * STATEMENT" (probe exp/QJ03). A name the reader does not find (kind 1) goes on
+             * to 08005BF0 and is looked up in the outer module (0800BD99 at 08005C0A): that
+             * is the outer module's type of the branch below. */
+            int name_is_end = peek1(p)->kind == PLANC_TOK_EOS;
+            parse_declaration(p, im, parse_type(p), 1);
+            if (name_is_end && p->sc->kind == SC_MODULE && is_eos(p))
+            {
+                /* the declaration took the end of the statement as its name, so the tail of
+                 * IMPORT (08005CFD, 0800C786 asked for kind 2FH) reads the first word of the
+                 * next line: ILLEGAL SYNTAX "<word>" (0800C777), the word is put back and
+                 * starts the next statement (08004662, 080046C1). Trace of exp/QJ03: line 4
+                 * "INTEGER ARRAY : stack(0:300)" gets ILLEGAL SYNTAX "INTEGER" and is
+                 * declared. Measured only at the outer level of a module. */
+                next(p);
+                p->failed = 0;
+                p->resume = 2; /* module_item_tail */
+            }
+            p->importing--;
+            return;
+        }
         if (tk(p)->kind == PLANC_TOK_IDENT &&
             (n->kind == PLANC_TOK_EOS || n->kind == PLANC_TOK_EOF ||
              (n->kind == PLANC_TOK_PUNCT && n->sub == ',')))
@@ -8575,6 +8657,25 @@ static void misplaced_statement(parser *p, const planc_token *t)
     skip_statement(p);
 }
 
+/* A declared TYPE name alone on a line at the outer level of a module ("TYPE t = INTEGER", then
+ * "t"): the statement list gets symbol kind 3 (a type), puts it back (0800469A) and, the parse
+ * state not being 4 (080046A8), reads a declaration (080063D4), not an expression: EXPECTS ":"
+ * ILLEGAL SYNTAX "END OF STATEMENT" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "END
+ * OF STATEMENT". Trace of "t" on line 3 of such a module (the same two messages); the same after
+ * "$KILL t" of a TYPE, which gives UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME and leaves the
+ * name for the next statement (probe exp/QJ06). Only the end of the statement behind the name
+ * is measured, and only at the outer level of a module. */
+static int type_name_alone(parser *p)
+{
+    const fe_sym *y;
+    if (tk(p)->kind != PLANC_TOK_IDENT || peek1(p)->kind != PLANC_TOK_EOS)
+    {
+        return 0;
+    }
+    y = lookup(p, tk(p)->text);
+    return y && y->kind == SY_TYPE;
+}
+
 static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
 {
     if (t->kind == PLANC_TOK_OP && (t->sub == PLANC_OP_EQ || (t->sub == PLANC_OP_COLON && p->resume)))
@@ -8591,7 +8692,7 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         next(p);
         return MI_NEXT;
     }
-    if (starts_declaration(p))
+    if (starts_declaration(p) || type_name_alone(p))
     {
         p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
         parse_decl_statement(p, parent);

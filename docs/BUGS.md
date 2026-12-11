@@ -734,28 +734,21 @@ Measured and left open:
   that was already declared).
 - **QH10** (routines D-24, `tests/oracle/exp`): `ROUTINE INLINE SPECIAL VOID,INTEGER (INTEGER) : f(x)`,
   called as `f(4) =: n`. Real: WARNING TEMPORARY STACK SPACE REQUIRED on the line of the call (9/F).
-  Ours: no message of the compiler's (the heading is refused as not compiled yet).
-- **QJ02** (`tests/oracle/exp`): a one-parameter word behind a value with the end of the statement
-  after it, for the words that give the store warning: `i SIZE`, `i ADDR`, `i BIT_SIZE`,
-  `i BIT_POSITION`, `i NEW` give WARNING EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX "END
-  OF STATEMENT"; `i INISTACK` the warning and MISPLACED STATEMENT "INISTACK"; `i MININDEX`,
-  `i MAXINDEX` the warning, EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT" and ILLEGAL SYNTAX "END
-  OF STATEMENT"; `i MONITOR_CALL` nothing. Ours: EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT" and
-  ILLEGAL SYNTAX "END OF STATEMENT" for each. Not read in the compiler.
-- **QJ03** (routines D-40, `tests/oracle/exp`): `TYPE t = INTEGER`, then `IMPORT t`. Real: EXPECTS
-  ":" ILLEGAL SYNTAX "END OF STATEMENT", WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF
-  STATEMENT", ILLEGAL SYNTAX "INTEGER" on the next line. Ours: nothing (`parse_import` takes a
-  bare type name as a name of an outer module's type).
-- **QJ06** (routines D-46, `tests/oracle/exp`): `TYPE t = INTEGER`, `$KILL t`, `TYPE t = REAL`.
-  Real: on line 3 UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME, EXPECTS ":" ILLEGAL SYNTAX "END OF
-  STATEMENT", WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT". Ours: on line 3
-  the first, then MISPLACED STATEMENT "T" and WARNING EXPRESSION DOES NOT STORE A VALUE. Line 4
-  is the same.
+  Ours: no message of the compiler's (the heading is refused as not compiled yet). The warning
+  is given at the call, on a line of the inline body (9/F), so it belongs to the compiling of
+  the inline call; it is not given before the refusal, as that would mean saying it without
+  compiling the call.
+- **QJ02** (`tests/oracle/exp`): only `i MONITOR_CALL` is left: real gives nothing, ours EXPECTS
+  "(" ILLEGAL SYNTAX "END OF STATEMENT" and ILLEGAL SYNTAX "END OF STATEMENT". In an nd500x trace
+  of "i MONITOR_CALL" the word is taken as an operator (`0800F1B3`) and its parameter list reader
+  `0800FC5B` runs; what it does there with no "(" was not read. The other eight words of QJ02 are
+  equal now (see the sixth round below); QJ02 stays out of the MANIFEST for this one line.
+  Measured beside it, real: `i CONVERT`, `i FORCE` give ILLEGAL SYNTAX "END OF STATEMENT" and
+  WARNING ILLEGAL DATA-ELEMENT TO BE CONVERTED; `i INSERT`, `i APPEND`, `i REMOVE` only ILLEGAL
+  SYNTAX "END OF STATEMENT" (no probe kept, not compared with ours).
 - **QJ08** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +++?` reads `+++?` as
   one name (the real compile ends with no summary line, so the probe is not compared and not in
   the MANIFEST). Ours: ILLEGAL SYNTAX "PROGRAM" and other messages.
-- **QJ10** (routines D-42, `tests/oracle/exp`): `ROUTINE VOID,VOID : r1? ALIAS 'XR1'`. Real: taken,
-  the program runs. Ours: ILLEGAL SYNTAX "ALIAS".
 - **QJ13, QJ14** (routines D-48, `tests/oracle/exp`): `$* hello % comment`. Real: MISPLACED
   STATEMENT "" and OPERATION   NOT RECOGNIZED. Ours: the first only. `$ * hello`. Real: MISPLACED
   STATEMENT "*", ILLEGAL SYNTAX "HELLO". Ours: ILLEGAL SYNTAX "*", NOT PREVIOUSLY DECLARED "HELLO"
@@ -774,6 +767,28 @@ Followed in an nd500x trace of QH04. `routine_name_after_value`. QH15 and QJ04, 
 up with `0800BD99`, finds nothing, gives the message with entry 0 at `08005CD3`, then reads on to
 the "," or the end of the statement); a CONSTANT of the module gives NOT PREVIOUSLY DECLARED "K"
 (measured, not traced). `import_name_known`, called from `parse_import`.
+
+Closed in the sixth round, 2026-12-11 (probes QJ03, QJ06, QJ10 in the MANIFEST; the rule and the
+addresses are in the comment of the function named):
+- QJ03, `IMPORT t` for a TYPE of the same module: the real IMPORT reads a symbol (`08005BB1`); kind
+  3, a type it finds, is put back and read as a declaration (`08005BCA` calls `080063D4`), which
+  takes the end of the statement as its name; the tail of IMPORT (`08005CFD`, `0800C786`) then
+  gives ILLEGAL SYNTAX on the first word of the next line and puts it back. A name it does not
+  find (kind 1) is looked up in the outer module (`08005C0A`): the rule for an outer module's
+  type (M-035) is kept for that case. Trace of QJ03. `parse_import`, new `type_of_this_module`.
+- QJ06, `$KILL t` of a TYPE, and a bare type name alone on a line at the outer level of a module:
+  the statement list sends kind 3 at a parse state other than 4 to the declaration (`0800469A`,
+  `080046A8`, `080063D4`): EXPECTS ":" ILLEGAL SYNTAX "END OF STATEMENT" and the warning
+  IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF STATEMENT". Trace of a module with "t" alone on
+  line 3 (no probe kept). New `type_name_alone`, used by `module_item_other`.
+- QJ02, eight of its nine lines: SIZE, ADDR, BIT_SIZE, BIT_POSITION, NEW, INISTACK, MININDEX and
+  MAXINDEX are symbol kind 47H, which the loop after an operand (`0800F143`) does not take as an
+  operator: the expression ends, the warning EXPRESSION DOES NOT STORE A VALUE follows
+  (`0800D467`) and the word starts the next statement. Trace of "i SIZE".
+  `routine_name_after_value`.
+- QJ10, `ROUTINE VOID,VOID : r1? ALIAS 'XR1'`: the ALIAS is read with no message, as on the real
+  compiler; which name the loader then sees was not measured, so the program is refused as not
+  compiled ("ALIAS on a routine predeclaration"). `predeclare_routines`.
 
 Closed in the fourth round, 2026-12-11 (probes in the MANIFEST): QD07, QD29 and QG10, a declaration
 or CONSTANT at the outer level of a module that ends at a ":" or ":=" behind a name: that word gets
@@ -6789,6 +6804,15 @@ cause is not found.
 read after ESC [42_ - a key word 80 1F, which gives no code and reads on - is a read with break 0 and
 echo -1; it waits, and `a` arrives during it (341B, parity kept). On type 6 the same after Control-_
 and ESC O Q. Ours read that byte as the first byte of a new key (5 5), so `a` was echoed. `keyByte`
+- ndchat CHATUI: no key ever acts on the ND-500 build or the .snx build. CHATUI compares VTINBT's
+  answer with plain codes (27, 13, 8, 127, 32-126, 201, 197) and does not use VTKEY.DEFS; the ND-500
+  VTINBT gives the code in the top byte (docs/screen-library-analysis.md), and so does ours for .snx.
+  This is why neither ESC nor `/exit` ended the ND-500 CHATUI (P41 sixth round): the typed letters never
+  reach its input line, so `/exit` is never seen. Also on type 6 a lone ESC waits for the next byte (above).
+- sintranx: `@CHATUI` answers NO SUCH FILE NAME while LIST-FILES shows (SYSTEM)CHATUI:DOM; `@CHATUI:DOM`
+  runs it. A command typed right after start, before the `@`, is lost.
+- CHATUI's history lines carry the wall-clock minute, so two runs started across a minute differ there.
+
 now reads the byte after 80 1F with 0 -1 as well. Measured in sintranx, keys 0.7 s apart and all at
 once, types 103 and 6: the 503B calls of ours equal the real VTM's in order, strategies and bytes;
 both screens show only `z` on type 103 and no echo on type 6. The PC gate's echo files are now `z`
@@ -6908,15 +6932,6 @@ from that commit:
   has ended, the other's timer still fires).
   This is this bug: a sequence that matches no entry. It agrees with the CHAT measurement above: the
   real VTM gives 27, then `[`, then `A` (the rule read above).
-
-- ndchat CHATUI: no key ever acts on the ND-500 build or the .snx build. CHATUI compares VTINBT's
-  answer with plain codes (27, 13, 8, 127, 32-126, 201, 197) and does not use VTKEY.DEFS; the ND-500
-  VTINBT gives the code in the top byte (docs/screen-library-analysis.md), and so does ours for .snx.
-  This is why neither ESC nor `/exit` ended the ND-500 CHATUI (P41 sixth round): the typed letters never
-  reach its input line, so `/exit` is never seen. Also on type 6 a lone ESC waits for the next byte (above).
-- sintranx: `@CHATUI` answers NO SUCH FILE NAME while LIST-FILES shows (SYSTEM)CHATUI:DOM; `@CHATUI:DOM`
-  runs it. A command typed right after start, before the `@`, is lost.
-- CHATUI's history lines carry the wall-clock minute, so two runs started across a minute differ there.
 
 The every-five-seconds output of CHATUI is cut out on both sides: output between a MON 11B (Time) and
 the next MON 104B (Hold) is the timer's, counted per side and not compared. Not in ctest: it needs
