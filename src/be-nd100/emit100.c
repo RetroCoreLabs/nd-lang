@@ -408,6 +408,8 @@ typedef struct
     int on_depth;         /* 1: the lines being made are the body of a handler */
     int on_assert;        /* the handler being made is an ON ASSERTFALSE one */
     int on_ovf;           /* the handler being made is an ON OVERFLOW one */
+    int for_list;         /* 1: the lines being made are the body of a FOR over a list
+                                   (emit100_on.inc, for_entry) */
     int ovf_force;        /* 1 + the label of the ON OVERFLOW handler in force, 0: none
                                    (ovf_test, emit100_on.inc) */
     int assert_force;     /* 1 + the label of the ON ASSERTFALSE handler in force, 0:

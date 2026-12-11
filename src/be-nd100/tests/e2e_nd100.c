@@ -784,8 +784,15 @@ static const char *const must_object[] = {
      * a 32-bit WRITE parameter (EZ2), a text as its parameter (EZ3), ERRETURN in it (EZ4) */
     "EZ1", "EZ2", "EZ3", "EZ4",
     /* and in the routine round it: a handler (EZ6), a local array (EZ8), the value of a store
-     * into BYTES (EZ9). EZ5 (MONITOR_CALL in it) and EZ7 (FOR over a list) are refused. */
-    "EZ6", "EZ8", "EZ9",
+     * into BYTES (EZ9), a FOR over a list calling the inner routine in its body (EZ7) */
+    "EZ6", "EZ8", "EZ9", "EZ7",
+    /* FOR over a list of values: the body a local subroutine called with JPL for each value,
+     * its return word the first free word (EZA one FOR, EZB two, EZC behind an inner
+     * routine's words) */
+    "EZA", "EZB", "EZC",
+    /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
+     * through the inner routine's return address (EZ5) */
+    "EZ5%MON-CALL-1B-A00",
     /* INPUT (emit100_input.inc; BUGS.md nd100 D46): 5INI4 into a 16-bit INTEGER and 5INBY
      * into a BYTES, of the module and of the frame, and the value of INPUT stored into an
      * INTEGER. "%%in=TEXT" is the text typed at the program once it runs (no library of its

@@ -103,7 +103,7 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 
 | # | Todo | Done when |
 |---|---|---|
-| E10 | D2 rest, refused by name (BUGS.md nd100 D2): MONITOR_CALL inside an inner routine (EZ5: the real object needs `5MON_P`, missing from the PLANC-1BANK library on the oracle pack - find a library that has it), a FOR over a list in a routine with an inner routine (EZ7 measured; waits for FOR over a list on the ND-100) | probes matching |
+| E10 | D2 rest, refused by name, not measured (BUGS.md nd100 D2): FOR over a list with a range, a set or a worked-out value in the list, in the main program, in an inner routine, nested or with a handler or a waiting value in its body; a 32-bit READ WRITE argument; a FOR limit or CASE selector worked out once round an inner routine; ERRETURN two levels deep | probes matching |
 | E17 | A21 packing on the ND-100: an enumeration ARRAY PACKED (code not measured); D5, D6 assembler: commit the fixed nd100-as in its repository (no push) and install it in /usr/local/bin (owner 2026-12-04) | built, probes equal |
 
 ### Phase F - ndlink (in progress)

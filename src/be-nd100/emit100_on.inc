@@ -98,7 +98,12 @@ static void on_take(emitter *em, const ir_hidden *h)
      * values (a pair never goes into single words). WHERE a pair goes when a free single
      * word lies in front of the first free pair was not measured: XB21 has the first
      * statement of the routine (the pair at -172, the single at -170). */
-    d = slot_get(em, h->size == 4 ? 2 : 1);
+    /* The return address of the body of a FOR over a list is ONE word, the first free one,
+     * though the front end makes it 4 bytes for both layouts (lower.c, for_over_list):
+     * FL1 STX ,B -170 behind the local i at -171; FL2 -167 and -166 for two FORs behind
+     * the locals i, j; FL3 and EZ7 -165 behind the words of the inner routine (-170, -167,
+     * -166) - real PLANC-100 F, tests/oracle100. */
+    d = slot_get(em, (h->size == 4 && h->kind != IRH_FOR_LIST) ? 2 : 1);
     if (em->why)
     {
         return;
@@ -118,6 +123,7 @@ static void on_reset(emitter *em)
     em->assert_force = 0;
     em->ovf_force = 0;
     em->on_depth = 0;
+    em->for_list = 0;
     em->max_frame = 0;
     em->nhmap = 0;
     em->hid = em->rt->hidden;
@@ -195,6 +201,13 @@ static void on_wait_check(emitter *em)
     {
         refuse(em, "a value that has to wait in a word of the stack element inside a "
                    "handler (BUGS.md nd100 D32)");
+    }
+    else if (em->for_list)
+    {
+        /* which word such a value takes in the body of a FOR over a list was not measured
+         * (no probe of EZ7, EZA to EZC needs one) */
+        refuse(em, "a value that has to wait in a word of the stack element inside the body "
+                   "of a FOR over a list (not measured)");
     }
 }
 
@@ -409,20 +422,112 @@ static void on_entry(emitter *em, const ir_stmt *s)
     em->on_ovf = s->handler == 2;    /* 2 for an ON OVERFLOW handler */
 }
 
-/* A statement of a local subroutine. Only the three of a handler are compiled. */
+/*
+ * FOR OVER A LIST OF VALUES (lower.c, for_over_list: the values stored and the body called
+ * one by one, a jump round the body, the body as a local subroutine).
+ * RULE, each line from real PLANC-100 F (tests/oracle100 EZA, EZB, EZC, EZ7): for every
+ * value of the list the store into the control variable, then JPL to the body ("SAA 1 ;
+ * STA ,B -171 ; JPL * 10", "LDA ,B -172 ; STA ,B -171 ; JPL * 2"); behind the last JMP
+ * past the body; the body is COPY SL DX ; STX ,B d, its statements, JMP I ,B d. d is one
+ * word, the first free one at the FOR (on_take). A call in the body has JPL I (5ERET
+ * behind it as anywhere in the routine (EZ7 516).
+ * LIMIT, each refused by name (not measured): a list item that is not a constant or a
+ * 16-bit data-element of the frame (a range, a set, a worked-out value), a control
+ * variable that is not a 16-bit local, a FOR over a list in the main program, in a routine
+ * inside a routine, in a handler or in the body of another one, a handler in its body.
+ */
+static int for_value_ok(const emitter *em, const ir_stmt *call)
+{
+    const ir_stmt *t;
+    const ir_stmt *before = NULL;
+    const ir_expr *st;
+    for (t = em->rt->body; t != NULL && t != call; t = t->next)
+    {
+        before = t;
+    }
+    if (t == NULL || before == NULL || before->kind != IRS_EVAL || before->e == NULL)
+    {
+        return 0;
+    }
+    st = before->e;
+    if (st->kind != IRX_STORE || st->b == NULL || st->a == NULL || st->b->kind != IRX_LOCAL ||
+        st->b->size != 2 || st->a->size != 2)
+    {
+        return 0;
+    }
+    return st->a->kind == IRX_CONST || st->a->kind == IRX_LOCAL;
+}
+
+static void for_entry(emitter *em, const ir_stmt *s)
+{
+    int d;
+    if (em->for_list || em->on_depth || em->sub != NULL || em->rt->is_main)
+    {
+        refuse(em, "a FOR over a list of values in the main program, in a routine inside a "
+                   "routine, in a handler or inside another one (not measured)");
+        return;
+    }
+    d = frame_at(em, (int64_t)s->slot); /* where on_take put the word */
+    if (em->why)
+    {
+        return;
+    }
+    if (em->pend_a != NULL || em->pend_x != NULL)
+    {
+        pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a label */
+    }
+    new_item(em, IT_LABEL)->n = s->label; /* reached by the JPL of each value only */
+    em->dead = 0;
+    insn(em, "copy sl dx");
+    insn(em, "stx ,b %d", d);
+    em->for_list = 1;
+}
+
+/* A statement of a local subroutine: those of a handler and of a FOR over a list. */
 static void on_statement(emitter *em, const ir_stmt *s)
 {
+    item *it;
     switch (s->kind)
     {
     case IRS_SUB_ENTRY:
         if (s->e == NULL)
         {
-            refuse(em, "a routine inside a routine or a FOR over a list of values");
+            for_entry(em, s);
+            return;
+        }
+        if (em->for_list)
+        {
+            refuse(em, "ON ... ENDON inside a FOR over a list of values (not measured)");
             return;
         }
         on_entry(em, s);
         return;
+    case IRS_SUB_CALL:
+        /* a value of a FOR over a list: JPL to the body, which comes back to the word
+         * behind it (EZA 466, 471, 474) */
+        if (em->for_list || em->on_depth || em->sub != NULL || !for_value_ok(em, s))
+        {
+            refuse(em, "a FOR over a list with an item that is not a constant or a 16-bit "
+                       "data-element of the frame, or a control variable that is not a "
+                       "16-bit local (not measured)");
+            return;
+        }
+        if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
+        {
+            pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a call */
+        }
+        it = new_item(em, IT_JUMP); /* new_item: every register is forgotten */
+        it->n = s->label;
+        it->call = 1;
+        return;
     case IRS_SUB_RETURN:
+        if (em->for_list && s->e == NULL)
+        {
+            /* the end of the body: JMP I ,B d (EZA 503, EZB 503 and 522) */
+            insn(em, "jmp i ,b %d", frame_at(em, (int64_t)s->slot));
+            regs_dead(em);
+            return;
+        }
         /* ENDON: JMP I ,B d, back to the word behind the call that failed (HN1 514). What
          * follows is reached through a label only. */
         if (!em->on_depth || s->e != NULL)
@@ -434,6 +539,11 @@ static void on_statement(emitter *em, const ir_stmt *s)
         regs_dead(em);
         return;
     case IRS_SUB_END:
+        if (em->for_list)
+        {
+            em->for_list = 0;
+            return;
+        }
         /* from here on this handler is the one in force (the head of this file) */
         if (!em->on_depth)
         {

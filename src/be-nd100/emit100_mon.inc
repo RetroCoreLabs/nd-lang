@@ -99,9 +99,14 @@ static void mon_call(emitter *em, const ir_expr *e)
     {
         return;
     }
-    if (e->leave_slot)
+    /* Inside a routine declared in a routine the call is the same; only the word behind
+     * it is JMP I ,B d through that routine's return address (error_exit), and the
+     * parameter of the inner routine is a word of the frame: COPY SB DA ; AAA d (EZ5
+     * 475-524, real PLANC-100 F, loaded with MON-CALL-1B-A00). */
+    if (e->leave_slot && (em->sub == NULL || e->leave_slot != em->sub->sub_slot))
     {
-        refuse(em, "MONITOR_CALL inside a routine in a routine");
+        refuse(em, "MONITOR_CALL inside a routine declared inside another one, where an "
+                   "ordinary call is refused too (BUGS.md nd100 D2)");
         return;
     }
     if (e->a == NULL || !is_const(e->a, &v) || v < 0 || v > 32767)

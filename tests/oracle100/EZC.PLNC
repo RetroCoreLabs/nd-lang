@@ -1,0 +1,20 @@
+MODULE ezc
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER : i
+  ROUTINE VOID,INTEGER (INTEGER) : twice(a)
+    a * 2 RETURN
+  ENDROUTINE
+  0 =: y
+  FOR i IN 1,5,n DO
+    y + i =: y
+  ENDFOR
+  y + twice(n) =: y
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(9)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

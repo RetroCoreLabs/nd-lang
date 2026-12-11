@@ -1712,12 +1712,10 @@ static int end_walk(emitter *em, const ir_routine *rt, const ir_stmt *first, con
             /* a handler (emit100_on.inc): control never runs into it, it is jumped
              * round (ir.h, IRS_SUB_ENTRY); its body is run after a call that failed, and
              * its end goes back to that call - never on to the code behind the ENDON */
+            /* the body of a FOR over a list (IRS_SUB_ENTRY with no `e`; a routine inside
+             * the routine was left out by sub_skip) is the same: reached by the JPL of
+             * each value, its end goes back behind that JPL (emit100_on.inc, for_entry) */
             case IRS_SUB_ENTRY:
-                if (s->e == NULL)
-                {
-                    free(reached);
-                    return 1; /* not a handler: not compiled, refused elsewhere */
-                }
                 live = 1;
                 break;
             case IRS_SUB_RETURN:
@@ -1726,8 +1724,7 @@ static int end_walk(emitter *em, const ir_routine *rt, const ir_stmt *first, con
             case IRS_SUB_END:
                 break;
             case IRS_SUB_CALL:
-                free(reached);
-                return 1; /* not compiled for the ND-100; refused elsewhere */
+                break; /* the body comes back to the word behind the call */
             default:
                 break;
             }
@@ -2002,18 +1999,17 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
     const ir_hidden *h;
     for (h = rt->hidden; h != NULL; h = h->next)
     {
-        /* the value of a store into BYTES (EZ9) and a handler (EZ6) in the routine round it
-         * are built; a FOR over a list is refused everywhere on the ND-100 (on_statement;
-         * EZ7 is measured for it); the other words were not measured */
-        if (h->kind != IRH_FILL_VALUE && h->kind != IRH_HANDLER)
+        /* the value of a store into BYTES (EZ9), a handler (EZ6) and a FOR over a list (EZ7,
+         * EZC) in the routine round it are built; the other words were not measured */
+        if (h->kind != IRH_FILL_VALUE && h->kind != IRH_HANDLER && h->kind != IRH_FOR_LIST)
         {
             break;
         }
     }
     if (h != NULL)
     {
-        refuse(em, "a routine inside a routine that has a FOR over a list, or a FOR limit, a CASE "
-                   "selector or another word worked out once (not measured, BUGS.md nd100 D2)");
+        refuse(em, "a routine inside a routine that has a FOR limit, a CASE selector or "
+                   "another word worked out once (not measured, BUGS.md nd100 D2)");
         return start;
     }
     /* An array declared in the routine round it is built the ordinary way (EZ8: "loc(1:3)"

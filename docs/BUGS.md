@@ -3537,11 +3537,17 @@ behind the main program is BUILT (EN1, EN7).
   `lower_erreturn_statement` in `lower.c`; A stays known over a label inside the inner
   routine, `label_only_from_before` in `emit100_regs.inc`); a handler (EZ6), a local array
   declared in front of the inner routine (EZ8) and the value of a store into BYTES (EZ9) in the
-  routine round it - the ordinary code. **Still refused, each by name, measured:** MONITOR_CALL
-  inside the inner routine (EZ5: the real object calls `5MON_P`, which the PLANC-1BANK library
-  on the oracle pack does not have - the real program does not load, no `.out`); a FOR over a
-  list in the routine round it (EZ7, real output 30; a FOR over a list is refused everywhere on
-  the ND-100). Refused, not measured: a 32-bit READ WRITE argument or one that is not a
+  routine round it - the ordinary code. **Built 2026-12-11 (E10, object and program file equal):** MONITOR_CALL inside the inner
+  routine (EZ5: the ordinary monitor call in the outer routine's frame, the word behind
+  `JPL I (5MON_P` is `JMP I ,B -171` through the inner routine's return word; the real program
+  loads once `MON-CALL-1B-A00` is loaded in front of the runtime, as MC1/MC2 do, so the probe is
+  named `EZ5%MON-CALL-1B-A00` in the must list and in `E2E100_ONLY` - the bare name loads no
+  library and fails); a FOR over a list (EZ7, EZA one FOR, EZB two, EZC behind an inner
+  routine's words: each value stored into the control variable, `JPL` to the body, a `JMP` past
+  it after the last; the body `COPY SL DX ; STX ,B d` ... `JMP I ,B d`, d the first free word;
+  `for_entry` in `emit100_on.inc`). Still refused by name, not measured: a range, set or worked-out
+  value in the list, a control variable that is not a 16-bit local, a FOR over a list in the
+  main program, an inner routine, a handler or nested, a handler or a waiting value in its body. Refused, not measured: a 32-bit READ WRITE argument or one that is not a
   data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
   two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
