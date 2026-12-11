@@ -209,6 +209,11 @@ typedef struct
                                         declarations are being read, or -1 */
     int32_t sym_module;            /* index of the module being read, or -1 */
     int importing;                 /* > 0: inside IMPORT */
+    size_t import_ndiags;          /* PLANC-100 F: messages before the IMPORT began
+                                        (import_reads_definition) */
+    fe_node *import_parent;        /* the node the IMPORT statement stands in */
+    int import_left;               /* a routine of the IMPORT was read as a definition:
+                                        the IMPORT is over (parse_import) */
     const planc_token *stmt;       /* the first token of the statement being read */
     const planc_token *decl_first; /* the first word of the declaration being read
                                         (parse_decl_statement), or NULL: BUGS.md T14 */
@@ -4812,6 +4817,9 @@ static void predeclare_routines(parser *p, fe_node *r, fe_type *rt, const planc_
  * Up to 64 names are kept in formals (our own limit, as in parse_routine_type: a formal name
  * after the 64th is dropped silently). *extra_comma is the first "," of names that have no
  * type. */
+static void formal_name_list(parser *p, const fe_type *rt, const planc_token **formals,
+                             int *nformals, const planc_token **extra_comma);
+
 static void routine_formal_names(parser *p, const fe_type *rt, const planc_token **formals,
                                  int *nformals, const planc_token **extra_comma)
 {
@@ -4861,6 +4869,15 @@ static void routine_formal_names(parser *p, const fe_type *rt, const planc_token
         }
     }
     else if (accept_punct(p, '('))
+    {
+        formal_name_list(p, rt, formals, nformals, extra_comma);
+    }
+}
+
+/* The formal names after "(" up to and including the ")". */
+static void formal_name_list(parser *p, const fe_type *rt, const planc_token **formals,
+                             int *nformals, const planc_token **extra_comma)
+{
     {
         do
         {
@@ -5086,7 +5103,55 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         predeclare_routines(p, r, rt, name);
         return;
     }
-    routine_formal_names(p, rt, formals, &nformals, &extra_comma);
+    if (!importing && p->lay->machine == 100 && rt->nparams > 0 && !(rt->mods & MOD_MAIN) &&
+        !rt->params_dropped && !is_punct(p, '('))
+    {
+        /* PLANC-100 F, the routine declaration 2E95: a type with parameters (word 10H of the
+         * type, SHR 8, not 0: 3057-305A) asks for "(" (kind 30H, 305B-305E through 54E8):
+         * EXPECTS "(" ILLEGAL SYNTAX "<word>", the word is left. The loop over the parameter
+         * types goes on all the same (3060-30B0): it reads the next word (54CB, 3064); a word
+         * that is not a new name (kind 1, 3066-3068) is IDENTIFIER ALREADY SPECIFIED/DECLARED
+         * named by the routine (20B6, 3069), and the declaration's catcher skips to the end
+         * of the statement (29A3-29B3) with the routine entered: the lines after it are its
+         * body. A new name is the first formal name. Probes on PLANC-100 F: "ROUTINE VOID,
+         * VOID (BYTES) : xraddrof)" (the ")"), "... : xraddrof, yy" (the ","), two parameter
+         * types; "... : xraddrof pp)": EXPECTS "(" ILLEGAL SYNTAX "PP" only, pp is the name. */
+        char buf[200];
+        const planc_token *w = tk(p);
+        expects_text(buf, sizeof buf, "(", tok_name(w));
+        diag_at(p, w, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
+        if (w->kind == PLANC_TOK_IDENT && !lookup(p, w->text))
+        {
+            formal_name_list(p, rt, formals, &nformals, &extra_comma);
+        }
+        else
+        {
+            planc_message_put(PLANC_D_ALREADY_DECLARED, buf, sizeof buf, 100, tok_name(name),
+                              NULL);
+            diag_at(p, w, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+            while (!is_eos(p))
+            {
+                next(p);
+            }
+        }
+    }
+    else
+    {
+        routine_formal_names(p, rt, formals, &nformals, &extra_comma);
+    }
+    if (!importing && p->lay->machine == 100 && !is_eos(p) && !is_kw(p, PLANC_KW_ALIAS) &&
+        !is_op(p, PLANC_OP_QUESTION))
+    {
+        /* PLANC-100 F, the end of the routine heading (2E95, 3147-315A): kind 2FH (the end of
+         * the statement) is asked for through 54E8: ILLEGAL SYNTAX "<word>", the word is left;
+         * the body's statement list (1C36, called at 315C) then finds it at a statement start
+         * and says ILLEGAL SYNTAX "<word>" once more (1CB1-1CD5) and skips to the end of the
+         * statement (1CD7-1CDC). Probes on PLANC-100 F: "ROUTINE VOID, VOID : xraddrof)" and
+         * "ROUTINE VOID, VOID (BYTES) : xraddrof (pp))": twice ILLEGAL SYNTAX ")". */
+        char buf[160];
+        planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 0, tok_name(tk(p)), NULL);
+        diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+    }
     if (accept_kw(p, PLANC_KW_ALIAS))
     {
         if (tk(p)->kind == PLANC_TOK_STRING)
@@ -5718,11 +5783,49 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     return 0;
 }
 
+/*
+ * A MESSAGE INSIDE IMPORT ENDS THE IMPORT STATE (PLANC-100 F)
+ *
+ * Read in nd100/PLANC-100-F00.PROG (word addresses of bank 1) and traced under nd100x:
+ * - IMPORT (routine 2555) sets the parse state, data cell 1BE3, to 4 (2558-2559).
+ * - The message raiser (2025) sets that state to 1 when it is 4 or 5 (202F-2038): any
+ *   message inside an IMPORT leaves the IMPORT state for the rest of the statement, also
+ *   for the items after a "," (probe: "IMPORT (xraddr : zz), (ROUTINE VOID, INTEGER (BYTES)
+ *   : r2)" reads r2 as a definition).
+ * - The routine declaration (2E95), after the name, takes the declaration path only when
+ *   the state is 4 (2F7E-2F81, LDA I of 1BE3, SAT 4; jump to 316B). In state 1 it goes on
+ *   as the heading of a routine with a body (2FD7 on; 3047-3048 set the state to 2): the
+ *   formal names, the end of the heading and the body read as for a routine at the outer
+ *   level of the module.
+ * Measured: FTYN09 ("IMPORT (ROUTINE VOID, xraddr (BYTES) : xraddrof)" gives
+ * NOT PREVIOUSLY DECLARED "XRADDR", then the messages of "ROUTINE VOID, VOID (BYTES) :
+ * xraddrof)" at the outer level), and the same pairs for no parameters, a name behind the
+ * routine's name, two parameter types, "(pp)" and "," behind the name: each gives, after the
+ * first message, exactly what the routine heading at the outer level gives (both measured
+ * on PLANC-100 F). The data-element of an IMPORT has no such path (TYN10: one message).
+ * PLANC-500 G gives one more message (TYN09 line 5); its code was not read, so this is
+ * the ND-100 target only.
+ */
+static int import_reads_definition(const parser *p, int importing)
+{
+    return importing && p->importing > 0 && p->lay->machine == 100 &&
+           p->res->ndiags > p->import_ndiags;
+}
+
 static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
 {
     if (type->kind == TY_ROUTINE)
     {
         expect_op(p, PLANC_OP_COLON);
+        if (!p->failed && import_reads_definition(p, importing))
+        {
+            int saved = p->importing;
+            p->importing = 0;
+            parse_routine(p, p->import_parent, type, 0);
+            p->importing = saved;
+            p->import_left = 1;
+            return;
+        }
         if (!p->failed)
         {
             parse_routine(p, parent, type, importing);
@@ -6056,6 +6159,9 @@ static void parse_import(parser *p, fe_node *parent)
     next(p);
     add(p, parent, im);
     p->importing++; /* for the tools: sym_record */
+    p->import_ndiags = p->res->ndiags; /* import_reads_definition */
+    p->import_parent = parent;
+    p->import_left = 0;
     if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT &&
         (strcmp(peek1(p)->text, "SYSTEM") == 0 || strcmp(peek1(p)->text, "COMMON") == 0))
     {
@@ -6075,6 +6181,14 @@ static void parse_import(parser *p, fe_node *parent)
                 return;
             }
             parse_declaration(p, im, parse_type(p), 1);
+            if (p->import_left)
+            {
+                /* the routine was read with its body (import_reads_definition); what is left
+                 * goes to module_item_tail as after a routine at the outer level */
+                p->import_left = 0;
+                p->importing--;
+                return;
+            }
             expect_punct(p, ')');
         } while (!p->failed && accept_punct(p, ','));
         p->importing--;
@@ -8231,6 +8345,27 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         error_syntax(p);
         skip_statement(p);
         return SL_CONTINUE;
+    }
+    if (!in_statements && is_body && is_kw(p, PLANC_KW_PROGRAM) && p->lay->machine == 100 &&
+        !p->shadow_refused && peek1(p)->kind == PLANC_TOK_OP && peek1(p)->sub == PLANC_OP_COLON)
+    {
+        /* PLANC-100 F: "PROGRAM : main" among the declarations of a routine is a routine
+         * declared inside it, with no message. The declaration reader (299F) takes PROGRAM as
+         * a type of class B (29C0-29C8) and calls the routine declaration 2E95, which reads
+         * the heading and the body (its statement list 1C36 at 315C); the INISTACK of that
+         * body is then MISPLACED STATEMENT, as in a routine declared inside a routine.
+         * Measured with the instruction trace of FTYN09 (line 5) and the probes "ROUTINE VOID,
+         * VOID : xraddrof" followed by "PROGRAM : main" or by "ROUTINE VOID, VOID : main":
+         * the same two messages (INISTACK and ENDMODULE), so it is read here as that
+         * ROUTINE: no INISTACK is asked for (what F keeps in the type entry for PROGRAM was
+         * not read). PROGRAM after a statement was not measured. */
+        fe_type *rt = new_type(p, TY_ROUTINE);
+        rt->in = rt->out = &p->ty_void;
+        next(p);
+        next(p); /* the ":" */
+        parse_routine(p, block, rt, 0);
+        block->ivalue = block->nkids;
+        return SL_GO;
     }
     if (!in_statements && (is_body || is_kw(p, PLANC_KW_TYPE) || is_kw(p, PLANC_KW_CONSTANT)) &&
         (sl->decl_paren ? starts_local_declaration(p) : starts_declaration(p)))

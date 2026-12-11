@@ -1663,17 +1663,21 @@ Built since the first version of this entry (all in `tests/oracle100-fe/MANIFEST
 `docs/real-compiler-faults.md`, last section): FADQ12 to FADQ18 (`IND(ip)(2)`), FDCL05, FDCL06 and
 FDLV01 to FDLV18 (a start value `[...]` and an operator run that starts a statement), FDCL58, FDKQ01,
 FDKQ02, FDKQ04 to FDKQ06 (a component named like a CONSTANT: no word in the record, unit test
-`layout.component_named_like_a_constant_nd100`). Still open:
+`layout.component_named_like_a_constant_nd100`). FTYN09 (a message inside an IMPORT makes its routine a
+definition; read in F's code at 2025, 2555, 2E95) with FTYN21 to FTYN26 and FRHD01 to FRHD07: F never
+finishes them, so they are compared without the summary line in `t_texts_match_planc100`. Still open:
 - **FDCL31:** F ends with ` - ASSERT VIOLATION AT 136747B` after four warnings, as KW16 does. Not
   copied, the same decision as for KW16 (`docs/real-compiler-faults.md` section 4): ours gives the same
   four warnings first and goes on to the end. Not in the MANIFEST (that test compares finished probes).
-  Where in F the assert sits (136747B) was not read.
-- **FTYN09:** F never finishes (the shell lane stops it waiting for input; SINTRAN: five messages, no
-  summary), as PLANC-500 G never finishes TYN09; ours gives the first of the five. F gives the G list
-  without G's line 5 warning ILLEGAL SYNTAX "MAIN". How F goes on after NOT PREVIOUSLY DECLARED
-  "XRADDR" in an IMPORT of a routine was not read; an unfinished probe cannot go into the MANIFEST.
+  136747B is BDE7 in F: the range check of the record code in a routine that packs records into a
+  byte buffer (`docs/real-compiler-faults.md`, K5 section); which record code gets there is not measured.
 - A line `[1 2]` alone at the outer level (probe of the K5 round, not kept): F ends with ` - ASSERT
   VIOLATION` after three messages; the same words left by a start value (FDLV03) finish. Not copied.
+- **The three rules of K5 round 2 are taken from messages only:** an array start value beginning with
+  `[`, `]` or a name that is not declared (`declare_init`), `[` or `]` at a module statement start read
+  as a name that is not declared (`shadow_kind` gives kind 1), and each `,` of the unknown declaration
+  taking one more name (`unknown_type_statement`). Their code in F was not read yet (addresses to find:
+  the start value reader, the kind the symbol reader 514B gives for `[`, the name loop).
 - FRS03 and FCSX06 match (in the MANIFEST); the K5 measurement of 2026-10-18 had RS03 not finishing on F,
   the run of 2026-12-11 finishes with the same three messages as G.
 

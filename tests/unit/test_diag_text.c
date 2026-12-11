@@ -617,6 +617,25 @@ static void t_texts_match_planc100(void)
         compared += same == 1;
     }
     fclose(m);
+    {
+        /* Probes PLANC-100 F never finishes (it reads on past the end of the source; the
+         * shell lane stops it waiting for input, SINTRAN shows no summary line;
+         * docs/real-compiler-faults.md, the K5 section). The MANIFEST takes finished probes
+         * only, so these are compared here without the summary line: a message inside an
+         * IMPORT makes a routine of it a definition (import_reads_definition), and the
+         * heading forms that follow from it (parse_routine). */
+        static const char *const unfinished[] = {
+            "FTYN09", "FTYN21", "FTYN22", "FTYN23", "FTYN24", "FTYN25", "FTYN26",
+            "FRHD01", "FRHD02", "FRHD03", "FRHD04", "FRHD05", "FRHD06", "FRHD07",
+        };
+        size_t k;
+        for (k = 0; k < sizeof unfinished / sizeof unfinished[0]; k++)
+        {
+            int same = compare_probe_in("oracle100-fe", 100, unfinished[k], 1, 0, 0);
+            CHECK(same == 1);
+            compared += same == 1;
+        }
+    }
     /* OUTPUT / INPUT with a record number of an INTEGER ARRAY: ILLEGAL DATA TYPE "OUTPUT"
      * and "INPUT" (tests/oracle100 FO5, made with run-probes100.sh; BUGS.md nd100 D47) */
     CHECK(compare_probe_in("oracle100", 100, "FO5", 1, 0, 1) == 1);
