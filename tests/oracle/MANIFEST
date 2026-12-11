@@ -814,6 +814,7 @@ lex/LEX102
 lex/LEX103
 lex/LEX104
 lex/LEX105
+lex/LEX106
 lex/LEX107
 lex/LEX108
 lex/LEX109
@@ -821,6 +822,7 @@ lex/LEX110
 lex/LEX111
 lex/LEX112
 lex/LEX113
+lex/LEX114
 lex/LEX115
 lex/LEX116
 lex/LEX117
@@ -842,6 +844,11 @@ lex/LEX132
 lex/LEX133
 lex/LEX134
 lex/LEX135
+lex/LEX136
+lex/LEX137
+lex/LEX138
+lex/LEX139
+lex/LEX140
 dcl/UNK01
 dcl/UNK02
 dcl/UNK03

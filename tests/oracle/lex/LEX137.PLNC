@@ -1,0 +1,10 @@
+MODULE lex137
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a run ends at a letter after the dollar.
+1 =: a +$X 2
+1 =: b
+ENDROUTINE
+ENDMODULE

@@ -112,7 +112,8 @@ static int fold_upper(int c)
  *
  * Must stay in step with is_solo() and is_run_char() in lexer.c: the list of characters
  * below is is_solo()'s ('_' is in is_name_char here). The double quote itself is an
- * operator character by this rule, as in the lexer (probes MAC11, MAC12). */
+ * operator character by this rule, as in the lexer (probes MAC11, MAC12). '$' goes on with a
+ * run but starts none; body_copy_text_char() handles it before this is asked. */
 static int is_operator_char(int c)
 {
     if (c <= ' ' || c >= 0x7F || is_name_char(c))
@@ -751,6 +752,12 @@ static void body_copy_text_char(body_copy *b, int c)
             b->pos++;
         }
         b->after_operator = 0;
+    }
+    else if (c == '$')
+    {
+        /* '$' goes on with a run of operator characters but never starts one (class 9 of the
+         * real scanner, nd500/planc-500-g00.asm 08000F6E; is_run_char() in lexer.c): a run
+         * stays open, no run is started */
     }
     else
     {

@@ -852,16 +852,22 @@ first three, word for word, and not the fourth. The fourth says the real compile
 the lost `DO` as a `DO ... ENDDO` loop; how it gets there was not measured. ZF5 is not in the folder's
 MANIFEST for this reason. Fault noted in `real-compiler-faults.md` 4.17.
 
-## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
+## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
-token (`08000F3B`-`08000F87`; probe `tests/oracle/lex/LEX77`: ILLEGAL SYNTAX "+$..." - the text is
-cut at the `$`, whether by the compiler or by the capture is not settled). Ours ends the run at
-the `$`. It is not built because a macro body is recorded here from tokens: `"p1""p2"&` and a next
-line that starts with `$ENDMACRO` would join into one run, and the command would be lost (unit
-test `macro.text_is_joined`, probe MAC20). The real compiler records a macro body in a mode of its
-own (flag `08008F6C`; there a `"` is a token of its own, `08000E4D`). Open until the macro
-mechanism is ported (plan phase K); `LEX77` is named in `tests/oracle/TEXT-OPEN`. Re-checked 2026-10-19: still open (the gate passes with LEX77 held open).
+token (`08000F3B`-`08000F87`: the run loop goes on while the class is 3 or 9, `08000F6A`-`08000F70`).
+The text cut at the `$` in `LEX77` is the compiler's own: its message text writer (`080039A8`)
+writes a line end for every `$` and goes on, so ILLEGAL SYNTAX "+$" comes out as `"+` and a second
+line `"` (seen in the compile log and in the listing file; the `.diag` capture keeps the first
+line). Measured again with `LEX136` to `LEX140` (`+$+`, `+$X`, `+$` at the line end, `+$$$`, `<$`).
+
+Built in `src/fe/lexer.c`: `is_run_char` takes `$`, and the macro body mode of the real compiler
+(flag `08008F6C`, set at `0800C302`, cleared at `0800321D`): between `$MACRO` and `$ENDMACRO` a `"`
+at the start of a token is a token of its own (`08000E4D`), so `"p1""p2"&` and a next line
+`$ENDMACRO` do not join into one run (unit test `macro.text_is_joined`, probe MAC20).
+`src/fe/macros.inc`: in a body `$` keeps a run open and starts none. `tests/unit/test_diag_text.c`
+compares our text up to its first `$`, as the real writer prints its first line. `LEX77` is out of
+`tests/oracle/TEXT-OPEN` (now empty); `LEX136` to `LEX140` are in the MANIFEST; all match.
 
 ## K2-2 - What follows a dot after a number (`7B. =: a`) - closed 2026-10-18
 

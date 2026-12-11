@@ -1,0 +1,10 @@
+MODULE lex140
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a dollar after a relation sign.
+1 =: a <$ 2
+1 =: b
+ENDROUTINE
+ENDMODULE

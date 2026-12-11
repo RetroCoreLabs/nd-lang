@@ -87,6 +87,8 @@ typedef struct
     uint32_t checked_line; /* the last line whose length was checked */
     int recheck;           /* 1: the text at st.pos is the carried-over rest of a PLANC-100 F
                               line that was too long; its length is checked as a line's */
+    int macro_body;        /* 1: between a $MACRO and its $ENDMACRO (the real compiler's flag
+                              08008F6C, set at 0800C302, cleared at 0800321D) */
 } lexer;
 
 /* Marks a token with the file it is in and the line number the real compiler would print. */
@@ -407,16 +409,18 @@ static int is_solo(int c)
            c == '$' || c == '@' || c == '_';
 }
 
-/* A character that goes on with a run of operator characters: class 3 of the real compiler's
- * table (nd500/planc-500-g00.asm 08000F3B-08000F87). '.' starts a run (lex_source) but never
- * goes on with one. The literal % or & (C_LIT, class 0) ends a run: it is ILLEGAL CHARACTER on
- * its own (probe LEX73).
+/* A character that goes on with a run of operator characters: class 3 or class 9 of the real
+ * compiler's table (nd500/planc-500-g00.asm 08000F3B-08000F87: the loop goes on while the class
+ * is 3 or 9). '.' starts a run (lex_source) but never goes on with one. '$' (class 9) never
+ * starts a run - at the start of a token it is a command (lex_source) - but goes on with one:
+ * "+$" is ONE token (probe LEX77; "+$+", "+$X" and "<$" measured the same way, BUGS.md K2-1).
+ * The literal % or & (C_LIT, class 0) ends a run: it is ILLEGAL CHARACTER on its own (probe
+ * LEX73).
  *
- * NOT BUILT, BUGS.md K2-1: in the real compiler '$' (class 9) goes on with a run too, so "+$" is
- * ONE token (probe LEX77). It is left out because a macro body is recorded here from tokens:
- * "...&" and a line that starts with $ENDMACRO would join into one run and the command would be
- * lost (unit test macro.text_is_joined, probe MAC20). The real compiler records a body in a
- * mode of its own (flag 08008F6C); that is the macro port. */
+ * That "...&" and a next line that starts with $ENDMACRO do not join into one run comes from
+ * the macro body mode (lexer.macro_body, lex_run): there a double quote at the start of a token
+ * is a token of its own, as in the real scanner (08000E4D), so "p1""p2"& ends in a lone quote
+ * and the $ENDMACRO is a command (probe MAC20). */
 static int is_run_char(const cchar *ch)
 {
     int c;
@@ -428,6 +432,10 @@ static int is_run_char(const cchar *ch)
     if (c <= ' ' || c >= 0x7F)
     {
         return 0;
+    }
+    if (c == '$')
+    {
+        return 1;
     }
     return !is_letter(c) && !is_digit(c) && !is_solo(c);
 }
@@ -555,6 +563,14 @@ static void finish_token(lexer *lx, planc_token *t)
 {
     t->length = lx->st.pos - t->offset;
     stamp(lx, t);
+    if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_MACRO)
+    {
+        lx->macro_body = 1;
+    }
+    else if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_ENDMACRO)
+    {
+        lx->macro_body = 0;
+    }
     fe_push_token(lx->res, t);
 }
 
@@ -1106,7 +1122,10 @@ static void lex_run(lexer *lx, const cchar *first)
     start_token(&t, PLANC_TOK_OP, first);
     fe_buf_init(&b);
     fe_buf_put(&b, fold(first->c));
-    for (;;)
+    /* Between $MACRO and $ENDMACRO a double quote at the start of a token is a token of its own
+     * (nd500/planc-500-g00.asm 08000E4D: kind 7 while 08008F6C is set; the run reader is not
+     * entered). Inside a run it goes on with the run as anywhere else (08000F6A). */
+    while (!(lx->macro_body && first->c == '"'))
     {
         cchar n = peek(lx);
         if (!is_run_char(&n))

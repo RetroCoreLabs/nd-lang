@@ -511,12 +511,10 @@ static int list_catches(parser *p, int is_body)
 }
 
 /* The condition of an IF or ELSIF stopped at a malformed token. The expression's catcher
- * (0800E41E) skips to a symbol of kind 18H to 2FH - of those known: THEN, ENDIF, INCASE,
- * ENDCASE, ENDFOR, ENDDO, ENDON, ENDROUTINE, the end of statement - puts it back and passes
+ * (0800E41E) skips to a symbol of kind 18H to 2FH (the list is at stops_catcher) - puts it back and passes
  * the error on; the condition's catcher (0800D553) ends it quietly, and the IF goes on and
  * expects THEN (probe LEX31: EXPECTS "THEN" ILLEGAL SYNTAX "END OF STATEMENT" on the line
- * after the bad one). LIMIT: kinds 19H-1AH, 1CH, 1FH-22H, 25H-28H, 2AH-2CH, 2EH are not
- * known (ELSE, ELSIF and DO may be among them); the skip does not stop at those words. */
+ * after the bad one). */
 static void expression_catcher_skip(parser *p);
 static int stops_catcher(const planc_token *t);
 
@@ -531,15 +529,54 @@ static void condition_catches(parser *p)
 }
 
 /* The skip of the expression's catcher (0800E41E) from the malformed token at tk(p): the
- * token is gone past, then symbols to one of kind 18H to 2FH (the known ones in
- * condition_catches' comment), which is left for the caller. */
+ * token is gone past, then symbols to one of kind 18H to 2FH, which is left for the caller.
+ *
+ * The words of kind 18H to 2EH, from the real compiler's predeclared symbol table (the kind is
+ * bits 0-6 of the word in front of each entry's name, data 08014700 on; read 2026-12-11):
+ * THEN 18, ELSIF 19, ELSE 1A, ENDIF 1B, CASE 1C, INCASE 1D, ENDCASE 1E, FOR 1F, DO 20,
+ * EXITFOR 21, EXITWHILE 22, ENDFOR 23, ENDDO 24, WHILE 25, GO 26, ASSERT 27, ON 28, ENDON 29,
+ * MODULE 2A, ENDMODULE 2B, ENDRECORD 2C, ENDROUTINE 2D, and 2E for ASSERTFALSE, OVERFLOW,
+ * POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR. 2F is the end of statement. */
 static int stops_catcher(const planc_token *t)
 {
-    return t->kind == PLANC_TOK_KEYWORD &&
-           (t->sub == (int)PLANC_KW_THEN || t->sub == (int)PLANC_KW_ENDIF ||
-            t->sub == (int)PLANC_KW_INCASE || t->sub == (int)PLANC_KW_ENDCASE ||
-            t->sub == (int)PLANC_KW_ENDFOR || t->sub == (int)PLANC_KW_ENDDO ||
-            t->sub == (int)PLANC_KW_ENDON || t->sub == (int)PLANC_KW_ENDROUTINE);
+    if (t->kind != PLANC_TOK_KEYWORD)
+    {
+        return 0;
+    }
+    switch (t->sub)
+    {
+    case PLANC_KW_THEN:
+    case PLANC_KW_ELSIF:
+    case PLANC_KW_ELSE:
+    case PLANC_KW_ENDIF:
+    case PLANC_KW_CASE:
+    case PLANC_KW_INCASE:
+    case PLANC_KW_ENDCASE:
+    case PLANC_KW_FOR:
+    case PLANC_KW_DO:
+    case PLANC_KW_EXITFOR:
+    case PLANC_KW_EXITWHILE:
+    case PLANC_KW_ENDFOR:
+    case PLANC_KW_ENDDO:
+    case PLANC_KW_WHILE:
+    case PLANC_KW_GO:
+    case PLANC_KW_ASSERT:
+    case PLANC_KW_ON:
+    case PLANC_KW_ENDON:
+    case PLANC_KW_MODULE:
+    case PLANC_KW_ENDMODULE:
+    case PLANC_KW_ENDRECORD:
+    case PLANC_KW_ENDROUTINE:
+    case PLANC_KW_ASSERTFALSE:
+    case PLANC_KW_OVERFLOW:
+    case PLANC_KW_POINTERERROR:
+    case PLANC_KW_RANGEERROR:
+    case PLANC_KW_ROUTINEERROR:
+    case PLANC_KW_STACKERROR:
+        return 1;
+    default:
+        return 0;
+    }
 }
 
 static void expression_catcher_skip(parser *p)
@@ -4394,6 +4431,21 @@ static int store_target_refused(parser *p)
                     tt->sub == PLANC_KW_NIL || starts_type(p))) ||
                   (tsym && (tsym->kind == SY_CONST || tsym->kind == SY_ENUMLIT ||
                             tsym->kind == SY_TYPE || tsym->store_operand));
+        if (stops_catcher(tt))
+        {
+            /* A word of symbol kind 18H to 2EH (stops_catcher). The store reads its target
+             * (nd500/planc-500-g00.asm 0800F457); a kind that is not 3FH or 4 is ILLEGAL OPERAND
+             * FOR STORE OPERATOR "<word>" (0800F500, descriptor 0800A6F8, through 0800500A).
+             * The expression's catcher (0800E41E) stops at once at a kind of 18H to 2FH and puts
+             * the word back; the statement's catcher (0800D344) ends the statement normally, and
+             * the word starts the next statement. Probes LEX114 and tests/oracle100-fe FLEX101:
+             * "1 =: assertfalsex" gives ILLEGAL OPERAND FOR STORE OPERATOR "ASSERTFALS" and then
+             * ILLEGAL SYNTAX "ASSERTFALS". Only ASSERTFALSE is measured; the other words are the
+             * same path in the code. */
+            error_named(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND);
+            p->failed = 0;
+            return 1;
+        }
         if (literal)
         { /* no name: two quotes, also for a text (STO03) */
             error_text(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND,
@@ -7066,6 +7118,20 @@ static fe_node *parse_expression_statement(parser *p)
         }
         n->kids[0] = list;
     }
+    if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine != 100)
+    {
+        /* The expression stopped at a malformed token (its message is the lexer's). In
+         * PLANC-500 G the expression's catcher (nd500/planc-500-g00.asm 0800E41E) skips from
+         * it to a symbol of kind 18H to 2FH and leaves that; a malformed token met while it
+         * skips raises a new error out of it (the symbol reader's ifkret at 0800E435). Either
+         * way the statement's catcher (0800D344) ends the statement normally for error code
+         * 0 (0800D34A-0800D355): the statement list does not skip. Probe LEX106: "1 =: a %% 2"
+         * then "1 =: b && 3" then ENDROUTINE - two messages, and the ENDROUTINE ends the
+         * routine. PLANC-100 F is not read for this and keeps the list's catcher. */
+        expression_catcher_skip(p);
+        p->failed = 0;
+        return n;
+    }
     if (is_kw(p, PLANC_KW_RETURN))
     { /* expression RETURN / ERRETURN */
         /* the value must fit the out-value of the routine, and a routine without an
@@ -7964,10 +8030,11 @@ static sl_step stmt_list_after(parser *p, const stmt_list *sl)
     }
     if (tk(p)->kind == PLANC_TOK_ERROR)
     {
-        /* the statement stopped at a malformed token. LIMIT: the real compiler has a
-         * catcher in the expression parser as well (0800E41E: it skips to THEN or
-         * an end word or the end of statement and passes the error on), one more
-         * level in a chain; not built (recovery-2026-10-15.md, LEX31) */
+        /* the statement stopped at a malformed token. An expression statement that met
+         * one inside its expression has been ended by its own catchers already
+         * (parse_expression_statement, 0800E41E and 0800D344, probe LEX106); what comes
+         * here is a malformed token that other statements stopped at
+         * (recovery-2026-10-15.md, LEX31) */
         return list_catches(p, is_body) ? SL_BREAK : SL_CONTINUE;
     }
     if (p->failed)

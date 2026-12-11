@@ -1,1 +1,0 @@
-lex/LEX77 "+$" is ONE token in the real compiler ($ goes on with a run of operator characters, class 9); not built because a macro body is recorded from tokens here and "&" + a line starting with $ENDMACRO would join into a run (BUGS.md K2-1). The real message text is also cut at the $

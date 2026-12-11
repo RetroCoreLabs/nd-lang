@@ -145,8 +145,19 @@ static int compare_probe_in(const char *root, int machine, const char *name, int
             }
             if (i < ndiag)
             {
+                char *dollar;
                 snprintf(got, sizeof got, "%u %c %s", (unsigned)d[i].global_line,
                          d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W', d[i].text);
+                /* The real compiler's text writer (nd500/planc-500-g00.asm 080039A8) writes a
+                 * line end for every '$' in a text and goes on on the next line; the .diag
+                 * file keeps the first line only. So ours is compared up to its first '$'
+                 * (probe LEX77: ILLEGAL SYNTAX "+$" is printed as ILLEGAL SYNTAX "+ and the
+                 * closing quote on a line of its own; "+$+" as "+ and +"). */
+                dollar = strchr(got, '$');
+                if (dollar)
+                {
+                    *dollar = 0;
+                }
             }
             else
             {

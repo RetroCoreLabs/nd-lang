@@ -138,7 +138,7 @@ it back (`08003486`).
 | Names; the `_` errors | `lex_word` | same message; ours tests at the end of the name, not at the second `_` |
 | Lookup on 10 characters through the symbol table | `find_keyword` | BUILT 2026-10-15 (probe LEX89: ENUMERATIO and ASSERTFALS are the keywords); `find_run` unchanged |
 | `.` starts a run (`.+` is one token) | `lex_source` | BUILT 2026-10-15 (probe LEX76) |
-| `$` goes on with a run (`+$` is one token) | `is_run_char` | NOT BUILT: needs the macro port, `BUGS.md` K2-1 (probe LEX77) |
+| `$` goes on with a run (`+$` is one token) | `is_run_char` | BUILT 2026-12-11 with the macro body mode (`08008F6C`), `BUGS.md` K2-1 (probes LEX77, LEX136-LEX140) |
 | Only 17 digits count | `lex_number` | BUILT 2026-10-15 (probe LEX79: 123456789012345678 prints 1567312775) |
 | `7B.`, `7B_`: `.` and `_` are not part of the number | `is_glue_B` | BUILT 2026-10-15 for the octal number; what follows the dot is the expression parser's (probe LEX78, `BUGS.md` K2-2) |
 | `base#digits#` and its messages | `lex_number` | BUILT 2026-10-15 (probes LEX80, LEX81: 2#101# is 5, 16#FF# 255, 36#Z# 35; "Illegal number base"; 8#9# is ILLEGAL CHARACTER); what the real scanner does after the closing # is not read to the end |
