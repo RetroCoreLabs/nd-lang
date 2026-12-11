@@ -93,3 +93,8 @@ bytes of every instruction, in octal.
 Measured with it: the words the assembler does not know, `docs/measurements/asm500-unknown-words-2026-12-05.md`.
 Checked 2026-12-05 with the HELLO example of NDInsight `Developer/ND500/ASSEMBLER-500-GUIDE.md`: its
 object, linked with `ndlink`, prints `HELLO FROM THE ND-500 ASSEMBLER` on nd500x.
+
+## The ND-100 oracle
+
+`planc100-oracle.sh`, `run-probes100.sh` and the shell lane without a SINTRAN boot
+(`ORACLE_SHELL=1`, `shell100.py`, `shell-not-trusted.txt`): `README-ND100.md`.

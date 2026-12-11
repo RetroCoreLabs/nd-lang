@@ -106,6 +106,16 @@ add_subdirectory(src/run)
 add_subdirectory(src/brf)
 add_subdirectory(tests/bytes)
 add_subdirectory(src/be-nd100)
+# The shell lane of the ND-100 oracle (tools/oracle/shell100.py): when a run falls back to SINTRAN,
+# the line of shell-fallback.tsv, and how the console text is cut. Needs python3 only; without it
+# the test is not made, and says so.
+find_program(ORACLE_PYTHON3 python3)
+if(ORACLE_PYTHON3)
+  add_test(NAME oracle_shell100_unit
+           COMMAND ${ORACLE_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tools/oracle/test_shell100.py)
+else()
+  message(STATUS "python3 not found: the test oracle_shell100_unit is NOT RUN")
+endif()
 # The tutorial programs run on the real PLANC-100 F (tests/tutorial/ND100), built by our tool
 # chain and run under SINTRAN on nd100x; output against the real .out (tests/tutorial/nd100-gate.sh).
 # Programs that do not pass yet: tests/tutorial/ND100-OPEN, each with its BUGS.md entry. Needs what

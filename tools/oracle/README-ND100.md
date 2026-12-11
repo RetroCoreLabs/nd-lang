@@ -49,6 +49,24 @@ Defaults: nd100x at `~/repos/nd100x/build/bin/nd100x`, `ndtool` on the PATH, pac
 `ND100_PASSWORD`, `ND100_PLANC`, `ND100_LINKER`, `ND100_PLANC_LIB`, `ND100_BOOT_TIMEOUT`,
 `ND100_BOOT_MARK`, `ORACLE_TIMEOUT`, `ORACLE_INPUT`, `ND100_KEEP`).
 
+## The shell lane: no SINTRAN boot (`ORACLE_SHELL=1`)
+
+`ORACLE_SHELL=1 tools/oracle/planc100-oracle.sh ...` (and `run-probes100.sh`, which passes it on)
+runs the same compiler, linker and programs in `nd100x --shell`: no boot, ndmonlib answers the
+monitor calls (`tools/oracle/shell100.py`). Same result files, plus `lane: shell` in `summary.txt`.
+An item falls back to the SINTRAN lane, all of them in one boot at the end, when nd100x stopped on
+anything but MON 0B, did not come back in `ORACLE_TIMEOUT`, or the item is on
+`tools/oracle/shell-not-trusted.txt`; each fallback is a line of `shell-fallback.tsv` (probe, step,
+call, call name, nd100x's stop text, shell result against SINTRAN result) for the sintranx session.
+`--recheck-shell OUTROOT [files]` runs items on both lanes and prints `equal` / `differs`; a line
+leaves the not-trusted list only when it is equal. `e2e_nd100` takes it with `E2E100_SHELL=1` and
+runs a probe that fails in the shell again on SINTRAN before it reports it.
+
+**Off by default.** Measured 2026-12-11 (`docs/measurements/shell-mode-oracle-2026-12-11.md`
+section 6): 30 probes in 57 s against 173 s, all messages equal, but 4 of 24 outputs differ with no
+stop (an empty last line, the date, the prompt), so goldens written in the shell can be wrong; the
+whole `e2e_nd100` was 655 of 655 but took 18.6 min, 49 probes needing the rerun on SINTRAN.
+
 ## A source with `$INCLUDE` files, and a program that needs more libraries
 
 - **`ORACLE_INCLUDE`** - directories, separated by `:`, where the `$INCLUDE` files of the

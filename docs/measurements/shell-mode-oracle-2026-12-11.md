@@ -151,3 +151,77 @@ environment variable such as `E2E100_SHELL=1` is set. The fallback and the repor
 test keeps judging the same files. Expected gain, from the numbers in section 1: per object 2.2 s
 (header claim) against about 0.5 s (compile) + 0.4 s (load) + 0.03 s (run) in the shell; the 14 s boot is
 gone unless something falls back.
+
+## 6. The shell lane built, and measured (2026-12-11, later the same day)
+
+Built as proposed in section 5: `ORACLE_SHELL=1` of `tools/oracle/planc100-oracle.sh` (the work is
+in `tools/oracle/shell100.py`), the fallback into one SINTRAN boot at the end of a batch,
+`shell-fallback.tsv`, `tools/oracle/shell-not-trusted.txt`, `--recheck-shell`, and `E2E100_SHELL=1`
+of `e2e_nd100` (a probe that fails in the shell is run again on SINTRAN before it is reported).
+Unit tests: `tools/oracle/test_shell100.py` (ctest `oracle_shell100_unit`, 21 tests). Every nd100x
+run under `flock /tmp/nd100-lane.lock`; the SINTRAN lane now takes the same lock.
+
+### 6.1 The whole e2e_nd100 in the shell lane
+
+Release build, `E2E100_SHELL=1`, nd100x 1.0.22 (d80384f-dirty):
+
+| | result |
+|---|---|
+| wall time of the whole test (build, object checks, 5 sessions, reruns) | **18 min 36 s** |
+| shell lane, the 5 sessions | 147 + 145 + 132 + 69 + 149 s = 642 s for 1066 items, about 0.6 s an item (compile, load, run of ours and of the real object) |
+| stops other than MON 0B, timeouts | **none** (0 items fell back inside the script) |
+| probes that failed in the shell and were run again on SINTRAN | **49**, every one passes there: a shell difference, none a fault of ours |
+| final result | **655 of 655 match**, 0 failed - the same as the last full SINTRAN run (655 of 655, commit 7a221ff4) |
+
+The full SINTRAN run was not timed today; `docs/setup-new-machine.md` gives 14 minutes. So with 49
+reruns (which cost one boot plus about 5 s a probe) the shell lane is NOT faster than SINTRAN
+for this test today. Without the 49 it would be about 11 minutes of sessions. The per-item cost in
+the shell (0.6 s) is far more than the 0.22 s of section 1 because each item is three nd100x runs
+(compile, load, run), each with its own program loads.
+
+### 6.2 What the 49 are
+
+All 49 ended with MON 0B and printed something other than SINTRAN: `run/shell-fallback.tsv` step
+`result`. Three were read byte for byte (FO2, R8N01, RQ08): **the SINTRAN output has one more empty
+line at the end**. Each of the three ends its last line with `$` in an `OUTPUT` (RQ08:
+`OUTPUT(1,'A','$')`); RP08, whose last OUTPUT has no `$`, is equal. That this is the cause of all 49
+is a GUESS, NOT VALIDATED: the other 46 were not read. Where the extra line comes from in SINTRAN
+(the command processor, the end of the program, or the runtime's 5LEAV) was not measured.
+
+The 49: FO1 FO2 FO3 FO4 GEN05 RF01 RF03 RF04 RF06 RF07 RF09 RF0A RH02 RH06 RK02 RM02 RM03 RM04 RM05
+RM07 RM08 RN02 RN03 RP01 RP04 RQ02 RQ06 RQ07 RQ08 RD01 RD90 RD95 R8N01-R8N13 (not R8N14) R8N15
+R8N16 R8N30 R8N32.
+
+### 6.3 30 probes through run-probes100.sh, both lanes
+
+The 20 of section 3 and NIN1, NIN5, NINB (typed input), DT01, FO2, DA1, DR1, N100A, TB2, DB1, on
+copies in a scratch folder. Shell lane **57 s**, SINTRAN lane **173 s**. All 30 `.diag` equal; 24
+`.out` each, **4 differ**:
+
+| probe | shell | SINTRAN |
+|---|---|---|
+| FO2, NIN1 | | one more empty line at the end (6.2) |
+| NINB (`%in=0012.500|0034`) | last line `@ ` | last line `@` (the second input line meets the prompt; the shell's prompt has a blank) |
+| DT01 | `DECEMBER 11, 1996` | `JUNE 8, 1988` (the date: ndmonlib's shifted host clock against the oracle pack's clock) |
+
+CHATLIB fell back at set-up (its name is a file of the pack's SYSTEM; the shell root has one folder
+for both) and was run on SINTRAN, listed in `shell-fallback.tsv`.
+
+### 6.4 The fallback list for the sintranx session
+
+From MON calls: **empty** - no run in the shell stopped on a call. The differences without a stop:
+
+1. one more empty line at the end of the output on SINTRAN (49 e2e probes; 3 read);
+2. the date of the clock (DT01 to DT03);
+3. the shell's prompt `@ ` against SINTRAN's `@` when typed text meets the prompt (NINB).
+
+These are on `tools/oracle/shell-not-trusted.txt` as far as measured (DT01-DT03, NIN1, NINB, FO2).
+
+### 6.5 Default: off
+
+`ORACLE_SHELL` stays off by default, and so does `E2E100_SHELL`. Why: the differences of 6.2 to 6.4
+end with MON 0B, so the script cannot see them; only a comparison with a golden can. `e2e_nd100`
+has goldens and catches them (rerun on SINTRAN), but `run-probes100.sh` WRITES the goldens, and in
+the shell lane it would write the wrong `.out` for FO2, NIN1, NINB and DT01 with no warning. And
+the full test is not faster today (6.1). Once item 1 of 6.4 is fixed in nd100x / ndmonlib, a
+`--recheck-shell` run decides whether the default can change.

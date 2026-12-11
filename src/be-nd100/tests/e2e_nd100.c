@@ -53,6 +53,12 @@
  * the program, the undefined entries are still listed and judged, the program file and
  * the output are the same files. To read the code of an object, run the oracle by hand.
  *
+ * THE SHELL LANE. With E2E100_SHELL=1 the oracle runs the loads and the programs in nd100x
+ * shell mode (no SINTRAN boot; ORACLE_SHELL=1 of tools/oracle/planc100-oracle.sh), with its
+ * own fallback to SINTRAN for a run that stopped on anything but MON 0B. A probe that still
+ * fails is run again on SINTRAN before it is reported (shell_rerun). Times and the list of
+ * differences: docs/measurements/shell-mode-oracle-2026-12-11.md.
+ *
  * NOT RUN: without ND100X (the nd100x binary) and ND100_IMAGE (a pack with SINTRAN,
  * BRF-LINKER and PLANC-1BANK on it, see tools/oracle/README-ND100.md) in the environment,
  * or without nd100-as (ND100_AS, default: found on the PATH), ndtool and bash, the
@@ -1674,6 +1680,97 @@ static int queue_program(const char *name, arglist *list, int *in_list, int *ses
     return 0;
 }
 
+/* 1 when report_loaded would print FAIL for this checked result. */
+static int loaded_fails(const result *r, int is_open)
+{
+    int same = r->brf_same && r->prog_same;
+    return !r->built || !r->ran || !r->output_same || (!is_open && !same) || (is_open && same);
+}
+
+/* THE SHELL LANE (E2E100_SHELL=1): the oracle ran the session in nd100x shell mode
+ * (tools/oracle/planc100-oracle.sh ORACLE_SHELL=1), with its own fallback to SINTRAN for a
+ * run that stopped on anything but MON 0B. A probe that FAILS after that is run again on the
+ * SINTRAN lane before it is reported (docs/measurements/shell-mode-oracle-2026-12-11.md 5.2):
+ * the same failure there is a fault of ours; a pass there is a difference of the shell, written
+ * into run/shell-fallback.tsv for the sintranx session, and the probe counts by its SINTRAN
+ * result. Returns 1 when the SINTRAN session could not be run. */
+static int shell_rerun(size_t total, result *res, unsigned char *rerun)
+{
+    static arglist again;
+    static char shell_note[MAX_PROBES][400];
+    int in_again = 0;
+    int failed = 0;
+    int n = 0;
+    size_t i;
+    int is_open = 0;
+    FILE *tsv;
+    again.used = 0;
+    for (i = 0; i < total; i++)
+    {
+        const char *name = loaded_probe(i, &is_open);
+        result r = res[i];
+        rerun[i] = 0;
+        if (!r.built)
+        {
+            continue;
+        }
+        check_run(name, &r);
+        if (loaded_fails(&r, is_open))
+        {
+            rerun[i] = 1;
+            snprintf(shell_note[i], sizeof shell_note[i], "%s", r.note[0] ? r.note : "fails");
+            if (queue_program(name, &again, &in_again, &failed) != 0)
+            {
+                return 1;
+            }
+            n++;
+        }
+    }
+    if (n == 0)
+    {
+        return 0;
+    }
+    printf("e2e_nd100: %d probes failed in the shell lane; run again on SINTRAN\n", n);
+    fflush(stdout);
+#ifdef _WIN32
+    (void)_putenv("ORACLE_SHELL=0");
+#else
+    setenv("ORACLE_SHELL", "0", 1);
+#endif
+    failed |= run_session(&again) != 0;
+    if (failed)
+    {
+        return 1;
+    }
+    tsv = fopen(E2E100_WORK_DIR "/run/shell-fallback.tsv", "a");
+    for (i = 0; i < total; i++)
+    {
+        const char *name = loaded_probe(i, &is_open);
+        result r = res[i];
+        int sintran_fails;
+        if (!rerun[i])
+        {
+            continue;
+        }
+        check_run(name, &r);
+        sintran_fails = loaded_fails(&r, is_open);
+        printf("shell %-8s failed in the shell (%s); on SINTRAN it %s\n", name, shell_note[i],
+               sintran_fails ? "fails too: a fault of ours" : "passes: a shell difference");
+        if (tsv != NULL && !sintran_fails)
+        {
+            /* the columns of tools/oracle/shell100.py tsv_line: probe, step, call, call name,
+             * what nd100x printed, shell result vs SINTRAN result */
+            fprintf(tsv, "%s\tresult\t-\t-\tended with MON 0B\tshell: %s; SINTRAN: passes\n", name,
+                    shell_note[i]);
+        }
+    }
+    if (tsv != NULL)
+    {
+        fclose(tsv);
+    }
+    return 0;
+}
+
 /* Checks and prints the result line of every loaded probe after the session ran. */
 static void report_loaded(size_t total, result *res, int *failed, int *matched, int *still_open)
 {
@@ -1689,6 +1786,7 @@ static void report_loaded(size_t total, result *res, int *failed, int *matched, 
             check_run(name, r);
         }
         same = r->brf_same && r->prog_same;
+        /* the FAIL branches below are the cases of loaded_fails */
         if (!r->built || !r->ran || !r->output_same)
         {
             printf("FAIL  %-8s %s\n", name, r->note);
@@ -1872,6 +1970,8 @@ int main(void)
     int failed = 0;
     int matched = 0;
     int still_open = 0;
+    int shell_lane;
+    static unsigned char rerun[MAX_PROBES]; /* shell_rerun: probe ran again on SINTRAN */
 
     if (as == NULL || as[0] == 0)
     {
@@ -1894,6 +1994,13 @@ int main(void)
         return NOT_RUN;
     }
     load_all = getenv("E2E100_LOAD_ALL") != NULL;
+    /* E2E100_SHELL=1: the session runs in the oracle's shell lane (shell_rerun) */
+    shell_lane = getenv("E2E100_SHELL") != NULL && strcmp(getenv("E2E100_SHELL"), "1") == 0;
+#ifdef _WIN32
+    (void)_putenv(shell_lane ? "ORACLE_SHELL=1" : "ORACLE_SHELL=0");
+#else
+    setenv("ORACLE_SHELL", shell_lane ? "1" : "0", 1);
+#endif
     if (getenv("E2E100_ONLY") != NULL)
     {
         char *tok;
@@ -1929,6 +2036,12 @@ int main(void)
     {
         puts("e2e_nd100: FAILED - the session with the real BRF-LINKER could not be run "
              "(see session.log in the work directory)");
+        return 1;
+    }
+    if (shell_lane && shell_rerun(total, res, rerun) != 0)
+    {
+        puts("e2e_nd100: FAILED - the SINTRAN session for the probes that failed in the shell "
+             "lane could not be run (see session.log in the work directory)");
         return 1;
     }
     report_loaded(total, res, &failed, &matched, &still_open);

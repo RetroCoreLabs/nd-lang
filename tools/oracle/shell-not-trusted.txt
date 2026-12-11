@@ -1,0 +1,21 @@
+# Items the shell lane of planc100-oracle.sh (ORACLE_SHELL=1) must not be trusted with.
+# An item listed here runs on BOTH lanes; the SINTRAN result is the one written, and the
+# comparison goes into shell-fallback.tsv.
+#
+# One entry a line, fields split by TAB:
+#   PATTERN   the item's name (its output folder), a shell pattern: FO1, ?FO1 (OFO1 and RFO1 of e2e_nd100)
+#   CALL      the monitor call it fell back on (octal), or - when no call was named
+#   DATE      the day it was listed
+#   ARGUMENT  the oracle argument from the repository root (tests/oracle100/FO1.PLNC); used by
+#             --recheck-shell when no files are given
+#
+# A line is removed only when `planc100-oracle.sh --recheck-shell <out-root>` prints "equal"
+# for it after the fix in ndmonlib, nd100x or sintranx (the owner's rule, 2026-12-11).
+DT0[123]	-	2026-12-11	tests/oracle100/DT01.PLNC
+?DT0[123]	-	2026-12-11	
+NIN1	-	2026-12-11	tests/oracle100/NIN1.PLNC%in=21
+?NIN1	-	2026-12-11	
+NINB	-	2026-12-11	tests/oracle100/NINB.PLNC%in=0012.500|0034
+?NINB	-	2026-12-11	
+FO2	-	2026-12-11	tests/oracle100/FO2.PLNC
+?FO2	-	2026-12-11	

@@ -33,7 +33,7 @@ say NOT RUN, never passed, when a file is missing. The list, the sizes and how e
 | `SINTRAN_ROOT` | a private SINTRAN root that holds the real `PLANC-500`, the libraries and the users | `~/npc-oracle-root` |
 | `NDLINK_PLANC_LIB`, `NDLINK_MON_LIB` | real NRF libraries from `SYSTEM/` of that root | under `SINTRAN_ROOT` |
 | `NDLINK_XMP_LIB`, `NDLINK_INTERF_LIB`, `NDLINK_SCREEN_LIB`, `NDLINK_VTM_LIB` | chat and screen libraries | `~/npc-chat/root/SYSTEM/` |
-| `ND100X`, `ND100_IMAGE` | the `nd100x` emulator and a pack image with SINTRAN, `BRF-LINKER-C01` and `PLANC-1BANK-F00` (only `e2e_nd100`, 14 minutes, and `tutorial_nd100`, one boot of about a minute) | `~/repos/nd100x/build/bin/nd100x`, `~/repos/nd100x/BIGDISK0-K-100.IMG` |
+| `ND100X`, `ND100_IMAGE` | the `nd100x` emulator and a pack image with SINTRAN, `BRF-LINKER-C01` and `PLANC-1BANK-F00` (only `e2e_nd100`, 14 minutes; with `E2E100_SHELL=1` 18.6 minutes on 2026-12-11, see `docs/measurements/shell-mode-oracle-2026-12-11.md` section 6; and `tutorial_nd100`, one boot of about a minute) | `~/repos/nd100x/build/bin/nd100x`, `~/repos/nd100x/BIGDISK0-K-100.IMG` |
 
 `SINTRAN_ROOT` is only read (its `SYSTEM` folder). Every program of the gates and every run of
 `tools/oracle/planc500-oracle.sh` works in a private root made fresh for it (`SYSTEM` a link, new

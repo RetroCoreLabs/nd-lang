@@ -12,6 +12,12 @@
 # and a short report is printed. The full results of each probe (listing, BRF, generated code,
 # PROG, logs) stay under oracle-out/nd100/NAME/ (set ORACLE100_OUT for another place).
 #
+# THE SHELL LANE: with ORACLE_SHELL=1 the probes run in nd100x shell mode, no SINTRAN boot
+# (planc100-oracle.sh, docs/measurements/shell-mode-oracle-2026-12-11.md); a probe that stops on
+# anything but MON 0B, does not come back or is on shell-not-trusted.txt falls back to ONE SINTRAN
+# boot at the end, and is listed in oracle-out/nd100/shell-fallback.tsv. The .diag and .out files
+# are written the same way from either lane.
+#
 # Exit status: 0 when the session itself worked (whatever the probes said), 2 when it did not
 # (no boot, no log in) - then no golden file is touched.
 set -u
@@ -19,6 +25,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 out="${ORACLE100_OUT:-oracle-out/nd100}"
 [ $# -ge 1 ] || { echo "usage: run-probes100.sh FILE.PLNC..." >&2; exit 2; }
 mkdir -p "$out" || exit 2
+rm -f "$out/shell-fallback.tsv"     # the list of this run only
 
 "$here/planc100-oracle.sh" --batch "$out" "$@" > "$out.batch.log" 2>&1
 rc=$?
@@ -47,10 +54,11 @@ for src in "$@"; do
         cp "$o/output.txt" "$dir/$name.out"
     fi
     echo "== $name rc=$prc"
-    grep -v '^time:' "$o/summary.txt" 2>/dev/null | grep -v '^compile: ok$' | grep -v '^load: ok$' | grep -v '^run: ok$' | sed 's/^/   /'
+    grep -v '^time:' "$o/summary.txt" 2>/dev/null | grep -v '^compile: ok$' | grep -v '^load: ok$' | grep -v '^run: ok$' | grep -v '^lane: shell$' | sed 's/^/   /'
     cat "$dir/$name.diag"
     if [ -f "$dir/$name.out" ]; then echo "-- out:"; cat "$dir/$name.out"; echo; fi
 done
 cat "$out.batch.log"
 rm -f "$out.batch.log"
+[ -s "$out/shell-fallback.tsv" ] && echo "shell lane: the fallbacks to SINTRAN are listed in $out/shell-fallback.tsv"
 exit 0

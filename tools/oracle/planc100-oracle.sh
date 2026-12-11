@@ -77,6 +77,23 @@
 #                    load.log, run.log, summary.txt and status are written as without it.
 #   ND100_KEEP_LIFE  seconds a kept machine lives at most (default 3600); a run that finds less
 #                    than ORACLE_TIMEOUT + 60 s of it left stops it and boots a new one
+#   ORACLE_SHELL     1 = THE SHELL LANE: the batch runs in nd100x --shell, no SINTRAN boot
+#                    (tools/oracle/shell100.py; a compile in about 0.5 s, docs/measurements/
+#                    shell-mode-oracle-2026-12-11.md). Same result files, plus a "lane:" line in
+#                    summary.txt. An item falls back to the SINTRAN lane, all of them in one boot
+#                    after the shell part, when nd100x stopped on anything but MON 0B, did not come
+#                    back in ORACLE_TIMEOUT, or it is on tools/oracle/shell-not-trusted.txt; each
+#                    fallback is a line of shell-fallback.tsv in the out-root (the out dir in the
+#                    single form). Not taken with ND100_KEEP_MACHINE, ND100_DEBUG_PORT, ORACLE_LIVE,
+#                    ORACLE_PUT, ORACLE_TERMTYPE or ND100_CONSOLE_LF: then all runs on SINTRAN.
+#                    (default: 0)
+#   planc100-oracle.sh --recheck-shell <out-root> [file.plnc...]   every item on both lanes,
+#                    printed "equal" or "differs"; without files the arguments named in
+#                    shell-not-trusted.txt. A listed item leaves the list only when it is equal.
+#   MON_CATALOGUE    ndmonlib's metadata/mon_catalogue.json, for the call names of the fallback
+#                    list                       (default: ~/repos/ndmonlib/metadata/mon_catalogue.json)
+#   ND100_LANE_LOCK  the lock every nd100x run takes, one emulator user at a time
+#                                                    (default: /tmp/nd100-lane.lock)
 #   planc100-oracle.sh --stop-kept   stops the kept machine of ND100_KEEP_MACHINE (by the PIDs it
 #                    recorded) and writes pack-after.txt there (ndtool's list of users and files)
 #
@@ -158,6 +175,24 @@ if [ "${1:-}" = "--stop-kept" ]; then
 fi
 
 # ---- arguments ---------------------------------------------------------------------------
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ORACLE_SHELL="${ORACLE_SHELL:-0}"
+RECHECK=0
+if [ "${1:-}" = "--recheck-shell" ]; then
+    # every item on BOTH lanes, printed equal or differs; no files: the entries of the
+    # not-trusted list that name an argument (its fourth column, from the repository root)
+    [ $# -ge 2 ] || die "usage: planc100-oracle.sh --recheck-shell <out-root> [file.plnc...]"
+    RECHECK=1
+    rroot="$2"; shift 2
+    if [ $# -eq 0 ]; then
+        while IFS=$'\t' read -r pat call date arg rest; do
+            case "$pat" in ''|'#'*) continue ;; esac
+            [ -n "$arg" ] && set -- "$@" "$HERE/../../$arg"
+        done < "${SHELL_NOT_TRUSTED:-$HERE/shell-not-trusted.txt}"
+        [ $# -gt 0 ] || { echo "planc100-oracle: the not-trusted list names no argument: nothing to recheck"; exit 0; }
+    fi
+    set -- --batch "$rroot" "$@"
+fi
 BATCH=0
 if [ "${1:-}" = "--batch" ]; then
     BATCH=1
@@ -242,6 +277,85 @@ for s in "${SRCS[@]}"; do
     done
     U_PATHS+=("$up"); U_NAMES+=("$un"); U_KINDS+=("$uk")
 done
+
+# ---- THE SHELL LANE (ORACLE_SHELL=1; docs/measurements/shell-mode-oracle-2026-12-11.md) --------
+# The same tools run in `nd100x --shell`: no SINTRAN is booted, ndmonlib answers the monitor calls
+# (tools/oracle/shell100.py does the work and writes the same result files). An item falls back to
+# this script's SINTRAN lane, all of them in ONE boot after the shell has run the batch, when
+# nd100x stopped on anything but MON 0B, did not come back in ORACLE_TIMEOUT, or the item is on
+# tools/oracle/shell-not-trusted.txt (then both lanes run and SINTRAN's result is written). Each
+# fallback is one line of shell-fallback.tsv in the out-root (single form: the out dir): probe,
+# step, call, call name, nd100x's stop text, shell result against SINTRAN result.
+if [ "$ORACLE_SHELL" = "1" ] || [ "$RECHECK" = "1" ]; then
+    skip=""
+    [ -n "$KEPT" ] && skip="ND100_KEEP_MACHINE"
+    [ -n "${ND100_DEBUG_PORT:-}" ] && skip="ND100_DEBUG_PORT"
+    [ -n "${ORACLE_LIVE:-}" ] && skip="ORACLE_LIVE"
+    [ -n "${ORACLE_PUT:-}" ] && skip="ORACLE_PUT"
+    [ -n "$ORACLE_TERMTYPE" ] && skip="ORACLE_TERMTYPE"
+    [ -n "${ND100_CONSOLE_LF:-}" ] && skip="ND100_CONSOLE_LF"
+    if [ -n "$skip" ]; then
+        # not built for the shell lane: the whole batch runs on SINTRAN, and says so
+        [ "$RECHECK" = "1" ] && die "--recheck-shell does not work with $skip set"
+        echo "planc100-oracle: $skip is set; the shell lane does not take it, the SINTRAN lane runs" >&2
+    else
+        command -v python3 >/dev/null 2>&1 || die "python3 not found (the shell lane needs it)"
+        SW="$ND100_WORK/shell.$$"
+        rm -rf "$SW"; mkdir -p "$SW" || die "cannot create $SW"
+        trap 'rm -rf "$SW"' EXIT
+        trap 'exit 2' INT TERM
+        i=0
+        for s in "${SRCS[@]}"; do
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${OUTS[$i]}" "${U_NAMES[$i]# }" "${U_KINDS[$i]# }" \
+                "${U_PATHS[$i]# }" "${U_LIBS[$i]}" "${U_NORUN[$i]}" "${U_INPUT[$i]}" >> "$SW/manifest.tsv"
+            i=$((i+1))
+        done
+        T0=$SECONDS
+        SHELL_ROOT="$SW/root" SHELL_USERS="$HERE/../sintran-users.json" \
+        SHELL_NOT_TRUSTED="${SHELL_NOT_TRUSTED:-$HERE/shell-not-trusted.txt}" SHELL_RECHECK="$RECHECK" \
+        MON_CATALOGUE="${MON_CATALOGUE:-$HOME/repos/ndmonlib/metadata/mon_catalogue.json}" \
+        ND100X="$ND100X" NDTOOL="$NDTOOL" ND100_IMAGE="$ND100_IMAGE" ND100_PLANC="$ND100_PLANC" \
+        ND100_LINKER="$ND100_LINKER" ND100_PLANC_LIB="$ND100_PLANC_LIB" ORACLE_TIMEOUT="$ORACLE_TIMEOUT" \
+        ORACLE_NO_LISTS="$ORACLE_NO_LISTS" ORACLE_LIBS="$ORACLE_LIBS" ORACLE_NO_RUN="$ORACLE_NO_RUN" \
+            python3 "$HERE/shell100.py" run "$SW/manifest.tsv" "$SW/fallback.txt" || die "the shell lane failed"
+        SHELL_S=$(( SECONDS - T0 ))
+        FB=()
+        while IFS=$'\t' read -r idx _; do FB+=("${SRCS[$idx]}"); done < "$SW/fallback.txt"
+        if [ "$RECHECK" = "1" ]; then
+            SROOT="$OUTROOT/sintran"
+            # the SINTRAN lane into a folder of its own; the comparison reads both
+            ORACLE_SHELL=0 bash "$HERE/planc100-oracle.sh" --batch "$SROOT" "${FB[@]}" > "$SW/sintran.log" 2>&1
+            [ $? -eq 2 ] && { cat "$SW/sintran.log" >&2; die "the SINTRAN lane could not be run"; }
+            # shell-lane/ of each item against the SINTRAN result of the same name
+            while IFS=$'\t' read -r idx name out rest; do
+                rm -rf "$SROOT/$name/shell-lane"; cp -r "$out/shell-lane" "$SROOT/$name/shell-lane"
+                printf '%s\t%s\t%s\t%s\n' "$idx" "$name" "$SROOT/$name" "$rest"
+            done < "$SW/fallback.txt" > "$SW/fallback2.txt"
+            python3 "$HERE/shell100.py" recheck "$SW/fallback2.txt"
+            exit $?
+        fi
+        if [ ${#FB[@]} -gt 0 ]; then
+            if [ "$BATCH" -eq 1 ]; then
+                ORACLE_SHELL=0 bash "$HERE/planc100-oracle.sh" --batch "$OUTROOT" "${FB[@]}"
+            else
+                ORACLE_SHELL=0 bash "$HERE/planc100-oracle.sh" "${SRCS[0]}" "${OUTS[0]}" > /dev/null
+            fi
+            [ $? -eq 2 ] && die "the SINTRAN lane for the ${#FB[@]} fallback items could not be run"
+            TSV="$OUTROOT/shell-fallback.tsv"; [ "$BATCH" -eq 1 ] || TSV="${OUTS[0]}/shell-fallback.tsv"
+            MON_CATALOGUE="${MON_CATALOGUE:-$HOME/repos/ndmonlib/metadata/mon_catalogue.json}" \
+                python3 "$HERE/shell100.py" report "$SW/fallback.txt" "$TSV"
+            echo "planc100-oracle: ${#FB[@]} fallback items to SINTRAN, listed in $TSV"
+        fi
+        overall=0
+        for o in "${OUTS[@]}"; do [ "$(cat "$o/status" 2>/dev/null)" = "0" ] || overall=1; done
+        if [ "$BATCH" -eq 1 ]; then
+            echo "planc100-oracle: ${#NAMES[@]} sources, shell lane $SHELL_S s, ${#FB[@]} to SINTRAN"
+        else
+            cat "${OUTS[0]}/summary.txt"
+        fi
+        exit "$overall"
+    fi
+fi
 
 # ---- the run directory: a fresh copy of the image, never the image itself ----------------
 RUN="$ND100_WORK/run.$$"
@@ -609,6 +723,13 @@ fi
 # ND100X_INPUT_TRACE: nd100x writes each console byte at each step it passes (read, queued, taken
 # by the CPU, or dropped and why; nd100x src/devices/terminal/device_terminal.h). Kept on a
 # failure with emulator.err (cleanup), for nd100x BUGS.md D5. An nd100x without the trace ignores it.
+# One ND-100 emulator user at a time on this machine: the session waits for the lane lock
+# (/tmp/nd100-lane.lock, the lock the shell lane and the hand-run measurements take) and holds it
+# until the script ends; the emulator inherits it. The kept machine does not take it: it lives
+# for an hour.
+if [ -z "$KEPT" ]; then
+    exec 9>>"${ND100_LANE_LOCK:-/tmp/nd100-lane.lock}" && flock 9
+fi
 T0=$SECONDS
 if [ -z "$KEPT" ]; then
 ( cd "$RUN" && ND100X_INPUT_TRACE="$RUN/input-trace.txt" exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe "${DBG[@]}" < keys.fifo > session.log 2> emulator.err ) &
