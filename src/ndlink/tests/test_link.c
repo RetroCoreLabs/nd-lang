@@ -301,13 +301,16 @@ static void def_and_ddf_values(void)
     done();
 }
 
-/* REF stores numeric value + symbol value, in four bytes or in NL bytes, whether the
- * symbol is defined before or after (LM 8278-8285). */
+/* REF stores numeric value + symbol value in four bytes, whether the symbol is defined
+ * before or after (LM 8278-8285). A numeric field of two bytes does what ND Linker B01
+ * does, not what LM 8280-8285 says (link.c, "A SHORT NUMERIC FIELD"; BUGS.md N19): four
+ * bytes, the top two of the number written now (00 00 for 5), the value of F added to
+ * all four when F is defined. */
 static void ref_before_and_after_def(void)
 {
     static const uint8_t want_p[] = {
-        0,    0,    0,    0,    0x08, 0x00, 0x00, 0x13, /* REF "F": F is defined later, at 13H */
-        0x00, 0x18,             /* REF "F" + 5, in two bytes: low half of 08000018H */
+        0,    0,    0,    0,    0x08, 0x00, 0x00, 0x15, /* REF "F": F is defined later, at 15H */
+        0x08, 0x00, 0x00, 0x15, /* REF "F" + 5, NL 2: four bytes, the 5 not added */
         0x08, 0x00, 0x00, 0x04, /* REF "B": defined before */
         0x08, 0x00, 0x00, 0x07, /* REF "B" + 3 in four bytes */
         0x99, 0xF0};
@@ -322,8 +325,8 @@ static void ref_before_and_after_def(void)
     nw_ldi(&w, 1, 0xF0);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
-    CHECK_HEX(dom.program_size, 20);
-    CHECK_BYTES(dom.program, want_p, 20);
+    CHECK_HEX(dom.program_size, 22);
+    CHECK_BYTES(dom.program, want_p, 22);
     done();
 }
 
@@ -989,6 +992,93 @@ static void measured_lrf_is_ref(void)
     done();
 }
 
+/*
+ * A REF with a numeric field of 1 to 3 bytes (BUGS.md N19; link.c, "A SHORT NUMERIC
+ * FIELD").
+ *
+ * MEASURED on ND Linker B01: the groups below are those of the hand-made files N19O,
+ * N19OU and N19OF of tests/ndlink/order (make-f-cases.py there), and the bytes are what
+ * B01 wrote at 10203H of the program segment (docs/ndlink/measurements.md section 16).
+ * Sixteen bytes EEH are loaded first and the load address set back over them, so the
+ * bytes a reference leaves alone show. (Here the module has an MSA, the files have not;
+ * that changes no byte of the segment.)
+ */
+static void short_fields_program(const char *sym, int define_after)
+{
+    unsigned i;
+    begin_program(&w);
+    nw_group(&w, NRF_SLA, 4, 0x08010203u, "");
+    if (!define_after && strcmp(sym, "AA") == 0)
+    {
+        nw_group(&w, NRF_DEF, 0, 0, "AA");
+    }
+    for (i = 0; i < 4; i++)
+    {
+        nw_ldi(&w, 4, 0xEEEEEEEEu);
+    }
+    nw_group(&w, NRF_SLA, 4, 0x08010203u, "");
+    nw_group(&w, NRF_REF, 1, 0x22, sym);
+    nw_group(&w, NRF_REF, 2, 0x4455, sym);
+    nw_group(&w, NRF_REF, 3, 0x778899, sym);
+    if (define_after || strcmp(sym, "AA") != 0)
+    {
+        nw_group(&w, NRF_REF, 1, 0x81, sym);
+    }
+    nw_ldi(&w, 1, 0xBB);
+    if (define_after)
+    {
+        nw_group(&w, NRF_SLA, 4, 0x08020000u, "");
+        nw_group(&w, NRF_DEF, 0, 0, "AA");
+        nw_ldi(&w, 1, 0xCC);
+    }
+    nw_end(&w);
+}
+
+static void measured_short_numeric_fields(void)
+{
+    /* N19O: AA = 08010203H defined first. Each place takes four bytes; only the first NL
+     * are written: the top NL bytes of (AA << 8 * (4 - NL)) + the number, sign-extended. */
+    static const uint8_t want_def[] = {0x03, 0xEE, 0xEE, 0xEE, 0x02, 0x03, 0xEE,
+                                       0xEE, 0x01, 0x79, 0x8B, 0xEE, 0xBB};
+    /* N19OU: ZZ never defined. The first NL bytes get the top NL bytes of the number,
+     * sign-extended to four bytes (81H gives FFH). */
+    static const uint8_t want_undef[] = {0x00, 0xEE, 0xEE, 0xEE, 0x00, 0x00, 0xEE, 0xEE, 0x00,
+                                         0x77, 0x88, 0xEE, 0xFF, 0xEE, 0xEE, 0xEE, 0xBB};
+    /* N19OF: AA = 08020000H defined after: the value is added to all four bytes. */
+    static const uint8_t want_after[] = {0x08, 0xF0, 0xEE, 0xEE, 0x08, 0x02, 0xEE, 0xEE, 0x08,
+                                         0x79, 0x88, 0xEE, 0x07, 0xF0, 0xEE, 0xEE, 0xBB};
+
+    short_fields_program("AA", 0);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 0x10203u + 13u);
+    if (dom.program_size >= 0x10203u + 13u)
+    {
+        CHECK_BYTES(dom.program + 0x10203u, want_def, sizeof want_def);
+    }
+    CHECK_HEX(dom.undefined, 0);
+    done();
+
+    short_fields_program("ZZ", 0);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 0x10203u + 17u);
+    if (dom.program_size >= 0x10203u + 17u)
+    {
+        CHECK_BYTES(dom.program + 0x10203u, want_undef, sizeof want_undef);
+    }
+    CHECK_HEX(dom.undefined, 4);
+    done();
+
+    short_fields_program("AA", 1);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 0x20001u);
+    if (dom.program_size >= 0x10203u + 17u)
+    {
+        CHECK_BYTES(dom.program + 0x10203u, want_after, sizeof want_after);
+    }
+    CHECK_HEX(dom.undefined, 0);
+    done();
+}
+
 /* A link that needs only one pass prints the message once (measured: the real linker
  * printed "PLANC-LIB-F00" once for TRAP2). Here the program refers to A only. */
 static void one_pass_prints_the_message_once(void)
@@ -1235,6 +1325,7 @@ const ntest_case link_cases[] = {
     {"LIB modules load only when wanted", lib_modules_load_only_when_wanted},
     {"measured: fast load vector", measured_fast_load_vector},
     {"measured: LRF is carried out as REF", measured_lrf_is_ref},
+    {"measured: REF with a numeric field of 1 to 3 bytes", measured_short_numeric_fields},
     {"measured: a vector entry without a symbol", measured_vector_entry_without_a_symbol},
     {"names left undefined make one more pass over a vector", undefined_names_make_one_more_pass},
     {"measured: a module of a vector library that ends with the file, without END",

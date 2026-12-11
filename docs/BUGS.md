@@ -2329,7 +2329,20 @@ place and built: another pass over the vector is made when a module was loaded i
 pass AND any name of the whole table is still undefined (not only names of the vector),
 and the end of the vector is the number -1 alone. `src/ndlink/link.c`, `load_by_vector`.
 
-### N19 - REF, DRF and LRF with a numeric field of 1 to 3 bytes: ND Linker B01 does not do what the manual says
+### N19 - REF, DRF and LRF with a numeric field of 1 to 3 bytes: ND Linker B01 does not do what the manual says (CLOSED 2026-12-11, PLAN.md F6)
+
+**Closed: `ndlink` copies B01** (owner 2026-12-04: copy the real linker for short link fields).
+Measured with eleven hand-made links (`tests/ndlink/order` N4B, N19A to N19OF, in `LIST` and
+`NEWER-ND500X`; `docs/ndlink/measurements.md` section 16): the place is four bytes and the load
+address moves by four; with the symbol defined, the first NL bytes get the top NL bytes of
+(value << 8 * (4 - NL)) + N, N sign-extended; with the symbol not defined, the top NL bytes of N,
+and the definition adds the value to all four bytes; the other bytes are not touched; no message.
+Built in `src/ndlink/link.c` ("A SHORT NUMERIC FIELD"); unit test
+`measured_short_numeric_fields`; `ndlink_oracle` gives the real file for all eleven.
+**Still refused by name:** a MIS ADD/SUB/MUL/DIV in front of such a reference (N1N, `apply_mis_op`).
+**Not measured:** NL 5 to 7 (`ndlink` does what the manual says).
+
+The text below is the first finding, kept as it was.
 
 LM 8280-8285: "NL<>0, the symbol value will occupy the next N bytes", the sum of the
 numeric value and the symbol value, and the load address moves by that many. `ndlink` does

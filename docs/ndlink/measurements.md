@@ -844,3 +844,73 @@ points outside the list.
 - The same `ndlink --compress` TRAP2C:DOM put on a private copy of the lane 2 pack and run
   with `ND TRAP2C` under SINTRAN III: it printed `START AFTER   2147483647`,
   `ADD4 -2147483648`, `ADD2       -32768`, the three lines of TRAP2.out.
+
+## 16. REF, DRF and LRF with a numeric field of 1 to 3 bytes (2026-12-11, BUGS.md N19)
+
+**What was run.** ND Linker B01 under nd500x in shell mode (`nd500x --monitor --user GUEST`),
+a private SINTRAN root per link whose `SYSTEM` is the vendor folder and whose `USERS.JSON` is
+`tools/sintran-users.json`; typed `LINKER-B01`, `OPEN-DOMAIN "NAME"`, `LOAD` of each object,
+`CLOSE YES,NO`, `EXIT` (the steps of `tools/oracle/pack-order-case.sh`). The objects are
+written byte by byte by `tests/ndlink/order/make-f-cases.py` (`N19A` to `N19OF`, and `N4B`
+from section 14's round). A hand-made file is a fair test here: the linker reads only the
+groups, and these give it every case - NL 1, 2, 3, signs, a symbol defined before, after, in
+the next module, never, and bytes already in the place. No real object or library looked at
+has a reference with NL 1 to 3 (BUGS.md N19), so there is no compiler output to take them
+from. An SLA to 08010203H in front of the definition gives a symbol value with four different
+bytes. The whole domain of each link is `tests/ndlink/order/NAME.packed`, and `ndlink` writes
+the same file for all eleven (`ndlink_oracle`; the files are named in
+`tests/ndlink/order/NEWER-ND500X`, see below).
+
+**The rule.** Let N be the numeric field read as a signed number of NL bytes and sign-extended
+to 32 bits, and V the symbol value.
+
+- The place is **four bytes**, as with NL 0, and the load address moves by four. The table
+  entry of a waiting place and the console text are those of an NL 0 reference; an LRF
+  prints its message 40CH as always (section 14).
+- **Symbol defined at the time:** the first NL bytes of the place get the top NL bytes of
+  `(V << 8 * (4 - NL)) + N` (mod 2^32); the other 4 - NL bytes are not touched. So the low NL
+  bytes of V are written, and only the part of N above its low 4 - NL bytes is added in.
+- **Symbol not defined:** the first NL bytes get the top NL bytes of N (sign-extended to 32
+  bits); the other bytes are not touched. When the symbol is defined, V is added to all four
+  bytes of the place (section 14, N5: the definition adds to what the place holds).
+- The manual (LM 8280-8285: NL bytes hold number + value, the load address moves by NL) is
+  right only for NL 4.
+
+**Evidence, word by word** (AA = 08010203H; the bytes of the place in the program segment):
+
+| link | reference | place | |
+|---|---|---|---|
+| N19A | REF NL=1 N=22H, AA first | `03 00 00 00` | low byte of V, the 22H gone |
+| N19A | REF NL=2 N=4455H | `02 03 00 00` | |
+| N19A | REF NL=3 N=778899H | `01 79 8B 00` | 010203H + 7788H in the low two |
+| N19A | REF NL=0 | `08 01 02 03` | |
+| N19B | NL=1 N=FEH, 81H, 80H / 7FH, 01H | `02 ..` / `03 ..` | the sign only |
+| N19B | NL=2 N=8000H, FF00H, 8001H / 7FFFH, 00FFH, 0100H | `02 02 ..` / `02 03 ..` | |
+| N19B | NL=3 N=000100H, 010000H, 800000H | `01 02 04`, `01 03 03`, `00 82 03` | |
+| N19O | NL=1, 2, 3 over bytes EEH | `03 EE EE EE`, `02 03 EE EE`, `01 79 8B EE` | only NL bytes written |
+| N19OU | ZZ never defined, over EEH: NL=1 22H, NL=2 4455H, NL=3 778899H, NL=1 81H | `00 EE EE EE`, `00 00 EE EE`, `00 77 88 EE`, `FF EE EE EE` | top NL bytes of N |
+| N19OF | as N19OU, AA = 08020000H defined after | `08 F0 EE EE`, `08 02 EE EE`, `08 79 88 EE`, `07 F0 EE EE` | V added to all four |
+| N19M | as N19A to BB, BB = 08010203H defined in the next module | NL=1 22H: `08 01 02 03`; NL=3 778899H: `08 78 8A 03` | top bytes of N, then + V |
+| N19F | the 20 numbers of N19B, AA defined later in the module | top NL bytes of N, + V on four bytes | |
+| N19D | DRF to a DDF symbol 0801FFFFH, in the data segment | as REF | |
+| N19U | DRF to a DEF symbol (never defined, BUGS.md N6) | as N19OU | |
+| N19L | LRF | as N19A | |
+| N4B | AA at 4B: LRF NL=2 N=5, LRF NL=1 N=7 | `00 04 00 00`, `04 00 00 00` | as BUGS.md N19 had it |
+
+All 20 numbers of N19B, N19F, N19U and N19D (NL 1: 7FH, 80H, 81H, FEH, 01H; NL 2: 0001H, 00FFH,
+0100H, 7FFFH, 8000H, FF00H, 01FFH, 8001H; NL 3: 000001H, 0000FFH, 000100H, 010000H, 800000H,
+7FFFFFH, 123456H) were first predicted from the rule worked out of N19A, N19OU and N19F and
+then compared: 80 of 80 places equal. No message, warning or overflow text was printed for
+any of them.
+
+**Not measured:** NL 5 to 7 (`ndlink` does what the manual says), and a MIS operation in front
+of such a reference (section 14, N1N; refused by name).
+
+**Today's nd500x writes two things differently from the older files of the folder.** The
+link information of these domains names the linker's table as segment 0 and the domain file
+as segment 1 (the first entry begins `08 20 20 14`, the older files `18 20 20 14`), and byte 1
+of the file (the LINKLOCK) was 01, 02 or 03 - not 0 - in runs of the same link. The
+domains named in `tests/ndlink/order/NEWER-ND500X` are linked by `ndlink_oracle` with its
+default segments 0 and 1 and their LINKLOCK is left out of the comparison, as for the
+domains made on real SINTRAN (`src/ndlink/tests/test_oracle.c`). Why the LINKLOCK is no longer
+0 under nd500x was not looked into.

@@ -328,8 +328,8 @@ static void whole_file_list(int with_mon)
     }
     printf("    %u of %u probes (%s): the whole domain file is the real one\n", same, done,
            with_mon ? "MON-CALL-LIB and PLANC-LIB" : "PLANC-LIB");
-    /* The list is not empty: 215 probes with the one library, 32 with the two (ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05). */
-    CHECK(done == (with_mon ? 32u : 215u));
+    /* The list is not empty: 217 probes with the one library, 32 with the two (ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05; PKU10 and PKU25 to the first list 2026-12-10). */
+    CHECK(done == (with_mon ? 32u : 217u));
     free(list);
     free(lib);
     free(mon);
@@ -458,6 +458,46 @@ static int order_load_libraries(ndl_linker *l, const char *domain, const char *l
     return 0;
 }
 
+/*
+ * LINKS OF tests/ndlink/order MADE BY TODAY'S nd500x
+ *
+ * Rule: a domain named in tests/ndlink/order/NEWER-ND500X was written by ND Linker B01 under
+ *   an nd500x that gives the linker segment 0 for its table and the domain file as segment
+ *   1 (ndlink's default, as on SINTRAN III), and a LINKLOCK that is not 0. Such a link
+ *   keeps ndlink's default segments, and its LINKLOCK (bytes 0 to 3) is left out of the
+ *   comparison exactly as in sintran_links: the real one must not be 0, ours must be
+ *   DOM_LINKLOCK. Every other line of LIST was made before nd500x 57f6143 (segments 2 and
+ *   3, LINKLOCK 0) and is compared whole.
+ * Evidence: the N19 links of 2026-12-11 (docs/ndlink/measurements.md section 16): the
+ *   link information of N19A begins 08 20 20 14 where the older files of the folder have
+ *   18 20 20 14, and byte 1 of the file was 01, 02 or 03 in runs of the same link.
+ */
+static int order_newer_nd500x(const char *domain)
+{
+    size_t len = 0;
+    size_t pos = 0;
+    int found = 0;
+    uint8_t *list = ntest_read_data("order/NEWER-ND500X", &len);
+    while (list != NULL && pos < len && !found)
+    {
+        char line[64];
+        size_t n = 0;
+        while (pos < len && list[pos] != '\n')
+        {
+            if (n + 1 < sizeof line && list[pos] != '\r')
+            {
+                line[n++] = (char)list[pos];
+            }
+            pos++;
+        }
+        pos++;
+        line[n] = '\0';
+        found = line[0] != '#' && strcmp(line, domain) == 0;
+    }
+    free(list);
+    return found;
+}
+
 /* Closes the link, writes the domain file and compares it with the packed real one. Counts
  * a match in *same. */
 static void order_close_and_compare(ndl_linker *l, const char *domain, int ok, unsigned *same)
@@ -491,6 +531,29 @@ static void order_close_and_compare(ndl_linker *l, const char *domain, int ok, u
     }
     snprintf(path, sizeof path, "order/%s.packed", domain);
     packed = ntest_read_data(path, &packed_len);
+    if (ok && packed != NULL && order_newer_nd500x(domain))
+    {
+        /* LINKLOCK left out, see "LINKS OF tests/ndlink/order MADE BY TODAY'S nd500x" */
+        /* The first stretch of the packed file (place at 12, length at 16, bytes from 20)
+         * starts at the first byte that is not zero; the real LINKLOCK is the bytes of it
+         * that lie below byte 4, zero below its start. */
+        uint8_t real_lock[4] = {0, 0, 0, 0};
+        uint32_t first_at = packed_len >= 24 ? packed_be32(packed + 12) : 4u;
+        uint32_t first_len = packed_len >= 24 ? packed_be32(packed + 16) : 0u;
+        uint32_t p;
+        CHECK(packed_len >= 24 && memcmp(packed, PACKED_MAGIC, 8) == 0);
+        for (p = first_at; p < 4u && p - first_at < first_len && 20u + (p - first_at) < packed_len;
+             p++)
+        {
+            real_lock[p] = packed[20u + (p - first_at)];
+        }
+        CHECK(packed_be32(real_lock) != 0); /* the real LINKLOCK */
+        CHECK_HEX(packed_be32(ours), DOM_LINKLOCK);
+        if (len >= 4)
+        {
+            memcpy(ours, real_lock, 4); /* leave exactly these four out */
+        }
+    }
     if (ok && packed != NULL)
     {
         uint64_t diff = packed_differences(ours, len, packed, packed_len, 3);
@@ -564,8 +627,13 @@ static void order_links(void)
         {
             break;
         }
-        /* made under nd500x: segments 2 and 3, as in link_bytes above */
-        CHECK(ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) == 0);
+        /* made under nd500x: segments 2 and 3, as in link_bytes above - but for the links
+         * of NEWER-ND500X, made by today's nd500x: segments 0 and 1, ndlink's default */
+        if (!order_newer_nd500x(domain))
+        {
+            CHECK(ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT,
+                                          NDL_ND500X_FILE_SEGMENT) == 0);
+        }
         while (ok && (word = strtok(NULL, " ")) != NULL)
         {
             size_t nrf_len = 0;

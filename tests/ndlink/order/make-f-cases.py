@@ -215,6 +215,60 @@ C["N1G"] = beg() + BASE4 + FMOB4 + mis(2) + sym(LRF, b"AA") + ldi(0x99) + end()
 for n in (16, 17, 18, 19, 24, 58, 59, 70):
     letters = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ" * 3)[:n].encode()
     C["LONG%d" % n] = beg() + ldi(0x11) + sym(REF, letters) + sym(REF, b"SHORT") + end()
+# N19: REF, DRF and LRF with a numeric field of 1 to 3 bytes (docs/ndlink/measurements.md
+# section 16). SLA to 08010203H gives a symbol value with four different bytes.
+def nref(c, nl, n, s):
+    return grp(c, nl, n.to_bytes(nl, "big"), s)
+
+
+def sla(v):
+    return grp(SLA, 4, v.to_bytes(4, "big"), b"")
+
+
+def n19_three(c, s):
+    # NL 1, 2, 3 with the numbers 22H, 4455H, 778899H, then NL 0; a LDI byte between
+    return (ldi(0x11) + nref(c, 1, 0x22, s) + ldi(0x33) + nref(c, 2, 0x4455, s) + ldi(0x66) +
+            nref(c, 3, 0x778899, s) + ldi(0xAA) + sym(c, s) + ldi(0xBB))
+
+
+N19NUMS = {1: [0x7F, 0x80, 0x81, 0xFE, 0x01],
+           2: [0x0001, 0x00FF, 0x0100, 0x7FFF, 0x8000, 0xFF00, 0x01FF, 0x8001],
+           3: [0x000001, 0x0000FF, 0x000100, 0x010000, 0x800000, 0x7FFFFF, 0x123456]}
+
+
+def n19_many(c, s):
+    # every number of N19NUMS, each behind a LDI 11
+    o = b""
+    for nl in (1, 2, 3):
+        for n in N19NUMS[nl]:
+            o += ldi(0x11) + nref(c, nl, n, s)
+    return o + ldi(0xBB)
+
+
+N19PRE = ldi(*[0xEE] * 7) + ldi(*[0xEE] * 7) + ldi(0xEE, 0xEE)
+
+
+def n19_over(s):
+    # the places over sixteen bytes EEH, so the bytes a reference leaves alone show
+    return (nref(REF, 1, 0x22, s) + nref(REF, 2, 0x4455, s) + nref(REF, 3, 0x778899, s) +
+            nref(REF, 1, 0x81, s) + ldi(0xBB))
+
+
+C["N19A"] = beg() + sla(0x08010203) + sym(DEF, b"AA") + n19_three(REF, b"AA") + end()
+C["N19B"] = beg() + sla(0x08010203) + sym(DEF, b"AA") + n19_many(REF, b"AA") + end()
+C["N19F"] = beg() + n19_many(REF, b"AA") + sla(0x08010203) + sym(DEF, b"AA") + ldi(0xCC) + end()
+C["N19U"] = beg() + sla(0x0801FFFF) + sym(DEF, b"AA") + n19_many(DRF, b"AA") + end()
+C["N19D"] = (beg() + grp(DMO) + sla(0x0801FFFF) + sym(DDF, b"AA") + n19_many(DRF, b"AA") +
+             end())
+C["N19L"] = beg() + sla(0x08010203) + sym(DEF, b"AA") + n19_three(LRF, b"AA") + end()
+C["N19MA"] = beg() + n19_three(REF, b"BB") + end()
+C["N19MB"] = beg() + sla(0x08010203) + sym(DEF, b"BB") + ldi(0xCC) + end()
+C["N19O"] = (beg() + sla(0x08010203) + sym(DEF, b"AA") + N19PRE + sla(0x08010203) +
+             nref(REF, 1, 0x22, b"AA") + nref(REF, 2, 0x4455, b"AA") +
+             nref(REF, 3, 0x778899, b"AA") + ldi(0xBB) + end())
+C["N19OU"] = beg() + sla(0x08010203) + N19PRE + sla(0x08010203) + n19_over(b"ZZ") + end()
+C["N19OF"] = (beg() + sla(0x08010203) + N19PRE + sla(0x08010203) + n19_over(b"AA") +
+              sla(0x08020000) + sym(DEF, b"AA") + ldi(0xCC) + end())
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)

@@ -526,6 +526,48 @@ static void fill_reference(struct area *a, uint32_t off, unsigned nbytes, uint32
     put_be(a->bytes + off, nbytes, addend + symbol_value);
 }
 
+/* Write the top `n` bytes of the four-byte `value` into dst[0..n-1], most significant first. */
+static void put_top_bytes(uint8_t *dst, unsigned n, uint32_t value)
+{
+    unsigned i;
+    for (i = 0; i < n; i++)
+    {
+        dst[i] = (uint8_t)(value >> (24u - 8u * i));
+    }
+}
+
+/*
+ * A SHORT NUMERIC FIELD: REF, DRF OR LRF WITH NL 1 TO 3
+ *
+ * Rule (ND Linker B01; the manual, LM 8280-8285, says NL bytes holding number + value,
+ *   which B01 does not do):
+ *   - the place is FOUR bytes, as with NL 0, and the load address moves by four;
+ *   - N is the numeric field as a signed number of NL bytes, sign-extended to 32 bits;
+ *   - symbol defined at the time: the first NL bytes of the place get the top NL bytes
+ *     of (value << 8 * (4 - NL)) + N, mod 2^32 - that is, the low NL bytes of the value
+ *     plus the top bytes of N; the other 4 - NL bytes are left as they are;
+ *   - symbol not defined: the first NL bytes get the top NL bytes of N (sign-extended),
+ *     the other bytes are left as they are, and the place waits on all four bytes: the
+ *     definition adds the value to the four bytes (add_to_place), as for NL 0;
+ *   - the table entry and the console text are those of an NL 0 reference (an LRF also
+ *     prints its message).
+ * Evidence: docs/ndlink/measurements.md section 16; hand-made files of
+ *   tests/ndlink/order (make-f-cases.py): N19B (REF, AA = 08010203H defined first, 20
+ *   numbers NL 1 to 3), N19D (DRF to a DDF symbol 0801FFFFH in data), N19L (LRF), N19O
+ *   (bytes EEH under the places: 03 EE EE EE, 02 03 EE EE, 01 79 8B EE), N19OU and N19U
+ *   (never defined: 00 77 88 EE for N = 778899H, FF EE EE EE for N = 81H), N19F, N19M
+ *   and N19OF (defined later, in the same module or the next: 08 F0 EE EE for NL 1,
+ *   N = 22H, value 08020000H), N4B; the whole domain files of B01, compared by
+ *   ndlink_oracle.
+ * Not measured: NL 5 to 7 (handled as the manual says), and a MIS operation in front
+ *   (refused, apply_mis_op).
+ */
+static void fill_short_reference(struct area *a, uint32_t off, unsigned nl, uint32_t number,
+                                 uint32_t symbol_value)
+{
+    put_top_bytes(a->bytes + off, nl, (symbol_value << (8u * (4u - nl))) + number);
+}
+
 /*
  * THE DEFINITION ADDS THE SYMBOL VALUE TO THE BYTES THAT ARE IN THE PLACE
  *
@@ -551,12 +593,15 @@ static void add_to_place(struct area *a, uint32_t off, unsigned nbytes, uint32_t
 }
 
 /* A place that refers to a symbol: `nbytes` bytes at `off` in area `a`, with the numeric value
- * of the reference in `addend`. */
+ * of the reference in `addend`. `short_nl` is 1 to 3 for a REF, DRF or LRF whose numeric
+ * field has that many bytes (the place is then four bytes, see "A SHORT NUMERIC FIELD"),
+ * else 0. */
 struct place
 {
     struct area *a;
     uint32_t off;
     unsigned nbytes;
+    unsigned short_nl;
     uint32_t addend;
 };
 
@@ -647,8 +692,11 @@ static int define_symbol(ndl_linker *l, const nrf_group *g, int is_data, uint32_
 static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int data_ref)
 {
     /* "NL=0, the symbol value will occupy the next four bytes. NL<>0, the symbol value
-     * will occupy the next N bytes ... inserted in NL bytes" (LM 8280-8285). */
-    unsigned nbytes = g->nl ? g->nl : 4u;
+     * will occupy the next N bytes ... inserted in NL bytes" (LM 8280-8285). ND Linker
+     * B01 does that for NL 4 only: with NL 1 to 3 the place is four bytes too, see
+     * "A SHORT NUMERIC FIELD" at fill_short_reference. */
+    unsigned short_nl = (g->nl >= 1u && g->nl <= 3u) ? g->nl : 0u;
+    unsigned nbytes = (g->nl && !short_nl) ? g->nl : 4u;
     uint32_t *bp = current_pointer(l);
     struct area *a;
     uint32_t off;
@@ -661,6 +709,7 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
     pl.a = a;
     pl.off = off;
     pl.nbytes = nbytes;
+    pl.short_nl = short_nl;
     pl.addend = (uint32_t)g->value;
     if (refer_to(l, g->sym, g->sl, &pl, data_ref) != 0)
     {
@@ -708,7 +757,7 @@ static int apply_mis_op(ndl_linker *l, const struct place *pl, const struct symb
                   ((uint32_t)a->bytes[off + 2] << 8) | (uint32_t)a->bytes[off + 3]);
     int32_t v = (int32_t)s->value;
     int64_t r = 0;
-    if (nbytes != 4)
+    if (nbytes != 4 || pl->short_nl != 0)
     {
         return fail(l, "MIS ADD/SUB/MUL/DIV before a reference with a numeric field of "
                        "1 to 3 bytes; not measured on the real linker (BUGS.md, ndlink N1)");
@@ -783,7 +832,16 @@ static int defer_reference(ndl_linker *l, const struct place *pl, ptrdiff_t i, i
      * Limit: for a reference out of an nd500-as object the number already stands in
      *   the place (it was read from there), so this writes the same bytes again.
      */
-    put_be(a->bytes + off, nbytes, addend);
+    if (pl->short_nl != 0)
+    {
+        /* NL 1 to 3: only the first NL bytes are written, see "A SHORT NUMERIC FIELD"
+         * at fill_short_reference; the definition adds to all four (add_to_place). */
+        put_top_bytes(a->bytes + off, pl->short_nl, addend);
+    }
+    else
+    {
+        put_be(a->bytes + off, nbytes, addend);
+    }
     for (b = 0; b < nbytes; b++)
     {
         a->pending[off + b] = 1;
@@ -858,6 +916,11 @@ static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, const stru
     if (s->defined && mis_op != 0)
     {
         return apply_mis_op(l, pl, s, mis_op);
+    }
+    if (s->defined && pl->short_nl != 0)
+    {
+        fill_short_reference(pl->a, pl->off, pl->short_nl, pl->addend, s->value);
+        return 0;
     }
     if (s->defined)
     {
@@ -2357,6 +2420,7 @@ static int aout_relocate(ndl_linker *l, const struct aout_load *ld, const struct
             pl.a = a;
             pl.off = seg_off + r.address;
             pl.nbytes = 4;
+            pl.short_nl = 0;
             pl.addend = value;
             return refer_to(l, name, (unsigned)len, &pl, data_ref);
         }

@@ -106,9 +106,33 @@ RC02 planc RC02
 RC03 planc RC03
 # LRF is carried out as REF (BUGS.md N4, closed; src/ndlink/link.c, "LRF IS REF").
 # N4A.NRF, by hand: BEG, DEF AA, LDI 11, LRF AA, LDI 22, LRF BB, LDI 33, END - closed with
-# one undefined entry (BB). (N4B.NRF of this folder has LRF and REF with a numeric field
-# of 1 and 2 bytes; what B01 made of it is in BUGS.md N19 and is not in this list.)
+# one undefined entry (BB).
 N4A none N4A
+# REF, DRF and LRF with a numeric field of 1 to 3 bytes (BUGS.md N19; src/ndlink/link.c,
+# "A SHORT NUMERIC FIELD"; docs/ndlink/measurements.md section 16). By hand, from
+# make-f-cases.py; AA is 08010203H (0801FFFFH in N19U, N19D) through an SLA:
+#   N4B    DEF AA at 4B; LRF NL=2 N=5 AA, LRF NL=2 N=5 BB, LRF NL=1 N=7 AA, REF NL=2 N=5 AA
+#   N19A   REF NL 1, 2, 3 (22H, 4455H, 778899H) and NL 0, AA defined first
+#   N19B   REF, AA defined first, 20 numbers of 1 to 3 bytes, signs and edges
+#   N19F   the same 20 numbers, AA defined later in the module
+#   N19U   the same with DRF to a DEF symbol: never defined (BUGS.md N6)
+#   N19D   the same with DRF to a DDF symbol, in the data segment
+#   N19L   as N19A with LRF
+#   N19M   as N19A to BB, BB defined in the next module
+#   N19O   AA first, the places over bytes EEH
+#   N19OU  ZZ never defined, the places over bytes EEH
+#   N19OF  AA defined later, the places over bytes EEH
+N4B none N4B
+N19A none N19A
+N19B none N19B
+N19F none N19F
+N19U none N19U
+N19D none N19D
+N19L none N19L
+N19M none N19MA N19MB
+N19O none N19O
+N19OU none N19OU
+N19OF none N19OF
 # A fast load vector entry without a symbol (BUGS.md N15, closed): its module is loaded in
 # the first pass. NP.NRF: BEG, LDI A1, END. The libraries, by hand (the module of the
 # nameless entry is "BEG, LDI 55, END", that of ZZ "BEG, LIB ZZ, DEF ZZ, LDI 66, END"):
