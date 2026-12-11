@@ -7694,7 +7694,11 @@ static int std_call_plain(const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
     int i;
-    if (!callee || !callee->standard || callee->outer || e->b || e->nargs > 64)
+    /* a REFERENCE routine inside a routine is called as any REFERENCE routine (probe
+     * tests/oracle/be AQ07 line 12: W MOVE 3B,B.50B; CALL inner,1B,B.50B; IF K RET); a
+     * STANDARD one inside a routine is refused in the front end */
+    if (!callee || !callee->standard || (callee->outer && !callee->reference) || e->b ||
+        e->nargs > 64)
     {
         return 0;
     }
@@ -8171,7 +8175,18 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
         }
         used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", arg[i]);
     }
-    out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), words, ops);
+    if (callee->outer)
+    {
+        /* a REFERENCE routine inside this one: CALL to its ENTD (probe tests/oracle/be AQ07
+         * line 12, CALL #PCLC-27B,1B,B.50B to the ENTD at 36B), as val_call calls a
+         * routine inside a routine */
+        snprintf(src, sizeof src, "L%d", em->label_base + callee->sub_label);
+    }
+    else
+    {
+        routine_name(em, callee, src, sizeof src);
+    }
+    out(em, "        call %s,$%d%s\n", src, words, ops);
     call_done(em);
     if (callee->reference)
     {

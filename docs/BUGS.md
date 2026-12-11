@@ -2173,11 +2173,15 @@ Measured the same day, each with its real object and listing in `tests/bytes/gol
 `src/be-nd500/regs.inc`): INTEGER parameters read or WRITE / READ WRITE, a one-dimension INTEGER ARRAY of the module
 or of the frame with a lowest index other than 0, an INTEGER in-value beside an INTEGER out-value (a constant or a
 data-element of the module as the in-value), an INTEGER out-value, ERRETURN, and a call inside the value of an OUTPUT with a
-data-element, a constant or a plain expression as argument. AQ02 to AQ06 and AQ08 equal byte for byte in
-`tests/bytes/MATCH`. The host back end (`src/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
-an array argument.
+data-element, a constant or a plain expression as argument. A REFERENCE routine inside a routine without an in-value
+(AQ07): made as any routine inside a routine (`lower_routine_inside`), its parameters laid out as for REFERENCE in
+the frame around it, and called as a REFERENCE routine to its ENTD (`std_call_plain`, `val_std_call`) - the real
+compiler's faulty code, so the program prints an empty line as the real one does. AQ02 to AQ08 equal byte for byte
+in `tests/bytes/MATCH`. The host back end (`src/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
+an array argument and a REFERENCE routine inside a routine (the manual is the rule there: "not executed correctly").
+PLANC-100 F with the AQ07 source: see `docs/real-compiler-faults.md`; ours refuses REFERENCE on the ND-100.
 
-**Still refused by name** (not measured): a REFERENCE routine inside a routine (the real one fails, AQ07); a call
+**Still refused by name** (not measured): a REFERENCE routine inside a routine with an in-value, or on the host; a call
 through a pointer to a REFERENCE routine; any REFERENCE routine on the ND-100; REAL, REAL8, record, narrow INTEGER
 or BOOLEAN parameters and values; an array other than a whole one-dimension INTEGER ARRAY with a lowest index
 other than 0 (a part, a WRITE array, two dimensions, BYTES, a lowest index 0, an array parameter passed on); an
@@ -2714,6 +2718,13 @@ entry has it:
   `ENTS` and reads `a` at `B.24B` and `b` at `B.30B` (byte 0x14 and 0x18 of its frame). The
   caller writes only `R.24B` (`W SET1 R.24B:S`) before `CALL ADDTO`; the word at `R.30B` is
   Read in the run 2026-12-11 (PLAN.md A22, oracle on nd500x): T1406 run again prints the
+  the one the OUTPUT before it left there: `BY BMOVE $0x80004F4,R.30B:S,14B` copied the
+  12-byte format argument of `'I5'`, whose first word is `0x080004F0`, the domain address of
+  the text `I5` in the data part. So `b` = 0x080004F0 and `amount` = 1000 + 1 + 0x080004F0 =
+  0x080008D9, whose first byte is 8. The value is an address the linker gave a constant in
+  the ND-500 domain; the host program keeps its texts at host addresses and passes OUTPUT's
+  format another way, so the word is not determinable on the host. It stays open; T1406
+  stays on `HOST-OPEN` under this entry.
   stored output (`0`, `8`); the listing shows only `W SET1 R.24B:S` between the last OUTPUT's
   `BY BMOVE ... R.30B:S,14B` and `CALL ADDTO`. A copy of T1406 with `amount` imported as
   INTEGER and printed with `'I12'` prints `1000`, then `134219993` = 0x080008D9 = 1001 +
@@ -2722,13 +2733,6 @@ entry has it:
   copies. The word is the caller's own argument area, written by the OUTPUT call before it,
   holding a linker-given ND-500 domain address; it is no rule a host program can copy (its
   texts have host addresses, BUGS.md H2 has the same cause). Decision: T1406 stays named open.
-  the one the OUTPUT before it left there: `BY BMOVE $0x80004F4,R.30B:S,14B` copied the
-  12-byte format argument of `'I5'`, whose first word is `0x080004F0`, the domain address of
-  the text `I5` in the data part. So `b` = 0x080004F0 and `amount` = 1000 + 1 + 0x080004F0 =
-  0x080008D9, whose first byte is 8. The value is an address the linker gave a constant in
-  the ND-500 domain; the host program keeps its texts at host addresses and passes OUTPUT's
-  format another way, so the word is not determinable on the host. It stays open; T1406
-  stays on `HOST-OPEN` under this entry.
 
 ### H21 - REAL on the host: built 2026-10-19; what is left (PLAN.md B3)
 

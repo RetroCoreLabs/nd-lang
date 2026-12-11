@@ -11816,12 +11816,24 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     out->sub_slot = frame_alloc(lw, lw->res->opt.data_layout == 100 ? 2 : 4, 4);
     out->sub_label = new_label(lw);
     lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
-    if (!ri->sig.ok || (ri->sig.in_size && lw->res->opt.data_layout != 100) || ri->sig.standard)
+    if (!ri->sig.ok || (ri->sig.in_size && (lw->res->opt.data_layout != 100 || ri->sig.reference)) ||
+        (ri->sig.standard && !ri->sig.reference))
     {
-        /* a routine inside a routine with an in-value is not measured (CP 13) */
+        /* a routine inside a routine with an in-value is not measured (CP 13); nor is a
+         * STANDARD one. A REFERENCE one is built on the ND-500 only (lay_out_reference_
+         * signature refuses the ND-100), and only without an in-value (probe AQ07 has
+         * none) */
         refuse(lw, r, "a routine inside a routine with this kind of heading");
         return;
     }
+    /* A REFERENCE routine inside a routine (probe tests/oracle/be AQ07, BUGS.md C22,
+     * docs/real-compiler-faults.md): PLANC-500 G makes it as any routine inside a routine
+     * (ENTD; L =: B.34B ... CLRK; JUMPG B.34B), its parameters laid out as for REFERENCE
+     * in the frame of the routine around it and read by address (W1 := IND(B.40B)), while
+     * the call is a REFERENCE call (CALL inner,1B,B.50B; IF K RET). The real program does
+     * not run; copied as it is. */
+    out->standard = ri->sig.standard;
+    out->reference = ri->sig.reference;
     if (ri->sig.end > lw->routine->frame_size)
     {
         lw->routine->frame_size = ri->sig.end;

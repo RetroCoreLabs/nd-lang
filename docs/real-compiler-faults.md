@@ -1155,5 +1155,8 @@ but the program prints an empty line where 12 is expected. The listing shows why
 not fit: the routine is made as a routine inside a routine (`ENTD; L =: B.34B:S`, reads
 `W1 := IND(B.40B)`, leaves with `CLRK; JUMPG B.34B:S`), while the call is made as a REFERENCE call
 (`W MOVE 3B,B.50B:S; CALL inner,1B,B.50B:S; IF K RET`). The user guide warns of it (UG 10031: "not
-executed correctly"). Ours: refused by name ("a routine inside a routine with this kind of
-heading"); not copied, as the real program does not run.
+executed correctly"). Ours, on the ND-500: copies it byte for byte, so our program prints the same
+empty line (`be/AQ07` in `tests/bytes/MATCH`, 2026-12-11). On the host and in .snx the manual is the
+rule: refused by name ("a REFERENCE routine inside a routine on the host"). PLANC-100 F with the
+same source (tools/oracle/planc100-oracle.sh, 2026-12-11): 0 diagnostics, and the program prints
+`12` - the fault is PLANC-500 G's only. Ours refuses REFERENCE on the ND-100 (not measured further).

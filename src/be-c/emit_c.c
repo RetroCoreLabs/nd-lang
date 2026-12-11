@@ -4032,6 +4032,14 @@ static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_
         for (i = 0; i < u->nroutines; i++)
         {
             const ir_routine *rt = &u->routines[i];
+            if (rt->outer && rt->reference)
+            {
+                /* a REFERENCE routine inside a routine: the manual says it is "not executed
+                 * correctly" (UG 10031); built only for the ND-500, where PLANC-500 G's
+                 * faulty code is copied (probe tests/oracle/be AQ07, BUGS.md C22) */
+                refuse(g, "a REFERENCE routine inside a routine on the host");
+                continue;
+            }
             if (rt->outer || rt->external)
             {
                 continue;
