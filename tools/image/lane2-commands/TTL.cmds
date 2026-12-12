@@ -1,0 +1,15 @@
+# TTL - the terminal type over a log-out and log-in on the telnet terminal 39: set 93, read, log out, log in, read.
+# Run with ND_WORK_USER=SYSTEM and LANE2_TELNET_PORT.
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	10	GET-TERMINAL-TYPE 39\r
+2:KEYS	10	SET-TERMINAL-TYPE,,93\r
+2:KEYS	10	GET-TERMINAL-TYPE 39\r
+2:KEYS	15	LOGOUT\r
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	10	GET-TERMINAL-TYPE 39\r
+2:--EXIT--	30	LOGOUT
