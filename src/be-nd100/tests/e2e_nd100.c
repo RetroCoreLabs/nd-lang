@@ -325,6 +325,23 @@ static const char *const must[] = {
     "R8N49%%in=000012.625",
     "R8N4A%%in=000012.625",
     "R8N4B%%in=000012.625",
+    /* INPUT into w(n), n an INTEGER value parameter (R8N4C: as w(j)), ar(2).x (R8N4D: LDA (ar)
+     * ; AAA 12 ; AAA 1), r.x at word 0 of a record local (R8N4E: COPY SB DA ; AAA -172), q.x
+     * at word 0 of a record WRITE parameter (R8N4F: LDA ,B -172), p.x at word 0 of a record of
+     * the module (R8N4I: LDA (p)), w(f(2)) (R8N4J: FREES moved round the call), w(l) with l an
+     * INTEGER4 (R8N4K: LDD I l ; COPY SD DA ; SHA 2 ...), ar(j).x with j a local (R8N4L),
+     * ar(i).x at word 0 (R8N4M); OUTPUT of the same and of q.x at word 1 (R8N4G: LDA ,B -172 ;
+     * AAA 1) */
+    "R8N4C%%in=000012.625",
+    "R8N4D%%in=000012.625",
+    "R8N4E%%in=000012.625",
+    "R8N4F%%in=000012.625",
+    "R8N4G",
+    "R8N4I%%in=000012.625",
+    "R8N4J%%in=000012.625",
+    "R8N4K%%in=000012.625",
+    "R8N4L%%in=000012.625",
+    "R8N4M%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -808,6 +825,10 @@ static const char *const must_object[] = {
      * its return word the first free word (EZA one FOR, EZB two, EZC behind an inner
      * routine's words) */
     "EZA", "EZB", "EZC",
+    /* in the main program (EZD), an INTEGER of the module as control variable (EZE), an
+     * INTEGER of the module and a local plus a constant as items (EZF), one FOR over a list
+     * inside the body of another (EZH) */
+    "EZD", "EZE", "EZF", "EZH",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

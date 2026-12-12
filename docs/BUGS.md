@@ -4019,17 +4019,17 @@ behind the main program is BUILT (EN1, EN7).
   `lower_erreturn_statement` in `lower.c`; A stays known over a label inside the inner
   routine, `label_only_from_before` in `emit100_regs.inc`); a handler (EZ6), a local array
   declared in front of the inner routine (EZ8) and the value of a store into BYTES (EZ9) in the
-  routine round it - the ordinary code. **Built 2026-12-11 (E10, object and program file equal):** MONITOR_CALL inside the inner
-  routine (EZ5: the ordinary monitor call in the outer routine's frame, the word behind
-  `JPL I (5MON_P` is `JMP I ,B -171` through the inner routine's return word; the real program
-  loads once `MON-CALL-1B-A00` is loaded in front of the runtime, as MC1/MC2 do, so the probe is
-  named `EZ5%MON-CALL-1B-A00` in the must list and in `E2E100_ONLY` - the bare name loads no
-  library and fails); a FOR over a list (EZ7, EZA one FOR, EZB two, EZC behind an inner
-  routine's words: each value stored into the control variable, `JPL` to the body, a `JMP` past
-  it after the last; the body `COPY SL DX ; STX ,B d` ... `JMP I ,B d`, d the first free word;
-  `for_entry` in `emit100_on.inc`). Still refused by name, not measured: a range, set or worked-out
-  value in the list, a control variable that is not a 16-bit local, a FOR over a list in the
-  main program, an inner routine, a handler or nested, a handler or a waiting value in its body. Refused, not measured: a 32-bit READ WRITE argument or one that is not a
+  routine round it - the ordinary code. **Still refused, each by name, measured:** MONITOR_CALL
+  inside the inner routine (EZ5: the real object calls `5MON_P`, which the PLANC-1BANK library
+  on the oracle pack does not have - the real program does not load, no `.out`); a FOR over a
+  list in the routine round it (EZ7, real output 30; a FOR over a list is refused everywhere on
+  the ND-100). **Built 2026-12-12 (EZD, EZE, EZF, EZH, in the `e2e_nd100` must list, object and
+  program file equal):** a FOR over a list of values in the main program, with an INTEGER of the
+  module as the control variable, with an INTEGER of the module or a local plus a constant as an
+  item, and nested in the body of another (the inner word the next free one; `emit100_on.inc`).
+  **Measured, still refused:** a range in the list (EZG, real output 13: a loop of its own with `SKP
+  DT GRE SA` and `COPY AD1 SX DA`). Refused, not measured: a set or another worked-out item, a FOR
+  over a list in a routine inside a routine or with a handler in its body, a 32-bit READ WRITE argument or one that is not a
   data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
   two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
@@ -5554,6 +5554,19 @@ are the real object, 21 open (all written differences held to exact places), `do
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+**More built 2026-12-12** (R8N4C to R8N4M; B3, real8 measurement section 15; objects and program
+files equal in `e2e_nd100`): INPUT into a REAL8 w(n) with n a value parameter, w(f(2)) (FREES moved
+round the call), w(l) with l an INTEGER4 (`LDD I l ; COPY SD DA ; SHA 2 ...`), ar(2).x, ar(j).x with j
+a local, ar(i).x at word 0, r.x at word 0 of a record local (`COPY SB DA ; AAA -172`, no second AAA),
+q.x at word 0 behind a parameter word (`LDA ,B -172`), p.x at word 0 of a record of the module
+(`LDA (p)`); OUTPUT of q.x at word 1 (`LDA ,B -172 ; AAA 1`), of those at word 0 and of ar(i).x at word
+0. **Found:** ours compiled a REAL8 in a record inside a record (o.i.x) with ONE `AAA 2` where PLANC-100
+F writes `AAA 1 ; AAA 1` (R8N4H, INPUT and OUTPUT): same address, other object, no message. The IR has
+one offset for the component, so the front end now refuses it by name (`field_place`, lower.c); to
+build it the IR needs the record nesting (an IR change, not made here). Still refused by name, not
+measured: a call index other than a routine with one constant argument, word 0 of ar(k).x or ar(j).x,
+OUTPUT of ar(i).x at word 1 and on.
 
 **More built 2026-12-11** (R8N46 to R8N4B; B3, real8 measurement section 14; objects equal in
 `e2e_nd100`): INPUT into a REAL8 w(j) with j an INTEGER local, w(i + 1), r.x of a record local

@@ -1,0 +1,14 @@
+MODULE ezd
+% FOR over a list of values in the main program, the control variable a local of main
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+PROGRAM : main
+INTEGER : i
+INISTACK stack
+0 =: y
+FOR i IN 1,5,9 DO
+  y + i =: y
+ENDFOR
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

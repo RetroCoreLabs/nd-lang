@@ -103,7 +103,19 @@ static void on_take(emitter *em, const ir_hidden *h)
      * FL1 STX ,B -170 behind the local i at -171; FL2 -167 and -166 for two FORs behind
      * the locals i, j; FL3 and EZ7 -165 behind the words of the inner routine (-170, -167,
      * -166) - real PLANC-100 F, tests/oracle100. */
-    d = slot_get(em, (h->size == 4 && h->kind != IRH_FOR_LIST) ? 2 : 1);
+    if (h->kind == IRH_FOR_LIST)
+    {
+        /* the word of a FOR over a list inside the body of another: the next free word
+         * (EZH: -166 behind the outer -167), so the check of on_wait_check is not for it */
+        int open = em->for_list;
+        em->for_list = 0;
+        d = slot_get(em, 1);
+        em->for_list = open;
+    }
+    else
+    {
+        d = slot_get(em, h->size == 4 ? 2 : 1);
+    }
     if (em->why)
     {
         return;
@@ -431,10 +443,17 @@ static void on_entry(emitter *em, const ir_stmt *s)
  * past the body; the body is COPY SL DX ; STX ,B d, its statements, JMP I ,B d. d is one
  * word, the first free one at the FOR (on_take). A call in the body has JPL I (5ERET
  * behind it as anywhere in the routine (EZ7 516).
- * LIMIT, each refused by name (not measured): a list item that is not a constant or a
- * 16-bit data-element of the frame (a range, a set, a worked-out value), a control
- * variable that is not a 16-bit local, a FOR over a list in the main program, in a routine
- * inside a routine, in a handler or in the body of another one, a handler in its body.
+ * The same in the main program (EZD: i a local of main, d the word behind it), with an
+ * INTEGER of the module as the control variable (EZE: SAA 1 ; STA I i ; JPL), with an
+ * INTEGER of the module or a local plus a constant as a list item (EZF: LDA I x ; STA ,B
+ * -171 ; JPL and LDA ,B -172 ; AAA 1 ; STA ,B -171 ; JPL), and one FOR over a list in the
+ * body of another (EZH: the inner one all inside the outer body, its word d the next free
+ * one, -166 behind the outer -167; the inner JMP I ,B -166 straight before the outer JMP I
+ * ,B -167).
+ * LIMIT, each refused by name: a range in the list (EZG, measured: a loop of its own with
+ * SKP DT GRE SA and COPY AD1 SX DA, not built), a set or another worked-out item, a control
+ * variable that is not a 16-bit local or INTEGER of the module, a FOR over a list in a
+ * routine inside a routine or in a handler, a handler in its body (not measured).
  */
 static int for_value_ok(const emitter *em, const ir_stmt *call)
 {
@@ -450,21 +469,25 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
         return 0;
     }
     st = before->e;
-    if (st->kind != IRX_STORE || st->b == NULL || st->a == NULL || st->b->kind != IRX_LOCAL ||
-        st->b->size != 2 || st->a->size != 2)
+    if (st->kind != IRX_STORE || st->b == NULL || st->a == NULL ||
+        !(st->b->kind == IRX_LOCAL || is_global(em, st->b)) || st->b->size != 2 ||
+        st->a->size != 2)
     {
         return 0;
     }
-    return st->a->kind == IRX_CONST || st->a->kind == IRX_LOCAL;
+    /* EZA a constant and a local; EZF an INTEGER of the module and a local plus a constant */
+    return st->a->kind == IRX_CONST || st->a->kind == IRX_LOCAL || is_global(em, st->a) ||
+           (st->a->kind == IRX_ADD && st->a->a != NULL && st->a->a->kind == IRX_LOCAL &&
+            st->a->b != NULL && st->a->b->kind == IRX_CONST);
 }
 
 static void for_entry(emitter *em, const ir_stmt *s)
 {
     int d;
-    if (em->for_list || em->on_depth || em->sub != NULL || em->rt->is_main)
+    if (em->on_depth || em->sub != NULL)
     {
-        refuse(em, "a FOR over a list of values in the main program, in a routine inside a "
-                   "routine, in a handler or inside another one (not measured)");
+        refuse(em, "a FOR over a list of values in a routine inside a routine or in a "
+                   "handler (not measured)");
         return;
     }
     d = frame_at(em, (int64_t)s->slot); /* where on_take put the word */
@@ -480,7 +503,7 @@ static void for_entry(emitter *em, const ir_stmt *s)
     em->dead = 0;
     insn(em, "copy sl dx");
     insn(em, "stx ,b %d", d);
-    em->for_list = 1;
+    em->for_list++; /* one more body open (EZH: two) */
 }
 
 /* A statement of a local subroutine: those of a handler and of a FOR over a list. */
@@ -505,7 +528,7 @@ static void on_statement(emitter *em, const ir_stmt *s)
     case IRS_SUB_CALL:
         /* a value of a FOR over a list: JPL to the body, which comes back to the word
          * behind it (EZA 466, 471, 474) */
-        if (em->for_list || em->on_depth || em->sub != NULL || !for_value_ok(em, s))
+        if (em->on_depth || em->sub != NULL || !for_value_ok(em, s))
         {
             refuse(em, "a FOR over a list with an item that is not a constant or a 16-bit "
                        "data-element of the frame, or a control variable that is not a "
@@ -541,7 +564,7 @@ static void on_statement(emitter *em, const ir_stmt *s)
     case IRS_SUB_END:
         if (em->for_list)
         {
-            em->for_list = 0;
+            em->for_list--;
             return;
         }
         /* from here on this handler is the one in force (the head of this file) */

@@ -85,6 +85,16 @@ static int r8_is_comp(const ir_expr *e)
            e->value > 0 && e->value % 2 == 0 && e->value / 2 <= 127;
 }
 
+/* A REAL8 component at word 0 of a record data-element of the module: its address is the
+ * record's own, LDA (p) with no AAA (R8N4F line 17 OUTPUT, R8N4I lines 12 and 13 INPUT and
+ * OUTPUT). Taken by INPUT and OUTPUT only; its other uses were not measured. */
+static int r8_is_comp0(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->size == 8 &&
+           e->var != NULL && !e->var->external && e->var->is_record && !e->var->is_array &&
+           e->value == 0 && e->shape == 0;
+}
+
 /* A REAL8 local of a routine: four words of the frame (R8N05). */
 static int r8_is_local(const ir_expr *e)
 {
@@ -219,30 +229,50 @@ static int r8_is_refcomp(const ir_expr *e)
 }
 
 /* A REAL8 component of a record that is a whole local of the routine (lower.c sets lo, the
- * frame offset of the record, and hi = 1 for that case only), at word 1 to 127 of it: its
- * address is COPY SB DA ; AAA r ; AAA w (R8N48 line 12). Taken by INPUT only. */
+ * frame offset of the record, and hi = 1 for that case only), at word 0 to 127 of it: its
+ * address is COPY SB DA ; AAA r ; AAA w (R8N48 line 12), at word 0 COPY SB DA ; AAA r with
+ * no second AAA (R8N4E lines 12 and 13). Taken by INPUT and OUTPUT only. */
 static int r8_is_lcomp(const ir_expr *e)
 {
     return e != NULL && e->kind == IRX_LOCAL && e->real == IR_REAL_D && e->size == 8 &&
            e->in_record && e->hi == 1 && e->shape == 0 && !e->addr_slot &&
-           e->value > e->lo && (e->value - e->lo) % 2 == 0 && (e->value - e->lo) / 2 <= 127;
+           e->value >= e->lo && (e->value - e->lo) % 2 == 0 && (e->value - e->lo) / 2 <= 127;
+}
+
+/* A 16-bit INTEGER local of the routine as it is (not a component, not a parameter's
+ * address word): "LDA ,B j" (R8N46 line 9, R8N4L line 13). */
+static int input_plain_local(const ir_expr *e)
+{
+    return e->kind == IRX_LOCAL && e->size == 2 && !e->real && !e->in_record && !e->addr_slot &&
+           e->shape == 0;
 }
 
 /* x of an element of an ARRAY of records of the module: a REAL8 component at word w =
- * value / 2 (1 to 127); lower.c gives IRX_AT over IRX_ADDR of the element. Its address is
- * the address of the element as rec_addr_rec_elem makes it, then AAA w (R8N4A, 5-word
- * records, x at word 1):
+ * value / 2 (0 to 127); lower.c gives IRX_AT over IRX_ADDR of the element. Its address is
+ * the address of the element as rec_addr_rec_elem makes it, then AAA w, no AAA at word 0
+ * (5-word records):
  *     INPUT into ar(i).x, i an INTEGER of the module   LDA I i ; MPY (5 ; STA ,B t ;
- *                                                      LDA (ar) ; ADD ,B t ; AAA 1  (line 13)
- *     OUTPUT of ar(2).x                                LDA (ar) ; AAA 12 ; AAA 1    (line 14)
- * cst 0: the index is an INTEGER of the module; cst 1: a constant other than 0. The other
- * pairings were not measured. */
-static int r8_aelem_comp(emitter *em, const ir_expr *p, int cst)
+ *                                                      LDA (ar) ; ADD ,B t ; AAA 1
+ *                                                                          (R8N4A line 13)
+ *     INPUT into ar(j).x, j an INTEGER local           LDA ,B j ; MPY (5 ; STA ,B t ;
+ *                                                      LDA (ar) ; ADD ,B t ; AAA 1
+ *                                                                          (R8N4L line 13)
+ *     INPUT into ar(2).x                               LDA (ar) ; AAA 12 ; AAA 1
+ *                                                                          (R8N4D line 11)
+ *     OUTPUT of ar(2).x                                LDA (ar) ; AAA 12 ; AAA 1
+ *                                                              (R8N4A line 14, R8N4D line 12)
+ *     INPUT into and OUTPUT of ar(i).x, x at word 0    LDA I i ; MPY (5 ; STA ,B t ;
+ *                                                      LDA (ar) ; ADD ,B t
+ *                                                                    (R8N4M lines 13 and 14)
+ * Returns 0 (not such a component), 1 (a constant index other than 0), 2 (an INTEGER of the
+ * module) or 3 (an INTEGER local); *w gets the word. Which pairings of kind and word are
+ * taken is what was measured: r8_aelem_in_ok, r8_aelem_out_ok. */
+static int r8_aelem_kind(emitter *em, const ir_expr *p, int *w)
 {
     relem re;
     const ir_expr *el;
     if (p == NULL || p->kind != IRX_AT || p->real != IR_REAL_D || p->size != 8 ||
-        p->value <= 0 || p->value % 2 != 0 || p->value / 2 > 127 || p->a == NULL ||
+        p->value < 0 || p->value % 2 != 0 || p->value / 2 > 127 || p->a == NULL ||
         p->a->kind != IRX_ADDR)
     {
         return 0;
@@ -255,13 +285,53 @@ static int r8_aelem_comp(emitter *em, const ir_expr *p, int cst)
     {
         return 0;
     }
-    return cst ? (re.cst && re.c != 0) : (!re.cst && is_global(em, re.idx));
+    *w = (int)(p->value / 2);
+    if (re.cst)
+    {
+        return re.c != 0 ? 1 : 0;
+    }
+    if (is_global(em, re.idx))
+    {
+        return 2;
+    }
+    return input_plain_local(re.idx) ? 3 : 0;
+}
+
+/* The pairings measured for INPUT: kind 2 at words 1 and 0 (R8N4A, R8N4M), kind 3 at word 1
+ * (R8N4L), kind 1 at word 1 (R8N4D). Word 0 with a constant or a local index: not measured. */
+static int r8_aelem_in_ok(emitter *em, const ir_expr *p)
+{
+    int w = 0;
+    int k = r8_aelem_kind(em, p, &w);
+    return k == 2 || ((k == 1 || k == 3) && w >= 1);
+}
+
+/* The pairings measured for OUTPUT: kind 1 at word 1 (R8N4A, R8N4D), kind 2 at word 0
+ * (R8N4M). The others were not measured. */
+static int r8_aelem_out_ok(emitter *em, const ir_expr *p)
+{
+    int w = 0;
+    int k = r8_aelem_kind(em, p, &w);
+    return (k == 1 && w >= 1) || (k == 2 && w == 0);
+}
+
+/* The address of an r8_aelem_kind component into A: the element, then AAA w (none at word
+ * 0). */
+static void r8_aelem_addr(emitter *em, const ir_expr *p)
+{
+    rec_addr_rec_elem(em, p->a->a);
+    if (p->value != 0)
+    {
+        insn(em, "aaa %d", (int)(p->value / 2));
+    }
+    em->a_var = NULL;
 }
 
 /* The address of an r8_is_refcomp or r8_is_lcomp component into A:
- *     q.x   LDA ,B -172 ; AAA 1                (R8N49 line 10, INPUT)
+ *     q.x   LDA ,B -172 ; AAA 1                (R8N49 line 10 INPUT, R8N4G line 10 OUTPUT)
  *     r.x   COPY SB DA ; AAA -172 ; AAA 1      (R8N48 lines 12 and 13, INPUT and OUTPUT:
- *                                              two AAA, the start of the record first) */
+ *                                              two AAA, the start of the record first)
+ *     r.x at word 0: COPY SB DA ; AAA -172     (R8N4E lines 12 and 13) */
 static void r8_comp_addr(emitter *em, const ir_expr *e)
 {
     if (r8_is_refcomp(e))
@@ -273,7 +343,10 @@ static void r8_comp_addr(emitter *em, const ir_expr *e)
     {
         insn(em, "copy sb da");
         insn(em, "aaa %d", frame_at(em, e->lo));
-        insn(em, "aaa %d", (int)((e->value - e->lo) / 2));
+        if (e->value != e->lo)
+        {
+            insn(em, "aaa %d", (int)((e->value - e->lo) / 2));
+        }
     }
     em->a_var = NULL;
 }
@@ -1657,24 +1730,29 @@ static int r8_statement(emitter *em, const ir_stmt *s)
         const ir_expr *v = s->e2->kind == IRX_DTOF ? s->e2->a : s->e2;
         int32_t k;
         /* OUTPUT of r.x, r a record local: COPY SB DA ; AAA -172 ; AAA 1 ; STA ,X 12 (R8N48
-         * line 13); of ar(2).x: LDA (ar) ; AAA 12 ; AAA 1 (R8N4A line 14). OUTPUT of q.x of
-         * a record parameter was not measured. */
-        if (v != NULL && (r8_is_lcomp(v) || r8_aelem_comp(em, v, 1)))
+         * line 13), at word 0 no second AAA (R8N4E line 13); of q.x, q a record WRITE
+         * parameter: LDA ,B -172 ; AAA 1 (R8N4G line 10); of p.x at word 0 of a record of
+         * the module: LDA (p) (R8N4F line 17, R8N4I line 13); of ar(2).x and ar(i).x:
+         * r8_aelem_out_ok. */
+        if (v != NULL && (r8_is_lcomp(v) || r8_is_refcomp(v) || r8_is_comp0(v) ||
+                          r8_aelem_out_ok(em, v)))
         {
             output_head(em, s);
             if (em->why)
             {
                 return 1;
             }
-            if (r8_is_lcomp(v))
+            if (r8_is_lcomp(v) || r8_is_refcomp(v))
             {
                 r8_comp_addr(em, v);
             }
+            else if (r8_is_comp0(v))
+            {
+                r8_lda_addr(em, v);
+            }
             else
             {
-                rec_addr_rec_elem(em, v->a->a); /* R8N4A line 14: LDA (ar) ; AAA 12 */
-                insn(em, "aaa %d", (int)(v->value / 2));
-                em->a_var = NULL;
+                r8_aelem_addr(em, v);
             }
             need_x(em);
             insn(em, "sta ,x %d", X_PARAM + 4);

@@ -1,0 +1,19 @@
+MODULE r8n4h
+% REAL8 on the ND-100: INPUT into o.i.x, a REAL8 in a record inside a record of the module
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+TYPE ot = RECORD
+  INTEGER : m
+  pt : i
+ENDRECORD
+ot : o
+PROGRAM : main
+  INISTACK stack
+  3 =: o.m
+  INPUT(1,'F10.3',o.i.x)
+  OUTPUT(1,'F10.3',o.i.x)
+ENDROUTINE
+ENDMODULE

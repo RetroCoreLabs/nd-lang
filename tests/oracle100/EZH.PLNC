@@ -1,0 +1,19 @@
+MODULE ezh
+% FOR over a list in a routine, nested in another FOR over a list
+INTEGER ARRAY : stack(0:300)
+INTEGER : y
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  INTEGER : i, j
+  0 =: y
+  FOR i IN 1,n DO
+    FOR j IN 10,20 DO
+      y + i + j =: y
+    ENDFOR
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(3)
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE
