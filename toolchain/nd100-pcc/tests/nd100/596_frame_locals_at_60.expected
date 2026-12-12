@@ -1,0 +1,69 @@
+	.text
+	.globl _medium_locals
+_medium_locals:
+	ldt [.word 052 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 052
+	jmp L250
+L253:
+L249:
+L250:
+	saa 012		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 036		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 050		# opltype char con
+	sta ,b -30		# reg-mem int 
+	saa 062		# opltype char con
+	sta ,b -31		# reg-mem int 
+	saa 074		# opltype char con
+	sta ,b -32		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -9		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -30		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -31		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -32		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -33		# reg-mem int 
+	sta ,b -34		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -34		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L258
+L261:
+L257:
+L258:
+	jpl i [.word _medium_locals]
+	ldt [.word 0322]
+	jmp L260
+L260:
+	# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	saa 025		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

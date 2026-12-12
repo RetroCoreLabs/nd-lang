@@ -1,0 +1,116 @@
+	.file "428_iob_init_file.c"
+	.data
+	.globl __iob
+__iob:
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 01
+	.byte 0
+	.byte 0
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 02
+	.byte 1
+	.byte 0
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 00
+	.word 06
+	.byte 2
+	.byte 0
+	.text
+	.globl _fileno
+_fileno:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L252
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L260
+L263:
+L259:
+L260:
+	lda [.word __iob]		# opltype
+	sta ,b -16
+	jpl i [.word _fileno]
+	skp da ueq 0
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 012		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	lda [.word __iob+010]		# opltype
+	sta ,b -16
+	jpl i [.word _fileno]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 013		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	lda [.word __iob+020]		# opltype
+	sta ,b -16
+	jpl i [.word _fileno]
+	sat 02		# opltype char con
+	skp da ueq st
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 014		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L269:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

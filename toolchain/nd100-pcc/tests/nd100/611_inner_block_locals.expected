@@ -1,0 +1,232 @@
+	.file "611_inner_block_locals.c"
+	.data
+	.globl _idx
+_idx:
+	.word 00
+	.text
+	.globl _wr
+_wr:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L254
+L257:
+L253:
+L254:
+	lda i [.word _idx]		# opltype name
+	sta ,b -7		# reg-mem int 
+	lda i [.word _idx]		# opltype name
+	aaa 01
+	sta i [.word _idx]		# reg-mem int 
+	ldx [.word _g_buf]		# opltype
+	lda ,b -7		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,b 2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	stz ,b -8		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _print_fd
+_print_fd:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L262
+L265:
+L261:
+L262:
+	rclr dx
+	copy sb dt
+	saa 0101		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -17
+	jpl i [.word _wr]
+	rclr dx
+	copy sb dt
+	saa 0102		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -17
+	jpl i [.word _wr]
+L263:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L270
+L273:
+L269:
+L270:
+	saa 00		# opltype char con
+	sta ,b -15
+	saa 00		# opltype char con
+	sta ,b -16
+	jpl i [.word _print_fd]
+	ldt i [.word _g_buf]		# opltype name
+	saa 0101		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	ldt i [.word _g_buf+01]		# opltype name
+	saa 0102		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L277:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g_buf,02

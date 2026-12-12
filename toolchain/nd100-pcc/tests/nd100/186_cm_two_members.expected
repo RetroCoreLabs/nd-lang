@@ -1,0 +1,107 @@
+	.file "186_cm_two_members.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L250
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	lda ,x 0		# umul
+	sta ,b -7		# reg-mem int 
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sta ,b -9		# reg-mem int 
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	lda ,b -7		# opltype oreg
+	jpl i [.word cptr_add ]
+	ldd ,b -12
+	skp da mgre st
+	jmp i [.word L255 ]
+	skp dt mgre sa
+	jmp i [.word L252 ]
+	skp dd mgre sx
+	jmp i [.word L255 ]
+	jmp L254
+L252:
+L254:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 031 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 031
+	jmp L260
+L263:
+L259:
+L260:
+	rclr dx
+	copy sb dt
+	saa 032		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -10
+	stx ,b -9
+	rclr dx
+	copy sb dt
+	saa 040		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -8
+	stx ,b -7
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	copy sb da
+	aaa -(013)
+	sta ,b -26
+	jpl i [.word _test]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	rclr dx
+	copy sb dt
+	saa 036		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -10
+	stx ,b -9
+	copy sb da
+	aaa -(013)
+	sta ,b -26
+	jpl i [.word _test]
+	skp da ueq 0
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	stz ,b -17		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]

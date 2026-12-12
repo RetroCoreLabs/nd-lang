@@ -1,0 +1,55 @@
+# Configure-generated files (platform-specific, always run ./configure before building)
+# After cloning, run: ./configure --target=nd100-nd-bsd && make
+config.h
+config.log
+config.status
+configure~
+autom4te.cache/
+
+# Generated Makefiles (created by configure from *.in templates)
+Makefile
+cc/Makefile
+cc/cc/Makefile
+cc/ccom/Makefile
+cc/cpp/Makefile
+cc/cxxcom/Makefile
+cc/driver/Makefile
+f77/Makefile
+f77/f77/Makefile
+f77/fcom/Makefile
+lib/nd100/Makefile
+
+# Object files
+*.o
+*.lo
+
+# Generated parser/lexer/mkext output
+cc/ccom/cgram.c
+cc/ccom/cgram.h
+cc/ccom/scan.c
+cc/ccom/external.c
+cc/ccom/external.h
+cc/ccom/mkext
+cc/cxxcom/cgram.c
+cc/cxxcom/cgram.h
+cc/cxxcom/external.c
+cc/cxxcom/external.h
+cc/cxxcom/mkext
+
+# Compiled binaries
+cc/cc/nd100-nd-bsd-cc
+cc/ccom/nd100-nd-bsd-ccom
+cc/ccom/nd100-nd-bsd-cc2
+cc/cpp/nd100-nd-bsd-cpp
+
+# macOS build artifacts
+*.o.tmp
+*.dSYM/
+
+# Assembled/linked binaries
+lib/nd100/*.out
+tests/nd100/*.out
+tools/pcc-docgen
+
+# Generated documentation PDF (build with make docs; published as a GitHub release asset)
+docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf

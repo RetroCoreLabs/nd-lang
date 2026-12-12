@@ -1,0 +1,1 @@
+toolchain/nd100-pcc/tests/nd100/helpers/377_stubs.o -L toolchain/nd100-tools/nd100-libc/lib -lc

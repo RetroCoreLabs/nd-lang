@@ -1,0 +1,232 @@
+	.file "727_far_stress_256.c"
+	.text
+	.globl _nop
+_nop:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L252
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	sta i [.word _sink]		# reg-mem int 
+	lda ,b 2		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_stress
+_test_stress:
+	ldt [.word 0402 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0402
+	jmp L260
+L263:
+L259:
+L260:
+	saa 01		# opltype char con
+	sta ,b -66		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 03		# opltype char con
+	sta ,b -96		# reg-mem int 
+	saa 04		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177570]
+	jmp L262
+L262:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	saa 05		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177505]
+	jmp L264
+L264:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	saa 06		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177411]
+	jmp L266
+L266:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	saa 00		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177375]
+	jmp L268
+L268:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4
+	jpl i [.word _nop]
+	ldt ,b -66		# opltype oreg
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L272
+L272:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	ldt ,b -96		# opltype oreg
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L276
+L276:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	ldt ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177505]
+	jmp L278
+L278:
+	sta ,b -3
+	lda ,b -4
+	ldt i ,b -3		# opltype oreg
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L280
+L280:
+	saa 03		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L282
+L282:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L269:
+	ldt ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177411]
+	jmp L284
+L284:
+	sta ,b -3
+	lda ,b -4
+	ldt i ,b -3		# opltype oreg
+	saa 06		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L286
+L286:
+	saa 04		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L288
+L288:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L271:
+	lda ,b -66		# opltype oreg
+	ldt ,b -96		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177505]
+	jmp L290
+L290:
+	sta ,b -3
+	lda ,b -4
+	ldt i ,b -3		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177411]
+	jmp L292
+L292:
+	sta ,b -3
+	lda ,b -4
+	ldt i ,b -3		# opltype oreg
+	radd st da	# opsimp
+	sat 017		# opltype char con
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L294
+L294:
+	saa 05		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L296
+L296:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L273:
+	saa 066		# opltype char con
+	sta ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L298
+L298:
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -3
+	copy sb da
+	add [.word 0177406]
+	jmp L300
+L300:
+	sta ,b -3
+	lda i ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L302
+L281:
+L277:
+L302:
+	jpl i [.word _test_stress]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L279 ]
+L279:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _sink,01

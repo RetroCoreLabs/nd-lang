@@ -1,0 +1,147 @@
+	.file "391_fp_mul_mixed.c"
+L265:
+	.word 040002
+	.word 0100000
+	.word 00
+L267:
+	.word 040004
+	.word 0120000
+	.word 00
+L269:
+	.word 040003
+	.word 0120000
+	.word 00
+L271:
+	.word 040001
+	.word 0100040
+	.word 0142234
+	.text
+	.globl _foo
+_foo:
+	ldt [.word 043 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 043
+	jmp L260
+L263:
+L259:
+L260:
+	saa 0144		# opltype char con
+	sta i [.word _m]		# reg-mem int 
+	ldf i [.word L265]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _hi1]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word L267]		# fp load name
+	jmp L266
+L266:
+	stf i [.word _x_ub]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word L269]		# fp load name
+	jmp L270
+L270:
+	stf i [.word _x_lb]		# fp store name
+	jmp L272
+L272:
+	lda i [.word _m]
+	nlz 020
+	stf ,b -9		# fp store oreg
+	ldf i [.word L271]		# fp load name
+	jmp L274
+L274:
+	stf ,b -12		# fp store oreg
+	ldf i [.word _hi1]
+	stf ,b -15		# fp store oreg
+	ldf ,b -12		# fp load oreg
+	fmu ,b -9		# fp mul
+	stf ,b -18		# fp store oreg
+	ldf i [.word _x_ub]		# fp load name
+	jmp L276
+L276:
+	fsb i [.word _x_lb]		# fp sub name
+	jmp L278
+L278:
+	stf ,b -21		# fp store oreg
+	ldf ,b -18		# fp load oreg
+	fmu ,b -15		# fp mul
+	stf ,b -24		# fp store oreg
+	ldf ,b -24		# fp load oreg
+	fdv ,b -21		# fp div
+	stf ,b -27		# fp store oreg
+	ldf ,b -27		# fp load oreg
+	stf ,b -36
+	bskp one 0170 dt
+	jmp L284
+	bset bcm 0170 dt	# |d|
+L284:
+	stf ,b -33
+	dnz -040		# hi = |d| / 65536
+	sta ,b -30
+	nlz 020
+	fmu i [.word L280 ]
+	fad ,b -33
+	stf ,b -33
+	dnz -030		# mid = r / 256
+	sta ,b -29
+	nlz 020
+	fmu i [.word L282 ]
+	fad ,b -33
+	dnz -020		# lo
+	sta ,b -33
+	lda ,b -29
+	sha zin 010
+	add ,b -33
+	ldt ,b -36
+	bskp one 0170 dt
+	jmp L286
+	radd cm1 cld ad1 sa da
+L286:
+	copy sa dx
+	stx i [.word _m]		# reg-mem int 
+	lda i [.word _m]		# opltype name
+	sta i [.word _result]		# reg-mem int 
+L261:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L288
+L279:
+L275:
+L288:
+	jpl i [.word _foo]
+	ldt i [.word _result]		# opltype name
+	saa 050		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L290
+L290:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L277 ]
+L281:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L277 ]
+L277:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _hi1,03
+	.comm _x_ub,03
+	.comm _x_lb,03
+	.comm _m,01
+	.comm _result,01
+	.data
+L280:
+	.word 0140021
+	.word 0100000
+	.word 0
+L282:
+	.word 0140011
+	.word 0100000
+	.word 0

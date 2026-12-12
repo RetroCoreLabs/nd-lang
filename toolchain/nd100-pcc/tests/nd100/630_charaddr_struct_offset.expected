@@ -1,0 +1,57 @@
+	.file "630_charaddr_struct_offset.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _g]		# opltype
+	sta ,b -9		# reg-mem int 
+	lda [.word _g]		# opltype
+	add [.word 0310]
+	jmp L254
+L254:
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda [.word _g+0311]		# opltype
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	lda [.word 0311]
+	jmp L256
+L256:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldt ,b -7		# opltype oreg
+	lda [.word 0310]
+	jmp L260
+L260:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L262
+L262:
+	saa 02		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,0312

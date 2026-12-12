@@ -1,0 +1,59 @@
+	.text
+	.globl _compare_first
+_compare_first:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	skp dd eql st
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L260
+L263:
+L259:
+L260:
+	rclr dd
+	lda [.word L267]
+	std ,b -14
+	rclr dd
+	lda [.word L265]
+	std ,b -16
+	jpl i [.word _compare_first]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L267:
+	.ascii "help\0"
+L265:
+	.ascii "hello\0"

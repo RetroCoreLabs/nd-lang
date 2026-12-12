@@ -1,0 +1,116 @@
+	.file "370_shx_shift_fix.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L254
+L257:
+L253:
+L254:
+	lda i [.word _all]		# opltype name
+	sta ,b -7		# reg-mem int 
+L263:
+	lda ,b -7		# opltype oreg
+	skp da ueq 0
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	ldx ,b -7		# opltype oreg
+	lda ,x 1		# umul
+	ldt [.word 0377]
+	jmp L258
+L258:
+	# opltype char con
+	rand st da	# opsimp
+	sha zin 03
+	sat 012		# opltype char con
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	rdiv st da
+	ldx ,b -7		# opltype oreg
+	ldt ,x 2		# umul
+	radd st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	saa 00		# opltype char con
+	skp dt lst sa
+	jmp i [.word L265 ]
+	jmp L260
+L260:
+	stz ,b -8		# 0->mem int
+L265:
+	ldt ,b -8		# opltype oreg
+	lda [.word 0377]
+	jmp L262
+L262:
+	# opltype char con
+	skp da lst st
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	lda [.word 0377]
+	jmp L266
+L266:
+	# opltype char con
+	sta ,b -8		# reg-mem int 
+L267:
+	ldx ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
+	sta ,x 1		# reg-mem int 
+L259:
+	ldx ,b -7		# opltype oreg
+	lda ,x 0		# umul
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L263 ]
+L261:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L272
+L275:
+L271:
+L272:
+	stz i [.word _procs]		# 0->mem int
+	lda [.word 0310]
+	jmp L274
+L274:
+	# opltype char con
+	sta i [.word _procs+01]		# reg-mem int 
+	saa 05		# opltype char con
+	sta i [.word _procs+02]		# reg-mem int 
+	lda [.word _procs]		# opltype
+	sta i [.word _all]		# reg-mem int 
+	jpl i [.word _test]
+	ldt i [.word _procs+01]		# opltype name
+	lda [.word 0245]
+	jmp L276
+L276:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L278
+L278:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L273 ]
+L277:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L273 ]
+L273:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _procs,03
+	.comm _all,01

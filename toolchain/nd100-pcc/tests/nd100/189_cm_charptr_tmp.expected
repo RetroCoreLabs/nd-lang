@@ -1,0 +1,114 @@
+	.file "189_cm_charptr_tmp.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L250
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	lda ,x 0		# umul
+	sta ,b -9		# reg-mem int 
+	ldt ,b 3
+	ldx ,b 4
+	lda ,b -9		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	ldt ,b -12
+	ldx ,b -11
+	lda ,b -8
+	skp dt mgre sa
+	jmp i [.word L255 ]
+	skp da mgre st
+	jmp i [.word L252 ]
+	lda ,b -7
+	skp dx mgre sa
+	jmp i [.word L255 ]
+	jmp L254
+L252:
+L254:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L260
+L263:
+L259:
+L260:
+	rclr dx
+	copy sb dt
+	saa 026		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -8
+	stx ,b -7
+	saa 03		# opltype char con
+	sta ,b -9		# reg-mem int 
+	rclr dx
+	copy sb dt
+	saa 034		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -23
+	stx ,b -22
+	copy sb da
+	aaa -(011)
+	sta ,b -24
+	jpl i [.word _test]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	rclr dx
+	copy sb dt
+	saa 032		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -8
+	stx ,b -7
+	rclr dx
+	copy sb dt
+	saa 034		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -23
+	stx ,b -22
+	copy sb da
+	aaa -(011)
+	sta ,b -24
+	jpl i [.word _test]
+	skp da ueq 0
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	stz ,b -15		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]

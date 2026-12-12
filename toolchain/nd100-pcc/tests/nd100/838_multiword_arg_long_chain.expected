@@ -1,0 +1,164 @@
+	.file "838_multiword_arg_long_chain.c"
+	.text
+	.globl _addl
+_addl:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	ldd ,b 2
+	ldt ,b 4
+	ldx ,b 5
+	radd sx dd
+	radd adc st da
+	std ,b -8
+	# reg-mem long
+	jmp i [.word L251 ]
+L251:
+	ldd ,b -8
+	jmp i [.word cret ]
+	.globl _twice
+_twice:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L258
+L261:
+L257:
+L258:
+	ldd ,b 2
+	std ,b -15
+	ldd ,b 2
+	std ,b -17
+	jpl i [.word _addl]
+	std ,b -8
+	# reg-mem long
+	jmp i [.word L259 ]
+L259:
+	ldd ,b -8
+	jmp i [.word cret ]
+	.globl _proc
+_proc:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L266
+L269:
+L265:
+L266:
+	ldx ,b 2		# opltype oreg
+	ldd ,x 3
+	# umul long
+	std ,b -18
+	ldx ,b 2		# opltype oreg
+	ldd ,x 1
+	# umul long
+	std ,b -20
+	jpl i [.word _addl]
+	std ,b -8
+	# reg-mem long
+	ldx ,b 2		# opltype oreg
+	ldd ,x 1
+	# umul long
+	std ,b -20
+	jpl i [.word _twice]
+	std ,b -10
+	# reg-mem long
+	ldd ,b -8
+	ldt [.word 04]
+	ldx [.word 0111740 ]
+	jmp L268
+L268:
+	skp dd eql sx
+	jmp i [.word L270 ]
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L272
+L270:
+L272:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldd ,b -10
+	ldt [.word 03]
+	ldx [.word 06500 ]
+	jmp L274
+L274:
+	skp dd eql sx
+	jmp i [.word L276 ]
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L278
+L276:
+L278:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L273:
+	ldd ,b -10
+	std ,b -18
+	ldd ,b -8
+	std ,b -20
+	jpl i [.word _addl]
+	ldt [.word 07]
+	ldx [.word 0120440 ]
+	jmp L280
+L280:
+	skp dd eql sx
+	jmp i [.word L282 ]
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L284
+L282:
+L284:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -11		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L286
+L283:
+L279:
+L286:
+	saa 07		# opltype char con
+	sta ,b -11		# reg-mem int 
+	lda [.word 0103240 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L288
+L288:
+	std ,b -10
+	# reg-mem long
+	lda [.word 06500 ]
+	copy sa dd
+	lda [.word 03]
+	jmp L290
+L290:
+	std ,b -8
+	# reg-mem long
+	copy sb da
+	aaa -(013)
+	sta ,b -21
+	jpl i [.word _proc]
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L281 ]
+L281:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]

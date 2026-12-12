@@ -1,0 +1,104 @@
+	.file "369_switch_funcptr.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L252
+L255:
+L251:
+L252:
+	ldx [.word _signals]		# opltype
+	lda ,b 2		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,x 0		# umul
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L261:
+	saa 012		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	saa 024		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L253 ]
+L265:
+	saa 036		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	lda ,b -7		# opltype oreg
+	skp da ueq 0
+	jmp i [.word L261 ]
+	jmp L254
+L254:
+	ldt ,b -7		# opltype oreg
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L256
+L256:
+	jmp i [.word L265 ]
+L253:
+L257:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L270
+L273:
+L269:
+L270:
+	stz i [.word _signals]		# 0->mem int
+	saa 01		# opltype char con
+	sta i [.word _signals+01]		# reg-mem int 
+	saa 0143		# opltype char con
+	sta i [.word _signals+02]		# reg-mem int 
+	saa 00		# opltype char con
+	sta ,b -16
+	jpl i [.word _test]
+	sat 012		# opltype char con
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	saa 01		# opltype char con
+	sta ,b -16
+	jpl i [.word _test]
+	sat 024		# opltype char con
+	skp da ueq st
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L277:
+	saa 02		# opltype char con
+	sta ,b -16
+	jpl i [.word _test]
+	sat 036		# opltype char con
+	skp da ueq st
+	jmp i [.word L279 ]
+	jmp L276
+L276:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L279:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _signals,04

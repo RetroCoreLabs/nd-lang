@@ -1,0 +1,96 @@
+======================================================
+======================================================
+
+=== HEADER ===
+  magic   = 0000407 (0x0107)
+  type    = object (has unresolved externals)
+  a_text  =    21 words  (42 bytes)
+  a_data  =     1 words  (2 bytes)
+  a_bss   =     0 words  (0 bytes)
+  a_syms  =    20 words  (40 bytes, 5 symbols)
+  a_entry = 0000000 (0x0000)
+  a_zp    =     0 words
+  a_flag  =     0  (reloc present)
+
+=== MEMORY LAYOUT ===
+  TEXT:  0000000 - 0000024  (21 words)
+  DATA:  0000025 - 0000025  (1 words)
+
+=== FILE LAYOUT ===
+  header:          0x0000  (16 bytes)
+  text segment:    0x0010  (21 words, 42 bytes)
+  data segment:    0x003a  (1 words, 2 bytes)
+  text relocation: 0x003c  (21 words)
+  data relocation: 0x0066  (1 words)
+  symbol table:    0x0068  (5 symbols)
+  string table:    0x0090  (34 bytes)
+
+=== SYMBOL TABLE (5 symbols) ===
+  Idx   Value     Type      TypeName    Name
+  ---   -----     ----      --------    ----
+  0     0000000   0x0022   TEXT|EXT    _foo
+  1     0000000   0x0020   UNDF|EXT    csav
+  2     0000000   0x0020   UNDF|EXT    _ext
+  3     0000000   0x0020   UNDF|EXT    cret
+  4     0000025   0x0003   DATA        _localvar
+
+=== RELOCATION INFORMATION ===
+  Text relocations (21 words):
+    [0001] rel=0000005  type=TEXT   8bit
+    [0003] rel=0000005  type=TEXT   8bit
+    [0004] rel=0000034  type=UNDEXT  sym=1 (csav)
+    [0005] rel=0000005  type=TEXT   8bit
+    [0006] rel=0000005  type=TEXT   8bit
+    [0007] rel=0000054  type=UNDEXT  sym=2 (_ext)
+    [0010] rel=0000005  type=TEXT   8bit
+    [0011] rel=0000005  type=TEXT   8bit
+    [0012] rel=0000054  type=UNDEXT  sym=2 (_ext)
+    [0013] rel=0000005  type=TEXT   8bit
+    [0014] rel=0000005  type=TEXT   8bit
+    [0015] rel=0000054  type=UNDEXT  sym=2 (_ext)
+    [0016] rel=0000005  type=TEXT   8bit
+    [0017] rel=0000005  type=TEXT   8bit
+    [0020] rel=0000054  type=UNDEXT  sym=2 (_ext)
+    [0021] rel=0000005  type=TEXT   8bit
+    [0022] rel=0000005  type=TEXT   8bit
+    [0023] rel=0000054  type=UNDEXT  sym=2 (_ext)
+    [0024] rel=0000074  type=UNDEXT  sym=3 (cret)
+    Total: 19 relocated words
+  Data relocations (1 words):
+    (no relocatable words)
+
+=== STRING TABLE (34 bytes) ===
+  [   4] "_foo"
+  [   9] "csav"
+  [  14] "_ext"
+  [  19] "cret"
+  [  24] "_localvar"
+
+=== SECTION DUMP ===
+  TEXT section: 21 words
+  _foo:
+    000000  146145  CC65  |.e|
+    000001  135003  BA03  |..|
+    000002  000076  003E  |.>|
+    000003  124002  A802  |..|
+    000004  000000  0000  |..|
+    000005  045002  4A02  |J.|
+    000006  124002  A802  |..|
+    000007  000000  0000  |..|
+    000010  045002  4A02  |J.|
+    000011  124002  A802  |..|
+    000012  000001  0001  |..|
+    000013  045002  4A02  |J.|
+    000014  124002  A802  |..|
+    000015  000002  0002  |..|
+    000016  054002  5802  |X.|
+    000017  124002  A802  |..|
+    000020  000003  0003  |..|
+    000021  045002  4A02  |J.|
+    000022  125002  AA02  |..|
+    000023  000005  0005  |..|
+    000024  000000  0000  |..|
+  DATA section: 1 words
+  _localvar:
+    000025  000042  0022  |."|
+

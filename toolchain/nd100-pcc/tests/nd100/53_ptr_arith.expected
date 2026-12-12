@@ -1,0 +1,49 @@
+	.text
+	.globl _get_nth
+_get_nth:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	lda ,b 3		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,x 0		# umul
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L258
+L261:
+L257:
+L258:
+	saa 012		# opltype char con
+	sta ,b -10		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 036		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 050		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -19
+	copy sb da
+	aaa -(012)
+	sta ,b -20
+	jpl i [.word _get_nth]
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]

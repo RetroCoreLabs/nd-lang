@@ -1,0 +1,16 @@
+# Test artifacts - only exclude auto-generated files
+*.i
+*.ic
+*.o
+*.out
+*.tmp
+test_results.txt
+
+# Exclude only compiler-generated .s files
+1_compiler/**/*.s
+2_assembler/**/*.s
+
+# Allow manually created .s files in:
+# - asm_generated/ (instruction test suite)
+# - tools/ (tool tests)
+# - common/ (shared test utilities)

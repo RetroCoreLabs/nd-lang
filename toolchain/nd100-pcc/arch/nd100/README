@@ -1,0 +1,6 @@
+
+long/char * handling
+
+Class B.  Two pairs; AD and TX.  A and T are MSW, D and X are LSW.
+In memory:  MSW is stored on lowest address, LSW on highest.
+AL refer to MSW, and UL to LSW.

@@ -1,0 +1,106 @@
+	.file "792_charptr_postinc_loop.c"
+	.text
+	.globl _fill
+_fill:
+	ldt [.word 035 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 035
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b -8
+	stz ,b -9		# 0->mem int
+L257:
+	ldt ,b -9		# opltype oreg
+	lda ,b 3		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	ldx ,b 2		# opltype oreg
+	lda ,b -9		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,x 0		# umul
+	sta ,b -10		# reg-mem int 
+	ldd ,b -8
+	std ,b -12
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b -10		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -12
+	ldx ,b -11
+	sbyt
+	lda ,b -9		# opltype oreg
+	aaa 01
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L257 ]
+L259:
+	ldd ,b -8
+	std ,b -16
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -18
+	stx ,b -17
+	lda ,b -16
+	sha zin 01
+	add ,b -15
+	sta ,b -19		# reg-mem int 
+	lda ,b -18
+	sha zin 01
+	add ,b -17
+	sta ,b -20		# reg-mem int 
+	lda ,b -19		# opltype oreg
+	ldt ,b -20		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -21		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L264
+L267:
+L263:
+L264:
+	saa 0110		# opltype char con
+	sta ,b -11		# reg-mem int 
+	saa 0145		# opltype char con
+	sta ,b -10		# reg-mem int 
+	saa 0154		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 0154		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 0157		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 05		# opltype char con
+	sta ,b -20
+	copy sb da
+	aaa -(013)
+	sta ,b -21
+	jpl i [.word _fill]
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L265 ]
+L265:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,024

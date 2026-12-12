@@ -1,0 +1,101 @@
+	.file "266_frame_args_and_locals.c"
+	.text
+	.globl _add5
+_add5:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b 4		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b 5		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b 6		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _caller
+_caller:
+	ldt [.word 071 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 071
+	jmp L258
+L261:
+L257:
+L258:
+	stz ,b -47		# 0->mem int
+L267:
+	ldt ,b -47		# opltype oreg
+	saa 050		# opltype char con
+	skp dt lst sa
+	jmp i [.word L265 ]
+	jmp L260
+L260:
+	copy sb dx
+	aax -(056)
+	lda ,b -47		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,b -47		# opltype oreg
+	aaa 01
+	sta ,x 0		# reg-mem int 
+L263:
+	lda ,b -47		# opltype oreg
+	aaa 01
+	sta ,b -47		# reg-mem int 
+	jmp i [.word L267 ]
+L265:
+	lda ,b -7		# opltype oreg
+	sta ,b -54
+	lda ,b -17		# opltype oreg
+	sta ,b -55
+	lda ,b -27		# opltype oreg
+	sta ,b -56
+	lda ,b -37		# opltype oreg
+	sta ,b -57
+	lda ,b -46		# opltype oreg
+	sta ,b -58
+	jpl i [.word _add5]
+	sta ,b -48		# reg-mem int 
+	sta ,b -49		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -49		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L272
+L275:
+L271:
+L272:
+	jpl i [.word _caller]
+	sta ,b -7		# reg-mem int 
+	copy sa dt
+	saa 0145		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L273 ]
+L277:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L273 ]
+L273:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

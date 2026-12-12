@@ -1,0 +1,153 @@
+	.file "762_charptr_intptr_arg_layout.c"
+	.text
+	.globl _verify_write_read
+_verify_write_read:
+	ldt [.word 016 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 016
+	jmp L252
+L255:
+L251:
+L252:
+	ldx ,b 4		# opltype oreg
+	lda ,x 0		# umul
+	sta i [.word _wbuf_val]		# reg-mem int 
+L253:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L266
+L269:
+L265:
+L266:
+	saa 0144		# opltype char con
+	sta i [.word _pat_alpha]		# reg-mem int 
+	lda [.word 0310]
+	jmp L268
+L268:
+	# opltype char con
+	sta i [.word _pat_zeros]		# reg-mem int 
+	lda [.word 0454]		# opltype
+	sta i [.word _pat_ones]		# reg-mem int 
+	lda [.word 0620]		# opltype
+	sta ,b -10		# reg-mem int 
+	rclr dd
+	lda [.word L273]
+	std ,b -16
+	saa 010		# opltype char con
+	sta ,b -17
+	lda [.word _pat_alpha]		# opltype
+	sta ,b -18
+	rclr dd
+	lda [.word L271]
+	std ,b -20
+	jpl i [.word _verify_write_read]
+	ldt i [.word _wbuf_val]		# opltype name
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	rclr dd
+	lda [.word L279]
+	std ,b -16
+	saa 010		# opltype char con
+	sta ,b -17
+	lda [.word _pat_zeros]		# opltype
+	sta ,b -18
+	rclr dd
+	lda [.word L277]
+	std ,b -20
+	jpl i [.word _verify_write_read]
+	ldt i [.word _wbuf_val]		# opltype name
+	lda [.word 0310]
+	jmp L272
+L272:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L281:
+	rclr dd
+	lda [.word L285]
+	std ,b -16
+	saa 010		# opltype char con
+	sta ,b -17
+	lda [.word _pat_ones]		# opltype
+	sta ,b -18
+	rclr dd
+	lda [.word L283]
+	std ,b -20
+	jpl i [.word _verify_write_read]
+	ldt i [.word _wbuf_val]		# opltype name
+	lda [.word 0454]		# opltype
+	skp dt ueq sa
+	jmp i [.word L287 ]
+	jmp L276
+L276:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L287:
+	rclr dd
+	lda [.word L291]
+	std ,b -16
+	saa 010		# opltype char con
+	sta ,b -17
+	copy sb da
+	aaa -(012)
+	sta ,b -18
+	rclr dd
+	lda [.word L289]
+	std ,b -20
+	jpl i [.word _verify_write_read]
+	ldt i [.word _wbuf_val]		# opltype name
+	lda [.word 0620]		# opltype
+	skp dt ueq sa
+	jmp i [.word L293 ]
+	jmp L278
+L278:
+	saa 04		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L293:
+	saa 025		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L267 ]
+L267:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.comm _wbuf_val,01
+	.comm _pat_alpha,04
+	.comm _pat_zeros,04
+	.comm _pat_ones,04
+	.data
+L291:
+	.ascii "stack\0"
+L289:
+	.ascii "/tmp/d\0"
+L285:
+	.ascii "ones\0"
+L283:
+	.ascii "/tmp/c\0"
+L279:
+	.ascii "zeros\0"
+L277:
+	.ascii "/tmp/b\0"
+L273:
+	.ascii "alpha\0"
+L271:
+	.ascii "/tmp/a\0"

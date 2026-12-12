@@ -1,0 +1,87 @@
+	.file "426_struct_char_member_read.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L252
+L255:
+L251:
+L252:
+	stz i [.word _myiob]		# 0->mem int
+	stz i [.word _myiob+05]		# 0->mem int
+	saa 02		# opltype char con
+	sta i [.word _myiob+06]		# reg-mem int 
+	lda [.word _myiob]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	lda [.word _myiob]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	lda [.word _myiob]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -9		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.comm _myiob,010

@@ -1,0 +1,100 @@
+	.file "375_umul_absolute_addr.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word 0162000]		# opltype
+	rclr dx
+	copy sa dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	jpl i [.word _f]
+	ldt [.word 0377]
+	rand st da
+	sta ,b -9		# reg-mem int 
+	ldt ,b -8
+	ldx ,b -7
+	lda ,b -9		# opltype oreg
+	sbyt
+	lda [.word 0162000]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _f
+_f:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L258
+L261:
+L257:
+L258:
+	saa 052		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L266
+L269:
+L265:
+L266:
+	jpl i [.word _test]
+	sta ,b -7		# reg-mem int 
+	copy sa dt
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

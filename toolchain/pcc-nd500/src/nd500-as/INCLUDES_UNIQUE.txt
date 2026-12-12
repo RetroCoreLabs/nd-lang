@@ -1,0 +1,13 @@
+"codetab.h"
+"ctype.h"
+"externals.h"
+"instrtab.h"
+"literals.h"
+"literals.h"	/* values for yylval */
+"ninstr.h"	/* defines NINSTR, from tables.ai & tables.awk */
+"oprndtab.h"
+"signal.h"	/* for caught signals */
+"structs.h"
+"y.tab.h"	/* definitions from parser: tokens and yylval */
+<a.out.h>	/* "a.out" format structures and literals */
+<stdio.h>

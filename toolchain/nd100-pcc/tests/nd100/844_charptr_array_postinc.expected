@@ -1,0 +1,284 @@
+	.file "844_charptr_array_postinc.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 070 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 070
+	jmp L256
+L259:
+L255:
+L256:
+	saa 01		# opltype char con
+	sta i [.word _idx]		# reg-mem int 
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -14
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -14
+	ldx ,b -13
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -16
+	stx ,b -15
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -16
+	ldx ,b -15
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	rclr dd
+	lda [.word _buf]
+	std ,b -18
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -28
+	stx ,b -27
+	# reg-mem long
+	ldd ,b -18
+	std ,b -30
+	# reg-mem long
+	lda ,b -28
+	sub ,b -30
+	radd sa da
+	sta ,b -57
+	lda ,b -27
+	sub ,b -29
+	add ,b -57
+	sat 05		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta ,b -31		# reg-mem int 
+	jmp i [.word L257 ]
+L261:
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -20
+	stx ,b -19
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -20
+	ldx ,b -19
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	rclr dd
+	lda [.word _buf]
+	std ,b -22
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -34
+	stx ,b -33
+	# reg-mem long
+	ldd ,b -22
+	std ,b -36
+	# reg-mem long
+	lda ,b -34
+	sub ,b -36
+	radd sa da
+	sta ,b -57
+	lda ,b -33
+	sub ,b -35
+	add ,b -57
+	sat 06		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 02		# opltype char con
+	sta ,b -31		# reg-mem int 
+	jmp i [.word L257 ]
+L263:
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -24
+	stx ,b -23
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -24
+	ldx ,b -23
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	rclr dd
+	lda [.word _buf]
+	std ,b -26
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -38
+	stx ,b -37
+	# reg-mem long
+	ldd ,b -26
+	std ,b -40
+	# reg-mem long
+	lda ,b -38
+	sub ,b -40
+	radd sa da
+	sta ,b -57
+	lda ,b -37
+	sub ,b -39
+	add ,b -57
+	sat 05		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 03		# opltype char con
+	sta ,b -31		# reg-mem int 
+	jmp i [.word L257 ]
+L265:
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -42
+	stx ,b -41
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -42
+	ldx ,b -41
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	rclr dd
+	lda [.word _buf]
+	std ,b -44
+	lda [.word _cp]		# opltype
+	ldt i [.word _idx]		# opltype name
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -46
+	stx ,b -45
+	# reg-mem long
+	ldd ,b -44
+	std ,b -48
+	# reg-mem long
+	lda ,b -46
+	sub ,b -48
+	radd sa da
+	sta ,b -57
+	lda ,b -45
+	sub ,b -47
+	add ,b -57
+	sat 04		# opltype char con
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 04		# opltype char con
+	sta ,b -31		# reg-mem int 
+	jmp i [.word L257 ]
+L267:
+	stz ,b -31		# 0->mem int
+	jmp i [.word L257 ]
+L257:
+	lda ,b -31		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,010
+	.comm _cp,010
+	.comm _idx,01

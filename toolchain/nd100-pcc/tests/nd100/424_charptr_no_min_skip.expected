@@ -1,0 +1,108 @@
+	.file "424_charptr_no_min_skip.c"
+	.text
+	.globl _test_struct_charptr_inc
+_test_struct_charptr_inc:
+	ldt [.word 032 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 032
+	jmp L250
+L253:
+L249:
+L250:
+	rclr dx
+	copy sb dt
+	saa 036		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -17
+	stx ,b -16
+	ldt ,b -17
+	ldx ,b -16
+	saa 0101		# opltype char con
+	sbyt
+	ldt ,b -17
+	ldx ,b -16
+	saa 0102		# opltype char con
+	rinc dx
+	sbyt
+	ldt ,b -17
+	ldx ,b -16
+	saa 0103		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	ldt ,b -17
+	ldx ,b -16
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 036		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -9
+	stx ,b -8
+	saa 03		# opltype char con
+	sta ,b -10		# reg-mem int 
+	stz ,b -7		# 0->mem int
+L255:
+	ldt ,b -10		# opltype oreg
+	saa 00		# opltype char con
+	skp da lst st
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	ldt ,b -9
+	ldx ,b -8
+	lbyt
+	copy sa dt
+	lda ,b -7		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	ldt ,b -9
+	ldx ,b -8
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -9
+	stx ,b -8
+	lda ,b -10		# opltype oreg
+	aaa -(01)
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L255 ]
+L257:
+	ldt ,b -7		# opltype oreg
+	lda [.word 0306]
+	jmp L254
+L254:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 01		# opltype char con
+	sta ,b -18		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	stz ,b -18		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -18		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L264
+L267:
+L263:
+L264:
+	jpl i [.word _test_struct_charptr_inc]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L265 ]
+L265:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

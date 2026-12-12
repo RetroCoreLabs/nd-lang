@@ -1,0 +1,34 @@
+	.text
+	.globl _read_iox
+_read_iox:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	iox 0306
+	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L258
+L261:
+L257:
+L258:
+	jpl i [.word _read_iox]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,53 @@
+	.data
+	.globl _cp
+_cp:
+	.word 00
+	.word 00
+	.globl _names
+_names:
+	.word 00
+	.word 00
+	.word L251
+	.word 00
+	.word 00
+	.word 00
+	.text
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L256
+L259:
+L255:
+L256:
+	stz ,b -7		# 0->mem int
+	ldd i [.word _cp]
+	skp da ueq 0
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+L261:
+	ldd i [.word _names]
+	std ,b -10
+	ldd ,b -10
+	skp da ueq 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	lda ,b -7		# opltype oreg
+	aaa 02
+	sta ,b -7		# reg-mem int 
+L263:
+	lda ,b -7		# opltype oreg
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L257 ]
+L257:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L251:
+	.ascii "hello\0"

@@ -1,0 +1,79 @@
+	.file "395_struct_char_padding.c"
+	.data
+	.globl _g1
+_g1:
+	.word 0144
+	.byte 0
+	.byte 0
+	.word 0310
+	.text
+	.globl _main
+_main:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L252
+L255:
+L251:
+L252:
+	ldt i [.word _g1]		# opltype name
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldt i [.word _g1+02]		# opltype name
+	lda [.word 0310]
+	jmp L256
+L256:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L258
+L258:
+	saa 02		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	saa 012		# opltype char con
+	sta ,b -9		# reg-mem int 
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	saa 024		# opltype char con
+	sta ,b -7		# reg-mem int 
+	ldt ,b -9		# opltype oreg
+	saa 012		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L260
+L260:
+	saa 03		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	ldt ,b -7		# opltype oreg
+	saa 024		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L262
+L262:
+	saa 04		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]

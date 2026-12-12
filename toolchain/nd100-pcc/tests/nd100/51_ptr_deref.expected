@@ -1,0 +1,39 @@
+	.text
+	.globl _deref
+_deref:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	lda ,x 0		# umul
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L258
+L261:
+L257:
+L258:
+	saa 0143		# opltype char con
+	sta ,b -7		# reg-mem int 
+	copy sb da
+	aaa -(07)
+	sta ,b -17
+	jpl i [.word _deref]
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

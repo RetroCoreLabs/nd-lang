@@ -1,0 +1,83 @@
+	.file "633_inode_mode_regression.c"
+	.text
+	.globl _iget
+_iget:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _inodes]		# opltype
+	ldt ,b 2		# opltype oreg
+	sht zin 03
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L260
+L263:
+L259:
+L260:
+	saa 02		# opltype char con
+	sta i [.word _inodes+022]		# reg-mem int 
+	lda [.word 040755]		# opltype
+	sta i [.word _inodes+026]		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -19
+	jpl i [.word _iget]
+	sta ,b -7		# reg-mem int 
+	copy sa dx
+	ldt ,x 2		# umul
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	ldx ,b -7		# opltype oreg
+	ldt ,x 6		# umul
+	lda [.word 040755]		# opltype
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	lda ,b -7		# opltype oreg
+	aaa 06
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	saa 06		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 03		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L261 ]
+L269:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.comm _inodes,040

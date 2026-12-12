@@ -1,0 +1,91 @@
+	.text
+	.globl _bar
+_bar:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L256
+L259:
+L255:
+L256:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 2
+	ldx ,x 3	# umul charptr
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L257:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _setup
+_setup:
+	ldt [.word 016 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 016
+	jmp L264
+L267:
+L263:
+L264:
+	saa 0110		# opltype char con
+	copy sa dd
+	lda [.word _buf0]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	lda [.word _buf0]
+	copy sa dt
+	saa 01
+	copy sa dx
+	rclr da
+	sbyt
+	saa 052		# opltype char con
+	copy sa dd
+	lda [.word _buf1]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	lda [.word _buf1]
+	copy sa dt
+	saa 01
+	copy sa dx
+	rclr da
+	sbyt
+	rclr dd
+	lda [.word _buf0]
+	std i [.word _args]
+	rclr dd
+	lda [.word _buf1]
+	std i [.word _args+02]
+	stz i [.word _args+04]
+	stz i [.word _args+05]	# 0->mem charptr
+L265:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L272
+L275:
+L271:
+L272:
+	jpl i [.word _setup]
+	lda [.word _args]		# opltype
+	sta ,b -16
+	jpl i [.word _bar]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L273 ]
+L273:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf0,02
+	.comm _buf1,02
+	.comm _args,06

@@ -1,0 +1,123 @@
+	.file "205_cp_ptrsub_offset.c"
+	.text
+	.globl _t31
+_t31:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L250
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -10
+	# reg-mem long
+	ldd ,b 4
+	std ,b -12
+	# reg-mem long
+	lda ,b -10
+	sub ,b -12
+	radd sa da
+	sta ,b -22
+	lda ,b -9
+	sub ,b -11
+	add ,b -22
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _t32
+_t32:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L258
+L261:
+L257:
+L258:
+	ldt ,b 4
+	ldx ,b 5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b 2
+	std ,b -10
+	# reg-mem long
+	ldd ,b -8
+	std ,b -12
+	# reg-mem long
+	lda ,b -10
+	sub ,b -12
+	radd sa da
+	sta ,b -22
+	lda ,b -9
+	sub ,b -11
+	add ,b -22
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _t33
+_t33:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L266
+L269:
+L265:
+L266:
+	ldt ,b 4
+	ldx ,b 5
+	lda ,b 6		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b 6		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
+	# reg-mem long
+	ldd ,b -8
+	std ,b -12
+	# reg-mem long
+	lda ,b -10
+	sub ,b -12
+	radd sa da
+	sta ,b -22
+	lda ,b -9
+	sub ,b -11
+	add ,b -22
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L267 ]
+L267:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L274
+L277:
+L273:
+L274:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

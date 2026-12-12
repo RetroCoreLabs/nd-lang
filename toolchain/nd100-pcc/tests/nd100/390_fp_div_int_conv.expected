@@ -1,0 +1,65 @@
+	.file "390_fp_div_int_conv.c"
+L261:
+	.word 040012
+	.word 0175000
+	.word 00
+	.text
+	.globl _foo
+_foo:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L256
+L259:
+L255:
+L256:
+	saa 04		# opltype char con
+	sta i [.word _ival]		# reg-mem int 
+	lda i [.word _ival]
+	nlz 020
+	stf ,b -9		# fp store oreg
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	stf ,b -12		# fp store oreg
+	ldf ,b -12		# fp load oreg
+	fdv ,b -9		# fp div
+	stf i [.word _d]		# fp store name
+	jmp L260
+L260:
+	ldf i [.word _d]
+	stf i [.word _fval]		# fp store name
+	jmp L262
+L257:
+L262:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L266
+L269:
+L265:
+L266:
+	jpl i [.word _foo]
+	ldt i [.word _ival]		# opltype name
+	saa 04		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _d,03
+	.comm _ival,01
+	.comm _fval,03

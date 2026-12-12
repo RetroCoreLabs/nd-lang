@@ -1,0 +1,144 @@
+	.file "341_charptr_deref_postinc.c"
+	.text
+	.globl _cnputc
+_cnputc:
+	ldt [.word 016 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 016
+	jmp L254
+L257:
+L253:
+L254:
+	ldx [.word _output]		# opltype
+	lda i [.word _outpos]		# opltype name
+	radd sa dx	# opsimp
+	lda ,b 2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	lda i [.word _outpos]		# opltype name
+	aaa 01
+	sta i [.word _outpos]		# reg-mem int 
+L255:
+	jmp i [.word cret ]
+	.globl _print
+_print:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L262
+L267:
+L265:
+L261:
+L262:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L269 ]
+	jmp L264
+L264:
+	ldd ,b 2
+	std ,b -8
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
+	ldt ,b -8
+	ldx ,b -7
+	lbyt
+	copy sa dt
+	stt ,b -17
+	jpl i [.word _cnputc]
+	jmp i [.word L267 ]
+L263:
+L269:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L274
+L277:
+L273:
+L274:
+	stz i [.word _outpos]		# 0->mem int
+	rclr dd
+	lda [.word L279]
+	std ,b -17
+	jpl i [.word _print]
+	ldt i [.word _outpos]		# opltype name
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L276
+L276:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L281:
+	ldt i [.word _output]		# opltype name
+	saa 0110		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L278
+L278:
+	saa 02		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L283:
+	ldt i [.word _output+01]		# opltype name
+	saa 0145		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L285 ]
+	jmp L280
+L280:
+	saa 03		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L285:
+	ldt i [.word _output+02]		# opltype name
+	saa 0154		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L287 ]
+	jmp L282
+L282:
+	saa 04		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L287:
+	ldt i [.word _output+03]		# opltype name
+	saa 0154		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L289 ]
+	jmp L284
+L284:
+	saa 05		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L289:
+	ldt i [.word _output+04]		# opltype name
+	saa 0157		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L291 ]
+	jmp L286
+L286:
+	saa 06		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L275 ]
+L291:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.comm _output,010
+	.comm _outpos,01
+	.data
+L279:
+	.ascii "Hello\0"

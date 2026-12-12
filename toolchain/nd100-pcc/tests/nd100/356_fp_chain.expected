@@ -1,0 +1,129 @@
+	.file "356_fp_chain.c"
+L265:
+	.word 040002
+	.word 0100000
+	.word 00
+L267:
+	.word 040002
+	.word 0140000
+	.word 00
+L269:
+	.word 040003
+	.word 0100000
+	.word 00
+L271:
+	.word 040004
+	.word 0100000
+	.word 00
+L275:
+	.word 040004
+	.word 0140000
+	.word 00
+L279:
+	.word 040004
+	.word 0140000
+	.word 00
+	.text
+	.globl _main
+_main:
+	ldt [.word 035 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 035
+	jmp L260
+L263:
+L259:
+L260:
+	ldf i [.word L265]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _a]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word L267]		# fp load name
+	jmp L266
+L266:
+	stf i [.word _b]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word _a]		# fp load name
+	jmp L270
+L270:
+	fad i [.word _b]		# fp add name
+	jmp L272
+L272:
+	stf i [.word _c]		# fp store name
+	jmp L274
+L274:
+	ldf i [.word L269]		# fp load name
+	jmp L276
+L276:
+	stf ,b -9		# fp store oreg
+	ldf i [.word _c]		# fp load name
+	jmp L278
+L278:
+	fmu ,b -9		# fp mul
+	stf i [.word _d]		# fp store name
+	jmp L280
+L280:
+	ldf i [.word L271]		# fp load name
+	jmp L282
+L282:
+	stf ,b -12		# fp store oreg
+	ldf i [.word _d]		# fp load name
+	jmp L284
+L284:
+	fsb ,b -12		# fp sub
+	stf i [.word _e]		# fp store name
+	jmp L286
+L286:
+	ldf i [.word L275]		# fp load name
+	jmp L288
+L288:
+	stf ,b -15		# fp store oreg
+	ldf i [.word _e]		# fp load name
+	jmp L290
+L290:
+	fsb ,b -15	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L273 ]
+	jmp L292
+L292:
+	saa 01		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L261 ]
+L273:
+	ldf i [.word L279]		# fp load name
+	jmp L294
+L294:
+	stf ,b -21		# fp store oreg
+	ldf i [.word _e]		# fp load name
+	jmp L296
+L296:
+	fsb ,b -21	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L277 ]
+	skp dt eql 0
+	jmp L298
+	skp da eql 0
+	jmp L298
+	skp dd eql 0
+	jmp L298
+	jmp i [.word L277 ]
+L298:
+	jmp L300
+L300:
+	saa 02		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L261 ]
+L277:
+	stz ,b -16		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -16		# opltype oreg
+	jmp i [.word cret ]
+	.comm _a,03
+	.comm _b,03
+	.comm _c,03
+	.comm _d,03
+	.comm _e,03

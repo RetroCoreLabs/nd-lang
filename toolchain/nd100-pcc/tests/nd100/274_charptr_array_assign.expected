@@ -1,0 +1,56 @@
+	.file "274_charptr_array_assign.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L250
+L253:
+L249:
+L250:
+	rclr dd
+	lda [.word L255]
+	std ,b -12
+	ldd ,b -12
+	std ,b -10
+	rclr dd
+	lda [.word L257]
+	std ,b -8
+	ldt ,b -10
+	ldx ,b -9
+	lbyt
+	copy sa dt
+	saa 0150		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	ldt ,b -8
+	ldx ,b -7
+	lbyt
+	copy sa dt
+	saa 0167		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L254
+L254:
+	saa 02		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L251 ]
+L261:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L257:
+	.ascii "world\0"
+L255:
+	.ascii "hello\0"

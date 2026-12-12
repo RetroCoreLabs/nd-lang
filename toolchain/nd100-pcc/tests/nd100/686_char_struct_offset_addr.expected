@@ -1,0 +1,78 @@
+	.file "686_char_struct_offset_addr.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _g]		# opltype
+	sta ,b -10		# reg-mem int 
+	lda [.word _g]		# opltype
+	add [.word 0310]
+	jmp L254
+L254:
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda [.word _g]		# opltype
+	add [.word 0310]
+	jmp L256
+L256:
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda [.word _g+0311]		# opltype
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	ldt ,b -7		# opltype oreg
+	lda [.word 0310]
+	jmp L258
+L258:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldt ,b -8		# opltype oreg
+	lda [.word 0310]
+	jmp L262
+L262:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	ldt ,b -9		# opltype oreg
+	lda [.word 0311]
+	jmp L266
+L266:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L268
+L268:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	saa 025		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,0312

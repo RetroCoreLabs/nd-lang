@@ -1,0 +1,111 @@
+	.file "806_while_multi_comma.c"
+	.text
+	.globl _nextv
+_nextv:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L252
+L255:
+L251:
+L252:
+	lda i [.word _g_counter]		# opltype name
+	sta ,b -7		# reg-mem int 
+	lda i [.word _g_counter]		# opltype name
+	aaa 01
+	sta i [.word _g_counter]		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _m1
+_m1:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L260
+L263:
+L259:
+L260:
+	stz i [.word _g_counter]		# 0->mem int
+	stz ,b -9		# 0->mem int
+	saa 0377		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 0377		# opltype char con
+	sta ,b -8		# reg-mem int 
+L265:
+	jpl i [.word _nextv]
+	sta ,b -7		# reg-mem int 
+	jpl i [.word _nextv]
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	radd st da	# opsimp
+	sat 06		# opltype char con
+	skp da lst st
+	jmp i [.word L267 ]
+	jmp L262
+L262:
+	lda ,b -9		# opltype oreg
+	sta ,b -10		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 01
+	sta ,b -9		# reg-mem int 
+	copy sa dt
+	saa 062		# opltype char con
+	skp da lst st
+	jmp i [.word L269 ]
+	jmp L264
+L264:
+	jmp i [.word L267 ]
+L269:
+	jmp i [.word L265 ]
+L267:
+	ldt ,b -9		# opltype oreg
+	saa 02		# opltype char con
+	skp dt eql sa
+	jmp i [.word L271 ]
+	jmp L266
+L266:
+	ldt ,b -7		# opltype oreg
+	saa 04		# opltype char con
+	skp dt eql sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	ldt ,b -8		# opltype oreg
+	saa 05		# opltype char con
+	skp dt eql sa
+	jmp i [.word L271 ]
+	jmp L270
+L270:
+	stz ,b -11		# 0->mem int
+	jmp i [.word L261 ]
+L271:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L276
+L279:
+L275:
+L276:
+	jpl i [.word _m1]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L277 ]
+L277:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g_counter,01

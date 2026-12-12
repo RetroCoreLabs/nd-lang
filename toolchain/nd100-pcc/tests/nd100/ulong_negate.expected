@@ -1,0 +1,128 @@
+	.file "ulong_negate.c"
+	.text
+	.globl _negate
+_negate:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	ldd ,b 2
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -8
+	# reg-mem long
+	jmp i [.word L251 ]
+L251:
+	ldd ,b -8
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L258
+L261:
+L257:
+L258:
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L260
+L260:
+	std ,b -20
+	jpl i [.word _negate]
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	copy sa dt
+	rora sd dt
+	skp dt ueq 0
+	jmp i [.word L263 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	lda [.word 052 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L264
+L264:
+	std ,b -20
+	jpl i [.word _negate]
+	std ,b -8
+	# reg-mem long
+	ldt ,b -7		# (u)long mem -> int
+	saa 0326		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L266
+L266:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L259 ]
+L265:
+	lda [.word 052 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L268
+L268:
+	std ,b -20
+	jpl i [.word _negate]
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	std ,b -20
+	jpl i [.word _negate]
+	std ,b -10
+	# reg-mem long
+	ldt ,b -9		# (u)long mem -> int
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L270
+L270:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L259 ]
+L267:
+	lda [.word 01 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L272
+L272:
+	std ,b -20
+	jpl i [.word _negate]
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	ldt [.word 00]
+	ldx [.word 01 ]
+	jmp L274
+L274:
+	radd sx dd
+	radd adc st da
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	copy sa dt
+	rora sd dt
+	skp dt ueq 0
+	jmp i [.word L269 ]
+	jmp L276
+L276:
+	saa 04		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L259 ]
+L269:
+	stz ,b -11		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]

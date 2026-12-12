@@ -1,0 +1,124 @@
+	.file "363_fp_local_vars.c"
+L257:
+	.word 040001
+	.word 0140000
+	.word 00
+L259:
+	.word 040002
+	.word 0120000
+	.word 00
+L261:
+	.word 037777
+	.word 0100000
+	.word 00
+	.text
+	.globl _compute
+_compute:
+	ldt [.word 051 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 051
+	jmp L252
+L255:
+L251:
+L252:
+	ldf i [.word L257]		# fp load name
+	jmp L254
+L254:
+	stf ,b -9		# fp store oreg
+	ldf i [.word L259]		# fp load name
+	jmp L256
+L256:
+	stf ,b -12		# fp store oreg
+	ldf ,b -12
+	stf ,b -21		# fp store oreg
+	ldf ,b -9
+	stf ,b -24		# fp store oreg
+	ldf ,b -24		# fp load oreg
+	fmu ,b -21		# fp mul
+	stf ,b -15		# fp store oreg
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	stf ,b -27		# fp store oreg
+	ldf ,b -15
+	stf ,b -30		# fp store oreg
+	ldf ,b -30		# fp load oreg
+	fad ,b -27		# fp add
+	stf ,b -18		# fp store oreg
+	ldf ,b -18
+	stf ,b -33		# fp store oreg
+	jmp i [.word L253 ]
+L253:
+	ldf ,b -33
+	jmp i [.word fcret ]
+L273:
+	.word 040003
+	.word 0100000
+	.word 00
+L277:
+	.word 040003
+	.word 0100000
+	.word 00
+	.globl _main
+_main:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L266
+L269:
+L265:
+L266:
+	saa 00		# opltype char con
+	sta ,b -24
+	jpl i [.word _compute]	# fp ucall
+	stf i [.word _g]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word L273]		# fp load name
+	jmp L270
+L270:
+	stf ,b -9		# fp store oreg
+	ldf i [.word _g]		# fp load name
+	jmp L272
+L272:
+	fsb ,b -9	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L271 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldf i [.word L277]		# fp load name
+	jmp L276
+L276:
+	stf ,b -15		# fp store oreg
+	ldf i [.word _g]		# fp load name
+	jmp L278
+L278:
+	fsb ,b -15	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L275 ]
+	skp dt eql 0
+	jmp L280
+	skp da eql 0
+	jmp L280
+	skp dd eql 0
+	jmp L280
+	jmp i [.word L275 ]
+L280:
+	jmp L282
+L282:
+	saa 02		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,03

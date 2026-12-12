@@ -1,0 +1,138 @@
+	.file "452_flsbuf_charptr_diff.c"
+	.text
+	.globl _write
+_write:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L254
+L257:
+L253:
+L254:
+	lda ,b 5		# opltype oreg
+	sta i [.word _writecount]		# reg-mem int 
+	lda ,b 5		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _flsbuf
+_flsbuf:
+	ldt [.word 037 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 037
+	jmp L262
+L265:
+L261:
+L262:
+	ldx ,b 3		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -14
+	stx ,b -13
+	ldt ,b 3		# opltype oreg
+	ldd ,b -14
+	copy st dx
+	std ,x 1
+	lda ,b 2		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -12
+	ldx ,b -11
+	sbyt
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -16
+	stx ,b -15
+	ldd ,b -16
+	std ,b -18
+	# reg-mem long
+	ldd ,b -8
+	std ,b -20
+	# reg-mem long
+	lda ,b -18
+	sub ,b -20
+	radd sa da
+	sta ,b -32
+	lda ,b -17
+	sub ,b -19
+	add ,b -32
+	sta ,b -10		# reg-mem int 
+	sta ,b -29
+	ldd ,b -8
+	std ,b -31
+	saa 01		# opltype char con
+	sta ,b -32
+	jpl i [.word _write]
+	sta ,b -9		# reg-mem int 
+	ldd ,b -8
+	std ,b -22
+	ldt ,b 3		# opltype oreg
+	ldd ,b -22
+	copy st dx
+	std ,x 1
+	lda ,b 2		# opltype oreg
+	sta ,b -23		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -23		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 026 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 026
+	jmp L270
+L273:
+L269:
+L270:
+	stz ,b -13		# 0->mem int
+	rclr dd
+	lda [.word _buf]
+	std ,b -10
+	rclr dd
+	lda [.word _buf]
+	std ,b -12
+	lda [.word 01000]		# opltype
+	sta ,b -8		# reg-mem int 
+	stz ,b -7		# 0->mem int
+	copy sb da
+	aaa -(015)
+	sta ,b -22
+	saa 0101		# opltype char con
+	sta ,b -23
+	jpl i [.word _flsbuf]
+	ldt i [.word _writecount]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	stz ,b -14		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -14		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,0400
+	.comm _writecount,01

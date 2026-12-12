@@ -1,0 +1,78 @@
+	.file "193_space_init.c"
+	.data
+	.globl _buf
+_buf:
+	.byte 72
+	.byte 101
+	.byte 108
+	.byte 108
+	.byte 111
+	.byte 0
+	.space 014
+	.text
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L254
+L257:
+L253:
+L254:
+	lda i [.word _buf]	# opltype char
+	sha zin -010
+	sat 0110		# opltype char con
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L259:
+	lda [.word _buf+02]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
+	sat 0157		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L261:
+	lda [.word _buf+05]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
+	skp da ueq 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L263:
+	lda [.word _buf+016]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	skp da ueq 0
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 04		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L265:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,55 @@
+	.file "711_pconv_long_to_charptr.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L254
+L257:
+L253:
+L254:
+	saa 03		# opltype char con
+	sta i [.word _u]		# reg-mem int 
+	lda i [.word _u]		# opltype name
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	sad zin 013
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	rclr dx
+	copy sd dt
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -8
+	ldd ,b -8
+	std ,b -12
+	lda ,b -12
+	sha zin 01
+	add ,b -11
+	sta i [.word _sink]		# reg-mem int 
+L255:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L262
+L265:
+L261:
+L262:
+	jpl i [.word _test]
+	saa 07		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _u,01
+	.comm _sink,01

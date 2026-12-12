@@ -1,0 +1,98 @@
+	.file "232_cp_assign_postinc.c"
+	.text
+	.globl _t130
+_t130:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L250
+L253:
+L249:
+L250:
+	ldd ,b 2
+	std ,b -9
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
+	ldt ,b -9
+	ldx ,b -8
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	copy st da
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L258
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 0101		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 020		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -18
+	stx ,b -17
+	jpl i [.word _t130]
+	sat 0101		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,1 @@
+charptr-cast must error by default (Bug #099 hardening)

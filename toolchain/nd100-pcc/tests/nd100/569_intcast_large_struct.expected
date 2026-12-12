@@ -1,0 +1,87 @@
+	.file "569_intcast_large_struct.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _s]		# opltype
+	add [.word 0214]
+	jmp L254
+L254:
+	sta ,b -7		# reg-mem int 
+	lda [.word _s]		# opltype
+	add [.word 0214]
+	jmp L256
+L256:
+	sta ,b -8		# reg-mem int 
+	lda [.word _s]		# opltype
+	add [.word 0215]
+	jmp L258
+L258:
+	sta ,b -9		# reg-mem int 
+	lda [.word _s]		# opltype
+	add [.word 0215]
+	jmp L260
+L260:
+	sta ,b -10		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	radd cm1 cld ad1 sa dt
+	lda ,b -8		# opltype oreg
+	radd st da	# opsimp
+	skp da ueq 0
+	jmp i [.word L257 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	lda ,b -9		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	lda ,b -10		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L266
+L266:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	lda ,b -10		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L268
+L268:
+	saa 04		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	saa 025		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.comm _s,0216

@@ -1,0 +1,119 @@
+	.file "648_char_absaddr_incr.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 026 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 026
+	jmp L250
+L253:
+L249:
+L250:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	saa 00		# opltype char con
+	sbyt
+	saa 05		# opltype char con
+	sta i [.word 0102]		# reg-mem int 
+L255:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda i [.word 0102]		# opltype name
+	skp dt lst sa
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	aat 01
+	copy st da
+	ldx [.word 0377]
+	rand sx da
+	ldt ,b -10
+	ldx ,b -9
+	sbyt
+	jmp i [.word L255 ]
+L257:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -14
+	stx ,b -13
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	aat -(02)
+	copy st da
+	ldx [.word 0377]
+	rand sx da
+	ldt ,b -14
+	ldx ,b -13
+	sbyt
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L251 ]
+L261:
+	stz ,b -11		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]

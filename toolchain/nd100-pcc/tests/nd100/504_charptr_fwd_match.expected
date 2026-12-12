@@ -1,0 +1,185 @@
+	.text
+	.globl _find_mismatch
+_find_mismatch:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	stz ,b -7		# 0->mem int
+L255:
+	ldt ,b 6		# opltype oreg
+	saa 00		# opltype char con
+	skp da lst st
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	skp dd ueq st
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
+	ldt ,b 4
+	ldx ,b 5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 4
+	stx ,b 5
+	lda ,b 6		# opltype oreg
+	aaa -(01)
+	sta ,b 6		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L257:
+	saa 0377		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 042 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 042
+	jmp L268
+L271:
+L267:
+L268:
+	lda [.word 040502]		# opltype
+	sta i [.word _buf1]		# reg-mem int 
+	lda [.word 041504]		# opltype
+	sta i [.word _buf1+01]		# reg-mem int 
+	lda [.word 040502]		# opltype
+	sta i [.word _buf2]		# reg-mem int 
+	lda [.word 041504]		# opltype
+	sta i [.word _buf2+01]		# reg-mem int 
+	lda [.word _buf1]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b -8
+	lda [.word _buf2]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -16
+	stx ,b -15
+	ldd ,b -16
+	std ,b -10
+	saa 04		# opltype char con
+	sta ,b -31
+	ldd ,b -10
+	std ,b -33
+	ldd ,b -8
+	std ,b -35
+	jpl i [.word _find_mismatch]
+	sta ,b -11		# reg-mem int 
+	copy sa dt
+	saa 0377		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L269 ]
+L273:
+	lda [.word 041505]		# opltype
+	sta i [.word _buf2+01]		# reg-mem int 
+	lda [.word _buf1]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -18
+	stx ,b -17
+	ldd ,b -18
+	std ,b -8
+	lda [.word _buf2]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -20
+	stx ,b -19
+	ldd ,b -20
+	std ,b -10
+	saa 04		# opltype char con
+	sta ,b -31
+	ldd ,b -10
+	std ,b -33
+	ldd ,b -8
+	std ,b -35
+	jpl i [.word _find_mismatch]
+	sta ,b -11		# reg-mem int 
+	copy sa dt
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 02		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L269 ]
+L275:
+	lda [.word 050502]		# opltype
+	sta i [.word _buf2]		# reg-mem int 
+	lda [.word _buf1]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -24
+	stx ,b -23
+	ldd ,b -24
+	std ,b -8
+	lda [.word _buf2]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -26
+	stx ,b -25
+	ldd ,b -26
+	std ,b -10
+	saa 04		# opltype char con
+	sta ,b -31
+	ldd ,b -10
+	std ,b -33
+	ldd ,b -8
+	std ,b -35
+	jpl i [.word _find_mismatch]
+	sta ,b -11		# reg-mem int 
+	skp da ueq 0
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 03		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L269 ]
+L277:
+	saa 025		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L269 ]
+L269:
+	lda ,b -21		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf1,02
+	.comm _buf2,02

@@ -1,0 +1,50 @@
+	.text
+	.globl _maxval
+_maxval:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	ldt ,b 2		# opltype oreg
+	lda ,b 3		# opltype oreg
+	skp da lst st
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	lda ,b 2		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L255:
+	lda ,b 3		# opltype oreg
+	sta ,b -7		# reg-mem int 
+L257:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L262
+L265:
+L261:
+L262:
+	saa 07		# opltype char con
+	sta ,b -15
+	saa 03		# opltype char con
+	sta ,b -16
+	jpl i [.word _maxval]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

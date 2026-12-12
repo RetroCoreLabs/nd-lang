@@ -1,0 +1,76 @@
+	.text
+	.globl _count_chars
+_count_chars:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L250
+L253:
+L249:
+L250:
+	stz ,b -7		# 0->mem int
+L255:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	lda ,b 4		# opltype oreg
+	skp dt eql sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+L259:
+	ldd ,b 2
+	std ,b -10
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
+	jmp i [.word L255 ]
+L257:
+	lda ,b -7		# opltype oreg
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L264
+L267:
+L263:
+L264:
+	saa 0154		# opltype char con
+	sta ,b -14
+	rclr dd
+	lda [.word L269]
+	std ,b -16
+	jpl i [.word _count_chars]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L265 ]
+L265:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L269:
+	.ascii "hello world\0"

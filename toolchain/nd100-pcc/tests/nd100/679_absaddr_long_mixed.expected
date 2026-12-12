@@ -1,0 +1,90 @@
+	.file "679_absaddr_long_mixed.c"
+	.text
+	.globl _test_mixed_store
+_test_mixed_store:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	saa 01		# opltype char con
+	sta i [.word 044000]		# reg-mem int 
+	lda [.word 02 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 044001]
+	# reg-mem long
+	saa 03		# opltype char con
+	sta i [.word 044003]		# reg-mem int 
+	lda [.word 04 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L254
+L254:
+	std i [.word 044004]
+	# reg-mem long
+	saa 05		# opltype char con
+	sta i [.word 044006]		# reg-mem int 
+	saa 06		# opltype char con
+	sta i [.word 044007]		# reg-mem int 
+	lda [.word 07 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L256
+L256:
+	std i [.word 044010]
+	# reg-mem long
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_mixed_load
+_test_mixed_load:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L258
+L261:
+L257:
+L258:
+	lda i [.word 044000]		# opltype name
+	ldd i [.word 044001]
+	std ,b -9
+	# reg-mem long
+	lda i [.word 044003]		# opltype name
+	ldd i [.word 044004]
+	std ,b -9
+	# reg-mem long
+	lda i [.word 044006]		# opltype name
+	lda i [.word 044007]		# opltype name
+	sta ,b -7		# reg-mem int 
+	ldd i [.word 044010]
+	std ,b -9
+	# reg-mem long
+	stz ,b -10		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L266
+L269:
+L265:
+L266:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

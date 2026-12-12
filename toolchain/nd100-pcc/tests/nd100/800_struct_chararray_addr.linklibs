@@ -1,0 +1,1 @@
+-L toolchain/nd100-tools/nd100-libc/lib -lc

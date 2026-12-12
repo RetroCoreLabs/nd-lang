@@ -1,0 +1,156 @@
+	.file "374_colormap_tty_pattern.c"
+	.text
+	.globl _ttyoutput
+_ttyoutput:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _nextc
+_nextc:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L258
+L261:
+L257:
+L258:
+	ldt ,b 3
+	ldx ,b 4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -10
+	jmp i [.word L259 ]
+L259:
+	ldd ,b -10
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
+	jmp i [.word cret ]
+	.globl _ttyrub
+_ttyrub:
+	ldt [.word 023 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 023
+	jmp L266
+L269:
+L265:
+L266:
+	ldx ,b 3		# opltype oreg
+	lda ,x 0		# umul
+	sat 0100		# opltype char con
+	rand st da	# opsimp
+	skp da eql 0
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	lda ,b 3		# opltype oreg
+	sta ,b -19
+	ldx ,b 3		# opltype oreg
+	lda ,x 3		# umul
+	sta ,b -20
+	jpl i [.word _ttyoutput]
+	jmp i [.word L267 ]
+L271:
+	ldx ,b 3		# opltype oreg
+	lda ,x 4		# umul
+	skp da eql 0
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	jmp i [.word L267 ]
+L273:
+	ldx ,b 3		# opltype oreg
+	lda ,x 2		# umul
+	sta ,b -9		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	lda ,x 1		# umul
+	sat 010		# opltype char con
+	rora st da	# opsimp
+	ldx ,b 3		# opltype oreg
+	sta ,x 1		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	ldt ,x 7
+	ldx ,x 8	# umul charptr
+	stt ,b -8
+	stx ,b -7
+L275:
+	ldd ,b -8
+	skp da ueq 0
+	jmp i [.word L277 ]
+	jmp L272
+L272:
+	ldt ,b -8
+	ldx ,b -7
+	lbyt
+	copy sa dt
+	stt ,b 2		# reg-mem int 
+	ldd ,b -8
+	std ,b -19
+	lda ,b 3		# opltype oreg
+	aaa 06
+	sta ,b -20
+	jpl i [.word _nextc]
+	copy st da
+	copy sx dd
+	std ,b -8
+	lda ,b 3		# opltype oreg
+	sta ,b -19
+	lda ,b 2		# opltype oreg
+	sta ,b -20
+	jpl i [.word _ttyoutput]
+	jmp i [.word L275 ]
+L277:
+	ldx ,b 3		# opltype oreg
+	lda ,b -9		# opltype oreg
+	sta ,x 2		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	lda ,x 4		# umul
+	sta ,b -11		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	lda ,x 4		# umul
+	aaa -(01)
+	ldx ,b 3		# opltype oreg
+	sta ,x 4		# reg-mem int 
+L267:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 030 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 030
+	jmp L282
+L285:
+L281:
+L282:
+	stz ,b -15		# 0->mem int
+	stz ,b -11		# 0->mem int
+	saa 010		# opltype char con
+	sta ,b -12		# reg-mem int 
+	copy sb da
+	aaa -(017)
+	sta ,b -24
+	saa 0101		# opltype char con
+	sta ,b -25
+	jpl i [.word _ttyrub]
+	stz ,b -16		# 0->mem int
+	jmp i [.word L283 ]
+L283:
+	lda ,b -16		# opltype oreg
+	jmp i [.word cret ]

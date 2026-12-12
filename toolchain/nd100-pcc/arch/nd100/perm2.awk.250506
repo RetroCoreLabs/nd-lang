@@ -1,0 +1,67 @@
+#!/usr/bin/awk -f
+
+BEGIN {
+	nbits=ARGV[1]+0;
+	totbits=ARGV[2]+0;
+	print "Making permutations of " nbits " bits in total " totbits " bits";
+	main();
+
+}
+
+
+# find bit from back
+function rindex(ary, bit, ebit,     i) {
+	for (i = ebit; i > 0; i--)
+		if (ary[i] == bit)
+			return i;
+	return -1;
+}
+
+function prbits(ary,    i) {
+	for (i = 1; i <= totbits; i++)
+		printf "%d", ary[i];
+	print "";
+}
+
+function main(   i, ary, refary, p) {
+
+	for (i = 1; i <= totbits; i++)
+		ary[i] = i <= nbits;
+
+	print "perm";
+	prbits(ary);
+
+
+# begin
+for (;;) {
+
+	# search for right-most set bit.
+	p = rindex(ary, "1", totbits);
+
+	if (p == totbits) {	# rightmost
+		p = rindex(ary, "0", p-1);
+		if ((p = rindex(ary, "1", p-1)) < 0)
+			break;
+		swap(ary, p, p+1);
+		h = p+2;
+		i = totbits;
+		while (h < i && ary[i] == "1") {
+			swap(ary, h, i);
+			h++;
+			i--;
+		}
+	} else
+		swap(ary, p, p+1);
+
+	prbits(ary);
+}
+
+
+exit(1);
+}
+
+function swap(arr, p, q,     i, v) {
+	v = arr[p];
+	arr[p] = arr[q];
+	arr[q] = v;
+}

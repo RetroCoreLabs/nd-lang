@@ -1,0 +1,151 @@
+	.file "644_char_absaddr_funcret.c"
+	.text
+	.globl _get_error
+_get_error:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	saa 016		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _check_error
+_check_error:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L258
+L261:
+L257:
+L258:
+	lda [.word 0200]
+	jmp L260
+L260:
+	# opltype char con
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 030 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 030
+	jmp L266
+L269:
+L265:
+L266:
+	lda [.word 0200]
+	jmp L268
+L268:
+	# opltype char con
+	rclr dx
+	copy sa dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	saa 00		# opltype char con
+	sbyt
+	jpl i [.word _check_error]
+	skp da ueq 0
+	jmp i [.word L271 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	lda [.word 0200]
+	jmp L272
+L272:
+	# opltype char con
+	rclr dx
+	copy sa dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -12
+	stx ,b -11
+	jpl i [.word _get_error]
+	ldt [.word 0377]
+	rand st da
+	sta ,b -13		# reg-mem int 
+	ldt ,b -12
+	ldx ,b -11
+	lda ,b -13		# opltype oreg
+	sbyt
+	jpl i [.word _check_error]
+	sat 016		# opltype char con
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L267 ]
+L273:
+	lda [.word 0200]
+	jmp L276
+L276:
+	# opltype char con
+	rclr dx
+	copy sa dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -16
+	stx ,b -15
+	ldt ,b -16
+	ldx ,b -15
+	saa 07		# opltype char con
+	sbyt
+	jpl i [.word _check_error]
+	sat 07		# opltype char con
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L278
+L278:
+	saa 03		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]

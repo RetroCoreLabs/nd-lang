@@ -1,0 +1,166 @@
+	.file "628_stasg_iget_pattern.c"
+	.text
+	.globl _iget
+_iget:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L254
+L257:
+L253:
+L254:
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	lda ,b 3		# opltype oreg
+	aaa 02
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	sha zin 01
+	sta ,b -10		# reg-mem int 
+	aaa -(01)
+	sta ,b -11		# reg-mem int 
+	ldt ,b -7		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	ldt ,b -9		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b 4		# opltype oreg
+	copy sa da
+	sta ,b -18
+	lda ,b 5
+	copy sa dx
+	lda ,x 0
+	sta ,b -24
+	lda ,x 1
+	sta ,b -23
+	lda ,x 2
+	sta ,b -22
+	lda ,x 3
+	sta ,b -21
+	lda ,x 4
+	sta ,b -20
+	lda ,x 5
+	sta ,b -19
+	lda ,b -18
+	copy sa dx
+	lda ,b -24
+	sta ,x 8
+	lda ,b -23
+	sta ,x 9
+	lda ,b -22
+	sta ,x 10
+	lda ,b -21
+	sta ,x 11
+	lda ,b -20
+	sta ,x 12
+	lda ,b -19
+	sta ,x 13
+	lda ,b -14		# opltype oreg
+	ldx ,b 4		# opltype oreg
+	ldt ,x 8		# umul
+	radd st da	# opsimp
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L262
+L265:
+L261:
+L262:
+	lda [.word _inode_buf]		# opltype
+	sta ,b -7		# reg-mem int 
+	lda [.word _dinode_buf]		# opltype
+	sta ,b -8		# reg-mem int 
+	copy sa dx
+	lda [.word 0755]		# opltype
+	sta ,x 0		# reg-mem int 
+	ldx ,b -8		# opltype oreg
+	saa 03		# opltype char con
+	sta ,x 1		# reg-mem int 
+	ldx ,b -8		# opltype oreg
+	saa 0144		# opltype char con
+	sta ,x 2		# reg-mem int 
+	ldx ,b -8		# opltype oreg
+	saa 062		# opltype char con
+	sta ,x 3		# reg-mem int 
+	ldx ,b -7		# opltype oreg
+	stz ,x 8		# 0->mem int
+	lda ,b -8		# opltype oreg
+	sta ,b -15
+	lda ,b -7		# opltype oreg
+	sta ,b -16
+	saa 02		# opltype char con
+	sta ,b -17
+	saa 01		# opltype char con
+	sta ,b -18
+	jpl i [.word _iget]
+	ldx ,b -7		# opltype oreg
+	ldt ,x 8		# umul
+	lda [.word 0755]		# opltype
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L263 ]
+L267:
+	ldx ,b -7		# opltype oreg
+	ldt ,x 9		# umul
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 02		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L263 ]
+L269:
+	ldx ,b -7		# opltype oreg
+	ldt ,x 10		# umul
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 03		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L263 ]
+L271:
+	ldx ,b -7		# opltype oreg
+	ldt ,x 11		# umul
+	saa 062		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 04		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L263 ]
+L273:
+	saa 025		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.local _inode_buf
+	.comm _inode_buf,016
+	.local _dinode_buf
+	.comm _dinode_buf,06

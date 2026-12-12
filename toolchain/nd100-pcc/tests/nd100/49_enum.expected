@@ -1,0 +1,73 @@
+	.text
+	.globl _test_enum
+_test_enum:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L257 ]
+L259:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L255 ]
+L261:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L263:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L265:
+	saa 0377		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L255 ]
+L257:
+	lda ,b -8		# opltype oreg
+	skp da ueq 0
+	jmp i [.word L259 ]
+	jmp L252
+L252:
+	ldt ,b -8		# opltype oreg
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L254
+L254:
+	ldt ,b -8		# opltype oreg
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L256
+L256:
+	jmp i [.word L265 ]
+L255:
+	lda ,b -7		# opltype oreg
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L270
+L273:
+L269:
+L270:
+	saa 01		# opltype char con
+	sta ,b -16
+	jpl i [.word _test_enum]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L271:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

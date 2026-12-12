@@ -1,0 +1,132 @@
+	.file "431_putc_ptrinc.c"
+	.text
+	.globl _my_putc
+_my_putc:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L254
+L257:
+L253:
+L254:
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -12
+	stx ,b -11
+	ldt ,b 3		# opltype oreg
+	ldd ,b -12
+	copy st dx
+	std ,x 1
+	lda ,b 2		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -8
+	ldx ,b -7
+	sbyt
+	ldx ,b 3		# opltype oreg
+	lda ,x 0		# umul
+	sta ,b -9		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b 3		# opltype oreg
+	sta ,x 0		# reg-mem int 
+L255:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 031 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 031
+	jmp L262
+L265:
+L261:
+L262:
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+03]
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+01]
+	saa 012		# opltype char con
+	sta i [.word _myiob]		# reg-mem int 
+	lda [.word _myiob]		# opltype
+	sta ,b -25
+	saa 0110		# opltype char con
+	sta ,b -26
+	jpl i [.word _my_putc]
+	lda [.word _myiob]		# opltype
+	sta ,b -25
+	saa 0145		# opltype char con
+	sta ,b -26
+	jpl i [.word _my_putc]
+	lda [.word _myiob]		# opltype
+	sta ,b -25
+	saa 0154		# opltype char con
+	sta ,b -26
+	jpl i [.word _my_putc]
+	lda [.word _myiob]		# opltype
+	sta ,b -25
+	saa 0154		# opltype char con
+	sta ,b -26
+	jpl i [.word _my_putc]
+	lda [.word _myiob]		# opltype
+	sta ,b -25
+	saa 0157		# opltype char con
+	sta ,b -26
+	jpl i [.word _my_putc]
+	ldd i [.word _myiob+03]
+	std ,b -8
+	ldd i [.word _myiob+01]
+	std ,b -12
+	ldd ,b -12
+	std ,b -14
+	# reg-mem long
+	ldd ,b -8
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -26
+	lda ,b -13
+	sub ,b -15
+	add ,b -26
+	sta ,b -9		# reg-mem int 
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	lda ,b -9		# opltype oreg
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L263 ]
+L267:
+	ldt i [.word _myiob]		# opltype name
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 024		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L263 ]
+L269:
+	stz ,b -17		# 0->mem int
+	jmp i [.word L263 ]
+L263:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buffer,05
+	.comm _myiob,010

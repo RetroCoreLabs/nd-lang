@@ -1,0 +1,46 @@
+	.text
+	.globl _bxor
+_bxor:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	rexo st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L258
+L261:
+L257:
+L258:
+	lda [.word 0252]
+	jmp L260
+L260:
+	# opltype char con
+	sta ,b -16
+	lda [.word 0377]
+	jmp L262
+L262:
+	# opltype char con
+	sta ,b -17
+	jpl i [.word _bxor]
+	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

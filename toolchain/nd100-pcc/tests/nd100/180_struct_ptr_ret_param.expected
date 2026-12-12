@@ -1,0 +1,53 @@
+	.file "180_struct_ptr_ret_param.c"
+	.text
+	.globl _identity
+_identity:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L260
+L263:
+L259:
+L260:
+	saa 07		# opltype char con
+	sta i [.word _g]		# reg-mem int 
+	lda [.word _g]		# opltype
+	sta ,b -17
+	jpl i [.word _identity]
+	copy sa dx
+	ldt ,x 0		# umul
+	saa 07		# opltype char con
+	skp dt eql sa
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L265:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+L267:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,01

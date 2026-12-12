@@ -1,0 +1,91 @@
+	.file "675_absaddr_long_multi.c"
+	.text
+	.globl _test_multi_store
+_test_multi_store:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	saa 01		# opltype char con
+	sta i [.word 060000]		# reg-mem int 
+	lda [.word 023420 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 060001]
+	# reg-mem long
+	lda [.word 047040 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L254
+L254:
+	std i [.word 060003]
+	# reg-mem long
+	lda [.word 072460 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L256
+L256:
+	std i [.word 060005]
+	# reg-mem long
+	saa 05		# opltype char con
+	sta i [.word 060007]		# reg-mem int 
+	lda [.word 0165140 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L258
+L258:
+	std i [.word 060010]
+	# reg-mem long
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_multi_load
+_test_multi_load:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L260
+L261:
+L257:
+L260:
+	ldd i [.word 060001]
+	std ,b -8
+	# reg-mem long
+	ldd i [.word 060003]
+	std ,b -10
+	# reg-mem long
+	ldd i [.word 060005]
+	std ,b -12
+	# reg-mem long
+	ldd i [.word 060010]
+	std ,b -14
+	# reg-mem long
+	stz ,b -15		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L266
+L269:
+L265:
+L266:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

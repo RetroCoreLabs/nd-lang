@@ -1,0 +1,47 @@
+	.text
+	.globl _test_ptr_cast
+_test_ptr_cast:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L250
+L253:
+L249:
+L250:
+	lda [.word 040502]		# opltype
+	sta ,b -7		# reg-mem int 
+	copy sb da
+	aaa -(07)
+	sta ,b -8		# reg-mem int 
+	rclr dx
+	copy sa dt
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -10
+	ldt ,b -10
+	ldx ,b -9
+	lbyt
+	copy sa dt
+	stt ,b -13		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L258
+L261:
+L257:
+L258:
+	jpl i [.word _test_ptr_cast]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

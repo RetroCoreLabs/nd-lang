@@ -1,0 +1,133 @@
+	.file "268_libc_printf_recursive.c"
+	.text
+	.globl _recurse
+_recurse:
+	ldt [.word 044 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 044
+	jmp L256
+L259:
+L255:
+L256:
+	ldt ,b 2		# opltype oreg
+	saa 00		# opltype char con
+	skp da gre st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	stz ,b -28		# 0->mem int
+	jmp i [.word L257 ]
+L261:
+	stz ,b -27		# 0->mem int
+L267:
+	ldt ,b -27		# opltype oreg
+	saa 024		# opltype char con
+	skp dt lst sa
+	jmp i [.word L265 ]
+	jmp L260
+L260:
+	copy sb dx
+	aax -(032)
+	lda ,b -27		# opltype oreg
+	radd sa dx	# opsimp
+	saa 0144		# opltype char con
+	mpy ,b 2
+	ldt ,b -27		# opltype oreg
+	radd st da	# opsimp
+	sta ,x 0		# reg-mem int 
+L263:
+	lda ,b -27		# opltype oreg
+	aaa 01
+	sta ,b -27		# reg-mem int 
+	jmp i [.word L267 ]
+L265:
+	lda ,b 2		# opltype oreg
+	sta ,b -35
+	rclr dd
+	lda [.word L269]
+	std ,b -37
+	jpl i [.word _printf]
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	sta ,b -37
+	jpl i [.word _recurse]
+	sta ,b -27		# reg-mem int 
+	ldt ,b -26		# opltype oreg
+	saa 0144		# opltype char con
+	mpy ,b 2
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L262
+L262:
+	saa 0377		# opltype char con
+	sta ,b -28		# reg-mem int 
+	jmp i [.word L257 ]
+L271:
+	ldt ,b -7		# opltype oreg
+	saa 0144		# opltype char con
+	mpy ,b 2
+	aaa 023
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L264
+L264:
+	saa 0377		# opltype char con
+	sta ,b -28		# reg-mem int 
+	jmp i [.word L257 ]
+L273:
+	lda i [.word _depth_ok]		# opltype name
+	aaa 01
+	sta i [.word _depth_ok]		# reg-mem int 
+	lda ,b -27		# opltype oreg
+	ldt ,b 2		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -28		# reg-mem int 
+	jmp i [.word L257 ]
+L257:
+	lda ,b -28		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L278
+L281:
+L277:
+L278:
+	stz i [.word _depth_ok]		# 0->mem int
+	saa 05		# opltype char con
+	sta ,b -16
+	jpl i [.word _recurse]
+	sta ,b -7		# reg-mem int 
+	copy sa dt
+	saa 017		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L280
+L280:
+	saa 01		# opltype char con
+	sta ,b -16
+	jpl i [.word _exit]
+L283:
+	ldt i [.word _depth_ok]		# opltype name
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L285 ]
+	jmp L282
+L282:
+	saa 02		# opltype char con
+	sta ,b -16
+	jpl i [.word _exit]
+L285:
+	saa 00		# opltype char con
+	sta ,b -16
+	jpl i [.word _exit]
+L279:
+	jmp i [.word cret ]
+	.comm _depth_ok,01
+	.data
+L269:
+	.ascii "d=%d\012\0"

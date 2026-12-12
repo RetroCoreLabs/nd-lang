@@ -1,0 +1,121 @@
+	.file "620_ldiv_uint_divisor.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 016 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 016
+	jmp L254
+L257:
+L253:
+L254:
+	lda [.word 052 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L256
+L256:
+	std i [.word _n]
+	# reg-mem long
+	saa 012		# opltype char con
+	sta i [.word _b]		# reg-mem int 
+	lda i [.word _b]		# opltype name
+	copy sa dd
+	rclr da
+	copy sa dt
+	copy sd dx
+	ldd i [.word _n]
+	jpl i [.word __ldiv ]
+	std i [.word _n]
+	# reg-mem long
+	ldd i [.word _n]
+	ldt [.word 00]
+	ldx [.word 04 ]
+	jmp L258
+L258:
+	skp dd eql sx
+	jmp i [.word L260 ]
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L262
+L260:
+L262:
+	saa 01		# opltype char con
+	sta ,b -15
+	jpl i [.word _exit]
+L259:
+	lda [.word 0144 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L264
+L264:
+	std i [.word _n]
+	# reg-mem long
+	saa 07		# opltype char con
+	sta i [.word _b]		# reg-mem int 
+	lda i [.word _b]		# opltype name
+	copy sa dd
+	rclr da
+	copy sa dt
+	copy sd dx
+	ldd i [.word _n]
+	jpl i [.word __ldiv ]
+	std i [.word _n]
+	# reg-mem long
+	ldd i [.word _n]
+	ldt [.word 00]
+	ldx [.word 016 ]
+	jmp L266
+L266:
+	skp dd eql sx
+	jmp i [.word L268 ]
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L270
+L268:
+L270:
+	saa 02		# opltype char con
+	sta ,b -15
+	jpl i [.word _exit]
+L263:
+	lda [.word 023420 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L272
+L272:
+	std i [.word _n]
+	# reg-mem long
+	lda [.word 0454]		# opltype
+	sta i [.word _b]		# reg-mem int 
+	lda i [.word _b]		# opltype name
+	copy sa dd
+	rclr da
+	copy sa dt
+	copy sd dx
+	ldd i [.word _n]
+	jpl i [.word __ldiv ]
+	std i [.word _n]
+	# reg-mem long
+	ldd i [.word _n]
+	ldt [.word 00]
+	ldx [.word 041 ]
+	jmp L274
+L274:
+	skp dd eql sx
+	jmp i [.word L276 ]
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L278
+L276:
+L278:
+	saa 03		# opltype char con
+	sta ,b -15
+	jpl i [.word _exit]
+L265:
+	saa 025		# opltype char con
+	sta ,b -15
+	jpl i [.word _exit]
+L255:
+	jmp i [.word cret ]
+	.comm _n,02
+	.comm _b,01

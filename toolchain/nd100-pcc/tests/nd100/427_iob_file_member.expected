@@ -1,0 +1,150 @@
+	.file "427_iob_file_member.c"
+	.text
+	.globl _fileno
+_fileno:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L252
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L260
+L263:
+L259:
+L260:
+	lda [.word _iob]		# opltype
+	rclr dx
+	copy sa dt
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	saa 01		# opltype char con
+	sta i [.word _iob+06]		# reg-mem int 
+	lda [.word _iob+010]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	saa 02		# opltype char con
+	sta i [.word _iob+016]		# reg-mem int 
+	lda [.word _iob+020]		# opltype
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	saa 06		# opltype char con
+	sta i [.word _iob+026]		# reg-mem int 
+	lda [.word _iob]		# opltype
+	sta ,b -18
+	jpl i [.word _fileno]
+	skp da ueq 0
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 012		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	lda [.word _iob+010]		# opltype
+	sta ,b -18
+	jpl i [.word _fileno]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 013		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	lda [.word _iob+020]		# opltype
+	sta ,b -18
+	jpl i [.word _fileno]
+	sat 02		# opltype char con
+	skp da ueq st
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 014		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L261 ]
+L269:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.comm _iob,030

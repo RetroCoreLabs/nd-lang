@@ -1,0 +1,50 @@
+	.text
+	.globl _distance_sq
+_distance_sq:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	mpy ,b 2
+	copy sa dt
+	lda ,b 3		# opltype oreg
+	mpy ,b 3
+	radd sa dt	# opsimp
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L258
+L261:
+L257:
+L258:
+	saa 03		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 04		# opltype char con
+	sta ,b -7		# reg-mem int 
+	copy sb da
+	aaa -(010)
+	copy sa dx
+	copy sa dd
+	lda ,x 0
+	sta ,b -18
+	lda ,x 1
+	sta ,b -17
+	jpl i [.word _distance_sq]
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,58 @@
+	.data
+	.globl _flag
+_flag:
+	.byte 1
+	.globl _zero
+_zero:
+	.byte 0
+	.globl _big
+_big:
+	.byte 65
+	.text
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L256
+L259:
+L255:
+L256:
+	lda i [.word _flag]	# opltype char
+	sha zin -010
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L261:
+	lda i [.word _zero]	# opltype char
+	sha zin -010
+	skp da ueq 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L263:
+	lda i [.word _big]	# opltype char
+	sha zin -010
+	sat 0101		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L265:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L257 ]
+L257:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

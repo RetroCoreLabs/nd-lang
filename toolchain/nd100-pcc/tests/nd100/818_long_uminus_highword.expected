@@ -1,0 +1,156 @@
+	.file "818_long_uminus_highword.c"
+	.text
+	.globl _hi
+_hi:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	copy sb da
+	aaa 02
+	sta ,b -7		# reg-mem int 
+	copy sa dx
+	lda ,x 0		# umul
+	ldt [.word 0177777]		# opltype
+	rand st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _lo
+_lo:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L258
+L261:
+L257:
+L258:
+	copy sb da
+	aaa 02
+	sta ,b -7		# reg-mem int 
+	copy sa dx
+	lda ,x 1		# umul
+	ldt [.word 0177777]		# opltype
+	rand st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L266
+L269:
+L265:
+L266:
+	lda [.word 050600 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L268
+L268:
+	std ,b -8
+	# reg-mem long
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L270
+L270:
+	std ,b -10
+	# reg-mem long
+	lda [.word 03 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L272
+L272:
+	std ,b -12
+	# reg-mem long
+	ldd ,b -8
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _hi]
+	ldt [.word 0177776]		# opltype
+	skp da eql st
+	jmp i [.word L273 ]
+	jmp L274
+L274:
+	ldd ,b -8
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _lo]
+	ldt [.word 0127200]		# opltype
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L276
+L273:
+L276:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldd ,b -10
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _hi]
+	ldt [.word 0177777]		# opltype
+	skp da eql st
+	jmp i [.word L277 ]
+	jmp L278
+L278:
+	ldd ,b -10
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _lo]
+	skp da ueq 0
+	jmp i [.word L275 ]
+	jmp L280
+L277:
+L280:
+	saa 02		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	ldd ,b -12
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _hi]
+	ldt [.word 0177777]		# opltype
+	skp da eql st
+	jmp i [.word L281 ]
+	jmp L282
+L282:
+	ldd ,b -12
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+	std ,b -22
+	jpl i [.word _lo]
+	ldt [.word 0177775]		# opltype
+	skp da ueq st
+	jmp i [.word L279 ]
+	jmp L284
+L281:
+L284:
+	saa 03		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L267 ]
+L279:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]

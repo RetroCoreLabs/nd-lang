@@ -1,0 +1,51 @@
+int g;
+char *msg;
+f() {
+	msg = "hello";
+	g = g + 1;
+	g = g + 2;
+	g = g + 3;
+	g = g + 4;
+	g = g + 5;
+	g = g + 6;
+	g = g + 7;
+	g = g + 8;
+	g = g + 9;
+	g = g + 10;
+	g = g + 11;
+	g = g + 12;
+	g = g + 13;
+	g = g + 14;
+	g = g + 15;
+	g = g + 16;
+	g = g + 17;
+	g = g + 18;
+	g = g + 19;
+	g = g + 20;
+	g = g + 21;
+	g = g + 22;
+	g = g + 23;
+	g = g + 24;
+	g = g + 25;
+	g = g + 26;
+	g = g + 27;
+	g = g + 28;
+	g = g + 29;
+	g = g + 30;
+	g = g + 31;
+	g = g + 32;
+	g = g + 33;
+	g = g + 34;
+	g = g + 35;
+	g = g + 36;
+	g = g + 37;
+	g = g + 38;
+	g = g + 39;
+	g = g + 40;
+}
+int main() {
+	g = 0;
+	f();
+	if (g != 820) return 1;
+	return 0;
+}

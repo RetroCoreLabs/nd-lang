@@ -1,0 +1,104 @@
+	.file "605_struct_copy_via_ptr.c"
+	.text
+	.globl _copy_struct
+_copy_struct:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	lda ,b 3		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	copy sa dx
+	lda ,x 0
+	sta ,b -17
+	lda ,x 1
+	sta ,b -16
+	lda ,x 2
+	sta ,b -15
+	lda ,b -7
+	copy sa dx
+	lda ,b -17
+	sta ,x 0
+	lda ,b -16
+	sta ,x 1
+	lda ,b -15
+	sta ,x 2
+L251:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 025 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 025
+	jmp L258
+L261:
+L257:
+L258:
+	saa 013		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 026		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 041		# opltype char con
+	sta ,b -7		# reg-mem int 
+	stz ,b -12		# 0->mem int
+	stz ,b -11		# 0->mem int
+	stz ,b -10		# 0->mem int
+	copy sb da
+	aaa -(011)
+	sta ,b -21
+	copy sb da
+	aaa -(014)
+	sta ,b -22
+	jpl i [.word _copy_struct]
+	ldt ,b -12		# opltype oreg
+	saa 013		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	ldt ,b -11		# opltype oreg
+	saa 026		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 02		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L259 ]
+L265:
+	ldt ,b -10		# opltype oreg
+	saa 041		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 03		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L259 ]
+L267:
+	ldt ,b -9		# opltype oreg
+	saa 013		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 04		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L259 ]
+L269:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]

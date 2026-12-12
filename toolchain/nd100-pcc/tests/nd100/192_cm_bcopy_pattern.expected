@@ -1,0 +1,55 @@
+	.file "192_cm_bcopy_pattern.c"
+	.text
+	.globl _grab
+_grab:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 4		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 024 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 024
+	jmp L258
+L261:
+L257:
+L258:
+	saa 03		# opltype char con
+	sta ,b -9		# reg-mem int 
+	rclr dx
+	copy sb dt
+	saa 026		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b -9		# opltype oreg
+	sta ,b -19
+	ldd ,b -8
+	std ,b -21
+	jpl i [.word _grab]
+	sat 03		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -12		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]

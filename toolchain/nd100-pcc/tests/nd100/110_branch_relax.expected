@@ -1,0 +1,363 @@
+	.text
+	.globl _big
+_big:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L250
+L253:
+L249:
+L250:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 03		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 04		# opltype char con
+	sta ,b -10		# reg-mem int 
+	saa 05		# opltype char con
+	sta ,b -11		# reg-mem int 
+	saa 06		# opltype char con
+	sta ,b -12		# reg-mem int 
+	saa 07		# opltype char con
+	sta ,b -13		# reg-mem int 
+	saa 010		# opltype char con
+	sta ,b -14		# reg-mem int 
+	lda ,b 2		# opltype oreg
+	skp da ueq 0
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -9		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	ldt ,b -13		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	ldt ,b -14		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 012
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 024
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 036
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	aaa 050
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	aaa 062
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 074
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	aaa 0106
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 0120
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	ldt ,b -13		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	ldt ,b -14		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 013
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 026
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 041
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	aaa 054
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	aaa 067
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 0102
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	aaa 0115
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 0130
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -13		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	ldt ,b -14		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 0144
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	add [.word 0310]
+	jmp L254
+L254:
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 01
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	aaa 02
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	aaa 03
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 04
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	aaa 05
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 06
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	ldt ,b -13		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -14		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 07
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 010
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 011
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	aaa 012
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	aaa 013
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 014
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	aaa 015
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 016
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	ldt ,b -13		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	ldt ,b -14		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -7		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 017
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 020
+	sta ,b -8		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 021
+	sta ,b -9		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	aaa 022
+	sta ,b -10		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	aaa 023
+	sta ,b -11		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 024
+	sta ,b -12		# reg-mem int 
+	lda ,b -13		# opltype oreg
+	aaa 025
+	sta ,b -13		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 026
+	sta ,b -14		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -9		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -10		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -11		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -13		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -14		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L257 ]
+L255:
+	saa 052		# opltype char con
+	sta ,b -7		# reg-mem int 
+L257:
+	lda ,b -7		# opltype oreg
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L262
+L265:
+L261:
+L262:
+	saa 00		# opltype char con
+	sta ,b -16
+	jpl i [.word _big]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

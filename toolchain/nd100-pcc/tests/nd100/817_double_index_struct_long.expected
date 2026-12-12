@@ -1,0 +1,147 @@
+	.file "817_double_index_struct_long.c"
+	.text
+	.globl _scan
+_scan:
+	ldt [.word 030 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 030
+	jmp L252
+L255:
+L251:
+L252:
+	stz ,b -9		# 0->mem int
+	stz ,b -8		# 0->mem int
+L261:
+	ldt ,b -8		# opltype oreg
+	saa 03		# opltype char con
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	stz ,b -7		# 0->mem int
+L267:
+	ldt ,b -7		# opltype oreg
+	lda ,b 3		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L265 ]
+	jmp L256
+L256:
+	lda ,b -7		# opltype oreg
+	sat 040		# opltype char con
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	rdiv st da
+	sta ,b -13		# reg-mem int 
+	lda ,b 2		# opltype oreg
+	ldt ,b -8		# opltype oreg
+	sht zin 01
+	radd st da	# opsimp
+	ldt ,b -13		# opltype oreg
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
+	copy sa dx
+	ldd ,x 0
+	# umul long
+	std ,b -11
+	# reg-mem long
+	ldd ,b -11
+	copy sa dt
+	rora sd dt
+	skp dt ueq 0
+	jmp i [.word L269 ]
+	jmp L258
+L258:
+	lda ,b -9		# opltype oreg
+	ldt ,b -10		# (u)long mem -> int
+	radd st da	# opsimp
+	sta ,b -9		# reg-mem int 
+L263:
+L269:
+	lda ,b -7		# opltype oreg
+	aaa 040
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L257:
+L265:
+	lda ,b -8		# opltype oreg
+	sta ,b -12		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 01
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	lda ,b -9		# opltype oreg
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	std ,b -16
+	# reg-mem long
+	jmp i [.word L253 ]
+L253:
+	ldd ,b -16
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 021 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 021
+	jmp L274
+L277:
+L273:
+L274:
+	lda [.word 010 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L276
+L276:
+	std i [.word _storage]
+	# reg-mem long
+	lda [.word 05 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L278
+L278:
+	std i [.word _storage+02]
+	# reg-mem long
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L280
+L280:
+	std i [.word _storage+04]
+	# reg-mem long
+	saa 040		# opltype char con
+	sta ,b -17
+	lda [.word _storage]		# opltype
+	sta ,b -18
+	jpl i [.word _scan]
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	ldt [.word 00]
+	ldx [.word 015 ]
+	jmp L282
+L282:
+	skp dd eql sx
+	jmp i [.word L284 ]
+	skp da ueq st
+	jmp i [.word L279 ]
+	jmp L286
+L284:
+L286:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L275 ]
+L279:
+	stz ,b -9		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.comm _storage,06

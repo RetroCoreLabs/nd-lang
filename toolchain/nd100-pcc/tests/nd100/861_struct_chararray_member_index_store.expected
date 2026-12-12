@@ -1,0 +1,869 @@
+	.file "861_struct_chararray_member_index_store.c"
+	.text
+	.globl _getp
+_getp:
+	ldt [.word 020 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 020
+	jmp L254
+L257:
+L253:
+L254:
+	lda i [.word _calls]		# opltype name
+	sta ,b -7		# reg-mem int 
+	lda i [.word _calls]		# opltype name
+	aaa 01
+	sta i [.word _calls]		# reg-mem int 
+	lda [.word _go]		# opltype
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _chk
+_chk:
+	ldt [.word 022 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 022
+	jmp L262
+L265:
+L261:
+L262:
+	stz ,b -7		# 0->mem int
+L271:
+	ldt ,b -7		# opltype oreg
+	lda ,b 4		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L269 ]
+	jmp L264
+L264:
+	ldt ,b -7		# opltype oreg
+	lda ,b 5		# opltype oreg
+	skp dt eql sa
+	jmp i [.word L275 ]
+	jmp L266
+L266:
+	lda ,b 6		# opltype oreg
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L277 ]
+L275:
+	lda ,b -7		# opltype oreg
+	aaa 0141
+	sta ,b -9		# reg-mem int 
+L277:
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b -7		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b -9		# opltype oreg
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L268
+L268:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L263 ]
+L267:
+L273:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L271 ]
+L269:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _loc_e
+_loc_e:
+	ldt [.word 070 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 070
+	jmp L282
+L285:
+L281:
+L282:
+	stz ,b -14		# 0->mem int
+L291:
+	ldt ,b -14		# opltype oreg
+	saa 014		# opltype char con
+	skp dt lst sa
+	jmp i [.word L289 ]
+	jmp L284
+L284:
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -24
+	stx ,b -23
+	ldt ,b -24
+	ldx ,b -23
+	lda ,b -14		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -36
+	stx ,b -35
+	lda ,b -14		# opltype oreg
+	aaa 0141
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -36
+	ldx ,b -35
+	sbyt
+L287:
+	lda ,b -14		# opltype oreg
+	sta ,b -15		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 01
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L291 ]
+L289:
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -18		# reg-mem int 
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -26
+	stx ,b -25
+	ldt ,b -26
+	ldx ,b -25
+	lda ,b -18		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -38
+	stx ,b -37
+	lda ,b 4		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -38
+	ldx ,b -37
+	sbyt
+	lda ,b 4		# opltype oreg
+	sta ,b -53
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -54
+	saa 014		# opltype char con
+	sta ,b -55
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -57
+	stx ,b -56
+	jpl i [.word _chk]
+	skp da eql 0
+	jmp i [.word L293 ]
+	jmp L286
+L286:
+	stz ,b -19		# 0->mem int
+	jmp i [.word L283 ]
+L293:
+	stz ,b -14		# 0->mem int
+L299:
+	ldt ,b -14		# opltype oreg
+	saa 014		# opltype char con
+	skp dt lst sa
+	jmp i [.word L297 ]
+	jmp L288
+L288:
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -28
+	stx ,b -27
+	ldt ,b -28
+	ldx ,b -27
+	lda ,b -14		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -40
+	stx ,b -39
+	lda ,b -14		# opltype oreg
+	aaa 0141
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -40
+	ldx ,b -39
+	sbyt
+L295:
+	lda ,b -14		# opltype oreg
+	sta ,b -16		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 01
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L299 ]
+L297:
+	lda ,b 2		# opltype oreg
+	sat 05		# opltype char con
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	rdiv st da
+	copy sd da
+	sta ,b -20		# reg-mem int 
+	sta ,b -21		# reg-mem int 
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -30
+	stx ,b -29
+	ldt ,b -30
+	ldx ,b -29
+	lda ,b -21		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -42
+	stx ,b -41
+	lda ,b 4		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -42
+	ldx ,b -41
+	sbyt
+	lda ,b 4		# opltype oreg
+	sta ,b -53
+	lda ,b 2		# opltype oreg
+	sat 05		# opltype char con
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	rdiv st da
+	copy sd da
+	sta ,b -54
+	saa 014		# opltype char con
+	sta ,b -55
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -57
+	stx ,b -56
+	jpl i [.word _chk]
+	skp da eql 0
+	jmp i [.word L301 ]
+	jmp L290
+L290:
+	stz ,b -19		# 0->mem int
+	jmp i [.word L283 ]
+L301:
+	stz ,b -14		# 0->mem int
+L307:
+	ldt ,b -14		# opltype oreg
+	saa 014		# opltype char con
+	skp dt lst sa
+	jmp i [.word L305 ]
+	jmp L292
+L292:
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -32
+	stx ,b -31
+	ldt ,b -32
+	ldx ,b -31
+	lda ,b -14		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -44
+	stx ,b -43
+	lda ,b -14		# opltype oreg
+	aaa 0141
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -44
+	ldx ,b -43
+	sbyt
+L303:
+	lda ,b -14		# opltype oreg
+	sta ,b -17		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 01
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L307 ]
+L305:
+	lda ,b 2		# opltype oreg
+	sat 07		# opltype char con
+	rand st da	# opsimp
+	sta ,b -22		# reg-mem int 
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	lda ,b -22		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	aat 01
+	stt ,b -33		# reg-mem int 
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -46
+	stx ,b -45
+	ldt ,b -46
+	ldx ,b -45
+	lda ,b -22		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -48
+	stx ,b -47
+	lda ,b -33		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -48
+	ldx ,b -47
+	sbyt
+	lda ,b 2		# opltype oreg
+	sat 07		# opltype char con
+	rand st da	# opsimp
+	aaa 0142
+	sta ,b -53
+	lda ,b 2		# opltype oreg
+	sat 07		# opltype char con
+	rand st da	# opsimp
+	sta ,b -54
+	saa 014		# opltype char con
+	sta ,b -55
+	copy sb da
+	aaa -(015)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -57
+	stx ,b -56
+	jpl i [.word _chk]
+	sta ,b -19		# reg-mem int 
+	jmp i [.word L283 ]
+L283:
+	lda ,b -19		# opltype oreg
+	jmp i [.word cret ]
+	.globl _loc_o
+_loc_o:
+	ldt [.word 042 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 042
+	jmp L312
+L315:
+L311:
+L312:
+	stz ,b -14		# 0->mem int
+L321:
+	ldt ,b -14		# opltype oreg
+	saa 014		# opltype char con
+	skp dt lst sa
+	jmp i [.word L319 ]
+	jmp L314
+L314:
+	rclr dx
+	copy sb dt
+	saa 031		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -20
+	stx ,b -19
+	ldt ,b -20
+	ldx ,b -19
+	lda ,b -14		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -24
+	stx ,b -23
+	lda ,b -14		# opltype oreg
+	aaa 0141
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -24
+	ldx ,b -23
+	sbyt
+L317:
+	lda ,b -14		# opltype oreg
+	sta ,b -15		# reg-mem int 
+	lda ,b -14		# opltype oreg
+	aaa 01
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L321 ]
+L319:
+	rclr dx
+	copy sb dt
+	saa 0132		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -16		# reg-mem int 
+	rclr dx
+	copy sb dt
+	saa 031		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -22
+	stx ,b -21
+	ldt ,b -22
+	ldx ,b -21
+	lda ,b -16		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -26
+	stx ,b -25
+	lda ,b 4		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -26
+	ldx ,b -25
+	sbyt
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0132		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L323 ]
+	jmp L316
+L316:
+	stz ,b -17		# 0->mem int
+	jmp i [.word L313 ]
+L323:
+	lda ,b 4		# opltype oreg
+	sta ,b -31
+	lda ,b 2		# opltype oreg
+	ldt ,b 3		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -32
+	saa 014		# opltype char con
+	sta ,b -33
+	rclr dx
+	copy sb dt
+	saa 031		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -35
+	stx ,b -34
+	jpl i [.word _chk]
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L313 ]
+L313:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]
+	.globl _fn_o
+_fn_o:
+	ldt [.word 040 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 040
+	jmp L328
+L331:
+L327:
+L328:
+	stz ,b -7		# 0->mem int
+L337:
+	ldt ,b -7		# opltype oreg
+	saa 014		# opltype char con
+	skp dt lst sa
+	jmp i [.word L335 ]
+	jmp L330
+L330:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -14
+	stx ,b -13
+	ldt ,b -14
+	ldx ,b -13
+	lda ,b -7		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -20
+	stx ,b -19
+	lda ,b -7		# opltype oreg
+	aaa 0141
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -20
+	ldx ,b -19
+	sbyt
+L333:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L337 ]
+L335:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 0131		# opltype char con
+	sbyt
+	jpl i [.word _getp]
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -16
+	stx ,b -15
+	ldt ,b -16
+	ldx ,b -15
+	lda ,b 2		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -22
+	stx ,b -21
+	lda ,b 3		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -22
+	ldx ,b -21
+	sbyt
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	lbyt
+	copy sa dt
+	saa 0131		# opltype char con
+	skp dt eql sa
+	jmp i [.word L341 ]
+	jmp L332
+L332:
+	ldt i [.word _calls]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L339 ]
+	jmp L334
+L341:
+L334:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L329 ]
+L339:
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sta ,b -11		# reg-mem int 
+	jpl i [.word _getp]
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -18
+	stx ,b -17
+	ldt ,b -18
+	ldx ,b -17
+	lda ,b -11		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -24
+	stx ,b -23
+	lda ,b 3		# opltype oreg
+	aaa 01
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -24
+	ldx ,b -23
+	sbyt
+	ldt i [.word _calls]		# opltype name
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L343 ]
+	jmp L336
+L336:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L329 ]
+L343:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	lda ,b 2		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b 3		# opltype oreg
+	skp dt eql sa
+	jmp i [.word L347 ]
+	jmp L338
+L338:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	lda ,b 2		# opltype oreg
+	aaa 01
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b 3		# opltype oreg
+	aaa 01
+	skp dt ueq sa
+	jmp i [.word L345 ]
+	jmp L340
+L347:
+L340:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L329 ]
+L345:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b 2		# opltype oreg
+	aaa 0140
+	skp dt eql sa
+	jmp i [.word L349 ]
+	jmp L342
+L342:
+	lda [.word _go]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01
+	jpl i [.word cptr_add ]
+	lda ,b 2		# opltype oreg
+	aaa 02
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b 2		# opltype oreg
+	aaa 0143
+	skp dt eql sa
+	jmp i [.word L349 ]
+	jmp L344
+L344:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L351 ]
+L349:
+	stz ,b -9		# 0->mem int
+L351:
+	lda ,b -9		# opltype oreg
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L329 ]
+L329:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L356
+L359:
+L355:
+L356:
+	saa 0113		# opltype char con
+	sta ,b -14
+	saa 02		# opltype char con
+	sta ,b -15
+	saa 03		# opltype char con
+	sta ,b -16
+	jpl i [.word _loc_e]
+	skp da eql 0
+	jmp i [.word L361 ]
+	jmp L358
+L358:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L357 ]
+L361:
+	saa 0114		# opltype char con
+	sta ,b -14
+	saa 03		# opltype char con
+	sta ,b -15
+	saa 04		# opltype char con
+	sta ,b -16
+	jpl i [.word _loc_e]
+	skp da eql 0
+	jmp i [.word L363 ]
+	jmp L360
+L360:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L357 ]
+L363:
+	saa 0115		# opltype char con
+	sta ,b -14
+	saa 02		# opltype char con
+	sta ,b -15
+	saa 03		# opltype char con
+	sta ,b -16
+	jpl i [.word _loc_o]
+	skp da eql 0
+	jmp i [.word L365 ]
+	jmp L362
+L362:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L357 ]
+L365:
+	saa 0116		# opltype char con
+	sta ,b -14
+	saa 02		# opltype char con
+	sta ,b -15
+	saa 02		# opltype char con
+	sta ,b -16
+	jpl i [.word _loc_o]
+	skp da eql 0
+	jmp i [.word L367 ]
+	jmp L364
+L364:
+	saa 04		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L357 ]
+L367:
+	saa 0120		# opltype char con
+	sta ,b -15
+	saa 04		# opltype char con
+	sta ,b -16
+	jpl i [.word _fn_o]
+	skp da eql 0
+	jmp i [.word L369 ]
+	jmp L366
+L366:
+	saa 05		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L357 ]
+L369:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L357 ]
+L357:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _go,07
+	.comm _calls,01

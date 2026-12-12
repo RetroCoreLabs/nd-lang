@@ -1,0 +1,169 @@
+	.file "434_long_double_sconv.c"
+	.text
+	.globl _truncates_exact
+_truncates_exact:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L254
+L257:
+L253:
+L254:
+	ldf ,b 2
+	stf ,b -12		# fp store oreg
+	ldf ,b -12
+	stf ,b -24
+	bskp one 0170 dt
+	jmp L260
+	bset bcm 0170 dt	# |d|
+L260:
+	stf ,b -21
+	dnz -040		# hi = |d| / 65536
+	sta ,b -18
+	nlz 020
+	fmu i [.word L256 ]
+	fad ,b -21
+	stf ,b -21
+	dnz -030		# mid = r / 256
+	sta ,b -17
+	nlz 020
+	fmu i [.word L258 ]
+	fad ,b -21
+	dnz -020		# lo
+	sta ,b -21
+	lda ,b -17
+	sha zin 010
+	add ,b -21
+	copy sa dd
+	lda ,b -18
+	ldt ,b -24
+	bskp one 0170 dt
+	jmp L262
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+L262:
+	std ,b -8
+	# reg-mem long
+	ldd ,b -8
+	std i [.word _glob_l]
+	# reg-mem long
+	ldf ,b 2
+	stf i [.word _glob_d]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word _glob_d]
+	stf ,b -24
+	bskp one 0170 dt
+	jmp L266
+	bset bcm 0170 dt	# |d|
+L266:
+	stf ,b -21
+	dnz -040		# hi = |d| / 65536
+	sta ,b -18
+	nlz 020
+	fmu i [.word L256 ]
+	fad ,b -21
+	stf ,b -21
+	dnz -030		# mid = r / 256
+	sta ,b -17
+	nlz 020
+	fmu i [.word L258 ]
+	fad ,b -21
+	dnz -020		# lo
+	sta ,b -21
+	lda ,b -17
+	sha zin 010
+	add ,b -21
+	copy sa dd
+	lda ,b -18
+	ldt ,b -24
+	bskp one 0170 dt
+	jmp L268
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+L268:
+	std ,b -14
+	# reg-mem long
+	ldd ,b -8
+	ldt ,b -14
+	ldx ,b -13
+	skp dd eql sx
+	jmp i [.word L259 ]
+	skp da eql st
+	jmp i [.word L259 ]
+	jmp L272
+L270:
+L272:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	stz ,b -9		# 0->mem int
+L261:
+	lda ,b -9		# opltype oreg
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]
+L273:
+	.word 040003
+	.word 0120000
+	.word 00
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L274
+L269:
+L265:
+L274:
+	ldf i [.word L273]		# fp load name
+	jmp L276
+L276:
+	stf ,b -16
+	jpl i [.word _truncates_exact]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L278
+L278:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldd i [.word _glob_l]
+	ldt [.word 00]
+	ldx [.word 05 ]
+	jmp L280
+L280:
+	skp dd eql sx
+	jmp i [.word L282 ]
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L284
+L282:
+L284:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _glob_d,03
+	.comm _glob_l,02
+	.data
+L256:
+	.word 0140021
+	.word 0100000
+	.word 0
+L258:
+	.word 0140011
+	.word 0100000
+	.word 0

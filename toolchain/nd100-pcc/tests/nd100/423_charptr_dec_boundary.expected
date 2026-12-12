@@ -1,0 +1,117 @@
+	.file "423_charptr_dec_boundary.c"
+	.text
+	.globl _test_reverse_walk
+_test_reverse_walk:
+	ldt [.word 030 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 030
+	jmp L252
+L255:
+L251:
+L252:
+	rclr dd
+	lda [.word _g]
+	std ,b -8
+	stz ,b -9		# 0->mem int
+L261:
+	ldt ,b -9		# opltype oreg
+	saa 012		# opltype char con
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	saa 012		# opltype char con
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -13		# reg-mem int 
+	ldt ,b -8
+	ldx ,b -7
+	lda ,b -9		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -16
+	stx ,b -15
+	lda ,b -13		# opltype oreg
+	ldt [.word 0377]
+	rand st da
+	ldt ,b -16
+	ldx ,b -15
+	sbyt
+L257:
+	lda ,b -9		# opltype oreg
+	sta ,b -10		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa 01
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	rclr dd
+	lda [.word _g]
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
+	saa 011		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	saa 011		# opltype char con
+	sta ,b -9		# reg-mem int 
+L267:
+	ldt ,b -9		# opltype oreg
+	saa 00		# opltype char con
+	skp dt gre sa
+	jmp i [.word L265 ]
+	jmp L256
+L256:
+	ldt ,b -8
+	ldx ,b -7
+	lbyt
+	copy sa dt
+	saa 012		# opltype char con
+	ldx ,b -9		# opltype oreg
+	rsub sx da	# opsimp
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L258
+L258:
+	lda ,b -9		# opltype oreg
+	aaa 01
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L253 ]
+L269:
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -8
+	stx ,b -7
+L263:
+	lda ,b -9		# opltype oreg
+	sta ,b -11		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	aaa -(01)
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L267 ]
+L265:
+	stz ,b -12		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L274
+L277:
+L273:
+L274:
+	jpl i [.word _test_reverse_walk]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L275 ]
+L275:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,05
