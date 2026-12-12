@@ -801,8 +801,8 @@ typedef enum
     IRS_ASM,         /* one instruction of an inline assembly line ($*, BUGS.md A1):
                         PLANC-500 G (format 500, src/fe/asm500.inc): text = the
                         instruction, "%1" to "%4" the data-elements e, e2, e3 and e4
-                        (INTEGER words), "%5" to "%9" more[0] to more[4] (POLY only,
-                        ASP109), "%L" the label `label` (an IR label, else -1). Written as
+                        (INTEGER words), "%5" on more[0] on, up to "%40" (POLY
+                        only; ASP109, ASP117, ASP122), "%L" the label `label` (an IR label, else -1). Written as
                         it stands; what the registers hold is unknown behind it, and a
                         label it jumps to is told so (tests/oracle/pre ASM1 to ASM64).
                         PLANC-100 F (docs/measurements/inline-asm100-2026-10-18.md):
@@ -890,9 +890,11 @@ typedef enum
                         with F MOVE; probes tests/oracle/real RX03 to RX05). ND-500 only.  */
 } ir_stmt_kind;
 
-/* The data-elements of one IRS_ASM beyond e to e4 ("%5" to "%9"): PLANC-500 G takes a POLY of
- * nine operands with eight of them data-elements (probe tests/oracle/pre ASP109). */
-#define IR_ASM_MORE 5
+/* The most data-elements of one IRS_ASM beyond e to e4 ("%5" to "%40", in `more`): PLANC-500 G
+ * takes a POLY of nine operands with eight of them data-elements (probe tests/oracle/pre
+ * ASP109), and of ten to forty operands, every one a data-element (probes ASP117, ASP122;
+ * forty is the most measured). */
+#define IR_ASM_MORE 36
 
 struct ir_stmt
 {
@@ -902,7 +904,8 @@ struct ir_stmt
     ir_expr *e2;
     ir_expr *e3; /* IRS_ASM with format 500: the third and fourth data-element ("%3", "%4") */
     ir_expr *e4;
-    ir_expr *more[IR_ASM_MORE]; /* IRS_ASM with format 500: the data-elements "%5" to "%9" */
+    ir_expr **more; /* IRS_ASM with format 500: the data-elements "%5" on, nmore of them */
+    uint32_t nmore;
     int format; /* index into ir_unit.strings */
     int label;
     uint32_t slot;

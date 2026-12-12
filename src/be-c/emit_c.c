@@ -2747,7 +2747,7 @@ static int asm_reg(const char *p)
 }
 
 /* The data-element %k at p (k 1 to 4: e to e4; 5 to 9: more[0] to more[4], ir.h), NULL when
- * p is no such operand. */
+ * p is no such operand. "%10" and on (POLY only) are none: the host takes no POLY. */
 static const ir_expr *asm_elem(const ir_stmt *s, const char *p)
 {
     if (p[0] != '%' || p[1] < '1' || p[1] > '9' || (p[2] != 0 && p[2] != ','))
@@ -2765,7 +2765,7 @@ static const ir_expr *asm_elem(const ir_stmt *s, const char *p)
     case '4':
         return s->e4;
     default:
-        return s->more[p[1] - '5'];
+        return (uint32_t)(p[1] - '5') < s->nmore ? s->more[p[1] - '5'] : NULL;
     }
 }
 

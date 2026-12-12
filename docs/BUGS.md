@@ -1284,8 +1284,9 @@ measured", or the text of the back end):
   ASP97; `R` or `B` at the start of an operand with `+ - *` glued behind is SYNTAX ERROR IN GENERAL
   OPERAND, further in with the end or `)` behind and no name before it ILLEGAL EXPRESSION, ASP98; built
   2026-12-12, ASP111: at the start with `/` or a blank behind SYNTAX ERROR IN GENERAL OPERAND, further in
-  with a name before it and the end behind, or `+` behind and no name before, ILLEGAL EXPRESSION; not
-  built: R or B further in with other text behind it); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  with a name before it and the end behind, or `+` behind and no name before, ILLEGAL EXPRESSION; built
+  2026-12-12, ASP119: R or B further in with more text behind it, with or without a name before it, is
+  ILLEGAL EXPRESSION too, so R or B anywhere but at the start is that message); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know or the jump pass has no length for: `POLY` in the forms not
   measured (built 2026-12-11, `emit.c` raw_long_written_line, bytes read from the real objects ASP80 and
   ASP82, not from the listing, which loses step behind POLY, `real-compiler-faults.md`: Fn FC E0+(n-1), Dn
@@ -1300,8 +1301,11 @@ measured", or the text of the back end):
   data-elements, a register of the letter or a number in place 9 (ASP109, the real object; the IR
   statement holds nine data-elements, `ir.h` IR_ASM_MORE); a register of another letter in any place is
   WRONG REGISTER TYPE (ASP110); a BYTES, a record or a whole array of the module, its address (ASP115, the
-  real object); an element SYNTAX ERROR IN GENERAL OPERAND (ASP110). Still refused by name: ten or more
-  operands, a local BYTES, record or array in POLY (not measured); the 1987 words and `REXT WEXT AREMB AMODB` with an element are
+  real object); an element SYNTAX ERROR IN GENERAL OPERAND (ASP110). Built 2026-12-12
+  (probes ASP117, ASP118, ASP122, the real object, `docs/measurements/inline-asm500-2026-10-21.md` 5i): ten
+  to forty operands, each written in order; a local BYTES, record or array of one dimension, the place in
+  the frame of its first byte. Still refused by name: more than forty operands and a record parameter in
+  POLY (not measured); the 1987 words and `REXT WEXT AREMB AMODB` with an element are
   SYNTAX ERROR IN GENERAL OPERAND (built 2026-12-12, ASP103), with a record its address (built 2026-12-12,
   ASP104, the real object); a register place not in the list below, a W word with a BY register;
   `AREMB AMODB` after H or BY with one W register
@@ -1335,12 +1339,16 @@ measured", or the text of the back end):
   INTEGER1 and a BY register with an INTEGER2 after `:= =: + - * /`, ASP93, ASP94; BY STZ INCR TEST MOVE
   ADD2 COMP2, BY1 LADDR, H STZ INCR MOVE ADD2, W STZ INCR MOVE ADD2 COMP2 with INTEGER, INTEGER2 or
   INTEGER1 of any size, ASP101; built 2026-12-12: H DECR TEST SUB2 COMP2 ADD3, BY DECR SUB2 ADD3, W DECR
-  TEST SUB2 ADD3, W1 LADDR, H1 LADDR with data-elements of other sizes, ASP113; all in MATCH; other words
-  and letters - the F and D words, LADDR of other registers - not measured); a special register
+  TEST SUB2 ADD3, W1 LADDR, H1 LADDR with data-elements of other sizes, ASP113; all in MATCH; built
+  2026-12-12, ASP121: the F and D words STZ INCR DECR TEST SET1 MOVE ADD2 SUB2 COMP2 MUL2 DIV2 SWAP ADD3
+  SUB3 MUL3 DIV3 and LADDR after every register with a REAL, REAL8, INTEGER, INTEGER2, INTEGER1 or BOOLEAN,
+  the address, in MATCH; other words - SMOVE SMOVN BMOVE, the conversions and the others with a size
+  not their own - not measured); a special register
   with an array: an INTEGER ARRAY of the module with low bound 0, the address of element 0, built
   2026-12-12, ASP102 (a BYTES there was built before); built
   2026-12-12, ASP112: an array of the module of any type and low bound, the address of element 0; a
-  local INTEGER ARRAY, its place in the frame; a local array of another type not measured. An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
+  local INTEGER ARRAY, its place in the frame; built 2026-12-12, ASP120: a local array of any type and
+  low bound, its place in the frame (first element), in MATCH. An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
   is SYNTAX ERROR IN GENERAL OPERAND, as on the real compiler, built 2026-12-04, ASP09, ASP29. A BYTES alone is
   built 2026-12-04: of the module, its address, ASP30, ASP39; local, the place in the frame of its first byte for
   any lowest index, ASP39, ASP40; after an F or D register, ASP41; in a loop, ASP42; a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours

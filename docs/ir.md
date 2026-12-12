@@ -259,9 +259,10 @@ blocks, so the IR has no loop node. The iteration order over a SET is ascending 
 **Inline assembly** `asm text, target` - the `$*` lines (RM App. A 0.19), kept verbatim with the
 `$TARGET-MACHINE` value they were guarded by. A back end for another target rejects the unit if
 it meets an `asm` not for it. A PLANC-500 G line (format 500) names its data-elements `%1` to `%9` in
-the text: `%1` to `%4` are `e`, `e2`, `e3`, `e4`, `%5` to `%9` are `more[0]` to `more[4]`
-(`src/ir/ir.h`, `IR_ASM_MORE`). Only POLY has more than four: nine operands, eight of them
-data-elements, are taken by the real compiler (probe `tests/oracle/pre/ASP109`).
+the text: `%1` to `%4` are `e`, `e2`, `e3`, `e4`, `%5` on are `more[0]` on (`nmore` of
+them, up to `%40`; `src/ir/ir.h`, `IR_ASM_MORE`). Only POLY has more than four: two to forty operands,
+every one may be a data-element, are taken by the real compiler (probes `tests/oracle/pre/ASP109`,
+`ASP117`, `ASP122`).
 
 ## 6. Two-exit calls and handlers - how PLANC errors are modelled
 

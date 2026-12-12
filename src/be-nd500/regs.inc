@@ -10448,7 +10448,7 @@ static int val_eval(emitter *em, const ir_stmt *s)
  * nd500-as sizes an unmarked constant by the type, so ":h" or ":w" is put behind it. */
 static void asm_size_written_constants(char *line, size_t cap)
 {
-    char out_line[160];
+    char out_line[2048]; /* as long as the line of val_asm_stmt */
     size_t at = 0;
     size_t i = 0;
     int mask = nd500_written_places(line);
@@ -10532,19 +10532,33 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
      * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
      *   data-element of a word stops here by name.
      */
-    char line[160];
+    char line[2048]; /* a POLY of forty data-elements (ir.h IR_ASM_MORE) */
     size_t at = 0;
     const char *tx = s->text;
-    for (; *tx && at + 40 < sizeof line; tx++)
+    for (; *tx; tx++)
     {
+        if (at + sizeof a + 2 >= sizeof line)
+        {
+            limit_hit("an inline assembly instruction too long for the line buffer (BUGS.md A1)");
+        }
         if (tx[0] == '%' && tx[1] >= '1' && tx[1] <= '9')
         {
-            /* "%5" to "%9": more[0] to more[4], POLY only (ir.h IR_ASM_MORE, probe ASP109) */
-            const ir_expr *o = tx[1] == '1'   ? s->e
-                               : tx[1] == '2' ? s->e2
-                               : tx[1] == '3' ? s->e3
-                               : tx[1] == '4' ? s->e4
-                                              : s->more[tx[1] - '5'];
+            /* "%1" to "%4": e to e4; "%5" on: more[0] on, POLY only, up to "%40" (ir.h
+             * IR_ASM_MORE, probes ASP109, ASP117, ASP122). The number ends at a comma or the
+             * end of the text (asm500.inc a5_word_text). */
+            unsigned k = (unsigned)(tx[1] - '0');
+            const ir_expr *o;
+            if (tx[2] >= '0' && tx[2] <= '9')
+            {
+                k = k * 10 + (unsigned)(tx[2] - '0');
+                tx++;
+            }
+            o = k == 1   ? s->e
+                : k == 2 ? s->e2
+                : k == 3 ? s->e3
+                : k == 4 ? s->e4
+                : k - 5 < s->nmore ? s->more[k - 5]
+                                   : NULL;
             if (!o || !is_place(o))
             {
                 limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");

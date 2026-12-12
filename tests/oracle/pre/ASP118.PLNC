@@ -1,0 +1,27 @@
+MODULE assembly
+% POLY with a local BYTES, record and arrays, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc
+REAL8 : da
+TYPE rr = RECORD
+  INTEGER : x
+ENDRECORD
+ROUTINE VOID, VOID : never
+BYTES : txt(0:7)
+rr : g
+REAL ARRAY : ra(0:3)
+INTEGER ARRAY : ia(1:4)
+REAL8 ARRAY : xa(-2:3)
+BYTES : tw(2:9)
+$* F1 POLY txt,1,fb,fc
+$* F1 POLY fa,1,fb,g
+$* F1 POLY fa,1,ra,fc
+$* D2 POLY txt,2,g,ra,da
+$* F2 POLY ia,1,fb,xa
+$* D1 POLY da,1,tw,fc
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

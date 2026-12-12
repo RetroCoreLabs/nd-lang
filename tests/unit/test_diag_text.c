@@ -727,8 +727,9 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(front == 1);
     /* POLY (probes ASP80 to ASP82): INTEGER data-elements, numbers and F and D registers in
      * the measured places compile; a register of another letter is WRONG REGISTER TYPE in
-     * any place (ASP81 place 3, ASP110 W in place 5, H in place 1); ten operands are
-     * refused by name; one operand is MISSING OPERAND(S) */
+     * any place (ASP81 place 3, ASP110 W in place 5, H in place 1); ten to forty operands
+     * compile (ASP117, ASP122), forty-one are refused by name; one operand is MISSING
+     * OPERAND(S) */
     CHECK(!compile_says(PROG_HEAD "$* F1 POLY n,2,m,F2,n; D3 POLY D2,1,n,m,D4,7\n" PROG_TAIL,
                         0, "not compiled yet", &front, &compiled));
     CHECK(front == 0);
@@ -741,9 +742,14 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(front == 1);
     CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,H2\n" PROG_TAIL, 0, "WRONG REGISTER TYPE",
                        &front, &compiled));
-    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,m,n,m,n,m,n\n" PROG_TAIL, 0,
+    CHECK(!compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,m,n,m,n,m,n\n" PROG_TAIL, 0,
+                        "not compiled yet", &front, &compiled));
+    CHECK(compiled == 1);
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,"
+                                 "n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n\n" PROG_TAIL,
+                       0,
                        "not compiled yet: an inline assembly instruction with more than four "
-                       "operands, or more than nine for POLY",
+                       "operands, or more than forty for POLY",
                        &front, &compiled));
     CHECK(compile_says(PROG_HEAD "$* F1 POLY n\n" PROG_TAIL, 0, "MISSING OPERAND(S)", &front,
                        &compiled));

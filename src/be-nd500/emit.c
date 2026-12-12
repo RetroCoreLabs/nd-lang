@@ -357,7 +357,7 @@ static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
  */
 typedef struct
 {
-    char text[1200];
+    char text[4096]; /* a POLY of forty data-elements writes about 2000 characters */
     size_t len;
     unsigned char pend[64];
     int npend;
@@ -782,8 +782,8 @@ static int raw_number(rawbuf *r, const char *s)
 }
 
 /* The most operands of one line raw_long_written_line writes (POLY, src/fe/asm500.inc
- * A5_MAX_POLY_OPS) */
-#define RAW_MAX_OPS 9
+ * A5_MAX_POLY_OPS; forty measured, probe ASP122) */
+#define RAW_MAX_OPS 40
 
 static const char *raw_long_written_line(const char *line, rawbuf *r)
 {
@@ -815,10 +815,11 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         {"w", "aremb", {0xFF, 0xB8}, 2, 2, -1, 1}, {"h", "aremb", {0xFF, 0xB4}, 2, 2, -1, 1},
         {"by", "aremb", {0xFF, 0xB0}, 2, 2, -1, 1}, {"w", "amodb", {0xFF, 0xC4}, 2, 2, -1, 1},
         {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1},
-        /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to nine operands (ASP109) */
+        /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to forty operands (ASP109,
+         * ASP117, ASP122: every operand written in order, as for nine) */
         {"f", "poly", {0xFC, 0xE0}, 2, 0, -1, 1},  {"d", "poly", {0xFC, 0xE4}, 2, 0, -1, 1}};
     unsigned regno = 0;
-    char buf[160];
+    char buf[1024];
     char *ops[RAW_MAX_OPS];
     char *w1;
     char *w2;
@@ -974,7 +975,7 @@ static int d8_line_has_temp(const char *line)
 
 static void out(emitter *em, const char *fmt, ...)
 {
-    char line[512];
+    char line[4096]; /* as rawbuf: the bytes of a POLY of forty data-elements (probe ASP122) */
     va_list ap;
     int n;
     va_start(ap, fmt);

@@ -222,13 +222,15 @@ static int a5e_name(a5_ex *x, a5_val *out)
          *   1+r", "W1 := (r)", "W1 := -r" with an INTEGER r, "W1 := 1+b" with no b);
          * - no name before it and "+" behind it (ASP111: "W1 := (r+1)");
          * - a name before it and the end of the operand behind it (ASP111: "W1 := n+r",
-         *   "W1 := n+b", "W1 := n*r", "W1 := n-b", "W MOVE n,n+r"; "W1 := 2/r").
-         * Anything else is not measured. (R or B at the start of the text: a5_expression.) */
-        const char *q = a5_skip(x->s + wn, x->e);
-        x->err = (q >= x->e || (x->nnames == 0 && (*q == ')' || *q == '+')))
-                     ? A5E_ILLEGAL_EXPRESSION
-                     : A5E_NOT_MEASURED;
-        x->rb = x->err == A5E_ILLEGAL_EXPRESSION;
+         *   "W1 := n+b", "W1 := n*r", "W1 := n-b", "W MOVE n,n+r"; "W1 := 2/r");
+         * - more text behind it, with or without a name before it (ASP119: "n+r+1",
+         *   "n+b+1", "n-r*2", "n+b/2", "(n+r)+1", "2/r-1", "(r+1)+n", "n+(b)", "n+r,",
+         *   "W MOVE n,n+b+4", "2*b+n", "n+r n" - every character an operand can hold
+         *   behind it: + - * / ) , and a blank).
+         * So R or B anywhere but at the start of the text is ILLEGAL EXPRESSION. (At the
+         * start: a5_expression.) */
+        x->err = A5E_ILLEGAL_EXPRESSION;
+        x->rb = 1;
         return 1;
     }
     if (wn >= sizeof word || a5_register_bit(word, &reg) || a5e_special_word(word))

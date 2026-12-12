@@ -1,0 +1,16 @@
+MODULE assembly
+% POLY with ten, eleven and twelve operands, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc, fd
+REAL8 : da, db
+ROUTINE VOID, VOID : never
+$* F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd,fa
+$* F2 POLY fa,8,fb,fc,fd,fa,fb,fc,fd,fa,fb
+$* D1 POLY da,9,db,da,db,da,db,da,db,da,db,da
+$* F3 POLY fa,1,fb,fc,fd,fa,fb,fc,F2,5
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

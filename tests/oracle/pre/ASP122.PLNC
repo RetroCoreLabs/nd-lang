@@ -1,0 +1,17 @@
+MODULE assembly
+% POLY with 13 to 40 operands, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : a
+ROUTINE VOID, VOID : never
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a
+$* F1 POLY a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

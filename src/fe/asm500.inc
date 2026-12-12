@@ -72,9 +72,10 @@ typedef struct
 } a5_operand;
 
 /* The most operands of one POLY line that are built: the words of the tables take four at
- * most; POLY takes nine (probes ASP80 to ASP82, ASP109; ten is not measured). Each may be a
- * data-element (the IR statement holds nine, ir.h IR_ASM_MORE). */
-#define A5_MAX_POLY_OPS 9
+ * most; PLANC-500 G takes POLY with two to forty operands, each written in order (probes
+ * ASP80 to ASP82, ASP109, ASP117, ASP122; more than forty is not measured). Each may be a
+ * data-element (the IR statement holds forty, ir.h IR_ASM_MORE). */
+#define A5_MAX_POLY_OPS 40
 
 /* A number outside -128 to 127 in a place that is written to: PLANC-500 G writes it as a
  * constant of three bytes to 16 bits and of five beyond, whatever the type of the
@@ -598,7 +599,7 @@ static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5
         {
             return a5_refused(p, t,
                               "an inline assembly instruction with more than four operands, or "
-                              "more than nine for POLY (BUGS.md A1)");
+                              "more than forty for POLY (BUGS.md A1)");
         }
         last = a5_trim_end(a5_skip(r, q), q);
         if (a5_skip(r, q) >= last)
@@ -699,7 +700,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                         const char *w2, const char *r)
 {
     a5_operand op[A5_MAX_POLY_OPS];
-    char buf[160];
+    char buf[1024]; /* POLY of forty operands: "f1 poly %1,...,%40" (A5_MAX_POLY_OPS) */
     int nops = 0;
     int k;
     int rc;
@@ -850,7 +851,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      *   measured W in places 1 and 3 to 9, D in places 1 and 3 to 8 of an F POLY, F in
      *   places 1 and 3 to 6 of a D POLY, H in place 1, BY in place 3 (and any register in
      *   place 2, above). The same message for every letter and place is taken as the rule.
-     * Not measured, refused by name: a label, more than nine operands (a5_operand_list). */
+     * Not measured, refused by name: a label, more than forty operands (a5_operand_list; ten to forty: probes ASP117, ASP122, the real object). */
     if (strcmp(w2, "POLY") == 0)
     {
         for (k = 0; k < nops; k++)

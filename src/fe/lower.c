@@ -10760,7 +10760,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         const int is_poly = (ins->text[0] == 'f' || ins->text[0] == 'd') && ins->text[1] >= '1' &&
                             ins->text[1] <= '4' && strncmp(ins->text + 2, " poly ", 6) == 0;
         /* Only POLY has more than four data-elements: up to eight of its nine operands
-         * (probe ASP109, the real object); the IR statement holds nine (ir.h IR_ASM_MORE). */
+         * (probe ASP109, the real object), and up to forty, all data-elements (probes ASP117,
+         * ASP122, the real object); the IR statement holds forty (ir.h IR_ASM_MORE). */
         if (ins->nkids > (is_poly ? 4 + IR_ASM_MORE : 4))
         {
             refuse(lw, n, "an inline assembly line with more than four data-elements (BUGS.md A1)");
@@ -10781,8 +10782,7 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                  * after a special register (probe ASP115: "F1 POLY txt,1,fb,fc", "F1 POLY
                  * fa,1,fb,g", "F1 POLY fa,1,ra,fc", "D2 POLY txt,2,g,ra,da" with BYTES
                  * txt(0:7), a record g, REAL ARRAY ra(0:3); the real object). An element is
-                 * SYNTAX ERROR IN GENERAL OPERAND (ASP110). Locals of these kinds are not
-                 * measured. */
+                 * SYNTAX ERROR IN GENERAL OPERAND (ASP110). */
                 if (ky && ky->kind == SY_VAR && ky->type && !kf && var_of(lw, ky) &&
                     ((ky->type->kind == TY_RECORD && ky->nbounds == 0) ||
                      (ky->type->kind == TY_ARRAY && ky->nbounds == 1 &&
@@ -10795,6 +10795,20 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                     {
                         o[j]->value = -ky->bound_lo[0] * (int32_t)dbg_elem_size(lw, ky);
                     }
+                    o[j]->real = want_real;
+                    continue;
+                }
+                /* a local BYTES, a local record or a local array of one dimension: taken with
+                 * no message, its place in the frame - the first byte, the one at the lowest
+                 * index, whatever that index is (probe ASP118: "F1 POLY txt,1,fb,fc" with
+                 * BYTES txt(0:7) is B.24B, a record g B.34B, REAL ARRAY ra(0:3) B.40B, INTEGER
+                 * ARRAY ia(1:4) B.60B, REAL8 ARRAY xa(-2:3) B.100B, BYTES tw(2:9) B.160B; the
+                 * real object). A record parameter is not measured. */
+                if (ky && ky->kind == SY_VAR && ky->type && kf && kf->kind == F_SLOT &&
+                    ((ky->type->kind == TY_RECORD && ky->nbounds == 0) ||
+                     (ky->type->kind == TY_ARRAY && ky->nbounds == 1)))
+                {
+                    o[j] = new_local(lw, kf->offset, want);
                     o[j]->real = want_real;
                     continue;
                 }
@@ -11021,10 +11035,46 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                     }
                 }
             }
+            /* The F and D typed words below, and LADDR after any register, with a data-element
+             * of any number type or a BOOLEAN in every place: PLANC-500 G gives no message and
+             * writes its address (probe ASP121: each word after F and after D, and W1 to W4,
+             * H1 to H4, BY1 to BY4, F1 to F4, D1 to D4 LADDR, each with a REAL, a REAL8, an
+             * INTEGER, an INTEGER2, an INTEGER1 and a BOOLEAN; the real object). */
+            int any_type = 0;
+            if (ky && ky->type &&
+                (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
+                 ky->type->kind == TY_BOOLEAN))
+            {
+                static const char *const fd_words[] = {
+                    "stz ",  "incr ", "decr ", "test ", "set1 ", "move ", "add2 ", "sub2 ",
+                    "comp2 ", "mul2 ", "div2 ", "swap ", "add3 ", "sub3 ", "mul3 ", "div3 "};
+                const char *tx = ins->text;
+                size_t fw;
+                if ((tx[0] == 'f' || tx[0] == 'd') && tx[1] == ' ')
+                {
+                    for (fw = 0; fw < sizeof fd_words / sizeof fd_words[0]; fw++)
+                    {
+                        if (strncmp(tx + 2, fd_words[fw], strlen(fd_words[fw])) == 0)
+                        {
+                            any_type = 1;
+                            break;
+                        }
+                    }
+                }
+                tx += tx[0] == 'b' && tx[1] == 'y' ? 2
+                      : strchr("whfd", tx[0]) != NULL ? 1
+                                                      : 0;
+                if (tx != ins->text && tx[0] >= '1' && tx[0] <= '4' &&
+                    strncmp(tx + 1, " laddr ", 7) == 0)
+                {
+                    any_type = 1;
+                }
+            }
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                (o[j]->size != want && !int_in_loop && !small_reg) ||
-                (o[j]->is_bool && !int_in_loop) ||
-                (o[j]->real != want_real && !int_in_loop))
+                (!any_type &&
+                 ((o[j]->size != want && !int_in_loop && !small_reg) ||
+                  (o[j]->is_bool && !int_in_loop) ||
+                  (o[j]->real != want_real && !int_in_loop))))
             {
                 refuse(lw, ins->kids[j],
                        "an operand of an inline assembly line that is not an INTEGER "
@@ -11039,9 +11089,15 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         s->e2 = o[1];
         s->e3 = o[2];
         s->e4 = o[3];
-        for (j = 0; j < IR_ASM_MORE; j++)
+        if (ins->nkids > 4)
         {
-            s->more[j] = o[4 + j];
+            /* "%5" on (POLY only): as many as the line has (ir.h IR_ASM_MORE) */
+            s->nmore = ins->nkids - 4;
+            s->more = fe_alloc(lw->res, s->nmore * sizeof *s->more);
+            for (j = 0; j < s->nmore; j++)
+            {
+                s->more[j] = o[4 + j];
+            }
         }
         s->label = -1;
         if (ins->sym)
