@@ -105,7 +105,7 @@ With `lexer_only` there are no symbols.
 | `textDocument/completion` of record components - **done** | behind a record and ".": `planc_symbol_at` for the first name, then `planc_record_components` (follows POINTER and ARRAY to the record) for each step of `a.b.c`; inside `USING`: `planc_using_components` (the components of every record item of the USING blocks around a place, the later entry winning) |
 | semantic tokens that tell a routine, a type, a parameter and a constant apart (today every name is `variable`) - not done | `planc_symbol_at` for each name token |
 | lint: two exported names equal in 7 characters on the ND-100 (old rules 6 and 53) - **done**: rule 6 as `L004` (one file), rule 53 as `L005` (the files of one run) | `exported`, `alias`, `name` |
-| lint: `EXPORT` of a name nothing defines; `IMPORT` that differs from the exporter (old rules 54, 55) | `exported`, `imported`, `kind`, `type_text` of both files |
+| lint: `EXPORT` of a name nothing defines; `IMPORT` that differs from the exporter (old rules 54, 55) - **done**: rule 54 is the front end's message, rule 55 is `L006` (one file) and `L007` (the files of one run, ND-100) | `exported`, `imported`, `kind`, `type_text` of both files |
 | lint: a flag set in an `ON ROUTINEERROR` block and never read (old rule 19); `CASE` on a name without a range (old rule 16) | not covered by the functions above: these need the uses of a name and its type as data, which would be a second request once the first is in |
 
 Related, and already noted in `lint-rules.md`: 17 mistakes for which the old linter names a

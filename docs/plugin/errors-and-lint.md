@@ -53,8 +53,9 @@ The full text of each rule and what it rests on is in [docs/tools/lint-rules.md]
 | `L004` | ND-100 only: two exported names of the file that the BRF loader sees as one name (cut to 7 characters) |
 | `L005` | ND-100 only: the same as `L004` for two names in two different files of one `planc --lint` run. The editor checks one file at a time, so it does not show `L005`; run `planc --lint` on the files together |
 | `L006` | an `IMPORT` whose type is not the type of the matching `EXPORT` in the same file. Neither the compiler nor the loader checks this |
+| `L007` | ND-100 only: the same as `L006` when the `EXPORT` is in another file of one `planc --lint` run. The editor checks one file at a time, so it does not show `L007`; run `planc --lint` on the files together |
 
-`L004` and `L005` show only when `planc.target` is 100.
+`L004`, `L005` and `L007` show only when the target is 100 (`planc.target` in the editor, `--target 100` for `planc --lint`).
 
 ## Turning a lint rule off
 

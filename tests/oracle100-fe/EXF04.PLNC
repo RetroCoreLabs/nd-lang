@@ -1,0 +1,4 @@
+MODULE lib
+EXPORT shared
+INTEGER : shared := 5
+ENDMODULE

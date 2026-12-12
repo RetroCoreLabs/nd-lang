@@ -225,13 +225,17 @@ void lint_findings_free(lint_findings *f);
 int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
                  lint_findings *out);
 
-/* One name a file exports, as the ND-100 BRF loader sees it: for the pass over all files
- * of one lint run (rule L005, lint_cross_file_exports_100). */
+/* One name a file exports or imports, as the ND-100 BRF loader sees it: for the pass over
+ * all files of one lint run (rules L005 and L007, lint_cross_file_exports_100). */
 typedef struct
 {
-    char *file;     /* the name of the source, as given to lint_analyse_exports    */
-    char *name;     /* the declared name, as written                               */
-    char linked[8]; /* the linked name: ALIAS text, else the name in upper case, cut to 7 */
+    char *file;      /* the name of the source, as given to lint_analyse_exports      */
+    char *name;      /* the declared name, as written                                 */
+    char *type_text; /* the declaration's text (planc_symbol_info.type_text), or NULL */
+    int imported;    /* 1: an IMPORT (L007 only); 0: a declaration named in an EXPORT */
+    int has_key;     /* 1: type_key holds planc_symbol_type_key for the ND-100        */
+    char type_key[256];
+    char linked[8];/* the linked name: ALIAS text, else the name in upper case, cut to 7 */
     uint32_t line;
     uint32_t column;
     uint32_t end_line;
@@ -266,7 +270,8 @@ void lint_exports_free(lint_exports *e);
  *
  * Does what lint_analyse does. When `target` is 100 and `exports` is not NULL, every
  * declaration of the source itself that is named in an EXPORT (the same names rule L004
- * compares) is added to `exports` with its linked name. With another target nothing is
+ * compares) is added to `exports` with its linked name, and so is every IMPORT of the
+ * source itself (for rule L007), each with its ND-100 type key. With another target nothing is
  * added: PLANC-500 G has no 7-character limit.
  *
  * @param exports  the list the exported names are added to, or NULL
@@ -276,12 +281,15 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
                          int target, lint_findings *out, lint_exports *exports);
 
 /**
- * @brief Rule L005: the same linked name exported by two files of one lint run (ND-100).
+ * @brief Rules L005 and L007, over all files of one lint run (ND-100).
  *
- * `exports` holds the names of all files, the files in the order they were given. An
- * export whose linked name an export of an EARLIER file already has gets one finding at
- * its name, added to the end of `out`. Two exports of the same file are not compared here
- * (that is L004).
+ * `exports` holds the names of all files, the files in the order they were given.
+ * L005: an export whose linked name an export of an EARLIER file already has gets one
+ * finding at its name. Two exports of the same file are not compared here (that is L004).
+ * L007: an IMPORT whose linked name is first exported (the files in the order given) by
+ * ANOTHER file, under a type key that differs, gets one finding at its name. An IMPORT
+ * whose first export is in its own file is left to L006.
+ * The findings are added to the end of `out`, all L005 ones first.
  *
  * @param exports  the names of all files, from lint_analyse_exports
  * @param out      the list the findings are added to

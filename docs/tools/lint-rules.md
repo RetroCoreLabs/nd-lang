@@ -33,7 +33,8 @@ arguments were wrong.
 
 ## 1. The lint rules
 
-Only tokens and declarations of the file itself are looked at; an included file is checked
+Only tokens and declarations of the file itself are looked at (`L005` and `L007` also compare the
+files of one run); an included file is checked
 when it is linted on its own.
 
 | id | reports | from which old rule |
@@ -43,8 +44,8 @@ when it is linted on its own.
 | `L003` | `OUTPUT(dev, 'ALn', 'text$')` where `n` is more than the length of the string and the string ends with `$`: the blanks that fill the field are printed after the new line, at the start of the next line | 22, 35 |
 | `L004` | only with `--target 100`: two declarations of the file that are named in an `EXPORT` have the same linked name - the `ALIAS` text when there is one, else the name in upper case, either cut to 7 characters. Reported at the later name: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" at line <n>: the BRF loader keeps the first and binds an import of this one to it`. An `ALIAS` is compared as written (small letters in an `ALIAS` not measured); names in two different files are `L005` | 6 |
 | `L005` | only with `--target 100`: the same as `L004`, but the two names are in two different files of one `planc --lint` run. Reported at the name in the file given LATER on the command line: `"<name>" is linked as "<LINKED>" on the ND-100, the same as "<first>" in <file> line <n>: when the files are loaded in this order the BRF loader keeps the first and binds an import of this one to it`. These findings come after those of the last file. The linter does not see the order of the loader's commands; given in the other order, the finding moves to the other file | 53 |
-
 | `L006` | an `IMPORT` whose type is not the type of the declaration another module of the same file exports under that name (the first such export: both loaders keep the first). Reported at the name in the `IMPORT`: `"<name>" is imported as "<import>" but exported as "<export>" at line <n>: neither the compiler nor the loader compares the two`. Both targets; the sizes are those of the target | 55 (inside one file) |
+| `L007` | only with `--target 100`: the same as `L006`, but the export is in another file of one `planc --lint` run. The import is bound to the first export of its linked name (the name `L004` and `L005` use) over all files, in the order given on the command line. Reported at the name in the `IMPORT`: `"<name>" is imported as "<import>" but exported as "<export>" in <file> line <n>: neither the compiler nor the loader compares the two`. These findings come after those of `L005`. When the first export is in the import's own file the pair is `L006`'s | 55 (across files) |
 
 **What L006 rests on.** `docs/measurements/export-names-2026-10-19.md` section 1: probes `EXS06`
 (REAL against INTEGER), `EXS07` (an array against an INTEGER), `EXS14` (INTEGER2 against INTEGER),
@@ -56,10 +57,23 @@ for 500 (four bytes against two; G printed 0) and not for 100 (one word each; F 
 value); INTEGER1 is a key of its own; BOOLEAN, BYTE; an array by its number of dimensions and its
 element; a routine by its in-type, out-type and parameter types. NOT compared (silence, never a
 report): INTEGER RANGE, records, sets, enumerations, pointers (a record or set that differs was not
-measured), the bounds of an array, an `ALIAS`, and a pair in two different files. Unit tests
-`lint.rule_l006_import_differs_from_export` (the four probes at both targets, `EXS05` with equal
-types, and the tutorial program `tests/tutorial/ch14/T1406.PLNC`) and
+measured), the bounds of an array, an `ALIAS`, and a pair in two different files (that is `L007`).
+Unit tests `lint.rule_l006_import_differs_from_export` (the four probes at both targets, `EXS05`
+with equal types, and the tutorial program `tests/tutorial/ch14/T1406.PLNC`) and
 `lsp.import_differs_from_export_reaches_the_editor`.
+
+**What L007 rests on.** The same measurement, section 5 (2026-12-12): `EXF03` (main module,
+`IMPORT (REAL : shared)`) and `EXF04` (exports `INTEGER : shared := 5`) of `tests/oracle100-fe`,
+each compiled on its own by PLANC-100 F and loaded in that order by BRF-LINKER C01. Both compiles
+give 0 DIAGNOSTICS, the load gives no message, the program prints 25.6756 - as `EXS06` with both
+modules in one file. The types are compared by the same key as `L006`, with the ND-100 sizes.
+PLANC-500 G and its linker were not run on two files, so nothing is reported for 500. LIMIT: the
+order is the command line's (as `L005`); when an earlier file exports the name and the import's
+own file exports it too, both `L006` (against its own file) and `L007` (against the earlier file,
+the one the loader keeps) can be reported at the same import. Unit test
+`lint.rule_l007_import_differs_across_files_100` runs `planc --lint --target 100` on the pair in
+both orders, on one file alone and with `--target 500`. The editor checks one file at a time, so
+it does not show `L007`.
 
 **What L004 rests on.** `docs/measurements/export-names-2026-10-19.md`: on PLANC-100 F with
 BRF-LINKER C01 the compiler is silent, the loader says `Redefinition. First applies` and an
@@ -177,11 +191,11 @@ Groups:
 | 52 | CR LF and bare LF mixed in one file | c other | bytes, not tokens; as 50 |
 | 53 | across files: two modules export names equal in 7 characters | b | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`); for two separately compiled files too (probes `EXF01` + `EXF02`, 2026-12-11). Built: `L005` |
 | 54 | across files: an `EXPORT` of a name nothing in the file defines | a (dropped as a lint rule) | MEASURED: both real compilers give `WARNING - IDENTIFIER IN EXPORT, BUT NO DECLARATION "X"`, per module, also when another module declares the name (`EXQ01` to `EXQ05`, `EXS13`); the front end gives the same text word for word |
-| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | b (one file) | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). Built for two modules in ONE file: `L006` (section 1). Across two files it is not built yet: `planc --lint` would have to keep the type keys of every file, as it keeps the exports for `L005` |
+| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | b | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). Built for two modules in ONE file: `L006` (section 1). Across two files (ND-100, probes `EXF03` + `EXF04`, 2026-12-12): `L007` |
 | 56 | a `.MODE` build file with two `COMPILE` commands in one compiler session | c other | not PLANC source |
 
 Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 7 in group b
-(6, 7, 15, 22, 35, 53, 55, as six lint ids), 36 in group c - 17 compiler, 3 symbols, 10 project,
+(6, 7, 15, 22, 35, 53, 55, as seven lint ids), 36 in group c - 17 compiler, 3 symbols, 10 project,
 6 other.
 
 The 17 "compiler" rows are a list for the front end: mistakes the old linter saw the real

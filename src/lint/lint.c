@@ -1,7 +1,8 @@
 /*
  * lint.c - the findings for one source: every diagnostic of the front end, and the lint
- * rules. L001 to L003 look at the token list only; L004 to L006 read the symbols of the front
- * end (planc_symbol_get; L006 also planc_symbol_type_key). See lint.h.
+ * rules. L001 to L003 look at the token list only; L004 to L007 read the symbols of the front
+ * end (planc_symbol_get; L006 and L007 also planc_symbol_type_key). L005 and L007 compare
+ * the files of one lint run (lint_cross_file_exports_100). See lint.h.
  *
  * The rules and why there are so few of them: docs/tools/lint-rules.md.
  *
@@ -738,7 +739,7 @@ static void rule_export_names_100(const rule_input *in)
  * LIMIT: types with no key are not compared (INTEGER RANGE, records, sets, enumerations,
  * pointers; a record or set that differs was not measured), and the bounds of an array
  * are not in the key, only the number of dimensions and the element. An ALIAS is not
- * looked at: the names are compared. A pair in two different files is not compared.
+ * looked at: the names are compared. A pair in two different files is L007.
  */
 static void name_key(const char *name, char out[PLANC_IDENT_SIGNIFICANT + 1])
 {
@@ -851,14 +852,22 @@ static void keep_exports_100(const rule_input *in, lint_exports *ex)
         const planc_token *at;
         lint_export *x;
 
-        if (!planc_symbol_get(in->res, i, &si) || !is_own_export(&si))
+        int imported;
+
+        if (!planc_symbol_get(in->res, i, &si))
+        {
+            continue;
+        }
+        /* an IMPORT of the source itself, for L007 (the same ones L006 looks at) */
+        imported = si.imported && !si.from_macro && si.file == 0 && si.name != NULL;
+        if (!imported && !is_own_export(&si))
         {
             continue;
         }
         at = token_at_offset(in, si.name_offset);
         if (at == NULL)
         {
-            continue; /* no token to point at: L004 does not report it either */
+            continue; /* no token to point at: L004 and L006 do not report it either */
         }
         if (ex->n == ex->cap)
         {
@@ -876,13 +885,17 @@ static void keep_exports_100(const rule_input *in, lint_exports *ex)
         memset(x, 0, sizeof *x);
         x->file = copy_string(in->name);
         x->name = copy_string(si.name);
-        if (x->file == NULL || x->name == NULL)
+        x->type_text = si.type_text != NULL ? copy_string(si.type_text) : NULL;
+        if (x->file == NULL || x->name == NULL || (si.type_text != NULL && x->type_text == NULL))
         {
             free(x->file);
             free(x->name);
+            free(x->type_text);
             ex->failed = 1;
             return;
         }
+        x->imported = imported;
+        x->has_key = planc_symbol_type_key(in->res, i, 100, x->type_key, sizeof x->type_key);
         linked_name_100(&si, x->linked);
         x->line = at->line;
         x->column = at->column;
@@ -905,9 +918,114 @@ void lint_exports_free(lint_exports *e)
     {
         free(e->v[i].file);
         free(e->v[i].name);
+        free(e->v[i].type_text);
     }
     free(e->v);
     memset(e, 0, sizeof *e);
+}
+
+/* Adds one finding at `x` with the text made from `fmt`. 0 when the memory ran out. */
+static int add_cross_finding(lint_findings *out, const lint_export *x, const char *id,
+                             const char *fmt, ...)
+{
+    finding_head h;
+    char *msg;
+    int len;
+    va_list ap;
+
+    va_start(ap, fmt);
+    len = vsnprintf(NULL, 0, fmt, ap);
+    va_end(ap);
+    if (len < 0)
+    {
+        out->failed = 1;
+        return 0;
+    }
+    msg = (char *)malloc((size_t)len + 1);
+    if (msg == NULL)
+    {
+        out->failed = 1;
+        return 0;
+    }
+    va_start(ap, fmt);
+    vsnprintf(msg, (size_t)len + 1, fmt, ap);
+    va_end(ap);
+    memset(&h, 0, sizeof h); /* from_front_end 0: a lint rule */
+    h.severity = PLANC_SEV_WARNING;
+    h.from_compiler = 0;
+    h.line = x->line;
+    h.column = x->column;
+    h.end_line = x->end_line;
+    h.end_column = x->end_column;
+    h.global_line = x->global_line;
+    add_finding(out, &h, id, x->file, msg);
+    free(msg);
+    return !out->failed;
+}
+
+/*
+ * L007 - an IMPORT in one file whose type is not the type of the declaration ANOTHER file
+ * of the same lint run exports under that linked name. Old rule 55 of
+ * docs/tools/lint-rules.md across files; L006 is the same inside one file.
+ *
+ * Only with --target 100 (the names are kept by keep_exports_100). For every IMPORT the
+ * first export with the same linked name (linked_name_100) is looked for over all files,
+ * in the order they were given and in file order inside a file - the BRF loader keeps
+ * the first (L005, probes EXF01 + EXF02). When that export is in another file and both
+ * have a type key (planc_symbol_type_key, the ND-100 sizes) and the keys differ, the
+ * IMPORT gets, at its name:
+ *
+ *     "<name>" is imported as "<import text>" but exported as "<export text>" in <file>
+ *     line <n>: neither the compiler nor the loader compares the two
+ *
+ * Measured 2026-12-12 on PLANC-100 F with BRF-LINKER C01 (planc100-oracle.sh, shell lane
+ * under nd100x; probes EXF03 + EXF04 of tests/oracle100-fe, each file compiled on its own,
+ * loaded in that order; docs/measurements/export-names-2026-10-19.md section 5): EXF03
+ * imports shared as REAL, EXF04 exports it as INTEGER := 5. Both compiles give 0
+ * DIAGNOSTICS, the load gives no message, and the program prints 25.6756, as EXS06 (the
+ * same two modules in one file) did.
+ *
+ * LIMIT: not for --target 500 - the ND-500 linker was not run on two files. The order is
+ * the command line's, not the loader's (as L005). An IMPORT whose first export is in its
+ * own file is left to L006, which matches names by their first ten characters, not by the
+ * linked name. Types with no key are not compared (as L006).
+ */
+static void cross_file_imports_100(const lint_exports *exports, lint_findings *out)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < exports->n; i++)
+    {
+        const lint_export *xi = &exports->v[i];
+        if (!xi->imported)
+        {
+            continue;
+        }
+        for (j = 0; j < exports->n; j++)
+        {
+            const lint_export *xj = &exports->v[j];
+            if (xj->imported || strcmp(xi->linked, xj->linked) != 0)
+            {
+                continue;
+            }
+            /* xj is the export the loader binds the import to */
+            if (strcmp(xi->file, xj->file) != 0 && xi->has_key && xj->has_key &&
+                strcmp(xi->type_key, xj->type_key) != 0)
+            {
+                if (!add_cross_finding(out, xi, "L007",
+                                       "\"%s\" is imported as \"%s\" but exported as \"%s\" in "
+                                       "%s line %" PRIu32 ": neither the compiler nor the loader "
+                                       "compares the two",
+                                       xi->name, xi->type_text ? xi->type_text : "",
+                                       xj->type_text ? xj->type_text : "", xj->file, xj->line))
+                {
+                    return;
+                }
+            }
+            break;
+        }
+    }
 }
 
 void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out)
@@ -918,49 +1036,34 @@ void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out
     for (i = 1; i < exports->n; i++)
     {
         const lint_export *xi = &exports->v[i];
+        if (xi->imported)
+        {
+            continue; /* L007's */
+        }
         for (j = 0; j < i; j++)
         {
             const lint_export *xj = &exports->v[j];
-            finding_head h;
-            char *msg;
-            int len;
-            const char *fmt = "\"%s\" is linked as \"%s\" on the ND-100, the same as \"%s\" in %s "
-                              "line %" PRIu32 ": when the files are loaded in this order the BRF "
-                              "loader keeps the first and binds an import of this one to it";
 
             /* The same file is L004's; the names of one file are kept together and in
              * file order, so a name of the same file never stands for an earlier file. */
-            if (strcmp(xi->file, xj->file) == 0 || strcmp(xi->linked, xj->linked) != 0)
+            if (xj->imported || strcmp(xi->file, xj->file) == 0 ||
+                strcmp(xi->linked, xj->linked) != 0)
             {
                 continue;
             }
-            len = snprintf(NULL, 0, fmt, xi->name, xi->linked, xj->name, xj->file, xj->line);
-            if (len < 0)
+            if (!add_cross_finding(out, xi, "L005",
+                                   "\"%s\" is linked as \"%s\" on the ND-100, the same as \"%s\" "
+                                   "in %s line %" PRIu32 ": when the files are loaded in this "
+                                   "order the BRF loader keeps the first and binds an import of "
+                                   "this one to it",
+                                   xi->name, xi->linked, xj->name, xj->file, xj->line))
             {
-                out->failed = 1;
                 return;
             }
-            msg = (char *)malloc((size_t)len + 1);
-            if (msg == NULL)
-            {
-                out->failed = 1;
-                return;
-            }
-            snprintf(msg, (size_t)len + 1, fmt, xi->name, xi->linked, xj->name, xj->file,
-                     xj->line);
-            memset(&h, 0, sizeof h); /* from_front_end 0: a lint rule */
-            h.severity = PLANC_SEV_WARNING;
-            h.from_compiler = 0;
-            h.line = xi->line;
-            h.column = xi->column;
-            h.end_line = xi->end_line;
-            h.end_column = xi->end_column;
-            h.global_line = xi->global_line;
-            add_finding(out, &h, "L005", xi->file, msg);
-            free(msg);
             break; /* one finding per declaration */
         }
     }
+    cross_file_imports_100(exports, out);
 }
 
 /* ---- one source -------------------------------------------------------------------- */

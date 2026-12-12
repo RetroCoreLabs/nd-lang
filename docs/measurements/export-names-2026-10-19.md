@@ -72,3 +72,19 @@ files loaded in that order by BRF-LINKER C01, then the library; SINTRAN lane, un
 
 So the loader treats two files as it treats two modules of one file. This is what lint rule `L005` rests
 on. Not run: the files loaded in the other order, and on PLANC-500 G (no 7-character limit there, EXS11).
+
+## 5. An IMPORT of another type, two FILES (added 2026-12-12)
+
+Old rule 55 across files. `tests/oracle100-fe/EXF03.PLNC` (module `cmd` with the main program and
+`IMPORT (REAL : shared)`) and `EXF04.PLNC` (module `lib` exporting `INTEGER : shared := 5`): EXS06 cut
+into two files. Run with `tools/oracle/run-probes100.sh` on `EXF03.PLNC+EXF04.PLNC` (each file compiled on
+its own by PLANC-100 F, the two BRF files loaded in that order by BRF-LINKER C01, then the library; shell
+lane under nd100x, no fallback to SINTRAN).
+
+- Compile: `9 LINES COMPILED. 0 DIAGNOSTICS.` and `5 LINES COMPILED. 0 DIAGNOSTICS.` (`EXF03.diag`).
+- Load (`load.log`): no `Brl message` line; the list of undefined entries is empty.
+- Run: prints `   25.6756` (`EXF03.out`), the same as EXS06 (the two modules in one file).
+
+So two files behave as two modules of one file here too. This is what lint rule `L007` rests on. Not run:
+the other load order, and PLANC-500 G with its linker on two files (the oracle script for G links one
+file only), so `L007` is for `--target 100` only.

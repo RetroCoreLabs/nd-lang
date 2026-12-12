@@ -700,6 +700,55 @@ static void rule_l005_export_names_across_files_100(void)
     sbuf_free(&err);
 }
 
+/* L007: an IMPORT in one file whose type is not the type another file exports under that
+ * linked name. EXF03 (main module, IMPORT (REAL : shared)) and EXF04 (exports INTEGER :
+ * shared := 5) are the pair PLANC-100 F compiled on their own and BRF-LINKER C01 loaded in
+ * that order, on 2026-12-12: 0 DIAGNOSTICS twice, no load message, the program printed
+ * 25.6756 (docs/measurements/export-names-2026-10-19.md section 5). The import binds to the
+ * one export whatever the order, so the finding is the same in both orders. */
+static void rule_l007_import_differs_across_files_100(void)
+{
+    char p1[1024];
+    char p2[1024];
+    char want[4096];
+    sbuf out;
+    sbuf err;
+    int status;
+
+    snprintf(p1, sizeof p1, "%s/oracle100-fe/EXF03.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(p2, sizeof p2, "%s/oracle100-fe/EXF04.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(want, sizeof want,
+             "%s:2:16: warning: \"shared\" is imported as \"IMPORT (REAL : shared)\" but exported "
+             "as \"INTEGER : shared := 5\" in %s line 3: neither the compiler nor the loader "
+             "compares the two [L007]\n",
+             p1, p2);
+
+    status = run(&out, &err, "--target", "100", p1, p2, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, want);
+    CHECK_STR(err.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+
+    status = run(&out, &err, "--target", "100", p2, p1, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, want);
+    sbuf_free(&out);
+    sbuf_free(&err);
+
+    /* One file alone, and the ND-500 (its linker not run on two files): nothing. */
+    status = run(&out, &err, "--target", "100", p1, NULL, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+    status = run(&out, &err, "--target", "500", p1, p2, NULL);
+    CHECK_INT(status, 0);
+    CHECK_STR(out.data, "");
+    sbuf_free(&out);
+    sbuf_free(&err);
+}
+
 /* Checks the L006 findings of one probe of tests/oracle100-fe linted for a target: `want`
  * of them, the place of the first, and its text when `text` is not NULL. */
 static void check_l006(const char *probe, int target, size_t want, uint32_t line, uint32_t column,
@@ -1099,6 +1148,7 @@ const ttest_case lint_cases[] = {
     {"lint.rule_l004_export_names_100", rule_l004_export_names_100},
     {"lint.rule_l005_export_names_across_files_100", rule_l005_export_names_across_files_100},
     {"lint.rule_l006_import_differs_from_export", rule_l006_import_differs_from_export},
+    {"lint.rule_l007_import_differs_across_files_100", rule_l007_import_differs_across_files_100},
     {"lint.rule_l002_long_field_text", rule_l002_long_field_text},
     {"lint.field_width_rules_keep_off_a_program_s_own_output",
      field_width_rules_keep_off_a_program_s_own_output},
