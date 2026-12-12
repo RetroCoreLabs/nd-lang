@@ -1,0 +1,13 @@
+MODULE k4p107
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+a + 1 =: )
+2 =: b
+a + 1 =: ) b
+3 =: , b
+4 =: ,
+b =: ) =: a
+ENDROUTINE
+ENDMODULE

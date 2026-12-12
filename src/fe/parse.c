@@ -4342,8 +4342,21 @@ static fe_node *type_constant_operand(parser *p, const planc_token *t, fe_node *
     same = (t->sub == PLANC_KW_INTEGER && eval(p->lay, v, &ival) == 1) ||
            (t->sub == PLANC_KW_REAL && v->kind == N_REAL) ||
            (t->sub == PLANC_KW_BOOLEAN && v->kind == N_BOOL);
+    if (!same && v->type && class_of(v->type) != C_UNKNOWN &&
+        class_of(v->type) != class_of(n->type))
+    {
+        /* 08008DF0 passes the class of the value's type (bits 28-31 of +4, 08008DF9) to the
+         * class check 0800B455 with the type of the word: a class that is not the type's is
+         * ILLEGAL DATA TYPE "<type word>" (descriptor 0800A21C, through 0800500A), and the
+         * statement is given up (probe dcl/K4P108: INTEGER (1.5), INTEGER (TRUE), REAL (5),
+         * REAL (TRUE), BOOLEAN (5), BOOLEAN (1.5), REAL (2) =: n; PLANC-500 G). */
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        return n;
+    }
     if (!same)
     {
+        /* the same class with another value: what 0800CAC0 (08008E16) then does is not
+         * read */
         fe_refuse(p->res, at,
                   "this value of a type word (PLANC-500 G 0800D60D, class check 0800B455): "
                   "not measured");
@@ -5011,6 +5024,8 @@ static void store_as_binary(parser *p, fe_node **left)
 
 /* Checks the token after "=:" or ":=:". Returns 1 when it cannot be stored into (the
  * message is out and the rest of the statement is given up), 0 when the target is read on. */
+static int shadow_kind(parser *p, const planc_token *t, int *klass);
+
 static int store_target_refused(parser *p)
 {
     if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
@@ -5064,6 +5079,23 @@ static int store_target_refused(parser *p)
             error_named(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND);
             next(p);
             return 1;
+        }
+        if (tt->kind == PLANC_TOK_PUNCT && tt->sub != '(')
+        {
+            /* A sign: the same check (0800F46C, 0800F49B) on the sign's symbol kind
+             * (shadow_kind): ")" is 31H, "," 34H, "?" 32H, "." 35H - not 3FH or 4, so ILLEGAL
+             * OPERAND FOR STORE OPERATOR "<sign>" (0800F500) and the expression's catcher goes
+             * on from it: the rest of the line is gone (probe dcl/K4P107: "a + 1 =: )",
+             * "a + 1 =: ) b", "3 =: , b", "b =: ) =: a"). "@" is kind 4 and is read as the
+             * operand; "(" is above (bad). */
+            int klass;
+            int kind = shadow_kind(p, tt, &klass);
+            if (kind != 0x3F && kind != FE_KIND_VALUE)
+            {
+                error_named(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND);
+                next(p);
+                return 1;
+            }
         }
         if (stops_catcher(tt))
         {
@@ -8124,8 +8156,10 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
 {
     fe_node *n;
     const planc_token *in_tok;
+    const planc_token *control;
     n = node(p, N_FOR);
     next(p);
+    control = tk(p); /* the control variable */
     add(p, n, parse_expr(p, 12));
     in_tok = tk(p);
     if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0)
@@ -8191,6 +8225,30 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
     {
         expect_kw(p, PLANC_KW_DO);
         for_max_one(p, n, t);
+        if (!p->failed && p->qual_first)
+        {
+            /* A control variable that is a component of an open record: the FOR head
+             * builds the loop test from it and checks it as a condition (0800D930,
+             * 0800DB70, 0800DE36 to 0800E3CC, walker at 0800E40E): QUALIFIER REQUIRED
+             * through 0800500A, and the head's catcher 0800D6A7 reads to the end of the
+             * statement and reads the body (08009CFC), so the rest of the line, ENDFOR
+             * too, is gone (instruction trace of "FOR a IN 1:3 DO b ENDFOR" in a record
+             * at module level; probe dcl/K4P106). A component met only in the ranges is
+             * not measured. */
+            if (p->qual_first != control)
+            {
+                fe_refuse(p->res, p->qual_first,
+                          "a record component that needs a qualifier in the ranges of a FOR "
+                          "(the walk of the loop test 0800E40E is not read for it, plan K4)");
+                p->qual_first = NULL;
+            }
+            else
+            {
+                qualifiers_said(p);
+                skip_statement(p);
+                p->failed = 0;
+            }
+        }
     }
     p->loops++; /* the body and the EXIT groups */
     add(p, n, parse_statements(p));
@@ -9983,7 +10041,8 @@ static void parse_module(parser *p, fe_node *parent);
 /* A word behind a misplaced expression that starts the next statement instead of being
  * read into the expression: a type word (probe CSX20, "7 INTEGER : q"), MODULE (CSX07,
  * CSX21), IF ("7 IF"), ELSE, ENDIF, FOR, CASE, WHILE and ROUTINE (CSX23 to CSX27, CSX29: the
- * warning comes, the word starts the next statement). RETURN and OUTPUT are not among them
+ * warning comes, the word starts the next statement; DO the same, probes dcl/K4P104 and
+ * K4P105: "a > 1 DO b ENDDO" behind a WHILE NOT INSIDE LOOP). RETURN and OUTPUT are not among them
  * ("7 RETURN", CSX22, gives ILLEGAL DATA TYPE and no warning; "7 OUTPUT", CSX28, gives
  * EXPECTS "(" and no warning); other words are not measured. */
 static int next_statement_word(parser *p)
@@ -9991,7 +10050,8 @@ static int next_statement_word(parser *p)
     return tk(p)->kind == PLANC_TOK_KEYWORD &&
            (starts_type(p) || is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_IF) ||
             is_kw(p, PLANC_KW_ELSE) || is_kw(p, PLANC_KW_ENDIF) || is_kw(p, PLANC_KW_FOR) ||
-            is_kw(p, PLANC_KW_CASE) || is_kw(p, PLANC_KW_WHILE) || is_kw(p, PLANC_KW_ROUTINE));
+            is_kw(p, PLANC_KW_CASE) || is_kw(p, PLANC_KW_WHILE) || is_kw(p, PLANC_KW_ROUTINE) ||
+            is_kw(p, PLANC_KW_DO));
 }
 
 /* A ":" or ":=" is the word a declaration stopped at (module_item_tail). */
@@ -10561,6 +10621,14 @@ static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t,
     return MI_NONE;
 }
 
+/* The readers the statement table 08009344 sends the statement words to (08004746-080047BD). */
+static int misplaced_reader(unsigned target)
+{
+    return target == 0x0800960E || target == 0x08009752 || target == 0x08009B27 ||
+           target == 0x08009C66 || target == 0x08009D1F || target == 0x08009FCA ||
+           target == 0x0800A029 || target == 0x0800A060;
+}
+
 /* The statement was refused at the outer level of a module (MISPLACED STATEMENT). */
 static void misplaced_statement(parser *p, const planc_token *t)
 {
@@ -10587,6 +10655,37 @@ static void misplaced_statement(parser *p, const planc_token *t)
         p->failed = 0;
         error_syntax(p);
         next(p);
+        return;
+    }
+    if (t->kind == PLANC_TOK_KEYWORD && p->shadow_tok == t &&
+        p->shadow_state <= FE_STATE_DECLS &&
+        misplaced_reader(fe_statement_route(shadow_statement_word(t)).target))
+    {
+        /* The same in parse state 1 or 2 for a statement word: the catcher 08004628 returns
+         * at 0800463A after the MISPLACED STATEMENT, the list goes on at 08004692 and the
+         * table 08009344 sends the word to its reader (08004746-080047BD: IF 0800960E, CASE
+         * 08009752, FOR 08009B27, DO 08009C66, WHILE 08009D1F, GO 08009FCA, ASSERT
+         * 0800A029, ON 0800A060), which reads the statement as in a body (probes dcl/K4P104,
+         * K4P105, K4P106). */
+        fe_node *lost = node(p, N_BLOCK);
+        if (is_kw(p, PLANC_KW_WHILE) && !p->loops)
+        {
+            /* no loop open: WHILE NOT INSIDE LOOP, and the next statement starts behind the
+             * WHILE (08009D2D-08009D3A; the catcher returns in state 1 or 2) */
+            (void)misplaced_construct(p);
+            return;
+        }
+        p->failed = 0;
+        add(p, lost, parse_statement(p));
+        if (tk(p)->kind == PLANC_TOK_ERROR)
+        {
+            next(p);
+            module_catches(p);
+        }
+        else if (p->failed)
+        {
+            skip_statement(p);
+        }
         return;
     }
     /* The real compiler parses the refused statement as an expression statement
