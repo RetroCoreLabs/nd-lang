@@ -1,0 +1,10 @@
+MODULE qp48
+% B27: a good command alone, then two bad statements
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$EJECT
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

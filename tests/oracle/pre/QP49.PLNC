@@ -1,0 +1,11 @@
+MODULE qp49
+% B27: a command error, then a comment line
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$ENDI
+% note
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

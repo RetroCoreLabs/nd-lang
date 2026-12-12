@@ -1,0 +1,10 @@
+MODULE qp47
+% B27: a command error with text behind it
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$ENDI xx
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

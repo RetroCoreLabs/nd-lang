@@ -272,6 +272,7 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
 static void own_error_here(parser *p, const planc_token *t, const char *text);
 static void command_error(parser *p, const planc_token *t, planc_diag_id id, const char *text);
 static void command_error_line_gone(parser *p, size_t at);
+static int command_error_raised(parser *p);
 
 /* Throws away the messages the lexer made for text that $IF skips (it was never compiled). */
 /* Why this is needed at all: the lexer runs over a whole file before the parser decides
@@ -432,6 +433,25 @@ static void conditional(parser *p)
             {
                 next(p);
             }
+            else if (command_error_raised(p))
+            {
+                /* PLANC-500 G: a command word that is no command where $THEN should be
+                 * ("$IF FALSE $TH", probes QP10, QP41-QP43). tk() has given its message and
+                 * raised the error (command_error_raises); it comes out of the $IF handler
+                 * after the skip flag was cleared, so every branch is compiled (the case
+                 * below, read in G). The error is left at tk(p) for the catcher of the
+                 * list around: in a routine body the next statement is skipped with no
+                 * message (QP41-QP43: nothing for line 7; trace of QP44, 08004628). */
+                p->failed = 0;
+                if (p->if_depth + 1 >= (int)sizeof p->if_else_on)
+                {
+                    own_error_here(p, at, "$IF groups nested deeper than 62");
+                    return;
+                }
+                p->if_depth++;
+                p->if_else_on[p->if_depth] = 1;
+                return;
+            }
             else if (tk(p)->kind == PLANC_TOK_DIRECTIVE &&
                      (tk(p)->sub == PLANC_CMD_UNKNOWN || tk(p)->sub == PLANC_CMD_AMBIGUOUS))
             {
@@ -454,8 +474,8 @@ static void conditional(parser *p)
                  * first word (next_line_joins; QP10: ILLEGAL SYNTAX ")" on line 7, QP41:
                  * "aa" read again alone). F's $IF reader is not read; measured only in a
                  * routine body (command_error_line_gone).
-                 * PLANC-500 G: the statement after the $IF line gives no message at all
-                 * (QP41-QP43); why is not read, ours compiles it (BUGS.md B27). */
+                 * PLANC-500 G does not come here: tk() has raised the error already (the
+                 * case above, command_error_raises; BUGS.md B27). */
                 const planc_token *w = tk(p);
                 planc_diag_id id = w->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND
                                                                : PLANC_D_AMBIGUOUS_COMMAND;
@@ -1261,6 +1281,58 @@ static void command_error_line_gone(parser *p, size_t at)
         next(p); /* the line end of the bad line is gone with it */
     }
     next_line_joins(p, &p->t[at]);
+}
+
+/* PLANC-500 G: an INVALID or AMBIGUOUS COMMAND raises an error where the parser asked for the
+ * word, as a malformed token does. Read in nd500/planc-500-g00.asm and followed in nd500x
+ * traces of probes tests/oracle/pre/QP44 and QP45 (2026-12-12):
+ * - the command reader (08002094) writes the message through 080035A8 (080022C4); after an
+ *   error message 080035A8 returns with the error mark and code 0 (080035D4-080035D6). The
+ *   command reader's catcher 0800220B passes it on (08002237), the word reader's catcher
+ *   08000DF7 too (08000E31-08000E33): the path a malformed token takes out of the word reader.
+ *   The command took its whole line with its line end: the next word read is the first of
+ *   the next line.
+ * - Asked for at the start of a statement in a routine body (QP44: "$ENDI" alone), the body's
+ *   catcher 08004628 reads words (0800C652) to one of kind 2FH (end of statement) or 2DH
+ *   (ENDROUTINE) (08004643-0800464D), puts it back (0800C618) and goes on: "aa =: aa" on the
+ *   next line gives no message, "dd =: dd" after it is read as a statement.
+ * - Asked for behind ")" of an expression (QP45: "OUTPUT(1,'I4',1) $ENDI"), the expression's
+ *   catcher 0800E41E reads words to one of kind 18H-2FH (the line end of the next line),
+ *   puts it back and passes the error on; the statement's catcher 0800D344 ends the
+ *   statement normally. The next line gives no message, "dd" after it ILLEGAL SYNTAX.
+ * - A command error where $THEN belongs ("$IF FALSE $TH", QP41-QP43) comes out of the $IF
+ *   handler the same way (conditional).
+ * Ours: the message, then the command token and the line end after it are gone past, and a
+ * malformed token standing in the command's place is handed to the parser (in eos_back, read
+ * next by tk). The catchers that meet it are those of a malformed token (catcher_skip,
+ * list_catches, parse_expression_statement). Called from tk() with p->i at the command;
+ * p->failed is left as it was. */
+static const planc_token *command_error_raises(parser *p)
+{
+    const planc_token *t = &p->t[p->i];
+    planc_diag_id id =
+        t->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND : PLANC_D_AMBIGUOUS_COMMAND;
+    int failed = p->failed;
+    command_error(p, t, id, planc_message_text(id));
+    p->failed = failed;
+    p->eos_back_tok = *t;
+    p->eos_back_tok.kind = PLANC_TOK_ERROR;
+    p->eos_back_tok.sub = (int)id;
+    p->i++; /* not next(): that asks tk() */
+    if (p->t[p->i].kind == PLANC_TOK_EOS && p->t[p->i].sub == '\n')
+    {
+        p->i++; /* the line end went with the command line */
+    }
+    p->eos_back = &p->eos_back_tok;
+    return p->eos_back;
+}
+
+/* The malformed token command_error_raises handed to the parser, at tk(p). */
+static int command_error_raised(parser *p)
+{
+    return p->eos_back && p->eos_back->kind == PLANC_TOK_ERROR &&
+           (p->eos_back->sub == (int)PLANC_D_INVALID_COMMAND ||
+            p->eos_back->sub == (int)PLANC_D_AMBIGUOUS_COMMAND);
 }
 
 /* size exemption: opcode table */

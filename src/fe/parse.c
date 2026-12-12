@@ -126,6 +126,8 @@ typedef struct
     int nmacros;         /* macros defined so far; 0: no name is looked up */
     int no_expand;       /* > 0: text that is skipped, not compiled ($IF): a
                                         name in it is not a macro call */
+    int peeking;         /* > 0: peek1 looks one token ahead; a command error is not
+                                        raised there (command_error_raises) */
     size_t not_macro;    /* index + 1 of the name token last looked up and found
                                         to be no macro, so that it is looked up once */
     uint8_t *file_depth; /* for every file of res->files: 0 = a file; n = the
@@ -277,6 +279,7 @@ typedef struct
 
 static int expand_macro(parser *p); /* macros.inc */
 static void stop_included_file(parser *p); /* directives.inc */
+static const planc_token *command_error_raises(parser *p); /* directives.inc */
 
 /* The token the parser is at. A name that is a macro is replaced here by the tokens of
  * its text, so that no other part of the parser ever sees a macro call: the real compiler
@@ -305,6 +308,14 @@ static const planc_token *tk(parser *p)
             {
                 stop_included_file(p);
             }
+            /* PLANC-500 G: a command word that is no command raises an error where the
+             * word was asked for (command_error_raises) */
+            if (r->kind == PLANC_TOK_DIRECTIVE &&
+                (r->sub == PLANC_CMD_UNKNOWN || r->sub == PLANC_CMD_AMBIGUOUS) &&
+                p->lay->machine != 100 && !p->no_expand && !p->peeking)
+            {
+                return command_error_raises(p);
+            }
             return &p->t[p->i];
         }
     }
@@ -319,7 +330,9 @@ static const planc_token *peek1(parser *p)
     { /* the token after it is the one the parser is at */
         const planc_token *back = p->eos_back;
         p->eos_back = NULL;
+        p->peeking++;
         r = tk(p);
+        p->peeking--;
         p->eos_back = back;
         return r;
     }
@@ -329,7 +342,9 @@ static const planc_token *peek1(parser *p)
     }
     at = p->i;
     p->i = at + 1;
+    p->peeking++;
     r = tk(p);
+    p->peeking--;
     p->i = at;
     return r;
 }

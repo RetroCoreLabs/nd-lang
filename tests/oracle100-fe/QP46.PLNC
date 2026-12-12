@@ -1,0 +1,11 @@
+MODULE qp46
+% B27: a command error alone, then an empty line
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$ENDI
+
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE
