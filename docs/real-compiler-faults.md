@@ -1281,7 +1281,31 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   I1 = -1; each routine above it (`0800CD40`, `080135B0`, `0801CB21`, `0801C9CC`) passes the K on with
   `ifkret`, until the `ifkret` at `08000888` (= `01000004210B`) in the outermost frame has no frame
   to return to: nd500x reports "IFKRET ... Stack underflow (PREVB=0)", trap 28 (7600B + 34B). It
-  happens twice. Why the type pointer is 0 and what the call at `0800BD8F` does are not read. Not
-  checked on a real ND-500. **PLANC-100 F:** only MISPLACED STATEMENT "IF", then its summary line
+  happens twice. Read 2026-12-12 (trace, register values): the operand `0801C9E4` hands on (word +8
+  of the entry `08016BB0`, `0801C9FC`) is the item at `08016A30`, class DH, made by the declaration
+  reader for `INTEGER : a` (`0800654B` -> `0800B79A`); its word +14H, where `0800CE90` takes the type
+  (`0800CF00`), is 0. The data element `a` itself (`080169FC`) has +14H = `08013CA4`, and with it the
+  same `0800CE90` ran without a trap while the declaration was read. Why `0801C9E4` takes the item
+  and not the data element is not read. `0800BD8F` is in `0800BD40`, which takes an entry out of a
+  name table: bucket from the first two characters of the name (bit 0 of byte +9 set: (first shifted
+  3) XOR second, AND 7FH; else bucket 80H), then `08021122` takes the entry out of that bucket's
+  chain and, when it is not in it, sets K with I1 = -1 (`0802114E`) - the K that goes up to the
+  `ifkret` at `08000888`. Not checked on a real ND-500. **PLANC-100 F:** only MISPLACED STATEMENT "IF", then its summary line
   (`tests/oracle100-fe/K4P112`). **Ours:** the MISPLACED STATEMENT, no trap, as F (G's
   `tests/oracle/dcl/K4P112.diag` has no summary line, so the G comparison leaves it out).
+
+## A routine refused inside a record stays entered; ENDROUTINE later runs with no routine (K4P90, 2026-12-12)
+
+- **Real (PLANC-500 G):** `PROGRAM : m2` and `ROUTINE VOID,VOID : s` inside a record inside a routine
+  are each entered (`08007219`: `08008E68` = the routine, `08008E38` one deeper) before the order
+  check `0800728E` refuses them; the error leaves the routine declaration `08006EFA` and nothing is
+  put back. The first ENDROUTINE then ends S inside the record's list and P (P's `08006EFA` puts
+  back its saved `08008E68` = 0 at `08007561`), so no routine name is printed from the next line on.
+  The ENDROUTINE of P two lines later runs the routine end at module level with `08008E34` = 2,
+  `08008E38` = 1 and `08008E68` = 0: `080076C2` and `080078E2`-`080078EA` read through the zero
+  pointer (25 traps, taken by the trap handler `08021A4B`, none printed), and what is found there
+  gives WARNING ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN and WARNING NOT PREVIOUSLY DECLARED "M2"
+  on that line, though P has no out-value. Measured 2026-12-12 under nd500x (`planc500-oracle.sh`,
+  trace with `TRACEF`, frames followed by the B register); probe `tests/oracle/dcl/K4P90`. Not
+  checked on a real ND-500. **PLANC-100 F:** does not finish on the probe. **Ours:** refused by name
+  (the zero-pointer reads are not modelled).
