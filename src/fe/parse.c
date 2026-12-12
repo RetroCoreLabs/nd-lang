@@ -145,6 +145,15 @@ typedef struct
     int type_of_typedef;        /* 1: the type read next is the whole type of a
                                         TYPE statement (set by parse_typedef, taken and
                                         cleared by parse_type) */
+    fe_type *typedef_entry;     /* the type of the name a TYPE statement declares, while
+                                        its type is read: PLANC-500 G 08008E3C, set by the
+                                        TYPE statement (08005F9C), put back at 08006057 */
+    const planc_token *typedef_at; /* the first word of that type */
+    fe_type *record_self_next;  /* the TYPE's entry handed to the record body read next
+                                        (parse_keyword_type) */
+    fe_type *open_self;         /* the entry of the TYPE whose record body is open (G: the
+                                        name's entry is the record, 0800874C) */
+    struct scope *open_self_scope; /* that record's component scope */
     int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
                                         by the module handler, 08005177) */
     int rec_list;               /* 1: the module's statement list is reading the body of a
@@ -1998,7 +2007,7 @@ static int record_list(parser *p)
 }
 
 /* RECORD [PACKED|READ|WRITE]... components ENDRECORD (RM 5163, 5422; in place: probe DCL13) */
-static fe_type *parse_record_body(parser *p, fe_type *base)
+static fe_type *record_body_read(parser *p, fe_type *base, fe_type *self)
 {
     fe_type *t = new_type(p, TY_RECORD);
     scope *outer = p->sc;
@@ -2028,6 +2037,8 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     push_scope(p);
     p->sc->kind = SC_RECORD;
     p->sc->rec_base = base;
+    p->open_self = self;
+    p->open_self_scope = self ? p->sc : NULL;
     if (saved_state == FE_STATE_HEAD || saved_state == FE_STATE_DECLS)
     {
         /* At the outer level of a module the components are read by the module's statement
@@ -2081,6 +2092,21 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     record_make_fields(p, t, base);
     layout_record(p->lay, t);
     p->sc = outer;
+    return t;
+}
+
+/* The record body. "self" is the TYPE's entry when the body was given it (08008E3C, see
+ * parse_keyword_type): while the body is read that name is the record (record_self_view). */
+static fe_type *parse_record_body(parser *p, fe_type *base)
+{
+    fe_type *self = p->record_self_next;
+    fe_type *saved_self = p->open_self;
+    struct scope *saved_scope = p->open_self_scope;
+    fe_type *t;
+    p->record_self_next = NULL;
+    t = record_body_read(p, base, self);
+    p->open_self = saved_self;
+    p->open_self_scope = saved_scope;
     return t;
 }
 
@@ -2520,6 +2546,12 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
         ty = parse_enum_type(p);
         break;
     case PLANC_KW_RECORD:
+        /* The record body 08008701 takes the TYPE's entry in 08008E3C as the record itself
+         * when it is set (0800872F, 0800874C: class A put in bits 28-31 of +4, 08008E3C
+         * cleared at 0800875C). Taken here only for a RECORD that is the first word of the
+         * TYPE's type: which other type readers clear 08008E3C first (080082AC is one) is
+         * not read for every type. */
+        p->record_self_next = (p->typedef_entry && t == p->typedef_at) ? p->typedef_entry : NULL;
         next(p);
         ty = parse_record_body(p, NULL);
         break;
@@ -3796,6 +3828,31 @@ static void record_value_without_paren(parser *p, const fe_type *rec)
     }
 }
 
+/* The record whose body is open, as record_value_without_paren wants it: its first
+ * component is the first name declared in the body's scope (the scope keeps the newest name
+ * first). A record with no component yet, or whose first name is no data element, is
+ * refused by name: not measured. */
+static int record_self_view(parser *p, fe_type *view)
+{
+    fe_sym *f = p->open_self_scope ? p->open_self_scope->syms : NULL;
+    while (f && f->next)
+    {
+        f = f->next;
+    }
+    if (!f || f->kind != SY_VAR || p->open_self_scope->rec_base)
+    {
+        fe_refuse(p->res, tk(p),
+                  "the name of a record type inside its own body with no \"(\" behind it, "
+                  "here (PLANC-500 G 08008D85, 08008E50): not measured");
+        p->failed = 1;
+        return 0;
+    }
+    memset(view, 0, sizeof *view);
+    view->kind = TY_RECORD;
+    view->fields = f;
+    return 1;
+}
+
 static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
 {
     fe_node *n;
@@ -3908,6 +3965,19 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
         }
         n = node(p, N_TYPE);
         n->type = parse_type(p);
+        if (t == p->stmt && n->type && p->open_self && n->type == p->open_self &&
+            !is_punct(p, '(') && !p->failed)
+        {
+            /* the name of the TYPE whose record body is open: in PLANC-500 G its entry is
+             * that record (0800874C), with the components read so far (probes dcl/K4P86
+             * line 13, K4P87 line 11) */
+            fe_type view;
+            if (record_self_view(p, &view))
+            {
+                record_value_without_paren(p, &view);
+            }
+            return n;
+        }
         if (t == p->stmt && n->type && n->type->kind == TY_RECORD && !is_punct(p, '(') &&
             !p->failed)
         {
@@ -6801,7 +6871,17 @@ static void typedef_item(parser *p, fe_node *parent)
             p->sym_parent = (int32_t)y->decl_id - 1;
         }
         p->type_of_typedef = 1; /* forward_types_left: counts twice */
-        ty = parse_type(p);
+        {
+            /* PLANC-500 G keeps the name's entry in 08008E3C while the type is read
+             * (08005F9C) and puts the old value back after it (08006057) */
+            fe_type *saved_entry = p->typedef_entry;
+            const planc_token *saved_at = p->typedef_at;
+            p->typedef_entry = y->type;
+            p->typedef_at = tk(p);
+            ty = parse_type(p);
+            p->typedef_entry = saved_entry;
+            p->typedef_at = saved_at;
+        }
         p->sym_parent = saved_parent;
         *y->type = *ty;
         if ((ty->kind == TY_ENUM || ty->kind == TY_RECORD || ty->kind == TY_ARRAY) &&
