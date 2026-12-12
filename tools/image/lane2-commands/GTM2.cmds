@@ -1,0 +1,14 @@
+# GTM2 - 306B GetTerminalMode from a background program on the telnet terminal 39 (47B), not terminal 1: probe GTMOB.
+# Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT and LANE2_FILES=<PGTMOB.PROG>=SYSTEM/PGTMOB:PROG (from a lane2-nd100.sh run of GTMOB.MAC).
+# Terminal 1 first sets its own modes to YES,YES,YES,YES and runs GTMOB, so its mode differs from terminal 39.
+# nd-lang docs/measurements/get-terminal-mode-other-terminal-2026-12-12.md
+^@	30	SET-AVAILABLE
+^@	20	TERMINAL-MODE,Y,Y,Y,Y
+^@	60	PGTMOB
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTMOB\r
+SLEEP	10	
+2:KEYS	5	\r
+2:--EXIT--	30	LOGOUT
