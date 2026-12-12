@@ -1,0 +1,19 @@
+MODULE qn10
+% D-03: the change examples (RM 6224-6243).
+INTEGER ARRAY : stack(0:300)
+INTEGER : int, k, i, j, a, b
+INTEGER ARRAY : c(0:3)
+PROGRAM : main
+INISTACK stack
+3 =: int
+4 :=: int =: k
+OUTPUT(1,'I4',int); OUTPUT(1,'I4',k)
+3 =: i; 4 =: j
+i :=: j =: i
+OUTPUT(1,'I4',i); OUTPUT(1,'I4',j)
+1 =: a; 2 =: b
+0 =: c(1) =: c(2)
+a :=: b =: c(b)
+OUTPUT(1,'I4',a); OUTPUT(1,'I4',b); OUTPUT(1,'I4',c(1)); OUTPUT(1,'I4',c(2))
+ENDROUTINE
+ENDMODULE

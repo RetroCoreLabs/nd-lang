@@ -1,0 +1,10 @@
+MODULE qn05
+% X-09: an array declaration split over two lines with & (RM 4784-4785).
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : &
+  cube(0:3) := (1, 2, 3, 4)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',cube(3))
+ENDROUTINE
+ENDMODULE

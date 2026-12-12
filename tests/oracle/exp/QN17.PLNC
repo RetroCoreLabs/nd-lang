@@ -1,0 +1,14 @@
+MODULE qn17
+% D-50: an expression given for a WRITE parameter (RM 8383-8392).
+INTEGER ARRAY : stack(0:300)
+INTEGER : int
+ROUTINE VOID,VOID (INTEGER WRITE) : triple(w)
+  6 =: w
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+triple(int)
+OUTPUT(1,'I4',int)
+triple(3+5)
+ENDROUTINE
+ENDMODULE

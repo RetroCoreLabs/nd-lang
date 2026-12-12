@@ -1,0 +1,10 @@
+MODULE qn06
+% X-09: the array declaration line ending in 6, as printed (RM 4784-4785).
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : 6
+  cube(0:3) := (1, 2, 3, 4)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',cube(3))
+ENDROUTINE
+ENDMODULE

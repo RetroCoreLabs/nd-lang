@@ -1,0 +1,11 @@
+MODULE qn16
+% X-06: a set start value written with :=, without ABS (RM 5659-5662).
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (monday, tuesday, wednesday, thursday, friday, saturday, sunday)
+day SET : weekend := (saturday, sunday)
+PROGRAM : main
+INISTACK stack
+IF sunday IN weekend THEN OUTPUT(1,'I2',1) ELSE OUTPUT(1,'I2',0) ENDIF
+IF monday IN weekend THEN OUTPUT(1,'I2',1) ELSE OUTPUT(1,'I2',0) ENDIF
+ENDROUTINE
+ENDMODULE

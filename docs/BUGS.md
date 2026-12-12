@@ -981,6 +981,17 @@ Built in `parse_expression_statement` (parse.c): for `--target 100` a malformed 
 the expression ends the statement with no skip. The six probes are in the MANIFEST; all 11 FSC
 probes and the 36 FS[WXYZ] probes are equal.
 
+## B15 - A data declaration with `=` after a record type name: ours gives one message on a later line (OPEN, found 2026-12-12, plan C13 round 11)
+
+Probe `tests/oracle/dcl/QN03` (copy in `tests/oracle100-fe`), spec row X-08: `address = nd := (20, 10)`
+at module level, `address` a record type. PLANC-500 G and PLANC-100 F give the same 8 messages: seven on
+the declaration line 8 (EXPECTS ":" ILLEGAL SYNTAX "=", IDENTIFIER ALREADY SPECIFIED/DECLARED "=",
+NOT PREVIOUSLY DECLARED "ND", EXPECTS ":" ILLEGAL SYNTAX ":=", IDENTIFIER ALREADY SPECIFIED/DECLARED ":=",
+MISPLACED STATEMENT "(", WARNING EXPRESSION DOES NOT STORE A VALUE) and NOT PREVIOUSLY DECLARED "ND" on
+line 11. Ours says nothing on line 8 and gives ILLEGAL SYNTAX "ND" on line 11. The fix is in the
+declaration reader of `src/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
+not in either MANIFEST.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE

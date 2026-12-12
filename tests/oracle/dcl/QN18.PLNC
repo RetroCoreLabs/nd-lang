@@ -1,0 +1,12 @@
+MODULE qn18
+% X-06, X-20: ABS of a set, the count of possible members (RM 6537).
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (monday, tuesday, wednesday, thursday, friday, saturday, sunday)
+day SET : weekend
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+ABS weekend =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

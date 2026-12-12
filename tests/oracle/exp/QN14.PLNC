@@ -1,0 +1,27 @@
+MODULE qn14
+% D-50, D-20: routines inside expressions (RM 8320-8330, 6123, 7828).
+INTEGER ARRAY : stack(0:300)
+INTEGER : int1, int2
+ROUTINE VOID,INTEGER (INTEGER) : twice(n)
+  n * 2 RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER : dbl
+  @ * 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+twice(5) =: int1
+OUTPUT(1,'I4',int1)
+twice(3*2*4) =: int1
+OUTPUT(1,'I4',int1)
+2 =: int1
+twice(int1) =: int2
+OUTPUT(1,'I4',int1); OUTPUT(1,'I4',int2)
+1 + twice(3) * 2 =: int1
+OUTPUT(1,'I4',int1)
+1 + 3 dbl =: int1
+OUTPUT(1,'I4',int1)
+5 =: int1 dbl =: int2
+OUTPUT(1,'I4',int1); OUTPUT(1,'I4',int2)
+ENDROUTINE
+ENDMODULE

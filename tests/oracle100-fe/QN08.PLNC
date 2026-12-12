@@ -1,0 +1,18 @@
+MODULE qn08
+% D-01, D-02, D-11: the store examples (RM 6175-6202).
+INTEGER ARRAY : stack(0:300)
+INTEGER : int, int1, int2
+PROGRAM : main
+INISTACK stack
+3+5 =: int
+OUTPUT(1,'I4',int)
+2+2 =: int1 =: int2
+OUTPUT(1,'I4',int1); OUTPUT(1,'I4',int2)
+1+2 =: int1+4 =: int2
+OUTPUT(1,'I4',int1); OUTPUT(1,'I4',int2)
+5*4+1 =: int
+OUTPUT(1,'I4',int)
+5*(4+1) =: int
+OUTPUT(1,'I4',int)
+ENDROUTINE
+ENDMODULE

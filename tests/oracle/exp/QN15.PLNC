@@ -1,0 +1,26 @@
+MODULE qn15
+% D-68: FOR example 11 with EXITFOR and GO out of the loop (RM 7345-7356).
+INTEGER ARRAY : stack(0:300)
+INTEGER : sum, limit, intcontrol
+BOOLEAN : sumflag
+INTEGER ARRAY : vector(1:10)
+PROGRAM : main
+LABEL : next
+INISTACK stack
+FOR intcontrol IN 1:10 DO
+  intcontrol * 100 =: vector(intcontrol)
+ENDFOR
+0 =: sum; TRUE =: sumflag; 500 =: limit
+FOR intcontrol IN 1:10 DO
+  sum + vector(intcontrol) =: sum
+  IF sum < limit THEN
+    GO next
+  ENDIF
+EXITFOR
+  IF sum < 0 THEN
+    FALSE =: sumflag
+  ENDIF
+ENDFOR
+next : OUTPUT(1,'I6',sum)
+ENDROUTINE
+ENDMODULE

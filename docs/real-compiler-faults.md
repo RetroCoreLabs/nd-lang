@@ -1310,3 +1310,16 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   trace with `TRACEF`, frames followed by the B register); probe `tests/oracle/dcl/K4P90`. Not
   checked on a real ND-500. **PLANC-100 F:** does not finish on the probe. **Ours:** refused by name
   (the zero-pointer reads are not modelled).
+
+## Doubtful spec rows, round 11 (QN probes, 2026-12-12)
+
+- **Real (PLANC-500 G):** `OUTPUT(1,'I4',ABS weekend)`, `weekend` a SET, ends the compiler with no
+  message and no summary line; nd500x logs `[MMU] TRAP: No data capability! domain=1 segment=17
+  vaddr=0x8800B780` twice, the same trap as the `ABS set =: n` entry of section 4 (QN20 with no start
+  value, QN01 with one, QN02 after six messages). Here the only text in the module is the format
+  `'I4'`, so that entry's "a text used as a format does no harm" does not cover this case. `ABS weekend
+  =: n` and then `OUTPUT(1,'I4',n)` compiles and prints 7 (QN18, QN19). **PLANC-100 F:** compiles all
+  three and prints 7. **Ours:** compiles, no message (QN01 and QN20 equal on F; not in the G MANIFEST).
+- **Real:** `5# =: int` (the manual's first store example as printed): PLANC-500 G gives ERROR ILLEGAL
+  CHARACTER, PLANC-100 F only WARNING EXPRESSION DOES NOT STORE A VALUE, both on the same line (QN09).
+  **Ours:** the same per target.

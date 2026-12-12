@@ -1,0 +1,12 @@
+MODULE qn19
+% X-06: ABS of a set with a start value, stored first (QN01 stops on G).
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (monday, tuesday, wednesday, thursday, friday, saturday, sunday)
+day SET : weekend := (saturday, sunday)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+ABS weekend =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

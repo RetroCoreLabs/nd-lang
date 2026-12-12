@@ -1,0 +1,13 @@
+MODULE qn12
+% D-21: the priority examples x*y-z, x*y/z, x/y*z (RM 6359-6363).
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y, z
+PROGRAM : main
+INISTACK stack
+7 =: x; 6 =: y; 4 =: z
+OUTPUT(1,'I4',x*y-z)
+OUTPUT(1,'I4',x*y/z)
+OUTPUT(1,'I4',x/y*z)
+OUTPUT(1,'I4',x-y*z)
+ENDROUTINE
+ENDMODULE

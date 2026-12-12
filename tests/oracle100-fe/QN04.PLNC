@@ -1,0 +1,15 @@
+MODULE qn04
+% X-08: a record start value and a whole-record store (RM 5416-5420).
+INTEGER ARRAY : stack(0:300)
+TYPE address = RECORD
+  INTEGER : streetnumber
+  INTEGER : zip
+ENDRECORD
+address : nd := (20, 10), mine
+PROGRAM : main
+INISTACK stack
+nd =: mine
+OUTPUT(1,'I4',mine.streetnumber)
+OUTPUT(1,'I4',mine.zip)
+ENDROUTINE
+ENDMODULE

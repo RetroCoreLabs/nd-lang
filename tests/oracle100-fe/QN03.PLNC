@@ -1,0 +1,13 @@
+MODULE qn03
+% X-08: a record declaration with = after the type name, as printed (RM 5416).
+INTEGER ARRAY : stack(0:300)
+TYPE address = RECORD
+  INTEGER : streetnumber
+  INTEGER : zip
+ENDRECORD
+address = nd := (20, 10)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',nd.streetnumber)
+ENDROUTINE
+ENDMODULE

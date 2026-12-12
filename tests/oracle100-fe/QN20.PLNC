@@ -1,0 +1,10 @@
+MODULE qn20
+% X-06: ABS of a set with no start value inside OUTPUT (QN01 stops on G).
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (monday, tuesday, wednesday, thursday, friday, saturday, sunday)
+day SET : weekend
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',ABS weekend)
+ENDROUTINE
+ENDMODULE
