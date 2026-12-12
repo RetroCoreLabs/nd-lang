@@ -132,8 +132,12 @@ The 306B GetTerminalMode answer was 10B (bit 3 set) right after a log-in and aft
 FLAGB bit 3**, nor from any field read here that stayed the same. Where 306B takes bit 3 from (and so why N,N,N,N
 leaves it) is not known: the worker GTMOD 046716B and MTERM 046535B (52B) have no carve folder (NDInsight
 `tools/sintran-segment-carver/versions/L-VSX-500/re/MON-CALL-INDEX.md`). Fields CHANGE-DATAFIELD does not know by
-name (the `?` list, and the whole output datafield by offset) were not read; the stop-on-full-page bit must be in one
-of those or elsewhere.
+name (the `?` list, and the whole output datafield by offset) were not read; the stop-on-full-page bit is not in
+any field read here.
+
+One measured fact that fits a constant 10B: FLAGB bit 5 (40B, 5OLBRK "missing carrier on output" in the manual) was
+set in every read of this page, terminal 1 and 39, logged in or not, before and after both TERMINAL-MODE commands.
+That 306B takes its bit 3 from there is not shown by these runs.
 
 ## Not measured
 
