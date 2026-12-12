@@ -726,9 +726,9 @@ static void t_inline_assembly_fails_the_compile(void)
                        "ILLEGAL GO DESTINATION", &front, &compiled));
     CHECK(front == 1);
     /* POLY (probes ASP80 to ASP82): INTEGER data-elements, numbers and F and D registers in
-     * the measured places compile; a W register in place 3 is WRONG REGISTER TYPE; a W
-     * register in place 5 and a register in place 6 were not measured and are refused by
-     * name; one operand is MISSING OPERAND(S) */
+     * the measured places compile; a register of another letter is WRONG REGISTER TYPE in
+     * any place (ASP81 place 3, ASP110 W in place 5, H in place 1); ten operands are
+     * refused by name; one operand is MISSING OPERAND(S) */
     CHECK(!compile_says(PROG_HEAD "$* F1 POLY n,2,m,F2,n; D3 POLY D2,1,n,m,D4,7\n" PROG_TAIL,
                         0, "not compiled yet", &front, &compiled));
     CHECK(front == 0);
@@ -736,13 +736,14 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,W2,m\n" PROG_TAIL, 0, "WRONG REGISTER TYPE",
                        &front, &compiled));
     CHECK(front == 1);
-    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,W2\n" PROG_TAIL, 0,
-                       "not compiled yet: an operand of POLY of a kind or in a place that "
-                       "was not measured",
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,W2\n" PROG_TAIL, 0, "WRONG REGISTER TYPE",
                        &front, &compiled));
-    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,H2\n" PROG_TAIL, 0,
-                       "not compiled yet: an operand of POLY of a kind or in a place that "
-                       "was not measured",
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,H2\n" PROG_TAIL, 0, "WRONG REGISTER TYPE",
+                       &front, &compiled));
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,1,m,n,m,n,m,n,m,n\n" PROG_TAIL, 0,
+                       "not compiled yet: an inline assembly instruction with more than four "
+                       "operands, or more than nine for POLY",
                        &front, &compiled));
     CHECK(compile_says(PROG_HEAD "$* F1 POLY n\n" PROG_TAIL, 0, "MISSING OPERAND(S)", &front,
                        &compiled));

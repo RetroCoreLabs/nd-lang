@@ -1,0 +1,23 @@
+MODULE assembly
+% R and B with a blank or / behind them or a name before them, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, r
+ROUTINE VOID, VOID : never
+$* W1 := r/2
+$* W1 := b/2
+$* W1 := r +1
+$* W1 := b +1
+$* W1 := n+r
+$* W1 := n+b
+$* W1 := n*r
+$* W1 := 2/r
+$* W1 := n-b
+$* W1 := (r+1)
+$* W1 := r /2
+$* W MOVE n,n+r
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

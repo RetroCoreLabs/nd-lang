@@ -1215,8 +1215,10 @@ measured", or the text of the back end):
   register R), built 2026-12-12, ASP06, ASP07, ASP89, ASP90, ASP95, ASP96, all in tests/oracle/MANIFEST,
   `real-compiler-faults.md` 2.45; built 2026-12-12: `R` alone with no data-element R is the same message,
   ASP97; `R` or `B` at the start of an operand with `+ - *` glued behind is SYNTAX ERROR IN GENERAL
-  OPERAND, further in with the end or `)` behind and no name before it ILLEGAL EXPRESSION, ASP98; not
-  built: R or B with a blank or `/` behind, or with a name before it or other text behind it); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  OPERAND, further in with the end or `)` behind and no name before it ILLEGAL EXPRESSION, ASP98; built
+  2026-12-12, ASP111: at the start with `/` or a blank behind SYNTAX ERROR IN GENERAL OPERAND, further in
+  with a name before it and the end behind, or `+` behind and no name before, ILLEGAL EXPRESSION; not
+  built: R or B further in with other text behind it); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know or the jump pass has no length for: `POLY` in the forms not
   measured (built 2026-12-11, `emit.c` raw_long_written_line, bytes read from the real objects ASP80 and
   ASP82, not from the listing, which loses step behind POLY, `real-compiler-faults.md`: Fn FC E0+(n-1), Dn
@@ -1226,10 +1228,13 @@ measured", or the text of the back end):
   WRONG REGISTER TYPE for any register in place 2 (ASP76) and a W register in place 3 or 4 (ASP81); one
   operand MISSING OPERAND(S); built 2026-12-12, ASP105, ASP107: a register of the letter in place 6 and 7,
   a number in place 5, INTEGER2, INTEGER1 and BOOLEAN data-elements, the real object; a D register in
-  place 1 or 3 of an F POLY is WRONG REGISTER TYPE). Still refused by name: a register of another letter
-  in the other places, more than eight operands or four data-elements (PLANC-500 G takes nine operands
-  and five data-elements with no message, ASP105; our IR statement holds four data-elements), a BYTES
-  data-element, an element, a record; the 1987 words and `REXT WEXT AREMB AMODB` with an element are
+  place 1 or 3 of an F POLY is WRONG REGISTER TYPE). Built 2026-12-12 (probes ASP109 to
+  ASP115, `docs/measurements/inline-asm500-2026-10-21.md` 5h): nine operands with up to eight
+  data-elements, a register of the letter or a number in place 9 (ASP109, the real object; the IR
+  statement holds nine data-elements, `ir.h` IR_ASM_MORE); a register of another letter in any place is
+  WRONG REGISTER TYPE (ASP110); a BYTES, a record or a whole array of the module, its address (ASP115, the
+  real object); an element SYNTAX ERROR IN GENERAL OPERAND (ASP110). Still refused by name: ten or more
+  operands, a local BYTES, record or array in POLY (not measured); the 1987 words and `REXT WEXT AREMB AMODB` with an element are
   SYNTAX ERROR IN GENERAL OPERAND (built 2026-12-12, ASP103), with a record its address (built 2026-12-12,
   ASP104, the real object); a register place not in the list below, a W word with a BY register;
   `AREMB AMODB` after H or BY with one W register
@@ -1262,10 +1267,13 @@ measured", or the text of the back end):
   ADD2 SUB2 COMP2 ADD3 - with INTEGER2 data-elements in every place, an H register with an INTEGER or
   INTEGER1 and a BY register with an INTEGER2 after `:= =: + - * /`, ASP93, ASP94; BY STZ INCR TEST MOVE
   ADD2 COMP2, BY1 LADDR, H STZ INCR MOVE ADD2, W STZ INCR MOVE ADD2 COMP2 with INTEGER, INTEGER2 or
-  INTEGER1 of any size, ASP101; all in MATCH; other words and letters not measured); a special register
+  INTEGER1 of any size, ASP101; built 2026-12-12: H DECR TEST SUB2 COMP2 ADD3, BY DECR SUB2 ADD3, W DECR
+  TEST SUB2 ADD3, W1 LADDR, H1 LADDR with data-elements of other sizes, ASP113; all in MATCH; other words
+  and letters - the F and D words, LADDR of other registers - not measured); a special register
   with an array: an INTEGER ARRAY of the module with low bound 0, the address of element 0, built
-  2026-12-12, ASP102 (a BYTES there was built before); another low bound, a local array or an array of
-  another type not measured. An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
+  2026-12-12, ASP102 (a BYTES there was built before); built
+  2026-12-12, ASP112: an array of the module of any type and low bound, the address of element 0; a
+  local INTEGER ARRAY, its place in the frame; a local array of another type not measured. An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
   is SYNTAX ERROR IN GENERAL OPERAND, as on the real compiler, built 2026-12-04, ASP09, ASP29. A BYTES alone is
   built 2026-12-04: of the module, its address, ASP30, ASP39; local, the place in the frame of its first byte for
   any lowest index, ASP39, ASP40; after an F or D register, ASP41; in a loop, ASP42; a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours
@@ -1276,7 +1284,9 @@ measured", or the text of the back end):
   `W 1 := n` is W1, ASP33; `F 1`, `D 2`, `BY 1`, `H 1` are the register, ASP48, ASP49; `W1 : = n`, `W1 = : m`,
   `L L`, `H L` are OPERATION NOT RECOGNIZED, ASP32, ASP48; built 2026-12-12: a blank inside a word,
   inside `BY` or inside `TOS` is OPERATION NOT RECOGNIZED, ASP106; `W 1 LADDR`, `W 2 REXT`, `W 1 AREMB`,
-  `H 2 AMODB`, `W 3 WEXT` and `W1 :=n` are taken, ASP108, the real object); the order of two mistakes in ONE instruction is measured only for the count
+  `H 2 AMODB`, `W 3 WEXT` and `W1 :=n` are taken, ASP108, the real object; built 2026-12-12: blanks
+  around commas, inside brackets, before and after the instruction and around operators between numbers
+  are taken, ASP116, the real object; `n + 1` and `- n` OPERATION UPON WRONG DATA TYPE, ASP114); the order of two mistakes in ONE instruction is measured only for the count
   and the operands (`W STZ zz,m`);
 - a `$*` at the very end of the source with nothing behind it (not measured);
 - the host, part of it: since 2026-11-29 the host carries out the instructions the ND-500 back end writes

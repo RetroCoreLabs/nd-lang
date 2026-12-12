@@ -1343,3 +1343,12 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real (PLANC-500 G):** after INBT (MON 1B) on a file that is not open, with an ON ROUTINEERROR
   handler, the store target holds 4 whatever it held before and whatever file number was given
   (QO13, QM23). **Ours:** refuses MONITOR_CALL 1B by name.
+
+## A whole array as an inline assembly operand: the address of element 0, even outside the bounds (ASP112, ASP115, 2026-12-12)
+
+- **Real (PLANC-500 G):** an array of the module alone after a special register (`TOS =: a1` with
+  a1(1:4), `L =: a2` with a2(-2:3)) or in POLY (`F1 POLY fa,1,ra,fc`) is taken with no message and the
+  address written is the one element 0 would have, also when 0 is not an index of the array (for
+  a1(1:4) the word before the array). The manual (RM App. A) says nothing of a whole array as an
+  operand. **Ours:** the same address (`src/fe/lower.c` lower_asm_statement), the object byte for byte
+  (`tests/bytes/golden/ASP112.NRF`, `ASP115.NRF`).

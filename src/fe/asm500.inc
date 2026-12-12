@@ -72,9 +72,9 @@ typedef struct
 } a5_operand;
 
 /* The most operands of one POLY line that are built: the words of the tables take four at
- * most; POLY takes more (probes ASP80 to ASP82). The data-elements among them stay at four
- * (the IR statement holds four, a5_poly_check). */
-#define A5_MAX_POLY_OPS 8
+ * most; POLY takes nine (probes ASP80 to ASP82, ASP109; ten is not measured). Each may be a
+ * data-element (the IR statement holds nine, ir.h IR_ASM_MORE). */
+#define A5_MAX_POLY_OPS 9
 
 /* A number outside -128 to 127 in a place that is written to: PLANC-500 G writes it as a
  * constant of three bytes to 16 bits and of five beyond, whatever the type of the
@@ -598,7 +598,7 @@ static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5
         {
             return a5_refused(p, t,
                               "an inline assembly instruction with more than four operands, or "
-                              "more than eight for POLY (BUGS.md A1)");
+                              "more than nine for POLY (BUGS.md A1)");
         }
         last = a5_trim_end(a5_skip(r, q), q);
         if (a5_skip(r, q) >= last)
@@ -842,28 +842,28 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      *   fa,1,fb,fc,-3,D1,D3"), a number in place 5 ("F1 POLY fa,1,fb,fc,5,6"): taken;
      * - a D register in place 1 or 3 of an F POLY: WRONG REGISTER TYPE ("F1 POLY D2,1,fb,fc",
      *   "F1 POLY fa,1,D2,fc"; probe ASP105).
-     * Not measured, refused by name: a register of another letter in the other places and
-     * instructions (but W in place 3 or 4), a label, more than eight operands
-     * (a5_operand_list; PLANC-500 G takes nine, ASP105 "F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd"),
-     * more than four data-elements (the IR statement holds four; PLANC-500 G takes five,
-     * ASP105 "F1 POLY fa,1,fb,fc,fd,fa"). */
+     * - (probe ASP109, the real object) nine operands with up to eight data-elements ("F1
+     *   POLY fa,1,fb,fc,fd,fa,fb,fc,fd", "D1 POLY da,7,db,dc,dd,da,db,dc,dd", "F3 POLY
+     *   fa,aa,fb,fc,fd,fa"), a register of the letter or a number in place 9 ("...,fc,F2",
+     *   "...,fc,5").
+     * - (probe ASP110) a register of another letter in any place is WRONG REGISTER TYPE:
+     *   measured W in places 1 and 3 to 9, D in places 1 and 3 to 8 of an F POLY, F in
+     *   places 1 and 3 to 6 of a D POLY, H in place 1, BY in place 3 (and any register in
+     *   place 2, above). The same message for every letter and place is taken as the rule.
+     * Not measured, refused by name: a label, more than nine operands (a5_operand_list). */
     if (strcmp(w2, "POLY") == 0)
     {
-        int names = 0;
         for (k = 0; k < nops; k++)
         {
             if (op[k].kind == A5_NAME)
             {
-                names++;
                 continue;
             }
-            if (op[k].kind == A5_REG && ((0xFDu >> k) & 1u) != 0 && op[k].letter == letter)
+            if (op[k].kind == A5_REG && k != 1 && op[k].letter == letter)
             {
                 continue;
             }
-            if (op[k].kind == A5_REG && (((k == 2 || k == 3) && op[k].letter == A5L_W) ||
-                                         ((k == 0 || k == 2) && letter == A5L_F &&
-                                          op[k].letter == A5L_D)))
+            if (op[k].kind == A5_REG)
             {
                 return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
             }
@@ -874,11 +874,6 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
             return a5_refused(c->p, c->t,
                               "an operand of POLY of a kind or in a place that was not "
                               "measured (BUGS.md A1)");
-        }
-        if (names > 4)
-        {
-            return a5_refused(c->p, c->t,
-                              "POLY with more than four data-elements (BUGS.md A1)");
         }
         a5_word_text(buf, sizeof buf, first, w2, op, nops);
         add(c->p, c->line, a5_node(c->p, buf, op, nops));

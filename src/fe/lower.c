@@ -10714,7 +10714,7 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
     for (k = 0; k < n->nkids; k++)
     {
         const fe_node *ins = n->kids[k];
-        ir_expr *o[4] = {NULL, NULL, NULL, NULL};
+        ir_expr *o[4 + IR_ASM_MORE] = {NULL};
         uint32_t j;
         ir_stmt *s;
         /* the data-elements of a loop have the type of its letter (probes ASP02 to ASP05:
@@ -10759,12 +10759,14 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
          * types (BYTES, an element, a record) are not measured. */
         const int is_poly = (ins->text[0] == 'f' || ins->text[0] == 'd') && ins->text[1] >= '1' &&
                             ins->text[1] <= '4' && strncmp(ins->text + 2, " poly ", 6) == 0;
-        if (ins->nkids > 4)
+        /* Only POLY has more than four data-elements: up to eight of its nine operands
+         * (probe ASP109, the real object); the IR statement holds nine (ir.h IR_ASM_MORE). */
+        if (ins->nkids > (is_poly ? 4 + IR_ASM_MORE : 4))
         {
             refuse(lw, n, "an inline assembly line with more than four data-elements (BUGS.md A1)");
             return;
         }
-        for (j = 0; j < ins->nkids && j < 4; j++)
+        for (j = 0; j < ins->nkids && j < 4 + IR_ASM_MORE; j++)
         {
             const fe_node *kid = ins->kids[j];
             const fe_sym *ky = kid && kid->kind == N_NAME ? kid->sym : NULL;
@@ -10774,6 +10776,28 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 /* an INTEGER2, an INTEGER1 and a BOOLEAN are taken the same way, in any place
                  * (probe ASP107: "F1 POLY h,1,fb,fc", "F1 POLY fa,1,c,fc", "F1 POLY fa,1,fb,bo",
                  * "D1 POLY fa,2,h,c,bo") */
+                /* a BYTES, a record or an array of one dimension of the module: taken with no
+                 * message, the address written - of index 0 for a BYTES and an array, as
+                 * after a special register (probe ASP115: "F1 POLY txt,1,fb,fc", "F1 POLY
+                 * fa,1,fb,g", "F1 POLY fa,1,ra,fc", "D2 POLY txt,2,g,ra,da" with BYTES
+                 * txt(0:7), a record g, REAL ARRAY ra(0:3); the real object). An element is
+                 * SYNTAX ERROR IN GENERAL OPERAND (ASP110). Locals of these kinds are not
+                 * measured. */
+                if (ky && ky->kind == SY_VAR && ky->type && !kf && var_of(lw, ky) &&
+                    ((ky->type->kind == TY_RECORD && ky->nbounds == 0) ||
+                     (ky->type->kind == TY_ARRAY && ky->nbounds == 1 &&
+                      dbg_elem_size(lw, ky) != 0 && ky->bound_lo[0] >= -1000000 &&
+                      ky->bound_lo[0] <= 1000000)))
+                {
+                    o[j] = new_expr(lw, IRX_VAR, want);
+                    set_var(lw, o[j], ky);
+                    if (ky->type->kind == TY_ARRAY)
+                    {
+                        o[j]->value = -ky->bound_lo[0] * (int32_t)dbg_elem_size(lw, ky);
+                    }
+                    o[j]->real = want_real;
+                    continue;
+                }
                 o[j] = ky && ky->kind == SY_VAR && ky->type &&
                                (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
                                 ky->type->kind == TY_BOOLEAN)
@@ -10830,19 +10854,27 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 continue;
             }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
-                ky->type->base && ky->type->base->kind == TY_INTEGER && ky->nbounds == 1 &&
-                ky->bound_lo[0] == 0 && !kf && var_of(lw, ky) && asm_special_store(ins->text))
+                ky->type->base && ky->nbounds == 1 && !kf && var_of(lw, ky) &&
+                asm_special_store(ins->text) && dbg_elem_size(lw, ky) != 0 &&
+                ky->bound_lo[0] >= -1000000 && ky->bound_lo[0] <= 1000000)
             {
-                /* an INTEGER ARRAY of the module, low bound 0, alone after a special register
-                 * with "=:" or ":=": PLANC-500 G gives no message and writes the address of
-                 * element 0, as for a BYTES of the module (probe ASP102: "TOS =: a", "L =: a",
-                 * "HL =: a", "LL =: a", "ST1 =: a", "THA =: a", "TOS := a", "L := a" for
-                 * a(0:3); listing #DCLC-34B, the real object in tests/bytes/golden). Another
-                 * low bound, a local or an array of another type, and an array after other
-                 * words, are not measured. */
+                /* an array of the module of one dimension, any element type and low bound,
+                 * alone after a special register: the address of element 0 (probe ASP112:
+                 * "TOS =: a1" for a1(1:4), "L =: a2" for a2(-2:3), "TOS =: ra" REAL, "L := da"
+                 * REAL8, "HL =: ha" INTEGER2, "LL =: ca" INTEGER1, "THA =: ba" BOOLEAN; the
+                 * real object in tests/bytes/golden). Covers ASP102 (INTEGER, low bound 0). */
                 o[j] = new_expr(lw, IRX_VAR, want);
                 set_var(lw, o[j], ky);
-                o[j]->value = 0;
+                o[j]->value = -ky->bound_lo[0] * (int32_t)dbg_elem_size(lw, ky);
+                continue;
+            }
+            if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
+                ky->nbounds == 1 && kf && kf->kind == F_SLOT && asm_special_store(ins->text))
+            {
+                /* a local array alone after a special register: its place in the frame, as
+                 * a local BYTES (probe ASP112: "TOS =: loc", "L := loc" for a local
+                 * INTEGER ARRAY loc(0:3); the real object) */
+                o[j] = new_local(lw, kf->offset, want);
                 continue;
             }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_RECORD &&
@@ -10972,7 +11004,13 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 static const char *const any_size_words[] = {
                     "by stz ", "by incr ", "by test ", "by move ", "by add2 ", "by comp2 ",
                     "by1 laddr ", "h stz ", "h incr ", "h move ", "h add2 ", "w stz ",
-                    "w incr ", "w move ", "w add2 ", "w comp2 "};
+                    "w incr ", "w move ", "w add2 ", "w comp2 ",
+                    /* probe ASP113: "H DECR n", "H TEST c", "H SUB2 n,c", "H COMP2 c,n", "H ADD3
+                     * n,c,h", "BY DECR h", "BY SUB2 n,h", "BY ADD3 h,n,c", "W DECR h", "W TEST
+                     * c", "W SUB2 h,c", "W ADD3 h,c,n", "W1 LADDR h", "H1 LADDR n" */
+                    "h decr ", "h test ", "h sub2 ", "h comp2 ", "h add3 ", "by decr ",
+                    "by sub2 ", "by add3 ", "w decr ", "w test ", "w sub2 ", "w add3 ",
+                    "w1 laddr ", "h1 laddr "};
                 size_t aw;
                 for (aw = 0; aw < sizeof any_size_words / sizeof any_size_words[0]; aw++)
                 {
@@ -11001,6 +11039,10 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         s->e2 = o[1];
         s->e3 = o[2];
         s->e4 = o[3];
+        for (j = 0; j < IR_ASM_MORE; j++)
+        {
+            s->more[j] = o[4 + j];
+        }
         s->label = -1;
         if (ins->sym)
         {

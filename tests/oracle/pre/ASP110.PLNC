@@ -1,0 +1,40 @@
+MODULE assembly
+% POLY with registers of another letter and other operand kinds, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc, fd
+REAL8 : da, db, dc, dd
+BYTES : txt(0:7)
+REAL ARRAY : ra(0:3)
+TYPE rr = RECORD
+  INTEGER : x
+ENDRECORD
+rr : g
+ROUTINE VOID, VOID : never
+$* F1 POLY W1,1,fb,fc
+$* F1 POLY fa,1,fb,fc,W2
+$* F1 POLY fa,1,fb,fc,fd,W2
+$* F1 POLY fa,1,fb,fc,fd,fa,W2
+$* F1 POLY fa,1,fb,fc,fd,fa,fb,W2
+$* F1 POLY fa,1,fb,fc,fd,fa,fb,fc,W2
+$* F1 POLY fa,1,fb,fc,D2
+$* F1 POLY fa,1,fb,fc,fd,D2
+$* F1 POLY fa,1,fb,fc,fd,fa,D2
+$* F1 POLY fa,1,fb,fc,fd,fa,fb,D2
+$* F1 POLY fa,1,fb,D2
+$* D1 POLY F2,1,db,dc
+$* D1 POLY da,1,F2,dc
+$* D1 POLY da,1,db,F2
+$* D1 POLY da,1,db,dc,F2
+$* D1 POLY da,1,db,dc,dd,F2
+$* F1 POLY H1,1,fb,fc
+$* F1 POLY fa,1,BY2,fc
+$* F1 POLY txt,1,fb,fc
+$* F1 POLY fa,1,ra(1),fc
+$* F1 POLY fa,1,fb,g
+$* F1 POLY fa,1,ra,fc
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

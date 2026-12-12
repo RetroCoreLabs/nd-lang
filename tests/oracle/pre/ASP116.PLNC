@@ -1,0 +1,21 @@
+MODULE assembly
+% blanks in other places of an inline assembly line that PLANC-500 G takes, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+ROUTINE VOID, VOID : never
+$* W MOVE n ,m
+$* W MOVE n, m
+$* W1 := ( n )
+$* W1 =:n
+$* W MOVE  n,m
+$*    W1 := n
+$* W1 := n   
+$* W1 + 2 * 3
+$* W ADD3 n , m , n
+$* W1 := 2 + 3
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

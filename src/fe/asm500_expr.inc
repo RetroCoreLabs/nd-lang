@@ -47,6 +47,8 @@ typedef struct
     int nnames;     /* names met, declared or not */
     int last_name;  /* the last primary was a name */
     int ops;        /* operators met so far (binary ones and a minus sign) */
+    int rb;         /* the error is the one of R or B further in (a5e_name): measured with
+                       names and operators around it, so it stands as it is */
 } a5_ex;
 
 enum
@@ -212,16 +214,21 @@ static int a5e_name(a5_ex *x, a5_val *out)
     size_t wn = a1_word(x->s, x->e, word, sizeof word);
     fe_sym *y;
 
-    if (wn < sizeof word && (strcmp(word, "R") == 0 || strcmp(word, "B") == 0) &&
-        x->nnames == 0)
+    if (wn < sizeof word && (strcmp(word, "R") == 0 || strcmp(word, "B") == 0))
     {
-        /* R or B as an operand that is not at the start of the text, no name before it, and
-         * the end of the operand or ")" behind it: ILLEGAL EXPRESSION, whether a data-element
-         * of that name is declared or not (ASP98: "W1 := 1+r", "W1 := (r)", "W1 := -r" with an
-         * INTEGER r, "W1 := 1+b" with no b). Anything else behind it, or a name before it, is
-         * not measured. (R or B at the start of the text: a5_expression.) */
+        /* R or B as an operand that is not at the start of the text: ILLEGAL EXPRESSION,
+         * whether a data-element of that name is declared or not, with
+         * - no name before it and the end of the operand or ")" behind it (ASP98: "W1 :=
+         *   1+r", "W1 := (r)", "W1 := -r" with an INTEGER r, "W1 := 1+b" with no b);
+         * - no name before it and "+" behind it (ASP111: "W1 := (r+1)");
+         * - a name before it and the end of the operand behind it (ASP111: "W1 := n+r",
+         *   "W1 := n+b", "W1 := n*r", "W1 := n-b", "W MOVE n,n+r"; "W1 := 2/r").
+         * Anything else is not measured. (R or B at the start of the text: a5_expression.) */
         const char *q = a5_skip(x->s + wn, x->e);
-        x->err = (q >= x->e || *q == ')') ? A5E_ILLEGAL_EXPRESSION : A5E_NOT_MEASURED;
+        x->err = (q >= x->e || (x->nnames == 0 && (*q == ')' || *q == '+')))
+                     ? A5E_ILLEGAL_EXPRESSION
+                     : A5E_NOT_MEASURED;
+        x->rb = x->err == A5E_ILLEGAL_EXPRESSION;
         return 1;
     }
     if (wn >= sizeof word || a5_register_bit(word, &reg) || a5e_special_word(word))
@@ -460,10 +467,11 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         /* R or B at the start of a longer operand, an operator glued behind it: SYNTAX ERROR
          * IN GENERAL OPERAND, whether a data-element of that name is declared or not (ASP98:
          * "W1 := r+1", "W1 + r+2", "W1 =: r+1", "W MOVE r+1,n", "W STZ r-1", "W1 := r*2" with
-         * an INTEGER r; "W1 := b+1", "W MOVE n,b+1" with no b). A blank or "/" behind it is not
-         * measured. R or B further in the operand: a5e_name. */
+         * an INTEGER r; "W1 := b+1", "W MOVE n,b+1" with no b). The same with "/" or a blank
+         * behind it (ASP111: "W1 := r/2", "W1 := b/2", "W1 := r +1", "W1 := b +1", "W1 :=
+         * r /2"). R or B further in the operand: a5e_name. */
         if (z - a > 1 && (*a == 'R' || *a == 'r' || *a == 'B' || *a == 'b') &&
-            (a[1] == '+' || a[1] == '-' || a[1] == '*'))
+            (a[1] == '+' || a[1] == '-' || a[1] == '*' || a[1] == '/' || a1_is_blank(a[1])))
         {
             return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
         }
@@ -502,7 +510,7 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
     {
         bad = x.err;
     }
-    if (bad && x.nnames && (x.ops || x.unknown))
+    if (bad && !x.rb && x.nnames && (x.ops || x.unknown))
     {
         bad = A5E_NOT_MEASURED; /* names, an operator and a mistake: the order is not measured */
     }

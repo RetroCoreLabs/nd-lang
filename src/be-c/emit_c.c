@@ -2746,10 +2746,11 @@ static int asm_reg(const char *p)
                : 0;
 }
 
-/* The data-element %k at p (k 1 to 4: e to e4), NULL when p is no such operand. */
+/* The data-element %k at p (k 1 to 4: e to e4; 5 to 9: more[0] to more[4], ir.h), NULL when
+ * p is no such operand. */
 static const ir_expr *asm_elem(const ir_stmt *s, const char *p)
 {
-    if (p[0] != '%' || p[1] < '1' || p[1] > '4' || (p[2] != 0 && p[2] != ','))
+    if (p[0] != '%' || p[1] < '1' || p[1] > '9' || (p[2] != 0 && p[2] != ','))
     {
         return NULL;
     }
@@ -2761,8 +2762,10 @@ static const ir_expr *asm_elem(const ir_stmt *s, const char *p)
         return s->e2;
     case '3':
         return s->e3;
-    default:
+    case '4':
         return s->e4;
+    default:
+        return s->more[p[1] - '5'];
     }
 }
 

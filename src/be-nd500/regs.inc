@@ -10537,12 +10537,14 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
     const char *tx = s->text;
     for (; *tx && at + 40 < sizeof line; tx++)
     {
-        if (tx[0] == '%' && tx[1] >= '1' && tx[1] <= '4')
+        if (tx[0] == '%' && tx[1] >= '1' && tx[1] <= '9')
         {
+            /* "%5" to "%9": more[0] to more[4], POLY only (ir.h IR_ASM_MORE, probe ASP109) */
             const ir_expr *o = tx[1] == '1'   ? s->e
                                : tx[1] == '2' ? s->e2
                                : tx[1] == '3' ? s->e3
-                                              : s->e4;
+                               : tx[1] == '4' ? s->e4
+                                              : s->more[tx[1] - '5'];
             if (!o || !is_place(o))
             {
                 limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");

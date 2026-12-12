@@ -783,7 +783,7 @@ static int raw_number(rawbuf *r, const char *s)
 
 /* The most operands of one line raw_long_written_line writes (POLY, src/fe/asm500.inc
  * A5_MAX_POLY_OPS) */
-#define RAW_MAX_OPS 8
+#define RAW_MAX_OPS 9
 
 static const char *raw_long_written_line(const char *line, rawbuf *r)
 {
@@ -815,7 +815,7 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         {"w", "aremb", {0xFF, 0xB8}, 2, 2, -1, 1}, {"h", "aremb", {0xFF, 0xB4}, 2, 2, -1, 1},
         {"by", "aremb", {0xFF, 0xB0}, 2, 2, -1, 1}, {"w", "amodb", {0xFF, 0xC4}, 2, 2, -1, 1},
         {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1},
-        /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to eight operands */
+        /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to nine operands (ASP109) */
         {"f", "poly", {0xFC, 0xE0}, 2, 0, -1, 1},  {"d", "poly", {0xFC, 0xE4}, 2, 0, -1, 1}};
     unsigned regno = 0;
     char buf[160];

@@ -1,0 +1,26 @@
+MODULE assembly
+% the special registers with arrays of other types and bounds, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a1(1:4), a2(-2:3)
+REAL ARRAY : ra(0:3)
+REAL8 ARRAY : da(0:3)
+INTEGER2 ARRAY : ha(0:3)
+INTEGER1 ARRAY : ca(0:3)
+BOOLEAN ARRAY : ba(0:3)
+ROUTINE VOID, VOID : never
+INTEGER ARRAY : loc(0:3)
+$* TOS =: a1
+$* L =: a2
+$* TOS =: ra
+$* L := da
+$* HL =: ha
+$* LL =: ca
+$* THA =: ba
+$* TOS =: loc
+$* L := loc
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
