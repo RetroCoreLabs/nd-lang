@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-all.sh - repeat every doc-fact check of docs/ndinsight-doc-fixes.md on the REAL tools and
+# run-all.sh - repeat every doc-fact check of docs/ndlink/measurements.md section 17 on the REAL tools and
 # print one PASS/FAIL line per fact (verdicts.py).
 #
 #   tools/oracle/docfacts/run-all.sh [WORKDIR]       (WSL side, stdin from /dev/null)

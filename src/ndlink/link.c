@@ -1170,7 +1170,7 @@ static int exec_lib(ndl_linker *l, const nrf_group *g, size_t pos)
  * LRF IS REF
  *
  * (The digest NRF-FILE-FORMAT.md of NDInsight says "stores zero if undefined",
- * with no entry: doc bug 5 of docs/ndinsight-format-review.md. It is wrong for
+ * with no entry: doc bug 5 of docs/ndlink/measurements.md section 17. It is wrong for
  * B01.)
  *
  * Rule: an LRF group is carried out as a REF group, whether the symbol is defined
@@ -1434,7 +1434,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         /* No symbolic field: LM 8331-8332 shows none, and the real PLANC-LIB-F00 has an
          * AJS with NL 1 at 38DCH (61 04) whose next group starts two bytes later (nrf.c,
          * nrf_has_symbol). NDInsight NRF-FILE-FORMAT.md section 3 is wrong here: doc
-         * bug 4 of docs/ndinsight-format-review.md. */
+         * bug 4 of docs/ndlink/measurements.md section 17. */
         *current_pointer(l) += (uint32_t)g.value;
         return GROUP_OK;
 
@@ -1566,7 +1566,7 @@ static int skip_module(ndl_linker *l, size_t pos, size_t *next)
  *
  * It is the PLAIN sum, not its two's complement. The digest NDInsight SINTRAN/File-Formats/
  * NRF-FILE-FORMAT.md section 3 (END row) says "2's complement" and is WRONG here (doc bug
- * 3, docs/ndinsight-format-review.md section 4): 22 of 22 real END groups with NL = 2 hold
+ * 3, docs/ndlink/measurements.md section 17.3): 22 of 22 real END groups with NL = 2 hold
  * the plain sum. Example: PLANC-LIB-F00.NRF, BEG at 3895H, END group at 3A07H is 12 80 7F
  * (control byte 12H = END with NL 2, then 807FH); the sum of the bytes 3895H to 3A07H is
  * 807FH, the two's complement would be 7F81H. Only 22 of the 1786 END groups of the 12

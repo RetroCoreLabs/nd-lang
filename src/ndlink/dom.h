@@ -56,7 +56,7 @@
  *
  * WHERE DOM-FILE-FORMAT.md (NDInsight SINTRAN/File-Formats) IS INCOMPLETE. Its offsets,
  * the segment table at 254H + 56 * N, attribute bits 13 and 28 and the FLAGS bits were
- * checked on 15 real domains: no bug found (docs/ndinsight-format-review.md section 1).
+ * checked on 15 real domains: no bug found (docs/ndlink/measurements.md section 17.1).
  * Three things it does not say, all measured and used below:
  *   - VERSION and REVISION hold an ASCII letter and a number: 42H 01H ("B", 1 = B01) in
  *     TRAP2, LEX46 and TEST-REAL; other values in the vendor domains (section 3 fact 5 of

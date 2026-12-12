@@ -489,8 +489,8 @@ typedef struct
  * "(" and the three-letter NRF control name (nrf.h, enum nrf_control: BEG, PMO, DMO, FMO,
  * END, LDI, LDN ...) and its numeric field. The lines have CR LF ends. It is no format
  * the linker reads; it is the compiler's listing, which only tells this test which source
- * line a place belongs to. NDInsight has no document for it (docs/ndinsight-format-review.md
- * section 1: none for listings).
+ * line a place belongs to. NDInsight has no document for it (docs/ndlink/measurements.md
+ * section 17.1: none for listings).
  *
  * The address is the one of the mode the object is in: (PMO program, (DMO data, and after
  * (FMO a place that is being patched, which is not a new place. Each module counts its

@@ -63,7 +63,7 @@
  * WHERE THE OLD DOCUMENT IS RIGHT. The old linker's :LINK entry (NDInsight SINTRAN/
  * File-Formats/LINK-FILE-FORMAT.md) is this entry in a fixed 32-byte cell with the SAME
  * flag bits (UDEF 01H, DSYM 04H, DMPF 10H; 1EH = common block, 11H = undefined): its
- * section 4 is right for B01 too (docs/ndinsight-format-review.md section 3 fact 7, and
+ * section 4 is right for B01 too (docs/ndlink/measurements.md section 17.2 fact 7, and
  * docs/ndlink/link-information-format.md section 12). Decoded 4a of that document was
  * re-run on 11 sample files: 10 of 10 conform. No document bug was found there.
  */

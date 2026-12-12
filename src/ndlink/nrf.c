@@ -44,7 +44,7 @@ int nrf_has_symbol(unsigned control)
  * Where: LM 8106-8117 (the group), LM 8417-8419 (LDN).
  * Evidence: 246 objects and the 12 real libraries are cut to their last group (10 of the
  *   libraries to the last byte, two to their EOF group with 8 bytes left) with exactly
- *   this order (docs/ndinsight-format-review.md section 1). A parser that did not read
+ *   this order (docs/ndlink/measurements.md section 17.1). A parser that did not read
  *   the LDN count as the number of raw bytes lost its place at the first LDN
  *   (NRF.md 116).
  */

@@ -177,7 +177,7 @@ if(TUTORIAL_BASH)
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/line-length.sh
                    ${CMAKE_CURRENT_SOURCE_DIR}/runtime)
 endif()
-# The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
+# The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
 
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's

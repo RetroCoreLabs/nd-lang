@@ -414,9 +414,9 @@ an earlier version of this line said `60 04`, which was a typo). Checked again 2
 the 53 AJS groups of PLANC-LIB-F00, PLANC-LIB-B and COBOL-85-LIB (the stream read to the end
 of each file with no symbolic field; read WITH one, illegal control numbers (34 to 37 octal)
 and NUL groups appear in the stream). The ND Linker manual's own table (LM 8452) gives AJS
-only a numeric field. Report of the check: `docs/ndinsight-format-review.md`.
+only a numeric field. Report of the check: section 17 below.
 
-Run on the real linker 2026-10-12 (`docs/ndinsight-doc-fixes.md`, `tools/oracle/docfacts`): a
+Run on the real linker 2026-10-12 (section 17.3 below, `tools/oracle/docfacts`): a
 hand-made `BEG, LDI 11, AJS 4, LDI 22, END` links and puts 22 four bytes behind the 11; `AJS -2`
 puts the next byte two back; an AJS written WITH a symbolic field is refused (`"4" in module AA is
 illegal control byte`). LRF: `LRF BB` in one module and `DEF BB` in the next gives the same program
@@ -914,3 +914,90 @@ domains named in `tests/ndlink/order/NEWER-ND500X` are linked by `ndlink_oracle`
 default segments 0 and 1 and their LINKLOCK is left out of the comparison, as for the
 domains made on real SINTRAN (`src/ndlink/tests/test_oracle.c`). Why the LINKLOCK is no longer
 0 under nd500x was not looked into.
+
+## 17. The NDInsight file-format documents checked against real files and real tools (2026-10-12)
+
+The NDInsight repository (a sibling repository) has digests of the ND file formats under
+`SINTRAN/File-Formats/`. On 2026-10-12 they were read and every claim that could be tested was
+tested on real bytes (`tests/nd100-golden`, `tests/bytes/golden`, the packed real domains of
+`tests/ndlink`, the libraries and domains of the oracle SINTRAN root, and the real BRF, `:PROG`,
+BPUN and `:LINK` files in NDInsight), then on the real tools (BRF-LINKER C01 on SINTRAN under
+`nd100x`, ND Linker B01 under `nd500x` and on SINTRAN). The tool runs are in
+`tools/oracle/docfacts` and are repeated by `run-all.sh` (one PASS line per fact; the last run had
+21 PASS and no FAIL). Code comments cite this section as "doc bug N" (17.3) and "fact N" (17.2).
+The corrected text went into five NDInsight documents (BRF-FILE-FORMAT, BRF-GHIDRA-LOADER-HANDOFF,
+NRF-FILE-FORMAT, prog-fileformat, DOM-FILE-FORMAT); committing them there is the owner's.
+
+### 17.1 The documents, and where each format is described
+
+| Format | In this repository | NDInsight document and verdict |
+|---|---|---|
+| NRF | `docs/ndlink-design.md`, sections 4 and 11 above, `docs/ndlink/aout-object-order.md` | `NRF-FILE-FORMAT.md`: the control-byte layout reads 246 objects and 12 libraries to the last byte; END, AJS, LRF rows wrong (doc bugs 3, 4, 5). |
+| a.out of nd500-as, a.out16 of nd100-as | section 12 above, `docs/ndlink/aout-object-order.md`, `docs/be-nd100/design.md` section 3 | **None**: NDInsight has no document for a.out or a.out16, nor for symbol files or listings (the only search hit for "a.out" is a PLANC manual). The source is `a.out.h` and `pass2.c` of pcc-nd500; `aout16.c`, `nd100-defs.h`, `ofile.c` of nd100-as. |
+| `:DOM` | sections 3 and 13 above | `DOM-FILE-FORMAT.md`: checked on 15 real domains (header offsets, segment table at 254H + 56 * N, attribute bits 13 and 28, the linked-segment descriptor, FLAGS bits): no bug; LINKLOCK and FLAGS too loose (a, b below). |
+| Link information | `docs/ndlink/link-information-format.md` | `LINK-FILE-FORMAT.md`: 10 of 10 samples conform; no bug. |
+| BRF | `docs/be-nd100/brf-decoded.md`, `docs/be-nd100/design.md` | `BRF-FILE-FORMAT.md` (1313 units parse with its table) and `BRF-GHIDRA-LOADER-HANDOFF.md`: doc bugs 1 and 2. |
+| `:PROG` | `docs/be-nd100/design.md` section 6, `docs/be-nd100/byte-rules.md` section 4 | `prog-fileformat.md` (the older `PROG-FILE-FORMAT.md` is superseded by it): doc bugs 6 and 7; "no second header at 20000H" right (19 two-bank files). |
+| BPUN | none in code | BPUN section of `Installation/Communication/Ethernet/x/stripped/README.md`: right for 25 of 32 files (fact 6). |
+
+### 17.2 Facts taken from the check (each counted on real files)
+
+1. **`:PROG` header is eight words.** Word 0 start, 1 restart, 2 bank-1 first, 3 bank-1 last, 4 bank-2 first (`177777` when
+   there is none, then word 5 is 0), 5 bank-2 last, 6 not understood (0 in 53 of 54 files; `177777` in `COS-XFTRA-E02`),
+   7 data-bank-copy last word (0 when none). Big-endian. Bytes 16 to 511 are zero in all 373 of our golden `:PROG` files.
+   The image starts at byte 200H; bank 2 at byte 20000H (no second header, 19 two-bank files); the data-bank-copy at
+   40000H, `word7 + 1` words long (12 of 12 files that have one).
+2. **Length of a `:PROG` made by BRF-LINKER:** `512 + 2 * (bank-1 last - first + 1)` bytes rounded up to a multiple of 2048
+   in 373 of 373 files; the two-bank `BRF-LINKER-C01:PROG` (155648) and `PLANC-100-F00:PROG` (169984) are multiples of 2048
+   too. Other producers do not follow it. Zero pages between regions are file-system holes.
+3. **BRF checksum = two's complement of the 16-bit sum** (BEG byte to END byte, S-groups as words): 1313 of 1313 units
+   (doc bug 1).
+4. **A relative address in BRF counts the unit's first word as 1** (`LR W1` loads `L + W1 - 1`): 6133 `LR` words in 370
+   programs (doc bug 2). Not verified for a MAC-made unit.
+5. **Domain header bytes in 15 real domains:** VERSION (04H) and REVISION (05H) hold a letter and a number (42H 01H = B01
+   in `TRAP2`, `LEX46`, `TEST-REAL`; 42H FBH in four; 61H with 2 or 3 in six, with FBH in two). FLAGS F0H in 5, F8H in 10
+   (bit 3, trap block valid, the only difference). MACHINE (07H) and OS_ID (08H) are 0 in all 15. LINKLOCK: `FFFF0000H`
+   in 9 of 13 vendor domains, a 16-bit number in the upper half in 4; lower 16 bits 0 in every one. Segment attribute bit
+   15 (ROUTINE_VECTOR) set in 4 vendor domains (`1000A000H`).
+6. **BPUN container:** a leader of 63 zero bytes (more with a text part), `!` (21H), load address word, word count (0 means
+   65536), the data words, a checksum word = 16-bit sum of the data words, an action word, then zeros. Right for 12 bank
+   files (`ENCOS-SER-B0..B3`, `TCP-SER-B0..B3`, B05 and D02) and 13 files with a text part (`!` at byte 430, 507 or 920).
+   Seven files (`COS-COSP`, `COS-FAU`, `COS-FSART`, three more COSMOS ones, `BACKUP-SYSTEM-B`) do not fit: not understood.
+7. **The old linker's `:LINK` entry is our link-information entry in a fixed 32-byte cell**, same flag bits (UDEF 01H,
+   DSYM 04H, DMPF 10H; `1EH` common block; `11H` undefined), so the CW bits of `NRF-FILE-FORMAT.md` section 4 are right
+   for B01 too. A common block entry has its size in the size field (`LOADSTACK` 8000H, `SSTACK` 68000H in
+   `FORTRAN-500-K02.LINK`). See `docs/ndlink/link-information-format.md` section 12.
+8. **NRF reader facts:** of 1786 END groups in the 12 real libraries only 22 have a checksum (NL = 2); the rest and all
+   250 PLANC-500 G objects have NL = 0. BEG has 2 numeric bytes (priority, language: 0 and 2 for PLANC) or 3 (address
+   length). AJS has no symbolic field. LRF is carried out like REF. LDN: the numeric bytes are a count and that many raw
+   bytes follow.
+
+### 17.3 Doc bugs (real bytes, then the real tool)
+
+| # | Document | What it says | What is true | Tool run |
+|---|---|---|---|---|
+| 1 | `BRF-FILE-FORMAT.md` 5 and 9 fact 2; loader handoff rule 2, 4b | sum + checksum = 177777 (one's complement) | sum + checksum = 0: 1313 of 1313 units; `HELLO.BRF` END at 7FH `11 B9 FD`, sum 043003 | BRF-LINKER C01: stored 134775 loads silently; 134774 and 134777 give `Brl message: Chechsum error  MAIN.......473` and still load (a warning) |
+| 2 | `BRF-FILE-FORMAT.md` 3; loader handoff 4a (`self.pb = self.clc`) | a relative address is added to the load address of the first word | base is L - 1: `HELLO.BRF` `LR 1` loads 0000 at its first word; 6133 LR words agree | C01 on hand-made units (`brfmake.py`), with and without LONGF: L = 0 `LR 1,2,3,0` give `0000 0001 0002 FFFF`; L = 8 give `0008 0009 000A 0007`; AFR, ARF, SRL the same base. Not run: ARR, INL, LC, LRP, LRD, a MAC-made unit |
+| 3 | `NRF-FILE-FORMAT.md` 3, END | checksum = two's complement of the byte sum | the stored bytes are the plain sum: 22 of 22 END groups with NL = 2 (`PLANC-LIB-F00` END at 3A07H `12 80 7F`, sum 807FH) | not decided: B01 links the plain sum, its complement, sum + 1, NL = 0 and a module with a changed byte, all without a message; it never checks |
+| 4 | `NRF-FILE-FORMAT.md` 3, AJS | AJS may carry a symbol value | no symbolic field (53 AJS groups read clean; LM 8452 gives N only) | B01: `AJS 4` leaves 4 bytes; `AJS -2` steps back; AJS with a symbolic field gives `"4" in module AA is illegal control byte` |
+| 5 | `NRF-FILE-FORMAT.md` 3, LRF | like REF if defined, else stores zero | B01 treats LRF as REF: message 40CH `PUT_NRF: LRF NRF contol group used`; an undefined name leaves an undefined entry (`tests/ndlink/order/N4A`) | B01: the LRF place holds the same bytes as with REF |
+| 6 | `prog-fileformat.md` 2, 2.1, 3.3, 4, 5 | 7-word header; word 6 (byte 0CH) = data-bank-copy last | the value is word 7 (byte 0EH): `XMSG-FIDO-L03.PROG` bytes 0-15 `8D0D 8D0D 0000 9A52 FFFF 0000 0000 346C` | C01 `PROGRAM-INFORMATION` prints words 2,3 `Program`, 4,5 `Data`, 6,7 `Debug`; moving `346C` to 0CH swaps the debug range. Whether it is NRL's `*DATA-BANK-COPY` is not confirmed (NRL not on the pack) |
+| 7 | `prog-fileformat.md` 4.4 | the tail is zero padding | non-zero bytes follow the stated end in all 12 files (by 512 to 2474 bytes) | `COPY-PROGFILE` copies them; SINTRAN starts a one-bank program with the part zeroed, cut or its words changed. What the bytes are: not known |
+| a | `DOM-FILE-FORMAT.md` 2, LINKLOCK | random lock value | lower 16 bits always 0; upper `FFFF` or a number | B01 on SINTRAN: a new value every link (`09BA0000H`, `0A230000H`, `0ACF0000H`, ...); nd500x writes 0 |
+| b | `DOM-FILE-FORMAT.md` 10, FLAGS | F8H "exactly matching" | F0H without SET-TRAP-CONDITION, F8H with `SET-TRAP-CONDITION OWN,DISABLE,ALL` | B01 under nd500x |
+
+LINKLOCK on real SINTRAN needs the ND-500 swapper: user SYSTEM types `ND`, `START-SWAPPER`, then the work user runs
+`ND LINKER` (terminal type 2). A wrong parameter list to `SET-TRAP-CONDITION` makes the linker read the following lines as
+answers; the list that works is the one of `LINKER-B01:HELP`.
+
+**A trap in the NDInsight files:** the copies of `XMSG-IN-L03.PROG` and `XMSG-FIDO-L03.PROG` under
+`SINTRAN/XMSG/DOC/COSMOS-RE/ENNS0-Startup-RE-2026-07-23/xmsg-L-binaries/` have the right length and header but zero where
+the data should be (a tool that dropped non-zero pages of a sparse file). Use the copies in `SINTRAN/XMSG/`.
+
+### 17.4 Not verified
+
+Whether a MAC-made unit counts from 1 (bug 2); whether LRF is REF in every case (one hand-made run); header word 6 and the
+bytes behind the data-bank-copy, and whether the ND-100 monitor reads word 7; the seven BPUN files that do not fit;
+`DESCRIPTION-FILE-FORMAT.md`; `DOM-FILE-FORMAT.md` sections 3, 8, 9 (no domain with children, no `:SEG` file); header byte
+90H of an object entry (on 50 of 112 entries, no mark of segment files or holes); MIS and REP numeric meanings (no real
+file holds a MIS group, REP only with counts of 1 and up).

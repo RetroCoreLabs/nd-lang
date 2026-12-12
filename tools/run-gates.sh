@@ -8,7 +8,7 @@
 # --nd100     also run e2e_nd100 and tutorial_nd100 (about 14 minutes and one more boot;
 #             both need nd100x and a pack image).
 #
-# The gates need files that are not in the repository (docs/repo-hygiene.md). Each variable
+# The gates need files that are not in the repository (docs/setup-new-machine.md section 3). Each variable
 # below has a default that fits the usual machine (docs/setup-new-machine.md section 3, the
 # table of gate variables); a variable that is already set is kept. A gate whose file is missing is
 # reported as NOT RUN with the variable that is missing - never as passed.

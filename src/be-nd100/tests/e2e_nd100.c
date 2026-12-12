@@ -1054,7 +1054,7 @@ static unsigned char *slurp(const char *dir, const char *name, const char *ext, 
  *
  * Where it is documented: NDInsight SINTRAN/File-Formats/prog-fileformat.md (the layout)
  * and PROG-FILE-FORMAT.md (the older digest, superseded by it for the layout);
- * docs/ndinsight-format-review.md section 3 facts 1 and 2 and section 4 bugs 6 and 7 hold
+ * docs/ndlink/measurements.md 17.2 facts 1 and 2 and 17.3 doc bugs 6 and 7 hold
  * what was counted on 373 real :PROG files (tests/nd100-golden/NAME.PROG) and on 54 more.
  *
  * Layout, every 16-bit word HIGH byte first:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # verdicts.py - read what run-all.sh collected from the real tools and print one line per
-# fact: PASS when the real tool behaved as docs/ndinsight-doc-fixes.md says, FAIL when not.
+# fact: PASS when the real tool behaved as docs/ndlink/measurements.md section 17 says, FAIL when not.
 # It decides nothing by itself: every test is a plain comparison of bytes or text that the
 # real tools wrote (domain bytes, program bytes, console text of BRF-LINKER and SINTRAN).
 #

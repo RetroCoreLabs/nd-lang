@@ -1017,7 +1017,7 @@ the asm.
 
 The audit read every source file and listed code that no entry, measurement or manual line
 stands behind. The full list, with file and function for each, is section 8 of
-`docs/comment-audit-2026-10-12.md`. The entries here are the ones where our program does
+the audit file (removed 2026-12-12; last in commit e33604e9). The entries here are the ones where our program does
 something else than the real compiler, or gives a wrong result without saying so.
 
 The front-end entries were worked through on 2026-10-12, each measured on the real compilers
@@ -1678,7 +1678,7 @@ measurements: `docs/ndlink/measurements.md` section 13.
 ### A14 - Special cases built by likeness, not by a probe
 
 The audit listed about thirty places that follow a rule only one case was measured for, or
-none (section 8 of `docs/comment-audit-2026-10-12.md`, "Special cases built by likeness").
+none (section 8 of the audit file, "Special cases built by likeness"; removed 2026-12-12, last in commit e33604e9).
 
 **Settled 2026-10-12** (the front-end ones; evidence in
 `docs/measurements/commands-2026-10-12.md` and `frontend-2026-10-12.md`): the command table
@@ -2502,7 +2502,7 @@ when the text names it with a suffix, or always. Owner of that repository to dec
 
 ### C18 - A FOR limit that is a record component was read again every round (CLOSED 2026-10-13, card Q2A)
 
-Found by the analysis of Q2 (`docs/analysis-q2-for-limit.md`). Probe `be/FR10` loop 7: both real compilers copy the
+Found by the analysis of Q2 (`docs/be-nd500/byte-differences.md` section 25). Probe `be/FR10` loop 7: both real compilers copy the
 limit `r.c` once and run 3 rounds; ours read the component at every round and ran 1. Cause: `once()` in
 `src/fe/lower.c` keeps any data-element of the right size as it is, so a component (an `IRX_VAR` with a record offset)
 went into the loop instruction. Fixed: only the NAME of a plain variable is kept; every other data-element limit is
@@ -2669,7 +2669,7 @@ references from its link information. No test is red for N14 any more.
   `09C40000H` in four links; "a random number", LM 8962); under nd500x it writes 0, and so
   does `ndlink`. Where B01 takes the number from was not read. The 13 vendor domains of the
   oracle root: nine have `FFFF0000H`, four a 16-bit number in the upper half; the lower 16
-  bits are 0 in all of them (`docs/ndinsight-format-review.md`).
+  bits are 0 in all of them (`docs/ndlink/measurements.md` section 17).
 
   **The two segment numbers are decided (owner, 2026-10-14, PLAN.md Q5):** `ndlink`
   writes SINTRAN III's 0 (its table) and 1 (the domain file) by default, so a domain from
@@ -2870,7 +2870,7 @@ section 14, with the hand-made files (`tests/ndlink/order/make-f-cases.py`) and 
   at program byte 0AH AND an entry in the link information (flags 01H, value `0800000AH`),
   so the place waits like a REF. The NDInsight `NRF-FILE-FORMAT.md` row for LRF follows the
   manual (the field is written as zero) and does not say that; see
-  `docs/ndinsight-format-review.md`, doc bug 5. The message 40CH does show on the console, once
+  `docs/ndlink/measurements.md` section 17.3, doc bug 5. The message 40CH does show on the console, once
   per LRF group (seen 2026-10-19; the first run missed it); `ndlink` prints it now.
 - **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
   REF, a load on top of them): **built 2026-10-19.** All are carried out like on other bytes;
@@ -6012,7 +6012,7 @@ so the probes are front-end probes only.
 ## J3 - The chat measurement scripts are not in the repository (opened 2026-10-19)
 
 Plan item J3 (move the chat measurement scripts into `tools/`) was stopped. Of the scripts named in
-`docs/repo-hygiene.md`, only `tools/oracle/chat100-run/decode.py` and `tn.py` are tracked. The 18 others
+the repository-hygiene note of 2026-10-13 (removed 2026-12-12), only `tools/oracle/chat100-run/decode.py` and `tn.py` are tracked. The 18 others
 (`chat-*.sh`, `chat-*.py`, `chat-tn.py`) live in the scratch folder `~/npc-chat/scripts` of an earlier
 session, with `sin/*.sh`; at least `chat-setup.sh` holds drive paths of that machine. They
 stay outside until the owner says which are kept.

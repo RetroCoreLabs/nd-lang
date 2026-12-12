@@ -51,7 +51,7 @@ How to build and test (WSL; the repo is on a Windows drive, builds are slow ther
   cmake -S ~/npc-std-<name> -B ~/npc-std-<name>-build -DCMAKE_BUILD_TYPE=Debug
   make -C ~/npc-std-<name>-build -j8 planc_unit_tests planc_driver
   ~/npc-std-<name>-build/planc_unit_tests          (must say: all cases passed; read the number)
-  ctest must run with </dev/null. Gated groups need the variables in docs/handoff-2026-10-13.md (Gate variables);
+  ctest must run with </dev/null. Gated groups need the variables in docs/setup-new-machine.md section 3;
   set them and run: ctest -E "npl|mac|e2e_nd100" -j3 </dev/null  from the build directory. Compare with the
   numbers before your change (run once before you start and write the numbers down).
   Kill only processes you started, by PID, never by name. Delete your temporary files and your WSL copies when done.

@@ -1,4 +1,4 @@
-# steps-nd100-c.txt - third ND-100 run (see nd100-fact.sh and docs/ndinsight-doc-fixes.md).
+# steps-nd100-c.txt - third ND-100 run (see nd100-fact.sh and docs/ndlink/measurements.md section 17).
 # A: a two-bank program from BRF-LINKER (PLANC-2BANK-F00): header, COPY-PROGFILE, run.
 # B: SINTRAN starts programs whose debug part or header words 6 and 7 are damaged.
 # C: the real ND Linker B01 on real SINTRAN links the same NRF three times: LINKLOCK and FLAGS.

@@ -3,10 +3,9 @@
 **Next:** nothing is open that does not need the owner or another repository: see the items still open in each phase (phase 2 7c at the very end, 4c the NPL debug leftovers, 6 TSS takes the submodule, 8, 9 rename and the rest of the WebAssembly work).
 The handoff of 2026-10-31 is `docs/npl/handoff-2026-10-31.md` (the compiler); the one of 2026-10-18, `docs/npl/handoff-2026-10-18.md`, still covers the server, the extension and `mac`.
 
-This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
+This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or the phase itself.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
-`docs/npl/plan.md` sections 1 to 6, 8 and 9 and in `docs/npl/compiler-internals.md`; the facts behind phases 5 and 6 are in
-`docs/mac-c-move-plan.md`. Defects are the owner's, in `BUGS.md`; this file names them so the owner can enter them.
+`docs/npl/plan.md` sections 1 to 6, 8 and 9 and in `docs/npl/compiler-internals.md`; the facts behind phase 6 are in phase 6 below. Defects are the owner's, in `BUGS.md`; this file names them so the owner can enter them.
 
 ## Where it stands (each row dated)
 
@@ -142,7 +141,7 @@ Windows and WSL therefore does not work, and VS Code Remote - WSL is the way on 
 
 ## Phase 5: the MAC assembler comes into this repository (go-ahead given 2026-10-15)
 
-Done 2026-10-18: steps 1 to 3 of `docs/mac-c-move-plan.md` (pin `074744d`, TSS is not touched), `mac_unit` 766 passed in WSL (also with the sanitizers) and with
+Done 2026-10-18: the assembler moved from TSS `mac-c/` to `src/mac` with its 27 commits of history (pin `074744d`, TSS is not touched), `mac_unit` 766 passed in WSL (also with the sanitizers) and with
 MinGW on Windows, run by `build.bat test` as part of the whole.
 
 Done 2026-10-31: the line is in `docs/PLAN.md` (`mac_unit` 770, `mac_brf` 622 of 622).
@@ -151,8 +150,26 @@ Done 2026-10-31: the line is in `docs/PLAN.md` (`mac_unit` 770, `mac_brf` 622 of
 
 ## Phase 6: TSS switches to the submodule (waits until nd-lang is public, owner 2026-10-15)
 
-Steps 4 to 8 of `docs/mac-c-move-plan.md`. Not before nd-lang is public: TSS is public and a public clone cannot fetch a private
+Not before nd-lang is public: TSS is public and a public clone cannot fetch a private
 submodule. No TSS push from this machine until the owner says so.
+
+Facts for this phase (read from TSS, 2026-10-15; owner decisions of that day):
+- Rule: TSS must build and pass at every commit anyone can check out; TSS switches only when the new place is proved equal. Until
+  then two copies exist, and the assembler is changed in neither.
+- Split: the assembler (`src/`, `tests/test_mac.c`, the make goals `tools`, `mac`, `test_mac`, `test`, `clean`) is here; TSS keeps
+  `mac-c/scripts/` (build, verify with `check_coverage.sh`, attic), `mac-c/README.md`, the artifact goals (`tss`, `drum`, `minit`,
+  `tdump`, `artifacts`, `all`), `Build/`, `reference/`, `src/*.SYMB`. TSS keeps the folder name `mac-c/` as the thin wrapper.
+- TSS names the folder in: the root `Makefile`, `.github/workflows/release.yml` (`make build`, `make check-encoding`,
+  `compare_asymb.sh`), `docs.yml` (publishes `mac-c/README.md`), `.gitignore` (`mac-c/build/`), `scripts/verify/verify_repo.sh`,
+  and seven docs that name `mac-c/src`: `CLAUDE.md`, `docs/MAC-ASSEMBLER.md`, `docs/PROJECT-DESCRIPTION.md`,
+  `docs/TSS-ARCHITECTURE.md`, `docs/TSS-BRINGUP.md`, `docs/TSS-COMMAND-VALIDATION.md`, `mac-c/README.md`.
+- The thin Makefile makes the artifact goals depend on a phony `mac` goal that always recurses (the TSS "stale assembler" trap),
+  and the binaries stay `mac-c/build/mac` and `mac-c/build/test_mac`. TSS is python-free by decision.
+- TSS is public, nd-lang private; until nd-lang is public the release workflow needs a read token for the submodule. TSS uses an
+  SSH remote and this machine has no SSH key; the https URL works with the `gh` credentials. `CLAUDE.md` and the root `Makefile`
+  of TSS say "732 assertions", true at the pin.
+- Not tested yet: a fresh `--recurse-submodules` clone fetching a private nd-lang; `actions/checkout` with a token fetching a
+  private submodule from a public repository.
 
 - [ ] TSS branch: submodule `external/nd-lang` at the pin; thin `mac-c/Makefile` (`$(MAKE) -C ../external/nd-lang/src/mac
       BUILDDIR=$(abspath build)`), `check_coverage.sh` pointed at the submodule, `mac-c/README.md` rewritten, the seven docs updated,

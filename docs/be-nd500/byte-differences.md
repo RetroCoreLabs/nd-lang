@@ -2644,7 +2644,7 @@ a routine that is NOT the last, and ours matches it as well.
 ## 24. Card Q1B: no `W AND 377B` for a narrow out-value, a CASE selector or a narrow in-value in W1
 
 Decided by the owner (2026-10-13): copy the real compiler, write the difference with the manual down, and only
-where a probe on the real compiler proves it. Source of the evidence: `docs/analysis-q1-masks.md`, probes
+where a probe on the real compiler proves it. Source of the evidence: the Q1 analysis of 2026-10-13 (its table is 24.2 below), probes
 `tests/oracle/be/MK01` to `MK07` (the `.out` files are what the real PLANC-500 G programs printed).
 
 ### 24.1 The rule
@@ -2676,6 +2676,7 @@ The real MON1 code was not read; only three bytes were tested (MK07).
 ### 24.3 Differences from the manual that stay (written, not to be "fixed")
 
 MK02, MK04 and MK06: a value that does not fit its type is NOT cut, the program goes wrong as the real one does.
+Manual places (ND-60.117.5): 5.1 (a value too big for the receiver is cut, no run-time error; printed page 91, checked against the page image), 6.3 (a CASE selector is 0 to 255; an invalid value skips the CASE or takes ELSE) and 3.11.1 (no checks beyond the hardware's); 6.3 and 3.11.1 were compared with the OCR text only. The manual never speaks of registers, out-values or call arguments, so the old mask was our own reading of 5.1.
 
 ### 24.4 What changed in the tests
 
@@ -2701,8 +2702,7 @@ result, a record component or an array element (constant or variable index) is w
 In `src/fe/lower.c`: `for_limit_is_plain_variable`, used in `lower_for_range`; a limit that is not a plain variable but a
 data-element (a record component) is copied with `once_copy`.
 
-### 25.2 Evidence (probes `tests/oracle/be/FR06` and `FR10`, run on the real PLANC-500 G; FR10 also on PLANC-100 F, see
-`docs/analysis-q2-for-limit.md`)
+### 25.2 Evidence (probes `tests/oracle/be/FR06` and `FR10`, run on the real PLANC-500 G; FR10 also on PLANC-100 F)
 
 | Probe | Shape | Real | Manual | Ours before | Ours now |
 |---|---|---|---|---|---|

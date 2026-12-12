@@ -102,7 +102,6 @@ SECTIONS = [
             "docs/frontend-design.md",
             "docs/ir.md",
             "docs/algorithms.md",
-            "docs/formats-code-map.md",
             "docs/debug-types.md",
         ]),
         ("ND-500 back end", ["docs/be-nd500/*.md"]),
@@ -116,7 +115,6 @@ SECTIONS = [
         "docs/npl/architecture.md",
         "docs/npl/*.md",
     ]),
-    ("MAC", ["docs/mac-c-move-plan.md"]),
     ("Linker", [
         "docs/ndlink-design.md",
         "docs/ndlink/*.md",
@@ -161,19 +159,8 @@ SECTIONS = [
         "docs/plan-sintran-commands.md",
         "docs/cosmos-coverage.md",
         "docs/sintran-commands-manual-differences.md",
-        "docs/task-queue.md",
-        "docs/repo-hygiene.md",
-        "docs/analysis-q*.md",
         "docs/analysis-shell-commands.md",
         "docs/analysis-sintran-dates.md",
-        ("Working notes", [
-            "docs/handoff-*.md",
-            "docs/comment-audit-*.md",
-            "docs/ndinsight-*.md",
-            "docs/asm-editor-study-*.md",
-            "docs/step-back-design-*.md",
-            "docs/tutorial-lessons-*.md",
-        ]),
     ]),
 ]
 

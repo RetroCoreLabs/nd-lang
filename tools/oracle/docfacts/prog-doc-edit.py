@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# prog-doc-edit.py - one-time editor used when docs/ndinsight-doc-fixes.md was made: applies the
+# prog-doc-edit.py - one-time editor of the doc-fact work of 2026-10-12 (docs/ndlink/measurements.md section 17): applies the
 # corrections of header words 6 and 7 (BRF-LINKER C01 PROGRAM-INFORMATION / COPY-PROGFILE
 # measurements) to NDInsight's prog-fileformat.md. Every replacement asserts that its old text is
 # there exactly once. Not a check; kept so the edit can be read and repeated on a fresh copy.

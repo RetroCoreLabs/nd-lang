@@ -19,7 +19,7 @@ THIS ROUND, only these rules:
   Do not change `long` inside comments or string literals, and do not rename anything.
 - 8.4 system(): replace with a small helper that runs a program with arguments and no shell (posix_spawnp / fork+execvp
   on POSIX; CreateProcess is not needed - these tests run in WSL/Linux, and the repo already says so in
-  docs/handoff-2026-10-13.md). If a command needs a redirection, open the file in the helper and pass it to the child
+  docs/setup-new-machine.md section 3). If a command needs a redirection, open the file in the helper and pass it to the child
   (dup2 in the child). Put the helper in one place per test directory, not copy-pasted. Exit status and the output files
   must stay the same.
 
@@ -27,7 +27,7 @@ Which rules apply to you is stated at the end of your prompt; do not do rules no
 
 Commit one rule per commit (isolate declarations; fixed-width types; system) with explicit paths. Verify with the
 full tests before every commit: planc_unit_tests 202 of 202, and from the build directory with the gate variables of
-docs/handoff-2026-10-13.md: ctest -E "npl|mac|e2e_nd100" -j3 </dev/null must say 22 of 22. Build the WHOLE tree
+docs/setup-new-machine.md section 3: ctest -E "npl|mac|e2e_nd100" -j3 </dev/null must say 22 of 22. Build the WHOLE tree
 (make -j8, read the exit code) - a stale binary once made a broken tree look green. Also give the Tier A flags on your
 files (zero warnings stay zero).
 Your worktree may start behind master; first run: git merge --ff-only master  (master has everything).

@@ -26,7 +26,7 @@
  *     a FOR range that runs downwards a warning (section 2). Both are the front end's
  *     to say.
  * WHAT IS NOT WRITTEN AT ALL: a BPUN file. The word BPUN stood in no file of these
- * folders when this was written (docs/comment-audit-2026-10-12.md); that BPUN is wanted
+ * folders when this was written (the comment audit of 2026-10-12); that BPUN is wanted
  * as an output is unverified here. BRF comes from src/brf, :PROG from the real BRF-LINKER.
  *
  * WHAT IS COVERED - everything else is refused with a message, nothing is left out

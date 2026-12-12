@@ -111,8 +111,8 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
   beside the source (`vscode-npl/src/asmlisting.ts`, needs the fixed nd100-as installed); the kept ND-100 SINTRAN
   (`planc-run --keep-machine`) date/time, BRF-only and `--terminal` gaps; assembly hover gaps (13 nd500-as instructions
   without a manual section, `halt` 140200, CM2 in nd100-definitions); recovery (H3; Q13), the message table for the
-  language server (C16); lessons from the tutorial programs (`docs/asm-editor-study-2026-11-22.md` part 2,
-  `docs/tutorial-lessons-2026-11-22.md`); npl, mac and planc built as WebAssembly in a CI job.
+  language server (C16); a gate that compares our `--target 100` messages for the tutorial with the `*F.diag` files (`tutorial_nd100` compares only
+  the output of the 11 programs that have a `*F.out`; T2014F, T2015F, T2105F, T2106F were checked by hand on 2026-11-22); npl, mac and planc built as WebAssembly in a CI job.
 - Fidelity: FLEX90 to FLEX92; B11 and the `$*` line outside a routine (A1); K2, K3, UNK05; LEX77 (K2-1); T1212
   (BUGS.md T17).
 - Linker and tools: B2a (EOF01 into the gates); nd500x's `test/nd500-conformance.json` is a fresh export of RetroCore's
@@ -122,7 +122,7 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
   (`docs/plan-npl-mac-editor.md` phases 4, 8, 9); TSS takes nd-lang as a submodule; NPL training chapters; the manual
   text out of the repository (G6); repository sweep (J6; a stray folder `C:` in the root, look before deleting).
 - After everything else (owner 2026-11-22): npl, mac and planc inside the extension as WebAssembly, one toolchain per
-  machine, a web page that edits any ND language; step back in the debugger (`docs/step-back-design-2026-11-22.md`).
+  machine, a web page that edits any ND language; step back in the debugger.
 - SIMULA (owner 2026-11-20): get the real TPH SIMULA compiler (ND 10058) running under nd100x from floppy ND-10058O;
   what it writes; probes and an oracle script; whether an ND-500 SIMULA exists. NDInsight
   `Developer/Languages/Application/SIMULA/`.
@@ -169,22 +169,6 @@ Belongs to another repository (sintranx, ndmonlib; since 2026-12-03 nd-lang does
 | `plan-xmsg-library.md` | XMSG C library in two layers | gen_docs_site.py |
 | `plan-sintran-commands.md` | one section per SINTRAN command (CLAUDE.md names it here; another session edits it) | PLAN.md, gen_docs_site.py |
 | `sintran-commands-manual-differences.md` | SINTRAN commands vs the manual; already staged for deletion by another session | plan-sintran-commands.md, gen_docs_site.py |
-
-One-off or finished (handoffs, audits, studies, task queues):
-
-| File | What it is, why it may go | Linked from |
-|---|---|---|
-| `handoff-2026-10-13.md` | handoff of 2026-10-13; its Next points at a plan phase that no longer exists | PLAN.md, 3 files in `docs/agent-briefs/` |
-| `task-queue.md` | how agent cards were run (2026-10-14), one-off working rules | PLAN.md, handoff-2026-10-13.md, gen_docs_site.py |
-| `comment-audit-2026-10-12.md` | one-off audit of comments | PLAN.md, real-compiler-faults.md, `src/be-nd100/emit100.c` |
-| `repo-hygiene.md` | one-off measure of 2026-10-13; Next waits on Q16 | PLAN.md, handoff, setup-new-machine.md, gen_docs_site.py, `tools/run-gates.sh` |
-| `mac-c-move-plan.md` | plan to move mac-c from TSS (2026-10-15); `src/mac` is here now | CMakeLists.txt, plan-npl-mac-editor.md, `src/mac/Makefile`, gen_docs_site.py |
-| `ndinsight-format-review.md`, `ndinsight-doc-fixes.md` | review of NDInsight format docs (2026-10-12); Next is an owner commit in NDInsight | `docs/be-nd100`, `docs/ndlink`, `src/brf`, `tools/oracle/docfacts`, e2e_nd100.c |
-| `formats-code-map.md` | map of format code, 2026-10-12, not updated since | ndinsight-format-review.md, gen_docs_site.py |
-| `analysis-q1-masks.md`, `analysis-q2-for-limit.md` | analyses of 2026-10-13 waiting for an owner pick | `docs/be-nd500/byte-differences.md`; Q2 also PLAN.md, real-compiler-faults.md |
-| `asm-editor-study-2026-11-22.md` | study of another editor | TODO.md, step-back design |
-| `step-back-design-2026-11-22.md` | design study for step back (item kept above) | TODO.md |
-| `tutorial-lessons-2026-11-22.md` | open items from the tutorial on 2026-11-22, not re-checked | TODO.md |
 
 Screen library (`screen-library-analysis.md`, `screen-library-design.md`) and `snx-format.md` are language work
 (PLANC library, `.snx` output) and are linked from code in `runtime/`; not on the list.

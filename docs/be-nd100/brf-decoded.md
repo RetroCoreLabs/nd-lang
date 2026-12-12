@@ -107,9 +107,9 @@ Counted again 2026-10-12 with the digest's own definition of the sum (from the B
 END byte, S-groups as words): 1313 of 1313 units add up to 0 - the 381 objects of
 `tests/nd100-golden` and 932 units in 23 BRF files of that repository (the two ENCOS files
 with 174 units each, the TCP/IP and XMSG libraries, the COSMOS libraries); none adds up to
-177777. See `docs/ndinsight-format-review.md`, doc bug 1.
+177777. See `docs/ndlink/measurements.md` section 17.3, doc bug 1.
 
-Run on the real tool 2026-10-12 (`docs/ndinsight-doc-fixes.md`, `tools/oracle/docfacts`): BRF-LINKER
+Run on the real tool 2026-10-12 (section 17.3 of `docs/ndlink/measurements.md`, `tools/oracle/docfacts`): BRF-LINKER
 C01 loads `HELLO.BRF` with the checksum `134775` and prints no message; with the one's
 complement `134774` it prints `Brl message: Chechsum error  MAIN.......473` (the spelling is its
 own), and so it does for `134777`. The two's complement is what the real loader checks.
@@ -171,7 +171,7 @@ all) and none is `L + W1`; in one program (CHATSV, 28 words) the script's guess 
 order was wrong, so those do not count. All units concerned have LONGF (6-byte symbols): no
 unit without LONGF is loaded in any of these programs.
 
-Run on the real tool 2026-10-12 (`docs/ndinsight-doc-fixes.md`): BRF-LINKER C01 loaded
+Run on the real tool 2026-10-12 (section 17.3 of `docs/ndlink/measurements.md`): BRF-LINKER C01 loaded
 hand-made units (`tools/oracle/docfacts/brfmake.py`) and the program file shows the same rule
 for a unit WITH and a unit WITHOUT the LONGF group, alone (L = 0: `LR 1` gives 0, `LR 0` gives
 177777) and behind another unit (L = 8: `LR 1` gives 8, `LR 0` gives 7). Also from 1: `AFR W1,W2`

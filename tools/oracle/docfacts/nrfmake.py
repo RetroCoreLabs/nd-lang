@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # nrfmake.py - write the small hand-made ND-500 object files (NRF) that the doc-fact checks
-# feed to the REAL ND Linker B01 (see nd500-fact.sh and docs/ndinsight-doc-fixes.md).
+# feed to the REAL ND Linker B01 (see nd500-fact.sh and docs/ndlink/measurements.md section 17).
 #
 #   nrfmake.py OUTDIR            writes OUTDIR/NAME.NRF for every case below
 #

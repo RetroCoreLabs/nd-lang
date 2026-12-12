@@ -2,7 +2,7 @@
 # progvariants.py - make damaged copies of a real :PROG made by BRF-LINKER with
 # DEBUG-MODE EXTENDED (header words 6 and 7 = 0 and 2; the debug part is at byte 40000H),
 # to see what SINTRAN needs of that part when it starts the program (run in run C of
-# docs/ndinsight-doc-fixes.md).
+# docs/ndlink/measurements.md section 17).
 #
 #   progvariants.py IN.PROG OUTDIR
 #

@@ -34,8 +34,8 @@
  *     2+NL     SL    name             the symbol; any byte may be in it, it is not a C string
  *     after    N     raw bytes        LDN only: N is the numeric value (a count, unsigned)
  *
- * What the real files show (measured, docs/ndlink/measurements.md and
- * docs/ndinsight-format-review.md; 246 objects and 12 libraries read to the end):
+ * What the real files show (measured, docs/ndlink/measurements.md,
+ * section 17 among them; 246 objects and 12 libraries read to the end):
  *
  *   - BEG has 2 numeric bytes (priority, language: 0 and 2 for PLANC) or 3 (the address
  *     length 4); none has more (enum nrf_beg_numeric).
@@ -48,7 +48,7 @@
  * WHERE THE OLD DOCUMENT IS WRONG. The digest NDInsight SINTRAN/File-Formats/
  * NRF-FILE-FORMAT.md reads 246 objects and 12 libraries to the last byte with its control
  * byte layout and its control number table, but three of its rows are wrong against the
- * real linker and the real files (docs/ndinsight-format-review.md section 4):
+ * real linker and the real files (docs/ndlink/measurements.md section 17.3):
  *   bug 3  END: the digest says the checksum is the two's complement of the byte sum. The
  *          stored bytes are the PLAIN sum, in 22 of 22 real END groups with NL = 2
  *          (link.c, check_checksum).

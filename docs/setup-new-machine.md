@@ -24,8 +24,12 @@ where a step depends on a file that is not in this repository, the page says so 
 ## 3. What the other gates need (not in this repository)
 
 The oracle gates run the real compilers on emulators from sibling repositories and read Norsk Data files. They
-say NOT RUN, never passed, when a file is missing. The list, the sizes and how each is made again is in
-`repo-hygiene.md`, section 1. In short:
+say NOT RUN, never passed, when a file is missing. Where they come from (measured 2026-10-13): the private
+SINTRAN roots (`~/ND500USERS`, 2.9 GB, the owner's and never written; `~/npc-oracle-root`, 1.2 GB, a copy with the libraries)
+are made by a `populate-system.sh` that lives inside the root folder itself, not in this repository; the real NRF libraries
+are copied from their `SYSTEM/` folder (`PLANC-LIB.NRF` 16 KB, `MON-CALL-LIB-A00.NRF` 7.9 KB, `COBOL-85-LIB.NRF` 289 KB, which
+holds the VTM library; `INTERF.NRF` is found by `docs/be-nd500/vtm-library-search.md`); `ND-PLANC.IMG` is made by
+`tools/image/make-nd-planc-img.sh` and checked by `tools/image/verify-nd-planc-img.sh`. The table:
 
 | variable | what | default `tools/run-gates.sh` tries |
 |---|---|---|

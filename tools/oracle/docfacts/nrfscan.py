@@ -2,7 +2,7 @@
 # nrfscan.py - list the modules of an NRF file whose END group carries a checksum
 # (NL = 2): where the module starts, the stored checksum, the plain 16-bit sum of the bytes
 # from the BEG control byte to the END control byte, and the first names the module defines.
-# Used by the doc-fact checks (docs/ndinsight-doc-fixes.md, bug 3) to find a library
+# Used by the doc-fact checks (docs/ndlink/measurements.md section 17, bug 3) to find a library
 # module to damage.   usage: nrfscan.py FILE.NRF
 #
 # Group layout (docs/ndlink/measurements.md): control byte = number * 8 + NL, NL numeric

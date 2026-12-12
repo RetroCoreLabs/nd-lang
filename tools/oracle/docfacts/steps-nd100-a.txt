@@ -1,4 +1,4 @@
-# steps-nd100-a.txt - first ND-100 doc-fact run (see nd100-fact.sh and docs/ndinsight-doc-fixes.md).
+# steps-nd100-a.txt - first ND-100 doc-fact run (see nd100-fact.sh and docs/ndlink/measurements.md section 17).
 # Bug 1: the real BRF-LINKER loads HELLO with the right, the one-complement and a wrong checksum.
 # Bug 2: it places a hand-made unit with and without LONGF, alone and behind another unit.
 # Bugs 6, 7: PROGRAM-INFORMATION on a real :PROG with a part at 40000H, and on copies of it with

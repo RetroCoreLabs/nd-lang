@@ -141,7 +141,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | # | Todo | Done when |
 |---|---|---|
 | J3 | The chat scripts: sorted 2026-12-11 (owner: keep the useful ones). Three are now in `tools/chat/` (`monscan.py`, `real-link-chat.sh`, `run500.sh`), each run once; three were already in `tools/oracle/chat100-run/`; twelve are dead (`BUGS.md` J3 has the list). Left: the owner deletes `~/npc-chat/scripts` | the folder gone |
-| J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` checked 2026-12-11: all eight READMEs stay beside the folder they describe (the rule bars documents from the root only; each is on the docs site by `tools/gen_docs_site.py`, `vscode/README.md` off it as the old extension's package page), the stray folder `C:` in the root (still there 2026-12-11; look before deleting, `docs/TODO.md` F4), dated work notes in `docs/` that a later reader does not need (handoffs, round reports; 2026-12-05: three PLANC handoffs and the old plan archive removed, `handoff-2026-10-13.md` kept because the old briefs in `docs/agent-briefs/` name it and its owner-rules section is not yet checked against the current docs, `comment-audit-2026-10-12.md` kept because `src/be-nd100/emit100.c`, BUGS.md and real-compiler-faults.md cite it), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
+| J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` checked 2026-12-11: all eight READMEs stay beside the folder they describe (the rule bars documents from the root only; each is on the docs site by `tools/gen_docs_site.py`, `vscode/README.md` off it as the old extension's package page), the stray folder `C:` in the root (still there 2026-12-11; look before deleting, `docs/TODO.md` F4), dated work notes in `docs/` that a later reader does not need (handoffs, round reports; 2026-12-05: three PLANC handoffs and the old plan archive removed; 2026-12-12: the 13 one-off docs of `docs/TODO.md` A3 removed, their links fixed), and scratch folders in the WSL home | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner
 
@@ -171,4 +171,4 @@ owner may still change it); radix - numbers in octal by default, decimal and hex
 - COPY THE REAL COMPILER (owner, 2026-10-13): proved by a probe on it; the difference with the manual written down; a
   unit case for ours and the probe's real object and output for the oracle. Not sure: refused by name with a `BUGS.md`
   entry. Every oddity of the real compiler goes into `docs/real-compiler-faults.md`.
-- One todo at a time (rules in `docs/task-queue.md`).
+- One todo at a time.

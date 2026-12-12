@@ -1,6 +1,6 @@
 # mac - host-side MAC assembler for ND-100 style text (NORD-10 MAC, "MAC - 14. MARS 1978").
 # The source and its git history come from the TSS repository (folder mac-c); the TSS image
-# builds are not here, they are in TSS (docs/mac-c-move-plan.md).
+# builds are not here, they are in TSS (docs/plan-npl-mac-editor.md phase 6).
 #
 #   make            -> mac (driver) + test_mac (unit tests)   [default]
 #   make test       -> build and run the unit test suite

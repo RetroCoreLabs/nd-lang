@@ -259,7 +259,7 @@ void brf_end_unit(brf_writer *w)
      *
      * Our output must equal the real compiler's bytes here: every real unit has this
      * word. The NDInsight document BRF-FILE-FORMAT.md section 5 says "one's complement,
-     * sum + checksum = 177777" - WRONG (doc bug 1 of docs/ndinsight-format-review.md). Do
+     * sum + checksum = 177777" - WRONG (doc bug 1 of docs/ndlink/measurements.md section 17). Do
      * not "fix" this line to ~sum. */
     check = (uint16_t)(0u - w->sum);
     put(w, check >> 8);

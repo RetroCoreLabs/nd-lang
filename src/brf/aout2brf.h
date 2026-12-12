@@ -32,7 +32,7 @@
 
 /*
  * BYTE LAYOUT, as the 16-bit words are stored (LOW byte first) - no NDInsight document
- * exists for a.out16 (docs/ndinsight-format-review.md section 1), so these tables come
+ * exists for a.out16 (docs/ndlink/measurements.md section 17.1), so these tables come
  * from the assembler's source and from objects it wrote (design.md section 3):
  *
  *   header, 16 bytes (enum aout16_header):
@@ -189,7 +189,7 @@ enum aout16_type
  * word) - 1. Measured on two units of one program, at load addresses 0 and 530B
  * (docs/be-nd100/brf-decoded.md section 5). The assembler counts from 0. The NDInsight
  * document BRF-FILE-FORMAT.md section 3 says "W1 + PB" with PB the load address, with no
- * "- 1": doc bug 2 of docs/ndinsight-format-review.md, wrong for PLANC-100 F units (6133 LR
+ * "- 1": doc bug 2 of docs/ndlink/measurements.md section 17, wrong for PLANC-100 F units (6133 LR
  * words in 370 programs). Our output must equal the real tool's bytes, so the 1 stays.
  *
  * A TWO-BANK object (the stab AOUT16_N_OPT "two-bank"): BEG, LONGF, DMO, the words of the

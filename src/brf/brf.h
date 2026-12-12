@@ -30,7 +30,7 @@
  * to and including the END control byte (control bytes count as 8 bits, words as 16, a
  * symbol as 2 or 3 words), then the TWO'S COMPLEMENT of that sum is stored, so that
  * sum + checksum = 0 in 16 bits. Measured in 1313 of 1313 real units (BD 3).
- * WHERE THE OLD DOCUMENT IS WRONG (docs/ndinsight-format-review.md section 4, doc bug 1):
+ * WHERE THE OLD DOCUMENT IS WRONG (docs/ndlink/measurements.md section 17.3, doc bug 1):
  * NDInsight SINTRAN/File-Formats/BRF-FILE-FORMAT.md section 5 and section 9 fact 2, and
  * BRF-GHIDRA-LOADER-HANDOFF.md section 2, say the checksum is the ONE'S complement
  * ((sum + checksum) AND 177777 = 177777, "verified against 348 units"). It is not: with

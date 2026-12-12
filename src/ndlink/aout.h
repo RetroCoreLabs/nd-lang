@@ -36,7 +36,7 @@
  * WHERE THE FORMAT IS WRITTEN DOWN, AND WHERE THAT IS WRONG OR MISSING
  *
  * a.out.h and pass2.c of the pcc-nd500 repository are the only documents. NDInsight has NO
- * document for a.out or a.out16 (docs/ndinsight-format-review.md section 1: the only search
+ * document for a.out or a.out16 (docs/ndlink/measurements.md section 17.1: the only search
  * hit for "a.out" is a PLANC manual). So everything below that says "measured" was read out
  * of objects nd500-as wrote (docs/ndlink/measurements.md section 12).
  *

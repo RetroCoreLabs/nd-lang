@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # brfmake.py - write the ND-100 object files (BRF) and program files (:PROG) that the doc-fact
-# checks give to the REAL BRF-LINKER C01 (see nd100-fact.sh and docs/ndinsight-doc-fixes.md).
+# checks give to the REAL BRF-LINKER C01 (see nd100-fact.sh and docs/ndlink/measurements.md section 17).
 #
 #   brfmake.py OUTDIR HELLO.BRF XMSG-FIDO-L03.PROG
 #
