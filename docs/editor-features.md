@@ -117,7 +117,8 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 - MAC colouring: same test, "MAC grammar: 8 lines coloured, 0 wrong". MAC and listing hover: run-tests.js hover checks
   ()FILL, )KILL, symbol V on line 3, octal word -> decimal, listing columns): pass.
 - PLANC and MAC-listing grammars: no test found that checks them.
-- nd100asm / nd500asm: tests/asm-checks.js - every instruction has a hover, hover text equals the source, saved .s
+- nd100asm / nd500asm: tests/asm-checks.js - every instruction has a hover, hover text is the source's summary or the
+  manual section number and heading (no manual text copied), saved .s
   output in tests/data coloured with no unknown word: pass. No language server for either.
 - nd100asm / nd500asm outline: src/asmoutline.ts lists every label (the lexer rules of nd100-as aslex.l and nd500-as lex.l, as
   in the grammars), registered as the document symbols of both languages in src/extension.ts. tests/asm-checks.js compares the

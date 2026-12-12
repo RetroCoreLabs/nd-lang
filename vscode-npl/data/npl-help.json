@@ -3,503 +3,503 @@
     "INTEGER": {
       "summary": "Declares a one-word (16 bit) whole-number variable.",
       "detail": "A plain integer takes 1 word. You can give a start value with := , for example `INTEGER TRE:=3`, or list several names: `INTEGER INT1, INT2`.",
-      "source": "3.1.1 Data declarations (2.2)"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Data declarations (2.2)"
     },
     "DOUBLE": {
       "summary": "Declares a two-word (32 bit) variable.",
       "detail": "A double takes 2 words and is loaded and stored through the AD register. Example: `DOUBLE SYM, SY2=SYM, S3`.",
-      "source": "3.1.1 Data declarations (2.2, 3.2.1.1)"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Data declarations (2.2, 3.2.1.1)"
     },
     "TRIPLE": {
       "summary": "Declares a three-word (48 bit) variable.",
       "detail": "A triple takes 3 words and is loaded and stored through the TAD register.",
-      "source": "3.1.1 Data declarations (2.2, 3.2.1.1)"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Data declarations (2.2, 3.2.1.1)"
     },
     "REAL": {
       "summary": "Declares a floating point variable, 2 or 3 words long.",
       "detail": "REAL is the same as TRIPLE with 48 bit floating point and the same as DOUBLE with 32 bit floating point. Example: `REAL PI:=3.1415`.",
-      "source": "2.2 Data structure; 3.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.2 Data structure; 3.1.1"
     },
     "ARRAY": {
       "summary": "Makes the declared variable an array, a row of elements in memory.",
       "detail": "Write it after the type, for example `REAL ARRAY FX(20), FY(30)`. The number in brackets is the number of elements. An element is used as `ARR(X)`, and the index is not checked against the size.",
-      "source": "3.1.1 Array declaration; 3.2.3"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Array declaration; 3.2.3"
     },
     "POINTER": {
       "summary": "Declares a one-word variable that holds the address of another variable.",
       "detail": "A pointer is always 1 word, whatever it points at. The type before POINTER tells what it points at. Example: `INTEGER POINTER PVAR:=VAR`. Pointer arrays do not exist.",
-      "source": "3.1.1 Data declarations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Data declarations"
     },
     "SYMBOL": {
       "summary": "Gives names to numbers or characters that are fixed when you compile.",
       "detail": "A symbol uses no memory and cannot change while the program runs. A name with no value is one more than the one before it, and the first is 0. Example: `SYMBOL L200=200, L210=L200+10`.",
-      "source": "3.1.3 Symbolic constants"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.3 Symbolic constants"
     },
     "DATA": {
       "summary": "Puts values into memory at this place without giving them a name.",
       "detail": "The values are separated by commas inside brackets. Example: `DATA (44, SY, 5)` is the same as the three MAC lines 44; SY; 5.",
-      "source": "3.1.1 Data declarations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1 Data declarations"
     },
     "BASE": {
       "summary": "Starts a group of variables that are reached through the B register.",
       "detail": "BASE is followed by a base-field name and ends with ESAB. Before you use the variables, load B with the field, for example `BASE BA` ... `ESAB`.",
-      "source": "3.1.2.1 Base variables"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.2.1 Base variables"
     },
     "ESAB": {
       "summary": "Ends a BASE group of variables.",
       "detail": "Every BASE must be closed with ESAB. Variables declared between the two are B-relative.",
-      "source": "3.1.2.1 Base variables"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.2.1 Base variables"
     },
     "DISP": {
       "summary": "Starts a group of names that are only offsets from the B register.",
       "detail": "DISP variables take no memory and cannot get a start value. You set B to the right place yourself. Example: `DISP 0` `INTEGER P1, P2, P3` `PSID`.",
-      "source": "3.1.2.2 Disp variables"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.2.2 Disp variables"
     },
     "PSID": {
       "summary": "Ends a DISP group of names.",
       "detail": "After PSID the DISP field name has moved on past the names just declared, so a later `DISP DV` carries on from there.",
-      "source": "3.1.2.2 Disp variables"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.2.2 Disp variables"
     },
     "SUBR": {
       "summary": "Starts a subroutine and names its entry points.",
       "detail": "Example: `SUBR ENT1, ENT2`. Entry points are global labels. Other labels and variables declared inside are dropped at RBUS. Subroutines cannot be nested, but they can call each other.",
-      "source": "3.1.5 Subroutine declarations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.5 Subroutine declarations"
     },
     "RBUS": {
       "summary": "Ends a subroutine.",
       "detail": "RBUS gives the two MAC commands )FILL and )KILL. Local labels and variables of the subroutine stop existing here.",
-      "source": "3.1.5 Subroutine declarations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.5 Subroutine declarations"
     },
     "GO": {
       "summary": "Jumps to a label, or to the address held in a pointer.",
       "detail": "Examples: `GO LL` and `GO RET` (RET is a pointer). `IF A<0 GO ERR` is a short form of `IF A<0 THEN GO ERR FI`.",
-      "source": "3.2.5.1 Unconditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.1 Unconditional branch statements"
     },
     "CALL": {
       "summary": "Calls a subroutine by entry point, pointer or local label.",
       "detail": "Parameters may follow in brackets, and the compiler lays out their addresses after the jump. Example: `CALL SUB2 (V1, SX2, WM)`.",
-      "source": "3.2.5.2 Subroutine calls"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.2 Subroutine calls"
     },
     "IF": {
       "summary": "Starts a choice: test conditions, then run statements only if they hold.",
       "detail": "Form: `IF <conditions> THEN <statements> [ELSE <statements>] FI`. A condition is a relation or a bit test. Example: `IF A<VAR2 THEN GO RET ELSE A=:B FI`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "THEN": {
       "summary": "Marks the statements that run when the IF conditions are true.",
-      "detail": "If the condition before THEN is not true, the statements after THEN are skipped. The part `THEN GO label FI` may be shortened to `GO label`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "detail": "When the condition is false, the statements behind THEN are not run. The short form `GO label` may be written for `THEN GO label FI`.",
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "ELSE": {
       "summary": "Marks the statements that run when the IF conditions are false.",
       "detail": "The ELSE part may be left out.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "FI": {
       "summary": "Ends an IF statement.",
       "detail": "Every IF with THEN needs a FI. A FI without its IF, or a missing FI, is a nesting error.",
-      "source": "3.2.5.4 Conditional branch statements; 8.5.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements; 8.5.1"
     },
     "WHILE": {
       "summary": "Leaves the nearest DO loop when its conditions are not true.",
       "detail": "It may stand anywhere in a DO ... OD loop, so you can test at the start or at the end. Example: `DO WHILE VAR1 > VAR2` ... `OD`. The conditions are written like those of IF.",
-      "source": "3.2.5.6 Conditional loop control"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.6 Conditional loop control"
     },
     "AND": {
       "summary": "Joins two conditions; both must hold.",
-      "detail": "Conditions are tested from left to right. If a condition followed by AND is not true, the statements after THEN are skipped.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "detail": "The conditions are tested left to right. A false condition before AND sends control past the THEN part.",
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "OR": {
       "summary": "Joins two conditions; one is enough.",
       "detail": "Conditions are tested from left to right. If a condition followed by OR is true, the statements after THEN run. Example: `IF VAR1=4 OR=6 OR=7 THEN`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "FOR": {
       "summary": "Starts a counting loop.",
       "detail": "Form: `FOR <control> [STEP <count>] TO <limit> DO <statements> OD`. Example: `FOR X:=VAR STEP 3 TO 50 DO A + ARR(X) OD`. The limit is checked again before each pass.",
-      "source": "3.2.5.5 Unconditional loop control"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.5 Unconditional loop control"
     },
     "STEP": {
       "summary": "Sets how much a FOR loop counts up by each pass.",
       "detail": "The step is a constant. If STEP is left out, the step is 1.",
-      "source": "3.2.5.5 Unconditional loop control"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.5 Unconditional loop control"
     },
     "TO": {
       "summary": "Gives the limit of a FOR loop.",
       "detail": "If the limit does not name a register, the T register is used for it. When the limit is passed, the loop stops. Example: `FOR X:=VAR STEP 3 TO 50 DO`.",
-      "source": "3.2.5.5 Unconditional loop control"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.5 Unconditional loop control"
     },
     "DO": {
       "summary": "Starts the body of a loop, which ends at OD.",
       "detail": "A single `DO ... OD` with no FOR is a loop that jumps back forever. Leave it with an IF, a WHILE or a GOSW inside.",
-      "source": "3.2.5.5 Unconditional loop control"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.5 Unconditional loop control"
     },
     "OD": {
       "summary": "Ends a loop that began with DO.",
       "detail": "At OD the program jumps back to the start of the loop. Every DO needs an OD.",
-      "source": "3.2.5.5 and 3.2.5.6"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.5 and 3.2.5.6"
     },
     "EXIT": {
       "summary": "Returns from a subroutine.",
       "detail": "The L register must still hold the return address, so do not destroy it, for example with a CALL inside the subroutine. If the CALL had parameters, L must be raised past them first.",
-      "source": "3.2.5.3 Subroutine exits"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.3 Subroutine exits"
     },
     "EXITA": {
       "summary": "Returns from a subroutine and skips the parameter list of the call.",
       "detail": "EXITA is compiled to the MAC `EXIT AD1`. The same care with the L register as for EXIT applies.",
-      "source": "3.2.5.3 Subroutine exits"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.3 Subroutine exits"
     },
     "FAR": {
       "summary": "Forces a jump to be indirect so it can reach a far label.",
       "detail": "Write it after GO or before a label in a GOSW list. Examples: `GO FAR LL` and `GOSW FAR L1, FAR L2`.",
-      "source": "3.2.5.1; 3.2.1.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.1; 3.2.1.4"
     },
     "XOR": {
       "summary": "Exclusive or of two 16 bit registers.",
       "detail": "Example: `D XOR T`. Like /\\ and \\/ it works from left to right with no priority.",
-      "source": "3.2.1.3 Logical operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.3 Logical operations"
     },
     "MIN": {
       "summary": "Adds 1 to an integer variable.",
-      "detail": "Form: `MIN <integer variable>`, for example `MIN IVAR`. If the result is zero the next instruction is skipped. A statement may start with MIN.",
-      "source": "3.2.1.4 The MIN and GOSW operators"
+      "detail": "Form: `MIN <integer variable>`, for example `MIN IVAR`. When the new value is zero, the instruction after it is skipped. A statement may start with MIN.",
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.4 The MIN and GOSW operators"
     },
     "BONE": {
       "summary": "Sets one bit of a register to 1.",
       "detail": "Form: `<register> BONE <bit number>`. Example: `A BONE 3`. The register can be any 16 bit register.",
-      "source": "3.2.1.3 Logical operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.3 Logical operations"
     },
     "BZERO": {
       "summary": "Clears one bit of a register to 0.",
       "detail": "Form: `<register> BZERO <bit number>`. Example: `A BZERO 17`.",
-      "source": "3.2.1.3 Logical operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.3 Logical operations"
     },
     "SHZ": {
       "summary": "Shifts a register and fills the empty end with zeros.",
       "detail": "A positive count shifts left, a negative count shifts right. Works on A, D, T and AD. Example: `T SHZ -2`.",
-      "source": "3.2.1 Operators; 3.2.1.2 Shift operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.2 Shift operations"
     },
     "SH": {
       "summary": "Arithmetic shift of a register.",
       "detail": "A positive count shifts left, a negative count shifts right. Works on A, D, T and AD.",
-      "source": "3.2.1 Operators; 3.2.1.2 Shift operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.2 Shift operations"
     },
     "SHR": {
       "summary": "Rotating shift: bits shifted out come back in at the other end.",
       "detail": "A positive count shifts left, a negative count shifts right. Example: `IX SHR 2`.",
-      "source": "3.2.1 Operators; 3.2.1.2 Shift operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.2 Shift operations"
     },
     "SHL": {
       "summary": "Shift where the M bit is the end input and the end output.",
       "detail": "Bits shifted in come from the M bit, and bits shifted out go to M. This is a rotating shift that is 17 bits wide.",
-      "source": "3.2.1 Operators (Shift)"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators (Shift)"
     },
     "GOSW": {
       "summary": "Jumps to one of several labels, chosen by a register value.",
       "detail": "Example: `A+4 GOSW L1, L2`. The register (A if none is given) is added to P, followed by one jump per label. With FAR the jumps are indirect.",
-      "source": "3.2.1.4 The MIN and GOSW operators"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.4 The MIN and GOSW operators"
     },
     "BIT": {
       "summary": "Bit test in a condition: true when the chosen bit is 1.",
       "detail": "Form: `<register> BIT <bit number>`. Example: `IF T BIT 7 THEN`. If no register is written, A is used.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "NBIT": {
       "summary": "Bit test in a condition: true when the chosen bit is 0.",
       "detail": "Used after a one-bit register or before a bit number. Examples: `IF M NBIT THEN` and `IF NBIT 1 THEN`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     }
   },
   "registers": {
     "A": {
       "summary": "The accumulator, a 16 bit register, the main register for integers.",
       "detail": "A statement that starts with an integer variable or a number works on A. An integer variable is loaded into or stored from A.",
-      "source": "2.1.1.2 Registers; 3.2.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1"
     },
     "X": {
       "summary": "The index register, 16 bit.",
       "detail": "It holds the index in `ARR(X)`, and it is used for X-relative addressing such as `START.DD`. It can also be the counter of a FOR loop.",
-      "source": "2.1.1.2 Registers; 3.2.3; 3.2.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.3; 3.2.4"
     },
     "T": {
       "summary": "The T register, 16 bit.",
       "detail": "In a relation, the T register is the register of the second expression. In a FOR loop it holds the limit when no register is named.",
-      "source": "2.1.1.2 Registers; 3.2.5.4; 3.2.5.5"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.5.4; 3.2.5.5"
     },
     "B": {
       "summary": "The base register, 16 bit, holds the start of a BASE or DISP field.",
       "detail": "B only accepts constants from -200 to +177 octal. BASE and DISP variables are reached through it, for example `A:=\"BA\"=:B`.",
-      "source": "2.1.1.2 Registers; 3.1.2; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.1.2; 3.2.1.1"
     },
     "L": {
       "summary": "The link register, 16 bit, holds the return address of a subroutine.",
       "detail": "EXIT uses it, so keep it unchanged if you want to return with EXIT.",
-      "source": "2.1.1.2 Registers; 3.2.5.3"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.5.3"
     },
     "D": {
       "summary": "The D register, a 16 bit register.",
       "detail": "The manual gives it only this name. When D is the first operand of + or -, the second operand must be a register.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "P": {
       "summary": "The program counter.",
       "detail": "It holds the address of the next instruction. As the first operand of + or -, the second operand must be a register.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "AD": {
       "summary": "The double accumulator, used for 32 bit DOUBLE values.",
       "detail": "A double variable is loaded into and stored from AD. A statement that starts with a double variable works on AD.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "TAD": {
       "summary": "The floating accumulator, used for 48 bit TRIPLE and REAL values.",
       "detail": "A triple variable is loaded into and stored from TAD. A statement that starts with a triple or real variable works on TAD.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "K": {
       "summary": "A one bit accumulator.",
       "detail": "It can be loaded only with 1 or \"0\" or \"1\", and it cannot be stored. `IF K THEN` is true when K is 1.",
-      "source": "2.1.1.2 Registers; 3.2.1.1; 3.2.5.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1; 3.2.5.4"
     },
     "Z": {
       "summary": "A one bit register: floating point overflow.",
       "detail": "A one bit register can be loaded only with 1 or \"0\" or \"1\", and cannot be stored.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "Q": {
       "summary": "A one bit register: dynamic overflow.",
       "detail": "A one bit register can be loaded only with 1 or \"0\" or \"1\", and cannot be stored.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "O": {
       "summary": "A one bit register: static overflow.",
       "detail": "A one bit register can be loaded only with 1 or \"0\" or \"1\", and cannot be stored.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "C": {
       "summary": "A one bit register: carry.",
       "detail": "A one bit register can be loaded only with 1 or \"0\" or \"1\", and cannot be stored.",
-      "source": "2.1.1.2 Registers; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1.1"
     },
     "M": {
       "summary": "A one bit register: the multishift link.",
       "detail": "SHL takes its input bits from M and sends the bits shifted out to M. `IF M NBIT THEN` is true when M is 0.",
-      "source": "2.1.1.2 Registers; 3.2.1 (SHL); 3.2.5.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 2.1.1.2 Registers; 3.2.1 (SHL); 3.2.5.4"
     }
   },
   "operators": {
     ":=": {
       "summary": "Load: the register on the left receives the value on the right.",
       "detail": "Example: `A:=V` loads V into A. A statement that starts with a variable loads it into A first, so `V:=A` does not store into V (it only loads V). Use `A=:V` to store.",
-      "source": "3.2.1 Operators; 3.2.1.1; tutorial chapter 4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.1; tutorial chapter 4"
     },
     "=:": {
       "summary": "Store: the value of the register on the left goes into the place on the right.",
       "detail": "Example: `A=:W` stores A into W. Any register except the one bit registers can be stored.",
-      "source": "3.2.1 Operators; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.1"
     },
     ":=:": {
       "summary": "Swap: exchanges two 16 bit registers.",
       "detail": "Both sides must be 16 bit registers. Example: `A:=:T`.",
-      "source": "3.2.1 Operators; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.1"
     },
     ">>=": {
       "summary": "Absolute greater or equal, compares without sign.",
       "detail": "Used in IF and WHILE conditions. For a carry test one of the two expressions should be zero. Not available on the NORD-1.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "<<=": {
       "summary": "Absolute less or equal, compares without sign.",
       "detail": "Used in IF and WHILE conditions. The manual lists it with the other absolute relations.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "-,": {
       "summary": "One's complement: flips every bit of a register.",
       "detail": "It has one operand, always a register. Example: `A-,`. It can come before or after other operators.",
-      "source": "3.2.1 Operators (Logical); 3.2.1.3"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators (Logical); 3.2.1.3"
     },
     "/\\": {
       "summary": "Logical AND of two values.",
       "detail": "Works on 16 bit registers. With A as first operand the second may also be a constant or an integer variable. Example: `WORD /\\ 377`.",
-      "source": "3.2.1.3 Logical operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.3 Logical operations"
     },
     "\\/": {
       "summary": "Logical OR of two values.",
       "detail": "Works on 16 bit registers. With A as first operand the second may also be a constant or an integer variable. In @LIB it also means or.",
-      "source": "3.2.1.3 Logical operations; 7.2"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.3 Logical operations; 7.2"
     },
     ">>": {
       "summary": "Absolute greater: compares without sign.",
       "detail": "Used in IF and WHILE conditions. For a carry test one of the two expressions should be zero.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "<<": {
       "summary": "Absolute less: compares without sign.",
       "detail": "Used in IF and WHILE conditions. For a carry test one of the two expressions should be zero.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     ">=": {
       "summary": "Greater or equal.",
       "detail": "A relation in IF, WHILE and FOR conditions. Example: `IF VAR2>=VAR3 THEN`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "<=": {
       "summary": "Less or equal.",
       "detail": "A relation in IF, WHILE and FOR conditions.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "><": {
       "summary": "Not equal.",
       "detail": "A relation in IF and WHILE conditions, true when the two sides are different.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "+": {
       "summary": "Add.",
       "detail": "Works left to right with no priority. It is also the sign of a constant, but only inside double quotes. Example: `IX + IY =: IZ`.",
-      "source": "3.2.1 Operators; 3.2.1.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1 Operators; 3.2.1.1"
     },
     "-": {
       "summary": "Subtract, or the sign of a negative number, or two's complement of a register.",
       "detail": "Right after := it is a sign, as in `A:=-5`. With one register operand it is two's complement.",
-      "source": "3.2.1.1; 3.2.1.3"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.1; 3.2.1.3"
     },
     "*": {
       "summary": "Multiply.",
       "detail": "Only for constants, symbolic constants, integer variables and real variables, not for registers. Example: `GP + 3 * 4 =: GP`. At the start of a line it means a MAC statement.",
-      "source": "3.2.1.1 Arithmetical operations; 2.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.1 Arithmetical operations; 2.4"
     },
     "/": {
       "summary": "Divide, for real variables only.",
       "detail": "It is compiled to the FDV instruction.",
-      "source": "3.2.1.1 Arithmetical operations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.1.1 Arithmetical operations"
     },
     "=": {
       "summary": "Equal in a condition; in a declaration, the same address as another name.",
       "detail": "In `IF A=VAR` it tests equality. In a declaration `SY2=SYM` gives SY2 the same address as SYM, while `:=` gives a start value. `TABLE = ?` delays the allocation.",
-      "source": "3.2.5.4; 3.1.1 Data declarations"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4; 3.1.1 Data declarations"
     },
     ">": {
       "summary": "Greater than.",
       "detail": "A relation in IF, WHILE and FOR conditions. Example: `DO WHILE VAR1 > VAR2`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "<": {
       "summary": "Less than.",
       "detail": "A relation in IF, WHILE and FOR conditions. Example: `IF A<0 GO ERR`.",
-      "source": "3.2.5.4 Conditional branch statements"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "(": {
       "summary": "Opens an array index or a list of data or parameters.",
       "detail": "Examples: `ARR(X)` for an element, `DATA (44, SY, 5)` for a data list, `CALL SUB2 (V1, SX2, WM)` for parameters.",
-      "source": "3.2.3; 3.1.1; 3.2.5.2; A.1 Delimiters"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.3; 3.1.1; 3.2.5.2; A.1 Delimiters"
     },
     ")": {
       "summary": "Closes an array index or a list of data or parameters.",
       "detail": "It matches the (  that opened the index or list.",
-      "source": "3.2.3; 3.1.1; A.1 Delimiters"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.3; 3.1.1; A.1 Delimiters"
     },
     ",": {
       "summary": "Separates the items of a list.",
       "detail": "Used in declarations (`INTEGER INT1, INT2`), data lists, CALL parameters, GOSW labels and SUBR entry points.",
-      "source": "3.1.1; 3.2.5.2; 3.2.1.4; 3.1.5"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.1; 3.2.5.2; 3.2.1.4; 3.1.5"
     },
     ".": {
       "summary": "X-relative addressing: loads what stands before it into X, then reaches the next name through X.",
       "detail": "Example: `START.EL1.VAL` loads START into X, then EL1 through X, then VAL through X. Only names declared in a BASE or DISP field can be used this way.",
-      "source": "3.2.4 X-relative addressing; A.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.4 X-relative addressing; A.1"
     },
     ":": {
       "summary": "Ends a label name.",
       "detail": "Example: `MUL: M1 * M2 =: RES`. A label names a place in memory for an executable statement, and can be declared only inside a subroutine.",
-      "source": "3.1.4 Label declarations; A.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 3.1.4 Label declarations; A.1"
     }
   },
   "commands": {
     "@DEC": {
       "summary": "Reads integer numbers as decimal from here on.",
       "detail": "A number that starts with & is still octal. The compiler starts in octal mode.",
-      "source": "7.1 Commands; 2.1.2.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; 2.1.2.1"
     },
     "@OCT": {
       "summary": "Reads all integer numbers as octal from here on.",
       "detail": "The compiler starts in octal mode.",
-      "source": "7.1 Commands; 2.1.2.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; 2.1.2.1"
     },
     "@ICR": {
       "summary": "Ignore carriage return: a statement may now run over several lines.",
       "detail": "A line end counts as a space. Useful for long declarations. Undo it with @CR.",
-      "source": "7.1 Commands; 2.4"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; 2.4"
     },
     "@CR": {
       "summary": "Carriage return ends a statement again, like a semicolon.",
       "detail": "Use it to leave the mode set by @ICR. The manual's check list says to remember the semicolon after @CR.",
-      "source": "7.1 Commands; Appendix B"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; Appendix B"
     },
     "@MAC": {
       "summary": "Switches to assembly mode: the text goes unchanged to the MAC output.",
       "detail": "Assembly mode lasts until a line with a single @ sign. Example: `@MAC` `BORA 170 DX` `@`.",
-      "source": "7.3 In-line assembly coding"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.3 In-line assembly coding"
     },
     "@EOF": {
       "summary": "Ends the source and leaves the compiler.",
       "detail": "It writes the MAC command )LINE and lists the number of errors. If you forget it, the last output buffer is not written and the file is not closed.",
-      "source": "7.1 Commands; 8.1"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; 8.1"
     },
     "@STLIB": {
       "summary": "Sets the library include flag of a symbol to true.",
       "detail": "Form: `@STLIB <symbol>`. The flag is tested by @LIB.",
-      "source": "7.2 Conditional compiling"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.2 Conditional compiling"
     },
     "@NSLIB": {
       "summary": "Resets the library include flag of a symbol to false.",
       "detail": "Form: `@NSLIB <symbol>`. The flag is tested by @LIB.",
-      "source": "7.2 Conditional compiling"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.2 Conditional compiling"
     },
     "@NSL": {
       "summary": "Resets the library include flag of a symbol to false (the manual spells it @NSLIB).",
       "detail": "Form: `@NSLIB <symbol>`. The flag is tested by @LIB.",
-      "source": "7.2 Conditional compiling"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.2 Conditional compiling"
     },
     "@LIB": {
       "summary": "Starts a module that is compiled only if its symbol expression is true.",
       "detail": "Each symbol is true if undefined and false once defined, unless set by @STLIB or @NSLIB. The expression may use /\\ (and), \\/ (or) and - (not). Example: `@LIB SUB1 \\/ SUB2`. End with @ELIB.",
-      "source": "7.2 Conditional compiling"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.2 Conditional compiling"
     },
     "@ELIB": {
       "summary": "Ends a module that began with @LIB.",
       "detail": "@LIB and @ELIB pairs can be nested. A skipped module is skipped up to its own @ELIB.",
-      "source": "7.2 Conditional compiling"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.2 Conditional compiling"
     },
     "@CLEAR": {
       "summary": "Clears the symbol table of the compiler.",
       "detail": "The manual gives no more detail.",
-      "source": "7.1 Commands"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },
     "@DEV": {
       "summary": "Sets the input, list and object output devices or files.",
       "detail": "Example: `@DEV NPL1,1,MAC1`. If the list device is 0, error messages go to the terminal. `@DEV 1` gives control back to the operator.",
-      "source": "7.1 Commands; 8.1; 8.2"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands; 8.1; 8.2"
     },
     "@MODE": {
       "summary": "Sets the input and output communication devices.",
       "detail": "Form: `@MODE <input device>, <output device>`. Normally both are 1.",
-      "source": "7.1 Commands"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },
     "@XREF": {
       "summary": "Adds line numbers and a cross reference list to the listing.",
       "detail": "The manual gives no more detail.",
-      "source": "7.1 Commands"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },
     "@FLO32": {
       "summary": "Sets the 32 bit floating point format.",
       "detail": "The compiler picks the right format for the machine it runs on, so you need this only for cross-compiling.",
-      "source": "7.1 Commands"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },
     "@FLO48": {
       "summary": "Sets the 48 bit floating point format.",
       "detail": "The compiler picks the right format for the machine it runs on, so you need this only for cross-compiling.",
-      "source": "7.1 Commands"
+      "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     }
   }
 }

@@ -109,8 +109,8 @@ module.exports = async function asmChecks(check) {
     check(hld && hld.start === 4 && hld.end === 6, 'ND-500: the hover of := covers the two characters');
     check(Object.values(w500).every((w) => w.full || /No description/.test(w.md)), 'ND-500: a word without a description says so');
 
-    // the text of the ND-500 Reference Manual: every nd500-as instruction the manual describes has that description in
-    // the hover of each of its words, with the section number
+    // the ND-500 Reference Manual: every nd500-as instruction the manual describes has, in the hover of each of its
+    // words, the section number and heading (the manual's own text is not copied into this repository)
     const man = (t500.manual && t500.manual.entries) || {};
     missing = [];
     for (const x of t500.instructions) {
@@ -122,12 +122,12 @@ module.exports = async function asmChecks(check) {
         else { line = 'w ' + x.name + ' b.8'; at = [2]; }
         for (const a of at) {
             const hit = h.asmHoverFor(line, a, 'nd500asm', w500);
-            for (const e of man[x.name]) if (!hit || !hit.markdown.includes(e.description) || !hit.markdown.includes('section ' + e.section)) missing.push(x.name + '@' + a);
+            for (const e of man[x.name]) if (!hit || !hit.markdown.includes(e.section + ' ' + e.title) || !hit.markdown.includes('section ' + e.section) || (e.operation && !hit.markdown.includes(e.operation))) missing.push(x.name + '@' + a);
         }
     }
-    check(Object.keys(man).length > 200 && missing.length === 0, 'ND-500: an instruction without its ND-500 Reference Manual text: ' + missing.join(' ') + ' (' + Object.keys(man).length + ' described)');
+    check(Object.keys(man).length > 200 && missing.length === 0, 'ND-500: an instruction without its ND-500 Reference Manual section: ' + missing.join(' ') + ' (' + Object.keys(man).length + ' described)');
     const hq = h.asmHoverFor('\tf1 sqrt b.8', 4, 'nd500asm', w500);
-    check(hq && hq.markdown.includes('12.4 Square root') && hq.markdown.includes('A negative argument is illegal'), 'ND-500: the hover of sqrt is section 12.4 of the manual: ' + (hq && hq.markdown));
+    check(hq && hq.markdown.includes('12.4 Square root') && hq.markdown.includes('sqrt(<argument>) -> Rn') && !Object.values(man).some((l) => l.some((e) => 'description' in e)), 'ND-500: the hover of sqrt is section 12.4 of the manual: ' + (hq && hq.markdown));
     const nf = (t500.manual && t500.manual.notFound) || [];
     check(t500.manual && nf.every((n) => t500.instructions.some((x) => x.name === n) && !man[n]), 'ND-500: the instructions the manual does not describe are listed: ' + nf.join(' '));
 

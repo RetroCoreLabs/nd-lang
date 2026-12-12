@@ -19,7 +19,8 @@ Written 2026-10-12 for the NPL compiler plan (`plan.md`). Every row names where 
   It is NOT a primary source: see section 10 for what it says that the manual and the sources
   contradict.
 
-Status words: **documented** (the manual gives the rule and an example), **partly** (the manual
+Status words: **documented** (the manual gives the rule and an example; the manual's own examples and
+its MAC text are not copied here, look them up by section), **partly** (the manual
 names it but a rule is missing or the sources use it differently), **not documented** (seen in
 the sources or in the binary only). "Probe" means: settle it with a probe on the real compiler
 before building it.
@@ -44,27 +45,27 @@ before building it.
 
 ## 2. Data types and declarations (M 3.1.1)
 
-| Construct | Form | MAC text the manual shows | Status |
-|---|---|---|---|
-| INTEGER | `INTEGER A, B:=3, C=A` | `A,0` `B,3` `C=A` | documented; **R: the 1979 compiler writes `VAR=*;0` for a local `INTEGER VAR`**, not `VAR,0` - probe every form |
-| DOUBLE | 2 words | `SYM,0,0` | documented |
-| TRIPLE | 3 words | `0;0;0` | documented |
-| REAL | = TRIPLE with 48-bit floats, = DOUBLE with 32-bit (`@FLO32`, `@FLO48`) | `PI,[3.1415` | documented; S uses REAL 5 times |
-| `:=` in a declaration | initial value, a data expression or a list `(a, b, c)` or a string | | documented |
-| `=` in a declaration | same address as another variable (alias), any type | `SY2=SYM` | documented; S: `DOUBLE BD5TUSE=B5TU1` |
-| ARRAY | `INTEGER ARRAY A(12)`; elements of DOUBLE/TRIPLE arrays are addressed by WORD index (`ARR(3)` is the second triple) | `IARR=*, *+12/` | documented |
-| ARRAY with a list | `INTEGER ARRAY PARLIST:=(LOGNO, AREA, "100", "15")` - a quoted element becomes a MAC literal `(100` | | documented |
-| ARRAY with `(0)` then DATA | `INTEGER ARRAY BCONST(0)` after `DATA(...)` names data already laid out | | documented by example (M 3.3 exercises); S: `DATA(10000,1000,100,10,1); INTEGER ARRAY BCONST(0)` |
-| POINTER | `INTEGER POINTER P:=VAR`; one word whatever it points at; `ARRAY POINTER` too; no pointer arrays | `PVAR,VAR` | documented |
-| DATA | `DATA (44, SY, 5)` - words without a name | `44; SY; 5` | documented; S 968 lines |
-| SYMBOL | `SYMBOL S0, S1=S0+1, CHA=##A, CHB` - compile-time constants; the first without a value is 0, each later one is the previous plus 1; a value may be -200B..177B, a character, or a data expression | `S1=S0+1` | documented; S 582 lines |
-| BASE / ESAB | `BASE BA ... ESAB`: static variables addressed B-relative; `BA` becomes `BA=*+200` and a variable `K` is `K-BA,B` | | documented; S 40 BASE but 1 ESAB (!) - **probe: how BASE ends in the 1979 compiler** |
-| DISP / PSID | `DISP -200 ... PSID` or `DISP DV=10 ... PSID`: names that are displacements only, no memory; PSID advances the field name; no initial values | `D1=-200` | documented; S 191/126 |
-| Global / local / base / disp | Where a variable is declared decides its addressing: outside SUBR = indirect P-relative `LDA I (K`; inside SUBR = direct `LDA K`; in BASE/DISP = `,B`. A global pointer can only be loaded, not followed (no double indirect) | | documented; the table M 3.1 (Table 3.1) is damaged in the OCR - take each cell from a probe |
-| Label | `NAME: statement`; only inside SUBR; entry points are those named in SUBR, local labels die at RBUS | `NAME,` or `NAME=*` | documented; **R: `SU1=*`** was written for an entry label (the manual shows `MUL,`) |
-| SUBR / RBUS | `SUBR E1, E2 ... RBUS`; one level only; RBUS writes `)FILL` and `)KILL` of the locals | | documented; **R: this run wrote `)FILL` and no `)KILL`** - probe when `)KILL` is written |
-| Program structure | Executable statements only inside a SUBR; the first entry of the "main" SUBR is the start | | documented |
-| MODULE, ENDMODULE, EXPORT, IMPORT | Not in the manual, not in the sources, but the binary holds the messages `TOO DEEP MODULE NESTING`, `ILL. ENDMODULE`, `IMPORTED NOT EXPORTED`, `NOT EXPORTABLE`, `EXPORTED NOT DECLARED`, `NOT DEFINED` | **not documented** | B |
+| Construct | Form | Status |
+|---|---|---|
+| INTEGER | `INTEGER A, B:=3, C=A` | documented; **R: the 1979 compiler writes `VAR=*;0` for a local `INTEGER VAR`**, not `VAR,0` - probe every form |
+| DOUBLE | 2 words | documented |
+| TRIPLE | 3 words | documented |
+| REAL | = TRIPLE with 48-bit floats, = DOUBLE with 32-bit (`@FLO32`, `@FLO48`) | documented; S uses REAL 5 times |
+| `:=` in a declaration | initial value, a data expression or a list `(a, b, c)` or a string | documented |
+| `=` in a declaration | same address as another variable (alias), any type | documented; S: `DOUBLE BD5TUSE=B5TU1` |
+| ARRAY | `INTEGER ARRAY A(12)`; elements of DOUBLE/TRIPLE arrays are addressed by WORD index (`ARR(3)` is the second triple) | documented |
+| ARRAY with a list | `INTEGER ARRAY PARLIST:=(LOGNO, AREA, "100", "15")` - a quoted element becomes a MAC literal `(100` | documented |
+| ARRAY with `(0)` then DATA | `INTEGER ARRAY BCONST(0)` after `DATA(...)` names data already laid out | documented by example (M 3.3 exercises); S: `DATA(10000,1000,100,10,1); INTEGER ARRAY BCONST(0)` |
+| POINTER | `INTEGER POINTER P:=VAR`; one word whatever it points at; `ARRAY POINTER` too; no pointer arrays | documented |
+| DATA | `DATA (44, SY, 5)` - words without a name | documented; S 968 lines |
+| SYMBOL | `SYMBOL S0, S1=S0+1, CHA=##A, CHB` - compile-time constants; the first without a value is 0, each later one is the previous plus 1; a value may be -200B..177B, a character, or a data expression | documented; S 582 lines |
+| BASE / ESAB | `BASE BA ... ESAB`: static variables addressed B-relative; `BA` becomes `BA=*+200` and a variable `K` is `K-BA,B` | documented; S 40 BASE but 1 ESAB (!) - **probe: how BASE ends in the 1979 compiler** |
+| DISP / PSID | `DISP -200 ... PSID` or `DISP DV=10 ... PSID`: names that are displacements only, no memory; PSID advances the field name; no initial values | documented; S 191/126 |
+| Global / local / base / disp | Where a variable is declared decides its addressing: outside SUBR = indirect P-relative `LDA I (K`; inside SUBR = direct `LDA K`; in BASE/DISP = `,B`. A global pointer can only be loaded, not followed (no double indirect) | documented; the table M 3.1 (Table 3.1) is damaged in the OCR - take each cell from a probe |
+| Label | `NAME: statement`; only inside SUBR; entry points are those named in SUBR, local labels die at RBUS | documented; **R: `SU1=*`** was written for an entry label (the manual shows `MUL,`) |
+| SUBR / RBUS | `SUBR E1, E2 ... RBUS`; one level only; RBUS writes `)FILL` and `)KILL` of the locals | documented; **R: this run wrote `)FILL` and no `)KILL`** - probe when `)KILL` is written |
+| Program structure | Executable statements only inside a SUBR; the first entry of the "main" SUBR is the start | documented |
+| MODULE, ENDMODULE, EXPORT, IMPORT | Not in the manual, not in the sources, but the binary holds the messages `TOO DEEP MODULE NESTING`, `ILL. ENDMODULE`, `IMPORTED NOT EXPORTED`, `NOT EXPORTABLE`, `EXPORTED NOT DECLARED`, `NOT DEFINED` | B |
 
 ## 3. Data expressions (compile time, M 2.3)
 
@@ -77,8 +78,8 @@ No indexed names inside. Status: documented. S writes `"WNDBF+WNDBF+174000"`, `"
 ## 4. Executable statements (M 3.2)
 
 The model: a statement is a chain of operations on ONE primary register, left to right, no
-priority. `A:=B=:X:=:D=T+P*VAR SHZ 4 SH "-2" SHR 10 SHL 1 /\ 377 \/D XOR T BONE 3 BZERO 17` is
-one statement (M 2.4 gives its MAC text).
+priority. One statement may chain loads, stores, a swap, arithmetic, shifts and bit operations on
+the same register (M 2.4 has such a statement with its MAC text).
 
 | Operator | Meaning | Restrictions the manual states | Status |
 |---|---|---|---|

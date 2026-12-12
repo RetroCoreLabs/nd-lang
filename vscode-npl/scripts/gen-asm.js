@@ -10,7 +10,10 @@
 //                         the assembler knows, directives.c: the directives) by --import-nd100as
 //   ND-500 word table     data/asm/nd500-as-table.json, read out of the nd500-as source (instrtab.h, oprndtab.h,
 //                         literals.h, lex.l) and nd500x (docs/instructions/instructions.json) by --import-nd500as
-//   ND-500 descriptions   the "manual" key of the same file: ND-05.009.4 ND-500 Reference Manual, by --import-nd500-manual
+//   ND-500 descriptions   the "manual" key of the same file: the section number, its heading and a short operation
+//                         formula of ND-05.009.4 ND-500 Reference Manual, by --import-nd500-manual. The manual's own
+//                         description text is not kept (owner order 2026-12-04: manual text stays out of the repository;
+//                         the hover names the section instead).
 //
 // The assembler sources are not part of this repository, so the two tables are read once with --import-* and kept
 // in data/asm; every entry carries the file and line it came from. The normal run needs only this repository.
@@ -130,6 +133,13 @@ function importNd500as(dir, nd500x) {
 // e.g. sqrt 12.20 where the manual has 12.4 Square root, ret 13.8 where 13.8 is Call subroutine absolute.)
 // Writes the key "manual" into data/asm/nd500-as-table.json and leaves the rest of the table as it is.
 const MANUAL500 = 'ND-05.009.4 ND-500 Reference Manual';
+// The operation line of a section is kept only when it is a short formula (at most 120 characters, no run of four
+// words of plain prose, no layout marks): "<source> -> Rn" is kept, a loop in pseudo code or a sentence is not.
+// Everything else the reader looks up in the named section of the manual.
+function shortOperation(o) {
+    if (!o || o.length > 120 || /&nbsp;/.test(o) || /[a-z]+ [a-z]+ [a-z]+ [a-z]+/.test(o)) return '';
+    return o;
+}
 function importNd500Manual(manualFile) {
     const t = JSON.parse(fs.readFileSync(T500, 'utf8'));
     const all = lines(manualFile);
@@ -207,7 +217,7 @@ function importNd500Manual(manualFile) {
         }
         const named = /^([A-Z][A-Z0-9]*)\s+-\s/.exec(h.title);
         if (named) words.add(named[1].toLowerCase());
-        const e = { section: h.section, title: h.title, operation: part(b, 'operation'), description, line: h.line + 1 };
+        const e = { section: h.section, title: h.title, operation: shortOperation(part(b, 'operation')), line: h.line + 1 };
         for (const w of words) (index[w] = index[w] || []).push(e);
     }
     const manual = {};
@@ -227,10 +237,11 @@ function importNd500Manual(manualFile) {
 function loadYaml(file) {
     return require('js-yaml').load(fs.readFileSync(file, 'utf8'));
 }
-// <ascii-table> ... </ascii-table> in a YAML text is a drawn table: shown as fixed-width text
-function text(s) {
-    if (s === undefined || s === null) return '';
-    return String(s).replace(/<ascii-table>([\s\S]*?)<\/ascii-table>/g, (_, t) => '\n```\n' + t.replace(/^\n+|\s+$/g, '') + '\n```\n').trim();
+// the first line of a YAML text: the short summary. The lines after it (and the drawn <ascii-table> tables) are text
+// from the ND manuals, which stays out of this repository (owner order 2026-12-04); the hover names the YAML file,
+// and the YAML names the manual and page.
+function firstLine(s) {
+    return String(s === undefined || s === null ? '' : s).trim().split('\n')[0].trim();
 }
 
 // the nd100-as classes whose words are a part of another instruction (nd100-instr.awk: ROPARG ad1 cld ..., SHFTARG rot zin lin,
@@ -260,8 +271,12 @@ function nd100Hover() {
         const name = String(d.name).toLowerCase();
         yamlNames.add(name);
         let md = '**' + String(d.name).toUpperCase() + '**' + (d.format ? '  `' + String(d.format).trim() + '`' : '') + '\n\n';
-        md += text(d.description) + '\n\n';
-        if (d.detailed_description) md += text(d.detailed_description) + '\n\n';
+        // the one-line summary and the register-transfer formulas ("(A) <- (A) + argument") of the YAML only; the
+        // longer description text of the YAML comes from the ND manuals and is not copied here (owner order
+        // 2026-12-04, manual text stays out of this repository): the hover names the manual and page instead
+        md += String(d.description).trim().split('\n')[0].trim() + '\n\n';
+        const formulas = String(d.detailed_description || '').split('\n').filter((l) => /^    \S/.test(l) && /<-/.test(l));
+        if (formulas.length) md += formulas.map((l) => '    ' + l.trim()).join('\n') + '\n\n';
         const facts = [];
         if (d.opcode) facts.push('opcode ' + String(d.opcode).trim() + ' (octal)');
         if (d.category) facts.push(String(d.category).trim());
@@ -276,8 +291,10 @@ function nd100Hover() {
             }
         }
         if (d.examples && d.examples.length) {
-            md += 'Examples:\n\n' + d.examples.map((x) => '- `' + String(x.code).trim() + '` ' + String(x.description || '').trim().replace(/\s+/g, ' ')).join('\n') + '\n\n';
+            md += 'Examples: ' + d.examples.map((x) => '`' + String(x.code).trim() + '`').join(', ') + '\n\n';
         }
+        const refs = (d.manual_refs || []).filter((r) => r && r.manual).map((r) => r.manual + (r.page ? ' page ' + r.page : ''));
+        if (refs.length) md += 'Described in ' + refs.join(', ') + '\n\n';
         md += '_From nd100-definitions, specs/instructions/' + f + '_';
         out[name] = { kind: 'instruction', full: true, md };
     }
@@ -320,13 +337,13 @@ function nd100Hover() {
             const code = w.class === 'ROPSREG' ? (v >> 3) & 7 : v & 7;
             const r = regByCode[code];
             if (r) {
-                md += (w.class === 'ROPSREG' ? 'Source' : 'Destination') + ' register ' + r.name + ': ' + text(r.description) + ' (register code ' + code + ')\n\n';
+                md += (w.class === 'ROPSREG' ? 'Source' : 'Destination') + ' register ' + r.name + ': ' + firstLine(r.description) + ' (register code ' + code + ')\n\n';
                 md += '_Register from nd100-definitions specs/cpu.yaml; word from ' + w.source + '_';
                 full = true;
             }
         } else if (w.class === 'TRREG' && internal[k]) {
             const r = internal[k];
-            md += 'Internal register for TRA / TRR / MST / MCL, number ' + w.value + ' (octal).\n\n' + text(r.d.description) + '\n\n';
+            md += 'Internal register for TRA / TRR / MST / MCL, number ' + w.value + ' (octal).\n\n' + firstLine(r.d.description) + '\n\n';
             md += '_From nd100-definitions specs/internalregisters/' + r.file + '; word from ' + w.source + '_';
             full = true;
         } else if (optionsOf[k]) {
@@ -450,8 +467,8 @@ function nd500Hover() {
         if (!g.lines.includes(line)) g.lines.push(line);
         for (const e of manual[name] || []) if (!g.sections.some((x) => x.section === e.section)) g.sections.push(e);
     };
-    const section = (e) => '**' + e.section + ' ' + e.title + '**' + (e.operation ? '\n\nOperation: ' + e.operation : '') + '\n\n' + e.description +
-        '\n\n_From ' + e.source + '_';
+    const section = (e) => '**' + e.section + ' ' + e.title + '**' + (e.operation ? '\n\nOperation: ' + e.operation : '') +
+        '\n\n_Described in ' + e.source + '_';
     for (const x of t.instructions) {
         const sp = splitName(x.name);
         const entry = form(x) + (cls(x.name) ? '\n  ' + cls(x.name) : '');

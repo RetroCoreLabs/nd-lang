@@ -7481,7 +7481,7 @@
     }
   },
   "manual": {
-    "source": "ND-05.009.4 ND-500 Reference Manual (NDInsight Reference-Manuals); an instruction gets the sections whose Assembly notation table lists it",
+    "source": "ND-05.009.4 ND-500 Reference Manual (NDInsight Reference-Manuals); an instruction gets the sections whose Assembly notation table lists it; section number, heading and a short operation formula only",
     "notFound": [
       "if><go",
       "if>>=go",
@@ -7503,7 +7503,6 @@
           "section": "10.1",
           "title": "Load",
           "operation": "<source> -> Rn",
-          "description": "The value of the operand (source) is loaded into the register specified in the instruction code. When the data type is BI, BY, H or W, one of the I registers is loaded. The value is right justified in the register, the least significant bit of the operand goes in the least significant bit of the register. With BI, BY, or H as data type, the rest of the register is zero filled. One of the floating point registers is loaded when the data type is F or D.",
           "line": 4165,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.1"
         }
@@ -7513,7 +7512,6 @@
           "section": "10.2",
           "title": "Load local base register",
           "operation": "<source> -> B",
-          "description": "The contents of <source> are loaded into the local base register.",
           "line": 4207,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.2"
         }
@@ -7523,7 +7521,6 @@
           "section": "10.3",
           "title": "Load record register",
           "operation": "<source> -> R",
-          "description": "The contents of <source> is loaded into the record base register.",
           "line": 4245,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.3"
         }
@@ -7532,8 +7529,7 @@
         {
           "section": "10.4",
           "title": "Store",
-          "operation": "Rn -> <dest> datatype dependent part of register -> <dest>",
-          "description": "The datatype-dependent part of the contents of the specified register is stored in the memory location or register specified in the operand specifier. The datatype-dependent part of the register is the least significant bits of the register needed to represent the data type in question. Constant operands are illegal. The source register is unaffected.",
+          "operation": "",
           "line": 4278,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.4"
         }
@@ -7543,7 +7539,6 @@
           "section": "10.5",
           "title": "Store local base register",
           "operation": "B -> ⟨operand⟩",
-          "description": "The contents of the local base register are stored in the ⟨operand⟩.",
           "line": 4325,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.5"
         }
@@ -7553,7 +7548,6 @@
           "section": "10.6",
           "title": "Store record register",
           "operation": "R -> <operand>",
-          "description": "The contents of the record register are stored in the <operand>.",
           "line": 4364,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.6"
         }
@@ -7563,7 +7557,6 @@
           "section": "10.7",
           "title": "Move",
           "operation": "<source> -> <dest>",
-          "description": "The number of bits needed to represent the data type are moved from source to destination. The source is unaffected, and a constant destination operand is illegal.",
           "line": 4402,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.7"
         }
@@ -7573,7 +7566,6 @@
           "section": "10.8",
           "title": "Swap",
           "operation": "<op1> ::= <op2>",
-          "description": "The contents of the first operand are stored in the second, and the original contents of the second operand are stored in the first. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 4442,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.8"
         }
@@ -7583,7 +7575,6 @@
           "section": "10.9",
           "title": "Compare",
           "operation": "Rn - <operand>",
-          "description": "The compare instruction subtracts the operand from the contents of the specified register. The result of the subtraction is not saved, but rather compared to zero, and this result is saved in the data status bits. The instruction is a true comparison, hence the sign bit is changed in case of integer overflow.",
           "line": 4485,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.9"
         }
@@ -7593,7 +7584,6 @@
           "section": "10.10",
           "title": "Compare two operands",
           "operation": "<op1> - <op2>",
-          "description": "The compare two operands instruction subtracts the second operand from the first. The result sets the data status bits accordingly, but the result is otherwise discarded.",
           "line": 4530,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.10"
         }
@@ -7603,7 +7593,6 @@
           "section": "10.11",
           "title": "Test against zero",
           "operation": "<operand> - 0",
-          "description": "This instruction is similar to comparing two operands, except that the second operand is implicitly zero.",
           "line": 4577,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.11"
         }
@@ -7613,7 +7602,6 @@
           "section": "10.12",
           "title": "Negate",
           "operation": "-Rn -> Rn",
-          "description": "The contents of the specified register are negated. An integer value is negated by taking the two's complement of its value. A floating point value is negated by inverting its sign bit. Byte and halfword negate will clear the upper part of the register.",
           "line": 4619,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.12"
         }
@@ -7623,7 +7611,6 @@
           "section": "10.13",
           "title": "Invert",
           "operation": "One's complement of Rn -> Rn",
-          "description": "The one's complement of the contents of the specified register is calculated and stored in the same register. When the datatype is BI, BY, or H only the lower part of the register is complemented and the rest of the register is cleared.",
           "line": 4664,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.13"
         }
@@ -7633,7 +7620,6 @@
           "section": "10.14",
           "title": "Invert with carry add",
           "operation": "One's complement of Rn + C -> Rn",
-          "description": "The one's complement of the contents of the specified word register is calculated. The carry is added and the result is loaded into the specified register. This instruction is used for multiple precision arithmetic.",
           "line": 4700,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.14"
         }
@@ -7643,7 +7629,6 @@
           "section": "10.15",
           "title": "Absolute value",
           "operation": "Absolute value of Rn -> Rn",
-          "description": "The absolute value of the contents of the specified register is calculated and stored in the same register. When the datatype is either BY or H, the result is stored in the least significant bits and the rest of the register is cleared. Overflow occurs if and only if the greatest negative integer is negated.",
           "line": 4742,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.15"
         }
@@ -7653,7 +7638,6 @@
           "section": "10.16",
           "title": "Clear register",
           "operation": "0 -> Rn",
-          "description": "The register is set to all zeroes. For all integer data types, the entire register is cleared.",
           "line": 4780,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.16"
         }
@@ -7663,7 +7647,6 @@
           "section": "10.17",
           "title": "Store zero",
           "operation": "0 -> <operand>",
-          "description": "The contents of the destination operand are replaced by zero.",
           "line": 4818,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.17"
         }
@@ -7673,7 +7656,6 @@
           "section": "10.18",
           "title": "Set to one",
           "operation": "1 -> <operand>",
-          "description": "The contents of the destination operand are replaced by one.",
           "line": 4857,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.18"
         }
@@ -7683,7 +7665,6 @@
           "section": "10.19",
           "title": "Increment",
           "operation": "<operand> + 1 -> <operand>",
-          "description": "The <operand> is incremented by one. The Carry bit is set if a carry occurs from the sign bit position of the adder, otherwise it is reset. Carry will occur when and only when integer -1 is incremented.",
           "line": 4897,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.19"
         }
@@ -7693,7 +7674,6 @@
           "section": "10.20",
           "title": "Decrement",
           "operation": "<operand> - 1 -> <operand>",
-          "description": "The <operand> is decremented by one.",
           "line": 4942,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.20"
         }
@@ -7703,7 +7683,6 @@
           "section": "10.21",
           "title": "And",
           "operation": "Rn AND ⟨operand⟩ -> Rn",
-          "description": "A bitwise AND is performed between the contents of the specified register and the ⟨operand⟩ and the result is stored in the register. When the data type is BI, BY, or H, the upper part of the register is zero filled.",
           "line": 4989,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.21"
         }
@@ -7713,7 +7692,6 @@
           "section": "10.22",
           "title": "Or",
           "operation": "Rn OR <operand> -> Rn",
-          "description": "A bitwise OR is performed between the contents of the specified register and the <operand> and the result is stored in the register. When the data type is BI, BY, or H, the upper part of the register is zero filled.",
           "line": 5030,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.22"
         }
@@ -7723,7 +7701,6 @@
           "section": "10.23",
           "title": "Exclusive or",
           "operation": "Rn XOR <operand> -> Rn",
-          "description": "A bitwise exclusive OR is performed between the contents of the specified register and the <operand> and the result is stored in the register. When the data type is BI, BY, or H, the upper part of the register is zero filled.",
           "line": 5071,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.23"
         }
@@ -7733,7 +7710,6 @@
           "section": "10.24",
           "title": "Logical shift",
           "operation": "logically shifted <operand> -> <operand>",
-          "description": "A logical shift is performed on the byte, halfword or word operand. <shiftcount> is interpreted as a signed byte. Positive <shiftcount> implies left shift, negative <shiftcount> implies right shift. A shiftcount equal to or greater than the size of the operand will produce an illegal operand value trap condition. A shiftcount of zero is legal and leaves the operand unchanged.",
           "line": 5107,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.24"
         }
@@ -7743,7 +7719,6 @@
           "section": "10.25",
           "title": "Arithmetical shift",
           "operation": "arithmetically shifted <operand> -> <operand>",
-          "description": "An arithmetic shift is performed on the byte, halfword or word operand. <shiftcount> is interpreted as a signed byte. Positive <shiftcount> implies left shift, negative <shiftcount> implies right shift. A shiftcount equal to or greater than the size of the operand will produce an illegal operand value trap condition. A shiftcount of zero is legal and leaves the operand unchanged.",
           "line": 5149,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.25"
         }
@@ -7753,7 +7728,6 @@
           "section": "10.26",
           "title": "Rotational shift",
           "operation": "rotationally shifted ⟨operand⟩ -> ⟨operand⟩",
-          "description": "A rotational shift is performed on the byte, halfword or word operand. ⟨shiftcount⟩ is interpreted as a signed byte. Positive ⟨shiftcount⟩ implies left shift, negative ⟨shiftcount⟩ implies right shift. A shiftcount equal to or greater than the size of the operand will produce an illegal operand value trap condition. A shiftcount of zero is legal and leaves the operand unchanged.",
           "line": 5196,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.26"
         }
@@ -7763,7 +7737,6 @@
           "section": "10.27",
           "title": "Get bit",
           "operation": "bit <bit No.> of <operand> -> bit 0 of Rn",
-          "description": "Bit zero of the specified register is loaded with bit <bit No.> of a BY, H, or W <operand>. A <bit No.> greater than or equal to the number of bits of the data type or a negative <bit No.> will cause an illegal operand value trap condition.",
           "line": 5239,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.27"
         }
@@ -7773,7 +7746,6 @@
           "section": "10.28",
           "title": "Put bit",
           "operation": "bit 0 of Rn -> bit <bit No.> of <operand>",
-          "description": "Bit zero of the specified register is stored in bit <bit No.> of a BY, H, or W <operand>. The upper bits of the <operand> are unaffected, even when the destination is a word register. A <bit No.> greater than or equal to the number of bits of the data type or a negative <bit No.> will cause an illegal operand value trap condition.",
           "line": 5275,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.28"
         }
@@ -7783,7 +7755,6 @@
           "section": "10.29",
           "title": "Clear bit",
           "operation": "0 -> bit 〈bit No.〉 of 〈operand〉",
-          "description": "The specified bit of a BY, H, or W 〈operand〉 is cleared. A 〈bit No.〉 greater than or equal to the number of bits of the data type or a negative 〈bit No.〉 will cause an illegal operand value trap condition.",
           "line": 5316,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.29"
         }
@@ -7793,7 +7764,6 @@
           "section": "10.30",
           "title": "Set bit",
           "operation": "1 -> bit <bit No.> of <operand>",
-          "description": "The specified bit of a BY, H, or W <operand> is set. A <bit No.> greater than or equal to the number of bits of the data type or a negative <bit No.> will cause an illegal operand value trap condition.",
           "line": 5350,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.30"
         }
@@ -7803,7 +7773,6 @@
           "section": "10.31",
           "title": "Get bit field",
           "operation": "specified bit field -> Rn",
-          "description": "Bit 0 to <field size> - 1 of the specified register is loaded with the specified bit field. In the <operand>, the bit field is composed of the <bit No.> bit and as many higher numbered bits as necessary to obtain a field size of <field size> bits. (See the section on data types in memory for an explanation of bit numbers within data types.) The <operand> may have BY, H, or W as the data type. <bit No.> and <field size> are interpreted as signed byte integers.",
           "line": 5386,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.31"
         }
@@ -7813,7 +7782,6 @@
           "section": "10.32",
           "title": "Put bit field",
           "operation": "Rn -> specified bit field",
-          "description": "The contents of bit 0 to <field size> - 1 of the specified register are stored in the specified bit field of the operand. In the <operand>, the bit field is composed of the <bit No.> bit and as many higher numbered bits as necessary to obtain a field size of <field size> bits. (See the section on data types in memory for an explanation of bit numbers within data types.) The <operand> may have BY, H, or W as the data type. <bit No.> and <field size> are interpreted as signed byte integers.",
           "line": 5425,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.32"
         }
@@ -7823,7 +7791,6 @@
           "section": "10.33",
           "title": "Floating point remainder",
           "operation": "- remainder of <x>/<y> in float format -> Rn - integer part of <x>/<y> in float format -> <q>",
-          "description": "The value of the <x> operand is divided by the value of the <y> operand and the integer part of the quotient in float format stored in <q>. The remainder of the quotient in float format is loaded into the specified register.",
           "line": 5469,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.33"
         }
@@ -7832,8 +7799,7 @@
         {
           "section": "10.34",
           "title": "Integer part",
-          "operation": "truncated integer part of <x> in float format -> Rn",
-          "description": "The truncated integer part of the <x> operand is calculated and loaded into the specified floating register in float format. No rounding is performed.",
+          "operation": "",
           "line": 5520,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.34"
         }
@@ -7842,8 +7808,7 @@
         {
           "section": "10.35",
           "title": "Integer part with rounding",
-          "operation": "rounded integer part of <x> in float format -> Rn",
-          "description": "The rounded integer part of the <x> operand is calculated and loaded into the specified floating point register in float format. The result is rounded.",
+          "operation": "",
           "line": 5562,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.35"
         }
@@ -7853,7 +7818,6 @@
           "section": "11.1",
           "title": "Add",
           "operation": "Rn + <addend> -> Rn",
-          "description": "The <addend> operand is added to the contents of the specified register. The carry bit is set if a carry occurs from the sign bit position of the adder, otherwise it is reset. For overflow, see the section on arithmetical traps.",
           "line": 5711,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.1"
         }
@@ -7863,7 +7827,6 @@
           "section": "11.2",
           "title": "Subtract",
           "operation": "Rn - <subtrahend> -> Rn",
-          "description": "The <subtrahend> operand is subtracted from the contents of the specified register. The same rules as for ADD apply for the setting of the carry bit. For overflow, see section on arithmetical traps.",
           "line": 5757,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.2"
         }
@@ -7873,7 +7836,6 @@
           "section": "11.3",
           "title": "Multiply",
           "operation": "Rn * <multiplier> -> Rn",
-          "description": "The <multiplier> operand is multiplied by the contents of the specified register and the product is stored in this register. Integer overflow occurs if the upper half of the double length result is not equal to the sign extension of the lower half.",
           "line": 5803,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.3"
         }
@@ -7883,7 +7845,6 @@
           "section": "11.4",
           "title": "Divide",
           "operation": "Rn / <divisor> -> Rn",
-          "description": "The contents of the specified register are divided by the <divisor> operand. The quotient is left in the same register. In integer division the remainder (unless it is zero) has the same sign as the register contents, i.e., the quotient is truncated towards 0. Integer overflow occurs if and only if the largest possible negative integer is divided by -1.",
           "line": 5843,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.4"
         }
@@ -7893,7 +7854,6 @@
           "section": "11.5",
           "title": "Add two operands",
           "operation": "<a> + <b> -> <a>",
-          "description": "The <b> operand is added to the <a> operand and the result is put in the <a> operand. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 5892,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.5"
         }
@@ -7903,7 +7863,6 @@
           "section": "11.6",
           "title": "Subtract two operands",
           "operation": "<a> - <b> -> <a>",
-          "description": "The <b> operand is subtracted from the <a> operand and the result is put in the <a> operand. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 5943,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.6"
         }
@@ -7913,7 +7872,6 @@
           "section": "11.7",
           "title": "Multiply two operands",
           "operation": "<a> * <b> -> <a>",
-          "description": "The <a> operand is multiplied by the <b> operand and the product is stored in the <a> operand. Integer overflow occurs if the upper half of the double length result is not equal to the sign extension of the lower half.",
           "line": 5989,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.7"
         }
@@ -7923,7 +7881,6 @@
           "section": "11.8",
           "title": "Divide two operands",
           "operation": "<a> / <b> -> <a>",
-          "description": "The <a> operand is divided by the <b> operand and the quotient is stored in the <a> operand. In integer division the remainder (unless it is zero) has the same sign as the <a> operand, i.e. the quotient is truncated towards zero. Integer overflow occurs if and only if the largest possible negative integer is divided by -1.",
           "line": 6031,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.8"
         }
@@ -7933,7 +7890,6 @@
           "section": "11.9",
           "title": "Add three operands",
           "operation": "<a> + <b> -> <c>",
-          "description": "The <a> operand is added to the <b> operand and the result is stored in the <c> operand. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 6077,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.9"
         }
@@ -7943,7 +7899,6 @@
           "section": "11.10",
           "title": "Subtract three operands",
           "operation": "<a> - <b> -> <c>",
-          "description": "The <b> operand is subtracted from the <a> operand and the result is stored in the <c> operand. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 6123,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.10"
         }
@@ -7953,7 +7908,6 @@
           "section": "11.11",
           "title": "Multiply three operands",
           "operation": "<a> * <b> -> <c>",
-          "description": "The <a> operand is multiplied by the <b> operand and the product is stored in the <c> operand. Integer overflow occurs if the upper half of the double length result is not equal to the sign extension of the lower half. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 6170,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.11"
         }
@@ -7963,7 +7917,6 @@
           "section": "11.12",
           "title": "Divide three operands",
           "operation": "<a> / <b> -> <c>",
-          "description": "The <a> operand is divided by the <b> operand and the quotient is stored in the <c> operand. In integer division the remainder (unless it is zero) has the same sign as the <a> operand, i.e., the quotient is truncated towards zero. Integer overflow occurs if and only if the largest possible negative integer is divided by -1. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 6213,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.12"
         }
@@ -7973,7 +7926,6 @@
           "section": "11.13",
           "title": "Multiply with overflow to register",
           "operation": "<a> * <b> -> <c> overflow part -> Rn",
-          "description": "The <a> operand is multiplied by the <b> operand. The product is stored in the <c> operand. The upper half of the double length result is stored in the specified register. The operands are assumed to have the same data type (see section 7.3 on page 73).",
           "line": 6264,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.13"
         }
@@ -7983,7 +7935,6 @@
           "section": "11.14",
           "title": "Divide with remainder to register (modulo)",
           "operation": "<a> / <b> -> <c> remainder -> Rn",
-          "description": "The <a> operand is divided by the <b> operand and the quotient is stored in the <c> operand. The remainder is stored in the specified register.",
           "line": 6308,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.14"
         }
@@ -7993,7 +7944,6 @@
           "section": "11.15",
           "title": "Unsigned multiply with overflow to register",
           "operation": "word unsigned multiplication <a> * <b> -> <c> overflow part -> Rn",
-          "description": "The operands are treated as unsigned.",
           "line": 6358,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.15"
         }
@@ -8003,7 +7953,6 @@
           "section": "11.16",
           "title": "Unsigned divide",
           "operation": "word unsigned division <a> / <b> -> <c> remainder -> Rn",
-          "description": "The operands are treated as unsigned.",
           "line": 6403,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.16"
         }
@@ -8013,7 +7962,6 @@
           "section": "11.17",
           "title": "Add with carry",
           "operation": "Rn + C + 〈addend〉 -> Rn",
-          "description": "The 〈addend〉 operand, the carry bit in the status register (treated as 0 or 1) and the contents of the specified register are added and the result is stored in the specified register. This instruction is used for multiple precision arithmetic.",
           "line": 6446,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.17"
         }
@@ -8023,7 +7971,6 @@
           "section": "11.18",
           "title": "Subtract with carry",
           "operation": "Rn + C - <subtrahend> - 1 -> Rn",
-          "description": "The carry bit in the status register (treated as 0 or 1) and the one's complement of <subtrahend> are added to the contents of the specified register. The result is then stored in the specified register. This instruction is used for multiple precision arithmetic.",
           "line": 6484,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.18"
         }
@@ -8033,7 +7980,6 @@
           "section": "11.19",
           "title": "Multiply and add",
           "operation": "Rn * <x> + <y> -> Rn",
-          "description": "The contents of the specified register is multiplied by the <x> operand, the <y> operand is added to the product and the result loaded into the register.",
           "line": 6523,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.19"
         }
@@ -8043,7 +7989,6 @@
           "section": "11.20",
           "title": "Sum of Products",
           "operation": "<x> * <y> + Rn -> Rn",
-          "description": "The <x> operand is multiplied by the <y> operand and the product is added to the contents of the specified register.",
           "line": 6571,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 11.20"
         }
@@ -8053,7 +7998,6 @@
           "section": "12.1",
           "title": "A to the I'th power",
           "operation": "<a><i> -> Rn",
-          "description": "The value of the <a> operand is raised to the power of the <i> operand. The result is loaded into the specified float or double float register. The <a> operand can be float or double float. The <i> operand is word integer. A negative value of <i> and the value of <a> equal to zero causes an illegal operand value trap condition and the result is set to the largest possible floating point number (approximately 5.8E+76). When <i> is zero, the result is one.",
           "line": 6643,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.1"
         }
@@ -8062,8 +8006,7 @@
         {
           "section": "12.2",
           "title": "I to the J'th power",
-          "operation": "<i><j> -> datatype dependent part of register",
-          "description": "The value of the <i> operand is raised to the power of the <j> operand. The result is loaded into the specified register. When the data type is BY or H, the result is loaded into the lower part of the specified register. A negative value of <j> and a value of <i> different from 1 or -1 will give zero. A negative value of <j> and a value of <i> equal to zero cause an illegal operand value trap condition and a zero result.",
+          "operation": "",
           "line": 6681,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.2"
         }
@@ -8073,7 +8016,6 @@
           "section": "12.3",
           "title": "Polynomial",
           "operation": "<m>*<x> + .... + <c2>*<x>^2 + <c1>*<x> + <cO> -> Rn",
-          "description": "This instruction calculates a polynomial of degree <m>. The result is loaded into the specified float or double float register. The instruction requires <m>+1 coefficients. <m> must always be a positive constant less than 256, otherwise an illegal operand specifier trap condition occurs.",
           "line": 6724,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.3"
         }
@@ -8083,7 +8025,6 @@
           "section": "12.4",
           "title": "Square root",
           "operation": "sqrt(<argument>) -> Rn",
-          "description": "The square root of the argument is calculated and the result is loaded into the specified float or double float register. A negative argument is illegal and will give a result of zero and cause an invalid operation trap condition.",
           "line": 6766,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.4"
         }
@@ -8093,7 +8034,6 @@
           "section": "12.5",
           "title": "Sine",
           "operation": "sine(⟨argument⟩) -> Rn",
-          "description": "The trigonometric sine of ⟨argument⟩ is loaded into the specified float or double float register. The maximum absolute value of ⟨argument⟩ is 65536.0 radians; a larger value will cause an invalid operation trap condition and the specified register will be set to zero.",
           "line": 6800,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.5"
         }
@@ -8103,7 +8043,6 @@
           "section": "12.6",
           "title": "Arc sine",
           "operation": "arcsine(⟨argument⟩) -> Rn",
-          "description": "The trigonometric arcsine of ⟨argument⟩ is loaded into the specified float or double float register. The result value gives the angle in radians, in the range -pi/2 to pi/2. ⟨argument⟩ should be in the range -1 to +1, otherwise an invalid operation trap condition will occur and the specified register will be set to zero.",
           "line": 6837,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.6"
         }
@@ -8113,7 +8052,6 @@
           "section": "12.7",
           "title": "Cosine",
           "operation": "cosine(<argument>) -> Rn",
-          "description": "The trigonometric cosine of <argument> is loaded into the specified float or double float register. The maximum absolute value of <argument> is 65536.0 radians; a larger value will cause an invalid operation trap condition and the specified register will be set to zero.",
           "line": 6871,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.7"
         }
@@ -8123,7 +8061,6 @@
           "section": "12.8",
           "title": "Arc cosine",
           "operation": "arccosine(<argument>) -> Rn",
-          "description": "The trigonometric arccosine of <argument> is loaded into the specified float or double float register. The result value gives the angle in radians in the range 0 to pi. <argument> should be in the range -1 to +1, otherwise an invalid operation trap condition will occur and the specified register is set to zero.",
           "line": 6911,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.8"
         }
@@ -8133,7 +8070,6 @@
           "section": "12.9",
           "title": "Tangent",
           "operation": "tangent(⟨argument⟩) -> Rn",
-          "description": "The trigonometric tangent of ⟨argument⟩ is loaded into the specified float or double float register. The maximum absolute value of ⟨argument⟩ is 65536.0 radians; a larger value will cause an invalid operation trap condition and the specified register is set to zero.",
           "line": 6950,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.9"
         }
@@ -8143,7 +8079,6 @@
           "section": "12.10",
           "title": "Arc tangent",
           "operation": "arctangent(⟨argument⟩) -> Rn",
-          "description": "The trigonometric arc tangent of ⟨argument⟩ is loaded into the specified float or double float register. The result value gives the angle in radians in the range -pi/2 to pi/2.",
           "line": 6991,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.10"
         }
@@ -8153,7 +8088,6 @@
           "section": "12.11",
           "title": "Arc tangent two argument",
           "operation": "arctangent(<num>/<den>) -> Rn",
-          "description": "The trigonometric arc tangent of <num>/<den> is loaded into the specified float or double float register. The result value gives the angle in radians in the correct quadrant in the range -pi to pi. A zero value of both <num> and <den> will cause an invalid operation trap condition and the specified register will be set to zero.",
           "line": 7025,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.11"
         }
@@ -8163,7 +8097,6 @@
           "section": "12.12",
           "title": "Exponential",
           "operation": "e <argument> -> Rn",
-          "description": "The exponential of <argument> is loaded into the specified float or double float register. (e = 2.718281828459045...)",
           "line": 7062,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.12"
         }
@@ -8173,7 +8106,6 @@
           "section": "12.13",
           "title": "Natural logarithm",
           "operation": "ln(<argument>) -> Rn",
-          "description": "The natural logarithm (base e = 2.718281828459045...) of <argument> is loaded into the specified float or double float register. <argument> should be positive; zero or negative values cause an invalid operation trap condition and a result of -5.8*1076.",
           "line": 7105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.13"
         }
@@ -8183,7 +8115,6 @@
           "section": "12.14",
           "title": "Binary logarithm",
           "operation": "log2(<argument>) -> Rn",
-          "description": "The base 2 logarithm of <argument> is loaded into the specified float or double float register. <argument> should be positive; zero or negative values cause an invalid operation trap condition and a result of -5.8*10\\*\\*76.",
           "line": 7141,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.14"
         }
@@ -8193,7 +8124,6 @@
           "section": "12.15",
           "title": "Common logarithm",
           "operation": "log(<argument>) -> Rn",
-          "description": "The base 10 logarithm of <argument> is loaded into the specified float or double float register. <argument> should be positive; zero or negative values will cause an invalid operation trap condition and a result of -5.8*10\\*\\*76.",
           "line": 7179,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 12.15"
         }
@@ -8203,7 +8133,6 @@
           "section": "13.1",
           "title": "Unconditional relative jump",
           "operation": "P + <<displacement>> -> P",
-          "description": "Perform a jump relative to the current program counter value. GO uses a direct operand and has three formats, with a byte, halfword, or word displacement part. The displacement is signed and is found in the 1, 2 or 4 bytes following the instruction code.",
           "line": 7256,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.1"
         }
@@ -8213,7 +8142,6 @@
           "section": "13.2",
           "title": "Unconditional absolute jump",
           "operation": "⟨address⟩ -> P",
-          "description": "Perform a jump to the absolute address given by the operand. JUMPG requires a general operand. The ⟨address⟩ operand may not be prefixed by the operand specifier prefix ALT.",
           "line": 7294,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.2"
         }
@@ -8223,7 +8151,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8233,7 +8160,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8243,7 +8169,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8253,7 +8178,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8263,7 +8187,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8273,7 +8196,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8283,7 +8205,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8293,7 +8214,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8303,7 +8223,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8313,7 +8232,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8323,7 +8241,6 @@
           "section": "13.3",
           "title": "Conditional Jump",
           "operation": "if <rel> then (P)+<<(displacement)>> -> P endif",
-          "description": "A conditional jump will cause transfer of control if and only if a specified condition is true.",
           "line": 7329,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.3"
         }
@@ -8332,8 +8249,7 @@
         {
           "section": "13.4",
           "title": "Loop with increment",
-          "operation": "if 〈index + 1〉 - 〈limit〉 > 0 then &nbsp;&nbsp;&nbsp;&nbsp;address of next instruction -> P else &nbsp;&nbsp;&nbsp;&nbsp;P+〈〈displacement〉〉 -> P endif 〈index〉 + 1 -> 〈index〉",
-          "description": "The 〈index〉 operand is incremented by one and compared with 〈limit〉. If it is less than or equal to 〈limit〉, the signed 〈〈displacement〉〉 is added to the program counter; otherwise control goes to the next instruction.",
+          "operation": "",
           "line": 7434,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.4"
         }
@@ -8342,8 +8258,7 @@
         {
           "section": "13.5",
           "title": "Loop with decrement",
-          "operation": "<index> - 1 -> <index> if <index> - <limit> < 0 then &nbsp;&nbsp;&nbsp;&nbsp;address of next instruction -> P else &nbsp;&nbsp;&nbsp;&nbsp;P + <<displacement>> -> P endif",
-          "description": "The <index> operand is decremented by one and compared with <limit>. If it is greater than or equal to <limit>, the signed <<displacement>> is added to the program counter; otherwise control goes to the next instruction.",
+          "operation": "",
           "line": 7516,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.5"
         }
@@ -8352,8 +8267,7 @@
         {
           "section": "13.6",
           "title": "Loop General",
-          "operation": "<index>+<step> -> <index> if <step> > 0 and <index> - <limit> > 0 or <step> < 0 and <index> - <limit> < 0 then &nbsp;&nbsp;&nbsp;&nbsp;address of next instruction -> P else &nbsp;&nbsp;&nbsp;&nbsp;P + <displacement> -> P endif if <step> = 0 then &nbsp;&nbsp;&nbsp;&nbsp;illegal operand value trap condition endif",
-          "description": "The value of the <step> operand is added to the <index> operand. If the sign of <index> - <limit> is equal to the sign of the <step> operand, the control goes to the next instruction. Otherwise the signed <displacement> is added to the program counter.",
+          "operation": "",
           "line": 7591,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.6"
         }
@@ -8362,8 +8276,7 @@
         {
           "section": "13.7",
           "title": "Call subroutine general",
-          "operation": "Calculate the effective addresses of the arguments and prepare for the entry point at <subr. addr.>. Jump to the subroutine entry point found at that address.",
-          "description": "Call the subroutine specified by <subr. addr.>. This is a general operand and it *must* refer to an entry point instruction. Otherwise an instruction-sequence error-trap condition occurs.",
+          "operation": "",
           "line": 7671,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.7"
         }
@@ -8372,8 +8285,7 @@
         {
           "section": "13.8",
           "title": "Call subroutine absolute",
-          "operation": "Calculate the effective addresses of the arguments and prepare for the entry point at <<subr. addr.>>. Jump to the subroutine entry point found at that address.",
-          "description": "Call the subroutine specified by <<subr. addr.>>. The subroutine address is a direct operand in the four bytes following the instruction code. It must refer to an entry point instruction, otherwise an instruction sequence error trap condition occurs.",
+          "operation": "",
           "line": 7708,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.8"
         }
@@ -8382,8 +8294,7 @@
         {
           "section": "13.9",
           "title": "Initialize stack",
-          "operation": "<<bottom of stack>> -> B <<bottom of stack>> + <total system stack demand> -> TOS <<bottom of stack>> + <stack demand of main program> -> B.SP 0 -> B.PREVB 0 -> B.RETA -> L",
-          "description": "The stack is initialized according to the instruction operands: The direct operand <<bottom of stack>> is a 4 byte absolute address, which is loaded into the B register. The B.SP location, the stack pointer, is loaded with the sum of <<bottom of stack>> and &lt;stack demand of main program>. <<bottom of stack>> and &lt;total system stack demand> are added and the result is loaded into the top of stack register, TOS. PREVB and RETA are cleared. A value of &lt;stack demand of main program> greater than or equal to &lt;total system stack demand> will cause a stack overflow trap condition.",
+          "operation": "",
           "line": 7755,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.9"
         }
@@ -8392,8 +8303,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8402,8 +8312,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8412,8 +8321,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8422,8 +8330,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8432,8 +8339,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8442,8 +8348,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8452,8 +8357,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8462,8 +8366,7 @@
         {
           "section": "13.10",
           "title": "Subroutine entry points",
-          "operation": "Perform local data area initialization depending on the type of entry point.",
-          "description": "The entry point instruction specifies the kind of local data area initialization performed on execution of a subroutine call instruction. This initialization includes transfer of the argument addresses to the new local data area at subroutine entry points, and saving of the current register block in the new local data area at the trap handler entry point.",
+          "operation": "",
           "line": 7797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.10"
         }
@@ -8472,8 +8375,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8482,8 +8384,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8492,8 +8393,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8502,8 +8402,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8512,8 +8411,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8522,8 +8420,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8532,8 +8429,7 @@
         {
           "section": "13.11",
           "title": "Subroutine return",
-          "operation": "RET: 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETK: 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETD: L -> P RETT: The register block is loaded from B.arg2..B.arg40. OTE, TEMM, CED and CAS are loaded from the domain information table. The status register is loaded partly from B.arg18..B.arg19 and partly from the domain information table. IF K RET: If STATUS.K = 1 then B.RETA -> P -> L B.PREVB -> B endif RETB: Local data area released to heap 0 -> STATUS.K B.RETA -> P -> L B.PREVB -> B RETBK: Local data area released to heap 1 -> STATUS.K B.RETA -> P -> L B.PREVB -> B",
-          "description": "RET, RETK",
+          "operation": "",
           "line": 8105,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 13.11"
         }
@@ -8542,8 +8438,7 @@
         {
           "section": "14.2",
           "title": "String Move",
-          "operation": "while not end of strings do S(I1) -> D(I2), I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "String elements are moved from the <source> operand to the <dest> operand until the end of <source> is reached or the <dest> is full.",
+          "operation": "",
           "line": 8326,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.2"
         }
@@ -8552,8 +8447,7 @@
         {
           "section": "14.3",
           "title": "String move while",
-          "operation": "while not end of strings and S(I1) AND <mask> = <test> do S(I1) -> D(I2), I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes are moved from the <source> operand to the <dest> operand. When the result of a logical AND between the moved byte and the <mask> operand is equal to the value of the <test> operand, the moving continues until the <source> operand is empty or the <dest> operand is full. Overlap is not taken care of.",
+          "operation": "",
           "line": 8374,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.3"
         }
@@ -8562,8 +8456,7 @@
         {
           "section": "14.4",
           "title": "String move until",
-          "operation": "while not end of strings and S(I1) AND <mask> ≠ <test> do &nbsp;&nbsp;&nbsp;&nbsp;S(I1) -> D(I2), I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes are moved from the <source> to the <dest> operand until the <source> is empty, the <dest> is full or the result of a logical AND between the next byte to be moved and the value of the <mask> operand is equal to the value of the <test> operand. Overlap is not taken care of.",
+          "operation": "",
           "line": 8415,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.4"
         }
@@ -8572,8 +8465,7 @@
         {
           "section": "14.5",
           "title": "String move translated",
-          "operation": "while not end of strings do tr(S(I1)) -> D(I2), I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes from the <source> operand are translated via a translation table found at the address specified in the operand <trans table>. Translated bytes are moved from the <source> to the <dest> operand until the <source> is empty or the <dest> is full. Overlap is taken care of.",
+          "operation": "",
           "line": 8461,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.5"
         }
@@ -8582,8 +8474,7 @@
         {
           "section": "14.6",
           "title": "String move translated until",
-          "operation": "while not end of strings and tr(S(I1)) ≠ ASCII \"escape\" do if tr(S(I1)) ≠ zero then tr(S(I1)) -> D(I2), I2+1 -> I2 endif I1+1 -> I1 enddo",
-          "description": "Bytes from the <source=> operand are translated via the translation table found at the address specified in the <trans table> operand. Translated bytes are moved from <source=> to <dest=> string if they are not zero. The move operation stops if the translated byte is equal to ASCII \"escape\" (01BH or 33B), the <source=> operand is empty, or the <dest=> operand full. Overlap is not taken care of.",
+          "operation": "",
           "line": 8498,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.6"
         }
@@ -8592,8 +8483,7 @@
         {
           "section": "14.7",
           "title": "String move *m* elements",
-          "operation": "0 -> i while not end of strings and i < m do S(I1) -> D(I2) I1 + 1 -> I1, I2 + 1 -> I2 i + 1 -> i enddo",
-          "description": "M items are moved from the ⟨source⟩ to the ⟨dest⟩ operand, unless the end of the ⟨source⟩ operand is reached or the ⟨dest⟩ operand full. Overlap is taken care of.",
+          "operation": "",
           "line": 8552,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.7"
         }
@@ -8602,8 +8492,7 @@
         {
           "section": "14.8",
           "title": "String Fill",
-          "operation": "while not end of string do tn -> D(I2) I2 + 1 -> I2 enddo",
-          "description": "The contents of the specified register are put into every element of the <-dest=> string starting at the element specified by the I2 register.",
+          "operation": "",
           "line": 8603,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.8"
         }
@@ -8612,8 +8501,7 @@
         {
           "section": "14.9",
           "title": "String fill n elements",
-          "operation": "0 -> i while not end of string and i < m do tn -> D(I2) I2 + 1 -> I2 i + 1 -> i enddo",
-          "description": "If the number of elements in the <dest> string, starting at the element indicated by I2, is greater than m, the contents of the specified register are stored in the m first elements of the <dest> string, starting at element I2. Otherwise all elements of the <dest> string from I2 to the end are filled with the contents of the register. m is unsigned.",
+          "operation": "",
           "line": 8648,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.9"
         }
@@ -8622,8 +8510,7 @@
         {
           "section": "14.10",
           "title": "String compare",
-          "operation": "while not end of strings and S(I1) = D(I2) do I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes from the <source-1> string are compared with the corresponding bytes in the <source-2> string until unequal bytes are found, or until the end of <source-1> or <source-2> string is reached. When unequal bytes are found, the status bits Z and S and the K flag will indicate the termination condition. The byte elements are considered to be unsigned values.",
+          "operation": "",
           "line": 8706,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.10"
         }
@@ -8632,8 +8519,7 @@
         {
           "section": "14.11",
           "title": "String compare translated",
-          "operation": "while not end of strings and tr(S(I1)) = tr(D(I2)) do I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Translated bytes from the <source-1> string are compared with the corresponding translated bytes in the <source-2> string. This comparison continues until unequal bytes are found, or until the end of the <source-1> or <source-2> string is reached. The byte elements are considered to be unsigned values.",
+          "operation": "",
           "line": 8753,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.11"
         }
@@ -8642,8 +8528,7 @@
         {
           "section": "14.12",
           "title": "String compare with pad",
-          "operation": "while not end of strings and S(I1) = D(I2) do I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes from the <source-1> string are compared with the corresponding bytes in the <source-2> string until unequal bytes are found, or until the end of both strings has been reached. If the lengths of the <source-1> and <source-2> strings are not equal, the shorter string is linked with a string of pad bytes. The length of the pad string is equal to the difference in length of the <source-1> and the <source-2> string.",
+          "operation": "",
           "line": 8797,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.12"
         }
@@ -8652,8 +8537,7 @@
         {
           "section": "14.13",
           "title": "String compare translated with pad",
-          "operation": "while not end of strings and tr(S(I1)) = tr(D(I2)) do I1+1 -> I1, I2+1 -> I2 (see note below) enddo",
-          "description": "Translated bytes from the <source-1> string are compared with the corresponding translated bytes in the <source-2> string. The comparison continues until unequal bytes are found or the ends of both strings have been reached. If the lengths of the <source-1> and <source-2> strings are unequal, the shorter string is linked with a string of pad bytes. The length of the pad string is equal to the difference in length of the <source-1> and the <source-2> string. The pad byte is also translated.",
+          "operation": "",
           "line": 8847,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.13"
         }
@@ -8662,8 +8546,7 @@
         {
           "section": "14.14",
           "title": "String skip elements",
-          "operation": "while not end of string and S(I1) = <test> do I1 + 1 -> I1 enddo if S(I1) > <test> then 0 -> S else 1 -> S endif",
-          "description": "Bytes in the <source> operand are examined one by one until an examined byte is different from the <test> operand or until the end of the <source> operand is reached. A <source> operand addressed outside the string will cause immediate termination with I1 unmodified and cause a descriptor range trap condition.",
+          "operation": "",
           "line": 8891,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.14"
         }
@@ -8672,8 +8555,7 @@
         {
           "section": "14.15",
           "title": "String locate element",
-          "operation": "while not end of string and S(I1) >< <test> do I1 + 1 -> I1 enddo",
-          "description": "The <source> operand is examined element by element until an examined element is equal to the <test> operand or until the end of <source> operand is reached.",
+          "operation": "",
           "line": 8939,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.15"
         }
@@ -8682,8 +8564,7 @@
         {
           "section": "14.16",
           "title": "String Scan",
-          "operation": "while not end of string and tr(S(I1)) AND <mask> = zero do I1 + 1 -> I1 enddo",
-          "description": "The <source> operand is scanned until the result of a logical AND between the current translated byte and <mask> is different from zero, or until the end of <source> operand is reached.",
+          "operation": "",
           "line": 8979,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.16"
         }
@@ -8692,8 +8573,7 @@
         {
           "section": "14.17",
           "title": "String span",
-          "operation": "while not end of string and tr(S(I1)) AND <mask> >< zero do I1 + 1 -> I1 enddo",
-          "description": "The <source> operand is examined until the result of a logical AND between the examined byte translated and the <mask> is equal to zero, or until the end of <source> operand is reached.",
+          "operation": "",
           "line": 9021,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.17"
         }
@@ -8702,8 +8582,7 @@
         {
           "section": "14.18",
           "title": "String match",
-          "operation": "while not end of (<string>) and (<substring>) ≠ (<string>)(I2..I2 + substring.length-1) do I2 + 1 -> I2 enddo if (<substring>) = (<string>)(I2..I2 + substring.length-1) then 1 -> Z else 0 -> Z endif",
-          "description": "The (<string>) operand is examined until either a substring equal to (<substring>) is found or the end of (<string>) operand is reached. The I1 register is left unmodified.",
+          "operation": "",
           "line": 9058,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.18"
         }
@@ -8712,8 +8591,7 @@
         {
           "section": "14.19",
           "title": "Set parity in string",
-          "operation": "while not end of string do &nbsp;&nbsp;&nbsp;&nbsp;parity according to <mode> -> bit 7 of S(I2) &nbsp;&nbsp;&nbsp;&nbsp;I1 + 1 -> I1 enddo",
-          "description": "The parity bit (bit 7) in every byte in <string> is set according to the following values of the <mode> operand:",
+          "operation": "",
           "line": 9107,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.19"
         }
@@ -8722,8 +8600,7 @@
         {
           "section": "14.20",
           "title": "Check parity in string",
-          "operation": "0 -> Z while not end of string and bit 7 of S(I1) = parity according to <mode> do I1 + 1 -> I1 enddo if bit 7 of S(I1) ≠ parity according to <mode> then 1 -> Z endif",
-          "description": "The parity bit (bit 7) in every byte in <string> is checked according to the following values of the <mode> operand:",
+          "operation": "",
           "line": 9149,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 14.20"
         }
@@ -8732,8 +8609,7 @@
         {
           "section": "15.1",
           "title": "Block Move and Fill",
-          "operation": "0 -> i while i < m do &nbsp;&nbsp;&nbsp;&nbsp;source(i) -> dest(i); i + 1 -> i enddo",
-          "description": "<m> elements are moved from the <source> to the <dest> operand. The operands are pointers to the start of the blocks. Overlap is taken care of. Constants and registers are illegal as destination operands. When a register or a constant is specified as a source operand, the destination string is filled with <m> elements equal to the value of the <source> operand. <m> is unsigned.",
+          "operation": "",
           "line": 9238,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.1"
         }
@@ -8742,8 +8618,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8752,8 +8627,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8762,8 +8636,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8772,8 +8645,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8782,8 +8654,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8792,8 +8663,7 @@
         {
           "section": "15.2",
           "title": "Data type conversion",
-          "operation": "<source> type converted from t1 to t2 -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 and the result is stored in the <dest> operand. The result is not rounded.",
+          "operation": "",
           "line": 9280,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.2"
         }
@@ -8803,7 +8673,6 @@
           "section": "15.3",
           "title": "Data type conversion with rounding",
           "operation": "<source> converted from t1 to t2 with rounding -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 with the result stored in the <dest> operand. The result is rounded.",
           "line": 9359,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.3"
         }
@@ -8813,7 +8682,6 @@
           "section": "15.3",
           "title": "Data type conversion with rounding",
           "operation": "<source> converted from t1 to t2 with rounding -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 with the result stored in the <dest> operand. The result is rounded.",
           "line": 9359,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.3"
         }
@@ -8823,7 +8691,6 @@
           "section": "15.3",
           "title": "Data type conversion with rounding",
           "operation": "<source> converted from t1 to t2 with rounding -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 with the result stored in the <dest> operand. The result is rounded.",
           "line": 9359,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.3"
         }
@@ -8833,7 +8700,6 @@
           "section": "15.3",
           "title": "Data type conversion with rounding",
           "operation": "<source> converted from t1 to t2 with rounding -> <dest>",
-          "description": "The <source> operand of type t1 is converted to data type t2 with the result stored in the <dest> operand. The result is rounded.",
           "line": 9359,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.3"
         }
@@ -8843,7 +8709,6 @@
           "section": "15.4",
           "title": "Load address",
           "operation": "addr(<operand>) -> Rn",
-          "description": "The address of the operand is loaded into the specified register. Registers and constants have no address in memory and are illegal as operands.",
           "line": 9416,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.4"
         }
@@ -8853,7 +8718,6 @@
           "section": "15.5",
           "title": "Load address into record register",
           "operation": "addr(<operand>) -> R",
-          "description": "The address of the operand is loaded into the record register. Registers and constants have no address in memory and are illegal as operands.",
           "line": 9455,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.5"
         }
@@ -8863,7 +8727,6 @@
           "section": "15.6",
           "title": "Load address into base register",
           "operation": "addr(<operand>) -> B",
-          "description": "The address of the operand is loaded into the local base register. Registers and constants have no address in memory and are illegal as operands.",
           "line": 9494,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.6"
         }
@@ -8872,8 +8735,7 @@
         {
           "section": "15.7",
           "title": "Load Address of Multilevel Chain",
-          "operation": "<address> -> Wn for i in (1..<no. of levels>) do &nbsp;&nbsp;&nbsp;&nbsp;while ((Wn)+<offset>) >< 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;((Wn) + <offset>) -> Wn enddo",
-          "description": "Follow a link <no. of levels> steps and load the specified register with the base address of the next data element. This instruction is used by language processors for making references to variables declared in an outer procedure. <offset> will usually be the B relative address of the static link (the base address of the local variables of an enclosing procedure), <address> the current B register value, and <no. of levels> the difference between the current static level and the level where the variable was declared.",
+          "operation": "",
           "line": 9532,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.7"
         }
@@ -8882,8 +8744,7 @@
         {
           "section": "15.8",
           "title": "Load index",
-          "operation": "<index> -> Rn if <index> is less than <lower> or <index> is greater than <upper> then &nbsp;&nbsp;&nbsp;1->K &nbsp;&nbsp;&nbsp;illegal index trap condition else &nbsp;&nbsp;&nbsp;0->K endif",
-          "description": "An array index value is loaded into the specified register, checking the value against the <lower> and <upper> bounds. If the <index> operand is less than the <lower> operand or greater than the <upper> operand, the status flag bit (K) is set and an illegal index trap condition occurs. Otherwise the K flag is reset.",
+          "operation": "",
           "line": 9577,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.8"
         }
@@ -8892,8 +8753,7 @@
         {
           "section": "15.9",
           "title": "Calculate Index",
-          "operation": "Rn * (<upper> - <lower> + 1) + <index> -> Rn if <index> is less than <lower> or <index> is greater than <upper> then 1->K illegal index trap condition else 0->K endif",
-          "description": "The address of an element in a multi-dimensional array is calculated. The range of the dimension, <upper> - <lower> + 1, is multiplied by the contents of the specified register. <index> is added to the product and the result loaded into the specified register. If <index> is less than the <lower> operand or greater than the <upper> operand, the flag bit (K) is set and an illegal index trap condition occurs.",
+          "operation": "",
           "line": 9628,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.9"
         }
@@ -8903,7 +8763,6 @@
           "section": "15.10",
           "title": "No operation",
           "operation": "None",
-          "description": "The no operation instruction may be used for deleting code from a program or to leave open space for later modifications.",
           "line": 9683,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.10"
         }
@@ -8912,8 +8771,7 @@
         {
           "section": "15.11",
           "title": "Set flag",
-          "operation": "1 -> K bit of status register",
-          "description": "Set the flag bit of the status register",
+          "operation": "",
           "line": 9711,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.11"
         }
@@ -8922,8 +8780,7 @@
         {
           "section": "15.12",
           "title": "Clear Flag",
-          "operation": "0 -> K bit of status register",
-          "description": "Clear the flag bit of the status register",
+          "operation": "",
           "line": 9741,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.12"
         }
@@ -8932,8 +8789,7 @@
         {
           "section": "15.13",
           "title": "Get buddy element",
-          "operation": "Allocates element of size 2<log size> words Address of element -> Wn",
-          "description": "Allocate an element of size 2<log size> words from the heap.",
+          "operation": "",
           "line": 9769,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.13"
         }
@@ -8943,7 +8799,6 @@
           "section": "15.14",
           "title": "Free buddy element",
           "operation": "Release <element> of size 2\\*\\*<log size> words to heap",
-          "description": "The specified <element> is appended to the appropriate freelist of the heap. Elements are not combined; this may be done by a trap handler for the stack overflow condition.",
           "line": 9811,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.14"
         }
@@ -8952,8 +8807,7 @@
         {
           "section": "16.1",
           "title": "Disable process switch",
-          "operation": "disables process switch for maximum 256 micro-cycles",
-          "description": "Ensure that instructions up to the next TUTTI instruction are executed as an indivisible sequence of operations. SOLO is used for synchronizing purposes and implementation of protection mechanisms.",
+          "operation": "",
           "line": 10018,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.1"
         }
@@ -8962,8 +8816,7 @@
         {
           "section": "16.2",
           "title": "Enable process switch",
-          "operation": "process switch is enabled",
-          "description": "The complement of SOLO; allows normal interleaving of process execution in the system.",
+          "operation": "",
           "line": 10056,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.2"
         }
@@ -8972,8 +8825,7 @@
         {
           "section": "16.3",
           "title": "Test and set",
-          "operation": "- lock - read operand and set status bits - set operand to all ones - unlock",
-          "description": "The TSET instruction performs the two necessary memory accesses uninterruptible by other processors or by channels connected to the memory system. It may therefore be used to implement processor synchronization. The TSET instruction always reads the contents of main memory, even if the addressed data are present in cache memory. The cache is updated for later references by ordinary load instructions.",
+          "operation": "",
           "line": 10090,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.3"
         }
@@ -8982,8 +8834,7 @@
         {
           "section": "16.4",
           "title": "Break point",
-          "operation": "Cause a break point instruction trap condition",
-          "description": "This instruction causes a break point instruction trap condition. If the break point trap is not enabled, it will cause an illegal instruction code trap condition.",
+          "operation": "",
           "line": 10133,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.4"
         }
@@ -8992,8 +8843,7 @@
         {
           "section": "16.5",
           "title": "Set bit in trap enable register",
-          "operation": "Set bit <bit no> in own trap enable register",
-          "description": "The specified bit in the Own Trap Enable (OTE) register is set. The <bit no> operand is compared with a modify mask (TEMM) found in the domain description table. If a bit in this mask is set, the corresponding bit in the local trap enable register is modifiable. An attempt to modify a non-modifiable bit will cause an illegal operand value trap condition.",
+          "operation": "",
           "line": 10165,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.5"
         }
@@ -9002,8 +8852,7 @@
         {
           "section": "16.6",
           "title": "Clear bit in trap enable register",
-          "operation": "Clear bit <bit no> in own trap enable register",
-          "description": "The specified bit in the Own Trap Enable register is cleared. An ignorable trap condition will be ignored and no trap handler invoked unless the corresponding MTE bit is set. A non-ignorable trap condition will be propagated to the mother domain.",
+          "operation": "",
           "line": 10195,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.6"
         }
@@ -9013,7 +8862,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9023,7 +8871,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9033,7 +8880,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9043,7 +8889,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9053,7 +8898,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9063,7 +8907,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9073,7 +8916,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9083,7 +8925,6 @@
           "section": "16.7",
           "title": "Load special register",
           "operation": "<operand> -> special register",
-          "description": "Special registers can be loaded with this group of instructions.",
           "line": 10230,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.7"
         }
@@ -9093,7 +8934,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9103,7 +8943,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9113,7 +8952,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9123,7 +8961,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9133,7 +8970,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9143,7 +8979,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9153,7 +8988,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9163,7 +8997,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9173,7 +9006,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9183,7 +9015,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9193,7 +9024,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9203,7 +9033,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9213,7 +9042,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9223,7 +9051,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9233,7 +9060,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9243,7 +9069,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9253,7 +9078,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9263,7 +9087,6 @@
           "section": "16.8",
           "title": "Store Special Register",
           "operation": "special register -> ⟨operand⟩",
-          "description": "Store the contents of a special register into a specified operand.",
           "line": 10276,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.8"
         }
@@ -9272,8 +9095,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9282,8 +9104,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9292,8 +9113,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9302,8 +9122,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9312,8 +9131,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9322,8 +9140,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9332,8 +9149,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9342,8 +9158,7 @@
         {
           "section": "16.9",
           "title": "Integer float register communication",
-          "operation": "- An:= load most significant part of double float register - En:= load least significant part of double float register - An:= store most significant part of double float register - En:= store least significant part of double float register",
-          "description": "Load/store the most significant or least significant 32 bits of the double float registers. Note that a float register is equivalent to the most significant part of a double float register.",
+          "operation": "",
           "line": 10334,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.9"
         }
@@ -9353,7 +9168,6 @@
           "section": "16.10",
           "title": "Data cache clear",
           "operation": "Clear data cache",
-          "description": "Data in the data cache are marked as invalid. Data marked 'dirty' is dumped to memory. In connection with DMA transfers, the cache should be cleared to ensure that the cache contents are consistent with the main memory contents.",
           "line": 10386,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.10"
         }
@@ -9363,7 +9177,6 @@
           "section": "16.12",
           "title": "Program cache clear",
           "operation": "Clear program cache",
-          "description": "Data in the program cache are marked as invalid.",
           "line": 10446,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.12"
         }
@@ -9372,8 +9185,7 @@
         {
           "section": "16.13",
           "title": "Data memory management on",
-          "operation": "turn on data memory management system",
-          "description": "Privileged instruction.",
+          "operation": "",
           "line": 10479,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.13"
         }
@@ -9382,8 +9194,7 @@
         {
           "section": "16.14",
           "title": "Program Memory Management On",
-          "operation": "turn on program memory management system L -> P",
-          "description": "Privileged instruction.",
+          "operation": "",
           "line": 10515,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.14"
         }
@@ -9392,8 +9203,7 @@
         {
           "section": "16.15",
           "title": "Data memory management off",
-          "operation": "turn off data memory management system",
-          "description": "Privileged instruction.",
+          "operation": "",
           "line": 10554,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.15"
         }
@@ -9402,8 +9212,7 @@
         {
           "section": "16.16",
           "title": "Program memory management off",
-          "operation": "turn off program memory management system L -> P",
-          "description": "Privileged instruction.",
+          "operation": "",
           "line": 10587,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.16"
         }
@@ -9413,7 +9222,6 @@
           "section": "16.17",
           "title": "Read Written In Page table",
           "operation": "specified WIP bit or group -> Rn",
-          "description": "Privileged instruction.",
           "line": 10627,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.17"
         }
@@ -9423,7 +9231,6 @@
           "section": "16.18",
           "title": "Clear Written In Page bit",
           "operation": "0 -> specified WIP bit",
-          "description": "Privileged instruction.",
           "line": 10667,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.18"
         }
@@ -9433,7 +9240,6 @@
           "section": "16.19",
           "title": "Clear Written In Page Table",
           "operation": "0 -> entire WIP table",
-          "description": "Privileged instruction.",
           "line": 10701,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.19"
         }
@@ -9443,7 +9249,6 @@
           "section": "16.20",
           "title": "Read Page Used Table",
           "operation": "specified PGU bit or group -> Rn",
-          "description": "Privileged instruction.",
           "line": 10729,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.20"
         }
@@ -9453,7 +9258,6 @@
           "section": "16.21",
           "title": "Clear Page Used bit",
           "operation": "0 -> specified PGU bit",
-          "description": "Privileged instruction.",
           "line": 10766,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.21"
         }
@@ -9463,7 +9267,6 @@
           "section": "16.22",
           "title": "Clear Page Used Table",
           "operation": "0 -> entire PGU table",
-          "description": "Privileged instruction.",
           "line": 10796,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.22"
         }
@@ -9473,7 +9276,6 @@
           "section": "16.23",
           "title": "Read I/O processor memory",
           "operation": "I/O processor memory -> ND-500 memory",
-          "description": "Privileged instruction.",
           "line": 10826,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.23"
         }
@@ -9483,7 +9285,6 @@
           "section": "16.24",
           "title": "Clear translation speedup buffer",
           "operation": "0 -> translation speedup buffer",
-          "description": "Privileged instruction.",
           "line": 10860,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.24"
         }
@@ -9493,7 +9294,6 @@
           "section": "16.24",
           "title": "Clear translation speedup buffer",
           "operation": "0 -> translation speedup buffer",
-          "description": "Privileged instruction.",
           "line": 10860,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.24"
         }
@@ -9503,7 +9303,6 @@
           "section": "16.25",
           "title": "Load bypassing cache",
           "operation": "{source} -> Rn",
-          "description": "The operand is loaded from main memory, disregarding cache contents. This is primarily useful after a DMA transfer to memory has been performed to prevent use of obsolete data in the cache. Register and constant operands are illegal and will cause an illegal operand specifier trap condition.",
           "line": 10899,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.25"
         }
@@ -9513,7 +9312,6 @@
           "section": "17.2",
           "title": "Packed add",
           "operation": "<a> + <b> -> <c>",
-          "description": "The <a> operand is added to the <b> operand and the sum is stored in the <c> operand.",
           "line": 11853,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.2"
         }
@@ -9523,7 +9321,6 @@
           "section": "17.2",
           "title": "Packed add",
           "operation": "<a> + <b> -> <c>",
-          "description": "The <a> operand is added to the <b> operand and the sum is stored in the <c> operand.",
           "line": 11853,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.2"
         }
@@ -9533,7 +9330,6 @@
           "section": "17.3",
           "title": "Packed subtract",
           "operation": "<a> - <b> -> <c>",
-          "description": "The <b> operand is subtracted from the <a> operand and the difference is stored in the <c> operand.",
           "line": 11897,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.3"
         }
@@ -9543,7 +9339,6 @@
           "section": "17.3",
           "title": "Packed subtract",
           "operation": "<a> - <b> -> <c>",
-          "description": "The <b> operand is subtracted from the <a> operand and the difference is stored in the <c> operand.",
           "line": 11897,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.3"
         }
@@ -9553,7 +9348,6 @@
           "section": "17.4",
           "title": "Packed multiply",
           "operation": "<a> * <b> -> <c>",
-          "description": "The <a> operand is multiplied by the <b> operand and the product is stored in the <c> operand.",
           "line": 11938,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.4"
         }
@@ -9563,7 +9357,6 @@
           "section": "17.4",
           "title": "Packed multiply",
           "operation": "<a> * <b> -> <c>",
-          "description": "The <a> operand is multiplied by the <b> operand and the product is stored in the <c> operand.",
           "line": 11938,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.4"
         }
@@ -9573,7 +9366,6 @@
           "section": "17.5",
           "title": "Packed Compare",
           "operation": "<a> - <b>",
-          "description": "The <b> operand is subtracted from the <a> operand and the status bits are set according to the result. The result is discarded.",
           "line": 11987,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.5"
         }
@@ -9583,7 +9375,6 @@
           "section": "17.6",
           "title": "Packed shift",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand is shifted to the scaling factor of the <dest> operand and, if specified, rounded before storing it in the <dest> operand. The destination string is extended with zeroes if necessary.",
           "line": 12027,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.6"
         }
@@ -9593,7 +9384,6 @@
           "section": "17.6",
           "title": "Packed shift",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand is shifted to the scaling factor of the <dest> operand and, if specified, rounded before storing it in the <dest> operand. The destination string is extended with zeroes if necessary.",
           "line": 12027,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.6"
         }
@@ -9603,7 +9393,6 @@
           "section": "17.7",
           "title": "Convert ASCII to packed",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand in ASCII coded decimal is packed into the <dest> operand in packed format. If specified, the value is rounded before storing it in the <dest> operand.",
           "line": 12073,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.7"
         }
@@ -9613,7 +9402,6 @@
           "section": "17.7",
           "title": "Convert ASCII to packed",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand in ASCII coded decimal is packed into the <dest> operand in packed format. If specified, the value is rounded before storing it in the <dest> operand.",
           "line": 12073,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.7"
         }
@@ -9623,7 +9411,6 @@
           "section": "17.8",
           "title": "Convert packed to ASCII",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand in packed decimal format is unpacked into the <dest> operand in ASCII format. If specified, the value is rounded before storing it in the <dest> operand. The sign representation is determined by the SGN field in the <dest> descriptor.",
           "line": 12113,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.8"
         }
@@ -9633,7 +9420,6 @@
           "section": "17.8",
           "title": "Convert packed to ASCII",
           "operation": "<source> -> <dest>",
-          "description": "The content of the <source> operand in packed decimal format is unpacked into the <dest> operand in ASCII format. If specified, the value is rounded before storing it in the <dest> operand. The sign representation is determined by the SGN field in the <dest> descriptor.",
           "line": 12113,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.8"
         }
@@ -9643,7 +9429,6 @@
           "section": "17.9",
           "title": "Convert packed to binary word",
           "operation": "<source> -> Rn",
-          "description": "The contents of the <source> operand in packed decimal format are converted to binary format and loaded into the specified register. The fractional part of <source> is lost; no rounding is performed before the conversion.",
           "line": 12157,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.9"
         }
@@ -9653,7 +9438,6 @@
           "section": "17.10",
           "title": "Convert binary word to packed",
           "operation": "Rn -> <dest>",
-          "description": "The contents of the specified word register are converted to packed decimal and stored in the <dest> operand. If the scaling factor of <dest> is negative, the least significant digits are lost. <dest> is extended with low order or high order zeros as required by the scaling factor.",
           "line": 12197,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 17.10"
         }
@@ -9662,8 +9446,7 @@
         {
           "section": "16.32",
           "title": "WPHS - Write to physical segment ('87 extension)",
-          "operation": "while I1 > 0 do &nbsp;&nbsp;&nbsp;&nbsp;S(domain number.I2) -> D(I4.I3) &nbsp;&nbsp;&nbsp;&nbsp;I3 + 1 -> I3 &nbsp;&nbsp;&nbsp;&nbsp;I2 + 1 -> I2 &nbsp;&nbsp;&nbsp;&nbsp;I1 - 1 -> I1 enddo",
-          "description": "Privileged instruction",
+          "operation": "",
           "line": 11443,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.32"
         }
@@ -9673,7 +9456,6 @@
           "section": "16.31",
           "title": "RPHS - Read from physical segment ('87 extension)",
           "operation": "while I1 > 0 do S([I4,I3) -> D(<domain number>.I2) I3 + 1 -> I3 I2 + 1 -> I2 I1 - 1 -> I1 enddo",
-          "description": "Privileged instruction",
           "line": 11394,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.31"
         }
@@ -9683,7 +9465,6 @@
           "section": "16.33",
           "title": "CAD - Load CAD ('87 extension)",
           "operation": "<operand> -> CAD",
-          "description": "Privileged instruction",
           "line": 11487,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.33"
         }
@@ -9692,8 +9473,7 @@
         {
           "section": "16.27.1",
           "title": "SREGBL - Save register block ('87 extension)",
-          "operation": "Save register block registers in specified address according to 'mask'.",
-          "description": "The registers specified in the mask are stored in logical memory locations addressed by {address} plus register number*4. The register numbers are shown in chapter 2.",
+          "operation": "",
           "line": 11186,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.27.1"
         }
@@ -9702,8 +9482,7 @@
         {
           "section": "16.27.2",
           "title": "LREGBL - Load register block ('87 extension)",
-          "operation": "Load register block from logical address according to 'mask'.",
-          "description": "The registers specified in the mask are loaded from logical memory locations addressed by {address} plus register number\\*4. The register numbers are shown in chapter 2.",
+          "operation": "",
           "line": 11207,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.27.2"
         }
@@ -9712,8 +9491,7 @@
         {
           "section": "16.27.3",
           "title": "SCNTXT - Save context block ('87 extension)",
-          "operation": "Store context block registers in specified address according to 'mask'.",
-          "description": "Privileged instruction",
+          "operation": "",
           "line": 11234,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.27.3"
         }
@@ -9722,8 +9500,7 @@
         {
           "section": "16.27.4",
           "title": "LCNTXT - Load context block ('87 extension)",
-          "operation": "Load context block registers from specified address according to mask.",
-          "description": "Privileged instruction",
+          "operation": "",
           "line": 11265,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.27.4"
         }
@@ -9733,7 +9510,6 @@
           "section": "16.34",
           "title": "JUMPS - Call supervisor ('87 extension)",
           "operation": "P -> context.P B -> context.B <address> -> P <cpuno> -> W1",
-          "description": "Save P and B register in context block. Execution is started in <address>. The instruction implies SOLO mode.",
           "line": 11521,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.34"
         }
@@ -9743,7 +9519,6 @@
           "section": "16.35",
           "title": "SVERS - Store microprogram version ('87 extension)",
           "operation": "<microprog.vers> -> <destination>",
-          "description": "Store microprogram version to destination address.",
           "line": 11552,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.35"
         }
@@ -9753,7 +9528,6 @@
           "section": "16.36",
           "title": "SCPUNO - Store CPU number ('87 extension)",
           "operation": "<CPUNO> -> <destination>",
-          "description": "Store CPU number in destination address.",
           "line": 11580,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.36"
         }
@@ -9763,7 +9537,6 @@
           "section": "16.37",
           "title": "PHYLADR - Get physical address ('87 extension)",
           "operation": "tr(addr(operand)) -> In",
-          "description": "The specified index register is loaded with the logical address of operand translated to physical ND-500/ND-5000 address.",
           "line": 11606,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.37"
         }
@@ -9773,7 +9546,6 @@
           "section": "16.11",
           "title": "DDIRT - Dump 'Dirty' ('87 extension)",
           "operation": "Dump dirty",
-          "description": "Data marked 'dirty' in the data cache is written to the memory. If no cache is present, the instruction has no effect.",
           "line": 10421,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.11"
         }
@@ -9783,7 +9555,6 @@
           "section": "15.17",
           "title": "CLINIT - Initialize local clock ('87 extension)",
           "operation": "0 -> <clock>",
-          "description": "Privileged instruction",
           "line": 9927,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.17"
         }
@@ -9793,7 +9564,6 @@
           "section": "15.18",
           "title": "CLREAD - Read local clock ('87 extension)",
           "operation": "<clock> -> W1",
-          "description": "The clock value is read into register number 1. Time is an integer value giving the number of microseconds since the last CLINIT instruction.",
           "line": 9956,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.18"
         }
@@ -9803,7 +9573,6 @@
           "section": "15.15",
           "title": "PLCCN - Convert PLANC descriptor to ND-500 descriptor ('87 extension)",
           "operation": "(u-l+1) -> N a + 1 -> A",
-          "description": "A PLANC descriptor is converted to an ND-500 descriptor.",
           "line": 9848,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.15"
         }
@@ -9813,7 +9582,6 @@
           "section": "15.16",
           "title": "NCPLC - Convert ND-500 descriptor to PLANC descriptor ('87 extension)",
           "operation": "A -> a O -> l N - 1 -> u If u-l+1 < 0, 0 -> N",
-          "description": "Convert ND-500 descriptor to planc descriptor.",
           "line": 9886,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 15.16"
         }
@@ -9823,7 +9591,6 @@
           "section": "16.26.3",
           "title": "SEND - Send to port ('87 extension)",
           "operation": "I1 -> <hole number>",
-          "description": "Message of register 1 is sent to hole number as specified by the operand.",
           "line": 11058,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.26.3"
         }
@@ -9833,7 +9600,6 @@
           "section": "16.26.4",
           "title": "RECVE - Receive from port ('87 extension)",
           "operation": "<hole number> -> I1, length of message -> <number of bytes>",
-          "description": "Receive message from hole number. Message is returned in register 1. Size of message is returned in 'number of bytes'.",
           "line": 11083,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.26.4"
         }
@@ -9843,7 +9609,6 @@
           "section": "16.28",
           "title": "REXT - Read from device external to CPU ('87 extension)",
           "operation": "<device> -> In",
-          "description": "Privileged instruction.",
           "line": 11295,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.28"
         }
@@ -9853,7 +9618,6 @@
           "section": "16.29",
           "title": "WEXT - Write to device external to CPU ('87 extension)",
           "operation": "In -> <device>",
-          "description": "Privileged instruction.",
           "line": 11326,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.29"
         }
@@ -9862,8 +9626,7 @@
         {
           "section": "16.26.2",
           "title": "WHOLE - write to NUCLEUS hole ('87 extension)",
-          "operation": "while not end of strings do S(I1) -> D(I2), I1+1 -> I1, I2+1 -> I2 enddo",
-          "description": "Bytes are moved from source string to destination hole until either source is empty or until destination is full.",
+          "operation": "",
           "line": 11007,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.26.2"
         }
@@ -9873,7 +9636,6 @@
           "section": "16.30",
           "title": "TOSSP - Special load of TOS ('87 extension)",
           "operation": "<operand> -> TOS",
-          "description": "The TOS register is loaded from the operand. Before the value is loaded, a check on magnitude greater than B.SP is performed. If true, a stack overflow trap condition exists.",
           "line": 11363,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 16.30"
         }
@@ -9883,7 +9645,6 @@
           "section": "10.37",
           "title": "ENTIER - SIMULA Entier function ('87 extension)",
           "operation": "if int(source) > source then int(source) - 1 -> destination else int(source) -> destination endif",
-          "description": "The function calculates the integer part of the source in accordance to the SIMULA Entier definition and stores it as a 32 bit integer in the destination.",
           "line": 5641,
           "source": "ND-05.009.4 ND-500 Reference Manual, section 10.37"
         }

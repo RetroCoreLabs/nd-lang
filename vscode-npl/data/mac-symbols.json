@@ -3,762 +3,762 @@
   "LDD": {
    "summary": "Load the double word at the effective address into A and D.",
    "detail": "The word at the address goes to A and the next word goes to D.",
-   "source": "3.2.1.3 Load Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.3 Load Instructions"
   },
   "FDV": {
    "summary": "Divide the floating accumulator by a three word floating number.",
    "detail": "The result stays in T, A and D. Division by zero sets the error indicator Z, which BSKP can test.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "FMU": {
    "summary": "Multiply the floating accumulator by a three word floating number.",
    "detail": "The number is read from the effective address and the next two words. The result stays in T, A and D.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "FSB": {
    "summary": "Subtract a three word floating number from the floating accumulator.",
    "detail": "The number is read from the effective address and the next two words. The result stays in T, A and D.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "FAD": {
    "summary": "Add a three word floating number to the floating accumulator.",
    "detail": "The number is read from the effective address and the next two words. The result stays in T, A and D.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "LDF": {
    "summary": "Load the floating accumulator from three words.",
    "detail": "The three words from the effective address on are loaded into T, A and D.",
-   "source": "3.2.1.3 Load Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.3 Load Instructions"
   },
   "JXN": {
    "summary": "Jump if register X is negative.",
    "detail": "Jumps when X bit 15 is 1. Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JXZ": {
    "summary": "Jump if register X is zero.",
    "detail": "Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JNC": {
    "summary": "Add one to X, then jump if X is negative.",
    "detail": "X is counted first; the jump is taken if X bit 15 is 1 after counting. Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JPC": {
    "summary": "Add one to X, then jump if X is positive or zero.",
    "detail": "X is counted first; the jump is taken if X bit 15 is 0 after counting. Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JAZ": {
    "summary": "Jump if register A is zero.",
    "detail": "Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JAN": {
    "summary": "Jump if register A is negative.",
    "detail": "Jumps when A bit 15 is 1. Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JAF": {
    "summary": "Jump if register A is not zero (filled).",
    "detail": "Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "JAP": {
    "summary": "Jump if register A is positive or zero.",
    "detail": "Jumps when A bit 15 is 0. Conditional jump. The 8 bit displacement is added to P if true; range 128 back and 127 forward. No ,B I or ,X can be used.",
-   "source": "3.2.1.5 Sequencing Instructions (conditional jump)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions (conditional jump)"
   },
   "ORA": {
    "summary": "Bitwise inclusive OR of register A with the word at the effective address.",
    "detail": "The result is left in A.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "AND": {
    "summary": "Bitwise AND of register A with the word at the effective address.",
    "detail": "The result is left in A.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "STD": {
    "summary": "Store the double word A and D at the effective address.",
    "detail": "A goes to the effective address and D goes to the next word.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "STF": {
    "summary": "Store the floating accumulator in three words.",
    "detail": "The three words T, A and D are stored from the effective address on, starting with the exponent part.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "STZ": {
    "summary": "Clear the word at the effective address to zero.",
    "detail": "Memory reference instruction. The address comes from the addressing mode bits (,X I ,B) and the 8 bit displacement.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "MPY": {
    "summary": "Multiply register A by the word at the effective address.",
    "detail": "Both are signed integers and the result is a 16 bit signed integer in A. If the size is above 32767 the overflow indicators are set.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "STT": {
    "summary": "Store register T into the word at the effective address.",
    "detail": "Memory reference instruction.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "LDT": {
    "summary": "Load the word at the effective address into register T.",
    "detail": "Memory reference instruction.",
-   "source": "3.2.1.3 Load Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.3 Load Instructions"
   },
   "STX": {
    "summary": "Store register X into the word at the effective address.",
    "detail": "Memory reference instruction. The address may also be indexed with X.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "LDX": {
    "summary": "Load the word at the effective address into register X.",
    "detail": "Memory reference instruction.",
-   "source": "3.2.1.3 Load Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.3 Load Instructions"
   },
   "MIN": {
    "summary": "Add one to the word in memory; skip next instruction if the result is zero.",
    "detail": "Memory reference instruction. The incremented word is written back to the effective address.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "SUB": {
    "summary": "Subtract the word at the effective address from register A.",
    "detail": "Same carry and overflow rules as ADD.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "ADD": {
    "summary": "Add the word at the effective address to register A.",
    "detail": "Carry (C) is set if a carry leaves the sign bit. Overflow sets the static (O) and dynamic (Q) overflow indicators.",
-   "source": "3.2.1.4 Arithmetical and Logical Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.4 Arithmetical and Logical Instructions"
   },
   "JPL": {
    "summary": "Jump to a subroutine and keep the return address in L.",
    "detail": "P is copied to L (already pointing to the next instruction), then the jump is made to the effective address.",
-   "source": "3.2.1.5 Sequencing Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions"
   },
   "JMP": {
-   "summary": "Jump: the next instruction is taken from the effective address.",
+   "summary": "Jump: go on at the effective address.",
    "detail": "Memory reference instruction.",
-   "source": "3.2.1.5 Sequencing Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.5 Sequencing Instructions"
   },
   "STA": {
    "summary": "Store register A into the word at the effective address.",
    "detail": "Memory reference instruction. Register A is not changed.",
-   "source": "3.2.1.2 Store Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.2 Store Instructions"
   },
   "LDA": {
    "summary": "Load the word at the effective address into register A.",
    "detail": "Memory reference instruction.",
-   "source": "3.2.1.3 Load Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.3 Load Instructions"
   },
   "AAB": {
    "summary": "Add the argument number to register B.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Carry and overflow are set as for ADD.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "SAB": {
    "summary": "Set register B to the argument number.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Written as SAB number.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "AAT": {
    "summary": "Add the argument number to register T.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Carry and overflow are set as for ADD.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "SAT": {
    "summary": "Set register T to the argument number.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Written as SAT number.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "AAX": {
    "summary": "Add the argument number to register X.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Carry and overflow are set as for ADD.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "SAX": {
    "summary": "Set register X to the argument number.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Written as SAX number.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "AAA": {
    "summary": "Add the argument number to register A.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Carry and overflow are set as for ADD.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "SAA": {
    "summary": "Set register A to the argument number.",
    "detail": "The 8 bit argument (-128 to 127) is sign extended to 16 bits. Written as SAA number.",
-   "source": "3.2.2.5 Argument Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.5 Argument Instructions"
   },
   "DNZ": {
    "summary": "Convert the floating accumulator to an integer in A.",
    "detail": "The scaling number is in the displacement field; -20 octal gives the integer part. T and D become zero. Overflow sets error indicator Z.",
-   "source": "3.2.2.1.1 Standard 48 Bit Floating Point Conversion"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.1.1 Standard 48 Bit Floating Point Conversion"
   },
   "NLZ": {
    "summary": "Convert the integer in A to a floating number in T, A and D.",
    "detail": "The 8 bit scaling number is in the displacement field. A scaling of 20 octal (16 decimal) gives the same value as the integer.",
-   "source": "3.2.2.1.1 Standard 48 Bit Floating Point Conversion"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.1.1 Standard 48 Bit Floating Point Conversion"
   },
   ",X": {
    "summary": "Add register X to the address (indexing).",
    "detail": "One of the three address mode bits. Indexing by X is done after any indirect step.",
-   "source": "3.2.1.1 Addressing Structure"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.1 Addressing Structure"
   },
   ",B": {
    "summary": "Address relative to register B instead of P.",
    "detail": "One of the three address mode bits. Indexing by B is done before any indirect step.",
-   "source": "3.2.1.1 Addressing Structure"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.1 Addressing Structure"
   },
   "I": {
    "summary": "Indirect addressing: the word found is used as the address.",
    "detail": "One of the three address mode bits. It costs one extra memory cycle.",
-   "source": "3.2.1.1 Addressing Structure"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.1 Addressing Structure"
   },
   "SHR": {
    "summary": "Marks a right shift; the count after it is the number of places.",
    "detail": "SHA SHR 3 is the same as SHA 7 (negative 6 bit count). It must be the last word before the number, with a space before the count.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "DX": {
    "summary": "Destination register X (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DT": {
    "summary": "Destination register T (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DA": {
    "summary": "Destination register A (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DL": {
    "summary": "Destination register L (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DB": {
    "summary": "Destination register B (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DP": {
    "summary": "Destination register P (program counter) (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "DD": {
    "summary": "Destination register D (used after a register operation or SKP).",
    "detail": "Exactly one destination register is allowed in an instruction. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Destination Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Destination Registers)"
   },
   "SX": {
    "summary": "Source register X (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "ST": {
    "summary": "Source register T (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "SA": {
    "summary": "Source register A (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "SL": {
    "summary": "Source register L (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "SB": {
    "summary": "Source register B (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "SP": {
    "summary": "Source register P (program counter) (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "SD": {
    "summary": "Source register D (used after a register operation or SKP).",
    "detail": "With no source register written, zero is the source. If it is P, the value used is the following instruction.",
-   "source": "3.2.2.3 Register Operations (Source Registers)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations (Source Registers)"
   },
   "COPY": {
    "summary": "Copy the source register into the destination register.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX. COPY is RADD with CLD. Example: COPY SX DT. COPY SL DP returns from a subroutine.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "SWAP": {
    "summary": "Exchange the source and destination registers.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX. With CLD the source is cleared and the destination gets the old source.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "BSET": {
    "summary": "Set a chosen bit to 0, 1, its complement, or K.",
    "detail": "Form: name, sub-instruction, bit number, register. The bit number is octal and a multiple of 10 (0, 10, ... 170); the register is a D.. word, or an SS.. status name. Sub-instructions: ZRO, ONE, BCM, BAC.",
-   "source": "3.2.2.6.2 Bit Set Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.2 Bit Set Instructions"
   },
   "BSKP": {
    "summary": "Skip the next instruction if a chosen bit meets a condition.",
    "detail": "Form: name, sub-instruction, bit number, register. The bit number is octal and a multiple of 10 (0, 10, ... 170); the register is a D.. word, or an SS.. status name. Conditions: ZRO bit is 0, ONE bit is 1, BCM bit differs from K, BAC bit equals K.",
-   "source": "3.2.2.6.1 Bit Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.1 Bit Skip Instructions"
   },
   "ZRO": {
    "summary": "Bit sub-instruction: test or set the bit to 0.",
    "detail": "Used after BSKP (skip if bit is 0) or BSET (set bit to 0).",
-   "source": "3.2.2.6.1 and 3.2.2.6.2"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.1 and 3.2.2.6.2"
   },
   "ONE": {
    "summary": "Bit sub-instruction: test or set the bit to 1.",
    "detail": "Used after BSKP (skip if bit is 1) or BSET (set bit to 1).",
-   "source": "3.2.2.6.1 and 3.2.2.6.2"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.1 and 3.2.2.6.2"
   },
   "RADD": {
    "summary": "Add the source register to the destination register.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX. Carry and overflow are set as for ADD. With AD1 one more is added, with ADC the old carry.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "RSUB": {
    "summary": "Subtract the source register from the destination register.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX. It is RADD with CM1 and AD1.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "EXIT": {
    "summary": "Return from a subroutine: copy L into P.",
    "detail": "Same as COPY SL DP. EXIT AD1 gives a return one word after the normal return.",
-   "source": "3.2.2.3.1 ROP (combined mnemonics)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.1 ROP (combined mnemonics)"
   },
   "LST": {
    "summary": "Skip condition: destination < source, signed, overflow handled.",
    "detail": "Use this one for a normal signed compare.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "GRE": {
    "summary": "Skip condition: destination >= source, signed, overflow handled.",
    "detail": "Use this one for a normal signed compare.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "UEQ": {
    "summary": "Skip condition: destination not equal to source.",
    "detail": "True when (dr) minus (sr) is not zero.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "EQL": {
    "summary": "Skip condition: destination equals source.",
    "detail": "True when (dr) minus (sr) is zero.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "SKP": {
    "summary": "Skip the next instruction if the condition between two registers is true.",
    "detail": "Form: SKP IF dr condition sr, for example SKP IF DL UEQ 0. The test is on (dr) minus (sr). A zero in place of a register means the value zero.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "SAD": {
    "summary": "Shift A and D together as one 32 bit value.",
    "detail": "Bit 0 of A is joined to bit 15 of D. Form: name, optional type (ROT, ZIN, LIN), optional SHR, then the count in octal. The last bit shifted out goes to indicator M. Left shift is the default.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "SHA": {
    "summary": "Shift register A.",
    "detail": "Form: name, optional type (ROT, ZIN, LIN), optional SHR, then the count in octal. The last bit shifted out goes to indicator M. Left shift is the default.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "SHD": {
    "summary": "Shift register D.",
    "detail": "Form: name, optional type (ROT, ZIN, LIN), optional SHR, then the count in octal. The last bit shifted out goes to indicator M. Left shift is the default.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "SHT": {
    "summary": "Shift register T.",
    "detail": "Form: name, optional type (ROT, ZIN, LIN), optional SHR, then the count in octal. The last bit shifted out goes to indicator M. Left shift is the default.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "LIN": {
    "summary": "Shift type: the M indicator is shifted into the empty end.",
    "detail": "Used after SHT, SHD, SHA or SAD. M holds the last bit shifted out by the previous shift.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "ZIN": {
    "summary": "Shift type: zero is shifted into the empty end.",
    "detail": "Used after SHT, SHD, SHA or SAD. Example: SHD ZIN SHR 2.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "ROT": {
    "summary": "Shift type: rotate, the two ends are connected.",
    "detail": "Used after SHT, SHD, SHA or SAD. In single register shifts bit 0 joins bit 15.",
-   "source": "3.2.2.2 Shift Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.2 Shift Instructions"
   },
   "IF": {
    "summary": "Filler word in SKP; it has the value zero and changes nothing.",
    "detail": "Only for easy reading, for example SKP IF DX GRE 0.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "ADC": {
    "summary": "Sub-instruction: also add the old carry to the destination (RADD only).",
    "detail": "Cannot be used together with AD1. Used for multi word addition, for example RADD ADC DA.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "AD1": {
    "summary": "Sub-instruction: also add one to the destination (RADD only).",
    "detail": "Cannot be used together with ADC. Needs the add form (RADD, RSUB, COPY).",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "RDCR": {
    "summary": "Subtract one from the destination register.",
    "detail": "Same as RADD CM1. Only the destination is written, for example RDCR DL.",
-   "source": "3.2.2.3.1 ROP (combined mnemonics)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.1 ROP (combined mnemonics)"
   },
   "RINC": {
    "summary": "Add one to the destination register.",
    "detail": "Same as RADD AD1. Only the destination is written, for example RINC DX.",
-   "source": "3.2.2.3.1 ROP (combined mnemonics)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.1 ROP (combined mnemonics)"
   },
   "RCLR": {
    "summary": "Clear the destination register.",
    "detail": "Same as COPY with no source. Only the destination is written, for example RCLR DT.",
-   "source": "3.2.2.3.1 ROP (combined mnemonics)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.1 ROP (combined mnemonics)"
   },
   "CM1": {
    "summary": "Sub-instruction: use the one's complement of the source.",
    "detail": "The source register itself is not changed. Used after RADD, RAND, REXO, RORA, SWAP or COPY.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "CM2": {
    "summary": "Sub-instruction: use the two's complement (CM1 and AD1 together).",
    "detail": "Example: COPY CM2 SA DA negates register A.",
-   "source": "3.2.2.3.1 ROP (combined mnemonics)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.1 ROP (combined mnemonics)"
   },
   "CLD": {
    "summary": "Sub-instruction: clear the destination before the operation.",
    "detail": "If source and destination are the same register, the source value is still used.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "REXO": {
    "summary": "Bitwise exclusive OR of source and destination, result in destination.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "RORA": {
    "summary": "Bitwise inclusive OR of source and destination, result in destination.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "RAND": {
    "summary": "Bitwise AND of source and destination, result in destination.",
    "detail": "Form: name, optional sub-instructions, source (S..), destination (D..). Example: RADD SA DX. Carry and overflow are not changed.",
-   "source": "3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3 Register Operations / 3.2.2.3.1 ROP"
   },
   "BORA": {
    "summary": "OR K with the chosen bit.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register. Result in K.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BAND": {
    "summary": "AND K with the chosen bit.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register. Result in K.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BORC": {
    "summary": "OR K with the complement of the chosen bit.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register. Result in K.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BANC": {
    "summary": "AND K with the complement of the chosen bit.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register. Result in K.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BLDC": {
    "summary": "Load the complement of the chosen bit into K.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BLDA": {
    "summary": "Load the chosen bit into K.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BSTC": {
    "summary": "Store the complement of K in the chosen bit, then set K to 1.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BSTA": {
    "summary": "Store K in the chosen bit, then clear K.",
    "detail": "K is the one bit accumulator. Form: name, bit number (octal), register.",
-   "source": "3.2.2.6.3 One Bit Accumulator Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.3 One Bit Accumulator Instructions"
   },
   "BAC": {
    "summary": "Bit sub-instruction: use the one bit accumulator K.",
    "detail": "BSKP BAC skips if the bit equals K. BSET BAC sets the bit to K.",
-   "source": "3.2.2.6.1 and 3.2.2.6.2"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.1 and 3.2.2.6.2"
   },
   "BCM": {
    "summary": "Bit sub-instruction: use the complement.",
    "detail": "BSKP BCM skips if the bit is different from K. BSET BCM complements the bit.",
-   "source": "3.2.2.6.1 and 3.2.2.6.2"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6.1 and 3.2.2.6.2"
   },
   "WAIT": {
    "summary": "Stop, or give up the current program level.",
    "detail": "With the interrupt system off the computer stops. With it on the level is left and the highest waiting level runs. A number after it is allowed. Privileged.",
-   "source": "3.3.6.3 Wait or Give Up Priority"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.3 Wait or Give Up Priority"
   },
   "MST": {
    "summary": "Set bits of an internal register: every 1 in A sets that bit.",
    "detail": "Form: MST name. Works only on STS, PID and PIE. Privileged.",
-   "source": "3.3.4 Accumulator Transfer Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions"
   },
   "MCL": {
    "summary": "Clear bits of an internal register: every 1 in A clears that bit.",
    "detail": "Form: MCL name. Works only on STS, PID and PIE. Privileged.",
-   "source": "3.3.4 Accumulator Transfer Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions"
   },
   "TRR": {
    "summary": "Copy register A into an internal register.",
    "detail": "Form: TRR name, for example TRR PCR. Privileged. Some numbers mean a different register than with TRA.",
-   "source": "3.3.4 Accumulator Transfer Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions"
   },
   "PIE": {
    "summary": "Internal register 7: priority interrupt enable.",
    "detail": "One bit per program level. Works with TRA, TRR, MST and MCL.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "PID": {
    "summary": "Internal register 6: priority interrupt detect.",
    "detail": "One bit per program level. Works with TRA, TRR, MST and MCL.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "STS": {
    "summary": "Internal register 1: the status register.",
    "detail": "Read and written with TRA, TRR, MST, MCL. Bits 0-7 belong to the program level.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "OPR": {
    "summary": "Internal register 2 on read: operator panel switch register.",
    "detail": "Use with TRA. The same number written with TRR is LMP.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "TRA": {
    "summary": "Copy an internal register into register A.",
    "detail": "Form: TRA name, for example TRA PIE. Privileged. Which names can be read is in the register table.",
-   "source": "3.3.4 Accumulator Transfer Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions"
   },
   "IOF": {
    "summary": "Turn the interrupt system off.",
    "detail": "Privileged. The current program level keeps running.",
-   "source": "3.3.6.1 Interrupt Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions"
   },
   "ION": {
    "summary": "Turn the interrupt system on.",
    "detail": "Privileged. The computer goes on at the program level with the highest priority.",
-   "source": "3.3.6.1 Interrupt Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions"
   },
   "SSTG": {
    "summary": "Status bit name: rounding indicator for floating point.",
    "detail": "Use as the register in a bit instruction, for example BSKP ONE SSTG.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "RMPY": {
    "summary": "Multiply source by destination register into the 32 bit value A:D.",
    "detail": "Signed integers. A gets the high 16 bits and D the low 16 bits. Changes C, O and Q.",
-   "source": "3.2.2.3.2 Extended Register Operation Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.2 Extended Register Operation Instructions"
   },
   "RDIV": {
    "summary": "Divide the 32 bit A:D by the source register.",
    "detail": "Quotient goes to A and remainder to D; the remainder has the sign of the dividend. Overflow sets Z. The destination field is not used.",
-   "source": "3.2.2.3.2 Extended Register Operation Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.2 Extended Register Operation Instructions"
   },
   "PVL": {
    "summary": "Internal register 4: previous program level.",
    "detail": "Read with TRA. Tells which level caused the internal interrupt.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "POF": {
    "summary": "Turn memory management (paging) off.",
    "detail": "Privileged; only for ring 2 or 3. No hardware protection is left after it.",
-   "source": "3.3.6.2 Memory Management Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.2 Memory Management Control Instructions"
   },
   "PON": {
    "summary": "Turn memory management (paging) on.",
    "detail": "Privileged. Set up the page tables and PCR first.",
-   "source": "3.3.6.2 Memory Management Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.2 Memory Management Control Instructions"
   },
   "PCR": {
    "summary": "Internal register 3 on write: paging control register.",
    "detail": "Use with TRR. The same number read with TRA is PGS.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "PL13": {
    "summary": "Interrupt level 13, for use after IDENT.",
    "detail": "IDENT PL13 identifies the device interrupting on level 13.",
-   "source": "3.3.6.1 Interrupt Control Instructions (IDENT)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions (IDENT)"
   },
   "PL12": {
    "summary": "Interrupt level 12, for use after IDENT.",
    "detail": "IDENT PL12 identifies the device interrupting on level 12.",
-   "source": "3.3.6.1 Interrupt Control Instructions (IDENT)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions (IDENT)"
   },
   "PL11": {
    "summary": "Interrupt level 11, for use after IDENT.",
    "detail": "IDENT PL11 identifies the device interrupting on level 11.",
-   "source": "3.3.6.1 Interrupt Control Instructions (IDENT)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions (IDENT)"
   },
   "PL10": {
    "summary": "Interrupt level 10, for use after IDENT.",
    "detail": "IDENT PL10 identifies the device interrupting on level 10.",
-   "source": "3.3.6.1 Interrupt Control Instructions (IDENT)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions (IDENT)"
   },
   "PGS": {
    "summary": "Internal register 3 on read: paging status register.",
    "detail": "Use with TRA. The same number written with TRR is PCR.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "PES": {
    "summary": "Internal register 13: memory error (parity) status.",
    "detail": "Read with TRA.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "PEA": {
    "summary": "Internal register 15: memory error (parity) address.",
    "detail": "Read with TRA.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "MIX3": {
    "summary": "Set X to (A minus 1) times 3.",
    "detail": "No operands.",
-   "source": "3.2.2.3.2 Extended Register Operation Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.2 Extended Register Operation Instructions"
   },
   "MON": {
    "summary": "Monitor call: interrupt to program level 14 with a call number.",
    "detail": "Number is -200 to 177 octal (256 calls) and is sign extended into T on level 14. Not privileged.",
-   "source": "3.2.3.1 Monitor Call Instruction"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.3.1 Monitor Call Instruction"
   },
   "LSS": {
    "summary": "Skip condition: destination < source, signed, overflow ignored.",
    "detail": "True when the sign is 1.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "GEQ": {
    "summary": "Skip condition: destination >= source, signed, overflow ignored.",
    "detail": "True when the sign is 0.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "MLST": {
    "summary": "Skip condition: destination < source as unsigned numbers.",
    "detail": "Useful for comparing memory addresses.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "MGRE": {
    "summary": "Skip condition: destination >= source as unsigned numbers.",
    "detail": "Useful for comparing memory addresses.",
-   "source": "3.2.2.4 Skip Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.4 Skip Instructions"
   },
   "SRB": {
    "summary": "Store a whole register block of a program level into memory.",
    "detail": "Form: SRB level*10. Memory starts at the address in X, and gets P, X, T, A, D, L, STS, B. Privileged.",
-   "source": "3.3.2 Register Block Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.2 Register Block Instructions"
   },
   "LRB": {
    "summary": "Load a whole register block of a program level from memory.",
    "detail": "Form: LRB level*10. Memory starts at the address in X. Privileged.",
-   "source": "3.3.2 Register Block Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.2 Register Block Instructions"
   },
   "LMP": {
    "summary": "Internal register 2 on write: operator panel lamp register.",
    "detail": "Use with TRR. The same number read with TRA is OPR.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "SBYT": {
    "summary": "Store the low byte of register A into memory.",
    "detail": "The byte position is given by T and X as for LBYT. The other half of the word is unchanged.",
-   "source": "3.2.1.6 Byte Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.6 Byte Instructions"
   },
   "LBYT": {
    "summary": "Load one byte into register A.",
    "detail": "The byte is picked by T (start of string) and X (byte number): word address is T plus X/2, even X is the left byte. A bits 8-15 are cleared.",
-   "source": "3.2.1.6 Byte Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.1.6 Byte Instructions"
   },
   "IOX": {
    "summary": "Input or output to the device register named by the 11 bit address.",
    "detail": "Form: IOX address. All transfers to devices use it. Privileged.",
-   "source": "3.3.5 Input/Output Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.5 Input/Output Control Instructions"
   },
   "IIE": {
    "summary": "Internal register 5 on write: internal interrupt enable.",
    "detail": "Use with TRR. The same number read with TRA is IIC.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "IIC": {
    "summary": "Internal register 5 on read: internal interrupt code.",
    "detail": "Use with TRA. The same number written with TRR is IIE.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "IDENT": {
    "summary": "Read the code of the device that is interrupting on a level.",
    "detail": "Form: IDENT PL10, PL11, PL12 or PL13. The code is returned in A bits 0-8. Privileged.",
-   "source": "3.3.6.1 Interrupt Control Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.6.1 Interrupt Control Instructions"
   },
   "IRW": {
    "summary": "Write A into a register of another program level.",
    "detail": "Form: IRW level*10 dr. With no register the status bits 0-7 are written. Privileged.",
-   "source": "3.3.3 Inter-level Register Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.3 Inter-level Register Instructions"
   },
   "IRR": {
    "summary": "Read a register of another program level into A.",
    "detail": "Form: IRR level*10 dr, for example IRR 160 DP reads P of level 14. Privileged.",
-   "source": "3.3.3 Inter-level Register Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.3 Inter-level Register Instructions"
   },
   "EXR": {
    "summary": "Execute the instruction held in the source register.",
    "detail": "Relative addresses count from the EXR instruction. An EXR inside the register sets error indicator Z.",
-   "source": "3.2.2.3.2 Extended Register Operation Instructions"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.3.2 Extended Register Operation Instructions"
   },
   "ALD": {
    "summary": "Internal register 12 on read: automatic load descriptor.",
    "detail": "Use with TRA. The same number written with TRR is the upper cache inhibit limit register.",
-   "source": "3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.3.4 Accumulator Transfer Instructions (register table) and Appendix D"
   },
   "SSM": {
    "summary": "Status bit name: multi-shift link indicator M.",
    "detail": "Use as the register in a bit instruction.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "SSC": {
    "summary": "Status bit name: carry indicator C.",
    "detail": "Use as the register in a bit instruction, for example BSKP ONE SSC.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "SSO": {
    "summary": "Status bit name: static overflow indicator O.",
    "detail": "Use as the register in a bit instruction. BSET ZRO SSO resets it.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "SSQ": {
    "summary": "Status bit name: dynamic overflow indicator Q.",
    "detail": "Use as the register in a bit instruction.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "SSZ": {
    "summary": "Status bit name: error indicator Z.",
    "detail": "Use as the register in a bit instruction, for example BSKP ONE SSZ.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   },
   "SSK": {
    "summary": "Status bit name: the one bit accumulator K.",
    "detail": "Use as the register in a bit instruction.",
-   "source": "3.2.2.6 Bit Operation Instructions (status indicators)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, section 3.2.2.6 Bit Operation Instructions (status indicators)"
   }
  },
  "mismatch": [
@@ -766,37 +766,37 @@
    "symbol": "AD1",
    "grammar": "000400",
    "manual": "000040",
-   "source": "Appendix A.1, mnemonics and octal values table (the A.1 register operations list gives AD1 as 000400, equal to the grammar)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, mnemonics and octal values table (the A.1 register operations list gives AD1 as 000400, equal to the grammar)"
   },
   {
    "symbol": "CLD",
    "grammar": "000100",
    "manual": "000010",
-   "source": "Appendix A.1, mnemonics and octal values table (the A.1 logical operations list gives CLD as 000100, equal to the grammar)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, mnemonics and octal values table (the A.1 logical operations list gives CLD as 000100, equal to the grammar)"
   },
   {
    "symbol": "BAC",
    "grammar": "000600",
    "manual": "000060",
-   "source": "Appendix A.1, mnemonics and octal values table (section 3.2.2.6 gives no code for BAC)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, mnemonics and octal values table (section 3.2.2.6 gives no code for BAC)"
   },
   {
    "symbol": "GEQ",
    "grammar": "000400",
    "manual": "004400",
-   "source": "Appendix A.1, mnemonics and octal values table (section 3.2.2.4 condition field 001 gives 000400, equal to the grammar)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, mnemonics and octal values table (section 3.2.2.4 condition field 001 gives 000400, equal to the grammar)"
   },
   {
    "symbol": "LSS",
    "grammar": "002400",
    "manual": "002040",
-   "source": "Appendix A.1, mnemonics and octal values table (section 3.2.2.4 condition field 101 gives 002400, equal to the grammar)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, mnemonics and octal values table (section 3.2.2.4 condition field 101 gives 002400, equal to the grammar)"
   },
   {
    "symbol": "JAN",
    "grammar": "130400",
    "manual": "134000",
-   "source": "Appendix A.1, sequencing instructions, conditional jump (section 3.2.1.5 gives 130400, equal to the grammar; 134000 is the JPL value)"
+   "source": "ND-06.014.2A ND-100 Reference Manual, Appendix A.1, sequencing instructions, conditional jump (section 3.2.1.5 gives 130400, equal to the grammar; 134000 is the JPL value)"
   }
  ]
 }

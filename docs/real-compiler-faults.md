@@ -92,14 +92,14 @@ Sections:
 
 ### 1.10 FOR over an enumeration IN REVERSE never ends by itself (ND-500)
 - **Real:** the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign. Below the first value comes -1, the largest number without sign, so the loop goes on. With a WHILE in the body it prints 3 5 12; without one it never ends. Same for a component of some bits (`PKU24`).
-- **Why wrong:** RM 7157: REVERSE steps "downwards to the first value of the range": 3 5 8.
+- **Why wrong:** RM 7157: with REVERSE the loop counts down and ends at the lowest value of the range: 3 5 8.
 - **Probes:** `be/FR04`, `PKU24`.
 - **Recorded:** `BUGS.md` C12; `byte-differences.md` 16.3 and 28.
 - **Ours:** copies it (card R3); it is in the front end, so the host does the same.
 
 ### 1.11 The limit of a FOR is read again every round (ND-500 and ND-100)
 - **Real:** both compilers read a limit that is the name of a plain variable at every round; constants, operations, calls, components and elements are worked out once. With `1 =: limit` in the body: 1 1 1 4.
-- **Why wrong:** RM 7146, 7148 (printed page 115): bounds are worked out at loop start and changing them "will have no effect on the control of the loop": 3 5 4 4.
+- **Why wrong:** RM 7146, 7148 (printed page 115): bounds are worked out at loop start, and a later change to them does not change how many rounds the loop runs: 3 5 4 4.
 - **Probes:** `be/FR06`, `FR10` (FR10 on PLANC-100 F too).
 - **Recorded:** `BUGS.md` C15; `byte-differences.md` 16.3 and 25; `docs/analysis-q2-for-limit.md`.
 - **Ours:** copies it (card Q2A).
@@ -193,9 +193,9 @@ Sections:
 
 ### 1.26 `V := A` with a variable on the left loads V and stores nothing, with 0 errors (NPL, ND-100)
 - **Real:** NPL-1896D accepts a variable or an array element at the left of `:=` and writes a LOAD of it, then goes on with the right side as if A were the left. `WRITE:=A` gives `LDA WRITE` and no store (`MW02`, `MW01`); `AR(I):=A` gives `LDX ,I` and `LDA ,X I (AR`, the same two lines as `A:=AR(I)` (`VL01`); `AR(3):=A` gives `SAX 3` and `LDA ,X I (AR` (`VL05`); `V:=5` gives `LDA V` then `SAA 5` (`N36-VAR-ASSIGN`); `I1:=T` gives `LDA I1` then `COPY ST DA`, so A ends up holding T (`VL07`); `V2+1:=V1` gives `LDA V2`, `AAA 1`, `LDA V1` (`VL09`). The compiler counts no error for any of them. Only `=:` stores: `A=:AR(I)` gives `STA ,X I (AR` (`VL02`).
-- **Why wrong:** the notation says the colon is on the side that receives the value: `A:=B` gives B to A, `A=:B` gives A to B, and the manual's own table calls `:=` "Load" and `=:` "Store" (ND-60.047.03, the table of arithmetical symbols) and says of `:=` in a declaration that it "is giving the value on the right side to the left side variable". A reader of `V:=A` expects a store into V. The manual does contain the rule that makes the compiler do what it does ("An expression may also start with a constant, a symbolic constant or a variable. Then the A, AD or TAD register will be the primary operand ... The first operation is then assumed to be a load", and `:=` takes a register as its primary operand), and its exercises 1 and 2 list `I1 := T`, `I2 := 5 * I1` and `V2 + 1 := V1` without an answer. So the compiler follows the manual to the letter; the fault is that a statement which reads as a store loads instead, and the compiler gives no warning for it. `AR := A` with the bare array name is the only form refused (`ILL. ELEM -AR-`, `VL03`).
+- **Why wrong:** the notation says the colon is on the side that receives the value: `A:=B` gives B to A, `A=:B` gives A to B, and the manual's own table calls `:=` "Load" and `=:` "Store" (ND-60.047.03, the table of arithmetical symbols) and says that `:=` in a declaration gives the left-hand variable the value on its right. A reader of `V:=A` expects a store into V. The manual does contain the rule that makes the compiler do what it does (a statement that starts with a constant, a symbol or a variable works on A, AD or TAD and begins by loading that register, and `:=` takes a register as its primary operand), and its exercises 1 and 2 list `I1 := T`, `I2 := 5 * I1` and `V2 + 1 := V1` without an answer. So the compiler follows the manual to the letter; the fault is that a statement which reads as a store loads instead, and the compiler gives no warning for it. `AR := A` with the bare array name is the only form refused (`ILL. ELEM -AR-`, `VL03`).
 - **Probes:** `MW01`, `MW02`, `N36-VAR-ASSIGN`, `VL01` to `VL13` (all run on the oracle 2026-10-18; `VL12` `V:=A+1` and `VL13` `V=:A` are the neighbours). **Recorded:** `docs/npl/text-format.md` section 5.
-- **The same rule in a FOR:** `FOR V:=0 TO 2 DO` with `V` an integer variable writes `LDA V` and `COPY DA` (A:=0) and no store of 0 into `V` (tutorial `ch15/T1502`). Run in `nd100x` 2026-10-18: with `V` holding 0 before the loop the body runs with A = 0, 1, 2; with `V` holding 7 it runs once, with A = 0. The manual says only that the integer variable "will be used as control variable" (3.2.5.5).
+- **The same rule in a FOR:** `FOR V:=0 TO 2 DO` with `V` an integer variable writes `LDA V` and `COPY DA` (A:=0) and no store of 0 into `V` (tutorial `ch15/T1502`). Run in `nd100x` 2026-10-18: with `V` holding 0 before the loop the body runs with A = 0, 1, 2; with `V` holding 7 it runs once, with A = 0. The manual says only that the integer variable is the control variable of the loop (3.2.5.5).
 - **Ours:** copies it - the same text and the same console for all of them (`npl_unit`, 1475 probes equal on 2026-10-31).
 
 ### 1.27 In a `$*` line the parts of an operand are ORed or dropped, with no message (ND-100)
@@ -230,7 +230,7 @@ Sections:
 
 ### 1.32 A REAL literal in code is cut to 32 bits; the same literal as a start value is rounded (ND-500)
 - **Real:** `3.14159 =: r` stores 0x40A487E7 (the top 32 bits of the double); `REAL : r := 3.14159` has the data word 0x40A487E8. `65536.7` is ...054B in code (fraction 44.8 cut to 44) (`RL14`, `RL15`, `RL18`, `RL20`, `RL25`, `RL27`).
-- **Why wrong:** the manual says a conversion instruction "is not rounded" and a conversion "with rounding" is a separate instruction (ND-05.009.4 15.2, 15.3); the compiler uses neither (no double to float conversion instruction runs in the compile).
+- **Why wrong:** the manual says the plain conversion instruction does not round, and that a rounding conversion is a separate instruction (ND-05.009.4 15.2, 15.3); the compiler uses neither (no double to float conversion instruction runs in the compile).
 - **Probes:** as listed. **Recorded:** `docs/measurements/real-literals-2026-10-19.md` sections 1 and 2.
 - **Ours:** copies both (`nd_float_cut` for code, `nd_float_round` for start values).
 
@@ -344,7 +344,7 @@ Sections:
   | X B A T L P D GTE ALT SSLO LMP CCL CNT UNO BO | the data-element, `STA I *` through its word in the list | `SY02` |
   | EQL GEQ GRE LSS MGRE MLST UEQ ZRO ONE BCM BAC STS PGS PVL PID PIE IIC AD1 CLD CM1 CM2 SHR ZIN ROT LIN LDA JMP EXIT SSM SSO SSQ SSZ SSC SSTG OPR IRR | `ILL. INSTRUCTION/EXPRESSION`, one message each | `SY04` |
 
-- **Why wrong:** the manual says a declared data-element may be an operand and that the assembler makes the reference to it, and only warns "Take care to remember of possible name conflicts between PLANC identifiers and assembler mnemonics, e.g. I for indirection in the ND-100" (RM 11142-11144). It does not list the register symbols. The conflict is taken without a message for these 15 names, and the store is outside the data of the program. Same kind as 2.45 on the ND-500.
+- **Why wrong:** the manual says a declared data-element may be an operand and that the assembler makes the reference to it, and only warns that a PLANC name may clash with an assembler mnemonic, with I (indirect on the ND-100) as its example (RM 11142-11144). It does not list the register symbols. The conflict is taken without a message for these 15 names, and the store is outside the data of the program. Same kind as 2.45 on the ND-500.
 - **PLANC-100 I:** the objects of `SY01`, `SY02` and `SY03`'s sources were compiled under lane 2 (SINTRAN III on nd100x): `SY01`, `SY02`, `SY03` are byte-equal to F's, and `SY04` gives the same 36 errors.
 - **Probes:** `oracle100/SY01` to `SY04` (`SY02` and `SY04` not started), 2026-12-02. F was run under SINTRAN III booted on nd100x (lane 2). **Recorded:** here.
 - **Ours:** not copied (planc of 2026-12-01): takes the declared data-element in all four probes, without a message (`sta i Lp1` for `STA st`; `SY04` compiles).
@@ -665,7 +665,7 @@ real library in all of 3.1 to 3.7 - "a change that makes a routine here agree wi
 breaks the gate".
 
 ### 3.1 A number that does not fit its field (#UTI4)
-One blank and width - 1 asterisks: `'I8'` of 123456789 is ` *******`, `'I2'` of -15 is ` *`. The manual (RM 10060): the field is "filled with asterisk (*) characters". A width of 1 prints nothing; a width of 0 counts down through every 32-bit number and prints 4294967295 asterisks.
+One blank and width - 1 asterisks: `'I8'` of 123456789 is ` *******`, `'I2'` of -15 is ` *`. The manual (RM 10060) says such a field is filled with asterisks. A width of 1 prints nothing; a width of 0 counts down through every 32-bit number and prints 4294967295 asterisks.
 
 ### 3.2 No error exit for it (#UTI4)
 RM 9738 promises ROUTINEERROR for errors in the input/output routines. The real routine returns the normal way with a negative count: `'I4'` of 12345 prints ` ***` and OUTPUT gives -4 (`ch04/T0405`).
@@ -1015,7 +1015,7 @@ These come up in the same entries but the entries do not call them faults:
 - `PKU02`: `n :=: v.py` leaves `n` as it was - real, manual and ours agree (`:=:` is not an exchange). `BUGS.md` A2.
 - `IN03`: `INPUT` into an INTEGER value parameter is refused with `ILLEGAL DATA TYPE "INPUT"`. `BUGS.md` T1 records it as a measured message (ours says "not compiled yet"), not as a fault.
 - `ON OVERFLOW` on the ND-500 compiles to a handler nothing calls: "by design, no fault of either compiler" (traps are off by default). `docs/be-nd100/nd100-vs-nd500.md` 3.6.
-- A stack array that is too small: no message at all (`ch10/T1014`); the manual says `STACKERROR` is "not implemented" (RM 6.8). The endless loop first seen was made by nd500x, not by the compiler: its ENTS did nothing when the stack was full. The ND-500 control store (CONT-STORE-10611 002421B-002425B) sets the STO status bit and builds the frame past the top of the stack when STO is not enabled; nd500x now does that and the program ends, printing a wrong second number and stopping before its last lines. `docs/BUGS.md` P7.
+- A stack array that is too small: no message at all (`ch10/T1014`); the manual says `STACKERROR` is not built in (RM 6.8). The endless loop first seen was made by nd500x, not by the compiler: its ENTS did nothing when the stack was full. The ND-500 control store (CONT-STORE-10611 002421B-002425B) sets the STO status bit and builds the frame past the top of the stack when STO is not enabled; nd500x now does that and the program ends, printing a wrong second number and stopping before its last lines. `docs/BUGS.md` P7.
 - A wrong type in an `IMPORT` inside one file is not caught (`ch14/T1406`); the manual compares the pair only when both modules are nested in another (RM 8.3).
 - `ERRETURN` with no handler: the ND-500 main program goes on, the ND-100 stops with a message (`BE04`; `nd100-vs-nd500.md` 3.4). Not compared with the manual there.
 
@@ -1250,7 +1250,7 @@ Plan C13, seventh round.
 
 ## POLY in inline assembly: the listing loses step, and no check of the degree (ASP80 to ASP82, 2026-12-11)
 
-- **Real (PLANC-500 G):** `Fn POLY x,m,cm,...,c0` (ND-05.009.4 section 12.3: the degree m "must always be a positive constant less than 256", and m+1 coefficients follow) is taken with no message whatever m is and however many operands follow: `F1 POLY fa,fb` (a data-element as the degree, no coefficient), `F3 POLY fa,2,fb` (degree 2, one coefficient), `F4 POLY fa,0,fb,fc,fd` (degree 0, three coefficients), `F3 POLY fa,-1,fb`, nine operands. The object holds the opcode and exactly the operands written (`tests/bytes/golden/ASP80.NRF`, `ASP82.NRF`). What the ND-500 does with such a line at run time was not run. **Ours:** the same bytes (`src/be-nd500/emit.c` raw_long_written_line), no message, as the real one.
+- **Real (PLANC-500 G):** `Fn POLY x,m,cm,...,c0` (ND-05.009.4 section 12.3: the degree m must be a positive constant below 256, and m+1 coefficients follow) is taken with no message whatever m is and however many operands follow: `F1 POLY fa,fb` (a data-element as the degree, no coefficient), `F3 POLY fa,2,fb` (degree 2, one coefficient), `F4 POLY fa,0,fb,fc,fd` (degree 0, three coefficients), `F3 POLY fa,-1,fb`, nine operands. The object holds the opcode and exactly the operands written (`tests/bytes/golden/ASP80.NRF`, `ASP82.NRF`). What the ND-500 does with such a line at run time was not run. **Ours:** the same bytes (`src/be-nd500/emit.c` raw_long_written_line), no message, as the real one.
 - **Real (PLANC-500 G):** its own listing (`NAME.LIST`) prints a POLY line with a data-element or a negative number as the degree with UNREASONABLE NO. OF OPERANDS behind it, and from there decodes the bytes that follow as other instructions (ASP80 lines 14 and 15, ASP82 lines 22 and 24 and those behind them; ASP82 line 12 has degree 6 and six coefficients, and the listing takes the first bytes of line 13 as the seventh, printing line 13 as `W1.` and `D1 LIND` with no message: `IF = GO`, `W4.`, `INIT` where the next POLY stands). The object itself is right. So the bytes of POLY are read from the NRF, never from the listing. **Ours:** not copied (ours writes no listing).
 
 ## BYTES "= other" longer than the row or record it lies on (PLANC-100 F, D8, 2026-12-11)

@@ -310,14 +310,16 @@ beside) open in these two languages, so they are coloured and have the hover too
 
 What the hover shows:
 
-- **ND-100**: every instruction of `nd100-definitions` (153) with its description, opcode, category, flags and
-  examples; the register words of the register instructions (`sa`, `dd` ...), the internal registers of TRA / TRR
+- **ND-100**: every instruction of `nd100-definitions` (153) with its one-line summary, its register-transfer
+  formula, opcode, category, flags, the code of its examples and the manual and page that describe it (the
+  manual's own text is not copied); the register words of the register instructions (`sa`, `dd` ...), the internal registers of TRA / TRR
   (`sts`, `pcr` ...), the skip conditions (`eql`, `lss` ...) and the shift and bit words. A word that nd100-as
   knows but `nd100-definitions` does not describe (`halt`, `ad1`, `adc`, `cld`, `cm1`, `cm2`, `shr`, the
   directives) shows only its class and value in nd100-as and the line of the table it comes from.
-- **ND-500**: no description of the instructions was found in a form that can be read by a program, so every
-  instruction shows only what nd500-as accepts: the data types allowed in front of it, the kind of each operand
-  (nd500-as literals.h) and the class nd500x gives it. The data type words (`bi` `by` `h` `w` `f` `d`) have their
+- **ND-500**: every instruction the ND-500 Reference Manual (ND-05.009.4) describes shows the number and heading
+  of its section, and the operation as a short formula where the manual gives one (the manual's own text is not
+  copied: read the section). Every instruction also shows what nd500-as accepts: the data types allowed in front
+  of it, the kind of each operand (nd500-as literals.h) and the class nd500x gives it. The data type words (`bi` `by` `h` `w` `f` `d`) have their
   meaning. The hover says when there is no description; nothing is made up.
 
 ## Debugging NPL in nd100x
