@@ -1,0 +1,26 @@
+# ESCD: PESC (nd100-probes/ESC.MAC, linked by lane2-nd100.sh) started again and again, ESCAPE typed 1, 2, 3, 5, 8, 12, 20, 30 s after it.
+# Run: ND_WORK_USER=SYSTEM LANE2_FILES=PESC.PROG=SYSTEM/PESC:PROG. docs/measurements/escape-during-323b-loop-lane2-2026-12-12.md
+S	15	PESC
+SLEEP	1	
+ESC	8	
+S	15	PESC
+SLEEP	2	
+ESC	8	
+S	15	PESC
+SLEEP	3	
+ESC	8	
+S	15	PESC
+SLEEP	5	
+ESC	8	
+S	15	PESC
+SLEEP	8	
+ESC	8	
+S	15	PESC
+SLEEP	12	
+ESC	8	
+S	15	PESC
+SLEEP	20	
+ESC	8	
+S	15	PESC
+SLEEP	30	
+ESC	8	

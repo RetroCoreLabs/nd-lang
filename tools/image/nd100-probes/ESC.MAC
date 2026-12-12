@@ -1,0 +1,19 @@
+% ESC - prints S, then MON 323B for ever (A the list of six zero words). For sintranx S79: how many
+% of the ESCAPEs typed during the loop break it.
+START,  SAA     123
+        SAT     1
+        MON     2
+        JMP     *+1
+LOOP,   LDA     KPAR
+        MON     323
+        JMP     *+1
+        JMP     LOOP
+KPAR,   PAR
+PAR,    P0
+        P0
+        P0
+        P0
+        P0
+        P0
+P0,     0
+)FILL
