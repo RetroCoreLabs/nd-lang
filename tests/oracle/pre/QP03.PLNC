@@ -1,0 +1,10 @@
+MODULE qp03
+% D-31: $E alone inside the program.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+$E
+OUTPUT(1,'I4',2)
+ENDROUTINE
+ENDMODULE

@@ -1352,3 +1352,23 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   a1(1:4) the word before the array). The manual (RM App. A) says nothing of a whole array as an
   operand. **Ours:** the same address (`src/fe/lower.c` lower_asm_statement), the object byte for byte
   (`tests/bytes/golden/ASP112.NRF`, `ASP115.NRF`).
+
+## Doubtful spec rows, round 13 (QP probes, 2026-12-12)
+
+- **Real (PLANC-500 G):** the 4 stored after a failed INBT (QO13 above) is no error value: after an ON
+  ROUTINEERROR handler the code stores register W1 into the target, and W1 holds what the handler's last
+  call gave back, here the width from its OUTPUT: 6 with `'I6'` (QP24; read in an nd500x instruction trace of
+  QO13). **Ours:** refuses MONITOR_CALL 1B by name.
+- **Real (PLANC-100 F):** after an ON OVERFLOW handler, running goes on inside the expression with the value
+  the handler left in the A register: `32767 =: a`, `a + 1 + 1 =: b` prints 9 from the handler, then b is 5
+  (handler with `'I4'`, QP25) or 7 (`'I6'`, QP26). **PLANC-500 G:** the handler is never reached (QP25 prints
+  2 and 32769). **Ours:** messages equal; the run not compared.
+- **Real (both):** `$I` is taken as `$INCLUDE`, not as a cut `$IF`: `$I FALSE $THEN` looks for a file FALSE,
+  G answers NO SUCH FILE NAME on the terminal, and neither compile ends (QP06). `$EO` is `$EOF` (QP02).
+  The `$IF` words cannot be cut (`$TH`, `$ENDI`, `$ELS`: INVALID COMMAND, QP10, QP17, QP18), and inside a
+  FALSE `$IF` a cut `$ENDI` is passed over, so the compile ends with no summary (QP05). **Ours:** BUGS.md B22.
+- **Real (PLANC-100 F):** after INVALID COMMAND, AMBIGUOUS COMMAND or ILLEGAL MODULE TERMINATION on a
+  command line, F also gives ILLEGAL SYNTAX on the next line (")" in QP03, QP10, QP17, QP18; "JUNK" in
+  QP02); G does not. **Ours:** as G (BUGS.md B22).
+- **Real (PLANC-500 G):** a `$CONSTANT` and a `$MACRO` given in one COMPILE are still there in the next
+  COMPILE of the same start of the compiler (QP11, QP12). **Ours:** one file per run (BUGS.md B24).

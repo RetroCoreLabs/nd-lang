@@ -1042,6 +1042,52 @@ Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a
 (QJ04, where the real compilers do give that message). The IMPORT reader is in `src/fe/parse.c` (K4 agent).
 QO11 is not in either MANIFEST.
 
+## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (OPEN, found 2026-12-12, plan C13 round 13)
+
+Spec row D-31 of section 6. Probes in `tests/oracle/pre` (copies in `tests/oracle100-fe`), PLANC-500 G and
+PLANC-100 F alike unless said:
+
+- QP02: `$EO` inside the main program is `$EOF`: ERROR ILLEGAL MODULE TERMINATION on its line (F then also
+  ILLEGAL SYNTAX "JUNK" on the next line). Ours gives no message.
+- QP10: `$IF FALSE $TH`: ERROR INVALID COMMAND on that line (F also ILLEGAL SYNTAX ")" on the next). Ours: none.
+- QP17: `$ENDI` after `$IF TRUE $THEN`: INVALID COMMAND (F also ILLEGAL SYNTAX ")" on the next line). Ours: none.
+- QP18: `$ELS` after `$IF TRUE $THEN`: INVALID COMMAND (F as above). Ours: AMBIGUOUS COMMAND.
+- QP06: `$I FALSE $THEN` is taken as `$INCLUDE`: G answers NO SUCH FILE NAME on the terminal and the compile
+  never ends (no summary line; the commands typed after it are read as input); F does not come back either.
+  Ours: AMBIGUOUS COMMAND and ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND.
+- QP03 (F only): `$E` gives AMBIGUOUS COMMAND on both compilers and on ours; F also gives ILLEGAL SYNTAX ")"
+  on the next line, ours does not (on G QP03 is equal and in the MANIFEST).
+
+So the `$IF` words (`$THEN`, `$ENDIF`, `$ELSE`) are not cut at all, `$EO` is `$EOF` and `$I` is `$INCLUDE`.
+The command reader is `src/fe/directives.inc`, part of `src/fe/parse.c` (K4 agent). QP02, QP06, QP10, QP17,
+QP18 are in neither MANIFEST; QP03 only in the G one.
+
+## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (OPEN, found 2026-12-12, plan C13 round 13)
+
+Spec row D-47 of section 6. Probes `tests/oracle/pre/QP13` (20 macros, each using the one before), QP14 (100)
+and QP15 (a macro that uses itself), copies in `tests/oracle100-fe`. Both real compilers give ERROR TOO MANY
+NESTED INCLUDES, MACRO/INLINE EXPANSIONS, then the ILLEGAL DATA TYPE "+" messages (F with a WARNING EXPRESSION
+DOES NOT STORE A VALUE before them). Ours gives the same with one more message, ERROR ILLEGAL CHARACTER, right
+after TOO MANY NESTED. In MAC21 (in the MANIFEST) the real compilers do give ILLEGAL CHARACTER after it, so
+what decides it is not known. 15 deep is taken with no such message on both (QP23, in both MANIFESTs), as
+ours (`MACRO_MAX_DEPTH` 15 in `src/fe/macros.inc`). QP13-QP15 are in neither MANIFEST.
+
+## B24 - `$CONSTANT` and `$MACRO` live on into the next COMPILE; ours compiles one file per run (OPEN, found 2026-12-12, plan C13 round 13)
+
+Spec rows D-46 and D-47 of section 6. Measured on PLANC-500 G with the new `ORACLE_FIRST` of
+`tools/oracle/planc500-oracle.sh` (two COMPILE commands in one start of the compiler): `$CONSTANT cc = 7` in
+the first file (`tests/oracle/pre/QP11A`), then `OUTPUT(1,'I4',cc)` in the second (QP11), which does not give
+cc: no message, prints 7. A `$MACRO seven` in the first file (QP12A) is used in the second (QP12): prints 7.
+Ours has no session of several COMPILE commands: `planc` reads one source, so QP11 gives ILLEGAL SYNTAX "CC"
+and QP12 NOT PREVIOUSLY DECLARED "SEVEN" and two more. Not measured on PLANC-100 F: `planc100-oracle.sh`
+starts the compiler once for each file. QP11 and QP12 are in neither MANIFEST.
+
+## B25 - ND-100 inline assembly with several unknown words: ours reports only the first line (OPEN, found 2026-12-12, plan C13 round 13)
+
+Spec row D-44 of section 6. Probe `tests/oracle100-fe/QP16` (source also in `tests/oracle/pre`): six lines
+`$* BFILL`, `$* MOVBF`, `$* MOVB`, `$* PAN`, `$* PANC`, `$* ACTL`. PLANC-100 F gives ERROR ILL. REFERENCE(S) on
+each of the six lines (6 to 11). Ours with `--target 100` gives it on line 6 only. QP16 is in no MANIFEST.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE

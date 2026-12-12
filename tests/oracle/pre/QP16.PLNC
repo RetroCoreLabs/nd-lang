@@ -1,0 +1,13 @@
+MODULE qp16
+% D-44: does the ND-100 inline assembler know BFILL, MOVBF, MOVB, PAN, PANC, ACTL?
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$* BFILL
+$* MOVBF
+$* MOVB
+$* PAN
+$* PANC
+$* ACTL
+ENDROUTINE
+ENDMODULE

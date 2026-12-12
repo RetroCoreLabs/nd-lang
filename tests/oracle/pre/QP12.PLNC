@@ -1,0 +1,8 @@
+MODULE qp12
+% D-47: the macro seven of the file compiled before (QP12A).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+seven
+ENDROUTINE
+ENDMODULE

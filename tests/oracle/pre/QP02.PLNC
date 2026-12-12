@@ -1,0 +1,10 @@
+MODULE qp02
+% D-31: $EO for $EOF inside the program.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+$EO
+junk =: junk
+ENDROUTINE
+ENDMODULE

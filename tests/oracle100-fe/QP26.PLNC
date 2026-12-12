@@ -1,0 +1,16 @@
+MODULE qp26
+% D-73: as QP25 with a 6-wide OUTPUT in the ON OVERFLOW handler.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+ON OVERFLOW DO
+  OUTPUT(1,'I6',9)
+ENDON
+-5 =: b
+32767 =: a
+a + 1 + 1 =: b
+OUTPUT(1,'I4',2)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

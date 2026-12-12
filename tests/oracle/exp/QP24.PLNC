@@ -1,0 +1,14 @@
+MODULE qp24
+% D-57: a failed INBT with a handler whose OUTPUT is 6 wide: what is stored after the handler?
+INTEGER ARRAY : stack(0:300)
+INTEGER : c
+PROGRAM : main
+INISTACK stack
+ON ROUTINEERROR DO
+  OUTPUT(1,'I6',ERRCODE)
+ENDON
+-5 =: c
+MONITOR_CALL(1B, 120) =: c
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

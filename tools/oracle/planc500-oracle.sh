@@ -31,6 +31,14 @@
 #   ORACLE_WORK     directory that holds the private root (default: $HOME)
 #   ORACLE_LINK_WARNINGS  1: a compile with warnings and no error is linked and run too (a
 #                   probe that is kept for its listing, as be/SC03; default: 0)
+#   ORACLE_FIRST    another .PLNC file, compiled FIRST in the same start of PLANC-500 (two
+#                   COMPILE commands, one after the other); then the probe is compiled, linked
+#                   and run as usual. For what lives on from one COMPILE to the next ($CONSTANT,
+#                   $MACRO). The first file's messages go to first-diagnostics.txt; its listing
+#                   and object are not kept. Default: none (one COMPILE).
+#   ORACLE_PUT      files (blank between) put into the user folder before the compile, under
+#                   their own names in upper case, CR LF and flagged as the source is (an
+#                   include file the probe names, as pre/QP08I.SYMB). Default: none.
 #
 # Private root: <ORACLE_WORK>/npc-oracle-run.XXXXXX with SYSTEM a link to the real SYSTEM
 # (vendor programs and libraries, only read; LINKER-AUTO-PLNC.JOB is read from there) and
@@ -66,6 +74,8 @@ ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-300}"
 ORACLE_INPUT="${ORACLE_INPUT:-}"
 ORACLE_PERSISTENT_ROOT="${ORACLE_PERSISTENT_ROOT:-0}"
 ORACLE_WORK="${ORACLE_WORK:-$HOME}"
+ORACLE_FIRST="${ORACLE_FIRST:-}"
+ORACLE_PUT="${ORACLE_PUT:-}"
 RUN_PREFIX="npc-oracle-run."
 PRIVATE_ROOT=""
 
@@ -153,6 +163,31 @@ rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM" \
 cp -f "$OUT/$NAME.PLNC" "$USERDIR/$NAME.SYMB" || die "cannot put the source into $USERDIR"
 "$NDPARITY" FLAG "$USERDIR/$NAME.SYMB" >/dev/null || die "ndparity FLAG of the source failed"
 
+# ORACLE_PUT: the other files the compile reads (include files), put in the same way.
+for pf in $ORACLE_PUT; do
+    [ -f "$pf" ] || die "no such file (ORACLE_PUT): $pf"
+    PN="$(basename "$pf" | tr '[:lower:]' '[:upper:]')"
+    tr -d '\r' < "$pf" | sed 's/$/\r/' | tr -d '\200-\377' > "$USERDIR/$PN" || die "cannot put $pf"
+    "$NDPARITY" FLAG "$USERDIR/$PN" >/dev/null || die "ndparity FLAG of $PN failed"
+done
+
+# ORACLE_FIRST: the file compiled before the probe, put in the same way. FIRST_PRE and
+# FIRST_CMDS hold the lines typed for it; SKIPC is the number of summary lines that are its.
+FIRST_PRE=""; FIRST_CMDS=""; SKIPC=0
+if [ -n "$ORACLE_FIRST" ]; then
+    [ -f "$ORACLE_FIRST" ] || die "no such file (ORACLE_FIRST): $ORACLE_FIRST"
+    FB="$(basename "$ORACLE_FIRST")"
+    FNAME="$(echo "${FB%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
+    [ ${#FNAME} -le 16 ] || die "name '$FNAME' is longer than SINTRAN's 16 characters"
+    [ "$FNAME" != "$NAME" ] || die "ORACLE_FIRST has the same name as the probe"
+    tr -d '\r' < "$ORACLE_FIRST" | sed 's/$/\r/' | tr -d '\200-\377' > "$OUT/$FNAME.PLNC"
+    cp -f "$OUT/$FNAME.PLNC" "$USERDIR/$FNAME.SYMB" || die "cannot put the first source into $USERDIR"
+    "$NDPARITY" FLAG "$USERDIR/$FNAME.SYMB" >/dev/null || die "ndparity FLAG of the first source failed"
+    FIRST_PRE="$(printf 'CREATE-FILE %s:LIST,0\nCREATE-FILE %s:NRF,0' "$FNAME" "$FNAME")"
+    FIRST_CMDS="$(printf 'COMPILE %s,%s:LIST,%s:NRF' "$FNAME" "$FNAME" "$FNAME")"
+    SKIPC=1
+fi
+
 # A file a program writes is flagged at its close when every byte has even parity: kept plain
 # on the host, "ndfs.parity": true in NAME.TYPE.xat (ndmonlib docs/parity.md). The results are
 # kept in $OUT as SINTRAN has them, with the parity in the bytes, so such a file is unflagged
@@ -184,8 +219,11 @@ status=0
 #    type :SYMB - the SAME FILE as the source - and the compiler then overwrites its own input with
 #    the listing (measured 2026-10-11: the next compile of that file reported 60 errors against
 #    listing text). Hence NAME:LIST and NAME:NRF, never NAME.
-printf 'CREATE-FILE %s:LIST,0\nCREATE-FILE %s:NRF,0\nPLANC-500\nLIST ON\nOPTION OBLIST ON\nCOMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' \
-    "$NAME" "$NAME" "$NAME" "$NAME" "$NAME" | run_shell "$OUT/compile.log"
+{ [ -z "$FIRST_PRE" ] || echo "$FIRST_PRE"
+  printf 'CREATE-FILE %s:LIST,0\nCREATE-FILE %s:NRF,0\nPLANC-500\nLIST ON\nOPTION OBLIST ON\n' "$NAME" "$NAME"
+  [ -z "$FIRST_CMDS" ] || echo "$FIRST_CMDS"
+  printf 'COMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' "$NAME" "$NAME" "$NAME"
+} | run_shell "$OUT/compile.log"
 
 # Which compiler answered? There is one PLANC for the ND-100 and another for the ND-500, and
 # a SINTRAN root or a pack may hold either, both or another version. The compiler names itself
@@ -202,9 +240,13 @@ case "$BANNER" in
 esac
 
 # The compiler prints its "N LINES COMPILED. D DIAGNOSTICS." summary twice (after COMPILE and
-# again at EXIT); keep the diagnostics up to and including the first one.
-awk '/\*\*\* (ERROR|WARNING)/ { print } /LINES COMPILED/ { print; exit }' "$OUT/compile.log" > "$OUT/diagnostics.txt"
-DIAG="$(grep -oE '[0-9]+ DIAGNOSTICS' "$OUT/compile.log" | head -1 | grep -oE '^[0-9]+')"
+# again at EXIT); keep the diagnostics up to and including the first one. With ORACLE_FIRST the
+# first SKIPC summaries (and the messages before them) are the first file's.
+awk -v skip="$SKIPC" -v first="$OUT/first-diagnostics.txt" '
+    /\*\*\* (ERROR|WARNING)/ { buf = buf $0 "\n" }
+    /LINES COMPILED/ { if (skip > 0) { skip--; printf "%s%s\n", buf, $0 > first; buf = ""; next }
+                       printf "%s", buf; print; exit }' "$OUT/compile.log" > "$OUT/diagnostics.txt"
+DIAG="$(grep -oE '[0-9]+ DIAGNOSTICS' "$OUT/compile.log" | sed -n "$((SKIPC+1))p" | grep -oE '^[0-9]+')"
 sintran_bytes "$USERDIR/$NAME.LIST"
 sintran_bytes "$USERDIR/$NAME.NRF"
 cp -f "$USERDIR/$NAME.LIST" "$OUT/" 2>/dev/null || true

@@ -1,0 +1,25 @@
+MODULE qp19
+% D-47: macros inside macros, 5 deep.
+$MACRO m1
+1
+$ENDMACRO
+$MACRO m2
+m1 + 1
+$ENDMACRO
+$MACRO m3
+m2 + 1
+$ENDMACRO
+$MACRO m4
+m3 + 1
+$ENDMACRO
+$MACRO m5
+m4 + 1
+$ENDMACRO
+INTEGER : k
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+m5 =: k
+OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE

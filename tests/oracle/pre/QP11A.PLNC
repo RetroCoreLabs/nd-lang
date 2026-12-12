@@ -1,0 +1,9 @@
+$CONSTANT cc = 7
+MODULE qp11a
+% D-46: compiled first; gives cc.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',cc)
+ENDROUTINE
+ENDMODULE

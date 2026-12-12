@@ -1,0 +1,21 @@
+MODULE qp01
+% D-81: a routine given the name 5STCO by ALIAS, and calls deeper than the stack.
+EXPORT mystco
+INTEGER ARRAY : stack(0:60)
+INTEGER : k
+ROUTINE VOID,VOID : mystco ALIAS '5STCO'
+  OUTPUT(1,'I4',77)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : down(n)
+  INTEGER ARRAY : pad(0:20)
+  IF n = 0 THEN 0 RETURN ENDIF
+  n =: pad(0)
+  down(n-1) + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+down(50) =: k
+OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE qp11
+% D-46: cc given by $CONSTANT in the file compiled before (QP11A).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',cc)
+ENDROUTINE
+ENDMODULE

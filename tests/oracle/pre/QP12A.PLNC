@@ -1,0 +1,11 @@
+$MACRO seven
+OUTPUT(1,'I4',7)
+$ENDMACRO
+MODULE qp12a
+% D-47: compiled first; gives the macro seven.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+seven
+ENDROUTINE
+ENDMODULE
