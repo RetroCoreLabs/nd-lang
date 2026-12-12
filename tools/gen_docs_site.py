@@ -66,6 +66,17 @@ BRANCH = "master"
 # (title, entries) section.
 SECTIONS = [
     ("Home", ["README.md"]),
+    ("User guide", [
+        "docs/guide/index.md",
+        ("Languages", [
+            "docs/guide/lang-planc.md",
+            "docs/guide/lang-npl.md",
+            "docs/guide/lang-mac.md",
+            "docs/guide/lang-nd100-asm.md",
+            "docs/guide/lang-nd500-asm.md",
+        ]),
+        ("Tools", ["docs/guide/tool-*.md"]),
+    ]),
     ("Getting started", [
         "docs/setup-new-machine.md",
         "docs/how-it-builds.md",

@@ -15,7 +15,7 @@ PC: NPL, MAC and PLANC.
 | **npl** | Compiles NPL (NORD PL), the language SINTRAN III is written in, to MAC assembly text. `npl --lsp` is its language server | `src/npl`, `src/npl_lsp` |
 | **mac** | The ND-100 MAC assembler; `mac -B` writes BRF object files | `src/mac` |
 | **planc** | Compiles PLANC, ND's high-level systems language, for the ND-500, the ND-100 or the PC (`--target 100\|500`, `--emit c`). `--lint` and `--lsp` give its messages to an editor | `src/driver`, `src/fe`, `src/be-*`, `src/lint`, `src/lsp` |
-| **ndlink** | Links SINTRAN object files (NRF and BRF) with the real ND libraries into `:DOM` and `:PROG` program files | `src/ndlink` |
+| **ndlink** | Links ND-500 objects (NRF and `nd500-as` objects) with the real ND libraries into `:DOM` domain files; ND-100 BRF objects and `:PROG` files are not built (`docs/how-it-builds.md` section 4) | `src/ndlink` |
 | **planc-run** | Compiles and runs one PLANC program on the PC, the ND-500 or the ND-100 (`--on host\|500\|100`) | `src/run` |
 | **aout2brf**, **brfdump** | Turn an `nd100-as` object into BRF; print a BRF file | `src/brf` |
 | **ND Languages** (VS Code) | Write NPL, MAC and PLANC in VS Code: errors as you type, run on the PC, the ND-500 or the ND-100, debug | [README](vscode-npl/README.md) |
@@ -155,8 +155,12 @@ If any build or test job fails, the release is not published.
 
 ## Documentation
 
+**New here? Start with the user guide: [docs/guide/index.md](docs/guide/index.md)** - building, then one page per
+language (PLANC, NPL, MAC, ND-100 and ND-500 assembly) and one per tool, every command checked by running it.
+
 | | |
 |---|---|
+| `docs/guide/` | the user guide: languages, tools, things that surprise people |
 | `docs/TODO.md` | the one order of all the work (NPL, MAC, PLANC, editor), "Next" at the top |
 | `docs/PLAN.md` | PLANC: what is outstanding, row by row |
 | `docs/plan-npl-mac-editor.md` | NPL, MAC and the editor extension: what is outstanding |
