@@ -82,6 +82,9 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] F3 D19 - `nd500-as` C3, C5, C6, C7 in pcc-nd500 (PLAN.md row D19).
 - [ ] F4 E17 - commit the fixed nd100-as in its repository (PLAN.md row E17).
 - [ ] F5 F7 - common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer (PLAN.md row F7).
+- [ ] F6 Machine code back to PLANC, for programs the real PLANC compilers made (owner 2026-12-12: the very last item,
+  after everything else). Builds on the NPL work started 2026-12-12 (`docs/measurements/npl-decompile-feasibility-2026-12-12.md`,
+  `docs/measurements/npl-to-mac-patterns-2026-12-12.md`) and on the measured code shapes of PLANC-500 G and PLANC-100 F.
 
 ## How it scales out
 
