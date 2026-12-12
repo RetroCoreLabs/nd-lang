@@ -37,6 +37,7 @@ enum
     FE_KIND_ENDMODULE = 0x2B,
     FE_KIND_ENDRECORD = 0x2C,
     FE_KIND_ENDROUTINE = 0x2D,
+    FE_KIND_TYPEOF = 0x10,   /* the predeclared name TYPEOF (G and F) */
     FE_KIND_USING = 0x56,    /* the predeclared name USING (PLANC-500 G) */
     FE_KIND_ENDUSING = 0x57, /* the predeclared name ENDUSING (PLANC-500 G) */
     FE_KIND_COUNT = 0x58

@@ -690,11 +690,25 @@ static int accept_word(parser *p, const char *word)
  * gives the warning and goes on. An ARRAY named by a predeclared word with a start value
  * (MISPLACED STATEMENT "" after the warning, program ch12/T1211) IS copied since
  * 2026-10-14: parse_declaration, BUGS.md T14. */
+/* The symbol kind of a name the program has not declared itself and that is a predeclared word
+ * of the real compiler (TYPEOF, and USING, ENDUSING in version G): the kind byte of its entry
+ * (stmt.c, fe_predeclared_kind). 0 for every other token. */
+static int predeclared_kind(parser *p, const planc_token *t)
+{
+    if (t->kind != PLANC_TOK_IDENT || lookup(p, t->text))
+    {
+        return 0;
+    }
+    return fe_predeclared_kind(t->text, p->res->opt.target_machine);
+}
+
 static int name_token(parser *p, const planc_token *t)
 {
-    if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 &&
-        (p->res->opt.target_machine == 100 ||
-         (strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0)))
+    int k = t->kind == PLANC_TOK_IDENT
+                ? fe_predeclared_kind(t->text, p->res->opt.target_machine)
+                : 0;
+    if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 && k != FE_KIND_USING &&
+        k != FE_KIND_ENDUSING)
     {
         return 1;
     }
@@ -1456,8 +1470,8 @@ static void pop_scope(parser *p)
  * parse_prefix_call and in src/fe/lower.c.
  *
  * USING and ENDUSING are not in this list although version G has them predeclared
- * (probes KW38, KW39), and neither is TYPEOF: they are matched by spelling where they
- * may stand (is_word, starts_type).
+ * (probes KW38, KW39), and neither is TYPEOF: their kinds come from the real symbol entries
+ * (predeclared_kind, stmt.c fe_predeclared_kind) where they may stand.
  * The result of every routine here has the type `ty_any`, which no check looks at
  * (class_of gives C_UNKNOWN); check_std and the callers put a real type in where one was
  * measured. */
@@ -1801,7 +1815,7 @@ static int starts_type(parser *p)
             return 1;
         }
         /* TYPEOF is a predeclared name too, used in the type position (D-15) */
-        if (!y && strcmp(t->text, "TYPEOF") == 0)
+        if (predeclared_kind(p, t) == FE_KIND_TYPEOF)
         {
             return 1;
         }
@@ -2403,7 +2417,7 @@ static fe_type *parse_named_type(parser *p, const planc_token *t, int of_typedef
             ty = parse_record_body(p, y->type);
         }
     }
-    else if (!y && strcmp(t->text, "TYPEOF") == 0)
+    else if (predeclared_kind(p, t) == FE_KIND_TYPEOF)
     { /* both forms: probes DCL03, DCL04 */
         int paren;
         fe_sym *of;
@@ -3698,10 +3712,12 @@ static fe_node *parse_operand_op(parser *p, const planc_token *t)
 {
     fe_node *n;
 
-    if (t->sub == PLANC_OP_PLUS)
+    if (t->sub != PLANC_OP_MINUS && fe_operator_kind(t->sub) == 0x04 && binary_strength(t->sub) > 0)
     {
-        /* a "+" in front of an operand is ILLEGAL DATA TYPE "+" and ends the statement
-         * (probes UPL01, UPL03; there is no unary plus) */
+        /* an operator word of kind 4 with no one-operand form in front of an operand
+         * (operand table 0800A55C sends kind 4 to the general operand 0800E63B) is ILLEGAL DATA
+         * TYPE "<operator>" and ends the statement: "+" (probes UPL01, UPL03; there is no
+         * unary plus), "*", "><", "/", "**" (probes dcl/K4P27-K4P31) */
         n = node(p, N_ERROR);
         next(p);
         error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
@@ -4485,8 +4501,8 @@ static void comma_list_step(parser *p, fe_node **left)
  * value as its first operand (0800F49F, 0800F52A); its second is read above
  * the operator's own strength (0800FE10). So "5 =: -a" is "5 - a", which
  * stores nothing: the warning EXPRESSION DOES NOT STORE A VALUE (probe
- * STO05). Measured for "-" only; "+" is an operator word of the same class
- * in the real compiler's table. */
+ * STO05). Measured for "-", "*" and "><" (dcl/STQ08, STQ10); the other binary
+ * operators are entries of the same kind and class in the real compiler's table. */
 static void store_as_binary(parser *p, fe_node **left)
 {
     const planc_token *opt;
@@ -4545,6 +4561,18 @@ static int store_target_refused(parser *p)
                     tt->sub == PLANC_KW_NIL || starts_type(p))) ||
                   (tsym && (tsym->kind == SY_CONST || tsym->kind == SY_ENUMLIT ||
                             tsym->kind == SY_TYPE || tsym->store_operand));
+        if (tt->kind == PLANC_TOK_OP && fe_operator_kind(tt->sub) != 0 &&
+            fe_operator_kind(tt->sub) != 0x04)
+        {
+            /* The store reads its target (0800F457) and takes kind 3FH (0800F46C) or kind 4
+             * (0800F49B); any other kind goes to 0800F500: ILLEGAL OPERAND FOR STORE OPERATOR
+             * "<word>" and the statement is given up. The operator kinds are the real entries
+             * (stmt.c, fe_operator_kind): "=:", ":=:", ":=", "=", "++", "--", ":", "?" and a run
+             * that is no operator ("[") - probes dcl/STQ01-STQ07, STQ09, STQ12, STQ13, K4P17. */
+            error_named(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND);
+            next(p);
+            return 1;
+        }
         if (stops_catcher(tt))
         {
             /* A word of symbol kind 18H to 2EH (stops_catcher). The store reads its target
@@ -4603,8 +4631,11 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
     {
         return ES_BREAK;
     }
+    /* the target is an operator of kind 4 (fe_operator_kind; 0800F49B, class B at 0800F4A1):
+     * the store becomes a call of the operator. Taken for the binary operators of
+     * binary_strength: probes STO05 ("-"), dcl/STQ08 ("*"), STQ10 ("><"). */
     if (t->sub == PLANC_OP_STORE && peek1(p)->kind == PLANC_TOK_OP &&
-        (peek1(p)->sub == PLANC_OP_MINUS || peek1(p)->sub == PLANC_OP_PLUS))
+        fe_operator_kind(peek1(p)->sub) == 0x04 && binary_strength(peek1(p)->sub) > 0)
     {
         store_as_binary(p, left);
         return ES_CONTINUE;
@@ -6355,7 +6386,7 @@ static int starts_declaration(parser *p)
      * declaration too (unknown_type_statement; docs/measurements/unknown-name-2026-10-15.md
      * section 3), "xraddr ARRAY : arr(1:3)" included (TYN12): ARRAY is then the name that
      * is consumed. */
-    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0)
+    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF)
     {
         n = peek1(p);
         return (n->kind == PLANC_TOK_OP && n->sub == PLANC_OP_COLON) ||
@@ -6387,7 +6418,7 @@ static int starts_declaration(parser *p)
         }
     }
     /* TYPEOF name : ... and TYPEOF ( name ) : ... */
-    return strcmp(t->text, "TYPEOF") == 0;
+    return predeclared_kind(p, t) == FE_KIND_TYPEOF;
 }
 
 /* In the declaration part of a routine a type name followed by "(" starts a declaration
@@ -6699,19 +6730,8 @@ static void parse_export(parser *p, fe_node *parent)
  * tests/oracle100-fe). */
 static int using_kind(parser *p, const planc_token *t)
 {
-    if (p->res->opt.target_machine == 100 || t->kind != PLANC_TOK_IDENT || lookup(p, t->text))
-    {
-        return 0;
-    }
-    if (strcmp(t->text, "USING") == 0)
-    {
-        return FE_KIND_USING;
-    }
-    if (strcmp(t->text, "ENDUSING") == 0)
-    {
-        return FE_KIND_ENDUSING;
-    }
-    return 0;
+    int k = predeclared_kind(p, t);
+    return k == FE_KIND_USING || k == FE_KIND_ENDUSING ? k : 0;
 }
 
 static int is_word(parser *p, int kind)
@@ -8289,6 +8309,13 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
             return 0x31;
         }
     case PLANC_TOK_OP:
+        if (fe_operator_kind(t->sub) != 0 && t->sub != PLANC_OP_UNKNOWN)
+        {
+            /* the kind of the operator's first entry (stmt.c, fe_operator_kind): "+", "-", "*",
+             * "/", "**", "><", ">", "<", ">=", "<=" kind 4 (probe dcl/K4P32: "*" is a
+             * MISPLACED STATEMENT in the declarations), "=:" 39, ":=:" 3A, ":=" 38, "=" 3B */
+            return fe_operator_kind(t->sub);
+        }
         if (t->sub == PLANC_OP_PLUS || t->sub == PLANC_OP_MINUS)
         {
             return FE_KIND_VALUE;
@@ -8334,7 +8361,7 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         const fe_sym *s = lookup(p, t->text);
         if (s == NULL)
         {
-            int u = using_kind(p, t);
+            int u = predeclared_kind(p, t);
             return u ? u : 0x01; /* an unknown name: no check */
         }
         if (s->std && strcmp(s->key, "INISTACK") == 0)
@@ -8950,7 +8977,7 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         return SL_GO;
     }
     if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
-        !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0 && using_kind(p, t) == 0)
+        !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF && using_kind(p, t) == 0)
     {
         /* A name that is not declared where the first statement of a body starts: parse
          * state 3, so the statement table sends the kind to the declaration (0800469A) and the
@@ -9845,7 +9872,7 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         p->decl_left = !p->failed && colon_left(p);
         return MI_TAIL;
     }
-    if ((t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0) ||
+    if ((t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF) ||
         (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_UNKNOWN))
     {
         /*

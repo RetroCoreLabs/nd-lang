@@ -88,4 +88,27 @@ fe_inner fe_inner_route(int kind);
  */
 unsigned fe_operand_start(int kind);
 
+/**
+ * @brief Gives the symbol kind of a predeclared name that the parser reads as a word: the kind
+ *        byte of its entry in the real compiler's symbol table.
+ *
+ * Only the names TYPEOF, USING and ENDUSING are in it. The caller asks only when the program
+ * has not declared the name itself: the program's entry is found first.
+ *
+ * @param name           The name, in capitals.
+ * @param target_machine 500 for PLANC-500 G, 100 for PLANC-100 F.
+ * @return The kind (FE_KIND_TYPEOF, FE_KIND_USING, FE_KIND_ENDUSING), or 0 when the name has
+ *         no such entry on that compiler.
+ */
+int fe_predeclared_kind(const char *name, int target_machine);
+
+/**
+ * @brief Gives the symbol kind PLANC-500 G finds for an operator token: the kind byte of the
+ *        first entry with that spelling in its symbol table.
+ *
+ * @param op A planc_op value (planc.h).
+ * @return The kind; 0 for an operator whose entry was not read.
+ */
+int fe_operator_kind(int op);
+
 #endif /* FE_STMT_H */
