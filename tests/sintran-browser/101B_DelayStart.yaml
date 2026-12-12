@@ -1,0 +1,31 @@
+# Lines 1-30 of NDInsight Developer/MON/calls/101B_DelayStart.yaml (test fixture).
+octal: 101B
+name: DelayStart
+short_names:
+- SET
+description: 'Starts an RT program after a specified time. The RT program is put in the time queue. It
+  is moved to the execution queue after the specified period.
+
+
+  - RT programs already in the time queue are reinserted according to the new specifications.
+
+  - AdjustClock and @CLADJ do not affect the specified period.
+
+  - A period less than or equal to 0 moves the RT program to the execution queue the next time the basic
+  time unit counter is incremented.'
+see_also:
+- '@SET'
+- StartupTime
+parameters:
+- name: RTProgram
+  type: INTEGER2
+  io: I
+  description: Address of the RT description. Use 0 for the calling program.
+- name: TimeUnits
+  type: INTEGER2
+  io: I
+  description: The number of time units to stay in the time queue.
+- name: UnitType
+  type: INTEGER2
+  io: I
+  description: Time unit type. 1=basic units (1/50s), 2=seconds, 3=minutes, 4=hours.

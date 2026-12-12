@@ -1,0 +1,340 @@
+/*
+ * test_kb.c - unit tests of sintran-browser on fixtures cut from the real carved images
+ * (tests/sintran-browser; each fixture names its source in its first line).
+ *     sintran_browser_tests            run everything
+ *     sintran_browser_tests <text>     run the cases whose name contains <text>
+ */
+#include "ptest.h"
+#include "kb.h"
+
+#include <stdlib.h>
+
+int ptest_failed_checks;
+
+static const char *fixture(const char *name)
+{
+    static char path[1024];
+    (void)snprintf(path, sizeof(path), "%s/%s", KB_TEST_DATA_DIR, name);
+    return path;
+}
+
+static int has_addr(const uint16_t *a, size_t n, uint16_t v)
+{
+    size_t i;
+    for (i = 0; i < n; i++)
+    {
+        if (a[i] == v)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Words classified the way the flow uses them; the words are from the L07 RTEXT fixture
+ * and doc 31 note F. */
+static void test_classify(void)
+{
+    CHECK_INT(kb_classify(0146142), KB_I_RETURN);      /* EXIT */
+    CHECK_INT(kb_classify(0146542), KB_I_RETURN_SKIP); /* 032747 RADD AD1 CLD SL DP */
+    CHECK_INT(kb_classify(0124004), KB_I_JMP);         /* 032705 JMP 4 */
+    CHECK_INT(kb_classify(0125035), KB_I_JMP);         /* 032731 JMP I 35 */
+    CHECK_INT(kb_classify(0135060), KB_I_JPL);         /* 032675 JPL I 60 */
+    CHECK_INT(kb_classify(0142075), KB_I_SKIP);        /* 032704 SKP IF DA UEQ SX */
+    CHECK_INT(kb_classify(0175365), KB_I_SKIP);        /* 032726 BSKP ONE 160 DA */
+    CHECK_INT(kb_classify(0131014), KB_I_CJUMP);       /* 032733 JAZ 14 */
+    CHECK_INT(kb_classify(0146152), KB_I_COMPUTED);    /* RADD CLD SA DP: P := A */
+    CHECK_INT(kb_classify(0044043), KB_I_PLAIN);       /* LDA 43 */
+    CHECK_INT(kb_classify(0153200), KB_I_PLAIN);       /* 032712 MON 200 */
+}
+
+/* RTEXT / PRTEX at L07 032673 (MON 0 and 134B worker): its end, its literal pool at 032750,
+ * its calls, and the skip return of the routine at 032732. */
+static int has_call(const kb_rset *rs, const kb_routine *r, uint16_t start)
+{
+    size_t i;
+    for (i = 0; i < r->ncalls; i++)
+    {
+        if (rs->r[r->calls[i]].start == start)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void test_rtext_l07(void)
+{
+    kb_image img;
+    kb_rset rs = {0};
+    size_t ri, si;
+    const kb_routine *r, *s;
+
+    CHECK_INT(kb_image_load_text(&img, fixture("l07-rtext.txt"), "026-S3IMPIT"), 0);
+    img.id = 1;
+    ri = kb_rset_add(&rs, 032673, &img, NULL, -1, NULL, NULL);
+    kb_flow_run(&rs);
+    r = &rs.r[ri];
+    CHECK_INT(r->ncode, 31);
+    CHECK_INT(r->code[0], 032673);
+    CHECK_INT(r->code[r->ncode - 1], 032731); /* JMP I 35: far jump to 032034 */
+    CHECK_INT(r->ends_open, 0);
+    /* the first literal of the pool is 032750; no code word at or after the subroutine */
+    CHECK(r->ndata > 0);
+    if (r->ndata > 0)
+    {
+        CHECK_INT(r->data[0], 032750);
+    }
+    CHECK(!has_addr(r->code, r->ncode, 032732));
+    /* JPL targets: 032732 (twice), and through literals 132571, 010610, 011647, 011016 */
+    CHECK_INT(r->ncalls, 5);
+    CHECK(has_call(&rs, r, 032732));
+    CHECK(has_call(&rs, r, 0132571));
+    CHECK(has_call(&rs, r, 010610));
+    CHECK(has_call(&rs, r, 011647));
+    CHECK(has_call(&rs, r, 011016));
+    CHECK_INT(r->njumps, 1);
+    if (r->njumps)
+    {
+        CHECK_INT(rs.r[r->jumps_to[0]].start, 032034);
+    }
+    /* 032717 (JMP 5) is reached only by the return to L + 1 of the call at 032715 */
+    CHECK(has_addr(r->code, r->ncode, 032717));
+
+    si = kb_rset_find(&rs, &img, 032732);
+    CHECK(si != (size_t)-1);
+    if (si != (size_t)-1)
+    {
+        s = &rs.r[si];
+        CHECK(s->img != NULL);
+        CHECK_INT(s->returns_skip, 1);
+        CHECK_INT(s->code[s->ncode - 1], 032747);
+        CHECK_INT(s->ends_open, 0);
+        CHECK(!has_addr(s->code, s->ncode, 032746)); /* after EXIT, not reached */
+    }
+    /* a call target outside the fixture is catalogued but not decoded */
+    si = kb_rset_find(&rs, NULL, 010610);
+    CHECK(si != (size_t)-1);
+    if (si != (size_t)-1)
+    {
+        CHECK(rs.r[si].img == NULL);
+    }
+    kb_rset_free(&rs);
+    kb_image_free(&img);
+}
+
+typedef struct
+{
+    kb_inputs in;
+    int ok;
+} fx;
+
+static void fx_load(fx *f, const char *ver)
+{
+    char m[64], d[64];
+    memset(f, 0, sizeof(*f));
+    f->in.v = kb_version_find(ver);
+    CHECK(f->in.v != NULL);
+    if (!f->in.v)
+    {
+        return;
+    }
+    (void)snprintf(m, sizeof(m), "%c%c%c-mpit-route.txt", ver[0] + 32, ver[1], ver[2]);
+    (void)snprintf(d, sizeof(d), "%c%c%c-dpit-route.txt", ver[0] + 32, ver[1], ver[2]);
+    CHECK_INT(kb_image_load_text(&f->in.mpit, fixture(m), "026-S3IMPIT"), 0);
+    CHECK_INT(kb_image_load_text(&f->in.dpit, fixture(d), "044-S3IDPIT"), 0);
+    if (ver[0] == 'L')
+    {
+        CHECK_INT(kb_image_load_text(&f->in.rpit, fixture("l07-rpit-handlers.txt"), "025-S3IRPIT"),
+                  0);
+    }
+    kb_inputs_link(&f->in);
+    f->ok = 1;
+}
+
+static void fx_free(fx *f)
+{
+    kb_image_free(&f->in.mpit);
+    kb_image_free(&f->in.dpit);
+    kb_image_free(&f->in.rpit);
+}
+
+static void route_check(const char *ver, unsigned mon, uint16_t want_handler, int want_level,
+                        int want_pt, const char *want_kind)
+{
+    fx f;
+    kb_callinfo ci;
+    cJSON *o, *kind;
+
+    fx_load(&f, ver);
+    if (!f.ok)
+    {
+        return;
+    }
+    o = kb_call_route(&f.in, mon, &ci);
+    kind = cJSON_GetObjectItemCaseSensitive(o, "kind");
+    CHECK(cJSON_IsString(kind));
+    if (cJSON_IsString(kind))
+    {
+        CHECK_STR(kind->valuestring, want_kind);
+    }
+    CHECK_INT(ci.have_handler, 1);
+    if (want_handler != 0) /* 0: handler not checked (no document gives it) */
+    {
+        CHECK_INT(ci.handler, want_handler);
+    }
+    CHECK_INT(ci.level, want_level);
+    CHECK_INT(ci.pt, want_pt);
+    cJSON_Delete(o);
+    fx_free(&f);
+}
+
+/* MON 0 and 134B go to RTEXT through MFELL and MCTAB and stay on level 2 in MPIT (TYPET points
+ * straight at RTEXT), MON 200B goes straight to XMSGY (NDInsight SINTRAN/OS documents 31, 34,
+ * 35). */
+static void test_routes(void)
+{
+    route_check("K05", 0, 026663, 2, 012, "MFELL");
+    route_check("K05", 0134, 026663, 2, 012, "MFELL");
+    route_check("K05", 0200, 010562, 14, -1, "direct");
+    route_check("L07", 0, 032673, 2, 012, "MFELL");
+    route_check("L07", 0134, 032673, 2, 012, "MFELL");
+    route_check("L07", 0200, 007516, 14, -1, "direct");
+    route_check("M06", 0, 033002, 2, 012, "MFELL");
+    route_check("M06", 0134, 033002, 2, 012, "MFELL");
+    route_check("M06", 0200, 010357, 14, -1, "direct");
+    /* MON 261: level 1, page table 10 = MPPTA[261] (doc 35 section 5, measured on L07) */
+    route_check("L07", 0261, 047125, 1, 010, "MFELL");
+    /* MON 1 INBT: fast stub, level 4, page table 10 */
+    route_check("K05", 1, 0, 4, 010, "fast stub");
+    route_check("L07", 1, 032471, 4, 010, "fast stub");
+    route_check("M06", 1, 0, 4, 010, "fast stub");
+}
+
+/* Class and class routines from TMCTA and TYPET (044-S3IDPIT), values read with od from
+ * the carved images of all three versions. */
+static void class_check(const char *ver, unsigned mon, unsigned cls, uint16_t rt, uint16_t bg)
+{
+    fx f;
+    kb_callinfo ci;
+    cJSON *o;
+    fx_load(&f, ver);
+    if (!f.ok)
+    {
+        return;
+    }
+    o = kb_call_route(&f.in, mon, &ci);
+    CHECK_INT(ci.have_class, 1);
+    CHECK_INT(ci.cls, cls);
+    CHECK_INT(ci.rt, rt);
+    CHECK_INT(ci.bg, bg);
+    cJSON_Delete(o);
+    fx_free(&f);
+}
+
+static void test_class(void)
+{
+    class_check("K05", 0, 021, 026663, 027304);
+    class_check("L07", 0, 021, 032673, 033357);
+    class_check("M06", 0, 021, 033002, 033565);
+    class_check("K05", 0261, 1, 026365, 026243);
+    class_check("L07", 0261, 1, 032376, 032247);
+    class_check("M06", 0261, 1, 032505, 032356);
+    class_check("L07", 0333, 033, 053276, 053276);
+    class_check("L07", 0344, 036, 0126000, 0126000);
+}
+
+/* The handlers of MON 1 and MON 261 are read from 025-S3IRPIT, page table 10; 026-S3IMPIT has
+ * other words at 032471 (010563). */
+static void test_rpit_image(void)
+{
+    fx f;
+    const kb_image *v;
+    uint16_t w = 0;
+    fx_load(&f, "L07");
+    if (!f.ok)
+    {
+        return;
+    }
+    v = kb_pt_image(&f.in, 010);
+    CHECK(v == &f.in.rpit);
+    CHECK(kb_view_image(v, 032471) == &f.in.rpit);
+    CHECK(kb_image_word(kb_view_image(v, 032471), 032471, &w));
+    CHECK_INT(w, 0153616);
+    CHECK(kb_image_word(kb_view_image(v, 047125), 047125, &w));
+    CHECK_INT(w, 0135050);
+    CHECK(kb_pt_image(&f.in, 012) == &f.in.mpit);
+    CHECK(kb_pt_image(&f.in, 3) == NULL);
+    fx_free(&f);
+}
+/* The manual text of one real call YAML: a quoted description over several lines with
+ * blank lines, a short-name list and three parameters. */
+static void test_yaml(void)
+{
+    const char *warn = NULL;
+    cJSON *o = kb_yaml_read_call(fixture("101B_DelayStart.yaml"), &warn);
+    cJSON *p, *d;
+
+    CHECK(o != NULL);
+    if (!o)
+    {
+        return;
+    }
+    CHECK(warn == NULL);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(o, "octal")->valuestring, "101B");
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(o, "name")->valuestring, "DelayStart");
+    CHECK_INT(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(o, "short")), 1);
+    CHECK_STR(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(o, "short"), 0)->valuestring,
+              "SET");
+    d = cJSON_GetObjectItemCaseSensitive(o, "description");
+    CHECK_STR(d->valuestring,
+              "Starts an RT program after a specified time. The RT program is put in the time "
+              "queue. It is moved to the execution queue after the specified period.\n\n- RT "
+              "programs already in the time queue are reinserted according to the new "
+              "specifications.\n- AdjustClock and @CLADJ do not affect the specified period.\n- "
+              "A period less than or equal to 0 moves the RT program to the execution queue the "
+              "next time the basic time unit counter is incremented.");
+    p = cJSON_GetObjectItemCaseSensitive(o, "parameters");
+    CHECK_INT(cJSON_GetArraySize(p), 3);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(p, 2), "name")->valuestring,
+              "UnitType");
+    CHECK_STR(
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(p, 0), "description")->valuestring,
+        "Address of the RT description. Use 0 for the calling program.");
+    cJSON_Delete(o);
+}
+
+static const ptest_case cases[] = {
+    {"kb_classify", test_classify},
+    {"kb_rtext_l07", test_rtext_l07},
+    {"kb_routes", test_routes},
+    {"kb_class", test_class},
+    {"kb_rpit_image", test_rpit_image},
+    {"kb_yaml", test_yaml},
+    {NULL, NULL},
+};
+
+int main(int argc, char **argv)
+{
+    const char *filter = argc > 1 ? argv[1] : NULL;
+    int ran = 0, failed = 0;
+    const ptest_case *c;
+
+    for (c = cases; c->name; c++)
+    {
+        if (filter && !strstr(c->name, filter))
+        {
+            continue;
+        }
+        ptest_failed_checks = 0;
+        c->fn();
+        ran++;
+        if (ptest_failed_checks)
+        {
+            failed++;
+            printf("FAIL %s\n", c->name);
+        }
+    }
+    printf("%d cases, %d passed, %d failed\n", ran, ran - failed, failed);
+    return failed ? 1 : 0;
+}

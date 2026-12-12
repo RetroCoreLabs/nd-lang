@@ -1,0 +1,367 @@
+/*
+ * main.c - the sintran-browser command.
+ *
+ *   sintran-browser --ndinsight <NDInsight folder> --version K05|L07|M06 -o <out.json>
+ *
+ * Writes the data for the SINTRAN kernel browser page (NDInsight MkDocs site): MON call
+ * routes, symbols, and every routine reached from the call tables with its disassembly.
+ * Page: docs/guide/tool-sintran-browser.md.
+ */
+#include "kb.h"
+
+#include <dirent.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void usage(void)
+{
+    fprintf(stderr, "usage: sintran-browser --ndinsight <dir> --version K05|L07|M06 -o <out>\n"
+                    "  Reads the carved SINTRAN images, symbols and MON call YAMLs of one\n"
+                    "  version from an NDInsight checkout and writes one JSON file.\n");
+}
+
+static int ends_with(const char *s, const char *tail)
+{
+    size_t a = strlen(s), b = strlen(tail);
+    return a >= b && strcmp(s + a - b, tail) == 0;
+}
+
+static int load_segment(kb_image *img, const char *segdir, const char *stem)
+{
+    char bin[1024], meta[1024];
+    uint32_t load;
+    (void)snprintf(bin, sizeof(bin), "%s/%s.bin", segdir, stem);
+    (void)snprintf(meta, sizeof(meta), "%s/%s.meta.json", segdir, stem);
+    if (kb_meta_load_address(meta, &load) != 0)
+    {
+        return -1;
+    }
+    return kb_image_load_bin(img, bin, load, stem);
+}
+
+static int load_seginfo(kb_inputs *in, const char *segdir)
+{
+    DIR *d = opendir(segdir);
+    struct dirent *e;
+    size_t cap = 0;
+
+    if (!d)
+    {
+        fprintf(stderr, "sintran-browser: cannot open %s\n", segdir);
+        return -1;
+    }
+    while ((e = readdir(d)) != NULL)
+    {
+        char path[1024];
+        FILE *f;
+        char *txt;
+        long n;
+        cJSON *j, *la, *sz, *sf;
+        kb_seginfo *sg;
+        if (!ends_with(e->d_name, ".meta.json"))
+        {
+            continue;
+        }
+        if (snprintf(path, sizeof(path), "%s/%s", segdir, e->d_name) >= (int)sizeof(path))
+        {
+            continue; /* path too long */
+        }
+        f = fopen(path, "rb");
+        if (!f)
+        {
+            continue;
+        }
+        if (fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0)
+        {
+            fclose(f);
+            continue;
+        }
+        txt = malloc((size_t)n + 1);
+        if (!txt || fread(txt, 1, (size_t)n, f) != (size_t)n)
+        {
+            free(txt);
+            fclose(f);
+            continue;
+        }
+        fclose(f);
+        txt[n] = '\0';
+        j = cJSON_Parse(txt);
+        free(txt);
+        if (!j)
+        {
+            continue;
+        }
+        if (in->nsegs == cap)
+        {
+            size_t nc = cap ? cap * 2 : 64;
+            kb_seginfo *ns = realloc(in->segs, nc * sizeof(kb_seginfo));
+            if (!ns)
+            {
+                cJSON_Delete(j);
+                break;
+            }
+            in->segs = ns;
+            cap = nc;
+        }
+        sg = &in->segs[in->nsegs];
+        memset(sg, 0, sizeof(*sg));
+        (void)snprintf(sg->name, sizeof(sg->name), "%.*s",
+                       (int)(strlen(e->d_name) - strlen(".meta.json")), e->d_name);
+        la = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(j, "load_address"),
+                                              "oct");
+        sz = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(j, "size"), "words");
+        sf = cJSON_GetObjectItemCaseSensitive(j, "symbol_file");
+        if (cJSON_IsString(la) && cJSON_IsNumber(sz))
+        {
+            sg->has_load = 1;
+            sg->load = (uint32_t)strtoul(la->valuestring, NULL, 8);
+            sg->words = (uint32_t)sz->valuedouble;
+        }
+        if (cJSON_IsString(sf))
+        {
+            (void)snprintf(sg->symbol_file, sizeof(sg->symbol_file), "%s", sf->valuestring);
+        }
+        in->nsegs++;
+        cJSON_Delete(j);
+    }
+    closedir(d);
+    return 0;
+}
+
+static int seginfo_cmp(const void *a, const void *b)
+{
+    return strcmp(((const kb_seginfo *)a)->name, ((const kb_seginfo *)b)->name);
+}
+
+static int load_resident(kb_image *img, const char *resdir)
+{
+    DIR *d = opendir(resdir);
+    struct dirent *e;
+    char found[512] = "";
+
+    if (!d)
+    {
+        fprintf(stderr, "sintran-browser: cannot open %s\n", resdir);
+        return -1;
+    }
+    /* K05 and L07: SINTRAN-DATA_commoncode.bin, M06: SINTRAN-M-DATA_commoncode.bin
+     * (tools/sintran-segment-carver/EXTRACTING-RESIDENT-CODE.md section 4: base 0) */
+    while ((e = readdir(d)) != NULL)
+    {
+        if (ends_with(e->d_name, "DATA_commoncode.bin"))
+        {
+            (void)snprintf(found, sizeof(found), "%s", e->d_name);
+        }
+    }
+    closedir(d);
+    if (!found[0])
+    {
+        fprintf(stderr, "sintran-browser: no *DATA_commoncode.bin in %s\n", resdir);
+        return -1;
+    }
+    {
+        char path[1024], name[64];
+        if (snprintf(path, sizeof(path), "%s/%s", resdir, found) >= (int)sizeof(path))
+        {
+            fprintf(stderr, "sintran-browser: path too long in %s\n", resdir);
+            return -1;
+        }
+        (void)snprintf(name, sizeof(name), "resident %.*s", (int)(strlen(found) - 4), found);
+        return kb_image_load_bin(img, path, 0, name);
+    }
+}
+
+static int yaml_cmp(const void *a, const void *b)
+{
+    return strcmp(*(const char *const *)a, *(const char *const *)b);
+}
+
+static cJSON *load_yamls(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    cJSON *arr = cJSON_CreateArray();
+    char **names = NULL;
+    size_t n = 0, cap = 0, i;
+
+    if (!d)
+    {
+        fprintf(stderr, "sintran-browser: cannot open %s (no manual text)\n", dir);
+        return arr;
+    }
+    while ((e = readdir(d)) != NULL)
+    {
+        size_t l = strlen(e->d_name);
+        if (!ends_with(e->d_name, ".yaml"))
+        {
+            continue;
+        }
+        if (n == cap)
+        {
+            char **nn;
+            cap = cap ? cap * 2 : 512;
+            nn = realloc(names, cap * sizeof(char *));
+            if (!nn)
+            {
+                break;
+            }
+            names = nn;
+        }
+        names[n] = malloc(l + 1);
+        if (names[n])
+        {
+            memcpy(names[n], e->d_name, l + 1);
+            n++;
+        }
+    }
+    closedir(d);
+    if (n)
+    {
+        qsort(names, n, sizeof(char *), yaml_cmp);
+    }
+    for (i = 0; i < n; i++)
+    {
+        char path[1024];
+        const char *warn = NULL;
+        cJSON *o;
+        if (snprintf(path, sizeof(path), "%s/%s", dir, names[i]) >= (int)sizeof(path))
+        {
+            free(names[i]);
+            continue; /* path too long */
+        }
+        o = kb_yaml_read_call(path, &warn);
+        if (o)
+        {
+            cJSON *oc = cJSON_GetObjectItemCaseSensitive(o, "octal");
+            if (cJSON_IsString(oc))
+            {
+                /* "0B" -> "0B" kept; the B is how the YAML writes octal */
+                size_t ol = strlen(oc->valuestring);
+                if (ol == 0 || (oc->valuestring[ol - 1] != 'B' && oc->valuestring[ol - 1] != 'b'))
+                {
+                    warn = warn ? warn : "octal value without B";
+                }
+            }
+            if (warn)
+            {
+                cJSON_AddStringToObject(o, "read_warning", warn);
+                fprintf(stderr, "sintran-browser: %s: %s\n", names[i], warn);
+            }
+            cJSON_AddItemToArray(arr, o);
+        }
+        free(names[i]);
+    }
+    free(names);
+    return arr;
+}
+
+int main(int argc, char **argv)
+{
+    const char *root = NULL, *ver = NULL, *out = NULL;
+    kb_inputs in;
+    kb_rset rs;
+    char segdir[1024], dir[1024];
+    cJSON *doc, *cnt;
+    char *txt;
+    FILE *f;
+    int i;
+
+    for (i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--ndinsight") == 0 && i + 1 < argc)
+        {
+            root = argv[++i];
+        }
+        else if (strcmp(argv[i], "--version") == 0 && i + 1 < argc)
+        {
+            ver = argv[++i];
+        }
+        else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc)
+        {
+            out = argv[++i];
+        }
+        else
+        {
+            usage();
+            return 2;
+        }
+    }
+    if (!root || !ver || !out)
+    {
+        usage();
+        return 2;
+    }
+    memset(&in, 0, sizeof(in));
+    memset(&rs, 0, sizeof(rs));
+    in.v = kb_version_find(ver);
+    if (!in.v)
+    {
+        fprintf(stderr, "sintran-browser: unknown version %s (K05, L07, M06)\n", ver);
+        return 2;
+    }
+    (void)snprintf(segdir, sizeof(segdir), "%s/tools/sintran-segment-carver/versions/%s/segments",
+                   root, in.v->carve);
+    if (load_segment(&in.mpit, segdir, "026-S3IMPIT") != 0 ||
+        load_segment(&in.dpit, segdir, "044-S3IDPIT") != 0 ||
+        load_segment(&in.rpit, segdir, "025-S3IRPIT") != 0 ||
+        load_segment(&in.fpit, segdir, "006-S3FS") != 0 ||
+        load_segment(&in.pit5, segdir, "050-S3I5PIT") != 0)
+    {
+        return 1;
+    }
+    (void)snprintf(dir, sizeof(dir), "%s/tools/sintran-segment-carver/versions/%s/resident", root,
+                   in.v->carve);
+    if (load_resident(&in.resident, dir) != 0)
+    {
+        return 1;
+    }
+    if (load_seginfo(&in, segdir) != 0)
+    {
+        return 1;
+    }
+    if (in.nsegs)
+    {
+        qsort(in.segs, in.nsegs, sizeof(kb_seginfo), seginfo_cmp);
+    }
+    (void)snprintf(dir, sizeof(dir), "%s/SINTRAN/NPL-SOURCE/SYMBOLS/%s", root, ver);
+    if (kb_syms_load_dir(&in.syms, dir) != 0)
+    {
+        return 1;
+    }
+    (void)snprintf(dir, sizeof(dir), "%s/Developer/MON/calls", root);
+    in.yamls = load_yamls(dir);
+
+    doc = kb_build(&in, &rs);
+    txt = cJSON_PrintUnformatted(doc);
+    if (!txt)
+    {
+        fprintf(stderr, "sintran-browser: out of memory writing JSON\n");
+        return 1;
+    }
+    f = fopen(out, "wb");
+    if (!f || fputs(txt, f) < 0 || fclose(f) != 0)
+    {
+        fprintf(stderr, "sintran-browser: cannot write %s\n", out);
+        return 1;
+    }
+    cnt = cJSON_GetObjectItemCaseSensitive(doc, "counts");
+    {
+        char *c = cJSON_PrintUnformatted(cnt);
+        printf("%s %s: %s\n", ver, out, c ? c : "");
+        free(c);
+    }
+    free(txt);
+    cJSON_Delete(doc);
+    cJSON_Delete(in.yamls);
+    kb_rset_free(&rs);
+    kb_syms_free(&in.syms);
+    kb_image_free(&in.mpit);
+    kb_image_free(&in.dpit);
+    kb_image_free(&in.rpit);
+    kb_image_free(&in.fpit);
+    kb_image_free(&in.pit5);
+    kb_image_free(&in.resident);
+    free(in.segs);
+    return 0;
+}

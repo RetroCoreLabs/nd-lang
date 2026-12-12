@@ -28,10 +28,17 @@ The programs land here (paths inside the build folder):
 | `mac` | `build/src/mac/mac` | [mac](tool-mac.md) |
 | `ndlink` | `build/src/ndlink/ndlink` | [ndlink](tool-ndlink.md) |
 | `aout2brf`, `brfdump` | `build/src/brf/` | [aout2brf and brfdump](tool-brf.md) |
+| `sintran-browser` | `build/src/sintran-browser/sintran-browser` | [sintran-browser](tool-sintran-browser.md) |
 
 A build on the Windows drive from WSL is slow: on 2026-12-12 the configure step alone took several minutes. Build on
 the Linux disk when you can ([setup-new-machine.md](../setup-new-machine.md) section 1 has the measured times).
 Windows without WSL: `build.bat` (MinGW from w64devkit, CMake, Ninja), output in `build\win\`.
+
+The same with `make`, on Ubuntu, macOS and Windows (the `make` of w64devkit or MSYS2): `make` builds in `build/`
+(it runs the CMake set-up first when the folder has none), `make test` runs the tests, `make release` builds in
+`build-release/`, `make install PREFIX=<folder>` installs, and `make help` lists every target and option
+([setup-new-machine.md](../setup-new-machine.md), "Building with make"). Release archives for Linux and Windows (none
+for macOS while its job is switched off) are made by GitHub on every pushed `v*` tag ("Making a release" on the same page).
 
 ## 2. What you need beside this repository
 
@@ -84,6 +91,7 @@ Both printed `Hello, world!`. The ND-100 run took 5 seconds (it runs in nd100x's
 | `mac` - the MAC assembler | [tool-mac.md](tool-mac.md) |
 | `ndlink` - the ND-500 linker | [tool-ndlink.md](tool-ndlink.md) |
 | `aout2brf`, `brfdump` - ND-100 objects | [tool-brf.md](tool-brf.md) |
+| `sintran-browser` - data for the SINTRAN kernel browser page | [tool-sintran-browser.md](tool-sintran-browser.md) |
 | `planc --lint`, `planc --lsp`, `npl --lsp` | [tool-lint-lsp.md](tool-lint-lsp.md) |
 | the VS Code extension "ND Languages" | [tool-vscode.md](tool-vscode.md) |
 | the debuggers (ND-100, ND-500, PC, crash dumps) | [tool-debugger.md](tool-debugger.md) |

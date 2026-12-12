@@ -1,0 +1,1082 @@
+/*
+ * kb_build.c - the MON call routes and the JSON document for one SINTRAN version.
+ *
+ * Call route (NDInsight SINTRAN/OS/31-MON-CALL-HANDLER-TABLE.md "How to read this table",
+ * and 34-MON-CALL-DISPATCH-K05-L07-M06.md for K05 and M06): the level-14 code jumps
+ * through GOTAB, 256 words in 026-S3IMPIT at symbol MGOTA. A slot is
+ *   - MFELL: the call goes to level 2 (CALLP) and its handler is MCTAB[n], 256 words in
+ *     044-S3IDPIT at symbol MCTAB;
+ *   - a fast stub: LDA (the routine word) and JMP to IOB14, which starts level 4 at that word
+ *     (the last stub, M377, is the LDA alone and runs on into IOB14);
+ *   - anything else: a handler run straight from level 14 (MONERR, XMSGY, ...).
+ * Every one of these shapes is checked here against the bytes; the level is given only when
+ * the bytes match (MFELL: 146165 153427 . 153422; IOB14: 153442 first).
+ *
+ * Level and page table of an MFELL call (35-MON-CALL-LEVEL-AND-PAGE-TABLE.md sections 2-4;
+ * the tables are read here from 044-S3IDPIT, one byte per call, even number = left byte):
+ *   class = TMCTA[n]; class routines RT = TYPET[2 class], background = TYPET[2 class + 1]
+ *   (which of the pair is RT is inferred in doc 35 from the symbol BACKG); ILMER = illegal.
+ *   - a class routine that is the handler itself (MON 0, 134, 135) or DIREX: level 2,
+ *     page table 12 (MPIT);
+ *   - class 33 and 36 (MON 333, 344; a reading of doc 35 section 6, see own_entry_class): the
+ *     class routine is entered on level 2 in page table 12; the path on is not followed;
+ *   - all others: level 1, page table MPPTA[n].
+ * Fast calls: level 4, page table 10 (RPIT), doc 35 section 1.
+ * Image of a page table (doc 35 section 4): 4 006-S3FS, 5 050-S3I5PIT, 10 025-S3IRPIT,
+ * 12 026-S3IMPIT; below the image's load address the resident common code; 7 the common code.
+ */
+#include "kb.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const kb_version versions[] = {
+    /* GOTAB, MCTAB, MFELL: doc 34 table "read from" (K05, M06) and doc 31 (L07).
+     * TYPET, TMCTA, MPPTA: doc 35 section 3, and the symbols of the same names in
+     * SYMBOL-1-LIST of each version (checked 2026-12-12). */
+    {"K05", "K-VSX-500", 045754, 005545, 046632, "symbol MFELL in SYMBOL-2-LIST", 005245, 005345,
+     006145},
+    {"L07", "L-VSX-500", 071233, 005620, 072114, "doc 31 (072114, read from the L07 bytes)", 005310,
+     005420, 006220},
+    {"M06", "M-VSX-500", 072047, 005604, 072730,
+     "not a symbol: taken as MFELL because it is GOTAB[0] and GOTAB[3], the slots that hold "
+     "MFELL in K05 and L07 (doc 34)",
+     005274, 005404, 006204},
+};
+
+const kb_version *kb_version_find(const char *ver)
+{
+    size_t i;
+    for (i = 0; i < sizeof(versions) / sizeof(versions[0]); i++)
+    {
+        if (strcmp(versions[i].ver, ver) == 0)
+        {
+            return &versions[i];
+        }
+    }
+    return NULL;
+}
+
+void kb_inputs_link(kb_inputs *in)
+{
+    in->mpit.id = 1;
+    in->rpit.id = 2;
+    in->fpit.id = 3;
+    in->pit5.id = 4;
+    in->dpit.id = 5;
+    in->resident.id = 6;
+    in->mpit.low = &in->resident;
+    in->rpit.low = &in->resident;
+    in->fpit.low = &in->resident;
+    in->pit5.low = &in->resident;
+    in->resident.low = NULL;
+}
+
+const kb_image *kb_pt_image(const kb_inputs *in, int pt)
+{
+    const kb_image *img = NULL;
+    switch (pt)
+    {
+    case 4:
+        img = &in->fpit;
+        break;
+    case 5:
+        img = &in->pit5;
+        break;
+    case 7:
+        img = &in->resident; /* doc 35 section 4: MON 45-47, handlers in the common code */
+        break;
+    case 010:
+        img = &in->rpit;
+        break;
+    case 012:
+        img = &in->mpit;
+        break;
+    default:
+        break;
+    }
+    return img && img->words ? img : NULL;
+}
+
+static const char *pt_name(int pt)
+{
+    switch (pt)
+    {
+    case 4:
+        return "4 FPIT";
+    case 5:
+        return "5 5PIT";
+    case 7:
+        return "7 DPIT";
+    case 010:
+        return "10 RPIT";
+    case 012:
+        return "12 MPIT";
+    default:
+        return NULL;
+    }
+}
+
+/* Where the code of a table entry is read when its page table is not known: 026-S3IMPIT
+ * inside its range, else the resident common code. */
+static const kb_image *fallback_image(const kb_inputs *in, uint16_t addr)
+{
+    if (addr >= in->mpit.load && addr - in->mpit.load < in->mpit.count)
+    {
+        return &in->mpit;
+    }
+    return &in->resident;
+}
+
+static void add_oct(cJSON *o, const char *key, unsigned v)
+{
+    char buf[16];
+    (void)snprintf(buf, sizeof(buf), "%06o", v);
+    cJSON_AddStringToObject(o, key, buf);
+}
+
+static cJSON *sym_names(const kb_symtab *t, uint16_t addr)
+{
+    cJSON *a = cJSON_CreateArray();
+    size_t first, n, k;
+    if (addr == 0)
+    {
+        return a; /* doc 31 step 4: the value 0 is never resolved (data offsets) */
+    }
+    n = kb_syms_at(t, addr, &first);
+    for (k = 0; k < n; k++)
+    {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "name", t->s[first + k].name);
+        cJSON_AddStringToObject(o, "file", t->files[t->s[first + k].file]);
+        cJSON_AddItemToArray(a, o);
+    }
+    return a;
+}
+
+static void label_text(const kb_symtab *t, uint16_t addr, char *buf, size_t bufsz)
+{
+    size_t first, n, k, len = 0;
+    buf[0] = '\0';
+    if (addr == 0)
+    {
+        return;
+    }
+    n = kb_syms_at(t, addr, &first);
+    for (k = 0; k < n && len + 9 < bufsz; k++)
+    {
+        int m = snprintf(buf + len, bufsz - len, "%s%s", k ? " " : "", t->s[first + k].name);
+        if (m < 0)
+        {
+            break;
+        }
+        len += (size_t)m;
+    }
+}
+
+/* "page table not known; code taken from <segment>", sized from the name so it is never cut */
+static void add_taken_from(cJSON *o, const kb_image *img)
+{
+    static const char pre[] = "page table not known; code taken from ";
+    size_t n = sizeof(pre) + strlen(img->name);
+    char *wb = malloc(n);
+    if (wb != NULL)
+    {
+        (void)snprintf(wb, n, "%s%s", pre, img->name);
+        cJSON_AddStringToObject(o, "warning", wb);
+        free(wb);
+    }
+}
+
+static int table_byte(const kb_inputs *in, uint16_t table, unsigned n, unsigned *b)
+{
+    uint16_t w;
+    if (!kb_image_word(&in->dpit, (uint32_t)table + n / 2, &w))
+    {
+        return 0;
+    }
+    *b = (n & 1) ? (w & 0377u) : (unsigned)(w >> 8);
+    return 1;
+}
+
+static long sym1(const kb_inputs *in, const char *name)
+{
+    return kb_syms_value(&in->syms, name, "SYMBOL-1-LIST");
+}
+
+/* Classes whose routine doc 35 section 6 reads as the call's own routine, entered on level 2
+ * in MPIT with the path on not followed: class 33 (MUDMA, MON 333) and class 36 (no name,
+ * MON 344). The class numbers were checked in TMCTA of K05, L07 and M06 (2026-12-12). This
+ * is a reading from that document, not derived here. */
+static int own_entry_class(unsigned cls)
+{
+    return cls == 033 || cls == 036;
+}
+
+/* Level and page table of an MFELL call from TMCTA, TYPET and MPPTA (see the top). */
+static void mfell_class(const kb_inputs *in, unsigned mon, cJSON *o, kb_callinfo *ci)
+{
+    const kb_version *v = in->v;
+    unsigned cls, ptb;
+    uint16_t rt = 0, bg = 0;
+    long direx = sym1(in, "DIREX");
+
+    if (!table_byte(in, v->tmcta, mon, &cls) ||
+        !kb_image_word(&in->dpit, (uint32_t)v->typet + 2u * cls, &rt) ||
+        !kb_image_word(&in->dpit, (uint32_t)v->typet + 2u * cls + 1u, &bg))
+    {
+        cJSON_AddStringToObject(o, "class_note", "TMCTA or TYPET not in the image");
+        return;
+    }
+    ci->have_class = 1;
+    ci->cls = cls;
+    ci->rt = rt;
+    ci->bg = bg;
+    if (ci->have_handler && (rt == ci->handler || bg == ci->handler))
+    {
+        ci->level = 2;
+        ci->pt = 012;
+        ci->pt_source = "TYPET points straight at the handler: level 2, page table 12 (doc 35 "
+                        "sections 1 and 6)";
+    }
+    else if ((direx >= 0 && rt == (uint16_t)direx) || (direx >= 0 && bg == (uint16_t)direx))
+    {
+        ci->level = 2;
+        ci->pt = 012;
+        ci->pt_source = "class routine DIREX: level 2, page table 12 (doc 35 section 1)";
+    }
+    else if (own_entry_class(cls))
+    {
+        ci->level = 2;
+        ci->entry_own = 1;
+        ci->pt = 012;
+        ci->pt_source = "doc 35 section 6 reads this class routine as entered on level 2 "
+                        "in page table 12 (doc 35 section 6); how it reaches the handler is "
+                        "not followed";
+    }
+    else if (table_byte(in, v->mppta, mon, &ptb) && pt_name((int)ptb))
+    {
+        ci->level = 1;
+        ci->pt = (int)ptb;
+        ci->pt_source = "MPPTA[n] (044-S3IDPIT), handed to level 1 by SWAPP (doc 35 section 2)";
+    }
+    else
+    {
+        ci->pt_source = "MPPTA[n] is not a page table with a known image";
+    }
+    if (table_byte(in, v->mppta, mon, &ptb))
+    {
+        cJSON_AddNumberToObject(o, "mppta", ptb);
+    }
+}
+
+cJSON *kb_call_route(const kb_inputs *in, unsigned mon, kb_callinfo *ci)
+{
+    const kb_version *v = in->v;
+    cJSON *o = cJSON_CreateObject();
+    uint16_t g, mc;
+
+    memset(ci, 0, sizeof(*ci));
+    ci->pt = -1;
+    if (!kb_image_word(&in->mpit, (uint32_t)v->gotab + mon, &g))
+    {
+        cJSON_AddStringToObject(o, "kind", "not known");
+        cJSON_AddStringToObject(o, "note", "GOTAB word not in the image");
+        return o;
+    }
+    add_oct(o, "gotab", g);
+    if (kb_image_word(&in->dpit, (uint32_t)v->mctab + mon, &mc))
+    {
+        add_oct(o, "mctab", mc);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "mctab");
+    }
+    if (g == v->mfell)
+    {
+        uint16_t w0 = 0, w1 = 0, w3 = 0;
+        cJSON_AddStringToObject(o, "kind", "MFELL");
+        cJSON_AddStringToObject(o, "mfell_source", v->mfell_note);
+        if (kb_image_word(&in->mpit, g, &w0) && kb_image_word(&in->mpit, (uint32_t)g + 1, &w1) &&
+            kb_image_word(&in->mpit, (uint32_t)g + 3, &w3) && w0 == 0146165 && w1 == 0153427 &&
+            w3 == 0153422)
+        {
+            cJSON_AddStringToObject(o, "level_source",
+                                    "MFELL bytes: 146165, 153427 (IRW level 2 X), ., 153422 "
+                                    "(IRW level 2 P), as doc 31 note F: level 2 first");
+        }
+        else
+        {
+            cJSON_AddStringToObject(o, "level_source",
+                                    "MFELL bytes are not the shape of doc 31 note F: level "
+                                    "not given");
+            return o;
+        }
+        if (kb_image_word(&in->dpit, (uint32_t)v->mctab + mon, &mc) && mc != 0)
+        {
+            ci->handler = mc;
+            ci->have_handler = 1;
+            cJSON_AddStringToObject(o, "handler_from", "MCTAB[n]");
+        }
+        else
+        {
+            cJSON_AddStringToObject(o, "handler_from", "MCTAB[n] is 0: handler not known");
+        }
+        mfell_class(in, mon, o, ci);
+        return o;
+    }
+    {
+        uint16_t s0 = 0, s1 = 0, iob = 0, iw = 0, rw = 0;
+        int stub = 0;
+        if (kb_image_word(&in->mpit, g, &s0) && kb_image_word(&in->mpit, (uint32_t)g + 1, &s1) &&
+            (s0 & 0177400) == 0044000) /* LDA P-relative, direct */
+        {
+            if ((s1 & 0177400) == 0124000) /* JMP P-relative, direct */
+            {
+                iob = (uint16_t)(g + 1 + (signed char)(s1 & 0377));
+            }
+            else
+            {
+                iob = (uint16_t)(g + 1); /* the LDA runs on into the next word (M377) */
+            }
+            if (kb_image_word(&in->mpit, iob, &iw) && iw == 0153442 &&
+                kb_image_word(&in->mpit, (uint16_t)(g + (signed char)(s0 & 0377)), &rw))
+            {
+                stub = 1;
+            }
+        }
+        if (stub)
+        {
+            cJSON_AddStringToObject(o, "kind", "fast stub");
+            add_oct(o, "stub", g);
+            add_oct(o, "iob14", iob);
+            cJSON_AddStringToObject(o, "level_source",
+                                    "stub LDA + JMP to a routine whose first word is 153442 "
+                                    "(IRW level 4 P), as IOB14 in doc 31 note F");
+            ci->handler = rw;
+            ci->have_handler = 1;
+            ci->level = 4;
+            ci->pt = 010;
+            ci->pt_source = "the fast calls run on level 4 in page table 10 (doc 35 section 1)";
+            cJSON_AddStringToObject(o, "handler_from", "the word the stub's LDA loads (level 4 P)");
+            return o;
+        }
+    }
+    cJSON_AddStringToObject(o, "kind", "direct");
+    cJSON_AddStringToObject(o, "level_source", "GOTAB jumps straight to it from level 14");
+    ci->handler = g;
+    ci->have_handler = 1;
+    ci->level = 14;
+    cJSON_AddStringToObject(o, "handler_from", "GOTAB[n]");
+    return o;
+}
+
+static cJSON *yaml_for(const kb_inputs *in, unsigned mon)
+{
+    cJSON *y;
+    char want[16];
+    (void)snprintf(want, sizeof(want), "%oB", mon);
+    cJSON_ArrayForEach(y, in->yamls)
+    {
+        cJSON *oc = cJSON_GetObjectItemCaseSensitive(y, "octal");
+        if (cJSON_IsString(oc) && strcmp(oc->valuestring, want) == 0)
+        {
+            return y;
+        }
+    }
+    return NULL;
+}
+
+/* Seeds: which table entry made a routine, at what level. */
+typedef struct
+{
+    size_t ri;
+    char what[96];
+    int level;
+} seed;
+
+typedef struct
+{
+    seed *s;
+    size_t n, cap;
+} seedlist;
+
+static void seed_add(seedlist *l, size_t ri, const char *what, int level)
+{
+    if (ri == (size_t)-1)
+    {
+        return;
+    }
+    if (l->n == l->cap)
+    {
+        size_t nc = l->cap ? l->cap * 2 : 256;
+        seed *ns = realloc(l->s, nc * sizeof(seed));
+        if (!ns)
+        {
+            return;
+        }
+        l->s = ns;
+        l->cap = nc;
+    }
+    l->s[l->n].ri = ri;
+    (void)snprintf(l->s[l->n].what, sizeof(l->s[l->n].what), "%s", what);
+    l->s[l->n].level = level;
+    l->n++;
+}
+
+/* Add a table entry as a routine: in its page table when known, else by the fallback rule. */
+static size_t add_entry_routine(const kb_inputs *in, kb_rset *rs, uint16_t addr, int pt,
+                                const char *pt_source)
+{
+    const kb_image *view = pt >= 0 ? kb_pt_image(in, pt) : NULL;
+    const kb_image *img = view ? kb_view_image(view, addr) : NULL;
+    if (view && img)
+    {
+        return kb_rset_add(rs, addr, img, view, pt, pt_source, NULL);
+    }
+    if (view && !img)
+    {
+        return kb_rset_add(rs, addr, NULL, NULL, -1, NULL,
+                           "the address is not in any image of its page table");
+    }
+    return kb_rset_add(rs, addr, fallback_image(in, addr), NULL, -1, NULL, NULL);
+}
+
+static int in_list(const uint16_t *a, size_t n, uint16_t v)
+{
+    size_t lo = 0, hi = n;
+    while (lo < hi)
+    {
+        size_t m = (lo + hi) / 2;
+        if (a[m] < v)
+        {
+            lo = m + 1;
+        }
+        else
+        {
+            hi = m;
+        }
+    }
+    return lo < n && a[lo] == v;
+}
+
+static void target_text(uint16_t a, uint16_t w, const kb_routine *r, char *buf, size_t bufsz)
+{
+    int d = (int)(signed char)(w & 0377);
+    uint16_t ptr = (uint16_t)(a + d), dw;
+    uint16_t top5 = (uint16_t)(w & 0174000);
+    int xb = (w & 02400) != 0, ind = (w & 01000) != 0;
+    const kb_image *pimg = r->view ? kb_view_image(r->view, ptr) : r->img;
+
+    buf[0] = '\0';
+    if (top5 == 0130000)
+    {
+        (void)snprintf(buf, bufsz, "-> %06o", (unsigned)ptr);
+        return;
+    }
+    if ((top5 <= 0124000 || top5 == 0134000) && !xb)
+    {
+        int jump = top5 == 0124000 || top5 == 0134000;
+        if (ind)
+        {
+            if (pimg && kb_image_word(pimg, ptr, &dw))
+            {
+                (void)snprintf(buf, bufsz, "(%06o) = %06o", (unsigned)ptr, (unsigned)dw);
+            }
+            else
+            {
+                (void)snprintf(buf, bufsz, "(%06o) not in image", (unsigned)ptr);
+            }
+        }
+        else
+        {
+            (void)snprintf(buf, bufsz, jump ? "-> %06o" : "= %06o", (unsigned)ptr);
+        }
+    }
+}
+
+/* [{start, segment}] for a list of routine indices */
+static cJSON *targets_json(const kb_rset *rs, const uint32_t *idx, size_t n, cJSON *addrs)
+{
+    cJSON *a = cJSON_CreateArray();
+    size_t k;
+    for (k = 0; k < n; k++)
+    {
+        const kb_routine *t = &rs->r[idx[k]];
+        cJSON *o = cJSON_CreateObject();
+        char buf[16];
+        (void)snprintf(buf, sizeof(buf), "%06o", (unsigned)t->start);
+        cJSON_AddStringToObject(o, "start", buf);
+        if (t->img)
+        {
+            cJSON_AddStringToObject(o, "segment", t->img->name);
+        }
+        else
+        {
+            cJSON_AddNullToObject(o, "segment");
+        }
+        cJSON_AddItemToArray(a, o);
+        cJSON_AddItemToArray(addrs, cJSON_CreateString(buf));
+    }
+    return a;
+}
+
+static void add_pt_fields(cJSON *o, int pt, const char *src)
+{
+    const char *nm = pt_name(pt);
+    if (nm)
+    {
+        cJSON_AddStringToObject(o, "page_table", nm);
+        char pb[8];
+        (void)snprintf(pb, sizeof(pb), "%o", (unsigned)pt);
+        cJSON_AddStringToObject(o, "page_table_number", pb);
+        cJSON_AddStringToObject(o, "page_table_source", src ? src : "");
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "page_table");
+        cJSON_AddNullToObject(o, "page_table_number");
+        cJSON_AddNullToObject(o, "page_table_source");
+    }
+}
+
+static cJSON *routine_json(const kb_inputs *in, const kb_rset *rs, size_t i, cJSON *entry_of,
+                           int level, cJSON *called_by, cJSON *called_by_t)
+{
+    const kb_routine *r = &rs->r[i];
+    cJSON *o = cJSON_CreateObject();
+    cJSON *a, *addrs;
+    size_t k;
+    char buf[32];
+
+    add_oct(o, "start", r->start);
+    cJSON_AddItemToObject(o, "names", sym_names(&in->syms, r->start));
+    cJSON_AddItemToObject(o, "entry_of", entry_of ? entry_of : cJSON_CreateArray());
+    if (level > 0)
+    {
+        cJSON_AddNumberToObject(o, "level", level);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "level");
+    }
+    cJSON_AddBoolToObject(o, "decoded", r->img != NULL);
+    if (r->img)
+    {
+        cJSON_AddStringToObject(o, "segment", r->img->name);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "segment");
+        cJSON_AddStringToObject(o, "why_not_decoded", r->why_undecoded ? r->why_undecoded : "");
+    }
+    add_pt_fields(o, r->pt, r->pt_source);
+    if (r->pt >= 0 && pt_name(r->pt))
+    {
+        cJSON_AddNullToObject(o, "warning");
+    }
+    else if (r->img)
+    {
+        add_taken_from(o, r->img);
+    }
+    else
+    {
+        cJSON_AddStringToObject(o, "warning", "page table not known; not decoded");
+    }
+    if (r->ncode)
+    {
+        add_oct(o, "first", r->code[0]);
+        add_oct(o, "end", r->code[r->ncode - 1]);
+    }
+    else
+    {
+        cJSON_AddNullToObject(o, "first");
+        cJSON_AddNullToObject(o, "end");
+    }
+    cJSON_AddBoolToObject(o, "end_found", r->img && r->ends_open == 0 && !r->capped);
+    cJSON_AddNumberToObject(o, "open_paths", r->ends_open);
+    cJSON_AddBoolToObject(o, "capped", r->capped);
+    cJSON_AddBoolToObject(o, "returns_to_l_plus_1", r->returns_skip);
+    cJSON_AddNumberToObject(o, "code_words", (double)r->ncode);
+    cJSON_AddNumberToObject(o, "data_words", (double)r->ndata);
+    a = cJSON_AddArrayToObject(o, "data");
+    for (k = 0; k < r->ndata; k++)
+    {
+        (void)snprintf(buf, sizeof(buf), "%06o", (unsigned)r->data[k]);
+        cJSON_AddItemToArray(a, cJSON_CreateString(buf));
+    }
+    addrs = cJSON_AddArrayToObject(o, "calls");
+    cJSON_AddItemToObject(o, "call_targets", targets_json(rs, r->calls, r->ncalls, addrs));
+    cJSON_AddItemToObject(o, "called_by", called_by ? called_by : cJSON_CreateArray());
+    cJSON_AddItemToObject(o, "called_by_targets", called_by_t ? called_by_t : cJSON_CreateArray());
+    addrs = cJSON_AddArrayToObject(o, "jumps_to");
+    cJSON_AddItemToObject(o, "jumps_to_targets", targets_json(rs, r->jumps_to, r->njumps, addrs));
+    cJSON_AddItemToObject(o, "notes",
+                          r->notes ? cJSON_Duplicate(r->notes, 1) : cJSON_CreateArray());
+    /* Lines: every word from the lowest to the highest code or data word when that span is
+     * small; otherwise only the code and data words. */
+    a = cJSON_AddArrayToObject(o, "lines");
+    if (r->img && (r->ncode || r->ndata))
+    {
+        uint16_t lo = r->ncode ? r->code[0] : r->data[0];
+        uint16_t hi = r->ncode ? r->code[r->ncode - 1] : r->data[r->ndata - 1];
+        uint32_t ad;
+        int dense;
+        if (r->ndata && r->data[0] < lo)
+        {
+            lo = r->data[0];
+        }
+        if (r->ndata && r->data[r->ndata - 1] > hi)
+        {
+            hi = r->data[r->ndata - 1];
+        }
+        dense = (uint32_t)(hi - lo) + 1 <= 2u * (r->ncode + r->ndata) + 64u;
+        cJSON_AddBoolToObject(o, "lines_every_word", dense);
+        for (ad = lo; ad <= hi; ad++)
+        {
+            uint16_t w;
+            int isc = in_list(r->code, r->ncode, (uint16_t)ad);
+            int isd = in_list(r->data, r->ndata, (uint16_t)ad);
+            const kb_image *wi = r->view ? kb_view_image(r->view, (uint16_t)ad) : r->img;
+            cJSON *l;
+            char txt[64], lab[96], tgt[48];
+            if (!dense && !isc && !isd)
+            {
+                continue;
+            }
+            if (!wi || !kb_image_word(wi, ad, &w))
+            {
+                continue;
+            }
+            l = cJSON_CreateObject();
+            add_oct(l, "addr", ad);
+            add_oct(l, "word", w);
+            label_text(&in->syms, (uint16_t)ad, lab, sizeof(lab));
+            cJSON_AddStringToObject(l, "label", lab);
+            cJSON_AddStringToObject(l, "kind", isc ? "code" : isd ? "data" : "not reached");
+            if (wi != r->img)
+            {
+                cJSON_AddStringToObject(l, "segment", wi->name);
+            }
+            if (isc)
+            {
+                kb_disasm(w, txt, (int)sizeof(txt));
+                cJSON_AddStringToObject(l, "text", txt[0] ? txt : "(not an instruction)");
+                target_text((uint16_t)ad, w, r, tgt, sizeof(tgt));
+                cJSON_AddStringToObject(l, "target", tgt);
+            }
+            else
+            {
+                cJSON_AddStringToObject(l, "text", "");
+                cJSON_AddStringToObject(l, "target", "");
+            }
+            cJSON_AddItemToArray(a, l);
+        }
+    }
+    cJSON_AddNullToObject(o, "npl");
+    return o;
+}
+
+static cJSON *class_routine_json(const kb_inputs *in, uint16_t addr, long ilmer, int is_handler)
+{
+    cJSON *o = cJSON_CreateObject();
+    add_oct(o, "addr", addr);
+    cJSON_AddItemToObject(o, "names", sym_names(&in->syms, addr));
+    cJSON_AddBoolToObject(o, "illegal", ilmer >= 0 && addr == (uint16_t)ilmer);
+    cJSON_AddBoolToObject(o, "is_handler", is_handler);
+    return o;
+}
+
+cJSON *kb_build(kb_inputs *in, kb_rset *rs)
+{
+    cJSON *doc = cJSON_CreateObject();
+    cJSON *calls = cJSON_CreateArray();
+    cJSON *syms = cJSON_CreateArray();
+    cJSON *routines = cJSON_CreateArray();
+    cJSON *src, *notes, *cnt, *y;
+    seedlist seeds = {0};
+    cJSON **entry_of, **called_by, **called_by_t;
+    int *level_of;
+    unsigned mon;
+    size_t i, k, nfound = 0, nend = 0, nnotf = 0, ndec = 0, npt = 0;
+    uint16_t callp = 0;
+    long ilmer = sym1(in, "ILMER");
+    char what[96];
+    static const char lvl2_src[] = "CALLP and the class routines run on level 2, which stays in "
+                                   "page table 12 (doc 35 sections 1-3)";
+
+    kb_inputs_link(in);
+    cJSON_AddStringToObject(doc, "version", in->v->ver);
+    cJSON_AddStringToObject(doc, "generator", "nd-lang sintran-browser");
+    src = cJSON_AddObjectToObject(doc, "sources");
+    cJSON_AddStringToObject(src, "gotab", "026-S3IMPIT at MGOTA");
+    add_oct(src, "gotab_address", in->v->gotab);
+    cJSON_AddStringToObject(src, "mctab", "044-S3IDPIT at MCTAB");
+    add_oct(src, "mctab_address", in->v->mctab);
+    add_oct(src, "typet_address", in->v->typet);
+    add_oct(src, "tmcta_address", in->v->tmcta);
+    add_oct(src, "mppta_address", in->v->mppta);
+    add_oct(src, "mfell", in->v->mfell);
+    cJSON_AddStringToObject(src, "mfell_source", in->v->mfell_note);
+    add_oct(src, "mpit_load", in->mpit.load);
+    cJSON_AddStringToObject(src, "code_image_rule",
+                            "a routine with a known page table is read from that page table's "
+                            "image (4 006-S3FS, 5 050-S3I5PIT, 10 025-S3IRPIT, 12 026-S3IMPIT; "
+                            "below the image's load address and for 7 the resident common code; "
+                            "doc 35 section 4). A routine whose page table is not known is read "
+                            "from 026-S3IMPIT inside its range, else from the resident common "
+                            "code, with a warning.");
+    cJSON_AddStringToObject(src, "carve",
+                            "tools/sintran-segment-carver/versions/<carve>/segments, resident");
+    cJSON_AddStringToObject(src, "symbols", "SINTRAN/NPL-SOURCE/SYMBOLS/<version>/<file>.SYMB.TXT");
+    cJSON_AddStringToObject(src, "manual", "Developer/MON/calls/<n>B_<name>.yaml");
+    cJSON_AddStringToObject(src, "level_and_page_table",
+                            "SINTRAN/OS/35-MON-CALL-LEVEL-AND-PAGE-TABLE.md; tables read here");
+    cJSON_AddStringToObject(src, "disassembler",
+                            "nd-lang toolchain/nd100-tools nd100-dis/decode.c, "
+                            "ND-100 mode");
+    notes = cJSON_AddArrayToObject(doc, "notes");
+    cJSON_AddItemToArray(
+        notes, cJSON_CreateString("Symbol names keep 5 characters; a name with the same value "
+                                  "can be an unrelated symbol of another address space."));
+    cJSON_AddItemToArray(
+        notes, cJSON_CreateString("After a JPL the flow goes on at the next word; a called "
+                                  "routine that never returns is not detected."));
+    cJSON_AddItemToArray(notes,
+                         cJSON_CreateString("Routines are keyed by segment + start: the same "
+                                            "address can be different code in different images."));
+    cJSON_AddItemToArray(
+        notes, cJSON_CreateString("Routines are seeded from GOTAB, MCTAB, the fast stubs, the "
+                                  "class routines (TYPET), MFELL and CALLP, then every JPL and "
+                                  "JMP I target, which inherits its caller's page table. Bare "
+                                  "symbols are not used as entries, and the interrupt ident "
+                                  "tables are not read."));
+    cJSON_AddItemToArray(
+        notes, cJSON_CreateString("RT and background in TYPET: which of the pair is which is "
+                                  "inferred in doc 35 from the symbol BACKG."));
+
+    for (mon = 0; mon < 0400; mon++)
+    {
+        kb_callinfo ci;
+        cJSON *route = kb_call_route(in, mon, &ci);
+        cJSON *c = cJSON_CreateObject();
+        cJSON *yy = yaml_for(in, mon);
+        cJSON *g, *gt;
+        char buf[16];
+        (void)snprintf(buf, sizeof(buf), "%o", mon);
+        cJSON_AddStringToObject(c, "mon", buf);
+        if (yy && cJSON_IsString(cJSON_GetObjectItemCaseSensitive(yy, "name")))
+        {
+            cJSON_AddStringToObject(c, "manual",
+                                    cJSON_GetObjectItemCaseSensitive(yy, "name")->valuestring);
+        }
+        else
+        {
+            cJSON_AddNullToObject(c, "manual");
+        }
+        cJSON_AddItemToObject(c, "route", route);
+        if (ci.have_class)
+        {
+            (void)snprintf(what, sizeof(what), "%o", ci.cls);
+            cJSON_AddStringToObject(c, "class", what);
+            cJSON_AddItemToObject(
+                c, "rt_routine",
+                class_routine_json(in, ci.rt, ilmer, ci.have_handler && ci.rt == ci.handler));
+            cJSON_AddItemToObject(
+                c, "background_routine",
+                class_routine_json(in, ci.bg, ilmer, ci.have_handler && ci.bg == ci.handler));
+            /* the class routines run on level 2 in MPIT */
+            (void)snprintf(what, sizeof(what), "class %o RT routine (TYPET)", ci.cls);
+            seed_add(&seeds, add_entry_routine(in, rs, ci.rt, 012, lvl2_src), what, 2);
+            (void)snprintf(what, sizeof(what), "class %o background routine (TYPET)", ci.cls);
+            seed_add(&seeds, add_entry_routine(in, rs, ci.bg, 012, lvl2_src), what, 2);
+        }
+        else
+        {
+            cJSON_AddNullToObject(c, "class");
+            cJSON_AddNullToObject(c, "rt_routine");
+            cJSON_AddNullToObject(c, "background_routine");
+        }
+        cJSON_AddBoolToObject(c, "class_routine_entered", ci.entry_own);
+        if (ci.have_handler)
+        {
+            /* MON 333/344 shape: the handler's own page table is MPPTA[n], not proven */
+            int hpt = ci.pt;
+            const char *hsrc = ci.pt_source;
+            const kb_image *view, *img;
+            size_t hri;
+            if (ci.entry_own)
+            {
+                cJSON *mp = cJSON_GetObjectItemCaseSensitive(route, "mppta");
+                hpt = cJSON_IsNumber(mp) && pt_name(mp->valueint) ? mp->valueint : -1;
+                hsrc = "MPPTA[n]; the call enters its class routine on level 2 and the path "
+                       "from there to the handler was not followed";
+            }
+            add_oct(c, "handler", ci.handler);
+            cJSON_AddItemToObject(c, "handler_symbols", sym_names(&in->syms, ci.handler));
+            hri = add_entry_routine(in, rs, ci.handler, hpt, hsrc);
+            (void)snprintf(what, sizeof(what), "MON %sB handler", buf);
+            seed_add(&seeds, hri, what, ci.entry_own ? 0 : ci.level);
+            view = hpt >= 0 ? kb_pt_image(in, hpt) : NULL;
+            img = view ? kb_view_image(view, ci.handler) : fallback_image(in, ci.handler);
+            if (img)
+            {
+                cJSON_AddStringToObject(c, "code_segment", img->name);
+            }
+            else
+            {
+                cJSON_AddNullToObject(c, "code_segment");
+            }
+            add_pt_fields(c, hpt, hsrc);
+            if (pt_name(hpt))
+            {
+                cJSON_AddNullToObject(c, "warning");
+            }
+            else if (img)
+            {
+                add_taken_from(c, img);
+            }
+            else
+            {
+                cJSON_AddStringToObject(c, "warning", "page table not known; not decoded");
+            }
+            if (pt_name(hpt) && !img)
+            {
+                cJSON_ReplaceItemInObjectCaseSensitive(
+                    c, "warning",
+                    cJSON_CreateString("the handler address is not in any image of its page "
+                                       "table"));
+            }
+        }
+        else
+        {
+            cJSON_AddNullToObject(c, "handler");
+            cJSON_AddItemToObject(c, "handler_symbols", cJSON_CreateArray());
+            cJSON_AddNullToObject(c, "code_segment");
+            add_pt_fields(c, ci.pt, ci.pt_source);
+            cJSON_AddStringToObject(c, "warning", "handler not known");
+        }
+        if (ci.level)
+        {
+            cJSON_AddNumberToObject(c, "level", ci.level);
+        }
+        else
+        {
+            cJSON_AddNullToObject(c, "level");
+        }
+        g = cJSON_GetObjectItemCaseSensitive(route, "kind");
+        gt = cJSON_GetObjectItemCaseSensitive(route, "gotab");
+        if (cJSON_IsString(g) && strcmp(g->valuestring, "MFELL") != 0 && cJSON_IsString(gt) &&
+            (!ci.have_handler || (uint16_t)strtoul(gt->valuestring, NULL, 8) != ci.handler))
+        {
+            /* the level-14 slot target itself is code too; page table not known */
+            uint16_t ga = (uint16_t)strtoul(gt->valuestring, NULL, 8);
+            (void)snprintf(what, sizeof(what), "MON %sB GOTAB slot (level 14)", buf);
+            seed_add(&seeds, add_entry_routine(in, rs, ga, -1, NULL), what, 14);
+        }
+        cJSON_AddItemToObject(c, "yaml", yy ? cJSON_Duplicate(yy, 1) : cJSON_CreateNull());
+        cJSON_AddItemToArray(calls, c);
+    }
+    /* MON numbers 400 and up from the YAMLs: not in GOTAB (doc 31 note D: the number is
+     * masked to 8 bits) */
+    cJSON_ArrayForEach(y, in->yamls)
+    {
+        cJSON *oc = cJSON_GetObjectItemCaseSensitive(y, "octal");
+        unsigned long n;
+        cJSON *c;
+        char buf[32];
+        if (!cJSON_IsString(oc))
+        {
+            continue;
+        }
+        n = strtoul(oc->valuestring, NULL, 8);
+        if (n < 0400)
+        {
+            continue;
+        }
+        c = cJSON_CreateObject();
+        (void)snprintf(buf, sizeof(buf), "%lo", n & 0xFFFFFul);
+        cJSON_AddStringToObject(c, "mon", buf);
+        if (cJSON_IsString(cJSON_GetObjectItemCaseSensitive(y, "name")))
+        {
+            cJSON_AddStringToObject(c, "manual",
+                                    cJSON_GetObjectItemCaseSensitive(y, "name")->valuestring);
+        }
+        else
+        {
+            cJSON_AddNullToObject(c, "manual");
+        }
+        cJSON_AddNullToObject(c, "route");
+        cJSON_AddNullToObject(c, "class");
+        cJSON_AddNullToObject(c, "rt_routine");
+        cJSON_AddNullToObject(c, "background_routine");
+        cJSON_AddBoolToObject(c, "class_routine_entered", 0);
+        cJSON_AddNullToObject(c, "handler");
+        cJSON_AddItemToObject(c, "handler_symbols", cJSON_CreateArray());
+        cJSON_AddNullToObject(c, "code_segment");
+        add_pt_fields(c, -1, NULL);
+        cJSON_AddStringToObject(c, "warning",
+                                "numbers 400 and up do not go through GOTAB or MCTAB (doc 31 "
+                                "note D); handler not known");
+        cJSON_AddNullToObject(c, "level");
+        cJSON_AddItemToObject(c, "yaml", cJSON_Duplicate(y, 1));
+        cJSON_AddItemToArray(calls, c);
+    }
+    /* MFELL itself (level 14), and CALLP: the word MFELL's LDA (MFELL + 2) loads */
+    seed_add(&seeds, add_entry_routine(in, rs, in->v->mfell, -1, NULL),
+             "MFELL (GOTAB slot of the calls passed on to level 2)", 14);
+    {
+        uint16_t w2;
+        if (kb_image_word(&in->mpit, (uint32_t)in->v->mfell + 2, &w2) &&
+            (w2 & 0177400) == 0044000 &&
+            kb_image_word(&in->mpit, (uint16_t)(in->v->mfell + 2 + (signed char)(w2 & 0377)),
+                          &callp) &&
+            callp != 0)
+        {
+            add_oct(src, "callp", callp);
+            seed_add(&seeds, add_entry_routine(in, rs, callp, 012, lvl2_src),
+                     "CALLP: the level 2 P that MFELL sets", 2);
+        }
+    }
+
+    kb_flow_run(rs);
+
+    entry_of = calloc(rs->n ? rs->n : 1, sizeof(cJSON *));
+    called_by = calloc(rs->n ? rs->n : 1, sizeof(cJSON *));
+    called_by_t = calloc(rs->n ? rs->n : 1, sizeof(cJSON *));
+    level_of = calloc(rs->n ? rs->n : 1, sizeof(int));
+    if (!entry_of || !called_by || !called_by_t || !level_of)
+    {
+        free(entry_of);
+        free(called_by);
+        free(called_by_t);
+        free(level_of);
+        free(seeds.s);
+        return doc;
+    }
+    for (k = 0; k < seeds.n; k++)
+    {
+        size_t t = seeds.s[k].ri;
+        int lv = seeds.s[k].level;
+        if (!entry_of[t])
+        {
+            entry_of[t] = cJSON_CreateArray();
+        }
+        cJSON_AddItemToArray(entry_of[t], cJSON_CreateString(seeds.s[k].what));
+        if (lv)
+        {
+            if (level_of[t] && level_of[t] != lv)
+            {
+                level_of[t] = -1; /* entered on more than one level */
+            }
+            else if (level_of[t] != -1)
+            {
+                level_of[t] = lv;
+            }
+        }
+    }
+    free(seeds.s);
+    for (i = 0; i < rs->n; i++)
+    {
+        for (k = 0; k < rs->r[i].ncalls; k++)
+        {
+            size_t t = rs->r[i].calls[k];
+            cJSON *o = cJSON_CreateObject();
+            char buf[16];
+            if (!called_by[t])
+            {
+                called_by[t] = cJSON_CreateArray();
+                called_by_t[t] = cJSON_CreateArray();
+            }
+            (void)snprintf(buf, sizeof(buf), "%06o", (unsigned)rs->r[i].start);
+            cJSON_AddItemToArray(called_by[t], cJSON_CreateString(buf));
+            cJSON_AddStringToObject(o, "start", buf);
+            cJSON_AddStringToObject(o, "segment", rs->r[i].img ? rs->r[i].img->name : "");
+            cJSON_AddItemToArray(called_by_t[t], o);
+        }
+    }
+    for (i = 0; i < rs->n; i++)
+    {
+        const kb_routine *r = &rs->r[i];
+        cJSON *n;
+        nfound++;
+        if (r->img)
+        {
+            ndec++;
+        }
+        if (r->pt >= 0)
+        {
+            npt++;
+        }
+        if (r->img && r->ends_open == 0 && !r->capped)
+        {
+            nend++;
+        }
+        cJSON_ArrayForEach(n, r->notes)
+        {
+            cJSON *wt = cJSON_GetObjectItemCaseSensitive(n, "what");
+            if (cJSON_IsString(wt) && strncmp(wt->valuestring, "not followed", 12) == 0)
+            {
+                nnotf++;
+            }
+        }
+        cJSON_AddItemToArray(routines, routine_json(in, rs, i, entry_of[i], level_of[i],
+                                                    called_by[i], called_by_t[i]));
+    }
+    free(entry_of);
+    free(called_by);
+    free(called_by_t);
+    free(level_of);
+
+    /* symbols */
+    for (i = 0; i < in->syms.n;)
+    {
+        uint16_t ad = in->syms.s[i].addr;
+        size_t first, n = kb_syms_at(&in->syms, ad, &first), q;
+        cJSON *o = cJSON_CreateObject(), *cov = cJSON_CreateArray();
+        add_oct(o, "addr", ad);
+        cJSON_AddItemToObject(o, "names", sym_names(&in->syms, ad));
+        /* carved segments whose symbol file is one of these names' files and whose address
+         * range holds the address: a fact about the ranges, not a claim the symbol is there */
+        for (q = 0; q < in->nsegs; q++)
+        {
+            const kb_seginfo *sg = &in->segs[q];
+            size_t z;
+            int match = 0;
+            if (!sg->has_load || ad < sg->load || ad - sg->load >= sg->words)
+            {
+                continue;
+            }
+            for (z = 0; z < n; z++)
+            {
+                if (strcmp(in->syms.files[in->syms.s[first + z].file], sg->symbol_file) == 0)
+                {
+                    match = 1;
+                }
+            }
+            if (match)
+            {
+                cJSON_AddItemToArray(cov, cJSON_CreateString(sg->name));
+            }
+        }
+        cJSON_AddItemToObject(o, "segments_in_range", cov);
+        cJSON_AddNullToObject(o, "page_table");
+        cJSON_AddItemToArray(syms, o);
+        i = first + (n ? n : 1);
+    }
+
+    cnt = cJSON_AddObjectToObject(doc, "counts");
+    cJSON_AddNumberToObject(cnt, "calls", cJSON_GetArraySize(calls));
+    cJSON_AddNumberToObject(cnt, "symbols", cJSON_GetArraySize(syms));
+    cJSON_AddNumberToObject(cnt, "routines", (double)nfound);
+    cJSON_AddNumberToObject(cnt, "routines_decoded", (double)ndec);
+    cJSON_AddNumberToObject(cnt, "routines_page_table_known", (double)npt);
+    cJSON_AddNumberToObject(cnt, "routines_end_found", (double)nend);
+    cJSON_AddNumberToObject(cnt, "not_followed", (double)nnotf);
+    cJSON_AddItemToObject(doc, "calls", calls);
+    cJSON_AddItemToObject(doc, "symbols", syms);
+    cJSON_AddItemToObject(doc, "routines", routines);
+    return doc;
+}

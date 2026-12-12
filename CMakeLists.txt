@@ -195,6 +195,8 @@ option(NDLANG_TOOLCHAIN "Build the ND-100 and ND-500 host tools in toolchain/" $
 if(NDLANG_TOOLCHAIN)
   add_subdirectory(toolchain)
 endif()
+# sintran-browser: the data of the SINTRAN kernel browser page (docs/guide/tool-sintran-browser.md).
+add_subdirectory(src/sintran-browser)
 
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
 # output (tests/npl/probes, golden files from tools/oracle/run-probes-npl.sh). Shares no code
@@ -225,3 +227,12 @@ if(NODE_EXECUTABLE)
 else()
     message(STATUS "node not found: the tests npl_grammar and npl_tutorial are NOT RUN")
 endif()
+
+# `cmake --install <build> --prefix <folder>` (and `make install PREFIX=<folder>`): the same
+# programs and runtime files a release archive holds (.github/workflows/build.yml, Stage).
+# planc-run has the folders of the machine that built it as its defaults (src/run/CMakeLists.txt);
+# an installed copy is run with --planc, --runtime, --lib and --cc given.
+install(TARGETS planc_driver npl mac ndlink planc_run aout2brf brfdump sintran-browser
+        RUNTIME DESTINATION bin)
+install(TARGETS planc ARCHIVE DESTINATION lib)
+install(FILES runtime/planc_rt.h DESTINATION include)

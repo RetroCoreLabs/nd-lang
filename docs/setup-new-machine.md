@@ -21,6 +21,45 @@ where a step depends on a file that is not in this repository, the page says so 
 
 `ctest` must run with `</dev/null` (an old `nd500-as` waits on standard input).
 
+### Building with make
+
+The `Makefile` in the repository root is a front door to CMake and holds no build rules of its own. The first
+target that needs a build folder runs the CMake set-up when the folder has no `CMakeCache.txt`; after that only
+the build step runs. `make help` lists the targets and shows the options as they are now.
+
+| Target | What it does |
+|---|---|
+| `make` / `make all` | build in `BUILD_DIR` (default `build`) as `BUILD_TYPE` (default `Debug`) |
+| `make debug`, `make release` | Debug build in `build`; Release build in `build-release` (or the `BUILD_DIR` given) |
+| `make test` | every ctest entry, standard input from `/dev/null`; gates without their emulators say Skipped |
+| `make test-unit` | only the unit test programs, under `ulimit -v $(UNIT_VMEM)` where the shell has it |
+| `make reconfigure` | throw away the CMake set-up of `BUILD_DIR` and run it again |
+| `make install PREFIX=<folder>` | the programs into `<folder>/bin`, `libplanc.a` into `lib`, `planc_rt.h` into `include` |
+| `make clean`, `make distclean` | clean the built files; remove `BUILD_DIR` and `build-release` |
+| `make submodules` | fetch `external/ndmonlib` (with cJSON); the ND tools are in `toolchain/` |
+
+Options: `BUILD_DIR`, `BUILD_TYPE`, `GENERATOR` (Ninja when `ninja` is found), `JOBS`, `PREFIX`, `CC` (given to
+CMake only when you set it), `STATIC=1` (link with `-static`), `UNIT_VMEM` (KiB, 0 = no cap) and `CMAKE_ARGS`
+(passed to the set-up as they are). A build folder set up for another `BUILD_TYPE` is set up again by itself.
+
+- **Ubuntu / WSL:** `sudo apt install build-essential cmake ninja-build python3`, then `make`. Under WSL the
+  Makefile leaves the Windows folders (`/mnt/...`) out of `PATH` while it runs, because CMake searches `PATH` and
+  every look-up on the Windows drive is slow.
+- **macOS:** `xcode-select --install`, `brew install cmake ninja coreutils` (GNU `timeout`, which
+  `tools/moncall/run-host.sh` needs), then `make`. The compiler is Apple clang.
+- **Windows 11:** the `make` of w64devkit (or MSYS2 MINGW64 with `mingw-w64-x86_64-gcc`, `-cmake`, `-ninja`,
+  `-make`) on `PATH`, then `make STATIC=1 release` in a normal command window: `.exe` files that need no MinGW DLL
+  beside them. `build.bat` still does the same without make.
+
+### Making a release
+
+Pushing a tag `v*` (for example `git tag v0.4.0 && git push origin v0.4.0`) runs `.github/workflows/build.yml`:
+each platform job builds, runs the tests and stages `bin/`, `runtime/`, `README.md` and `LICENSE`; the `release`
+job runs only when every job it needs passed, packs a `.tar.gz` (Linux, macOS) or `.zip` (Windows) per platform
+plus `SHA256SUMS.txt` and the VS Code extension, and attaches them to a GitHub Release. A branch push or a pull
+request never makes a release. The macOS job (`build-macos`) is switched off since 2026-11-30 (`if: false`; GitHub
+gave no macOS arm64 runner), so a release holds Linux and Windows archives only until it is switched on again.
+
 ## 3. What the other gates need (not in this repository)
 
 The oracle gates run the real compilers on emulators from sibling repositories and read Norsk Data files. They

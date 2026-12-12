@@ -1,0 +1,118 @@
+# sintran-browser - data for the SINTRAN kernel browser
+
+`sintran-browser` writes one JSON file per SINTRAN III version (K05, L07, M06) for the kernel browser page
+of the NDInsight documentation site. The page itself is kept in NDInsight; this tool only makes its data.
+It reads an NDInsight checkout and changes nothing in it.
+
+```text
+sintran-browser --ndinsight <NDInsight folder> --version K05|L07|M06 -o <out.json>
+```
+
+Exit status 0 written, 1 an input could not be read, 2 wrong arguments. A one-line count is printed.
+Run 2026-12-12 on all three versions: a few seconds each, 7.5 to 9.5 MB of JSON each.
+
+Source: `src/sintran-browser/`. Target `sintran-browser`; unit tests `sintran_browser_tests` (ctest
+`sintran_browser_unit`) on fixtures in `tests/sintran-browser/`, cut with `od` from the real carved images.
+Disassembly: `nd100_disasm` from `toolchain/nd100-tools/nd100-dis/decode.c` (MIT), ND-100 mode, built as the
+library `nd100dis`.
+
+## What it reads (paths inside the NDInsight checkout)
+
+| Input | Path |
+|---|---|
+| GOTAB (256 words at symbol `MGOTA`) | `tools/sintran-segment-carver/versions/<K\|L\|M>-VSX-500/segments/026-S3IMPIT.bin` |
+| TYPET, TMCTA, MCTAB, MPPTA | the same folder, `044-S3IDPIT.bin` |
+| page-table images | `006-S3FS.bin` (4), `050-S3I5PIT.bin` (5), `025-S3IRPIT.bin` (10), `026-S3IMPIT.bin` (12) |
+| load addresses, segment symbol files | the `.meta.json` beside each `.bin` |
+| resident common code (base 0) | `.../resident/*DATA_commoncode.bin` |
+| symbols | `SINTRAN/NPL-SOURCE/SYMBOLS/<version>/<file>.SYMB.TXT` |
+| manual text and parameters | `Developer/MON/calls/<n>B_<name>.yaml` |
+
+Table addresses are fixed in `kb_build.c`, from `SINTRAN/OS/31-MON-CALL-HANDLER-TABLE.md`,
+`34-MON-CALL-DISPATCH-K05-L07-M06.md` and `35-MON-CALL-LEVEL-AND-PAGE-TABLE.md` (section 3), and match the
+symbols of the same names: GOTAB K05 045754, L07 071233, M06 072047; MCTAB 005545 / 005620 / 005604; TYPET
+005245 / 005310 / 005274; TMCTA 005345 / 005420 / 005404; MPPTA 006145 / 006220 / 006204 (MCTAB + 400);
+MFELL 046632 / 072114 / 072730 (M06: not a symbol, doc 34's reading of GOTAB slots 0 and 3).
+
+## How a call is routed
+
+For MON 0 to 377 the GOTAB word decides, and each shape is checked against the bytes:
+
+- equal to MFELL (words `146165 153427 . 153422`): to level 2, handler = MCTAB[n] (0 = not known);
+- a stub `LDA` + `JMP` (or the `LDA` alone) to a routine whose first word is `153442` (IOB14): a fast call,
+  level 4, page table 10, handler = the word the `LDA` loads;
+- anything else: run straight from level 14 (for example MON 200B -> XMSGY); page table not known.
+
+For an MFELL call: class = TMCTA byte n (even n the left byte), RT routine = TYPET[2 class], background
+routine = TYPET[2 class + 1] (which of the pair is RT is inferred in doc 35), ILMER = illegal. Then:
+
+- a class routine equal to the handler (MON 0, 134, 135) or DIREX: level 2, page table 12;
+- class 33 and 36 (MON 333, 344): doc 35 section 6 reads the class routine as entered on level 2 in page
+  table 12; how it reaches the handler is not followed. This is that document's reading, not derived here;
+- all others: level 1, page table MPPTA byte n.
+
+Numbers 400 and up come from the YAMLs only; they have no route (doc 31 note D).
+
+## Which image the code is read from
+
+Page table 4 `006-S3FS`, 5 `050-S3I5PIT`, 10 `025-S3IRPIT`, 12 `026-S3IMPIT`; an address below that image's
+load address, and page table 7, the resident common code (doc 35 section 4). Where the page table is not
+known (the level-14 code), the code is read from `026-S3IMPIT` inside its range, else from the common code,
+and `warning` names the segment. Routines are keyed by segment + start: the same address is different code in
+different images (MON 1 INBT at L07 032471 is code in 025-S3IRPIT; 026-S3IMPIT holds other words there).
+
+## How a routine is followed
+
+Entries: every handler, every class routine (level 2, page table 12), every non-MFELL GOTAB target, MFELL,
+and CALLP. Then every `JPL` target and every `JMP I` target becomes a routine of its own, with the caller's
+page table, until nothing changes. Bare symbols are not used as entries.
+
+The flow follows `JMP` (P-relative), conditional jumps (both ways), `SKP`, `BSKP` and `MIN` (the next word
+and the one after), `JPL` (goes on at the next word, and at the one after when the called routine has a
+return to L + 1, `146542`). It ends at `EXIT` (`146142`), `146542`, `LEAVE`, a `JMP I` through a literal (a
+far jump: the target is its own routine, in `jumps_to`), or the entry of another known routine. Words used
+P-relative as operands or literals are marked data. Not followed, and noted: a jump or call with `,X` or
+`,B`, a literal of 0, a register op that writes P, a word `nd100_disasm` does not know, a word that is
+000000, an address no image of the page table holds. A call that never returns is not detected.
+
+## The JSON
+
+```text
+{ version, generator, sources{gotab_address, mctab_address, typet_address, tmcta_address,
+  mppta_address, mfell, mfell_source, mpit_load, callp, code_image_rule, level_and_page_table, ...},
+  notes[], counts{calls, symbols, routines, routines_decoded, routines_page_table_known,
+  routines_end_found, not_followed},
+  calls[]:    { mon, manual, route{gotab, mctab, kind (MFELL | fast stub | direct), stub, iob14, mppta,
+                level_source, handler_from}, class, rt_routine{addr, names, illegal, is_handler},
+                background_routine{...}, class_routine_entered, handler, handler_symbols[{name,file}],
+                code_segment, page_table, page_table_number, page_table_source, warning, level, yaml{...} }
+  symbols[]:  { addr, names[{name,file}], segments_in_range[], page_table }
+  routines[]: { start, names[], entry_of[], level, decoded, segment, why_not_decoded, page_table,
+                page_table_number, page_table_source, warning, first, end, end_found, open_paths, capped,
+                returns_to_l_plus_1, code_words, data_words, data[], calls[], call_targets[{start,segment}],
+                called_by[], called_by_targets[{start,segment}], jumps_to[], jumps_to_targets[{start,segment}],
+                notes[{at, what, target}], lines_every_word,
+                lines[{addr, word, label, kind, text, target, segment}], npl } }
+```
+
+Addresses and words are 6-digit octal strings; `class` is an octal string. `page_table` is a text such as
+`"10 RPIT"`, `page_table_number` the number as an octal string (`"10"`). `null` means
+not known. A line has `segment` only when it is read from another image than the routine's start (the common
+code below the load address). `npl` is always null; it is to be filled later.
+
+## Counts, 2026-12-12
+
+| | K05 | L07 | M06 |
+|---|---|---|---|
+| routines found | 902 | 800 | 848 |
+| decoded | 900 | 798 | 846 |
+| page table known | 877 | 777 | 826 |
+| end found (every path ends in a return or a known exit) | 745 | 633 | 673 |
+| "not followed" notes | 165 | 167 | 180 |
+
+## Not built
+
+- Interrupt handlers and the ident tables (`tools/sintran-segment-carver/LEVELS-AND-PAGE-TABLES.md`).
+- The page table of the level-14 code (GOTAB direct slots, MFELL, IOB14 stubs).
+- MON 333 and 344: the path from the class routine to the handler.
+- The `npl` field.
