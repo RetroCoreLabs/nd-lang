@@ -1,0 +1,15 @@
+# TTG2 - TTF2 with one change: type 93 set on terminal 39 by MON 17B from the ND-100 probe PSTPD (T = 47B, A = 135B)
+# run by SYSTEM at the console, instead of the SET-TERMINAL-TYPE command. Then SYSTEM logs in at 39 and runs PGTPD.
+# ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto, LANE2_FILES=<PGTPD.PROG>=SYSTEM/PGTPD:PROG <PSTPD.PROG>=SYSTEM/PSTPD:PROG.
+# docs/measurements/terminal-type-gtpb-zero-2026-12-12.md
+^@	30	SET-AVAILABLE
+@	20	PSTPD
+@	20	GET-TERMINAL-TYPE 39
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTPD\r
+2:KEYS	10	GET-TERMINAL-TYPE 39\r
+@	20	GET-TERMINAL-TYPE 39
+2:KEYS	15	LOGOUT\r
+--EXIT--	30	LOGOUT

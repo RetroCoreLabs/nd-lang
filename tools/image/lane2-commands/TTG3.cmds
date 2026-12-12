@@ -1,0 +1,16 @@
+# TTG3 - TTF2 with one change: the user at terminal 39 is LANE2 (created here) instead of SYSTEM or QTT1. Type 93 set
+# by SYSTEM on 39 while nobody is on it; LANE2 logs in at 39 and runs (SYSTEM)PGTPD. ND_WORK_USER=SYSTEM,
+# LANE2_TELNET_PORT=auto, LANE2_FILES=<PGTPD.PROG>=SYSTEM/PGTPD:PROG. docs/measurements/terminal-type-gtpb-zero-2026-12-12.md
+^@	30	SET-AVAILABLE
+@	20	CREATE-USER LANE2
+@	20	SET-TERMINAL-TYPE 39,93
+@	20	GET-TERMINAL-TYPE 39
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	LANE2\r\r
+2:KEYS	15	(SYSTEM)PGTPD\r
+2:KEYS	10	GET-TERMINAL-TYPE 39\r
+@	20	GET-TERMINAL-TYPE 39
+2:KEYS	15	LOGOUT\r
+@	20	DELETE-USER LANE2
+--EXIT--	30	LOGOUT

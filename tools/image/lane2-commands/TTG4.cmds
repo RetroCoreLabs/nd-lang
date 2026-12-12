@@ -1,0 +1,15 @@
+# TTG4 - TTF2 with one change: terminal 48 (60B, the second line of the telnet menu, picked with the key 2) instead of
+# 39. Type 93 set by SYSTEM on 48 while nobody is on it; SYSTEM logs in at 48 and runs PGTPD (16B of 1 and of 47B).
+# ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto, LANE2_FILES=<PGTPD.PROG>=SYSTEM/PGTPD:PROG.
+# docs/measurements/terminal-type-gtpb-zero-2026-12-12.md
+^@	30	SET-AVAILABLE
+@	20	SET-TERMINAL-TYPE 48,93
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	10	2
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTPD\r
+2:KEYS	10	GET-TERMINAL-TYPE 48\r
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	15	LOGOUT\r
+--EXIT--	30	LOGOUT

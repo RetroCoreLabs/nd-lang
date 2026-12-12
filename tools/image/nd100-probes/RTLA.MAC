@@ -1,0 +1,98 @@
+% RTLA - ND-100 probe: MON 151B GetRTAddress of MONDB' (an RT program RT-loaded by SYSTEM), then MON 100B
+% StartRTProgram of that address (A the address of a one-word list holding it). Run as LANE2, to see whether a user
+% other than SYSTEM or RT can start an RT program (ndmonlib BUGS M95). Each line: the letter (A 151B, B 100B),
+% " N" (P+1) or " S" (skip), A after the call, in octal. docs/measurements/moncall-220b-54b-rt-2026-12-12.md
+START,  SAA     101
+        STA     LET
+        LDA     LET
+        JPL     OUT
+        LDA     KL1
+        MON     151
+        JMP     AN
+        STA     RA
+        SAA     123
+        JMP     AS
+AN,     STA     RA
+        SAA     116
+AS,     JPL     SHOW
+        LDA     RA
+        STA     RTPRO
+        SAA     102
+        STA     LET
+        JPL     OUT
+        LDA     KL2
+        MON     100
+        JMP     BN
+        STA     RA
+        SAA     123
+        JMP     BS
+BN,     STA     RA
+        SAA     116
+BS,     JPL     SHOW
+        MON     0
+)FILL
+NAM,    046517
+        047104
+        041047
+PNAM,   NAM
+RTPRO,  0
+KL1,    PNAM
+KL2,    RTPRO
+LET,    0
+RA,     0
+CH,     0
+SRT,    0
+)FILL
+SHOW,   STA     CH
+        COPY    SL DA
+        STA     SRT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        JMP I   SRT
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

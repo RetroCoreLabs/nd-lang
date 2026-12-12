@@ -1,0 +1,19 @@
+# TTG5 - the GTPA/GTPB run of 2026-12-03 again: SYSTEM at the console runs the ND-500 probe GTPA (17B of 60B, terminal
+# 48, type 7, then 16B of 60B); LANE2 (created here) logs in at 48 and runs GTPB (ND-500, 16B of 1) and PGTPD (ND-100,
+# 16B of 1 and 47B). ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto, LANE2_FILES=<GTPA.DOM>=SYSTEM/GTPA:DOM
+# <GTPB.DOM>=SYSTEM/GTPB:DOM <PGTPD.PROG>=SYSTEM/PGTPD:PROG (both DOMs linked by LANE2 in a lane2-probes.sh run).
+# docs/measurements/terminal-type-gtpb-zero-2026-12-12.md
+^@	30	SET-AVAILABLE
+@	20	CREATE-USER LANE2
+@	60	ND GTPA
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	10	2
+2:ESC	20	ENTER
+2:KEYS	15	LANE2\r\r
+2:KEYS	60	ND (SYSTEM)GTPB\r
+2:KEYS	15	(SYSTEM)PGTPD\r
+2:KEYS	10	GET-TERMINAL-TYPE 48\r
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	15	LOGOUT\r
+@	20	DELETE-USER LANE2
+--EXIT--	30	LOGOUT
