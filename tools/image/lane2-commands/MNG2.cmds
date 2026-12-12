@@ -1,0 +1,11 @@
+# MNG2 - 336B function 12B (probe MONIG) from a background program on the telnet terminal 39 (47B), not
+# terminal 1. Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT and LANE2_FILES=<PMONIG.PROG>=SYSTEM/PMONIG:PROG
+# (from a lane2-nd100.sh run). docs/measurements/terminal-8bit-other-terminal-2026-12-12.md
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PMONIG\r
+SLEEP	10
+2:KEYS	5	\r
+2:--EXIT--	30	LOGOUT

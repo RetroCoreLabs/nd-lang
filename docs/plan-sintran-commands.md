@@ -4370,15 +4370,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## START-RT-ACCOUNT
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly done. Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `START-RT-ACCOUNT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-RT-ACCOUNT" rt-program` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Built in ndmonlib (`rt_account` in `src/support/mon_command_line.c`, test `command_line` `list_rt_commands`) from `docs/measurements/rt-accounting-2026-12-12.md` sections 2 and 5 (ACC2, ACC3): the question, the messages, no RTPROJ:DATA, one of 0 pages, a count of 0, a second parameter not read.
+- Stops by name: "START-RT-ACCOUNT: RTPROJ:DATA shorter than its %u blocks (not measured)" - measure that form on lane 2, then build it.
+- Stops by name: "START-RT-ACCOUNT of %s, a name over 8 letters (not measured)" - measure that form on lane 2, then build it.
+- Inside a MODE job with the parameter missing: not measured (ndmonlib BUGS M106).
 
 **Evidence:**
 
@@ -4406,15 +4405,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## STOP-RT-ACCOUNT
 
-**State:** not built. Mark in HELP,,,: `RT`.
+**State:** partly done. Mark in HELP,,,: `RT`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `STOP-RT-ACCOUNT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-RT-ACCOUNT" rt-program` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Built in ndmonlib (`rt_account` in `src/support/mon_command_line.c`, test `command_line` `list_rt_commands`) from `docs/measurements/rt-accounting-2026-12-12.md` sections 2 and 5 (ACC2, ACC3): the question, the messages, no RTPROJ:DATA, one of 0 pages, a count of 0, a second parameter not read.
+- Stops by name: "STOP-RT-ACCOUNT: RTPROJ:DATA shorter than its %u blocks (not measured)" - measure that form on lane 2, then build it.
+- Stops by name: "STOP-RT-ACCOUNT of %s, a name over 8 letters (not measured)" - measure that form on lane 2, then build it.
+- Inside a MODE job with the parameter missing: not measured (ndmonlib BUGS M106).
 
 **Evidence:**
 

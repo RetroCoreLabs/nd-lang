@@ -89,7 +89,25 @@ On this pack, none: ACCOUNTING-SERVICE-PROGRAM and ACCRT are not on it (ACCRT ha
 PASSIVE, P 0). LIST-RT-ACCOUNT is the only accounting report SINTRAN III itself prints. The service program's
 reports (LIST-RT-PROJECT, PRINT-ACCUMULATED-ACCOUNTS, ...) are described in ND-10315B section 3.7 and not measured.
 
-## 5. Not measured
+## 5. START-RT-ACCOUNT and STOP-RT-ACCOUNT without a usable RTPROJ:DATA, and STOP's messages (ACC3)
+
+`tools/image/lane2-commands/ACC3.cmds`, SYSTEM on terminal 1. Two files put with `LANE2_FILES`: RTPZ:DATA (one
+block of 12 zero words: count 0) and RTPF:DATA (ACC2's five blocks), each renamed to RTPROJ:DATA in turn.
+"(empty line)" is CR LF alone.
+
+| Command and file | Printed after the echo |
+|---|---|
+| START and STOP DMASRV, no RTPROJ:DATA | (empty line), `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH FILE NAME`, (empty line), `@` |
+| START and STOP DMASRV, `CREATE-FILE RTPROJ:DATA,0` (0 pages) | (empty line), `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH PAGE`, (empty line), `@` |
+| START and STOP DMASRV, count 0 | (empty line), `NO RT PROJECTS DEFINED`, `@` |
+| `STOP-RT-ACCOUNT XMFIDO`, `NOSUCH`, `BAK01` (ACC2's file) | (empty line), `ILLEGAL RT REFERENCE`, `@` |
+| `STOP-RT-ACCOUNT DMASL` (allowed range, not in the file) | (empty line), `RT PROG NOT IN FILE`, `@` |
+| `STOP-RT-ACCOUNT`, empty answer | `RT PROGRAM:`, its line end, (empty line), `ILLEGAL RT REFERENCE`, `@` |
+| `START-RT-ACCOUNT DMASRV,DMAFR` | (empty line), `@`; LIST-RT-ACCOUNT then lists DMASRV only |
+
+So STOP's messages are START's, and a second parameter is not read.
+
+## 6. Not measured
 
 - A time other than 0: its width beyond 7 digits and whether it is seconds since the last dump (the manual).
 - RT program names of 7 or more letters in column 28-38.

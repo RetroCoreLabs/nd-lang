@@ -1,0 +1,23 @@
+# ACC3: START-RT-ACCOUNT and STOP-RT-ACCOUNT with no RTPROJ:DATA, an empty one (0 pages), one whose count is 0,
+# and STOP-RT-ACCOUNT's messages, as SYSTEM on terminal 1. Files put with LANE2_FILES: RTPZ:DATA (one block of 12
+# zero words, count 0) and RTPF:DATA (ACC2's five blocks), each renamed to RTPROJ:DATA in turn.
+# docs/measurements/rt-accounting-2026-12-12.md section 5
+@|[:?] *$	60	START-RT-ACCOUNT DMASRV
+@|[:?] *$	60	STOP-RT-ACCOUNT DMASRV
+@|[:?] *$	60	CREATE-FILE RTPROJ:DATA,0
+@|[:?] *$	60	START-RT-ACCOUNT DMASRV
+@|[:?] *$	60	STOP-RT-ACCOUNT DMASRV
+@|[:?] *$	60	DELETE-FILE RTPROJ:DATA
+@|[:?] *$	60	RENAME-FILE RTPZ:DATA,RTPROJ:DATA
+@|[:?] *$	60	START-RT-ACCOUNT DMASRV
+@|[:?] *$	60	STOP-RT-ACCOUNT DMASRV
+@|[:?] *$	60	DELETE-FILE RTPROJ:DATA
+@|[:?] *$	60	RENAME-FILE RTPF:DATA,RTPROJ:DATA
+@|[:?] *$	60	STOP-RT-ACCOUNT XMFIDO
+@|[:?] *$	60	STOP-RT-ACCOUNT NOSUCH
+@|[:?] *$	60	STOP-RT-ACCOUNT DMASL
+@|[:?] *$	60	STOP-RT-ACCOUNT
+@|[:?] *$	60
+@|[:?] *$	60	STOP-RT-ACCOUNT BAK01
+@|[:?] *$	60	START-RT-ACCOUNT DMASRV,DMAFR
+@|[:?] *$	60	LIST-RT-ACCOUNT
