@@ -18,11 +18,15 @@ manual (page 162 of the PDF, printed page 115, drawn as an image and read). The 
 text layer and the OCR text agree word for word, so there is no OCR fault in these sentences.
 The later manual ND-860117-6 was also read; it says nothing about when a limit is worked out.
 
-1. "Expressions are evaluated at runtime within the loop initialization so that modifying
-   identifiers used in such an expression during execution of the loop will have no effect on
-   the control of the loop."
-2. "The upper and lower bounds of an implied range, which must be evaluated at runtime, will be
-   computed during loop initialization - as is the case for explicit data-elements."
+In our words (the manual's own wording is at the places named; rule rows S-025 and S-026 of
+`docs/spec/expressions-statements.md`):
+
+1. A run-time expression in the FOR list is worked out once, when the loop starts; changing a
+   name used in it while the loop runs does not change how the loop runs (ND-60.117.5 printed
+   page 115, RM 7147).
+2. The two bounds of an implied range that need run-time work are worked out when the loop
+   starts, and the manual says the same holds for explicit data-elements (ND-60.117.5 printed
+   page 115, RM 7149).
 
 No sentence in either manual says that a limit may change during the loop or is evaluated each
 time. The language has no STEP, so there is no STEP case.

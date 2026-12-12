@@ -209,7 +209,7 @@ Rules in our words; manual, not measured unless a D- row says so.
 
 `CONVERT` (RM 6631-6681), in our words:
 
-- Form: a value, `CONVERT`, a data type (RM 6647; the form names an identifier on the left,
+- Form: `call-expr "CONVERT" type` (section 4, `power`; RM 6647; the manual's form names an identifier on the left,
   the examples use expressions, see D-40).
 - Converts between the integer and real types (RM 6639).
 - The result is a temporary value meant to be stored (RM 6642), but it is also used inside
@@ -219,7 +219,7 @@ Rules in our words; manual, not measured unless a D- row says so.
 
 `FORCE` (RM 6640, 6683-6709), in our words:
 
-- Form: a data-element, `FORCE`, a data type (RM 6653).
+- Form: `call-expr "FORCE" type` (section 4, `power`; RM 6653; the manual's form names a data-element on the left).
 - Any mix of types is allowed (RM 6683); the target type must be exactly the size of the
   source (RM 6698).
 - The manual's examples force an integer to a real pointer and to an enumeration (RM 6692,
@@ -238,12 +238,12 @@ Rules in our words; manual, not measured unless a D- row says so.
 | E-003 | An expression that only calls a routine with no out-value has no value and stores nothing. | 6097 |
 | E-004 | A data-element is a literal, or an identifier, or an identifier with indexes, or an identifier with record components. | 14332-14333 |
 | E-005 | **Parentheses.** A part in parentheses is worked out as a whole and then used as one operand. | 6121, 6387 |
-| E-006 | **Array element.** `array-ident(index-expr[,index-expr] ...)`. Each index is an expression of integer or enumeration type, matching the index set. The number of indexes must be the number of index sets. | 4847-4856 |
+| E-006 | **Array element.** `identifier "(" expression { "," expression } ")"`. Each index is an expression of integer or enumeration type, matching the index set. The number of indexes must be the number of index sets. | 4847-4856 |
 | E-007 | **BYTES arrays with more than one dimension:** the last index may be left out. The reference is then the whole string. | 4874-4882 |
 | E-008 | **Subarray.** An index may be a range `low:high`. Each range must lie inside the declared index set. A subarray is used as one thing. | 4993-5004, 14198 |
 | E-009 | **Implied subarray.** For an array of two or more dimensions the last one or more indexes may be left out. An element of it is reached by a second index list. | 5008-5018 |
 | E-010 | **Whole array.** An array name alone stands for the whole array. `=:` between two arrays copies all of it; both must be declared alike. A single value stored into an array name is put in EVERY element. | 4912-4946 |
-| E-011 | **Dot notation.** `data-el-ident.comp-ident`. If the component is itself a record, another dot and component follow. | 5338, 5355 |
+| E-011 | **Dot notation.** `identifier "." identifier`. If the component is itself a record, another dot and component follow. | 5338, 5355 |
 | E-012 | The name in front of the dot may be a record OR a pointer to a record. The manual gives three forms that reach the same data-element. | 5343-5349 |
 | E-013 | **Whole record.** `=:` between two records of the same record type copies the record. | 5401 |
 | E-014 | **In-value name.** Inside a routine with an in-value, `@` stands for the in-value and has its type. For a composite in-value `@` goes in front of the normal component reference. In nested routines `@` is the in-value of the innermost routine. | 7867, 7876, 7900 |
@@ -261,17 +261,17 @@ Rules in our words; manual, not measured unless a D- row says so.
 | E-026 | A WRITE-only formal parameter needs a data-element as actual parameter. An expression is not allowed there. For READ WRITE the manual shows a store inside the parameter as valid and a plain sum as invalid. | 8295, 8351-8357 |
 | E-027 | A call through a routine pointer is made with `IND`. Only routines at the outer level of a module can be called this way. `IND` cannot take a pointer to a routine that has an in-value. | 7834, 14593 |
 | E-028 | **`CONVERT`** and **`FORCE`**: value on the left, a data TYPE on the right. | 6647, 6653 |
-| E-029 | **Set constructor** (unnamed set with a constant group of members). General form `set-data-type (memb-list)`. The members are literals or literal expressions, each at most once; ranges are allowed. An empty list gives the empty set. The examples print braces, not parentheses. | 5753-5784 |
+| E-029 | **Set constructor** (unnamed set with a constant group of members). General form `set-type-name "(" [ member { "," member } ] ")"` (section 4, `set-constructor`). The members are literals or literal expressions, each at most once; ranges are allowed. An empty list gives the empty set. The examples print braces, not parentheses. | 5753-5784 |
 | E-030 | A set constructor must not be the first statement of a routine unless the whole statement is in round brackets. (Measured: D-35, declarations.md X-65.) | 5787 |
 | E-031 | A bare member list without the set type in front is a compile error in an executable statement. | 5689-5695 |
 | E-032 | **`INSERT` / `REMOVE` on sets.** `member INSERT set` and `member REMOVE set`. The member may be an expression worked out at run time. | 5800-5843 |
-| E-033 | **`INSERT` / `APPEND` / `REMOVE` on linked lists.** `rec-pntr INSERT list-pntr-range`. | 5996-6006 |
+| E-033 | **`INSERT` / `APPEND` / `REMOVE` on linked lists.** `identifier "INSERT" identifier ":" identifier`. | 5996-6006 |
 | E-034 | **`IN` with a list.** The right side is a list of literals, constant names, names, run-time expressions or implied ranges, all of the type of the left side. | 6578 |
 | E-035 | **`IN` with a set.** The right side is a set; the left side must be a possible member value, and may be a run-time expression. | 6578 |
-| E-036 | **`NEW`.** `NEW data-type [IN int-array-ident]` gives a pointer to a new data-element. For arrays the index sets follow the type. | 5862-5882 |
+| E-036 | **`NEW`.** `"NEW" type [ "IN" identifier ]` gives a pointer to a new data-element. For arrays the index sets follow the type. | 5862-5882 |
 | E-037 | **`ERRCODE`** is a system variable of integer type. It may be read in an expression. | 8429, 3395 |
-| E-038 | **`BIT`.** `BIT(ident, bitnumber)` reads or stores one bit as a Boolean. The bit number must be an integer literal or constant. | 8625-8634, 8892-8893 |
-| E-039 | **`MININDEX` / `MAXINDEX`.** `MAXINDEX(array-identifier, dimension-number)`. The dimension number must be an integer literal, not a name and not an expression. | 8715-8743 |
+| E-038 | **`BIT`.** `"BIT" "(" identifier "," ( integer-literal \| identifier ) ")"` reads or stores one bit as a Boolean. The bit number must be an integer literal or constant. | 8625-8634, 8892-8893 |
+| E-039 | **`MININDEX` / `MAXINDEX`.** `"MAXINDEX" "(" identifier "," integer-literal ")"`. The dimension number must be an integer literal, not a name and not an expression. | 8715-8743 |
 | E-040 | **Order of side effects.** A routine call inside an expression may change a data-element that is used later in the same expression. | 6099 |
 | E-041 | **A store between two routine names.** With an in-value/out-value routine written between two stores, the second target gets the value of the first store, not the routine's out-value. (Measured: D-05.) | 7999-8005 |
 | E-042 | **Operands may be skipped.** When the left side of an OR already decides the result, the right side, and a store in it, may not be worked out. (Measured: D-16.) | 6452-6456 |
@@ -294,8 +294,8 @@ Rules in our words; manual, not measured unless a D- row says so.
 | S-002 | `&` at the end of a line joins the next line to it. | 3485 |
 | S-003 | A statement that holds a MACRO call, an INLINE routine call or `$INCLUDE` may end with `;` but nothing may follow the `;` on that line. | 14591 |
 | S-004 | **Expression statement.** An expression on its own is an executable statement. | 6097, 14304 |
-| S-005 | **Label.** `label-ident : executable-statement`. A label has no data-element. It may stand only at the start of an executable statement. | 4285-4289 |
-| S-006 | **Label declaration.** `LABEL : name[,name]...`. A label used by a GO must be declared. | 4291-4296 |
+| S-005 | **Label.** `label ":" unlabelled` (section 4, `statement`). A label has no data-element. It may stand only at the start of an executable statement. | 4285-4289 |
+| S-006 | **Label declaration.** `"LABEL" ":" identifier { "," identifier }`. A label used by a GO must be declared. | 4291-4296 |
 
 ### 3.2 GO
 

@@ -30,6 +30,10 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - **Measurement pages:** a page in `docs/measurements/` is listed when it holds the command name (a name without a
   hyphen only as `@NAME` or `` `NAME``).
 - **How to measure:** a command file in `tools/image/lane2-commands/`, run by `tools/image/lane2-commands.sh`.
+- **Format lines** give the command's form from the manual page named beside it, in our own notation (the one of
+  section 4 of `docs/spec/expressions-statements.md`): the command name and every mark typed as shown are in
+  double quotes, a parameter is a lower-case name with hyphens, `[ x ]` may be left out, `{ x }` zero or more
+  times, `|` or. A comma at the end of a form is there because the manual prints one.
 - Known stops: [not-implemented-stops.md](not-implemented-stops.md#commands).
 
 ## Summary
@@ -298,14 +302,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RECOVER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RECOVER <subsystem name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RECOVER" subsystem-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 216, format `@RECOVER <subsystem name>`.
+- Manual ND-60.128.5 page 216, format `"@RECOVER" subsystem-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [program-load-object-entry-2026-12-09.md](measurements/program-load-object-entry-2026-12-09.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
 
@@ -316,14 +320,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CONTINUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CONTINUE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CONTINUE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 58, format `@CONTINUE`.
+- Manual ND-60.128.5 page 58, format `"@CONTINUE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@CONTINUE` or `` `CONTINUE`` ).
 
@@ -349,14 +353,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP <file name>,<start address>,<restart address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP" file-name "," start-address "," restart-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 130, format `@DUMP <file name>,<start address>,<restart address>`.
+- Manual ND-60.128.5 page 130, format `"@DUMP" file-name "," start-address "," restart-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -402,7 +406,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 193, format `@LOGOUT`.
+- Manual ND-60.128.5 page 193, format `"@LOGOUT"`.
 - ndmonlib `src/support/mon_command_line.c` row `LOGOUT` (doors `PROMPT`, handler `run_logout`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [connect-to-sintranx-lane2-2026-12-08.md](measurements/connect-to-sintranx-lane2-2026-12-08.md), [connect-to-sintranx-lane2-run2-2026-12-08.md](measurements/connect-to-sintranx-lane2-run2-2026-12-08.md), [d100-copy-connect-to-2026-12-09.md](measurements/d100-copy-connect-to-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md), [tad-logout-lane2-2026-12-08.md](measurements/tad-logout-lane2-2026-12-08.md), [tadadm-fd-poll-lane2-2026-12-08.md](measurements/tadadm-fd-poll-lane2-2026-12-08.md), [tadadm-fd-step-lane2-2026-12-08.md](measurements/tadadm-fd-step-lane2-2026-12-08.md), [user-environment-lane2-2026-12-05.md](measurements/user-environment-lane2-2026-12-05.md), [xmsg-receive-with-current-2026-12-06.md](measurements/xmsg-receive-with-current-2026-12-06.md).
@@ -414,14 +418,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LOOK-AT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LOOK-AT <space reference>[,<additional parameter>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LOOK-AT" space-reference [ "," additional-parameter ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 194, format `@LOOK-AT <space reference>[,<additional parameter>]`.
+- Manual ND-60.128.5 page 194, format `"@LOOK-AT" space-reference [ "," additional-parameter ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -432,14 +436,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STATUS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STATUS` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STATUS"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 285, format `@STATUS`.
+- Manual ND-60.128.5 page 285, format `"@STATUS"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [ada-link-load-2026-12-01.md](measurements/ada-link-load-2026-12-01.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
 
@@ -455,7 +459,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 69, format `@DATCL`.
+- Manual ND-60.128.5 page 69, format `"@DATCL"`.
 - ndmonlib `src/support/mon_command_line.c` row `DATCL` (doors `PROMPT`, handler `run_datcl`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [tadadm-hold-loop-lane2-2026-12-08.md](measurements/tadadm-hold-loop-lane2-2026-12-08.md).
@@ -486,14 +490,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `COPY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@COPY <to device>,<from device>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@COPY" to-device "," from-device` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 59, format `@COPY <to device>,<from device>`.
+- Manual ND-60.128.5 page 59, format `"@COPY" to-device "," from-device`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [and-or-xor-2026-10-18.md](measurements/and-or-xor-2026-10-18.md), [d20-rest-nd100-2026-10-19.md](measurements/d20-rest-nd100-2026-10-19.md), [for32-write-bytes-2026-10-18.md](measurements/for32-write-bytes-2026-10-18.md), [inline-asm100-2026-10-18.md](measurements/inline-asm100-2026-10-18.md), [local-arrays-32bit-nd100-2026-10-19.md](measurements/local-arrays-32bit-nd100-2026-10-19.md), [moncalls-nd100-first-2026-11-30.md](measurements/moncalls-nd100-first-2026-11-30.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [on-overflow-nd100-2026-10-19.md](measurements/on-overflow-nd100-2026-10-19.md), [product-slot-nd100-2026-10-21.md](measurements/product-slot-nd100-2026-10-21.md), [real-nd100-2026-10-19.md](measurements/real-nd100-2026-10-19.md), [real8-nd100-2026-11-29.md](measurements/real8-nd100-2026-11-29.md), [record-arrays-nd100-2026-10-18.md](measurements/record-arrays-nd100-2026-10-18.md), [record-inner-arrays-behind-addresses-nd100-2026-10-19.md](measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md), [record-inner-arrays-nd100-2026-10-19.md](measurements/record-inner-arrays-nd100-2026-10-19.md), [rt-start-lane2-2026-12-06.md](measurements/rt-start-lane2-2026-12-06.md), [shift-abs-pow-2026-10-18.md](measurements/shift-abs-pow-2026-10-18.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [standard-routines-nd100-2026-10-19.md](measurements/standard-routines-nd100-2026-10-19.md), [terminal-settings-program-end-2026-12-07.md](measurements/terminal-settings-program-end-2026-12-07.md).
 
@@ -504,14 +508,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `MEMORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@MEMORY <low address>,<high address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@MEMORY" low-address "," high-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 198, format `@MEMORY <low address>,<high address>`.
+- Manual ND-60.128.5 page 198, format `"@MEMORY" low-address "," high-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@MEMORY` or `` `MEMORY`` ).
 
@@ -522,14 +526,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-SYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-SYSTEM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-SYSTEM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 292, format `@STOP-SYSTEM`.
+- Manual ND-60.128.5 page 292, format `"@STOP-SYSTEM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -540,14 +544,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-TIME-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-TIME-QUEUE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-TIME-QUEUE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 188, format `@LIST-TIME-QUEUE`.
+- Manual ND-60.128.5 page 188, format `"@LIST-TIME-QUEUE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -558,14 +562,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-EXECUTION-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-EXECUTION-QUEUE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-EXECUTION-QUEUE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 171, format `@LIST-EXECUTION-QUEUE`.
+- Manual ND-60.128.5 page 171, format `"@LIST-EXECUTION-QUEUE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -589,7 +593,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 235, format `@RT <program>`.
+- Manual ND-60.128.5 page 235, format `"@RT" program`.
 - ndmonlib `src/support/mon_command_line.c` row `RT` (doors `PROMPT`, handler `run_rt`).
 - `commands.json`: 3 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -604,14 +608,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET <program>,<no. of time units>,<time unit>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET" program "," number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 250, format `@SET <program>,<no. of time units>,<time unit>`.
+- Manual ND-60.128.5 page 250, format `"@SET" program "," number-of-time-units "," time-unit`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [backend-2026-10-11.md](measurements/backend-2026-10-11.md), [export-names-2026-10-19.md](measurements/export-names-2026-10-19.md), [types-2026-10-12.md](measurements/types-2026-10-12.md).
 
@@ -622,14 +626,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ABSET: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ABSET <program name>,<second>,<minute>,<hour>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ABSET" program-name "," second "," minute "," hour` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 29, format `@ABSET <program name>,<second>,<minute>,<hour>`.
+- Manual ND-60.128.5 page 29, format `"@ABSET" program-name "," second "," minute "," hour`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@ABSET` or `` `ABSET`` ).
 
@@ -640,7 +644,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `INTV: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@INTV <program name>,<no. of time units>,<time unit>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@INTV" program-name "," number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -648,7 +652,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 163, format `@INTV <program name>,<no. of time units>,<time unit>`.
+- Manual ND-60.128.5 page 163, format `"@INTV" program-name "," number-of-time-units "," time-unit`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@INTV` or `` `INTV`` ).
 
@@ -659,14 +663,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CONCT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CONCT <program name>,<logical device no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CONCT" program-name "," logical-device-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 56, format `@CONCT <program name>,<logical device no.>`.
+- Manual ND-60.128.5 page 56, format `"@CONCT" program-name "," logical-device-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@CONCT` or `` `CONCT`` ).
 
@@ -677,14 +681,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DSCNT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DSCNT <program name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DSCNT" program-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 129, format `@DSCNT <program name>`.
+- Manual ND-60.128.5 page 129, format `"@DSCNT" program-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@DSCNT` or `` `DSCNT`` ).
 
@@ -695,14 +699,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `PRIOR: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PRIOR <program>,<priority>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PRIOR" program "," priority` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 213, format `@PRIOR <program>,<priority>`.
+- Manual ND-60.128.5 page 213, format `"@PRIOR" program "," priority`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@PRIOR` or `` `PRIOR`` ).
 
@@ -713,14 +717,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `UPDAT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@UPDAT <minute>,<hour>,<day>,<month>,<year>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@UPDAT" minute "," hour "," day "," month "," year` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 306, format `@UPDAT <minute>,<hour>,<day>,<month>,<year>`.
+- Manual ND-60.128.5 page 306, format `"@UPDAT" minute "," hour "," day "," month "," year`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-date-window-2026-12-01.md](measurements/sintran-date-window-2026-12-01.md), [year-1926-2026-12-01.md](measurements/year-1926-2026-12-01.md).
 
@@ -731,14 +735,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLADJ: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLADJ <no. of time units>,<time unit>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLADJ" number-of-time-units "," time-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 47, format `@CLADJ <no. of time units>,<time unit>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
+- Manual ND-60.128.5 page 47, format `"@CLADJ" number-of-time-units "," time-unit`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)). The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@CLADJ` or `` `CLADJ`` ).
 
@@ -749,14 +753,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `FIX: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@FIX <segment no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@FIX" segment-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 146, format `@FIX <segment no.>`.
+- Manual ND-60.128.5 page 146, format `"@FIX" segment-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@FIX` or `` `FIX`` ).
 
@@ -767,14 +771,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `UNFIX: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@UNFIX <segment no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@UNFIX" segment-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 304, format `@UNFIX <segment no.>`.
+- Manual ND-60.128.5 page 304, format `"@UNFIX" segment-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@UNFIX` or `` `UNFIX`` ).
 
@@ -792,7 +796,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 25, format `@ABORT <program>`.
+- Manual ND-60.128.5 page 25, format `"@ABORT" program`.
 - ndmonlib `src/support/mon_command_line.c` row `ABORT` (doors `PROMPT`, handler `run_abort`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [rt-commands-lane2-2026-12-06.md](measurements/rt-commands-lane2-2026-12-06.md), [rt-loader-dialogue-2026-12-06.md](measurements/rt-loader-dialogue-2026-12-06.md), [rt-loading-lane2-2026-12-05.md](measurements/rt-loading-lane2-2026-12-05.md), [xmsg-rt-xfprv-xfwak-2026-12-06.md](measurements/xmsg-rt-xfprv-xfwak-2026-12-06.md).
@@ -804,14 +808,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `PRSRV: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PRSRV <logical device no.>,<input/output>,<program>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PRSRV" logical-device-number "," input-output "," program` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 215, format `@PRSRV <logical device no.>,<input/output>,<program>`.
+- Manual ND-60.128.5 page 215, format `"@PRSRV" logical-device-number "," input-output "," program`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@PRSRV` or `` `PRSRV`` ).
 
@@ -822,14 +826,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `PRLS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PRLS <logical device no.>,<input/output>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PRLS" logical-device-number "," input-output` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 214, format `@PRLS <logical device no.>,<input/output>`.
+- Manual ND-60.128.5 page 214, format `"@PRLS" logical-device-number "," input-output`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@PRLS` or `` `PRLS`` ).
 
@@ -845,7 +849,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 243, format `@RTON <program>`.
+- Manual ND-60.128.5 page 243, format `"@RTON" program`.
 - ndmonlib `src/support/mon_command_line.c` row `RTON` (doors `PROMPT`, handler `run_rton`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
@@ -863,7 +867,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 242, format `@RTOFF <program>`.
+- Manual ND-60.128.5 page 242, format `"@RTOFF" program`.
 - ndmonlib `src/support/mon_command_line.c` row `RTOFF` (doors `PROMPT`, handler `run_rtoff`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
@@ -875,14 +879,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `IOSET: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@IOSET <logical device no.>,<input/output>,<program name>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@IOSET" logical-device-number "," input-output "," program-name ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 164, format `@IOSET <logical device no.>,<input/output>,<program name>,`.
+- Manual ND-60.128.5 page 164, format `"@IOSET" logical-device-number "," input-output "," program-name ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@IOSET` or `` `IOSET`` ).
 
@@ -893,14 +897,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ENTSG: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ENTSG <segment no.>,<page table>,<interrupt level>,<start address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ENTSG" segment-number "," page-table "," interrupt-level "," start-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 142, format `@ENTSG <segment no.>,<page table>,<interrupt level>,<start address>`.
+- Manual ND-60.128.5 page 142, format `"@ENTSG" segment-number "," page-table "," interrupt-level "," start-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@ENTSG` or `` `ENTSG`` ).
 
@@ -911,14 +915,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `FIXC: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@FIXC <segment no.>,<first physical page no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@FIXC" segment-number "," first-physical-page-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 147, format `@FIXC <segment no.>,<first physical page no.>`.
+- Manual ND-60.128.5 page 147, format `"@FIXC" segment-number "," first-physical-page-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@FIXC` or `` `FIXC`` ).
 
@@ -953,7 +957,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 180, format `@LIST-RT-DESCRIPTION <RT-program (name or address)>`.
+- Manual ND-60.128.5 page 180, format `"@LIST-RT-DESCRIPTION" rt-program-name-or-address`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-RT-DESCRIPTION` (doors `PROMPT`, handler `run_list_rt_description`).
 - `commands.json`: 1 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class: an unknown RT program name.
@@ -973,7 +977,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 38, format `@BATCH [<batch number>]`.
+- Manual ND-60.128.5 page 38, format `"@BATCH" [ batch-number ]`.
 - ndmonlib `src/support/mon_command_line.c` row `BATCH` (doors `PROMPT`, handler `run_batch`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
@@ -1025,14 +1029,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ABORT-JOB: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ABORT-JOB <batch no.>,<user name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ABORT-JOB" batch-number "," user-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 27, format `@ABORT-JOB <batch no.>,<user name>`.
+- Manual ND-60.128.5 page 27, format `"@ABORT-JOB" batch-number "," user-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1048,7 +1052,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 165, format `@LIST-BATCH-PROCESS`.
+- Manual ND-60.128.5 page 165, format `"@LIST-BATCH-PROCESS"`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-BATCH-PROCESS` (doors `PROMPT`, handler `run_list_batch_process`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
@@ -1064,7 +1068,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 200, format `@MODE <input file>,<output file>`.
+- Manual ND-60.128.5 page 200, format `"@MODE" input-file "," output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `MODE` (doors `PROMPT`, handler `run_mode`).
 - `commands.json`: 1 case(s), 2 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -1077,14 +1081,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `TERMINAL-STATUS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@TERMINAL-STATUS <terminal number>,<interval>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@TERMINAL-STATUS" terminal-number "," interval` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 300, format `@TERMINAL-STATUS <terminal number>,<interval>`.
+- Manual ND-60.128.5 page 300, format `"@TERMINAL-STATUS" terminal-number "," interval`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [tad-del-keys-2026-12-07.md](measurements/tad-del-keys-2026-12-07.md), [tad-driver-wire-2026-12-07.md](measurements/tad-driver-wire-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
 
@@ -1144,7 +1148,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 248, format `@SCHEDULE <logical device no.>,......,<logical device no.>`.
+- Manual ND-60.128.5 page 248, format `"@SCHEDULE" logical-device-number { "," logical-device-number }`.
 - ndmonlib `src/support/mon_command_line.c` row `SCHEDULE` (doors `PROMPT`, handler `run_schedule`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
@@ -1156,14 +1160,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTENTER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RTENTER` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RTENTER"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 241, format `@RTENTER`.
+- Manual ND-60.128.5 page 241, format `"@RTENTER"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@RTENTER` or `` `RTENTER`` ).
 
@@ -1180,7 +1184,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 311, format `@WHO-IS-ON`.
+- Manual ND-60.128.5 page 311, format `"@WHO-IS-ON"`.
 - ndmonlib `src/support/mon_command_line.c` row `WHO-IS-ON` (doors `PROMPT`, handler `run_who_is_on`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [connect-to-sintranx-lane2-2026-12-08.md](measurements/connect-to-sintranx-lane2-2026-12-08.md), [connect-to-sintranx-lane2-run2-2026-12-08.md](measurements/connect-to-sintranx-lane2-run2-2026-12-08.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [d100-copy-connect-to-2026-12-09.md](measurements/d100-copy-connect-to-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [moncall-317b-2026-11-30.md](measurements/moncall-317b-2026-11-30.md), [nc-hello-2026-11-30.md](measurements/nc-hello-2026-11-30.md), [nd100-calling-forms-batch3-2026-12-09.md](measurements/nd100-calling-forms-batch3-2026-12-09.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [retroserver-sintranx-2026-12-08.md](measurements/retroserver-sintranx-2026-12-08.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [set-terminal-type-forms-2026-12-09.md](measurements/set-terminal-type-forms-2026-12-09.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [tad-del-keys-2026-12-07.md](measurements/tad-del-keys-2026-12-07.md), [tad-driver-wire-2026-12-07.md](measurements/tad-driver-wire-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md), [tadadm-fd-local-lane2-2026-12-08.md](measurements/tadadm-fd-local-lane2-2026-12-08.md), [tadadm-fd-no-ack-lane2-2026-12-08.md](measurements/tadadm-fd-no-ack-lane2-2026-12-08.md), [tadadm-fd-poll-lane2-2026-12-08.md](measurements/tadadm-fd-poll-lane2-2026-12-08.md), [tadadm-fd-step-lane2-2026-12-08.md](measurements/tadadm-fd-step-lane2-2026-12-08.md), [tadadm-fd-xfwtf-lane2-2026-12-08.md](measurements/tadadm-fd-xfwtf-lane2-2026-12-08.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md), [who-is-on-670-batch-lane2-2026-12-08.md](measurements/who-is-on-670-batch-lane2-2026-12-08.md).
@@ -1199,7 +1203,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 302, format `@TIME-USED`.
+- Manual ND-60.128.5 page 302, format `"@TIME-USED"`.
 - ndmonlib `src/support/mon_command_line.c` row `TIME-USED` (doors `PROMPT`, handler `run_time_used`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md).
@@ -1211,14 +1215,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `INIT-ACCOUNTING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@INIT-ACCOUNTING <no. of accounts>,<max.no.>,<background>,[<RT>,<clear logged information>,<logging interval>,]<spooling>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@INIT-ACCOUNTING" number-of-accounts "," max-number "," background "," [ rt "," clear-logged-information "," logging-interval "," ] spooling` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 158, format `@INIT-ACCOUNTING <no. of accounts>,<max.no.>,<background>,[<RT>,<clear logged information>,<logging interval>,]<spooling>`.
+- Manual ND-60.128.5 page 158, format `"@INIT-ACCOUNTING" number-of-accounts "," max-number "," background "," [ rt "," clear-logged-information "," logging-interval "," ] spooling`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [moncall-241b-project-password-2026-12-09.md](measurements/moncall-241b-project-password-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1229,14 +1233,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-ACCOUNTING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-ACCOUNTING <background>[,<RT>,<clear logged information>,<logging interval>][,<ND-500>][,<spooling>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-ACCOUNTING" background [ "," rt "," clear-logged-information "," logging-interval ] [ "," nd-500 ] [ "," spooling ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 278, format `@START-ACCOUNTING <background>[,<RT>,<clear logged information>,<logging interval>][,<ND-500>][,<spooling>]`.
+- Manual ND-60.128.5 page 278, format `"@START-ACCOUNTING" background [ "," rt "," clear-logged-information "," logging-interval ] [ "," nd-500 ] [ "," spooling ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1247,14 +1251,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-ACCOUNTING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-ACCOUNTING <background>[,<RT>][,<ND-500>][,<spooling>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-ACCOUNTING" background [ "," rt ] [ "," nd-500 ] [ "," spooling ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 286, format `@STOP-ACCOUNTING <background>[,<RT>][,<ND-500>][,<spooling>]`.
+- Manual ND-60.128.5 page 286, format `"@STOP-ACCOUNTING" background [ "," rt ] [ "," nd-500 ] [ "," spooling ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1283,14 +1287,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `GET-RT-NAME: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@GET-RT-NAME <address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@GET-RT-NAME" address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 150, format `@GET-RT-NAME <address>`.
+- Manual ND-60.128.5 page 150, format `"@GET-RT-NAME" address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1301,14 +1305,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEVICE-FUNCTION: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEVICE-FUNCTION <peripheral file name>,<function> [,<optional parameter 1>[,<optional parameter 2>]]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEVICE-FUNCTION" peripheral-file-name "," function [ "," optional-parameter-1 [ "," optional-parameter-2 ] ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 91, format `@DEVICE-FUNCTION <peripheral file name>,<function> [,<optional parameter 1>[,<optional parameter 2>]]`.
+- Manual ND-60.128.5 page 91, format `"@DEVICE-FUNCTION" peripheral-file-name "," function [ "," optional-parameter-1 [ "," optional-parameter-2 ] ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1323,7 +1327,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 39, format `@CC <text>`.
+- Manual ND-60.128.5 page 39, format `"@CC" text`.
 - ndmonlib `src/support/mon_command_line.c` row `CC` (doors `PROMPT | MON_DOOR_70B_ND100`, handler `run_cc`).
 - `commands.json`: 1 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -1346,7 +1350,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 274, format `@SET-UNAVAILABLE <text>`.
+- Manual ND-60.128.5 page 274, format `"@SET-UNAVAILABLE" text`.
 - ndmonlib `src/support/mon_command_line.c` row `SET-UNAVAILABLE` (doors `PROMPT`, handler `run_set_unavailable`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md).
@@ -1363,7 +1367,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 251, format `@SET-AVAILABLE`.
+- Manual ND-60.128.5 page 251, format `"@SET-AVAILABLE"`.
 - ndmonlib `src/support/mon_command_line.c` row `SET-AVAILABLE` (doors `PROMPT`, handler `run_set_available`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [connect-to-sintranx-lane2-2026-12-08.md](measurements/connect-to-sintranx-lane2-2026-12-08.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [nd100-calling-forms-batch3-2026-12-09.md](measurements/nd100-calling-forms-batch3-2026-12-09.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [tad-del-keys-2026-12-07.md](measurements/tad-del-keys-2026-12-07.md), [tad-driver-wire-2026-12-07.md](measurements/tad-driver-wire-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md), [tad-logout-lane2-2026-12-08.md](measurements/tad-logout-lane2-2026-12-08.md), [tadadm-fd-local-lane2-2026-12-08.md](measurements/tadadm-fd-local-lane2-2026-12-08.md), [tadadm-hold-loop-lane2-2026-12-08.md](measurements/tadadm-hold-loop-lane2-2026-12-08.md), [xrout-held-letter-2026-12-09.md](measurements/xrout-held-letter-2026-12-09.md).
@@ -1382,7 +1386,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 258, format `@SET-ERROR-DEVICE <logical device no.>`.
+- Manual ND-60.128.5 page 258, format `"@SET-ERROR-DEVICE" logical-device-number`.
 - ndmonlib `src/support/mon_command_line.c` row `SET-ERROR-DEVICE` (doors `PROMPT`, handler `run_set_error_device`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -1394,14 +1398,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `INITIAL-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@INITIAL-COMMAND \<command string\>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@INITIAL-COMMAND" command-string` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 160, format `@INITIAL-COMMAND \<command string\>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
+- Manual ND-60.128.5 page 160, format `"@INITIAL-COMMAND" command-string`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)). The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1416,7 +1420,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 156, format `@LIST-DEVICE-FUNCTIONS <command>,<output file>`.
+- Manual ND-60.128.5 page 156, format `"@LIST-DEVICE-FUNCTIONS" command "," output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `HELP` (doors `PROMPT`, handler `run_help`).
 - `commands.json`: 1 case(s), 2 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -1435,7 +1439,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 157, format `@HOLD <no. of units>,<time unit>`.
+- Manual ND-60.128.5 page 157, format `"@HOLD" number-of-units "," time-unit`.
 - ndmonlib `src/support/mon_command_line.c` row `HOLD` (doors `PROMPT`, handler `run_hold`, `mon_command_wait_end`; the host waits: sintranx `src/shell/shell.c` hold_wait).
 - `commands.json`: 10 case(s), 2 question(s), 1 refusal(s), 0 difference(s), 1 note(s); enabled yes. ndmonlib test `command_line` (the HOLD lines of hold_files_batch).
 - Measurement pages that name it: [hold-2026-12-09.md](measurements/hold-2026-12-09.md), [commands-hold-files-batch-2026-12-09.md](measurements/commands-hold-files-batch-2026-12-09.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md).
@@ -1454,7 +1458,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 299, format `@TERMINAL-MODE <capital letters?>,<delay after CR?>,<stop or full page?>,<logout on missing carrier?>`.
+- Manual ND-60.128.5 page 299, format `"@TERMINAL-MODE" capital-letters "," delay-after-cr "," stop-or-full-page "," logout-on-missing-carrier`.
 - ndmonlib `src/support/mon_command_line.c` row `TERMINAL-MODE` (doors `PROMPT | MON_DOOR_70B_ND100 | MON_DOOR_317B`, handler `run_terminal_mode`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [moncall-317b-terminal-mode-2026-12-01.md](measurements/moncall-317b-terminal-mode-2026-12-01.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [page-stop-lane2-2026-12-09.md](measurements/page-stop-lane2-2026-12-09.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -1466,14 +1470,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESTART-SYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESTART-SYSTEM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESTART-SYSTEM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 232, format `@RESTART-SYSTEM`.
+- Manual ND-60.128.5 page 232, format `"@RESTART-SYSTEM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1489,7 +1493,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 140, format `@ENTER <user name>,<password>,<project password>,<maximum time>`.
+- Manual ND-60.128.5 page 140, format `"@ENTER" user-name "," password "," project-password "," maximum-time`.
 - ndmonlib `src/support/mon_command_line.c` row `ENTER` (doors `PROMPT`, handler `run_enter`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [power-and-moncalls-2026-11-29.md](measurements/power-and-moncalls-2026-11-29.md), [retroserver-sintranx-2026-12-08.md](measurements/retroserver-sintranx-2026-12-08.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md).
@@ -1501,14 +1505,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-REENTRANT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-REENTRANT <subsystem name>,<start address>,<restart address>,<binary file>, [<segment name>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-REENTRANT" subsystem-name "," start-address "," restart-address "," binary-file "," [ segment-name ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 136, format `@DUMP-REENTRANT <subsystem name>,<start address>,<restart address>,<binary file>, [<segment name>]`.
+- Manual ND-60.128.5 page 136, format `"@DUMP-REENTRANT" subsystem-name "," start-address "," restart-address "," binary-file "," [ segment-name ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1525,7 +1529,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 177, format `@LIST-REENTRANT [<subsystem>]`.
+- Manual ND-60.128.5 page 177, format `"@LIST-REENTRANT" [ subsystem ]`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-REENTRANT` (doors `PROMPT`, handler `run_list_reentrant`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [ada-install-2026-12-01.md](measurements/ada-install-2026-12-01.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [reentrant-segments-2026-12-04.md](measurements/reentrant-segments-2026-12-04.md), [reentrant-subsystem-start-2026-12-09.md](measurements/reentrant-subsystem-start-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -1545,7 +1549,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 86, format `@DELETE-REENTRANT <name>`.
+- Manual ND-60.128.5 page 86, format `"@DELETE-REENTRANT" name`.
 - ndmonlib `src/support/mon_command_line.c` row `DELETE-REENTRANT` (doors `PROMPT`, handler `run_delete_reentrant`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [reentrant-segments-2026-12-04.md](measurements/reentrant-segments-2026-12-04.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -1557,14 +1561,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RFILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RFILE <file no.>,<memory address>,<block no.>,<no. of words>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RFILE" file-number "," memory-address "," block-number "," number-of-words` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 234, format `@RFILE <file no.>,<memory address>,<block no.>,<no. of words>`.
+- Manual ND-60.128.5 page 234, format `"@RFILE" file-number "," memory-address "," block-number "," number-of-words`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@RFILE` or `` `RFILE`` ).
 
@@ -1575,14 +1579,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `WFILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@WFILE <file no.>,<memory address>,<block no.>,<no. of words>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@WFILE" file-number "," memory-address "," block-number "," number-of-words` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 309, format `@WFILE <file no.>,<memory address>,<block no.>,<no. of words>`. The help's text of the page has `RFILE` where the OCR copy had a Cyrillic letter (ndmonlib 5289384; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
+- Manual ND-60.128.5 page 309, format `"@WFILE" file-number "," memory-address "," block-number "," number-of-words`. The help's text of the page has `RFILE` where the OCR copy had a Cyrillic letter (ndmonlib 5289384; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)). The help's text of the page has `RFILE` where the OCR copy had a Cyrillic letter (ndmonlib 5289384; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@WFILE` or `` `WFILE`` ).
 
@@ -1603,7 +1607,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 208, format `@OPERATOR <text>`.
+- Manual ND-60.128.5 page 208, format `"@OPERATOR" text`.
 - ndmonlib `src/support/mon_command_line.c` row `OPERATOR` (doors `PROMPT`, handler `run_operator`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
@@ -1615,14 +1619,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `WAIT-FOR-OPERATOR: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@WAIT-FOR-OPERATOR` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@WAIT-FOR-OPERATOR"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 308, format `@WAIT-FOR-OPERATOR`.
+- Manual ND-60.128.5 page 308, format `"@WAIT-FOR-OPERATOR"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1633,14 +1637,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESTART-USER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESTART-USER <logical device no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESTART-USER" logical-device-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 233, format `@RESTART-USER <logical device no.>`.
+- Manual ND-60.128.5 page 233, format `"@RESTART-USER" logical-device-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1669,14 +1673,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-HISTOGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-HISTOGRAM <program name>,<start address>,<interval>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-HISTOGRAM" program-name "," start-address "," interval` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 74, format `@DEFINE-HISTOGRAM <program name>,<start address>,<interval>`.
+- Manual ND-60.128.5 page 74, format `"@DEFINE-HISTOGRAM" program-name "," start-address "," interval`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1687,14 +1691,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-HISTOGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-HISTOGRAM.` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-HISTOGRAM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 279, format `@START-HISTOGRAM.`.
+- Manual ND-60.128.5 page 279, format `"@START-HISTOGRAM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1705,14 +1709,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-HISTOGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-HISTOGRAM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-HISTOGRAM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 287, format `@STOP-HISTOGRAM`.
+- Manual ND-60.128.5 page 287, format `"@STOP-HISTOGRAM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1723,14 +1727,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `PRINT-HISTOGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PRINT-HISTOGRAM <output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PRINT-HISTOGRAM" output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 212, format `@PRINT-HISTOGRAM <output file>`.
+- Manual ND-60.128.5 page 212, format `"@PRINT-HISTOGRAM" output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1741,14 +1745,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `EXECUTE-IOX: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@EXECUTE-IOX <value>,<device register address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@EXECUTE-IOX" value "," device-register-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 143, format `@EXECUTE-IOX <value>,<device register address>`.
+- Manual ND-60.128.5 page 143, format `"@EXECUTE-IOX" value "," device-register-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1759,14 +1763,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `APPEND-REMOTE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@APPEND-REMOTE <remote computer>,<input file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@APPEND-REMOTE" remote-computer "," input-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 35, format `@APPEND-REMOTE <remote computer>,<input file>`.
+- Manual ND-60.128.5 page 35, format `"@APPEND-REMOTE" remote-computer "," input-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1777,14 +1781,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-REMOTE-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-REMOTE-QUEUE <remote computer>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-REMOTE-QUEUE" remote-computer` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 178, format `@LIST-REMOTE-QUEUE <remote computer>`.
+- Manual ND-60.128.5 page 178, format `"@LIST-REMOTE-QUEUE" remote-computer`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1813,14 +1817,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DELETE-REMOTE-QUEUE-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-REMOTE-QUEUE-ENTRY <remote computer>,<queue entry>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DELETE-REMOTE-QUEUE-ENTRY" remote-computer "," queue-entry` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 87, format `@DELETE-REMOTE-QUEUE-ENTRY <remote computer>,<queue entry>`.
+- Manual ND-60.128.5 page 87, format `"@DELETE-REMOTE-QUEUE-ENTRY" remote-computer "," queue-entry`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1831,14 +1835,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SINTRAN-SERVICE-PROGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SINTRAN-SERVICE-PROGRAM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SINTRAN-SERVICE-PROGRAM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 276, format `@SINTRAN-SERVICE-PROGRAM`.
+- Manual ND-60.128.5 page 276, format `"@SINTRAN-SERVICE-PROGRAM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [tad-del-keys-2026-12-07.md](measurements/tad-del-keys-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md).
 
@@ -1849,14 +1853,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `NEXT-INITIAL-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@NEXT-INITIAL-COMMAND \<command string\>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@NEXT-INITIAL-COMMAND" command-string` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 203, format `@NEXT-INITIAL-COMMAND \<command string\>`.
+- Manual ND-60.128.5 page 203, format `"@NEXT-INITIAL-COMMAND" command-string`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1867,14 +1871,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-DEVICE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-DEVICE <logical device no.>,<input/output>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-DEVICE" logical-device-number "," input-output` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 168, format `@LIST-DEVICE <logical device no.>,<input/output>`.
+- Manual ND-60.128.5 page 168, format `"@LIST-DEVICE" logical-device-number "," input-output`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1891,7 +1895,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 183, format `@LIST-RT-PROGRAMS <output file>`.
+- Manual ND-60.128.5 page 183, format `"@LIST-RT-PROGRAMS" output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-RT-PROGRAMS` (doors `PROMPT`, handler `run_list_rt_programs`).
 - `commands.json`: 2 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -1905,14 +1909,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-MEMORY-CONTENTS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-MEMORY-CONTENTS <contents>,<low address>,<high address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-MEMORY-CONTENTS" contents "," low-address "," high-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 265, format `@SET-MEMORY-CONTENTS <contents>,<low address>,<high address>`.
+- Manual ND-60.128.5 page 265, format `"@SET-MEMORY-CONTENTS" contents "," low-address "," high-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1923,14 +1927,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `INITIALIZE-BACKGROUND-PROGRAMS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@INITIALIZE-BACKGROUND-PROGRAMS` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@INITIALIZE-BACKGROUND-PROGRAMS"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 161, format `@INITIALIZE-BACKGROUND-PROGRAMS`.
+- Manual ND-60.128.5 page 161, format `"@INITIALIZE-BACKGROUND-PROGRAMS"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1941,14 +1945,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLEAR-DEVICE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLEAR-DEVICE <logical device no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLEAR-DEVICE" logical-device-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 50, format `@CLEAR-DEVICE <logical device no.>`.
+- Manual ND-60.128.5 page 50, format `"@CLEAR-DEVICE" logical-device-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [moncall-321b-fn7-2026-12-09.md](measurements/moncall-321b-fn7-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -1959,14 +1963,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-DEVICE-FUNCTIONS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-DEVICE-FUNCTIONS <command>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-DEVICE-FUNCTIONS" command "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 169, format `@LIST-DEVICE-FUNCTIONS <command>,<output file>`.
+- Manual ND-60.128.5 page 169, format `"@LIST-DEVICE-FUNCTIONS" command "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -1977,14 +1981,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `MAIL: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@MAIL [<output file>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@MAIL" [ output-file ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 196, format `@MAIL [<output file>]`.
+- Manual ND-60.128.5 page 196, format `"@MAIL" [ output-file ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@MAIL` or `` `MAIL`` ).
 
@@ -1995,14 +1999,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-TITLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-TITLE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-TITLE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 189, format `@LIST-TITLE`.
+- Manual ND-60.128.5 page 189, format `"@LIST-TITLE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2019,7 +2023,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 174, format `@LIST-INITIAL-COMMANDS <output file>`.
+- Manual ND-60.128.5 page 174, format `"@LIST-INITIAL-COMMANDS" output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-INITIAL-COMMANDS` (doors `PROMPT`, handler `run_list_initial_commands`).
 - `commands.json`: 1 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -2040,7 +2044,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 273, format `@SET-TERMINAL-TYPE <terminal number>,<terminal type>`.
+- Manual ND-60.128.5 page 273, format `"@SET-TERMINAL-TYPE" terminal-number "," terminal-type`.
 - ndmonlib `src/support/mon_command_line.c` row `SET-TERMINAL-TYPE` (doors `PROMPT`, handler `run_set_terminal_type`).
 - `commands.json`: 29 case(s), 2 question(s), 2 refusal(s), 1 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -2062,7 +2066,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 151, format `@GET-TERMINAL-TYPE \<terminal number>`.
+- Manual ND-60.128.5 page 151, format `"@GET-TERMINAL-TYPE" terminal-number`.
 - ndmonlib `src/support/mon_command_line.c` row `GET-TERMINAL-TYPE` (doors `PROMPT`, handler `run_get_terminal_type`).
 - `commands.json`: 3 case(s), 1 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -2076,14 +2080,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-SPOOLING-FILE-MESSAGE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-SPOOLING-FILE-MESSAGE <text>, <printing message independent of spooling conditions>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-SPOOLING-FILE-MESSAGE" text "," printing-message-independent-of-spooling-conditions` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 79, format `@DEFINE-SPOOLING-FILE-MESSAGE <text>, <printing message independent of spooling conditions>`.
+- Manual ND-60.128.5 page 79, format `"@DEFINE-SPOOLING-FILE-MESSAGE" text "," printing-message-independent-of-spooling-conditions`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2130,14 +2134,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-ESCAPE-CHARACTER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-ESCAPE-CHARACTER <terminal number>,<value of "escape" char.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-ESCAPE-CHARACTER" terminal-number "," value-of-escape-char` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 73, format `@DEFINE-ESCAPE-CHARACTER <terminal number>,<value of "escape" char.>`.
+- Manual ND-60.128.5 page 73, format `"@DEFINE-ESCAPE-CHARACTER" terminal-number "," value-of-escape-char`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2148,14 +2152,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-SYSTEM-HISTOGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-SYSTEM-HISTOGRAM <level>,<start address>,<interval>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-SYSTEM-HISTOGRAM" level "," start-address "," interval` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 80, format `@DEFINE-SYSTEM-HISTOGRAM <level>,<start address>,<interval>`.
+- Manual ND-60.128.5 page 80, format `"@DEFINE-SYSTEM-HISTOGRAM" level "," start-address "," interval`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2166,14 +2170,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-PROGRAM-LOG: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-PROGRAM-LOG <interrupts/sample>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-PROGRAM-LOG" interrupts-sample` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 281, format `@START-PROGRAM-LOG <interrupts/sample>`.
+- Manual ND-60.128.5 page 281, format `"@START-PROGRAM-LOG" interrupts-sample`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2184,14 +2188,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-PROGRAM-LOG: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-PROGRAM-LOG <output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-PROGRAM-LOG" output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 289, format `@STOP-PROGRAM-LOG <output file>`.
+- Manual ND-60.128.5 page 289, format `"@STOP-PROGRAM-LOG" output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2209,7 +2213,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 149, format `@GET-ERROR-DEVICE`.
+- Manual ND-60.128.5 page 149, format `"@GET-ERROR-DEVICE"`.
 - ndmonlib `src/support/mon_command_line.c` row `GET-ERROR-DEVICE` (doors `PROMPT`, handler `run_get_error_device`).
 - `commands.json`: 1 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -2222,14 +2226,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `OPCOM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@OPCOM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@OPCOM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 205, format `@OPCOM`.
+- Manual ND-60.128.5 page 205, format `"@OPCOM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@OPCOM` or `` `OPCOM`` ).
 
@@ -2240,14 +2244,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-TERMINATION-HANDLING <RT or background>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-TERMINATION-HANDLING" rt-or-background ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 81, format `@DEFINE-TERMINATION-HANDLING <RT or background>,`.
+- Manual ND-60.128.5 page 81, format `"@DEFINE-TERMINATION-HANDLING" rt-or-background ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2258,14 +2262,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-TERMINATION-HANDLING <RT or background>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-TERMINATION-HANDLING" rt-or-background "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 187, format `@LIST-TERMINATION-HANDLING <RT or background>,<output file>`.
+- Manual ND-60.128.5 page 187, format `"@LIST-TERMINATION-HANDLING" rt-or-background "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2276,14 +2280,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ENABLE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ENABLE-TERMINATION-HANDLING <RT or background>,<terminal no.>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ENABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 139, format `@ENABLE-TERMINATION-HANDLING <RT or background>,<terminal no.>,`.
+- Manual ND-60.128.5 page 139, format `"@ENABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2294,14 +2298,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DISABLE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DISABLE-TERMINATION-HANDLING <RT or background>,<terminal no.>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DISABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 127, format `@DISABLE-TERMINATION-HANDLING <RT or background>,<terminal no.>,`.
+- Manual ND-60.128.5 page 127, format `"@DISABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2312,14 +2316,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-USER-PARAMETERS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-USER-PARAMETERS <p1>,<p2>,<p3>,<p4>,<p5>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-USER-PARAMETERS" p1 "," p2 "," p3 "," p4 "," p5` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 275, format `@SET-USER-PARAMETERS <p1>,<p2>,<p3>,<p4>,<p5>`.
+- Manual ND-60.128.5 page 275, format `"@SET-USER-PARAMETERS" p1 "," p2 "," p3 "," p4 "," p5`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2348,14 +2352,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-DEFAULT-SUBSYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-DEFAULT-SUBSYSTEM <subsystem name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-DEFAULT-SUBSYSTEM" subsystem-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 72, format `@DEFINE-DEFAULT-SUBSYSTEM <subsystem name>`.
+- Manual ND-60.128.5 page 72, format `"@DEFINE-DEFAULT-SUBSYSTEM" subsystem-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2366,14 +2370,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-DEFAULT-SUBSYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-DEFAULT-SUBSYSTEM <output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-DEFAULT-SUBSYSTEM" output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 167, format `@LIST-DEFAULT-SUBSYSTEM <output file>`.
+- Manual ND-60.128.5 page 167, format `"@LIST-DEFAULT-SUBSYSTEM" output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2384,14 +2388,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFAULT-SUBSYSTEM-ENABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFAULT-SUBSYSTEM-ENABLE <terminal number>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFAULT-SUBSYSTEM-ENABLE" terminal-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 71, format `@DEFAULT-SUBSYSTEM-ENABLE <terminal number>`.
+- Manual ND-60.128.5 page 71, format `"@DEFAULT-SUBSYSTEM-ENABLE" terminal-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2420,14 +2424,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-LOCAL-CHARACTER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-LOCAL-CHARACTER <terminal number>,<value of local character>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-LOCAL-CHARACTER" terminal-number "," value-of-local-character` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 75, format `@DEFINE-LOCAL-CHARACTER <terminal number>,<value of local character>`.
+- Manual ND-60.128.5 page 75, format `"@DEFINE-LOCAL-CHARACTER" terminal-number "," value-of-local-character`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2444,7 +2448,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 295, format `@TADADM`.
+- Manual ND-60.128.5 page 295, format `"@TADADM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [tad-driver-wire-2026-12-07.md](measurements/tad-driver-wire-2026-12-07.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md).
 
@@ -2478,7 +2482,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 293, format `@STOP-TADADM`.
+- Manual ND-60.128.5 page 293, format `"@STOP-TADADM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [tad-login-lane2-2026-12-07.md](measurements/tad-login-lane2-2026-12-07.md).
 
@@ -2489,7 +2493,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-REMOTE-MODE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-REMOTE-MODE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-REMOTE-MODE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2497,7 +2501,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 269, format `@SET-REMOTE-MODE`.
+- Manual ND-60.128.5 page 269, format `"@SET-REMOTE-MODE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2508,7 +2512,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-LOCAL-MODE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-LOCAL-MODE` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-LOCAL-MODE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2516,7 +2520,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 263, format `@SET-LOCAL-MODE`.
+- Manual ND-60.128.5 page 263, format `"@SET-LOCAL-MODE"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [set-file-access-2026-12-09.md](measurements/set-file-access-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2527,14 +2531,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `COLD-START: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@COLD-START [\<terminal number\>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@COLD-START" [ terminal-number ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 55, format `@COLD-START [\<terminal number\>]`.
+- Manual ND-60.128.5 page 55, format `"@COLD-START" [ terminal-number ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2545,14 +2549,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `MEMORY-LIMITS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@MEMORY-LIMITS \<low program address>,\<high program address>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@MEMORY-LIMITS" low-program-address "," high-program-address ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 199, format `@MEMORY-LIMITS \<low program address>,\<high program address>,`.
+- Manual ND-60.128.5 page 199, format `"@MEMORY-LIMITS" low-program-address "," high-program-address ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2563,14 +2567,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `PLACE-PROGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@PLACE-PROGRAM <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@PLACE-PROGRAM" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 210, format `@PLACE-PROGRAM <file name>`.
+- Manual ND-60.128.5 page 210, format `"@PLACE-PROGRAM" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [program-load-object-entry-2026-12-09.md](measurements/program-load-object-entry-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2590,7 +2594,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 135, format `@DUMP-PROGRAM-REENTRANT <subsystem>,<program file>[,<segment name>]`.
+- Manual ND-60.128.5 page 135, format `"@DUMP-PROGRAM-REENTRANT" subsystem "," program-file [ "," segment-name ]`.
 - ndmonlib `src/support/mon_command_line.c` row `DUMP-PROGRAM-REENTRANT` (doors `PROMPT`, handler `run_dump_program_reentrant`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [domain-load-object-entry-2026-12-09.md](measurements/domain-load-object-entry-2026-12-09.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [reentrant-segments-2026-12-04.md](measurements/reentrant-segments-2026-12-04.md), [reentrant-segments-over-another-2026-12-09.md](measurements/reentrant-segments-over-another-2026-12-09.md), [reentrant-segments-short-bank1-2026-12-09.md](measurements/reentrant-segments-short-bank1-2026-12-09.md), [reentrant-subsystem-start-2026-12-09.md](measurements/reentrant-subsystem-start-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-lane2-2026-12-05.md](measurements/user-environment-lane2-2026-12-05.md).
@@ -2602,14 +2606,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-REENTRANT-PROGRAM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-REENTRANT-PROGRAM <program name>, <start address>, <restart address>, <segment no. or name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-REENTRANT-PROGRAM" program-name "," start-address "," restart-address "," segment-number-or-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 77, format `@DEFINE-REENTRANT-PROGRAM <program name>, <start address>, <restart address>, <segment no. or name>`.
+- Manual ND-60.128.5 page 77, format `"@DEFINE-REENTRANT-PROGRAM" program-name "," start-address "," restart-address "," segment-number-or-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -2627,7 +2631,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 192, format `@LOAD-REENTRANT-SEGMENT <file name>,<segment name>`.
+- Manual ND-60.128.5 page 192, format `"@LOAD-REENTRANT-SEGMENT" file-name "," segment-name`.
 - ndmonlib `src/support/mon_command_line.c` row `LOAD-REENTRANT-SEGMENT` (doors `PROMPT`, handler `run_load_reentrant`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [domain-load-object-entry-2026-12-09.md](measurements/domain-load-object-entry-2026-12-09.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [reentrant-segments-2026-12-04.md](measurements/reentrant-segments-2026-12-04.md), [reentrant-segments-over-another-2026-12-09.md](measurements/reentrant-segments-over-another-2026-12-09.md), [reentrant-segments-short-bank1-2026-12-09.md](measurements/reentrant-segments-short-bank1-2026-12-09.md), [reentrant-segments-write-2026-12-09.md](measurements/reentrant-segments-write-2026-12-09.md), [reentrant-subsystem-start-2026-12-09.md](measurements/reentrant-subsystem-start-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [user-environment-lane2-2026-12-05.md](measurements/user-environment-lane2-2026-12-05.md).
@@ -2639,14 +2643,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLEAR-REENTRANT-SEGMENT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLEAR-REENTRANT-SEGMENT <segment name/number>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLEAR-REENTRANT-SEGMENT" segment-name-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 53, format `@CLEAR-REENTRANT-SEGMENT <segment name/number>`.
+- Manual ND-60.128.5 page 53, format `"@CLEAR-REENTRANT-SEGMENT" segment-name-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2657,14 +2661,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ALTON: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `ALTON` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"ALTON"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 33, format `ALTON`.
+- Manual ND-60.128.5 page 33, format `"ALTON"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@ALTON` or `` `ALTON`` ).
 
@@ -2675,14 +2679,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ALTOFF: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `ALTOFF` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"ALTOFF"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 32, format `ALTOFF`.
+- Manual ND-60.128.5 page 32, format `"ALTOFF"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@ALTOFF` or `` `ALTOFF`` ).
 
@@ -2693,14 +2697,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CREATE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CREATE-DIRECTORY <directory name>,<device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>],<bit file address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CREATE-DIRECTORY" directory-name "," device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ] "," bit-file-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 63, format `@CREATE-DIRECTORY <directory name>,<device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>],<bit file address>`.
+- Manual ND-60.128.5 page 63, format `"@CREATE-DIRECTORY" directory-name "," device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ] "," bit-file-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2711,14 +2715,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RENAME-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RENAME-DIRECTORY \<old directory name>,\<new directory name>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RENAME-DIRECTORY" old-directory-name "," new-directory-name ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 223, format `@RENAME-DIRECTORY \<old directory name>,\<new directory name>,`.
+- Manual ND-60.128.5 page 223, format `"@RENAME-DIRECTORY" old-directory-name "," new-directory-name ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2729,14 +2733,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ENTER-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ENTER-DIRECTORY <directory name>,<device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ENTER-DIRECTORY" directory-name "," device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 141, format `@ENTER-DIRECTORY <directory name>,<device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>]`.
+- Manual ND-60.128.5 page 141, format `"@ENTER-DIRECTORY" directory-name "," device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [ada-install-2026-12-01.md](measurements/ada-install-2026-12-01.md), [batch-and-initial-commands-lane2-2026-12-09.md](measurements/batch-and-initial-commands-lane2-2026-12-09.md), [connect-to-remote-lane2-2026-12-08.md](measurements/connect-to-remote-lane2-2026-12-08.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md), [user-environment-lane2-2026-12-05.md](measurements/user-environment-lane2-2026-12-05.md).
 
@@ -2754,7 +2758,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 219, format `@RELEASE-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 219, format `"@RELEASE-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [moncall-334b-237b-nd100-2026-12-10.md](measurements/moncall-334b-237b-nd100-2026-12-10.md).
 
@@ -2765,14 +2769,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-DEFAULT-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-DEFAULT-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-DEFAULT-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 255, format `@SET-DEFAULT-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 255, format `"@SET-DEFAULT-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2783,14 +2787,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-DIRECTORIES-ENTERED: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-DIRECTORIES-ENTERED <directory name>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-DIRECTORIES-ENTERED" directory-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 170, format `@LIST-DIRECTORIES-ENTERED <directory name>,<output file>`.
+- Manual ND-60.128.5 page 170, format `"@LIST-DIRECTORIES-ENTERED" directory-name "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2801,14 +2805,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-DIRECTORY-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-DIRECTORY-ENTRY <device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>],<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-DIRECTORY-ENTRY" device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ] "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 132, format `@DUMP-DIRECTORY-ENTRY <device name>,<unit>[,<‘F’ or ‘R’>][,<subunit>],<output file>`.
+- Manual ND-60.128.5 page 132, format `"@DUMP-DIRECTORY-ENTRY" device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ] "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2819,14 +2823,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CHANGE-DIRECTORY-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CHANGE-DIRECTORY-ENTRY <device name>,<unit>[,<'F' or 'R'>,<subunit>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CHANGE-DIRECTORY-ENTRY" device-name "," unit [ "," ( "F" | "R" ) "," subunit ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 42, format `@CHANGE-DIRECTORY-ENTRY <device name>,<unit>[,<'F' or 'R'>,<subunit>]`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
+- Manual ND-60.128.5 page 42, format `"@CHANGE-DIRECTORY-ENTRY" device-name "," unit [ "," ( "F" | "R" ) "," subunit ]`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)). The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2842,7 +2846,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 68, format `@CREATE-USER [<directory name>:]<user name>`.
+- Manual ND-60.128.5 page 68, format `"@CREATE-USER" [ directory-name ":" ] user-name`.
 - ndmonlib `src/support/mon_command_line.c` row `CREATE-USER` (doors `PROMPT`, handler `run_create_user`).
 - `commands.json`: 1 case(s), 1 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -2862,7 +2866,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 89, format `@DELETE-USER [<directory name>:]<user name>`.
+- Manual ND-60.128.5 page 89, format `"@DELETE-USER" [ directory-name ":" ] user-name`.
 - ndmonlib `src/support/mon_command_line.c` row `DELETE-USER` (doors `PROMPT`, handler `run_delete_user`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
@@ -2874,14 +2878,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RENAME-USER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RENAME-USER [<directory name>:]<old user name>,<new user name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RENAME-USER" [ directory-name ":" ] old-user-name "," new-user-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 225, format `@RENAME-USER [<directory name>:]<old user name>,<new user name>`.
+- Manual ND-60.128.5 page 225, format `"@RENAME-USER" [ directory-name ":" ] old-user-name "," new-user-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2898,7 +2902,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 154, format `@GIVE-USER-SPACE [<directory name>:]<user name>,<no. of pages>`.
+- Manual ND-60.128.5 page 154, format `"@GIVE-USER-SPACE" [ directory-name ":" ] user-name "," number-of-pages`.
 - ndmonlib `src/support/mon_command_line.c` row `GIVE-USER-SPACE` (doors `PROMPT`, handler `run_give_user_space`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [user-environment-2026-12-02.md](measurements/user-environment-2026-12-02.md), [user-environment-lane2-2026-12-05.md](measurements/user-environment-lane2-2026-12-05.md).
@@ -2920,7 +2924,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 298, format `@TAKE-USER-SPACE [<directory name>:]<user name>,<no. of pages>`.
+- Manual ND-60.128.5 page 298, format `"@TAKE-USER-SPACE" [ directory-name ":" ] user-name "," number-of-pages`.
 - ndmonlib `src/support/mon_command_line.c` row `TAKE-USER-SPACE` (doors `PROMPT`, handler `run_take_user_space`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -2937,7 +2941,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 190, format `@LIST-USERS [<directory name>:]<user name>,<output file>`.
+- Manual ND-60.128.5 page 190, format `"@LIST-USERS" [ directory-name ":" ] user-name "," output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-USERS` (doors `PROMPT`, handler `run_list_users`).
 - `commands.json`: 1 case(s), 1 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -2950,14 +2954,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-USER-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-USER-ENTRY <directory name>,<user no.>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-USER-ENTRY" directory-name "," user-number "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 137, format `@DUMP-USER-ENTRY <directory name>,<user no.>,<output file>`.
+- Manual ND-60.128.5 page 137, format `"@DUMP-USER-ENTRY" directory-name "," user-number "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2968,14 +2972,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CHANGE-USER-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CHANGE-USER-ENTRY <directory name>,<user no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CHANGE-USER-ENTRY" directory-name "," user-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 46, format `@CHANGE-USER-ENTRY <directory name>,<user no.>`.
+- Manual ND-60.128.5 page 46, format `"@CHANGE-USER-ENTRY" directory-name "," user-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -2991,7 +2995,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 45, format `@CHANGE-PASSWORD <old password>,<new password>`.
+- Manual ND-60.128.5 page 45, format `"@CHANGE-PASSWORD" old-password "," new-password`.
 - ndmonlib `src/support/mon_command_line.c` row `CHANGE-PASSWORD` (doors `PROMPT`, handler `NULL`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
@@ -3009,7 +3013,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 52, format `@CLEAR-PASSWORD <user name>`.
+- Manual ND-60.128.5 page 52, format `"@CLEAR-PASSWORD" user-name`.
 - ndmonlib `src/support/mon_command_line.c` row `CLEAR-PASSWORD` (doors `PROMPT`, handler `run_clear_password`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
@@ -3076,7 +3080,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 173, format `@LIST-FRIENDS <user name>,<output file>`.
+- Manual ND-60.128.5 page 173, format `"@LIST-FRIENDS" user-name "," output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-FRIENDS` (doors `PROMPT`, handler `run_list_friends`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -3110,7 +3114,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 65, format `@CREATE-FILE <file name>,<no. of pages>`.
+- Manual ND-60.128.5 page 65, format `"@CREATE-FILE" file-name "," number-of-pages`.
 - ndmonlib `src/support/mon_command_line.c` row `CREATE-FILE` (doors `PROMPT | PROGRAMS`, handler `run_create_file`).
 - `commands.json`: 2 case(s), 2 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -3123,14 +3127,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CREATE-NEW-VERSION: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CREATE-NEW-VERSION <file name>,<no. of pages>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CREATE-NEW-VERSION" file-name "," number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 67, format `@CREATE-NEW-VERSION <file name>,<no. of pages>`.
+- Manual ND-60.128.5 page 67, format `"@CREATE-NEW-VERSION" file-name "," number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
 
@@ -3141,14 +3145,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ALLOCATE-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ALLOCATE-FILE <file name>,<page address>,<no. of pages>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ALLOCATE-FILE" file-name "," page-address "," number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 30, format `@ALLOCATE-FILE <file name>,<page address>,<no. of pages>`.
+- Manual ND-60.128.5 page 30, format `"@ALLOCATE-FILE" file-name "," page-address "," number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3159,14 +3163,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ALLOCATE-NEW-VERSION: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ALLOCATE-NEW-VERSION <file name>,<page address>,<no. of pages>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ALLOCATE-NEW-VERSION" file-name "," page-address "," number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 31, format `@ALLOCATE-NEW-VERSION <file name>,<page address>,<no. of pages>`.
+- Manual ND-60.128.5 page 31, format `"@ALLOCATE-NEW-VERSION" file-name "," page-address "," number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3177,14 +3181,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `EXPAND-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@EXPAND-FILE <file name>,<no. of pages>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@EXPAND-FILE" file-name "," number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 144, format `@EXPAND-FILE <file name>,<no. of pages>`.
+- Manual ND-60.128.5 page 144, format `"@EXPAND-FILE" file-name "," number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3206,7 +3210,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 83, format `@DELETE-FILE <file name>`.
+- Manual ND-60.128.5 page 83, format `"@DELETE-FILE" file-name`.
 - ndmonlib `src/support/mon_command_line.c` row `DELETE-FILE` (doors `PROMPT | PROGRAMS`, handler `run_delete_file`).
 - `commands.json`: 1 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -3223,7 +3227,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 224, format `@RENAME-FILE <old file name>,[<new object name>] [:<new type>]`.
+- Manual ND-60.128.5 page 224, format `"@RENAME-FILE" old-file-name "," [ new-object-name ] [ ":" new-type ]`.
 - ndmonlib `src/support/mon_command_line.c` row `RENAME-FILE` (doors `PROMPT`, handler `run_rename_file`).
 - `commands.json`: 1 case(s), 2 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: nd-lang docs/measurements/sintran-command-lines-2026-12-02.md section 2 (lane 2, LANE2).
@@ -3236,14 +3240,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-TERMINAL-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-TERMINAL-FILE <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-TERMINAL-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 272, format `@SET-TERMINAL-FILE <file name>`.
+- Manual ND-60.128.5 page 272, format `"@SET-TERMINAL-FILE" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3254,14 +3258,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-PERIPHERAL-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-PERIPHERAL-FILE <file name>,<logical device no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-PERIPHERAL-FILE" file-name "," logical-device-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 267, format `@SET-PERIPHERAL-FILE <file name>,<logical device no.>`.
+- Manual ND-60.128.5 page 267, format `"@SET-PERIPHERAL-FILE" file-name "," logical-device-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -3313,7 +3317,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 172, format `@LIST-FILES <file name>,<output file>`.
+- Manual ND-60.128.5 page 172, format `"@LIST-FILES" file-name "," output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-FILES` (doors `PROMPT`, handler `run_list_files`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [command-params-lane2-2026-12-09.md](measurements/command-params-lane2-2026-12-09.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [moncall-317b-2026-11-30.md](measurements/moncall-317b-2026-11-30.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [page-stop-lane2-2026-12-09.md](measurements/page-stop-lane2-2026-12-09.md), [sintran-command-lines-2026-12-02.md](measurements/sintran-command-lines-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md), [terminal-numbers-2026-12-02.md](measurements/terminal-numbers-2026-12-02.md).
@@ -3325,14 +3329,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-OBJECT-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-OBJECT-ENTRY [<directory name>:]<user name>,<object no.>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-OBJECT-ENTRY" [ directory-name ":" ] user-name "," object-number ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 133, format `@DUMP-OBJECT-ENTRY [<directory name>:]<user name>,<object no.>,`.
+- Manual ND-60.128.5 page 133, format `"@DUMP-OBJECT-ENTRY" [ directory-name ":" ] user-name "," object-number ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
 
@@ -3343,14 +3347,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CHANGE-OBJECT-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CHANGE-OBJECT-ENTRY [<directory name>:]<user name>,<object no.> (subcommands)` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CHANGE-OBJECT-ENTRY" [ directory-name ":" ] user-name "," object-number subcommands` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 43, format `@CHANGE-OBJECT-ENTRY [<directory name>:]<user name>,<object no.> (subcommands)`.
+- Manual ND-60.128.5 page 43, format `"@CHANGE-OBJECT-ENTRY" [ directory-name ":" ] user-name "," object-number subcommands`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3361,14 +3365,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DIRECTORY-STATISTICS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DIRECTORY-STATISTICS <directory name>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DIRECTORY-STATISTICS" directory-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 125, format `@DIRECTORY-STATISTICS <directory name>,<output file>`.
+- Manual ND-60.128.5 page 125, format `"@DIRECTORY-STATISTICS" directory-name "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3379,14 +3383,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `USER-STATISTICS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@USER-STATISTICS [<directory name>:]<user name>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@USER-STATISTICS" [ directory-name ":" ] user-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 307, format `@USER-STATISTICS [<directory name>:]<user name>,<output file>`.
+- Manual ND-60.128.5 page 307, format `"@USER-STATISTICS" [ directory-name ":" ] user-name "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3397,7 +3401,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `FILE-STATISTICS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@FILE-STATISTICS <file name>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@FILE-STATISTICS" file-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -3405,7 +3409,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 145, format `@FILE-STATISTICS <file name>,<output file>`.
+- Manual ND-60.128.5 page 145, format `"@FILE-STATISTICS" file-name "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [command-params-lane2-2026-12-09.md](measurements/command-params-lane2-2026-12-09.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [dates-built-2026-12-02.md](measurements/dates-built-2026-12-02.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [set-file-access-2026-12-09.md](measurements/set-file-access-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
 
@@ -3416,7 +3420,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `OPEN-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@OPEN-FILE <file name>,<access type>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@OPEN-FILE" file-name "," access-type` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -3424,7 +3428,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 206, format `@OPEN-FILE <file name>,<access type>`.
+- Manual ND-60.128.5 page 206, format `"@OPEN-FILE" file-name "," access-type`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [friends-2026-12-09.md](measurements/friends-2026-12-09.md), [mon-175b-2026-12-02.md](measurements/mon-175b-2026-12-02.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [program-exit-open-files-2026-12-09.md](measurements/program-exit-open-files-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
 
@@ -3445,7 +3449,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 57, format `@CONNECT-FILE <file name>,<file no.>,<access type>`.
+- Manual ND-60.128.5 page 57, format `"@CONNECT-FILE" file-name "," file-number "," access-type`.
 - ndmonlib `src/support/mon_command_line.c` row `CONNECT-FILE` (doors `PROMPT`, handler `run_connect_file`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [set-file-access-2026-12-09.md](measurements/set-file-access-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
@@ -3467,7 +3471,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 54, format `@CLOSE-FILE <file no.>`.
+- Manual ND-60.128.5 page 54, format `"@CLOSE-FILE" file-number`.
 - ndmonlib `src/support/mon_command_line.c` row `CLOSE-FILE` (doors `PROMPT`, handler `run_close_file`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [mon-175b-2026-12-02.md](measurements/mon-175b-2026-12-02.md), [program-exit-open-files-2026-12-09.md](measurements/program-exit-open-files-2026-12-09.md), [set-file-access-2026-12-09.md](measurements/set-file-access-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md).
@@ -3487,7 +3491,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 176, format `@LIST-OPEN-FILES <output file>`.
+- Manual ND-60.128.5 page 176, format `"@LIST-OPEN-FILES" output-file`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-OPEN-FILES` (doors `PROMPT`, handler `run_list_open_files`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [nd100-compilers-shell-2026-11-30.md](measurements/nd100-compilers-shell-2026-11-30.md), [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [program-exit-open-files-2026-12-09.md](measurements/program-exit-open-files-2026-12-09.md), [sessions-2026-12-02.md](measurements/sessions-2026-12-02.md), [set-file-access-2026-12-09.md](measurements/set-file-access-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
@@ -3499,14 +3503,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-BLOCK-SIZE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-BLOCK-SIZE <file no.>, <block size>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-BLOCK-SIZE" file-number "," block-size` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 253, format `@SET-BLOCK-SIZE <file no.>, <block size>`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
+- Manual ND-60.128.5 page 253, format `"@SET-BLOCK-SIZE" file-number "," block-size`. The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)). The help's text of the page is corrected where the OCR copy had a wrong letter (ndmonlib a15a700; the differences list [sintran-commands-manual-differences.md](sintran-commands-manual-differences.md) (b)).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3517,14 +3521,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-PERMANENT-OPEN: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-PERMANENT-OPEN <file no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-PERMANENT-OPEN" file-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 268, format `@SET-PERMANENT-OPEN <file no.>`.
+- Manual ND-60.128.5 page 268, format `"@SET-PERMANENT-OPEN" file-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3535,14 +3539,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-BYTE-POINTER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-BYTE-POINTER <file no.>,<byte no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-BYTE-POINTER" file-number "," byte-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 254, format `@SET-BYTE-POINTER <file no.>,<byte no.>`.
+- Manual ND-60.128.5 page 254, format `"@SET-BYTE-POINTER" file-number "," byte-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3553,14 +3557,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-BLOCK-POINTER: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-BLOCK-POINTER <file no.>,<block no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-BLOCK-POINTER" file-number "," block-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 252, format `@SET-BLOCK-POINTER <file no.>,<block no.>`.
+- Manual ND-60.128.5 page 252, format `"@SET-BLOCK-POINTER" file-number "," block-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3571,14 +3575,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESERVE-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESERVE-FILE <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESERVE-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 228, format `@RESERVE-FILE <file name>`.
+- Manual ND-60.128.5 page 228, format `"@RESERVE-FILE" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3589,14 +3593,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RELEASE-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RELEASE-FILE <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RELEASE-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 220, format `@RELEASE-FILE <file name>`.
+- Manual ND-60.128.5 page 220, format `"@RELEASE-FILE" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3607,14 +3611,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `WHERE-IS-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@WHERE-IS-FILE <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@WHERE-IS-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 310, format `@WHERE-IS-FILE <file name>`.
+- Manual ND-60.128.5 page 310, format `"@WHERE-IS-FILE" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3625,14 +3629,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTOPEN-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RTOPEN-FILE <file name>,<access type>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RTOPEN-FILE" file-name "," access-type` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 244, format `@RTOPEN-FILE <file name>,<access type>`.
+- Manual ND-60.128.5 page 244, format `"@RTOPEN-FILE" file-name "," access-type`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3643,14 +3647,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTCONNECT-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RTCONNECT-FILE <file name>,<file no.>,<access type>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RTCONNECT-FILE" file-name "," file-number "," access-type` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 240, format `@RTCONNECT-FILE <file name>,<file no.>,<access type>`.
+- Manual ND-60.128.5 page 240, format `"@RTCONNECT-FILE" file-name "," file-number "," access-type`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3661,14 +3665,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTCLOSE-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RTCLOSE-FILE <file no.>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RTCLOSE-FILE" file-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 239, format `@RTCLOSE-FILE <file no.>`.
+- Manual ND-60.128.5 page 239, format `"@RTCLOSE-FILE" file-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3679,14 +3683,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SCRATCH-OPEN: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SCRATCH-OPEN <file name>,<access type>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SCRATCH-OPEN" file-name "," access-type` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 249, format `@SCRATCH-OPEN <file name>,<access type>`.
+- Manual ND-60.128.5 page 249, format `"@SCRATCH-OPEN" file-name "," access-type`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3697,14 +3701,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-PAGE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-PAGE <directory name>,<page address>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-PAGE" directory-name "," page-address "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 134, format `@DUMP-PAGE <directory name>,<page address>,<output file>`.
+- Manual ND-60.128.5 page 134, format `"@DUMP-PAGE" directory-name "," page-address "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3715,14 +3719,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CHANGE-PAGE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CHANGE-PAGE <directory name>,<page address>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CHANGE-PAGE" directory-name "," page-address` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 44, format `@CHANGE-PAGE <directory name>,<page address>`.
+- Manual ND-60.128.5 page 44, format `"@CHANGE-PAGE" directory-name "," page-address`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3733,14 +3737,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DUMP-BIT-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DUMP-BIT-FILE <directory name>,<block no.>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-BIT-FILE" directory-name "," block-number "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 131, format `@DUMP-BIT-FILE <directory name>,<block no.>,<output file>`.
+- Manual ND-60.128.5 page 131, format `"@DUMP-BIT-FILE" directory-name "," block-number "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3751,14 +3755,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CHANGE-BIT-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CHANGE-BIT-FILE <directory name>,<block no.> (subcommands)` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CHANGE-BIT-FILE" directory-name "," block-number subcommands` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 41, format `@CHANGE-BIT-FILE <directory name>,<block no.> (subcommands)`.
+- Manual ND-60.128.5 page 41, format `"@CHANGE-BIT-FILE" directory-name "," block-number subcommands`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3769,14 +3773,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `TEST-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@TEST-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@TEST-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 301, format `@TEST-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 301, format `"@TEST-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3787,14 +3791,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `REGENERATE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@REGENERATE-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@REGENERATE-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 217, format `@REGENERATE-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 217, format `"@REGENERATE-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3805,14 +3809,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `COPY-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@COPY-DIRECTORY <destination directory name>,<source directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@COPY-DIRECTORY" destination-directory-name "," source-directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 61, format `@COPY-DIRECTORY <destination directory name>,<source directory name>`.
+- Manual ND-60.128.5 page 61, format `"@COPY-DIRECTORY" destination-directory-name "," source-directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3837,7 +3841,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 62, format `@COPY-FILE <destination file>,<source file>`.
+- Manual ND-60.128.5 page 62, format `"@COPY-FILE" destination-file "," source-file`.
 - ndmonlib `src/support/mon_command_line.c` row `COPY-FILE` (doors `PROMPT`, handler `run_copy_file`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [command-params-lane2-2026-12-09.md](measurements/command-params-lane2-2026-12-09.md), [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [d100-copy-cosmos-fa-2026-12-09.md](measurements/d100-copy-cosmos-fa-2026-12-09.md), [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [mon-175b-2026-12-02.md](measurements/mon-175b-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintran-commands-2026-12-02.md](measurements/sintran-commands-2026-12-02.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -3849,14 +3853,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESERVE-DEVICE-UNIT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESERVE-DEVICE-UNIT <device name>,<unit>[,<‘F’ or ‘R’>] [,<subunit>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESERVE-DEVICE-UNIT" device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 226, format `@RESERVE-DEVICE-UNIT <device name>,<unit>[,<‘F’ or ‘R’>] [,<subunit>]`.
+- Manual ND-60.128.5 page 226, format `"@RESERVE-DEVICE-UNIT" device-name "," unit [ "," ( "F" | "R" ) ] [ "," subunit ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [log-in-out-2026-12-02.md](measurements/log-in-out-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3867,14 +3871,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RELEASE-DEVICE-UNIT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RELEASE-DEVICE-UNIT <device name>,<unit>[,<'F' or 'R'>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RELEASE-DEVICE-UNIT" device-name "," unit [ "," ( "F" | "R" ) ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 218, format `@RELEASE-DEVICE-UNIT <device name>,<unit>[,<'F' or 'R'>]`.
+- Manual ND-60.128.5 page 218, format `"@RELEASE-DEVICE-UNIT" device-name "," unit [ "," ( "F" | "R" ) ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3885,14 +3889,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SAVE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SAVE-DIRECTORY <destination device name>,<unit>,[<'F' or 'R'>,]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SAVE-DIRECTORY" destination-device-name "," unit "," [ ( "F" | "R" ) "," ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 247, format `@SAVE-DIRECTORY <destination device name>,<unit>,[<'F' or 'R'>,]`.
+- Manual ND-60.128.5 page 247, format `"@SAVE-DIRECTORY" destination-device-name "," unit "," [ ( "F" | "R" ) "," ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3903,14 +3907,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `COPY-DEVICE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@COPY-DEVICE <destination device name>,<unit>,[<'F' or 'R'>,]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@COPY-DEVICE" destination-device-name "," unit "," [ ( "F" | "R" ) "," ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 60, format `@COPY-DEVICE <destination device name>,<unit>,[<'F' or 'R'>,]`.
+- Manual ND-60.128.5 page 60, format `"@COPY-DEVICE" destination-device-name "," unit "," [ ( "F" | "R" ) "," ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3921,14 +3925,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-RTOPEN-FILES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-RTOPEN-FILES <output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-RTOPEN-FILES" output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 182, format `@LIST-RTOPEN-FILES <output file>`.
+- Manual ND-60.128.5 page 182, format `"@LIST-RTOPEN-FILES" output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3939,14 +3943,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-SPOOLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-SPOOLING <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-SPOOLING" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 283, format `@START-SPOOLING <peripheral file name>`.
+- Manual ND-60.128.5 page 283, format `"@START-SPOOLING" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -3957,14 +3961,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-SPOOLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-SPOOLING <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-SPOOLING" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 291, format `@STOP-SPOOLING <peripheral file name>`.
+- Manual ND-60.128.5 page 291, format `"@STOP-SPOOLING" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
 
@@ -3975,14 +3979,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `ABORT-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@ABORT-PRINT \<peripheral file name\>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ABORT-PRINT" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 28, format `@ABORT-PRINT \<peripheral file name\>`.
+- Manual ND-60.128.5 page 28, format `"@ABORT-PRINT" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -3993,14 +3997,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-SPOOLING-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-SPOOLING-QUEUE <peripheral file name>,<output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-SPOOLING-QUEUE" peripheral-file-name "," output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 186, format `@LIST-SPOOLING-QUEUE <peripheral file name>,<output file>`.
+- Manual ND-60.128.5 page 186, format `"@LIST-SPOOLING-QUEUE" peripheral-file-name "," output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4047,14 +4051,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DELETE-SPOOLING-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-SPOOLING-FILE <peripheral file name>,<file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DELETE-SPOOLING-FILE" peripheral-file-name "," file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 88, format `@DELETE-SPOOLING-FILE <peripheral file name>,<file name>`.
+- Manual ND-60.128.5 page 88, format `"@DELETE-SPOOLING-FILE" peripheral-file-name "," file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4065,14 +4069,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `GIVE-SPOOLING-PAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@GIVE-SPOOLING-PAGES \<no. of pages\>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@GIVE-SPOOLING-PAGES" number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 153, format `@GIVE-SPOOLING-PAGES \<no. of pages\>`.
+- Manual ND-60.128.5 page 153, format `"@GIVE-SPOOLING-PAGES" number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4083,14 +4087,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `TAKE-SPOOLING-PAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@TAKE-SPOOLING-PAGES <no. of pages>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@TAKE-SPOOLING-PAGES" number-of-pages` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 297, format `@TAKE-SPOOLING-PAGES <no. of pages>`.
+- Manual ND-60.128.5 page 297, format `"@TAKE-SPOOLING-PAGES" number-of-pages`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4101,14 +4105,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SPOOLING-PAGES-LEFT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SPOOLING-PAGES-LEFT` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SPOOLING-PAGES-LEFT"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 277, format `@SPOOLING-PAGES-LEFT`.
+- Manual ND-60.128.5 page 277, format `"@SPOOLING-PAGES-LEFT"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4119,14 +4123,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESTART-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESTART-PRINT <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESTART-PRINT" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 231, format `@RESTART-PRINT <peripheral file name>`.
+- Manual ND-60.128.5 page 231, format `"@RESTART-PRINT" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4137,14 +4141,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-DEFAULT-FILE-ACCESS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-DEFAULT-FILE-ACCESS <public access>,<friend access>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-DEFAULT-FILE-ACCESS" public-access "," friend-access ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 256, format `@SET-DEFAULT-FILE-ACCESS <public access>,<friend access>,`.
+- Manual ND-60.128.5 page 256, format `"@SET-DEFAULT-FILE-ACCESS" public-access "," friend-access ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4155,14 +4159,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DELETE-USERS-FILES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-USERS-FILES <file name>[,<manual check?>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DELETE-USERS-FILES" file-name [ "," manual-check ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 90, format `@DELETE-USERS-FILES <file name>[,<manual check?>]`.
+- Manual ND-60.128.5 page 90, format `"@DELETE-USERS-FILES" file-name [ "," manual-check ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4173,14 +4177,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-TEMPORARY-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-TEMPORARY-FILE <file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-TEMPORARY-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 271, format `@SET-TEMPORARY-FILE <file name>`.
+- Manual ND-60.128.5 page 271, format `"@SET-TEMPORARY-FILE" file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4209,14 +4213,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `FORWARD-SPACE-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@FORWARD-SPACE-PRINT <peripheral file name>,<no. of pages>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@FORWARD-SPACE-PRINT" peripheral-file-name "," number-of-pages ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 148, format `@FORWARD-SPACE-PRINT <peripheral file name>,<no. of pages>,`.
+- Manual ND-60.128.5 page 148, format `"@FORWARD-SPACE-PRINT" peripheral-file-name "," number-of-pages ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4227,14 +4231,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `BACKSPACE-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@BACKSPACE-PRINT <peripheral file name>,<no. of pages>,<no. of lines>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@BACKSPACE-PRINT" peripheral-file-name "," number-of-pages "," number-of-lines` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 37, format `@BACKSPACE-PRINT <peripheral file name>,<no. of pages>,<no. of lines>`.
+- Manual ND-60.128.5 page 37, format `"@BACKSPACE-PRINT" peripheral-file-name "," number-of-pages "," number-of-lines`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4245,14 +4249,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFINE-SPOOLING-CONDITIONS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DEFINE-SPOOLING-CONDITIONS <peripheral file name>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DEFINE-SPOOLING-CONDITIONS" peripheral-file-name ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 78, format `@DEFINE-SPOOLING-CONDITIONS <peripheral file name>,`.
+- Manual ND-60.128.5 page 78, format `"@DEFINE-SPOOLING-CONDITIONS" peripheral-file-name ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4263,14 +4267,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-PRINT <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-PRINT" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 288, format `@STOP-PRINT <peripheral file name>`.
+- Manual ND-60.128.5 page 288, format `"@STOP-PRINT" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4281,14 +4285,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-PRINT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-PRINT <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-PRINT" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 280, format `@START-PRINT <peripheral file name>`.
+- Manual ND-60.128.5 page 280, format `"@START-PRINT" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4299,14 +4303,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `MOVE-SPOOLING-QUEUE-ENTRY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@MOVE-SPOOLING-QUEUE-ENTRY <peripheral file name>,<file name>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@MOVE-SPOOLING-QUEUE-ENTRY" peripheral-file-name "," file-name ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 202, format `@MOVE-SPOOLING-QUEUE-ENTRY <peripheral file name>,<file name>,`.
+- Manual ND-60.128.5 page 202, format `"@MOVE-SPOOLING-QUEUE-ENTRY" peripheral-file-name "," file-name ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4317,14 +4321,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `REMOVE-FROM-SPOOLING-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@REMOVE-FROM-SPOOLING-QUEUE <peripheral file name>,<file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@REMOVE-FROM-SPOOLING-QUEUE" peripheral-file-name "," file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 222, format `@REMOVE-FROM-SPOOLING-QUEUE <peripheral file name>,<file name>`.
+- Manual ND-60.128.5 page 222, format `"@REMOVE-FROM-SPOOLING-QUEUE" peripheral-file-name "," file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4353,14 +4357,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-SPOOLING-FORM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@LIST-SPOOLING-FORM <peripheral file name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@LIST-SPOOLING-FORM" peripheral-file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 185, format `@LIST-SPOOLING-FORM <peripheral file name>`.
+- Manual ND-60.128.5 page 185, format `"@LIST-SPOOLING-FORM" peripheral-file-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4371,14 +4375,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-RT-ACCOUNT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@START-RT-ACCOUNT <RT-program>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@START-RT-ACCOUNT" rt-program` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 282, format `@START-RT-ACCOUNT <RT-program>`.
+- Manual ND-60.128.5 page 282, format `"@START-RT-ACCOUNT" rt-program`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4407,14 +4411,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `STOP-RT-ACCOUNT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@STOP-RT-ACCOUNT \<RT-program\>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@STOP-RT-ACCOUNT" rt-program` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 290, format `@STOP-RT-ACCOUNT \<RT-program\>`.
+- Manual ND-60.128.5 page 290, format `"@STOP-RT-ACCOUNT" rt-program`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4433,7 +4437,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 179, format `@LIST-RT-ACCOUNT`.
+- Manual ND-60.128.5 page 179, format `"@LIST-RT-ACCOUNT"`.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-RT-ACCOUNT` (doors `PROMPT`, handler `run_list_rt_account`).
 - `commands.json`: 1 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -4446,14 +4450,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-MAIN-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-MAIN-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-MAIN-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 264, format `@SET-MAIN-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 264, format `"@SET-MAIN-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4464,14 +4468,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESERVE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESERVE-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESERVE-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 227, format `@RESERVE-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 227, format `"@RESERVE-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4482,14 +4486,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `UNRESERVE-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@UNRESERVE-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@UNRESERVE-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 305, format `@UNRESERVE-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 305, format `"@UNRESERVE-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4500,7 +4504,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-DEFAULT-REMOTE-SYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-DEFAULT-REMOTE-SYSTEM <system name>,<user name>,<password>,` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-DEFAULT-REMOTE-SYSTEM" system-name "," user-name "," password ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -4508,7 +4512,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 257, format `@SET-DEFAULT-REMOTE-SYSTEM <system name>,<user name>,<password>,`.
+- Manual ND-60.128.5 page 257, format `"@SET-DEFAULT-REMOTE-SYSTEM" system-name "," user-name "," password ","`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [cosmos-user-commands-lane2-2026-12-09.md](measurements/cosmos-user-commands-lane2-2026-12-09.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4519,14 +4523,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESET-DEFAULT-REMOTE-SYSTEM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESET-DEFAULT-REMOTE-SYSTEM` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESET-DEFAULT-REMOTE-SYSTEM"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 230, format `@RESET-DEFAULT-REMOTE-SYSTEM`.
+- Manual ND-60.128.5 page 230, format `"@RESET-DEFAULT-REMOTE-SYSTEM"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4537,14 +4541,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RESERVE-OPEN-FILE-ENTRIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RESERVE-OPEN-FILE-ENTRIES <system name>,<access id>,<no. of entries>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RESERVE-OPEN-FILE-ENTRIES" system-name "," access-id "," number-of-entries` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 229, format `@RESERVE-OPEN-FILE-ENTRIES <system name>,<access id>,<no. of entries>`.
+- Manual ND-60.128.5 page 229, format `"@RESERVE-OPEN-FILE-ENTRIES" system-name "," access-id "," number-of-entries`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4555,14 +4559,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RELEASE-OPEN-FILE-ENTRIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RELEASE-OPEN-FILE-ENTRIES` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RELEASE-OPEN-FILE-ENTRIES"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 221, format `@RELEASE-OPEN-FILE-ENTRIES`.
+- Manual ND-60.128.5 page 221, format `"@RELEASE-OPEN-FILE-ENTRIES"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4573,14 +4577,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTRESERVE-OPEN-FILE-ENTRIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `RTRESERVE-OPEN-FILE-ENTRIES <system-name>,<access-id>,<no. of entries>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"RTRESERVE-OPEN-FILE-ENTRIES" system-name "," access-id "," number-of-entries` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 246, format `RTRESERVE-OPEN-FILE-ENTRIES <system-name>,<access-id>,<no. of entries>`.
+- Manual ND-60.128.5 page 246, format `"RTRESERVE-OPEN-FILE-ENTRIES" system-name "," access-id "," number-of-entries`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4591,14 +4595,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `RTRELEASE-OPEN-FILE-ENTRIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@RTRELEASE-OPEN-FILE-ENTRIES` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@RTRELEASE-OPEN-FILE-ENTRIES"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 245, format `@RTRELEASE-OPEN-FILE-ENTRIES`.
+- Manual ND-60.128.5 page 245, format `"@RTRELEASE-OPEN-FILE-ENTRIES"`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4609,14 +4613,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLEAR-DEFAULT-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLEAR-DEFAULT-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLEAR-DEFAULT-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 49, format `@CLEAR-DEFAULT-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 49, format `"@CLEAR-DEFAULT-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4627,14 +4631,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLEAR-MAIN-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLEAR-MAIN-DIRECTORY <directory name>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLEAR-MAIN-DIRECTORY" directory-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 51, format `@CLEAR-MAIN-DIRECTORY <directory name>`.
+- Manual ND-60.128.5 page 51, format `"@CLEAR-MAIN-DIRECTORY" directory-name`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4645,14 +4649,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `UE-AUTOMATIC-LOGIN: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@UE-AUTOMATIC-LOGIN <all terminals>,<enable/disable>[,<terminal number>]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@UE-AUTOMATIC-LOGIN" all-terminals "," enable-disable [ "," terminal-number ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 303, format `@UE-AUTOMATIC-LOGIN <all terminals>,<enable/disable>[,<terminal number>]`.
+- Manual ND-60.128.5 page 303, format `"@UE-AUTOMATIC-LOGIN" all-terminals "," enable-disable [ "," terminal-number ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [fortran500-2026-12-02.md](measurements/fortran500-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4663,14 +4667,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `CLEAR-BATCH-QUEUE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@CLEAR-BATCH-QUEUE <batch process number>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@CLEAR-BATCH-QUEUE" batch-process-number` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 48, format `@CLEAR-BATCH-QUEUE <batch process number>`.
+- Manual ND-60.128.5 page 48, format `"@CLEAR-BATCH-QUEUE" batch-process-number`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4699,14 +4703,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `TAKE-OBJECT-BLOCKS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@TAKE-OBJECT-BLOCKS [<directory name>:]<user name>, <no. of object blocks>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@TAKE-OBJECT-BLOCKS" [ directory-name ":" ] user-name "," number-of-object-blocks` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 296, format `@TAKE-OBJECT-BLOCKS [<directory name>:]<user name>, <no. of object blocks>`.
+- Manual ND-60.128.5 page 296, format `"@TAKE-OBJECT-BLOCKS" [ directory-name ":" ] user-name "," number-of-object-blocks`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4734,14 +4738,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-INITIAL-FILE-ACCESS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@SET-INITIAL-FILE-ACCESS <public access>,<friend access>,<own access>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-INITIAL-FILE-ACCESS" public-access "," friend-access "," own-access` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 261, format `@SET-INITIAL-FILE-ACCESS <public access>,<friend access>,<own access>`.
+- Manual ND-60.128.5 page 261, format `"@SET-INITIAL-FILE-ACCESS" public-access "," friend-access "," own-access`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4752,14 +4756,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `LIST-MASS-STORAGE-UNITS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-MASS-STORAGE-UNIT <output file>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DELETE-MASS-STORAGE-UNIT" output-file` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 175, format `@DELETE-MASS-STORAGE-UNIT <output file>`.
+- Manual ND-60.128.5 page 175, format `"@DELETE-MASS-STORAGE-UNIT" output-file`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
@@ -4788,14 +4792,14 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `DELETE-MASS-STORAGE-UNIT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `@DELETE-MASS-STORAGE-UNIT \<device name>,\<device unit>` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DELETE-MASS-STORAGE-UNIT" device-name "," device-unit` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 85, format `@DELETE-MASS-STORAGE-UNIT \<device name>,\<device unit>`.
+- Manual ND-60.128.5 page 85, format `"@DELETE-MASS-STORAGE-UNIT" device-name "," device-unit`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 

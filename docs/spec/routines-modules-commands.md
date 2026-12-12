@@ -15,9 +15,23 @@ How to read the tables:
 - The manual's text is not copied here. Each rule is our own short statement of what the
   manual says, with the manual's line number. Read the manual itself for its wording and
   examples.
-- "Form (grammar shape)" gives the shape of a construct in the manual's grammar notation. The
-  scan is damaged in known ways (store operators, `#`, brackets); a form that shows such
-  damage is marked **(damaged in the scan)** and the damage is described in section 6.
+- "Form (grammar shape)" gives the shape of a construct in the notation of section 4 ("Grammar") of `expressions-statements.md`: `{ x }` zero or
+  more times, `[ x ]` may be left out, `|` or, `( )` groups, keywords and marks in double quotes.
+  The names of that section are used as it defines them (`identifier`, `expression`,
+  `const-expr`, `literal`, `type`, `label`, `statement`, `unlabelled`, `index`, `member`,
+  `postfix`, `arguments`, `prefix-routine`, `infix-routine`, `set-type-name`, `rel-expr`,
+  `in-list`). Names added here: `type-name` (a name made by TYPE), `base-type` (the base of a
+  set), `access` (`"READ" | "WRITE"`), `start-value` (a `const-expr`, a string, or a list of
+  start values in round brackets), `index-set` (`const-expr ":" const-expr`), `array-decl`
+  and `component` (given in the row that uses them), `string-literal`, `integer-literal`,
+  `character-literal`. A form has the same meaning as the manual's form; where the real
+  compiler takes something else, the form is what the compiler takes and the cell says so.
+  Names added in this file: `in-type`, `out-type` (types, `"VOID"` for none), `option`
+  (`"STANDARD" | "REFERENCE" | "SPECIAL" | "INLINE"`), `heading-rest` (R-003),
+  `routine-type` (a TYPE name of a routine type), `routine-body`, `module-body`,
+  `declaration` (a declaration of `declarations.md`). The scan is damaged in known ways
+  (store operators, `#`, brackets); a form whose printed shape shows such damage is marked
+  **(damaged in the scan)** and the damage is described in section 6.
 - "not stated" means the manual text read does not say. Nothing in this file is a guess; where
   two passages disagree both are given and the item is in section 6.
 - A rule is **manual, not measured** unless it, or the section 6 row it points to, says
@@ -32,37 +46,37 @@ How to read the tables:
 | Id | Rule | Form (grammar shape) | RM |
 |----|------|--------------|----|
 | R-001 | A routine is a composite data type. Declaring one builds a data-element that holds all memory the routine uses, except data made at run time. | - | 7638, 7644, 4669 |
-| R-002 | A routine declaration is a header, a body, and `ENDROUTINE`. See R-003. | `ROUTINE - rest of routine header` / `routine body` / `ENDROUTINE` | 7674-7680 |
-| R-003 | The header gives modifiers, in-value type, out-value type, parameter types, the name, the parameter names (or `?`), and an optional ALIAS. | `ROUTINE [option[ option]...] in-data-type,out-data-type` `[(p-data-types)] : rout-ident [(p-ident-list) / ?]` `[ALIAS 'a-rout-ident']` | 7684-7700 |
+| R-002 | A routine declaration is a header, a body, and `ENDROUTINE`. See R-003. | `"ROUTINE" heading-rest routine-body "ENDROUTINE"` | 7674-7680 |
+| R-003 | The header gives modifiers, in-value type, out-value type, parameter types, the name, the parameter names (or `?`), and an optional ALIAS. | `"ROUTINE" { option } heading-rest` with `heading-rest = in-type "," out-type [ "(" type { "," type } ")" ] ":" identifier [ "(" identifier { "," identifier } ")" \| "?" ] [ "ALIAS" string-literal ]` | 7684-7700 |
 | R-004 | Header = the first six listed items (options, in/out types, parameter types, name, parameter names or `?`, ALIAS). Body = local declarations and executable statements. A predeclaration has no body. | - | 7646-7672 |
-| R-005 | `option` is one of `STANDARD`, `REFERENCE`, `SPECIAL`, `INLINE`. The header form allows more than one. The BNF prints them in the fixed order INLINE, STANDARD, REFERENCE, SPECIAL. Which mixes are legal: not stated. | `ROUTINE [INLINE] [STANDARD] [REFERENCE] [SPECIAL]` (BNF) | 7685, 7694, 14446 |
-| R-006 | The in-value and the out-value may be of any valid type: simple, composite, predefined or user-defined. `VOID` marks one as absent. | `VOID` | 7734, 7865 |
+| R-005 | `option` is one of `STANDARD`, `REFERENCE`, `SPECIAL`, `INLINE`. The header form allows more than one. The BNF prints them in the fixed order INLINE, STANDARD, REFERENCE, SPECIAL. Which mixes are legal: not stated. | `"ROUTINE" [ "INLINE" ] [ "STANDARD" ] [ "REFERENCE" ] [ "SPECIAL" ]` (BNF) | 7685, 7694, 14446 |
+| R-006 | The in-value and the out-value may be of any valid type: simple, composite, predefined or user-defined. `VOID` marks one as absent. | `"VOID"` | 7734, 7865 |
 | R-007 | The type of an in-value, out-value or parameter must not be a routine. A pointer to a routine may be used. Message: `INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER`. | - | 11454-11455 |
-| R-008 | A routine may have any number of formal parameters. The types go in parentheses before the colon; the names go in parentheses after the routine name. | `(p-data-types) : rout-ident (p-ident-list)` | 7736, 7697-7699 |
+| R-008 | A routine may have any number of formal parameters. The types go in parentheses before the colon; the names go in parentheses after the routine name. | `"(" type { "," type } ")" ":" identifier "(" identifier { "," identifier } ")"` | 7736, 7697-7699 |
 | R-009 | The number of formal parameter names must match the number of declared types. Message: `INVALID PARAMETER LIST`. | - | 11451-11452 |
-| R-010 | Each parameter type may carry an access mode `READ` or `WRITE`. The default for a formal parameter is `READ`. (For every other declaration the default is READ and WRITE.) | `data-type [READ] [WRITE]` | 7736, 8293, 4426 |
+| R-010 | Each parameter type may carry an access mode `READ` or `WRITE`. The default for a formal parameter is `READ`. (For every other declaration the default is READ and WRITE.) | `type [ "READ" ] [ "WRITE" ]` | 7736, 8293, 4426 |
 | R-011 | A routine name follows the normal identifier rules, or it is made **only** of special characters from a set the manual lists at RM 7722 (one character of the list is unreadable in the scan). Measured: `[`, `]`, `\`, `^`, `!`, `"` are in the set; `&`, `@`, `#` are not (D-04). | - | 7720-7724 |
 | R-012 | For a special-character name: `$` cannot be the first character; `.` can only be the first character; a space must come before the name when it starts with one of these characters. | - | 7726-7730 |
 | R-013 | Only the first ten characters of a routine name count. This holds for special-character names too. | - | 7708, 7724, 3801, 14715 |
 | R-014 | Several routines may have the same name (a "family"). The compiler accepts them only if they differ in the type of the in-value or of the parameters. | - | 7732, 9272 |
 | R-015 | Family members must differ in parameter **type**. The same type with a different access mode is not enough; the compiler gives an error. | - | 14613-14631 |
 | R-016 | A call to a family member is matched by an exact match of the in-value type and the parameter types. With no exact match the compiler gives an error, unless the parameters match apart from a type modification (range or precision); then accuracy may be lost. | - | 9272 |
-| R-017 | `ALIAS 'text'` gives the routine a second name for the loader. The text may hold characters that are not legal in a PLANC identifier. | `[ALIAS 'a-rout-ident']` | 7687, 7700, 7786-7800 |
+| R-017 | `ALIAS 'text'` gives the routine a second name for the loader. The text may hold characters that are not legal in a PLANC identifier. | `[ "ALIAS" string-literal ]` | 7687, 7700, 7786-7800 |
 | R-018 | Up to the first 29 characters of an ALIAS name are passed to the loaders. | - | 14721 |
 | R-019 | A list of ALIAS names (`'a' OR 'b'`) is not allowed on a routine declaration. It is allowed only on EXPORT (see M-021). | - | 11077 |
 | R-020 | Routine declarations may be nested inside another routine to any number of levels. | - | 7804, 14485-14487 |
-| R-021 | `INLINE`: no object code is made for the routine itself; its whole body is put in at every call. | `ROUTINE INLINE ...` | 7808 |
+| R-021 | `INLINE`: no object code is made for the routine itself; its whole body is put in at every call. | `"ROUTINE" "INLINE" heading-rest` | 7808 |
 | R-022 | An INLINE routine cannot be declared or called inside another INLINE routine. Message: `ILLEGAL INLINE INVOCATION`. | - | 7808, 11372-11373 |
 | R-023 | A statement that holds an INLINE routine call may be ended by a semicolon, but no other statement may follow the semicolon. | - | 14591 |
-| R-024 | `SPECIAL`: no routine entry or exit sequence at all is made (no register save, no stack set-up). | `ROUTINE SPECIAL ...` | 7810 |
+| R-024 | `SPECIAL`: no routine entry or exit sequence at all is made (no register save, no stack set-up). | `"ROUTINE" "SPECIAL" heading-rest` | 7810 |
 | R-025 | A SPECIAL routine that uses stack space gets the warning `LOCAL/TEMPORARY VARIABLES REQUIRE STACK SPACE IN` followed by its name. | - | 11463-11464 |
-| R-026 | `STANDARD`: the calling sequence and parameter transfer are the ones FORTRAN and COBOL use. In-values are not allowed. | `ROUTINE STANDARD ...` | 7812, 8395 |
+| R-026 | `STANDARD`: the calling sequence and parameter transfer are the ones FORTRAN and COBOL use. In-values are not allowed. | `"ROUTINE" "STANDARD" heading-rest` | 7812, 8395 |
 | R-027 | In a STANDARD routine `MININDEX` and `MAXINDEX` on array parameters, and `ERRETURN` (misspelled in the scan, D-05), are not available. The compiler does not detect misuse of MININDEX/MAXINDEX/IN on a formal parameter there. | - | 7812, 14599 |
-| R-028 | `REFERENCE`: every parameter is passed by address, also simple types. The calling sequence is not the STANDARD one. | `ROUTINE REFERENCE ...` | 7814-7826 |
+| R-028 | `REFERENCE`: every parameter is passed by address, also simple types. The calling sequence is not the STANDARD one. | `"ROUTINE" "REFERENCE" heading-rest` | 7814-7826 |
 | R-029 | An array passed to a REFERENCE or STANDARD routine should have lower bound zero in every dimension, or its elements are reached wrongly. | - | 8297 |
-| R-030 | A user may define a type from a routine type. It holds the modifiers, the in/out types and the parameter types - that is, part of the header. | `TYPE type-ident = ROUTINE [options] in-type,out-type [(p-data-types)]` | 8447-8463, 14442-14447 |
-| R-031 | A routine is then declared with the type name in place of the `ROUTINE ...` part; name, parameter names, body and `ENDROUTINE` follow as usual. | `type-ident : rout-ident [(p-ident-list)]` ... `ENDROUTINE` | 8475-8491, 14466-14470, 7839-7843 |
-| R-032 | A predeclaration has the form of the header with `?` after the routine name and no body. The real declaration must come later in the module. | `routine-type-specifier : rout-ident ?` ; BNF: `<routine type specifier>:<routine name>? [,<routine name>?...]` | 7656, 7699, 7832, 4572-4609, 14478-14480 |
+| R-030 | A user may define a type from a routine type. It holds the modifiers, the in/out types and the parameter types - that is, part of the header. | `"TYPE" identifier "=" "ROUTINE" { option } in-type "," out-type [ "(" type { "," type } ")" ]` | 8447-8463, 14442-14447 |
+| R-031 | A routine is then declared with the type name in place of the `ROUTINE ...` part; name, parameter names, body and `ENDROUTINE` follow as usual. | `type-name ":" identifier [ "(" identifier { "," identifier } ")" ] routine-body "ENDROUTINE"` | 8475-8491, 14466-14470, 7839-7843 |
+| R-032 | A predeclaration has the form of the header with `?` after the routine name and no body. The real declaration must come later in the module. | `routine-type ":" identifier "?"` ; BNF: `routine-type ":" identifier "?" { "," identifier "?" }` | 7656, 7699, 7832, 4572-4609, 14478-14480 |
 | R-033 | A predeclaration must come before the statement that uses the name. | - | 4572 |
 | R-034 | `ILLEGAL PREDECLARATION` is given when the name was already predeclared, or when predeclaration is not allowed in that place. | - | 11392-11393 |
 | R-035 | A name that was predeclared must not later be the name in a `PROGRAM` statement. The compiler does not detect this. | - | 14637 |
@@ -74,14 +88,14 @@ How to read the tables:
 
 | Id | Rule | Form (grammar shape) | RM |
 |----|------|--------------|----|
-| R-039 | Inside a routine that has an in-value, `@` names the in-value. It acts as an identifier of the in-value's type. | `@` | 7867, 3093, 14040 |
-| R-040 | If the in-value is a composite type, `@` comes before the normal way of naming a component. | `@.component` | 7876 |
+| R-039 | Inside a routine that has an in-value, `@` names the in-value. It acts as an identifier of the in-value's type. | `"@"` | 7867, 3093, 14040 |
+| R-040 | If the in-value is a composite type, `@` comes before the normal way of naming a component. | `"@" "." identifier` | 7876 |
 | R-041 | In nested routines `@` is the in-value of the innermost routine around the place where `@` is written. | - | 7900 |
-| R-042 | The out-value is set by the expression in front of `RETURN`. Its type must match the declared out-value type; this is checked at compile time. | `[expression] RETURN` | 7912, 8407-8413 |
+| R-042 | The out-value is set by the expression in front of `RETURN`. Its type must match the declared out-value type; this is checked at compile time. | `[ expression ] "RETURN"` | 7912, 8407-8413 |
 | R-043 | In-values and out-values of composite types are passed by reference (an address, not the whole data-element). | - | 7939 |
 | R-044 | A routine exits at `RETURN`, `ERRETURN` or `ENDROUTINE`. Any number of RETURN and ERRETURN statements may appear. | - | 8405 |
-| R-045 | `RETURN`: the expression must be there if the routine has an out-value. | `[expression] RETURN` | 8409-8413, 14419 |
-| R-046 | `ERRETURN`: the expression must be INTEGER. Its value is put in the system variable `ERRCODE` (INTEGER). | `expression ERRETURN` | 8415-8421, 8429 |
+| R-045 | `RETURN`: the expression must be there if the routine has an out-value. | `[ expression ] "RETURN"` | 8409-8413, 14419 |
+| R-046 | `ERRETURN`: the expression must be INTEGER. Its value is put in the system variable `ERRCODE` (INTEGER). | `expression "ERRETURN"` | 8415-8421, 8429 |
 | R-047 | A routine with an out-value must exit by RETURN or ERRETURN, not by running into ENDROUTINE. The compiler checks only that at least one RETURN is present. Message: `ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN`. | - | 8423, 11512-11513 |
 | R-048 | After ERRETURN, control goes to the `ON ROUTINEERROR` handler that stands before the call in the calling routine. With none there, it goes up one caller at a time; at the top the program ends with a run-time message. | - | 8427, 11565 |
 | R-049 | When the handler ends at `ENDON`, it is as if the failed call had done a RETURN; its out-value and WRITE parameters hold unpredictable values. The handler may also leave by `GO`, `RETURN` or `ERRETURN`. | - | 8431-8445 |
@@ -91,19 +105,19 @@ How to read the tables:
 
 | Id | Rule | Form (grammar shape) | RM |
 |----|------|--------------|----|
-| R-051 | A routine is called by writing its name. The in-value is what stands directly before the name. Actual parameters follow the name, in parentheses, separated by commas. | `[in-value] rout-ident [(actual[,actual]...)]` | 7953 |
+| R-051 | A routine is called by writing its name. The in-value is what stands directly before the name. Actual parameters follow the name, in parentheses, separated by commas. | `[ postfix ] identifier [ "(" expression { "," expression } ")" ]` (the in-value is the one operand in front, D-17, QR25) | 7953 |
 | R-052 | An actual parameter may be an expression or an identifier. There must be one actual parameter for each formal parameter, of the formal parameter's type; otherwise the compiler gives an error. | - | 7953, 8289 |
 | R-053 | If the actual parameter has the same base type but a different modification (example given: INTEGER4 actual, INTEGER1 formal), it is accepted and precision may be lost at run time. | - | 7983 |
-| R-054 | If the routine has exactly one formal parameter, the parentheses may be left out in any call. | `rout-ident actual` | 7993 |
+| R-054 | If the routine has exactly one formal parameter, the parentheses may be left out in any call. | `identifier postfix` (the parameter is one operand, D-32, QR22) | 7993 |
 | R-055 | A call is treated as an operator with priority 11. | - | 7828, 7995, 8197 |
 | R-056 | If the routine has the same name as an operator or a standard routine, the call has that operator's or standard routine's priority instead of 11. | - | 7830, 7995 |
-| R-057 | The value of an expression can be the in-value by putting the expression in parentheses. | `(expression) rout-ident ...` | 7995 |
+| R-057 | The value of an expression can be the in-value by putting the expression in parentheses. | `"(" expression ")" infix-routine [ arguments ]` | 7995 |
 | R-058 | If the routine has an out-value and the call is inside an expression, the out-value is used for the rest of the expression. | - | 7997 |
-| R-059 | With a store operator directly before and directly after a call to a routine that has both in-value and out-value, the value of the first target is the value stored in the last target, not the out-value. | `... i =: rtn =: j` | 7999-8005 |
-| R-060 | No in-value, no out-value: the call is a statement with nothing but the name and the actual parameters. It must end an expression and nothing may stand before it in the expression. | `rout-ident [(actuals)]` | 8086 |
-| R-061 | No in-value, out-value present: the name plus parameter list acts like an identifier with a value inside an expression. | `rout-ident [(actuals)]` | 8122 |
-| R-062 | In-value present, no out-value ("store-into subroutine"): may be used in an expression but must end it. | `value rout-ident [(actuals)]` | 8146-8148 |
-| R-063 | In-value and out-value both present ("store-into function"): with one parameter it acts as a binary operator. | `value rout-ident actual` | 8197-8199 |
+| R-059 | With a store operator directly before and directly after a call to a routine that has both in-value and out-value, the value of the first target is the value stored in the last target, not the out-value. | `expression "=:" identifier infix-routine "=:" identifier` | 7999-8005 |
+| R-060 | No in-value, no out-value: the call is a statement with nothing but the name and the actual parameters. It must end an expression and nothing may stand before it in the expression. | `prefix-routine [ arguments ]` | 8086 |
+| R-061 | No in-value, out-value present: the name plus parameter list acts like an identifier with a value inside an expression. | `prefix-routine [ arguments ]` | 8122 |
+| R-062 | In-value present, no out-value ("store-into subroutine"): may be used in an expression but must end it. | `postfix infix-routine [ arguments ]` | 8146-8148 |
+| R-063 | In-value and out-value both present ("store-into function"): with one parameter it acts as a binary operator. | `postfix infix-routine postfix` | 8197-8199 |
 | R-064 | It is legal not to store the out-value of a user routine. The compiler gives no warning or error. | - | 14649 |
 | R-065 | A routine may be called from another routine in the same module or from a routine in another module (through EXPORT/IMPORT). | - | 7640, 9123 |
 
@@ -112,8 +126,8 @@ How to read the tables:
 | Id | Rule | Form (grammar shape) | RM |
 |----|------|--------------|----|
 | R-066 | Parameters of simple types are passed by value: the value is copied into a local temporary before the routine starts, and the routine works on the temporary. | - | 8291-8293 |
-| R-067 | With `WRITE` or `READ WRITE` the temporary is copied back to the actual parameter after a normal exit. It is not copied back after an abnormal exit (ERRETURN). | `type WRITE` / `type READ WRITE` | 8293, 3006 |
-| R-068 | With `WRITE` only, the temporary has an undefined value when the routine starts. | `type WRITE` | 8295 |
+| R-067 | With `WRITE` or `READ WRITE` the temporary is copied back to the actual parameter after a normal exit. It is not copied back after an abnormal exit (ERRETURN). | `type "WRITE"` / `type "READ" "WRITE"` | 8293, 3006 |
+| R-068 | With `WRITE` only, the temporary has an undefined value when the routine starts. | `type "WRITE"` | 8295 |
 | R-069 | An actual parameter for a WRITE (the message text also says READ WRITE) formal must be a real data-element, not a bare expression. Message: `INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE`. An expression that ends in a store to a data-element is accepted. | - | 8295, 8353-8357, 11436-11437 |
 | R-070 | Reading a data-element that has WRITE access only gives no compile error; the result is unpredictable. | - | 14647 |
 | R-071 | Parameters of composite types are passed by reference: the routine works straight on the actual data-element. | - | 8393 |
@@ -124,10 +138,10 @@ How to read the tables:
 
 | Id | Rule | Form (grammar shape) | RM |
 |----|------|--------------|----|
-| R-074 | A pointer may point at a routine. The routine is then called with `IND`. | `routine-type POINTER : ptr` ; `ADDR rout =: ptr` ; `IND ptr` | 7834-7854 |
+| R-074 | A pointer may point at a routine. The routine is then called with `IND`. | `routine-type "POINTER" ":" identifier` ; `"ADDR" identifier "=:" identifier` ; `"IND" identifier` | 7834-7854 |
 | R-075 | `IND` may only call routines declared at the outer level of a module. An inner routine called through IND is not executed correctly. | - | 7834, 8007, 14695 |
 | R-076 | `IND` cannot take a pointer to a routine that has an in-value. | - | 14593 |
-| R-077 | `ADDR` of a routine: the routine name must not be in parentheses. If the routine has an out-value, the result is still the routine's address, not the out-value. | `ADDR rout-ident` | 8607, 14595-14597 |
+| R-077 | `ADDR` of a routine: the routine name must not be in parentheses. If the routine has an out-value, the result is still the routine's address, not the out-value. | `"ADDR" identifier` | 8607, 14595-14597 |
 | R-078 | `ADDR` of a name shared by several routines in one module gives the address of the first one declared in the module. | - | 8607 |
 | R-079 | Direct recursion is allowed only for a routine declared at the outermost level of a module (also of a nested module). A routine nested in another routine must not call itself. | - | 8496, 8531-8562, 14693 |
 | R-080 | Indirect recursion is allowed at any nesting level, as long as the chain of calls goes through the routine at the outer level of the module that holds the nested routine. | - | 8496, 8564-8583 |
@@ -147,43 +161,44 @@ The "signature" column gives in-value (i-v), out-value (o-v) and parameters as t
 section 7.10 prints them. That table was flattened by the scan (three lines per cell joined
 into one); the split into i-v / o-v / parameters below follows that table.
 
-"Call form" is the form line the manual gives. Where the manual gives no form line and only an
-example, the cell says "example only" and the shape is read off that example.
+"Call form" is the form line the manual gives, written in the notation of the "Form" columns
+(see "How to read the tables"). Where the manual gives no form line and only an example, the
+cell says "example only" and the shape is read off that example.
 
 | Id | Name, priority | Signature (i-v, o-v, parameters) | Meaning | Call form | RM |
 |----|----------------|----------------------------------|---------|----------------------|----|
-| R-086 | ADDR, 14 | i-v void; o-v any address data-element; 1. any data type | Gives the memory address of a data-element of any type. | examples only: `ADDR myfirst`, `ADDR(r1)`; a routine name must not be in parentheses | 8603-8607, 8890, 14595-14597, 14703 |
-| R-087 | APPEND, 5 | i-v record (text: pointer to the record); o-v void; 1. address implied range | Adds a record at the end of a linked list. | `rec-pntr APPEND list-pntr-range` | 8619-8621, 8891, 5992-6006 |
-| R-088 | BIT, 11 (store form) | i-v Boolean; o-v void; 1. identifier of a simple type; 2. integer literal or constant | Stores a Boolean into one bit of a data-element. | example only: value, store operator, `BIT(ident,bit-no)` | 8623-8634, 8892 |
-| R-089 | BIT, 11 (fetch form) | i-v void; o-v Boolean; 1. identifier of a simple type; 2. integer literal or constant | Reads one bit of a data-element as a Boolean. | example only: `BIT(ident,bit-no)` | 8623-8634, 8893 |
+| R-086 | ADDR, 14 | i-v void; o-v any address data-element; 1. any data type | Gives the memory address of a data-element of any type. | examples only: `"ADDR" identifier`, `"ADDR" "(" identifier ")"`; a routine name must not be in parentheses | 8603-8607, 8890, 14595-14597, 14703 |
+| R-087 | APPEND, 5 | i-v record (text: pointer to the record); o-v void; 1. address implied range | Adds a record at the end of a linked list. | `identifier "APPEND" identifier ":" identifier` | 8619-8621, 8891, 5992-6006 |
+| R-088 | BIT, 11 (store form) | i-v Boolean; o-v void; 1. identifier of a simple type; 2. integer literal or constant | Stores a Boolean into one bit of a data-element. | example only: `expression "=:" "BIT" "(" identifier "," integer-literal ")"` (a variable as second parameter is taken, D-56, QR11) | 8623-8634, 8892 |
+| R-089 | BIT, 11 (fetch form) | i-v void; o-v Boolean; 1. identifier of a simple type; 2. integer literal or constant | Reads one bit of a data-element as a Boolean. | example only: `"BIT" "(" identifier "," integer-literal ")"` (a variable as second parameter is taken, D-56, QR11) | 8623-8634, 8893 |
 | R-090 | BIT_POSITION, 11 | i-v void; o-v integer; 1. record component, optional dot notation | Gives the position of the first bit of a record component inside its record. | not given | 8636-8638, 8894 |
 | R-091 | BIT_SIZE, 11 | i-v void; o-v integer; 1. record component (optional dot notation) or a simple data type | Gives the number of bits used by the type or record component. | not given | 8640-8642, 8895 |
 | R-092 | BLOCKSIZE, 11 | i-v integer (blocksize); o-v void; 1. integer (file number) | Sets the block size of a file. Detail in RM section 9.6 (not part of this file). | not given in ch. 7 | 8644-8646, 8911 |
 | R-093 | CLOSE, 11 | i-v void; o-v void; 1. integer (file number) | Closes a file. Detail in RM 9.5. | not given in ch. 7 | 8648-8650, 8912 |
-| R-094 | CONVERT, 11 | i-v real/integer; o-v real/integer; 1. REAL/INTEGER (target data type) | Converts between integer and real types. The parameter is a **data type**, not a value. | `identifier CONVERT data-type` | 8652-8654, 8913, 6635-6681 |
-| R-095 | DISPOSE, 11 | i-v int. pointer (address of the data-element); o-v void; no parameter. The manual gives the library declaration behind it (RM 8669-8670); loader names measured in D-07. | Frees a data-element made by NEW. | `DISPOSE pointer-ident` | 8662-8675, 8914, 5908-5916 |
-| R-096 | FILESIZE, 11 (set form) | i-v integer4 (size in bytes); o-v void; 1. integer (file number). Library declaration at RM 10423. | Sets the size of a file. | `int FILESIZE (file-number)` | 8677-8679, 8915, 10400-10423 |
-| R-097 | FILESIZE, 11 (read form) | i-v void; o-v integer4; 1. integer (file number). Library declaration at RM 10440. | Reads the size of a file. | `FILESIZE(file-number)=:int` | 8915, 10426-10440 |
-| R-098 | FORCE, 11 | i-v data-element; o-v data-element; 1. any data type | Moves a value to another type without converting it. Source and target should be exactly the same size; a size mismatch gives a compile-time message (`ILLEGAL DATA-ELEMENT TO BE CONVERTED`, RM 11363). | `identifier FORCE data-type` | 8681-8683, 8916, 6640-6709 |
-| R-099 | IND, 14 | i-v void; o-v any data type; 1. pointer data type | Gives the data-element a pointer points at. Also used to call a routine through a pointer (R-074). | examples only: `IND mypointer`, `IND( complexpointer )` | 8685-8687, 8917 |
-| R-100 | INISTACK, 14 | i-v void; o-v void; 1. integer array | Makes a new stack; the array is the current stack until the next INISTACK or until the routine that called INISTACK ends. | `INISTACK int-array` | 8689-8691, 8918, 9681-9691 |
+| R-094 | CONVERT, 11 | i-v real/integer; o-v real/integer; 1. REAL/INTEGER (target data type) | Converts between integer and real types. The parameter is a **data type**, not a value. | `identifier "CONVERT" type` | 8652-8654, 8913, 6635-6681 |
+| R-095 | DISPOSE, 11 | i-v int. pointer (address of the data-element); o-v void; no parameter. The manual gives the library declaration behind it (RM 8669-8670); loader names measured in D-07. | Frees a data-element made by NEW. | `"DISPOSE" identifier` | 8662-8675, 8914, 5908-5916 |
+| R-096 | FILESIZE, 11 (set form) | i-v integer4 (size in bytes); o-v void; 1. integer (file number). Library declaration at RM 10423. | Sets the size of a file. | `expression "FILESIZE" "(" expression ")"` (in-value: the size; parameter: the file number) | 8677-8679, 8915, 10400-10423 |
+| R-097 | FILESIZE, 11 (read form) | i-v void; o-v integer4; 1. integer (file number). Library declaration at RM 10440. | Reads the size of a file. | `"FILESIZE" "(" expression ")" "=:" identifier` (parameter: the file number) | 8915, 10426-10440 |
+| R-098 | FORCE, 11 | i-v data-element; o-v data-element; 1. any data type | Moves a value to another type without converting it. Source and target should be exactly the same size; a size mismatch gives a compile-time message (`ILLEGAL DATA-ELEMENT TO BE CONVERTED`, RM 11363). | `identifier "FORCE" type` | 8681-8683, 8916, 6640-6709 |
+| R-099 | IND, 14 | i-v void; o-v any data type; 1. pointer data type | Gives the data-element a pointer points at. Also used to call a routine through a pointer (R-074). | examples only: `"IND" identifier`, `"IND" "(" expression ")"` | 8685-8687, 8917 |
+| R-100 | INISTACK, 14 | i-v void; o-v void; 1. integer array | Makes a new stack; the array is the current stack until the next INISTACK or until the routine that called INISTACK ends. | `"INISTACK" identifier` | 8689-8691, 8918, 9681-9691 |
 | R-101 | INPUT, 11 (formatted) | i-v void; o-v integer (chs. transferred); 1. integer (device number); 2. bytes (format descriptor); 3. any data-elem. | Formatted input. Detail in RM chapter 9. | not given in ch. 7 | 8693-8695, 8940-8944 |
 | R-102 | INPUT, 11 (random unformatted) | i-v void; o-v integer (chs. transferred); 1. integer (file number); 2. integer (block number); 3. bytes (input area) | Random unformatted input. | not given in ch. 7 | 8945-8949 |
-| R-103 | INSERT, 5 (list form) | i-v record (text: pointer to the record); o-v void; 1. address implied range | Adds a record at the head of a linked list. | `rec-pntr INSERT list-pntr-range` | 8697-8699, 8919, 5990-6006 |
+| R-103 | INSERT, 5 (list form) | i-v record (text: pointer to the record); o-v void; 1. address implied range | Adds a record at the head of a linked list. | `identifier "INSERT" identifier ":" identifier` | 8697-8699, 8919, 5990-6006 |
 | R-104 | INSERT, 5 (set form) | i-v data-element; o-v void; 1. set | Adds a member to a set. | not given in ch. 7 | 8701, 8920 |
-| R-105 | MAXINDEX, 11 | i-v void; o-v integer; 1. array ident.; 2. integer literal (the table also allows a constant; measured: D-20) | Gives the declared upper bound of one dimension of an array. Dimensions count from 1. | `MAXINDEX(array-identifier, dimension-number)` | 8713-8727, 8950-8953 |
-| R-106 | MININDEX, 11 | i-v void; o-v integer; 1. array ident.; 2. integer literal (table: "or constant") | Gives the declared lower bound of one dimension of an array. | `MININDEX(array-identifier, dimension-number)` | 8729-8743, 8954-8957 |
-| R-107 | MONITOR_CALL, 11 | i-v void; o-v void; 1. INTEGER (call number) or a BYTES **constant** (call name); 2... the parameters of that monitor call | Does a SINTRAN III monitor call. The number and types of parameters vary, unlike normal routines. | `MONITOR_CALL(param1, param2, ... )` | 8745-8757, 8958-8961 |
-| R-108 | NEW, 11 | Table: i-v void; o-v pointer data-element; 1. any data type. The manual gives the library declaration behind it, with the size in bytes as in-value (RM 8814-8815); loader names measured in D-07. | Makes an unnamed data-element on the stack or in an INTEGER array and gives a pointer of the parameter's type. | `NEW data-type [IN int-array-ident]` ; arrays: the type, then one index set per dimension **(damaged in the scan)**; the type may be in parentheses | 8765-8824, 8962-8964, 5862-5882 |
+| R-105 | MAXINDEX, 11 | i-v void; o-v integer; 1. array ident.; 2. integer literal (the table also allows a constant; measured: D-20) | Gives the declared upper bound of one dimension of an array. Dimensions count from 1. | `"MAXINDEX" "(" identifier "," integer-literal ")"` (a CONSTANT is taken too, D-20, QR10) | 8713-8727, 8950-8953 |
+| R-106 | MININDEX, 11 | i-v void; o-v integer; 1. array ident.; 2. integer literal (table: "or constant") | Gives the declared lower bound of one dimension of an array. | `"MININDEX" "(" identifier "," integer-literal ")"` (a CONSTANT is taken too, D-20, QR10) | 8729-8743, 8954-8957 |
+| R-107 | MONITOR_CALL, 11 | i-v void; o-v void; 1. INTEGER (call number) or a BYTES **constant** (call name); 2... the parameters of that monitor call | Does a SINTRAN III monitor call. The number and types of parameters vary, unlike normal routines. | `"MONITOR_CALL" "(" expression { "," expression } ")"` | 8745-8757, 8958-8961 |
+| R-108 | NEW, 11 | Table: i-v void; o-v pointer data-element; 1. any data type. The manual gives the library declaration behind it, with the size in bytes as in-value (RM 8814-8815); loader names measured in D-07. | Makes an unnamed data-element on the stack or in an INTEGER array and gives a pointer of the parameter's type. | `"NEW" type [ "IN" identifier ]` ; arrays: the type, then one index set per dimension **(damaged in the scan)**; the type may be in parentheses | 8765-8824, 8962-8964, 5862-5882 |
 | R-109 | OPEN, 11 | i-v void; o-v integer (chs. transferred); 1. integer (file number); 2. bytes (file access code); 3. bytes (file name); 4. bytes (file type) | Opens a file. Detail in RM 9.4. | not given in ch. 7 | 8826-8828, 8984 |
 | R-110 | OUTPUT, 11 (formatted) | i-v void; o-v integer (chs. transferred); 1. integer (device number); 2. bytes (format descriptor); 3. specified type | Formatted output. Detail in RM chapter 9. | not given in ch. 7 | 8830-8832, 8985 |
 | R-111 | OUTPUT, 11 (random unformatted) | i-v void; o-v integer (chs. transferred); 1. integer (file number); 2. integer (block number); 3. bytes (the output area; the table calls it an input area, D-11) | Random unformatted output. | not given in ch. 7 | 8986 |
-| R-112 | PRED, 11 | i-v void; o-v enum. value; 1. enum. ident. | Gives the enumeration value before the one in the parameter. PRED of the first value is unpredictable. | example only: `PRED(ident)` | 8834-8845, 8987 |
-| R-113 | REMOVE, 5 (list form) | i-v record (text: pointer to the record); o-v void; 1. address | Takes a record out of a linked list, from any place in it. | `rec-pntr REMOVE list-pntr-range` | 8847-8849, 8988, 5994-6057 |
+| R-112 | PRED, 11 | i-v void; o-v enum. value; 1. enum. ident. | Gives the enumeration value before the one in the parameter. PRED of the first value is unpredictable. | example only: `"PRED" "(" identifier ")"` | 8834-8845, 8987 |
+| R-113 | REMOVE, 5 (list form) | i-v record (text: pointer to the record); o-v void; 1. address | Takes a record out of a linked list, from any place in it. | `identifier "REMOVE" identifier ":" identifier` | 8847-8849, 8988, 5994-6057 |
 | R-114 | REMOVE, 5 (set form) | i-v data-element; o-v void; 1. set | Takes a member out of a set. | not given in ch. 7 | 8851, 8989 |
-| R-115 | SIZE, 11 | i-v void; o-v integer; 1. identifier or data type | Gives the number of bytes of a data-element or of a type. Any type keyword or user type name may be the parameter. | example only: `SIZE ident` | 8853-8855, 8990, 4639-4651 |
-| R-116 | SUCC, 11 | i-v void; o-v enum. value; 1. enum. ident. | Gives the enumeration value after the one in the parameter. SUCC of the last value is unpredictable. | example only: `SUCC(ident)` | 8863-8873, 8991 |
-| R-117 | TYPEOF, 11 | i-v void; o-v any data type; 1. a list of identifiers (per the table) | Declares names with the same type as an earlier name. Used in the type position of a declaration. | `TYPEOF p-ident : ident-list` ; BNF: `TYPEOF({identifier})` | 8876-8878, 8992, 4515-4534, 14116-14117 |
+| R-115 | SIZE, 11 | i-v void; o-v integer; 1. identifier or data type | Gives the number of bytes of a data-element or of a type. Any type keyword or user type name may be the parameter. | example only: `"SIZE" identifier` | 8853-8855, 8990, 4639-4651 |
+| R-116 | SUCC, 11 | i-v void; o-v enum. value; 1. enum. ident. | Gives the enumeration value after the one in the parameter. SUCC of the last value is unpredictable. | example only: `"SUCC" "(" identifier ")"` | 8863-8873, 8991 |
+| R-117 | TYPEOF, 11 | i-v void; o-v any data type; 1. a list of identifiers (per the table) | Declares names with the same type as an earlier name. Used in the type position of a declaration. | `"TYPEOF" identifier ":" identifier { "," identifier }` ; BNF: `"TYPEOF" "(" identifier ")"` | 8876-8878, 8992, 4515-4534, 14116-14117 |
 | R-118 | MARKSTACK | not stated | Named only as a standard routine that will be removed; users are told not to use it. | not stated | 14705-14707 |
 
 Standard names that are not routines but belong with them:
@@ -203,42 +218,42 @@ Standard names that are not routines but belong with them:
 |----|------|--------------|----|
 | M-001 | A complete program needs at least one MODULE, and one MODULE must hold a routine of the special type PROGRAM as the main entry point. | - | 9008-9012, 9077 |
 | M-002 | A MODULE is the smallest part of a program that can be compiled on its own. | - | 9016, 9604 |
-| M-003 | A module is `MODULE name`, a body, `ENDMODULE`. | `MODULE mod-ident` ... `ENDMODULE` | 9039-9049 |
+| M-003 | A module is `MODULE name`, a body, `ENDMODULE`. | `"MODULE" identifier module-body "ENDMODULE"` | 9039-9049 |
 | M-004 | A basic module is made of: its name; EXPORT declarations; IMPORT declarations; declarations and TYPE specifications (these are global to all routines in the module, and include the routine declarations); executable statements, if the module needs any (see D-28: measured, none are allowed outside a routine). | - | 9020-9030 |
 | M-005 | Order rule, first wording: EXPORT statements must come before all other declarations, but TYPE specifications and IMPORT statements may come before an EXPORT. | - | 9051 |
 | M-006 | Order rule, second wording: EXPORT comes right after the MODULE statement. (Disagrees with M-005; see section 6, D-14.) | - | 9141 |
-| M-007 | BNF: the module header is `MODULE name` followed by header statements: IMPORT, EXPORT, TYPE specification, CONSTANT. Then come the declaration units: data declarations, the main program, routine declarations. | `<module header> ::= MODULE <identifier>[<header statement>]` | 14528-14553 |
+| M-007 | BNF: the module header is `MODULE name` followed by header statements: IMPORT, EXPORT, TYPE specification, CONSTANT. Then come the declaration units: data declarations, the main program, routine declarations. | `module-header = "MODULE" identifier [ header-statement ]` (BNF) | 14528-14553 |
 | M-008 | Only names that are global in the module may be exported. Exporting a name that is not declared in the module gives `IDENTIFIER IN EXPORT, BUT NO DECLARATION`. | - | 9057, 9135, 11339-11340 |
-| M-009 | The main program is a special routine with its own header. It has no in-value, no out-value and no parameters. It ends with `ENDROUTINE` like any routine. | `PROGRAM : routine-name` ... `ENDROUTINE` | 9077-9087, 14520-14526 |
+| M-009 | The main program is a special routine with its own header. It has no in-value, no out-value and no parameters. It ends with `ENDROUTINE` like any routine. | `"PROGRAM" ":" identifier routine-body "ENDROUTINE"` | 9077-9087, 14520-14526 |
 | M-010 | Everything else allowed in a routine is allowed in the main program: declarations, type definitions, nested routines. | - | 9087 |
 | M-011 | The main program's name is the entry point the loader uses to start the program. | - | 9085, 9115 |
-| M-012 | A PROGRAM routine must hold an INISTACK call. Message: `INISTACK INVOCATION MISSING`. INISTACK must be used at the start of execution to make the current stack. | `INISTACK int-array` | 9681, 11416-11417 |
+| M-012 | A PROGRAM routine must hold an INISTACK call. Message: `INISTACK INVOCATION MISSING`. INISTACK must be used at the start of execution to make the current stack. | `"INISTACK" identifier` | 9681, 11416-11417 |
 | M-013 | The INISTACK array must be an INTEGER ARRAY with one dimension and lower bound zero, and it must be global or imported. Message: `INVALID ARRAY FOR INISTACK INVOCATION`. | - | 9689, 11439-11440 |
-| M-014 | `EXPORT` makes data-elements declared in this module reachable from other modules. Routines are treated like other data-elements here. | `EXPORT [(SYSTEM)] identifier[,identifier]...` (brackets damaged in the scan, D-03) | 9123-9135 |
-| M-015 | The qualifier `(SYSTEM)` on EXPORT makes the name reachable only by an IMPORT that also has `(SYSTEM)`. If EXPORT has it, every matching IMPORT must have it. The loader then treats the name like an ALIAS name. | `EXPORT (SYSTEM) ...` / `IMPORT (SYSTEM) ...` | 9137, 9177, 7802 |
+| M-014 | `EXPORT` makes data-elements declared in this module reachable from other modules. Routines are treated like other data-elements here. | `"EXPORT" [ "(" "SYSTEM" ")" ] identifier { "," identifier }` (brackets damaged in the scan; `(SYSTEM)` taken, D-03, QK18) | 9123-9135 |
+| M-015 | The qualifier `(SYSTEM)` on EXPORT makes the name reachable only by an IMPORT that also has `(SYSTEM)`. If EXPORT has it, every matching IMPORT must have it. The loader then treats the name like an ALIAS name. | `"EXPORT" "(" "SYSTEM" ")" identifier { "," identifier }` / `"IMPORT" "(" "SYSTEM" ")" declaration { "," declaration }` | 9137, 9177, 7802 |
 | M-016 | It is illegal to export a family of routines whose name is the name of a predefined standard routine or operator. | - | 9139, 9323, 14603 |
-| M-017 | `IMPORT` names data-elements used in this module that another module exports. Each item is written as the same declaration as in the module that owns it. | `IMPORT [(option)] declaration[,declaration]...` (brackets damaged in the scan, D-03); option is SYSTEM or COMMON | 9164-9175 |
-| M-018 | When declarations of different types are in one IMPORT statement, each declaration must be in parentheses. | `IMPORT (decl),(decl)...` | 9181-9185 |
-| M-019 | An imported routine must be written in parentheses, and without the list of formal parameter names. | `IMPORT ( ROUTINE in,out [(types)] : name [ALIAS 'x'] )` | 9189-9193 |
-| M-020 | `(COMMON)` on IMPORT: the names may only be used to link to a named FORTRAN COMMON block. | `IMPORT (COMMON) type : name` | 9179, 12885-12905 |
-| M-021 | In `$LIBRARY-MODE`, when an exported name has one or more ALIAS names, an ALIAS must be on the EXPORT statement as well as on each routine declaration. Only there may it be a list. | `EXPORT ... ALIAS 'name' [OR 'name']...` | 11073-11077 |
+| M-017 | `IMPORT` names data-elements used in this module that another module exports. Each item is written as the same declaration as in the module that owns it. | `"IMPORT" [ "(" ( "SYSTEM" \| "COMMON" ) ")" ] declaration { "," declaration }` (brackets damaged in the scan, D-03) | 9164-9175 |
+| M-018 | When declarations of different types are in one IMPORT statement, each declaration must be in parentheses. | `"IMPORT" "(" declaration ")" { "," "(" declaration ")" }` | 9181-9185 |
+| M-019 | An imported routine must be written in parentheses, and without the list of formal parameter names. | `"IMPORT" "(" "ROUTINE" in-type "," out-type [ "(" type { "," type } ")" ] ":" identifier [ "ALIAS" string-literal ] ")"` | 9189-9193 |
+| M-020 | `(COMMON)` on IMPORT: the names may only be used to link to a named FORTRAN COMMON block. | `"IMPORT" "(" "COMMON" ")" type ":" identifier` | 9179, 12885-12905 |
+| M-021 | In `$LIBRARY-MODE`, when an exported name has one or more ALIAS names, an ALIAS must be on the EXPORT statement as well as on each routine declaration. Only there may it be a list. | `"EXPORT" identifier "ALIAS" string-literal { "OR" string-literal }` | 11073-11077 |
 | M-022 | The normal compile-time checks are done on an imported name inside the importing module, using the type in the IMPORT. | - | 9187 |
 | M-023 | The types of a matching EXPORT/IMPORT pair are compared only when both modules are nested inside another module. For separately compiled modules no such check is done. Message: `CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT`. | - | 9187, 9628, 11301-11302 |
 | M-024 | A family of routines used only inside its own module needs no ALIAS. | - | 9272 |
-| M-025 | A family of routines called from another module needs an ALIAS on each member, the family must be exported, and each member used must be imported. | `EXPORT name` ; `ROUTINE ... : name ALIAS 'x'` | 9325, 7786, 9195, 9606 |
-| M-026 | Import form 1: the declared name plus the ALIAS. Calls use the declared name. | `IMPORT( ROUTINE in,out : name ALIAS 'x' )` | 9351-9369 |
-| M-027 | Import form 2: the ALIAS name written as the identifier, no ALIAS clause. Calls use the ALIAS name. | `IMPORT( ROUTINE in,out : aliasname )` | 9386, 9427-9453 |
-| M-028 | Import form 3: a new family name plus the ALIAS. Calls use the new name. | `IMPORT( ROUTINE in,out : newname ALIAS 'x' )` | 9473, 9501-9520 |
+| M-025 | A family of routines called from another module needs an ALIAS on each member, the family must be exported, and each member used must be imported. | `"EXPORT" identifier` ; `"ROUTINE" in-type "," out-type [ "(" type { "," type } ")" ] ":" identifier [ "(" identifier { "," identifier } ")" ] "ALIAS" string-literal` | 9325, 7786, 9195, 9606 |
+| M-026 | Import form 1: the declared name plus the ALIAS. Calls use the declared name. | `"IMPORT" "(" "ROUTINE" in-type "," out-type ":" identifier "ALIAS" string-literal ")"` | 9351-9369 |
+| M-027 | Import form 2: the ALIAS name written as the identifier, no ALIAS clause. Calls use the ALIAS name. | `"IMPORT" "(" "ROUTINE" in-type "," out-type ":" identifier ")"` (the identifier is the ALIAS name) | 9386, 9427-9453 |
+| M-028 | Import form 3: a new family name plus the ALIAS. Calls use the new name. | `"IMPORT" "(" "ROUTINE" in-type "," out-type ":" identifier "ALIAS" string-literal ")"` (the identifier is a new name) | 9473, 9501-9520 |
 | M-029 | Import form 4: a new name for each member plus the ALIAS. | same as M-028 with different names | 9537, 9565-9584 |
 | M-030 | Whichever name the IMPORT uses (declared name or ALIAS name) must be used for all calls in that module. | - | 7786 |
-| M-031 | A data declaration may also carry an ALIAS, in the declaring module and in the IMPORT. Seen only in a listing example; no rule text. | `integer: two, three, four alias 'quatro'` | 10911, 10918 |
+| M-031 | A data declaration may also carry an ALIAS, in the declaring module and in the IMPORT. Seen only in a listing example; no rule text. | `type ":" identifier { "," identifier } "ALIAS" string-literal` (taken, D-42, QH03) | 10911, 10918 |
 | M-032 | TYPE specifications and CONSTANT statements may stand before all modules in a file. Names made that way are known in every module of the compilation, separate or nested, without IMPORT. The manual says they are handled like compiler commands. | - | 9608, 9723 |
 | M-033 | Modules may be nested to as many levels as the compiler has room for. The limit is the compiler's space; message `TOO MANY LEVELS OF MODULE NESTING`. (UG 9217 gives 16 for the later compiler.) | - | 9610, 11527-11528 |
 | M-034 | An inner module reaches data-elements of an outer module only by the normal EXPORT/IMPORT pair, exactly as if it were compiled on its own. | - | 9610, 9717 |
-| M-035 | A TYPE or CONSTANT name of an outer module is brought into a nested module by `IMPORT name` - the name only, and with **no** EXPORT in the outer module. | `IMPORT type-or-constant-ident` | 9206, 9614-9616, 9719 |
+| M-035 | A TYPE or CONSTANT name of an outer module is brought into a nested module by `IMPORT name` - the name only, and with **no** EXPORT in the outer module. | `"IMPORT" identifier` | 9206, 9614-9616, 9719 |
 | M-036 | Over several nesting levels, that IMPORT must be repeated at every level between the one that defines the name and the one that uses it. | - | 9614-9616 |
 | M-037 | A name that an outer module got by IMPORT must be imported again, with an identical IMPORT statement, in each nested module that uses it. | - | 9721 |
-| M-038 | When modules are nested, routines and executable code may only be in the innermost module. Two separate nests inside one outer module may each have routines in their own innermost module. The BNF agrees: a compound module's body is modules only. | `<compound module body> ::= <module>...` | 9647, 14555-14560 |
+| M-038 | When modules are nested, routines and executable code may only be in the innermost module. Two separate nests inside one outer module may each have routines in their own innermost module. The BNF agrees: a compound module's body is modules only. | `compound-module-body = module { module }` (BNF) | 9647, 14555-14560 |
 | M-039 | Names made at the outer level of a module by a declaration, a TYPE specification or an IMPORT are known in the whole module. | - | 9715 |
 | M-040 | Names global in a module are global to all levels of routines in it. | - | 9028 |
 | M-041 | A module that is not ended correctly by `ENDMODULE` gives `ILLEGAL MODULE TERMINATION`. | - | 11375-11376 |
@@ -246,7 +261,7 @@ Standard names that are not routines but belong with them:
 | M-043 | Modules joined by ALIAS names can be compiled together in one file or apart. The manual says modules joined by ALIAS names cannot be nested in one module, because the loader must make those links (measured wrong for PLANC-500 G: D-16). | - | 9384, 9460, 9526, 9590 |
 | M-044 | Exported and imported names: on the ND-100 (BRF) only the first seven characters count. In NRF (ND-500, MC68000) there is no practical limit, but the compiler still uses only ten. | - | 14719 |
 | M-045 | Static data: globals of a basic module; routine locals with READ-only access; data made by NEW inside a global data-element. Dynamic data (on the stack): routine locals that are not READ-only; data made by NEW in a local data-element or on the stack. | - | 9653-9667 |
-| M-046 | A static data-element may have an initial value in its declaration, as long as it is not inside a nested routine. Inside a nested routine an initial value is allowed if the data-element is READ only. | `type : ident:=value` | 9679 |
+| M-046 | A static data-element may have an initial value in its declaration, as long as it is not inside a nested routine. Inside a nested routine an initial value is allowed if the data-element is READ only. | `type ":" identifier ":=" start-value` | 9679 |
 | M-047 | When a routine returns, all stack space it took is given back. | - | 9691 |
 | M-048 | In `$LIBRARY-MODE ON` each outer-level module gets a library mark; the loader loads such a module only when there is an unresolved reference to a name it exports. | - | 11071 |
 | M-049 | In `$MODULE-LIBRARY-MODE ON` every routine at the first level of a module becomes its own library module and is exported in library mode. | - | 11093 |
@@ -308,16 +323,16 @@ damaged table speaks, the cell says "table unclear". The manual writes every com
 | `EXIT` | - | none | both (table) | Closes all files and returns to SINTRAN. With `$PROG-FILE`, the program is finished (library loaded) at EXIT. | - | 10619-10625, 10657, 10488 |
 | `EOF` | - | none | source (text); also ends terminal input for `COMPILE TERMINAL` | Ends reading of the current file. Reading goes on at the next outer INCLUDE level. The end of the source text is end-of-file or `$EOF`. | - | 10627-10633, 10589, 10607, 10523 |
 | `PROG-FILE` | - | `file-name` | ND-100 only (text). Table marks unclear. | Names a file that receives an executable program directly from later COMPILE commands. May be given at most once per compiler run. | file type PROG | 10641-10659, 10493 |
-| `LOAD` | - | `file-name[,file-name]...` | ND-100 only (text); both (table) | Loads object files or libraries into the program started with PROG-FILE. | file type BRF | 10661-10671, 10492 |
+| `LOAD` | - | `file-name { "," file-name }` | ND-100 only (text); both (table) | Loads object files or libraries into the program started with PROG-FILE. | file type BRF | 10661-10671, 10492 |
 | `DEFINE` | - | `entry-name,value,mode` | ND-100 only (text); terminal (table) | Defines an entry point in the loader table. `*` as name = use the current address as next load address; `?` = print undefined entries; blank = print defined entries. `value` is an octal load address. `mode` is `P` (program) or `D` (data). | - | 10685-10693, 10491 |
 | `INCLUDE` | - | `filename` (file name or unit number; cannot be left out) | source | Switches reading to the named file until a `$EOF`; then the file is closed and reading goes on after the `$INCLUDE`. Included files may include others; at most 16 unfinished includes at one time. | file type SYMB | 10695-10711, 10522, 11539 |
-| `CONSTANT` | - | `name=value[,name=value]...` (the normal CONSTANT statement) | both (table) | Sets a compile-time constant from outside the source text, before the outermost module, so that `$IF` can test it. | - | 10719-10729, 10526 |
-| `KILL` | - | `name[,name]...` | both (table) | Removes constants set with `$CONSTANT`, so they can be set again. | - | 10721-10729, 10525 |
-| `IF` ... `$THEN` (table name: IF-THEN) | - | `expression $THEN` | source | Starts a conditional group. The expression must give TRUE or FALSE. It may hold literals and constant names with any PLANC operator. | - | 10731-10763, 10527 |
-| `ELSIF` ... `$THEN` | - | `expression $THEN` | source | Next test of the group. Zero or more allowed. | - | 10738, 10759, 10528 |
+| `CONSTANT` | - | `identifier "=" const-expr { "," identifier "=" const-expr }` (the normal CONSTANT statement) | both (table) | Sets a compile-time constant from outside the source text, before the outermost module, so that `$IF` can test it. | - | 10719-10729, 10526 |
+| `KILL` | - | `identifier { "," identifier }` | both (table) | Removes constants set with `$CONSTANT`, so they can be set again. | - | 10721-10729, 10525 |
+| `IF` ... `$THEN` (table name: IF-THEN) | - | `expression "$THEN"` | source | Starts a conditional group. The expression must give TRUE or FALSE. It may hold literals and constant names with any PLANC operator. | - | 10731-10763, 10527 |
+| `ELSIF` ... `$THEN` | - | `expression "$THEN"` | source | Next test of the group. Zero or more allowed. | - | 10738, 10759, 10528 |
 | `ELSE` | - | none | source | Taken when all tests are FALSE. May be left out. | - | 10740, 10759, 10529 |
 | `ENDIF` | - | none | source | Ends the group. | - | 10742, 10530 |
-| `MACRO` | - | `macname [(parameter[,parameter]...)]` | source (table: second half, unclear) | Starts a macro definition. | - | 10790-10822, 10531 |
+| `MACRO` | - | `identifier [ "(" identifier { "," identifier } ")" ]` | source (table: second half, unclear) | Starts a macro definition. | - | 10790-10822, 10531 |
 | `ENDMACRO` | - | none | source | Ends a macro definition. A stray one gives `MISPLACED $ENDMACRO COMMAND`. | - | 10799, 11469, 10532 |
 | `CROSS-REFERENCE` | - | `filename` (work file on mass storage) | both (table) | Lists all identifiers with the line numbers where they are used, after the source listing. On a compiler running on an ND-100 only eight characters count in this listing. Must not be used with LINKAGE-REFERENCE in one compile. | file type XREF | 10852-10864, 10944-10956, 14717 |
 | `CALL-HIERARCHY` | - | `ON` / `OFF` | both (table) | Lists the routine call hierarchy after the source listing and before the cross-reference. | OFF | 10866-10878 |
@@ -366,7 +381,7 @@ UG flag values: where the RM takes `ON` or `OFF`, the UG also lists `++` and `--
 
 ### 3.3 `$OPTION` and its options
 
-Form: `$OPTION option-name ON` and `$OPTION option-name OFF` (RM 11207-11213).
+Form: `"$OPTION" option-name ( "ON" | "OFF" )` (RM 11207-11213).
 
 | Option | What it does | Default | CPU | RM |
 |--------|--------------|---------|-----|----|
@@ -379,13 +394,13 @@ Form: `$OPTION option-name ON` and `$OPTION option-name OFF` (RM 11207-11213).
 
 | Id | Rule | RM |
 |----|------|----|
-| C-010 | Form: `$IF expression $THEN` / lines / `$ELSIF expression $THEN` / lines / `$ELSE` / lines / `$ENDIF`. The lines may be PLANC statements or compiler commands. | 10735-10743 |
+| C-010 | Form: `"$IF" expression "$THEN" { line } { "$ELSIF" expression "$THEN" { line } } [ "$ELSE" { line } ] "$ENDIF"`. The lines may be PLANC statements or compiler commands. | 10735-10743 |
 | C-011 | Only the lines after the first test that is TRUE (or after `$ELSE` when all are FALSE), up to the next command of the group, are compiled. The other lines are listed without line numbers and otherwise ignored. | 10761 |
 | C-012 | `$IF` groups may be nested to 11 levels. A wrong group gives `ILLEGAL CONSTRUCTION OF $IF-$ENDIF COMMAND`; a bad test gives `INVALID CONDITIONAL EXPRESSION`; a test that is not constant gives `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME`. | 10763, 11357, 11445, 11543 |
 | C-013 | Every group that starts inside included text must end before that include ends. | 10765 |
 | C-014 | The test may use names from a normal `CONSTANT` statement, not only from `$CONSTANT`. | 10770-10779 |
 | C-015 | When `$ENDIF` is used as a parameter in a macro call, at least one space must follow it. | 14669 |
-| C-016 | Macro definition: `$MACRO macname [(parameter[,parameter]...)]`, the body, `$ENDMACRO`. The syntax line at RM 10797 has damaged brackets (D-03). | 10794-10808 |
+| C-016 | Macro definition: `"$MACRO" identifier [ "(" identifier { "," identifier } ")" ] macro-body "$ENDMACRO"`. The syntax line at RM 10797 has damaged brackets (D-03). | 10794-10808 |
 | C-017 | The macro name and the formal parameter names follow the rules for PLANC identifiers. A parameter name that clashes with an earlier declaration gives `ILLEGAL FORMAL PARAMETER IN MACRO`. | 10810-10812, 11369-11370 |
 | C-018 | In the body, a formal parameter is used by writing its name between double quotes: `"param1"`. The double quote may not be used for anything else in the body. A wrong use gives `ILLEGAL PARAMETER REFERENCE IN MACRO BODY`. | 10812, 11389-11390 |
 | C-019 | The body is text. It is put out unchanged except for the parameters. It may hold compiler commands (for example `$IF...$ENDIF`); these are carried out when the macro is expanded, before the result is compiled. | 10814 |

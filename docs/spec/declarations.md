@@ -17,9 +17,19 @@ How to read the tables:
   and examples.
 - A rule is **manual, not measured** unless its row, or the X- row it points to, says
   "Settled" or "Partly measured" with a probe name. A settled probe result is the rule.
-- "Form (grammar shape)" gives the shape of the construct in the manual's grammar notation,
-  where `[ ]` means "may be left out" and `...` means "may be repeated". Where the printed
-  form looks damaged, the row says "see X-nn" and the damage is described in section 3.
+- "Form (grammar shape)" gives the shape of the construct in the notation of section 4 ("Grammar") of `expressions-statements.md`: `{ x }` zero or
+  more times, `[ x ]` may be left out, `|` or, `( )` groups, keywords and marks in double quotes.
+  The names of that section are used as it defines them (`identifier`, `expression`,
+  `const-expr`, `literal`, `type`, `label`, `statement`, `unlabelled`, `index`, `member`,
+  `postfix`, `arguments`, `prefix-routine`, `infix-routine`, `set-type-name`, `rel-expr`,
+  `in-list`). Names added here: `type-name` (a name made by TYPE), `base-type` (the base of a
+  set), `access` (`"READ" | "WRITE"`), `start-value` (a `const-expr`, a string, or a list of
+  start values in round brackets), `index-set` (`const-expr ":" const-expr`), `array-decl`
+  and `component` (given in the row that uses them), `string-literal`, `integer-literal`,
+  `character-literal`. A form has the same meaning as the manual's form; where the real
+  compiler takes something else, the form is what the compiler takes and the cell says so.
+  Where the printed form looks damaged, the row says "see X-nn" and the damage is described in
+  section 3.
 - "not stated" means the two chapters do not say it.
 
 Not found in chapters 3 and 4 of the RM (so no rules here): `USING`, routines as record
@@ -35,7 +45,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 |---|---|---|---|
 | D-001 | The simple types are INTEGER, REAL, BOOLEAN, LABEL, VOID, ENUMERATION, POINTER. The composite types are ARRAY, RECORD, SET, ROUTINE. | - | 3941-3966 |
 | D-002 | Three modifiers exist: RANGE (INTEGER only), PRECISION (REAL only), access (READ / WRITE) for some of the simple and composite types (which ones: X-25). | - | 3968-3972, 4319-4325 |
-| D-003 | A declaration names one or more identifiers of one type, sets storage aside, and may give each identifier a start value. See X-07. | `data-type : ident[:=lit-exp] [,ident[:=lit-exp] ] ...` | 3976-3988 |
+| D-003 | A declaration names one or more identifiers of one type, sets storage aside, and may give each identifier a start value. See X-07. | `type ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` (see X-07, X-42) | 3976-3988 |
 | D-004 | The manual says a start value is valid only for INTEGER, REAL and BOOLEAN. Later text gives start values to other types as well. See X-01. | - | 3990 |
 | D-005 | Start values are meant for the outer level of a module. Inside a routine an identifier with a start value must be declared READ. | - | 3992 |
 
@@ -43,10 +53,10 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-006 | INTEGER holds whole numbers. The start value is an integer literal expression. | `INTEGER : ident[ :=lit-exp] [,ident[ :=lit-exp] ] ...` | 4006-4015 |
-| D-007 | INTEGER1 is stored in an 8-bit field, values -128 to 127. | `INTEGER1 : ...` | 4021-4023 |
-| D-008 | INTEGER2 is stored in a 16-bit field, values -32768 to 32767. | `INTEGER2 : ...` | 4025-4027 |
-| D-009 | INTEGER4 is stored in a 32-bit field, values -2147483648 to 2147483647. | `INTEGER4 : ...` | 4029-4031 |
+| D-006 | INTEGER holds whole numbers. The start value is an integer literal expression. | `"INTEGER" ":" identifier [ ":=" const-expr ] { "," identifier [ ":=" const-expr ] }` | 4006-4015 |
+| D-007 | INTEGER1 is stored in an 8-bit field, values -128 to 127. | `"INTEGER1" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` | 4021-4023 |
+| D-008 | INTEGER2 is stored in a 16-bit field, values -32768 to 32767. | `"INTEGER2" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` | 4025-4027 |
+| D-009 | INTEGER4 is stored in a 32-bit field, values -2147483648 to 2147483647. | `"INTEGER4" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` | 4029-4031 |
 | D-010 | Plain INTEGER is the same as one of the three variants. Which one depends on the machine. | - | 4033 |
 | D-011 | A start value too big for the type is NOT a compile error; the value is cut down in a way not described. No run-time check beyond what the hardware gives. | - | 4035 |
 
@@ -54,8 +64,8 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-012 | REAL holds floating-point values. The start value is a real literal expression. | `REAL : ident[:=lit-exp] [,ident[:=lit-exp] ] ...` | 4052-4063 |
-| D-013 | REAL8 is stored in a 64-bit field, range 10**-76 to 10**76, 15 significant digits. | `REAL8 : ...` | 4067-4072 |
+| D-012 | REAL holds floating-point values. The start value is a real literal expression. | `"REAL" ":" identifier [ ":=" const-expr ] { "," identifier [ ":=" const-expr ] }` | 4052-4063 |
+| D-013 | REAL8 is stored in a 64-bit field, range 10**-76 to 10**76, 15 significant digits. | `"REAL8" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` | 4067-4072 |
 | D-014 | Plain REAL is 32, 48 or 64 bits, by machine and floating-point hardware. | - | 4075 |
 | D-015 | A start value too big for the type is NOT a compile error; it is cut down in a way the manual does not describe. | - | 4077 |
 
@@ -63,23 +73,23 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-016 | BOOLEAN holds TRUE or FALSE. The start value is a Boolean literal expression (operators allowed). | `BOOLEAN : ident[ := lit-exp] [, ident[ := lit-exp] ] ...` | 4097-4117 |
+| D-016 | BOOLEAN holds TRUE or FALSE. The start value is a Boolean literal expression (operators allowed). | `"BOOLEAN" ":" identifier [ ":=" const-expr ] { "," identifier [ ":=" const-expr ] }` | 4097-4117 |
 
 ### 1.5 CONSTANT
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-017 | CONSTANT gives names to values fixed at compile time. No type word and no colon. The value sign is `=`, not `:=`. | `CONSTANT ident[=lit-exp] [, ident=lit-exp] ...` (see X-10) | 4121-4132 |
+| D-017 | CONSTANT gives names to values fixed at compile time. No type word and no colon. The value sign is `=`, not `:=`. | `"CONSTANT" identifier [ "=" const-expr ] { "," identifier [ "=" const-expr ] }` - what the real compiler takes: a value may be left out on any name (X-10, QD47); the manual's form leaves it out only on the first | 4121-4132 |
 | D-018 | The type of the constant is the type of its literal expression: integer, real or Boolean. | - | 4132, 4142 |
-| D-019 | With `=value` left out, the constant is an integer one higher than the previous INTEGER value in the same CONSTANT statement. Real and Boolean entries in between are skipped. With no earlier integer in the statement the value is 0. | `CONSTANT ident [, ident] ...` | 4144, 4152-4153 |
+| D-019 | With `=value` left out, the constant is an integer one higher than the previous INTEGER value in the same CONSTANT statement. Real and Boolean entries in between are skipped. With no earlier integer in the statement the value is 0. | `"CONSTANT" identifier { "," identifier }` | 4144, 4152-4153 |
 | D-020 | A constant may be used in the literal expression of a later constant, also inside the same statement. | - | 4155-4161 |
-| D-021 | `CONVERT type` in the literal expression forces the size the constant takes when used. | `ident=lit-exp CONVERT type` | 4163-4166 |
+| D-021 | `CONVERT type` in the literal expression forces the size the constant takes when used. | `identifier "=" const-expr "CONVERT" type` | 4163-4166 |
 
 ### 1.6 ENUMERATION
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-022 | ENUMERATION holds one value out of a listed set of names. | `ENUMERATION ( en-lit-list ) : ident[:=en-id-val] [,ident[:=en-id-val] ] ...` | 4171-4182 |
+| D-022 | ENUMERATION holds one value out of a listed set of names. | `"ENUMERATION" "(" identifier { "," identifier } ")" ":" identifier [ ":=" identifier ] { "," identifier [ ":=" identifier ] }` (a start value is a name from the list) | 4171-4182 |
 | D-023 | Only names from the list of this declaration are valid values. The start value must be one of them. | - | 4182-4184 |
 | D-024 | The order of the list gives the order used by the relational operators, PRED and SUCC. (From section 2.12.) | - | 3840, 4206 |
 | D-025 | An enumeration is normally held in integer-size storage, and that size limits how many names the list may have. The number is not given here. | - | 4184, 4194 |
@@ -88,31 +98,31 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-026 | `type POINTER` holds the address of a data-element of that type (the type is the pointer's qualification). `d-type` may be any type (X-23). | `d-type POINTER : ident[:=p-ident] [,ident:=p-ident ...]` (see X-11) | 4216-4228 |
-| D-027 | `NIL` means the pointer points at nothing. It may be a start value and may be stored at run time. | `:=NIL` | 4230 |
-| D-028 | A start value that is a plain identifier means the address of that identifier. It is the same as writing `ADDR(ident)`. | `:=ident` or `:=ADDR(ident)` | 4228, 4242, 4255-4256 |
-| D-029 | ADDR of a literal is allowed as a start value, if the compiler can work the parameter out. The pointer then holds the address of that constant. | `:=ADDR(literal)` | 4242, 4258-4260 |
+| D-026 | `type POINTER` holds the address of a data-element of that type (the type is the pointer's qualification). `d-type` may be any type (X-23). | `type "POINTER" ":" identifier [ ":=" identifier ] { "," identifier [ ":=" identifier ] }` - what the real compiler takes: the start value may be left out on every name (X-11, QD06); the manual's form needs it on the second and later names | 4216-4228 |
+| D-027 | `NIL` means the pointer points at nothing. It may be a start value and may be stored at run time. | `":=" "NIL"` | 4230 |
+| D-028 | A start value that is a plain identifier means the address of that identifier. It is the same as writing `ADDR(ident)`. | `":=" identifier` or `":=" "ADDR" "(" identifier ")"` | 4228, 4242, 4255-4256 |
+| D-029 | ADDR of a literal is allowed as a start value, if the compiler can work the parameter out. The pointer then holds the address of that constant. | `":=" "ADDR" "(" literal ")"` | 4242, 4258-4260 |
 | D-030 | Pointers may be used with all relational operators. They are compared as unsigned integers. | - | 4263-4265 |
-| D-031 | A pointer implied range `ptr1 : ptr2` names a linked list. Walking it stops at a NIL pointer. | `ptr1 : ptr2` | 3865, 3878, 4279-4281 |
+| D-031 | A pointer implied range `ptr1 : ptr2` names a linked list. Walking it stops at a NIL pointer. | `identifier ":" identifier` | 3865, 3878, 4279-4281 |
 
 ### 1.8 LABEL
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-032 | LABEL declares identifiers that have no data-element. A label must be declared if a GO statement refers to it. | `LABEL : ident [,ident] ...` (form taken from the example; no general form printed) | 4285, 4291-4297 |
-| D-033 | A label may only stand at the start of an executable statement, followed by a colon. | `label-ident : executable-statement` | 4285-4289 |
+| D-032 | LABEL declares identifiers that have no data-element. A label must be declared if a GO statement refers to it. | `"LABEL" ":" identifier { "," identifier }` (form taken from the example; no general form printed) | 4285, 4291-4297 |
+| D-033 | A label may only stand at the start of an executable statement, followed by a colon. | `label ":" unlabelled` (section 4 of expressions-statements.md, `statement`) | 4285-4289 |
 
 ### 1.9 VOID
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-034 | VOID marks "no data-element here" where one could stand. Used in routine declarations. | `VOID` | 4301-4307 |
+| D-034 | VOID marks "no data-element here" where one could stand. Used in routine declarations. | `"VOID"` | 4301-4307 |
 
 ### 1.10 INTEGER RANGE
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-035 | INTEGER RANGE limits an integer to a lower and an upper bound. Both bounds are integer literal expressions. | `INTEGER RANGE (int-lit-exp : int-lit-exp) : ident[:int-lit-exp] [,ident[:int-lit-exp] ]...` (start value printed with `:`, see X-12) | 4329-4341 |
+| D-035 | INTEGER RANGE limits an integer to a lower and an upper bound. Both bounds are integer literal expressions. | `"INTEGER" "RANGE" "(" const-expr ":" const-expr ")" ":" identifier [ ":=" const-expr ] { "," identifier [ ":=" const-expr ] }` - what the real compiler takes: only `":="` gives a start value, a single `":"` is refused (X-12, QD07); the manual's form prints a single colon | 4329-4341 |
 | D-036 | Storage is the smallest number of storage units that holds every value of the range. See X-13. | - | 4343 |
 | D-037 | A start value too big for the storage is NOT a compile error; the value is cut down. No range check at run time beyond the hardware's. | - | 4355 |
 
@@ -120,7 +130,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-038 | REAL PRECISION sets the largest number of significant digits. The number is an integer LITERAL (the text does not say literal expression; the BNF says constant expression, see X-14). | `REAL PRECISION (int-lit) : ident[:=real-lit-exp] [,ident[:=real-lit-exp] ] ...` | 4363-4374, 14102-14104 |
+| D-038 | REAL PRECISION sets the largest number of significant digits. The number is an integer LITERAL (the text does not say literal expression; the BNF says constant expression, see X-14). | `"REAL" "PRECISION" "(" const-expr ")" ":" identifier [ ":=" const-expr ] { "," identifier [ ":=" const-expr ] }` - what the real compiler takes: a constant expression in the brackets (X-14, QD08); the text asks for an integer literal | 4363-4374, 14102-14104 |
 | D-039 | The number must be less than or equal to a limit set by the machine and the floating-point hardware. The limit is not given here. | - | 4372 |
 | D-040 | Storage is the smallest number of storage units that gives the asked-for digits. A start value that is too big is not a compile error. | - | 4376, 4386 |
 
@@ -128,16 +138,16 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-041 | READ: the value cannot be changed while the program runs, so the declaration must give a start value. In the printed form `:=lit-exp` is not optional. See X-02. | `data-type READ : ident:=lit-exp[,ident:=lit-exp] ...` | 4405, 4422 |
-| D-042 | WRITE: values can only be stored into the data-element. The printed form has no start value. | `data-type WRITE : ident[,ident] ...` | 4411, 4424 |
+| D-041 | READ: the value cannot be changed while the program runs, so the declaration must give a start value. In the printed form `:=lit-exp` is not optional. See X-02. | `type "READ" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` - what the real compiler takes: the start value may be left out (X-02, QD02); the manual's form needs `":=" const-expr` on every name | 4405, 4422 |
+| D-042 | WRITE: values can only be stored into the data-element. The printed form has no start value. | `type "WRITE" ":" identifier { "," identifier }` | 4411, 4424 |
 | D-043 | With no access word, access is both READ and WRITE. Formal parameters of routines are the exception (chapter 7). | - | 4426 |
 
 ### 1.13 BYTE
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-044 | BYTE is a predefined type, the same as `INTEGER RANGE (0:255)`. | `BYTE : declaration-list` | 4444-4446 |
-| D-045 | A BYTE may take a character literal as start value and may be used as an integer with the integer operators. | `BYTE : ident:=#c` | 4448-4457 |
+| D-044 | BYTE is a predefined type, the same as `INTEGER RANGE (0:255)`. | `"BYTE" ":" identifier [ ":=" start-value ] { "," identifier [ ":=" start-value ] }` | 4444-4446 |
+| D-045 | A BYTE may take a character literal as start value and may be used as an integer with the integer operators. | `"BYTE" ":" identifier ":=" character-literal` | 4448-4457 |
 
 (BYTES and BITS are in 1.19 and 1.20.)
 
@@ -145,22 +155,22 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-046 | TYPE gives a name to a type. The right side is a simple, predefined or modified type, or a type name defined earlier. (Array, record and set forms: D-068, D-092, D-118.) | `TYPE new-type-ident = data-type` | 4479-4486 |
+| D-046 | TYPE gives a name to a type. The right side is a simple, predefined or modified type, or a type name defined earlier. (Array, record and set forms: D-068, D-092, D-118.) | `"TYPE" identifier "=" type` | 4479-4486 |
 | D-047 | TYPE makes no data-element and sets no storage aside. | - | 4488, 4814, 5181, 5605 |
-| D-048 | A type name is then used in the place of the type word in a declaration. | `type-ident : ident-list` | 4494-4498 |
+| D-048 | A type name is then used in the place of the type word in a declaration. | `type-name ":" identifier { "," identifier }` | 4494-4498 |
 | D-049 | `TYPE B=A` where A is a record type is illegal, but the compiler gives no error message. (Appendix G item 8.) | - | 14605-14611 |
 
 ### 1.15 TYPEOF
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-050 | `TYPEOF ident` stands where a type word stands and means the type of that earlier declared identifier. | `TYPEOF p-ident : ident-list` (the BNF prints it with parentheses, see X-15) | 4515-4534, 14116-14117 |
+| D-050 | `TYPEOF ident` stands where a type word stands and means the type of that earlier declared identifier. | `"TYPEOF" identifier ":" identifier { "," identifier }` - what the real compiler takes: also `"TYPEOF" "(" identifier ")"`, and ARRAY words after it (X-15, QD09-QD11) | 4515-4534, 14116-14117 |
 
 ### 1.16 Equivalence `=`
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-051 | `ident = earlier-ident` in a declaration makes the new data-element start at the same storage location as the earlier one. The types need not match. | `data-type : identifier = previous-identifier` | 4538-4549, 14136 |
+| D-051 | `ident = earlier-ident` in a declaration makes the new data-element start at the same storage location as the earlier one. The types need not match. | `type ":" identifier "=" identifier` | 4538-4549, 14136 |
 | D-052 | The two data-elements need not have the same length. The manual does not say what happens to the storage after the shorter one. | - | 4551, 4568 |
 | D-053 | Inside a record, when components are made equivalent and start values are given, only the first declaration of the storage may have a start value. | - | 5255 |
 
@@ -168,93 +178,93 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-054 | A predeclaration has the form of the real declaration with `?` after the name. It must come before the first use. The real declaration must follow later in the same module. | `data-type : ident?` | 4572-4586, 14138 |
-| D-055 | Routines can be predeclared the same way; the predeclaration has no body and no ENDROUTINE. | `ROUTINE in,out : name?` | 4588-4609, 14478-14480 |
-| D-056 | Several names can be predeclared in one list. Used to build a static linked list whose records point at each other. | `type : a?,b?,c?` | 4619-4635 |
+| D-054 | A predeclaration has the form of the real declaration with `?` after the name. It must come before the first use. The real declaration must follow later in the same module. | `type ":" identifier "?"` | 4572-4586, 14138 |
+| D-055 | Routines can be predeclared the same way; the predeclaration has no body and no ENDROUTINE. | `"ROUTINE" in-type "," out-type ":" identifier "?"` | 4588-4609, 14478-14480 |
+| D-056 | Several names can be predeclared in one list. Used to build a static linked list whose records point at each other. | `type ":" identifier "?" { "," identifier "?" }` | 4619-4635 |
 
 ### 1.18 SIZE
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-057 | `SIZE ident` gives the number of BYTES of storage of that data-element. Works for composite data-elements as well. | `SIZE ident` | 4639-4649 |
-| D-058 | The parameter may also be a user type name from a TYPE specification, or any data type keyword. | `SIZE type` | 4651 |
+| D-057 | `SIZE ident` gives the number of BYTES of storage of that data-element. Works for composite data-elements as well. | `"SIZE" identifier` (also in round brackets, X-60, QD49) | 4639-4649 |
+| D-058 | The parameter may also be a user type name from a TYPE specification, or any data type keyword. | `"SIZE" type` | 4651 |
 
 ### 1.19 ARRAY
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-059 | An array declaration is: element type, one or more ARRAY words, colon, then one or more array names each with its own bounds and optional start values. | `data-type ARRAY [ARRAY] ... : array-decl[,array-decl] ...` with array-decl = `ident[low-bnd:up-bnd[,low-bnd:up-bnd]..]:=[value-list]` (see X-03 for the brackets) | 4693-4717 |
+| D-059 | An array declaration is: element type, one or more ARRAY words, colon, then one or more array names each with its own bounds and optional start values. | `type "ARRAY" { "ARRAY" } ":" array-decl { "," array-decl }` with `array-decl = identifier [ "(" index-set { "," index-set } ")" ] [ ":=" start-value ]`; index sets only in round brackets (X-03, QD27, QD31) | 4693-4717 |
 | D-060 | ARRAY is written once per dimension. There must be one index set (`low:up`) per dimension, in round brackets after the name. | - | 4704, 4719 |
-| D-061 | Each bound is a literal expression giving an integer or an enumeration value. Both bounds of one index set must be of the same type. Negative lower bounds are allowed. | `low-bnd:up-bnd` | 4716-4717 |
-| D-062 | The start-value list holds literal values or literal expressions of the element type, in round brackets, split by commas. | `:=(v, v, ...)` | 4730-4734 |
-| D-063 | Values fill the array with the LAST index changing fastest. A multi-dimension list must have one level of round brackets per dimension. (BYTES is the exception, D-084.) | `:=((..),(..))` | 4738-4740 |
+| D-061 | Each bound is a literal expression giving an integer or an enumeration value. Both bounds of one index set must be of the same type. Negative lower bounds are allowed. | `index-set = const-expr ":" const-expr` | 4716-4717 |
+| D-062 | The start-value list holds literal values or literal expressions of the element type, in round brackets, split by commas. | `":=" "(" const-expr { "," const-expr } ")"` | 4730-4734 |
+| D-063 | Values fill the array with the LAST index changing fastest. A multi-dimension list must have one level of round brackets per dimension. (BYTES is the exception, D-084.) | `":=" "(" start-value { "," start-value } ")"`, each start-value of an inner dimension itself a list in round brackets | 4738-4740 |
 | D-064 | A list with fewer values than elements sets the first elements; the rest are binary zero. With brackets, the first few elements of each inner group can be set. | - | 4742 |
-| D-065 | With a start-value list the index sets may be left out. The bounds are then 0 to (number of values - 1), per dimension. | `ident:=(value-list)` | 4744, 4762-4765 |
-| D-066 | The element type may be a modified type. | `INTEGER RANGE (a:b) ARRAY : ...` | 4767-4768 |
+| D-065 | With a start-value list the index sets may be left out. The bounds are then 0 to (number of values - 1), per dimension. | `identifier ":=" "(" const-expr { "," const-expr } ")"` | 4744, 4762-4765 |
+| D-066 | The element type may be a modified type. | `"INTEGER" "RANGE" "(" const-expr ":" const-expr ")" "ARRAY" ":" array-decl { "," array-decl }` | 4767-4768 |
 | D-067 | The element type may be simple, composite (array, record) or predefined. | - | 4673, 4703 |
-| D-068 | An array TYPE names the element type and the number of ARRAY words only. Bounds are NOT part of the type; each declaration of the type gives its own index sets (written out or implied by start values), one per ARRAY word. | `TYPE type-ident = data-type ARRAY[ ARRAY] ...` | 4798-4812 |
-| D-069 | An element is named by the array name and one index expression per index set, in round brackets. Each index expression is integer or enumeration, matching the index set. See X-04. | `array-ident(index-expr[,index-expr] ...)` | 4844-4856 |
-| D-070 | An access word BEFORE the ARRAY words applies to each element. `READ` there means no single element can be stored into. | `data-type READ ARRAY : ...` | 4904-4908 |
-| D-071 | A whole array may be copied to another with the store operator only if both have the same element type, the same number of dimensions and the same index sets. See X-04. | `array =: array` | 4912-4922 |
-| D-072 | Storing a single value of the element type into an array name sets every element to that value. | `expr =: array-ident` (operator damaged in the scan, see X-04) | 4924-4946 |
-| D-073 | An access word AFTER all the ARRAY words applies to whole-array operations only. `ARRAY READ` blocks whole-array stores but single elements can still be stored into. Both places may be used at once. | `data-type [access] ARRAY... [access] : ...` | 4949-4965 |
+| D-068 | An array TYPE names the element type and the number of ARRAY words only. Bounds are NOT part of the type; each declaration of the type gives its own index sets (written out or implied by start values), one per ARRAY word. | `"TYPE" identifier "=" type "ARRAY" { "ARRAY" }` | 4798-4812 |
+| D-069 | An element is named by the array name and one index expression per index set, in round brackets. Each index expression is integer or enumeration, matching the index set. See X-04. | `identifier "(" expression { "," expression } ")"` | 4844-4856 |
+| D-070 | An access word BEFORE the ARRAY words applies to each element. `READ` there means no single element can be stored into. | `type "READ" "ARRAY" { "ARRAY" } ":" array-decl { "," array-decl }` | 4904-4908 |
+| D-071 | A whole array may be copied to another with the store operator only if both have the same element type, the same number of dimensions and the same index sets. See X-04. | `identifier "=:" identifier` (two array names) | 4912-4922 |
+| D-072 | Storing a single value of the element type into an array name sets every element to that value. | `expression "=:" identifier` (the store operator is printed damaged in the scan; only `"=:"` is taken, X-04, QD57) | 4924-4946 |
+| D-073 | An access word AFTER all the ARRAY words applies to whole-array operations only. `ARRAY READ` blocks whole-array stores but single elements can still be stored into. Both places may be used at once. | `type [ access ] "ARRAY" { "ARRAY" } [ access ] ":" array-decl { "," array-decl }` | 4949-4965 |
 | D-074 | READ / WRITE may not stand between ARRAY words. It must come before all of them or after all of them. | - | 4967 |
-| D-075 | Every array has a descriptor (number of dimensions, bounds per index set, element type). `MININDEX(array, n)` and `MAXINDEX(array, n)` give the bounds of dimension n at run time. | `MININDEX (array-ident, dimension number)` | 4971-4979 |
-| D-076 | A subarray is named by giving a `low:up` range for each dimension. Each range must lie inside the declared index set. The bounds may be run-time expressions. See X-04. | `array-ident(e:e[,e:e]...)` | 4993-5004, 14198 |
-| D-077 | ADDR of a subarray builds an array descriptor for it; that can be stored in a pointer qualified for such an array and used through IND. | `ADDR(subarray)` | 5006 |
-| D-078 | For an array of two or more dimensions, leaving out the last one or more indexes names a subarray of the remaining dimensions. | `array-ident(i)` | 5008-5016 |
-| D-079 | An element of such an implied subarray may be reached with a second bracket group. The manual says the single-group form is much faster. | `array-ident(i) (j)` | 5018 |
+| D-075 | Every array has a descriptor (number of dimensions, bounds per index set, element type). `MININDEX(array, n)` and `MAXINDEX(array, n)` give the bounds of dimension n at run time. | `"MININDEX" "(" identifier "," integer-literal ")"` (a CONSTANT name is taken too, routines-modules-commands.md D-20, QR10) | 4971-4979 |
+| D-076 | A subarray is named by giving a `low:up` range for each dimension. Each range must lie inside the declared index set. The bounds may be run-time expressions. See X-04. | `identifier "(" expression ":" expression { "," expression ":" expression } ")"` | 4993-5004, 14198 |
+| D-077 | ADDR of a subarray builds an array descriptor for it; that can be stored in a pointer qualified for such an array and used through IND. | `"ADDR" "(" identifier "(" index { "," index } ")" ")"` | 5006 |
+| D-078 | For an array of two or more dimensions, leaving out the last one or more indexes names a subarray of the remaining dimensions. | `identifier "(" expression { "," expression } ")"` (fewer indexes than dimensions) | 5008-5016 |
+| D-079 | An element of such an implied subarray may be reached with a second bracket group. The manual says the single-group form is much faster. | `identifier "(" expression { "," expression } ")" "(" expression { "," expression } ")"` | 5018 |
 
 ### 1.20 BYTES
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-080 | BYTES is predefined as a packed array of BYTE. One ARRAY word is already inside it, so a plain `BYTES` name takes one index set. | `TYPE bytes = BYTE ARRAY PACKED` | 5034-5040, 4883 |
+| D-080 | BYTES is predefined as a packed array of BYTE. One ARRAY word is already inside it, so a plain `BYTES` name takes one index set. | `"TYPE" "BYTES" "=" "BYTE" "ARRAY" "PACKED"` | 5034-5040, 4883 |
 | D-081 | Each character is an unsigned 8-bit integer. Elements can be used with integer operators. | - | 5034, 5042 |
-| D-082 | A BYTES start value is a string literal in apostrophes, with no round brackets. With no index set, the bounds are 0 to (string length - 1). | `BYTES : ident:='text'` | 4734, 5053-5058 |
-| D-083 | A string literal may be stored into a BYTES subarray. | `'text'=:ident(lo:hi)` | 5051 |
-| D-084 | `BYTES ARRAY` is an array of strings (two dimensions). Its start-value list has ONE level of round brackets, with a whole string for the last dimension. | `BYTES ARRAY : ident(a:b,c:d) := ('..','..')` | 4738, 5069-5075 |
-| D-085 | For a BYTES array of more than one dimension the last index may be left out; the name then means the whole string. | `ident(i)` | 4874-4883, 4900-4902 |
-| D-086 | Because the ARRAY word is hidden inside BYTES, a per-element access word cannot be written with BYTES. Write the type out as BYTE with the access word first. | `BYTE READ ARRAY ARRAY PACKED : ...` | 5080-5104 |
+| D-082 | A BYTES start value is a string literal in apostrophes, with no round brackets. With no index set, the bounds are 0 to (string length - 1). | `"BYTES" ":" identifier ":=" string-literal` | 4734, 5053-5058 |
+| D-083 | A string literal may be stored into a BYTES subarray. | `string-literal "=:" identifier "(" expression ":" expression ")"` | 5051 |
+| D-084 | `BYTES ARRAY` is an array of strings (two dimensions). Its start-value list has ONE level of round brackets, with a whole string for the last dimension. | `"BYTES" "ARRAY" ":" identifier "(" index-set "," index-set ")" ":=" "(" string-literal { "," string-literal } ")"` | 4738, 5069-5075 |
+| D-085 | For a BYTES array of more than one dimension the last index may be left out; the name then means the whole string. | `identifier "(" expression ")"` | 4874-4883, 4900-4902 |
+| D-086 | Because the ARRAY word is hidden inside BYTES, a per-element access word cannot be written with BYTES. Write the type out as BYTE with the access word first. | `"BYTE" "READ" "ARRAY" "ARRAY" "PACKED" ":" array-decl { "," array-decl }` | 5080-5104 |
 | D-087 | The only string operations the compiler has are store and the relational operators. | - | 5042 |
 
 ### 1.21 BITS
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-088 | BITS is predefined as a packed array of BOOLEAN, one bit per element. One ARRAY word is already inside it. | `TYPE bits = BOOLEAN ARRAY PACKED` | 5117-5121 |
+| D-088 | BITS is predefined as a packed array of BOOLEAN, one bit per element. One ARRAY word is already inside it. | `"TYPE" "BITS" "=" "BOOLEAN" "ARRAY" "PACKED"` | 5117-5121 |
 | D-089 | Elements take TRUE and FALSE and work with the Boolean operators. There are no special bit-string operations. See X-04. | - | 5123 |
-| D-090 | `BITS ARRAY` is a two-dimension bit array and may have a nested start-value list. See X-03. | `BITS ARRAY : ident(a:b,c:d):=...` | 5132 |
+| D-090 | `BITS ARRAY` is a two-dimension bit array and may have a nested start-value list. See X-03. | `"BITS" "ARRAY" ":" identifier "(" index-set "," index-set ")" ":=" start-value` | 5132 |
 
 ### 1.22 RECORD
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
 | D-091 | A record type MUST be made with a TYPE specification. A record data-element is then declared with that type name. (The UG shows a record written straight into a declaration, see X-16.) | - | 5148 |
-| D-092 | A record type is RECORD, then component declarations (each "type : name list"), then ENDRECORD. A component may be of any type. | `TYPE rec-type-ident = RECORD` / `comp-data-type : comp-ident-list-1` / `...` / `comp-...-list-n [MOD literal-expr]` / `ENDRECORD` | 5160-5179 |
+| D-092 | A record type is RECORD, then component declarations (each "type : name list"), then ENDRECORD. A component may be of any type. | `"TYPE" identifier "=" "RECORD" component { component } "ENDRECORD"` with `component = type ":" identifier [ "MOD" const-expr ] { "," identifier [ "MOD" const-expr ] }` - what the real compiler takes: MOD after any name, each name its own (X-17, QF04); the manual's form shows MOD once, after the last component list | 5160-5179 |
 | D-093 | Records that are not variants of each other may use the same component names. | - | 5181 |
-| D-094 | A record data-element is declared with the type name, a colon and a name list. | `rec-type-ident : ident[,ident]...` | 5207, 14241-14252 |
+| D-094 | A record data-element is declared with the type name, a colon and a name list. | `type-name ":" identifier { "," identifier }` | 5207, 14241-14252 |
 | D-095 | A component may be an array (bounds given in the component declaration) or another record or an array of records. | - | 5209-5223 |
-| D-096 | Start values for a record are given in the declaration of the data-element, as a list in round brackets in component order. If any component gets a start value, ALL must. A record component gets its own inner brackets. | `rec-type : ident:=(v,v,...)` | 5237-5253, 5393 |
-| D-097 | `MOD literal-expr` after a component forces that component to an offset from the record start that is a multiple of the value. Other alignment follows appendix C. | `comp-type : comp-ident MOD literal-expr` (place of MOD: see X-17) | 5167, 5257; UG 6266-6272 |
-| D-098 | A variant record type names a base record type and adds components. The variant holds the base components first, then its own. | `TYPE var-rec-ident = base-rec-ident & RECORD ... ENDRECORD` (the `&` in the printed form is the line-continuation mark; the examples have none) | 5267-5290, 14229-14237 |
-| D-099 | Variant data-elements are declared like any record. The start-value list gives the base components first, then the variant's, in one flat list. | `var-type : ident:=(...)` | 5290, 5320-5323 |
+| D-096 | Start values for a record are given in the declaration of the data-element, as a list in round brackets in component order. If any component gets a start value, ALL must. A record component gets its own inner brackets. | `type-name ":" identifier ":=" "(" start-value { "," start-value } ")"` | 5237-5253, 5393 |
+| D-097 | `MOD literal-expr` after a component forces that component to an offset from the record start that is a multiple of the value. Other alignment follows appendix C. | `type ":" identifier "MOD" const-expr` (place of MOD: X-17, settled by QF04) | 5167, 5257; UG 6266-6272 |
+| D-098 | A variant record type names a base record type and adds components. The variant holds the base components first, then its own. | `"TYPE" identifier "=" type-name "RECORD" { component } "ENDRECORD"` (the manual's form prints the line-continuation mark `&` before RECORD; the examples have none) | 5267-5290, 14229-14237 |
+| D-099 | Variant data-elements are declared like any record. The start-value list gives the base components first, then the variant's, in one flat list. | `type-name ":" identifier ":=" "(" start-value { "," start-value } ")"` | 5290, 5320-5323 |
 | D-100 | A pointer declared for the base record may hold the address of a base record or of any of its variants. | - | 5325 |
 | D-101 | A routine parameter of base record type accepts any variant. A parameter of a variant type accepts only that variant or variants of it. | - | 5327 |
-| D-102 | A component is named with a dot. See X-04. | `data-el-ident.comp-ident` | 5335-5353 |
-| D-103 | The left side of the dot may be a record pointer; the pointer is followed without any extra mark. `rec.element`, `recp.element` and `ADDR rec.element` reach the same data-element. | `recp.comp-ident` | 5343-5349 |
-| D-104 | If the component is itself a record, add another dot and name. | `a.b.c` | 5355, 5396 |
-| D-105 | A whole record may be copied to another with the store operator only if both are of the same record type. See X-04. | `rec =: rec` | 5401-5420 |
-| D-106 | An access word after RECORD applies to whole-record operations. `RECORD READ` blocks whole-record stores; single components can still be stored into. | `TYPE t = RECORD READ ... ENDRECORD` | 5422-5442 |
-| D-107 | An access word on a component declaration applies to that component. See X-02. | `data-type READ : comp-ident` | 5444-5454 |
+| D-102 | A component is named with a dot. See X-04. | `identifier "." identifier` | 5335-5353 |
+| D-103 | The left side of the dot may be a record pointer; the pointer is followed without any extra mark. `rec.element`, `recp.element` and `ADDR rec.element` reach the same data-element. | `identifier "." identifier` (the name in front of the dot a record pointer) | 5343-5349 |
+| D-104 | If the component is itself a record, add another dot and name. | `identifier "." identifier "." identifier` | 5355, 5396 |
+| D-105 | A whole record may be copied to another with the store operator only if both are of the same record type. See X-04. | `identifier "=:" identifier` (two record names) | 5401-5420 |
+| D-106 | An access word after RECORD applies to whole-record operations. `RECORD READ` blocks whole-record stores; single components can still be stored into. | `"TYPE" identifier "=" "RECORD" "READ" { component } "ENDRECORD"` | 5422-5442 |
+| D-107 | An access word on a component declaration applies to that component. See X-02. | `type "READ" ":" identifier` | 5444-5454 |
 
 ### 1.23 PACKED
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
 | D-108 | PACKED makes arrays and records take the least space. It may be used in a TYPE definition, and for an array also straight in a declaration. | - | 5468 |
-| D-109 | For an array, PACKED follows the ARRAY words. | `data-type ARRAY [ARRAY]... PACKED : ...` | 5036, 5085, 5473-5489 |
-| D-110 | For a record, PACKED follows RECORD. | `TYPE t = RECORD PACKED ... ENDRECORD` | 5494-5498, 14203 |
+| D-109 | For an array, PACKED follows the ARRAY words. | `type "ARRAY" { "ARRAY" } "PACKED" ":" array-decl { "," array-decl }` | 5036, 5085, 5473-5489 |
+| D-110 | For a record, PACKED follows RECORD. | `"TYPE" identifier "=" "RECORD" "PACKED" { component } "ENDRECORD"` | 5494-5498, 14203 |
 | D-111 | Packed data may run slower. The exact packing rules per machine are in appendix C, not in these chapters. | - | 5479, 5501 |
 
 ### 1.24 SET
@@ -262,22 +272,22 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
 | D-112 | A set is used only as a whole; members are not indexed. The base type must be INTEGER RANGE, ENUMERATION, or a named type built on one of them. | - | 5514-5521, 5549 |
-| D-113 | A set declaration is: base type, SET, colon, names, each with an optional member list. | `base-type SET : ident[:=memb-list] [,ident[:=memb-list] ]` (the brackets round the list are not in the printed form, see X-05) | 5541-5555 |
-| D-114 | An integer base type may have at most 256 values and the lower bound must be zero: `0:x` with x <= 255. (The UG allows a lower bound above zero, see X-18.) | `INTEGER RANGE(0:x) SET` | 5551 |
+| D-113 | A set declaration is: base type, SET, colon, names, each with an optional member list. | `base-type "SET" ":" identifier [ ":=" "(" member { "," member } ")" ] { "," identifier [ ":=" "(" member { "," member } ")" ] }` - what the real compiler takes: the member list in round brackets (X-05, QD05); the manual's general form shows no brackets | 5541-5555 |
+| D-114 | An integer base type may have at most 256 values and the lower bound must be zero: `0:x` with x <= 255. (The UG allows a lower bound above zero, see X-18.) | `"INTEGER" "RANGE" "(" "0" ":" const-expr ")" "SET"` (a lower bound above 0 is taken too, X-18, QD32) | 5551 |
 | D-115 | A member list is a list of base-type values, each chosen once only. Literal expressions are allowed. | - | 5555-5557 |
-| D-116 | Part or all of a member list may be an implied range `a:b`, mixed with single values. | `(a:b, c, d)` | 5559, 5581-5585 |
+| D-116 | Part or all of a member list may be an implied range `a:b`, mixed with single values. | `"(" member { "," member } ")"` | 5559, 5581-5585 |
 | D-117 | With no member list the set is empty when the program starts. See X-19. | - | 5561, 5587-5588 |
-| D-118 | A set type is made with TYPE. | `TYPE set-type-ident = set-base-type SET` | 5592-5603 |
-| D-119 | Sets may be compared: `=` same members, `><` differ, `>=` left has right as subset, `<=` left is subset of right, `>` and `<` true subset. Result is Boolean. See X-20. | `set op set` | 5633-5642 |
-| D-120 | `IN` tests membership. It is the only relational operator whose left operand is not a set. The left operand is an integer range, enumeration or pointer value (the printed list is damaged, see X-36). | `value IN set` | 5643-5645 |
-| D-121 | The store operator copies all members of one set into another. See X-04. | `set =: set` | 5679-5686 |
+| D-118 | A set type is made with TYPE. | `"TYPE" identifier "=" base-type "SET"` | 5592-5603 |
+| D-119 | Sets may be compared: `=` same members, `><` differ, `>=` left has right as subset, `<=` left is subset of right, `>` and `<` true subset. Result is Boolean. See X-20. | `expression ( "=" \| "><" \| ">=" \| "<=" \| ">" \| "<" ) expression` (two sets) | 5633-5642 |
+| D-120 | `IN` tests membership. It is the only relational operator whose left operand is not a set. The left operand is an integer range, enumeration or pointer value (the printed list is damaged, see X-36). | `rel-expr "IN" in-list` (section 4 `in-expr`, a set on the right) | 5643-5645 |
+| D-121 | The store operator copies all members of one set into another. See X-04. | `identifier "=:" identifier` (two set names) | 5679-5686 |
 | D-122 | A bare member list, as used in a declaration, is a compile error in an executable statement. The set type must be written in front (D-124). | - | 5689-5695 |
-| D-123 | Logical operators on sets: AND = intersection, OR = union, XOR = members of exactly one of the two, NOT = complement. ABS gives an integer (see X-21 for what it counts). | `set AND set`, `NOT set`, `ABS set` | 5705-5735 |
-| D-124 | An unnamed constant set is written as the set type name followed by the member list. Literal expressions and implied ranges are allowed. | `set-data-type (memb-list)` (examples print curly brackets, see X-03) | 5753-5764 |
-| D-125 | Leaving the list out, with the brackets kept, means the empty set of that type. | `set-data-type ( )` | 5765, 5783-5784 |
+| D-123 | Logical operators on sets: AND = intersection, OR = union, XOR = members of exactly one of the two, NOT = complement. ABS gives an integer (see X-21 for what it counts). | `expression "AND" expression`, `"NOT" expression`, `"ABS" expression` | 5705-5735 |
+| D-124 | An unnamed constant set is written as the set type name followed by the member list. Literal expressions and implied ranges are allowed. | `set-type-name "(" [ member { "," member } ] ")"` (examples print curly brackets, see X-03) | 5753-5764 |
+| D-125 | Leaving the list out, with the brackets kept, means the empty set of that type. | `set-type-name "(" ")"` | 5765, 5783-5784 |
 | D-126 | Such an unnamed constant set must not be the first statement of a routine, unless the whole statement is put in round brackets. | - | 5787 |
-| D-127 | `value INSERT set` adds a member. The value may be a run-time expression. | `set-member-ident INSERT set-ident` | 5798-5819 |
-| D-128 | `value REMOVE set` removes a member. The value may be a run-time expression. | `set-member-ident REMOVE set-ident` | 5822-5843 |
+| D-127 | `value INSERT set` adds a member. The value may be a run-time expression. | `identifier "INSERT" identifier` | 5798-5819 |
+| D-128 | `value REMOVE set` removes a member. The value may be a run-time expression. | `identifier "REMOVE" identifier` | 5822-5843 |
 
 ### 1.25 ROUTINE as a type
 
@@ -289,18 +299,18 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-130 | `NEW type` makes an unnamed data-element at run time and gives a pointer to it. Storage is the program stack, or an INTEGER array named after `IN`. The type may be any type except an array. See X-04. | `NEW data-type [IN int-array-ident]` | 5862-5872, 5899-5903 |
-| D-131 | For an array type, NEW takes the type and one index set per dimension. The type may be put in round brackets. | `NEW ar-type (index-set[,index-set] ...) [IN ...]` (the scan prints curly brackets, see X-03) | 5874-5882, 5954 |
+| D-130 | `NEW type` makes an unnamed data-element at run time and gives a pointer to it. Storage is the program stack, or an INTEGER array named after `IN`. The type may be any type except an array. See X-04. | `"NEW" type [ "IN" identifier ]` | 5862-5872, 5899-5903 |
+| D-131 | For an array type, NEW takes the type and one index set per dimension. The type may be put in round brackets. | `"NEW" type-name "(" index-set { "," index-set } ")" [ "IN" identifier ]` (the scan prints curly brackets, see X-03) | 5874-5882, 5954 |
 | D-132 | Data made with NEW lives in the local data area of the routine and is lost on exit from the routine, unless an INTEGER ARRAY from an outer level is named with IN. | - | 5906 |
-| D-133 | `DISPOSE pointer` frees a data-element that was made with `NEW ... IN array`. | `DISPOSE pointer-ident` | 5908-5916 |
-| D-134 | An INTEGER ARRAY POINTER called `FREE_P` points at the free memory after the PLANC library. To use it the module must import it. | `IMPORT INTEGER ARRAY POINTER : FREE_P` | 5918-5942 |
+| D-133 | `DISPOSE pointer` frees a data-element that was made with `NEW ... IN array`. | `"DISPOSE" identifier` | 5908-5916 |
+| D-134 | An INTEGER ARRAY POINTER called `FREE_P` points at the free memory after the PLANC library. To use it the module must import it. | `"IMPORT" "INTEGER" "ARRAY" "POINTER" ":" "FREE_P"` | 5918-5942 |
 
 ### 1.27 Linked lists of records
 
 | Id | Rule | Form (grammar shape) | RM |
 |---|---|---|---|
-| D-135 | A record type may have a component that is a pointer to its own type. The type name is used inside its own RECORD body. | `TYPE t = RECORD` / `t POINTER : link` / `...` | 4624-4627, 6022-6025 |
-| D-136 | INSERT (front), APPEND (end) and REMOVE work on a linked list named by a pointer implied range: the head pointer, a colon, the link component name. | `rec-pntr INSERT list-pntr-range` | 5988-6006, 6040-6053 |
+| D-135 | A record type may have a component that is a pointer to its own type. The type name is used inside its own RECORD body. | `"TYPE" identifier "=" "RECORD" { component } type-name "POINTER" ":" identifier { component } "ENDRECORD"` (type-name is the type being made) | 4624-4627, 6022-6025 |
+| D-136 | INSERT (front), APPEND (end) and REMOVE work on a linked list named by a pointer implied range: the head pointer, a colon, the link component name. | `identifier "INSERT" identifier ":" identifier` | 5988-6006, 6040-6053 |
 | D-137 | INSERT, APPEND and REMOVE give no error when the record pointer is NIL; REMOVE gives none on an empty list. INSERT or APPEND of a record already in a list overwrites its link field without error. (The UG says Remove raises POINTERERROR when the record is not in the list, UG 10061.) | - | 6073 |
 
 ---
