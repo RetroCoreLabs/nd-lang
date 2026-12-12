@@ -7,7 +7,7 @@ FMAC-1408D (0 diagnostics) and loaded with BRF-LINKER-C01. Each case once.
 
 ## 1. Why: how the programs call it
 
-The programs sweep of sintranx (nd-lang `docs/not-implemented-stops.md`) stopped 17 installation programs at
+The programs sweep of sintranx (nd-lang `src/docs/not-implemented-stops.md` in the sintranx repository) stopped 17 installation programs at
 ndmonlib's "NewUser (241B) with a project password was not measured". A headless sintranx run with `--mon-log`
 (test root copy, user SYSTEM) showed the same call in all 17: A 0, X and T the same address, the text there
 `SYSTEM'`. So the programs switch SYSTEM to SYSTEM, and the project password is the user name's own text.

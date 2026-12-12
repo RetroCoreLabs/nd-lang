@@ -1,6 +1,6 @@
 # MON 104B SuspendProgram from an ND-100 program: a negative count, unit types 0, above 4 and -1 (2026-12-11)
 
-Question (sintranx PLAN.md H10, `docs/not-implemented-stops.md` row 19): what SINTRAN III does with 104B from an
+Question (sintranx PLAN.md H10, `src/docs/not-implemented-stops.md` in the sintranx repository row 19): what SINTRAN III does with 104B from an
 ND-100 program for unit type 0, a negative count and a unit type above 4. ndmonlib stopped all three by name;
 PICDISP-02 and FTPRT-D02 reached those stops.
 

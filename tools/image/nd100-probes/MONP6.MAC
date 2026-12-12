@@ -1,5 +1,5 @@
 % MONP6 - ND-100 probe: does 66B InBufferSpace read the device from A or from T?
-% (nd-lang docs/plan-moncall-tests.md T2, ndmonlib BUGS.md M18.) The generated probe
+% (sintranx src/docs/plan-moncall-tests.md T2, ndmonlib BUGS.md M18.) The generated probe
 % tests/moncall/nd100/M66.MAC loads only A (LDA DEVNO, the MAC example of the manual); in all its
 % cases T held 1 (left by the 2B of its print routine), and every case skipped with 0 whatever A
 % held, where the ND-500 call refuses 0, 777B, 100B, 101B and -1. Here A and T get different devices.

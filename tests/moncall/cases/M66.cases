@@ -9,7 +9,7 @@
 # Parameters: (DeviceNumber, NoOfBytes). NoOfBytes comes back in W1; on the ND-500 the probe passes
 # it as a second argument, where #MON_P stores W1 on the normal return (gen-probes.py, gen_nd500).
 # The manual lists no error of its own ("Standard Error Code. See appendix A"), so the error cases
-# are the fixed edge values of docs/plan-moncall-tests.md section 2.3. Nothing is typed ahead.
+# are the fixed edge values of sintranx src/docs/plan-moncall-tests.md section 2.3. Nothing is typed ahead.
 1  both  1     123456B   # good input: own terminal, nothing typed ahead
 2  both  0     123456B   # device 0
 3  both  777B  123456B   # a number with no device

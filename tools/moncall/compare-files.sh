@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compare-files.sh - the files a monitor-call probe made, against the ones it made under
-# SINTRAN III (docs/plan-moncall-tests.md section 4.2: every file the probe made, byte for byte).
+# SINTRAN III (sintranx src/docs/plan-moncall-tests.md section 4.2: every file the probe made, byte for byte).
 #
 #   compare-files.sh GOLD_FILES_DIR MADE_DIR NAME
 #

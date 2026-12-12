@@ -1,5 +1,5 @@
 % MONP7 - ND-100 probe: 262B GetSystemInfo and 312B CheckMonCall from an ND-100 program
-% (nd-lang docs/plan-monitor-calls.md M6). 262B: the manual MAC example (A 0, X the address of a
+% (sintranx src/docs/plan-monitor-calls.md M6). 262B: the manual MAC example (A 0, X the address of a
 % 12-word buffer, JMP ERROR after the MON); what the 12 words are, and the answer for A 1 and
 % A 177777B. 312B: the carve (312B-CheckMonCall.pseudo.c): A the call number; skip with the
 % MCTAB entry in A, or no skip with A 0. Subroutines and the result line

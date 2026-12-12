@@ -42,7 +42,6 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A2 Every status table (`docs/PLAN.md`, this page, `README.md`) measured and dated; stale "Next" lines fixed.
       Done 2026-12-12 for the numbers in the tables below and in PLAN.md "Where it stands"; rows not run that day keep
       their old date and are re-measured with A1.
-- [ ] A3 Docs cleanup: the list at the end of this page; nothing is deleted or moved without the owner's yes.
 - [ ] A4 README rewrite (done 2026-12-12; the owner reads it).
 
 ## B - Front end exact
@@ -138,37 +137,3 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
 - Last of all, DO NOT START without the owner: a grammar table for the NPL parser. Counted 2026-10-31 in `src/npl`:
   `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else if` branches; every branch must give
   byte-equal output again (1475 probes, 45 units). Count again before starting, and ask the owner.
-
-## A3 - docs that may go (for the owner; nothing deleted or moved)
-
-Read 2026-12-12: every `docs/*.md` at the top level (51 files). "Linked from" is a `git grep` of the file name, not
-counting the file itself and `docs/BUGS.md`; `tools/gen_docs_site.py` lists most docs for the site and must be updated
-with any removal.
-
-Belongs to another repository (sintranx, ndmonlib; since 2026-12-03 nd-lang does languages only):
-
-| File | What it is | Linked from |
-|---|---|---|
-| `analysis-cosmos-xmsg-placement.md` | where the COSMOS client and XMSG kernel live (2026-12-11) | gen_docs_site.py |
-| `analysis-shell-commands.md` | one set of commands for the three shells (2026-12-02) | plan-many-cpus.md, gen_docs_site.py |
-| `analysis-sintran-dates.md` | SINTRAN date limits in ndmonlib (2026-12-02) | 3 measurements, gen_docs_site.py |
-| `analysis-sintranx-os-direction.md` | sintranx as an operating system (2026-12-11) | gen_docs_site.py |
-| `analysis-tools-as-snx.md`, `analysis-tools-as-snx-review.md` | our tools as `.snx` programs, and its review (2026-12-11) | each other, os-direction, gen_docs_site.py |
-| `cosmos-coverage.md` | COSMOS user functions in sintranx; has its own Next line | 3 measurements, not-implemented-stops.md |
-| `design-nd100-monitor-frontend.md` | ndmonlib ND-100 front end, built 2026-11-30 | plan-monitor-calls.md, 1 measurement, gen_docs_site.py |
-| `file-rights-xat-analysis.md` | file rights in ndmonlib (2026-12-01); not committed yet | 1 measurement, gen_docs_site.py |
-| `not-implemented-stops.md` | stops in sintranx/ndmonlib/nd100x/nd500x; the owner put it here 2026-12-09 | several measurements |
-| `plan-crash-dump.md` | crash dumps, next step is sintranx's | 2 measurements, plan-many-cpus.md, gen_docs_site.py |
-| `plan-many-cpus.md` | several programs in one process (sintranx) | 1 measurement, plan-scheduler.md, gen_docs_site.py |
-| `plan-modern-sintran.md` | the first sintranx plan (2026-12-01); its repository exists now | analysis-shell-commands.md, plan-scheduler.md, gen_docs_site.py |
-| `plan-moncall-tests.md` | monitor call tests on four lanes | 2 measurements, plan-monitor-calls.md, `tests/moncall` |
-| `plan-monitor-calls.md` | monitor calls on three machines (ndmonlib) | design-nd100-monitor-frontend.md, several measurements |
-| `plan-ndmonlib-file-layer.md` | ndmonlib shared file layer | gen_docs_site.py |
-| `plan-scheduler.md` | scheduler for ndmonlib and sintranx | gen_docs_site.py |
-| `plan-sintran-state.md` | SINTRAN state records for the shells | 2 measurements, 3 plans, gen_docs_site.py |
-| `plan-xmsg-library.md` | XMSG C library in two layers | gen_docs_site.py |
-| `plan-sintran-commands.md` | one section per SINTRAN command (CLAUDE.md names it here; another session edits it) | PLAN.md, gen_docs_site.py |
-| `sintran-commands-manual-differences.md` | SINTRAN commands vs the manual; already staged for deletion by another session | plan-sintran-commands.md, gen_docs_site.py |
-
-Screen library (`screen-library-analysis.md`, `screen-library-design.md`) and `snx-format.md` are language work
-(PLANC library, `.snx` output) and are linked from code in `runtime/`; not on the list.

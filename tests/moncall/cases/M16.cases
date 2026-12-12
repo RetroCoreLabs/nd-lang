@@ -7,7 +7,7 @@
 # An output parameter's value is what the ND-500 probe sets it to before the call (123456B, so a
 # value the call did not write shows). Everything after # is the note printed into the probe.
 # The manual lists no error of its own for this call ("Standard Error Code. See appendix A"), so
-# the error cases are the fixed edge values of docs/plan-moncall-tests.md section 2.3.
+# the error cases are the fixed edge values of sintranx src/docs/plan-moncall-tests.md section 2.3.
 1  both  1     T123456B  # good input: own terminal (the manual: use 1 in background programs); the type is the state of the terminal, machine-dependent
 2  both  0     T123456B  # device 0; the type is machine-dependent as in case 1
 3  both  777B  123456B   # a number with no device

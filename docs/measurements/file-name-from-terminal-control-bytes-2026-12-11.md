@@ -1,6 +1,6 @@
 # MON 50B with the file name read from the terminal: control bytes and ctrl-A on an empty line (2026-12-11)
 
-Question (sintranx PLAN.md H9, `docs/not-implemented-stops.md` row 16): what does SINTRAN III do with a control
+Question (sintranx PLAN.md H9, `src/docs/not-implemented-stops.md` in the sintranx repository row 16): what does SINTRAN III do with a control
 byte other than RETURN and ctrl-A in a file name that 50B OpenFile reads from the terminal (ND-100 form, X 0),
 and with ctrl-A on the empty line? ndmonlib stopped both by name; DITAP and ADVENTURE-RAW reached those stops.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # save-goldens.sh - keep what SINTRAN III printed for monitor-call probes as goldens
-# (docs/plan-moncall-tests.md section 3.3). The only way a golden is made or changed; never
+# (sintranx src/docs/plan-moncall-tests.md section 3.3). The only way a golden is made or changed; never
 # edit one by hand.
 #
 #   save-goldens.sh nd500 LANE2-OUT-DIR NAME...   from a tools/image/lane2-probes.sh run

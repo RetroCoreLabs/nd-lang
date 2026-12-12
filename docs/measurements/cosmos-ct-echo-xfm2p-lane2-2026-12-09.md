@@ -41,8 +41,8 @@ So with the program's own settings SINTRAN echoes no CR and no LF for RETURN, an
 in sintranx. **The extra CR LF on lane 2 is not the terminal driver's echo and not a 1B difference.** Where it
 comes from is not found: the program writes it on lane 2 and not in sintranx with no monitor call in between, so
 an answer given earlier must send the program another way. Not yet compared: the answers of 16B, 263B, 262B,
-214B, 44B, 230B, 312B, 332B, 321B and the XMSG calls before the prompt. Open (`not-implemented-stops.md`
-outstanding item, `cosmos-coverage.md` item 3).
+214B, 44B, 230B, 312B, 332B, 321B and the XMSG calls before the prompt. Open (`src/docs/not-implemented-stops.md` in the sintranx repository
+outstanding item, `src/docs/cosmos-coverage.md` in the sintranx repository item 3).
 
 ## 2. 200B XFM2P on the ND-100 door
 

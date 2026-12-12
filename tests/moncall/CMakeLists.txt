@@ -1,4 +1,4 @@
-# The monitor-call tests of docs/plan-moncall-tests.md. The probes (nd500/, nd100/) are made by
+# The monitor-call tests of sintranx src/docs/plan-moncall-tests.md. The probes (nd500/, nd100/) are made by
 # tools/moncall/gen-probes.py from the YAML calling: blocks of ndmonlib and the hand-written cases
 # (cases/); the goldens (golden/) are what SINTRAN III printed, saved by tools/moncall/save-goldens.sh.
 # POSIX only: the runners are shell scripts.

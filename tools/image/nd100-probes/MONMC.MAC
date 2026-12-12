@@ -1,6 +1,6 @@
 % MONMC - ND-100 probe: MON 151B GetRTAddress (GRTDA) with the names the stopped programs pass, and
 % MON 122B ReserveResource with wait flag 0 on the devices they reserve (nd-lang
-% docs/not-implemented-stops.md rows 11 and 12). Names (the ND-100 dumps of the programs in the
+% sintranx src/docs/not-implemented-stops.md rows 11 and 12). Names (the ND-100 dumps of the programs in the
 % nd100x shell, 2026-12-11): PACT0' (X25-PTEST-C00), DUMMY' (XMSG-FIDO-L03), DMASRV'
 % (BACKUP-SERV-H01). 122B: device 377B input part wait flag 0 (BACKUP-SERV-I02, -I05,
 % P-BACKUP-SERV-I), device 310B input part wait flag 0 (PICDISP-07).

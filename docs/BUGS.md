@@ -7299,7 +7299,7 @@ had no USERS.JSON. 10 tests failed before, none after, with leak detection on.
 
 ## P24 - nd500x: several programs in one process disturb each other (FIXED 2026-12-02)
 
-`docs/measurements/many-cpus-2026-12-02.md`. Found for `docs/plan-many-cpus.md`:
+`docs/measurements/many-cpus-2026-12-02.md`. Found for `src/docs/plan-many-cpus.md` in the sintranx repository:
 
 1. The start and the end of a machine reset the SINTRAN file tables (nd500x 07224fc).
 2. Settings and instruction tables were not safe at first use, also for the ND-5000 CPUs of a booted machine (a9868cb).

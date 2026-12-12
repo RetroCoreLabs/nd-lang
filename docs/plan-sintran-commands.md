@@ -1,5 +1,5 @@
 # Plan: every SINTRAN III command
-**Next:** SET-LOCAL-MODE: not built; it is the command that stops the most real programs when they give it with 70B (ADA-INST-DD-A00, INSTALL-ADA-A00 and one more, [not-implemented-stops.md](not-implemented-stops.md) Programs row 6); measure it on lane 2 and build it.
+**Next:** SET-LOCAL-MODE: not built; it is the command that stops the most real programs when they give it with 70B (ADA-INST-DD-A00, INSTALL-ADA-A00 and one more, [sintranx src/docs/not-implemented-stops.md](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md) Programs row 6); measure it on lane 2 and build it.
 One section per command that `HELP,,,` lists on lane 2 (252 commands, ndmonlib `metadata/sintran_commands.txt`).
 The plan holds outstanding work only.
 
@@ -478,7 +478,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 236.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - ndmonlib `src/support/mon_command_line.c` row `RT-LOADER` (doors `PROMPT`, handler `run_rt_loader`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [list-rt-commands-2026-12-09.md](measurements/list-rt-commands-2026-12-09.md), [reentrant-segments-2026-12-04.md](measurements/reentrant-segments-2026-12-04.md), [rt-list-description-lane2-2026-12-06.md](measurements/rt-list-description-lane2-2026-12-06.md), [rt-loader-cosmos-modes-lane2-2026-12-09.md](measurements/rt-loader-cosmos-modes-lane2-2026-12-09.md), [rt-loader-dialogue-2026-12-06.md](measurements/rt-loader-dialogue-2026-12-06.md), [rt-loading-lane2-2026-12-05.md](measurements/rt-loading-lane2-2026-12-05.md), [rt-start-lane2-2026-12-06.md](measurements/rt-start-lane2-2026-12-06.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md), [sintranx-user-sweep-2026-12-09.md](measurements/sintranx-user-sweep-2026-12-09.md).
@@ -592,8 +592,8 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
 **Evidence:**
-
-- Manual ND-60.128.5 page 235, format `"@RT" program`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - ndmonlib `src/support/mon_command_line.c` row `RT` (doors `PROMPT`, handler `run_rt`).
 - `commands.json`: 3 case(s), 0 question(s), 1 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class.
@@ -652,7 +652,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 163, format `"@INTV" program-name "," number-of-time-units "," time-unit`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - No measurement page names it (searched `docs/measurements/` for `@INTV` or `` `INTV`` ).
 
@@ -796,7 +796,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 25, format `"@ABORT" program`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - ndmonlib `src/support/mon_command_line.c` row `ABORT` (doors `PROMPT`, handler `run_abort`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md), [rt-commands-lane2-2026-12-06.md](measurements/rt-commands-lane2-2026-12-06.md), [rt-loader-dialogue-2026-12-06.md](measurements/rt-loader-dialogue-2026-12-06.md), [rt-loading-lane2-2026-12-05.md](measurements/rt-loading-lane2-2026-12-05.md), [xmsg-rt-xfprv-xfwak-2026-12-06.md](measurements/xmsg-rt-xfprv-xfwak-2026-12-06.md).
@@ -867,7 +867,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 242, format `"@RTOFF" program`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - ndmonlib `src/support/mon_command_line.c` row `RTOFF` (doors `PROMPT`, handler `run_rtoff`).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Measurement pages that name it: [operator-available-schedule-2026-12-09.md](measurements/operator-available-schedule-2026-12-09.md).
@@ -937,7 +937,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
-
+- Not carried out: the @ prompt answers `LIST-SEGMENT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 **Evidence:**
 
 - Manual ND-60.128.5 page 184.
@@ -957,7 +957,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **Evidence:**
 
-- Manual ND-60.128.5 page 180, format `"@LIST-RT-DESCRIPTION" rt-program-name-or-address`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - ndmonlib `src/support/mon_command_line.c` row `LIST-RT-DESCRIPTION` (doors `PROMPT`, handler `run_list_rt_description`).
 - `commands.json`: 1 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled yes.
 - Case source: lane 2 bak corpus, as in ndmonlib test/unit/test_command_line.c command_class: an unknown RT program name.
@@ -1119,7 +1119,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **State:** not built. Mark in HELP,,,: `RT`.
 
 **To do:**
-
+- Not carried out: the @ prompt answers `DMAC: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Not carried out: the @ prompt answers `DMAC: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
@@ -1380,7 +1380,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Stops by name: "SET-ERROR-DEVICE other than 1" - measure that form on lane 2, then build it.
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
-- Compare every form, parameter, question and refusal in the manual (page 258) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -1653,7 +1653,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **State:** not built. Mark in HELP,,,: `RT`.
 
 **To do:**
-
+- Not carried out: the @ prompt answers `RT-PROGRAM-LOG: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Not carried out: the @ prompt answers `RT-PROGRAM-LOG: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
@@ -1889,7 +1889,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Stops by name: "LIST-RT-PROGRAMS while the RT program %s runs or waits" (an RT-LOADER program; its queue and time left are not kept) - measure that form on lane 2, then build it. The background programs BAK01-BAK99 are built: priority and state from the time slicer RTSLI (ndmonlib bf4a327, fd21e96; sintranx clock), see `measurements/rtsli-time-slicer-2026-12-09.md` section 7. BAK01 at the @ prompt shows 64 where lane 2 shows 48 (the program waits between commands, so RTSLI never gives it the escape priority).
-- Compare every form, parameter, question and refusal in the manual (page 183) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -2037,7 +2037,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Stops by name: "a terminal type outside -1 to 65536" - measure that form on lane 2, then build it.
 - Stops by name: "SET-TERMINAL-TYPE of another terminal by user RT" - measure that form on lane 2, then build it.
-- Compare every form, parameter, question and refusal in the manual (page 273) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - 1 recorded difference(s) between lane 2 and the help file in `commands.json`; carry those that concern the manual into the differences list `docs/sintran-commands-manual-differences.md`.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -2205,7 +2205,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- Stops by name: "GET-ERROR-DEVICE with a parameter" - measure that form on lane 2, then build it.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Stops by name: "GET-ERROR-DEVICE before SET-ERROR-DEVICE (SINTRAN's own value not measured)" - measure that form on lane 2, then build it.
 - Compare every form, parameter, question and refusal in the manual (page 149) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2330,7 +2330,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 ## NEXT-TERMINATION-COMMAND
 
 **State:** not built. Mark in HELP,,,: `SYSTEM`.
-
+- Not carried out: the @ prompt answers `NEXT-TERMINATION-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 **To do:**
 
 - Not carried out: the @ prompt answers `NEXT-TERMINATION-COMMAND: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
@@ -2402,7 +2402,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 ## DEFAULT-SUBSYSTEM-DISABLE
 
 **State:** not built. Mark in HELP,,,: `-`.
-
+- Not carried out: the @ prompt answers `DEFAULT-SUBSYSTEM-DISABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 **To do:**
 
 - Not carried out: the @ prompt answers `DEFAULT-SUBSYSTEM-DISABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
@@ -2493,7 +2493,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-REMOTE-MODE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-REMOTE-MODE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2512,7 +2512,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-LOCAL-MODE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-LOCAL-MODE"` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2586,7 +2586,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Stops by name: "DUMP-PROGRAM-REENTRANT with more than three parameters" - measure that form on lane 2, then build it.
 - Stops by name: "DUMP-PROGRAM-REENTRANT without a subsystem name" - measure that form on lane 2, then build it.
-- Stops by name: "DUMP-PROGRAM-REENTRANT of a subsystem name already listed (not measured)" - measure that form on lane 2, then build it.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 135) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2623,7 +2623,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
-- Stops by name: "LOAD-REENTRANT-SEGMENT with more than two parameters" - measure that form on lane 2, then build it.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 192) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -2916,7 +2916,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "TAKE-USER-SPACE by a user other than SYSTEM" - measure that form on lane 2, then build it.
 - Stops by name: "TAKE-USER-SPACE without both parameters (its questions)" - measure that form on lane 2, then build it.
 - Stops by name: "TAKE-USER-SPACE of a page count that is not 0 or more" - measure that form on lane 2, then build it.
-- Stops by name: "TAKE-USER-SPACE of more pages than the user has reserved" - measure that form on lane 2, then build it.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C2](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 298) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C2](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
@@ -3105,12 +3105,12 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "CREATE-FILE with more pages than the user's quota or the room on the disk (the text SINTRAN III prints was not measured)" - measure that form on lane 2, then build it.
 - Stops by name: "CREATE-FILE with an empty file name" - measure that form on lane 2, then build it.
 - Stops by name: "CREATE-FILE of a file on another system: not built (COSMOS remote file access, nd-lang docs/cosmos-coverage.md RF7)" - measure that form on lane 2, then build it.
-- Stops by name: "CREATE-FILE with an empty name in quotes" - measure that form on lane 2, then build it.
+- Stops by name: "CREATE-FILE of a file on another system: not built (COSMOS remote file access, sintranx src/docs/cosmos-coverage.md RF7)" - measure that form on lane 2, then build it.
 - Stops by name: "CREATE-FILE with a version above 1 (the host keeps one version)" - measure that form on lane 2, then build it.
 - Stops by name: "no logged-in user is set" - measure that form on lane 2, then build it.
 - Compare every form, parameter, question and refusal in the manual (page 65) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -3204,9 +3204,9 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "DELETE-FILE with more than the file name" - measure that form on lane 2, then build it.
 - Stops by name: "DELETE-FILE answer %d has no measured text" - measure that form on lane 2, then build it.
 - Stops by name: "DELETE-FILE of a file on another system: not built (COSMOS remote file access, nd-lang docs/cosmos-coverage.md RF11)" - measure that form on lane 2, then build it.
-- Compare every form, parameter, question and refusal in the manual (page 83) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
+- Stops by name: "DELETE-FILE of a file on another system: not built (COSMOS remote file access, sintranx src/docs/cosmos-coverage.md RF11)" - measure that form on lane 2, then build it.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -3313,7 +3313,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 172) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -3405,7 +3405,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -3424,7 +3424,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -3837,7 +3837,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 62) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -4016,7 +4016,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Compare every form, parameter, question and refusal in the manual (no page found in the OCR manual) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -4033,7 +4033,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `APPEND-SPOOLING-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Not carried out: the @ prompt answers `APPEND-SPOOLING-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -4195,7 +4195,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-NUMBER-OF-PRINT-COPIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Not carried out: the @ prompt answers `SET-NUMBER-OF-PRINT-COPIES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -4339,7 +4339,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-SPOOLING-FORM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Not carried out: the @ prompt answers `SET-SPOOLING-FORM: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -4393,7 +4393,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `START-SERVERS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Not carried out: the @ prompt answers `START-SERVERS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -4433,7 +4433,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "LIST-RT-ACCOUNT: the pages of RTPROJ:DATA: %s" - measure that form on lane 2, then build it.
 - Compare every form, parameter, question and refusal in the manual (page 179) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Listed in [not-implemented-stops.md row C3](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C3](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -4508,7 +4508,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Listed in [not-implemented-stops.md row C6](not-implemented-stops.md#commands): read it, build what it names, delete the row part.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Listed in [sintranx src/docs/not-implemented-stops.md row C6](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands): read it, build what it names, delete the row part.
 
 **Evidence:**
 
@@ -4685,7 +4685,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `GIVE-OBJECT-BLOCKS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
+- Not carried out: the @ prompt answers `GIVE-OBJECT-BLOCKS: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -4775,7 +4775,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `DEFINE-MASS-STORAGE-UNIT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `DEFINE-MASS-STORAGE-UNIT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4811,7 +4811,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `UNLOCK-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `UNLOCK-DIRECTORY: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4829,7 +4829,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `SET-MASS-STORAGE-SIZE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `SET-MASS-STORAGE-SIZE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4847,7 +4847,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `SET-DIRECTORY-UNAVAILABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `SET-DIRECTORY-UNAVAILABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4865,7 +4865,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `SET-DIRECTORY-AVAILABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `SET-DIRECTORY-AVAILABLE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4883,7 +4883,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `LIST-ALL-OPEN-FILES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `LIST-ALL-OPEN-FILES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4901,7 +4901,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `FILE-SYSTEM-ERROR-MESSAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `FILE-SYSTEM-ERROR-MESSAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 
@@ -4919,7 +4919,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 - Not carried out: the @ prompt answers `AUTOMATIC-ND5000-ERROR-MESSAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](not-implemented-stops.md#commands)).
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
+- Not carried out: the @ prompt answers `AUTOMATIC-ND5000-ERROR-MESSAGES: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
 

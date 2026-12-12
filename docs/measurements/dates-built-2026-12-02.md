@@ -1,6 +1,6 @@
 # The date decisions, built (2026-12-02)
 
-What was built from section 6 of `../analysis-sintran-dates.md`, and the runs that show it. nd500x and nd100x on the host
+What was built from section 6 of `src/docs/analysis-sintran-dates.md` in the sintranx repository, and the runs that show it. nd500x and nd100x on the host
 (shell mode) and lane 2 = SINTRAN III VSX/500 L on nd100x, private pack copy. No real ND hardware. "Inference" marks what
 was not run or read.
 

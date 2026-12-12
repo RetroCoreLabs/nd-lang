@@ -6,7 +6,7 @@
 # parameter in the order of the YAML parameters: (DeviceNumber, IOFlag, NoWaitFlag). A value is
 # decimal, or octal with a B. Everything after # is the note printed into the probe.
 # The manual lists no error of its own ("Standard Error Code. See appendix A"); the error cases
-# are the fixed edge values of docs/plan-moncall-tests.md section 2.3. Every case that turns
+# are the fixed edge values of sintranx src/docs/plan-moncall-tests.md section 2.3. Every case that turns
 # No Wait on is followed by one that turns it off, so the probe ends as it began.
 1  both  1     0  1   # good input: own terminal, input, No Wait on (the manual's example)
 2  both  1     0  0   # own terminal, input, No Wait off again

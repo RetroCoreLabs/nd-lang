@@ -1,6 +1,6 @@
 # Fault loops ended, and the dump of an ended program (2026-12-02)
 
-Built in ndmonlib, nd500x and nd100x from `docs/plan-crash-dump.md`. Everything below was run on the host
+Built in ndmonlib, nd500x and nd100x from `src/docs/plan-crash-dump.md` in the sintranx repository. Everything below was run on the host
 emulators (nd500x and nd100x shells and run libraries, WSL Ubuntu); lane 2 only where it says so. No
 real ND hardware. What the code does is described in ndmonlib `docs/dump-files.md` and in
 `docs/RUN-PROGRAM-LIBRARY.md` of nd500x and nd100x.

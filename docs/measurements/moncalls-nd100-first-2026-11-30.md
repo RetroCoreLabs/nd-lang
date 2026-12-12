@@ -3,7 +3,7 @@
 Run by the nd-lang session. SINTRAN III VSX/500 L on the nd100x emulator (lane 2; no real ND hardware), on a
 private copy of `~/repos/nd100x/ND5000.IMG`. This is the first lane-2 run of an **ND-100** program:
 every earlier lane-2 probe ran PLANC-500 programs on the emulated ND-5000, which is the ND-500 call
-form. Plan step M5 (`docs/plan-monitor-calls.md`), design `docs/design-nd100-monitor-frontend.md`.
+form. Plan step M5 (`src/docs/plan-monitor-calls.md` in the sintranx repository), design `src/docs/design-nd100-monitor-frontend.md` in the sintranx repository.
 
 ## 1. The runner
 

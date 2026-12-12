@@ -133,7 +133,7 @@ One file prints:
 | kind | `(INDEXED FILE)`, `(CONTIGUOUS FILE)`; a blank line for a file made with 0 pages and never opened. The first open, also for read, made it INDEXED |
 | access | the letters in words, `NONE` for none |
 | `OPENED n TIMES` | total opens in decimal, `1 TIME` |
-| `CREATED`, `OPENED FOR READ`, `OPENED FOR WRITE` | `hh.mm.ss  MONTH d, yyyy`; a 0 has no line for the two OPENED dates only; CREATED is always printed, a 0 as `00.00.00  ?0, 1950` (`docs/analysis-sintran-dates.md` section 1) |
+| `CREATED`, `OPENED FOR READ`, `OPENED FOR WRITE` | `hh.mm.ss  MONTH d, yyyy`; a 0 has no line for the two OPENED dates only; CREATED is always printed, a 0 as `00.00.00  ?0, 1950` (`src/docs/analysis-sintran-dates.md` in the sintranx repository section 1) |
 | size | pages of 2048 bytes held on the pack, `1 PAGE`; bytes in decimal, `1 BYTE`; EMPTY:DATA `0 PAGES , 0 BYTES IN FILE` |
 
 ndtool `--stat` on the stopped pack of r1 gave the same for HELLO, FIVE, CONT, EMPTY, CQ and

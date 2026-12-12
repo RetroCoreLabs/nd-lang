@@ -84,4 +84,4 @@ the test root, logged in as SYSTEM, each program started and left to run.
   program alone in its own sintranx, `--user SYSTEM`, MCP port 5904, a fresh copy of the test root, the `run` tool
   with 420 s): all three walk SYSTEM's objects with 215B past 22B to the end (UE-RENAME-A00 made 261 monitor calls,
   UE-RENAME-A01 4053) and stop at MON 54B DeleteFile: "no ND-100 calling form (no calling.nd100 block in its YAML)",
-  A 47B, D 1. That stop is row 20 of `docs/not-implemented-stops.md`.
+  A 47B, D 1. That stop is row 20 of `src/docs/not-implemented-stops.md` in the sintranx repository.

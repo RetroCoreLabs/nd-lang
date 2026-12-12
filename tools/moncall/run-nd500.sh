@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-nd500.sh - lane 3a of docs/plan-moncall-tests.md: every ND-500 monitor-call probe
+# run-nd500.sh - lane 3a of sintranx src/docs/plan-moncall-tests.md: every ND-500 monitor-call probe
 # (tests/moncall/nd500/M<n>.PLNC) compiled by the REAL PLANC-500 G, linked by the REAL ND Linker
 # B01 and run, all under nd500x --monitor with ndmonlib (tools/oracle/planc500-oracle.sh), and
 # what it printed compared byte for byte with the golden of SINTRAN III

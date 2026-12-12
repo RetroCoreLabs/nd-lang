@@ -1,5 +1,5 @@
 % MONP8 - ND-100 probe: 12B SetCommandBuffer from an ND-100 program (nd-lang
-% docs/plan-monitor-calls.md M6; ND-500-MON-J stops at 12B in nd100x shell mode). The manual's
+% sintranx src/docs/plan-monitor-calls.md M6; ND-500-MON-J stops at 12B in nd100x shell mode). The manual's
 % MAC example: LDA (CMND, MON 12, no JMP ERROR shown; the carve has no ND-100 worker for it.
 % What is measured: the return (N or S) and the registers. The text is not read back: 1B on
 % device 0 (the command buffer) waits for the terminal under SINTRAN III (a first version of this

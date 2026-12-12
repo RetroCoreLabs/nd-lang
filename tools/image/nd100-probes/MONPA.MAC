@@ -1,5 +1,5 @@
 % MONPA - ND-100 probe: 4B SetBreak, 11B GetBasicTime, 113B GetCurrentTime, 27B GetRTDescr and
-% 321B UEAdministrator from an ND-100 program (nd-lang docs/plan-monitor-calls.md M6: GPM-2365B,
+% 321B UEAdministrator from an ND-100 program (sintranx src/docs/plan-monitor-calls.md M6: GPM-2365B,
 % BASIC and MAC-1415C stop at 4B, NDP-COMPILER-E at 11B, PLANC-100-A-I01 at 27B, FTN-2090I at
 % 113B, COB-GEN-C00 at 321B in nd100x shell mode). The registers of each case are the ones the
 % manual's MAC example names, with the values those programs had at the call (nd100x shell stop

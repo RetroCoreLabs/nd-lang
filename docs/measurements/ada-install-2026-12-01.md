@@ -146,7 +146,7 @@ on lane 2 (TEST.ALIB grew to 10240 bytes), then at `COMPILE ADA-DEMO 0`:
 -- program exited (260925 instructions) --
 ```
 
-This is the stop recorded in docs/plan-monitor-calls.md M6b (2026-11-30); the lane-2 compile now runs
+This is the stop recorded in sintranx src/docs/plan-monitor-calls.md M6b (2026-11-30); the lane-2 compile now runs
 past it, so what ADA's second 214B gets can be measured on this install.
 
 ## 7. How to repeat it

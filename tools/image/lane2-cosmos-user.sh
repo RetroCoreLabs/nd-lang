@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # lane2-cosmos-user.sh - the COSMOS User Guide (ND-60.163.4) items a user types, on lane 2: SINTRAN III
 # VSX/500 L on nd100x, one machine, system 100 LANE2 (no link). Made for
-# docs/measurements/cosmos-user-commands-lane2-2026-12-09.md; item ids as in docs/cosmos-coverage.md.
+# docs/measurements/cosmos-user-commands-lane2-2026-12-09.md; item ids as in sintranx src/docs/cosmos-coverage.md.
 #
 # Usage: lane2-cosmos-user.sh ct|rf OUT-DIR [CONNTO_PROG]
 #   ct           CONNECT-TO: C-T: HELP,,, LIST-LOCAL-CHARACTER LIST-TIMEOUT-VALUES LIST-SYSTEMS, an unknown system,

@@ -133,7 +133,7 @@ DEFINE-SYSTEM-ROUTE,,LANEB,LANE2
 EXIT
 ```
 
-Every line answered `Ok`. See `docs/cosmos-coverage.md` for LIST-SYSTEMS and CONNECT-TO afterwards.
+Every line answered `Ok`. See `src/docs/cosmos-coverage.md` in the sintranx repository for LIST-SYSTEMS and CONNECT-TO afterwards.
 
 Not measured, so still stopped by name: XMSG-COMMAND's own `LIST-SYSTEMS` (it calls XMSG function XFSIN,
 ndmonlib BUGS M59), a route via a system with no name, a second route for a system, what a route does for

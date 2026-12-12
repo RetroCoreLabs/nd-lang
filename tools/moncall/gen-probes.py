@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gen-probes.py - write the monitor-call test probes of docs/plan-moncall-tests.md from two
+gen-probes.py - write the monitor-call test probes of sintranx src/docs/plan-moncall-tests.md from two
 sources:
 
   the calling part  from the `calling:` block of the call's YAML in ndmonlib
@@ -42,10 +42,10 @@ after it on both returns, so a value the call did not write shows as the value i
 A case value is a number (decimal, or octal with B), a text 'ABC' ('' inside for an apostrophe), or a
 buffer: words separated by commas, COUNT*VALUE for a run (8*0, 177777B,7*0).
 A value written with a T in front (T123456B) marks the output as machine-dependent
-(docs/plan-moncall-tests.md section 4.2): the probe prints T when the call changed it and the
+(sintranx src/docs/plan-moncall-tests.md section 4.2): the probe prints T when the call changed it and the
 octal value when it did not, so whether it was written is still compared.
 
-Every case prints one result line (docs/plan-moncall-tests.md section 4.1), after CR LF:
+Every case prints one result line (sintranx src/docs/plan-moncall-tests.md section 4.1), after CR LF:
 
   ND-500:  <case> <R|N> <ErrCode in octal> [<each output parameter in octal>]
                                                    R = error return (K set), N = normal
@@ -426,7 +426,7 @@ PCN,    0
 """
 
 
-# REPT: REP for a case with a machine-dependent result (docs/plan-moncall-tests.md section 4.2:
+# REPT: REP for a case with a machine-dependent result (sintranx src/docs/plan-moncall-tests.md section 4.2:
 # such a field is printed as T by the probe itself, as the ND-500 probe does for an output
 # parameter). A register whose bit is set in RM (A 1, D 2, T 4, X 10) prints T when the call
 # changed it from 123456, the value every register gets before the call; otherwise octal, as

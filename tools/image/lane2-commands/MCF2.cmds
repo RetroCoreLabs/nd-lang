@@ -1,5 +1,5 @@
 # MCF2: MON 151B GetRTAddress with the names the stopped programs pass, and 122B ReserveResource with wait
-# flag 0 on their devices (probe nd100-probes/MONMC.MAC; nd-lang docs/not-implemented-stops.md rows 11 and 12).
+# flag 0 on their devices (probe nd100-probes/MONMC.MAC; sintranx src/docs/not-implemented-stops.md rows 11 and 12).
 # MONMC is RT-loaded first (as DOP1 does) so that case D names an RT program the RT LOADER made.
 # Needs LANE2_FILES: MONMC:MAC (with )9BEG ... )LINE, parity) as SYSTEM; ND_WORK_USER=SYSTEM.
 IMAGE	60	FMAC-1408D

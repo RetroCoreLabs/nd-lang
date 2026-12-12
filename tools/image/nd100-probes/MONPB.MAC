@@ -1,5 +1,5 @@
 % MONPB - ND-100 probe: what 64B WarningMessage prints for every error code 1 to 377B (nd-lang
-% docs/plan-monitor-calls.md M6; GPM-2365B calls 64B after 50B gave 056B).
+% sintranx src/docs/plan-monitor-calls.md M6; GPM-2365B calls 64B after 50B gave 056B).
 % For each code N: CR LF, "E", N in six octal digits, ":", then MON 64 with A = N, then "|"
 % after the call comes back. Everything 64B prints stands between ":" and "|".
 START,  SAA     1

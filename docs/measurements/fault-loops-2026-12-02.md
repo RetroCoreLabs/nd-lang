@@ -1,6 +1,6 @@
 # Fault loops: LED-NEW, programs that trap and go on, and ND-100 faults (2026-12-02)
 
-Step 1 of plan-crash-dump.md. Lane 1 is the nd500x or nd100x program, lane 2 is SINTRAN III
+Step 1 of sintranx src/docs/plan-crash-dump.md. Lane 1 is the nd500x or nd100x program, lane 2 is SINTRAN III
 VSX/500 L on nd100x. No real ND hardware was used.
 
 | Binary | Built | SHA-256 starts |

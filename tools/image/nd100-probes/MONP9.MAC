@@ -1,5 +1,5 @@
 % MONP9 - ND-100 probe: the registers a program gets when SINTRAN III starts it by name (nd-lang
-% docs/plan-monitor-calls.md M6). FMAC-1408D:PROG starts at 177777B, and both its start word
+% sintranx src/docs/plan-monitor-calls.md M6). FMAC-1408D:PROG starts at 177777B, and both its start word
 % (177777B) and its restart word (177775B) hold 125377B, JMP B-1: the program needs the B register
 % SINTRAN gives it. nd100x shell mode starts every program with all registers 0.
 % The first instructions store A, D, T, X, B and L exactly as they came; nothing runs before them.

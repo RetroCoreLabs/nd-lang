@@ -1,6 +1,6 @@
 # MON 323B: a subsystem's first call with another segment, and the same segment over other areas with a written page in both (2026-12-11)
 
-Question (ndmonlib BUGS M45 and M99, sintranx PLAN.md H7, `docs/not-implemented-stops.md` row 13): two cases of
+Question (ndmonlib BUGS M45 and M99, sintranx PLAN.md H7, `src/docs/not-implemented-stops.md` in the sintranx repository row 13): two cases of
 MON 323B SegmentOverlay that ndmonlib still stopped by name after `reentrant-subsystem-start-2026-12-09.md`
 sections 6-8:
 

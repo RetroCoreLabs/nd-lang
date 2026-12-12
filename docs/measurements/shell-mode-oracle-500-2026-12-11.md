@@ -99,7 +99,7 @@ The ND-500 oracle needs no move to shell mode. What is missing is the fall-back 
 3. **Collect the report.** Each fall-back appends one line to `oracle-out/mon-gaps.tsv`:
    probe, call number, call name, ndmonlib's stop text, and the golden lines the program printed
    after the stop point (what it expected). The sintranx session reads that file; the lines can
-   go into `docs/not-implemented-stops.md`.
+   go into `src/docs/not-implemented-stops.md` in the sintranx repository.
 4. **Back to shell mode.** When sintranx reports a call built, the probe goes back to lane 1 only
    after a lane-1 run equals its lane-2 golden (diag, out, NRF; domain except LINKLOCK and the two
    segment numbers). Until then it stays on lane 2.

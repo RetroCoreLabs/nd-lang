@@ -1,6 +1,6 @@
 # ND-100 compilers on the disk images, and where each stops in nd100x shell mode (2026-11-30)
 
-Run by the nd-lang session. Plan step M6 (`docs/plan-monitor-calls.md`): every native ND-100 compiler runs in
+Run by the nd-lang session. Plan step M6 (`src/docs/plan-monitor-calls.md` in the sintranx repository): every native ND-100 compiler runs in
 `nd100x --shell`. No real ND hardware: the images were read with the ndfs Python library
 (norskdata-ndfs `ndfs-py`, read-only, each image read whole into memory, so the original files
 were only read), the programs were run in nd100x shell mode (nd100x 85ed59f with external/ndmonlib

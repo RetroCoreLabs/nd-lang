@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-host.sh - lane 4 of docs/plan-moncall-tests.md: every ND-500 monitor-call probe
+# run-host.sh - lane 4 of sintranx src/docs/plan-moncall-tests.md: every ND-500 monitor-call probe
 # (tests/moncall/nd500/M<n>.PLNC) compiled to C by our planc, built with libplanc (which holds
 # ndmonlib), run on the PC, and what it printed compared byte for byte with the golden of
 # SINTRAN III (tests/moncall/golden/nd500/M<n>.out, made by tools/moncall/save-goldens.sh).

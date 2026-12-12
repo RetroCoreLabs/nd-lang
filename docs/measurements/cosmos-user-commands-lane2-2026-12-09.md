@@ -4,7 +4,7 @@ What was run: SINTRAN III VSX/500 L on nd100x (lane 2), one machine, a private c
 (`~/repos/nd100x/ND5000.IMG`, only read), logged in as SYSTEM on terminal 1. Run by an AI session in WSL; no real
 ND hardware. XMSG kernel and XMSG-COMMAND release M. The command lists are those of
 `tools/image/lane2-cosmos-user.sh` (`ct` and `rf`); the runs quoted here were made from the same lists in two
-scratch scripts before they were put into that file. Item ids (CT1, RF7, ...) are those of `docs/cosmos-coverage.md`
+scratch scripts before they were put into that file. Item ids (CT1, RF7, ...) are those of `src/docs/cosmos-coverage.md` in the sintranx repository
 and of NDInsight `Operations/Cosmos/COSMOS-USER-COMMANDS-COMPACT.md` (the COSMOS User Guide ND-60.163.4).
 
 The CONNECT-TO program is `(SYSTEM)COS-CONN-TO-E02:PROG` (prints "VERSION - E02 , September 25, 1987"), put on the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-nd100.sh - lane 3b of docs/plan-moncall-tests.md: every ND-100 monitor-call probe
+# run-nd100.sh - lane 3b of sintranx src/docs/plan-moncall-tests.md: every ND-100 monitor-call probe
 # (tests/moncall/nd100/M<n>.MAC) assembled by our MAC into a BPUN tape, run in nd100x --shell
 # (no SINTRAN; the MON instruction is answered by ndmonlib through its generated ND-100 calling
 # code, nd100x src/frontend/nd100x/nd100x_ndmon.c), and what it printed compared byte for byte

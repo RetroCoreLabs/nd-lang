@@ -13,7 +13,7 @@ boot each. Run by an AI session in WSL; no real ND hardware.
   `ndtool --stat`.
 
 Why: in the sintranx programs sweep 16 installation programs stopped at 70B CallCommand with SET-FILE-ACCESS
-(`docs/not-implemented-stops.md` row 2).
+(`src/docs/not-implemented-stops.md` in the sintranx repository row 2).
 
 ## 1. The line the 16 programs pass
 
