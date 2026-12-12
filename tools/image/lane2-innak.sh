@@ -51,13 +51,25 @@ note "set-up done $(date +%s.%N)"
 # AFTER_LINK: XMSG-COMMAND lines typed right after START-LINK, separated by ';' (e.g.
 # "DEFINE-SYSTEM-ROUTE 901,903,100", which makes lane 2 send a letter to 901's XROUT).
 # MID_AT / MID: MID_AT seconds after the set-up, the lines of MID are typed the same way
-# (e.g. "LIST-SYSTEMS;;" for the State column while the peer still runs). Each line waits up to
+# (e.g. "LIST-SYSTEMS" for the State column while the peer still runs). Each line waits up to
 # 120 s for Ok, error, a question or the X-C: prompt; a line that gets none is noted and the next goes.
+# list_systems: LIST-SYSTEMS asks two questions, "XROUT system?" and then "System?"
+# (xmsg-command-lane2-2026-12-09.md; lane2-drop.sh answers them the same way); RETURN to each gives
+# every system, then the X-C: prompt. Each RETURN waits for its own question, so neither is taken
+# as a new command line.
+list_systems() {
+    on "LIST-SYSTEMS" "XROUT system" 30 || return 1
+    on "" "System" 30 || return 1
+    on "" "X-C:" 60
+}
 type_lines() {
     # readarray keeps empty fields (an empty answer is a RETURN); a plain for over $1 drops them.
+    # A line LIST-SYSTEMS is the whole dialog (list_systems), with its RETURN.
     local line lines=()
     readarray -d ';' -t lines < <(printf '%s' "$1")
-    for line in "${lines[@]}"; do on "$line" "Ok|error|\?|X-C:" 120; done
+    for line in "${lines[@]}"; do
+        if [ "$line" = LIST-SYSTEMS ]; then list_systems; else on "$line" "Ok|error|\?|X-C:" 120; fi
+    done
 }
 [ -n "${AFTER_LINK:-}" ] && type_lines "$AFTER_LINK"
 if [ -n "${MID:-}" ]; then
@@ -65,7 +77,7 @@ if [ -n "${MID:-}" ]; then
 fi
 # Let the peer play its script; it ends by itself (quit) or is stopped here.
 wait "$PEERPID"; PEERPID=""
-on "LIST-SYSTEMS" "XROUT system|\." 30; on "" "\." 30
+list_systems
 ses all "$OUT" >> "$W/M.all.txt"
 stop_all
 echo "done: $W"

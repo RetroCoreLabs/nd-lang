@@ -76,10 +76,22 @@ Same boots, 58 s after the last resend:
 208.285 901->100  0Eh 0000 (the XSGIN letter for D901)
 208.400 100->901  03h ACK 0000, then XROUT's answer 0Eh 0000 (01 00 00 04 02 02 03 85)
 ```
-A 13h, and the count zeroed as in section 2. The State column of LIST-SYSTEMS was **not read** in either
-boot: the script typed `LIST-SYSTEMS` again at the `System?` question instead of RETURN (a fault in
-`lane2-innak.sh`'s MID lines, not fixed). That 901 was in State 0 here rests on
-`xmsg-repeat-resend-2026-12-07.md` section 3 (State 0 after a give-up, run A), not on this run.
+A 13h, and the count zeroed as in section 2. The State column of LIST-SYSTEMS was not read in boots F and F2:
+the script typed `LIST-SYSTEMS` again at its second question `System?`. LIST-SYSTEMS asks `XROUT system?` and
+then `System?`; `lane2-innak.sh` now answers each with RETURN after waiting for that question (`list_systems`).
+
+Read in boot H (same script `fullF.txt`, `MID_AT=5 MID=LIST-SYSTEMS`): the MID LIST-SYSTEMS came after
+`Remote system is not accessible` on the console (last resend at peer 126.1 s) and before lane 2 took the
+peer's letter at 0000 (its receive count is still 0); the last one after the peer had quit, so after the
+19h/13h at 184.3 s and that letter (ACK at 194.4 s):
+```
+                                       Sequence no.   Timeout             Hops
+Address  Sysno  State    Link Subaddr  Send-receive  Send-recv  Access  WAN/LAN
+1611701    901      0  152173       0     1       0   200  150  *<=--F    0/1     after the give-up
+1611701    901      4  152173       0     1       1   200  150  *----F    0/1     after the exchange
+```
+After the give-up 901 is in State 0 (as `xmsg-repeat-resend-2026-12-07.md` section 3, run A) and Access shows
+`*<=--F`; after the 19h/13h and one letter taken it is State 4, receive 1, Access `*----F`.
 
 ## 7. A peer with no DEF-REMOTE at all (boot N)
 
@@ -95,7 +107,7 @@ With no name for 901 at all, lane 2 still answered the 19h with a 13h, and it **
 (ACK, then an answer), where a named but not-friend 901 got error 07 FFD8 (section 4). The XSGIN answer
 was XRUNN because D901 was not defined.
 
-Logs of sections 5 to 7: `/tmp/xm4/innF`, `/tmp/xm4/innF2`, `/tmp/xm4/innN` on the Linux disk, not kept.
+Logs of sections 5 to 7: `/tmp/xm4/innF`, `/tmp/xm4/innF2`, `/tmp/xm4/innN`, and boot H `/tmp/xm5/innH`, on the Linux disk, not kept.
 
 ## 2. A 19h zeroes the count both ways
 
