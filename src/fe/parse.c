@@ -2410,6 +2410,17 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
 
 /* The type that starts with a declared type name or with TYPEOF. NULL when the name is none
  * of these. */
+/* A symbol of kind 04 of the real compiler: a data element or a routine (frontend-map part 1
+ * section 0). INISTACK is kind 11 (shadow_kind). */
+static int symbol_is_value(const fe_sym *s)
+{
+    if (s->std && strcmp(s->key, "INISTACK") == 0)
+    {
+        return 0;
+    }
+    return s->kind == SY_VAR || s->kind == SY_ROUTINE;
+}
+
 static fe_type *parse_named_type(parser *p, const planc_token *t, int of_typedef)
 {
     fe_type *ty = NULL;
@@ -2434,25 +2445,40 @@ static fe_type *parse_named_type(parser *p, const planc_token *t, int of_typedef
     }
     else if (predeclared_kind(p, t) == FE_KIND_TYPEOF)
     { /* both forms: probes DCL03, DCL04 */
-        int paren;
+        /* PLANC-500 G, the type reader 08008130 at 0800815E (kind 10): the next symbol is read
+         * (0800BF1A); one of kind 04 (a data element or routine) gives its type (08008176 to
+         * 080081E4). Any other is put back (0800C618) and the form "( name )" is wanted, each
+         * part through 0800C67E, which reports and goes on: "(" (kind 30), then a symbol of
+         * kind 04 (ILLEGAL SYNTAX "<word>" when it is not one), then ")" (kind 31). Probes
+         * dcl/K4P74, K4P79-K4P83. */
         fe_sym *of;
         next(p);
-        paren = accept_punct(p, '(');
         of = tk(p)->kind == PLANC_TOK_IDENT ? lookup(p, tk(p)->text) : NULL;
-        if (!of)
+        if (of && symbol_is_value(of))
         {
-            error_named(p, tk(p), PLANC_D_NOT_DECLARED);
-            ty = &p->ty_err;
+            ty = copy_type(p, of->type);
+            next(p);
+            return ty;
         }
-        else
+        expect_punct(p, '(');
+        of = tk(p)->kind == PLANC_TOK_IDENT ? lookup(p, tk(p)->text) : NULL;
+        if (of && symbol_is_value(of))
         {
             ty = copy_type(p, of->type);
             next(p);
         }
-        if (paren)
+        else
         {
-            expect_punct(p, ')');
+            if (!p->failed)
+            {
+                char buf[160];
+                planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 100, tok_name(tk(p)),
+                                  NULL);
+                diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+            }
+            ty = &p->ty_err;
         }
+        expect_punct(p, ')');
     }
     return ty;
 }
@@ -8300,6 +8326,12 @@ static int shadow_declaration_word(const planc_token *t, int *klass)
     case PLANC_KW_ASSERTFALSE:
     case PLANC_KW_ERRCODE:
         return FE_KIND_VALUE;
+    /* the type words, kind word of the entry in nd500/planc-500-g00.dom: POINTER 0x00001905
+     * at 08013F48, ARRAY 0x00001906 at 08013F7A, SET 0xC0001907 at 08013FAC, PACK and PACKED
+     * 0x0000190A at 080140A6 and 080140D8, READ 0x0000190B at 0801410A, WRITE 0x0000190C at
+     * 0801413C, RECORD 0x0000190F at 0801416E. The statement table sends 05 to 0C to ILLEGAL
+     * SYNTAX (08004848) in every parse state (probes dcl/K4P62-K4P64, K4P68, K4P69) and the
+     * table of the lists inside a construct ends the list there (K4P67, K4P71). */
     case PLANC_KW_POINTER:
         return 0x05;
     case PLANC_KW_ARRAY:
@@ -8310,10 +8342,19 @@ static int shadow_declaration_word(const planc_token *t, int *klass)
         return 0x08;
     case PLANC_KW_PRECISION:
         return 0x09;
+    case PLANC_KW_PACKED:
+        return 0x0A;
     case PLANC_KW_READ:
         return 0x0B;
+    case PLANC_KW_WRITE:
+        return 0x0C;
     case PLANC_KW_RECORD:
         return 0x0F;
+    case PLANC_KW_ENDRECORD:
+        /* 0x0000192C at 0801477A: the statement table returns at it (stmt.c, FE_ROUTE_RETURN)
+         * and the order check says MISPLACED STATEMENT outside a record (probes dcl/K4P65,
+         * K4P66, K4P70) */
+        return FE_KIND_ENDRECORD;
     case PLANC_KW_ALIAS:
         return 0x52;
     case PLANC_KW_REVERSE:
@@ -8423,7 +8464,14 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         {
             k = shadow_declaration_word(t, klass);
         }
-        return k >= 0 ? k : 0x05; /* the other words: no check */
+        if (k < 0)
+        {
+            /* every keyword of the lexer has its kind above, read from its entry in the .dom;
+             * a keyword added to the lexer without one stops here by name */
+            fprintf(stderr, "planc: keyword %s has no symbol kind (shadow_kind)\n", t->text);
+            abort();
+        }
+        return k;
     }
     case PLANC_TOK_IDENT:
     {
@@ -8713,8 +8761,8 @@ static void unknown_type_name(parser *p, char *buf, size_t cap)
 /* A keyword the real statement table sends to ILLEGAL SYNTAX (stmt.c): the closing words of a
  * construct (ELSE, ELSIF, ENDIF, INCASE, ENDCASE, EXITFOR, EXITWHILE, ENDFOR, ENDON, THEN),
  * the type words POINTER, ARRAY, RANGE, and the error names. For the real order check the
- * closing words are "closers" (08004F42), allowed at state 4 only. Kind 05 is the bucket of
- * words whose kind is not known here (shadow_kind), never taken for this. */
+ * closing words are "closers" (08004F42), allowed at state 4 only. Every keyword has its real
+ * kind in shadow_kind (POINTER 05 to WRITE 0C included: probes dcl/K4P62-K4P64). */
 static int stray_closer(parser *p)
 {
     int klass;
@@ -8724,7 +8772,7 @@ static int stray_closer(parser *p)
         return 0;
     }
     kind = shadow_kind(p, tk(p), &klass);
-    return kind != 0x05 && fe_statement_route(kind).route == FE_ROUTE_ILLEGAL_SYNTAX;
+    return fe_statement_route(kind).route == FE_ROUTE_ILLEGAL_SYNTAX;
 }
 
 /* What parse_statements does after one helper of its loop has run. */
@@ -8754,8 +8802,8 @@ typedef struct
  * "ENDIF" ILLEGAL SYNTAX "<word>") and the list around reads the word again. Followed in an
  * nd500x trace for ")" (probe tests/oracle/dcl FIC12) and MODULE (pre/CSX25); probes K4P01 to
  * K4P12 for ",", ".", ":", "?", INISTACK, TYPE, CONSTANT, IMPORT, EXPORT, RECORD, MODULE,
- * ENDMODULE. Only words whose kind shadow_kind knows are taken: kind 05 is its bucket of words
- * not placed, and punctuation or operators it does not name get a kind there by default. */
+ * ENDMODULE; K4P66, K4P67, K4P71 for ENDRECORD, PACKED, POINTER. Punctuation or operators
+ * shadow_kind does not name get a kind there by default, so only those it names are taken. */
 static int inner_list_ends(parser *p)
 {
     const planc_token *t = tk(p);
@@ -8775,7 +8823,7 @@ static int inner_list_ends(parser *p)
         return 0;
     }
     kind = shadow_kind(p, t, &klass);
-    return kind != 0x05 && fe_inner_route(kind).route == FE_INNER_END;
+    return fe_inner_route(kind).route == FE_INNER_END;
 }
 
 /* In parse state 4 the statement table (08009344, 0800469A at 080046A8) reads a statement that
@@ -8783,12 +8831,12 @@ static int inner_list_ends(parser *p)
  * operand goes through the operand-start table (0800A55C), which sends 0F (RECORD) and 12
  * (ROUTINE) to ILLEGAL SYNTAX (0800F104); the statement's catcher (0800D344) skips to the end
  * of the statement. Kind 01 goes there too but its message is not settled, so it is not
- * taken; kind 05 is shadow_kind's bucket of words not placed. */
+ * taken. */
 static int expression_refuses_first_word(parser *p)
 {
     int klass;
     int kind = shadow_kind(p, tk(p), &klass);
-    return kind != 0x01 && kind != 0x05 &&
+    return kind != 0x01 &&
            fe_statement_route(kind).route == FE_ROUTE_EXPR_OR_DECL &&
            fe_operand_start(kind) == FE_OPERAND_ILLEGAL_SYNTAX;
 }
@@ -9027,9 +9075,57 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         block->ivalue = block->nkids;
         return SL_GO;
     }
+    if (is_body && !in_statements && !p->shadow_refused)
+    {
+        /* Parse state 3 (no statement of the body taken yet): the statement table (08009344)
+         * picks by the kind of the first word (shadow_kind, fe_statement_route):
+         *   13 TYPE goes to 08005F2E, 14 CONSTANT to 0800614B;
+         *   01, 03, 0F, 10 and 12 go to 0800469A, which puts the word back and, the state not
+         *   being 4 (080046A8), calls the declaration 080063D4; its type reader 08008130 picks
+         *   by the kind (docs/measurements/unknown-name-2026-10-15.md sections 2 and 3):
+         *     01, a name not declared: read as the type of an unknown declaration, NOT
+         *         PREVIOUSLY DECLARED from 0800823A (probes NPD01, UNK02, UNK04, UNK05); a
+         *         ":" or POINTER behind it is the declaration with the unknown type (TYN01,
+         *         TYN08, starts_declaration);
+         *     03, a type name: the declaration whatever follows it (probe UNK04 line 6 "aa
+         *         cc"); "type (" in the routine's own body is the declaration too
+         *         (starts_local_declaration; DCL33, DCL57);
+         *     0F RECORD, 10 TYPEOF, 12 ROUTINE: the declaration whatever follows (probes
+         *         dcl/K4P72-K4P75, K4P79; TYPEOF's part of the type reader is parse_named_type).
+         * Every other kind goes on below to the statement it starts. */
+        int tklass;
+        int tkind = shadow_kind(p, t, &tklass);
+        fe_route r = fe_statement_route(tkind);
+        int decl = sl->decl_paren ? starts_local_declaration(p) : starts_declaration(p);
+        if (r.route == FE_ROUTE_TARGET && r.target == 0x08005F2E)
+        {
+            parse_typedef(p, block);
+            block->ivalue = block->nkids; /* ivalue counts the declarations */
+            return SL_GO;
+        }
+        if (r.route == FE_ROUTE_TARGET && r.target == 0x0800614B)
+        {
+            parse_constant(p, block);
+            block->ivalue = block->nkids;
+            return SL_GO;
+        }
+        if (r.route == FE_ROUTE_EXPR_OR_DECL)
+        {
+            if (tkind == 0x01 && !decl)
+            {
+                unknown_type_statement(p);
+                return SL_CONTINUE;
+            }
+            parse_decl_statement(p, block);
+            block->ivalue = block->nkids;
+            return decl ? SL_GO : SL_CONTINUE;
+        }
+    }
     if (!in_statements && (is_body || is_kw(p, PLANC_KW_TYPE) || is_kw(p, PLANC_KW_CONSTANT)) &&
         (sl->decl_paren ? starts_local_declaration(p) : starts_declaration(p)))
     {
+        /* a body whose statement the order check refused, and TYPE or CONSTANT at the start of
+         * a list that is no body */
         if (is_kw(p, PLANC_KW_TYPE))
         {
             parse_typedef(p, block);
@@ -9044,36 +9140,6 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         }
         block->ivalue = block->nkids; /* ivalue counts the declarations */
         return SL_GO;
-    }
-    if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT)
-    {
-        /* Parse state 3 (no statement of the body taken yet): the statement table sends kinds
-         * 01, 03, 0F, 10 and 12 to 0800469A, which puts the word back and, the state not being
-         * 4 (080046A8), calls the declaration 080063D4; its type reader 08008130 picks by the
-         * kind (docs/measurements/unknown-name-2026-10-15.md sections 2 and 3). The kind is
-         * shadow_kind's, asked of the table (fe_statement_route):
-         *   01, a name not declared: read as the type of an unknown declaration, NOT
-         *       PREVIOUSLY DECLARED from 0800823A (probes NPD01, UNK02, UNK04, UNK05);
-         *   03, a type name: the declaration whatever follows it (probe UNK04 line 6 "aa cc").
-         * A name followed by a colon, POINTER or ARRAY is a declaration already, above. TYPEOF
-         * (kind 10) and a name of kind 0F or 12 are not taken here: TYPEOF goes on to the
-         * statement reader as before (its declaration path, 0800815E, is not built). */
-        int tklass;
-        int tkind = shadow_kind(p, t, &tklass);
-        if (fe_statement_route(tkind).route == FE_ROUTE_EXPR_OR_DECL)
-        {
-            if (tkind == 0x01)
-            {
-                unknown_type_statement(p);
-                return SL_CONTINUE;
-            }
-            if (tkind == FE_KIND_TYPE_NAME)
-            {
-                parse_decl_statement(p, block);
-                block->ivalue = block->nkids;
-                return SL_CONTINUE;
-            }
-        }
     }
     if (is_kw(p, PLANC_KW_IMPORT) && (!is_body || p->shadow_refused))
     {
