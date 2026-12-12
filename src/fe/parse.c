@@ -171,7 +171,9 @@ typedef struct
                                         (probes DCL64, ENM01) */
     int decl_left;              /* a declaration or CONSTANT at the outer level of a module
                                       ended at a ":" or ":=" it did not read (module_item_tail) */
-    int dropped_line;           /* set when a failed command put its name back: the scanner then
+    int decl_done;              /* a declaration at the outer level of a module ended with no
+                                   error (module_item_other, module_item_tail) */
+    int dropped_line;          /* set when a failed command put its name back: the scanner then
                                       hands the statement a pseudo-token for the dropped line end */
     int put_back_touches;       /* the word behind the put-back name touched it (constant_command) */
     size_t put_back;            /* 1 + the index of the name a failed $CONSTANT read last: the
@@ -189,6 +191,9 @@ typedef struct
     int using_list_pending;       /* the next parse_statements is the body of a USING: not a
                                      list of the real compiler (USING, 08009D5C, reads its head
                                      only), so not read with the inner table 080094E4 */
+    int record_list_pending;      /* the next parse_statements reads the components of a
+                                     record inside a routine (parse_record_body): the list
+                                     08004620 called by the record body 08008701 at 080087CE */
     int leave_list; /* the CASE was given up inside such a list: it ends there (NIC01) */
     int inner_endroutine; /* a list inside a construct met ENDROUTINE and gave MISSING KEYWORD
                              (080049B5): the construct does not look for its end word */
@@ -928,7 +933,14 @@ static void error_syntax(parser *p)
  * is cut to 100 characters; `what` is always a keyword, an operator or a punctuation mark. */
 static void expects_text(char *buf, size_t n, const char *what, const char *found)
 {
-    planc_message_put(PLANC_D_EXPECTS, buf, n, 100, what, found);
+    /* The expected word goes into a fixed place of the message: PLANC-500 G's 0800C67E
+     * copies the symbol's text from byte 9 on (0800C6EE-0800C70B) and puts the closing
+     * quote at byte 17 (0800C711), so no more than 8 characters of it are printed:
+     * EXPECTS "ENDRECOR" (probes dcl/K4P72, K4P86-K4P90 on G; K4P86-K4P88 the same on
+     * PLANC-100 F). */
+    char word[9];
+    snprintf(word, sizeof word, "%s", what);
+    planc_message_put(PLANC_D_EXPECTS, buf, n, 100, word, found);
 }
 
 static void error_expects(parser *p, const char *what)
@@ -1979,7 +1991,6 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
 {
     fe_type *t = new_type(p, TY_RECORD);
     scope *outer = p->sc;
-    fe_node *dummy = node(p, N_BLOCK);
     /* PLANC-500 G, the record body 08008701: the record flag 08008E44 is kept (0800871B) and
      * set to the new record (08008767) before PACKED, READ, WRITE are read; it is put back at
      * the normal end (080087F0). While it is set every error gets the warning "- IN RECORD
@@ -2028,34 +2039,34 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
         p->sc = outer;
         return t;
     }
-    /* Inside a routine (parse state 3) the components are still read by this loop of
-     * words, not by the routine's statement list as G does (plan K4). */
-    for (;;)
+    /* Inside a routine (parse state 3) the record body 08008701 does the same: the order
+     * check with kind 03 (080087C7; the state stays 3) and the list 08004620 (080087CE),
+     * here the statement list of the routine (parse_statements as a body, in_record). A
+     * declaration is a component; a value is an expression statement that moves the state
+     * to 4 (probe dcl/K4P86 line 7: EXPRESSION DOES NOT STORE A VALUE, no MISPLACED
+     * STATEMENT); the components are found by the statements of the list (K4P87 line 9:
+     * QUALIFIER REQUIRED FOR THIS RECORD COMPONENT). ENDROUTINE ends the list as it ends a
+     * body (kind 2D); the record body's ENDRECORD check (0800C67E at 080087E2) then reports
+     * EXPECTS "ENDRECOR" and returns normally, so the flag and the state are put back
+     * (080087F0, 08008829) and the declaration around goes on (trace of K4P88: the TYPE
+     * statement wants its end at 08006064, ILLEGAL SYNTAX "ENDROUTINE" with no record
+     * warning). */
+    (void)fe_order_check(&p->shadow, FE_KIND_TYPE_NAME, 0); /* 080087C7 */
     {
         const planc_token *saved_stmt = p->stmt;
-        size_t first_sym = p->res->nsymrecs;
-        separators(p);
-        if (is_kw(p, PLANC_KW_ENDRECORD) || tk(p)->kind == PLANC_TOK_EOF)
-        {
-            break;
-        }
-        /* A name that is not declared starts a component too: parse_type reads it as
-         * a type that comes later when POINTER follows (probes TYN07, FWD04, FWD07) and
-         * gives NOT PREVIOUSLY DECLARED otherwise (probe TYN06). */
-        if (!starts_type(p) && !(tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)))
-        {
-            error_syntax(p);
-            skip_statement(p);
-            p->failed = 0;
-            continue;
-        }
-        p->stmt = tk(p); /* a component: its own statement */
-        parse_decl_statement(p, dummy);
-        sym_close_statement(p, first_sym);
+        int saved_body = p->body_pending;
+        int saved_main = p->main_pending;
+        p->body_pending = 1;
+        p->main_pending = 0;
+        p->record_list_pending = 1;
+        (void)parse_statements(p);
+        p->body_pending = saved_body;
+        p->main_pending = saved_main;
         p->stmt = saved_stmt;
     }
     expect_kw(p, PLANC_KW_ENDRECORD);
     p->shadow.record = saved_record;
+    p->shadow.state = saved_state; /* 08008829 */
     record_make_fields(p, t, base);
     layout_record(p->lay, t);
     p->sc = outer;
@@ -6426,14 +6437,59 @@ static void parse_decl_statement(parser *p, fe_node *parent)
     p->decl_first = NULL;
 }
 
-/* TYPE name = type (RM 4481) */
+static void typedef_item(parser *p, fe_node *parent);
+
+/* TYPE name = type { , name = type } (RM 4481). PLANC-500 G, the TYPE routine 08005F2E:
+ * after each type (08006050) it calls 0800C786 with kind 2F (08006064). A "," (kind 34)
+ * means one more item, and an end of statement straight after it is passed over
+ * (0800C79D-0800C7B0), so the list goes on on the next line; the routine then goes back for
+ * the next name (0800606F). Any other word is put back (0800C7B4) and 0800C67E expects the
+ * end of the statement: ILLEGAL SYNTAX "<word>", the word left, no error (it returns
+ * normally), so the word starts the next statement. Probes dcl/K4P91 (", " on one line and
+ * at the end of a line, at module level and in a routine: no message), K4P92 and K4P93
+ * ("TYPE a2 = INTEGER q": ILLEGAL SYNTAX "Q", then q starts a statement), K4P88 (ENDROUTINE
+ * behind the ENDRECORD it wanted: ILLEGAL SYNTAX "ENDROUTINE", and the routine ends). */
 static void parse_typedef(parser *p, fe_node *parent)
+{
+    next(p);
+    for (;;)
+    {
+        int saved_resume = p->resume;
+        p->resume = 0;
+        typedef_item(p, parent);
+        if (p->failed || p->resume)
+        {
+            /* the error went up from the item (ifkret at 08006056), or the name was taken
+             * (probe DCL42: the list around reads on, typedef_item) */
+            p->resume |= saved_resume;
+            return;
+        }
+        p->resume = saved_resume;
+        if (accept_punct(p, ','))
+        {
+            if (tk(p)->kind == PLANC_TOK_EOS)
+            {
+                next(p); /* 0800C7A4: the end of statement behind "," is passed */
+            }
+            continue;
+        }
+        if (!is_eos(p))
+        {
+            syntax_and_go_on(p); /* 0800C7C0: the word stays */
+            p->resume = 1;       /* and starts the next statement (module_item_tail) */
+        }
+        p->resume |= saved_resume;
+        return;
+    }
+}
+
+/* One "name = type" of a TYPE statement. */
+static void typedef_item(parser *p, fe_node *parent)
 {
     fe_node *d = node(p, N_TYPEDEF);
     const planc_token *name;
     fe_type *ty;
 
-    next(p);
     name = tk(p);
     if (name->kind != PLANC_TOK_IDENT)
     {
@@ -8893,6 +8949,7 @@ typedef struct
     int is_inner;   /* a list of IF, CASE, FOR, DO, WHILE or ON: table 080094E4 */
     int at_start;   /* the word is where a statement starts: the list's first word, or a
                        word after an end of statement */
+    int in_record;  /* the components of a record inside a routine: ENDRECORD returns */
 } stmt_list;
 
 /* The word where a statement of a list inside IF, CASE, FOR, DO, WHILE or ON starts is one the
@@ -9021,6 +9078,29 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
         missing_end(p);
         p->inner_endroutine = 1;
         return SL_BREAK;
+    }
+    if (sl->in_record && is_kw(p, PLANC_KW_ENDRECORD))
+    {
+        /* The components of a record inside a routine (parse_record_body). ENDRECORD is kind
+         * 2C; the order check passes it in parse state 2 or 3 while the record flag is set
+         * (08004E53) and the statement table returns from the list for it (08009344, kind
+         * 2C); the record body takes the word (080087E2). After a statement of the list
+         * (state 4) the check refuses it: MISPLACED STATEMENT "ENDRECORD" and the body's
+         * catcher (08004628) skips the statement, so the record goes on (probes dcl/K4P86
+         * line 12, K4P87 line 10). */
+        shadow_begin(p, tk(p), -1, 0);
+        if (!p->shadow_refused)
+        {
+            return SL_BREAK;
+        }
+        error_named(p, tk(p), PLANC_D_MISPLACED);
+        next(p);
+        if (catcher_skip(p, 1))
+        {
+            p->escape = 1;
+            return SL_BREAK;
+        }
+        return SL_CONTINUE;
     }
     if (ends_block(p))
     {
@@ -9383,8 +9463,10 @@ static fe_node *parse_statements(parser *p)
     sl.is_body = p->body_pending; /* the statement list of a routine body */
     sl.is_inner = !sl.is_body && !p->using_list_pending;
     sl.at_start = 1;
+    sl.in_record = p->record_list_pending;
     int first = 1;
     p->using_list_pending = 0;
+    p->record_list_pending = 0;
 
     p->body_pending = 0;
     p->main_pending = 0; /* blocks inside are not the body */
@@ -10152,6 +10234,7 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
         parse_decl_statement(p, parent);
         p->decl_left = !p->failed && colon_left(p);
+        p->decl_done = !p->failed && !p->decl_left;
         return MI_TAIL;
     }
     if ((t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF) ||
@@ -10212,19 +10295,25 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
 /* The end of an item that was parsed: the recovery after a routine or a malformed token. */
 static void module_item_tail(parser *p, size_t first_sym)
 {
+    int decl_done = p->decl_done;
+    p->decl_done = 0;
     sym_close_statement(p, first_sym);
     if (p->ended_in_record)
     {
         return; /* code 3 from an ENDMODULE in a record body: no recovery, the list returns */
     }
-    if (p->rec_list && !p->failed && is_kw(p, PLANC_KW_ENDRECORD))
+    if (decl_done)
     {
-        /* ENDRECORD behind the last component on its line ends the record with no message
-         * (probe dcl/ROL02 on PLANC-500 G; the loop of words that read record bodies before
-         * did the same). G's list goes on after a statement with no end of statement needed
-         * (08004863-08004886: words of kind 2F are read and the next one is put back); which
-         * words the declaration reader 080063D4 ends at with no message is not read, so the
-         * ILLEGAL SYNTAX below stays for every other word. */
+        /* A declaration that ended with no error ends where its form ends; the module's
+         * list goes on with no end of statement needed (08004863-08004886: words of kind
+         * 2F are read and the next one is put back), so any word behind it on the line
+         * starts the next statement, with no message for the declaration. Probes dcl/K4P94
+         * (module level: "INTEGER : a 5" gives MISPLACED STATEMENT "" and EXPRESSION DOES
+         * NOT STORE A VALUE, "INTEGER : d INTEGER : e" nothing, "INTEGER : c ENDRECORD"
+         * MISPLACED STATEMENT "ENDRECORD"), K4P95 (the same in a record body, where
+         * ENDRECORD ends the record), ROL02; PLANC-100 F the same (tests/oracle100-fe K4P94,
+         * K4P95). Inside a routine the statement list does the same (stmt_list_after;
+         * K4P85). */
         return;
     }
     if (p->decl_left)
