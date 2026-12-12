@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-79 codes.
+80 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
@@ -97,3 +97,4 @@ given to another message; PLANC031 is retired.
 | PLANC078 | `INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/ "<text>"` |  | A routine type stands as the in-value, the out-value or a parameter of a routine type; a pointer to a routine may stand there (PLANC-500). |
 | PLANC079 | `IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "<name>"` |  | The name behind the dot is a constant, not a component of the record (PLANC-100). |
 | PLANC080 | `INCONSISTENT DIMENSIONS "<name>"` |  | The start value of an array of arrays has a value where a list in brackets is due, above the last level of the array. |
+| PLANC081 | `NO MORE SPACE FOR LOCAL DATA-ELEMENTS` |  | A value needs a work place and there is no room for local data here: at the outer level of a module, before any routine, a comparison has none (PLANC-500). |

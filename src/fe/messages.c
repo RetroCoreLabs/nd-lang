@@ -199,6 +199,9 @@ static const planc_message table[] = {
     {PLANC_D_INCONSISTENT_DIMENSIONS, "PLANC080", "INCONSISTENT DIMENSIONS \"<name>\"",
      "The start value of an array of arrays has a value where a list in brackets is due, "
      "above the last level of the array."},
+    {PLANC_D_NO_LOCAL_SPACE, "PLANC081", "NO MORE SPACE FOR LOCAL DATA-ELEMENTS",
+     "A value needs a work place and there is no room for local data here: at the outer "
+     "level of a module, before any routine, a comparison has none (PLANC-500)."},
 };
 
 const planc_message *planc_messages(size_t *count)

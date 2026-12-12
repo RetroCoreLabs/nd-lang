@@ -1,0 +1,21 @@
+MODULE k4p109
+INTEGER : a, b
+BOOLEAN : t
+REAL : r
+a > 1
+a < 1
+a >= b
+a <= b
+a = 1
+a >< 1
+r > 1.0
+t = t
+a > 1 =: t
+(a > 1) AND t =: t
+t OR (a < 1) =: t
+NOT (a = 1) =: t
+t XOR (a > b) =: t
+a IN 1:2
+a + 1
+t AND t =: t
+ENDMODULE

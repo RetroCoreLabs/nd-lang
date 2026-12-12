@@ -260,6 +260,13 @@ typedef struct
                                         for the name being declared (parse_declarator) */
     const target_layout *lay;     /* sizes of data on the machine compiled for
                                         (layout.inc); set once, from the options */
+    int local_next_set;            /* PLANC-500 G: the next local address 08008E48 is no longer
+                                        0 - a routine body was entered after MODULE (080072DF
+                                        sets it to 14H); local_space_check */
+    int bool_place;                /* PLANC-500 G: a BOOLEAN work place was made and given room
+                                        (in a record at the outer level of the module), so the
+                                        next comparison takes it again (0800B6D1, list
+                                        08008F38); local_space_check */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -5818,6 +5825,12 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->sym_parent = sym_index;
 
     p->res->routine = y->name;
+    if (p->module_read)
+    {
+        /* 080072CF-080072DF: a routine entered from the module (08008E34 = 1) sets the next
+         * local address 08008E48 to 14H (local_space_check) */
+        p->local_next_set = 1;
+    }
     if (!p->module_read)
     {
         /* a routine heading before any MODULE: the routine is entered (08007220), then the
@@ -10133,6 +10146,215 @@ static int sv_all_numbers(const fe_node *e)
     return 1;
 }
 
+/*
+ * NO MORE SPACE FOR LOCAL DATA-ELEMENTS (PLANC-500 G)
+ *
+ * Read in nd500/planc-500-g00.dom (nd500-dis) and on instruction traces of probes
+ * dcl/K4P109 and K4P110:
+ *   - The tree walker 080116EF, called for a complete expression (statement 0800D512),
+ *     marks each node whose operation code (bits 20-25 of +24 of the operator entry,
+ *     08011826) is 0FH to 18H and whose result is of class 6 (08011813-08011845): bit 11H of
+ *     its word +4 (0801184B). Codes seen on the traces: ">" 0F, "=" 11, "><" 14; a IN 1:2
+ *     reaches the walker as code 0C (AND) with the comparisons below it.
+ *   - The code generator 08018193 tests that bit (080181B5) and takes a BOOLEAN work place
+ *     through 0801C1FE and 0800B6D1. 0800B6D1 first looks for a free work place of the same
+ *     type in the list 08008F38 (0800B6D7-0800B703: byte +9 bit 4 clear, same type at +24);
+ *     only a new one is given room, through 0800B787 (byte +9 bit 8 clear).
+ *   - The allocator 08009570: the new next local address is 08008E48 plus the alignment pad
+ *     of 0800CE90 (080095CA); below 14H or above 7FFFFFFH, outside a record (08008E44 = 0,
+ *     080095E2), it raises NO MORE SPACE FOR LOCAL DATA-ELEMENTS with no word (descriptor
+ *     08009F40, 0800500A: the statement ends). Inside a record no message, and the place is
+ *     marked as given room (08009609).
+ *   - 08008E48 is 0 at the outer level of a module before any routine (trace of K4P109:
+ *     0 + 0 at 080095CA); a routine entered from the module sets it to 14H (080072DF).
+ * Measured on G: every comparison statement at the outer level before any routine gets the
+ * message after its MISPLACED STATEMENT and, for a statement that is only a value, after
+ * the warning (K4P109); none in a record, and the comparison behind the record takes the
+ * record's free BOOLEAN place again: no message (K4P110); none after a routine (K4P111).
+ * "a + 1", "t AND t =: t": no work place, no message (K4P109 lines 19, 20).
+ * PLANC-100 F gives no such message for any of these probes; its allocator is not read.
+ * Not read, refused by name: a comparison inside any other kind of operand (an index, a
+ * routine's argument, a list), IN with anything but a range, and what else takes a work
+ * place through the other callers of 0800B6D1 and 0801C1FE (a CASE selector was seen to).
+ * How the free list 08008F38 is emptied (at a routine's end, 0800797E on) is not read; it
+ * does not matter before the first routine.
+ */
+static int local_space_inside(parser *p, const fe_node *e);
+
+/* 0: the operand is a constant (a number, TRUE/FALSE, a character, a CONSTANT name); 1: the
+ * name of a data element; 2: anything else */
+static int local_space_operand(const fe_node *e)
+{
+    if (!e)
+    {
+        return 2;
+    }
+    switch (e->kind)
+    {
+    case N_INT:
+    case N_REAL:
+    case N_CHAR:
+    case N_BOOL:
+        return 0;
+    case N_NAME:
+        if (e->sym && e->sym->kind == SY_CONST)
+        {
+            return 0;
+        }
+        return e->sym && e->sym->kind == SY_VAR ? 1 : 2;
+    default:
+        return 2;
+    }
+}
+
+/* A comparison takes a work place when one of its operands is a data element: "a > 1",
+ * "a >= b", "r > 1.0", "t = t" (K4P109). Of two constants it takes none: "ka = 2" with ka a
+ * CONSTANT and "1 > 2" give no message (probes pre/CSX04 and C1 of this round, not kept);
+ * where the walker or the generator tells the two apart is not read. An operand that is
+ * itself worked out ("a + 1 > 2") is not measured: refused by name. */
+static int local_space_operands(parser *p, const fe_node *e)
+{
+    int l = e->nkids == 2 ? local_space_operand(e->kids[0]) : 2;
+    int r = e->nkids == 2 ? local_space_operand(e->kids[1]) : 2;
+    if (l == 2 || r == 2)
+    {
+        fe_refuse(p->res, &p->t[e->tok],
+                  "a comparison of a worked-out operand at the outer level of a module "
+                  "(work place not read)");
+        return 0;
+    }
+    return l == 1 || r == 1;
+}
+
+static int local_space_comparison(parser *p, const fe_node *e)
+{
+    uint32_t i;
+    if (!e)
+    {
+        return 0;
+    }
+    switch (e->kind)
+    {
+    case N_INT:
+    case N_REAL:
+    case N_CHAR:
+    case N_STRING:
+    case N_BOOL:
+    case N_NIL:
+    case N_NAME:
+    case N_TYPE:
+    case N_ERROR:
+        return 0;
+    case N_BINARY:
+        switch (e->op)
+        {
+        case PLANC_OP_GT:
+        case PLANC_OP_LT:
+        case PLANC_OP_EQ:
+        case PLANC_OP_GE:
+        case PLANC_OP_LE:
+        case PLANC_OP_NE:
+            return local_space_operands(p, e);
+        default:
+            break;
+        }
+        break;
+    case N_UNARY:
+    case N_STORE:
+    case N_CHANGE:
+        break;
+    case N_CALL:
+        if (!operator_word_call(e))
+        {
+            return local_space_inside(p, e);
+        }
+        if (fe_word_operator(e->sym->key) == PLANC_OP_IN)
+        {
+            if (e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_RANGE)
+            {
+                return 1;
+            }
+            fe_refuse(p->res, &p->t[e->tok],
+                      "IN with no range at the outer level of a module (work place not read)");
+            return 0;
+        }
+        break;
+    default:
+        return local_space_inside(p, e);
+    }
+    for (i = 0; i < e->nkids; i++)
+    {
+        if (local_space_comparison(p, e->kids[i]))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* A comparison inside an operand whose walk is not read: refused by name */
+static int local_space_inside(parser *p, const fe_node *e)
+{
+    uint32_t i;
+    for (i = 0; i < e->nkids; i++)
+    {
+        if (local_space_comparison(p, e->kids[i]))
+        {
+            fe_refuse(p->res, &p->t[e->tok],
+                      "a comparison inside this operand at the outer level of a module "
+                      "(work place not read)");
+            return 0;
+        }
+    }
+    return 0;
+}
+
+/* Called for an expression read at the outer level of a module with no error of its own,
+ * at the place where the code generator would make it (after the warning, if any). `at` is
+ * the first word of the statement. */
+static void local_space_check(parser *p, const fe_node *e, const planc_token *at)
+{
+    if (p->res->opt.target_machine == 100 || p->local_next_set)
+    {
+        return;
+    }
+    if (!local_space_comparison(p, e))
+    {
+        return;
+    }
+    if (p->shadow.record)
+    {
+        p->bool_place = 1; /* 080095E2: no message in a record; 08009609 marks the place */
+        return;
+    }
+    if (p->bool_place)
+    {
+        return; /* 0800B6D1 takes the free place again, 0800B787 is not called */
+    }
+    diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_NO_LOCAL_SPACE,
+            planc_message_text(PLANC_D_NO_LOCAL_SPACE));
+}
+
+/* local_space_check for the expression of a refused statement (misplaced_value). Measured
+ * only for one expression that ends its statement; a list of values or a word behind the
+ * expression with a comparison in it is refused by name. */
+static void misplaced_local_space(parser *p, const fe_node *e, const planc_token *first,
+                                  int commas)
+{
+    if (commas || !is_eos(p))
+    {
+        if (p->res->opt.target_machine != 100 && !p->local_next_set &&
+            local_space_comparison(p, e))
+        {
+            fe_refuse(p->res, first,
+                      "a comparison in a list or before another statement at the outer "
+                      "level of a module (work place not read)");
+        }
+        return;
+    }
+    local_space_check(p, e, first);
+}
+
 static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
@@ -10268,9 +10490,11 @@ static int misplaced_value(parser *p)
          (e->kind == N_UNARY && e->op != PLANC_OP_MINUS)) &&
         !operator_word_call(e))
     {
+        misplaced_local_space(p, e, first, commas);
         return 0;
     }
     diag_no_store(p, first);
+    misplaced_local_space(p, e, first, commas);
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT ||
            next_statement_word(p) ||
            (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_UNKNOWN);

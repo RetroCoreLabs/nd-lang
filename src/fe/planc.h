@@ -494,7 +494,12 @@ typedef enum
     /* PLANC-500 G and PLANC-100 F: a level of a start value list below the last that does not
      * start with "(", from the start-value reader 08008F46 (08008FF6, descriptor 08009EA4);
      * probes dcl/QL02 and BUGS.md P6 */
-    PLANC_D_INCONSISTENT_DIMENSIONS /* "INCONSISTENT DIMENSIONS \"<name>\"" */
+    PLANC_D_INCONSISTENT_DIMENSIONS /* "INCONSISTENT DIMENSIONS \"<name>\"" */,
+    /* PLANC-500 G: the allocator of a local data element 08009570 finds the next local
+     * address 08008E48 below 14H or above 7FFFFFFH outside a record (080095D6-080095E8,
+     * descriptor 08009F40, through 0800500A); at the outer level of a module before any
+     * routine 08008E48 is 0. Probes dcl/K4P109-K4P111 */
+    PLANC_D_NO_LOCAL_SPACE /* "NO MORE SPACE FOR LOCAL DATA-ELEMENTS" */
 } planc_diag_id;
 
 typedef struct
