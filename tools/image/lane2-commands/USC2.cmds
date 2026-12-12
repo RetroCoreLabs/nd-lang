@@ -1,0 +1,12 @@
+# USC2 - 260B UserControl (probe USCNA) and 313B InBufferState (probe IBSTA) from a background program on the
+# telnet terminal 39 (47B), not terminal 1. Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT and
+# LANE2_FILES=<PUSCNA.PROG>=SYSTEM/PUSCNA:PROG <PIBSTA.PROG>=SYSTEM/PIBSTA:PROG (from a lane2-nd100.sh run).
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PUSCNA\r
+2:KEYS	15	PIBSTA\r
+SLEEP	10
+2:KEYS	5	\r
+2:--EXIT--	30	LOGOUT
