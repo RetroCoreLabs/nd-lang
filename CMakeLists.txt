@@ -13,6 +13,8 @@ set(CMAKE_C_EXTENSIONS OFF)
 include_directories(${CMAKE_SOURCE_DIR}/tests/common)
 # The user file every SINTRAN root a test makes gets (tests/common/tmproot.h tmproot_users).
 add_compile_definitions(SINTRAN_USERS_JSON="${CMAKE_SOURCE_DIR}/tools/sintran-users.json")
+# The logical-device start values (DEVICES.JSON) of the same roots (tests/common/tmproot.h tmproot_devices).
+add_compile_definitions(SINTRAN_DEVICES_JSON="${CMAKE_SOURCE_DIR}/tools/sintran-devices.json")
 
 # One set of warning flags, for GCC and Clang. On Windows the tool chain of this project
 # family is MinGW GCC (w64devkit) with CMake and Ninja, as in the sibling repository

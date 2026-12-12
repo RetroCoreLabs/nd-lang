@@ -35,6 +35,9 @@ ln -s "$VENDOR_ROOT/SYSTEM" "$R/SYSTEM"
 # page count charge the user's quota and stop by name without one (ndmonlib BUGS.md M23).
 # tools/sintran-users.json holds the indexes and pages of every user, GUEST included.
 cp "$(dirname "$0")/../sintran-users.json" "$R/USERS.JSON" || exit 2
+# The logical-device start values (terminal type 93, owner decision 2026-12-12): with no
+# DEVICES.JSON MON 16B answers 0 and LINKER-B01 reads LINKER:INIT again and again at its end.
+cp "$(dirname "$0")/../sintran-devices.json" "$R/DEVICES.JSON" || exit 2
 cmds="$(printf 'LINKER-B01\nOPEN-DOMAIN "%s"\n' "$NAME")"
 for f in "$@"; do
   b="$(basename "$f")"; b="${b%.*}"; b="$(echo "$b" | tr '[:lower:]' '[:upper:]')"

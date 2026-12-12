@@ -180,7 +180,8 @@ static inline int tmproot_remove(const char *base, const char *path)
  * user for 143B, page quota and used pages for 221B and CREATE-FILE, ndmonlib BUGS.md M23).
  * 0 on success. */
 #include <stdio.h>
-static inline int tmproot_users_from(const char *from, const char *root)
+/* Copies the file `from` into `root` under the name `name`. 0 on success. */
+static inline int tmproot_file_from(const char *from, const char *root, const char *name)
 {
     char to[1400];
     char buf[4096];
@@ -189,7 +190,7 @@ static inline int tmproot_users_from(const char *from, const char *root)
     FILE *in;
     FILE *out;
 
-    n = (size_t)snprintf(to, sizeof to, "%s/USERS.JSON", root);
+    n = (size_t)snprintf(to, sizeof to, "%s/%s", root, name);
     if (n == 0 || n >= sizeof to)
     {
         return -1;
@@ -216,6 +217,21 @@ static inline int tmproot_users_from(const char *from, const char *root)
         rc = -1;
     }
     return rc;
+}
+
+static inline int tmproot_users_from(const char *from, const char *root)
+{
+    return tmproot_file_from(from, root, "USERS.JSON");
+}
+
+/* The logical-device start values of the SINTRAN roots nd-lang makes, tools/sintran-devices.json
+ * (path from the build: SINTRAN_DEVICES_JSON, the top CMakeLists.txt), into `root` as
+ * DEVICES.JSON, the file ndmonlib reads a terminal's type from (ndmonlib
+ * include/ndmon/mon_device_records.h, MON_DEVICES_FILE). The oracle scripts copy the same file,
+ * so a program run by a test sees the terminal type the real program saw. 0 on success. */
+static inline int tmproot_devices(const char *root)
+{
+    return tmproot_file_from(SINTRAN_DEVICES_JSON, root, "DEVICES.JSON");
 }
 
 /* The user file of the SINTRAN roots nd-lang makes, tools/sintran-users.json (its path comes

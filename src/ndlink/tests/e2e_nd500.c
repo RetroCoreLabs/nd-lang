@@ -1440,6 +1440,13 @@ static int make_private_root(const program_paths *pp, char *root, size_t root_si
         printf("%s %s: cannot write USERS.JSON into %s\n", fail_word, pp->name, root);
         return -1;
     }
+    /* the device start values (tools/sintran-devices.json): the terminal type MON 16B reads,
+     * as in the oracle's root, so ours sees what the real program saw */
+    if (tmproot_devices(root) != 0)
+    {
+        printf("%s %s: cannot write DEVICES.JSON into %s\n", fail_word, pp->name, root);
+        return -1;
+    }
     snprintf(from, sizeof from, "%s/SYSTEM", sintran_root);
     snprintf(to, sizeof to, "%s/SYSTEM", root);
     if (symlink(from, to) != 0)

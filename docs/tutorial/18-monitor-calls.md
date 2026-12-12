@@ -215,13 +215,14 @@ ENDMODULE
 OutByte:X
 ClearInBuffer:
 GetTerminalType:
-kind =   6
+kind =  93
 the program goes on
 ```
 
 - `ClearInBuffer` returned and printed nothing. The handler did not run.
-- `GetTerminalType` returned, and `kind` changed from 7 to 6. What 6 means was not looked up.
-  It is what the emulator answered.
+- `GetTerminalType` returned, and `kind` changed from 7 to 93. 93 is the start type the
+  SINTRAN root gives every terminal (TDV 2200/9S ND-NOTIS, the file `DEVICES.JSON` in the root,
+  from `tools/sintran-devices.json`). With no start type a terminal reads 0.
 
 ## A call that fails
 

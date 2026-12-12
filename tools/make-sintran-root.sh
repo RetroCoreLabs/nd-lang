@@ -82,6 +82,12 @@ if [ ! -e "$root/USERS.JSON" ]; then
     cp "$repo/tools/sintran-users.json" "$root/USERS.JSON"
     echo "make-sintran-root: USERS.JSON taken from the repository (tools/sintran-users.json)"
 fi
+# The logical-device start values: terminal type 93 for every terminal (owner decision
+# 2026-12-12; ndmonlib reads DEVICES.JSON in the root, 0 without it). An existing file is kept.
+if [ ! -e "$root/DEVICES.JSON" ]; then
+    cp "$repo/tools/sintran-devices.json" "$root/DEVICES.JSON"
+    echo "make-sintran-root: DEVICES.JSON taken from the repository (tools/sintran-devices.json)"
+fi
 
 missing_needed=0
 check() {

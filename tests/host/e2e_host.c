@@ -944,6 +944,14 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
         (void)tmproot_remove(E2E_WORK_DIR, run_root);
         return NULL;
     }
+    /* the device start values (tools/sintran-devices.json): the terminal type MON 16B reads,
+     * as in the oracle's root */
+    if (tmproot_devices(run_root) != 0)
+    {
+        printf("%s %s: cannot write DEVICES.JSON into %s\n", fail_word, hp->name, run_root);
+        (void)tmproot_remove(E2E_WORK_DIR, run_root);
+        return NULL;
+    }
     io.work_dir = run_root;
     ok = runcmd(run_argv, &io);
     if (tmproot_remove(E2E_WORK_DIR, run_root) != 0)

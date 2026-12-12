@@ -128,6 +128,14 @@ if [ "$ORACLE_PERSISTENT_ROOT" != 1 ]; then
         # no user file in the root: the repository's (indexes and page quotas, ndmonlib BUGS.md M23)
         cp "$(dirname "$0")/../sintran-users.json" "$PRIVATE_ROOT/USERS.JSON" || die "cannot copy USERS.JSON"
     fi
+    # The logical-device start values (terminal type 93 for every terminal, owner decision
+    # 2026-12-12): ndmonlib reads DEVICES.JSON in the root. Without it MON 16B answers 0 and the
+    # real LINKER-B01 reads LINKER:INIT again and again at its end (tools/sintran-devices.json).
+    if [ -f "$SINTRAN_ROOT/DEVICES.JSON" ]; then
+        cp "$SINTRAN_ROOT/DEVICES.JSON" "$PRIVATE_ROOT/" || die "cannot copy DEVICES.JSON"
+    else
+        cp "$(dirname "$0")/../sintran-devices.json" "$PRIVATE_ROOT/DEVICES.JSON" || die "cannot copy DEVICES.JSON"
+    fi
     SINTRAN_ROOT="$PRIVATE_ROOT"
 fi
 USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"

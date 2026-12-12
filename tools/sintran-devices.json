@@ -1,0 +1,4 @@
+{
+  "comment": "The logical-device start values (DEVICES.JSON) of every SINTRAN root that nd-lang's oracle scripts make; they copy this file, so the value lives in one place. ndmonlib reads it from the root the first time a terminal record is looked up (ndmonlib include/ndmon/mon_device_records.h, MON_DEVICES_FILE). terminal_type is the start type (CTTYP) of every terminal, decimal; MON 16B and 17B, GET-/SET-TERMINAL-TYPE read and write it. Owner decision 2026-12-12: 93 (TDV 2200/9S ND-NOTIS). Without the file every terminal reads 0, as on SINTRAN III before anybody sets a type, and the real LINKER-B01 then reads LINKER:INIT again and again at its end (measured 2026-12-12 under nd500x --shell).",
+  "terminal_type": 93
+}
