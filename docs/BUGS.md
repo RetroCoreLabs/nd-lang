@@ -3847,9 +3847,18 @@ on DCL31 (40 s: 17,961 protect violations, trap 36; 3,595 trap 25; 372 trap 16 f
   quotient to `<c>`, remainder to Rn; the routine's answer 0 at 0800CF20H is the remainder of 4B4H / 1), CHAIN
   (15.7: a zero link stops the walk, sets K and is an IOV condition - the 372 trap-16 lines). All as nd500x does.
 - The write watches (`ND500X_VWATCH`, `ND500X_PWATCH`) show no other write to the words read.
-Next: read the callers between the lookup and the walk (08006BCFH-08006D26H) to see why a built-in entry is
-treated as a declaration record, then decide with the owner whether this is enough to record it in
-`real-compiler-faults.md` and close H18.
+**Read 2026-12-12 (round 9, nd500x 14328e3, trace filtered through a pipe to 08006A00H-08006E00H,
+0800BD00H-0800C000H, 08013202H-08013400H and the trap handler): ready to close as a real-compiler fault, owner to
+confirm.** Full evidence in `real-compiler-faults.md` 4.3. In short: the declaration reader passes the entry the
+lookup found to 08013202H (call at 08006C02H) for every redeclared predeclared word, and that routine walks word
++20H of it as a chain of records. Two corrections to round 8: the loop is in the BYTES call (line 10), not the
+ASSERTFALS one (the ASSERTFALS and BITS calls end); and 00015241H is already in the domain file at 0801482AH (the
+halfword 0001 and "RA" of the RANGEERROR entry), not a value PUTBI made. The bad pointers 1 and 15241H are both
+turned into 08000000H by the compiler's own trap handler (08003B10H-08003B16H: saved R := segment of saved B, in
+the register block at THA + 114H as ND-05.009.4 figures 19 and 41 give it), and the list code at
+08013384H-0801338BH writes into 08000000H, so the walk alternates between the two without end. All instructions
+on this path checked against ND-05.009.4 as nd500x runs them; the compile before 08006BB2H was not checked
+instruction by instruction.
 
 **State 2026-12-10 (sintranx PLAN.md P4).** The segment-0 fix (nd500x d3a66c8) and the operand-type fixes behind PKA01
 (fef4925, b9eaf72) are on nd500x main. Measured again with nd500x main and nd100x as built on 2026-12-10:
