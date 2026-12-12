@@ -1,0 +1,222 @@
+# CDF2 - CHANGE-DATAFIELD 1 I and 1 O: read variables by name and by offset (0/ then line feeds), changing nothing (ND_WORK_USER=SYSTEM).
+[@*>:]	30	SINTRAN-SERVICE-PROGRAM
+KEYS	20	CHANGE-DATAFIELD 1 I\r
+KEYS	10	Y\r
+KEYS	10	Y\r
+KEYS	10	Y\r
+KEYS	8	DFLAG/
+KEYS	8	
+KEYS	8	CTTYP/
+KEYS	8	
+KEYS	8	CTYTP/
+KEYS	8	
+KEYS	8	TINFO/
+KEYS	8	
+KEYS	8	TSPEED/
+KEYS	8	
+KEYS	8	ROUSPEC/
+KEYS	8	
+KEYS	8	0/
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	8	
+KEYS	8	.
+KEYS	20	CHANGE-DATAFIELD 1 O\r
+KEYS	10	Y\r
+KEYS	10	Y\r
+KEYS	10	Y\r
+KEYS	8	DFLAG/
+KEYS	8	
+KEYS	8	CTTYP/
+KEYS	8	
+KEYS	8	CTYTP/
+KEYS	8	
+KEYS	8	TINFO/
+KEYS	8	
+KEYS	8	TSPEED/
+KEYS	8	
+KEYS	8	ROUSPEC/
+KEYS	8	
+KEYS	8	0/
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	5	
+
+KEYS	8	
+KEYS	8	.
+KEYS	10	EXIT\r
+--EXIT--	30	LOGOUT
