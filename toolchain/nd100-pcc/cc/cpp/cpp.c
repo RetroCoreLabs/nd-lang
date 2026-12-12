@@ -405,15 +405,27 @@ main(int argc, char **argv)
 	/* initialization defines */
 	if (dMflag)
 		xwrite(1, fb->buf, fb->cptr);
-	fb->buf[fb->cptr] = 0;
+	/*
+	 * fastscan() pushes characters back with *--inp (unch), so every input
+	 * buffer keeps PBMAX bytes free in front of the text (cpp.h: buffer is
+	 * ib->buf+PBMAX).  The initial defines were written from buf[0]: with
+	 * no defines at all, fastscan() reads the end at once and pushes it back
+	 * one byte in front of the malloc'd block (found by AddressSanitizer; a
+	 * bus error on macOS arm64).  Move the text up by PBMAX first.
+	 */
+	if (fb->cptr + PBMAX + 1 > CPPBUF)
+		error("too many initial defines");
+	memmove(fb->buf + PBMAX, fb->buf, fb->cptr);
+	fb->buf[PBMAX + fb->cptr] = 0;
 	memset(&bic, 0, sizeof(bic));
 	bic.fname = bic.orgfn = (const usch *)"<command line>";
 	bic.lineno = 1;
 	bic.infil = -1;
 	fb->bsz = fb->cptr;
 	fb->cptr = 0;
-	pbeg = outp = inp = fb->buf;
-	pend = pbeg + fb->bsz;
+	pbeg = fb->buf;
+	outp = inp = pbeg + PBMAX;
+	pend = inp + fb->bsz;
 	ifiles = &bic;
 	fastscan();
 	bufree(fb);
