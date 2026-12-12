@@ -3710,6 +3710,10 @@ Open: the real machine's behaviour (PLAN.md B, the second lane).
 
 ### H18 - Reads that SINTRAN III traps go through under nd500x; and the compiler stops in a monitor call on DCL31
 
+**Closed 2026-12-12 (owner 2026-12-12).** A PLANC language rule: reserved words are not valid variable
+names. `DCL31` breaks that rule, and how PLANC-500 G behaves after that (it gives no error and loops) is not
+a compiler fault. Evidence in `docs/real-compiler-faults.md` 4.3; the evidence below is kept as written.
+
 Measured 2026-10-14 on lane 2 (SINTRAN III on nd100x with its ND-5000;
 `docs/measurements/lane2-2026-10-14.md` section 2). Six programs - BE19, BE41, BE42, CS09,
 ND01, PKA01 - and the compiler on DCL06 stop with `PROTECT VIOLATION`, trap 36, a data read

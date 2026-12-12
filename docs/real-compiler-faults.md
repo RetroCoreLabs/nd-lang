@@ -844,6 +844,8 @@ are open (`BUGS.md` B4).
 `INTEGER ARRAY : input := (42, 7, 19)` gives the warning for a taken name and `MISPLACED STATEMENT ""` (`ch12/T1211`). Followed by `FOR i IN input DO` the compiler ends with its own trap, twice: `ND 500 TRAP NO. 00000007633B AT ADDR. 01000327565B`, and no summary line (`ch12/T1212`). `docs/tutorial/new-findings.md` A.6. **Ours:** not copied (`parse.c` `name_token`).
 
 ### 4.3 Declaring some keywords as names: never finishes (both machines)
+**Owner ruling 2026-12-12:** a PLANC language rule - reserved words are not valid variable names. `DCL31` breaks that rule, and how PLANC-500 G behaves after that (the loop below) is not a compiler fault. The evidence below still documents what G does.
+
 Declaring `NIL`, `TRUE`, `OVERFLOW`, `POINTERERROR`, `RANGEERROR`, `ROUTINEERROR`, `STACKERROR` or `INTEGER1` gives the warning and then PLANC-500 G never finishes (no summary line; "a fault of the compiler"). `DCL31`, which declares 40 keywords one per line, gives the warnings of lines 3 to 10 and then loops in line 10 (`BYTES`) on both lanes: the listing repeats line 10's pair `(ADI,4) DATA (#DCLC)+2264B` / `(FMO,4 #DCLC-2264B)` until the run is ended from outside (BUGS.md H18; "ends after 8 warnings" was a misreading of the console, corrected 2026-12-12).
 
 How it loops, read 2026-12-12 in an nd500x trace of the compile limited to the routines named here (`planc500-oracle.sh`, trace through a pipe filtered to 08006A00H-08006E00H, 0800BD00H-0800C000H, 08013202H-08013400H and the trap handler):
