@@ -13,8 +13,6 @@ ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
 ndlink --dump-nrf OBJECT.NRF
 ```
 
-(`--emit-nrf` and `--dump-nrf` are not in the usage text `ndlink` prints.)
-
 ## Examples (run 2026-12-12)
 
 ```bash

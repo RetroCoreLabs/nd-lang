@@ -4,6 +4,7 @@
  * words in octal. Nothing is left out; a checksum is marked "ok" or "BAD".
  *
  *     brfdump FILE.BRF [ENTRY]
+ *     brfdump --help       the usage text on standard output, exit 0
  *
  * With ENTRY only the units that have a MAIN, LIBR or ENTR group of that name are printed
  * (a library has many units). The decodes in docs/be-nd100/brf-decoded.md were made with
@@ -125,6 +126,14 @@ int main(int argc, char **argv)
     int wanted = 0;
 
     memset(&d, 0, sizeof d);
+    if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0))
+    {
+        fputs("usage: brfdump FILE.BRF [ENTRY]\n"
+              "  every group of the BRF file; with ENTRY only the units that have a MAIN,\n"
+              "  LIBR or ENTR group of that name\n",
+              stdout);
+        return 0;
+    }
     if (argc < 2 || argc > 3)
     {
         fputs("usage: brfdump FILE.BRF [ENTRY]\n", stderr);

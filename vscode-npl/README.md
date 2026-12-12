@@ -37,10 +37,14 @@ a file of that language is open.
 |---|---|---|---|
 | NDL: PLANC: run on PC | play | Compiles the file to C, builds it with your C compiler and runs it in a terminal. It prints what the real PLANC-500 program prints on the ND-500. | a C compiler (see Dependencies) |
 | NDL: PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
-| NDL: PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
+| NDL: PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. With `planc.nd100.keepMachine` on (the default) the first run boots SINTRAN and leaves it up; the next runs use it and do not boot (`planc-run --keep-machine`). With it off, every run boots SINTRAN. | WSL on Windows, the ND-100 tools |
 | NDL: PLANC: debug on the ND-100 (F5, debug type `planc`) | | The same run with the debugger of nd100x on: breakpoints and stepping on PLANC lines, the assembly view follows the stopped line. See "Debugging PLANC on the ND-100". | the ND-100 tools; tried on Linux / WSL |
+| NDL: PLANC: debug on the ND-500 | | Starts a `planc` debug session on the ND-500 (port 4512): `planc-run --on 500 --debug PORT` compiles with `-g`, links with a source map and starts nd500x with its debugger waiting; VS Code attaches with that map. Breakpoints and stepping on PLANC lines. The settings are those of run on ND-500 (`planc.nd500.*`). | WSL on Windows, the ND-500 tools |
+| NDL: PLANC: debug on PC (gdb) | | `planc-run --on host --debug 4613` builds the program with `planc -g` and the C compiler with `-g -O0` and starts it under gdbserver; when gdbserver listens, a session of VS Code's C debugger starts gdb and connects. Output goes to the output "PLANC debug"; the program reads nothing (its input is closed). One session at a time. | the C/C++ extension (`ms-vscode.cpptools`), gdb and gdbserver (`planc.tools.gdb`, `planc.tools.gdbserver`) |
+| NDL: debugger radix (octal, decimal or hex) | | Switches the PLANC debug session that is running to octal (`177773B`), decimal (`-5`) or hex (`0FFFBH`). Only that session; a new session starts in `ndlang.debug.radix`. | a running PLANC debug session |
 | NDL: PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
 | NDL: PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
+| NDL: PLANC: show ND-500 listing beside (addresses and bytes from nd500-as) | | The ND-500 assembly of the view above, assembled with `nd500-as` (`planc.nd500.assembler`) in a temporary folder: every line with its address and its bytes. Made again 250 ms after you stop typing. The cursor in the source lights up its listing lines. | WSL on Windows, nd500-as |
 | NDL: PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
 | NDL: PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds, made with `planc -g --emit c`: its `#line` lines give the same highlight as the assembly views. | nothing extra |
 
@@ -49,8 +53,10 @@ a file of that language is open.
 Errors appear in the **Problems panel** (`Ctrl+Shift+M`) while you type, from `planc --lsp`. `F8` / `Shift+F8` go to
 the next / previous error. Hover over a keyword for its explanation.
 
-**Input:** on the PC the program reads from the terminal. On the ND-500 and the ND-100 it does not (yet): it reads
-the lines of the settings `planc.nd500.input` and `planc.nd100.input`.
+**Input:** on the PC the program reads from the terminal. On the ND-500 and the ND-100 it reads the terminal of the run
+too (`planc-run --terminal`), unless the settings `planc.nd500.input` / `planc.nd100.input` give fixed lines: then it
+reads those lines. Run on all three reads no terminal: the PC program reads nothing, the ND runs read the lines of
+those settings.
 
 ### C for the ND-100 and the ND-500
 
@@ -148,7 +154,7 @@ The three NPL steps are also tasks of the type `npl` (`{"type": "npl", "command"
 
 | Command | Button | What it does |
 |---|---|---|
-| NDL: settings | gear | The compilers, assemblers, emulators and paths the extension uses, in one window, each with Browse and Check. See "How to configure". |
+| NDL: settings (compilers, assemblers, emulators and paths) | gear | The compilers, assemblers, emulators and paths the extension uses, in one window, each with Browse and Check. See "How to configure". |
 
 ## Dependencies
 
@@ -243,6 +249,8 @@ On Linux the same settings are plain Linux paths and no WSL is involved; `planc.
 |---|---|---|
 | `planc.tools.run` | empty | The planc-run program for run on PC. Empty: the one inside the package, else `planc-run` on the PATH. |
 | `planc.tools.cc` | gcc | The C compiler run on PC builds the program with. |
+| `planc.tools.gdb` | empty | The gdb of PLANC: debug on PC. Empty: the gdb in the folder of `planc.tools.cc` when that is a path (w64devkit has `gdb.exe` beside `gcc.exe`), else gdb on the PATH. |
+| `planc.tools.gdbserver` | empty | The gdbserver the program runs under in PLANC: debug on PC. Empty: the one in the folder of `planc.tools.cc` when that is a path, else gdbserver on the PATH. |
 | `planc.wsl.runProgram` | empty | Windows only: the planc-run program inside WSL, for run on ND-500 and run on ND-100. Required for those two on Windows. |
 
 **PLANC on the ND-500** (on Windows: paths inside WSL)
@@ -264,6 +272,13 @@ On Linux the same settings are plain Linux paths and no WSL is involved; `planc.
 | `planc.nd100.image` | empty | The pack image with SINTRAN III, BRF-LINKER and PLANC-1BANK. Only read; every run works on a copy. Empty: `ND100_IMAGE`. |
 | `planc.nd100.assembler` | empty | nd100-as. Empty: `ND100_AS`, else `nd100-as` on the PATH. |
 | `planc.nd100.input` | empty | The lines typed at the program on the ND-100, one per entry. |
+| `planc.nd100.keepMachine` | true | Run on ND-100 uses one SINTRAN that stays up between runs (`planc-run --keep-machine`): the first run boots it, the next ones do not. After every run the files it left are deleted; a machine that is not as it was after its log in is stopped and the next run boots a new one. It stops by itself after an hour. Off: every run boots SINTRAN from a copy of the pack. Debugging always boots a machine of its own. |
+
+**The PLANC debugger**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ndlang.debug.radix` | octal | The radix the PLANC debugger shows whole numbers in on the ND-100 and the ND-500 (variables, registers, addresses, frame names, logpoints): octal with the B suffix (`177773B`), decimal (`-5`) or hex with the H suffix (`0FFFBH`). A REAL is always decimal. NDL: debugger radix switches a running session. |
 
 **NPL and MAC**
 
@@ -412,7 +427,7 @@ half a minute with no output from the program.
 
 ## Learning the languages
 
-- NPL: `docs/tutorial-npl/index.md` in this repository, 16 chapters, every example checked against the real compiler.
+- NPL: `docs/tutorial-npl/index.md` in this repository, 17 chapters, every example checked against the real compiler.
 - PLANC: the tutorial programs in `tests/tutorial/` in this repository, by chapter; most have a `.out` file with what they print.
 
 ---

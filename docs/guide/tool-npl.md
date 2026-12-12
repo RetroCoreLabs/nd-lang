@@ -11,8 +11,9 @@ npl --grammar         the words of NPL as JSON, for editor colouring
 npl --lsp             the language server (tool-lint-lsp.md)
 ```
 
-`npl` has no `--help`: an unknown option prints `npl: unknown option ...` and exits 2. With no file it prints its
-usage.
+`npl --help` prints the usage on standard output and exits 0. An unknown option prints `npl: unknown option ...` and
+exits 2. With no file it prints the usage on standard error and exits 2. `npl --tokens IN.npl` prints the tokens of the
+lexer as JSON and compiles nothing.
 
 ## Examples (run 2026-12-12)
 
@@ -50,8 +51,8 @@ LDA           V
 | `--messages=json` | a JSON array, one object per message: file, severity, code, line, column, endLine, endColumn, message, classic, routine, element |
 | `--tokens` | prints the lexer's tokens as JSON and compiles nothing (for tests) |
 
-Two of the message forms, for the source `SUBR S` / `A:=Q` / `RBUS` (run 2026-12-12; why the message names `A` and
-not `Q` was not looked into):
+Two of the message forms, for the source `SUBR S` / `A:=Q` / `RBUS` (run 2026-12-12). The message names `A`; the real
+NPL-1896D names `Q` here (`-Q-`), so this is a fault of ours, BUGS.md P43:
 
 ```text
 3 IN S ERROR, ILL. OPERATION  -A-                        (classic)

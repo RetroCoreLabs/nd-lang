@@ -1,8 +1,11 @@
 /*
  * planc.c - the planc program: the one program of the PLANC language.
  *
- *     planc [-I DIR]... [--target 100|500] [--emit c [--no-main]] [--max-illegal-characters N] [-g]
- *           [--counts] SOURCE.PLNC -o OUT.s                  the compiler (this file)
+ *     planc [-I DIR]... [--target 100|500] [--emit c|nd500] [--no-main] [--max-illegal-characters N]
+ *           [-g] [--counts] [--order-shadow] SOURCE.PLNC -o OUT.s   the compiler (this file)
+ *     --emit nd500 is the default (assembly text for the --target machine); --no-main counts
+ *     only with --emit c; --order-shadow is internal (plan K3: the real order check beside
+ *     the parser).
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
  *                                                 (planc_lsp_serve, src/lsp/serve.c)
@@ -185,11 +188,16 @@ static planc_source *find_include(void *user, const char *name)
 
 static void usage(void)
 {
-    fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c]\n"
-          "             [--max-illegal-characters N] [-g] [--counts] SOURCE.PLNC -o OUT\n"
+    fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c|nd500] [--no-main]\n"
+          "             [--max-illegal-characters N] [-g] [--counts] [--order-shadow]\n"
+          "             SOURCE.PLNC -o OUT\n"
           "       planc --lsp\n"
           "       planc --grammar\n"
-          "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n",
+          "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n"
+          "  --emit c       C text for the host; --emit nd500 (the default): assembly text\n"
+          "                 for the --target machine\n"
+          "  --no-main      with --emit c: the unit's PROGRAM gets no main()\n"
+          "  --order-shadow internal: the real order check runs beside the parser\n",
           stderr);
 }
 

@@ -60,8 +60,8 @@ at the end of each run; with `-u` also `no undefined symbols` or the list.
 | `-p FILE` | the fast punch device: `)8DUMP` punches a TSS distribution tape into FILE |
 | `--grammar` | the permanent symbols and `)` commands as JSON, for editor colouring; assembles nothing |
 
-`mac --help` prints the usage and exits 2. The usage text of `-c` points at `docs/TSS-ARCHITECTURE.md`, which is not in
-this repository (it belongs to the TSS repository).
+`mac --help` prints the usage and exits 2. The usage text of `-c` points at `docs/TSS-ARCHITECTURE.md` of the TSS
+repository (section 5, the overlay subsystem).
 
 ## Running what it makes
 

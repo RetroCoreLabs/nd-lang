@@ -3,8 +3,10 @@
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
  *   npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
  *       (IN.npl - means standard input; with no OUT.mac the MAC text goes to standard output and the messages to standard error)
+ *   npl --tokens IN.npl  the tokens of the lexer as JSON, nothing compiled
  *   npl --list-errors
- *   npl --grammar        the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
+ *   npl --help           the usage text on standard output, exit 0
+ *   npl --grammar       the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
  *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
  * Writes the MAC text to OUT.mac (or standard output) and the console text to OUT.diag (or
  * standard error). Files are written in binary mode, so the text is the same on every host.
@@ -93,6 +95,21 @@ static void list_errors(void)
     }
 }
 
+/* The usage text: on standard output for --help, on standard error when no file name is given. */
+static void usage(FILE *f)
+{
+    fputs("usage: npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl\n"
+          "           [OUT.mac [OUT.diag [OUT.map]]]\n"
+          "       (IN.npl - is standard input; with no OUT.mac the MAC text goes to standard\n"
+          "       output and the messages to standard error)\n"
+          "       npl --tokens IN.npl    the tokens of the lexer as JSON, nothing compiled\n"
+          "       npl --list-errors      the table of messages: code, real text, plain text\n"
+          "       npl --grammar          the words of NPL as JSON\n"
+          "       npl --lsp              the language server on standard input and output\n"
+          "       npl --help             this text\n",
+          f);
+}
+
 int main(int argc, char **argv)
 {
     FILE *f;
@@ -109,7 +126,12 @@ int main(int argc, char **argv)
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++)
     {
-        if (!strcmp(argv[i], "--list-errors"))
+        if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h"))
+        {
+            usage(stdout);
+            return 0;
+        }
+        else if (!strcmp(argv[i], "--list-errors"))
         {
             list_errors();
             return 0;
@@ -161,9 +183,7 @@ int main(int argc, char **argv)
     }
     if (ac < 1)
     {
-        fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl "
-                        "[OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl "
-                        "--grammar\n       npl --lsp\n");
+        usage(stderr);
         return 2;
     }
     /* the name - is standard input: the program then needs no file system (the WebAssembly build reads, writes and reports through

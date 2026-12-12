@@ -49,4 +49,4 @@ that name (a library has many units). Exit status 0 when the whole file was read
 On a `mac -B` object it printed one summary line, `140 bytes, 1 units; groups: LF(1) x 4 BEG(17) x 1`, in place of
 the groups. Decoded examples of real files: [be-nd100/brf-decoded.md](../be-nd100/brf-decoded.md).
 
-`brfdump --help` is read as a file name (`brfdump: cannot read --help`).
+`brfdump --help` prints the usage on standard output and exits 0.

@@ -23,10 +23,14 @@ Lines and columns are 1-based and count bytes. `--format json` prints one array 
 files; each entry has `file`, `line`, `column`, `endLine`, `endColumn` (the position just
 after the last character), `severity`, `id`, `text`, `fromCompiler`.
 
-`$INCLUDE` files are looked for beside the source first, then in each `-I` directory in the
-order given. The name after `$INCLUDE` becomes a host file name like this: a leading
-`(user)` is dropped, `:` becomes `.`, the default type is `.SYMB`, letters are made upper
-case. So `(TCP-IP)slib:impt` is `SLIB.IMPT` and `screen` is `SCREEN.SYMB`.
+`$INCLUDE` files are looked for in the folder of the source first, then in each `-I`
+directory in the order given. The name after `$INCLUDE` becomes a host file name like this:
+`:` becomes `.`, the default type is `.SYMB`, letters are made upper case. A leading
+`(user)` is not dropped: it names a folder. With a user, `DIR/USER/FILE` is tried in every
+directory first, then `DIR/FILE` in every one; without one, `DIR/FILE` in every directory,
+then `DIR/SYSTEM/FILE`. So `(TCP-IP)slib:impt` is `TCP-IP/SLIB.IMPT`, else `SLIB.IMPT`,
+and `screen` is `SCREEN.SYMB`, else `SYSTEM/SCREEN.SYMB` (`planc_include_find` in
+`src/fe/support.c`, the rules in `src/fe/planc.h`).
 
 Exit status: 0 no errors, 1 at least one error, 2 a file could not be read or the
 arguments were wrong.

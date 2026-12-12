@@ -2,7 +2,7 @@
  * main.c - the ndlink command.
  *
  *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
- *            [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
+ *            [--compress] [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
  *     ndlink --dump-nrf OBJECT.NRF   (what the file loads, one line per load: nrfdump.h)
  *
@@ -244,8 +244,10 @@ static void list_undefined(const ndl_linker *l, uint64_t count)
 static void usage(void)
 {
     fputs("usage: ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]\n"
-          "              -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...\n"
-          "  OBJECT          an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
+          "              [--compress] [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...\n"
+          "       ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o\n"
+          "       ndlink --dump-nrf OBJECT.NRF\n"
+          "  OBJECT         an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
           "  --language NAME the language nd500-as objects count as; PLANC if not given\n"
           "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
           "  -m SOURCE.MAP   also write the source map of the domain (planc -g objects)\n"
@@ -257,7 +259,9 @@ static void usage(void)
           "  --compress      write the domain as the Linker service program's COMPRESS\n"
           "                  leaves it: no holes, every area on a 2048-byte page. Without\n"
           "                  it the domain is the sparse file CLOSE writes, as ND Linker B01\n"
-          "  -v              say for every module why it was loaded or left out\n",
+          "  -v              say for every module why it was loaded or left out\n"
+          "  --emit-nrf      write the NRF module of one nd500-as object (no domain)\n"
+          "  --dump-nrf FILE print what the NRF file loads, one line per load\n",
           stderr);
 }
 

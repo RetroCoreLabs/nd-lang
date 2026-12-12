@@ -9,12 +9,12 @@ planc-run [--on host|500|100] [-I DIR]... [--work DIR] [--planc PATH] FILE.PLNC
           100 also: FILE.PLNC OTHER.PLNC...   (the units of one program, the main one first)
   host: [--cc PATH] [--runtime DIR] [--lib FILE] [--debug PORT] [--gdbserver PATH] [--users FILE]
   500:  [--as PATH] [--ndlink PATH] [--nd500x PATH] [--sintran-root DIR] [--user NAME]
-        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS] [--users FILE]
+        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS] [--users FILE] [--debug PORT]
   100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]... [--debug PORT] [--keep-machine]
   500, 100: [--terminal]
 ```
 
-(`--users` is read by the program but is missing from its own usage text.)
+(`--debug PORT` works on all three machines; on the ND-500 see [debugger](tool-debugger.md).)
 
 ## On the PC (`--on host`, the default)
 
@@ -52,8 +52,8 @@ planc-run --on 100 hello.PLNC          # Hello, world!   (5 s on 2026-12-12)
 Steps: `planc --target 100 -g`, `nd100-as -u`, `aout2brf -S -b BASE`, then `tools/oracle/planc100-oracle.sh` loads it
 with the real BRF-LINKER and PLANC-1BANK and runs it. That script runs in nd100x's shell mode by default (no SINTRAN
 boot, the monitor calls answered by ndmonlib) and falls back to a real SINTRAN boot when needed
-([tool-oracle.md](tool-oracle.md)). The source comment still says 18 to 31 s a run: that was with a SINTRAN boot per
-run. Several source files make one program, the one with the main program first.
+([tool-oracle.md](tool-oracle.md)). `--keep-machine`, `--debug` and `--terminal` always take the SINTRAN way. 18 to 31 s
+a run was measured earlier with a SINTRAN boot per run. Several source files make one program, the one with the main program first.
 
 ## Options
 

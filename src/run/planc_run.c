@@ -59,8 +59,12 @@
  *      object on it, loads it with the REAL BRF-LINKER and the real PLANC-1BANK library, runs
  *      the program and writes what it printed to output.txt; that is printed here.
  *   The same steps as the gate src/be-nd100/tests/e2e_nd100.c, which compares the output of
- *   every probe with what the real PLANC-100 compiler's program printed. ONE BOOT PER RUN:
- *   this is the slow one (18 to 31 s a run, docs/TODO.md B5).
+ *   every probe with what the real PLANC-100 compiler's program printed. The script runs in
+ *   nd100x's shell mode by default (ORACLE_SHELL=1: no SINTRAN boot, the monitor calls
+ *   answered by ndmonlib) and boots SINTRAN only when it falls back to the SINTRAN lane
+ *   (its header says when; --keep-machine, --debug and --terminal always take the SINTRAN
+ *   lane). Measured 2026-12-12 on the tutorial's T0101: about 2 to 2.5 s a run on the shell
+ *   lane. A run with a SINTRAN boot was measured earlier at 18 to 31 s.
  *   The --input lines are typed at the program after it starts (ORACLE_INPUT of the script,
  *   each line ended with a carriage return). With --terminal (no --input) what is typed at this
  *   terminal goes to SINTRAN while the program runs, and its text is shown as it comes (the
@@ -99,6 +103,9 @@
  *   --terminal        the program reads this terminal while it runs (500 and 100; not with
  *                     --input or --debug; host: the program always reads this terminal)
  *   --timeout SECONDS how long nd500x may run      default: 120, the gate's
+ *   --debug PORT      compile with -g, link with -m WORK/NAME.map and start nd500x with
+ *                     --dap PORT --dap-wait: nothing runs until a client has attached and
+ *                     sent configurationDone (the line "planc-run: attach now" on stderr)
  *   100:
  *   --nd100-as PATH   ND100_AS                    default: nd100-as on the PATH
  *   --nd100x PATH     ND100X                      no default
@@ -235,9 +242,11 @@ static void usage(void)
           "  host: [--cc PATH] [--runtime DIR] [--lib FILE] [--debug PORT] [--gdbserver PATH]\n"
           "  500:  [--as PATH] [--ndlink PATH] [--nd500x PATH] [--sintran-root DIR] [--user NAME]\n"
           "        [--planc-lib FILE] [-l FILE]... [--input LINE]... [--timeout SECONDS]\n"
+          "        [--debug PORT]\n"
           "  100:  [--nd100-as PATH] [--nd100x PATH] [--image FILE] [--input LINE]...\n"
           "        [--debug PORT] [--keep-machine]\n"
           "  500, 100: [--terminal] the program reads this terminal while it runs (not with --input)\n"
+          "  host, 500: [--users FILE] the user file the SINTRAN root gets as USERS.JSON\n"
           "  compiles FILE.PLNC and runs it\n",
           stderr);
 }
