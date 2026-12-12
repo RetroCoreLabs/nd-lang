@@ -25,11 +25,9 @@ Evidence, in order.
    the dot)`: if it is zero or more, `D MUL2 v,$10` that many times and no division; if
    negative, `scale` is multiplied that many times and `D DIV2 v,scale` follows. Seen for
    `1.5E3` (two multiplications) and `2.5E-3` (four on the scale, one division).
-3. Manual ND-05.009.4 section 7.2.7 (Floating point rounding), quoted: "Rounding up is done by
-   adding one to the least significant bit of the mantissa. Rounding down is done by ignoring
-   bits beyond the least significant bit." and Figure 20: "if G=1 and (St=1 or L=1) then add
-   one to the least significant bit of mantissa". The conversion instruction text (CONV, page
-   269): "The result is not rounded." and CONR: "The result is rounded."
+3. Manual ND-05.009.4 section 7.2.7 (Floating point rounding), in our words: rounding up adds one
+   to the lowest bit of the mantissa, rounding down drops the bits below it; Figure 20 rounds up when
+   G=1 and (St=1 or L=1). The conversion instructions (page 269): CONV does not round, CONR does.
 4. nd500x against that text, instruction by instruction: 110 cases of `D DIV2`, `D MUL2` and
    `D ADD2` (the digit chain forms, 10^k divisors, random 55-bit operands) were run with
    `nd500x --aout ... --debug` and the 64-bit result compared with the rule of 7.2.7 worked out
@@ -47,7 +45,7 @@ Evidence, in order.
 
 Conclusion: copy the truncation. Two other ends of the range follow the manual too: a double
 too large gives the largest value (`5.9E76` gives `0x7FFFFFFF`), and manual 6.5.1 (floating
-overflow): "The largest possible floating point value will be stored in the destination".
+overflow): the largest floating point value is stored.
 
 ## 2. The two ways the real compiler turns the double into 32 bits
 

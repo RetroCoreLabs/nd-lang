@@ -22,12 +22,12 @@
     },
     ")BPUN": {
       "summary": "Writes the memory area set by the < command as an absolute binary file.",
-      "detail": "The file goes to the object stream and has a leader and a loader at the front. It can be read back by the hardware loader, the operating system or )9READ. One or two symbols must follow, not expressions. The first is the start location, as in )BPUN PER BOOTE, and the second sets the end location of the loader.",
+      "detail": "The file goes to the object stream and has a leader and a loader at the front. The hardware loader, the operating system and )9READ can all read it back. One or two symbols must follow, not expressions. The first is the start location, as in )BPUN PER BOOTE, and the second sets the end location of the loader.",
       "source": "ND-60.096.01 MAC User's Guide, section 3.2.3.9 )BPUN"
     },
     ")9READ": {
       "summary": "Reads a binary file made by )BPUN back into memory.",
-      "detail": "The information goes to memory according to the limits given at )BPUN. It reads from the file last connected to the object stream, unless you give a file name or number. Examples: )9READ BINFIL1 and )9READ 104.",
+      "detail": "The information goes to memory according to the limits given at )BPUN. Without a file name or number it reads the file the object stream was last tied to. Examples: )9READ BINFIL1 and )9READ 104.",
       "source": "ND-60.096.01 MAC User's Guide, section 4.2.10 The 9READ, 9TABL, FIX, 9SCLC, 9RCLC, 9SLPL, 9RLPL Commands"
     },
     ")WRTM": {
@@ -42,7 +42,7 @@
     },
     ")WRITE": {
       "summary": "Prints the named symbols and their values on the list stream.",
-      "detail": "The symbols follow the command, separated by spaces, to the end of the line. Only user defined symbols get a value. Symbols used but not yet defined print /NF instead of a value. Four symbols are printed on each line. It is ignored in non-write mode.",
+      "detail": "The symbols come after the command, with spaces between, up to the end of the line. A value is printed only for symbols the user defined; a symbol used but still not defined prints /NF. The output has four symbols to a line. It is ignored in non-write mode.",
       "source": "ND-60.096.01 MAC User's Guide, section 3.2.3.9 )WRITE"
     },
     ")WRUS": {
@@ -147,7 +147,7 @@
     },
     ")LINE": {
       "summary": "Stops reading the source file and gives control to the terminal.",
-      "detail": "It switches the source stream to the terminal and the list stream to the dummy device 0, without closing the files. A later )9ASSM or $ with no arguments uses the saved settings. Each time it runs, MAC prints the number of errors and warnings since the last )LINE, like **** 000007 DIAGNOSTICS ****, even if the count is zero. @ is a short form. The manual advises that a program to be assembled should end with )LINE. NPL output is MAC source, so it ends the same way.",
+      "detail": "The source stream goes back to the terminal and the list stream to device 0 (nothing), and no file is closed. A later )9ASSM or $ with no arguments uses the saved settings. Each time it runs, MAC prints the number of errors and warnings since the last )LINE, like **** 000007 DIAGNOSTICS ****, even if the count is zero. @ is a short form. The manual advises that a program to be assembled should end with )LINE. NPL output is MAC source, so it ends the same way.",
       "source": "ND-60.096.01 MAC User's Guide, section 3.2.3.9 )LINE; 5.3 Assembly of a Program"
     }
   },
@@ -189,7 +189,7 @@
     },
     "''": {
       "summary": "Two single quotes start or end a conditional assembly block.",
-      "detail": "A logical expression follows, ended by carriage return. A symbol is true if it was used but not defined (a library mark). Space means AND, + means OR, - means NOT. If the result is true, the text up to the next '' is assembled, else it is skipped. '' alone ends the mode.",
+      "detail": "A logical expression follows, ended by carriage return. A symbol is true if it was used but not defined (a library mark). Space means AND, + means OR, - means NOT. A true result assembles the text up to the next '', a false one skips it. '' alone ends the mode.",
       "source": "ND-60.096.01 MAC User's Guide, section 3.2.3.10 Conditional Assembly"
     }
   },

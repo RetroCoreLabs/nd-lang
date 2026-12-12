@@ -679,9 +679,8 @@ void assemble_stmt(mac_state *st, char *stmt)
         {
             /* 32-bit: word0 = sign(15) | exponent(14..6) | mantissa hi(5..0)
              * word1 = mantissa lo(15..0). The mantissa's most significant
-             * bit is implicit (Appendix E: "the one extra bit ... is set to
-             * one if not all bits in the exponent are zero ... removed in
-             * the result"), so 22 explicit bits are stored.                */
+             * bit is implicit (Appendix E: the extra top bit is one
+             * unless the exponent is all zero, and it is not stored), so 22 explicit bits are stored.                */
             uint16_t w0 = 0, w1 = 0;
             if (v != 0.0)
             {
@@ -975,11 +974,9 @@ static void rcmd_punch(mac_state *st, const char *arg, FILE *lst)
 {
     (void)arg;
     (void)lst;
-    /* [VERIFIED manual line 2394] )PUNCH "produces output similar to
-     * that of )PRINT, but the output goes to the file associated
-     * with the OBJECT stream. The format ... often called octal dump
-     * is suitable for loading using the NORD-10's automatic read
-     * mode." So it is the same octal-text dump as )PRINT, only the
+    /* [VERIFIED manual line 2394] )PUNCH writes what )PRINT writes,
+     * but to the OBJECT stream's file, as an octal dump the NORD-10
+     * can load in its automatic read mode. So it is the same octal-text dump as )PRINT, only the
      * destination differs: object stream, not list stream. (The
      * MAC-C-STUB-INVENTORY note calling for a *binary* punch is
      * incorrect - the manual specifies an octal dump.) A dummy

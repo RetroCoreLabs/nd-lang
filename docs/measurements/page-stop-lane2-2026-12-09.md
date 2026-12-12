@@ -14,10 +14,9 @@ ND-60.128.5 EN SINTRAN III Reference Manual, @TERMINAL-MODE (page 299):
 
 - Format: `@TERMINAL-MODE <capital letters?>,<delay after CR?>,<stop on full page?>,<logout on missing carrier?>`.
   Related monitor call: TERMO (MON 52).
-- `<stop on full page?>` YES: "the output stops after 20 lines if there has been no input during that
-  period. A "bell" character is then output. Any remaining output continues as soon as a character
-  (preferably NULL, SHIFT/CONTROL/P) is typed."
-- Rule 2: "When logging in, all parameters are set to NO."
+- `<stop on full page?>` YES: output halts after 20 lines with no input in between, a bell is sent,
+  and the rest comes when a key is typed (the manual suggests NULL, SHIFT/CONTROL/P).
+- Rule 2: a log-in sets every parameter to NO.
 
 The same manual (page 10, command line editing) marks Ctrl-Q and Ctrl-S as editing keys "not XON/XOFF
 terminals"; ND-10.004.01 (MPM 5) says Ctrl-S stops and Ctrl-Q starts print-out "only XON/XOFF terminals".

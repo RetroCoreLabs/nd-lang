@@ -42,8 +42,8 @@ void mac_init(mac_state *st)
     st->lo_used = 0xFFFF;
     st->hi_used = 0x0000;
     st->cond_active = true;
-    st->parity_check = true;   /* "parity checking is initially on"        */
-    st->write_mode = false;    /* "MAC is initially in non-write mode"     */
+    st->parity_check = true;   /* parity check is on at the start         */
+    st->write_mode = false;    /* MAC starts with write mode off          */
     st->dup_literals = false;  /* literals are shared unless )9LITR is set */
     /* the lists of the previous assembly (one assembly at a time) */
     free_module_lists();

@@ -928,12 +928,11 @@ for the remainder. Is the rest of the register zero? The emulator is not the aut
 
 - **ND-500 Reference Manual, ND-05.009.4** (the NDInsight repository,
   `Reference-Manuals/ND-05.009.4 EN ND-500 Reference Manual.md`). Section 7.4, "Data in
-  registers" (line 2718): "When using the integer registers for BIt, BYte and Halfword,
-  the unused upper part of the register is always zero-filled rather than sign-extended
-  when data is loaded to the register." The same is said one by one for load (line 4183),
+  registers" (line 2718), in our words: a BI, BY or H value loaded into an integer register
+  fills the rest of the register with zeros, not with copies of the sign. The same is said one by one for load (line 4183),
   store into a register (4301), negate (4636), invert (4680), abs (4758), and / or / xor
   (5006, 5046, 5087) and get bit field (5404). The DIV4 section, 11.14 (lines 6316-6331),
-  says only: "The remainder is stored in the specified register." The sections on `+ - *
+  says only that the remainder goes to the named register. The sections on `+ - *
   /`, ADD2 to DIV3, MUL4, UMUL and UDIV say nothing about the upper part. So the manual
   gives the rule in general and for loads, and is silent for DIV4 itself.
 - **The ND-5000 microcode, MICRO-5800-B30** (the ND5000UC repository,
@@ -1584,9 +1583,9 @@ sign (`BY1 := -6B` for 250).
   "tmp": W2, W3, W4, then W1). This was the "register choice inside the body of a FOR
   over a list" of the earlier tables - it was never about the FOR.
 - **Inside a later handler the earlier handler is in force** (`BE13` line 66: `CALL p;
-  IF -K GO; CALL first handler`). RM 7549 says the same: a condition is sensed "only in
-  the source code following the ON statement - ENDON statement group", and of several
-  handlers "the one immediately preceding the occurrence" is activated. **Ours was wrong
+  IF -K GO; CALL first handler`). RM 7549 says the same: a condition is caught only
+  by code after the ON - ENDON group, and of several handlers the nearest one before the place
+  where it happens runs. **Ours was wrong
   here against the manual**: no handler was in force inside any handler body, so a call
   that failed inside a second handler left the routine. Fixed for the ND-500 and the host
   (`lower.c`, `N_ON`); the ND-100 layout is as before (not measured on PLANC-100 F).
@@ -1953,8 +1952,8 @@ Two new kinds. Both are in `tests/bytes/OPEN` with their exact places.
 
 | Probe | Source | The real program | The manual | Ours |
 |---|---|---|---|---|
-| `be/FR04` | `FOR c IN REVERSE red:blue` (an enumeration, down to its first value), with `WHILE s < 12` in the body | prints 3 5 **12**: the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign, and below the first value comes -1, the largest number without sign - the loop only ends through the WHILE (without it, never: the first version of `FR05` did not come back) | RM 7157: REVERSE lets the control "step downwards to the first value of the range" - 3 5 **8** | 3 5 8: `IF >= GO`, with sign, when the limit is the first value or no constant (`BUGS.md` C12) |
-| `be/FR06` | four loops with `1 =: limit` in the body: `FOR i IN 1:n`, `FOR i IN 1:h1`, `FOR u1 IN 1:u2`, `FOR i IN 1:n + 1` | prints **1 1 1** 4: a limit that is a data-element is read again at every round | RM 7146, 7148: the bounds "will be computed during loop initialization", modifying them in the loop "will have no effect on the control of the loop" - **3 5 4** 4 | **1** 5 4 4 (`BUGS.md` C15) |
+| `be/FR04` | `FOR c IN REVERSE red:blue` (an enumeration, down to its first value), with `WHILE s < 12` in the body | prints 3 5 **12**: the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign, and below the first value comes -1, the largest number without sign - the loop only ends through the WHILE (without it, never: the first version of `FR05` did not come back) | RM 7157: REVERSE counts down to the lowest value of the range - 3 5 **8** | 3 5 8: `IF >= GO`, with sign, when the limit is the first value or no constant (`BUGS.md` C12) |
+| `be/FR06` | four loops with `1 =: limit` in the body: `FOR i IN 1:n`, `FOR i IN 1:h1`, `FOR u1 IN 1:u2`, `FOR i IN 1:n + 1` | prints **1 1 1** 4: a limit that is a data-element is read again at every round | RM 7146, 7148: the bounds are worked out once when the loop starts, and a change to them in the loop does not change how it runs - **3 5 4** 4 | **1** 5 4 4 (`BUGS.md` C15) |
 
 **The first loop of `FR06` is the open decision of this round.** `W LOOPI i,n` with n a
 data-element has been ours since the back ends were started, in every probe and in the
@@ -2710,12 +2709,11 @@ data-element (a record component) is copied with `once_copy`.
 | FR06 | plain variable, 4 bytes / 2 bytes / byte range; and `n + 1` | 1 1 1 4 | 3 5 4 4 | 1 5 4 4 | 1 1 1 4 |
 | FR10 | 15 loops (plain variable, constant, operation, call, component, array element, list, REVERSE) | 1 3 3 3 8 3 3 3 3 1 3 1 3 5 1 | 3 in every loop but 14 (5) | loop 7 gave 1 | the real numbers |
 
-### 25.3 Manual sentences (ND-60.117.5, printed page 115; the later manual ND-860117-6 says nothing on this)
+### 25.3 What the manual says (ND-60.117.5, printed page 115, RM 7146 and 7148; the later manual ND-860117-6 says nothing on this)
 
-1. "Expressions are evaluated at runtime within the loop initialization so that modifying identifiers used in such an
-   expression during execution of the loop will have no effect on the control of the loop."
-2. "The upper and lower bounds of an implied range, which must be evaluated at runtime, will be computed during loop
-   initialization - as is the case for explicit data-elements."
+1. The expressions of the list are worked out once, when the loop starts, so changing a name used in them during the
+   loop does not change how the loop runs.
+2. The bounds of a range that are only known at run time are worked out at the same moment, in the same way.
 
 ### 25.4 Difference that stays (written, not to be "fixed")
 

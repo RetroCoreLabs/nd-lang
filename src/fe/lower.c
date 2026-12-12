@@ -8229,11 +8229,9 @@ static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, cons
  *   limit - a constant, an operation, a function result, a record component, an array
  *   element with a constant or a variable index - is worked out once, before the first
  *   round, into a word of the frame (a constant needs none).
- * Manual (ND-60.117.5, page 115): "Expressions are evaluated at runtime within the loop
- *   initialization so that modifying identifiers used in such an expression during
- *   execution of the loop will have no effect on the control of the loop" and "The upper
- *   and lower bounds of an implied range ... will be computed during loop initialization -
- *   as is the case for explicit data-elements". The real compilers do not follow it for
+ * Manual (ND-60.117.5, page 115, RM 7146, 7148): the expressions of the list, and the
+ *   bounds of a range, are worked out once when the loop starts, so a change during the
+ *   loop to a name used in them does not change how the loop runs. The real compilers do not follow it for
  *   a plain variable; ours does what they do (docs/be-nd500/byte-differences.md section 25).
  * Not measured, so left as it was: a pointer as control variable, an enumeration limit
  *   that is a variable, a limit reached through a pointer, a reference parameter.
@@ -11489,9 +11487,9 @@ static void lower_on_statement(lowerer *lw, const fe_node *n)
          * its ON: none in the first handler of a routine (calls there are followed by
          * IF K RET, probe BE13 line 55), the EARLIER ROUTINEERROR handler in a later one
          * (BE13 line 66, the second handler of "mid4": CALL p; IF -K GO over; CALL the
-         * first handler). RM 7549: a condition is sensed "only in the source code
-         * following the ON statement - ENDON statement group", and of several handlers
-         * "the one immediately preceding the occurrence" is activated - the body of the
+         * first handler). RM 7549: a condition is caught only by code after the
+         * ON - ENDON group, and of several handlers the nearest one before the place
+         * where it happens runs - the body of the
          * second group follows the first group. Until round eight no handler was in
          * force in any handler body: with a call that fails inside a second handler our
          * program left the routine where the real one runs the first handler and goes

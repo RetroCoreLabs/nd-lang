@@ -266,8 +266,8 @@ main: after the call
 missing. The main program had no handler either - and it **just went on**. "main: after the
 call" is printed, and the program ended as if nothing had happened.
 
-The manual promises something else: at the outer level "the program execution will terminate
-... and a runtime error message will be issued" (RM 7.5). That did not happen in these runs,
+The manual promises something else: at the outer level the program stops
+and an error message is printed (RM 7.5). That did not happen in these runs,
 which were made with the real compiler, linker and library under an emulator that stands in
 for the operating system. What a real SINTRAN does at this point was not measured
 (`docs/host/measurements.md`, sections 3 and 7).

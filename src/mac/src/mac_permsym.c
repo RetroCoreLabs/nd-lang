@@ -19,7 +19,7 @@
 ** "DNZ -20" became 0152000-0000020 = 0151760, which is not DNZ at all   **
 ** but NLZ+0360 - the machine normalised where the program asked it to   **
 ** denormalise. ND-60.096.01 sec 3.2.2.4 describes exactly this borrow   **
-** and its fix ("Bit 7 is now examined and it is 1, so 400 is added"),   **
+** and its fix (bit 7 is 1, so 400 octal is added),                    **
 ** which is what ARG8's "opc + (arg & 0377)" performs: 0152360. Twelve   **
 ** sites in TSS use "DNZ -20", all of them the float-to-integer step of  **
 ** the date/time arithmetic. Positive operands are unaffected. Do NOT    **

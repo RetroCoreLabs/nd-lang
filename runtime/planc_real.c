@@ -9,14 +9,13 @@
  * operation forms the exact result as a whole number times a power of two, and rounds ONCE.
  *
  * THE RULES (all from the manual)
- *   7.2.5, 7.2.6  value = S * 2**e * M, e = exponent field - 256, 0.5 <= M < 1. "An operand
- *                 with exponent = 0 is treated as exactly zero, with no respect to the sign
- *                 nor the mantissa."
+ *   7.2.5, 7.2.6  value = S * 2**e * M, e = exponent field - 256, 0.5 <= M < 1. An operand
+ *                 with exponent 0 is zero, whatever its sign and mantissa.
  *   7.2.7         L the last kept bit, G the bit after it, St the OR of all bits behind G:
- *                 "if G=1 and (St=1 or L=1) then add one to the least significant bit of
- *                 mantissa" (Figure 20). Bits beyond G are otherwise ignored.
- *   6.5.1         floating overflow stores "the largest possible floating point value ...
- *                 with the sign of the result"; floating underflow stores zero with the sign
+ *                 round up (add one to the lowest mantissa bit) when G=1 and (St=1 or
+ *                 L=1) (Figure 20). Bits beyond G are otherwise ignored.
+ *   6.5.1         floating overflow stores the largest value
+ *                 with the sign of the result; floating underflow stores zero with the sign
  *                 of the result (a "minus zero" is then all bits zero but the sign bit).
  *                 A division by zero leaves the largest value with the sign of the dividend,
  *                 and zero for a zero dividend. No trap is enabled in a PLANC program
@@ -661,8 +660,7 @@ uint32_t planc_f_to_int(int size, uint32_t f)
     int32_t s = (int32_t)v;
     if (over || (size == 1 && (s < -128 || s > 127)) || (size == 2 && (s < -32768 || s > 32767)))
     {
-        /* 15.2: "Conversion from float to integer may also cause integer overflow", and no
-         * value is named. nd500x leaves the low bits for a small excess and the largest or
+        /* 15.2: converting a float to an integer can overflow, and no value is named. nd500x leaves the low bits for a small excess and the largest or
          * smallest word for a large one; that is the emulator's choice, not the manual's,
          * so the program stops here rather than print a value nobody has shown to be the
          * machine's (BUGS.md H21). */
@@ -756,7 +754,7 @@ uint32_t planc_d_to_f(uint64_t d)
  * powers by repeated multiplication, by squaring, in single or in double, differ in the last
  * bit once a product has to be rounded. So this gives a value only where the manual settles
  * it whatever the order of the products:
- *   - n = 0: one (12.1 "When <i> is zero, the result is one");
+ *   - n = 0: one (12.1: an exponent of zero gives one);
  *   - r = 0 and n above 0: zero (every product with a zero factor is zero, 6.5.1);
  *   - r ** n exact: the significand of r with its low zero bits taken off, raised to |n|,
  *     fits the significant bits of r's format (23 for the single, 55 for the double, 7.2.6),

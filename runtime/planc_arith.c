@@ -61,12 +61,11 @@ static uint32_t reg(int size, int32_t v)
 
 /*
  * Xn / divisor (ND5 5850-5866): the quotient is cut towards 0.
- *   divisor 0        "the largest possible value in the destination with the sign of
- *                    the dividend ... Zero divided by zero gives a result of zero" (ND5
- *                    2049). Measured: -10/0 = -2147483648, 5/0 in a halfword = 32767,
+ *   divisor 0        the largest value with the sign of the dividend; zero divided by
+ *                    zero gives zero (ND5 2049). Measured: -10/0 = -2147483648, 5/0 in a halfword = 32767,
  *                    -5/0 in a byte = -128 (HM 1).
- *   lowest / -1      "Integer overflow occurs if and only if the largest possible
- *                    negative integer is divided by -1" (ND5 5862); the low bits of the
+ *   lowest / -1      the only integer overflow: the most negative value divided by -1
+ *                    (ND5 5862); the low bits of the
  *                    result are stored (ND5 2043): the lowest value again. Measured.
  * C leaves both cases undefined, so they are answered before the C division is reached.
  */
@@ -137,11 +136,9 @@ uint32_t planc_umod(int size, uint32_t a, uint32_t b)
 
 /*
  * Xn IXI i,j - i to the power j (ND5 6690-6700):
- *   j < 0            "A negative value of <j> and a value of <i> different from 1 or -1
- *                    will give zero"; with i = 0 also zero (and a trap condition that
+ *   j < 0            a negative j gives zero unless i is 1 or -1 (ND5 6690-6700); with i = 0 also zero (and a trap condition that
  *                    is not enabled). 1 stays 1, -1 is 1 or -1.
- *   overflow         "the specified register will be loaded with the least significant
- *                    part of the result".
+ *   overflow         the register gets the low part of the result.
  * The least significant part of a product depends only on the least significant parts of
  * its factors, so the multiplications are done on uint32_t, which keeps exactly those 32
  * bits, and squaring is used to get there in few steps: whichever order the factors are
@@ -180,10 +177,9 @@ uint32_t planc_ixi(int size, uint32_t i, uint32_t j)
 }
 
 /*
- * X SHA operand,count (ND5 5161-5175): "<shiftcount> is interpreted as a signed byte.
- * Positive <shiftcount> implies left shift, negative <shiftcount> implies right shift.
- * A shiftcount equal to or greater than the size of the operand will produce an illegal
- * operand value trap condition." That trap is not enabled; measured (HM 1, emulator
+ * X SHA operand,count (ND5 5161-5175): the count is a byte with a sign, above 0 a left
+ * shift, below 0 a right shift; a count as large as the operand size or larger gives the
+ * illegal operand value trap condition. That trap is not enabled; measured (HM 1, emulator
  * only): the operand is left as it is - 1 SHIFT 32 = 1, 1 SHIFT 127 = 1, and the same for
  * -32 and below. Only the low byte of the count is looked at: SHIFT 256 shifts by 0,
  * SHIFT 255 by -1, SHIFT 257 by 1.
@@ -213,9 +209,8 @@ uint32_t planc_sha(int size, uint32_t v, uint32_t count)
 }
 
 /*
- * X SHL operand,count (ND5 5107-5124): the logical shift - "<shiftcount> is interpreted
- * as a signed byte. Positive <shiftcount> implies left shift, negative <shiftcount>
- * implies right shift", and zeros come in at either end. The compiler takes it for a
+ * X SHL operand,count (ND5 5107-5124): the logical shift - the count is a byte with a
+ * sign, above 0 a left shift, below 0 a right shift, and zeros come in at either end. The compiler takes it for a
  * value that is never negative and is shifted in its own size (probes BE37, HST05).
  * A count of the size in bits or more is the same trap condition as for SHA, not
  * enabled; measured (probe HST05, emulator only): the operand is left as it is -
@@ -238,8 +233,8 @@ uint32_t planc_shl(int size, uint32_t v, uint32_t count)
     return x >> (-c);
 }
 
-/* Xn ABS (ND5 4758): "Overflow occurs if and only if the greatest negative integer is
- * negated" - its low bits are that same integer. Measured: ABS of the lowest value is
+/* Xn ABS (ND5 4758): the only overflow is ABS of the most negative value - its low bits
+ * are that same value. Measured: ABS of the lowest value is
  * the lowest value in every size (HM 1). */
 uint32_t planc_abs(int size, uint32_t v)
 {

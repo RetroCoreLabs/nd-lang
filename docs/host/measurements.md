@@ -54,7 +54,7 @@ field; `O4` of 0 is `   0`; `Z4` of 0 is `0000`; `O1` of 8 is `10`; `Z1` of 8 is
 
 ## 3. `IF K RET`
 
-Manual: "a subroutine return is performed with the flag bit remaining set" (ND5 8158). The
+Manual (ND5 8158): the return leaves the K flag set. The
 instruction trace of probe BE04 under nd500x shows it: `RETK` in `fail`, `IF K RET` in `mid`
 returns with K set, `IF K RET` in the main program does not return (PREVB is 0: a stack
 underflow, ND5 8188, a trap condition that is not enabled) and the program goes on with K

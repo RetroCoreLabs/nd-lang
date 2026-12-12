@@ -355,7 +355,7 @@ chain's did, for this script. That is all that was seen; section 9 lists what wa
 - **The server was run as a foreground ND-500 program at a terminal.** That is not how the
   authors run it (an ND-100 RT program). How an ND-500 domain is started without a terminal
   on this system was not found out: the ND-500 monitor guide in the NDInsight repository
-  speaks of "processes NOT owned by a terminal background program" (`LIST-ACTIVE-PROCESSES`)
+  speaks of processes that no terminal background program owns (`LIST-ACTIVE-PROCESSES`)
   and of monitor call 500B `StartProcess`, and a SINTRAN batch job could give `@ND CHATSV`;
   none of the three was tried.
 

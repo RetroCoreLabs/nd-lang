@@ -112,7 +112,7 @@
     },
     "OR": {
       "summary": "Joins two conditions; one is enough.",
-      "detail": "Conditions are tested from left to right. If a condition followed by OR is true, the statements after THEN run. Example: `IF VAR1=4 OR=6 OR=7 THEN`.",
+      "detail": "The conditions are tried in order from the left; when one with OR after it holds, the statements after THEN run. Example: `IF VAR1=4 OR=6 OR=7 THEN`.",
       "source": "ND-60.047.03 NORD PL User's Guide, section 3.2.5.4 Conditional branch statements"
     },
     "FOR": {
@@ -487,7 +487,7 @@
       "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },
     "@XREF": {
-      "summary": "Adds line numbers and a cross reference list to the listing.",
+      "summary": "The listing gets line numbers and a cross reference list.",
       "detail": "The manual gives no more detail.",
       "source": "ND-60.047.03 NORD PL User's Guide, section 7.1 Commands"
     },

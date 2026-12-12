@@ -348,8 +348,8 @@ void cmd_zero(mac_state *st, const char *args)
  *
  * [VERIFIED manual sec 4.2.3.5, line 3006/3017] The command takes NO
  * operands. The three constants live in the CONTENTS of the memory
- * locations labelled OLD, NEW and MASK ("The memory locations labeled OLD,
- * NEW and MASK are added to MAC as part of this option"). The user deposits
+ * locations labelled OLD, NEW and MASK (the option adds the three cells OLD,
+ * NEW and MASK to MAC). The user deposits
  * them with e.g. "OLD/ 000177" before executing )CHANGE. We therefore load
  * chg_old/chg_new/chg_mask from mem[OLD]/mem[NEW]/mem[MASK] whenever those
  * symbols are defined; if they are not defined (the TSS corpus never uses
@@ -381,10 +381,9 @@ void cmd_change(mac_state *st)
 /* )9MOVE src dst count - verbatim block copy of assembled words within the
  * image (NO relocation/patching of the copied words).
  *
- * [VERIFIED manual sec C.1.1.1, line 5130-5140] "used to move a block of
- * image from one place to another. )9MOVE must be followed by three
- * standard MAC symbols separated by spaces ... 1. a source address 2. a
- * destination address 3. word count." It is an FMAC/MACF extension, not a
+ * [VERIFIED manual sec C.1.1.1, line 5130-5140] )9MOVE copies a block of
+ * the image to another place; it takes three MAC symbols with spaces
+ * between: the source address, the target address and the word count. It is an FMAC/MACF extension, not a
  * base-MAC command.
  *
  * [VERIFIED docs/TSS-ARCHITECTURE.md (overlay chapter) sec 1.3, line 83-87] "It is a raw
@@ -501,8 +500,8 @@ static void punch_leader(FILE *out)
 
 /* )8DUMP - punch onto the TSS-binary-format distribution tape.
  *
- * NOT a MAC command: it is MAC's )SYMBOL form (ND-60.096.01 sec 3.2.3.9,
- * "causes a jump to the address given by the value of the symbol")
+ * NOT a MAC command: it is MAC's )SYMBOL form (ND-60.096.01 sec 3.2.3.9:
+ * it jumps to the address the symbol holds)
  * executing TSS's OWN assembled routine 8DUMP, "%DUMP ONTO TSS BINARY
  * FORMAT TAPE" (src/TSS3.SYMB:191-231; same cells and framing in
  * src/TDUMP.SYMB:203-259). mac reproduces that routine's PUNCH OUTPUT

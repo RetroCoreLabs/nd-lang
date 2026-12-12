@@ -68,7 +68,7 @@ PRECISION modification.
 | `NOT` | `NOT` | 4 | unary, in front | integer, Boolean, set | Same type as the operand | Logical negation. Integer: every bit turned. Set: all possible members that are not in the operand. | 6441, 5712 |
 | `IN` | `IN` | 5 | left | Left: integer, enumeration or pointer. Right: either a LIST of values of the same type as the left side, or a SET whose base type the left side fits. | Boolean | Membership test. | 6565, 6578, 5643-5645 |
 | `=` | `=` | 6 | left | integer, real, set, enumeration, pointer, bytes, record. Both the same type. Integer ranges may be mixed. Real precisions may be mixed. | Boolean | Equal. Sets: same members. | 6559, 6567, 6580, 5637 |
-| `><` | `><` | 6 | left | as `=` | Boolean | Not equal. Sets: at least one member of one set is not in the other. | 6560, 5638 |
+| `><` | `><` | 6 | left | as `=` | Boolean | Not equal. Sets: some member of one set is missing from the other. | 6560, 5638 |
 | `>=` | `>=` | 6 | left | integer, real, set, enumeration, pointer, bytes (NOT record) | Boolean | Greater than or equal. Sets: right side is a subset of the left side. | 6561, 5639 |
 | `<=` | `<=` | 6 | left | as `>=` | Boolean | Less than or equal. Sets: left side is a subset of the right side. | 6562, 5640 |
 | `>` | `>` | 6 | left | as `>=` | Boolean | Greater than. Sets: right side is a true subset of the left side. | 6563, 5641 |
@@ -130,7 +130,7 @@ What the manual says, in our words (RM 6146-6163, table at RM 6154-6159):
 
 Types (RM 6148-6150):
 
-- Both operands must be of the same data type.
+- The two operands have one data type.
 - If both are integers of different ranges, or reals of different precisions, the value is
   converted first. If the target is too small the value is cut off with no run-time error.
 - With composite operands the whole data-element is moved (a whole array, a whole record).
@@ -239,7 +239,7 @@ Rules in our words; manual, not measured unless a D- row says so.
 | E-004 | A data-element is a literal, or an identifier, or an identifier with indexes, or an identifier with record components. | 14332-14333 |
 | E-005 | **Parentheses.** A part in parentheses is worked out as a whole and then used as one operand. | 6121, 6387 |
 | E-006 | **Array element.** `identifier "(" expression { "," expression } ")"`. Each index is an expression of integer or enumeration type, matching the index set. The number of indexes must be the number of index sets. | 4847-4856 |
-| E-007 | **BYTES arrays with more than one dimension:** the last index may be left out. The reference is then the whole string. | 4874-4882 |
+| E-007 | **BYTES arrays of two or more dimensions:** the last index can be dropped. The reference is then the whole string. | 4874-4882 |
 | E-008 | **Subarray.** An index may be a range `low:high`. Each range must lie inside the declared index set. A subarray is used as one thing. | 4993-5004, 14198 |
 | E-009 | **Implied subarray.** For an array of two or more dimensions the last one or more indexes may be left out. An element of it is reached by a second index list. | 5008-5018 |
 | E-010 | **Whole array.** An array name alone stands for the whole array. `=:` between two arrays copies all of it; both must be declared alike. A single value stored into an array name is put in EVERY element. | 4912-4946 |
@@ -250,7 +250,7 @@ Rules in our words; manual, not measured unless a D- row says so.
 | E-015 | **`IND`.** `IND(pointer)` is the data-element pointed at. It can be read, stored into, indexed. | 8687, 5957, 5973 |
 | E-016 | **`ADDR`.** `ADDR(identifier)` gives the address. If the parameter is a routine, it must NOT be in parentheses, and the result is the address of the routine even if the routine has an out-value. `ADDR(ADDR(array))` does not work. | 8603-8607, 14595-14597, 14703 |
 | E-017 | **`NIL`** is the pointer value that points at nothing. It may be stored into a pointer anywhere. | 4230 |
-| E-018 | **Implied range** `a:b`. Three forms: two literal values, two expressions worked out at run time (integer or enumeration), or two pointer names for a linked list. The second value must be greater than or equal to the first, or the list is empty. What the range means depends on the statement it stands in. | 3854-3878 |
+| E-018 | **Implied range** `a:b`. Three forms: two literal values, two expressions worked out at run time (integer or enumeration), or two pointer names for a linked list. If the second value is below the first, the list is empty. What the range means depends on the statement it stands in. | 3854-3878 |
 | E-019 | **Pointer implied range** `head:link`. The part before the colon is a pointer to the first record. The part after the colon is the NAME OF THE COMPONENT in the record that holds the link. The list ends at a NIL link. | 3332, 4279-4281 |
 | E-020 | **Routine call, no in-value, no out-value.** The statement holds nothing but the routine name and its actual parameters. Nothing may stand in front of it and it must end the expression. | 8086 |
 | E-021 | **Routine call, no in-value, with out-value.** Name plus parameter list acts like an identifier with a value. | 8122 |
@@ -262,7 +262,7 @@ Rules in our words; manual, not measured unless a D- row says so.
 | E-027 | A call through a routine pointer is made with `IND`. Only routines at the outer level of a module can be called this way. `IND` cannot take a pointer to a routine that has an in-value. | 7834, 14593 |
 | E-028 | **`CONVERT`** and **`FORCE`**: value on the left, a data TYPE on the right. | 6647, 6653 |
 | E-029 | **Set constructor** (unnamed set with a constant group of members). General form `set-type-name "(" [ member { "," member } ] ")"` (section 4, `set-constructor`). The members are literals or literal expressions, each at most once; ranges are allowed. An empty list gives the empty set. The examples print braces, not parentheses. | 5753-5784 |
-| E-030 | A set constructor must not be the first statement of a routine unless the whole statement is in round brackets. (Measured: D-35, declarations.md X-65.) | 5787 |
+| E-030 | A set constructor may open a routine only when the whole statement stands in round brackets. (Measured: D-35, declarations.md X-65.) | 5787 |
 | E-031 | A bare member list without the set type in front is a compile error in an executable statement. | 5689-5695 |
 | E-032 | **`INSERT` / `REMOVE` on sets.** `member INSERT set` and `member REMOVE set`. The member may be an expression worked out at run time. | 5800-5843 |
 | E-033 | **`INSERT` / `APPEND` / `REMOVE` on linked lists.** `identifier "INSERT" identifier ":" identifier`. | 5996-6006 |
@@ -324,7 +324,7 @@ Form: the grammar in section 4, `case-stmt` (the manual prints it at RM 7005-701
 | Id | Rule | RM |
 |---|---|---|
 | S-014 | `expr` may have at most 256 different values. It must be a) an enumeration with at most 256 values, or b) an integer in the range 0 to 255. (Measured: D-57.) | 7018 |
-| S-015 | `value-list` is a list of integer or enumeration literal values. It may be an implied range. All values must be of the type of `expr`. | 7019-7023 |
+| S-015 | `value-list` lists integer or enumeration literals, or is an implied range. All values must be of the type of `expr`. | 7019-7023 |
 | S-016 | No value may appear more than once in all the value-lists of one CASE. | 7023 |
 | S-017 | Only one group runs. The others are skipped. | 7002 |
 | S-018 | The ELSE group runs when the value is valid but in no value-list. If the value-lists do not cover every possible value, an ELSE is required. (Measured: not checked, D-57.) | 7025 |
@@ -383,7 +383,7 @@ of them (UG 1336, 1348-1355). With both EXITWHILE and EXITFOR, EXITWHILE must co
 | Id | Rule | RM |
 |---|---|---|
 | S-041 | `ASSERT expr`. `expr` must give a Boolean. TRUE: control goes to the next statement. FALSE: an error condition arises (ASSERTFALSE) and control goes where the handling of ASSERT errors says. | 7513-7523 |
-| S-042 | If an ASSERT is FALSE and the user has no `ON ASSERTFALSE` handler, a routine of the runtime system is called. Its declaration: ND-100 `ROUTINE SPECIAL VOID, VOID : assert_handler ALIAS '5FATA'`, ND-500 `ROUTINE SPECIAL VOID, VOID : assert_handler ALIAS '#FATA'`. A user routine loaded before the PLANC library replaces it. | 7612-7618 |
+| S-042 | An ASSERT that gives FALSE where no `ON ASSERTFALSE` handler is in force calls a runtime system routine. Its declaration: ND-100 `ROUTINE SPECIAL VOID, VOID : assert_handler ALIAS '5FATA'`, ND-500 `ROUTINE SPECIAL VOID, VOID : assert_handler ALIAS '#FATA'`. A user routine loaded before the PLANC library replaces it. | 7612-7618 |
 
 ### 3.9 ON ... ENDON (exception handlers)
 
@@ -392,14 +392,14 @@ Form: the grammar in section 4, `on-handler` (the manual prints it at RM 7537-75
 | Id | Rule | RM |
 |---|---|---|
 | S-043 | A handler names one or more exception conditions, separated by commas. | 7537, 7549 |
-| S-044 | The conditions: `ASSERTFALSE` (an ASSERT gave FALSE); `OVERFLOW` (arithmetic overflow; only hardware checks raise it); `POINTERERROR` (use through a NIL pointer - the manual says not implemented; raised by `NEW ... IN` when the space is too small); `RANGEERROR` (array index or integer range error - not implemented, per the manual); `ROUTINEERROR` (a called routine left by ERRETURN); `STACKERROR` (stack overflow or underflow - not implemented, per the manual). | 7559-7577 |
+| S-044 | The conditions: `ASSERTFALSE` (an ASSERT gave FALSE); `OVERFLOW` (arithmetic overflow; only hardware checks raise it); `POINTERERROR` (use through a NIL pointer - the manual says not implemented; raised by `NEW ... IN` when the space is too small); `RANGEERROR` (index or range fault - the manual says it is not built); `ROUTINEERROR` (a called routine left by ERRETURN); `STACKERROR` (stack overflow or underflow - not implemented, per the manual). | 7559-7577 |
 | S-045 | **Where a handler is in force.** A condition is caught only in the source text that follows the ON ... ENDON group, in the same routine. It is a rule about the ORDER OF THE SOURCE TEXT, inside one routine. | 7549 |
 | S-046 | **Which handler is chosen.** With several handlers in a routine, the one nearest before the place of the exception in the source text runs. (Measured: D-71, D-72.) | 7549 |
 | S-047 | **Running a handler** is like a routine call; ENDON acts like RETURN and goes back to where the condition happened. (Measured: D-73.) | 7579 |
 | S-048 | **Ways out of a handler** that was entered because of an ERRETURN: a) ENDON acts as if the last routine call had done a RETURN - the out-value and the WRITE parameters of that call then hold unpredictable values; b) a GO to a label; c) a RETURN or ERRETURN, which leaves the routine that holds the handler and goes to ITS caller. | 8431-8445 |
 | S-049 | A ROUTINEERROR handler cannot set or repair the out-value or the output parameters of the routine that failed. | 7581 |
 | S-050 | **No handler for ROUTINEERROR:** the routine is left as if by ERRETURN, and control goes up the call chain. (Measured: D-75.) | 7585 |
-| S-051 | Stack overflow from recursive calls never enters a handler. `NEW` raises ROUTINEERROR with error code -1 if the allocation was in the stack and 0 if it was in another area. POINTERERROR is raised only on overflow from `NEW` in an area other than the stack. | 7583 |
+| S-051 | Stack overflow from recursive calls never enters a handler. `NEW` raises ROUTINEERROR, error code -1 for space taken in the stack, 0 for space in another area. POINTERERROR is raised only on overflow from `NEW` in an area other than the stack. | 7583 |
 | S-052 | `ON OVERFLOW` does not catch overflow of unsigned integers. `ON ROUTINEERROR` does not work correctly in INLINE routines. | 14601, 14635 |
 | S-053 | Errors in the input/output and open/close standard routines raise ROUTINEERROR, and `ERRCODE` then holds a value from the file system. | 9736 |
 
@@ -416,7 +416,7 @@ condition (UG 9405).
 |---|---|---|
 | S-054 | A routine is left when execution reaches a RETURN, an ERRETURN or the ENDROUTINE. Any number of RETURN and ERRETURN statements may be in one routine. | 8405 |
 | S-055 | `[expression] RETURN`. The expression MUST be there if the routine has an out-value, and its value must be of the out-value type. RETURN hands the out-value back to the caller. | 8409-8413, 8425, 7912 |
-| S-056 | RETURN or ENDROUTINE both give a normal exit. But a routine with an out-value must be left through a RETURN or an ERRETURN. The compiler checks that at least one RETURN is present if the out-value is not VOID. | 8423 |
+| S-056 | RETURN or ENDROUTINE both give a normal exit. But a routine with an out-value must be left through a RETURN or an ERRETURN. When the out-value is not VOID the compiler wants to see a RETURN somewhere in the routine. | 8423 |
 | S-057 | `expression ERRETURN`. The expression must be INTEGER. | 8415-8421 |
 | S-058 | **Which handler an ERRETURN reaches.** Control goes back to the calling routine. If it has an ON ROUTINEERROR before the call, that handler runs. If not, the search goes on up the call chain until a routine with a handler is found; at the outer level the program ends with a run-time error message. (Measured: D-75, D-77.) | 8427 |
 | S-059 | **ERRCODE.** An ERRETURN puts the value of its expression in the integer system variable ERRCODE. (Measured: D-76.) | 8429 |

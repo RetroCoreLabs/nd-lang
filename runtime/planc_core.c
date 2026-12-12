@@ -195,11 +195,10 @@ void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes)
 }
 
 /*
- * W1 CLR; W2 CLR; BY SMOVE source,target (ND5 8329-8362): "String elements are moved
- * from the <source> operand to the <dest> operand until the end of <source> is reached
- * or the <dest> is full. Overlap is taken care of." Nothing is filled up after a short
- * source (probe BE14). The instruction also leaves the flag K: "Source empty: K=0",
- * "Dest full: K=1". Which of the two holds when both end together the manual does not
+ * W1 CLR; W2 CLR; BY SMOVE source,target (ND5 8329-8362): elements are copied from
+ * source to target until the source ends or the target is full; an overlap is handled. Nothing is filled up after a short
+ * source (probe BE14). The instruction also leaves the flag K: K=0 when the source runs out,
+ * K=1 when the target is full. Which of the two holds when both end together the manual does not
  * say and it was not measured; here the source is looked at first (K = 0).
  * That K = 0 for equal lengths is a CHOICE, not a fact (docs/host/measurements.md 7,
  * first point). Whether any compiled code tests K after a text store was not looked

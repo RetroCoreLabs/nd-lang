@@ -145,12 +145,12 @@ so the table SINTRAN reads still holds the zero it wrote at the start.
 
 What the manual says (ND-05.009.4 EN, section 4.2.3.3 and chapter 6):
 
-- the domain information table holds "Own trap enable" at 226B, category O/M: "set by operating system
-  and read by hardware" and "set by hardware at domain call";
-- "Each domain has its own copy of these registers" (6.3);
-- "The OTE register is reloaded from the domain information table on return from the trap handler"
+- the domain information table holds "Own trap enable" at 226B, category O/M: the operating system
+  writes it and the hardware reads it, and the hardware writes it at a domain call;
+- each domain has its own copy of these registers (6.3);
+- OTE is loaded again from the domain information table when the trap handler returns
   (chapter 6, line 1972 of the NDInsight text);
-- `OTE1:=`, `SETE`, `CLTE`: the operand is checked against TEMM "found in the domain description table".
+- `OTE1:=`, `SETE`, `CLTE`: the operand is checked against the TEMM of the domain description table.
 
 So the table is the home of a domain's OTE. Not stated anywhere found: whether `OTE1:=` writes the
 table at once, or the CPU writes the live OTE back when the process stops (a page fault, a monitor
@@ -207,7 +207,7 @@ Raw bytes checked in the PSEG file (file offset = address - 08000000H):
 | `1000011177` | `377 026` | `dmon` | paging on; the word is returned in `b.34` |
 
 The disassembler prints the displacement as `-152B` (it sign-extends the byte 226B); the manual says
-"Short, byte and halfword displacements are always treated as unsigned values" (ND-05.009.4 EN page 97),
+short, byte and halfword displacements have no sign (ND-05.009.4 EN page 97),
 so the offset is +226B. The twin routine `1000010726` has the same shape and reads the byte at offset
 272B (`004 365 272`), "Mother domain" in the same table (page 47) - two table fields at their manual
 offsets, so the base really is the domain information table.
@@ -246,14 +246,13 @@ constant 22B load, so where the 18 comes from was not found.
 What the manuals say:
 
 - ND-5000 Microprogram Guide ND-05.022.1, page 15, table 1: OTE1+OTE2 and MTE1+MTE2 sit in the CPU
-  ("Different gate array"); "The trap handler (THA), the child trap enable (CTE1 and CTE2) and the trap
-  enable modification mask (TEMM1 and TEMM2) registers will reside only in the Domain Information
-  Table." So on the ND-5000 the live OTE is a CPU register, not the table word.
-- ND-05.009.4 page 47: OTE at 226B has category O/M, "set by operating system and read by hardware"
-  and "set by hardware at domain call". There is no category for "written by hardware at OTE1:=, at a
-  trap or at a process stop".
-- Page 239 (RETT): "The OTE register is loaded from the domain information table." Page 68, chapter 6:
-  OTE is cleared at trap entry and "reloaded from the domain information table on return".
+  (in another gate array); THA, CTE1, CTE2, TEMM1 and TEMM2 are kept only in the Domain Information
+  Table. So on the ND-5000 the live OTE is a CPU register, not the table word.
+- ND-05.009.4 page 47: OTE at 226B has category O/M: the operating system writes it, the hardware reads
+  it, and the hardware writes it at a domain call. There is no category for a word the hardware writes at OTE1:=, at a
+  trap or at a process stop.
+- Page 239 (RETT): OTE is loaded from the domain information table. Page 68, chapter 6:
+  OTE is cleared at trap entry and loaded again from that table on return.
 - ND-500 Micro Program Guide ND-05.012.01, section 13: the ND-100 can read the live CPU registers
   (function 20B "Register read") and ask for a programmed trap (function 42B). Neither says that OTE is
   copied to the table.
@@ -613,17 +612,15 @@ Done by the nd-lang session, 2026-12-01, on the owner's approval of the same day
 
 ND-05.009.4 (NDInsight `Reference-Manuals/ND-05.009.4 EN ND-500 Reference Manual.md`):
 
-- p.75, 6.5.3.3: PGF "may be caused by all instructions, and is a signal to the I/O processor that
-  another page has to be swapped in"; "Page fault is also caused if a memory management table lookup
-  gives zero as result". The handler start address is a program address and goes through that lookup.
-- p.76, 6.5.4: IR "is used by the paging system microprogram to indicate if there was a page fault on
-  an instruction or on a data reference". The handler fetch is an instruction reference.
-- p.65: "Fatal trap conditions are always reported directly to the I/O processor." PGF is fatal (p.75).
-- p.68: "Before the trap handler is entered, the status bit causing the trap is cleared." p.51: OTE "is
-  cleared by hardware at the ENTT instruction and restored when a RETT is executed". A handler that is
+- p.75, 6.5.3.3: any instruction can give PGF, which tells the I/O processor to bring in another
+  page; a memory management table lookup that gives zero is a page fault too. The handler start address is a program address and goes through that lookup.
+- p.76, 6.5.4: the paging microprogram uses IR to mark whether the page fault came from an
+  instruction or from a data reference. The handler fetch is an instruction reference.
+- p.65: a fatal trap condition always goes straight to the I/O processor. PGF is fatal (p.75).
+- p.68: the status bit that caused the trap is cleared before the handler is entered. p.51: the
+  hardware clears OTE at ENTT and puts it back at RETT. A handler that is
   never reached changes neither, and nothing is saved for RETT.
-- p.76, PRT: "If the process is not in the active state, as soon as it becomes active the trap will
-  occur." With the bit still set, the trap is taken again when the process restarts after the page-in.
+- p.76, PRT: for a process that is not active, the trap comes as soon as it becomes active. With the bit still set, the trap is taken again when the process restarts after the page-in.
 - p.67: the saved P equals trapping P for a trap handled before the instruction and is the next
   instruction for one handled after it: the P the process restarts at, so the fault is charged to it.
 

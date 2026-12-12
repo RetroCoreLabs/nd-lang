@@ -50,8 +50,8 @@ How to read the tables:
 | R-003 | The header gives modifiers, in-value type, out-value type, parameter types, the name, the parameter names (or `?`), and an optional ALIAS. | `"ROUTINE" { option } heading-rest` with `heading-rest = in-type "," out-type [ "(" type { "," type } ")" ] ":" identifier [ "(" identifier { "," identifier } ")" \| "?" ] [ "ALIAS" string-literal ]` | 7684-7700 |
 | R-004 | Header = the first six listed items (options, in/out types, parameter types, name, parameter names or `?`, ALIAS). Body = local declarations and executable statements. A predeclaration has no body. | - | 7646-7672 |
 | R-005 | `option` is one of `STANDARD`, `REFERENCE`, `SPECIAL`, `INLINE`. The header form allows more than one. The BNF prints them in the fixed order INLINE, STANDARD, REFERENCE, SPECIAL. Which mixes are legal: not stated. | `"ROUTINE" [ "INLINE" ] [ "STANDARD" ] [ "REFERENCE" ] [ "SPECIAL" ]` (BNF) | 7685, 7694, 14446 |
-| R-006 | The in-value and the out-value may be of any valid type: simple, composite, predefined or user-defined. `VOID` marks one as absent. | `"VOID"` | 7734, 7865 |
-| R-007 | The type of an in-value, out-value or parameter must not be a routine. A pointer to a routine may be used. Message: `INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER`. | - | 11454-11455 |
+| R-006 | In-value and out-value can have any type - simple or composite, predefined or declared by the user. `VOID` marks one as absent. | `"VOID"` | 7734, 7865 |
+| R-007 | No in-value, out-value or parameter can have a routine as its type. A pointer to a routine may be used. Message: `INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER`. | - | 11454-11455 |
 | R-008 | A routine may have any number of formal parameters. The types go in parentheses before the colon; the names go in parentheses after the routine name. | `"(" type { "," type } ")" ":" identifier "(" identifier { "," identifier } ")"` | 7736, 7697-7699 |
 | R-009 | The number of formal parameter names must match the number of declared types. Message: `INVALID PARAMETER LIST`. | - | 11451-11452 |
 | R-010 | Each parameter type may carry an access mode `READ` or `WRITE`. The default for a formal parameter is `READ`. (For every other declaration the default is READ and WRITE.) | `type [ "READ" ] [ "WRITE" ]` | 7736, 8293, 4426 |
@@ -79,7 +79,7 @@ How to read the tables:
 | R-032 | A predeclaration has the form of the header with `?` after the routine name and no body. The real declaration must come later in the module. | `routine-type ":" identifier "?"` ; BNF: `routine-type ":" identifier "?" { "," identifier "?" }` | 7656, 7699, 7832, 4572-4609, 14478-14480 |
 | R-033 | A predeclaration must come before the statement that uses the name. | - | 4572 |
 | R-034 | `ILLEGAL PREDECLARATION` is given when the name was already predeclared, or when predeclaration is not allowed in that place. | - | 11392-11393 |
-| R-035 | A name that was predeclared must not later be the name in a `PROGRAM` statement. The compiler does not detect this. | - | 14637 |
+| R-035 | A name that was predeclared must not later be the name in a `PROGRAM` statement. The compiler gives no message for it. | - | 14637 |
 | R-036 | An inner (nested) routine that is predeclared is not executed correctly. | - | 14695 |
 | R-037 | Local names made in a routine are in scope in the whole routine. A local name may not be the same as a name whose scope includes this routine (no re-use of an outer name in a nested routine). | - | 8593-8595 |
 | R-038 | An INLINE routine may use local names that are the same as names in scope at the place of the call. | - | 8595 |
@@ -93,7 +93,7 @@ How to read the tables:
 | R-041 | In nested routines `@` is the in-value of the innermost routine around the place where `@` is written. | - | 7900 |
 | R-042 | The out-value is set by the expression in front of `RETURN`. Its type must match the declared out-value type; this is checked at compile time. | `[ expression ] "RETURN"` | 7912, 8407-8413 |
 | R-043 | In-values and out-values of composite types are passed by reference (an address, not the whole data-element). | - | 7939 |
-| R-044 | A routine exits at `RETURN`, `ERRETURN` or `ENDROUTINE`. Any number of RETURN and ERRETURN statements may appear. | - | 8405 |
+| R-044 | A routine exits at `RETURN`, `ERRETURN` or `ENDROUTINE`. A routine can hold as many RETURN and ERRETURN statements as it likes. | - | 8405 |
 | R-045 | `RETURN`: the expression must be there if the routine has an out-value. | `[ expression ] "RETURN"` | 8409-8413, 14419 |
 | R-046 | `ERRETURN`: the expression must be INTEGER. Its value is put in the system variable `ERRCODE` (INTEGER). | `expression "ERRETURN"` | 8415-8421, 8429 |
 | R-047 | A routine with an out-value must exit by RETURN or ERRETURN, not by running into ENDROUTINE. The compiler checks only that at least one RETURN is present. Message: `ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN`. | - | 8423, 11512-11513 |
@@ -144,7 +144,7 @@ How to read the tables:
 | R-077 | `ADDR` of a routine: the routine name must not be in parentheses. If the routine has an out-value, the result is still the routine's address, not the out-value. | `"ADDR" identifier` | 8607, 14595-14597 |
 | R-078 | `ADDR` of a name shared by several routines in one module gives the address of the first one declared in the module. | - | 8607 |
 | R-079 | Direct recursion is allowed only for a routine declared at the outermost level of a module (also of a nested module). A routine nested in another routine must not call itself. | - | 8496, 8531-8562, 14693 |
-| R-080 | Indirect recursion is allowed at any nesting level, as long as the chain of calls goes through the routine at the outer level of the module that holds the nested routine. | - | 8496, 8564-8583 |
+| R-080 | Indirect recursion is allowed at any nesting level, provided the calls pass through the outer-level routine of the module that holds the nested one. | - | 8496, 8564-8583 |
 | R-081 | A SPECIAL or INLINE routine cannot call itself. | - | 8519 |
 | R-082 | When an inner routine is called with another inner routine as an actual parameter, the parameter is passed correctly only if it is the first parameter. | - | 14697 |
 | R-083 | Inner routines declared STANDARD, REFERENCE or SPECIAL are not executed correctly. | - | 14699 |
@@ -231,12 +231,12 @@ Standard names that are not routines but belong with them:
 | M-013 | The INISTACK array must be an INTEGER ARRAY with one dimension and lower bound zero, and it must be global or imported. Message: `INVALID ARRAY FOR INISTACK INVOCATION`. | - | 9689, 11439-11440 |
 | M-014 | `EXPORT` makes data-elements declared in this module reachable from other modules. Routines are treated like other data-elements here. | `"EXPORT" [ "(" "SYSTEM" ")" ] identifier { "," identifier }` (brackets damaged in the scan; `(SYSTEM)` taken, D-03, QK18) | 9123-9135 |
 | M-015 | The qualifier `(SYSTEM)` on EXPORT makes the name reachable only by an IMPORT that also has `(SYSTEM)`. If EXPORT has it, every matching IMPORT must have it. The loader then treats the name like an ALIAS name. | `"EXPORT" "(" "SYSTEM" ")" identifier { "," identifier }` / `"IMPORT" "(" "SYSTEM" ")" declaration { "," declaration }` | 9137, 9177, 7802 |
-| M-016 | It is illegal to export a family of routines whose name is the name of a predefined standard routine or operator. | - | 9139, 9323, 14603 |
+| M-016 | A family of routines cannot be exported under the name of a predefined standard routine or operator. | - | 9139, 9323, 14603 |
 | M-017 | `IMPORT` names data-elements used in this module that another module exports. Each item is written as the same declaration as in the module that owns it. | `"IMPORT" [ "(" ( "SYSTEM" \| "COMMON" ) ")" ] declaration { "," declaration }` (brackets damaged in the scan, D-03) | 9164-9175 |
 | M-018 | When declarations of different types are in one IMPORT statement, each declaration must be in parentheses. | `"IMPORT" "(" declaration ")" { "," "(" declaration ")" }` | 9181-9185 |
 | M-019 | An imported routine must be written in parentheses, and without the list of formal parameter names. | `"IMPORT" "(" "ROUTINE" in-type "," out-type [ "(" type { "," type } ")" ] ":" identifier [ "ALIAS" string-literal ] ")"` | 9189-9193 |
-| M-020 | `(COMMON)` on IMPORT: the names may only be used to link to a named FORTRAN COMMON block. | `"IMPORT" "(" "COMMON" ")" type ":" identifier` | 9179, 12885-12905 |
-| M-021 | In `$LIBRARY-MODE`, when an exported name has one or more ALIAS names, an ALIAS must be on the EXPORT statement as well as on each routine declaration. Only there may it be a list. | `"EXPORT" identifier "ALIAS" string-literal { "OR" string-literal }` | 11073-11077 |
+| M-020 | `(COMMON)` on IMPORT: the names serve only to link to a named FORTRAN COMMON block. | `"IMPORT" "(" "COMMON" ")" type ":" identifier` | 9179, 12885-12905 |
+| M-021 | In `$LIBRARY-MODE`, an exported name with ALIAS names carries the ALIAS both on the EXPORT statement and on each routine declaration. Only there may it be a list. | `"EXPORT" identifier "ALIAS" string-literal { "OR" string-literal }` | 11073-11077 |
 | M-022 | The normal compile-time checks are done on an imported name inside the importing module, using the type in the IMPORT. | - | 9187 |
 | M-023 | The types of a matching EXPORT/IMPORT pair are compared only when both modules are nested inside another module. For separately compiled modules no such check is done. Message: `CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT`. | - | 9187, 9628, 11301-11302 |
 | M-024 | A family of routines used only inside its own module needs no ALIAS. | - | 9272 |
@@ -253,7 +253,7 @@ Standard names that are not routines but belong with them:
 | M-035 | A TYPE or CONSTANT name of an outer module is brought into a nested module by `IMPORT name` - the name only, and with **no** EXPORT in the outer module. | `"IMPORT" identifier` | 9206, 9614-9616, 9719 |
 | M-036 | Over several nesting levels, that IMPORT must be repeated at every level between the one that defines the name and the one that uses it. | - | 9614-9616 |
 | M-037 | A name that an outer module got by IMPORT must be imported again, with an identical IMPORT statement, in each nested module that uses it. | - | 9721 |
-| M-038 | When modules are nested, routines and executable code may only be in the innermost module. Two separate nests inside one outer module may each have routines in their own innermost module. The BNF agrees: a compound module's body is modules only. | `compound-module-body = module { module }` (BNF) | 9647, 14555-14560 |
+| M-038 | In nested modules, only the innermost module holds routines and code. Two separate nests inside one outer module may each have routines in their own innermost module. The BNF agrees: a compound module's body is modules only. | `compound-module-body = module { module }` (BNF) | 9647, 14555-14560 |
 | M-039 | Names made at the outer level of a module by a declaration, a TYPE specification or an IMPORT are known in the whole module. | - | 9715 |
 | M-040 | Names global in a module are global to all levels of routines in it. | - | 9028 |
 | M-041 | A module that is not ended correctly by `ENDMODULE` gives `ILLEGAL MODULE TERMINATION`. | - | 11375-11376 |
@@ -300,7 +300,7 @@ must be measured (section 6, D-27).
 |----|------|----|
 | C-001 | The compiler is started from SINTRAN with `@PLANC-100` or `@PLANC-MC68` (on the ND-100), `@PLANC-500` (on the ND-500), or `@ND-500 PLANC-500`. It prints its version and then prompts with `*` (command mode). | 10537-10553 |
 | C-002 | Command names may be cut short to the fewest letters that are still unique. More letters may be given. A cut that is not unique gives `AMBIGUOUS COMMAND`. UG adds: each part between dashes may be cut on its own (`MOD-LIB`, `MOD--MODE`, `MO`). | 10555, 11289; UG 5264 |
-| C-003 | At the terminal, parameters go on the same line, separated from the name by one or more blanks and at most one comma. Missing parameters are prompted for. | 10555 |
+| C-003 | At the terminal, parameters go on the same line, after the name, with blanks and no more than one comma between. Missing parameters are prompted for. | 10555 |
 | C-004 | In a source file a command has `$` before its name, all its parameters on the same line, and may have blanks before the `$`. It may only stand between statements. | 10557-10569 |
 | C-005 | A unit number given in place of a file name must be octal with no trailing `B`. | 10593 |
 | C-006 | Unknown command or bad parameter: `INVALID COMMAND`, `INVALID PARAMETER`. | 11442-11449 |
@@ -318,7 +318,7 @@ damaged table speaks, the cell says "table unclear". The manual writes every com
 
 | Command | Abbrev shown | Parameters | Where | What it does | Default | RM |
 |---------|--------------|------------|-------|--------------|---------|----|
-| `COMPILE` | `COM` (RM 10906) | `source list object` | terminal (table: Command yes, Source no) | Compiles `source`. `list` = listing file, 0 or left out = no listing. `object` = relocatable output, 0 = none but full check. The source-file parameter must be separated from the command by at least one space (App. G 10). | source type SYMB then PLNC; list type SYMB; object type BRF (ND-100), NRF (ND-500, MC68000) | 10579-10607, 10490, 14633 |
+| `COMPILE` | `COM` (RM 10906) | `source list object` | terminal (table: Command yes, Source no) | Compiles `source`. `list` = listing file, 0 or left out = no listing. `object` = relocatable output, 0 = none but full check. A space, or more, is needed between the command and the source-file parameter (App. G 10). | source type SYMB then PLNC; list type SYMB; object type BRF (ND-100), NRF (ND-500, MC68000) | 10579-10607, 10490, 14633 |
 | `HELP` | - | none | both (table) | Lists all commands with their parameters. | - | 10609-10617, 10489 |
 | `EXIT` | - | none | both (table) | Closes all files and returns to SINTRAN. With `$PROG-FILE`, the program is finished (library loaded) at EXIT. | - | 10619-10625, 10657, 10488 |
 | `EOF` | - | none | source (text); also ends terminal input for `COMPILE TERMINAL` | Ends reading of the current file. Reading goes on at the next outer INCLUDE level. The end of the source text is end-of-file or `$EOF`. | - | 10627-10633, 10589, 10607, 10523 |
@@ -349,7 +349,7 @@ damaged table speaks, the cell says "table unclear". The manual writes every com
 | `DEBUG-MODE` | - | `ON` / `OFF` | both (table); must be outside the outermost module (App. G 13) | Makes the compiler put out information for the Symbolic Debugger. Message `ILLEGAL COMMAND IN DEBUG-MODE` exists with no explanation. | OFF | 11095-11119, 14639, 11351 |
 | `*` (written `$*`) | - | the rest of the line: assembly instructions, several separated by `;` | source | Inline assembly for the target machine. See 3.5. | - | 11121-11154, 10533 |
 | `DATE` | - | none | source, inside a declaration | Gives the compile date as a string `month dd, 19yy`. A blank must come before the `$`. | - | 11166-11178, 10521 |
-| `TARGET-MACHINE` | `$Ta-Ma` (RM 11192) | none (the syntax line prints `$TARGET-MACHINE CPU-type`; `CPU-type` is the value given back) | source, inside an expression | Gives an integer for the CPU the compiler makes code for: 100, 500 or 68000. A blank or a special character must come before it and a space must follow it. | - | 11180-11194, 10524 |
+| `TARGET-MACHINE` | `$Ta-Ma` (RM 11192) | none (the syntax line prints `$TARGET-MACHINE CPU-type`; `CPU-type` is the value given back) | source, inside an expression | Gives an integer for the CPU the compiler makes code for: 100, 500 or 68000. It needs a blank or a special character in front and a space after. | - | 11180-11194, 10524 |
 | `MESSAGE-TO-TERMINAL` | - | RM: not stated. UG: `message` (the rest of the line, printed as it is) | RM table marks unclear. UG uses it in source. | RM: no description at all, only a row in the table. UG: prints the message on the terminal while compiling. | - | 10507; UG 9097-9103, 5353 |
 
 Commands that are **not in the RM** and come only from the UG (later compiler versions). Listed
@@ -399,7 +399,7 @@ Form: `"$OPTION" option-name ( "ON" | "OFF" )` (RM 11207-11213).
 | C-012 | `$IF` groups may be nested to 11 levels. A wrong group gives `ILLEGAL CONSTRUCTION OF $IF-$ENDIF COMMAND`; a bad test gives `INVALID CONDITIONAL EXPRESSION`; a test that is not constant gives `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME`. | 10763, 11357, 11445, 11543 |
 | C-013 | Every group that starts inside included text must end before that include ends. | 10765 |
 | C-014 | The test may use names from a normal `CONSTANT` statement, not only from `$CONSTANT`. | 10770-10779 |
-| C-015 | When `$ENDIF` is used as a parameter in a macro call, at least one space must follow it. | 14669 |
+| C-015 | `$ENDIF` given as a macro call parameter needs a space, or more, after it. | 14669 |
 | C-016 | Macro definition: `"$MACRO" identifier [ "(" identifier { "," identifier } ")" ] macro-body "$ENDMACRO"`. The syntax line at RM 10797 has damaged brackets (D-03). | 10794-10808 |
 | C-017 | The macro name and the formal parameter names follow the rules for PLANC identifiers. A parameter name that clashes with an earlier declaration gives `ILLEGAL FORMAL PARAMETER IN MACRO`. | 10810-10812, 11369-11370 |
 | C-018 | In the body, a formal parameter is used by writing its name between double quotes: `"param1"`. The double quote may not be used for anything else in the body. A wrong use gives `ILLEGAL PARAMETER REFERENCE IN MACRO BODY`. | 10812, 11389-11390 |
@@ -431,16 +431,16 @@ the item; "all" means the manual names none.
 
 | No. | Restriction | CPU | RM |
 |-----|-------------|-----|----|
-| 1 | A statement that holds a MACRO call, an INLINE routine call or a `$INCLUDE` command may be ended by a semicolon; no other statement may follow the semicolon. | all | 14591 |
+| 1 | A semicolon may end a statement with a MACRO call, an INLINE routine call or a `$INCLUDE` command; nothing else may come after that semicolon. | all | 14591 |
 | 2 | IND cannot have as parameter a pointer to a routine that has an in-value. | all | 14593 |
 | 3 | If ADDR has a routine as parameter, the parameter must not be in parentheses. | all | 14595 |
 | 4 | ADDR of a routine with an out-value gives the address of the routine, not its out-value. | all | 14597 |
 | 5 | In a routine declared STANDARD, MININDEX, MAXINDEX and IN cannot take one of the routine's formal parameters. The compiler does not detect this. | all | 14599 |
 | 6 | ON OVERFLOW does not detect overflow of unsigned integers. | all | 14601 |
-| 7 | It is illegal to export a family of routines named like a predefined standard routine or operator. | all | 14603 |
+| 7 | A family of routines cannot be exported under the name of a predefined standard routine or operator. | all | 14603 |
 | 8 | `TYPE A=RECORD ... ENDRECORD` followed by `TYPE B=A` is illegal, but the compiler gives no error. | all | 14605-14611 |
 | 9 | Members of a routine family must have parameters of different types; the same type with a different access mode gives a compile error. | all | 14613-14631 |
-| 10 | The source-file parameter of `$COMPILE` must be separated from the command by at least one space. | all | 14633 |
+| 10 | `$COMPILE` needs a space, or more, before its source-file parameter. | all | 14633 |
 | 11 | ON ROUTINEERROR does not work correctly in INLINE routines. | all | 14635 |
 | 12 | A predeclared routine name must not later be the name in a PROGRAM statement. Not detected. | all | 14637 |
 | 13 | `$SEPARATE-DATA` and `$DEBUG-MODE` must be used outside the outermost module level. | all | 14639 |

@@ -140,8 +140,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
     int ti = 0;
     bool have_shift = false;
     uint16_t shift_amt = 0;
-    /* SHR - "Shift right, gives negative shift counter" (ND-60.096.01 sec
-     * 2.3.8). When the SHR shift modifier has just been summed, the shift-
+    /* SHR - a right shift: it makes the shift count negative (ND-60.096.01
+     * sec 2.3.8). When the SHR shift modifier has just been summed, the shift-
      * count term that FOLLOWS it must be SUBTRACTED (see the detailed note
      * at the term-add below).                                              */
     bool shr_pending = false;
@@ -150,8 +150,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
     {
         char c = *p;
         /* A blank separates terms just as '+' does: MAC statements are sums
-         * whose "elements [are] separated by a single space, a plus sign or
-         * a minus sign" (ND-60.096.01 sec 2.5). Treating a space as mere
+         * whose parts are split by one blank, a plus or a minus
+         * (ND-60.096.01 sec 2.5). Treating a space as mere
          * padding would fuse "COPY SA DT" into one bogus symbol.          */
         /* a '#ab' constant is taken whole: its second character may be a
          * space or ';' which must not be read as a separator             */
@@ -181,7 +181,7 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                     acc = (uint16_t)(acc << (shift_amt & 0x0F));
                     have_shift = false;
                 }
-                /* SHR - "Shift right, gives negative shift counter" - inverts
+                /* SHR - a right shift, it makes the count negative - inverts
                  * the sign of the shift-count term that FOLLOWS it. In a NORD
                  * shift instruction (SHT/SHD/SHA/SAD) the low 7 bits (0-6) are
                  * a SIGNED shift counter, so a right shift is a NEGATIVE count.
@@ -190,8 +190,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                  * to SHD's register-select bit - so a plain additive SHR
                  * wrongly produced e.g. "SHA SHR 6" = 0154606 = "SAD 6", a
                  * LEFT shift of A+D. The correct behaviour (ND-60.096.01 sec
-                 * 2.3.8: "SHR - Shift right, gives negative shift counter.
-                 * Note that SHR must precede the specified shift counter") is:
+                 * 2.3.8: SHR makes the count negative and must come before
+                 * the count) is:
                  * SHR still contributes its own 0200, then the NEXT numeric
                  * term is SUBTRACTED, forming a 7-bit two's-complement
                  * negative counter:
@@ -313,7 +313,7 @@ int literal_intern(mac_state *st, const char *inner)
     int rel = brf_rel_class(st, u != NULL);
 
     /* )9LITR on: every use allocates its own cell, so skip the search
-     * ("duplication of literals may appear to advantage when debugging").  */
+     * (the manual names debugging as the reason to want copies).        */
     for (int i = 0; !st->dup_literals && i < st->nlits; i++)
     {
         mac_literal *L = &st->lits[i];

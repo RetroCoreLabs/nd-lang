@@ -169,8 +169,8 @@ MIN           V
 )KILL V
 ```
 
-`MIN` is one of the only two operators an expression may start with; the other is `GOSW` (manual 3.2: "may not
-start with any operator except for the MIN and GOSW operators").
+`MIN` is one of the only two operators an expression may start with; the other is `GOSW` (manual 3.2: no other
+operator may come first).
 
 ## Try it
 

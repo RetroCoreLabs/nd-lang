@@ -205,7 +205,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 | D-068 | An array TYPE names the element type and the number of ARRAY words only. Bounds are NOT part of the type; each declaration of the type gives its own index sets (written out or implied by start values), one per ARRAY word. | `"TYPE" identifier "=" type "ARRAY" { "ARRAY" }` | 4798-4812 |
 | D-069 | An element is named by the array name and one index expression per index set, in round brackets. Each index expression is integer or enumeration, matching the index set. See X-04. | `identifier "(" expression { "," expression } ")"` | 4844-4856 |
 | D-070 | An access word BEFORE the ARRAY words applies to each element. `READ` there means no single element can be stored into. | `type "READ" "ARRAY" { "ARRAY" } ":" array-decl { "," array-decl }` | 4904-4908 |
-| D-071 | A whole array may be copied to another with the store operator only if both have the same element type, the same number of dimensions and the same index sets. See X-04. | `identifier "=:" identifier` (two array names) | 4912-4922 |
+| D-071 | A whole array may be copied to another with the store operator only if element type, number of dimensions and every index set are equal. See X-04. | `identifier "=:" identifier` (two array names) | 4912-4922 |
 | D-072 | Storing a single value of the element type into an array name sets every element to that value. | `expression "=:" identifier` (the store operator is printed damaged in the scan; only `"=:"` is taken, X-04, QD57) | 4924-4946 |
 | D-073 | An access word AFTER all the ARRAY words applies to whole-array operations only. `ARRAY READ` blocks whole-array stores but single elements can still be stored into. Both places may be used at once. | `type [ access ] "ARRAY" { "ARRAY" } [ access ] ":" array-decl { "," array-decl }` | 4949-4965 |
 | D-074 | READ / WRITE may not stand between ARRAY words. It must come before all of them or after all of them. | - | 4967 |
@@ -273,7 +273,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 |---|---|---|---|
 | D-112 | A set is used only as a whole; members are not indexed. The base type must be INTEGER RANGE, ENUMERATION, or a named type built on one of them. | - | 5514-5521, 5549 |
 | D-113 | A set declaration is: base type, SET, colon, names, each with an optional member list. | `base-type "SET" ":" identifier [ ":=" "(" member { "," member } ")" ] { "," identifier [ ":=" "(" member { "," member } ")" ] }` - what the real compiler takes: the member list in round brackets (X-05, QD05); the manual's general form shows no brackets | 5541-5555 |
-| D-114 | An integer base type may have at most 256 values and the lower bound must be zero: `0:x` with x <= 255. (The UG allows a lower bound above zero, see X-18.) | `"INTEGER" "RANGE" "(" "0" ":" const-expr ")" "SET"` (a lower bound above 0 is taken too, X-18, QD32) | 5551 |
+| D-114 | An integer base type starts at zero and holds 256 values or fewer: `0:x` with x <= 255. (The UG allows a lower bound above zero, see X-18.) | `"INTEGER" "RANGE" "(" "0" ":" const-expr ")" "SET"` (a lower bound above 0 is taken too, X-18, QD32) | 5551 |
 | D-115 | A member list is a list of base-type values, each chosen once only. Literal expressions are allowed. | - | 5555-5557 |
 | D-116 | Part or all of a member list may be an implied range `a:b`, mixed with single values. | `"(" member { "," member } ")"` | 5559, 5581-5585 |
 | D-117 | With no member list the set is empty when the program starts. See X-19. | - | 5561, 5587-5588 |
@@ -285,7 +285,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 | D-123 | Logical operators on sets: AND = intersection, OR = union, XOR = members of exactly one of the two, NOT = complement. ABS gives an integer (see X-21 for what it counts). | `expression "AND" expression`, `"NOT" expression`, `"ABS" expression` | 5705-5735 |
 | D-124 | An unnamed constant set is written as the set type name followed by the member list. Literal expressions and implied ranges are allowed. | `set-type-name "(" [ member { "," member } ] ")"` (examples print curly brackets, see X-03) | 5753-5764 |
 | D-125 | Leaving the list out, with the brackets kept, means the empty set of that type. | `set-type-name "(" ")"` | 5765, 5783-5784 |
-| D-126 | Such an unnamed constant set must not be the first statement of a routine, unless the whole statement is put in round brackets. | - | 5787 |
+| D-126 | Such an unnamed constant set may open a routine only when the whole statement stands in round brackets. | - | 5787 |
 | D-127 | `value INSERT set` adds a member. The value may be a run-time expression. | `identifier "INSERT" identifier` | 5798-5819 |
 | D-128 | `value REMOVE set` removes a member. The value may be a run-time expression. | `identifier "REMOVE" identifier` | 5822-5843 |
 
@@ -301,7 +301,7 @@ components, `EXPORT`, `UNSIGNED`, `PUBLIC`. `IMPORT` appears once (D-134).
 |---|---|---|---|
 | D-130 | `NEW type` makes an unnamed data-element at run time and gives a pointer to it. Storage is the program stack, or an INTEGER array named after `IN`. The type may be any type except an array. See X-04. | `"NEW" type [ "IN" identifier ]` | 5862-5872, 5899-5903 |
 | D-131 | For an array type, NEW takes the type and one index set per dimension. The type may be put in round brackets. | `"NEW" type-name "(" index-set { "," index-set } ")" [ "IN" identifier ]` (the scan prints curly brackets, see X-03) | 5874-5882, 5954 |
-| D-132 | Data made with NEW lives in the local data area of the routine and is lost on exit from the routine, unless an INTEGER ARRAY from an outer level is named with IN. | - | 5906 |
+| D-132 | Data made with NEW sits in the routine's own data area and goes when the routine returns - except when IN names an INTEGER ARRAY of an outer level. | - | 5906 |
 | D-133 | `DISPOSE pointer` frees a data-element that was made with `NEW ... IN array`. | `"DISPOSE" identifier` | 5908-5916 |
 | D-134 | An INTEGER ARRAY POINTER called `FREE_P` points at the free memory after the PLANC library. To use it the module must import it. | `"IMPORT" "INTEGER" "ARRAY" "POINTER" ":" "FREE_P"` | 5918-5942 |
 
@@ -552,7 +552,7 @@ this table is measured unless it says so; for measured sizes see X-58, X-59 and 
 | BITS | one bit per element, elements in successive bits | all | RM 5117 |
 | PACKED rules in full | in appendix C for ND-100, ND-500 and MC68000, not here | ND-100, ND-500, MC68000 | RM 5501 |
 | Packed record layout | Fields are given space from bit 31 down to bit 0. A component that does not fit in what is left of the 32-bit word starts a new word at the next byte boundary. At most 7 bits are left unused per component. | ND-500 | UG 9602-9607 |
-| Packed array lower bound | A PACKED array of two-byte integer subtypes must not have a negative lower bound in any index range. The first element of a packed integer array must land on an odd byte; for more than one dimension, make the lower bound of the last dimension and the number of values in the index set a multiple of the number of elements per word. | ND-100 | UG 7179-7181 |
+| Packed array lower bound | No index range of a PACKED array of two-byte integer subtypes may start below zero. The first element of a packed integer array has to fall on an odd byte; with several dimensions, choose the last dimension's lower bound and its count of index values as whole multiples of the elements that fit in one word. | ND-100 | UG 7179-7181 |
 | Last dimension of a BYTES ARRAY | limits set by the ND-100 hardware, described on manual page 235 (outside these chapters) | ND-100 | RM 4886, 5351 |
 | Packed layout in general | differs from CPU to CPU, with no simple rule | each differs | UG 9600, 6258 |
 | Equivalence in records | Unpacked: lined up on the most significant bit. Packed: lined up on the least significant bits. | not stated | UG 6289 |

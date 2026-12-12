@@ -67,9 +67,8 @@ STA           W
 ## The rule
 
 > A statement that starts with a **variable** (or a constant) and not with a register uses `A` as its register,
-> and its first operation is a load of that variable into `A`. (Manual 3.2: "An expression may also start
-> with a constant, a symbolic constant or a variable. Then the A, AD or TAD register will be the primary
-> operand ... The first operation is then assumed to be a load.")
+> and its first operation is a load of that variable into `A`. (Manual 3.2 says the same: an expression
+> that starts with a constant or a variable works on A, AD or TAD, and its first step is a load.)
 
 The register is `A` for an `INTEGER`, `AD` for a `DOUBLE` and `TAD` for a `TRIPLE`. This is why the next
 statement works without naming `A`:

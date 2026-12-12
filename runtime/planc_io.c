@@ -249,8 +249,8 @@ static uint32_t getno(const parameters *p, uint32_t idx)
 
 /*
  * LIB #ERROR: the field of a value that does not fit - ONE BLANK and then width - 1
- * asterisks. DIFFERS FROM THE MANUAL, which says "the output field will be filled with
- * asterisk (*) characters" (RM 10060): the real 'I8' field is " *******".
+ * asterisks. DIFFERS FROM THE MANUAL, which says the whole field is
+ * filled with asterisks (RM 10060): the real 'I8' field is " *******".
  *      n = width - 1; if n > 0: a blank;  while n >< 0: an asterisk, n - 1
  * A width of 1 prints nothing. A width of 0 starts at -1 and counts down through every
  * 32-bit number: the real routine prints 4294967295 asterisks, and so does this one.
@@ -395,7 +395,7 @@ static void uti4_octal(const parameters *p, uint32_t value, uint32_t width, uint
  *
  * DIFFERS FROM THE MANUAL:
  *   - there is no error exit for a value that does not fit (RM 9738 promises
- *     ROUTINEERROR for "errors in any of the input/output ... routines"): the routine
+ *     ROUTINEERROR for an error in any input/output routine): the routine
  *     returns the normal way with a negative count;
  *   - with a width of 1 the star field is empty, #SPASI answers 0, and the digits are
  *     printed after all, without the sign: 'I1' of -15 prints 15;

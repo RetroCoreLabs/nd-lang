@@ -99,7 +99,7 @@ probes).
 
 Key: the 5-character key, upper case. Two tables as in MAC: defined and undefined (forward
 references to labels and entries are allowed and resolved by MAC, not by us; the real compiler
-only reports "undefined LOCAL symbols at the end of a subroutine").
+only reports LOCAL symbols still not defined when a subroutine ends).
 
 An entry holds: kind (integer, double, triple, real, each as variable, array, pointer, array
 pointer; symbol constant; label; entry; DISP name; BASE field name; command name is NOT a

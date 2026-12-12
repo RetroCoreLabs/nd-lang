@@ -127,7 +127,7 @@ static u128 u128_of(uint64_t v)
  * Round m * 2^e2 (+ a sticky tail) to a 55-bit significand and make the double.
  *
  * Rule (manual 7.2.7, figure 20): L is the lowest kept bit, G the bit below it, St the OR of
- * all bits below G; "if G=1 and (St=1 or L=1) then add one". An exponent field above 511 is
+ * all bits below G; round up when G=1 and (St=1 or L=1). An exponent field above 511 is
  * the largest double (floating overflow, 6.5.1), one below 1 is zero (floating underflow).
  * `sticky` says that bits below m were already cut off (the division's remainder).
  */

@@ -878,7 +878,7 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   refused by name** (the record gets no size): MOD in a RECORD PACKED - one point each, not the rule
   above: `RECORD PACKED INTEGER1 : c; INTEGER2 : a MOD 4` is SIZE 2 on PLANC-500 G (MD06) and 6 on
   PLANC-100 F (RMD5); MOD on an equivalence (`= name`) and a MOD value that is not a constant at or
-  above 0 - not measured. The manual (RM 5257) says only "a multiple of the resulting value", so the
+  above 0 - not measured. The manual (RM 5257) asks only that the size be a multiple of the MOD value, so the
   host follows the ND-500; MOD 0 the manual does not cover.
 - Refused by name on the host ("not compiled yet"), so not compared: QF09 (store through ADDR of an
   expression), QF10 (`t(2) (3)`, `IND (ap) (2)`), QF19 (ERRCODE outside ON), QF20 (ERRETURN in the main
@@ -1292,8 +1292,8 @@ manual: the exchange of two places is `i :=: j =: i` (RM 6219). Real, manual and
 store into a component of some bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the
 uncut register on: its program prints 13 for n where the 3-bit component then holds 5, and 300
 where it holds 4 (probe `tests/oracle/be/PKU08`, listing 62B to 103B). The manual: the
-conversion to the receiving data-element, with truncation, takes place before the store, and
-the store does not change the value (RM 6148, 6163). Until card R2 ours cut the register to the
+value is converted, and cut, to the receiving data-element before the store, and the store leaves
+the value as it is (RM 6148, 6163). Until card R2 ours cut the register to the
 component after the store (`Wn AND mask`, or the two `W SHA` for a component with a sign) and
 printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 13 and 300:
 `PKU08` is the real object and the real domain file, and it is in `e2e_nd500` and `e2e_host`
@@ -1405,8 +1405,8 @@ digits than L, or L is exactly a power of two and H is below it: (-2:1), (-8:7),
 (-100:127) 7, (-129:127) 8, (-1000:1000) 10 are wrong - the real program prints -1 after
 storing 1 into (-1:1), 24 after storing -1000 into (-1000:1000).
 
-**2. What the manual says.** RM 11998: such a component takes "the next higher power of 2
-bits greater than the number of bits necessary to hold the required values". The bits
+**2. What the manual says.** RM 11998: such a component is given the bits its range needs, rounded up to
+the next power of 2. The bits
 necessary to hold lo to hi with a sign are the smallest w with -2**(w-1) <= lo and
 hi <= 2**(w-1) - 1: 2 for (-1:1), 3 for (-3:3), 4 for (-7:7), 9 for (-129:127), 11 for
 (-1000:1000). (The rounding to a power of 2 in that sentence is not done by the real
@@ -2354,7 +2354,7 @@ is open for its set operators). **Copied from the real compiler against the manu
 (2026-10-13; probe `be/FR04`, the real object now):** FOR over an enumeration IN REVERSE ends a
 round with a compare WITHOUT sign (`W DECR c; W TEST c; IF >>= GO`), so a loop down to the first
 value of the type never ends by itself - its program prints 3 5 12 where the manual gives 3 5 8
-(RM 7157: "step downwards to the first value of the range"). Until card R3 ours compared with
+(RM 7157: REVERSE counts down to the lowest value of the range). Until card R3 ours compared with
 sign there; now ours writes the real compare and prints 3 5 12
 (`docs/be-nd500/byte-differences.md` 28). The same loop over an enumeration that is a component
 of some bits was measured with the new probe `PKU24` and is the real object too. **Open:** FOR
@@ -2428,11 +2428,9 @@ held while its body was written is not given back when a limit is hit there.
 
 ### C15 - The limit of a FOR is read at every round by both real compilers; the manual has it worked out once - DONE as the real rule (card Q2A, 2026-10-13); the cases not measured stay open
 
-**The manual** (ND-60.117.5 page 115, RM 7146, 7148): the data-elements of the list of a FOR "are evaluated at
-runtime within the loop initialization so that modifying identifiers used in such an
-expression during execution of the loop will have no effect on the control of the loop",
-and "the upper and lower bounds of an implied range ... will be computed during loop
-initialization - as is the case for explicit data-elements".
+**The manual** (ND-60.117.5 page 115, RM 7146, 7148): the data-elements of the list of a FOR are worked
+out once, when the loop starts, so a change during the loop to a name used in them does not change
+how the loop runs; the bounds of a range are worked out at the same time, in the same way.
 **Both real compilers** (PLANC-500 G, PLANC-100 F; probes `tests/oracle/be/FR06` and `FR10`, 15 loops, both agree):
 a limit that is the NAME of a plain variable (global or local, any size, also in a range of a list and as the lower
 bound of a REVERSE range) is read again at every round; a constant, an operation, a function result, a record
@@ -2591,8 +2589,8 @@ Measured the same day, each with its real object and listing in `tests/bytes/gol
 - **WRITE and READ WRITE** (`be/AQ06`, prints `5 6`): the address of the data-element, written `W1 =: IND(B.24B)`.
 - **REFERENCE routine inside a routine** (`be/AQ07`): compiles with 0 diagnostics but the program prints nothing
   (an empty line instead of `12`). The routine gets `ENTD; L =: B.34B`, reads `IND(B.40B)` and leaves with
-  `CLRK; JUMPG B.34B`, while the call passes `CALL inner,1B,B.50B`; UG 10031 says it is "not executed correctly".
-  Written in `docs/real-compiler-faults.md`.
+  `CLRK; JUMPG B.34B`, while the call passes `CALL inner,1B,B.50B`; UG 10031 says it does not run right.
+  Written in `docs/real-compiler-faults.md`. Ours copies it on the ND-500, fault and all (see below).
 
 **Ours, built** (ND-500 only; `lay_out_reference_signature` in `src/fe/lower.c`, `val_std_call` in
 `src/be-nd500/regs.inc`): INTEGER parameters read or WRITE / READ WRITE, a one-dimension INTEGER ARRAY of the module
@@ -2603,7 +2601,7 @@ data-element, a constant or a plain expression as argument. A REFERENCE routine 
 the frame around it, and called as a REFERENCE routine to its ENTD (`std_call_plain`, `val_std_call`) - the real
 compiler's faulty code, so the program prints an empty line as the real one does. AQ02 to AQ08 equal byte for byte
 in `tests/bytes/MATCH`. The host back end (`src/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
-an array argument and a REFERENCE routine inside a routine (the manual is the rule there: "not executed correctly").
+an array argument and a REFERENCE routine inside a routine (the manual is the rule there: it does not run right, UG 10031).
 PLANC-100 F with the AQ07 source: see `docs/real-compiler-faults.md`; ours refuses REFERENCE on the ND-100.
 
 **Still refused by name** (not measured): a REFERENCE routine inside a routine with an in-value, or on the host; a call
@@ -2849,8 +2847,8 @@ section 14, with the hand-made files (`tests/ndlink/order/make-f-cases.py`) and 
   file holds an LRF group. Decoded again 2026-10-12 from `tests/ndlink/order/N4A.packed`
   (the real linker's file): the second LRF (name BB, never defined) leaves four zero bytes
   at program byte 0AH AND an entry in the link information (flags 01H, value `0800000AH`),
-  so the place waits like a REF. The NDInsight `NRF-FILE-FORMAT.md` row for LRF copies the
-  manual ("a zero is written instead") and does not say that; see
+  so the place waits like a REF. The NDInsight `NRF-FILE-FORMAT.md` row for LRF follows the
+  manual (the field is written as zero) and does not say that; see
   `docs/ndinsight-format-review.md`, doc bug 5. The message 40CH does show on the console, once
   per LRF group (seen 2026-10-19; the first run missed it); `ndlink` prints it now.
 - **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
@@ -3277,15 +3275,14 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    known only through nd500x: the cases that need rounding stay stopped by name, `**` on a REAL8
    was refused then (built for the exact cases later the same day, above).
    **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the
-   behaviour is kept).** The manual supports: n = 0 gives one (12.1 "When <i> is zero, the result is
-   one"); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the
+   behaviour is kept).** The manual supports: n = 0 gives one (12.1: an exponent of zero gives one); a = 0 with a negative n gives IOV and the largest number (12.1); an overflow stores the
    largest value with the sign of the result (6.5.1 FO); the result is rounded by the 7.2.7 rule. NOT
    in the manual, so OPEN: the square-and-multiply loop, working in double for an F operand, the
    reciprocal first for a negative n, and one rounding to single at the end - the manual gives no
    algorithm for AXI, so the last bit of `F AXI` for a large n is not settled by it. The comments in
    nd500x `src/cpu/instructions/ARITHMETIC/Axi.c` and RetroCore `Instructions/ARITHMETIC/Axi.cs` now
    say this instead of citing the control store as proof. `D FCONR` (item 5) is fully covered by
-   15.3 ("The result is rounded") and the 7.2.7 rule.
+   15.3 (the result is rounded) and the 7.2.7 rule.
 3. **INPUT of a REAL: what is left** (`#INRE`, ported 2026-11-21 to
    `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
@@ -3295,8 +3292,8 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    U 07A6, at R + 210B of the caller), a word only the point sets (U 08CA), so the value depends on
    what an earlier routine left there. The host takes no digits after the point. Source: the
    examples of ND-60.117.5 9.2.3 and 9.2.4 (`33` with `F10.3` and with `E10.3` is 33.0,
-   `987654E-3` with `E10.3` is 987.654). The text of 9.2.3 says the other thing ("the rightmost d
-   digits are interpreted as the fractional part"); the examples were taken because PLANC-500 G
+   `987654E-3` with `E10.3` is 987.654). The text of 9.2.3 says the other thing (the last d digits typed
+   are taken as the part after the point); the examples were taken because PLANC-500 G
    does the same: probe RX23 (`33`, `-12`, `7` with F10.3, `987654E-3`, `33`, `1E3` with E10.3,
    the first read before any OUTPUT) printed the whole numbers under nd500x on 2026-12-11, and
    `#INRE` never uses the `d` of `Fw.d`. RX23 is in `e2e_host` (it stopped by name before the
@@ -3308,7 +3305,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    register, as item 6). The register F1 is taken as the high word of D1 for `F1 NEG` at U 092A,
    as `F1 ABS` in `#UTRE`.
 4. **A REAL that does not fit the INTEGER** (`r CONVERT INTEGER` with 40000.0 into INTEGER2, or 1.0E10
-   into INTEGER4): the manual says "may cause integer overflow" and names no value (15.2). nd500x
+   into INTEGER4): the manual says only that integer overflow can follow and names no value (15.2). nd500x
    leaves the low bits for a small excess and the largest or smallest word for a large one (the
    rows are in `tests/host/real_rows_c.inc` and are counted, not compared); the host stops with
    a message (`planc_f_to_int`).
@@ -4485,9 +4482,8 @@ is gone. What the entry said while it was open:
 in force, so a call that leaves through its error exit there runs the first handler and
 the routine goes on. Measured on PLANC-500 G in round eight of the ND-500 back end
 (probe `tests/oracle/be/BE13` line 66: `CALL p; IF -K GO; CALL first handler`) and it is
-what the manual says (RM 7549: a condition is sensed "only in the source code following
-the ON statement - ENDON statement group", and of several handlers "the one immediately
-preceding the occurrence" is activated). **Where:** `src/fe/lower.c`, `N_ON` - the
+what the manual says (RM 7549: a condition is caught only by code after the ON - ENDON
+group, and of several handlers the nearest one before the place where it happens runs). **Where:** `src/fe/lower.c`, `N_ON` - the
 branch is taken for `data_layout != 100` only, so for the ND-100 no handler is in force
 inside any handler body, as before round eight. **To be measured on PLANC-100 F:** a
 routine with two handlers and a call that fails inside the second one (`BE13` is the
@@ -5089,7 +5085,7 @@ a routine with its own INISTACK or with arrays, a routine pointer or STANDARD ro
 garbage exponent in the E format. The library is right. The trace of 5UTRE for 1.0 (about 7000
 instructions) was checked instruction by instruction against a model of ND-06.014.2A: one
 disagreement. `SAD ZIN` with the count field 040 octal (word 156640, run by `EXR ST`) is a shift of 32
-places right (manual 3.2.2.2: "31 left shifts and 32 right shifts"); nd100x masks the count with
+places right (manual 3.2.2.2: the count reaches 31 places left and 32 places right); nd100x masks the count with
 `& 0x1F` (`shift_reg`, `shift_double_reg` in `src/cpu/cpu_instr.c`) and does no shift. With A = 115040,
 D = 115204, M = 0 the manual gives A = D = 0, M = 1; nd100x leaves A and D. A private copy of nd100x
 with `& 0x3F` prints 1.000, 1.500, 2.000, 7.000, 0.100, 3.143, 0.318 and `1.50000E+00` right in RM06,
@@ -6440,7 +6436,7 @@ B stays the caller's, L is not loaded, and the routine body runs on in the CALLE
 again, and the program never ends (trace lines: B stays 0x080000D8, n stays 0x23 / 0x22).
 
 What the manual says (ND-05.009.4, 6.5.3 and 6.5.3.1): STO is an IGNORABLE trap condition, and
-"ignorable trap conditions ... may be disabled and will have no effect on program execution".
+such a condition can be turned off, and then it does not change what the program does.
 The only ignorable condition named as turning its instruction into a no-op is IOV. By that text a
 disabled STO should leave the ENTS to build its frame past TOS (the program then writes over
 `guard2` and what follows, which is what the chapter wants to show). nd500x does the opposite.
@@ -6480,19 +6476,15 @@ nd500x change is committed.
 
 **Re-checked against ND-05.009.4 only, 2026-11-23 (owner: the microcode is not evidence; the fixes
 are kept).** For ENTS, ENTSN, INIT and ENTM (nd500x e3828d9, 6a84e40; RetroCore 69864fd89,
-c5946d920, 2e85364d6) the manual supports: the ENTS/ENTSN test, 13.10 "There will be a stack
-overflow trap condition if B + <stack demand> is greater than or equal to TOS"; STO cleared and set
-by each of them, 6.5.3.1 "The STO status bit is set/reset for each ENTS, ENTSN, ENTB, INIT, ENTM and
-GETB instruction"; the frame or stack still built when STO is not enabled, Table 10 (STO is an
-Ignorable trap) with 6.1 "Ignorable trap conditions ... may be disabled and will have no effect on
-program execution". NOT in the manual, so OPEN:
+c5946d920, 2e85364d6) the manual supports: the ENTS/ENTSN test, 13.10: stack overflow when B + <stack demand> >= TOS; STO cleared and set
+by each of them, 6.5.3.1 (it names ENTS, ENTSN, ENTB, INIT, ENTM and GETB); the frame or stack
+still built when STO is not enabled, Table 10 (STO is an Ignorable trap) with 6.1 (an ignorable
+condition that is turned off does not change what the program does). NOT in the manual, so OPEN:
 1. With STO ENABLED the instruction writes nothing before the trap. 6.5.7 gives STO the timing
-   "During", which for "call, enter, and return instructions" allows them to be "partially executed
-   before the trap occurs" with destinations of "unpredictable values" - the manual does not say
-   nothing is written.
+   "During", which lets call, enter and return instructions be part done when the trap comes, with
+   destinations left undefined - the manual does not say nothing is written.
 2. INIT and ENTM compare `bottom + main demand` with `bottom + total demand` as unsigned 32-bit sums.
-   13.9 and 13.10 compare the two DEMANDS ("greater than or equal to"); 6.5.3.1 even says "greater
-   than". The two agree unless a sum passes 2**32; when one does, the code and the manual's text
+   13.9 and 13.10 compare the two DEMANDS (>=); 6.5.3.1 even says >. The two agree unless a sum passes 2**32; when one does, the code and the manual's text
    differ. Owner's decision 2026-11-23: keep the sums. We believe the microcode carries corrections
    that the manual's text was never updated for; this is a belief, not a measurement (no working
    microcode CPU exists to run it on).
@@ -6834,18 +6826,17 @@ at the faulted access; the guard is for that switch turned off, as in Smove), Re
 
 ## P17 - nd500x and RetroCore: SSKIP's status bits at the end disagree with the manual and with each other (FIXED 2026-12-02)
 
-ND-05.009.4 14.14: byte > test K=0 Z=0 S=0; byte < test K=0 Z=0 S=1; source empty K=0 Z=1 S=0.
+ND-05.009.4 14.14 (our summary): byte above test K=0 Z=0 S=0; below K=0 Z=0 S=1; source empty K=0 Z=1 S=0.
 nd500x `Sskip.c`: different byte Z=1 S=0, source empty Z=0 S=1 (Z the other way round from the
 manual, and S not from the comparison). RetroCore `Sskip.cs`: Z=1 S=0 for every ending, taken from a
 MICRO-5800-B30 microcode run (memory: the microcode is not a source for the ND-500). Found while
 fixing P16, not changed there; no test pins the manual's table yet. Needs a decision on what to
 follow, then a failing case in both.
 **Closed 2026-12-02**. Sources read:
-- ND-05.009.4 14.14, operation: "if S(I1) > <test> then 0 -> S else 1 -> S endif"; "The byte
-  elements are considered to be unsigned values."; terminating conditions: "outside source: K=0 Z=1
-  S=0 I1 unmodified, DR trap condition / byte > <test>: K=0 Z=0 S=0 I1 :- differing element / byte <
-  <test>: K=0 Z=0 S=1 I1 :- differing element / source empty: K=0 Z=1 S=0 I1 :- next element". The
-  operation and the table agree.
+- ND-05.009.4 14.14, operation: S is 0 when the source byte is above the test byte, else 1; the
+  bytes compare without sign. Ending table: outside the source K=0 Z=1 S=0, I1 not changed, DR trap;
+  byte above test K=0 Z=0 S=0, I1 at the differing byte; byte below test K=0 Z=0 S=1, I1 at the
+  differing byte; source empty K=0 Z=1 S=0, I1 at the next byte. The operation and the table agree.
 - ND-60.113.02 (assembler manual) lists only "176656 BY SSKIP skip elements"; no status. No other
   manual in NDInsight Reference-Manuals names SSKIP. So the manuals do not conflict.
 - Real code (disassembled with nd500-dis): NC-A06.DOM builds a 13-byte AND of two sets, then
@@ -6880,17 +6871,16 @@ unpredictable anyway): elements stored before the fault are read again as source
 known to hit it; noted in nd500x `Smovn.c`.
 **Looked at 2026-12-02, left OPEN: the manuals do not describe the mechanism well enough
 to build it.** What they say:
-- ND-05.009.4 6.5.4: "PD : Part Done. This bit is used by the microprogram in long interruptable
-  instructions to indicate if the instruction is to be restarted, e.g. after page fault in string
-  instructions." (ST1 bit 2, status only.)
-- ND-05.009.4 chapter 2: the context block "contains scratch registers named 'mic'. These are
-  registers accessible from microprogram only, for use in macroinstructions that may be interrupted
-  while operating on more data than are handled by the general registers." Table 5 numbers them 27,
-  28, 29, 30, 39 and 40 of the saved register block.
-- ND-05.009.4 section 4, "During": "partially executed before the trap occurs and which may continue
-  after being restarted ... Instructions with one destination operand will not have stored a result,
-  but destinations in multiple destination operand instructions have unpredictable values. If the
-  instruction is to be restarted, the trap handler should not modify the saved register block."
+- ND-05.009.4 6.5.4: PD (Part Done) is set by the microprogram in a long instruction that can be
+  stopped, to mark that it must be restarted, for example after a page fault in a string
+  instruction. (ST1 bit 2, status only.)
+- ND-05.009.4 chapter 2: the context block holds scratch registers called 'mic', which only the
+  microprogram can reach, for instructions that can be stopped while they work on more data than the
+  general registers hold. Table 5 numbers them 27, 28, 29, 30, 39 and 40 of the saved register block.
+- ND-05.009.4 section 4, "During": such an instruction can be part done when the trap comes and go
+  on after a restart; with one destination nothing is stored yet, with several the destinations are
+  undefined; the trap handler must leave the saved register block alone if the instruction is to
+  be restarted.
 - ND-05.012.01 (Micro Program Guide), the user-instruction example MADD (pages 71-72): the first entry
   sets PD in S1 and clears a count of additions done (AM#11); a restart tests COND,PDONE, steps the
   count and the index registers back by one element, and goes on; the end resets PD. This is an

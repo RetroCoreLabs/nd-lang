@@ -30,8 +30,8 @@ AST with error nodes, so the editor can colour and navigate it.
 
 - Line ends: CR LF (SINTRAN), LF, CR all accepted. The parity bit is stripped (SINTRAN text
   files carry it; the real compiler accepts 7-bit too - measured).
-- A line whose first non-blank character is `$` is a compiler command (RM 11188: "A blank or a
-  special character must precede the command, and a space must follow it"). Commands allowed in
+- A line whose first non-blank character is `$` is a compiler command (RM 11188: a blank or a
+  special character comes before the command, and a space after it). Commands allowed in
   source are the ones marked "Source" in RM 10486-10533. `$*` is an inline assembly line and
   is passed to the IR verbatim (RM 10533, App. A 0.19). The same commands given interactively to
   the real compiler (`COMPILE`, `OPTION`, `LIST`, ...) are command-line options of ours.

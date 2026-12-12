@@ -65,7 +65,7 @@ largest:  127 32767 2147483647
 **A value that does not fit is cut, and nobody tells you.** 300 in an `INTEGER1` becomes 44:
 the low 8 bits of 300. 70000 in an `INTEGER2` becomes 4464. 200 in an `INTEGER1` becomes -56,
 because the top bit of a byte with a sign means "negative". The manual says so in one line:
-"no runtime error indication will be given" (RM 5.1).
+no error is given at run time (RM 5.1).
 
 ## INTEGER RANGE and BYTE
 

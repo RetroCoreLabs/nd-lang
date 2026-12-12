@@ -299,7 +299,7 @@ static void test_register_class_forms(void)
     check_word("SKP IF DX UEQ 0             ",
                asm1_at(&st, 01000, "SKP IF DX UEQ 0"),
                0140000 + 07 + 02000);
-    /* SHR = "shift right, gives negative shift counter" (ND-60.096.01 sec
+    /* SHR = a right shift that makes the count negative (ND-60.096.01 sec
      * 2.3.8; MAC.BPUN permsym SHR=0200). The count term following SHR is
      * SUBTRACTED, so these are RIGHT shifts. Old (buggy) values summed the
      * count and produced left shifts - corrected below.                    */

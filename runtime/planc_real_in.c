@@ -420,7 +420,7 @@ to_double: /* U 08D2 */
          * R + 210B of the caller). The host takes no digits after the point, so the number
          * typed is the whole number: the examples of ND-60.117.5 9.2.3 and 9.2.4 (33 with
          * F10.3 and E10.3 is 33.0, 987654E-3 with E10.3 is 987.654), against the text of
-         * 9.2.3 ("the rightmost d digits are interpreted as the fractional part"), which
+         * 9.2.3 (the last d digits typed are the part after the point), which
          * #INRE never does: it does not use d. PLANC-500 G read the same under nd500x, the
          * word was 0 (probe RX23, BUGS.md H21 item 3). */
         f->b80 = 0;

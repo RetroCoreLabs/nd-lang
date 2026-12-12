@@ -25,10 +25,9 @@ edited by hand. The scanner `aslex.l` is turned into C by `lex` during the build
 **The manual** (ND-100 Reference Manual ND-06.014.02):
 
 - Page 147, shift instructions: the word is `shift` bits 15-11, type bits 10-9, register
-  bits 8-7, number bits 5-0. "Note that bit 6 in the instruction is ignored."
-- Page 148: the number is "5 bits plus sign"; bit 5 = 1 is a right shift.
-- Page 240 and page 247 (mnemonic tables): `SHR 000200 Shift right; gives negative shift
-  counter.`
+  bits 8-7, number bits 5-0. Bit 6 of the word is not used.
+- Page 148: the number is 5 bits and a sign; bit 5 = 1 is a right shift.
+- Page 240 and page 247 (mnemonic tables): `SHR` is 000200, a right shift: it makes the shift count negative.
 
 So SHR has the value 000200, and ND's assemblers take the count off it:
 `SAD SHR 20` (octal) = 154600 + (000200 - 000020) = 154760. Bits 5-0 hold -16, and bit 6 comes

@@ -27,13 +27,12 @@ the mask.
   repository (read only).
 - Scan: the OCR pdf of the same manual; PDF page 138 (printed page 91) was rendered and read as
   an image.
-- Section 5.1 (assignment operators), exact sentence: "...appropriate conversion will take
-  place prior to evaluation of the assignment operator, provided the receiving data-element is
-  large enough to contain the value to be stored. If not, truncation will occur and no runtime
-  error indication will be given."
-- Section 6.3 (CASE): the expression must be "integers ranging between 0 and 255". An invalid
+- Section 5.1 (assignment operators), in our words: the value is converted before the store; if
+  the receiving data-element is too small for it, the value is cut and no error is given at run
+  time.
+- Section 6.3 (CASE): the expression must be a whole number from 0 to 255. An invalid
   value skips the CASE or takes the ELSE.
-- Section 3.11.1: "no checks will be carried out other than those provided by the hardware".
+- Section 3.11.1: no checks are made beyond what the hardware does.
 - OCR check: the 5.1 paragraph matches the page image word for word. Sections 6.3 and the
   out-value text were compared only with the PDF text layer, which is the same OCR, so those
   two are not checked against the picture.

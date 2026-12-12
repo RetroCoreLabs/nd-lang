@@ -1749,8 +1749,8 @@ static void leave(emitter *em, const char *ret)
  * or, while an ON ROUTINEERROR handler is in force (handler = 1 + its label):
  *     IF -K GO over; CALL handler,0B    the handler runs as a local subroutine and comes
  *                                       back to the instruction after its call
- * IF K RET returns WITH K STILL SET ("a subroutine return is performed with the flag bit
- * remaining set", ND5 8158), so an error goes up through every routine that has no
+ * IF K RET returns WITH K STILL SET (the manual says the return leaves the K flag set,
+ * ND5 8158), so an error goes up through every routine that has no
  * handler. The main program has the same IF K RET after its calls and there it cannot
  * return: its frame was made by INIT, PREVB is 0, that is a stack underflow trap
  * condition (ND5 8188) and no trap is enabled in a program linked the usual way. Under

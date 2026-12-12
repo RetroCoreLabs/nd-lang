@@ -14,7 +14,7 @@ ND-60.128.5 SINTRAN III Reference Manual, page 273 (NDInsight `Reference-Manuals
 - Format `@SET-TERMINAL-TYPE <terminal number>,<terminal type>`.
 - Terminal number: decimal, default the user's own terminal. Type: decimal, -32768 to 32767, default 0.
 - Only SYSTEM may name a terminal other than its own.
-- Example: `@SET-TERMINAL-TYPE,,53` - "The user's terminal type is set to 53."
+- Example: `@SET-TERMINAL-TYPE,,53` sets the user's own terminal to type 53.
 - Line 17614 (terminal types appendix): `@SET-TERMINAL-TYPE 49,164003B` sets terminal 49 to the octal
   number 164003B.
 
