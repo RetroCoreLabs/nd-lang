@@ -189,6 +189,17 @@ the front end says for `data_layout` 500 (the ND-500 and the host) and not for 1
 The ND-100 text of every probe is the same with and without these (852 sources on one
 snapshot of the tree, section 15.8 there).
 
+**A record inside a record, for the ND-100 layout** (2026-12-12): "o . i . x" stays one
+`IRX_VAR` of o whose `value` is the whole offset of x in o, as before, so every reader that
+takes `value` reads the right storage. Two fields add what PLANC-100 F needs: `rec_nested` 1
+and `rec_inner`, the byte offset of the record i in o. PLANC-100 F adds the word of each record
+on its own: a REAL8 o.i.x with i at word 1 and x at word 1 of i is `LDA (o) ; AAA 1 ; AAA 1`,
+not `AAA 2` (tests/oracle100 R8N4H lines 16 and 17, INPUT and OUTPUT). The front end sets
+them for `data_layout` 100 only (`field_place` in `src/fe/lower.c`; measured: two levels, a
+record of the module, both words above 0, a REAL8 component - the rest is refused by name);
+only the ND-100 back end reads them (`r8_is_comp2` in `src/be-nd100/emit100_real8.inc`). The
+ND-500 and C back ends ignore them and their output does not change.
+
 **FOR, for the ND-500 layout** (round ten; `lower_for_range` in `src/fe/lower.c` has the
 rule and the probes, `docs/be-nd500/byte-differences.md` section 16.2). `IRS_LOOP_UP` /
 `IRS_LOOP_DOWN` are made only for a control variable with sign whose limit is a

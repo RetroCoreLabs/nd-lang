@@ -239,6 +239,16 @@ static const char *const must[] = {
      * parameter (RQ17); its index a local (RQ18); a constant-index element beside a worked-out
      * one of two arrays of the module (RQ19) */
     "RP22", "RP23", "RP24", "RP25", "RM66", "RM67", "RM68", "RQ17", "RQ18", "RQ19",
+    /* OUTPUT of a ** with an INTEGER local as exponent (RP26), a literal base (RP27: no 5RCVD,
+     * FREES moved first), n + 1 as exponent (RP28) */
+    "RP26", "RP27", "RP28",
+    /* a ** in a relation beside an element with a constant index (RP29) and a sum (RP30) on
+     * its right; a ** on the right of + with an element on the left (RP31) and of * with a
+     * sum on the left (RP32) */
+    "RP29", "RP30", "RP31", "RP32",
+    /* a REAL ARRAY ARRAY parameter: second index a constant 4 or 5 (RQ20), value parameters
+     * as indexes (RQ21), n + 1 and n - 1 as indexes (RQ22) */
+    "RQ20", "RQ21", "RQ22",
     /* REAL8 (emit100_real8.inc; BUGS.md B3): four words, the 5D.. routines of the library;
      * a literal, a copy, + - *, a worked-out left operand, a relation, CONVERT from and to
      * an INTEGER and a REAL, OUTPUT (R8N01, RD01); / (R8N02), every relation (R8N03), a
@@ -342,6 +352,9 @@ static const char *const must[] = {
     "R8N4K%%in=000012.625",
     "R8N4L%%in=000012.625",
     "R8N4M%%in=000012.625",
+    /* INPUT into and OUTPUT of o.i.x, a REAL8 in a record inside a record of the module:
+     * LDA (o) ; AAA 1 ; AAA 1, one AAA per record (R8N4H; ir.h rec_nested) */
+    "R8N4H%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

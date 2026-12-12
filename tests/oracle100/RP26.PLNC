@@ -1,0 +1,14 @@
+MODULE rp26
+INTEGER ARRAY : stack(0:300)
+REAL : h
+ROUTINE VOID,VOID : r
+  INTEGER : k
+  3 =: k
+  OUTPUT(1,'F8.3',h ** k)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: h
+r
+ENDROUTINE
+ENDMODULE

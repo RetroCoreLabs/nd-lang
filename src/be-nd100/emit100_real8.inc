@@ -82,7 +82,20 @@ static int r8_is_comp(const ir_expr *e)
 {
     return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->size == 8 &&
            e->var != NULL && !e->var->external && e->var->is_record && !e->var->is_array &&
-           e->value > 0 && e->value % 2 == 0 && e->value / 2 <= 127;
+           e->value > 0 && e->value % 2 == 0 && e->value / 2 <= 127 && !e->rec_nested;
+}
+
+/* A REAL8 component of a record inside a record of the module, "o . i . x" (ir.h,
+ * rec_nested): the address is LDA (o) ; AAA i ; AAA x, one AAA for the word of each record
+ * (R8N4H lines 16 and 17, INPUT and OUTPUT; both words above 0, the front end refuses the
+ * rest). Taken by INPUT and OUTPUT only; its other uses were not measured. */
+static int r8_is_comp2(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->size == 8 &&
+           e->var != NULL && !e->var->external && e->var->is_record && !e->var->is_array &&
+           e->rec_nested && e->rec_inner > 0 && e->rec_inner % 2 == 0 &&
+           e->rec_inner / 2 <= 127 && e->value > e->rec_inner && e->value % 2 == 0 &&
+           (e->value - e->rec_inner) / 2 <= 127;
 }
 
 /* A REAL8 component at word 0 of a record data-element of the module: its address is the
@@ -92,7 +105,7 @@ static int r8_is_comp0(const ir_expr *e)
 {
     return e != NULL && e->kind == IRX_VAR && e->real == IR_REAL_D && e->size == 8 &&
            e->var != NULL && !e->var->external && e->var->is_record && !e->var->is_array &&
-           e->value == 0 && e->shape == 0;
+           e->value == 0 && e->shape == 0 && !e->rec_nested;
 }
 
 /* A REAL8 local of a routine: four words of the frame (R8N05). */
@@ -492,6 +505,15 @@ static void r8_copy_loop(emitter *em, const ir_expr *src, int src_t, const ir_ex
 static void r8_lda_addr(emitter *em, const ir_expr *v)
 {
     ref(em, "lda", address_of_x(em, v));
+    em->a_var = NULL;
+}
+
+/* The address of an r8_is_comp2 component into A: LDA (o) ; AAA i ; AAA x (R8N4H). */
+static void r8_comp2_addr(emitter *em, const ir_expr *v)
+{
+    ref(em, "lda", address_of_x(em, v));
+    insn(em, "aaa %d", (int)(v->rec_inner / 2));
+    insn(em, "aaa %d", (int)((v->value - v->rec_inner) / 2));
     em->a_var = NULL;
 }
 
@@ -1735,7 +1757,7 @@ static int r8_statement(emitter *em, const ir_stmt *s)
          * the module: LDA (p) (R8N4F line 17, R8N4I line 13); of ar(2).x and ar(i).x:
          * r8_aelem_out_ok. */
         if (v != NULL && (r8_is_lcomp(v) || r8_is_refcomp(v) || r8_is_comp0(v) ||
-                          r8_aelem_out_ok(em, v)))
+                          r8_is_comp2(v) || r8_aelem_out_ok(em, v)))
         {
             output_head(em, s);
             if (em->why)
@@ -1749,6 +1771,10 @@ static int r8_statement(emitter *em, const ir_stmt *s)
             else if (r8_is_comp0(v))
             {
                 r8_lda_addr(em, v);
+            }
+            else if (r8_is_comp2(v))
+            {
+                r8_comp2_addr(em, v); /* R8N4H line 17 */
             }
             else
             {

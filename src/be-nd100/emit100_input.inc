@@ -347,6 +347,10 @@ static int input_real8_place_ok(emitter *em, const ir_expr *p)
         const ir_expr *ix = index_16(p->b);
         return is_const(ix, &k) || is_global(em, ix);
     }
+    if (r8_is_comp2(p))
+    {
+        return 1; /* o.i.x, a record inside a record of the module: LDA (o) ; AAA 1 ; AAA 1 (R8N4H) */
+    }
     if (r8_is_comp(p) || r8_is_comp0(p))
     {
         return 1; /* p.x of a record of the module: LDA (p) ; AAA 1 (R8N45), LDA (p) (R8N4I) */
@@ -423,6 +427,10 @@ static void input_real8(emitter *em, const ir_stmt *s)
     else if (r8_is_comp0(place))
     {
         r8_lda_addr(em, place); /* R8N4I line 12 */
+    }
+    else if (r8_is_comp2(place))
+    {
+        r8_comp2_addr(em, place); /* R8N4H line 16 */
     }
     else if (r8_is_refcomp(place) || r8_is_lcomp(place))
     {

@@ -3423,16 +3423,29 @@ static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_e
 
 /* 1 if one index of an element of a REAL ARRAY ARRAY parameter on the ND-100 has a form that
  * was measured (desc_array_index): a constant 0 to 3, or a 16-bit INTEGER of the module, here
- * widened to four bytes (tests/oracle100 RQ10, RQ13, RQ15), or a 16-bit INTEGER local (RQ18). */
-static int real2_index_ok_100(const ir_expr *x)
+ * widened to four bytes (tests/oracle100 RQ10, RQ13, RQ15), or a 16-bit INTEGER local (RQ18).
+ * Also: as the second index a constant 4 or 5 (RQ20: v(1,4) is LDA ,B -167 ; AAA 4, v(2,5) SHA
+ * 1 ; AAA 5); as either index a 16-bit INTEGER of the module plus or minus a constant (RQ22:
+ * v(n + 1,2) is LDA I n ; AAA 1 ; MPY ,B -167 ; AAA 2, v(1,n - 1) is LDA ,B -167 ; STA ,B t ;
+ * LDA I n ; AAA -1 ; ADD ,B t). `second`: 1 for the second index. */
+static int real2_index_ok_100(const ir_expr *x, int second)
 {
+    const ir_expr *y;
     if (x == NULL)
     {
         return 0;
     }
     if (x->kind == IRX_CONST)
     {
-        return x->value >= 0 && x->value <= 3;
+        return x->value >= 0 && x->value <= (second ? 5 : 3);
+    }
+    y = x->kind == IRX_WIDEN ? x->a : x;
+    if (y != NULL && (y->kind == IRX_ADD || y->kind == IRX_SUB) && y->a != NULL &&
+        y->b != NULL && y->b->kind == IRX_CONST)
+    {
+        const ir_expr *v = y->a->kind == IRX_WIDEN ? y->a->a : y->a;
+        return v != NULL && v->kind == IRX_VAR && v->size == 2 && v->var != NULL &&
+               !v->var->is_array && !v->var->is_record && !v->var->external && v->value == 0;
     }
     if (x->kind == IRX_WIDEN && x->a != NULL && x->a->kind == IRX_LOCAL)
     {
@@ -3477,7 +3490,7 @@ static int desc_array_index(lowerer *lw, const fe_node *n, const fsym *f, ir_exp
              * INTEGER of the module (RQ10, RQ13) or a constant 0 to 3 (v(1,2): LDA ,B -167 ;
              * AAA 2; v(2,3): SHA 1 ; AAA 3; v(3,1): MPY * 3 ; AAA 1, RQ13; v(0,j): MPY * 0 ;
              * ADD I j, v(i,0): no add, RQ15). Any other index is refused. */
-            if (!real2_index_ok_100(index) || !real2_index_ok_100(second))
+            if (!real2_index_ok_100(index, 0) || !real2_index_ok_100(second, 1))
             {
                 refuse(lw, n, "this index of an array parameter of two dimensions on the ND-100 "
                               "(not measured, BUGS.md nd100 D45)");
@@ -4653,11 +4666,30 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         {
             /* A record inside a record: PLANC-100 F adds the word of each record one after
              * the other, o.i.x is LDA (o) ; AAA 1 ; AAA 1 for INPUT and OUTPUT (probe
-             * tests/oracle100 R8N4H lines 16, 17). The IR has one offset only, so ours would
-             * write LDA (o) ; AAA 2: same address, other object. */
-            refuse(lw, n, "a REAL8 component of a record inside a record on the ND-100 (the "
-                          "real object adds each record's word on its own, BUGS.md nd100 D46)");
-            return NULL;
+             * tests/oracle100 R8N4H lines 16, 17). The IR says it with rec_nested and
+             * rec_inner (ir.h). Measured only for two levels in a record of the module
+             * with both words above 0; the rest stays refused by name. */
+            const fe_node *in = n->kids[0];
+            if (in->nkids != 1 || in->kids[0] == NULL || in->kids[0]->kind != N_NAME ||
+                !in->sym || !in->sym->placed || in->sym->offset == 0 || fld->offset == 0 ||
+                !record_where(lw, in, &loc) || !loc.var || loc.addr || loc.var->is_array)
+            {
+                refuse(lw, n, "this REAL8 component of a record inside a record on the ND-100 "
+                              "(measured: two levels in a record of the module, both words "
+                              "above 0; BUGS.md nd100 D46)");
+                return NULL;
+            }
+            memset(&s, 0, sizeof s);
+            s.is_real = IR_REAL_D;
+            s.size = 8;
+            note_real(lw, s.is_real);
+            e = new_expr(lw, IRX_VAR, s.size);
+            e->var = loc.var;
+            e->value = (int32_t)(loc.off + fld->offset);
+            e->rec_nested = 1;
+            e->rec_inner = (int32_t)loc.off;
+            e->real = IR_REAL_D;
+            return e;
         }
         memset(&s, 0, sizeof s);
         s.is_real = IR_REAL_D;
@@ -7982,11 +8014,17 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
           val->kids[0]->kind == N_INDEX && val->kids[0]->nkids == 2 && val->kids[0]->kids[0] &&
           val->kids[0]->kids[0]->kind == N_NAME && val->kids[0]->kids[0]->sym &&
           val->kids[0]->kids[0]->sym->kind == SY_VAR && val->type &&
+          val->type->kind == TY_REAL && val->type->bits == 64) &&
+        !(val->kind == N_FIELD && val->nkids == 1 && val->kids[0] &&
+          val->kids[0]->kind == N_FIELD && val->kids[0]->nkids == 1 && val->kids[0]->kids[0] &&
+          val->kids[0]->kids[0]->kind == N_NAME && val->kids[0]->kids[0]->sym &&
+          val->kids[0]->kids[0]->sym->kind == SY_VAR && val->type &&
           val->type->kind == TY_REAL && val->type->bits == 64))
     {
-        /* (the last form let through: a REAL8 component of an element of an array of
-         * records, ar(i).x; PLANC-100 F gives no message, tests/oracle100 R8N4A; the back
-         * end takes the measured shape only) */
+        /* (the last two forms let through: a REAL8 component of an element of an array of
+         * records, ar(i).x; PLANC-100 F gives no message, tests/oracle100 R8N4A; and of a
+         * record inside a named record, o.i.x, R8N4H; field_place and the back end take
+         * the measured shapes only) */
         /* ND-100 (PLANC-100 F): measured are a whole INTEGER, INTEGER4, REAL8 and BYTES and
          * an element of an INTEGER ARRAY of the module (tests/oracle100 NIN1 to NIN8; the
          * back end takes the measured shapes only), and a component of a named record

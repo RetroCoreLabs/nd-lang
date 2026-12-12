@@ -571,6 +571,18 @@ struct ir_expr
                                    register as it remembers a plain local (tests/oracle100
                                    DR3, listing 532-534: "r.cc =: lr.cb ; lr.ca + lr.cb"
                                    is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166) */
+    uint8_t rec_nested;    /* IRX_VAR, ND-100 layout only: the place is a component of a
+                                   record that is itself a component of a record of the
+                                   module, "o . i . x". `value` stays the whole offset of x
+                                   in o, as for any component; `rec_inner` is the byte
+                                   offset of the record i in o. Only the ND-100 back end
+                                   reads them: PLANC-100 F adds the word of each record on
+                                   its own, o.i.x with i at word 1 of o and x at word 1 of
+                                   i is LDA (o) ; AAA 1 ; AAA 1, not AAA 2 (tests/oracle100
+                                   R8N4H lines 16, 17). The ND-500 and C back ends read
+                                   `value` and ignore both; the front end sets them for
+                                   data_layout 100 only. */
+    int32_t rec_inner;     /* see rec_nested */
     uint8_t in_packed_rec; /* IRX_VAR, IRX_LOCAL, IRX_AT: the place is a component of a
                                    RECORD PACKED that is read and written as whole bytes
                                    (no bit width). PLANC-500 G reaches it through a

@@ -5336,6 +5336,14 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-12-12 update, ten more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 9):** built or
+proved, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte: OUTPUT of
+`h ** k` with k a local (RP26), of `2.0 ** n` (RP27, no 5RCVD, FREES moved first), of `h ** (n + 1)` (RP28;
+`statement_output_real`); a `**` in a relation with a constant-index element (RP29) or a sum (RP30) on its
+right (`real_pow_relation`); a `**` on the right of an operation with an element or a sum on the left (RP31,
+RP32, already equal); a REAL ARRAY ARRAY parameter with second index 4 or 5 (RQ20), value parameters as
+indexes (RQ21, already equal), n + 1 and n - 1 as indexes (RQ22; `lower.c` `real2_index_ok_100`).
+
 **2026-12-11 update, ten more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 8):**
 built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
 - a literal beside a `**` in a relation, on either side (RP22: the literal's four words copied with two LDD
@@ -5654,6 +5662,11 @@ are the real object, 21 open (all written differences held to exact places), `do
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+**2026-12-12, later: o.i.x built.** The IR now carries the nesting (`rec_nested`, `rec_inner`, `src/ir/ir.h`,
+`docs/ir.md` section 4); INPUT into and OUTPUT of a REAL8 o.i.x of a record of the module, two levels, both
+words above 0, are `LDA (o) ; AAA i ; AAA x` as PLANC-100 F (R8N4H, real8 measurement section 16, equal in
+`e2e_nd100`). Still refused by name: other record-inside-record forms and the other uses of o.i.x.
 
 **More built 2026-12-12** (R8N4C to R8N4M; B3, real8 measurement section 15; objects and program
 files equal in `e2e_nd100`): INPUT into a REAL8 w(n) with n a value parameter, w(f(2)) (FREES moved

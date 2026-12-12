@@ -1396,8 +1396,13 @@ static void real_store(emitter *em, const ir_expr *st)
  * address of the right is stored, COPY SB DA ; AAA right ; LDX ,B -176 ; STA ,X 6 ; LDD * w ;
  * STD ,B d ; LDD * w+2 ; STD ,B d+2 ; COPY SB DA ; AAA d ; JPL I 5DCMP (RP22 567-623
  * `3.0 < h ** 2`).
- * LIMIT: a data-element, a literal or a ** on the other side; any other value beside the ** is
- * not measured. */
+ * On the right of a ** a value that is worked out goes to the four-word form as a data-element
+ * does: worked out into T,A,D, then 5RCVD and its slot (RP29 555-565 `h ** 2 > ra(1)`: SAX 3 ;
+ * LDF ,X I ra ; JPL I 5RCVD ...; RP30 555-565 `h ** 2 > g + h`: LDF I g ; FAD I h ; JPL I
+ * 5RCVD ...), the rest as RP14.
+ * LIMIT: a data-element, a literal or a ** on the other side; on the right of the ** also an
+ * element of a REAL array with a constant index and the sum of two data-elements; any other
+ * value beside the ** is not measured. */
 static void real_pow_relation(emitter *em, const ir_expr *e, ir_cmp stay, int l)
 {
     wide_slots ws;
@@ -1405,9 +1410,16 @@ static void real_pow_relation(emitter *em, const ir_expr *e, ir_cmp stay, int l)
     int base = 0;
     int left = 0;
     int right = 0;
+    int32_t k;
     const ir_expr *other = e->a->kind == IRX_POW ? e->b : e->a;
+    int right_worked = other == e->b &&
+                       ((real_is_elem(other) && other->a->kind != IRX_DESC &&
+                         real_elem_const(other, &k) && index_16(other->b) != NULL) ||
+                        (other->kind == IRX_ADD && other->real && real_is_place(other->a) &&
+                         real_is_place(other->b)));
     ws.n = 0;
-    if ((!real_is_place(other) && !real_is_lit(other) && other->kind != IRX_POW) ||
+    if ((!real_is_place(other) && !real_is_lit(other) && other->kind != IRX_POW &&
+         !right_worked) ||
         em->block_at > X_PARAM)
     {
         refuse(em, "** on a REAL in a relation beside this kind of value (not measured, BUGS.md "
@@ -1663,24 +1675,48 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
          * An exponent that is a data-element of the module is LDA I n in place of SAA k
          * (RP24 527 `h ** n`); a base that is worked out is worked out into T,A,D before
          * 5RCVD, as for a stored ** (RP25 500-512 `(h + 1.0) ** 2`: LDF I h ; FAD * lit).
-         * LIMIT: a base without a call that is not a literal; a constant exponent other than
-         * 0 or a 16-bit data-element of the module; any other base or exponent is refused. */
+         * An exponent that is an INTEGER local is LDA ,B k after the move of FREES (RP26
+         * 510 `h ** k`), n + 1 is LDA I n ; AAA 1 (RP28 527-530 `h ** (n + 1)`).
+         * A literal base: no 5RCVD; FREES moved first, then the exponent and the literal's
+         * four words as pow_lit_base makes them (RP27 507-522 `2.0 ** n`: COPY SX DA ;
+         * AAA 12 ; STA ,B -176 ; LDA I n ; LDX ,B -176 ; STA ,X 6 ; LDD * w ; STD ,B d ;
+         * LDD * w+2 ; STD ,B d+2 ; COPY SB DA ; AAA d ; JPL I 5DXI), the rest as above.
+         * LIMIT: a base without a call; an exponent that is a constant other than 0, a 16-bit
+         * data-element of the module, a 16-bit local, or a data-element of the module plus or
+         * minus a constant; any other base or exponent is refused. */
         int32_t v;
         int r;
-        if (real_is_lit(s->e2->a) || !real_no_call(s->e2->a) ||
-            !((is_const(s->e2->b, &v) && v != 0 && s->e2->b->size == 2) ||
-              (is_global(em, s->e2->b) && s->e2->b->size == 2)))
+        const ir_expr *b = s->e2->b;
+        int lit = real_is_lit(s->e2->a);
+        if (!real_no_call(s->e2->a) || b->size != 2 ||
+            !((is_const(b, &v) && v != 0) || is_global(em, b) ||
+              (b->kind == IRX_LOCAL && is_simple(em, b) && !b->addr_slot && !b->in_record) ||
+              ((b->kind == IRX_ADD || b->kind == IRX_SUB) && is_global(em, b->a) &&
+               b->a->size == 2 && is_const(b->b, &v))) ||
+            (lit && (!s->e2->a->has_wide || b->kind != IRX_VAR)))
         {
             refuse(em, "OUTPUT of a REAL ** with this base or exponent (not measured, BUGS.md "
                        "nd100 D45)");
             return;
         }
-        real_eval(em, s->e2->a);
-        ref(em, "jpl i", library(em, "5RCVD"));
-        error_exit(em, s->handler);
-        d = wide_to_slot(em);
-        frees_add(em, X_PARAM + 4);
-        pow_exponent(em, s->e2->b, 0, 0);
+        if (lit)
+        {
+            frees_add(em, X_PARAM + 4);
+            d = pow_lit_base(em, s->e2); /* RP27 */
+            if (d == 0)
+            {
+                return;
+            }
+        }
+        else
+        {
+            real_eval(em, s->e2->a);
+            ref(em, "jpl i", library(em, "5RCVD"));
+            error_exit(em, s->handler);
+            d = wide_to_slot(em);
+            frees_add(em, X_PARAM + 4);
+            pow_exponent(em, b, 0, 0);
+        }
         insn(em, "copy sb da");
         insn(em, "aaa %d", d);
         ref(em, "jpl i", library(em, "5DXI"));
