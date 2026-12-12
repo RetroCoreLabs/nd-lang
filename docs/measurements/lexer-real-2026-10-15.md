@@ -176,3 +176,103 @@ The end of the file; `$` followed by a blank (probe LEX43); the macro and includ
 - Two lines joined with `&`, 254 to 400 characters in all (LEX131 to LEX135): the same messages for every length, no LINE IS TOO LONG.
 - Our compiler matches all eleven (`planc_unit_tests`, 216 of 216).
 - Full gates with `e2e_nd100`: 28 of 28 passed on 2026-10-31 (3577 s for `e2e_nd100`).
+
+## 6. The scanner of PLANC-100 F, read in its code (2026-12-12, plan C17)
+
+Read in `nd100/PLANC-100-F00.PROG` with `nd100-dis` (nd100-tools) on a byte-swapped copy (the tool
+reads words little-endian). Addresses are the ones of the Ghidra notes (`ram:`): code address `a`
+is file word `a + 100H`; data (bank 2) address `a` is file word `a + 10100H` (checked: the text
+ILLEGAL CHARACTER at data `1B0C`, NOT PREVIOUSLY DECLARED at `1CB3`). Calling form: every call is
+`JPL I pool` followed by the word taken on the error return (`JPL I` to `04B6` in the scanner).
+Nothing was run for the reading; probes below.
+
+### 6.1 Token reader `04C9`
+
+Calls the character reader `07A7`, keeps the character (B-171) and its class (B-167). `"` gives
+kind 7 while the macro body cell `1C33` is set (`04D1`-`04D7`), as G. Otherwise
+`LDX I ,X` through pool `0537` (= data `1661`) and `JMP 0,X` (`04D9`, `04DA`): the jump table by class.
+A handler that leaves kind 0 in B-170 loops back to `04C9` (`079B`-`079D`).
+
+| Class | Jump (`1661`+class) | What it does |
+|---|---|---|
+| 0, 2 | `0794` | ILLEGAL CHARACTER (`14EF`, message code 10H, text `1B0C`); on a normal return kind 0CH (`0796`) |
+| 1 | `04DD` | a name: kind 1 |
+| 3, 5 | `055D` | a run of operator characters: kind 2 |
+| 4 | `0586` | a number: kind 3, a real kind 4 |
+| 6 | `070B` | `#`: kind 3 |
+| 7 | `0733` | a string: kind 5 |
+| 8 | `0781` | kind 0CH (end of statement) |
+| 9 | `0784` | `$`: the command routine `1C2B` gives the kind |
+| 10, 11, 12 | `0788`, `078B`, `078E` | kinds 9, 0AH, 0BH |
+| 13 | `0799` | blank: kind 0, skipped |
+| 14 | `0791` | `@`: kind 0DH |
+| 15 | `04DB` | skipped (end mark of macro text) |
+
+### 6.2 The character class table, data `1671`
+
+128 words, one class per character, and the same in every entry as G's table `08007914`
+(section 1.3): control characters, `%` `&` `` ` `` `{` `|` `}` `~` class 0; letters 1; `_` 2;
+`! " * + - / : < = > ? [ \ ] ^` 3; digits 4; `.` 5; `#` 6; `'` 7; CR and `;` 8; `$` 9; `(` `)` `,`
+10-12; blank 13; `@` 14; DEL 15. The words after it (`16F1`) are the tab stops 8, 14, 30, 40, 50,
+60, 70, 80, as G's.
+
+### 6.3 Character reader `07A7`
+
+- Text from a macro or include (`1417` is 1 to 3) takes another path (`07B1`-`07E4`), not read in detail.
+- The put-back cell `134F` first (`07E6`).
+- Reads through the line reader `0883`; drops every character below 20H but CR (`07EB`-`07F4`).
+- `%`: `%%` is a literal `%`, else to the CR (`07F5`-`0806`). `&`: `&&` a literal `&`; else blanks
+  are skipped, a `%` runs to the CR, anything else but CR is ILLEGAL CHARACTER (`0834`), then the
+  next character is read raw from the line reader (`0836`) (`0807`-`0838`). As G.
+- The character as read goes to `134E` (`083B`); it is folded (`(c & 60H) == 60H`: minus 20H)
+  unless `1C33` or `1C32` is set (`083C`-`0847`); the class is taken from `1671` (`0855`).
+
+### 6.4 Line reader `0883`
+
+- Line position `13A5`, length `13A4` (`0889`-`088C`: a new line is read when the position reaches the length).
+- Every byte ANDed with 7FH, a constant in the code (`0941`, word `099F`); G takes its mask from a cell an option can make FFH.
+- NUL, LF and DEL dropped (`094A`-`0952`); a tab to blanks up to the stops at `16F1` (`0953`-`097C`).
+- A line longer than 150 characters (`0096`, word `09A3`; `096A`-`0973`, `097E`-`0987`) gives the message
+  through `1599`. G: 256. Built in `lexer.c` before (`line_too_long`, the carried-over rest).
+
+### 6.5 The handlers
+
+- Name `04DD`-`055C`: the first 10 characters to `12EF`, the first 20 to `1525` (both zeroed first);
+  classes 1, 4, 2 go on; `-` and `:` only while `1343` (command mode) is set; `_` followed by a
+  character not of class 1 or 4 is ILLEGAL at once (`054B`), a `_` at the end too (`0556`). Folded
+  again while `1C32` is set (`04F4`-`04FD`). As G.
+- Run `055D`-`0585`: goes on while the class is 3 or 9, the first 10 characters kept in `12EF`. As G.
+- Number `0586`-`070A`, state in B-155 (0 integer, 1 after `.`, 2 exponent), jump on it through
+  data `1653`: 17 digits count (`05B4`, 11H); decimal and octal values in 32 bits (shift and add,
+  `05CA`-`05DD`); a second `.` is ILLEGAL (`0613`); `B` (`061F`): ILLEGAL after a point or with a
+  digit above 7, and the next character must not be class 1 or 4 (`0630`-`0637`); `E` (`064B`):
+  ILLEGAL in state 2, then `-` or a digit, anything else ILLEGAL (`0660`-`0677`); another letter
+  ILLEGAL (`0680`); an exponent above 76 (4CH) gives the message through `1599` (`068B`-`0694`).
+  NO `#`: the number ends at any class but 1, 4, 5 (`0683`); `#` behind a number is the next token
+  (built before: FLEX80, FLEX81). Real numbers in F's own float format (`06A4`-`06FF`), not read in detail.
+- `#` `070B`: the next byte raw from the line reader `0883` (`0712`), kind 3, value in `1C29`. As G.
+- String `0733`-`0780`: characters through `07A7`, `''` one `'`, stored by `151F` against the descriptor
+  `008C`/`12F4` (140 bytes, as G); an odd length gets a pad byte (`076D`-`077B`). Kind 5.
+
+### 6.6 After a scanner error
+
+The error return of the scanner is `04B6`: it zeroes `13A4` and `13A5` (`04B9`, `04BA`), so the rest of
+the line and its line end are gone, and passes the error up. This is what `lexer.c` does for both
+compilers (`scanner_error`). Measured with probes `tests/oracle100-fe/FSC01`-`FSC11`: a second
+bad token on the same line is never reported (FSC01, FSC03-FSC06, FSC09: one ILLEGAL CHARACTER);
+a syntax error before it does not drop the line (FSC02, FSC08: ILLEGAL SYNTAX then ILLEGAL
+CHARACTER). Folding makes `{` and `~` the operator characters `[` and `^` (FSC02, FSC08).
+
+### 6.7 Where lexer.c differs for --target 100
+
+| F | lexer.c | |
+|---|---|---|
+| Class table, character reader, `%`, `&`, fold, names, runs, `#`, strings | the G rules | same (6.2-6.5) |
+| No based numbers | `lex_number` | built before (FLEX80, FLEX81) |
+| Line limit 150 | `line_too_long` | built before |
+| Mask 7FH always | `raw_at` | same: ours always takes the parity bit off |
+| Rest of line dropped after a scanner error | `scanner_error` | same; the next line after a bad token behind a statement differs in the PARSER (`next_line_joins`), `BUGS.md` B14 |
+
+No change to `lexer.c` was needed. Not read: the macro and include text path (`07B1`-`07E4`), the
+real-number arithmetic, the `$` command routine `1C2B`, the cell `133B` that makes the message
+writer `1599` give nothing (`159C`; written at `12F9`, `1312`, `51FD`-`521E`).

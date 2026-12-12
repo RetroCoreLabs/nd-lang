@@ -954,6 +954,20 @@ gives ILLEGAL SYNTAX "OVERFLOW", EXPECTS "ENDFOR" ILLEGAL SYNTAX "OVERFLOW", ILL
 error in its control variable is not read yet. Before H3 this source made our parser loop until
 memory ran out; that part is fixed (the same measurement, probes FT01 to FT03).
 
+## B14 - PLANC-100 F: a scanner error behind a statement on the same line gives no warning on the next line (found 2026-12-12, plan C17)
+
+Probes `tests/oracle100-fe/FSC01`, `FSC03`-`FSC06`, `FSC09` (line 6 is `1 =: a` followed by a bad
+token: `%% %%`, `9B 9B`, `9B %%`, `%% 9B`, `%% 3 =: b %%`, `_ 12B3`; line 7 is `2 =: b`). The real
+PLANC-100 F gives one ILLEGAL CHARACTER on line 6 and nothing more. Ours gives also
+`7 WARNING - EXPRESSION DOES NOT STORE A VALUE`: `next_line_joins` (parse.c) reads the next line
+as it does for a bad token that is the FIRST word of its line, and its comment already says that
+the other case is not read. When the bad token is the first word (`FSC07` `%% 3`, `FSC10`
+`_ 3 =: b`, `FSC11` `%%`) the warning is right and those probes are in the MANIFEST. The
+scanner is not the cause: it drops the rest of the line for F as for G
+(`docs/measurements/lexer-real-2026-10-15.md`, section 6). Left: read in the statement list of F
+(`ram:1cd8`, `ram:1c3a`) why a statement before the bad token stops the word being read again,
+then build it in parse.c. The six probes are kept out of the MANIFEST until then.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
