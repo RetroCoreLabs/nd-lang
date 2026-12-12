@@ -45,8 +45,9 @@ CMake only when you set it), `STATIC=1` (link with `-static`), `UNIT_VMEM` (KiB,
 - **Ubuntu / WSL:** `sudo apt install build-essential cmake ninja-build python3`, then `make`. Under WSL the
   Makefile leaves the Windows folders (`/mnt/...`) out of `PATH` while it runs, because CMake searches `PATH` and
   every look-up on the Windows drive is slow.
-- **macOS:** `xcode-select --install`, `brew install cmake ninja coreutils` (GNU `timeout`, which
-  `tools/moncall/run-host.sh` needs), then `make`. The compiler is Apple clang.
+- **macOS:** `xcode-select --install`, `brew install cmake ninja coreutils flex bison` (GNU `timeout`, which
+  `tools/moncall/run-host.sh` needs; flex and bison for `toolchain/`, put the Homebrew ones first on `PATH`), then
+  `make`. The compiler is Apple clang.
 - **Windows 11:** the `make` of w64devkit (or MSYS2 MINGW64 with `mingw-w64-x86_64-gcc`, `-cmake`, `-ninja`,
   `-make`) on `PATH`, then `make STATIC=1 release` in a normal command window: `.exe` files that need no MinGW DLL
   beside them. `build.bat` still does the same without make.
@@ -54,11 +55,15 @@ CMake only when you set it), `STATIC=1` (link with `-static`), `UNIT_VMEM` (KiB,
 ### Making a release
 
 Pushing a tag `v*` (for example `git tag v0.4.0 && git push origin v0.4.0`) runs `.github/workflows/build.yml`:
-each platform job builds, runs the tests and stages `bin/`, `runtime/`, `README.md` and `LICENSE`; the `release`
+each platform job (Linux x64, Windows x64, macOS arm64) builds, runs the tests and stages `bin/`, `runtime/`,
+`README.md` and `LICENSE`. On Linux and macOS the archive also holds the ND toolchain from `toolchain/` (nd100-as,
+nd100-ld, nd100-dump, nd100-dis, nd100-nd-bsd-pcc, nd500-as, nd500-ld, nd500-cc and their helper programs in `bin/`
+and `libexec/`, with the `include/`, `lib/` and `share/` they install); Windows has no toolchain yet (CMake says
+`toolchain: ... NOT BUILT` for each tool, because the tools need a Unix shell, make, fork and wait). The two C
+compiler drivers carry the build machine's folders inside them (BUGS.md T2). The `release`
 job runs only when every job it needs passed, packs a `.tar.gz` (Linux, macOS) or `.zip` (Windows) per platform
 plus `SHA256SUMS.txt` and the VS Code extension, and attaches them to a GitHub Release. A branch push or a pull
-request never makes a release. The macOS job (`build-macos`) is switched off since 2026-11-30 (`if: false`; GitHub
-gave no macOS arm64 runner), so a release holds Linux and Windows archives only until it is switched on again.
+request never makes a release.
 
 ## 3. What the other gates need (not in this repository)
 

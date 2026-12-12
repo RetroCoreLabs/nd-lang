@@ -5,7 +5,10 @@ name: build
 # workflow of the sibling repository nd100x (build-release.yml).
 #
 # What a release holds, per platform:
-#   bin/      planc, npl, mac, ndlink, planc-run, aout2brf, brfdump (.exe on Windows)
+#   bin/      planc, npl, mac, ndlink, planc-run, aout2brf, brfdump (.exe on Windows); on Linux
+#             and macOS also the ND toolchain (nd100-as, nd100-ld, nd100-dump, nd100-dis,
+#             nd100-nd-bsd-pcc, nd500-as, nd500-ld, nd500-cc, ...) with its libexec/ and other
+#             folders beside bin/ (toolchain/CMakeLists.txt; not built on Windows)
 #   runtime/  planc_rt.h and libplanc.a - what planc-run (and a C compiler) needs to build
 #             a PLANC program for the PC; libplanc.a holds the objects of ndmonlib too
 #             (runtime/CMakeLists.txt)
@@ -85,6 +88,9 @@ jobs:
             cp "build/$p" "$STAGE/bin/"
           done
           cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          # The ND toolchain (toolchain/CMakeLists.txt): nd100-as, nd100-ld, nd100-dis, nd500-as,
+          # nd500-ld, the C compilers and their helper programs, with the folders they install.
+          cp -a build/toolchain/prefix/. "$STAGE/"
           cp README.md LICENSE "$STAGE/"
           ls -lR "$STAGE"
           echo "=== shared libraries (informational) ==="
@@ -225,12 +231,10 @@ jobs:
           path: dist/nd-lang-windows-x64/
           if-no-files-found: error
 
-  # Switched off by the owner on 2026-11-30: GitHub gave no macOS arm64 runner (capacity) and
-  # macOS is not wanted for now. Remove the `if: false` and put build-macos back into the
-  # `needs:` of vscode and release, and the darwin-arm64 pack line, to switch it on again.
+  # Switched off on 2026-11-30 (no macOS arm64 runner then), switched on again on 2026-12-12 by
+  # the owner's request: the compilers and the toolchain are built and released for macOS too.
   build-macos:
     name: Build macos-arm64
-    if: false
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -244,7 +248,10 @@ jobs:
       # plain names in libexec/gnubin.
       - name: Install build tools
         run: |
-          brew install cmake ninja coreutils
+          brew install cmake ninja coreutils flex bison
+          # toolchain/: the Bison 2.3 and old flex of macOS are too old for some of the tools.
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
 
       # PyYAML: tools/moncall/gen-probes.py (ctest moncall_gen) reads the YAML of the monitor
@@ -281,6 +288,9 @@ jobs:
             cp "build/$p" "$STAGE/bin/"
           done
           cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          # The ND toolchain (toolchain/CMakeLists.txt): nd100-as, nd100-ld, nd100-dis, nd500-as,
+          # nd500-ld, the C compilers and their helper programs, with the folders they install.
+          cp -a build/toolchain/prefix/. "$STAGE/"
           cp README.md LICENSE "$STAGE/"
           ls -lR "$STAGE"
 
@@ -297,7 +307,7 @@ jobs:
   # runs a program of its own platform (linux-x64 here) to check it answers --grammar.
   vscode:
     name: VS Code extension
-    needs: [build-linux, build-windows]
+    needs: [build-linux, build-windows, build-macos]
     runs-on: ubuntu-22.04
     env:
       # The Marketplace login key (an Azure DevOps personal access token for the publisher
@@ -326,7 +336,7 @@ jobs:
         working-directory: vscode-npl
         run: |
           set -euo pipefail
-          chmod +x ../dist/nd-lang-linux-*/bin/*
+          chmod +x ../dist/nd-lang-linux-*/bin/* ../dist/nd-lang-macos-*/bin/*
           pack() {   # <VS Code target> <artifact folder> <.exe or empty>
             local d="../dist/$2/bin" e="$3"
             node scripts/package.js --target "$1" \
@@ -335,6 +345,7 @@ jobs:
           }
           pack linux-x64    nd-lang-linux-x64    ""
           pack win32-x64    nd-lang-windows-x64  ".exe"
+          pack darwin-arm64 nd-lang-macos-arm64  ""
           ls -la *.vsix
 
       - name: Upload
@@ -351,7 +362,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [build-linux, build-windows, vscode]
+    needs: [build-linux, build-windows, build-macos, vscode]
     runs-on: ubuntu-latest
     # Only a pushed v* tag makes a release; a branch push or a manual run never does.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -371,8 +382,9 @@ jobs:
           mkdir -p release
           cd dist
           # upload-artifact stores every file as 644; the programs need their x bit back.
-          for d in nd-lang-linux-*; do   # nd-lang-macos-* while build-macos is switched off
+          for d in nd-lang-linux-* nd-lang-macos-*; do
             chmod +x "$d"/bin/*
+            if [ -d "$d/libexec" ]; then chmod +x "$d"/libexec/*; fi
           done
           for d in */; do
             name="${d%/}"

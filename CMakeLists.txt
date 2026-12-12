@@ -194,6 +194,19 @@ endif()
 option(NDLANG_TOOLCHAIN "Build the ND-100 and ND-500 host tools in toolchain/" ${NDLANG_TOOLCHAIN_DEFAULT})
 if(NDLANG_TOOLCHAIN)
   add_subdirectory(toolchain)
+else()
+  # Said by name, so a build without them is never taken for a full one.
+  set(_tc_why "NDLANG_TOOLCHAIN is OFF")
+  if(WIN32)
+    set(_tc_why "not on Windows: the Makefiles and configure need a Unix shell and make, and the tools use fork and wait")
+  endif()
+  # The programs a Linux build installs from toolchain/ (bin/ and libexec/ of its prefix).
+  foreach(_tc nd100-as nd100-nd-bsd-pcc nd100-nd-bsd-p++ nd100-nd-bsd-pcpp nd100-nd-bsd-cpp
+              nd100-nd-bsd-ccom nd100-nd-bsd-cc2 nd100-ld nd100-dump nd100-dis nd100-libc
+              nd500-as nd500-ld nd500-cc nd500-cc1 nd500-cc2 nd500-cpp nd500-dis nd500-dump
+              nd500-mkfs nd500-mkproto nd500-opcodes nd500-splitseg nd500-symorder)
+    message(STATUS "toolchain: ${_tc} NOT BUILT (${_tc_why})")
+  endforeach()
 endif()
 # sintran-browser: the data of the SINTRAN kernel browser page (docs/guide/tool-sintran-browser.md).
 add_subdirectory(src/sintran-browser)

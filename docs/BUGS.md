@@ -8668,3 +8668,17 @@ nd100-pcc checkout the `.o` lay there as ignored build output). 778 and 779 name
 `tests/nd100/leaf_get_arg2.o` and `leaf_get_charptr_arg2.o`: there is no source for them in any
 commit; the old checkout held only the untracked `.o` files. Fix: build fcret.o from fcret.s in the
 test run (or the lib Makefile), and write the two leaf helpers as tracked sources.
+
+## T2 - the two C compiler drivers find their passes only in the build machine's folders (OPEN, found 2026-12-12)
+
+The release archives for Linux and macOS hold the toolchain (`cp -a build/toolchain/prefix/.` in
+`.github/workflows/build.yml`), but both C drivers have absolute folders of the build compiled in.
+`nd500-cc`: `src/compiler/driver/Makefile` sets `PASS1NAME`, `PASS2NAME`, `CPPNAME`, `ASMNAME`,
+`LDNAME` to `$(BINDIR)/nd500-cc1` etc., and BINDIR there is the work copy's `bin/`
+(`strings` of a fresh build shows `<build>/toolchain/work/pcc-nd500/bin/nd500-cc1`, not even the
+prefix). `nd100-nd-bsd-pcc`: configure's `--prefix` is compiled in for `libexec/` (cpp, ccom, cc2),
+`include/` and `lib/` (`strings` shows `<build>/toolchain/prefix/libexec/`). Unpacked anywhere
+else, the drivers do not find their passes. nd100-as, nd100-ld, nd100-dis, nd500-as, nd500-ld and
+the other single programs do not depend on this. Fix: each driver finds its passes from the folder
+of its own program file (Linux `/proc/self/exe`, macOS `_NSGetExecutablePath`), the build folder
+only as the fall-back for an uninstalled build.
