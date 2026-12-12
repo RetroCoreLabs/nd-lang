@@ -5,7 +5,13 @@
 # Status: Attempting first build
 
 CC = gcc
-CFLAGS = -g -w -I../include
+# The sources are K&R C of the 1980s (implicit int, functions used before they are declared,
+# `return;` in a function that returns int). -std=gnu89 says so to the compiler: GCC takes them
+# in its default mode with warnings, but clang 16 and newer (Apple clang on macOS) refuse them
+# as errors in C99 and later modes. A bare `return;` in an int function is valid C89, but clang
+# reports it as an error even in gnu89 mode; -Wno-error=return-type makes it the warning GCC
+# gives (and -w hides, as it hides every other warning here).
+CFLAGS = -g -w -I../include -std=gnu89 -Wno-error=return-type
 
 # Sanitizer support (use: make SANITIZE=1)
 ifdef SANITIZE

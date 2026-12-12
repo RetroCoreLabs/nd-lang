@@ -422,6 +422,8 @@ int	pagesize;
 char 	get();
 int	delexit();
 char	*savestr();
+void	load_map_file();	/* used in load1 before its definition; clang refuses the
+				   implicit int declaration followed by a void definition */
 
 long getlong();
 short getshrt();

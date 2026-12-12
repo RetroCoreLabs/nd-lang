@@ -71,6 +71,7 @@
 # include <sys/types.h>		/* stevem 13 Sept 1985 */
 # include <sys/file.h>		/* stevem 13 Sept 1985 */
 #include <unistd.h>
+#include <sys/wait.h>	/* wait(); clang 16 refuses an undeclared function */
 
 # define logVersion(s1,s2,s3) fprintf( stderr, "%-10s%-20s%s\n", s1, s2, s3)
 
