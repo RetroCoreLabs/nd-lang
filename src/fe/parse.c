@@ -147,6 +147,12 @@ typedef struct
                                         cleared by parse_type) */
     int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
                                         by the module handler, 08005177) */
+    int rec_list;               /* 1: the module's statement list is reading the body of a
+                                        record (parse_record_body, record_list) */
+    int ended_in_record;        /* 1: an ENDMODULE inside a record body ended the module;
+                                        its code 3 goes up through every catcher (08004628,
+                                        retk), so every list returns and nothing more is
+                                        said (record_list) */
     int module_broken;          /* 1: the ENDMODULE of the module being read is
                                         MISPLACED STATEMENT "ENDMODULE" in the real
                                         compiler - its name was taken, or its main
@@ -816,6 +822,18 @@ static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_d
 {
     fe_diag(p->res, sev, id, 1, t, text);
     p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
+    if (sev == PLANC_SEV_ERROR && p->shadow.record)
+    {
+        /* PLANC-500 G prints every error through 0800500A, and at its end (080050AA) adds the
+         * warning "- IN RECORD SPECIFICATION" (descriptor 08009824, through the warning
+         * printer 080050C9) while the record flag 08008E44 is set. Warnings (080050C9) get
+         * none. The flag is set by the record body (08008767) and put back only when the body
+         * ends normally (080087F0); probes tests/oracle/dcl ROL01, ROL03, TYN06, K4P72,
+         * K4P75, K4P78. */
+        fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC, 1, t,
+                planc_message_text(PLANC_D_RECORD_SPEC));
+        p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
+    }
 }
 
 /* The table's text of `id` with `word` put in for its <...> (messages.c, plan C16), for the
@@ -1925,12 +1943,51 @@ static void record_make_fields(parser *p, fe_type *t, fe_type *base)
     }
 }
 
+static void parse_module_items(parser *p, fe_node *parent, int in_module);
+
+/* The components of a record at the outer level of a module, read as PLANC-500 G reads them:
+ * the record body 08008701 runs the order check with kind 03 (080087BD-080087C7) and then the
+ * general statement list 08004620 (080087CE), the one of the module, with the record flag
+ * set. So each line is judged by the order check and sent through the statement table like
+ * any statement of the module: a declaration is a component, a value is MISPLACED STATEMENT
+ * and still read as an expression (probe dcl/K4P78 line 5), PROGRAM is a routine declared
+ * there (K4P78 line 7, read in the instruction trace: 080063D4, then its body through
+ * 08004620). The list returns at ENDRECORD (kind 2C, the table's return). ENDMODULE in it
+ * ends the module (080053FF, from 080047DF) and leaves with error code 3, which every
+ * catcher passes up (08004628 at 08004632) - nothing more is said, ENDRECORD included (K4P78,
+ * PLANC-500 G and PLANC-100 F). Returns 1 when ENDMODULE ended the module. */
+static int record_list(parser *p)
+{
+    int saved_rec_list = p->rec_list;
+    const planc_token *saved_stmt = p->stmt;
+    fe_node *dummy = node(p, N_BLOCK);
+    (void)fe_order_check(&p->shadow, FE_KIND_TYPE_NAME, 0); /* 080087C7: state 1 becomes 2 */
+    p->rec_list = 1;
+    parse_module_items(p, dummy, 1);
+    p->rec_list = saved_rec_list;
+    p->stmt = saved_stmt;
+    if (is_kw(p, PLANC_KW_ENDMODULE) && !p->shadow_refused)
+    {
+        p->ended_in_record = 1;
+        return 1;
+    }
+    return 0;
+}
+
 /* RECORD [PACKED|READ|WRITE]... components ENDRECORD (RM 5163, 5422; in place: probe DCL13) */
 static fe_type *parse_record_body(parser *p, fe_type *base)
 {
     fe_type *t = new_type(p, TY_RECORD);
     scope *outer = p->sc;
     fe_node *dummy = node(p, N_BLOCK);
+    /* PLANC-500 G, the record body 08008701: the record flag 08008E44 is kept (0800871B) and
+     * set to the new record (08008767) before PACKED, READ, WRITE are read; it is put back at
+     * the normal end (080087F0). While it is set every error gets the warning "- IN RECORD
+     * SPECIFICATION" (diag_at) and the order check knows a record is open (08004D2A,
+     * 08004E73). */
+    int saved_record = p->shadow.record;
+    int saved_state = p->shadow.state; /* 08008714: the parse state 08008E24 is kept */
+    p->shadow.record = 1;
 
     t->base = base;
     record_modifiers(p, t);
@@ -1941,9 +1998,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
          * as usual (probes tests/oracle/dcl ROL01 and ROL03 on PLANC-500 G, "TYPE pair =
          * RECORD INTEGER : f, g"; ENDRECORD behind the last component on its line is
          * fine, ROL02; BUGS.md B9). Until 2026-10-14 ours took it in silence. */
-        error_syntax(p);
-        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC,
-                planc_message_text(PLANC_D_RECORD_SPEC));
+        error_syntax(p); /* with the warning: diag_at, the record flag */
         p->failed = 0;
     }
     /* The components are declared into a scope of their own, which becomes the field list.
@@ -1951,6 +2006,30 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     push_scope(p);
     p->sc->kind = SC_RECORD;
     p->sc->rec_base = base;
+    if (saved_state == FE_STATE_HEAD || saved_state == FE_STATE_DECLS)
+    {
+        /* At the outer level of a module the components are read by the module's statement
+         * list (record_list). */
+        if (record_list(p))
+        {
+            /* ENDMODULE inside: code 3 goes up (080087D4, ifkret); the flag stays set
+             * (08008E44 is put back only at 080087F0), ENDRECORD is not looked for, and the
+             * declaration around says nothing more (p->failed) */
+            record_make_fields(p, t, base);
+            p->sc = outer;
+            p->failed = 1;
+            return t;
+        }
+        expect_kw(p, PLANC_KW_ENDRECORD);
+        p->shadow.record = saved_record;
+        p->shadow.state = saved_state; /* 08008829 */
+        record_make_fields(p, t, base);
+        layout_record(p->lay, t);
+        p->sc = outer;
+        return t;
+    }
+    /* Inside a routine (parse state 3) the components are still read by this loop of
+     * words, not by the routine's statement list as G does (plan K4). */
     for (;;)
     {
         const planc_token *saved_stmt = p->stmt;
@@ -1976,6 +2055,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
         p->stmt = saved_stmt;
     }
     expect_kw(p, PLANC_KW_ENDRECORD);
+    p->shadow.record = saved_record;
     record_make_fields(p, t, base);
     layout_record(p->lay, t);
     p->sc = outer;
@@ -2539,12 +2619,8 @@ static fe_type *parse_undeclared_type(parser *p, const planc_token *t, int of_ty
     {
         char buf[160];
         planc_message_put(PLANC_D_NOT_DECLARED, buf, sizeof buf, 100, tok_name(t), NULL);
-        diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf);
-        if (p->sc->kind == SC_RECORD)
-        {
-            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC,
-                    planc_message_text(PLANC_D_RECORD_SPEC));
-        }
+        diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf); /* the record's warning:
+                                                                       diag_at */
     }
     next(p);
     return NULL;
@@ -9743,6 +9819,13 @@ static int module_item_head(parser *p, const planc_token *t, int in_module, size
     {
         shadow_begin(p, t, -1, 0);
     }
+    if (p->rec_list && is_kw(p, PLANC_KW_ENDRECORD) && !p->shadow_refused)
+    {
+        /* the body of a record: ENDRECORD (kind 2C) passes the order check while the record
+         * flag is set (08004E73) and the statement table returns from the list for it
+         * (08009344, kind 2C); the record body then takes the word (080087E2) */
+        return MI_STOP;
+    }
     if (t->kind == PLANC_TOK_ERROR)
     {
         /* a malformed token where a statement starts: the module's catcher
@@ -10130,6 +10213,20 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
 static void module_item_tail(parser *p, size_t first_sym)
 {
     sym_close_statement(p, first_sym);
+    if (p->ended_in_record)
+    {
+        return; /* code 3 from an ENDMODULE in a record body: no recovery, the list returns */
+    }
+    if (p->rec_list && !p->failed && is_kw(p, PLANC_KW_ENDRECORD))
+    {
+        /* ENDRECORD behind the last component on its line ends the record with no message
+         * (probe dcl/ROL02 on PLANC-500 G; the loop of words that read record bodies before
+         * did the same). G's list goes on after a statement with no end of statement needed
+         * (08004863-08004886: words of kind 2F are read and the next one is put back); which
+         * words the declaration reader 080063D4 ends at with no message is not read, so the
+         * ILLEGAL SYNTAX below stays for every other word. */
+        return;
+    }
     if (p->decl_left)
     {
         /* The declaration ended at a ":" or ":=" behind a name: that word starts the next
@@ -10214,6 +10311,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         const planc_token *t;
         size_t first_sym;
         int r;
+        if (p->ended_in_record)
+        {
+            return; /* the catcher 08004628 passes a code other than 0 up (retk, 08004632) */
+        }
         separators(p);
         p->failed = 0;
         t = tk(p);
@@ -10392,7 +10493,12 @@ static void parse_module(parser *p, fe_node *parent)
     push_scope(p);
     p->sc->kind = SC_MODULE;
     p->sym_parent = p->sym_module = sym_index;
-    parse_module_items(p, m, 1);
+    {
+        int saved_rec_list = p->rec_list; /* a module inside: its list is no record body */
+        p->rec_list = 0;
+        parse_module_items(p, m, 1);
+        p->rec_list = saved_rec_list;
+    }
     p->sym_parent = saved_parent;
     p->sym_module = saved_module;
     {
