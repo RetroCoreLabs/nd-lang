@@ -981,7 +981,10 @@ Built in `parse_expression_statement` (parse.c): for `--target 100` a malformed 
 the expression ends the statement with no skip. The six probes are in the MANIFEST; all 11 FSC
 probes and the 36 FS[WXYZ] probes are equal.
 
-## B15 - A data declaration with `=` after a record type name: ours gives one message on a later line (OPEN, found 2026-12-12, plan C13 round 11)
+## B15 - A data declaration with `=` after a record type name: ours gives one message on a later line (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `type_name_statement`): at the outer level of a module a declared TYPE name that starts a statement (symbol kind 03) goes to the declaration reader whatever word follows it, as the statement list of PLANC-500 G does (put back at `0800469A`; the parse state is not 4 at `080046A8`, so `080063D4` reads a declaration). Ours sent it there only when the end of the statement or a type word followed, so `address = nd` was read as nothing. Now: EXPECTS ":" ILLEGAL SYNTAX "=", the "=" taken as the declared name (the warning), and ND starts the next statement, the same 8 messages as G and F. QN03 is in both MANIFESTs. Not measured: the same inside a routine (state 3 already goes by kind) and in parse state 4. The entry as it was opened:
+
 
 Probe `tests/oracle/dcl/QN03` (copy in `tests/oracle100-fe`), spec row X-08: `address = nd := (20, 10)`
 at module level, `address` a record type. PLANC-500 G and PLANC-100 F give the same 8 messages: seven on
@@ -1000,8 +1003,15 @@ probes in `tests/oracle/dcl` match). F: NOT PREVIOUSLY DECLARED "NATIVE", EXPECT
 STATEMENT "INISTACK" on line 5. Ours has the first three, then ILLEGAL SYNTAX "," and nothing on line 5.
 How F's routine declaration reads the name after the failed ":" is not read (it may be the same reader
 as B15). Both probes are not in the F MANIFEST.
+Looked at 2026-12-12: it is not the reader of B15 (that fix changed nothing here). F takes the word behind the ","
+that failed the ":" as the routine's name (ERROR, the routine is not entered, so line 5 INISTACK is MISPLACED); ours
+says ILLEGAL SYNTAX ",". Still to read: F's routine heading after the failed ":" (nd100-dis of the byte-swapped
+PLANC-100-F00.PROG, or the nd100x shell lane with a breakpoint on the message call).
 
-## B17 - A list with `,` after IN: ours refuses it (OPEN, found 2026-12-12, plan C13 round 12)
+## B17 - A list with `,` after IN: ours refuses it (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `infix_param_operand`): in PLANC-500 G "," is an operator of strength 6 (its entry `08013C74`, kind 34, word +24 = 1AE00000: strength 6 in bits 26-29, operation code 2EH), below ":" (7) and "+" (8) and above IN (5). So the right operand of IN, read above strength 5, takes `1:2, 5` as one "," tree, and the IN routine (code 17H: `0800F401` -> `080111E7`) walks it: `08011249` goes into both operands of a node whose code is 2EH (`08011263`-`080112BE`). Ours now reads the operands behind each "," above strength 6 into the list IN takes; the C output of QO02 tests 1..2 or 5, 1 or 5, 9 or 4..6. QO02 is in both MANIFESTs. Not built: a "," tree anywhere else (INSERT, APPEND, REMOVE, a statement); its readers there are not read. The entry as it was opened:
+
 
 Probe `tests/oracle/exp/QO02` (copy in `tests/oracle100-fe`), spec row D-22 of section 5. `IF n IN 1:2, 5 THEN`,
 `IF n IN 1, 3+2 THEN` and `IF n IN 9, 4:6 THEN` are taken by PLANC-500 G and PLANC-100 F with no message and
@@ -1009,7 +1019,10 @@ all three are TRUE for n = 5 (prints 1 1 1). Ours gives EXPECTS "THEN" ILLEGAL S
 ILLEGAL SYNTAX "," and ILLEGAL SYNTAX "," on each of the three lines, on both targets. The fix is in the
 expression reader of `src/fe/parse.c`, which another agent edits (K4). QO02 is not in either MANIFEST.
 
-## B18 - PRIORITY on a routine heading: on the ND-500 ours leaves out the first message (OPEN, found 2026-12-12, plan C13 round 12)
+## B18 - PRIORITY on a routine heading: on the ND-500 ours leaves out the first message (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `parse_routine`): the end-of-heading check was built for PLANC-100 F only. PLANC-500 G has it too: the routine reader `08006EFA` enters the routine (`08008E68` set at `08007219`, so the message carries its name), then asks for kind 2FH through `0800C67E` (`08007553`), which gives ILLEGAL SYNTAX "<word>" and returns normally, and the body list (`08004620`, called at `0800755A`) reads the word. QO03 is in the G MANIFEST (it was in the F one); every other G probe still matches. The entry as it was opened:
+
 
 Probe `tests/oracle/exp/QO03` (copy in `tests/oracle100-fe`), spec row D-42 of section 5.
 `ROUTINE INTEGER,INTEGER : dblp PRIORITY +`: both real compilers give the same six messages, the first
@@ -1025,16 +1038,24 @@ PLANC-100 F answers NO SUCH FILE NAME on the terminal and ends with `2 LINES COM
 INVALID COMMAND. run-probes100.sh wrote an empty QO07.diag, because the summary comes after the terminal
 text; QO07 is not in the F MANIFEST. Probe `tests/oracle100-fe/QO14`: F writes `'HELLOXQ'` on the terminal
 during the compile; ours writes nothing (terminal text is not compared by the tests; QO14 is in the F
-MANIFEST for its messages). The command reader is in `src/fe/directives.inc`, part of `src/fe/parse.c` (K4 agent).
+MANIFEST for its messages). The command reader is in `src/fe/directives.inc`, part of `src/fe/parse.c`. Still open 2026-12-12: F's command
+table and what `$LOAD` does with a file name (and with none) are not read, so nothing is built; QO07 also needs a
+golden file with the summary line, which run-probes100.sh does not write when terminal text comes first.
 
-## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (OPEN, found 2026-12-12, plan C13 round 12)
+## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `predeclare` and the store check): the out-type of a standard routine is read from its predeclared entry in PLANC-500 G: the word at +14H points at the routine type, +18H is the out-type and +28H the in-type (VOID is the entry `08013BE0`). Every version of OPEN (`08013910` -> `08012A94`), CLOSE (`08013940`), DISPOSE (`08013A60`) and BLOCKSIZE (`08013970`, in-type INTEGER) has out-type VOID; BIT and FILESIZE have one version each way, OUTPUT, INPUT and MONITOR_CALL give INTEGER, PRED and SUCC ENUMERATION. Ours gives those four the out-type VOID, and a standard routine with no out-value as the source of a store is ILLEGAL DATA TYPE "<word>" (this replaces the test by the words DISPOSE and CLOSE; probes STL24, STL28 still match). QO08 is in both MANIFESTs. The entry as it was opened:
+
 
 Probe `tests/oracle/exp/QO08` (copy in `tests/oracle100-fe`), spec row D-11 of section 6. OPEN gives no value:
 PLANC-500 G and PLANC-100 F give ERROR ILLEGAL DATA TYPE "OPEN" on line 8. Ours gives no message (on
 `--target 100` only the back end's refusal of 32-bit arithmetic). The type of OPEN is in the standard routine
 table of `src/fe/parse.c` (`{"OPEN", 0, -1, 11, 0}`, K4 agent). QO08 is not in either MANIFEST.
 
-## B21 - IMPORT of a CONSTANT of the outer module: ours says NOT PREVIOUSLY DECLARED (OPEN, found 2026-12-12, plan C13 round 12)
+## B21 - IMPORT of a CONSTANT of the outer module: ours says NOT PREVIOUSLY DECLARED (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `import_name_known`): read in the IMPORT reader of PLANC-500 G (`08005B13`): the symbol reader (`0800BF1A` at `08005BB1`) looks in the table of this module only; a name found there that is no TYPE (kind not 1, `08005BF0`-`08005BF2`) goes to `08005CE9`, NOT PREVIOUSLY DECLARED with its name (QJ04); a name not in this module is looked up in the module around it (`0800BD99` at `08005C0A`): a CONSTANT (kind 2) or TYPE (kind 3) is taken (`08005C20`-`08005C26`), nothing found gives the message with no name (`08005CD3`, QH15). Ours gave the message for every CONSTANT found anywhere. A name of another kind found outside (`08005C28` also takes kind 4BH, not mapped to ours) is refused by name. QO11 is in both MANIFESTs (the front end is quiet; the lowering still refuses nested modules). The entry as it was opened:
+
 
 Probe `tests/oracle/dcl/QO11` (copy in `tests/oracle100-fe`), spec row D-40 of section 6. `CONSTANT k = 4` in
 the outer module, `IMPORT k` in a nested module: both real compilers take it and the program prints 4.

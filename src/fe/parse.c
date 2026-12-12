@@ -1626,6 +1626,16 @@ static void predeclare(parser *p)
     static const char *const nostore[] = {"SIZE",     "NEW",      "ADDR",     "MININDEX", "MAXINDEX",
                                           "CONVERT",  "FORCE",    "INSERT",   "APPEND",   "REMOVE",
                                           "BIT_SIZE", "BIT_POSITION", "INISTACK"};
+    /* The standard routines whose every version has no out-value. Read in the predeclared
+     * entries of PLANC-500 G (kind 04, class B): the word at +14H points at the routine type,
+     * whose +18H is the out-type and +28H the in-type (VOID is the entry 08013BE0). OPEN
+     * 08013910 -> 08012A94, CLOSE 08013940 -> 08012B28, DISPOSE 08013A60 -> 08011E50,
+     * BLOCKSIZE 08013970 -> 08012B5A (in INTEGER): out-type VOID. The words with a version that
+     * has a value are not here (BIT, FILESIZE: one version each way; OUTPUT, INPUT, MONITOR_CALL
+     * INTEGER; PRED, SUCC ENUMERATION). As the source of a store such a routine is ILLEGAL DATA
+     * TYPE "<word>", as a routine of the program with no out-value is (probes STL24 DISPOSE,
+     * STL28 CLOSE, exp/QO08 OPEN on PLANC-500 G and PLANC-100 F). */
+    static const char *const no_value[] = {"OPEN", "CLOSE", "DISPOSE", "BLOCKSIZE"};
     size_t k;
     size_t i;
     for (i = 0; i < sizeof std / sizeof std[0]; i++)
@@ -1634,6 +1644,13 @@ static void predeclare(parser *p)
         fe_sym *y;
         t->in = std[i].in ? &p->ty_any : &p->ty_void;
         t->out = &p->ty_any;
+        for (k = 0; k < sizeof no_value / sizeof no_value[0]; k++)
+        {
+            if (strcmp(no_value[k], std[i].name) == 0)
+            {
+                t->out = &p->ty_void;
+            }
+        }
         t->nparams = std[i].nparams;
         y = new_sym(p, std[i].name, SY_ROUTINE, t);
         y->prio = std[i].prio;
@@ -4774,13 +4791,13 @@ static void check_store(parser *p, fe_node *st)
          * QK21 line 9) */
         error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
     }
-    else if (value->kind == N_CALL && value->sym && value->sym->std &&
-             (strcmp(value->sym->key, "DISPOSE") == 0 || strcmp(value->sym->key, "CLOSE") == 0))
+    else if (value->kind == N_CALL && value->sym && value->sym->std && value->sym->type &&
+             value->sym->type->out == &p->ty_void)
     {
-        /* DISPOSE and CLOSE have no out-value: as the source of a store they are ILLEGAL DATA
-         * TYPE with the word (probes STL24, STL28), and CLOSE(f) as a statement is taken
-         * (probes file/FI02, FI07). The other standard routines without a value are not
-         * measured here. */
+        /* A standard routine with no out-value (OPEN, CLOSE, DISPOSE, BLOCKSIZE: the out-type
+         * of their entries, predeclare): as the source of a store ILLEGAL DATA TYPE with the
+         * word (probes STL24, STL28, exp/QO08), and CLOSE(f) as a statement is taken (probes
+         * file/FI02, FI07). */
         error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
     }
     else if (value_fits(p->lay, value, target->type, 0))
@@ -4911,6 +4928,33 @@ static void infix_param_operand(parser *p, const fe_sym *y, fe_node *call)
         else
         {
             add(p, call, list);
+        }
+    }
+    else if (y->std && strcmp(y->key, "IN") == 0)
+    {
+        /* "," is an operator of strength 6 in PLANC-500 G (its entry 08013C74, kind 34, word
+         * at +24 1AE00000: strength 6 in bits 26-29, operation code 2EH), ":" 7, "+" 8 and IN 5.
+         * So the right operand of IN, read above strength 5, takes "a:b, c" as one "," tree,
+         * and the IN routine (code 17H, 0800F401 -> 080111E7) walks it: 08011249 goes into
+         * both operands of a node whose operator code is 2EH (08011263-080112BE). "IF n IN
+         * 1:2, 5", "n IN 1, 3+2" and "n IN 9, 4:6" are taken and TRUE for n = 5 (probe
+         * exp/QO02, PLANC-500 G and PLANC-100 F). Each operand behind a "," is read above
+         * strength 6 (left to right). Kept as the list IN takes in brackets. Where else a ","
+         * tree is read (INSERT, APPEND, REMOVE, a statement) is not read here. */
+        fe_node *first = parse_expr(p, y->prio + 1);
+        if (is_punct(p, ',') && !p->failed)
+        {
+            fe_node *list = node(p, N_LIST);
+            add(p, list, first);
+            while (!p->failed && accept_punct(p, ','))
+            {
+                add(p, list, parse_expr(p, 7));
+            }
+            add(p, call, list);
+        }
+        else
+        {
+            add(p, call, first);
         }
     }
     else
@@ -5880,9 +5924,15 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     {
         routine_formal_names(p, rt, formals, &nformals, &extra_comma);
     }
-    if (!importing && p->lay->machine == 100 && !is_eos(p) && !is_kw(p, PLANC_KW_ALIAS) &&
-        !is_op(p, PLANC_OP_QUESTION))
+    if (!importing && !is_eos(p) && !is_kw(p, PLANC_KW_ALIAS) && !is_op(p, PLANC_OP_QUESTION))
     {
+        /* PLANC-500 G does the same: the routine reader 08006EFA, after the routine is
+         * entered (08008E68 set at 08007219, so the message carries its name), asks for kind
+         * 2FH through 0800C67E (08007553), which says ILLEGAL SYNTAX "<word>" and returns
+         * normally, and the body's statement list (08004620, called at 0800755A) reads the
+         * word: "ROUTINE INTEGER,INTEGER : dblp PRIORITY +" gives ILLEGAL SYNTAX "PRIORITY",
+         * then NOT PREVIOUSLY DECLARED "PRIORITY" from the list (probe exp/QO03, the same six
+         * messages on G and F). */
         /* PLANC-100 F, the end of the routine heading (2E95, 3147-315A): kind 2FH (the end of
          * the statement) is asked for through 54E8: ILLEGAL SYNTAX "<word>", the word is left;
          * the body's statement list (1C36, called at 315C) then finds it at a statement start
@@ -7256,6 +7306,34 @@ static int type_of_this_module(parser *p)
     return 0;
 }
 
+/* Is the name at the cursor declared in the module being read (its own scope or one inside
+ * it), not only in a module around it? */
+static const fe_sym *name_of_this_module(parser *p)
+{
+    const scope *s;
+    for (s = p->sc; s; s = s->up)
+    {
+        const fe_sym *y = find_in(s->syms, tk(p)->text);
+        if (y || s->kind == SC_MODULE)
+        {
+            return y;
+        }
+    }
+    return NULL;
+}
+
+/* One name of "IMPORT name { , name }". Read in PLANC-500 G, the IMPORT reader 08005B13: the
+ * symbol reader (0800BF1A at 08005BB1) looks in the table of this module (08008E0C) only. A
+ * TYPE found there (kind 3) is read as a declaration before this (type_of_this_module). Any
+ * other name found there (kind not 1, 08005BF0-08005BF2) goes to 08005CE9: ERROR NOT PREVIOUSLY
+ * DECLARED with the entry's name (descriptor 08009960): "CONSTANT k = 4", then "IMPORT k" in the
+ * same module (probe exp/QJ04). A name not in this module (kind 1) is looked up in the module
+ * around it (0800BD99 at 08005C0A): found as a CONSTANT (kind 2) or TYPE (kind 3) it is taken
+ * (the kind tests at 08005C20-08005C26; "CONSTANT k = 4" in the outer module, "IMPORT k" in a
+ * nested one gives no message and k is 4: probe dcl/QO11, PLANC-500 G and PLANC-100 F); found
+ * nowhere it is NOT PREVIOUSLY DECLARED with no name (08005CD3, descriptor 08009954; probe
+ * exp/QH15). An entry of another kind found outside (08005C28: kind 4BH is taken, the rest
+ * goes to 08005CD3 with the entry) is not mapped to our kinds: refused by name. */
 static void import_name_known(parser *p)
 {
     const fe_sym *y;
@@ -7264,16 +7342,23 @@ static void import_name_known(parser *p)
     {
         return;
     }
+    if (name_of_this_module(p) != NULL)
+    {
+        planc_message_put(PLANC_D_NOT_DECLARED, buf, sizeof buf, 100, tok_name(tk(p)), NULL);
+        error_text_at_force(p, tk(p), PLANC_D_NOT_DECLARED, buf);
+        return;
+    }
     y = lookup(p, tk(p)->text);
     if (y == NULL)
     {
         error_text_at_force(p, tk(p), PLANC_D_NOT_DECLARED,
                             planc_message_head_str(PLANC_D_NOT_DECLARED));
     }
-    else if (y->kind == SY_CONST)
+    else if (y->kind != SY_CONST && y->kind != SY_TYPE)
     {
-        planc_message_put(PLANC_D_NOT_DECLARED, buf, sizeof buf, 100, tok_name(tk(p)), NULL);
-        error_text_at_force(p, tk(p), PLANC_D_NOT_DECLARED, buf);
+        fe_refuse(p->res, tk(p),
+                  "IMPORT of a name of an outer module that is no CONSTANT or TYPE (the kinds "
+                  "08005C28 takes besides 2 and 3 are not read)");
     }
 }
 
@@ -11120,12 +11205,15 @@ static void misplaced_statement(parser *p, const planc_token *t)
  * ILLEGAL SYNTAX "END OF STATEMENT" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "END
  * OF STATEMENT". Trace of "t" on line 3 of such a module (the same two messages); the same after
  * "$KILL t" of a TYPE, which gives UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME and leaves the
- * name for the next statement (probe exp/QJ06). Only the end of the statement behind the name
- * is measured, and only at the outer level of a module. */
-static int type_name_alone(parser *p)
+ * name for the next statement (probe exp/QJ06). The kind decides, not the word behind the name:
+ * "address = nd := (20, 10)" with a record type ADDRESS goes the same way as "INTEGER = nd":
+ * EXPECTS ":" ILLEGAL SYNTAX "=", the "=" is the declared name (the warning), and ND starts the
+ * next statement (probe dcl/QN03, the same 8 messages on PLANC-500 G and PLANC-100 F; BUGS.md
+ * B15). Only the outer level of a module is measured; parse state 4 is not taken here. */
+static int type_name_statement(parser *p)
 {
     const fe_sym *y;
-    if (tk(p)->kind != PLANC_TOK_IDENT || peek1(p)->kind != PLANC_TOK_EOS)
+    if (tk(p)->kind != PLANC_TOK_IDENT || p->shadow.state == FE_STATE_STATEMENTS)
     {
         return 0;
     }
@@ -11149,7 +11237,7 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         next(p);
         return MI_NEXT;
     }
-    if (starts_declaration(p) || type_name_alone(p))
+    if (starts_declaration(p) || type_name_statement(p))
     {
         p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
         parse_decl_statement(p, parent);
