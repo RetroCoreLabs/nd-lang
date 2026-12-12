@@ -1208,7 +1208,26 @@ static const struct
                 {"ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500, 0},
                 {"COMPILE", PLANC_CMD_COMPILE, 0, 0, 0},
                 {"EXIT", PLANC_CMD_EXIT, 0, 0, 0},
-                {"HELP", PLANC_CMD_HELP, 0, 0, 0}};
+                {"HELP", PLANC_CMD_HELP, 0, 0, 0},
+                /* Rows read in the real tables 2026-12-12 (BUGS.md B26). G's table 08007C1C
+                 * and F's (rows from byte 2304CH of nd100/PLANC-100-F00.PROG, five words:
+                 * flag, code, text, 0, last index) give the same codes to the same names:
+                 * XREF 4, NOLIST 0FH, OBLIST 1FH, LOAD 5, PROG-FILE 7, DEFINE 24H,
+                 * OVERLAY 27H, LINK-TO 28H. In G's jump table 08008778 XREF goes to the
+                 * handler of CROSS-REFERENCE (code 8) and LINKAGE-REFERENCE (26H),
+                 * 08002E6E, which tells the codes apart only by 26H (08002F04): so XREF
+                 * is CROSS-REFERENCE. NOLIST (08002CB4) sets what LIST OFF sets
+                 * (08002C3D-08002CAA) and reads no parameter. OBLIST (08002943) sets what
+                 * OPTION OBLIST ON sets (08002B01-08002B0C) and reads no parameter.
+                 * Probes tests/oracle/pre/QP27-QP40 and tests/oracle100-fe/QP27-QP40. */
+                {"XREF", PLANC_CMD_CROSS_REFERENCE, 0, 0, 0},
+                {"NOLIST", PLANC_CMD_NOLIST, 0, 0, 0},
+                {"OBLIST", PLANC_CMD_OBLIST, 0, 0, 0},
+                {"DEFINE", PLANC_CMD_DEFINE, 0, 500, 0},
+                {"LINK-TO", PLANC_CMD_LINK_TO, 0, 500, 0},
+                {"LOAD", PLANC_CMD_LOAD, 0, 500, 0},
+                {"OVERLAY", PLANC_CMD_OVERLAY, 0, 500, 0},
+                {"PROG-FILE", PLANC_CMD_PROG_FILE, 0, 500, 0}};
 
 /* Does `given` name `full`? Each part between dashes may be cut short on its own
  * (RM 10555: "$Ta-Ma" is TARGET-MACHINE, probe PRE03; UG 5264). */
@@ -1288,9 +1307,12 @@ const char *planc_command_name(size_t index, int *not_on)
  * fit. Measured on G and PLANC-100 F alike (BUGS.md B22): $TH, $ENDI and $ELS are INVALID
  * COMMAND (probes QP10, QP17, QP18), $I is $INCLUDE (QP06), $EO is $EOF (QP02).
  *
- * Limit: G's table also has XREF, NOLIST, OBLIST and "*", which this table does not; a
- * short name that fits one of them is read another way here (BUGS.md B26). PLANC-100 F's
- * table is not read, only asked. */
+ * The rows are those of the real tables (G's at 08007C1C, F's from byte 2304CH of
+ * nd100/PLANC-100-F00.PROG; BUGS.md B26), so a short name fits what it fits there: "$O" is
+ * AMBIGUOUS COMMAND (OBLIST, OPTION; on F OVERLAY too, probe QP27), "$N" is NOLIST on G and
+ * AMBIGUOUS on F (ND100-EXTENDED, QP31). Not here: the row "*" (code 1BH), which only the
+ * name "*" fits and which lex_directive takes before the search, and G's and F's first row,
+ * a blank (code 23H), which no name of letters fits. */
 static int find_command(const char *given, size_t n, int machine)
 {
     int i;

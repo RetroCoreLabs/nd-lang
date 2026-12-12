@@ -5838,8 +5838,18 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         error_syntax(p);
         return;
     }
-    if ((name->kind == PLANC_TOK_PUNCT && name->sub == '@') || name->kind == PLANC_TOK_CHAR)
+    if ((name->kind == PLANC_TOK_PUNCT && name->sub == '@') || name->kind == PLANC_TOK_CHAR ||
+        (name->kind == PLANC_TOK_PUNCT && p->lay->machine == 100))
     {
+        /* PLANC-100 F, the routine declaration 2E95: the word read as the name (514B at
+         * 2E9A) is a new name (kind 1, 2EA2-2EA4), or kind 4 with class 0BH (2EBD-2ECE);
+         * any other kind - every punctuation mark - goes through the cell at 2F16 to 2F72:
+         * 20B6, IDENTIFIER ALREADY SPECIFIED/DECLARED with the symbol entry the reader
+         * looked up last (B-171, from word 6 of B-176 at 2E9D-2E9F), then the error exit,
+         * so the declaration's catcher (29A3-29B3) skips to the end of the statement and
+         * the routine is not entered. Probes K4P127, K4P129: "ROUTINE NATIVE VOID,VOID :
+         * r" names "VOID", the body lines are MISPLACED STATEMENT (BUGS.md B16). The end
+         * of the statement as the name is not probed and keeps the ILLEGAL SYNTAX below. */
         /* "@" or a character constant as the name (probes QK21 "@@", QK25 "##", the same on
          * PLANC-100 F): the routine parser reads the name (08006F03); it is not kind 1 (a new
          * name; a character constant has another kind) and not kind 4 with class B ("@" is
@@ -6934,6 +6944,19 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
     if (type->kind == TY_ROUTINE)
     {
         expect_op(p, PLANC_OP_COLON);
+        if (p->failed && p->lay->machine == 100 && !importing)
+        {
+            /* PLANC-100 F, the declaration reader 299F: after the type (35FA at 29B9) it asks
+             * for ":" through 54E8 (kind 33H, 29BC-29BE). 54E8 on another word gives EXPECTS
+             * ":" ILLEGAL SYNTAX "<word>" (2025 at 5574), puts the word back (54AF at 5548)
+             * and returns normally (EE5A at 554A); for a routine type (29C0-29C5) the routine
+             * declaration 2E95 is called (29C8) and reads that word as the name (514B at
+             * 2E9A). parse_routine does that here. Probes K4P127, K4P129 (BUGS.md B16).
+             * Not read on PLANC-500 G, and not inside IMPORT: unchanged there. */
+            p->failed = 0;
+            parse_routine(p, parent, type, importing);
+            return;
+        }
         if (!p->failed && import_reads_definition(p, importing))
         {
             int saved = p->importing;

@@ -1182,6 +1182,39 @@ static int in_module(const parser *p)
     return 0;
 }
 
+/* PLANC-100 F: an INVALID or AMBIGUOUS COMMAND is a scanner error. The command reader 0DDD
+ * counts the rows the name fits (B-160): none gives message code 0FH (0E1A-0E1F), more than
+ * one code 11H (0E24-0E29), both through 1599, the raiser ILLEGAL CHARACTER uses too (14EF
+ * loads code 10H and calls 1599); 1599 ends with the error exit and code 0 (15A7-15A8). So a
+ * command error at the start of a line in a routine body takes the path of a malformed
+ * first word: the rest of the line and its line end are gone, and next_line_joins (parse.c)
+ * reads the last word of the next statement again. Probes tests/oracle100-fe FLEX88 to
+ * FLEX92 ("1 =: b" on the next line: EXPRESSION DOES NOT STORE A VALUE), QP03, QP17, QP18
+ * (an OUTPUT line: ILLEGAL SYNTAX ")"). Behind a statement on the same line, in a
+ * construct's list, at module level and on PLANC-500 G nothing changes here (not probed in
+ * this form). `at` is the place of the command token. */
+static void command_error_joins(parser *p, size_t at)
+{
+    size_t k = at;
+    if (p->lay->machine != 100 || !p->res->routine || p->list_nest != 0 || p->eos_back)
+    {
+        return;
+    }
+    while (k > 0 && p->t[k - 1].kind == PLANC_TOK_COMMENT)
+    {
+        k--;
+    }
+    if (k > 0 && p->t[k - 1].kind != PLANC_TOK_EOS && p->t[k - 1].line == p->t[at].line)
+    {
+        return; /* not the first word of its line */
+    }
+    if (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n')
+    {
+        next(p); /* the line end of the bad line is gone with it */
+    }
+    next_line_joins(p, &p->t[at]);
+}
+
 /* size exemption: opcode table */
 static int command(parser *p)
 {
@@ -1248,15 +1281,23 @@ static int command(parser *p)
      * on the ND-100 come here too (CMD02, CH03; lexer.c, `commands`).
      * Believed before: "not measured, an error of our own". */
     case PLANC_CMD_UNKNOWN:
+    {
+        size_t at = p->i;
         command_error(p, t, PLANC_D_INVALID_COMMAND, planc_message_text(PLANC_D_INVALID_COMMAND));
         next(p);
+        command_error_joins(p, at);
         return 1;
+    }
     /* a short name that fits several commands (probes CMD17 "$L", CMD30 "$CO"; CH14) */
     case PLANC_CMD_AMBIGUOUS:
+    {
+        size_t at = p->i;
         command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND,
                       planc_message_text(PLANC_D_AMBIGUOUS_COMMAND));
         next(p);
+        command_error_joins(p, at);
         return 1;
+    }
 
     /* "$*", a line for the inline assembler (RM 11121-11154).
      *
@@ -1408,6 +1449,27 @@ static int command(parser *p)
         option_command(p, t);
         next(p);
         return 1;
+    /* Rows of PLANC-100 F's command table that PLANC-500 G does not have (BUGS.md B26;
+     * the lexer gives them to no other target). What F's handlers do is not read: the
+     * compile is refused by name. */
+    case PLANC_CMD_DEFINE:
+    case PLANC_CMD_LINK_TO:
+    case PLANC_CMD_LOAD:
+    case PLANC_CMD_OVERLAY:
+    case PLANC_CMD_PROG_FILE:
+    {
+        planc_cmd c = (planc_cmd)t->sub;
+        const char *name = c == PLANC_CMD_DEFINE    ? "DEFINE"
+                           : c == PLANC_CMD_LINK_TO ? "LINK-TO"
+                           : c == PLANC_CMD_LOAD    ? "LOAD"
+                           : c == PLANC_CMD_OVERLAY ? "OVERLAY"
+                                                    : "PROG-FILE";
+        char what[80];
+        snprintf(what, sizeof what, "$%s (what PLANC-100 F does with it is not read)", name);
+        fe_refuse(p->res, t, what);
+        next(p);
+        return 1;
+    }
     /* $COMPILE is a command of the compiler's prompt (RM 10579). In a source file it is
      * not measured: an error of our own. */
     case PLANC_CMD_COMPILE:
@@ -1437,6 +1499,13 @@ static int command(parser *p)
      *   LIST, EJECT, LINE-BIAS, CALL-HIERARCHY, CROSS-REFERENCE, LINKAGE-REFERENCE:
      *       the listing only (RM 10852-10982). LIST and EJECT are in probes (LEX59,
      *       CMD18, CMD19; CH09), the other four have the manual line and no probe.
+     *       XREF is CROSS-REFERENCE (the lexer gives it that id: the same handler in G,
+     *       lexer.c `commands`). Not copied: that handler (08002E6E) opens the named
+     *       file, and with no such file (probe QP40) or no name (QP28: it reads the next
+     *       line as the name) the compile ends with NO SUCH FILE NAME on the terminal
+     *       (BUGS.md B26).
+     *   NOLIST, OBLIST: the object is the one made without them on PLANC-500 G (probes
+     *       QP29, QP30, QP38, QP39 against QP37, the NRF byte for byte).
      *   MESSAGE-TO-TERMINAL: prints its line while compiling (UG 9097).
      *   HELP: taken without a message in a source file (probe CMD31).
      *   DEBUG-MODE ON: the object gets information for the Symbolic Debugger (RM

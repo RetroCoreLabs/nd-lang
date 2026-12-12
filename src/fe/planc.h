@@ -294,6 +294,14 @@ typedef enum
     PLANC_CMD_COMPILE,
     PLANC_CMD_EXIT,
     PLANC_CMD_HELP,
+    /* rows of the real command tables read 2026-12-12 (lexer.c, `commands`; BUGS.md B26) */
+    PLANC_CMD_NOLIST,
+    PLANC_CMD_OBLIST,
+    PLANC_CMD_DEFINE,    /* PLANC-100 F only */
+    PLANC_CMD_LINK_TO,   /* PLANC-100 F only */
+    PLANC_CMD_LOAD,      /* PLANC-100 F only */
+    PLANC_CMD_OVERLAY,   /* PLANC-100 F only */
+    PLANC_CMD_PROG_FILE, /* PLANC-100 F only */
     PLANC_CMD_AMBIGUOUS, /* a short name that fits several commands: the real
                                    compiler's AMBIGUOUS COMMAND (probe CMD17) */
     PLANC_CMD_COUNT

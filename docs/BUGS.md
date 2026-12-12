@@ -995,7 +995,18 @@ line 11. Ours says nothing on line 8 and gives ILLEGAL SYNTAX "ND" on line 11. T
 declaration reader of `src/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
 not in either MANIFEST.
 
-## B16 - PLANC-100 F: an unknown word in a routine heading (`ROUTINE NATIVE VOID,VOID : r`): ours gives ILLEGAL SYNTAX "," where F gives IDENTIFIER ALREADY SPECIFIED/DECLARED "VOID" (OPEN, found 2026-12-12, plan K4)
+## B16 - PLANC-100 F: an unknown word in a routine heading (`ROUTINE NATIVE VOID,VOID : r`): ours gives ILLEGAL SYNTAX "," where F gives IDENTIFIER ALREADY SPECIFIED/DECLARED "VOID" (FIXED 2026-12-12, plan K4)
+
+**Fixed 2026-12-12** (`src/fe/parse.c`, `parse_declaration` and `parse_routine`; target 100 only). Read in
+`nd100/PLANC-100-F00.PROG` with nd100-dis (code addresses): the declaration reader `299F` reads the type (`35FA` at
+`29B9`), then asks for ":" through `54E8` (kind 33H, `29BC`-`29BE`). On another word `54E8` gives EXPECTS ":" (`2025`
+at `5574`), puts the word back (`54AF` at `5548`) and returns NORMALLY (`EE5A` at `554A`); for a routine type
+(`29C0`-`29C5`) the routine declaration `2E95` is then called (`29C8`) and reads that word as the name (`514B` at
+`2E9A`). A new name (kind 1) or kind 4 class 0BH goes on; anything else - here the "," - goes through the cell at
+`2F16` to `2F72`: `20B6`, IDENTIFIER ALREADY SPECIFIED/DECLARED with the entry looked up last (VOID), error exit, the
+catcher `29A3`-`29B3` skips the statement, the routine is not entered, so the body lines are MISPLACED STATEMENT.
+K4P127 and K4P129 are in the F MANIFEST. Not changed: PLANC-500 G (not read), IMPORT, the end of the statement as the
+name (not probed). The entry as it was opened:
 
 Probes `tests/oracle100-fe/K4P127` and `K4P129` (F has no word NATIVE; PLANC-500 G has it, the same
 probes in `tests/oracle/dcl` match). F: NOT PREVIOUSLY DECLARED "NATIVE", EXPECTS "," ILLEGAL SYNTAX
@@ -1044,6 +1055,13 @@ golden file with the summary line, which run-probes100.sh does not write when te
 Read 2026-12-12: F's command table has the row `LOAD <FILE-NAME>` (its text in `nd100/PLANC-100-F00.PROG` at byte
 2337CH), and MESSAGE-TO-TERMINAL; G's table has no LOAD (B22, B26). What F's LOAD handler does is still not read.
 `$MESSAGE-TO-TERMINAL` on G is code 1EH, handler `080033E3` (jump table `08008778`), not read either.
+Read and measured 2026-12-12 (B26): `$LOAD` and `$LO` alone (QP32) on F read the NEXT line as the file name and end the
+compile with NO SUCH FILE NAME and `2 LINES COMPILED` after `*EXIT`; G's XREF/CROSS-REFERENCE handler does the same
+(B26). Ours now refuses `$LOAD` by name on the ND-100 (what F does with an existing file is not read). G's
+MESSAGE-TO-TERMINAL handler `080033E3`: reads the rest of the line (`08001FE2`); if it is empty it prompts
+(`080039A8`, text `0800876C`) and reads again with `08007614` set; then adds CR LF (`0800342A`-`08003436`) and writes the
+text as it stands to the file in `080073CC` (`0800013B`). Ours writes nothing (still OPEN: the front end has no channel
+for compile-time terminal text; this needs a driver decision). F's MESSAGE-TO-TERMINAL handler is not read.
 
 ## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (FIXED 2026-12-12)
 
@@ -1087,7 +1105,14 @@ not read, so ours refuses that compile by name (QP10 stays out of the MANIFEST f
 In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is compared; ours now reads `$I` as
 `$INCLUDE` too), QP17, QP18. Still open:
 
-- PLANC-100 F gives one message more on the line after the command in QP02 (ILLEGAL SYNTAX "JUNK"), QP03,
+- **F part fixed 2026-12-12** (`src/fe/directives.inc`, `command_error_joins`) for INVALID and AMBIGUOUS COMMAND:
+  read in F, the command reader `0DDD` raises both through `1599` (codes 0FH at `0E1A`-`0E1F`, 11H at
+  `0E24`-`0E29`), the raiser ILLEGAL CHARACTER uses too (`14EF`), which ends with the error exit, code 0
+  (`15A7`-`15A8`). So a command error at the start of a line in a routine body takes the path of a malformed
+  first word (next_line_joins). FLEX88-FLEX92, QP03, QP17, QP18 are in the F MANIFEST. Still open: QP02 (`$EO`,
+  ILLEGAL MODULE TERMINATION, then F gives ILLEGAL SYNTAX "JUNK" - not a scanner error, not read) and QP10 (the
+  command word inside `$IF`).
+- (as opened) PLANC-100 F gives one message more on the line after the command in QP02 (ILLEGAL SYNTAX "JUNK"), QP03,
   QP10, QP17, QP18 (ILLEGAL SYNTAX ")"). It is the same F rule as `tests/oracle100-fe/FLEX88` to `FLEX93`
   (A14 (b)): after a command error at the start of a line inside a routine, F gives a message on the next line.
   Not read. None of these is in the F MANIFEST; QP06 neither (F does not come back, no summary line).
@@ -1135,7 +1160,28 @@ them as not measured (only line 6 showed a message). The five are added to
 that table, measured alone on the line; with an operand behind them they take the operand shapes measured for
 the other words of the table. QP16 is in the F MANIFEST.
 
-## B26 - The command tables of the real compilers have rows ours lacks (OPEN, found 2026-12-12)
+## B26 - The command tables of the real compilers have rows ours lacks (FIXED 2026-12-12; XREF's file open not copied)
+
+**Fixed 2026-12-12** (`src/fe/lexer.c` `commands`, `src/fe/planc.h`, `src/fe/directives.inc`). Read: G's table
+(`08007C1C`, data at file offset 27000H of `nd500/planc-500-g00.dom`) and F's (rows from byte 2304CH of
+`nd100/PLANC-100-F00.PROG`, five words each) give the same codes to the same names: XREF 4, NOLIST 0FH, OBLIST 1FH,
+LOAD 5, PROG-FILE 7, DEFINE 24H, OVERLAY 27H, LINK-TO 28H, "*" 1BH. F has no CPU-EXTENSION row. In G's jump table
+`08008778`: XREF goes to `08002E6E`, the handler of CROSS-REFERENCE and LINKAGE-REFERENCE, which tells them apart only by
+26H (`08002F04`); NOLIST (`08002CB4`) sets what LIST OFF sets and reads no parameter; OBLIST (`08002943`) sets what
+OPTION OBLIST ON sets (`08002B01`) and reads no parameter. Ours now has those rows: XREF is CROSS-REFERENCE, NOLIST and
+OBLIST are taken (the object is byte-equal to the one without them on G, NRF, and F, BRF: QP29, QP30, QP38, QP39
+against QP37), DEFINE, LINK-TO, LOAD, OVERLAY and PROG-FILE exist on the ND-100 only and are refused by name.
+Measured (probes `tests/oracle/pre/QP27`-`QP40`, copies in `tests/oracle100-fe`): `$O` AMBIGUOUS COMMAND on both
+(QP27), `$N` NOLIST on G, AMBIGUOUS on F (QP31), `$LO`, `$OV`, `$P`, `$DEF`, `$LINK-T` INVALID COMMAND on G
+(QP32-QP36). In the G MANIFEST: QP27, QP29-QP39; in the F MANIFEST: QP27, QP29, QP30, QP31, QP37, QP38, QP39.
+Still open:
+- `$X` (QP28) and `$XREF XRF` (QP40): G and F open the named file; with no such file, or with no name (the next
+  line is read as the name), the compile ends with NO SUCH FILE NAME on the terminal and no summary in the probe.
+  Ours takes the line and goes on (as for CROSS-REFERENCE). The same on F for `$LO` (QP32) and `$P` (QP34).
+- `$OV` (QP33), `$DEF` (QP35), `$LINK-T` (QP36) on F read the next lines as their parameters; ours refuses them by
+  name; F's handlers are not read.
+
+The entry as it was opened:
 
 Read 2026-12-12 while fixing B22. PLANC-500 G's table (`08007C1C`, list in B22) has XREF, NOLIST, OBLIST and "*"
 besides the commands ours knows. PLANC-100 F's table (text in `nd100/PLANC-100-F00.PROG` from byte 231F0H) also

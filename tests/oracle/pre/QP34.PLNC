@@ -1,0 +1,9 @@
+$P
+MODULE qp34
+% B26: short name P: PROG-FILE on F only
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

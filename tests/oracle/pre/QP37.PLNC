@@ -1,0 +1,9 @@
+
+MODULE qp37
+% B26: the same program with no command, the object to compare with
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

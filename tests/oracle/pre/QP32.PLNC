@@ -1,0 +1,9 @@
+$LO
+MODULE qp32
+% B26: short name LO: LOAD on F only
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,9 @@
+$X
+MODULE qp28
+% B26: short name X: XREF
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

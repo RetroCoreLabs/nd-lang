@@ -1,0 +1,9 @@
+$LINK-T
+MODULE qp36
+% B26: short name LINK-T: LINK-TO on F only
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE
