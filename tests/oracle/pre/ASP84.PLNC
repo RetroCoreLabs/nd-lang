@@ -1,0 +1,47 @@
+MODULE assembly
+% string words with a number in a place that is not written to, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* BY SMVTR 5,n,n
+$* BY SMVTR n,5,n
+$* BY SMVTR 100,n,n
+$* BY SMVTR n,-100,n
+$* BY SMVTR 500,n,n
+$* BY SMVTR n,70000,n
+$* BY SMVTU 5,n,n
+$* BY SMVTU n,5,n
+$* BY SMVTU 100,n,n
+$* BY SMVTU n,-100,n
+$* BY SMVTU 500,n,n
+$* BY SMVTU n,70000,n
+$* BY SCOTR 5,n,n
+$* BY SCOTR n,5,n
+$* BY SCOTR 100,n,n
+$* BY SCOTR n,-100,n
+$* BY SCOTR 500,n,n
+$* BY SCOTR n,70000,n
+$* BY SSCAN 5,n,n
+$* BY SSCAN n,5,n
+$* BY SSCAN 100,n,n
+$* BY SSCAN n,-100,n
+$* BY SSCAN 500,n,n
+$* BY SSCAN n,70000,n
+$* BY SSPAN 5,n,n
+$* BY SSPAN n,5,n
+$* BY SSPAN 100,n,n
+$* BY SSPAN n,-100,n
+$* BY SSPAN 500,n,n
+$* BY SSPAN n,70000,n
+$* BY SCOPT 5,n,n,n
+$* BY SCOPT n,5,n,n
+$* BY SCOPT n,n,n,5
+$* BY SCOPT 500,n,n,n
+$* BY SCOPT n,n,n,500
+$* BY SCOPT n,n,n,-100
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

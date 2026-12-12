@@ -1100,9 +1100,12 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- a number from -128 to 127 in the place the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and
-  `BLADDR RLADDR` write to, a constant in their other places, and a type letter other than BY on a string
-  word: not measured, the back end stops on it by name. (Built 2026-12-11: a number outside -128 to 127
+- the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and `BLADDR RLADDR` with an operand that is an
+  element or a record: not measured, the back end stops on it by name. (Built 2026-12-12: a number of
+  any size in any place of these words, one byte from -32 to 31, CD and one byte to 127, CE and two
+  bytes to 16 bits, CF and four beyond, probes `tests/oracle/pre/ASP83` (written place) and `ASP84`
+  (read places), in MATCH; a type letter other than BY on a string word is OPERATION NOT RECOGNIZED on
+  PLANC-500 G and in ours, ASP85; `docs/measurements/inline-asm500-2026-10-21.md` 5e.) (Built 2026-12-11: a number outside -128 to 127
   there, `BY SMVTR n,n,500` ... `BY SCOPT n,n,500,n`, 70000, -200, `W H BY F D BLADDR` and `RLADDR` with
   500, 70000, -40000, probe `tests/oracle/pre/ASP71`, in MATCH: three bytes, five beyond 16 bits, as for
   the other words. nd500-as refuses a constant in that place (`Operand 3 - invalid type`, `Operand 1 -
@@ -1132,8 +1135,12 @@ measured", or the text of the back end):
   2026-12-11, probes ASP72 and ASP73 in MATCH: any number as the counter and the limit of LOOPI and LOOPD,
   every letter; as the count of LOOP for W and H; as the step of LOOP for W H BY F; as the limit of LOOP,
   every letter - one byte from -32 to 31, two to -128 and 127, three to 16 bits, five beyond, whatever the
-  letter (`src/fe/asm500.inc`, the loop part). Not built (not measured): a number outside -32 to 31 as the
-  count of BY F D LOOP or as the step of D LOOP); `IF ST GO` and `IF -ST GO` (the real compiler
+  letter (`src/fe/asm500.inc`, the loop part). Built 2026-12-12, probe ASP86: its real object
+  `tests/bytes/golden/ASP86.NRF` was equal to ours byte for byte (bytes_nd500 with ASP86 in MATCH), but
+  the real link did not run - ND Linker B01 stopped before its banner for every probe that day, ASP71
+  too - so there is no real domain file and ASP86 is NOT in MATCH (domains_nd500 needs one); open:
+  link it and add it to MATCH and tests/ndlink/whole: any number as the count of BY F D LOOP and as the step of D LOOP, the same sizes; so every place
+  of LOOP, LOOPI and LOOPD takes any number); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in

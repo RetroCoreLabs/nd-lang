@@ -1784,7 +1784,8 @@ int nd500_text_labels(const char *text, size_t len,
  *   SCOTR SCOPT SSCAN SSPAN and BLADDR RLADDR are measured too (probe ASP71: three bytes,
  *   five beyond 16 bits, as above) but nd500-as refuses a constant in that place
  *   ("Operand 3 - invalid type", "Operand 1 - invalid type"), so they stay out of this
- *   list and ASP71 is in tests/bytes/OPEN (BUGS.md A1). PUTBI PUTBF PHYLADR CHAIN
+ *   list: a line of theirs with any number is written as bytes (emit.c
+ *   raw_long_written_line; ASP71, ASP83, ASP84). PUTBI PUTBF PHYLADR CHAIN
  *   MUL4 DIV4 UMUL UDIV REM with a type letter are OPERATION NOT RECOGNIZED on PLANC-500 G
  *   (measured 2026-12-11, the same message in ours), so there is nothing to size.
  */

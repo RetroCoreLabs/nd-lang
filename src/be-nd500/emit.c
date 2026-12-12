@@ -674,18 +674,22 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  * 1987 WORDS, AS BYTES
  *
  * Rule: "BY SMVTR a,b,n" (also SMVTU SCOTR SSCAN SSPAN, and SCOPT a,b,n,c) and
- *   "TY BLADDR n", "TY RLADDR n" (TY = W H BY F D) with a number n outside -128 to 127 in
- *   the place shown: PLANC-500 G writes n as a constant of three bytes (CE hi lo) up to
- *   16 bits and five (CF and four bytes) beyond, as for the other typed words
- *   (asm_size_written_constants). nd500-as refuses a constant in that place ("Operand 3 -
- *   invalid type", "Operand 1 - invalid type"), so the whole instruction is written as
- *   .byte lines, with a .long for the address of a symbol (as raw_d8_line).
+ *   "TY BLADDR n", "TY RLADDR n" (TY = W H BY F D) with a number in any place: PLANC-500 G
+ *   writes every number as raw_number does - one byte (n & 3F) from -32 to 31, CD and one
+ *   byte to -128 and 127, CE and two bytes to 16 bits, CF and four bytes beyond - in the
+ *   written place and in the places that are read alike. nd500-as refuses a constant in
+ *   the written place ("Operand 3 - invalid type", "Operand 1 - invalid type"), so a line
+ *   with any number is written as .byte lines, with a .long for the address of a symbol
+ *   (as raw_d8_line); a line with no number is left to nd500-as.
  * Opcodes: the bytes nd500-as writes for the same word with a symbol in that place:
  *   by smvtr FD 74, smvtu FD 75, scotr FD AD, sscan FD B1, sspan FD B2, scopt FD BF;
  *   bladdr: w FD 63, h FD 37, by FC BC, f FD 63, d FD 38;
  *   rladdr: w BE, h FC B1, by FC 5A, f BE, d FC B2.
- * Evidence: probe tests/oracle/pre ASP71, the real object in tests/bytes/golden, matched
- *   byte for byte by bytes_nd500 (every line above with 500, and 70000, -200, -40000).
+ * Evidence: probes tests/oracle/pre ASP71 (every line above with 500, and 70000, -200,
+ *   -40000), ASP83 (5, -3, 100, -100 in the written place of every word and letter:
+ *   05, 3D, CD 64, CD 9C) and ASP84 (5, 100, -100, 500, 70000 in the places that are
+ *   read, SCOPT's fourth too), the real objects in tests/bytes/golden, matched byte for
+ *   byte by bytes_nd500.
  * The 1987 words, which neither nd500-as nor the real ND-500 Assembler 2.15 knows
  *   (docs/measurements/asm500-unknown-words-2026-12-05.md), with the three operands
  *   PLANC-500 G takes and no constant: W PLCCN FF FD, W NCPLC FF FE, BY WHOLE FE 9D,
@@ -723,10 +727,10 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  *   da,1,D2,dc" FC E4 C4 .. 01 D1 C4 ..; "F1 POLY x,1,fb,p" FC E0 46 01 C4 .. 45;
  *   "F2 POLY fa,1,500,70000" FC E1 C4 .. 01 CE 01 F4 CF 00 01 11 70; "F4 POLY fa,100,fb"
  *   FC E3 C4 .. CD 64 C4 ..).
- * Limit: a number from -128 to 127 in the written place of a string word or BLADDR
- *   RLADDR, a constant in their other places, any other type letter on a string word, and
- *   an operand of the other kinds (an element, a record) are not measured: the line is
- *   returned NULL and stays as it is (the jump pass stops on it by name).
+ * Limit: an operand of the other kinds (an element, a record) is not measured: the line
+ *   is returned NULL and stays as it is (the jump pass stops on it by name). A type letter
+ *   other than BY on a string word is OPERATION NOT RECOGNIZED on PLANC-500 G and in the
+ *   front end (probe ASP85), so it never reaches this.
  */
 /* A number "$n" (with ":h" or ":w" behind it, asm_size_written_constants) as bytes: one
  * byte (n & 3F) from -32 to 31, CD n to -128 and 127, CE and two bytes to 16 bits, CF and
@@ -817,6 +821,7 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
     char *w2;
     char *p;
     int n = 0;
+    int has_number = 0;
     size_t i;
     int k;
 
@@ -900,28 +905,17 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
             }
             continue;
         }
-        if (ops[k][0] == '$' && k != rows[i].place)
+        if (ops[k][0] == '$')
         {
-            return NULL;
+            has_number = 1;
         }
     }
+    /* a string word, BLADDR or RLADDR with no number: nd500-as writes it */
+    if (rows[i].place >= 0 && !has_number)
     {
-        char *end = NULL;
-        long v = 0;
-        if (rows[i].place >= 0)
-        {
-            const char *c = ops[rows[i].place];
-            if (c[0] != '$')
-            {
-                return NULL;
-            }
-            v = strtol(c + 1, &end, 10);
-            if (end == c + 1 || *end != 0 || (v >= -128 && v <= 127) || v < INT32_MIN ||
-                v > (long)UINT32_MAX)
-            {
-                return NULL;
-            }
-        }
+        return NULL;
+    }
+    {
         raw_byte(r, rows[i].op[0]);
         if (rows[i].nop == 2)
         {
@@ -929,29 +923,12 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         }
         for (k = 0; k < n; k++)
         {
-            if (rows[i].place < 0 && ops[k][0] == '$')
+            if (ops[k][0] == '$')
             {
+                /* every place, the written one too: ASP71, ASP74, ASP83, ASP84 */
                 if (!raw_number(r, ops[k]))
                 {
                     return NULL;
-                }
-            }
-            else if (k == rows[i].place)
-            {
-                const uint32_t u = (uint32_t)v;
-                if (v >= -32768 && v <= 32767)
-                {
-                    raw_byte(r, 0xCEu);
-                    raw_byte(r, (u >> 8) & 0xFFu);
-                    raw_byte(r, u & 0xFFu);
-                }
-                else
-                {
-                    raw_byte(r, 0xCFu);
-                    raw_byte(r, u >> 24);
-                    raw_byte(r, (u >> 16) & 0xFFu);
-                    raw_byte(r, (u >> 8) & 0xFFu);
-                    raw_byte(r, u & 0xFFu);
                 }
             }
             else if (!raw_operand(r, ops[k]))

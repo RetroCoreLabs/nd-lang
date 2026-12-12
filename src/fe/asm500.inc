@@ -771,23 +771,18 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
              *   BY F D ("BY LOOP 5,2,5,t1"); the step for W H BY F (500, 40, 70000; "H LOOP
              *   h,100,5,t1", "BY LOOP q,40,5,t1", "F LOOP x,500,5,t1"); the limit, every letter
              *   (500, 100, 70000; "D LOOP y,2,-200,t1").
-             * Other forms are not measured and stay refused by name: a number outside -32 to
-             *   31 as the count of BY F D LOOP or the step of D LOOP. */
+             * - Measured 2026-12-12 (probe ASP86, the real object byte for byte): the count
+             *   of BY F D LOOP and the step of D LOOP take any number the same way ("BY LOOP
+             *   40,2,5,t1" CD 28, -100 CD 9C, 500 CE 01 F4, 70000 CF 00 01 11 70; "D LOOP
+             *   y,500,5,t1"). So every place of LOOP, LOOPI and LOOPD takes any number. */
             static const unsigned all = A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D;
             static const unsigned reg3[3] = {all, all, 0};
-            static const unsigned num3[3] = {all, all, 0};
-            static const unsigned any3[3] = {all, all, 0};
             static const unsigned reg4[3] = {all, all, all};
-            static const unsigned num4[3] = {all, all, all};
-            static const unsigned any4[3] = {A5L_W | A5L_H, A5L_W | A5L_H | A5L_BY | A5L_F, all};
             char od[3][24];
             int names = 0;
-            int w_let = strcmp(lw, "w") == 0;
             for (k2 = 0; k2 < want - 1; k2++)
             {
                 int ok = 0;
-                long nv = op[k2].kind == A5_NUM ? strtol(op[k2].text + 1, NULL, 10) : 0;
-                int small = nv >= -32 && nv <= 31;
                 if (op[k2].kind == A5_NAME)
                 {
                     snprintf(od[k2], sizeof od[0], "%%%d", ++names);
@@ -799,9 +794,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                 }
                 else if (op[k2].kind == A5_NUM)
                 {
-                    ok = (small && ((is_loop4 ? num4 : num3)[k2] & letter) != 0) ||
-                         (((is_loop4 ? any4 : any3)[k2] & letter) != 0) ||
-                         (!is_loop4 && k2 == 1 && w_let);
+                    ok = 1; /* any number, every place and letter (ASP72, ASP73, ASP86) */
                 }
                 if (!ok)
                 {

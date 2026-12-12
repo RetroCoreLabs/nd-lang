@@ -1,0 +1,75 @@
+MODULE assembly
+% string words, BLADDR and RLADDR with a number from -128 to 127 in the place that is written to, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* BY SMVTR n,n,5
+$* BY SMVTR n,n,-3
+$* BY SMVTR n,n,100
+$* BY SMVTR n,n,-100
+$* BY SMVTU n,n,5
+$* BY SMVTU n,n,-3
+$* BY SMVTU n,n,100
+$* BY SMVTU n,n,-100
+$* BY SCOTR n,n,5
+$* BY SCOTR n,n,-3
+$* BY SCOTR n,n,100
+$* BY SCOTR n,n,-100
+$* BY SSCAN n,n,5
+$* BY SSCAN n,n,-3
+$* BY SSCAN n,n,100
+$* BY SSCAN n,n,-100
+$* BY SSPAN n,n,5
+$* BY SSPAN n,n,-3
+$* BY SSPAN n,n,100
+$* BY SSPAN n,n,-100
+$* BY SCOPT n,n,5,n
+$* BY SCOPT n,n,-3,n
+$* BY SCOPT n,n,100,n
+$* BY SCOPT n,n,-100,n
+$* W BLADDR 5
+$* W BLADDR -3
+$* W BLADDR 100
+$* W BLADDR -100
+$* W RLADDR 5
+$* W RLADDR -3
+$* W RLADDR 100
+$* W RLADDR -100
+$* H BLADDR 5
+$* H BLADDR -3
+$* H BLADDR 100
+$* H BLADDR -100
+$* H RLADDR 5
+$* H RLADDR -3
+$* H RLADDR 100
+$* H RLADDR -100
+$* BY BLADDR 5
+$* BY BLADDR -3
+$* BY BLADDR 100
+$* BY BLADDR -100
+$* BY RLADDR 5
+$* BY RLADDR -3
+$* BY RLADDR 100
+$* BY RLADDR -100
+$* F BLADDR 5
+$* F BLADDR -3
+$* F BLADDR 100
+$* F BLADDR -100
+$* F RLADDR 5
+$* F RLADDR -3
+$* F RLADDR 100
+$* F RLADDR -100
+$* D BLADDR 5
+$* D BLADDR -3
+$* D BLADDR 100
+$* D BLADDR -100
+$* D RLADDR 5
+$* D RLADDR -3
+$* D RLADDR 100
+$* D RLADDR -100
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

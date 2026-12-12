@@ -1,0 +1,180 @@
+     1          MODULE assembly
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % LOOP with a number outside -32 to 31 as the count of BY F D and the step of D, in a routine that is never called
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : n
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+     5          REAL8 : y
+                   5    2270B: (REP,1 10B)
+                   5    2270B: . (LDI,1) DATA 0B  
+     6          ROUTINE VOID, VOID : never
+     7          LABEL : t1
+     8          t1 : n + 1 =: n
+     9          $* BY LOOP 40,2,5,t1
+    10          $* BY LOOP -100,2,5,t1
+    11          $* BY LOOP 500,2,5,t1
+    12          $* BY LOOP 70000,2,5,t1
+    13          $* F LOOP 40,2,5,t1
+    14          $* F LOOP -100,2,5,t1
+    15          $* F LOOP 500,2,5,t1
+    16          $* F LOOP 70000,2,5,t1
+    17          $* D LOOP 40,2,5,t1
+    18          $* D LOOP -100,2,5,t1
+    19          $* D LOOP 500,2,5,t1
+    20          $* D LOOP 70000,2,5,t1
+    21          $* D LOOP y,40,5,t1
+    22          $* D LOOP y,-100,5,t1
+    23          $* D LOOP y,500,5,t1
+    24          $* D LOOP y,70000,5,t1
+    25          ENDROUTINE
+                  25    2300B: (PMO,0)
+                  25    0B: (LDI,1) ENTS 
+                  25    1B: (LDI,1) 
+                  25    2B: (LDI,4) +0B
+                   8    6B: (LDI,2) W INCR 
+                   8    10B: (ADA,4) #DCLC+37777777764B
+                   9    14B: (LDI,2) BY LOOP 
+                   9    16B: (LDI,2) 50B,
+                   9    20B: (LDI,1) 2B,
+                   9    21B: (LDI,1) 5B,
+                   9    22B: (LDI,1) -6B
+                  10    23B: (LDI,2) BY LOOP 
+                  10    25B: (LDI,2) 234B,
+                  10    27B: (LDI,1) 2B,
+                  10    30B: (LDI,1) 5B,
+                  10    31B: (LDI,1) -15B
+                  11    32B: (LDI,2) BY LOOP 
+                  11    34B: (LDI,3) 764B,
+                  11    37B: (LDI,1) 2B,
+                  11    40B: (LDI,1) 5B,
+                  11    41B: (LDI,1) -24B
+                  12    42B: (LDI,2) BY LOOP 
+                  12    44B: (LDI,5) +210560B,
+                  12    51B: (LDI,1) 2B,
+                  12    52B: (LDI,1) 5B,
+                  12    53B: (LDI,1) -34B
+                  13    54B: (LDI,2) F LOOP 
+                  13    56B: (LDI,2) 50B,
+                  13    60B: (LDI,1) 2B,
+                  13    61B: (LDI,1) 5B,
+                  13    62B: (LDI,1) -46B
+                  14    63B: (LDI,2) F LOOP 
+                  14    65B: (LDI,2) 234B,
+                  14    67B: (LDI,1) 2B,
+                  14    70B: (LDI,1) 5B,
+                  14    71B: (LDI,1) -55B
+                  15    72B: (LDI,2) F LOOP 
+                  15    74B: (LDI,3) 764B,
+                  15    77B: (LDI,1) 2B,
+                  15    100B: (LDI,1) 5B,
+                  15    101B: (LDI,1) -64B
+                  16    102B: (LDI,2) F LOOP 
+                  16    104B: (LDI,5) +210560B,
+                  16    111B: (LDI,1) 2B,
+                  16    112B: (LDI,1) 5B,
+                  16    113B: (LDI,1) -74B
+                  17    114B: (LDI,2) D LOOP 
+                  17    116B: (LDI,2) 50B,
+                  17    120B: (LDI,1) 2B,
+                  17    121B: (LDI,1) 5B,
+                  17    122B: (LDI,1) -106B
+                  18    123B: (LDI,2) D LOOP 
+                  18    125B: (LDI,2) 234B,
+                  18    127B: (LDI,1) 2B,
+                  18    130B: (LDI,1) 5B,
+                  18    131B: (LDI,1) -115B
+                  19    132B: (LDI,2) D LOOP 
+                  19    134B: (LDI,3) 764B,
+                  19    137B: (LDI,1) 2B,
+                  19    140B: (LDI,1) 5B,
+                  19    141B: (LDI,1) -124B
+                  20    142B: (LDI,2) D LOOP 
+                  20    144B: (LDI,5) +210560B,
+                  20    151B: (LDI,1) 2B,
+                  20    152B: (LDI,1) 5B,
+                  20    153B: (LDI,1) -134B
+                  21    154B: (LDI,2) D LOOP 
+                  21    156B: (LDI,1) 
+                  21    157B: (ADA,4) #DCLC+37777777770B,
+                  21    163B: (LDI,2) 50B,
+                  21    165B: (LDI,1) 5B,
+                  21    166B: (LDI,1) -146B
+                  22    167B: (LDI,2) D LOOP 
+                  22    171B: (LDI,1) 
+                  22    172B: (ADA,4) #DCLC+37777777770B,
+                  22    176B: (LDI,2) 234B,
+                  22    200B: (LDI,1) 5B,
+                  22    201B: (LDI,1) -161B
+                  23    202B: (LDI,2) D LOOP 
+                  23    204B: (LDI,1) 
+                  23    205B: (ADA,4) #DCLC+37777777770B,
+                  23    211B: (LDI,3) 764B,
+                  23    214B: (LDI,1) 5B,
+                  23    215B: (LDI,1) -174B
+                  24    216B: (LDI,2) D LOOP 
+                  24    220B: (LDI,1) 
+                  24    221B: (ADA,4) #DCLC+37777777770B,
+                  24    225B: (LDI,5) +210560B,
+                  24    232B: (LDI,1) 5B,
+                  24    233B: (LDI,2) -210B
+                  25    235B: (LDI,1) RET
+                  25    236B: (DMO,0)
+                  25    2300B: (PMO,0)
+                  25    236B: (FMO,4 #PCLC-234B)
+                  25    2B: (ADI,4) DATA (#DCLC)+24B
+                  25    6B: (DMO,0)
+    26          PROGRAM : main
+    27            INISTACK stack
+    28            OUTPUT(1,'A','ok$')
+    29          ENDROUTINE
+                  29    2300B: (PMO,0)
+                  29    236B: (MSA,0)
+                  29    236B: (LDI,1) INIT 
+                  29    237B: (ADA,4) #DCLC+37'777775500B,
+                  29    243B: (LDI,1) 
+                  29    244B: (LDI,4) +0B,
+                  29    250B: (LDI,3) 2264B
+                  28    253B: (LDI,2) R := B.10B:S
+                  28    255B: (LDI,2) W SET1 R.24B:S
+                  28    257B: (LDI,3) BY BMOVE 
+                  28    262B: (ADA,4) #DCLC+37777775500B,
+                  28    266B: (LDI,2) R.30B:S,14B
+                  28    270B: (LDI,3) BY BMOVE 
+                  28    273B: (ADA,4) #DCLC+37777775500B,
+                  28    277B: (LDI,2) R.44B:S,14B
+                  28    301B: (LDI,1) CALL 
+                  28    302B: (REF,0) #UTBY,
+                  28    306B: (LDI,1) 0B
+                  28    307B: (LDI,1) IF K  RET
+                  29    310B: (LDI,6) CALL 37'0B,0B
+                  29    316B: (DMO,0)
+                  29    2300B: (LDI,1) DATA 101B A
+                  29    2301B: (LDI,1) DATA 157B o
+                  29    2302B: (LDI,1) DATA 153B k
+                  29    2303B: (LDI,1) DATA 44B 
+
+                  29    2304B: (PMO,0)
+                  29    316B: (FMO,4 #PCLC-34B)
+                  29    262B: (ADI,4) DATA (#DCLC)+2304B
+                  29    266B: (DMO,0)
+                  29    2304B: (ADA,4) DATA #DCLC+37777777774B
+                  29    2310B: (LDI,4) DATA 0B     
+                  29    2314B: (LDI,4) DATA 0B     
+                  29    2320B: (PMO,0)
+                  29    316B: (FMO,4 #PCLC-23B)
+                  29    273B: (ADI,4) DATA (#DCLC)+2320B
+                  29    277B: (DMO,0)
+                  29    2320B: (ADA,4) DATA #DCLC+37777777761B
+                  29    2324B: (LDI,4) DATA 0B     
+                  29    2330B: (LDI,4) DATA 2B     
+                  29    2334B: (PMO,0)
+                  29    316B: (FMO,4 #PCLC-52B)
+                  29    244B: (ADI,4) DATA (#DCLC)+24B
+                  29    250B: (DMO,0)
+    30          ENDMODULE
+                  30    2334B: (END,0)
+    31          

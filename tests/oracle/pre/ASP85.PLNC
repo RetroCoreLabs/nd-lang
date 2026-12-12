@@ -1,0 +1,35 @@
+MODULE assembly
+% string words with a type letter other than BY, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* W SMVTR n,n,n
+$* W SMVTU n,n,n
+$* W SCOTR n,n,n
+$* W SSCAN n,n,n
+$* W SSPAN n,n,n
+$* W SCOPT n,n,n,n
+$* H SMVTR n,n,n
+$* H SMVTU n,n,n
+$* H SCOTR n,n,n
+$* H SSCAN n,n,n
+$* H SSPAN n,n,n
+$* H SCOPT n,n,n,n
+$* F SMVTR n,n,n
+$* F SMVTU n,n,n
+$* F SCOTR n,n,n
+$* F SSCAN n,n,n
+$* F SSPAN n,n,n
+$* F SCOPT n,n,n,n
+$* D SMVTR n,n,n
+$* D SMVTU n,n,n
+$* D SCOTR n,n,n
+$* D SSCAN n,n,n
+$* D SSPAN n,n,n
+$* D SCOPT n,n,n,n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
