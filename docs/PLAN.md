@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** `docs/TODO.md` phase 3: D4 (long constants where the string words and conversions write), B3 (REAL8 on the ND-100); then C1 (host) and C2 (ND-100: B6, E10). Phase 2 waits on the owner.
+**Next:** the order of work is `docs/TODO.md` (phases A to F); next there is A1, the full gate run with the ND-100 part. The rows below hold the detail.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. The first plans (2026-10-11 to 2026-10-14) are in the git history; their design decisions
@@ -16,26 +16,27 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-12-05, Debug build, 67 of 67 ctest groups with `tools/run-gates.sh` without `--nd100`, numbers read from that run's ctest log; rows with another date were not run that day)
+## Where it stands (measured 2026-12-12, Debug build of the working tree with the other sessions' uncommitted changes in it, `tools/run-gates.sh` without `--nd100`, numbers read from that run's ctest log; rows with another date were not run that day)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 244 of 244 (2026-12-11) |
-| `bytes_nd500` (ND-500 object = the real one) | 949 of 949 probes, none open (2026-12-11) |
-| `domains_nd500` (whole `:DOM` = the real one) | 953 equal, none refused, none failed (2026-12-11) |
-| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 953 equal, none refused, none failed (2026-12-11) |
-| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 |
-| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (2026-12-11) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 757 of 757 |
-| `tutorial_nd500` | 171 of 212; none open by name (`tests/tutorial/OPEN` is empty), 41 have no output to compare (2026-11-29: 38 the real PLANC-500 G stops with an ERROR, their `.diag` is the real output; T1308 the compiler stops without a message, T1311 and T1404 do not link, `tests/tutorial/MANIFEST` head) |
-| `e2e_host` and `e2e_host_g` (run natively) | 434 of 434 each (2026-12-05); passed again 2026-12-11, count not read |
-| `tutorial_host` (the tutorial, natively) | 168 of 212; 3 open by name (`tests/tutorial/HOST-OPEN`: H23, H2, H15), 41 have no output to compare |
-| `snx_tutorial` (the tutorial as `.snx`) | ND REAL: 150 passed, 21 open by name; IEEE REAL: 146 passed, 25 open by name |
-| `ndlink_oracle` | 236 + 32 probes and 846 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK (2026-12-11) |
+| `planc_unit_tests` | 254 of 254 (2026-12-12) |
+| `bytes_nd500` (ND-500 object = the real one) | 961 of 962 probes, none open, 1 failed: ASP86, which planc refused in this working tree (2026-12-12) |
+| `domains_nd500` (whole `:DOM` = the real one) | 965 equal, none refused, none failed (2026-12-12) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 965 equal, none refused, none failed (2026-12-12) |
+| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (date not recorded); on 2026-12-12 it ran 59 minutes without an end and was stopped |
+| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (2026-12-12) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 766 of 766 (2026-12-12) |
+| `tutorial_nd500` | 170 of 212, 1 failed: T1804 prints `kind =   0` where the real program prints `kind =   6`; none open by name, 41 have no output to compare (2026-12-12) |
+| `e2e_host` and `e2e_host_g` (run natively) | 457 of 457 each (2026-12-12) |
+| `tutorial_host` (the tutorial, natively) | 168 of 212; 3 open by name (`tests/tutorial/HOST-OPEN`), 41 have no output to compare (2026-12-12) |
+| `moncall_nd500` | 18 probes; all 18 compiled on the real PLANC-500 G and then failed at the link step (2026-12-12) |
+| `snx_tutorial` (the tutorial as `.snx`) | ND REAL: 150 passed, 21 open by name; IEEE REAL: 146 passed, 25 open by name (date not recorded; NOT RUN on 2026-12-12, `WASI_SDK` not set) |
+| `ndlink_oracle` | 236 + 44 probes and 846 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK (2026-12-12) |
 | `e2e_nd100` | 699 of 699 probes match the real object and program file, 481 of 481 designed, 0 failed (full run 2026-12-11, commit 10bab1e8). Needs an nd100x with the 32-place shift fix (nd100x `51d2e34`, BUGS.md D45). About 34 minutes more than the rest |
-| MAC assembler (`src/mac`) | `mac_unit` 778 passed (2026-12-05); BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (2026-10-31) |
-| NPL compiler (`src/npl`) | 1475 of 1475 probes equal, `npl_unit_tests` 3051 checks (2026-12-05); 45 of 45 SINTRAN units equal to the real compiler (2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
-| Message texts word for word | G: 1700 match, 1 open (LEX77); tutorial programs without an output: 40 match, 1 open (T1212); PLANC-100 F: 548 match; order check beside the parser: 1948 programs agree |
+| MAC assembler (`src/mac`) | `mac_unit` 778 passed; BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (2026-12-12) |
+| NPL compiler (`src/npl`) | 1475 of 1475 probes equal, `npl_unit_tests` 3051 checks (2026-12-12); 45 of 45 SINTRAN units equal to the real compiler (2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
+| Message texts word for word | G: 2246 match, 0 open; tutorial programs without an output: 40 match, 1 open; PLANC-100 F: 869 match; order check beside the parser: 2502 programs agree (2026-12-12) |
 
 ## Phases and todos
 

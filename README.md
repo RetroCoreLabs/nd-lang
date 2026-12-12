@@ -3,14 +3,14 @@
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-blue)
 [![licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-**nd-lang is a set of compilers, an assembler, a linker and editor tools that let you write and
-build programs for 1980s Norsk Data computers on a modern PC.**
+Compilers, an assembler, a linker and editor tools for the languages of Norsk Data's SINTRAN III, made to run on a
+PC: NPL, MAC and PLANC.
 
-[Applications](#the-applications) · [Quick start](#quick-start) · [Building](#building-from-source) · [About Norsk Data](#about-norsk-data-and-its-languages)
+[What is in it](#what-is-in-it) · [Status](#status) · [Quick start](#quick-start) · [Building](#building) · [Testing](#testing) · [Documentation](#documentation)
 
-## The applications
+## What is in it
 
-| Application | What it is for | Built from |
+| Program | What it does | Source |
 |---|---|---|
 | **npl** | Compiles NPL (NORD PL), the language SINTRAN III is written in, to MAC assembly text. `npl --lsp` is its language server | `src/npl`, `src/npl_lsp` |
 | **mac** | The ND-100 MAC assembler; `mac -B` writes BRF object files | `src/mac` |
@@ -18,58 +18,52 @@ build programs for 1980s Norsk Data computers on a modern PC.**
 | **ndlink** | Links SINTRAN object files (NRF and BRF) with the real ND libraries into `:DOM` and `:PROG` program files | `src/ndlink` |
 | **planc-run** | Compiles and runs one PLANC program on the PC, the ND-500 or the ND-100 (`--on host\|500\|100`) | `src/run` |
 | **aout2brf**, **brfdump** | Turn an `nd100-as` object into BRF; print a BRF file | `src/brf` |
-| **ND Languages** (VS Code) | Write NPL, MAC and PLANC in VS Code: errors as you type, and run a program on the PC, the ND-500 or the ND-100 from one button | [README](vscode-npl/README.md) |
+| **ND Languages** (VS Code) | Write NPL, MAC and PLANC in VS Code: errors as you type, run on the PC, the ND-500 or the ND-100, debug | [README](vscode-npl/README.md) |
 
-## Why it exists
+The real ND compilers ran only on ND machines. Here they run inside the emulators `nd100x` and `nd500x` (sibling
+repositories) and are the reference: our output is compared with theirs byte for byte. Every odd thing the real tools
+do is written down in `docs/real-compiler-faults.md`. The languages share one repository because they share the object
+formats, the linker, the test harness and the editor extension.
 
-The ND compilers ran only on the ND machines themselves. To try one line of PLANC or NPL you had
-to boot SINTRAN, start the editor, run the compiler, load the result and run it - in an emulator
-that is several minutes of typing at a terminal.
+What you can do with it:
 
-This repository has new tools that run on a PC and behave like the real ones. The real tools, run
-inside the emulators `nd100x` and `nd500x` (sibling repositories), are the reference: our output
-is compared with theirs byte for byte, and every odd thing they do is written down in
-`docs/real-compiler-faults.md`. The languages share one repository because they share the object
-formats, the linker, the test harness that drives the real tools, and one editor extension.
-
-## What you can use it for
-
-- **Compile SINTRAN III's own NPL sources** on a PC, and get the same MAC text as the real NPL-1896D.
-- **Assemble ND-100 MAC** into BRF objects equal to the real MAC's.
-- **Compile a PLANC program** to ND-500 or ND-100 assembly, link it with the real ND libraries into
-  a SINTRAN program file, and run it under the emulators.
-- **Run a PLANC program natively** on Linux, Windows or macOS: PLANC to C, built with the runtime
-  library `libplanc` (`runtime/`), which gives the SINTRAN monitor calls on the host OS through
-  `ndmonlib` (submodule `external/ndmonlib`). `runtime/ndlibscreen` gives the ND screen routines
-  on a VT100 terminal.
-- **Edit** NPL, MAC and PLANC in VS Code with the compiler's own messages in the Problems panel.
-- **Learn** PLANC (`docs/tutorial/`, 21 chapters) or NPL (`docs/tutorial-npl/`, 17 chapters); every
-  example is a test program checked against the real tools.
+- Compile SINTRAN III's own NPL sources and get the same MAC text as the real NPL-1896D.
+- Assemble ND-100 MAC into BRF objects equal to the real MAC's.
+- Compile a PLANC program for the ND-500 or the ND-100, link it with the real ND libraries into a SINTRAN program file,
+  and run it under the emulators.
+- Run a PLANC program natively on Linux, Windows or macOS: PLANC to C, built with the runtime library `libplanc`
+  (`runtime/`), which gives the SINTRAN monitor calls on the host through `ndmonlib` (submodule `external/ndmonlib`).
+  `runtime/ndlibscreen` gives the ND screen routines on a VT100 terminal.
+- Learn PLANC (`docs/tutorial/`, 21 chapters) or NPL (`docs/tutorial-npl/`, 17 chapters); every example is a test
+  program checked against the real tools.
 
 ## Status
 
 Release 0.1.0 is the first tagged release ([Releases](#releases)). The VS Code extension is version 0.5.0.
 
+Measured 2026-12-12 on a Debug build (`docs/PLAN.md` "Where it stands" has every gate):
+
 | Part | State |
 |---|---|
-| NPL | done: MAC text equal to the real NPL-1896D for 1475 of 1475 test programs, all 45 SINTRAN units s3vs-4 and the 23 version J units (measured 2026-10-31, `docs/npl/handoff-2026-10-31.md`) |
-| MAC | done for every form measured: `mac_unit` 770 passed, 622 of 622 BRF objects equal to the real MAC (measured 2026-10-31) |
-| PLANC | in progress: `planc_unit_tests` 216 of 216; 28 of 28 test groups with the ND-100 part, 30 of 30 without it (measured 2026-11-02, `docs/TODO.md`) |
-| ndlink | writes the real ND Linker's `:DOM` file, every byte, for every link measured (`docs/PLAN.md`, "Where it stands") |
+| NPL | MAC text equal to the real NPL-1896D for 1475 of 1475 test programs (2026-12-12); all 45 SINTRAN units s3vs-4 and the 23 version J units (2026-10-31, `docs/npl/handoff-2026-10-31.md`) |
+| MAC | `mac_unit` 778 passed; 622 of 622 BRF objects equal to the real MAC (2026-12-12) |
+| PLANC | in progress: `planc_unit_tests` 254 of 254; 766 of 766 programs run on nd500x print what the real build prints; 457 of 457 run natively; 965 whole `:DOM` files equal to the real ones; 699 of 699 ND-100 probes equal (2026-12-11). Failed on 2026-12-12: tutorial program T1804 and probe ASP86 |
+| ndlink | writes the real ND Linker's `:DOM` file, every byte: 236 + 44 probes and 846 links (2026-12-12) |
+| VS Code extension | 855 checks, 0 failed (2026-12-12) |
 
-The end goal: the chat client and server from SINTRAN's XMSG examples, compiled by ours, run on the
-PC, the emulated ND-5000 and a real ND-5000 (`docs/chat/status.md`). XMSG work is on hold until the
-owner takes part.
+The end goal: the chat client and server from SINTRAN's XMSG examples, compiled by ours, run on the PC, the emulated
+ND-5000 and a real ND-5000 (`docs/chat/status.md`). XMSG work is on hold until the owner takes part. The order of the
+work is in `docs/TODO.md`.
 
 ## Prerequisites
 
-| # | Requirement | Needed for | How to check |
+| # | What | Needed for | Check |
 |---|---|---|---|
 | P1 | a C99 compiler (gcc; on Windows MinGW from w64devkit, no other Windows compiler is supported) | everything | `gcc --version` |
 | P2 | CMake 3.16 or newer (and Ninja on Windows) | the build | `cmake --version` |
 | P3 | the submodule `external/ndmonlib` | the PC runtime | `git submodule status` |
 | P4 | node | the grammar and tutorial tests, the VS Code extension; without it those tests say NOT RUN | `node --version` |
-| P5 | `nd500x`, `nd100x`, `nd500-as`, `nd100-as` and real Norsk Data files (not in this repository) | the tests that compare with the real tools, and running on the ND-500 / ND-100 | `docs/setup-new-machine.md` |
+| P5 | `nd500x`, `nd100x`, `nd500-as`, `nd100-as` and real Norsk Data files (not in this repository) | the tests that compare with the real tools, running on the ND-500 / ND-100 | `docs/setup-new-machine.md` |
 
 ## Quick start
 
@@ -82,18 +76,23 @@ build/planc_unit_tests
 build/src/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
 ```
 
-## Building from source
+## Building
 
 Linux, WSL and macOS use CMake as above. Windows:
 
     git submodule update --init --recursive external/ndmonlib
     build.bat            (build.bat debug, build.bat test, build.bat clean)
 
-Every test group at once: `tools/run-gates.sh [--nd100] [BUILD_DIR]`. Exit 0 all passed, 1 a
-failure, 2 something NOT RUN, 3 the build failed. The groups that run the real compilers need the
-emulators and Norsk Data files in P5; they say NOT RUN, never passed, when a file is missing.
-Run `ctest` with `</dev/null` (an old `nd500-as` waits on its input). What a new machine needs:
-`docs/setup-new-machine.md`.
+What a new machine needs: `docs/setup-new-machine.md`.
+
+## Testing
+
+- `build/planc_unit_tests` and `build/npl_unit_tests` need nothing outside the repository.
+- Run `ctest` with `</dev/null` (an old `nd500-as` waits on its input).
+- Every test group at once: `tools/run-gates.sh [--nd100] [BUILD_DIR]`. Exit 0 all passed, 1 a failure, 2 something
+  NOT RUN, 3 the build failed. The groups that run the real compilers need the emulators and Norsk Data files in P5;
+  they say NOT RUN, never passed, when a file is missing.
+- The VS Code extension: `node tests/run-tests.js` in `vscode-npl/`.
 
 ## Repository layout
 
@@ -118,22 +117,20 @@ tools/         oracle scripts, the test runner, NPL and disk-image tools
 tests/         unit tests, test programs with the real tools' expected output, tutorial programs
 docs/          design documents, plans, measurements, tutorials
 vscode-npl/    the VS Code extension "ND Languages" (NPL, MAC, PLANC)
-vscode/        the older PLANC-only extension, to be removed (docs/TODO.md 1.3)
+vscode/        the older PLANC-only extension, to be removed
 ```
 
 ## About Norsk Data and its languages
 
-Norsk Data was Norway's computer manufacturer. Its ND-100, a 16-bit minicomputer first shipped in
-1975 and sold into the early 1990s, ran **SINTRAN III**, Norsk Data's own operating system; the
-larger ND-500 and ND-5000 work together with an ND-100. SINTRAN III is written in **NPL**, a
-language close to the machine that compiles to **MAC** assembly. **PLANC** is ND's high-level
-systems language, with compilers for both the ND-100 and the ND-500. The original compilers exist
-only as ND programs; this repository makes them usable, and checkable, on a PC.
+Norsk Data was Norway's computer maker. Its ND-100, a 16-bit minicomputer first shipped in 1975 and sold into the early
+1990s, ran **SINTRAN III**, Norsk Data's own operating system; the larger ND-500 and ND-5000 work together with an
+ND-100. SINTRAN III is written in **NPL**, a language close to the machine that compiles to **MAC** assembly. **PLANC**
+is ND's high-level systems language, with compilers for both the ND-100 and the ND-500.
 
 ## Releases
 
-`.github/workflows/build.yml` builds and tests every program on each push to `master`; a pushed
-`v*` tag also publishes a GitHub Release with these files:
+`.github/workflows/build.yml` builds and tests every program on each push to `master`; a pushed `v*` tag also
+publishes a GitHub Release with these files:
 
 | File | Platform | How it is built |
 |---|---|---|
@@ -143,10 +140,9 @@ only as ND programs; this repository makes them usable, and checkable, on a PC.
 | `nd-lang-<platform>-<version>.vsix` | the VS Code extension for linux-x64, win32-x64 and darwin-arm64, with that platform's programs inside | `vscode-npl/scripts/package.js` from the programs above |
 | `SHA256SUMS.txt` | all of the above | `sha256sum` over every file |
 
-Each archive holds `bin/` (planc, npl, mac, ndlink, planc-run, aout2brf, brfdump) and `runtime/`
-(`planc_rt.h`, `libplanc.a`). A `planc-run` from a release is given its tools on the command line:
-`--planc`, `--runtime`, `--lib` and `--cc` (the defaults are the folders of the machine that built
-it).
+Each archive holds `bin/` (planc, npl, mac, ndlink, planc-run, aout2brf, brfdump) and `runtime/` (`planc_rt.h`,
+`libplanc.a`). A `planc-run` from a release is given its tools on the command line: `--planc`, `--runtime`, `--lib`
+and `--cc` (the defaults are the folders of the machine that built it).
 
 To cut a release:
 
@@ -161,8 +157,8 @@ If any build or test job fails, the release is not published.
 
 | | |
 |---|---|
-| `docs/TODO.md` | the order of all the work (NPL, MAC, PLANC, editor), quickest value first |
-| `docs/PLAN.md` | PLANC: what is outstanding, "Next" at the top |
+| `docs/TODO.md` | the one order of all the work (NPL, MAC, PLANC, editor), "Next" at the top |
+| `docs/PLAN.md` | PLANC: what is outstanding, row by row |
 | `docs/plan-npl-mac-editor.md` | NPL, MAC and the editor extension: what is outstanding |
 | `docs/BUGS.md` | open defects, by number |
 | `docs/real-compiler-faults.md` | faults and oddities of the real ND compilers and libraries |
@@ -182,8 +178,7 @@ If any build or test job fails, the release is not published.
 
 - No machine-specific paths in any file here. Sibling repositories are named, not located.
 - A failing test names a real defect or goes into `docs/BUGS.md`. No tolerated-failure counts.
-- Where the real compiler differs from the manual, ours copies the real compiler and the
-  difference is written down.
+- Where the real compiler differs from the manual, ours copies the real compiler and the difference is written down.
 - Comments cite the manual line they rely on.
 
 ## Licence

@@ -1,28 +1,31 @@
 # TODO - the order of the work
 
-**Next:** phase 3 C3 - D4 (long constants where the string words and conversions write), B3 (REAL8 on the ND-100); then C1 and C2. Phase 2 waits on the owner.
+**Next:** A1 - the full gate run with the ND-100 part (`tools/run-gates.sh --nd100`).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
-ND-100, the ND-500 and the PC, and step it in a debugger. The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md`
-(PLANC) and `docs/plan-npl-mac-editor.md` (NPL, MAC, the editor). This page fixes the order: the phases run top to
-bottom, and inside a phase the items run top to bottom. A finished item is deleted here; its facts go to the files
-above or to `docs/`.
+ND-100, the ND-500 and the PC, and step it in a debugger.
+
+This page is the one order of work (owner, 2026-12-12). The phases run A to F, and inside a phase the items run top to
+bottom. Each item names its row in `docs/PLAN.md` (PLANC) or `docs/plan-npl-mac-editor.md` (NPL, MAC, the editor); the
+detail lives in that row, not here. A finished item is deleted here.
 
 The modern SINTRAN (sintranx), its XMSG/COSMOS work and the emulator side have their own plan, in phases, in the
-sintranx repository: `src/docs/PLAN.md` (re-ordered by the owner on 2026-12-09: 1 a test sintranx for the owner,
-2 CONNECT-TO and the COSMOS file server against real SINTRAN, 3 directories, disc images and the file apps, 4 the
-Control Panel, 5 printing, 6 links further out, 7 the other XMSG services, 8 defects and desktop).
+sintranx repository: `src/docs/PLAN.md`. Since 2026-12-03 this repository does the languages only.
 
 ## State (each row dated)
 
+Measured 2026-12-12 on a Debug build of the working tree, with other sessions' uncommitted changes in it. The counts of
+each gate are in `docs/PLAN.md` "Where it stands".
+
 | Gate | Result |
 |---|---|
-| `tools/run-gates.sh` | 67 of 67 on 2026-12-05, without `--nd100` (the counts of each gate are in `docs/PLAN.md`) |
-| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-28 (tree e0519a9c, nd500x with the Table 13 exception) |
-| `planc_unit_tests` | 239 of 239 (2026-12-05) |
-| debugger tests (`planc_dap_*`, ND-100 and ND-500) | all pass |
+| `tools/run-gates.sh` (without `--nd100`) | 2026-12-12: 66 of 73 groups passed; 3 NOT RUN (the `.snx` groups, `WASI_SDK` not set); 3 failed: `tutorial_nd500` (T1804), `bytes_nd500` (ASP86), `moncall_nd500` (all 18 probes failed at the link step); `realnrf_nd500` was stopped after 59 minutes without an end. 67 of 67 on 2026-12-05 |
+| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-28 (tree e0519a9c, nd500x with the Table 13 exception); A1 |
+| `planc_unit_tests` | 254 of 254 (2026-12-12) |
+| NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-12) |
+| debugger tests (`planc_dap_*`, ND-100 and ND-500) | all 25 passed (2026-12-12) |
 | nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
-| `vscode-npl` `tests/run-tests.js` | 694 of 694 (Windows node and Linux node) |
+| `vscode-npl` `tests/run-tests.js` | 855 checks, 0 failed, Linux node, with the tools of this build (2026-12-12; the ND-500, ND-100, WebAssembly and nd100x debug parts not run: no emulator paths given). With the repository's own `build/` it gave 4 failed: that build's `libplanc.a` is built with the address sanitizer and does not link |
 | RetroCore ND-500 suite, both corpora in it | 2538 passed, 0 failed, 15 skipped (2026-11-24) |
 | the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
 | VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
@@ -33,142 +36,155 @@ the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, s
 with arrays, records, descriptors, BYTES, pointers and REALs, logpoints); numbers in octal by default with decimal and hex
 selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`, the MCP tool `debug_set_radix`).
 
-## Phase 2 - The owner tries it (needs the owner)
+## A - Trust and tidiness
 
-- [ ] A2 The owner runs F5 in VS Code: on the ND-100 and the ND-500, through the Windows route (wsl.exe, the paths between
-      the two forms; not tried), the stopped line lit in the assembly view (`asmlink.ts showStoppedLine`, not tested in
-      `tests/vscode`), the radix command.
-- [ ] A8 PC debugging in VS Code, by a person: `NDL: PLANC: debug on PC (gdb)` on Windows (w64devkit gdb 17.2) and Linux,
-      the steps of `docs/manual-testing-vscode.md` 4.7. The command line part is built and tested (`gdb_host` ctest: stop
-      on a PLANC line, call chain, two values); the VS Code session (cppdbg) has had no run yet.
-- [ ] B1 The owner opens a `.PLNC` file with an error in VS Code (Problems panel), and runs "run on all three" on
-      `tests/tutorial/ch02/T0201.PLNC`; then remove the old `vscode/` extension folder (its `.vsix` and `node_modules`).
+- [ ] A1 Full gate run with the ND-100 part: `tools/run-gates.sh --nd100` (last run 2026-11-28).
+- [ ] A2 Every status table (`docs/PLAN.md`, this page, `README.md`) measured and dated; stale "Next" lines fixed.
+      Done 2026-12-12 for the numbers in the tables below and in PLAN.md "Where it stands"; rows not run that day keep
+      their old date and are re-measured with A1.
+- [ ] A3 Docs cleanup: the list at the end of this page; nothing is deleted or moved without the owner's yes.
+- [ ] A4 README rewrite (done 2026-12-12; the owner reads it).
 
-## Phase 3 - What a normal program hits: the back-end gaps
+## B - Front end exact
 
-- [ ] C3 The inline assembly forms still refused on the ND-500 (D4), the rest of the real ND-500 Assembler as an oracle
-      (D60), REAL8 on the ND-100 (B3, BUGS.md B3).
-- [ ] C1 PC: `r ** n` where the result needs rounding (BUGS.md H21 item 2; stops by name); the programs in
-      `tests/tutorial/HOST-OPEN` (3 on 2026-12-05), one at a time; the missing monitor call handlers (A17; the refused list of H1 is empty since 2026-11-30), the inline
-      assembly forms still refused on the host (BUGS.md A1), T1406 (A22); T1014 on the PC runs past its storage (H23).
-- [ ] C2 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md D46), the rest of routines inside routines
-      (E10), rows of bits (D8) and packing (E17).
-- Done when: the tutorial gates green with every open line a named BUGS.md entry; nothing a tutorial program reaches is
-  refused on any machine.
+- [ ] B1 K4 - dispatch on the real statement table and symbol kinds ([PLAN.md](PLAN.md) row K4).
+- [ ] B2 C13 - the doubtful-point rows of `docs/spec/` (42 rows left; PLAN.md row C13).
+- [ ] B3 C7 - the last type-word case, FIB23 on PLANC-100 F (PLAN.md row C7).
+- [ ] B4 K5 - PLANC-100 F against G for the ND-100 target (PLAN.md row K5).
+- [ ] B5 C17 part 2 - the real scanners (PLAN.md row C17).
 
-## Phase 4 - Debugger leftovers
+## C - Back ends complete
 
-- [ ] A3 nd100x BUGS.md D5: console text sometimes never reaches SINTRAN, with or without the debugger (66 runs did not
-      repeat it). The console input trace (`ND100X_INPUT_TRACE`, kept by `planc100-oracle.sh` on a failure) shows the next
-      one; read it, find the cause, fix it.
-- [ ] A6 Views still without contents (`docs/debug-types.md` "no text yet", `docs/BUGS.md` P5 "Still missing"):
-      pointers to arrays or BYTES (measured, probe DBP1; no ND-100 program of ours holds one, BUGS.md P5 item 3); packed
-      BOOLEAN parameters on the ND-500; two-dimension BYTES parameters on the ND-100 (measured, probe DBP2; our compiler
-      refuses the heading); arrays of more than three dimensions. Each needs a probe on the real compiler first. A3 and A7
-      are changes in the nd100x and nd500x repositories, which this repository's work does not touch without the owner.
-- [ ] A7 nd500x monitor in the radix, the rest (typed numbers, disassembly operands and the main listings are done, nd500x
-      1158b91): the `bp cond` text still reads numbers by C rules; the address and byte columns of the disassembly and the
-      other `0x` printers in `commands.c` (domain headers, `phyladr`, `listpst`, `loadseg`); `memmap` guesses the page count
-      of a paged segment (fixed 50 and 100, "Approximate") instead of reading it; an NDIX kernel init file with bare decimal
-      numbers would now be read as octal (none found in the WSL home).
+- [ ] C1 ND-100 REAL and REAL8: what is still refused by name (PLAN.md rows B3 and B6).
+- [ ] C2 E10 - ND-100 routines inside routines and FOR forms still refused (PLAN.md row E10).
+- [ ] C3 D4 - the inline assembly forms still refused by name (PLAN.md row D4).
+- [ ] C4 PLAN.md row B4 - REAL on the host, what is left (`r ** n` where the result needs rounding).
+- [ ] C5 PLAN.md row B5 - the real compiler's trap on DCL06.
 
-## Phase 5 - The editor
+## D - End goal: the chat compiled by ours
 
-- [ ] B6 The same editor features in every ND language (`docs/editor-features.md`, the measured table): find references
-      and rename in ND C (the others: in one file or the open document only; the MAC listing has no rename, see
-      docs/editor-features.md); signature help everywhere but PLANC; workspace symbols and formatting everywhere; PLANC
-      quick fixes; errors while typing in the MAC listing and in ND C (now on save only); completion in the MAC listing and ND C; ND C: go to definition and outline.
-- [ ] B3 The ND-100 listing with addresses beside the PLANC (and C) source. Neither assembler prints a listing: nd500-as
-      and nd100-as only write a line-to-address map with `-am`. The ND-500 listing is built from that map and the object
-      (`vscode-npl/src/asmlisting.ts`). The ND-100 map was 13 lines early because `.file` set nd100-as's line count to 0;
-      fixed in nd100-as (norsk_data f55af80, test `nd100-as/tests/map_lines`; committed, not pushed, the copy in
-      /usr/local/bin is not rebuilt yet). Open: the ND-100 listing in `asmlisting.ts` from that map (it needs the fixed
-      nd100-as installed), the ND-500 listing for the C views, and the symbols of the object's symbol table.
-- [ ] B5 The kept ND-100 SINTRAN (`planc-run --keep-machine`, ctest `planc_run_keep_100`) still differs from a fresh
-      boot in the date and time a program reads; it takes BRF objects only (no PLANC-100 compile, no
-      `ORACLE_INCLUDE`/`ORACLE_PUT`, no `--debug`); files written under another user are not looked for; `--terminal` on
-      it was tried by hand only (LIVE1), no ctest.
-- [ ] B7 Assembly hover: 13 nd500-as instructions have no section in the ND-500 Reference Manual copy (`notFound` in
-      `vscode-npl/data/asm/nd500-as-table.json`); what `halt` (140200) does on a real ND-100 is not known; nd100-definitions
-      has CM2 as CM1 AD1 in cpu.yaml but as CM1 ADC in radd.yaml.
-- [ ] B8 The tree for the editor (H2), recovery (H3; Q13), lint rules (H5), the message table for the language server (C16).
-- [ ] B9 Lessons from the tutorial programs, runnable in VS Code and later on a web page (`docs/asm-editor-study-2026-11-22.md`
-      part 2); our ND-100 messages for the tutorial are held by no gate (`docs/tutorial-lessons-2026-11-22.md`).
-- [ ] B10 npl, mac and planc built as WebAssembly in a CI job that runs their tests.
+- [ ] D1 The chat client and server compiled by ours run on the host, the emulated ND-5000 and a real ND-5000. Waits
+      for the owner to lift the XMSG hold (PLAN.md row I2).
 
-## Phase 6 - Messages the same as the real compilers' (fidelity)
+## E - The editor, and the owner trying it
 
-- [ ] D1 The PLANC-100 F groups not built (K5; `docs/measurements/planc100-f-vs-g-2026-10-18.md`), each read in Ghidra
-      first; FLEX90 to FLEX92. B11 and the `$*` line outside a routine (A1) from the tutorial work.
-- [ ] D2 The last type-word case, FIB23 on PLANC-100 F (C7; C2 closed 2026-12-11).
-- [ ] D3 The front end on the real mechanism: K2, K3, K4, UNK05, C17; LEX77 (K2-1, the macro processor).
-- [ ] D4 The last tutorial message difference, T1212 (BUGS.md T17); the doubtful rows of `docs/spec/` (C13, 65 left
-      on 2026-12-11).
+- [ ] E1 H1 - the owner installs the `.vsix` and opens a `.PLNC` file with an error (PLAN.md row H1).
+- [ ] E2 H7 - the owner runs PC debugging (gdb) in VS Code on Windows and Linux (PLAN.md row H7).
+- [ ] E3 H8 - the owner runs F5 on the ND-100 and the ND-500 in VS Code (PLAN.md row H8).
+- [ ] E4 H9 - the owner runs "run on all three" on `tests/tutorial/ch02/T0201.PLNC` (PLAN.md row H9).
+- [ ] E5 H2 - the tree for the editor, step one (PLAN.md row H2).
+- [ ] E6 H5 - the `planc --lint` rules not yet built (PLAN.md row H5).
+- [ ] E7 H6 - user documentation (PLAN.md row H6).
 
-## Phase 7 - Linker and tools
+## F - Later
 
-- [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
-- [ ] E4 nd500-as faults C3, C5, C6, C7 (D19, pcc-nd500).
-- [ ] E5 nd500x's instruction test file: RetroCore's generator is the one source (owner 2026-12-12) and a fresh export is
-      now the whole file (RetroCore d6f87e4c8 ports the FConst/Ext87 scripts, nd500x 4b4cf49, 100,442 cases; the 6
-      divide-by-zero cases were already right). Left: retire the two Python scripts, only when the owner says so.
-- [ ] E6 `.snx` (sintranx programs, WebAssembly; `docs/snx-format.md`): build the runtime for `wasm32` with the monitor
-      call door as one routine; PLANC to `.snx` once the owner has decided the import, the sections and the version.
+- [ ] F1 Q15 - `ndlink`'s own choices (PLAN.md row Q15).
+- [ ] F2 Q14 - option name for checked arithmetic (PLAN.md row Q14).
+- [ ] F3 D19 - `nd500-as` C3, C5, C6, C7 in pcc-nd500 (PLAN.md row D19).
+- [ ] F4 E17 - commit the fixed nd100-as in its repository (PLAN.md row E17).
+- [ ] F5 F7 - common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer (PLAN.md row F7).
 
-## Phase 8 - Release and documents
+## How it scales out
 
-- [ ] F1 The rename of the repository and of `vscode-npl`; the `.vsix` files on the release; Linux and macOS
-      packages (`docs/plan-npl-mac-editor.md` phases 4, 8, 9).
-- [ ] F2 TSS takes nd-lang as a submodule.
-- [ ] F3 PLANC user documentation (H6); NPL training chapters; the manual text out of the repository (G6; the tutorial is on GitHub Pages already).
-- [ ] F4 Repository sweep (J6). The root holds a stray folder `C:` (2026-10-12, not made by these sessions; look before
-      deleting). A second one, named after the user's home folder, was empty and was deleted on 2026-11-30.
+Work runs in lanes split by the files they touch, so two agents never edit the same file:
 
-## Phase 9 - After everything else (owner 2026-11-22)
-
-- [ ] G1 Windows, Mac and the web: npl, mac and planc inside the extension as WebAssembly; one toolchain per machine; the
-      Windows route tested end to end; a web page that edits any ND language and shows its output (ideas from asm-editor,
-      AGPL: no code).
-- [ ] G2 Step back in the debugger (`docs/step-back-design-2026-11-22.md`; section 10 has the open questions): nd100x record
-      of old values, libdap stepBack and reverseContinue, nd500x.
-
-## Phase 10 - SIMULA: a new compiler, as documented in NDInsight
-
-Owner, 2026-11-20. NDInsight `Developer/Languages/Application/SIMULA/` and the manuals ND-60.092.03 and ND-60208-1-EN; the
-compiler is TPH SIMULA (ND 10058), ND-100 only; none of the NDInsight pages has been run on a machine.
-
-- [ ] H1 Get the real compiler running under nd100x from floppy ND-10058O (`SIMULA-INSTALL.md`). Not verified: where the
-      floppy image is, and whether it is complete.
-- [ ] H2 What the real compiler writes (BRF, `:PROG` through `S-LOAD`, `:BIN`), so what ours must write.
-- [ ] H3 Probes and an oracle script in `tools/oracle/`; the first slice of the language.
-- [ ] H4 The ND-500: whether a real ND-500 SIMULA compiler exists in any image we have.
-- Done when: written by the owner's next decision after H1 and H2.
-
-## Parked
-
-| Waits on | Todos |
+| Lane | Files |
 |---|---|
-| owner questions | Q9 and Q11 (the image), J3 (which chat scripts to keep) |
-| the XMSG hold | I1, I2, E16 |
-| a real ND-5000 | I3 |
-| a working ND-500 / ND-5000 microcode CPU | R7 below |
-| only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7 |
+| parser | `src/fe/parse.c`, `src/fe/stmt.c` |
+| language rules | `docs/spec/`, the probes in `tests/oracle*` |
+| ND-100 back end | `src/fe/lower.c`, `src/be-nd100/`; one user of the ND-100 emulator at a time |
+| ND-500 back end | `src/be-nd500/emit.c`, `src/fe/asm500*.inc` |
+| host | `runtime/` |
+| docs | `docs/` |
 
-R7 (owner 2026-11-24) - check on a working microcode CPU every ND-500 point decided without hardware (record of each fix:
-RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`):
-- Table 13 exception: a byte instruction takes the low byte of a 2-byte constant in both emulators (nd500x d5f94b2),
-  against Table 13, because the real PLANC-500 G compiler writes `BY := 128` as `06 CE 00 80` (BE22, T1307);
-- INCR carry: the manual contradicts itself (Appendix I says always cleared; 10.19 says set when -1 is incremented);
-  both emulators follow 10.19;
-- math functions giving the true value rounded once by 7.2.7, and that rule used for rounding to a whole number (INTR,
-  WCONR, BYCONR, HCONR);
-- the points the manual leaves open, which are not tested: C/O after a float divide by zero, ENTT as a CALL target, the
-  state after SCHPAR with an illegal mode, HCONV overflow, SCOPA/SCOPT outside a string, POLY overflow at a middle step.
+## Not placed in A-F yet (old TODO items, kept for the owner to place)
 
-## Last of all: a grammar table for the NPL parser (phase 7c) - DO NOT START without the owner
+These were in this page before 2026-12-12 and are not covered by an item above. They are kept as they were written.
 
-Moved here by the owner on 2026-10-31: only after everything above is done, and only after a fresh count shows it is not a
-huge job. Counted 2026-10-31 in `src/npl`: `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else
-if` branches, 190 comments that mark a rule as measured, 156 places that report an error, 41 statement handlers for 25
-statement words. Every branch must give byte-equal output again (1475 probes, 45 units). Count again before starting, and
-ask the owner.
+- Debugger: nd100x BUGS.md D5 (console text sometimes never reaches SINTRAN; the trace `ND100X_INPUT_TRACE` shows the
+  next one). Views still without contents (`docs/debug-types.md` "no text yet", BUGS.md P5 "Still missing"). nd500x
+  monitor in the radix, the rest (`bp cond`, the `0x` printers in `commands.c`, `memmap` page count, NDIX init files).
+- Host: the programs in `tests/tutorial/HOST-OPEN`; the missing monitor call handlers (A17); inline assembly refused on
+  the host (BUGS.md A1); T1406 (A22); T1014 on the PC runs past its storage (H23).
+- ND-100: the INPUT forms still refused (BUGS.md D46), rows of bits (D8).
+- Editor: the same editor features in every ND language (`docs/editor-features.md`); the ND-100 listing with addresses
+  beside the source (`vscode-npl/src/asmlisting.ts`, needs the fixed nd100-as installed); the kept ND-100 SINTRAN
+  (`planc-run --keep-machine`) date/time, BRF-only and `--terminal` gaps; assembly hover gaps (13 nd500-as instructions
+  without a manual section, `halt` 140200, CM2 in nd100-definitions); recovery (H3; Q13), the message table for the
+  language server (C16); lessons from the tutorial programs (`docs/asm-editor-study-2026-11-22.md` part 2,
+  `docs/tutorial-lessons-2026-11-22.md`); npl, mac and planc built as WebAssembly in a CI job.
+- Fidelity: FLEX90 to FLEX92; B11 and the `$*` line outside a routine (A1); K2, K3, UNK05; LEX77 (K2-1); T1212
+  (BUGS.md T17).
+- Linker and tools: B2a (EOF01 into the gates); nd500x's `test/nd500-conformance.json` is a fresh export of RetroCore's
+  generator since 2026-12-12 (nd500x 4b4cf49); left: retire the two Python case scripts when the owner says so; `.snx`
+  runtime for `wasm32` (`docs/snx-format.md`).
+- Release: the rename of the repository and of `vscode-npl`, the `.vsix` files on the release, Linux and macOS packages
+  (`docs/plan-npl-mac-editor.md` phases 4, 8, 9); TSS takes nd-lang as a submodule; NPL training chapters; the manual
+  text out of the repository (G6); repository sweep (J6; a stray folder `C:` in the root, look before deleting).
+- After everything else (owner 2026-11-22): npl, mac and planc inside the extension as WebAssembly, one toolchain per
+  machine, a web page that edits any ND language; step back in the debugger (`docs/step-back-design-2026-11-22.md`).
+- SIMULA (owner 2026-11-20): get the real TPH SIMULA compiler (ND 10058) running under nd100x from floppy ND-10058O;
+  what it writes; probes and an oracle script; whether an ND-500 SIMULA exists. NDInsight
+  `Developer/Languages/Application/SIMULA/`.
+- Parked: owner questions Q9 and Q11 (the image), J3 (which chat scripts to keep); the XMSG hold: I1, I2, E16; a real
+  ND-5000: I3; only if needed: reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b.
+- R7 (owner 2026-11-24), waits on a working ND-500/ND-5000 microcode CPU - check there every ND-500 point decided without
+  hardware (record of each fix: RetroCore `Emulated.Tests.ND500/docs/CORPUS-FAILURES.md`): the Table 13 exception (a byte
+  instruction takes the low byte of a 2-byte constant in both emulators, nd500x d5f94b2, because the real PLANC-500 G
+  writes `BY := 128` as `06 CE 00 80`, BE22, T1307); INCR carry (Appendix I says always cleared, 10.19 says set when -1 is
+  incremented; both emulators follow 10.19); math functions rounded once by 7.2.7 and that rule for INTR, WCONR, BYCONR,
+  HCONR; the points the manual leaves open (C/O after a float divide by zero, ENTT as a CALL target, SCHPAR with an
+  illegal mode, HCONV overflow, SCOPA/SCOPT outside a string, POLY overflow at a middle step).
+- Last of all, DO NOT START without the owner: a grammar table for the NPL parser. Counted 2026-10-31 in `src/npl`:
+  `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else if` branches; every branch must give
+  byte-equal output again (1475 probes, 45 units). Count again before starting, and ask the owner.
+
+## A3 - docs that may go (for the owner; nothing deleted or moved)
+
+Read 2026-12-12: every `docs/*.md` at the top level (51 files). "Linked from" is a `git grep` of the file name, not
+counting the file itself and `docs/BUGS.md`; `tools/gen_docs_site.py` lists most docs for the site and must be updated
+with any removal.
+
+Belongs to another repository (sintranx, ndmonlib; since 2026-12-03 nd-lang does languages only):
+
+| File | What it is | Linked from |
+|---|---|---|
+| `analysis-cosmos-xmsg-placement.md` | where the COSMOS client and XMSG kernel live (2026-12-11) | gen_docs_site.py |
+| `analysis-shell-commands.md` | one set of commands for the three shells (2026-12-02) | plan-many-cpus.md, gen_docs_site.py |
+| `analysis-sintran-dates.md` | SINTRAN date limits in ndmonlib (2026-12-02) | 3 measurements, gen_docs_site.py |
+| `analysis-sintranx-os-direction.md` | sintranx as an operating system (2026-12-11) | gen_docs_site.py |
+| `analysis-tools-as-snx.md`, `analysis-tools-as-snx-review.md` | our tools as `.snx` programs, and its review (2026-12-11) | each other, os-direction, gen_docs_site.py |
+| `cosmos-coverage.md` | COSMOS user functions in sintranx; has its own Next line | 3 measurements, not-implemented-stops.md |
+| `design-nd100-monitor-frontend.md` | ndmonlib ND-100 front end, built 2026-11-30 | plan-monitor-calls.md, 1 measurement, gen_docs_site.py |
+| `file-rights-xat-analysis.md` | file rights in ndmonlib (2026-12-01); not committed yet | 1 measurement, gen_docs_site.py |
+| `not-implemented-stops.md` | stops in sintranx/ndmonlib/nd100x/nd500x; the owner put it here 2026-12-09 | several measurements |
+| `plan-crash-dump.md` | crash dumps, next step is sintranx's | 2 measurements, plan-many-cpus.md, gen_docs_site.py |
+| `plan-many-cpus.md` | several programs in one process (sintranx) | 1 measurement, plan-scheduler.md, gen_docs_site.py |
+| `plan-modern-sintran.md` | the first sintranx plan (2026-12-01); its repository exists now | analysis-shell-commands.md, plan-scheduler.md, gen_docs_site.py |
+| `plan-moncall-tests.md` | monitor call tests on four lanes | 2 measurements, plan-monitor-calls.md, `tests/moncall` |
+| `plan-monitor-calls.md` | monitor calls on three machines (ndmonlib) | design-nd100-monitor-frontend.md, several measurements |
+| `plan-ndmonlib-file-layer.md` | ndmonlib shared file layer | gen_docs_site.py |
+| `plan-scheduler.md` | scheduler for ndmonlib and sintranx | gen_docs_site.py |
+| `plan-sintran-state.md` | SINTRAN state records for the shells | 2 measurements, 3 plans, gen_docs_site.py |
+| `plan-xmsg-library.md` | XMSG C library in two layers | gen_docs_site.py |
+| `plan-sintran-commands.md` | one section per SINTRAN command (CLAUDE.md names it here; another session edits it) | PLAN.md, gen_docs_site.py |
+| `sintran-commands-manual-differences.md` | SINTRAN commands vs the manual; already staged for deletion by another session | plan-sintran-commands.md, gen_docs_site.py |
+
+One-off or finished (handoffs, audits, studies, task queues):
+
+| File | What it is, why it may go | Linked from |
+|---|---|---|
+| `handoff-2026-10-13.md` | handoff of 2026-10-13; its Next points at a plan phase that no longer exists | PLAN.md, 3 files in `docs/agent-briefs/` |
+| `task-queue.md` | how agent cards were run (2026-10-14), one-off working rules | PLAN.md, handoff-2026-10-13.md, gen_docs_site.py |
+| `comment-audit-2026-10-12.md` | one-off audit of comments | PLAN.md, real-compiler-faults.md, `src/be-nd100/emit100.c` |
+| `repo-hygiene.md` | one-off measure of 2026-10-13; Next waits on Q16 | PLAN.md, handoff, setup-new-machine.md, gen_docs_site.py, `tools/run-gates.sh` |
+| `mac-c-move-plan.md` | plan to move mac-c from TSS (2026-10-15); `src/mac` is here now | CMakeLists.txt, plan-npl-mac-editor.md, `src/mac/Makefile`, gen_docs_site.py |
+| `ndinsight-format-review.md`, `ndinsight-doc-fixes.md` | review of NDInsight format docs (2026-10-12); Next is an owner commit in NDInsight | `docs/be-nd100`, `docs/ndlink`, `src/brf`, `tools/oracle/docfacts`, e2e_nd100.c |
+| `formats-code-map.md` | map of format code, 2026-10-12, not updated since | ndinsight-format-review.md, gen_docs_site.py |
+| `analysis-q1-masks.md`, `analysis-q2-for-limit.md` | analyses of 2026-10-13 waiting for an owner pick | `docs/be-nd500/byte-differences.md`; Q2 also PLAN.md, real-compiler-faults.md |
+| `asm-editor-study-2026-11-22.md` | study of another editor | TODO.md, step-back design |
+| `step-back-design-2026-11-22.md` | design study for step back (item kept above) | TODO.md |
+| `tutorial-lessons-2026-11-22.md` | open items from the tutorial on 2026-11-22, not re-checked | TODO.md |
+
+Screen library (`screen-library-analysis.md`, `screen-library-design.md`) and `snx-format.md` are language work
+(PLANC library, `.snx` output) and are linked from code in `runtime/`; not on the list.
