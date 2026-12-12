@@ -59,6 +59,28 @@ Peer start = wall 1797108436.30.
 - LIST-SYSTEMS during the cut: `901  3  0  0  1  0  200  150  *<=--F  0/1` (State 3, Link 0); after the line
   came back: `901  3  152173  0  1  0  200  150  *<=--F  0/1` (State 3). As in boots N and P.
 
+## Boot R: the line back before the letter is returned
+
+Same set-up, peer script `tools/xmsg-peer/scripts/cutR.txt`: the cut 2 s after the letter and only
+8 s long, then every 19h answered and every letter ACKed. Peer times (peer start = wall 1797114545.96):
+```
+ 60.314 100->901  19h FFFF;  60.325 901->100 13h FFFF
+ 60.427 100->901  0Eh, the letter (LAPB RR, no 03h)
+ 62.452 cut;  70.454 the line given back; 70.469 TCP connected, SABM/UA both ways
+ 80.324 100->901  0Eh, the same letter: the same bytes, Flags1 and checksum (D9F5), in a new I-frame
+ 80.324 901->100  03h, the ACK;  nothing more from lane 2 to 190.8 s
+```
+- The letter was **sent again 19.90 s after the first send**, 9.9 s after the line came back. That is the
+  resend period measured with the line up (19.83-19.93 s, `xmsg-repeat-resend-2026-12-07.md`): the
+  ordinary resend timer ran on through the cut, and its first resend went out on the line that was back.
+- No error was printed: `Error in communicating with XROUT` did not come (the 25 s return of boots M-Q
+  did not happen with the letter ACKed at 19.9 s).
+- XMSG-COMMAND gave no `Ok` and no prompt within 120 s after `DEFINE-SYSTEM-ROUTE`: the peer ACKs but
+  never answers the letter as 901's XROUT would, so the command waits for that answer. LIST-SYSTEMS typed
+  40 s and later went into that wait (no `XROUT system?`), so the State column was not read in this boot.
+- One boot only. Whether the resend is timed from the first send or the cut return (25 s) would also
+  fire on a line back between 20 s and 25 s was not measured.
+
 ## In ndmonlib
 
 ndmonlib 1b35c19 (`mon_xmsg_net.c` `CUT_RETURN_MS`): a letter on the line without its acknowledgement when
@@ -78,4 +100,9 @@ State column (3 during and after the cut) is not modelled by ndmonlib.
 ## Open
 
 - The earliest moment of the error text (only an upper bound was read in every run).
-- More than one letter on the line, and a line given back before the letter is returned.
+- More than one letter on the line.
+- Building boot R in ndmonlib needs libxmsg to keep its resend queue over a lost transport (today
+  `xmsg_node_transport_lost` drops it, mon_xmsg_net.c `CUT_RETURN_MS` comment), so the resend goes out
+  at its ordinary time with the same Flags1. Until then ndmonlib's `mon_xmsg_net_link_back` stops by
+  name on a line back with a letter not yet returned.
+- The State column after boot R (LIST-SYSTEMS was stuck behind XMSG-COMMAND's wait).
