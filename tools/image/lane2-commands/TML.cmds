@@ -1,0 +1,22 @@
+# TML - the terminal mode over a log-out and a new log-in on the telnet terminal 39 (47B): probe GTMOB before, after TERMINAL-MODE,Y,Y,Y,Y, after a new log-in; then N,N,N,N and a new log-in.
+# Run with ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT and LANE2_FILES=<PGTMOB.PROG>=SYSTEM/PGTMOB:PROG (from a lane2-nd100.sh run of GTMOB.MAC).
+^@	30	SET-AVAILABLE
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTMOB\r
+2:KEYS	10	TERMINAL-MODE,Y,Y,Y,Y\r
+2:KEYS	15	PGTMOB\r
+2:KEYS	15	LOGOUT\r
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTMOB\r
+2:KEYS	10	TERMINAL-MODE,N,N,N,N\r
+2:KEYS	15	PGTMOB\r
+2:KEYS	15	LOGOUT\r
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTMOB\r
+2:--EXIT--	30	LOGOUT
