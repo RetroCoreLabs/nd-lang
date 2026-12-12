@@ -185,6 +185,10 @@ typedef struct
     const planc_token
         *errtype_stmt;            /* the statement that has had ILLEGAL DATA TYPE for a data-element
                                         of the error type */
+    const planc_token *qual_wait[8]; /* components of an open record used as operands: their
+                                        QUALIFIER REQUIRED comes at the end of the statement
+                                        (qualifiers_said) */
+    int nqual_wait;
     int in_addr;                  /* the operand of ADDR is being read */
     const planc_token *call_name; /* the standard routine whose argument list is being read */
     int list_nest;                /* statement lists open that are not a routine body */
@@ -790,11 +794,13 @@ static const char *tok_name(const planc_token *t)
     {
         return "END OF STATEMENT";
     }
-    if (t->kind == PLANC_TOK_INT ||
+    if (t->kind == PLANC_TOK_INT || t->kind == PLANC_TOK_REAL ||
         (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_TARGET_MACHINE))
     {
         /* $TARGET-MACHINE is a number to the real compiler: MISPLACED STATEMENT "" for a
-         * statement that starts with it (probe pre/QG10) */
+         * statement that starts with it (probe pre/QG10). A real number has no name either:
+         * MISPLACED STATEMENT "" for the "1.5)" a declaration at the outer level leaves
+         * (probe dcl/K4P98 line 9, PLANC-500 G) */
         return "";
     }
     if (t->kind == PLANC_TOK_PUNCT)
@@ -3666,6 +3672,40 @@ static fe_node *parse_paren_operand(parser *p, const planc_token *t)
 }
 
 /* A data-element (or a name that is none of the kinds above) as an operand. */
+/* Whether y is a component of a record still being read: a name in a record scope that is
+ * open (parse_record_body). */
+static int open_record_component(const parser *p, const fe_sym *y)
+{
+    const scope *s;
+    for (s = p->sc; s; s = s->up)
+    {
+        const fe_sym *f;
+        for (f = s->syms; f; f = f->next)
+        {
+            if (f == y)
+            {
+                return s->kind == SC_RECORD;
+            }
+        }
+    }
+    return 0;
+}
+
+/* The QUALIFIER REQUIRED FOR THIS RECORD COMPONENT messages kept for the statement that has
+ * ended (parse_var_operand). */
+static void qualifiers_said(parser *p)
+{
+    int k;
+    for (k = 0; k < p->nqual_wait; k++)
+    {
+        char buf[160];
+        planc_message_put(PLANC_D_QUALIFIER_REQUIRED, buf, sizeof buf, 100,
+                          tok_name(p->qual_wait[k]), NULL);
+        diag_at(p, p->qual_wait[k], PLANC_SEV_ERROR, PLANC_D_QUALIFIER_REQUIRED, buf);
+    }
+    p->nqual_wait = 0;
+}
+
 static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
 {
     fe_node *n;
@@ -3673,6 +3713,29 @@ static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
     n->sym = y;
     n->type = y->type;
     next(p);
+    if (y->kind == SY_VAR && open_record_component(p, y))
+    {
+        /* A component of the record being read, used as an operand in a statement of the
+         * record's list: PLANC-500 G gives QUALIFIER REQUIRED FOR THIS RECORD COMPONENT
+         * "<name>" from 0801097A (descriptor 0800A9D4 at 08010A86) through 080050C9, which,
+         * unlike 0800500A, does not end the statement: one message for each use (probe
+         * dcl/K4P87 line 9, "IF a = 1 THEN 2 =: a ENDIF": two), and after the statement's
+         * own warning (K4P95 line 5: MISPLACED STATEMENT "A", EXPRESSION DOES NOT STORE A
+         * VALUE, then the QUALIFIER). PLANC-100 F the same. So the message is kept here and
+         * given when the statement has ended (qualifiers_said). A component named in a
+         * declaration of the record ("BYTES : wa(0:7) = a1", PKR04) is no operand and is not
+         * read here. Not measured: such a use in a statement that also has an error of its
+         * own. */
+        if (p->nqual_wait < (int)(sizeof p->qual_wait / sizeof p->qual_wait[0]))
+        {
+            p->qual_wait[p->nqual_wait++] = t;
+        }
+        else
+        {
+            fe_refuse(p->res, t, "more than 8 record components used in one statement");
+            p->failed = 1;
+        }
+    }
     if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
         p->errtype_stmt != p->stmt)
     {
@@ -4065,6 +4128,68 @@ static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
     }
 }
 
+/*
+ * A PLAIN TYPE WORD THAT STARTS A STATEMENT IS READ AS A CONSTANT VALUE OF THAT TYPE
+ *
+ * Read in PLANC-500 G (nd500/planc-500-g00.asm): the statement tables (08009344 in parse state
+ * 4, 080094E4 in the inner lists) send a type word (kind 03) to the expression statement, the
+ * operand table (0800A55C) to 0800E6FE: the word is put back, 08008130 reads the type, and
+ * 08009377 / 08008C70 read a value of it. 08008D5B jumps on the class of the type through the
+ * table at 08009E68; classes 4 to 7 go to 08008DF0, which calls 0800D60D: the expression
+ * routine 0800E416 with strength 7 (0800D620), so only operators of priority above 7 are read
+ * (the operator loop goes on while the priority is above it, 0800F1B5-0800F1BC): "+", "-",
+ * "*", "/", "**", not the store. A value that is no constant (kind 2, 0800D635-0800D63C)
+ * gives ERROR UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME (descriptor 0800A468, raiser
+ * 0800500A); the error goes up and the expression's catcher skips the statement. The value
+ * is then the operand, and the statement's own operator loop reads on: "=: n" stores it.
+ * Measured on PLANC-500 G (probe dcl/K4P97): INTEGER alone ILLEGAL SYNTAX "END OF
+ * STATEMENT"; INTEGER (n) UNABLE TO EVALUATE; INTEGER (5), INTEGER 5, REAL (1.5), BOOLEAN
+ * (TRUE) the warning EXPRESSION DOES NOT STORE A VALUE; INTEGER (5) =: n nothing; INTEGER =: n
+ * ILLEGAL SYNTAX "=:".
+ * Taken only for INTEGER, REAL and BOOLEAN with a value of the same type (the class check
+ * 0800B455 called at 08008E05 was not read for other pairs) and a name that is a data-element
+ * as the value that is no constant; everything else is refused by name.
+ */
+static fe_node *type_constant_operand(parser *p, const planc_token *t, fe_node *n)
+{
+    fe_node *v;
+    const planc_token *at = tk(p);
+    int32_t ival = 0;
+    int same;
+    if (t->sub != PLANC_KW_INTEGER && t->sub != PLANC_KW_REAL && t->sub != PLANC_KW_BOOLEAN)
+    {
+        fe_refuse(p->res, t,
+                  "a type word other than INTEGER, REAL or BOOLEAN read as a constant value "
+                  "(PLANC-500 G 08008DF0): not measured");
+        p->failed = 1;
+        return n;
+    }
+    v = parse_expr(p, 8); /* G strength 7: priorities above 7 (0800D620) */
+    if (!v || p->failed)
+    {
+        return n; /* the expression gave its own error (ILLEGAL SYNTAX) */
+    }
+    if (v->kind == N_NAME && v->sym && v->sym->kind == SY_VAR)
+    {
+        error_text(p, at, PLANC_D_UNABLE_TO_EVALUATE,
+                   planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
+        return n;
+    }
+    same = (t->sub == PLANC_KW_INTEGER && eval(p->lay, v, &ival) == 1) ||
+           (t->sub == PLANC_KW_REAL && v->kind == N_REAL) ||
+           (t->sub == PLANC_KW_BOOLEAN && v->kind == N_BOOL);
+    if (!same)
+    {
+        fe_refuse(p->res, at,
+                  "this value of a type word (PLANC-500 G 0800D60D, class check 0800B455): "
+                  "not measured");
+        p->failed = 1;
+        return n;
+    }
+    v->type = n->type;
+    return v;
+}
+
 /* A keyword where an operand is wanted: TRUE, FALSE, NIL, ERRCODE or a type. NULL when it is
  * none of them. */
 static fe_node *parse_operand_keyword(parser *p, const planc_token *t)
@@ -4094,6 +4219,10 @@ static fe_node *parse_operand_keyword(parser *p, const planc_token *t)
         {
             n = node(p, N_TYPE);
             n->type = parse_type(p);
+            if (t == p->stmt && t + 1 == tk(p) && !p->failed)
+            {
+                return type_constant_operand(p, t, n);
+            }
             type_value_operand(p, t, n);
             return n;
         }
@@ -6197,7 +6326,11 @@ static void declare_start_value(parser *p, decl_state *s)
     }
     else if (accept_op(p, PLANC_OP_EQ))
     { /* equivalence (RM 4541; probe DCL09) */
+        int qual = p->nqual_wait;
         fe_node *same = parse_expr(p, 12);
+        /* a component of the open record named here gets no QUALIFIER REQUIRED (probes
+         * dcl/PKR04, PKR05, PKR08-PKR11: "BYTES : wa(0:7) = a1" with no message) */
+        p->nqual_wait = qual;
         add(p, d, same);
         s->shares = 1;
         /* layout_record (layout.inc) needs the component a component s->shares its
@@ -9247,6 +9380,7 @@ static sl_step stmt_list_plain(parser *p, stmt_list *sl, const planc_token *t)
         }
     }
     add(p, block, parse_statement(p));
+    qualifiers_said(p); /* parse_var_operand */
     check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
     if (p->leave_list)
     {
@@ -9684,15 +9818,15 @@ static int misplaced_value(parser *p)
      * "- 2" the warning, "++ n" with n not declared yet ILLEGAL SYNTAX "N" (probes dcl/K4P33,
      * K4P49, K4P50, K4P52, K4P54, K4P55; PLANC-100 F the same). */
     int op = first->kind == PLANC_TOK_OP;
-    if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
-        first->kind != PLANC_TOK_STRING && !target && !invalue && !op &&
-        !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
+    /* a real number is read as a value as an integer one is (probe dcl/K4P98 line 9) */
+    int number = first->kind == PLANC_TOK_INT || first->kind == PLANC_TOK_REAL;
+    if (first->kind != PLANC_TOK_IDENT && !number && first->kind != PLANC_TOK_STRING &&
+        !target && !invalue && !op && !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
     {
         return 0;
     }
     /* "(1:3)" left over from "INTEGER : n(1:3)" is read as a value too (probe DCL66) */
-    if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT ||
-        first->kind == PLANC_TOK_STRING || target)
+    if (first->kind == PLANC_TOK_PUNCT || number || first->kind == PLANC_TOK_STRING || target)
     {
         int gave_error;
         const planc_token *saved_stmt = p->stmt;
@@ -10455,6 +10589,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         const planc_token *t;
         size_t first_sym;
         int r;
+        qualifiers_said(p); /* those of the statement before (parse_var_operand) */
         if (p->ended_in_record)
         {
             return; /* the catcher 08004628 passes a code other than 0 up (retk, 08004632) */
