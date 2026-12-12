@@ -137,7 +137,8 @@ if(TUTORIAL_BASH)
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial/nd100-gate.sh
                    $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
                    ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
-  set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+  set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800
+                       RESOURCE_LOCK nd100_emulator)  # one nd100x user at a time: src/run/CMakeLists.txt
   # The tutorial programs as .snx modules (docs/snx-format.md), with the ND-500's REAL so the
   # output can be compared with the real compiler's: PLANC -> C -> wasm32 with wasi-sdk, run under the stand-in host tools/snx/run-snx.cjs (tests/snx/gate.sh). Needs
   # WASI_SDK set to the wasi-sdk folder and node; without them NOT RUN (exit 77, "Skipped").

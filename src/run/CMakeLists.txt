@@ -117,3 +117,21 @@ if(NODE_EXECUTABLE)
     math(EXPR _views_port "${_views_port} + 1")
   endforeach()
 endif()
+# Every test above that starts nd100x waits for the ND-100 lane lock (/tmp/nd100-lane.lock,
+# tools/oracle/planc100-oracle.sh: one emulator user at a time on this machine). ctest's TIMEOUT
+# counts that wait too: with ctest -j3, three ND-100 tests started side by side and the ones at the
+# back of the queue reached their limit while still waiting, before the emulator ever started
+# (measured 2026-12-11, gate run: twelve debugger tests "never said attach now", each log ending in
+# "waiting for the ND-100 lane lock"). The same RESOURCE_LOCK name makes ctest start them one after
+# another, so each limit counts its own run only.
+foreach(_nd100_test planc_run_100 planc_run_keep_100 planc_run_terminal_100 planc_dap_100
+                    planc_dap_locals_100 planc_dap_units_100)
+  if(TEST ${_nd100_test})
+    set_property(TEST ${_nd100_test} APPEND PROPERTY RESOURCE_LOCK nd100_emulator)
+  endif()
+endforeach()
+foreach(_probe DA3 BE14 DR3 DM1 LV3 DA10 PKN7 DRD10 DBV1 DBV2 RH01 DBK1 DA3D)
+  if(TEST planc_dap_views_${_probe}_100)
+    set_property(TEST planc_dap_views_${_probe}_100 APPEND PROPERTY RESOURCE_LOCK nd100_emulator)
+  endif()
+endforeach()

@@ -733,10 +733,14 @@ if [ -z "$KEPT" ]; then
     # Said on standard error when the lock is held: sessions started side by side run one after
     # the other, and one stopped while it waits ends with exit 2 and no other text (measured
     # 2026-12-11: five sessions side by side, the three still waiting were stopped together).
-    exec 9>>"${ND100_LANE_LOCK:-/tmp/nd100-lane.lock}" || die "cannot open the lane lock"
-    if ! flock -n 9; then
+    # The lock gets a descriptor bash picks (10 or above, a free one), never a fixed number: a
+    # fixed 9 was the copy of planc-run's standard error it hands over for the "attach now" notice
+    # (ND100_DEBUG_NOTICE_FD, planc_run.c: 9 or above), so the notice was written into the lock
+    # file and no debug client ever attached (measured 2026-12-12: the lines in /tmp/nd100-lane.lock).
+    exec {LANE_FD}>>"${ND100_LANE_LOCK:-/tmp/nd100-lane.lock}" || die "cannot open the lane lock"
+    if ! flock -n "$LANE_FD"; then
         echo "planc100-oracle: waiting for the ND-100 lane lock ${ND100_LANE_LOCK:-/tmp/nd100-lane.lock} (another emulator run holds it)" >&2
-        flock 9
+        flock "$LANE_FD"
     fi
 fi
 T0=$SECONDS

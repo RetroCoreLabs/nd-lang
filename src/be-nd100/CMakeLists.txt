@@ -26,4 +26,5 @@ target_compile_definitions(e2e_nd100 PRIVATE
   E2E100_SCRIPT="${CMAKE_SOURCE_DIR}/tools/oracle/planc100-oracle.sh"
   E2E100_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/e2e")
 add_test(NAME e2e_nd100 COMMAND e2e_nd100)
-set_tests_properties(e2e_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 7200)
+set_tests_properties(e2e_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 7200
+                     RESOURCE_LOCK nd100_emulator)  # one nd100x user at a time: src/run/CMakeLists.txt

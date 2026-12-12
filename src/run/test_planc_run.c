@@ -425,6 +425,11 @@ static void keep_100(void)
     snprintf(cmd, sizeof cmd, "ND100_KEEP_MACHINE='%s' bash '%s' --stop-kept; rm -rf '%s'", kept,
              PLANC_RUN_ND100_SCRIPT, kept);
     check(system(cmd) == 0, "keep 100: the old kept machine stopped");
+    /* The fresh runs boot SINTRAN, as the kept machine does: the time check below compares one
+     * SINTRAN boot against none. Since the shell lane (nd100x's fast console mode, no SINTRAN
+     * boot) became the default of planc100-oracle.sh (ORACLE_SHELL=1, 2026-12-11), a fresh run
+     * took 1 s and the kept machine's 5 s failed the check (gate run 2026-12-12). */
+    check(setenv("ORACLE_SHELL", "0", 1) == 0, "keep 100: the fresh runs set to the SINTRAN lane");
     for (i = 0; i < 2; i++)
     {
         fresh_s[i] = run_100(probes[i], 0, work, &fresh[i], &fresh_len[i]);
@@ -460,6 +465,7 @@ static void keep_100(void)
     snprintf(what, sizeof what, "keep 100: the second program did not boot (%ld s on the kept machine, %ld s fresh)",
              kept_s[1], fresh_s[1]);
     check(kept_s[1] >= 0 && fresh_s[1] > 0 && kept_s[1] * 2 < fresh_s[1], what);
+    unsetenv("ORACLE_SHELL");
     /* stop it; the PIDs it recorded must be gone, and the user's part of the pack unchanged */
     snprintf(cmd, sizeof cmd,
              "d='%s'; p=$(cat \"$d/pids\" 2>/dev/null); ND100_KEEP_MACHINE=\"$d\" bash '%s' --stop-kept || exit 1;"
