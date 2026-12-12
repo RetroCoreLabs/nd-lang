@@ -1,0 +1,14 @@
+MODULE k4p96
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+n =: n
+TYPEOF 5
+TYPEOF (5)
+TYPEOF undec
+TYPEOF ( undec
+5 =: n
+TYPEOF 7 =: n
+ENDROUTINE
+ENDMODULE

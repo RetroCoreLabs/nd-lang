@@ -1256,3 +1256,14 @@ Plan C13, seventh round.
 ## BYTES "= other" longer than the row or record it lies on (PLANC-100 F, D8, 2026-12-11)
 
 - **Real (PLANC-100 F):** `BYTES : w(0:n) = other` over a row of bits or a packed record shorter than the BYTES is taken with no message. The BYTES takes no place of its own; its bytes past the end of `other` are the bytes of the data-elements declared after it, read and written with the plain BYTES code (`SAX n ; LDT * ; LBYT` / `SBYT`). Probes in `tests/oracle100`: PKQW (`wa(0:5)` over `pa(0:15)`: wa(2) to wa(5) are the INTEGERs k and m behind the row, `7 =: wa(2)` changes k), PKQX (`ww(0:11)` over an 8-byte record: ww(8), ww(9) are k), PKQY (`wm(0:5)` over the row of two dimensions `pm(0:2,0:9)`, 4 bytes: wm(4), wm(5) are j), PKQZ (`wb(0:4)` over `pb(1:16)`: wb(4) is the first byte of the next row; `wc(0:2)` over `pc(0:9)`: wc(2) is the top byte of k). So a store through such a BYTES silently changes other data-elements. PLANC-500 G reads past the row too (PKU11 prints 73 54 there), its code for it not measured. **Ours:** copied for the ND-100 target (`lower_equivalence` in `src/fe/lower.c`); on the ND-500 refused by name.
+
+## TYPEOF that finds no data element, where an operand is wanted: MISPLACED STATEMENT with no word (K4P86, K4P96, 2026-12-12)
+
+`TYPEOF 5`, `TYPEOF (5)`, `TYPEOF undec` as a statement after another statement (parse state 4). The
+type reader's TYPEOF part (`0800815E`) reports `(`, the name and `)` and gives type 0. The value
+reader of the operand (`08009377` from `0800E72A`, then `08008C70`, `08008D5B`) reads the class
+through that type at `08008D63` (getbf 4 of R, R = 0). Under nd500x the read traps, the compiler's
+own trap handler (`08003A46`) runs and the read is done again with R = `08000000`: class 0, which
+the jump table `08009E68` sends to `08008E35`, MISPLACED STATEMENT named by the type entry 0, so the
+message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints the same. Copied in
+`parse_typeof_operand` (parse.c). Not checked on a real ND-500: what the trap does there.

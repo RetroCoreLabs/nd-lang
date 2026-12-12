@@ -954,25 +954,32 @@ gives ILLEGAL SYNTAX "OVERFLOW", EXPECTS "ENDFOR" ILLEGAL SYNTAX "OVERFLOW", ILL
 error in its control variable is not read yet. Before H3 this source made our parser loop until
 memory ran out; that part is fixed (the same measurement, probes FT01 to FT03).
 
-## B14 - PLANC-100 F: a scanner error behind a statement on the same line gives no warning on the next line (found 2026-12-12, plan C17)
+## B14 - PLANC-100 F: a scanner error behind a statement on the same line gives no warning on the next line (found 2026-12-12, plan C17) - closed 2026-12-12
 
 Probes `tests/oracle100-fe/FSC01`, `FSC03`-`FSC06`, `FSC09` (line 6 is `1 =: a` followed by a bad
 token: `%% %%`, `9B 9B`, `9B %%`, `%% 9B`, `%% 3 =: b %%`, `_ 12B3`; line 7 is `2 =: b`). The real
-PLANC-100 F gives one ILLEGAL CHARACTER on line 6 and nothing more. Ours gives also
-`7 WARNING - EXPRESSION DOES NOT STORE A VALUE`: `next_line_joins` (parse.c) reads the next line
-as it does for a bad token that is the FIRST word of its line, and its comment already says that
-the other case is not read. When the bad token is the first word (`FSC07` `%% 3`, `FSC10`
-`_ 3 =: b`, `FSC11` `%%`) the warning is right and those probes are in the MANIFEST. The
-scanner is not the cause: it drops the rest of the line for F as for G
-(`docs/measurements/lexer-real-2026-10-15.md`, section 6). Left: read in the statement list of F
-(`ram:1cd8`, `ram:1c3a`) why a statement before the bad token stops the word being read again,
-then build it in parse.c. The six probes are kept out of the MANIFEST until then.
-Tried 2026-12-12: the Ghidra project's copy of F could not be opened (it asks for a language
-upgrade, which would change the shared database), and an `nd100x --shell -t` trace of the compile
-of FSC01 ran too slowly to reach the line (230000 instructions in 120 s). Not read; still open.
-Next: a trace that starts only at the compile (or a break point at `1c3a`) to see whether the
-error of the bad token behind `1 =: a` comes back through the statement tail `1cd8` or through
-the expression statement's catcher (`5b76`).
+PLANC-100 F gives one ILLEGAL CHARACTER on line 6 and nothing more. Ours gave also
+`7 WARNING - EXPRESSION DOES NOT STORE A VALUE`: the bad token went to the list's catcher and
+`next_line_joins` (parse.c), the path of a bad token that is the FIRST word of its line
+(`FSC07`, `FSC10`, `FSC11`, where the warning is right).
+
+Cause, read in `nd100/PLANC-100-F00.PROG` with `nd100-dis` (the Ghidra project's copy needs a
+language upgrade that the Ghidra tools cannot accept - `open_program` fails with "Minor language
+change 1.0 -> 1.2" and has no upgrade option - so it was not opened there). `1 =: a` is read by
+the expression statement `5b72` (outer list arm `1c6f`-`1c73`). The bad token is met while it
+reads the expression; the scanner error (code 0: `1599` ends at `15a7`-`15a8`) reaches `5b72`'s
+own catcher `5b76`: a non-zero code is passed up (`5b79`, `5b7e`), code 0 calls `89e6` and leaves
+by the NORMAL exit (`5b7a`-`5b7c`, `ee5a`), before the store tests (`5bc0` on). So the statement
+just ends; the list's tail `1cd7` reads on from line 7 (the scanner's error exit `04b6` has dropped
+the rest of line 6 and its line end). Nothing is skipped and no word is read again, so `2 =: b` is
+an ordinary statement. A bad FIRST word comes back in the tail (`1cd7`, error word `1cd8`) and goes
+to the list catcher `1c3a` instead: the `next_line_joins` rule, unchanged. Not read: whether a
+catcher inside the expression reader between `514b` and `5b72` sees the error first; the
+probes give the same result as the reading.
+
+Built in `parse_expression_statement` (parse.c): for `--target 100` a malformed token that stops
+the expression ends the statement with no skip. The six probes are in the MANIFEST; all 11 FSC
+probes and the 36 FS[WXYZ] probes are equal.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 

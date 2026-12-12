@@ -464,7 +464,9 @@ static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_d
  * DO the start of a DO loop. When nothing is skipped (a blank line, ";", ENDROUTINE) the word
  * read again is the line end before the bad token: nothing happens.
  * Checked against the real results of tests/oracle100-fe FSZ*, FSY*, FSX*, FSW*.
- * LIMIT: the case of a bad token that is not the first word of its line is not read. */
+ * A bad token behind an expression statement on the same line does not come here: the
+ * expression statement's catcher (5b76) ends that statement normally for code 0
+ * (parse_expression_statement; probes FSC01, FSC03-FSC06, FSC09). */
 static void next_line_joins(parser *p, const planc_token *bad)
 {
     size_t from = p->i; /* the first token after the bad one */
@@ -3828,10 +3830,50 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
 }
 
 /* A name where an operand is wanted. */
+/* TYPEOF (kind 10) where an operand is wanted. PLANC-500 G: the operand table 0800A55C sends
+ * kind 10 to the general operand 0800E63B, which takes kinds 03 and 10 at 0800E6FE: the word
+ * is put back (0800E708, 0800C618), the type reader 08008130 reads the type (its TYPEOF part
+ * 0800815E: parse_named_type), and 08009377 (called at 0800E72A) reads a VALUE of that type
+ * through 08008C70, which goes by the class of the type (08008D5B, jump table 08009E68).
+ * When TYPEOF found no data element ("TYPEOF 5": EXPECTS "(", ILLEGAL SYNTAX, EXPECTS ")"),
+ * the type is 0. 08008D63 reads the class through it (getbf 4(R) with R = 0); that read traps,
+ * the compiler's own trap handler (08003A46, reached through 08021A4B) runs, and the read is
+ * done again with R = 08000000 (seen in an nd500x trace of the compile of "TYPEOF 5"): class 0.
+ * Class 0 goes to 08008E35: MISPLACED STATEMENT through 0800500A, named by the type entry,
+ * which is 0, so the message has no word (08008E40); it is raised after the type was read,
+ * so it stands at the word the reader is on, not at TYPEOF. The error goes up; the expression's
+ * catcher (0800E732, 0800E41E) skips. Probe dcl/K4P86 line 9, the same on PLANC-100 F.
+ * A TYPEOF that did find its type reads a value of it by its class: not built, refused by
+ * name (G: "TYPEOF (n)" alone ILLEGAL SYNTAX "END OF STATEMENT", "TYPEOF (n) (n)" UNABLE TO
+ * EVALUATE EXPRESSION AT COMPILE-TIME - the start-value reader, 08008DF0 and 0800D60D). */
+static fe_node *parse_typeof_operand(parser *p, const planc_token *t)
+{
+    fe_node *n = node(p, N_ERROR);
+    fe_type *ty = parse_named_type(p, t, 0);
+    if (p->failed)
+    {
+        return n;
+    }
+    if (ty == &p->ty_err)
+    {
+        error_text(p, tk(p), PLANC_D_MISPLACED, planc_message_head_str(PLANC_D_MISPLACED));
+        return n;
+    }
+    fe_refuse(p->res, t,
+              "TYPEOF where an operand is wanted: the value of the type is read by the "
+              "start-value reader of PLANC-500 G (08009377, 08008C70), not built");
+    p->failed = 1;
+    return n;
+}
+
 static fe_node *parse_name_operand(parser *p, const planc_token *t)
 {
     fe_node *n;
     fe_sym *y = lookup(p, t->text);
+    if (!y && predeclared_kind(p, t) == FE_KIND_TYPEOF)
+    {
+        return parse_typeof_operand(p, t);
+    }
     if (!y)
     {
         /* an unknown name where a value is wanted: the real compiler calls it a syntax
@@ -8087,7 +8129,20 @@ static fe_node *parse_expression_statement(parser *p)
     fe_node *n;
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
-    if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine != 100)
+    if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine == 100)
+    {
+        /* PLANC-100 F: the expression statement's catcher (PLANC-100-F00.PROG 5b76) passes a
+         * non-zero code up (5b79, 5b7e) and for code 0 - every scanner error is raised with
+         * code 0 (1599 ends at 15a7-15a8) - clears the code state (5b7a, 89e6) and returns
+         * NORMALLY (5b7c, ee5a), before the store tests that give EXPRESSION DOES NOT STORE A
+         * VALUE (5bc0 on). Nothing is skipped: the scanner has dropped the rest of the line
+         * already (04b6), and the list's statement tail (1cd7) reads on from the next line.
+         * Probes tests/oracle100-fe FSC01, FSC03-FSC06, FSC09 ("1 =: a" then a bad token). */
+        next(p);
+        p->failed = 0;
+        return n;
+    }
+    if (tk(p)->kind == PLANC_TOK_ERROR)
     {
         /* The expression stopped at a malformed token (its message is the lexer's). In
          * PLANC-500 G the expression's catcher (nd500/planc-500-g00.asm 0800E41E) skips from
@@ -8096,7 +8151,7 @@ static fe_node *parse_expression_statement(parser *p)
          * way the statement's catcher (0800D344) ends the statement normally for error code
          * 0 (0800D34A-0800D355): the statement list does not skip. Probe LEX106: "1 =: a %% 2"
          * then "1 =: b && 3" then ENDROUTINE - two messages, and the ENDROUTINE ends the
-         * routine. PLANC-100 F is not read for this and keeps the list's catcher. */
+         * routine. PLANC-100 F is the case above. */
         expression_catcher_skip(p);
         p->failed = 0;
         return n;
