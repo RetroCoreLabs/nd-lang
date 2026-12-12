@@ -1,0 +1,24 @@
+MODULE assembly
+% F registers with a data-element named R after each operator, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+ROUTINE VOID, VOID : never
+$* F1 := r
+$* F2 := s
+$* F1 + r
+$* F2 + s
+$* F1 - r
+$* F2 - s
+$* F1 * r
+$* F2 * s
+$* F1 / r
+$* F2 / s
+$* F1 =: r
+$* F2 =: s
+$* F3 := R
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -10805,6 +10805,34 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 o[j]->real = want_real;
                 continue;
             }
+            if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_RECORD &&
+                ky->nbounds == 0)
+            {
+                /* a record data-element alone as the operand: PLANC-500 G gives no message.
+                 * A record of the module: the address of the record, as for an INTEGER
+                 * (probe ASP88: each place of BY SMVTR, BY SCOPT, BY SSPAN, W BLADDR, W
+                 * RLADDR; probe ASP91: "W1 := g", "W1 =: g", "W1 + g", "W MOVE g,n", "W MOVE
+                 * n,g", "W STZ g", "W1 LADDR g", "F1 := g", "D1 =: g", "TOS =: g", "BY SMVTR
+                 * g,n,5", "W PLCCN g,n,n"; listing #DCLC+..., the real objects in
+                 * tests/bytes/golden). A local record and a record parameter: the place in
+                 * the frame, B.24B for both - for the parameter that is the word that holds
+                 * the record's address, not the record (probe ASP92: "W1 := q", "W1 =: q",
+                 * "BY SMVTR q,n,5", "W BLADDR q", "F1 := q", the same with a parameter pr).
+                 * A record named R is SYNTAX ERROR IN GENERAL OPERAND (asm500_expr.inc). */
+                if (!kf && var_of(lw, ky))
+                {
+                    o[j] = new_expr(lw, IRX_VAR, want);
+                    set_var(lw, o[j], ky);
+                    o[j]->real = want_real;
+                    continue;
+                }
+                if (kf && (kf->kind == F_SLOT || kf->kind == F_REF))
+                {
+                    o[j] = new_local(lw, kf->offset, want);
+                    o[j]->real = want_real;
+                    continue;
+                }
+            }
             o[j] = lower_place(lw, ins->kids[j]);
             if (!o[j])
             {
@@ -10872,12 +10900,42 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                     continue;
                 }
             }
-            /* H MOVE with an INTEGER2 as the first operand (probe ASP59: "H MOVE h,-1000");
-             * other typed words with an INTEGER2 are not measured */
+            /* An H word with an INTEGER2 data-element: PLANC-500 G gives no message and writes
+             * its address (C4 and the address, as for an INTEGER) in every place (probe ASP59:
+             * "H MOVE h,-1000"; probe ASP93: "H STZ h", "H INCR h", "H DECR h", "H TEST h",
+             * "H MOVE h,k", "H ADD2 h,k", "H SUB2 h,k", "H COMP2 h,k", "H ADD3 h,k,h" with
+             * INTEGER2 h and k, the real object in tests/bytes/golden). Other H words with an
+             * INTEGER2, and other typed words with other sizes, are not measured. */
+            /* An H register with an INTEGER or an INTEGER1, a BY register with an INTEGER2,
+             * after := =: + - * /: taken with no message, the address written (probe ASP93:
+             * "H1 := n", "BY1 := h"; probe ASP94: "H1 op n", "H2 op q", "BY1 op h" for each
+             * op, the real object in tests/bytes/golden). */
             if (ky && ky->type && ky->type->kind == TY_INTEGER && !o[j]->real &&
-                !o[j]->is_bool && o[j]->size == 2 && j == 0 && strncmp(ins->text, "h move ", 7) == 0)
+                !o[j]->is_bool &&
+                ((ins->text[0] == 'h' && ins->text[1] >= '1' && ins->text[1] <= '4' &&
+                  ins->text[2] == ' ' && strchr(":=+-*/", ins->text[3]) != NULL &&
+                  (o[j]->size == 4 || o[j]->size == 1)) ||
+                 (ins->text[0] == 'b' && ins->text[1] == 'y' && ins->text[2] >= '1' &&
+                  ins->text[2] <= '4' && ins->text[3] == ' ' &&
+                  strchr(":=+-*/", ins->text[4]) != NULL && o[j]->size == 2)))
             {
                 small_reg = 1;
+            }
+            if (ky && ky->type && ky->type->kind == TY_INTEGER && !o[j]->real &&
+                !o[j]->is_bool && o[j]->size == 2)
+            {
+                static const char *const h_words[] = {"h move ", "h stz ",  "h incr ",
+                                                       "h decr ", "h test ", "h add2 ",
+                                                       "h sub2 ", "h comp2 ", "h add3 "};
+                size_t hw;
+                for (hw = 0; hw < sizeof h_words / sizeof h_words[0]; hw++)
+                {
+                    if (strncmp(ins->text, h_words[hw], strlen(h_words[hw])) == 0)
+                    {
+                        small_reg = 1;
+                        break;
+                    }
+                }
             }
             if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
                 (o[j]->size != want && !int_in_loop && !small_reg) ||

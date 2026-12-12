@@ -1,0 +1,30 @@
+MODULE assembly
+% H words with INTEGER2 data-elements, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h, k
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* H1 := h
+$* H1 =: k
+$* H1 + h
+$* H1 - h
+$* H1 * h
+$* H1 / h
+$* H STZ h
+$* H INCR h
+$* H DECR h
+$* H TEST h
+$* H MOVE h,k
+$* H ADD2 h,k
+$* H SUB2 h,k
+$* H COMP2 h,k
+$* H ADD3 h,k,h
+$* H1 LADDR h
+$* BY1 := h
+$* H1 := n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

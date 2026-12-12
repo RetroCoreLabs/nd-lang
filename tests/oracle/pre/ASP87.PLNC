@@ -1,0 +1,20 @@
+MODULE assembly
+% string words, BLADDR and RLADDR with an array element as operand, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+INTEGER ARRAY : a(0:9)
+BYTES : t(0:9)
+ROUTINE VOID, VOID : never
+$* BY SMVTR a(2),n,n
+$* BY SMVTR n,a(2),n
+$* BY SMVTR n,n,a(2)
+$* BY SCOPT n,n,n,a(2)
+$* W BLADDR a(2)
+$* W RLADDR a(2)
+$* BY SMVTR t(2),n,n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

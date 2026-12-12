@@ -434,6 +434,22 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         {
             return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
         }
+        /* the operand is the word R alone and a data-element R is declared: PLANC-500 G
+         * reads it as the register R, SYNTAX ERROR IN GENERAL OPERAND, whatever the type of
+         * the data-element and whatever the word (ASP06, ASP07: a REAL and a REAL8 r after F
+         * and D; ASP89, ASP90: each of := + - * / =: after F and D, "F3 := R"; ASP95: a record
+         * r in every place of the string words, BLADDR, RLADDR; ASP96: "W1 := r", "W1 =: r",
+         * "W1 + r", "W MOVE r,n", "W MOVE n,r", "W STZ r", "W1 LADDR r", "F1 := r", "D1 =: r",
+         * "TOS =: r", "BY SMVTR r,n,5", "W PLCCN r,n,n"; docs/real-compiler-faults.md 2.45).
+         * R with no such data-element, and R inside a longer operand, are not measured. */
+        if (z - a == 1 && (*a == 'R' || *a == 'r'))
+        {
+            const fe_sym *y = lookup(p, "R");
+            if (y && y->kind == SY_VAR)
+            {
+                return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
+            }
+        }
     }
     bad = a5e_expr(&x, out, 0);
     if (!bad)

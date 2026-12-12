@@ -727,8 +727,11 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  *   da,1,D2,dc" FC E4 C4 .. 01 D1 C4 ..; "F1 POLY x,1,fb,p" FC E0 46 01 C4 .. 45;
  *   "F2 POLY fa,1,500,70000" FC E1 C4 .. 01 CE 01 F4 CF 00 01 11 70; "F4 POLY fa,100,fb"
  *   FC E3 C4 .. CD 64 C4 ..).
- * Limit: an operand of the other kinds (an element, a record) is not measured: the line
- *   is returned NULL and stays as it is (the jump pass stops on it by name). A type letter
+ * A record alone as an operand reaches this as a data-element (d_NAME or b.n; the
+ *   lowering writes its address or frame place, probes ASP88, ASP91 "W PLCCN g,n,n", ASP92).
+ * Limit: an indexed place is not measured: the line is returned NULL and stays as it is (the
+ *   jump pass stops on it by name); an element never reaches this, the front end gives
+ *   SYNTAX ERROR IN GENERAL OPERAND for it (ASP29, ASP87). A type letter
  *   other than BY on a string word is OPERATION NOT RECOGNIZED on PLANC-500 G and in the
  *   front end (probe ASP85), so it never reaches this.
  */

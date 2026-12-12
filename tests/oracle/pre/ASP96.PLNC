@@ -1,0 +1,27 @@
+MODULE assembly
+% a record named R as the operand of other words, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE rt = RECORD
+  INTEGER : x, y
+ENDRECORD
+rt : r
+ROUTINE VOID, VOID : never
+$* W1 := r
+$* W1 =: r
+$* W1 + r
+$* W MOVE r,n
+$* W MOVE n,r
+$* W STZ r
+$* W1 LADDR r
+$* F1 := r
+$* D1 =: r
+$* TOS =: r
+$* BY SMVTR r,n,5
+$* W PLCCN r,n,n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

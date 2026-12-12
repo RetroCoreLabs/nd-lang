@@ -640,8 +640,8 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 ### 2.45 A data-element named `R` is the register R in a `$*` operand (ND-500)
 - **Real:** with `REAL : r, s, t`, the lines `$* F1 := r`, `$* F2 * r` and `$* F2 - r` are each `SYNTAX ERROR IN GENERAL OPERAND`; the lines with `s` and `t` compile. The same program with the data-element called `q` compiles with no message and prints `3.750 0.833 1.667`. The same with D registers and REAL8 (ASP07).
 - **Why strange:** a declared PLANC name is hidden by the name of a register; the message does not say which name.
-- **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29). Other register names (`B`, `L`, `TOS`) as data-element names are not measured. **Recorded:** `BUGS.md` A1.
-- **Ours:** not copied: the F and D register forms are built (`src/fe/asm500.inc`, a5_float_form; ASP12, ASP13), but a line whose operand is a data-element named `R` is refused by name (the message SYNTAX ERROR IN GENERAL OPERAND is not in our table).
+- **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29); `pre/ASP89` (a REAL `r` after F1 with each of `:= + - * / =:`, and `F3 := R`) and `pre/ASP90` (the same with D and REAL8), 2026-12-12: every line with `r` or `R` is the message, the lines with `s` compile. `pre/ASP95` and `pre/ASP96` (2026-12-12): a RECORD named `r` gives the same message in every place of `BY SMVTR`, `BY SCOPT`, `BY SSPAN`, `W BLADDR`, `W RLADDR` and in `W1 := r`, `W1 =: r`, `W1 + r`, `W MOVE r,n`, `W MOVE n,r`, `W STZ r`, `W1 LADDR r`, `F1 := r`, `D1 =: r`, `TOS =: r`, `BY SMVTR r,n,5`, `W PLCCN r,n,n`; the same probes with the record named `g` (`pre/ASP88`, `pre/ASP91`) compile with no message and write the record's address. So the type does not matter, only the name. Other register names (`L`, `TOS`) as data-element names are not measured (`B` alone after a W register: ASP31). **Recorded:** `BUGS.md` A1.
+- **Ours:** copied (`src/fe/asm500_expr.inc`, a5_expression): an operand that is the word `R` alone while a data-element `R` is declared is SYNTAX ERROR IN GENERAL OPERAND, in every word. `R` with no such data-element, and `R` inside a longer operand, are not measured.
 
 ### 2.46 A two-bank program has nine zero words in front of the main program and a 1 in the 5INIT block (ND-100)
 - **Real:** with `$SEPARATE-DATA ON` the data-elements and the texts (strings, OUTPUT formats) are written in data mode and the code in program mode, each area counted from its own first word. In front of the main program stand NINE zero words (`AFL 11`), where every one-bank object has eight (`AFL 10`); and the word behind the length of the stack in the block behind `JPL I (5INIT` is 1, where it is 0 in a one-bank object (`455, 1, 0` against `455, 0, 0`). The instructions are otherwise the same.
@@ -1267,3 +1267,21 @@ own trap handler (`08003A46`) runs and the read is done again with R = `08000000
 the jump table `08009E68` sends to `08008E35`, MISPLACED STATEMENT named by the type entry 0, so the
 message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints the same. Copied in
 `parse_typeof_operand` (parse.c). Not checked on a real ND-500: what the trap does there.
+
+## IF with a comparison at module level: ND 500 TRAP NO. 7634B, twice, and no summary line (K4P112, 2026-12-12)
+
+- **Real (PLANC-500 G):** `IF a > 1 THEN ENDIF` among the declarations of a module (no routine before
+  it) gives MISPLACED STATEMENT "IF" on its line, and at ENDMODULE
+  `ND 500 TRAP NO. 00000007634B  AT ADDR. 01000004210B` twice; the summary line never comes. Measured
+  2026-12-12 under nd500x (`planc500-oracle.sh`, trace with `TRACEF`): the code generator asks for the
+  work place of the comparison (`0801C9E4`, call at `0801CB1B` to `08013202`, which calls the pad
+  routine `0800CE90`) with a type pointer of 0; the read `w1 := r.44B` at `0800CF02` is a protect
+  violation (address 24H), the compiler's trap handler takes it and the read is done again with
+  R = `08000000`. Later a call at `0800BD8F` (from `0800CD3A`) comes back with the error flag K set and
+  I1 = -1; each routine above it (`0800CD40`, `080135B0`, `0801CB21`, `0801C9CC`) passes the K on with
+  `ifkret`, until the `ifkret` at `08000888` (= `01000004210B`) in the outermost frame has no frame
+  to return to: nd500x reports "IFKRET ... Stack underflow (PREVB=0)", trap 28 (7600B + 34B). It
+  happens twice. Why the type pointer is 0 and what the call at `0800BD8F` does are not read. Not
+  checked on a real ND-500. **PLANC-100 F:** only MISPLACED STATEMENT "IF", then its summary line
+  (`tests/oracle100-fe/K4P112`). **Ours:** the MISPLACED STATEMENT, no trap, as F (G's
+  `tests/oracle/dcl/K4P112.diag` has no summary line, so the G comparison leaves it out).

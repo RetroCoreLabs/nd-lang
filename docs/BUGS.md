@@ -1100,8 +1100,13 @@ label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
-- the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and `BLADDR RLADDR` with an operand that is an
-  element or a record: not measured, the back end stops on it by name. (Built 2026-12-12: a number of
+- the string words `SMVTR SMVTU SCOTR SCOPT SSCAN SSPAN` and `BLADDR RLADDR` with an operand that is a
+  record inside a longer operand (`g+1`, a component): not measured. (Built 2026-12-12, second round,
+  `docs/measurements/inline-asm500-2026-10-21.md` 5f: an element in any place is SYNTAX ERROR IN GENERAL
+  OPERAND, ASP87; a record alone - of the module, a local, a parameter - is taken with no message and
+  its address or frame place written, in these words and in `W1 := g`, `W MOVE`, `W STZ`, `W1 LADDR`,
+  `F1 := g`, `D1 =: g`, `TOS =: g`, `W PLCCN`, ASP88, ASP91, ASP92, equal byte for byte, `src/fe/lower.c`
+  lower_asm_statement; NOT in MATCH: the real link did not run, see ASP86 below.) (Built 2026-12-12: a number of
   any size in any place of these words, one byte from -32 to 31, CD and one byte to 127, CE and two
   bytes to 16 bits, CF and four beyond, probes `tests/oracle/pre/ASP83` (written place) and `ASP84`
   (read places), in MATCH; a type letter other than BY on a string word is OPERATION NOT RECOGNIZED on
@@ -1138,16 +1143,19 @@ measured", or the text of the back end):
   letter (`src/fe/asm500.inc`, the loop part). Built 2026-12-12, probe ASP86: its real object
   `tests/bytes/golden/ASP86.NRF` was equal to ours byte for byte (bytes_nd500 with ASP86 in MATCH), but
   the real link did not run - ND Linker B01 stopped before its banner for every probe that day, ASP71
-  too - so there is no real domain file and ASP86 is NOT in MATCH (domains_nd500 needs one); open:
-  link it and add it to MATCH and tests/ndlink/whole: any number as the count of BY F D LOOP and as the step of D LOOP, the same sizes; so every place
+  too - so there is no real domain file and ASP86 is NOT in MATCH (domains_nd500 needs one); tried
+  again later on 2026-12-12: the linker still stops after `LINKER:INIT` until the time limit. Waiting
+  for the same reason, equal byte for byte: ASP88, ASP91, ASP92, ASP93, ASP94 (goldens in
+  tests/bytes/golden). Open: link them and add them to MATCH and tests/ndlink/whole: any number as the count of BY F D LOOP and as the step of D LOOP, the same sizes; so every place
   of LOOP, LOOPI and LOOPD takes any number); `IF ST GO` and `IF -ST GO` (the real compiler
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
-  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; a data-element of another type (INTEGER, INTEGER2, INTEGER1, BOOLEAN, REAL after D, REAL8 after F) with each of the six operators, its address, built 2026-12-10, ASP58, ASP59, ASP68; not built:
-  a data-element named `R`, which is the register R there,
-  `SYNTAX ERROR IN GENERAL OPERAND` on the real compiler, ASP06, ASP07, `real-compiler-faults.md` 2.45:
-  ours refuses such a line by name, the message is not in our table); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; a data-element of another type (INTEGER, INTEGER2, INTEGER1, BOOLEAN, REAL after D, REAL8 after F) with each of the six operators, its address, built 2026-12-10, ASP58, ASP59, ASP68; a data-element named `R` alone as the operand is
+  `SYNTAX ERROR IN GENERAL OPERAND` whatever its type and the word (the real compiler reads it as the
+  register R), built 2026-12-12, ASP06, ASP07, ASP89, ASP90, ASP95, ASP96, all in tests/oracle/MANIFEST,
+  `real-compiler-faults.md` 2.45; not built: `R` inside a longer operand, `R` as an operand with no
+  data-element R); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know or the jump pass has no length for: `POLY` in the forms not
   measured (built 2026-12-11, `emit.c` raw_long_written_line, bytes read from the real objects ASP80 and
   ASP82, not from the listing, which loses step behind POLY, `real-compiler-faults.md`: Fn FC E0+(n-1), Dn
@@ -1181,7 +1189,13 @@ measured", or the text of the back end):
   WRONG REGISTER TYPE as on the real compiler, ASP60, ASP63, ASP64; the real ND-500 Assembler 2.15 does not know WHOLE PLCCN NCPLC MHOLE SSMOV either
   (`docs/measurements/asm500-unknown-words-2026-12-05.md`; the 1987 words: P33); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
   `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
-- an operand that is a record (not measured). An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
+- a record inside a longer operand, and a record operand of the words not in ASP88, ASP91, ASP92 (built
+  2026-12-12: a record alone in those words, the address of a record of the module, the frame place of a
+  local record or a record parameter, `docs/measurements/inline-asm500-2026-10-21.md` 5f); typed words
+  with data-elements of other sizes than measured (built 2026-12-12: an H word - STZ INCR DECR TEST MOVE
+  ADD2 SUB2 COMP2 ADD3 - with INTEGER2 data-elements in every place, an H register with an INTEGER or
+  INTEGER1 and a BY register with an INTEGER2 after `:= =: + - * /`, ASP93, ASP94, equal byte for byte;
+  NOT in MATCH while the real link does not run). An element of an array or a BYTES (`W1 := a(2)`, `BY1 := txt(1)`)
   is SYNTAX ERROR IN GENERAL OPERAND, as on the real compiler, built 2026-12-04, ASP09, ASP29. A BYTES alone is
   built 2026-12-04: of the module, its address, ASP30, ASP39; local, the place in the frame of its first byte for
   any lowest index, ASP39, ASP40; after an F or D register, ASP41; in a loop, ASP42; a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours

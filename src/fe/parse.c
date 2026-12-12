@@ -4322,10 +4322,51 @@ static void type_value_operand(parser *p, const planc_token *t, fe_node *n)
  * STATEMENT"; INTEGER (n) UNABLE TO EVALUATE; INTEGER (5), INTEGER 5, REAL (1.5), BOOLEAN
  * (TRUE) the warning EXPRESSION DOES NOT STORE A VALUE; INTEGER (5) =: n nothing; INTEGER =: n
  * ILLEGAL SYNTAX "=:".
- * Taken only for INTEGER, REAL and BOOLEAN with a value of the same type (the class check
- * 0800B455 called at 08008E05 was not read for other pairs) and a name that is a data-element
- * as the value that is no constant; everything else is refused by name.
+ * Taken only for INTEGER, REAL and BOOLEAN with a value of the same type, a value of another
+ * class (ILLEGAL DATA TYPE, K4P108), a constant value of the same class (K4P113), and a name
+ * that is a data-element as the value that is no constant; everything else is refused by
+ * name.
  */
+/* A value made only of numbers, TRUE, FALSE, named constants and operators between them (the
+ * value forms of probe dcl/K4P113). */
+static int constant_tree(const fe_node *v)
+{
+    uint32_t i;
+    if (!v)
+    {
+        return 0;
+    }
+    switch (v->kind)
+    {
+    case N_INT:
+    case N_REAL:
+    case N_BOOL:
+        return 1;
+    case N_NAME:
+        return v->sym && v->sym->kind == SY_CONST;
+    case N_CALL:
+        /* an operator word (NOT, ABS, MOD, AND, OR, SHIFT measured in K4P113) */
+        if (!v->sym || v->sym->kind != SY_ROUTINE || !v->sym->std ||
+            !fe_word_operator(v->sym->key))
+        {
+            return 0;
+        }
+        /* fall through */
+    case N_BINARY:
+    case N_UNARY:
+        for (i = 0; i < v->nkids; i++)
+        {
+            if (!constant_tree(v->kids[i]))
+            {
+                return 0;
+            }
+        }
+        return v->nkids > 0;
+    default:
+        return 0;
+    }
+}
+
 static fe_node *type_constant_operand(parser *p, const planc_token *t, fe_node *n)
 {
     fe_node *v;
@@ -4365,10 +4406,24 @@ static fe_node *type_constant_operand(parser *p, const planc_token *t, fe_node *
         error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
         return n;
     }
+    if (!same && class_of(v->type) != C_UNKNOWN && class_of(v->type) == class_of(n->type) &&
+        constant_tree(v))
+    {
+        /* The same class with another constant value (a sum, a sign, a named constant, NOT,
+         * a comparison in brackets): the class check 0800B455 (called at 08008E05) finds
+         * the class right, and 0800CAC0 (called at 08008E16) writes the value for the type,
+         * one call of itself per component (0800CB55); it calls no message raiser of its own
+         * (no call of 0800500A between 0800CAC0 and its RET at 0800CCD3). The value is the
+         * operand, as a plain number is: REAL (1.5 + 2.5), REAL (-1.5), REAL (rc),
+         * REAL (1.5 * 2.0), BOOLEAN (NOT TRUE), BOOLEAN (1 > 2), INTEGER (ic) give only the
+         * warning EXPRESSION DOES NOT STORE A VALUE, and with "=: x" nothing (probe
+         * dcl/K4P113, equal on PLANC-500 G and PLANC-100 F). */
+        same = 1;
+    }
     if (!same)
     {
-        /* the same class with another value: what 0800CAC0 (08008E16) then does is not
-         * read */
+        /* the same class with a value that is not made only of constants (a call, an
+         * index, a component): not measured */
         fe_refuse(p->res, at,
                   "this value of a type word (PLANC-500 G 0800D60D, class check 0800B455): "
                   "not measured");
@@ -10176,8 +10231,9 @@ static int sv_all_numbers(const fe_node *e)
  * Not read, refused by name: a comparison inside any other kind of operand (an index, a
  * routine's argument, a list), IN with anything but a range, and what else takes a work
  * place through the other callers of 0800B6D1 and 0801C1FE (a CASE selector was seen to).
- * How the free list 08008F38 is emptied (at a routine's end, 0800797E on) is not read; it
- * does not matter before the first routine.
+ * The free list 08008F38 is emptied at a routine's end: the loop from 0800797E passes each
+ * head to 08021122 and 0800BCD3 (neither read) until it is 0. It does not matter before the
+ * first routine.
  */
 static int local_space_inside(parser *p, const fe_node *e);
 
@@ -10209,8 +10265,15 @@ static int local_space_operand(const fe_node *e)
 
 /* A comparison takes a work place when one of its operands is a data element: "a > 1",
  * "a >= b", "r > 1.0", "t = t" (K4P109). Of two constants it takes none: "ka = 2" with ka a
- * CONSTANT and "1 > 2" give no message (probes pre/CSX04 and C1 of this round, not kept);
- * where the walker or the generator tells the two apart is not read. An operand that is
+ * CONSTANT and "1 > 2" give no message (probes pre/CSX04, dcl/K4P114). Where G tells the two apart, read
+ * in nd500x traces of "1 > 2" and "a > 2" at module level: the operator routine 0801097A
+ * (called from the operator loop, e.g. 0800F429) tests the entry (+6) of the first operand
+ * (+0EH): kind 2 (bits 0-6 of +4, 080109C0-080109C7) goes on to the second operand (+12H,
+ * 080109F9-08010A00), and when that is kind 2 too the operation is worked out while
+ * compiling (08010AAF calls 08010CFD, which calls 0800CCF9): the result is a constant, the
+ * tree walker 080116EF meets no comparison (08011813 never runs), so no BOOLEAN work place.
+ * For "a > 2" the first operand is not kind 2 and its class is not 9 (080109CE-080109D5),
+ * so the node stays and the walker marks it. Class 9 there is not read. An operand that is
  * itself worked out ("a + 1 > 2") is not measured: refused by name. */
 static int local_space_operands(parser *p, const fe_node *e)
 {

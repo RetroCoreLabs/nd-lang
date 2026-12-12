@@ -1,0 +1,22 @@
+MODULE assembly
+% string words, BLADDR and RLADDR with a record named R as operand, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE rt = RECORD
+  INTEGER : x, y
+ENDRECORD
+rt : r
+ROUTINE VOID, VOID : never
+$* BY SMVTR r,n,n
+$* BY SMVTR n,r,n
+$* BY SMVTR n,n,r
+$* BY SCOPT n,n,n,r
+$* W BLADDR r
+$* W RLADDR r
+$* BY SSPAN r,r,r
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

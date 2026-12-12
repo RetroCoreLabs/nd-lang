@@ -459,10 +459,9 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
  *   two), as for the W registers.
  *   A register of another letter after any OP is WRONG REGISTER TYPE (ASP22, ASP23).
  *   AND OR XOR with any operand is OPERATION NOT RECOGNIZED (ASP25).
- * Limit: a data-element of another type - not measured, refused by name. A
- *   data-element named R (ASP06, ASP07) is SYNTAX ERROR IN GENERAL OPERAND on the real
- *   compiler wherever it is the operand (the name is read as the register R); ours refuses such a line
- *   by name.
+ *   A data-element named R is SYNTAX ERROR IN GENERAL OPERAND after every OP (the real
+ *   compiler reads the name as the register R; ASP06, ASP07, ASP89, ASP90;
+ *   docs/real-compiler-faults.md 2.45).
  */
 static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, const char *r)
 {
@@ -520,7 +519,7 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
          * the W registers (ASP21; ASM53, docs/real-compiler-faults.md 1.29); one byte for -32
          * to 31, two for others (ASP24: "F1 =: 40", "D1 =: -100"), as after := */
     }
-    else if (op[0].kind != A5_NAME || strcmp(op[0].sym->name, "R") == 0)
+    else if (op[0].kind != A5_NAME)
     {
         return a5_refused(c->p, c->t, A1_NOT_MEASURED);
     }

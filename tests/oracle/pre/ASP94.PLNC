@@ -1,0 +1,37 @@
+MODULE assembly
+% H and BY registers with data-elements of other sizes after each operator, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+INTEGER2 : h
+INTEGER1 : q
+ROUTINE VOID, VOID : never
+$* H1 := n
+$* H2 := q
+$* BY1 := h
+$* BY2 := n
+$* H1 =: n
+$* H2 =: q
+$* BY1 =: h
+$* BY2 =: n
+$* H1 + n
+$* H2 + q
+$* BY1 + h
+$* BY2 + n
+$* H1 - n
+$* H2 - q
+$* BY1 - h
+$* BY2 - n
+$* H1 * n
+$* H2 * q
+$* BY1 * h
+$* BY2 * n
+$* H1 / n
+$* H2 / q
+$* BY1 / h
+$* BY2 / n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

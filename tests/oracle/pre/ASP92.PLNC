@@ -1,0 +1,27 @@
+MODULE assembly
+% a local record and a record parameter as the operand, in routines that are never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE rt = RECORD
+  INTEGER : x, y
+ENDRECORD
+ROUTINE VOID, VOID : never
+rt : q
+$* W1 := q
+$* W1 =: q
+$* BY SMVTR q,n,5
+$* W BLADDR q
+$* F1 := q
+ENDROUTINE
+ROUTINE VOID, VOID (rt) : never2 (pr)
+$* W1 := pr
+$* W1 =: pr
+$* BY SMVTR pr,n,5
+$* W BLADDR pr
+$* F1 := pr
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
