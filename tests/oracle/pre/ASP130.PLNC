@@ -1,0 +1,42 @@
+MODULE assembly
+% strings and quotes in an operand, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+REAL : x
+ROUTINE VOID, VOID : never
+$* W1 := 'A' % c
+$* W1 := 'A'
+$* W1 := "A"
+$* W1 := 'AB'
+$* W1 := ''
+$* W1 := '
+$* W1 := "
+$* W MOVE 'A',n
+$* W MOVE n,'A'
+$* W1 := 'A % B'
+$* W1 := 'A' + 1
+$* W1 := 1 + 'A'
+$* W1 := n + 'A'
+$* BY1 := 'A'
+$* W1 := n'
+$* W1 := n"
+$* W1 := "n"
+$* W1 := 5'
+$* W1 := 5"
+$* BY SMVTR 'ABC',n,3
+$* W1 := 'A' ; W2 := n
+$* W1 := n ; W2 := 'A' % c
+$* W1 := "A" % c
+$* W1 := 'A;B'
+$* W1 := ('A')
+$* W1 := -'A'
+$* W1 := 'A'B
+$* W1 := 'A' n
+$* W STZ 'A'
+$* F1 := 'A'
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

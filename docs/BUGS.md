@@ -1323,7 +1323,9 @@ measured", or the text of the back end):
   2026-12-12, ASP111: at the start with `/` or a blank behind SYNTAX ERROR IN GENERAL OPERAND, further in
   with a name before it and the end behind, or `+` behind and no name before, ILLEGAL EXPRESSION; built
   2026-12-12, ASP119: R or B further in with more text behind it, with or without a name before it, is
-  ILLEGAL EXPRESSION too, so R or B anywhere but at the start is that message); `GO` to a label that an ordinary `GO` also reaches (not measured);
+  ILLEGAL EXPRESSION too, so R or B anywhere but at the start is that message); (built 2026-12-12, ASP129,
+  the real object and the same output: `$* GO lab` and `$* ... IF Z GO lab` to a label that an ordinary
+  `GO` also reaches);
 - the words that nd500-as does not know or the jump pass has no length for: `POLY` in the forms not
   measured (built 2026-12-11, `emit.c` raw_long_written_line, bytes read from the real objects ASP80 and
   ASP82, not from the listing, which loses step behind POLY, `real-compiler-faults.md`: Fn FC E0+(n-1), Dn
@@ -1341,12 +1343,13 @@ measured", or the text of the back end):
   real object); an element SYNTAX ERROR IN GENERAL OPERAND (ASP110). Built 2026-12-12
   (probes ASP117, ASP118, ASP122, the real object, `docs/measurements/inline-asm500-2026-10-21.md` 5i): ten
   to forty operands, each written in order; a local BYTES, record or array of one dimension, the place in
-  the frame of its first byte. Still refused by name: more than forty operands and a record parameter in
-  POLY (not measured); the 1987 words and `REXT WEXT AREMB AMODB` with an element are
+  the frame of its first byte. Built 2026-12-12 (ASP128, the real object): a record parameter in every
+  place, its slot in the frame. Still refused by name: more than forty operands (not measured); the 1987 words and `REXT WEXT AREMB AMODB` with an element are
   SYNTAX ERROR IN GENERAL OPERAND (built 2026-12-12, ASP103), with a record its address (built 2026-12-12,
-  ASP104, the real object); a register place not in the list below, a W word with a BY register;
-  `AREMB AMODB` after H or BY with one W register
-  (with two: WRONG REGISTER TYPE, built, ASP76). Built 2026-12-11 (`emit.c` raw_long_written_line, all as
+  ASP104, the real object). Built 2026-12-12 (ASP126, ASP136): every register letter in every place of the
+  1987 words - W taken everywhere but places 1 and 2 of SSMOV, BY taken only there, H F D always WRONG
+  REGISTER TYPE (`asm500.inc` a5_1987_register); `AREMB AMODB` after H or BY with one W register in either
+  place is WRONG REGISTER TYPE, as with two (ASP76). Built 2026-12-11 (`emit.c` raw_long_written_line, all as
   bytes): the 1987 words `W PLCCN` FF FD, `W NCPLC` FF FE, `BY WHOLE` FE 9D, `BY RHOLE` FE 9E, `BY MHOLE`
   FE 9F, `BY SSMOV` FE 77 with data-elements of the module (ASP51), locals, a parameter, W registers and
   numbers of every size in every place (ASP74: one byte from -32 to 31, CD and one byte to -128 and 127, CE
@@ -1366,7 +1369,14 @@ measured", or the text of the back end):
   BOOLEAN) with every special register, its address, ASP61, ASP62, and a register of another letter than W is
   WRONG REGISTER TYPE as on the real compiler, ASP60, ASP63, ASP64; the real ND-500 Assembler 2.15 does not know WHOLE PLCCN NCPLC MHOLE SSMOV either
   (`docs/measurements/asm500-unknown-words-2026-12-05.md`; the 1987 words: P33); the rest is not built; measured 2026-11-29, ASP08: `TOS =: n`, `L =: m`, `B =: k`, `R =: j` compile,
-  `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
+  `W1 := TOS` is ILLEGAL REFERENCE(S), ours gives the same message); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands):
+  still refused by name. Their messages are measured (2026-12-12, `tests/oracle/pre/ASP133`, not in MANIFEST
+  until built; `docs/measurements/inline-asm500-2026-10-21.md` 5j): one operand taken by RPHS WPHS JUMPS SVERS
+  SCPUNO JUMPG ENTS ENTF ENTB SETE CLTE (two: TOO MANY OPERANDS); two taken by SREGBL LREGBL SCNTXT CALL CALLG
+  ENTSN ENTFN ENTT FREEB PSHIFT PSHIFTR PCOMP PPACK PPACKR PUPACK PUPACKR (one: MISSING OPERAND(S)); LCNTXT
+  INIT ENTM PADD PADDR PSUB PSUBR PMPY PMPYR give MISSING OPERAND(S) with up to two; ENTD takes none and gives
+  TOO MANY OPERANDS with one or two; with none every word but ENTD is MISSING OPERAND(S). The bytes of the taken
+  forms are not measured (nd500-as and the jump pass do not know most of them);
 - a record operand of the words not in ASP88, ASP91, ASP92, ASP104 (built 2026-12-12: a record alone in
   those words, the address of a record of the module, the frame place of a local record or a record
   parameter, `docs/measurements/inline-asm500-2026-10-21.md` 5f; a record inside a longer operand is
@@ -1379,8 +1389,12 @@ measured", or the text of the back end):
   TEST SUB2 ADD3, W1 LADDR, H1 LADDR with data-elements of other sizes, ASP113; all in MATCH; built
   2026-12-12, ASP121: the F and D words STZ INCR DECR TEST SET1 MOVE ADD2 SUB2 COMP2 MUL2 DIV2 SWAP ADD3
   SUB3 MUL3 DIV3 and LADDR after every register with a REAL, REAL8, INTEGER, INTEGER2, INTEGER1 or BOOLEAN,
-  the address, in MATCH; other words - SMOVE SMOVN BMOVE, the conversions and the others with a size
-  not their own - not measured); a special register
+  the address, in MATCH; built 2026-12-12, ASP123 to ASP125, ASP127, ASP134, ASP137: every typed word but
+  the loops after W, H, BY, F and D - SMOVE SMOVN BMOVE and the conversions too - and every register word
+  and operator after W1 to D4, with a REAL, REAL8, INTEGER, INTEGER2, INTEGER1 or BOOLEAN in every place,
+  the address, no message (1788 lines); F and D LIND and CIND, which nd500-as refuses, written as bytes FF
+  D0/D4/D8/DC + register - 1 (`emit.c` raw_long_written_line), a register of another letter WRONG
+  REGISTER TYPE (ASP135); all in MATCH); a special register
   with an array: an INTEGER ARRAY of the module with low bound 0, the address of element 0, built
   2026-12-12, ASP102 (a BYTES there was built before); built
   2026-12-12, ASP112: an array of the module of any type and low bound, the address of element 0; a
@@ -1391,8 +1405,20 @@ measured", or the text of the back end):
   any lowest index, ASP39, ASP40; after an F or D register, ASP41; in a loop, ASP42; a string before a `%` (ASP10: `W1 := 'A' % c` is ILLEGAL EXPRESSION, ours
   refuses it by name); (`%` comments are built: ASC01, ASC02, real-compiler-faults.md 2.44);
   quotes; a register inside a number expression (`W1+1` is BAD OPERAND, `1+W1` ILLEGAL EXPRESSION);
-  a name together with an operator and a mistake in one operand, or declared and undeclared names together (the
-  order of the messages is not measured); a blank inside a word where the real compiler takes it (`IFKGO`, `real-compiler-faults.md` 1.48; built:
+  a name together with an operator and a mistake in one operand, or declared and undeclared names together:
+  still refused by name, the messages measured 2026-12-12 (`tests/oracle/pre/ASP130` to `ASP132`, not in
+  MANIFEST until built; `docs/measurements/inline-asm500-2026-10-21.md` 5j). Strings (ASP130, 30 lines): a quote
+  where an operand should stand is ILLEGAL EXPRESSION, whatever follows (`'A' % c`, `'A;B'`, `-'A'`, `F1 :=
+  'A'`); behind a name BAD OPERAND (`n'`, `n"`), behind a number `'` BAD NUMBER and `"` BAD OPERAND. Registers
+  (ASP131, 104 lines): a register at the start of an operand with more behind it is BAD OPERAND for the
+  letter of the instruction and WRONG REGISTER TYPE for another letter; anywhere else (`1+W2`, `(W2)`, `-W2`,
+  `n+F2`) ILLEGAL EXPRESSION; TOS, L and ST1 in an expression are ILLEGAL REFERENCE(S) everywhere. Two mistakes
+  (ASP132, 60 lines): the first one met from the left wins, where arithmetic on a name counts when the
+  operator is worked out - `n+8B` BAD NUMBER but `n+m+8B`, `n+1x`, `n*2 3`, `(n+1` OPERATION UPON WRONG DATA
+  TYPE; `n+zz`, `n*zz` ILLEGAL REFERENCE(S); `n+(1`, `n+` ILLEGAL EXPRESSION; `n+1/0` ATTEMPT TO DIVIDE BY ZERO;
+  and a register of the wrong letter in operand 1 comes before any mistake in operand 2 (`H MOVE W1,zz`, `H
+  MOVE W1,8B` WRONG REGISTER TYPE; ours says ILLEGAL REFERENCE(S) and BAD NUMBER there today - a wrong
+  message, not a refusal); a blank inside a word where the real compiler takes it (`IFKGO`, `real-compiler-faults.md` 1.48; built:
   `W 1 := n` is W1, ASP33; `F 1`, `D 2`, `BY 1`, `H 1` are the register, ASP48, ASP49; `W1 : = n`, `W1 = : m`,
   `L L`, `H L` are OPERATION NOT RECOGNIZED, ASP32, ASP48; built 2026-12-12: a blank inside a word,
   inside `BY` or inside `TOS` is OPERATION NOT RECOGNIZED, ASP106; `W 1 LADDR`, `W 2 REXT`, `W 1 AREMB`,

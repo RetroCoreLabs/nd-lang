@@ -328,8 +328,8 @@ static void whole_file_list(int with_mon)
     }
     printf("    %u of %u probes (%s): the whole domain file is the real one\n", same, done,
            with_mon ? "MON-CALL-LIB and PLANC-LIB" : "PLANC-LIB");
-    /* The list is not empty: 236 probes with the one library, 66 with the two (ASP51 and ASP71 to ASP73 added 2026-12-11, ASP74, ASP75, ASP77, ASP79, ASP80, ASP82 2026-12-11, ASP83, ASP84 2026-12-12, ASP86, ASP88, ASP91 to ASP94, ASP100 to ASP102, ASP104, ASP107, ASP108 2026-12-12, ASP109, ASP112, ASP113, ASP115, ASP116, ASP117, ASP118, ASP120 to ASP122 2026-12-12, ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05; PKU10 and PKU25 to the first list 2026-12-10, MD01 to MD05 2026-12-11, AQ01 to AQ08, QD47, QD69, QE02, QE58, QE59 2026-12-11, PKI02 2026-12-11). */
-    CHECK(done == (with_mon ? 66u : 236u));
+    /* The list is not empty: 236 probes with the one library, 75 with the two (ASP51 and ASP71 to ASP73 added 2026-12-11, ASP74, ASP75, ASP77, ASP79, ASP80, ASP82 2026-12-11, ASP83, ASP84 2026-12-12, ASP86, ASP88, ASP91 to ASP94, ASP100 to ASP102, ASP104, ASP107, ASP108 2026-12-12, ASP109, ASP112, ASP113, ASP115, ASP116, ASP117, ASP118, ASP120 to ASP122 2026-12-12, ASP123 to ASP125, ASP127 to ASP129, ASP134, ASP136, ASP137 2026-12-12, ASM53, ASP11, ASP14, ASP15, ASP16 added 2026-12-03, ASP17 to ASP28, ASP30 and ASP33 to ASP42 2026-12-04, ASP43 to ASP47 and ASP49 2026-12-05; PKU10 and PKU25 to the first list 2026-12-10, MD01 to MD05 2026-12-11, AQ01 to AQ08, QD47, QD69, QE02, QE58, QE59 2026-12-11, PKI02 2026-12-11). */
+    CHECK(done == (with_mon ? 75u : 236u));
     free(list);
     free(lib);
     free(mon);

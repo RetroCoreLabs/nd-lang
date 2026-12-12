@@ -1,0 +1,16 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* W NCPLC W1,n,n
+$* W NCPLC n,n,W3
+$* BY RHOLE W2,n,n
+$* BY RHOLE n,W4,n
+$* BY MHOLE n,W1,n
+$* BY MHOLE n,n,W2
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

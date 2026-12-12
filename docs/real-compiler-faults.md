@@ -1353,6 +1353,17 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   operand. **Ours:** the same address (`src/fe/lower.c` lower_asm_statement), the object byte for byte
   (`tests/bytes/golden/ASP112.NRF`, `ASP115.NRF`).
 
+## Inline assembly: no type check of a data-element, and F/D LIND and CIND that the assembler refuses (ASP123 to ASP127, 2026-12-12)
+
+- **Real (PLANC-500 G):** every typed word and register word takes a data-element of any number type or a
+  BOOLEAN in any place with no message and writes its address - `W SMOVE x,x` with a REAL, `BY BMOVE
+  u,u,u` with a REAL8, `H1 := u`, `F1 SQRT n` with an INTEGER (1788 lines, ASP123 to ASP125). The
+  instruction then reads the bytes there as its own type. `Fn LIND`, `Dn LIND`, `Fn CIND`, `Dn CIND` are
+  compiled (FF D0, D4, D8, DC + n - 1) though nd500-as and the listing do not know them as such: the
+  listing prints them as other words (ASP127). **Ours:** the same address and the same bytes
+  (`src/fe/lower.c` lower_asm_statement, `src/be-nd500/emit.c` raw_long_written_line), the objects byte for
+  byte.
+
 ## Doubtful spec rows, round 13 (QP probes, 2026-12-12)
 
 - **Real (PLANC-500 G):** the 4 stored after a failed INBT (QO13 above) is no error value: after an ON

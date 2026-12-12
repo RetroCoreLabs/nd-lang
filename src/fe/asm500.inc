@@ -659,7 +659,12 @@ static void a5_word_text(char *buf, size_t cap, const char *first, const char *w
  *   BY WHOLE W in every place (ASP76 "W1,W2,W3"), BY in every place WRONG (ASP74, ASP78);
  *   BY RHOLE place 3: W taken (ASP76), BY WRONG (ASP74); BY MHOLE place 1: W taken (ASP76),
  *   BY WRONG (ASP74); BY SSMOV places 1 and 2: BY taken, W WRONG; place 3: W taken, BY
- *   WRONG (ASP78, ASP79). */
+ *   WRONG (ASP78, ASP79).
+ * Probe ASP126 (every letter in every place of each word, PLANC-500 G): a W register is taken
+ * in every place of all six words but places 1 and 2 of SSMOV (WRONG); a BY register only in
+ * places 1 and 2 of SSMOV, WRONG in every other place of every word; an H, F or D register is
+ * WRONG REGISTER TYPE in every place. The W places first met there (NCPLC 1 and 3, RHOLE 1
+ * and 2, MHOLE 2 and 3) are written as in the other places (probe ASP136, the real object). */
 static int a5_1987_register(const char *w2, int k, unsigned letter)
 {
     static const struct
@@ -669,8 +674,8 @@ static int a5_1987_register(const char *w2, int k, unsigned letter)
         unsigned char by_ok;   /* bit k: a BY register taken */
         unsigned char w_bad;   /* bit k: a W register is WRONG REGISTER TYPE */
         unsigned char by_bad;  /* bit k: a BY register is WRONG REGISTER TYPE */
-    } rows[] = {{"PLCCN", 7, 0, 0, 0}, {"NCPLC", 2, 0, 0, 0}, {"WHOLE", 7, 0, 0, 7},
-                {"RHOLE", 4, 0, 0, 4}, {"MHOLE", 1, 0, 0, 1}, {"SSMOV", 4, 3, 3, 4}};
+    } rows[] = {{"PLCCN", 7, 0, 0, 7}, {"NCPLC", 7, 0, 0, 7}, {"WHOLE", 7, 0, 0, 7},
+                {"RHOLE", 7, 0, 0, 7}, {"MHOLE", 7, 0, 0, 7}, {"SSMOV", 4, 3, 3, 4}};
     size_t i;
     unsigned bit = 1u << k;
 
@@ -686,7 +691,7 @@ static int a5_1987_register(const char *w2, int k, unsigned letter)
             {
                 return (rows[i].by_ok & bit) ? 1 : (rows[i].by_bad & bit) ? 2 : 3;
             }
-            return 3;
+            return 2; /* H, F, D: WRONG REGISTER TYPE in every place (ASP126) */
         }
     }
     return 0;
@@ -887,6 +892,34 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
         op[1].letter == A5L_W)
     {
         return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+    }
+    /* The same with one W register in either place (probes ASP126 lines 96 to 103: "H1 AREMB
+     * W2,n", "H1 AREMB n,W2", "H1 AMODB", "BY1 AREMB", "BY1 AMODB" each way; ASP136: "BY1 AREMB
+     * W2,n", "BY3 AREMB W4,n"): WRONG REGISTER TYPE */
+    if ((strcmp(w2, "AREMB") == 0 || strcmp(w2, "AMODB") == 0) && letter != A5L_W &&
+        nops == 2)
+    {
+        for (k = 0; k < 2; k++)
+        {
+            if (op[k].kind == A5_REG && op[k].letter == A5L_W)
+            {
+                return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+            }
+        }
+    }
+    /* F and D LIND and CIND: a register of the letter of the instruction is taken in every
+     * place, a register of any other letter is WRONG REGISTER TYPE (probe ASP135: F2, D2, W2,
+     * H2, BY2 in each of the three places of F1 LIND, F2 CIND, D1 LIND, D2 CIND) */
+    if ((strcmp(w2, "LIND") == 0 || strcmp(w2, "CIND") == 0) &&
+        (letter == A5L_F || letter == A5L_D))
+    {
+        for (k = 0; k < nops; k++)
+        {
+            if (op[k].kind == A5_REG && op[k].letter != letter)
+            {
+                return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
+            }
+        }
     }
     for (k = 0; k < nops; k++)
     {

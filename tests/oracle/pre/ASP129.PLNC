@@ -1,0 +1,21 @@
+MODULE assembly
+% GO from an inline assembly line to a label that an ordinary GO also reaches
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k
+PROGRAM : main
+LABEL : lab, back
+  INISTACK stack
+  20 =: n
+  0 =: m
+  0 =: k
+back : k + 1 =: k
+  IF k > 3 THEN GO lab ENDIF
+$* W COMP2 n,m; IF Z GO lab
+  m + 1 =: m
+  IF m < 20 THEN GO back ENDIF
+$* GO lab
+  99 =: m
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'I4',k) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

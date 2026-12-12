@@ -1,0 +1,19 @@
+MODULE assembly
+% F and D LIND and CIND with a register of their letter in every place, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : x
+ROUTINE VOID, VOID : never
+$* F1 LIND F2,x,x
+$* F2 LIND x,F3,x
+$* F3 CIND x,x,F4
+$* F4 CIND F1,F2,F3
+$* D1 LIND D2,x,x
+$* D2 CIND x,D3,x
+$* D3 LIND x,x,D4
+$* D4 CIND D1,D2,D3
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

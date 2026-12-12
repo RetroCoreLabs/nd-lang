@@ -815,6 +815,12 @@ static const char *raw_long_written_line(const char *line, rawbuf *r)
         {"w", "aremb", {0xFF, 0xB8}, 2, 2, -1, 1}, {"h", "aremb", {0xFF, 0xB4}, 2, 2, -1, 1},
         {"by", "aremb", {0xFF, 0xB0}, 2, 2, -1, 1}, {"w", "amodb", {0xFF, 0xC4}, 2, 2, -1, 1},
         {"h", "amodb", {0xFF, 0xC0}, 2, 2, -1, 1}, {"by", "amodb", {0xFF, 0xBC}, 2, 2, -1, 1},
+        /* F and D LIND and CIND, registers 1 to 4: nd500-as refuses them ("wrong data type
+         * specifier prefix"), PLANC-500 G writes FF D0+(n-1) F LIND, FF D4 D LIND, FF D8 F
+         * CIND, FF DC D CIND, then the three operands (probe ASP127, every register, the
+         * real object; ASP125; ASP134: locals, a parameter, numbers of every size) */
+        {"f", "lind", {0xFF, 0xD0}, 2, 3, -1, 1},  {"d", "lind", {0xFF, 0xD4}, 2, 3, -1, 1},
+        {"f", "cind", {0xFF, 0xD8}, 2, 3, -1, 1},  {"d", "cind", {0xFF, 0xDC}, 2, 3, -1, 1},
         /* POLY, register 1 (probes ASP80, ASP82); nops 0: two to forty operands (ASP109,
          * ASP117, ASP122: every operand written in order, as for nine) */
         {"f", "poly", {0xFC, 0xE0}, 2, 0, -1, 1},  {"d", "poly", {0xFC, 0xE4}, 2, 0, -1, 1}};

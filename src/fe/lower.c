@@ -4649,6 +4649,16 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         /* ND-100: a REAL8 component, four words at the offset the layout gave (probe
          * tests/oracle100 R8N08: p.x of "INTEGER : k ; REAL8 : x" is word 1); the back end
          * takes the forms measured (emit100_real8.inc) */
+        if (n->kids[0] != NULL && n->kids[0]->kind == N_FIELD)
+        {
+            /* A record inside a record: PLANC-100 F adds the word of each record one after
+             * the other, o.i.x is LDA (o) ; AAA 1 ; AAA 1 for INPUT and OUTPUT (probe
+             * tests/oracle100 R8N4H lines 16, 17). The IR has one offset only, so ours would
+             * write LDA (o) ; AAA 2: same address, other object. */
+            refuse(lw, n, "a REAL8 component of a record inside a record on the ND-100 (the "
+                          "real object adds each record's word on its own, BUGS.md nd100 D46)");
+            return NULL;
+        }
         memset(&s, 0, sizeof s);
         s.is_real = IR_REAL_D;
         s.size = 8;
@@ -10803,8 +10813,13 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                  * index, whatever that index is (probe ASP118: "F1 POLY txt,1,fb,fc" with
                  * BYTES txt(0:7) is B.24B, a record g B.34B, REAL ARRAY ra(0:3) B.40B, INTEGER
                  * ARRAY ia(1:4) B.60B, REAL8 ARRAY xa(-2:3) B.100B, BYTES tw(2:9) B.160B; the
-                 * real object). A record parameter is not measured. */
-                if (ky && ky->kind == SY_VAR && ky->type && kf && kf->kind == F_SLOT &&
+                 * real object). A record parameter: its slot in the frame, the word that
+                 * holds the record's address, as for a record parameter alone (probe ASP128:
+                 * "F1 POLY pr,1,fb,fc", pr in each of the four places, "D2 POLY da,2,pr,pr,da",
+                 * "F3 POLY p1,2,p2,fc" are B.24B and B.30B; the real object). */
+                if (ky && ky->kind == SY_VAR && ky->type && kf &&
+                    (kf->kind == F_SLOT ||
+                     (kf->kind == F_REF && ky->type->kind == TY_RECORD)) &&
                     ((ky->type->kind == TY_RECORD && ky->nbounds == 0) ||
                      (ky->type->kind == TY_ARRAY && ky->nbounds == 1)))
                 {
@@ -11066,6 +11081,19 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                                                       : 0;
                 if (tx != ins->text && tx[0] >= '1' && tx[0] <= '4' &&
                     strncmp(tx + 1, " laddr ", 7) == 0)
+                {
+                    any_type = 1;
+                }
+                /* Every typed word after W, H, BY, F and D ("W SMOVE x,x", "H FCONV u,u", "BY
+                 * BMOVE bo,bo,bo"), and every register word and operator after W1 to D4 ("W1
+                 * AND x", "F1 SQRT n", "H1 := u"), with a REAL, a REAL8, an INTEGER, an
+                 * INTEGER2, an INTEGER1 or a BOOLEAN in every place: PLANC-500 G gives no
+                 * message and writes its address (probes ASP123: every typed word of
+                 * asm500_words.inc a5_typed_words but the loops, after W, H and BY, 702
+                 * lines; ASP124: the same after F and D; ASP125: every register word of
+                 * a5_register_words and := =: + - * / after each letter; the real objects in
+                 * tests/bytes/golden). This covers the lists above. */
+                if (tx != ins->text && (tx[0] == ' ' || (tx[0] >= '1' && tx[0] <= '4' && tx[1] == ' ')))
                 {
                     any_type = 1;
                 }

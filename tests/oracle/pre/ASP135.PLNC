@@ -1,0 +1,71 @@
+MODULE assembly
+% F and D LIND and CIND with registers in every place, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : x
+ROUTINE VOID, VOID : never
+$* F1 LIND F2,x,x
+$* F1 LIND x,F2,x
+$* F1 LIND x,x,F2
+$* F1 LIND D2,x,x
+$* F1 LIND x,D2,x
+$* F1 LIND x,x,D2
+$* F1 LIND W2,x,x
+$* F1 LIND x,W2,x
+$* F1 LIND x,x,W2
+$* F1 LIND H2,x,x
+$* F1 LIND x,H2,x
+$* F1 LIND x,x,H2
+$* F1 LIND BY2,x,x
+$* F1 LIND x,BY2,x
+$* F1 LIND x,x,BY2
+$* F2 CIND F2,x,x
+$* F2 CIND x,F2,x
+$* F2 CIND x,x,F2
+$* F2 CIND D2,x,x
+$* F2 CIND x,D2,x
+$* F2 CIND x,x,D2
+$* F2 CIND W2,x,x
+$* F2 CIND x,W2,x
+$* F2 CIND x,x,W2
+$* F2 CIND H2,x,x
+$* F2 CIND x,H2,x
+$* F2 CIND x,x,H2
+$* F2 CIND BY2,x,x
+$* F2 CIND x,BY2,x
+$* F2 CIND x,x,BY2
+$* D1 LIND F2,x,x
+$* D1 LIND x,F2,x
+$* D1 LIND x,x,F2
+$* D1 LIND D2,x,x
+$* D1 LIND x,D2,x
+$* D1 LIND x,x,D2
+$* D1 LIND W2,x,x
+$* D1 LIND x,W2,x
+$* D1 LIND x,x,W2
+$* D1 LIND H2,x,x
+$* D1 LIND x,H2,x
+$* D1 LIND x,x,H2
+$* D1 LIND BY2,x,x
+$* D1 LIND x,BY2,x
+$* D1 LIND x,x,BY2
+$* D2 CIND F2,x,x
+$* D2 CIND x,F2,x
+$* D2 CIND x,x,F2
+$* D2 CIND D2,x,x
+$* D2 CIND x,D2,x
+$* D2 CIND x,x,D2
+$* D2 CIND W2,x,x
+$* D2 CIND x,W2,x
+$* D2 CIND x,x,W2
+$* D2 CIND H2,x,x
+$* D2 CIND x,H2,x
+$* D2 CIND x,x,H2
+$* D2 CIND BY2,x,x
+$* D2 CIND x,BY2,x
+$* D2 CIND x,x,BY2
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

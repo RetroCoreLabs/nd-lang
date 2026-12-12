@@ -1,0 +1,48 @@
+MODULE assembly
+% F and D LIND and CIND with every register and data-elements of every type, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : x
+REAL8 : u
+INTEGER : n
+INTEGER2 : h
+INTEGER1 : c
+BOOLEAN : bo
+ROUTINE VOID, VOID : never
+$* F1 LIND x,u,n
+$* F1 LIND h,c,bo
+$* F2 LIND x,u,n
+$* F2 LIND h,c,bo
+$* F3 LIND x,u,n
+$* F3 LIND h,c,bo
+$* F4 LIND x,u,n
+$* F4 LIND h,c,bo
+$* F1 CIND x,u,n
+$* F1 CIND h,c,bo
+$* F2 CIND x,u,n
+$* F2 CIND h,c,bo
+$* F3 CIND x,u,n
+$* F3 CIND h,c,bo
+$* F4 CIND x,u,n
+$* F4 CIND h,c,bo
+$* D1 LIND x,u,n
+$* D1 LIND h,c,bo
+$* D2 LIND x,u,n
+$* D2 LIND h,c,bo
+$* D3 LIND x,u,n
+$* D3 LIND h,c,bo
+$* D4 LIND x,u,n
+$* D4 LIND h,c,bo
+$* D1 CIND x,u,n
+$* D1 CIND h,c,bo
+$* D2 CIND x,u,n
+$* D2 CIND h,c,bo
+$* D3 CIND x,u,n
+$* D3 CIND h,c,bo
+$* D4 CIND x,u,n
+$* D4 CIND h,c,bo
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

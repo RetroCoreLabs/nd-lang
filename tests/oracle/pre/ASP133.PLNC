@@ -1,0 +1,160 @@
+MODULE assembly
+% the words of one name with operands, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+REAL : x
+ROUTINE VOID, VOID : never
+$* RPHS n
+$* RPHS 5
+$* RPHS n,m
+$* RPHS
+$* WPHS n
+$* WPHS 5
+$* WPHS n,m
+$* WPHS
+$* SREGBL n
+$* SREGBL 5
+$* SREGBL n,m
+$* SREGBL
+$* LREGBL n
+$* LREGBL 5
+$* LREGBL n,m
+$* LREGBL
+$* SCNTXT n
+$* SCNTXT 5
+$* SCNTXT n,m
+$* SCNTXT
+$* LCNTXT n
+$* LCNTXT 5
+$* LCNTXT n,m
+$* LCNTXT
+$* JUMPS n
+$* JUMPS 5
+$* JUMPS n,m
+$* JUMPS
+$* SVERS n
+$* SVERS 5
+$* SVERS n,m
+$* SVERS
+$* SCPUNO n
+$* SCPUNO 5
+$* SCPUNO n,m
+$* SCPUNO
+$* JUMPG n
+$* JUMPG 5
+$* JUMPG n,m
+$* JUMPG
+$* CALL n
+$* CALL 5
+$* CALL n,m
+$* CALL
+$* CALLG n
+$* CALLG 5
+$* CALLG n,m
+$* CALLG
+$* INIT n
+$* INIT 5
+$* INIT n,m
+$* INIT
+$* ENTM n
+$* ENTM 5
+$* ENTM n,m
+$* ENTM
+$* ENTD n
+$* ENTD 5
+$* ENTD n,m
+$* ENTD
+$* ENTS n
+$* ENTS 5
+$* ENTS n,m
+$* ENTS
+$* ENTF n
+$* ENTF 5
+$* ENTF n,m
+$* ENTF
+$* ENTSN n
+$* ENTSN 5
+$* ENTSN n,m
+$* ENTSN
+$* ENTFN n
+$* ENTFN 5
+$* ENTFN n,m
+$* ENTFN
+$* ENTT n
+$* ENTT 5
+$* ENTT n,m
+$* ENTT
+$* ENTB n
+$* ENTB 5
+$* ENTB n,m
+$* ENTB
+$* FREEB n
+$* FREEB 5
+$* FREEB n,m
+$* FREEB
+$* SETE n
+$* SETE 5
+$* SETE n,m
+$* SETE
+$* CLTE n
+$* CLTE 5
+$* CLTE n,m
+$* CLTE
+$* PADD n
+$* PADD 5
+$* PADD n,m
+$* PADD
+$* PADDR n
+$* PADDR 5
+$* PADDR n,m
+$* PADDR
+$* PSUB n
+$* PSUB 5
+$* PSUB n,m
+$* PSUB
+$* PSUBR n
+$* PSUBR 5
+$* PSUBR n,m
+$* PSUBR
+$* PSHIFT n
+$* PSHIFT 5
+$* PSHIFT n,m
+$* PSHIFT
+$* PSHIFTR n
+$* PSHIFTR 5
+$* PSHIFTR n,m
+$* PSHIFTR
+$* PCOMP n
+$* PCOMP 5
+$* PCOMP n,m
+$* PCOMP
+$* PMPY n
+$* PMPY 5
+$* PMPY n,m
+$* PMPY
+$* PMPYR n
+$* PMPYR 5
+$* PMPYR n,m
+$* PMPYR
+$* PPACK n
+$* PPACK 5
+$* PPACK n,m
+$* PPACK
+$* PPACKR n
+$* PPACKR 5
+$* PPACKR n,m
+$* PPACKR
+$* PUPACK n
+$* PUPACK 5
+$* PUPACK n,m
+$* PUPACK
+$* PUPACKR n
+$* PUPACKR 5
+$* PUPACKR n,m
+$* PUPACKR
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

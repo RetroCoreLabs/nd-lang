@@ -1,0 +1,25 @@
+MODULE assembly
+% F and D LIND and CIND with locals, a parameter and numbers of every size, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : x
+ROUTINE VOID, VOID (INTEGER) : never (p)
+REAL : y
+INTEGER : k
+$* F1 LIND y,k,p
+$* F2 CIND p,y,k
+$* D3 LIND k,p,y
+$* D4 CIND y,y,p
+$* F1 LIND 5,x,x
+$* F1 LIND x,5,x
+$* F1 LIND x,x,5
+$* F2 CIND 100,-100,x
+$* D1 LIND x,1000,-1000
+$* D2 CIND 70000,x,-70000
+$* F3 LIND -5,31,-32
+$* D4 LIND 200,x,40000
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

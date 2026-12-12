@@ -1,0 +1,72 @@
+MODULE assembly
+% two mistakes in one instruction: names, operators and a mistake; declared and undeclared names, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+REAL : x
+ROUTINE VOID, VOID : never
+$* W1 := n+1x
+$* W1 := n+8B
+$* W1 := n+zz
+$* W1 := zz+n
+$* W1 := zz+1
+$* W1 := zz+8B
+$* W1 := 8B+zz
+$* W1 := n+(1
+$* W1 := (n+1
+$* W1 := n+
+$* W1 := n+1)
+$* W1 := n*2 3
+$* W1 := zz 5
+$* W1 := n 5+
+$* W1 := 1/0+zz
+$* W1 := zz+1/0
+$* W1 := n+1/0
+$* W1 := 1/0+n
+$* W1 := -zz
+$* W1 := zz zz
+$* W1 := zz+yy
+$* W1 := n+m+8B
+$* W1 := n+m+zz
+$* W1 := 8B+n
+$* W1 := 1x+n
+$* W1 := n-
+$* W1 := (zz
+$* W1 := zz)
+$* W1 := n+zz+8B
+$* W1 := zz+n+8B
+$* W1 := n*zz
+$* W1 := 2*zz+8B
+$* W MOVE zz,8B
+$* W MOVE 8B,zz
+$* W MOVE n+1,zz
+$* W MOVE zz,n+1
+$* W MOVE 1/0,8B
+$* W MOVE 8B,1/0
+$* W STZ zz,8B
+$* W STZ 8B,zz
+$* W MOVE zz
+$* W MOVE 8B
+$* W MOVE n+1
+$* W MOVE zz,yy,8B
+$* W MOVE n+zz,8B
+$* W MOVE 8B,n+zz
+$* H MOVE W1,zz
+$* H MOVE zz,W1
+$* H MOVE W1,8B
+$* H MOVE 8B,W1
+$* H MOVE W1,n+1
+$* W MOVE n+1,8B
+$* W MOVE 8B,n+1
+$* W MOVE (n,zz
+$* W ADD3 zz,n+1,8B
+$* W ADD3 8B,n+1,zz
+$* W ADD3 n+1,zz,8B
+$* W1 := zz,n
+$* W1 := 8B,n
+$* W1 := n+1,zz
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,116 @@
+MODULE assembly
+% registers inside a number expression, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+REAL : x
+ROUTINE VOID, VOID : never
+$* W1 := W2+1
+$* W1 := 1+W2
+$* W1 := (W2)
+$* W1 := -W2
+$* W1 := W2*2
+$* W1 := 2*W2
+$* W1 := n+W2
+$* W1 := W2+n
+$* W1 := (W2+1)
+$* W1 := W2 5
+$* W1 := +W2
+$* W MOVE n,W2+1
+$* W MOVE 1+W2,n
+$* W1 := H2+1
+$* W1 := 1+H2
+$* W1 := (H2)
+$* W1 := -H2
+$* W1 := H2*2
+$* W1 := 2*H2
+$* W1 := n+H2
+$* W1 := H2+n
+$* W1 := (H2+1)
+$* W1 := H2 5
+$* W1 := +H2
+$* W MOVE n,H2+1
+$* W MOVE 1+H2,n
+$* W1 := BY2+1
+$* W1 := 1+BY2
+$* W1 := (BY2)
+$* W1 := -BY2
+$* W1 := BY2*2
+$* W1 := 2*BY2
+$* W1 := n+BY2
+$* W1 := BY2+n
+$* W1 := (BY2+1)
+$* W1 := BY2 5
+$* W1 := +BY2
+$* W MOVE n,BY2+1
+$* W MOVE 1+BY2,n
+$* W1 := F2+1
+$* W1 := 1+F2
+$* W1 := (F2)
+$* W1 := -F2
+$* W1 := F2*2
+$* W1 := 2*F2
+$* W1 := n+F2
+$* W1 := F2+n
+$* W1 := (F2+1)
+$* W1 := F2 5
+$* W1 := +F2
+$* W MOVE n,F2+1
+$* W MOVE 1+F2,n
+$* W1 := D2+1
+$* W1 := 1+D2
+$* W1 := (D2)
+$* W1 := -D2
+$* W1 := D2*2
+$* W1 := 2*D2
+$* W1 := n+D2
+$* W1 := D2+n
+$* W1 := (D2+1)
+$* W1 := D2 5
+$* W1 := +D2
+$* W MOVE n,D2+1
+$* W MOVE 1+D2,n
+$* W1 := TOS+1
+$* W1 := 1+TOS
+$* W1 := (TOS)
+$* W1 := -TOS
+$* W1 := TOS*2
+$* W1 := 2*TOS
+$* W1 := n+TOS
+$* W1 := TOS+n
+$* W1 := (TOS+1)
+$* W1 := TOS 5
+$* W1 := +TOS
+$* W MOVE n,TOS+1
+$* W MOVE 1+TOS,n
+$* W1 := L+1
+$* W1 := 1+L
+$* W1 := (L)
+$* W1 := -L
+$* W1 := L*2
+$* W1 := 2*L
+$* W1 := n+L
+$* W1 := L+n
+$* W1 := (L+1)
+$* W1 := L 5
+$* W1 := +L
+$* W MOVE n,L+1
+$* W MOVE 1+L,n
+$* W1 := ST1+1
+$* W1 := 1+ST1
+$* W1 := (ST1)
+$* W1 := -ST1
+$* W1 := ST1*2
+$* W1 := 2*ST1
+$* W1 := n+ST1
+$* W1 := ST1+n
+$* W1 := (ST1+1)
+$* W1 := ST1 5
+$* W1 := +ST1
+$* W MOVE n,ST1+1
+$* W MOVE 1+ST1,n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
