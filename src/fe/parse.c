@@ -1476,7 +1476,9 @@ static void pop_scope(parser *p)
  *
  * The strengths are the measured ones of the table at the top of this file
  * (docs/measurements/expressions-2026-10-11.md): MOD at 11 is tighter than "*" (9) and
- * SHIFT at 8 is equal to "+"; both look wrong and are what PLANC-500 G does.
+ * SHIFT at 8 is equal to "+"; both look wrong and are what PLANC-500 G does. The strengths of
+ * the operator words OR, XOR, AND, NOT, IN, SHIFT, ABS and MOD are the field in their symbol
+ * entries (see binary_strength); the other words here have no such entry read.
  *
  * A name is found by its first ten characters (make_key), so the code that asks for one
  * of these by name compares with the cut form: "MONITOR_CA" for MONITOR_CALL, here in
@@ -4065,6 +4067,16 @@ static fe_sym *infix_routine(parser *p)
     return y;
 }
 
+/* The strength of an operator: the field of bits 26-29 of the word at +24 of its symbol
+ * entry in PLANC-500 G (nd500/planc-500-g00.dom, entry address = address of the kind word
+ * - 4; read at 0800FC90). Read 2026-12-12: ":" 08014934 1EF00000 = 7, "=" 08015D46 and
+ * 08015E06 19100000 = 6, ">" 189..., "<" 190..., ">=" 192..., "<=" 193..., "><" 194... = 6,
+ * "+" 20300000 and "-" 20400000 = 8, "*" 24500000 and "/" 24600000 = 9, "**" 2F400000 = 11.
+ * The operator words in predeclare's table have their strength from the same field: OR 2,
+ * XOR 2, AND 3, NOT 4, IN 5, SHIFT 8, ABS 11, MOD 11. Bits 20-25 of the same word differ per
+ * operator ("+" 03, "-" 04, "*" 05, "/" 06, MOD 08, ABS 09, SHIFT 0A, XOR 0B, AND 0C, OR 0D,
+ * NOT 0E, ">" 0F, "<" 10, "=" 11, ">=" 12, "<=" 13, "><" 14, IN 17, ":" 2F, "**" 34); what
+ * reads them is not read, so nothing here uses them. */
 static int binary_strength(int op)
 {
     switch (op)
@@ -4663,8 +4675,14 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
          * a first operand (they take no in-value, predeclare): the operand behind is read
          * first, so the end of the statement there is ILLEGAL SYNTAX "END OF STATEMENT"
          * (probes dcl/STH01, STH02), and a good operand gives ILLEGAL DATA TYPE "<word>"
-         * (probes dcl/K4P34, K4P35). The strength the operand is read at is taken from the
-         * other words (infix_param_operand); not measured for these two. Same on PLANC-100 F. */
+         * (probes dcl/K4P34, K4P35). The operand is read at the word's own strength, the field of
+         * bits 26-29 of the word at +24 of its symbol entry (read at 0800FC90, passed through
+         * 0800FE10 to the expression reader 0800E416): NOT 4 (entry 08015776, word 10E00000),
+         * ABS 11 (08015386, 2C900000), the prio of the std table in predeclare. The operand
+         * takes a stronger operator and stops at one as strong or weaker: "NOT n + q" and
+         * "NOT n > q" read q (ILLEGAL SYNTAX "Q"), "NOT n AND q", "ABS n + q", "ABS n * q",
+         * "ABS n ** q" stop before it (ILLEGAL DATA TYPE; probes dcl/K4P56-K4P61). Same on
+         * PLANC-100 F. */
         fe_sym *w = lookup(p, peek1(p)->text);
         if (w && w->std && w->kind == SY_ROUTINE &&
             fe_operator_kind(fe_word_operator(w->key)) == 0x04)
