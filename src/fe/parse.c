@@ -2548,10 +2548,15 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
     case PLANC_KW_RECORD:
         /* The record body 08008701 takes the TYPE's entry in 08008E3C as the record itself
          * when it is set (0800872F, 0800874C: class A put in bits 28-31 of +4, 08008E3C
-         * cleared at 0800875C). Taken here only for a RECORD that is the first word of the
-         * TYPE's type: which other type readers clear 08008E3C first (080082AC is one) is
-         * not read for every type. */
-        p->record_self_next = (p->typedef_entry && t == p->typedef_at) ? p->typedef_entry : NULL;
+         * cleared at 0800875C). The writes of 08008E3C in the whole compiler are these three and
+         * the TYPE statement's two (08005F9C, 08006057); the only other reader is the
+         * ENUMERATION reader (080082A2 compares the type word with the entry 08011478 points
+         * to, 08013D68 "ENUMERATION", kind 03 class 7; 080082AC-080082EA takes the TYPE's
+         * entry as the enumeration type, class 7, and does not clear it). So the first record
+         * body read while the TYPE's type is read takes the entry, wherever its RECORD stands,
+         * and clears it. */
+        p->record_self_next = p->typedef_entry;
+        p->typedef_entry = NULL; /* 0800875C */
         next(p);
         ty = parse_record_body(p, NULL);
         break;
@@ -9558,8 +9563,42 @@ static sl_step stmt_list_closers(parser *p, const stmt_list *sl)
 }
 
 /* MODULE, PROGRAM and INISTACK where the order check refuses them. */
+/* PLANC-500 G, the routine declaration 08006EFA after the heading's name: inside a routine
+ * (08008E34 = 2) a heading whose type word is PROGRAM (080070F9, 08007102: the entry 08011480
+ * points to) gives WARNING ILLEGAL SYNTAX "<name>" (descriptor 08009BB0, warning path
+ * 080050C9) while the routine around is still the current one. The parser is at the name. */
+static void program_in_routine_warning(parser *p)
+{
+    char buf[160];
+    planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 100, tok_name(tk(p)), NULL);
+    diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_ILLEGAL_SYNTAX, buf);
+}
+
 static sl_step stmt_list_refused_word(parser *p, const stmt_list *sl, const planc_token *t)
 {
+    if (sl->is_body && p->shadow_refused && is_kw(p, PLANC_KW_PROGRAM) &&
+        p->lay->machine != 100 && p->shadow_state == FE_STATE_ROUTINE &&
+        peek1(p)->kind == PLANC_TOK_OP && peek1(p)->sub == PLANC_OP_COLON)
+    {
+        /* PROGRAM : name in a record inside a routine (probe dcl/K4P90). PLANC-500 G runs no
+         * order check before a type name (08004620); the routine declaration reads the
+         * heading, gives the warning (program_in_routine_warning), enters the routine
+         * (08007219: the routine is the current one, 08008E38 one deeper) and only then runs
+         * the order check with kind 03, class B (0800728E), which refuses it in a record:
+         * MISPLACED STATEMENT "<name>" inside the new routine. The error goes up (ifkret)
+         * and the routine stays entered while the record's list reads on; that is not built. */
+        next(p);
+        next(p); /* the ":" */
+        if (tk(p)->kind == PLANC_TOK_IDENT)
+        {
+            program_in_routine_warning(p);
+        }
+        fe_refuse(p->res, t,
+                  "PROGRAM inside a record in a routine: the routine stays entered while the "
+                  "record's list reads on (PLANC-500 G 0800728E): not built");
+        p->failed = 1;
+        return SL_CONTINUE;
+    }
     if ((is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) &&
         (!sl->is_body || p->shadow_refused))
     { /* the order check runs for a body only */
@@ -9683,8 +9722,8 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         expression_catcher_skip_word(p);
         return SL_CONTINUE;
     }
-    if (!in_statements && is_body && is_kw(p, PLANC_KW_PROGRAM) && p->lay->machine == 100 &&
-        !p->shadow_refused && peek1(p)->kind == PLANC_TOK_OP && peek1(p)->sub == PLANC_OP_COLON)
+    if (!in_statements && is_body && is_kw(p, PLANC_KW_PROGRAM) && !p->shadow_refused &&
+        peek1(p)->kind == PLANC_TOK_OP && peek1(p)->sub == PLANC_OP_COLON)
     {
         /* PLANC-100 F: "PROGRAM : main" among the declarations of a routine is a routine
          * declared inside it, with no message. The declaration reader (299F) takes PROGRAM as
@@ -9695,11 +9734,22 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
          * VOID : xraddrof" followed by "PROGRAM : main" or by "ROUTINE VOID, VOID : main":
          * the same two messages (INISTACK and ENDMODULE), so it is read here as that
          * ROUTINE: no INISTACK is asked for (what F keeps in the type entry for PROGRAM was
-         * not read). PROGRAM after a statement was not measured. */
+         * not read). PROGRAM after a statement was not measured.
+         * PLANC-500 G goes the same way: the type reader takes PROGRAM (kind 03, class B) and
+         * the routine declaration 08006EFA reads the heading; then, inside a routine (08008E34
+         * = 2, set at 080072D8 when a routine is entered from the module), a heading whose
+         * type word is PROGRAM (the entry 08011480 points to, 08013EE0) gives WARNING ILLEGAL
+         * SYNTAX "<name>" (080070F9-0800711E: descriptor 08009BB0, warning path 080050C9),
+         * before the routine is entered, and the routine is read on as any other (probe
+         * dcl/QM05: the INISTACK of its body is MISPLACED STATEMENT). */
         fe_type *rt = new_type(p, TY_ROUTINE);
         rt->in = rt->out = &p->ty_void;
         next(p);
         next(p); /* the ":" */
+        if (p->lay->machine != 100 && tk(p)->kind == PLANC_TOK_IDENT)
+        {
+            program_in_routine_warning(p);
+        }
         parse_routine(p, block, rt, 0);
         block->ivalue = block->nkids;
         return SL_GO;
