@@ -130,6 +130,10 @@ connto() {
     ses quiet "$OUT" 1 5; keep
     date +%s.%N > "$W/t-msg-$1"
     ses send "$OUT" "CONNECT-TO $2"; ses quiet "$OUT" 10 90; note "$1: CONNECT-TO $2"; keep
+    # Leave the program before the next XMSG-COMMAND: EXIT at C-T: gives CR LF and @
+    # (moned-keys-lane2-2026-12-09.md). Without it the XMSG-COMMAND lines went to C-T:.
+    ses send "$OUT" "EXIT"; ses expect "$OUT" "@" 30 || note "$1: no @ after EXIT at C-T:"
+    ses quiet "$OUT" 1 5; keep
 }
 sleep 60
 date +%s.%N > "$W/t-cut"

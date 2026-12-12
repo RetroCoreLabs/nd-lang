@@ -45,9 +45,57 @@ Frames, boot E (friend defined):
 
 The 13h carries the Flags1 of the 19h it answers, and Flags2 0001.
 
-Not tried: a 19h while lane 2's own 19h **FFFF** (the one it sends when it has a datagram to send) is
-unanswered; the "state 0 / state 4" case (it was not known here which state word that means); a peer with
-no DEF-REMOTE at all (the run was lost: the script was replaced on disc while it ran; not repeated).
+The three cases left open in the first runs were tried later the same day (sections 5 to 7): still no INNAK.
+
+## 5. A 19h while lane 2's own 19h FFFF is unanswered (boot F, twice)
+
+`lane2-innak.sh` with `AFTER_LINK="DEFINE-SYSTEM-ROUTE 901,903,100"` (lane 2 then has a letter for 901's
+XROUT, so it sends 19h FFFF first, as in `xmsg-reachability-2026-12-07.md` section 3); peer script
+`tools/xmsg-peer/scripts/fullF.txt`: no 13h and no ACK from the peer. Both boots (F and its rerun F2) gave
+the same frames; F2:
+```
+ 79.230 100->901  09 00 21 13 00 19 03 85 00 64 FF FF 00 01 DA E9   lane 2's 19h FFFF (left unanswered)
+ 80.254 901->100  09 20 21 13 00 19 00 64 03 85 FF FF 00 01 DA E9   the peer's own 19h FFFF
+ 80.356 100->901  09 22 21 13 00 13 03 85 00 64 FF FF 00 01 DA EF   13h FFFF
+ 80.356 100->901  09 24 21 13 00 0E 03 85 00 64 00 00 01 00 D9 F5 21 00 82 C4 03 85 00 00 00 64 04 DC
+                  01 00 01 4A 00 08 01 02 03 87 02 02 00 64          the XSDSY letter at 0000, same moment
+```
+- The peer's 19h got a **13h**, not an INNAK, while lane 2's own request was still open.
+- Lane 2 sent its letter at 0000 right with that 13h, without the 13h to its own 19h: answering the
+  peer's 19h counted as the exchange for lane 2.
+- With no ACK, the letter was sent again at 100.308, 120.199, 140.099 (19.9 s apart; same bytes), then
+  nothing: the give-up of `xmsg-repeat-resend-2026-12-07.md` section 3. XMSG-COMMAND printed
+  `Error in communicating with XROUT.` / `XMSG Kernel error: Remote system is not accessible`.
+
+## 6. A 19h after a resend give-up (boot F, twice)
+
+Same boots, 58 s after the last resend:
+```
+198.275 901->100  09 C2 21 13 00 19 00 64 03 85 FF FF 00 01 DA E9   19h FFFF
+198.377 100->901  09 4C 21 13 00 13 03 85 00 64 FF FF 00 01 DA EF   13h FFFF
+208.285 901->100  0Eh 0000 (the XSGIN letter for D901)
+208.400 100->901  03h ACK 0000, then XROUT's answer 0Eh 0000 (01 00 00 04 02 02 03 85)
+```
+A 13h, and the count zeroed as in section 2. The State column of LIST-SYSTEMS was **not read** in either
+boot: the script typed `LIST-SYSTEMS` again at the `System?` question instead of RETURN (a fault in
+`lane2-innak.sh`'s MID lines, not fixed). That 901 was in State 0 here rests on
+`xmsg-repeat-resend-2026-12-07.md` section 3 (State 0 after a give-up, run A), not on this run.
+
+## 7. A peer with no DEF-REMOTE at all (boot N)
+
+`lane2-innak.sh ... noremote` (START-LINK only), peer script `tools/xmsg-peer/scripts/noremote.txt`:
+```
+ 70.798 901->100  19h FFFF            ->  70.913 13h FFFF
+ 85.802 901->100  0Eh 0000 (letter)   ->  85.905 03h ACK 0000, then 0Eh 0000 with XROUT's answer
+                  ... 21 00 86 60 03 85 00 BB 03 85 00 BB 00 0A 01 02 00 00   status 02 XRUNN (D901 unknown)
+ 95.807 901->100  19h FFFF            ->  95.909 13h FFFF
+105.811 901->100  0Eh 0000 (letter)   -> 105.914 ACK 0000, the same answer
+```
+With no name for 901 at all, lane 2 still answered the 19h with a 13h, and it **took** the letter
+(ACK, then an answer), where a named but not-friend 901 got error 07 FFD8 (section 4). The XSGIN answer
+was XRUNN because D901 was not defined.
+
+Logs of sections 5 to 7: `/tmp/xm4/innF`, `/tmp/xm4/innF2`, `/tmp/xm4/innN` on the Linux disk, not kept.
 
 ## 2. A 19h zeroes the count both ways
 
@@ -92,5 +140,6 @@ where the friend was given first (C, D, E). The kernel code that sends it was no
 
 - Peer: `tools/xmsg-peer/xmsg_peer.c`, built by `tools/xmsg-peer/build.sh OUTPUT`.
 - Lane-2 run: `tools/image/lane2-innak.sh`.
-- Peer scripts: `tools/xmsg-peer/scripts/` (boot A = fullA.txt ... E = fullE.txt, nofriend = plain.txt). The logs
+- Peer scripts: `tools/xmsg-peer/scripts/` (boot A = fullA.txt ... E = fullE.txt, nofriend = plain.txt,
+  boot F = fullF.txt, boot N = noremote.txt). plain.txt's E2 letter has no body bytes in the committed copy. The logs
   were on the Linux disk of the run and are not kept.

@@ -1,0 +1,15 @@
+# Run with SETUP noremote: lane 2 has no DEF-REMOTE for 901 at all, START-LINK only.
+wait_up 900
+mark N1 19h right after LAPB up, 901 not named on lane 2
+hdr 19 FFFF 0001
+sleep 15
+mark N2 letter at 0000 (XSGIN for D901 to XROUT)
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 10
+mark N3 19h again
+hdr 19 FFFF 0001
+sleep 10
+mark N4 letter at 0000 again
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 10
+quit

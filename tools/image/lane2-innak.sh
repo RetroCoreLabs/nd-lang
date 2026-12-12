@@ -48,6 +48,21 @@ on "XMSG-COMMAND" "." 30
 if [ "$SETUP" = full ]; then on "DEFINE-FRIEND-SYSTEM" "System" 30; on "D901" "Ok|error" 30; fi
 on "START-LINK,1360,,,-1,," "Ok" 30
 note "set-up done $(date +%s.%N)"
+# AFTER_LINK: XMSG-COMMAND lines typed right after START-LINK, separated by ';' (e.g.
+# "DEFINE-SYSTEM-ROUTE 901,903,100", which makes lane 2 send a letter to 901's XROUT).
+# MID_AT / MID: MID_AT seconds after the set-up, the lines of MID are typed the same way
+# (e.g. "LIST-SYSTEMS;;" for the State column while the peer still runs). Each line waits up to
+# 120 s for Ok, error, a question or the X-C: prompt; a line that gets none is noted and the next goes.
+type_lines() {
+    # readarray keeps empty fields (an empty answer is a RETURN); a plain for over $1 drops them.
+    local line lines=()
+    readarray -d ';' -t lines < <(printf '%s' "$1")
+    for line in "${lines[@]}"; do on "$line" "Ok|error|\?|X-C:" 120; done
+}
+[ -n "${AFTER_LINK:-}" ] && type_lines "$AFTER_LINK"
+if [ -n "${MID:-}" ]; then
+    sleep "${MID_AT:-0}"; note "MID at $(date +%s.%N)"; type_lines "$MID"
+fi
 # Let the peer play its script; it ends by itself (quit) or is stopped here.
 wait "$PEERPID"; PEERPID=""
 on "LIST-SYSTEMS" "XROUT system|\." 30; on "" "\." 30

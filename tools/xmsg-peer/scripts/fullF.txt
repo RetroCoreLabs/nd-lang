@@ -1,0 +1,18 @@
+# Boot F: lane 2 types DEFINE-SYSTEM-ROUTE 901,903,100 right after START-LINK (AFTER_LINK), so it
+# sends a 19h FFFF before its letter to 901's XROUT. No 13h and no ACK from this side.
+wait_up 900
+mark F1 waiting for lane 2's own 19h
+expect 19 120
+sleep 1
+mark F2 our 19h FFFF while lane 2's 19h FFFF is unanswered
+hdr 19 FFFF 0001
+sleep 8
+mark F3 no ACK to anything: waiting for lane 2's resends and give-up (about 80 s)
+sleep 110
+mark G1 our 19h FFFF after the give-up (901 in State 0, read by MID LIST-SYSTEMS before this)
+hdr 19 FFFF 0001
+sleep 10
+mark G2 letter at 0000 after G1
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 10
+quit
