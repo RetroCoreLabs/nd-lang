@@ -25,6 +25,9 @@
  *   raw HEX                      send this information field as it is
  *   expect SUB SECONDS           wait for a frame of that subtype; logs EXPECT-OK or EXPECT-TIMEOUT
  *   mark TEXT                    write TEXT into the log
+ *   cut SECONDS                  close the TCP connection (LAPB forced down, no DISC sent) and
+ *                                close every new connection at once for SECONDS (decimal), then
+ *                                take the next one as usual; each refused one is logged
  *   quit                         take LAPB down and stop
  * A 19h's Flags1 and Flags2 seen last are kept: "hdr 13 last19 0001" echoes its Flags1.
  */
@@ -50,6 +53,7 @@ static uint16_t g_own, g_peer;
 static bool g_auto13, g_autoack;
 static uint16_t g_last19_f1 = 0xFFFF;
 static int g_last_sub = -1; /* subtype of the last information field taken, for expect */
+static double g_refuse_until;  /* cut: connections before this time are closed at once */
 
 static double now_s(void)
 {
@@ -162,7 +166,12 @@ static void pump(double secs)
     {
         if (!xmsg_tcp_connected(&g_tcp))
         {
-            if (xmsg_tcp_accept(&g_tcp) == 1)
+            if (xmsg_tcp_accept(&g_tcp) == 1 && now_s() < g_refuse_until)
+            {
+                printf("%8.3f TCP connection REFUSED (cut)\n", now_s());
+                xmsg_tcp_disconnect(&g_tcp);
+            }
+            else if (xmsg_tcp_connected(&g_tcp))
             {
                 printf("%8.3f TCP peer connected\n", now_s());
                 byte_frame_rx_reset(&g_rx);
@@ -219,6 +228,12 @@ int main(int argc, char **argv)
         return 2;
     }
     clock_gettime(CLOCK_MONOTONIC, &g_t0);
+    {
+        /* The wall-clock time of 0.000, to set this log against a console transcript's date stamps. */
+        struct timespec w;
+        clock_gettime(CLOCK_REALTIME, &w);
+        printf("   0.000 START wall %lld.%09ld\n", (long long)w.tv_sec, w.tv_nsec);
+    }
     g_own = (uint16_t)atoi(argv[2]);
     g_peer = (uint16_t)atoi(argv[3]);
     xmsg_tcp_init(&g_tcp);
@@ -295,6 +310,15 @@ int main(int argc, char **argv)
                     pump(0.02);
                 printf("%8.3f EXPECT-%s %02Xh\n", now_s(), g_last_sub == (int)sub ? "OK" : "TIMEOUT", sub);
             }
+        }
+        else if (strcmp(cmd, "cut") == 0)
+        {
+            g_refuse_until = now_s() + atof(rest);
+            xmsg_tcp_disconnect(&g_tcp);
+            lapb_force_down(&g_lapb);
+            printf("%8.3f CUT for%s", now_s(), rest);
+            pump(atof(rest));
+            printf("%8.3f CUT over\n", now_s());
         }
         else if (strcmp(cmd, "mark") == 0)
             printf("%8.3f MARK%s", now_s(), rest);
