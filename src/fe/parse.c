@@ -230,7 +230,9 @@ typedef struct
     int set_decl_warned;           /* the declaration being read got OUT OF RANGE for
                                         its set type (parse_decl_statement): its start
                                         values get none of their own */
-    const target_layout *lay;      /* sizes of data on the machine compiled for
+    int name_warned;               /* name_token gave IDENTIFIER ALREADY SPECIFIED/DECLARED
+                                        for the name being declared (parse_declarator) */
+    const target_layout *lay;     /* sizes of data on the machine compiled for
                                         (layout.inc); set once, from the options */
 } parser;
 
@@ -608,6 +610,17 @@ static void expression_catcher_skip(parser *p)
         }
         next(p); /* a malformed token met here ends this catcher too */
     }
+}
+
+/* The skip of 0800E41E when the error was raised at the word at tk(p) itself (0800F104): the
+ * word goes, then symbols to one of kind 18H to 2FH, which is left for the next statement. */
+static void expression_catcher_skip_word(parser *p)
+{
+    if (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF)
+    {
+        expression_catcher_skip(p);
+    }
+    p->failed = 0;
 }
 
 static int routine_left(const parser *p)
@@ -1324,7 +1337,13 @@ static int declare_clash(parser *p, const planc_token *t, sy_kind kind, const fe
             error_text(p, t, PLANC_D_ALREADY_DECLARED, buf);
             return 1;
         }
-        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        /* A predeclared word declared a second time ("TYPEOF INTEGER : a" then "TYPEOF
+         * (INTEGER) : b", both read on as declarations of INTEGER): one warning, the one
+         * name_token gave (probe dcl/K4P82 line 6 on PLANC-500 G and PLANC-100 F) */
+        if (!p->name_warned)
+        {
+            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        }
     }
     return 0;
 }
@@ -6155,6 +6174,7 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     fe_sym *y;
     int predeclared;
     int taken; /* the name was declared before this declarator */
+    size_t before; /* messages before name_token */
 
     while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
     {
@@ -6169,6 +6189,7 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
         was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
         predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
     }
+    before = p->res->ndiags;
     if (name->kind != PLANC_TOK_ERROR && !name_token(p, name))
     {
         /* Whatever stands in the place of the name is taken as the name, with the
@@ -6200,7 +6221,9 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     }
     next(p);
     taken = lookup(p, name->text) != NULL;
+    p->name_warned = p->res->ndiags > before;
     y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
+    p->name_warned = 0;
     if (y && y->kind == SY_LABEL && !taken && type->access == 0)
     {
         /* named at the ENDROUTINE if never placed (QD35); LABEL READ (QD34) and a label
@@ -8950,9 +8973,10 @@ static sl_step stmt_list_refused_word(parser *p, const stmt_list *sl, const plan
         expression_refuses_first_word(p))
     {
         /* a word the expression statement of parse state 4 refuses at once: ILLEGAL SYNTAX
-         * "RECORD" (probe K4P10, the word left by the list of an IF) */
+         * "RECORD" (probe K4P10, the word left by the list of an IF); the skip is the
+         * expression's catcher, as in stmt_list_statement (probe K4P76) */
         error_syntax(p);
-        skip_statement(p);
+        expression_catcher_skip_word(p);
         return SL_CONTINUE;
     }
     if (sl->is_body && p->shadow_refused &&
@@ -9049,9 +9073,15 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
          * (expression_refuses_first_word): ILLEGAL SYNTAX "ROUTINE", and only the rest of
          * that line is dropped - the body of the would-be routine is read as statements of
          * this one, and its ENDROUTINE ends this routine (probe tests/oracle/dcl RB01 on PLANC-500 G: messages at line 8
-         * only, then line 11 is read at the outer level of the module; BUGS.md B7) */
+         * only, then line 11 is read at the outer level of the module; BUGS.md B7).
+         * The skip is the expression's: ILLEGAL SYNTAX is raised by 0800F104 through 0800500A,
+         * which always passes error code 0 (080050C6); the expression's catcher 0800E41E skips
+         * to a symbol of kind 18H to 2FH and puts it back, and the statement's catcher 0800D344
+         * ends the statement normally for code 0 (0800D34A-0800D355). So a word of kind 18H to
+         * 2EH on the same line starts the next statement (probe dcl/K4P76: RECORD ... ENDRECORD
+         * gives MISPLACED STATEMENT "ENDRECORD"). */
         error_syntax(p);
-        skip_statement(p);
+        expression_catcher_skip_word(p);
         return SL_CONTINUE;
     }
     if (!in_statements && is_body && is_kw(p, PLANC_KW_PROGRAM) && p->lay->machine == 100 &&
@@ -9119,6 +9149,23 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
             parse_decl_statement(p, block);
             block->ivalue = block->nkids;
             return decl ? SL_GO : SL_CONTINUE;
+        }
+        if (r.route == FE_ROUTE_ILLEGAL_SYNTAX &&
+            !(sl->main_body && !sl->has_stack && p->shadow_inistack))
+        {
+            /* A kind the table sends to 08004848 (":", ")", "," ... - kinds the order check
+             * passes with no INISTACK test, 08004F97): ILLEGAL SYNTAX "<word>" raised through
+             * 0800500A with the descriptor 08009338, then the body's catcher (08004628) skips the
+             * statement; the state stays 3. Probes dcl/K4P80, K4P81 (the ":" or ")" a TYPEOF
+             * declaration leaves: the declaration puts it back, 08006D34). */
+            error_syntax(p);
+            next(p);
+            if (catcher_skip(p, 1))
+            {
+                p->escape = 1;
+                return SL_BREAK;
+            }
+            return SL_CONTINUE;
         }
     }
     if (!in_statements && (is_body || is_kw(p, PLANC_KW_TYPE) || is_kw(p, PLANC_KW_CONSTANT)) &&

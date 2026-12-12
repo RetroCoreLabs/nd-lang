@@ -967,6 +967,12 @@ scanner is not the cause: it drops the rest of the line for F as for G
 (`docs/measurements/lexer-real-2026-10-15.md`, section 6). Left: read in the statement list of F
 (`ram:1cd8`, `ram:1c3a`) why a statement before the bad token stops the word being read again,
 then build it in parse.c. The six probes are kept out of the MANIFEST until then.
+Tried 2026-12-12: the Ghidra project's copy of F could not be opened (it asks for a language
+upgrade, which would change the shared database), and an `nd100x --shell -t` trace of the compile
+of FSC01 ran too slowly to reach the line (230000 instructions in 120 s). Not read; still open.
+Next: a trace that starts only at the compile (or a break point at `1c3a`) to see whether the
+error of the bad token behind `1 =: a` comes back through the statement tail `1cd8` or through
+the expression statement's catcher (`5b76`).
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
