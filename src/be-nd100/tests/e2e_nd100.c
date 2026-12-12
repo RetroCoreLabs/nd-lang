@@ -355,6 +355,10 @@ static const char *const must[] = {
     /* INPUT into and OUTPUT of o.i.x, a REAL8 in a record inside a record of the module:
      * LDA (o) ; AAA 1 ; AAA 1, one AAA per record (R8N4H; ir.h rec_nested) */
     "R8N4H%%in=000012.625",
+    /* INPUT into ar(2).x and ar(j).x at word 0, OUTPUT of ar(2).x and ar(1).x there (R8N4N);
+     * OUTPUT of ar(i).x at word 1 (R8N4O) */
+    "R8N4N%%in=000012.625|000013.500",
+    "R8N4O%%in=000012.625",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -971,7 +975,7 @@ static const char *open_cause(const char *name)
     return "D1";
 }
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 768
+#define MAX_PROBES 1024
 
 /* A list of program arguments: the strings one behind the other, each ended by its zero.
  * Room for the objects of a run with E2E100_LOAD_ALL (see `list` in main): the list of
