@@ -10,37 +10,37 @@
     "aaa": {
       "kind": "instruction",
       "full": true,
-      "md": "**AAA**  `AAA <number>`\n\nAdd argument to A\n\n    (A) <- (A) + argument\n\nopcode 172400 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAA 3`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aaa.yaml_",
+      "md": "**AAA**  `AAA <number>`\n\nA gets A plus the signed 8-bit number in the instruction\n\n    (A) <- (A) + argument\n\nopcode 172400 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAA 3`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aaa.yaml_",
       "table": "nd100-as/nd100-instr.awk:194"
     },
     "aab": {
       "kind": "instruction",
       "full": true,
-      "md": "**AAB**  `AAB <number>`\n\nAdd argument to B\n\n    (B) <- (B) + argument\n\nopcode 172000 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAB -26`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aab.yaml_",
+      "md": "**AAB**  `AAB <number>`\n\nB gets B plus the signed 8-bit number in the instruction\n\n    (B) <- (B) + argument\n\nopcode 172000 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAB -26`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aab.yaml_",
       "table": "nd100-as/nd100-instr.awk:200"
     },
     "aat": {
       "kind": "instruction",
       "full": true,
-      "md": "**AAT**  `AAT <number>`\n\nAdd argument to T\n\n    (T) <- (T) + argument\n\nopcode 173000 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAT 13`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aat.yaml_",
+      "md": "**AAT**  `AAT <number>`\n\nT gets T plus the signed 8-bit number in the instruction\n\n    (T) <- (T) + argument\n\nopcode 173000 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAT 13`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aat.yaml_",
       "table": "nd100-as/nd100-instr.awk:198"
     },
     "aax": {
       "kind": "instruction",
       "full": true,
-      "md": "**AAX**  `AAX <number>`\n\nAdd argument to X\n\n    (X) <- (X) + argument\n\nopcode 173400 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAX 5`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aax.yaml_",
+      "md": "**AAX**  `AAX <number>`\n\nX gets X plus the signed 8-bit number in the instruction\n\n    (X) <- (X) + argument\n\nopcode 173400 (octal) · Argument Instructions · user · flags: C O\n\nExamples: `AAX 5`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/aax.yaml_",
       "table": "nd100-as/nd100-instr.awk:196"
     },
     "add": {
       "kind": "instruction",
       "full": true,
-      "md": "**ADD**  `ADD <addressing_mode> <displacement>`\n\nAdd to A register\n\n    (A) <- (A) + (ea)\n\nopcode 060000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: C O Q\n\nDescribed in ND-06.029.1 page 65\n\n_From nd100-definitions, specs/instructions/add.yaml_",
+      "md": "**ADD**  `ADD <addressing_mode> <displacement>`\n\nA gets A plus the memory word at the effective address\n\n    (A) <- (A) + (ea)\n\nopcode 060000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: C O Q\n\nDescribed in ND-06.029.1 page 65\n\n_From nd100-definitions, specs/instructions/add.yaml_",
       "table": "nd100-as/nd100-instr.awk:69"
     },
     "addd": {
       "kind": "instruction",
       "full": true,
-      "md": "**ADDD**  `ADDD`\n\nAdd two decimal operands.\n\n    (op1) <- (op1) + (op2)\n\nopcode 0140120 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 101\n\n_From nd100-definitions, specs/instructions/addd.yaml_",
+      "md": "**ADDD**  `ADDD`\n\nDecimal add: operand 2 is added into operand 1.\n\n    (op1) <- (op1) + (op2)\n\nopcode 0140120 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 101\n\n_From nd100-definitions, specs/instructions/addd.yaml_",
       "table": "nd100-as/nd100-instr.awk:271"
     },
     "and": {
@@ -100,7 +100,7 @@
     "bskp": {
       "kind": "instruction",
       "full": true,
-      "md": "**BSKP**  `BSKP <condition> <bit_no>`\n\nSkip next location if specified condition is true\n\nopcode 175000 (octal) · Bit Instructions · user\n\nExamples: `BSKP ONE SSC`\n\nDescribed in ND-06.029.1 page 87\n\n_From nd100-definitions, specs/instructions/bskp.yaml_",
+      "md": "**BSKP**  `BSKP <condition> <bit_no>`\n\nTest one bit of a register; when the test holds, the next word is jumped over\n\nopcode 175000 (octal) · Bit Instructions · user\n\nExamples: `BSKP ONE SSC`\n\nDescribed in ND-06.029.1 page 87\n\n_From nd100-definitions, specs/instructions/bskp.yaml_",
       "table": "nd100-as/nd100-instr.awk:167"
     },
     "bsta": {
@@ -112,7 +112,7 @@
     "bstc": {
       "kind": "instruction",
       "full": true,
-      "md": "**BSTC**  `BSTC <bn> <dr>`\n\nStore complement and set\n\n    bit <- not K, K <- 1\n    BSTA  bit <- K, K <- 0            store and clear\n    BSTC  bit <- not K, K <- 1        store complement and set\n    BLDA  K <- bit                    load\n    BLDC  K <- not bit                load complement\n    BAND  K <- bit AND K              logical AND\n    BANC  K <- (not bit) AND K        logical AND complement\n    BORA  K <- bit OR K               logical OR\n    BORC  K <- (not bit) OR K         logical OR complement\n\nopcode 176000 (octal) · Bit Instructions · user · flags: K\n\nDescribed in ND-06.029.1 page 87\n\n_From nd100-definitions, specs/instructions/bstc.yaml_",
+      "md": "**BSTC**  `BSTC <bn> <dr>`\n\nBit gets NOT K, then K becomes 1\n\n    bit <- not K, K <- 1\n    BSTA  bit <- K, K <- 0            store and clear\n    BSTC  bit <- not K, K <- 1        store complement and set\n    BLDA  K <- bit                    load\n    BLDC  K <- not bit                load complement\n    BAND  K <- bit AND K              logical AND\n    BANC  K <- (not bit) AND K        logical AND complement\n    BORA  K <- bit OR K               logical OR\n    BORC  K <- (not bit) OR K         logical OR complement\n\nopcode 176000 (octal) · Bit Instructions · user · flags: K\n\nDescribed in ND-06.029.1 page 87\n\n_From nd100-definitions, specs/instructions/bstc.yaml_",
       "table": "nd100-as/nd100-instr.awk:175"
     },
     "chreentpages": {
@@ -130,29 +130,29 @@
     "clepu": {
       "kind": "instruction",
       "full": true,
-      "md": "**CLEPU**  `CLEPU`\n\nClear page tables and collect PGU information.\n\nopcode 140304 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 138\n\n_From nd100-definitions, specs/instructions/clepu.yaml_",
+      "md": "**CLEPU**  `CLEPU`\n\nEmpties page table entries and gathers their PGU (page used) bits.\n\nopcode 140304 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 138\n\n_From nd100-definitions, specs/instructions/clepu.yaml_",
       "table": "nd100-as/nd100-instr.awk:292"
     },
     "clnreent": {
       "kind": "instruction",
       "full": true,
-      "md": "**CLNREENT**  `CLNREENT`\n\nClear non reentrant pages.\n\nopcode 140302 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/clnreent.yaml_",
+      "md": "**CLNREENT**  `CLNREENT`\n\nEmpties the page table entries of the pages that are not reentrant.\n\nopcode 140302 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/clnreent.yaml_",
       "table": "nd100-as/nd100-instr.awk:290"
     },
     "clpt": {
       "kind": "instruction",
       "full": true,
-      "md": "**CLPT**  `CLPT`\n\nClear segment from the page tables.\n\nopcode 140505 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/clpt.yaml_"
+      "md": "**CLPT**  `CLPT`\n\nTakes a segment out of the page tables.\n\nopcode 140505 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/clpt.yaml_"
     },
     "cnrek": {
       "kind": "instruction",
       "full": true,
-      "md": "**CNREK**  `CNREK`\n\nClear non-reentrant pages (SINTRAN K only).\n\nopcode 140504 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/cnrek.yaml_"
+      "md": "**CNREK**  `CNREK`\n\nEmpties the page table entries of the pages that are not reentrant; for SINTRAN K.\n\nopcode 140504 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/cnrek.yaml_"
     },
     "comd": {
       "kind": "instruction",
       "full": true,
-      "md": "**COMD**  `COMD`\n\nCompare two decimal operands.\n\n    (A) <- (op1) compared to (op2)\n\nopcode 0140122 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 102\n\n_From nd100-definitions, specs/instructions/comd.yaml_",
+      "md": "**COMD**  `COMD`\n\nDecimal compare of operand 1 with operand 2; the answer (-1, 0 or 1) goes to A.\n\n    (A) <- (op1) compared to (op2)\n\nopcode 0140122 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 102\n\n_From nd100-definitions, specs/instructions/comd.yaml_",
       "table": "nd100-as/nd100-instr.awk:273"
     },
     "copy": {
@@ -182,7 +182,7 @@
     "enpt": {
       "kind": "instruction",
       "full": true,
-      "md": "**ENPT**  `ENPT`\n\nEnter segment in page tables.\n\nopcode 140506 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/enpt.yaml_"
+      "md": "**ENPT**  `ENPT`\n\nPuts a segment into the page tables.\n\nopcode 140506 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 139\n\n_From nd100-definitions, specs/instructions/enpt.yaml_"
     },
     "entr": {
       "kind": "instruction",
@@ -205,31 +205,31 @@
     "exr": {
       "kind": "instruction",
       "full": true,
-      "md": "**EXR**  `EXR <sr>`\n\nExecute instruction found in specified register\n\n    (IR) <- (sr)\n\nopcode 0140600 (octal) · Register Instructions · user\n\nExamples: `EXR SA`, `EXR SB`\n\nDescribed in ND-06.029.1 page 45\n\n_From nd100-definitions, specs/instructions/exr.yaml_",
+      "md": "**EXR**  `EXR <sr>`\n\nRuns the word held in the source register as the next instruction\n\n    (IR) <- (sr)\n\nopcode 0140600 (octal) · Register Instructions · user\n\nExamples: `EXR SA`, `EXR SB`\n\nDescribed in ND-06.029.1 page 45\n\n_From nd100-definitions, specs/instructions/exr.yaml_",
       "table": "nd100-as/nd100-instr.awk:132"
     },
     "fad": {
       "kind": "instruction",
       "full": true,
-      "md": "**FAD**  `FAD <addressing_mode> <disp>`\n\nAdd to floating point accumulator\n\nopcode 0100000 (octal) · Memory Transfer: Arithmetic and Logical · user\n\nDescribed in ND-06.029.1 page 68\n\n_From nd100-definitions, specs/instructions/fad.yaml_",
+      "md": "**FAD**  `FAD <addressing_mode> <disp>`\n\nFloat add: the two-word number at the effective address is added to the float accumulator\n\nopcode 0100000 (octal) · Memory Transfer: Arithmetic and Logical · user\n\nDescribed in ND-06.029.1 page 68\n\n_From nd100-definitions, specs/instructions/fad.yaml_",
       "table": "nd100-as/nd100-instr.awk:80"
     },
     "fdv": {
       "kind": "instruction",
       "full": true,
-      "md": "**FDV**  `FDV <addressing_mode> <disp>`\n\nDivide floating point accumulator\n\nopcode 114000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 68\n\n_From nd100-definitions, specs/instructions/fdv.yaml_",
+      "md": "**FDV**  `FDV <addressing_mode> <disp>`\n\nFloat divide: the float accumulator over the two-word number at the effective address\n\nopcode 114000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 68\n\n_From nd100-definitions, specs/instructions/fdv.yaml_",
       "table": "nd100-as/nd100-instr.awk:83"
     },
     "fmu": {
       "kind": "instruction",
       "full": true,
-      "md": "**FMU**  `FMU <addressing_mode> <disp>`\n\nMultiply floating point accumulator.\n\nopcode 110000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 69\n\n_From nd100-definitions, specs/instructions/fmu.yaml_",
+      "md": "**FMU**  `FMU <addressing_mode> <disp>`\n\nFloat multiply: the float accumulator times the two-word number at the effective address.\n\nopcode 110000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 69\n\n_From nd100-definitions, specs/instructions/fmu.yaml_",
       "table": "nd100-as/nd100-instr.awk:82"
     },
     "fsb": {
       "kind": "instruction",
       "full": true,
-      "md": "**FSB**  `FSB <addressing_mode> <disp>`\n\nSubtract from floating point accumulator.\n\nopcode 104000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 69\n\n_From nd100-definitions, specs/instructions/fsb.yaml_",
+      "md": "**FSB**  `FSB <addressing_mode> <disp>`\n\nFloat subtract: the two-word number at the effective address is taken from the float accumulator.\n\nopcode 104000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: Z\n\nDescribed in ND-06.029.1 page 69\n\n_From nd100-definitions, specs/instructions/fsb.yaml_",
       "table": "nd100-as/nd100-instr.awk:81"
     },
     "geco": {
@@ -240,7 +240,7 @@
     "ident": {
       "kind": "instruction",
       "full": true,
-      "md": "**IDENT**  `IDENT <level_code>`\n\nTransfer IDENT code of interrupting device with highest priority on the specified level to A register.\n\nopcode 0143600 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 125\n\n_From nd100-definitions, specs/instructions/ident.yaml_",
+      "md": "**IDENT**  `IDENT <level_code>`\n\nA gets the IDENT code of the top-priority device asking for an interrupt on the given level.\n\nopcode 0143600 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 125\n\n_From nd100-definitions, specs/instructions/ident.yaml_",
       "table": "nd100-as/nd100-instr.awk:210"
     },
     "init": {
@@ -252,7 +252,7 @@
     "inspl": {
       "kind": "instruction",
       "full": true,
-      "md": "**INSPL**  `INSPL`\n\nInsert page in page list. (See Appendix B for a software description.)\n\nopcode 140502 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/inspl.yaml_"
+      "md": "**INSPL**  `INSPL`\n\nAdds a page to a page list (software side: Appendix B of the manual).\n\nopcode 140502 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/inspl.yaml_"
     },
     "iof": {
       "kind": "instruction",
@@ -274,13 +274,13 @@
     "iox": {
       "kind": "instruction",
       "full": true,
-      "md": "**IOX**  `IOX <device_register_address>`\n\nExchange information between I/O system and A register.\n\nopcode 0164000 (octal) · Input/Output Instructions · privileged\n\nExamples: `IOX 0306`, `IOX 0305`\n\nDescribed in ND-06.029.1 page 121\n\n_From nd100-definitions, specs/instructions/iox.yaml_",
+      "md": "**IOX**  `IOX <device_register_address>`\n\nMoves one word between A and an I/O device register (input or output by bit 0 of the address).\n\nopcode 0164000 (octal) · Input/Output Instructions · privileged\n\nExamples: `IOX 0306`, `IOX 0305`\n\nDescribed in ND-06.029.1 page 121\n\n_From nd100-definitions, specs/instructions/iox.yaml_",
       "table": "nd100-as/nd100-instr.awk:211"
     },
     "ioxt": {
       "kind": "instruction",
       "full": true,
-      "md": "**IOXT**  `IOXT`\n\nExchange information between I/O system and A register.\n\nopcode 150415 (octal) · Input/Output Instructions · privileged\n\nDescribed in ND-06.029.1 page 123\n\n_From nd100-definitions, specs/instructions/ioxt.yaml_",
+      "md": "**IOXT**  `IOXT`\n\nMoves one word between A and an I/O device register whose address is in T.\n\nopcode 150415 (octal) · Input/Output Instructions · privileged\n\nDescribed in ND-06.029.1 page 123\n\n_From nd100-definitions, specs/instructions/ioxt.yaml_",
       "table": "nd100-as/nd100-instr.awk:212"
     },
     "irr": {
@@ -298,25 +298,25 @@
     "jaf": {
       "kind": "instruction",
       "full": true,
-      "md": "**JAF**  `JAF <displacement>`\n\nCondition: Jump if (A) != 0 (jump if A filled)\n\nopcode 0131400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jaf.yaml_",
+      "md": "**JAF**  `JAF <displacement>`\n\nBranch when A is not 0 (\"A filled\")\n\nopcode 0131400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jaf.yaml_",
       "table": "nd100-as/nd100-instr.awk:161"
     },
     "jan": {
       "kind": "instruction",
       "full": true,
-      "md": "**JAN**  `JAN <displacement>`\n\nCondition: Jump if (A) < 0 (jump if A is negative)\n\nopcode 0130400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jan.yaml_",
+      "md": "**JAN**  `JAN <displacement>`\n\nBranch when A < 0 (bit 15 set)\n\nopcode 0130400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jan.yaml_",
       "table": "nd100-as/nd100-instr.awk:159"
     },
     "jap": {
       "kind": "instruction",
       "full": true,
-      "md": "**JAP**  `JAP <displacement>`\n\nCondition: Jump if (A) > 0 (jump if A positive)\n\nopcode 0130000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jap.yaml_",
+      "md": "**JAP**  `JAP <displacement>`\n\nBranch when A >= 0 (bit 15 clear)\n\nopcode 0130000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jap.yaml_",
       "table": "nd100-as/nd100-instr.awk:158"
     },
     "jaz": {
       "kind": "instruction",
       "full": true,
-      "md": "**JAZ**  `JAZ <displacement>`\n\nCondition: Jump if (A) == 0 (jump if A is zero)\n\nopcode 0131000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jaz.yaml_",
+      "md": "**JAZ**  `JAZ <displacement>`\n\nBranch when A = 0\n\nopcode 0131000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 79\n\n_From nd100-definitions, specs/instructions/jaz.yaml_",
       "table": "nd100-as/nd100-instr.awk:160"
     },
     "jnc": {
@@ -334,40 +334,40 @@
     "jpl": {
       "kind": "instruction",
       "full": true,
-      "md": "**JPL**  `JPL <address mode> <displacement>`\n\nJump to subroutine (jump link)\n\n    (L) <- (P) + 1\n    (P) <- ea\n\nopcode 134000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 78\n\n_From nd100-definitions, specs/instructions/jpl.yaml_",
+      "md": "**JPL**  `JPL <address mode> <displacement>`\n\nCall: L gets the return address, then jump to the effective address\n\n    (L) <- (P) + 1\n    (P) <- ea\n\nopcode 134000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 78\n\n_From nd100-definitions, specs/instructions/jpl.yaml_",
       "table": "nd100-as/nd100-instr.awk:156"
     },
     "jxn": {
       "kind": "instruction",
       "full": true,
-      "md": "**JXN**  `JXN <displacement>`\n\nCondition: Jump if (X) < 0 (jump if X negative)\n\nopcode 0133400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 80\n\n_From nd100-definitions, specs/instructions/jxn.yaml_",
+      "md": "**JXN**  `JXN <displacement>`\n\nBranch when X < 0 (bit 15 set)\n\nopcode 0133400 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 80\n\n_From nd100-definitions, specs/instructions/jxn.yaml_",
       "table": "nd100-as/nd100-instr.awk:162"
     },
     "jxz": {
       "kind": "instruction",
       "full": true,
-      "md": "**JXZ**  `JXZ <displacement>`\n\nCondition: Jump if (X) == 0 (jump if X is zero)\n\nopcode 0133000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 80\n\n_From nd100-definitions, specs/instructions/jxz.yaml_",
+      "md": "**JXZ**  `JXZ <displacement>`\n\nBranch when X = 0\n\nopcode 0133000 (octal) · Jump Instructions · user\n\nDescribed in ND-06.029.1 page 80\n\n_From nd100-definitions, specs/instructions/jxz.yaml_",
       "table": "nd100-as/nd100-instr.awk:163"
     },
     "lacb": {
       "kind": "instruction",
       "full": true,
-      "md": "**LACB**  `LACB <displacement>`\n\nLoad the A register from the core map-table bank (CMBNK).\n\n    (A) <- (ea)\n\nopcode 140702 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lacb.yaml_"
+      "md": "**LACB**  `LACB <displacement>`\n\nA gets a word of the core map table bank (CMBNK).\n\n    (A) <- (ea)\n\nopcode 140702 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lacb.yaml_"
     },
     "lasb": {
       "kind": "instruction",
       "full": true,
-      "md": "**LASB**  `LASB <displacement>`\n\nLoad the A register with the contents of the segment-table bank (STBNK).\n\n    (A) <- (ea)\n\nopcode 140700 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lasb.yaml_"
+      "md": "**LASB**  `LASB <displacement>`\n\nA gets a word of the segment table bank (STBNK).\n\n    (A) <- (ea)\n\nopcode 140700 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lasb.yaml_"
     },
     "lbit": {
       "kind": "instruction",
       "full": true,
-      "md": "**LBIT**  `LBIT`\n\nLoad single bit accumulator (K) with logical memory bit.\n\nopcode 140510 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lbit.yaml_"
+      "md": "**LBIT**  `LBIT`\n\nK gets one bit of a bit array in logical memory.\n\nopcode 140510 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 140\n\n_From nd100-definitions, specs/instructions/lbit.yaml_"
     },
     "lbitp": {
       "kind": "instruction",
       "full": true,
-      "md": "**LBITP**  `LBITP`\n\nLoad single bit accumulator (K) with physical memory bit.\n\nopcode 140511 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lbitp.yaml_"
+      "md": "**LBITP**  `LBITP`\n\nK gets one bit of a bit array in physical memory.\n\nopcode 140511 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lbitp.yaml_"
     },
     "lbyt": {
       "kind": "instruction",
@@ -378,7 +378,7 @@
     "lbytp": {
       "kind": "instruction",
       "full": true,
-      "md": "**LBYTP**  `LBYTP`\n\nLoad the A register with a byte from physical memory.\n\nopcode 140514 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lbytp.yaml_"
+      "md": "**LBYTP**  `LBYTP`\n\nA gets one byte of a byte array in physical memory.\n\nopcode 140514 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lbytp.yaml_"
     },
     "lda": {
       "kind": "instruction",
@@ -449,18 +449,18 @@
     "lwcs": {
       "kind": "instruction",
       "full": true,
-      "md": "**LWCS**  `LWCS`\n\nWritable Control Store Instruction\n\nopcode 143500 (octal) · Writable Control Store Instruction · privileged\n\nDescribed in ND-06.029.1 page 131\n\n_From nd100-definitions, specs/instructions/lwcs.yaml_",
+      "md": "**LWCS**  `LWCS`\n\nWrites the writable microprogram store (a no-op on the ND-110)\n\nopcode 143500 (octal) · Writable Control Store Instruction · privileged\n\nDescribed in ND-06.029.1 page 131\n\n_From nd100-definitions, specs/instructions/lwcs.yaml_",
       "table": "nd100-as/nd100-instr.awk:208"
     },
     "lxcb": {
       "kind": "instruction",
       "full": true,
-      "md": "**LXCB**  `LXCB <displacement>`\n\nLoad the X register from the core table bank (CMBNK).\n\n    (X) <- (ea)\n\nopcode 140705 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lxcb.yaml_"
+      "md": "**LXCB**  `LXCB <displacement>`\n\nX gets a word of the core map table bank (CMBNK).\n\n    (X) <- (ea)\n\nopcode 140705 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 141\n\n_From nd100-definitions, specs/instructions/lxcb.yaml_"
     },
     "lxsb": {
       "kind": "instruction",
       "full": true,
-      "md": "**LXSB**  `LXSB <diplacement>`\n\nLoad the X register from the segment table bank (STBNK).\n\n    (X) <- (ea)\n\nopcode 140704 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/lxsb.yaml_"
+      "md": "**LXSB**  `LXSB <diplacement>`\n\nX gets a word of the segment table bank (STBNK).\n\n    (X) <- (ea)\n\nopcode 140704 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/lxsb.yaml_"
     },
     "mcl": {
       "kind": "instruction",
@@ -477,13 +477,13 @@
     "mix3": {
       "kind": "instruction",
       "full": true,
-      "md": "**MIX3**  `MIX3`\n\nMultiply index by 3.\n\n    (X) <- [(A) - 1] * 3\n\nopcode 143200 (octal) · Register Instructions · user\n\nDescribed in ND-06.029.1 page 46\n\n_From nd100-definitions, specs/instructions/mix3.yaml_",
+      "md": "**MIX3**  `MIX3`\n\nX gets (A - 1) times 3.\n\n    (X) <- [(A) - 1] * 3\n\nopcode 143200 (octal) · Register Instructions · user\n\nDescribed in ND-06.029.1 page 46\n\n_From nd100-definitions, specs/instructions/mix3.yaml_",
       "table": "nd100-as/nd100-instr.awk:131"
     },
     "mon": {
       "kind": "instruction",
       "full": true,
-      "md": "**MON**  `MON <monitor_call_number>`\n\nThe MON instruction is used in special different contexts when running under an operating system.\n\nopcode 153000 (octal) · Monitor Instruction · user\n\nExamples: `MON 0`, `MON 1`, `MON 2`\n\nDescribed in ND-06.029.1 page 81\n\n_From nd100-definitions, specs/instructions/mon.yaml_",
+      "md": "**MON**  `MON <monitor_call_number>`\n\nMonitor call: the number in the low 8 bits picks the operating system service.\n\nopcode 153000 (octal) · Monitor Instruction · user\n\nExamples: `MON 0`, `MON 1`, `MON 2`\n\nDescribed in ND-06.029.1 page 81\n\n_From nd100-definitions, specs/instructions/mon.yaml_",
       "table": "nd100-as/nd100-instr.awk:222"
     },
     "movb": {
@@ -543,13 +543,13 @@
     "piof": {
       "kind": "instruction",
       "full": true,
-      "md": "**PIOF**  `PIOF`\n\nMemory management and interrupt system OFF\n\nopcode 150405 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 126\n\n_From nd100-definitions, specs/instructions/piof.yaml_",
+      "md": "**PIOF**  `PIOF`\n\nTurns off both paging and interrupts (IOF and POF in one)\n\nopcode 150405 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 126\n\n_From nd100-definitions, specs/instructions/piof.yaml_",
       "table": "nd100-as/nd100-instr.awk:204"
     },
     "pion": {
       "kind": "instruction",
       "full": true,
-      "md": "**PION**  `PION`\n\nMemory management and interrupt system ON\n\nopcode 150412 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 127\n\n_From nd100-definitions, specs/instructions/pion.yaml_",
+      "md": "**PION**  `PION`\n\nTurns on both paging and interrupts (ION and PON in one)\n\nopcode 150412 (octal) · Interrupt Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 127\n\n_From nd100-definitions, specs/instructions/pion.yaml_",
       "table": "nd100-as/nd100-instr.awk:205"
     },
     "pof": {
@@ -567,13 +567,13 @@
     "radd": {
       "kind": "instruction",
       "full": true,
-      "md": "**RADD**  `RADD [sub-instruction(s)] <source> <destination>`\n\nAdd source to destination (dr): = (dr) + (sr)\n\nopcode 0146000 (octal) · Register Instructions · user · flags: C O Q\n\nExamples: `RADD SB DA`, `RADD SA DX`, `RADD CLD SX DB`, `RADD CM1 CLD AD1 SX DB`\n\nDescribed in ND-06.029.1 page 47\n\n_From nd100-definitions, specs/instructions/radd.yaml_",
+      "md": "**RADD**  `RADD [sub-instruction(s)] <source> <destination>`\n\nRegister add: dr gets dr plus sr\n\nopcode 0146000 (octal) · Register Instructions · user · flags: C O Q\n\nExamples: `RADD SB DA`, `RADD SA DX`, `RADD CLD SX DB`, `RADD CM1 CLD AD1 SX DB`\n\nDescribed in ND-06.029.1 page 47\n\n_From nd100-definitions, specs/instructions/radd.yaml_",
       "table": "nd100-as/nd100-instr.awk:88"
     },
     "rand": {
       "kind": "instruction",
       "full": true,
-      "md": "**RAND**  `RAND [sub-instruction(s)] <source> <destination>`\n\nLogical AND to destination\n\nopcode 144400 (octal) · Register Instructions · user\n\nExamples: `RAND SL DX`, `RAND CM1 ST DB`\n\nDescribed in ND-06.029.1 page 49\n\n_From nd100-definitions, specs/instructions/rand.yaml_",
+      "md": "**RAND**  `RAND [sub-instruction(s)] <source> <destination>`\n\nRegister AND: dr gets dr AND sr\n\nopcode 144400 (octal) · Register Instructions · user\n\nExamples: `RAND SL DX`, `RAND CM1 ST DB`\n\nDescribed in ND-06.029.1 page 49\n\n_From nd100-definitions, specs/instructions/rand.yaml_",
       "table": "nd100-as/nd100-instr.awk:92"
     },
     "rclr": {
@@ -591,34 +591,34 @@
     "rdiv": {
       "kind": "instruction",
       "full": true,
-      "md": "**RDIV**  `RDIV <source> <destination>`\n\nDivide double accumulator with source; quotient in A, remainder in D\n\nopcode 141600 (octal) · Register Instructions · user · flags: Z C O Q\n\nDescribed in ND-06.029.1 page 52\n\n_From nd100-definitions, specs/instructions/rdiv.yaml_",
+      "md": "**RDIV**  `RDIV <source> <destination>`\n\nRegister divide: the 32-bit number in A and D over sr; A gets the quotient, D the remainder\n\nopcode 141600 (octal) · Register Instructions · user · flags: Z C O Q\n\nDescribed in ND-06.029.1 page 52\n\n_From nd100-definitions, specs/instructions/rdiv.yaml_",
       "table": "nd100-as/nd100-instr.awk:130"
     },
     "rdus": {
       "kind": "instruction",
       "full": true,
-      "md": "**RDUS**  `RDUS`\n\nRead a word without using cache\n\n    (A) <- memory word addressed by T\n\nopcode 140127 (octal) · Memory Examine and Test Instructions · user\n\nDescribed in ND-06.029.1 page 112\n\n_From nd100-definitions, specs/instructions/rdus.yaml_",
+      "md": "**RDUS**  `RDUS`\n\nA gets a word from memory, never from the cache\n\n    (A) <- memory word addressed by T\n\nopcode 140127 (octal) · Memory Examine and Test Instructions · user\n\nDescribed in ND-06.029.1 page 112\n\n_From nd100-definitions, specs/instructions/rdus.yaml_",
       "table": "nd100-as/nd100-instr.awk:286"
     },
     "rdusp": {
       "kind": "instruction",
       "full": true,
-      "md": "**RDUSP**  `RDUSP`\n\nRead a physical memory word without using cache.\n\n    (A) <- the memory word\n\nopcode 140517 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/rdusp.yaml_"
+      "md": "**RDUSP**  `RDUSP`\n\nA gets a physical memory word, never from the cache.\n\n    (A) <- the memory word\n\nopcode 140517 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/rdusp.yaml_"
     },
     "rempl": {
       "kind": "instruction",
       "full": true,
-      "md": "**REMPL**  `REMPL`\n\nRemove page from page list.\n\nopcode 140503 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/rempl.yaml_"
+      "md": "**REMPL**  `REMPL`\n\nTakes a page off a page list.\n\nopcode 140503 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 142\n\n_From nd100-definitions, specs/instructions/rempl.yaml_"
     },
     "rept": {
       "kind": "instruction",
       "full": true,
-      "md": "**REPT**  `REPT`\n\nEnter reentrant segment in page tables. (See Appendix B for a software description.)\n\nopcode 140507 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/rept.yaml_"
+      "md": "**REPT**  `REPT`\n\nPuts a reentrant segment into the page tables (software side: Appendix B of the manual).\n\nopcode 140507 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/rept.yaml_"
     },
     "rex": {
       "kind": "instruction",
       "full": true,
-      "md": "**REX**  `REX`\n\nReset extended address mode\n\nopcode 0150407 (octal) · Memory Management Instructions · privileged\n\nDescribed in ND-06.029.1 page 129\n\n_From nd100-definitions, specs/instructions/rex.yaml_",
+      "md": "**REX**  `REX`\n\nTurns off the extended (24-bit) address mode\n\nopcode 0150407 (octal) · Memory Management Instructions · privileged\n\nDescribed in ND-06.029.1 page 129\n\n_From nd100-definitions, specs/instructions/rex.yaml_",
       "table": "nd100-as/nd100-instr.awk:223"
     },
     "rexo": {
@@ -641,7 +641,7 @@
     "rmpy": {
       "kind": "instruction",
       "full": true,
-      "md": "**RMPY**  `RMPY <source> <destination>`\n\nMultiply source with destination; result in double accumulator\n\nopcode 141200 (octal) · Register Instructions · user · flags: C O Q\n\nExamples: `RMPY SA DX`\n\nDescribed in ND-06.029.1 page 55\n\n_From nd100-definitions, specs/instructions/rmpy.yaml_",
+      "md": "**RMPY**  `RMPY <source> <destination>`\n\nRegister multiply: sr times dr, the 32-bit product in A and D\n\nopcode 141200 (octal) · Register Instructions · user · flags: C O Q\n\nExamples: `RMPY SA DX`\n\nDescribed in ND-06.029.1 page 55\n\n_From nd100-definitions, specs/instructions/rmpy.yaml_",
       "table": "nd100-as/nd100-instr.awk:129"
     },
     "rora": {
@@ -659,19 +659,19 @@
     "saa": {
       "kind": "instruction",
       "full": true,
-      "md": "**SAA**  `SAA <number>`\n\nSet argument to A\n\n    (A) <- argument\n\nopcode 170400 (octal) · Argument Instructions · user\n\nExamples: `SAA 10`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/saa.yaml_",
+      "md": "**SAA**  `SAA <number>`\n\nA gets the signed 8-bit number in the instruction\n\n    (A) <- argument\n\nopcode 170400 (octal) · Argument Instructions · user\n\nExamples: `SAA 10`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/saa.yaml_",
       "table": "nd100-as/nd100-instr.awk:193"
     },
     "sab": {
       "kind": "instruction",
       "full": true,
-      "md": "**SAB**  `SAB <number>`\n\nSet argument to B\n\n    (B) <- argument\n\nopcode 170000 (octal) · Argument Instructions · user\n\nExamples: `SAB -26`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sab.yaml_",
+      "md": "**SAB**  `SAB <number>`\n\nB gets the signed 8-bit number in the instruction\n\n    (B) <- argument\n\nopcode 170000 (octal) · Argument Instructions · user\n\nExamples: `SAB -26`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sab.yaml_",
       "table": "nd100-as/nd100-instr.awk:199"
     },
     "sacb": {
       "kind": "instruction",
       "full": true,
-      "md": "**SACB**  `SACB <displacement>`\n\nStore the A register in the core map table bank (CMBNK).\n\n    (ea) <- (A)\n\nopcode 140703 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/sacb.yaml_"
+      "md": "**SACB**  `SACB <displacement>`\n\nA is written to a word of the core map table bank (CMBNK).\n\n    (ea) <- (A)\n\nopcode 140703 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/sacb.yaml_"
     },
     "sad": {
       "kind": "instruction",
@@ -682,29 +682,29 @@
     "sasb": {
       "kind": "instruction",
       "full": true,
-      "md": "**SASB**  `SASB <displacement>`\n\nStore the A register contents in the segment table bank (STBNK).\n\n    (ea) <- (A)\n\nopcode 140701 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/sasb.yaml_"
+      "md": "**SASB**  `SASB <displacement>`\n\nA is written to a word of the segment table bank (STBNK).\n\n    (ea) <- (A)\n\nopcode 140701 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 143\n\n_From nd100-definitions, specs/instructions/sasb.yaml_"
     },
     "sat": {
       "kind": "instruction",
       "full": true,
-      "md": "**SAT**  `SAT <number>`\n\nSet argument to T\n\nopcode 171000 (octal) · Argument Instructions · user\n\nExamples: `SAT 20₈`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sat.yaml_",
+      "md": "**SAT**  `SAT <number>`\n\nT gets the signed 8-bit number in the instruction\n\nopcode 171000 (octal) · Argument Instructions · user\n\nExamples: `SAT 20₈`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sat.yaml_",
       "table": "nd100-as/nd100-instr.awk:197"
     },
     "sax": {
       "kind": "instruction",
       "full": true,
-      "md": "**SAX**  `SAX <number>`\n\nSet argument to X\n\nopcode 171400 (octal) · Argument Instructions · user\n\nExamples: `SAX -5`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sax.yaml_",
+      "md": "**SAX**  `SAX <number>`\n\nX gets the signed 8-bit number in the instruction\n\nopcode 171400 (octal) · Argument Instructions · user\n\nExamples: `SAX -5`\n\nDescribed in ND-06.029.1 page 85\n\n_From nd100-definitions, specs/instructions/sax.yaml_",
       "table": "nd100-as/nd100-instr.awk:195"
     },
     "sbit": {
       "kind": "instruction",
       "full": true,
-      "md": "**SBIT**  `SBIT`\n\nStore the single bit accumulator (K) in a logical memory bit.\n\nopcode 140512 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbit.yaml_"
+      "md": "**SBIT**  `SBIT`\n\nK is written to one bit of a bit array in logical memory.\n\nopcode 140512 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbit.yaml_"
     },
     "sbitp": {
       "kind": "instruction",
       "full": true,
-      "md": "**SBITP**  `SBITP`\n\nStore the single bit accumulator (K) in a physical memory bit.\n\nopcode 140513 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbitp.yaml_"
+      "md": "**SBITP**  `SBITP`\n\nK is written to one bit of a bit array in physical memory.\n\nopcode 140513 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbitp.yaml_"
     },
     "sbyt": {
       "kind": "instruction",
@@ -715,7 +715,7 @@
     "sbytp": {
       "kind": "instruction",
       "full": true,
-      "md": "**SBYTP**  `SBYTP`\n\nStore a byte in physical memory.\n\nopcode 140515 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbytp.yaml_"
+      "md": "**SBYTP**  `SBYTP`\n\nStores a byte into a byte array in physical memory.\n\nopcode 140515 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 144\n\n_From nd100-definitions, specs/instructions/sbytp.yaml_"
     },
     "setpt": {
       "kind": "instruction",
@@ -726,7 +726,7 @@
     "sex": {
       "kind": "instruction",
       "full": true,
-      "md": "**SEX**  `SEX`\n\nSet extended address mode\n\nopcode 150406 (octal) · Memory Management Instructions · privileged · flags: SEXI\n\nDescribed in ND-06.029.1 page 129\n\n_From nd100-definitions, specs/instructions/sex.yaml_",
+      "md": "**SEX**  `SEX`\n\nTurns on the extended (24-bit) address mode\n\nopcode 150406 (octal) · Memory Management Instructions · privileged · flags: SEXI\n\nDescribed in ND-06.029.1 page 129\n\n_From nd100-definitions, specs/instructions/sex.yaml_",
       "table": "nd100-as/nd100-instr.awk:224"
     },
     "sha": {
@@ -756,7 +756,7 @@
     "skp": {
       "kind": "instruction",
       "full": true,
-      "md": "**SKP**  `SKP <dr> <condition> <sr>`\n\nThe next instruction is skipped if a specified condition is true.\n\nopcode 140000 (octal) · Skip Instruction · user · flags: S Z C O\n\nExamples: `SKP DD EQL SL`, `SKP DB LSS SA`, `SKP DL UEQ`, `SKP LSS SD`\n\nDescribed in ND-06.029.1 page 82\n\n_From nd100-definitions, specs/instructions/skp.yaml_",
+      "md": "**SKP**  `SKP <dr> <condition> <sr>`\n\nCompare two registers (dr - sr); when the test holds, the next word is jumped over.\n\nopcode 140000 (octal) · Skip Instruction · user · flags: S Z C O\n\nExamples: `SKP DD EQL SL`, `SKP DB LSS SA`, `SKP DL UEQ`, `SKP LSS SD`\n\nDescribed in ND-06.029.1 page 82\n\n_From nd100-definitions, specs/instructions/skp.yaml_",
       "table": "nd100-as/nd100-instr.awk:183"
     },
     "srb": {
@@ -822,13 +822,13 @@
     "sub": {
       "kind": "instruction",
       "full": true,
-      "md": "**SUB**  `SUB <addressing_mode> <displacement>`\n\nSubtract from A register\n\nopcode 064000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: C Q\n\nDescribed in ND-06.029.1 page 66\n\n_From nd100-definitions, specs/instructions/sub.yaml_",
+      "md": "**SUB**  `SUB <addressing_mode> <displacement>`\n\nA gets A minus the memory word at the effective address\n\nopcode 064000 (octal) · Memory Transfer: Arithmetic and Logical · user · flags: C Q\n\nDescribed in ND-06.029.1 page 66\n\n_From nd100-definitions, specs/instructions/sub.yaml_",
       "table": "nd100-as/nd100-instr.awk:70"
     },
     "subd": {
       "kind": "instruction",
       "full": true,
-      "md": "**SUBD**  `SUBD`\n\nSubtract two decimal operands.\n\n    (op1) <- (op1) - (op2)\n\nopcode 0140121 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 105\n\n_From nd100-definitions, specs/instructions/subd.yaml_",
+      "md": "**SUBD**  `SUBD`\n\nDecimal subtract: operand 2 is taken from operand 1.\n\n    (op1) <- (op1) - (op2)\n\nopcode 0140121 (octal) · Decimal Instructions · user\n\nDescribed in ND-06.029.1 page 105\n\n_From nd100-definitions, specs/instructions/subd.yaml_",
       "table": "nd100-as/nd100-instr.awk:272"
     },
     "swap": {
@@ -840,23 +840,23 @@
     "szcb": {
       "kind": "instruction",
       "full": true,
-      "md": "**SZCB**  `SZCB <displacement>`\n\nStore zero in the core map-table bank (CMBNK).\n\n    (ea) <- 0\n\nopcode 140707 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 145\n\n_From nd100-definitions, specs/instructions/szcb.yaml_"
+      "md": "**SZCB**  `SZCB <displacement>`\n\nA word of the core map table bank (CMBNK) is set to 0.\n\n    (ea) <- 0\n\nopcode 140707 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 145\n\n_From nd100-definitions, specs/instructions/szcb.yaml_"
     },
     "szsb": {
       "kind": "instruction",
       "full": true,
-      "md": "**SZSB**  `SZSB <displacement>`\n\nStore zero in the segment-table bank (STBNK).\n\n    (ea) <- 0\n\nopcode 140706 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 146\n\n_From nd100-definitions, specs/instructions/szsb.yaml_"
+      "md": "**SZSB**  `SZSB <displacement>`\n\nA word of the segment table bank (STBNK) is set to 0.\n\n    (ea) <- 0\n\nopcode 140706 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 146\n\n_From nd100-definitions, specs/instructions/szsb.yaml_"
     },
     "tra": {
       "kind": "instruction",
       "full": true,
-      "md": "**TRA**  `TRA <internal_register>`\n\nTransfer to A register\n\nopcode 0150000 (octal) · Register Transfer Instructions · privileged\n\nDescribed in ND-06.029.1 page 119\n\n_From nd100-definitions, specs/instructions/tra.yaml_",
+      "md": "**TRA**  `TRA <internal_register>`\n\nA gets a copy of the named internal register\n\nopcode 0150000 (octal) · Register Transfer Instructions · privileged\n\nDescribed in ND-06.029.1 page 119\n\n_From nd100-definitions, specs/instructions/tra.yaml_",
       "table": "nd100-as/nd100-instr.awk:213"
     },
     "trr": {
       "kind": "instruction",
       "full": true,
-      "md": "**TRR**  `TRR <internal_register>`\n\nTransfer A to internal register\n\nopcode 0150100 (octal) · Register Transfer Instructions · privileged\n\nDescribed in ND-06.029.1 page 119\n\n_From nd100-definitions, specs/instructions/trr.yaml_",
+      "md": "**TRR**  `TRR <internal_register>`\n\nThe named internal register gets a copy of A\n\nopcode 0150100 (octal) · Register Transfer Instructions · privileged\n\nDescribed in ND-06.029.1 page 119\n\n_From nd100-definitions, specs/instructions/trr.yaml_",
       "table": "nd100-as/nd100-instr.awk:214"
     },
     "tset": {
@@ -868,7 +868,7 @@
     "tsetp": {
       "kind": "instruction",
       "full": true,
-      "md": "**TSETP**  `TSETP`\n\nTest and set physical memory word.\n\nopcode 140516 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 146\n\n_From nd100-definitions, specs/instructions/tsetp.yaml_"
+      "md": "**TSETP**  `TSETP`\n\nA gets a physical memory word while that word is set to all ones, in one step (for locks between CPUs).\n\nopcode 140516 (octal) · SINTRAN III Control Instructions · privileged\n\nDescribed in ND-06.029.1 page 146\n\n_From nd100-definitions, specs/instructions/tsetp.yaml_"
     },
     "upack": {
       "kind": "instruction",
@@ -884,7 +884,7 @@
     "wait": {
       "kind": "instruction",
       "full": true,
-      "md": "**WAIT**  `WAIT <wait_number>`\n\nWhen interrupt system off: halts the program and enters the operator's communication.\n\nopcode 151000 (octal) · Interrupt Control Instructions · privileged\n\nExamples: `WAIT`, `WAIT 1`\n\nDescribed in ND-06.029.1 page 127\n\n_From nd100-definitions, specs/instructions/wait.yaml_",
+      "md": "**WAIT**  `WAIT <wait_number>`\n\nInterrupts off: the CPU stops and the operator console takes over.\n\nopcode 151000 (octal) · Interrupt Control Instructions · privileged\n\nExamples: `WAIT`, `WAIT 1`\n\nDescribed in ND-06.029.1 page 127\n\n_From nd100-definitions, specs/instructions/wait.yaml_",
       "table": "nd100-as/nd100-instr.awk:209"
     },
     "wglob": {
@@ -1009,7 +1009,7 @@
     "rot": {
       "kind": "modifier",
       "full": true,
-      "md": "**rot**  nd100-as SHFTARG word, value 0001000 (octal)\n\n- class shift_instructions shift_type = 01: Rotational shift. Most and least significant bits are connected.\n\n_From nd100-definitions (the enum of the instruction operand); word from nd100-as/nd100-instr.awk:138_",
+      "md": "**rot**  nd100-as SHFTARG word, value 0001000 (octal)\n\n- class shift_instructions shift_type = 01: Rotate: bit 15 and bit 0 are joined, so bits shifted out at one end come in at the other.\n\n_From nd100-definitions (the enum of the instruction operand); word from nd100-as/nd100-instr.awk:138_",
       "table": "nd100-as/nd100-instr.awk:138"
     },
     "zin": {
@@ -1021,13 +1021,13 @@
     "lin": {
       "kind": "modifier",
       "full": true,
-      "md": "**lin**  nd100-as SHFTARG word, value 0003000 (octal)\n\n- class shift_instructions shift_type = 11: Link end input. The last vacated bit is fed to M after every shift instruction.\n\n_From nd100-definitions (the enum of the instruction operand); word from nd100-as/nd100-instr.awk:140_",
+      "md": "**lin**  nd100-as SHFTARG word, value 0003000 (octal)\n\n- class shift_instructions shift_type = 11: Link end input: the M flag fills the freed bit; as with every shift, the last bit shifted out goes to M.\n\n_From nd100-definitions (the enum of the instruction operand); word from nd100-as/nd100-instr.awk:140_",
       "table": "nd100-as/nd100-instr.awk:140"
     },
     "shr": {
       "kind": "modifier",
       "full": true,
-      "md": "**shr**  nd100-as SHFTR word, value 0000200 (octal)\n\n- shift_instructions, bit 0: This a feature of the assembler. This mnemonic can be used to specify shift right, so that instead of calculating the 2's complement for the number of right shifts required, SHR can be used.\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field SHR); word from nd100-as/nd100-instr.awk:150_",
+      "md": "**shr**  nd100-as SHFTR word, value 0000200 (octal)\n\n- shift_instructions, bit 0: An assembler word only. SHR n shifts right n places, so the programmer need not write the negative (2's complement) count.\n\n_From nd100-definitions specs/cpu.yaml (the instruction class field SHR); word from nd100-as/nd100-instr.awk:150_",
       "table": "nd100-as/nd100-instr.awk:150"
     },
     "zro": {
