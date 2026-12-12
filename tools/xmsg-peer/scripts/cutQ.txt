@@ -1,0 +1,21 @@
+# Boot Q (cut 15 s after the letter, to tell whether the error time runs from the letter or the cut): a letter on the link when the line is cut. Lane 2 types DEFINE-SYSTEM-ROUTE 901,903,100
+# right after START-LINK (AFTER_LINK), so it sends a 19h FFFF and then its letter to 901's XROUT.
+# The letter gets no ACK, so it is in lane 2's resend window when the TCP line is cut for 60 s.
+# After the line is back every 19h gets a 13h and every letter an ACK, to see whether lane 2
+# sends the letter again and what XMSG-COMMAND prints.
+wait_up 900
+mark M1 waiting for lane 2's 19h
+expect 19 120
+hdr 13 last19 0001
+mark M2 13h sent; waiting for the letter (not ACKed)
+expect 0E 30
+sleep 15
+mark M3 cut with the letter unACKed
+cut 60
+mark M4 line given back
+auto13 1
+autoack 1
+wait_up 120
+sleep 120
+mark M5 end
+quit
