@@ -699,7 +699,8 @@ static void t_inline_assembly_fails_the_compile(void)
                         &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 1);
-    CHECK(compile_says(PROG_HEAD "$* W1 := 'x'\n" PROG_TAIL, 0,
+    /* "1K": a letter glued to a number that was not measured (asm500_expr.inc) */
+    CHECK(compile_says(PROG_HEAD "$* W1 := 1K\n" PROG_TAIL, 0,
                        "not compiled yet: an inline assembly instruction of a form that was "
                        "not measured",
                        &front, &compiled));

@@ -21,9 +21,16 @@
  *
  * NAMES. A declared INTEGER data-element alone ("n", "+n", "(n)") is the data-element. Any
  * arithmetic on it ("n+1", "2*n", "-n", "(n+1)") is OPERATION   UPON WRONG DATA TYPE; an
- * undeclared name is ILLEGAL REFERENCE(S). Declared and undeclared names together, or names with
- * an operator in the same operand as a syntax mistake, are not measured and are refused by name
- * ("n m" is BAD OPERAND and "(n,m)" is ILLEGAL EXPRESSION when no operator was met: ASO20, ASO21).
+ * undeclared name is ILLEGAL REFERENCE(S) ("n m" is BAD OPERAND and "(n,m)" is ILLEGAL
+ * EXPRESSION: ASO20, ASO21).
+ *
+ * TWO MISTAKES in one operand (probe ASP132, 60 lines): the first one met from the left wins.
+ * An undeclared name is the mistake where it is read ("zz+n", "n+zz", "n+zz+8B", "-zz", "zz 5":
+ * ILLEGAL REFERENCE(S)). Arithmetic on a name counts where its operator is worked out, after
+ * its right operand is read: "n+8B" BAD NUMBER, "n+(1" and "n+" ILLEGAL EXPRESSION, "n+1/0"
+ * ATTEMPT TO DIVIDE BY ZERO, but "n+m+8B", "n+m+zz", "(n+1", "n+1)", "n*2 3", "n+1x" OPERATION
+ * UPON WRONG DATA TYPE. So the wrong type is kept in wrong_type when the operator is worked
+ * out, and a mistake met after that gives OPERATION UPON WRONG DATA TYPE (a5_expression).
  *
  * MESSAGES for a mistake in the expression (the same on every one of 95 characters in the
  * sweep, five positions each):
@@ -31,9 +38,17 @@
  *                       should stand, a second sign, "()", a missing ")" ; and the characters
  *                       ! " $ ' . < = > ? [ \ ] ^ _ { } ~ in an operand place
  *   BAD OPERAND         something follows a complete operand: a number, a word after a blank,
- *                       "(", ")" and the characters ! " $ . < = > ? [ \ ] ^ _ { } ~ |
- * Anything else (":" "&" "#" "@" "'" glued to a number, a letter glued to a number other than the
- * suffixes, a comma, a register in the expression) is not measured completely: refused by name.
+ *                       "(", ")" and the characters ! " $ ' . < = > ? [ \ ] ^ _ { } ~ |
+ * QUOTES (probes ASP130, ASP138): a quote where an operand should stand is ILLEGAL EXPRESSION
+ * ("'A'", "\"A\"", "-'A'", "n + 'A'", "('A')"); behind a name, a ")" or a blank it is BAD OPERAND
+ * ("n'", "n\"", "(5)'", "5 '", "n'+1"); "'" glued to a number is BAD NUMBER ("5'", "5'+1",
+ * "n+5'": the number is wrong before the "+" is worked out), "\"" there BAD OPERAND ("5\"").
+ * LETTERS GLUED TO A NUMBER (ASP132, ASP138): A C E F (no H behind) BAD NUMBER ("1A", "n+1A");
+ * G Q Z: ILLEGAL REFERENCE(S) ("1G", "12Q", "n+1G", "1G+n"); X ends the number and stands
+ * behind it, BAD OPERAND ("1X", "7Bx", "1Hx", "1x+n"; "n+1x" OPERATION UPON WRONG DATA TYPE).
+ * The other letters are not measured: refused by name.
+ * REGISTERS in an operand with more behind them: a5e_name.
+ * Anything else (":" "&" "#" "@", a comma) is not measured completely: refused by name.
  */
 
 typedef struct
@@ -47,8 +62,9 @@ typedef struct
     int nnames;     /* names met, declared or not */
     int last_name;  /* the last primary was a name */
     int ops;        /* operators met so far (binary ones and a minus sign) */
-    int rb;         /* the error is the one of R or B further in (a5e_name): measured with
-                       names and operators around it, so it stands as it is */
+    int first;      /* no token of the operand has been read yet */
+    const char *glued_x; /* an X glued behind the number before it ("1X"): its place, or NULL */
+    unsigned letter;     /* the register letter the place takes (A5L_W ...), 0 when not known */
 } a5_ex;
 
 enum
@@ -60,6 +76,7 @@ enum
     A5E_DIVIDE_BY_ZERO,
     A5E_ILLEGAL_REFERENCE,
     A5E_GENERAL_OPERAND,
+    A5E_WRONG_REGISTER,
     A5E_NOT_MEASURED
 };
 
@@ -95,7 +112,7 @@ static int a5e_operand_missing_char(char c)
 
 static int a5e_operator_missing_char(char c)
 {
-    return strchr("!\"$.<=>?[\\]^_{}~|()", c) != NULL;
+    return strchr("!\"$'.<=>?[\\]^_{}~|()", c) != NULL; /* "'": ASP130, ASP138 */
 }
 
 /* Words that are no names for the real assembler: B and R, and R with a number ("R1"). */
@@ -200,8 +217,73 @@ static int a5e_number(a5_ex *x, a5_val *out)
             return 0;
         }
     }
-    x->err = A5E_NOT_MEASURED; /* a letter glued to a number: BAD NUMBER or a name, by letter */
+    x->err = A5E_NOT_MEASURED; /* a letter glued to a number: by letter, a5e_number_token */
     return 1;
+}
+
+/* A number token at x->s, with what is glued behind it as PLANC-500 G reads it (ASP130,
+ * ASP132, ASP138; the rules at the top of this file). */
+static int a5e_number_token(a5_ex *x, a5_val *out)
+{
+    const char *b = x->s;
+    const char *q = b;
+    const char *z;
+    size_t nd;
+    char c;
+
+    while (q < x->e && (a1_is_alpha(*q) || a1_is_digit(*q)))
+    {
+        q++;
+    }
+    /* an X glued behind a whole number ("1X", "7Bx", "1Hx"): the number ends there */
+    for (z = b; z < q && a1_upper(*z) != 'X'; z++)
+    {
+    }
+    if (z < q)
+    {
+        a5_ex y = *x;
+        if (z + 1 != q)
+        {
+            x->err = A5E_NOT_MEASURED;
+            return 1;
+        }
+        y.e = z;
+        if (a5e_number(&y, out))
+        {
+            x->err = y.err;
+            return 1;
+        }
+        x->s = z;
+        x->glued_x = z;
+        return 0;
+    }
+    for (nd = 0; b + nd < q && a1_is_digit(b[nd]); nd++)
+    {
+    }
+    if (b + nd + 1 == q)
+    {
+        c = a1_upper(b[nd]);
+        if (c == 'A' || c == 'C' || c == 'E' || c == 'F')
+        {
+            x->err = A5E_BAD_NUMBER; /* "1A", "1C", "1E", "1F", "n+1A" (ASP138) */
+            return 1;
+        }
+        if (c == 'G' || c == 'Q' || c == 'Z')
+        {
+            x->err = A5E_ILLEGAL_REFERENCE; /* "1G", "1Z", "12Q", "n+1G" (ASP138) */
+            return 1;
+        }
+    }
+    if (a5e_number(x, out))
+    {
+        return 1;
+    }
+    if (x->s < x->e && *x->s == '\'')
+    {
+        x->err = A5E_BAD_NUMBER; /* "5'", "5'+1", "n+5'" (ASP130, ASP138) */
+        return 1;
+    }
+    return 0;
 }
 
 static int a5e_expr(a5_ex *x, a5_val *out, int depth);
@@ -230,12 +312,38 @@ static int a5e_name(a5_ex *x, a5_val *out)
          * So R or B anywhere but at the start of the text is ILLEGAL EXPRESSION. (At the
          * start: a5_expression.) */
         x->err = A5E_ILLEGAL_EXPRESSION;
-        x->rb = 1;
         return 1;
     }
-    if (wn >= sizeof word || a5_register_bit(word, &reg) || a5e_special_word(word))
+    if (wn < sizeof word && a5_register_bit(word, &reg))
     {
-        /* a register inside an expression ("W1+1" is BAD OPERAND), "W1 := R1" is taken */
+        /* A register in an operand that holds more than the register (probes ASP131, ASP138):
+         * - at the start of the operand: BAD OPERAND when the register has the letter the place
+         *   takes, WRONG REGISTER TYPE for another letter ("W1 := W2+1", "W1 := W2 5", "W1 -
+         *   W2*2", "W1 =: W2+1", "W MOVE n,W2+1", "W STZ W2+1", "W ADD3 n,n,W2+1", "H1 := H2+1",
+         *   "BY1 := BY2+1", "F MOVE x,F2+1", "D1 := D2+1", "LL := W2+1", "TOS =: W2+1": BAD
+         *   OPERAND; "W1 := H2+1", "W1 + H2+1", "W STZ H2+1", "H1 := W2+1", "H MOVE h,W2+1",
+         *   "D1 := F2+1", "LL := H2+1": WRONG REGISTER TYPE). Where the caller does not give
+         *   the letter of the place: refused by name.
+         * - anywhere else ("1+W2", "(W2)", "-W2", "+H2", "2*F2", "n+D2", "(W2+1)"): ILLEGAL
+         *   EXPRESSION. */
+        if (!x->first)
+        {
+            x->err = A5E_ILLEGAL_EXPRESSION;
+        }
+        else if (!x->letter)
+        {
+            x->err = A5E_NOT_MEASURED;
+        }
+        else
+        {
+            x->err = a5_register_bit(word, &reg) == x->letter ? A5E_BAD_OPERAND
+                                                              : A5E_WRONG_REGISTER;
+        }
+        return 1;
+    }
+    if (wn >= sizeof word || a5e_special_word(word))
+    {
+        /* "W1 := R1" is taken (a5_operand_parse); R1 inside an expression is not measured */
         x->err = A5E_NOT_MEASURED;
         return 1;
     }
@@ -246,10 +354,21 @@ static int a5e_name(a5_ex *x, a5_val *out)
     out->sym = NULL;
     out->kind = 1;
     y = lookup(x->p, word);
+    if (x->s < x->e && *x->s == '(' && (!y || x->nnames > 1 || x->ops || x->wrong_type))
+    {
+        /* a name glued to "(" - an element - as the whole operand is SYNTAX ERROR IN GENERAL
+         * OPERAND (ASP29, a5_expression); not declared, after an operator or beside another
+         * name it is not measured */
+        x->err = A5E_NOT_MEASURED;
+        return 1;
+    }
     if (!y)
     {
+        /* not declared: the mistake is met where the name is read (ASP132: "zz+n", "n+zz",
+         * "-zz", "zz 5", "zz zz", "(zz", "zz)") */
         x->unknown++;
-        return 0;
+        x->err = A5E_ILLEGAL_REFERENCE;
+        return 1;
     }
     if (y->kind == SY_LABEL)
     {
@@ -269,6 +388,7 @@ static int a5e_name(a5_ex *x, a5_val *out)
 /* primary := number | '(' expr ')' | name */
 static int a5e_primary(a5_ex *x, a5_val *out, int depth)
 {
+    int rc;
     a5e_blanks(x);
     x->last_name = 0;
     if (x->s >= x->e)
@@ -278,8 +398,16 @@ static int a5e_primary(a5_ex *x, a5_val *out, int depth)
     }
     if (a1_is_digit(*x->s))
     {
-        return a5e_number(x, out);
+        x->first = 0;
+        return a5e_number_token(x, out);
     }
+    if (a1_is_alpha(*x->s))
+    {
+        rc = a5e_name(x, out);
+        x->first = 0;
+        return rc;
+    }
+    x->first = 0;
     if (*x->s == '(')
     {
         x->s++;
@@ -299,10 +427,6 @@ static int a5e_primary(a5_ex *x, a5_val *out, int depth)
                                                                    : A5E_NOT_MEASURED;
         return 1; /* "(5" and "(5!" are ILLEGAL EXPRESSION */
     }
-    if (a1_is_alpha(*x->s))
-    {
-        return a5e_name(x, out);
-    }
     x->err = a5e_operand_missing_char(*x->s) ? A5E_ILLEGAL_EXPRESSION : A5E_NOT_MEASURED;
     return 1;
 }
@@ -316,6 +440,7 @@ static int a5e_signed(a5_ex *x, a5_val *out, int depth)
     {
         neg = *x->s == '-';
         x->ops += neg;
+        x->first = 0;
         x->s++;
         a5e_blanks(x);
         if (x->s < x->e && (*x->s == '+' || *x->s == '-'))
@@ -425,17 +550,23 @@ static int a5e_expr(a5_ex *x, a5_val *out, int depth)
     }
 }
 
-/* The text [s, e) of one operand as an expression. Returns 0 and the value (a number, a
+/* The text [s, e) of one operand as an expression; letter is the register letter the place
+ * takes (A5L_W ...), 0 when the caller does not know it. Returns 0 and the value (a number, a
  * data-element or a label alone), 1 when the message has been given, 2 when refused. */
-static int a5_expression(parser *p, const planc_token *t, const char *s, const char *e, a5_val *out)
+static int a5_expression(parser *p, const planc_token *t, const char *s, const char *e,
+                         unsigned letter, a5_val *out)
 {
     a5_ex x;
     int bad;
+    int word_behind = 0;
+    int comma_behind = 0;
 
     memset(&x, 0, sizeof x);
     x.p = p;
     x.s = s;
     x.e = e;
+    x.first = 1;
+    x.letter = letter;
     {
         /* the operand is the word B alone - a data-element of that name, B also being a
          * register: SYNTAX ERROR IN GENERAL OPERAND on the real compiler (ASP31: "W1 := b",
@@ -493,9 +624,14 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
             {
                 bad = A5E_GENERAL_OPERAND;
             }
+            else if (x.s == x.glued_x)
+            {
+                bad = A5E_BAD_OPERAND; /* "1X", "7Bx", "1Hx", "1x+n" (ASP132, ASP138) */
+            }
             else if (a1_is_alpha(c))
             {
                 bad = a5e_word_behind(&x);
+                word_behind = 1;
             }
             else if (a1_is_digit(c) || a5e_operator_missing_char(c))
             {
@@ -503,6 +639,7 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
             }
             else
             {
+                comma_behind = c == ',';
                 bad = A5E_NOT_MEASURED;
             }
             x.err = bad;
@@ -512,9 +649,17 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
     {
         bad = x.err;
     }
-    if (bad && !x.rb && x.nnames && (x.ops || x.unknown))
+    if (bad && (bad != A5E_NOT_MEASURED || comma_behind) && x.wrong_type)
     {
-        bad = A5E_NOT_MEASURED; /* names, an operator and a mistake: the order is not measured */
+        /* arithmetic on a name was worked out before the mistake was met: OPERATION UPON
+         * WRONG DATA TYPE (ASP132: "n+m+8B", "n+m+zz", "(n+1", "n+1)", "n*2 3", "n+1x";
+         * ASP138 "n+m'"; a comma behind it, ASP132 "W1 := n+1,zz"). A word behind a blank there is not measured: whether the real
+         * compiler looks the word up first is not known. */
+        if (word_behind)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        return a5_message(p, t, PLANC_D_OPERATION_WRONG_TYPE);
     }
     switch (bad)
     {
@@ -532,16 +677,10 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         return a5_message(p, t, PLANC_D_DIVIDE_BY_ZERO);
     case A5E_GENERAL_OPERAND:
         return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
+    case A5E_WRONG_REGISTER:
+        return a5_message(p, t, PLANC_D_WRONG_REGISTER_TYPE);
     default:
         return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    if (x.unknown)
-    {
-        if (x.unknown < x.nnames)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED); /* declared and undeclared names together */
-        }
-        return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
     }
     if (x.wrong_type)
     {

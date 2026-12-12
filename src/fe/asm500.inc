@@ -101,15 +101,36 @@ static void a5_written_number(a5_operand *op)
     snprintf(op->text + n, sizeof op->text - n, "%s", v >= -32768 && v <= 32767 ? ":h" : ":w");
 }
 
+/* A quote or '%' in the instruction (a5_instruction), and whether the instruction has come as
+ * far as one of its operands (a5_operand_parse). The messages for a quote are measured where it
+ * stands in an operand (probes ASP130, ASP138); a message given before any operand was reached,
+ * with a quote in the instruction, is not measured and becomes a refusal by name. */
+static int a5_quote_in_insn;
+static int a5_operand_seen;
+/* Set while an operand is looked at only to learn whether it is good (a5_plain_form): no
+ * message and no refusal is given then, only the return value. */
+static int a5_quiet;
+
 /* The line is over with a refusal by name (2) or with a message (1). */
 static int a5_refused(parser *p, const planc_token *t, const char *what)
 {
-    a1_refuse(p, t, what);
+    if (!a5_quiet)
+    {
+        a1_refuse(p, t, what);
+    }
     return 2;
 }
 
 static int a5_message(parser *p, const planc_token *t, planc_diag_id id)
 {
+    if (a5_quiet)
+    {
+        return 1;
+    }
+    if (a5_quote_in_insn && !a5_operand_seen)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
     a1_error(p, t, id);
     return 1;
 }
@@ -157,10 +178,11 @@ static const char *a5_trim_end(const char *s, const char *e)
 
 #include "asm500_expr.inc"
 
-/* One operand [s, e), trimmed. Returns 0 (done), 1 (a message was given: the line is over)
- * or 2 (refused by name: the line is over). */
+/* One operand [s, e), trimmed; letter is the register letter the place takes (A5L_W ...), 0
+ * when the caller does not know it (a5_expression). Returns 0 (done), 1 (a message was given:
+ * the line is over) or 2 (refused by name: the line is over). */
 static int a5_operand_parse(parser *p, const planc_token *t, const char *s, const char *e,
-                            a5_operand *op)
+                            unsigned letter, a5_operand *op)
 {
     char word[40];
     size_t wn;
@@ -170,6 +192,7 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
 
     op->sym = NULL;
     op->text[0] = 0;
+    a5_operand_seen = 1;
     if (s >= e)
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
@@ -185,7 +208,7 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
         snprintf(op->text, sizeof op->text, "r%d", reg);
         return 0;
     }
-    rc = a5_expression(p, t, s, e, &val);
+    rc = a5_expression(p, t, s, e, letter, &val);
     if (rc)
     {
         return rc;
@@ -315,7 +338,8 @@ static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
     {
         return a5_message(p, t, PLANC_D_ILLEGAL_GO_DESTINATION);
     }
-    rc = a5_operand_parse(p, t, lab, e, &op[0]);
+    rc = a5_operand_parse(p, t, lab, e, 0, &op[0]);
+    a5_operand_seen = 0; /* a quote behind GO is not measured */
     if (rc)
     {
         return rc;
@@ -406,7 +430,7 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     is_store = strcmp(opn, "=:") == 0;
     is_move = strcmp(opn, ":=") == 0;
 
-    rc = a5_operand_parse(p, t, a5_skip(r, e), e, &op[0]);
+    rc = a5_operand_parse(p, t, a5_skip(r, e), e, a5_register_bit(w1, &k), &op[0]);
     if (rc)
     {
         return rc;
@@ -497,7 +521,7 @@ static int a5_float_form(const a5_ctx *c, char *w1, size_t n1, unsigned letter, 
     {
         return a5_refused(c->p, c->t, A1_NOT_MEASURED);
     }
-    rc = a5_operand_parse(c->p, c->t, a5_skip(r, e), e, &op[0]);
+    rc = a5_operand_parse(c->p, c->t, a5_skip(r, e), e, letter, &op[0]);
     if (rc)
     {
         return rc;
@@ -569,10 +593,14 @@ static int a5_noarg_form(const a5_ctx *c, char *w1, size_t n1, const char *r)
  * from the left, as the real compiler meets them (probes Pq01 to Pq17 of the measurement file): an
  * operand beyond the most the word takes is TOO MANY OPERANDS before it is looked at, an empty one
  * is ILLEGAL EXPRESSION, a bad one gives its own message, and fewer than the word needs is
- * MISSING OPERAND(S) once the list has ended. Returns 0, 1 or 2 as a5_instruction; *nops is the
- * count. */
-static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5_operand *op,
-                           int *nops)
+ * MISSING OPERAND(S) once the list has ended. letter: the letter of a typed word whose places
+ * all take that letter (a5_word_form), else 0; a register of another letter there is WRONG
+ * REGISTER TYPE where it is met, before any mistake in a later operand (probes ASP132: "H MOVE
+ * W1,zz", "H MOVE W1,8B", "H MOVE W1,n+1"; ASP138: "H MOVE W1,'A'", "H MOVE W1,1x", "H MOVE
+ * W1,n+"; while "H MOVE zz,W1" is ILLEGAL REFERENCE(S), "H MOVE 8B,W1" BAD NUMBER). Returns 0,
+ * 1 or 2 as a5_instruction; *nops is the count. */
+static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, unsigned letter,
+                           a5_operand *op, int *nops)
 {
     parser *p = c->p;
     const planc_token *t = c->t;
@@ -606,10 +634,14 @@ static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5
         {
             return a5_message(p, t, PLANC_D_ILLEGAL_EXPRESSION);
         }
-        rc = a5_operand_parse(p, t, a5_skip(r, q), last, &op[k]);
+        rc = a5_operand_parse(p, t, a5_skip(r, q), last, letter, &op[k]);
         if (rc)
         {
             return rc;
+        }
+        if (letter && op[k].kind == A5_REG && op[k].letter != letter)
+        {
+            return a5_message(p, t, PLANC_D_WRONG_REGISTER_TYPE);
         }
         k++;
         if (q >= e)
@@ -697,6 +729,15 @@ static int a5_1987_register(const char *w2, int k, unsigned letter)
     return 0;
 }
 
+/* The string and block words, whose places take addresses and counts rather than values of the
+ * letter of the instruction: a register of another letter there was not measured. */
+static int a5_string_word(const char *w)
+{
+    static const char *const words[] = {"SMVTR", "SMVTU", "SCOTR", "SCOPT",  "SSCAN", "SSPAN",
+                                        "SMOVE", "SMOVN", "BMOVE", "BLADDR", "RLADDR"};
+    return a5_in_list(words, sizeof words / sizeof words[0], w);
+}
+
 /* "TYPE WORD operands" and "Rn WORD operands" for a word of the tables (a5_typed_words,
  * a5_register_words). first is the letter or the register as written (upper case), letter its bit,
  * v the entry, w2 the word, r the text behind it. A register operand must have the letter of
@@ -719,7 +760,17 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      * W). Other operands are not measured. */
     int is_loop = strcmp(w2, "LOOPI") == 0 || strcmp(w2, "LOOPD") == 0;
     int is_loop4 = strcmp(w2, "LOOP") == 0;
-    rc = a5_operand_list(c, v, r, op, &nops);
+    /* The letter every place takes, for a typed word ("H MOVE", "W STZ", "F MOVE": not after a
+     * register, "W1 CLR"), and not for the words whose places take other letters or were not
+     * measured so: the loops, POLY, the 1987 words, the string words, the conversions. */
+    size_t fl = strlen(first);
+    unsigned place_letter =
+        (fl && !a1_is_digit(first[fl - 1]) && !is_loop && !is_loop4 && strcmp(w2, "POLY") != 0 &&
+         !a5_1987_register(w2, 0, A5L_W) && !a5_string_word(w2) && !strstr(w2, "CONV") &&
+         !strstr(w2, "CONR"))
+            ? letter
+            : 0u;
+    rc = a5_operand_list(c, v, r, place_letter, op, &nops);
     if (rc)
     {
         return rc;
@@ -978,9 +1029,130 @@ static int a5_typed_form(const a5_ctx *c, const char *w1, const char *r)
     return a5_word_form(c, first, letter, v, w2, after);
 }
 
+/*
+ * The words of one name with operands, the counts PLANC-500 G takes (probe ASP133: each word
+ * with "n", "5", "n,m" and nothing; ASP138: three and four operands, and mistakes in them).
+ * min: fewer is MISSING OPERAND(S); max: the most taken, more is TOO MANY OPERANDS; seen: the
+ * most operands the word was measured with (beyond that, refused by name).
+ */
+static const struct
+{
+    const char *word;
+    unsigned char min, max, seen;
+} a5_plain_counts[] = {
+    {"RPHS", 1, 1, 2},    {"WPHS", 1, 1, 2},    {"JUMPS", 1, 1, 2},   {"SVERS", 1, 1, 2},
+    {"SCPUNO", 1, 1, 2},  {"JUMPG", 1, 1, 2},   {"ENTS", 1, 1, 2},    {"ENTF", 1, 1, 2},
+    {"ENTB", 1, 1, 2},    {"SETE", 1, 1, 2},    {"CLTE", 1, 1, 2},    {"ENTD", 0, 0, 2},
+    {"SREGBL", 2, 2, 2},  {"LREGBL", 2, 2, 2},  {"SCNTXT", 2, 2, 2},  {"CALLG", 2, 2, 2},
+    {"ENTSN", 2, 2, 2},   {"ENTFN", 2, 2, 2},   {"ENTT", 2, 2, 2},    {"FREEB", 2, 2, 2},
+    {"PSHIFT", 2, 2, 2},  {"PSHIFTR", 2, 2, 2}, {"PCOMP", 2, 2, 2},   {"PPACK", 2, 2, 2},
+    {"PPACKR", 2, 2, 2},  {"PUPACK", 2, 2, 2},  {"PUPACKR", 2, 2, 2}, {"CALL", 2, 3, 3},
+    {"LCNTXT", 3, 3, 4},  {"INIT", 3, 3, 4},    {"ENTM", 3, 3, 4},    {"PADD", 3, 3, 4},
+    {"PMPY", 3, 3, 4},    {"PADDR", 3, 3, 3},   {"PSUB", 3, 3, 3},    {"PSUBR", 3, 3, 3},
+    {"PMPYR", 3, 3, 3}};
+
+/* "RPHS n", "CALL n,m", "ENTD": a word of a5_plain_counts, r the text behind it. The operands
+ * are read from the left and each is looked at before it is counted: "ENTD zz" is ILLEGAL
+ * REFERENCE(S) but "ENTD n" TOO MANY OPERANDS, "RPHS 8B,n" BAD NUMBER, "CALL zz,8B,n" ILLEGAL
+ * REFERENCE(S) (ASP138). Measured with data-elements of the module and numbers; a mistake in an
+ * operand beyond the most the word takes (but for ENTD), a register, a label or an empty
+ * operand are refused by name. The forms taken are not built yet: the bytes are read in probe
+ * ASP139 (CALL's operand is written without the operand byte, ENTF 5 as four bytes), not yet
+ * written by the back end (BUGS.md A1). */
+static int a5_plain_form(const a5_ctx *c, size_t row, const char *r)
+{
+    const char *e = c->e;
+    a5_operand op;
+    int k = 0;
+    int rc;
+    unsigned max = a5_plain_counts[row].max;
+
+    r = a5_skip(r, e);
+    while (r < e)
+    {
+        const char *q = r;
+        const char *last;
+        while (q < e && *q != ',')
+        {
+            q++;
+        }
+        last = a5_trim_end(a5_skip(r, q), q);
+        if (a5_skip(r, q) >= last || (unsigned)k >= a5_plain_counts[row].seen)
+        {
+            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+        }
+        if ((unsigned)k >= max && max != 0)
+        {
+            /* one operand too many ("RPHS n,m", "LCNTXT n,m,n,m"): TOO MANY OPERANDS when it
+             * is a data-element or a number; a mistake in it is not measured. Looked at
+             * without a message (a5_quiet). */
+            a5_quiet = 1;
+            rc = a5_operand_parse(c->p, c->t, a5_skip(r, q), last, 0, &op);
+            a5_quiet = 0;
+            if (rc || (op.kind != A5_NAME && op.kind != A5_NUM))
+            {
+                return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+            }
+            return a5_message(c->p, c->t, PLANC_D_TOO_MANY_OPERANDS);
+        }
+        rc = a5_operand_parse(c->p, c->t, a5_skip(r, q), last, 0, &op);
+        if (rc)
+        {
+            return rc;
+        }
+        if (op.kind != A5_NAME && op.kind != A5_NUM)
+        {
+            return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+        }
+        if ((unsigned)k >= max)
+        {
+            return a5_message(c->p, c->t, PLANC_D_TOO_MANY_OPERANDS);
+        }
+        k++;
+        if (q >= e)
+        {
+            break;
+        }
+        r = q + 1;
+    }
+    if ((unsigned)k < a5_plain_counts[row].min)
+    {
+        return a5_message(c->p, c->t, PLANC_D_MISSING_OPERANDS);
+    }
+    return a5_refused(c->p, c->t,
+                      "an inline assembly word of one name with operands (RPHS, CALL, ENTD ...): "
+                      "the bytes are measured, not built (BUGS.md A1)");
+}
+
 /* One instruction [s, e) of the line. Returns 0 (taken), 1 (message) or 2 (refused). */
+static int a5_instruction_body(parser *p, const planc_token *t, const char *s, const char *e,
+                               fe_node *line);
+
 static int a5_instruction(parser *p, const planc_token *t, const char *s, const char *e,
                           fe_node *line)
+{
+    const char *r;
+    int rc;
+    a5_quote_in_insn = 0;
+    a5_operand_seen = 0;
+    for (r = s; r < e; r++)
+    {
+        if (*r == '%' || *r == '"' || *r == '\'') /* '%': only behind a string, see parse_asm500 */
+        {
+            a5_quote_in_insn = 1;
+        }
+    }
+    rc = a5_instruction_body(p, t, s, e, line);
+    if (rc == 0 && a5_quote_in_insn)
+    {
+        rc = a5_refused(p, t, A1_NOT_MEASURED); /* taken with a quote in it: not measured */
+    }
+    a5_quote_in_insn = 0;
+    return rc;
+}
+
+static int a5_instruction_body(parser *p, const planc_token *t, const char *s, const char *e,
+                               fe_node *line)
 {
     char w1[40];
     const char *r;
@@ -1004,13 +1176,6 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     if (a5_not_recognized(s, e))
     {
         return a5_message(p, t, PLANC_D_OPERATION_NOT_RECOGNIZED);
-    }
-    for (r = s; r < e; r++)
-    {
-        if (*r == '%' || *r == '"' || *r == '\'') /* '%': only behind a string, see parse_asm500 */
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
     }
     n1 = a1_word(s, e, w1, sizeof w1);
     if (!n1 || n1 >= sizeof w1)
@@ -1069,7 +1234,7 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         a5_operand op[1];
         char buf[64];
         size_t k;
-        int rc =a5_operand_parse(p, t, a5_skip(r + 2, e), e, &op[0]);
+        int rc = a5_operand_parse(p, t, a5_skip(r + 2, e), e, A5L_W, &op[0]);
         if (rc)
         {
             return rc;
@@ -1147,6 +1312,18 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     if (letter)
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+
+    /* RPHS n, CALL n,m, ENTD ...: the words of one name with operands */
+    {
+        size_t row;
+        for (row = 0; row < sizeof a5_plain_counts / sizeof a5_plain_counts[0]; row++)
+        {
+            if (strcmp(a5_plain_counts[row].word, w1) == 0)
+            {
+                return a5_plain_form(&ctx, row, r);
+            }
+        }
     }
 
     /* W | H | BY | F | D  WORD  operands, also glued: WSTZ n */
