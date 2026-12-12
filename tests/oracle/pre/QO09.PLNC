@@ -1,0 +1,9 @@
+MODULE qo09
+% D-30: an include file with no $EOF at its end.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$INCLUDE QO09I
+OUTPUT(1,'I4',2)
+ENDROUTINE
+ENDMODULE

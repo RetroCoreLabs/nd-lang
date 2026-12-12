@@ -1323,3 +1323,23 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real:** `5# =: int` (the manual's first store example as printed): PLANC-500 G gives ERROR ILLEGAL
   CHARACTER, PLANC-100 F only WARNING EXPRESSION DOES NOT STORE A VALUE, both on the same line (QN09).
   **Ours:** the same per target.
+
+## Doubtful spec rows, round 12 (QO probes, 2026-12-12)
+
+- **Real (both):** the PRIORITY clause of a routine heading, described in the User Guide (UG 9763), is
+  not in PLANC-500 G or PLANC-100 F: `ROUTINE INTEGER,INTEGER : dblp PRIORITY +` gives ILLEGAL SYNTAX
+  "PRIORITY" and five more messages on both (QO03). **Ours:** equal on F; on G one message short (BUGS.md B18).
+- **Real (PLANC-500 G):** the stack given to INISTACK is not checked on calls: 50 calls, each with a
+  21-word local array, on a 61-word stack run to the end and print the right answer (QO06); 20000 calls
+  with a 201-word array stop the run in nd500x with a page fault and no text (QO15). **PLANC-100 F:** both
+  print ` - STACK OVERFLOW AT 000100B` and stop. **Ours:** no messages on either; the run not compared.
+- **Real (PLANC-100 F):** `$LOAD` alone on the first line answers NO SUCH FILE NAME on the terminal and
+  the compile ends after 2 lines with 0 diagnostics (QO07). PLANC-500 G: INVALID COMMAND. **Ours:**
+  INVALID COMMAND on both (BUGS.md B19).
+- **Real (PLANC-500 G):** an included file with no `$EOF` and the module not complete: the listing
+  shows the next line of the including file with a line number, but no more is read and the compile
+  ends with ILLEGAL MODULE TERMINATION and no summary (QO09). **PLANC-100 F:** waits for terminal input
+  there. **Ours:** ILLEGAL MODULE TERMINATION, as PRE07.
+- **Real (PLANC-500 G):** after INBT (MON 1B) on a file that is not open, with an ON ROUTINEERROR
+  handler, the store target holds 4 whatever it held before and whatever file number was given
+  (QO13, QM23). **Ours:** refuses MONITOR_CALL 1B by name.

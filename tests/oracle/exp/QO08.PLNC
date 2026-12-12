@@ -1,0 +1,11 @@
+MODULE qo08
+% D-11: does OPEN give a value? (RM 8984 says an INTEGER, the UG says otherwise)
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+PROGRAM : main
+INISTACK stack
+-1 =: n
+OPEN(f,'W','QO08X','DATA') =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

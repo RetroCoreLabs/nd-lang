@@ -1,0 +1,17 @@
+MODULE qo13
+% D-57: INBT (1B) on another file number that is not open: what is stored after the handler?
+INTEGER ARRAY : stack(0:300)
+INTEGER : c
+PROGRAM : main
+INISTACK stack
+ON ROUTINEERROR DO
+  OUTPUT(1,'I4',ERRCODE)
+ENDON
+-5 =: c
+MONITOR_CALL(1B, 120) =: c
+OUTPUT(1,'I4',c)
+77 =: c
+MONITOR_CALL(1B, 77) =: c
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

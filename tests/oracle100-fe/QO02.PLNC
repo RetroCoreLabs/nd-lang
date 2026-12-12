@@ -1,0 +1,12 @@
+MODULE qo02
+% D-22: the priority of "," against ":" and "+" in an IN list.
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+5 =: n
+IF n IN 1:2, 5 THEN OUTPUT(1,'I2',1) ELSE OUTPUT(1,'I2',0) ENDIF
+IF n IN 1, 3+2 THEN OUTPUT(1,'I2',1) ELSE OUTPUT(1,'I2',0) ENDIF
+IF n IN 9, 4:6 THEN OUTPUT(1,'I2',1) ELSE OUTPUT(1,'I2',0) ENDIF
+ENDROUTINE
+ENDMODULE

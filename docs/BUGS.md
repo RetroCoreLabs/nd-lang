@@ -992,6 +992,47 @@ line 11. Ours says nothing on line 8 and gives ILLEGAL SYNTAX "ND" on line 11. T
 declaration reader of `src/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
 not in either MANIFEST.
 
+## B17 - A list with `,` after IN: ours refuses it (OPEN, found 2026-12-12, plan C13 round 12)
+
+Probe `tests/oracle/exp/QO02` (copy in `tests/oracle100-fe`), spec row D-22 of section 5. `IF n IN 1:2, 5 THEN`,
+`IF n IN 1, 3+2 THEN` and `IF n IN 9, 4:6 THEN` are taken by PLANC-500 G and PLANC-100 F with no message and
+all three are TRUE for n = 5 (prints 1 1 1). Ours gives EXPECTS "THEN" ILLEGAL SYNTAX ",", EXPECTS "ENDIF"
+ILLEGAL SYNTAX "," and ILLEGAL SYNTAX "," on each of the three lines, on both targets. The fix is in the
+expression reader of `src/fe/parse.c`, which another agent edits (K4). QO02 is not in either MANIFEST.
+
+## B18 - PRIORITY on a routine heading: on the ND-500 ours leaves out the first message (OPEN, found 2026-12-12, plan C13 round 12)
+
+Probe `tests/oracle/exp/QO03` (copy in `tests/oracle100-fe`), spec row D-42 of section 5.
+`ROUTINE INTEGER,INTEGER : dblp PRIORITY +`: both real compilers give the same six messages, the first
+ERROR ILLEGAL SYNTAX "PRIORITY" on line 8. Ours with `--target 100` gives all six (QO03 is in the F MANIFEST);
+with `--target 500` the first one is missing and the other five are equal. The heading reader is in
+`src/fe/parse.c` (K4 agent). QO03 is not in the G MANIFEST.
+
+## B19 - PLANC-100 F commands: `$LOAD` and `$MESSAGE-TO-TERMINAL` (OPEN, found 2026-12-12, plan C13 round 12)
+
+Spec rows D-09 and D-53 of section 6. Probe `tests/oracle100-fe/QO07`: `$LOAD` alone on the first line;
+PLANC-100 F answers NO SUCH FILE NAME on the terminal and ends with `2 LINES COMPILED. 0 DIAGNOSTICS.`
+(PLANC-500 G: ERROR INVALID COMMAND, equal to ours, in the G MANIFEST). Ours with `--target 100` gives
+INVALID COMMAND. run-probes100.sh wrote an empty QO07.diag, because the summary comes after the terminal
+text; QO07 is not in the F MANIFEST. Probe `tests/oracle100-fe/QO14`: F writes `'HELLOXQ'` on the terminal
+during the compile; ours writes nothing (terminal text is not compared by the tests; QO14 is in the F
+MANIFEST for its messages). The command reader is in `src/fe/directives.inc`, part of `src/fe/parse.c` (K4 agent).
+
+## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (OPEN, found 2026-12-12, plan C13 round 12)
+
+Probe `tests/oracle/exp/QO08` (copy in `tests/oracle100-fe`), spec row D-11 of section 6. OPEN gives no value:
+PLANC-500 G and PLANC-100 F give ERROR ILLEGAL DATA TYPE "OPEN" on line 8. Ours gives no message (on
+`--target 100` only the back end's refusal of 32-bit arithmetic). The type of OPEN is in the standard routine
+table of `src/fe/parse.c` (`{"OPEN", 0, -1, 11, 0}`, K4 agent). QO08 is not in either MANIFEST.
+
+## B21 - IMPORT of a CONSTANT of the outer module: ours says NOT PREVIOUSLY DECLARED (OPEN, found 2026-12-12, plan C13 round 12)
+
+Probe `tests/oracle/dcl/QO11` (copy in `tests/oracle100-fe`), spec row D-40 of section 6. `CONSTANT k = 4` in
+the outer module, `IMPORT k` in a nested module: both real compilers take it and the program prints 4.
+Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a CONSTANT of the same module
+(QJ04, where the real compilers do give that message). The IMPORT reader is in `src/fe/parse.c` (K4 agent).
+QO11 is not in either MANIFEST.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE

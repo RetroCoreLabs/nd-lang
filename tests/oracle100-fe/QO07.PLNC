@@ -1,0 +1,9 @@
+$LOAD
+MODULE qo07
+% D-09: the LOAD command in the source (the table says Source for all machines).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

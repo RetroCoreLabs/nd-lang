@@ -1,0 +1,27 @@
+MODULE qo05
+% D-75: the caller and the enclosing routine are not the same: whose handler runs?
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : outer
+  ROUTINE VOID,VOID : inner
+    5 ERRETURN
+    OUTPUT(1,'I4',8)
+  ENDROUTINE
+  ROUTINE VOID,VOID : caller
+    ON ROUTINEERROR DO
+      OUTPUT(1,'I4',20+ERRCODE)
+    ENDON
+    inner
+    OUTPUT(1,'I4',2)
+  ENDROUTINE
+  ON ROUTINEERROR DO
+    OUTPUT(1,'I4',10+ERRCODE)
+  ENDON
+  caller
+  OUTPUT(1,'I4',3)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer
+OUTPUT(1,'I4',4)
+ENDROUTINE
+ENDMODULE

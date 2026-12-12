@@ -1,0 +1,11 @@
+MODULE qo01
+% X-69: does NEW take a start value? (RM 5866)
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+INTEGER POINTER : q
+PROGRAM : main
+INISTACK stack
+NEW (INTEGER := 7) IN heap =: q
+OUTPUT(1,'I4',IND(q))
+ENDROUTINE
+ENDMODULE

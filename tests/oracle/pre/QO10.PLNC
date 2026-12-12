@@ -1,0 +1,11 @@
+MODULE qo10
+% D-31: the cut command $KI for $KILL.
+$CONSTANT kk = 3
+$KI kk
+$CONSTANT kk = 4
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',kk)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,19 @@
+MODULE qo12
+% D-47: macros used inside macros, three deep.
+$MACRO m3
+OUTPUT(1,'I4',3)
+$ENDMACRO
+$MACRO m2
+m3
+OUTPUT(1,'I4',2)
+$ENDMACRO
+$MACRO m1
+m2
+OUTPUT(1,'I4',1)
+$ENDMACRO
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+m1
+ENDROUTINE
+ENDMODULE
