@@ -111,4 +111,14 @@ int fe_predeclared_kind(const char *name, int target_machine);
  */
 int fe_operator_kind(int op);
 
+/**
+ * @brief Gives the operator a word names when the word is found as its predeclared entry:
+ *        ABS, MOD, SHIFT, AND, OR, XOR, NOT, IN. Their entries in PLANC-500 G are operator
+ *        entries (kind 04 class B, fe_operator_kind), not routines.
+ *
+ * @param key The name, in capitals, cut to ten characters.
+ * @return The planc_op value, or 0 when the name is none of these words.
+ */
+int fe_word_operator(const char *key);
+
 #endif /* FE_STMT_H */

@@ -836,6 +836,19 @@ static void diag_no_store(parser *p, const planc_token *at)
     diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
 }
 
+/* The call of an operator word (ABS, MOD, SHIFT, AND, OR, XOR, NOT, IN): in PLANC-500 G these
+ * are operator entries of kind 4 class B, the same as "+" (stmt.c, fe_word_operator), not
+ * routines, and a statement that is only such a value gets the warning EXPRESSION DOES NOT
+ * STORE A VALUE as "n + 5" does (0800D33C, site 0800D45C or 0800D4D0,
+ * docs/measurements/k5-1-statement-end-2026-11-01.md 3.3; which of the two sites is taken
+ * for them is not read). Probes dcl/K4P38-K4P48 in a routine, K4P53 refused at the outer
+ * level of a module; PLANC-100 F the same. */
+static int operator_word_call(const fe_node *e)
+{
+    return e->kind == N_CALL && e->sym && e->sym->std && e->sym->kind == SY_ROUTINE &&
+           fe_word_operator(e->sym->key) != 0;
+}
+
 /* One error per statement: after the first, the rest of the statement is skipped, so
  * further complaints about it would only be noise from our own recovery.
  *
@@ -4640,7 +4653,41 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
         store_as_binary(p, left);
         return ES_CONTINUE;
     }
-    st = node(p, t->sub == PLANC_OP_STORE ? N_STORE : N_CHANGE);
+    if (t->sub == PLANC_OP_STORE && peek1(p)->kind == PLANC_TOK_IDENT)
+    {
+        /* The same for an operator word found as its predeclared entry (fe_word_operator:
+         * kind 4 class B, 0800F49B, 0800F4A1): the call of the operator is made with the stored
+         * value as its first operand (080114DE) and its form is chosen with the operand behind
+         * (0800FC17). AND, OR, SHIFT: "2 =: AND n" is "2 AND n", EXPRESSION DOES NOT STORE A
+         * VALUE (probes dcl/K4P32, K4P36, K4P37, K4P46-K4P48). NOT and ABS have no form with
+         * a first operand (they take no in-value, predeclare): the operand behind is read
+         * first, so the end of the statement there is ILLEGAL SYNTAX "END OF STATEMENT"
+         * (probes dcl/STH01, STH02), and a good operand gives ILLEGAL DATA TYPE "<word>"
+         * (probes dcl/K4P34, K4P35). The strength the operand is read at is taken from the
+         * other words (infix_param_operand); not measured for these two. Same on PLANC-100 F. */
+        fe_sym *w = lookup(p, peek1(p)->text);
+        if (w && w->std && w->kind == SY_ROUTINE &&
+            fe_operator_kind(fe_word_operator(w->key)) == 0x04)
+        {
+            const planc_token *wt;
+            fe_node *scratch;
+            next(p);
+            wt = tk(p);
+            if (w->type->in && w->type->in->kind != TY_VOID)
+            {
+                return infix_call_step(p, 0, wt, w, left);
+            }
+            next(p);
+            scratch = node(p, N_BLOCK);
+            add(p, scratch, parse_expr(p, w->prio + 1));
+            if (!p->failed)
+            {
+                error_named(p, wt, PLANC_D_ILLEGAL_DATA_TYPE);
+            }
+            return ES_RETURN;
+        }
+    }
+    st = node(p,t->sub == PLANC_OP_STORE ? N_STORE : N_CHANGE);
     next(p);
     add(p, st, *left);
     if (store_target_refused(p))
@@ -7952,6 +7999,10 @@ static fe_node *parse_expression_statement(parser *p)
                      e->kind == N_ERROR || (e->kind == N_TYPE && !e->ivalue) ||
                      (e->kind == N_NAME && e->sym && e->sym->kind == SY_TYPE) ||
                      (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
+        if (operator_word_call(e))
+        {
+            stores = 0;
+        }
         if (!stores)
         {
             diag_no_store(p, &p->t[n->tok]);
@@ -8312,7 +8363,7 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         if (fe_operator_kind(t->sub) != 0 && t->sub != PLANC_OP_UNKNOWN)
         {
             /* the kind of the operator's first entry (stmt.c, fe_operator_kind): "+", "-", "*",
-             * "/", "**", "><", ">", "<", ">=", "<=" kind 4 (probe dcl/K4P32: "*" is a
+             * "/", "**", "><", ">", "<", ">=", "<=" kind 4 (probe dcl/K4P33: "*" is a
              * MISPLACED STATEMENT in the declarations), "=:" 39, ":=:" 3A, ":=" 38, "=" 3B */
             return fe_operator_kind(t->sub);
         }
@@ -8976,25 +9027,35 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
         block->ivalue = block->nkids; /* ivalue counts the declarations */
         return SL_GO;
     }
-    if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
-        !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF && using_kind(p, t) == 0)
+    if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT)
     {
-        /* A name that is not declared where the first statement of a body starts: parse
-         * state 3, so the statement table sends the kind to the declaration (0800469A) and the
-         * name is read as the type of an unknown declaration (probes NPD01, UNK02, UNK04,
-         * UNK05; docs/measurements/unknown-name-2026-10-15.md). A name followed by a colon,
-         * POINTER or ARRAY is a declaration already, above. */
-        unknown_type_statement(p);
-        return SL_CONTINUE;
-    }
-    if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
-        lookup(p, t->text) && lookup(p, t->text)->kind == SY_TYPE)
-    {
-        /* A type name at parse state 3 goes to the declaration whatever follows it
-         * (kind 03: 0800469A, state is not 4; probe UNK04 line 6 "aa cc") */
-        parse_decl_statement(p, block);
-        block->ivalue = block->nkids;
-        return SL_CONTINUE;
+        /* Parse state 3 (no statement of the body taken yet): the statement table sends kinds
+         * 01, 03, 0F, 10 and 12 to 0800469A, which puts the word back and, the state not being
+         * 4 (080046A8), calls the declaration 080063D4; its type reader 08008130 picks by the
+         * kind (docs/measurements/unknown-name-2026-10-15.md sections 2 and 3). The kind is
+         * shadow_kind's, asked of the table (fe_statement_route):
+         *   01, a name not declared: read as the type of an unknown declaration, NOT
+         *       PREVIOUSLY DECLARED from 0800823A (probes NPD01, UNK02, UNK04, UNK05);
+         *   03, a type name: the declaration whatever follows it (probe UNK04 line 6 "aa cc").
+         * A name followed by a colon, POINTER or ARRAY is a declaration already, above. TYPEOF
+         * (kind 10) and a name of kind 0F or 12 are not taken here: TYPEOF goes on to the
+         * statement reader as before (its declaration path, 0800815E, is not built). */
+        int tklass;
+        int tkind = shadow_kind(p, t, &tklass);
+        if (fe_statement_route(tkind).route == FE_ROUTE_EXPR_OR_DECL)
+        {
+            if (tkind == 0x01)
+            {
+                unknown_type_statement(p);
+                return SL_CONTINUE;
+            }
+            if (tkind == FE_KIND_TYPE_NAME)
+            {
+                parse_decl_statement(p, block);
+                block->ivalue = block->nkids;
+                return SL_CONTINUE;
+            }
+        }
     }
     if (is_kw(p, PLANC_KW_IMPORT) && (!is_body || p->shadow_refused))
     {
@@ -9273,8 +9334,14 @@ static int misplaced_value(parser *p)
     /* "@" too: "@ + 1 RETURN" at the outer level gives MISPLACED STATEMENT "@" and then
      * ILLEGAL DATA TYPE "+" from the expression, nothing more (probes QK21, QK25 line 4) */
     int invalue = first->kind == PLANC_TOK_PUNCT && first->sub == '@';
+    /* An operator: the refused statement goes to the expression statement 0800D33C as any
+     * other, and the operand reader takes the operator (fe_operand_start, table 0800A55C):
+     * "* 2", "/ 2", "+ 2", "><" 2 give ILLEGAL DATA TYPE "<operator>" (parse_operand_op),
+     * "- 2" the warning, "++ n" with n not declared yet ILLEGAL SYNTAX "N" (probes dcl/K4P33,
+     * K4P49, K4P50, K4P52, K4P54, K4P55; PLANC-100 F the same). */
+    int op = first->kind == PLANC_TOK_OP;
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
-        first->kind != PLANC_TOK_STRING && !target && !invalue &&
+        first->kind != PLANC_TOK_STRING && !target && !invalue && !op &&
         !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
     {
         return 0;
@@ -9385,8 +9452,9 @@ static int misplaced_value(parser *p)
     {
         return 0;
     }
-    if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
-        (e->kind == N_UNARY && e->op != PLANC_OP_MINUS))
+    if ((e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
+         (e->kind == N_UNARY && e->op != PLANC_OP_MINUS)) &&
+        !operator_word_call(e))
     {
         return 0;
     }

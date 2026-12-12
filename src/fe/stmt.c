@@ -309,3 +309,22 @@ int fe_operator_kind(int op)
         return 0;
     }
 }
+
+/* The words of the operator entries listed above fe_operator_kind (kind 04 class B in
+ * PLANC-500 G: MOD 080152F6, ABS 08015386, AND 080154A6, OR 08015596, XOR 08015686,
+ * NOT 08015776, SHIFT 08015866, IN 08016466). The lexer gives them to the parser as names
+ * (probe LEX58) and the parser enters them as predeclared words (predeclare, parse.c); this
+ * gives the operator back for such a word. PLANC-100 F: its entries are not read; the store
+ * probes dcl/K4P32-K4P37 give the same messages there as on G. */
+int fe_word_operator(const char *key)
+{
+    int op;
+    for (op = PLANC_OP_ABS; op <= PLANC_OP_IN; op++)
+    {
+        if (strcmp(key, planc_op_name((planc_op)op)) == 0)
+        {
+            return op;
+        }
+    }
+    return 0;
+}
