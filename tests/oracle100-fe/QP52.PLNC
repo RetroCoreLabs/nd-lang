@@ -1,0 +1,11 @@
+MODULE qp52
+% B27: a command error behind an expression statement, then two bad statements
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+1 =: a $ENDI
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

@@ -1283,8 +1283,13 @@ static void command_error_line_gone(parser *p, size_t at)
     next_line_joins(p, &p->t[at]);
 }
 
-/* PLANC-500 G: an INVALID or AMBIGUOUS COMMAND raises an error where the parser asked for the
- * word, as a malformed token does. Read in nd500/planc-500-g00.asm and followed in nd500x
+/* PLANC-500 G and PLANC-100 F: an INVALID or AMBIGUOUS COMMAND raises an error where the parser
+ * asked for the word, as a malformed token does. On F the command reader 0DDD raises it through
+ * 1599 and the scanner's error exit 04B6 (code 0, the line end gone), as ILLEGAL CHARACTER;
+ * behind an expression statement the expression reader's catcher 6254 then skips the next line
+ * (parse_expression_statement; BUGS.md B27; probes tests/oracle100-fe QP45, QP52). Since tk()
+ * raises it on F too, command_error_joins below is reached only where tk() does not raise it.
+ * Read in nd500/planc-500-g00.asm and followed in nd500x
  * traces of probes tests/oracle/pre/QP44 and QP45 (2026-12-12):
  * - the command reader (08002094) writes the message through 080035A8 (080022C4); after an
  *   error message 080035A8 returns with the error mark and code 0 (080035D4-080035D6). The

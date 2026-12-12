@@ -308,11 +308,11 @@ static const planc_token *tk(parser *p)
             {
                 stop_included_file(p);
             }
-            /* PLANC-500 G: a command word that is no command raises an error where the
-             * word was asked for (command_error_raises) */
+            /* A command word that is no command raises an error where the word was asked
+             * for, on PLANC-500 G and PLANC-100 F (command_error_raises) */
             if (r->kind == PLANC_TOK_DIRECTIVE &&
                 (r->sub == PLANC_CMD_UNKNOWN || r->sub == PLANC_CMD_AMBIGUOUS) &&
-                p->lay->machine != 100 && !p->no_expand && !p->peeking)
+                !p->no_expand && !p->peeking)
             {
                 return command_error_raises(p);
             }
@@ -506,8 +506,9 @@ static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_d
  * read again is the line end before the bad token: nothing happens.
  * Checked against the real results of tests/oracle100-fe FSZ*, FSY*, FSX*, FSW*.
  * A bad token behind an expression statement on the same line does not come here: the
- * expression statement's catcher (5b76) ends that statement normally for code 0
- * (parse_expression_statement; probes FSC01, FSC03-FSC06, FSC09). */
+ * expression reader's catcher (6254) skips to the end of the next line and the expression
+ * statement's catcher (5b76) ends that statement normally for code 0
+ * (parse_expression_statement; probes FSC01, FSC03-FSC06, FSC09, QP45, QP50-QP52). */
 static void next_line_joins(parser *p, const planc_token *bad)
 {
     size_t from = p->i; /* the first token after the bad one */
@@ -8774,14 +8775,26 @@ static fe_node *parse_expression_statement(parser *p)
     add(p, n, parse_expr(p, 1));
     if (tk(p)->kind == PLANC_TOK_ERROR && p->res->opt.target_machine == 100)
     {
-        /* PLANC-100 F: the expression statement's catcher (PLANC-100-F00.PROG 5b76) passes a
-         * non-zero code up (5b79, 5b7e) and for code 0 - every scanner error is raised with
-         * code 0 (1599 ends at 15a7-15a8) - clears the code state (5b7a, 89e6) and returns
-         * NORMALLY (5b7c, ee5a), before the store tests that give EXPRESSION DOES NOT STORE A
-         * VALUE (5bc0 on). Nothing is skipped: the scanner has dropped the rest of the line
-         * already (04b6), and the list's statement tail (1cd7) reads on from the next line.
-         * Probes tests/oracle100-fe FSC01, FSC03-FSC06, FSC09 ("1 =: a" then a bad token). */
-        next(p);
+        /* PLANC-100 F (read in PLANC-100-F00.PROG):
+         * - the scanner's error exit (04b6) has dropped the rest of the bad line and its line
+         *   end (13a4, 13a5, 152f zeroed); every scanner error, INVALID and AMBIGUOUS COMMAND
+         *   too, is raised with code 0 (1599 ends at 15a7-15a8);
+         * - the error leaves the expression reader 6250 (called from the expression statement
+         *   through 5bfa) by its catcher 6254: from the kind of the word read last (B-160) it
+         *   reads words (514b) until one of kind 18H to 2FH (6257-6266), puts that one back
+         *   (54af at 6267), clears the word at 250d (8982 at 6269) and passes the error on with
+         *   its code (626c-626d). The same skip as PLANC-500 G's 0800E41E;
+         * - the expression statement's catcher (5b76) passes a non-zero code up (5b79, 5b7e) and
+         *   for code 0 clears the code state (5b7a, 89e6) and returns NORMALLY (5b7c, ee5a),
+         *   before the store tests that give EXPRESSION DOES NOT STORE A VALUE (5bc0 on);
+         * - the list's statement tail (1cd7-1cdc) reads words while they are of kind 2FH and
+         *   puts back the first other one: the next statement.
+         * Since the line end of the bad line is gone, the skip takes the whole next line
+         * with no message (probes tests/oracle100-fe QP45, QP50-QP52: "aa =: aa" there gives
+         * nothing, "dd =: dd" on the line after it ILLEGAL SYNTAX "DD"; FSC01, FSC03-FSC06,
+         * FSC09 have a good statement there). Code of a malformed token met while 6254 skips
+         * (its read's error exit 625f) not followed. */
+        expression_catcher_skip(p);
         p->failed = 0;
         return n;
     }

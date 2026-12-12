@@ -1,0 +1,10 @@
+MODULE qp51
+% B27: a scanner error behind a call statement, then two bad statements
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1) %%
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

@@ -1127,7 +1127,9 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   QP10 in the G MANIFEST; QP10, QP41-QP44 in the F MANIFEST. G gives no message for the line after the `$IF` line: fixed
   with B27, QP41-QP43 in the G MANIFEST since.
 - QP02 on F still open: ILLEGAL SYNTAX "JUNK" on the line after `$EO` (ILLEGAL MODULE TERMINATION is no scanner
-  error, so next_line_joins does not explain it; F's EOF/EXIT handler not read).
+  error, so next_line_joins does not explain it; F's EOF/EXIT handler not read). Looked at 2026-12-12: the command
+  reader `0DDD` goes to the handler of a row by an indexed jump at `0E2E`-`0E30` (code of the row in `B-110`); that
+  jump was not decoded, so the EOF handler was not found. Not built.
 - G's and F's tables have rows ours lacks: BUGS.md B26.
 
 ## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)
@@ -1205,7 +1207,7 @@ with probes, and what each of those commands does is not read; adding the rows o
 make ours take commands it cannot carry out. To do: probes for the short names, then read each command's
 handler (G jump table `08008778`) before building it, or refuse it by name.
 
-## B27 - After a command error in a routine body, PLANC-500 G gives no message for the next statement; ours does (FIXED for PLANC-500 G 2026-12-12; F's QP45 open)
+## B27 - After a command error in a routine body, PLANC-500 G gives no message for the next statement; ours does (FIXED for PLANC-500 G and PLANC-100 F 2026-12-12)
 
 **Fixed 2026-12-12 for G** (`src/fe/parse.c` `tk`, `peek1`; `src/fe/directives.inc` `command_error_raises`,
 `conditional`). Followed in nd500x traces of QP44 and QP45 (`TRACEF` of `tools/oracle/planc500-oracle.sh`) and read
@@ -1221,10 +1223,30 @@ whatever it holds: new probes `tests/oracle/pre/QP46` (an empty line is that lin
 changes nothing), QP48 (a good command loses nothing), QP49 (a comment line is that line). Ours: tk() gives the
 message, goes past the command and its line end and hands the parser a malformed token in its place (in `eos_back`);
 the catchers of a malformed token do the rest. `$IF FALSE $TH` takes the same way (QP41-QP43). In the G MANIFEST:
-QP41-QP49. PLANC-100 F: QP46-QP49 measured and equal to ours (F MANIFEST). Still open: QP45 on F - F also gives
-nothing for line 7 and ILLEGAL SYNTAX "DD" on line 8, ours ILLEGAL SYNTAX "AA" on line 7; F's path for a command error
-behind an expression statement is not read (for a malformed token there F reads on from the next line,
-parse_expression_statement), nothing built. The entry as it was opened:
+QP41-QP49. PLANC-100 F: QP46-QP49 measured and equal to ours (F MANIFEST).
+
+**Fixed 2026-12-12 for F** (`src/fe/parse.c` `tk`, `parse_expression_statement`). QP45 on F was not a command
+matter: new probes `tests/oracle100-fe/QP50` (`1 =: a %%`), QP51 (`OUTPUT(1,'I4',1) %%`) and QP52 (`1 =: a $ENDI`),
+each followed by `aa =: aa` and `dd =: dd`, give on the real F the same as QP45: the message, nothing for the next
+line, ILLEGAL SYNTAX "DD" on the line after it. So every scanner error behind an expression statement takes the next
+line with it; FSC01, FSC03-FSC06, FSC09 have a good statement there and could not show it. Read in
+`nd100/PLANC-100-F00.PROG` (code address = word of the file with the first 512 bytes dropped):
+- the command reader `0DDD` raises INVALID COMMAND (code 0FH, `0E1A`-`0E1F`) and AMBIGUOUS COMMAND (11H,
+  `0E24`-`0E29`) through `1599`, which ends with the error exit and code 0 (`15A7`-`15A8`), as ILLEGAL CHARACTER
+  does (`14EF`); the scanner's error exit `04B6` zeroes `13A4`, `13A5` and `152F` (pointer words `052C`-`052E`):
+  the rest of the line and its line end are gone;
+- the expression statement calls the expression reader `6250` (pointer `5BFA`); its catcher `6254` reads words
+  through `514B` (pointer `62CF`) from the kind of the word read last (`B-160`) until one of kind 18H to 2FH
+  (`6257`-`6266`), puts that one back through `54AF` (`6267`, pointer `62D1`), calls `8982` (zeroes the word at
+  `250D`, `6269`) and passes the error on with its code (`626C`-`626D`): the same skip as G's `0800E41E`;
+- the expression statement's catcher `5B76` returns normally for code 0 (`5B79`-`5B7C`);
+- the statement tail `1CD7`-`1CDC` reads words while they are of kind 2FH and puts back the first other one
+  (`54AF` at `1CDD`), then the body list goes on (`1CDF`, pointer `1CE5` = `1C51`).
+Since the line end of the bad line is gone, the skip of `6254` runs to the line end of the next line. Ours: on F as on
+G, tk() raises the command error where the word is asked for (command_error_raises), and the F branch of
+parse_expression_statement skips with expression_catcher_skip as G does. QP45, QP50-QP52 in the F MANIFEST. Not
+followed: what `6254` does when its own read meets a malformed token (its error exit `625F`). The entry as it was
+opened:
 
 Measured (probes `tests/oracle/pre/QP41`-`QP45`, copies in `tests/oracle100-fe`):
 - `$ENDI` alone on a line in a routine body, then `aa =: aa` and `dd =: dd` (QP44): G gives INVALID COMMAND and
