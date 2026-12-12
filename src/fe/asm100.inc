@@ -164,6 +164,14 @@ static const a1_mnemonic a1_table[] = {
     {"LEAVE", 0, A1_REF},
     {"CALL", 0, A1_REF},
     {"RET", 0, A1_REF},
+    /* ILL. REFERENCE(S) alone on a "$*" line, one message for each line (tests/oracle100-fe
+     * QP16, BUGS.md B25). Measured bare only; with an operand behind them they take the
+     * operand shapes measured for the other words of this class (a1_not_an_instruction) */
+    {"MOVBF", 0, A1_REF},
+    {"MOVB", 0, A1_REF},
+    {"PAN", 0, A1_REF},
+    {"PANC", 0, A1_REF},
+    {"ACTL", 0, A1_REF},
     /* ND-500 register names: ILL. REFERENCE(S) bare and with ":= n", ":= 5", ":= zz" (not
      * declared), "+ 1", "=: m" behind them (tests/oracle100-fe FASM1 to FASM5; probes ZG2 to
      * ZG6 and ZG8, docs/measurements/inline-asm100-2026-10-18.md section 4) */

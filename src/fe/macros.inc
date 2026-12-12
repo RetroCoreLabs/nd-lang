@@ -569,10 +569,41 @@ static int expand_macro(parser *p)
 
     depth = file_depth(p, c.file) + 1;
     if (depth > MACRO_MAX_DEPTH)
-    { /* probe MAC21 */
+    {
+        /* PLANC-500 G checks the depth before it opens the text (08001CBC: depth word
+         * 080073C0 >= 15 gives the message and returns with the error mark). It has two
+         * places that open a macro's text: 0800C55B for a macro with no parameters and
+         * 0800C5BD for one with parameters (which first moves the read place back two
+         * characters, 0800C5B1). Measured, G and PLANC-100 F alike (BUGS.md B23):
+         *   - no parameters (QP13 to QP15, "m + 1" 16 deep): the message, then the rest
+         *     of the line the call stands in is gone with no other message, and reading
+         *     goes on behind it: the " + 1" of the 14 texts around it give 14 ILLEGAL
+         *     DATA TYPE "+";
+         *   - with parameters (MAC21, "r("n")"): the message and ILLEGAL CHARACTER, the
+         *     rest of the line gone (bad_call).
+         * Why the second gives ILLEGAL CHARACTER (what G reads after it moved back) is
+         * not read; the two measured shapes are what is built. */
         macro_diag(p, &c.call, PLANC_SEV_ERROR, PLANC_D_TOO_MANY_NESTED,
                    planc_message_text(PLANC_D_TOO_MANY_NESTED));
-        bad_call(p, at, 1);
+        if (m->nformals > 0)
+        {
+            bad_call(p, at, 1); /* probe MAC21 */
+        }
+        else
+        {
+            size_t j = at;
+            while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == c.file &&
+                   !(p->t[j].kind == PLANC_TOK_EOS && p->t[j].sub == '\n'))
+            {
+                j++;
+            }
+            if (j > at + 1)
+            { /* what the lexer said about the text that is gone */
+                drop_diagnostics(p, c.file, p->t[at + 1].offset,
+                                 p->t[j - 1].offset + p->t[j - 1].length + 1);
+            }
+            replace_tokens(p, at, j, NULL, 0); /* the line end stays: probes QP13-QP15 */
+        }
         return 1;
     }
     if (p->res->nfiles >= 60000)

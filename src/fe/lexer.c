@@ -1177,37 +1177,38 @@ static const struct
     planc_cmd id;
     int planc_text;
     int not_on;
-} commands[] = {{"IF", PLANC_CMD_IF, 1, 0},
-                {"ELSIF", PLANC_CMD_ELSIF, 1, 0},
-                {"ELSE", PLANC_CMD_ELSE, 1, 0},
-                {"ENDIF", PLANC_CMD_ENDIF, 1, 0},
-                {"THEN", PLANC_CMD_THEN, 1, 0},
-                {"CONSTANT", PLANC_CMD_CONSTANT, 1, 0},
-                {"KILL", PLANC_CMD_KILL, 1, 0},
-                {"TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1, 0},
-                {"DATE", PLANC_CMD_DATE, 1, 0},
-                {"EOF", PLANC_CMD_EOF, 1, 0},
-                {"INCLUDE", PLANC_CMD_INCLUDE, 0, 0},
-                {"MACRO", PLANC_CMD_MACRO, 0, 0},
-                {"ENDMACRO", PLANC_CMD_ENDMACRO, 0, 0},
-                {"LIST", PLANC_CMD_LIST, 0, 0},
-                {"OPTION", PLANC_CMD_OPTION, 0, 0},
-                {"EJECT", PLANC_CMD_EJECT, 0, 0},
-                {"LINE-BIAS", PLANC_CMD_LINE_BIAS, 0, 0},
-                {"CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0, 0},
-                {"CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0, 0},
-                {"LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0, 0},
-                {"DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0, 0},
-                {"LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0, 0},
-                {"MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0, 0},
-                {"MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0, 0},
-                {"CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0, 100},
-                {"REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0, 0},
-                {"SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0, 0},
-                {"ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500},
-                {"COMPILE", PLANC_CMD_COMPILE, 0, 0},
-                {"EXIT", PLANC_CMD_EXIT, 0, 0},
-                {"HELP", PLANC_CMD_HELP, 0, 0}};
+    int whole; /* 1: the name is taken only when written in full (see find_command) */
+} commands[] = {{"IF", PLANC_CMD_IF, 1, 0, 1},
+                {"ELSIF", PLANC_CMD_ELSIF, 1, 0, 1},
+                {"ELSE", PLANC_CMD_ELSE, 1, 0, 1},
+                {"ENDIF", PLANC_CMD_ENDIF, 1, 0, 1},
+                {"THEN", PLANC_CMD_THEN, 1, 0, 1},
+                {"CONSTANT", PLANC_CMD_CONSTANT, 1, 0, 0},
+                {"KILL", PLANC_CMD_KILL, 1, 0, 0},
+                {"TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1, 0, 0},
+                {"DATE", PLANC_CMD_DATE, 1, 0, 0},
+                {"EOF", PLANC_CMD_EOF, 1, 0, 0},
+                {"INCLUDE", PLANC_CMD_INCLUDE, 0, 0, 0},
+                {"MACRO", PLANC_CMD_MACRO, 0, 0, 0},
+                {"ENDMACRO", PLANC_CMD_ENDMACRO, 0, 0, 0},
+                {"LIST", PLANC_CMD_LIST, 0, 0, 0},
+                {"OPTION", PLANC_CMD_OPTION, 0, 0, 0},
+                {"EJECT", PLANC_CMD_EJECT, 0, 0, 0},
+                {"LINE-BIAS", PLANC_CMD_LINE_BIAS, 0, 0, 0},
+                {"CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0, 0, 0},
+                {"CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0, 0, 0},
+                {"LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0, 0, 0},
+                {"DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0, 0, 0},
+                {"LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0, 0, 0},
+                {"MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0, 0, 0},
+                {"MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0, 0, 0},
+                {"CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0, 100, 0},
+                {"REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0, 0, 0},
+                {"SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0, 0, 0},
+                {"ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500, 0},
+                {"COMPILE", PLANC_CMD_COMPILE, 0, 0, 0},
+                {"EXIT", PLANC_CMD_EXIT, 0, 0, 0},
+                {"HELP", PLANC_CMD_HELP, 0, 0, 0}};
 
 /* Does `given` name `full`? Each part between dashes may be cut short on its own
  * (RM 10555: "$Ta-Ma" is TARGET-MACHINE, probe PRE03; UG 5264). */
@@ -1277,9 +1278,19 @@ const char *planc_command_name(size_t index, int *not_on)
  * cannot make a full name ambiguous.
  *
  * Measured: the short forms $TA-MA (probe PRE03), $LIS and $EJ (CMD18, CMD19), and the two
- * messages above. Limit: the real compilers' own tables were not read, only asked. A
- * command one of them has and this table lacks would make a short name unique here and
- * ambiguous there, or the other way round. */
+ * messages above.
+ *
+ * The $IF words (IF, THEN, ELSIF, ELSE, ENDIF) are taken only when written in full. Read in
+ * PLANC-500 G: the command table at 08007C1C (35 rows of five words: flag, code, text,
+ * 0, last index of the text) is searched by 08002094; when the given name stops before the
+ * end of a row's name (the next character of the row is not a blank, 080021AB-080021C5)
+ * and the row's code is 16H-1AH (the five $IF words, 080021CB-080021D9), the row does not
+ * fit. Measured on G and PLANC-100 F alike (BUGS.md B22): $TH, $ENDI and $ELS are INVALID
+ * COMMAND (probes QP10, QP17, QP18), $I is $INCLUDE (QP06), $EO is $EOF (QP02).
+ *
+ * Limit: G's table also has XREF, NOLIST, OBLIST and "*", which this table does not; a
+ * short name that fits one of them is read another way here (BUGS.md B26). PLANC-100 F's
+ * table is not read, only asked. */
 static int find_command(const char *given, size_t n, int machine)
 {
     int i;
@@ -1299,7 +1310,7 @@ static int find_command(const char *given, size_t n, int machine)
         {
             return i;
         }
-        if (names_command(given, n, commands[i].name))
+        if (!commands[i].whole && names_command(given, n, commands[i].name))
         {
             found = i;
             count++;
@@ -1439,10 +1450,19 @@ static void lex_directive(lexer *lx, const cchar *first)
              * whole source - lex_source notes it (include_ran_out) and include_file in
              * directives.inc drops the rest of the including file (probes PRE07, PRE09,
              * PRE11; BUGS.md A8, closed 2026-10-12). Believed before: "taken as if $EOF
-             * stood there". */
+             * stood there".
+             * In the main source file $EOF is $EXIT: PLANC-500 G's command table gives
+             * both the handler 0800239D (code 0DH for EOF, 0 for EXIT, jump table at
+             * 08008778), so in the middle of a routine it is ILLEGAL MODULE TERMINATION
+             * on its line (probe QP02, "$EO"; $EXIT: CMD35). In the text of a macro call
+             * it is not measured and stays as it was. */
             if (t.sub == PLANC_CMD_EOF)
             {
                 lx->stop = 1;
+                if (lx->file == 0 && !lx->expansion)
+                {
+                    lx->exit_stop = 1;
+                }
             }
             return;
         }

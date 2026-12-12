@@ -1041,6 +1041,9 @@ during the compile; ours writes nothing (terminal text is not compared by the te
 MANIFEST for its messages). The command reader is in `src/fe/directives.inc`, part of `src/fe/parse.c`. Still open 2026-12-12: F's command
 table and what `$LOAD` does with a file name (and with none) are not read, so nothing is built; QO07 also needs a
 golden file with the summary line, which run-probes100.sh does not write when terminal text comes first.
+Read 2026-12-12: F's command table has the row `LOAD <FILE-NAME>` (its text in `nd100/PLANC-100-F00.PROG` at byte
+2337CH), and MESSAGE-TO-TERMINAL; G's table has no LOAD (B22, B26). What F's LOAD handler does is still not read.
+`$MESSAGE-TO-TERMINAL` on G is code 1EH, handler `080033E3` (jump table `08008778`), not read either.
 
 ## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (FIXED 2026-12-12)
 
@@ -1063,37 +1066,48 @@ Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a
 (QJ04, where the real compilers do give that message). The IMPORT reader is in `src/fe/parse.c` (K4 agent).
 QO11 is not in either MANIFEST.
 
-## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (OPEN, found 2026-12-12, plan C13 round 13)
+## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; the PLANC-100 F follow-on messages open)
 
-Spec row D-31 of section 6. Probes in `tests/oracle/pre` (copies in `tests/oracle100-fe`), PLANC-500 G and
-PLANC-100 F alike unless said:
+**Fixed 2026-12-12 for G** (`src/fe/lexer.c`, `commands` and `find_command`; `src/fe/directives.inc`,
+`conditional`). Read in PLANC-500 G: the command table at `08007C1C` has 35 rows of five words (flag, code,
+address of the text, 0, last index of the text; HELP, CALL-HIERARCHY, COMPILE, CONSTANT, CROSS-REFERENCE,
+DEBUG-MODE, EJECT, EOF, EXIT, IF, THEN, ELSIF, ELSE, ENDIF, INCLUDE, KILL, LIBRARY-MODE, LINE-BIAS,
+LINKAGE-REFERENCE, LIST, MACRO, ENDMACRO, MODULE-LIBRARY-MODE, MESSAGE-TO-TERMINAL, CPU-EXTENSION, NOLIST,
+OBLIST, OPTION, TARGET-MACHINE, DATE, REAL-PRECISION, SEPARATE-DATA, XREF, "*"). The search `08002094` takes a
+row the given name stops inside of (the next character of the row is not a blank, `080021AB`-`080021C5`) as a
+cut name, and a cut name of a row with code 16H-1AH (IF, THEN, ELSIF, ELSE, ENDIF; `080021CB`-`080021D9`) does
+not fit. So the `$IF` words are taken only in full: `$TH`, `$ENDI`, `$ELS` are INVALID COMMAND, `$I` is
+`$INCLUDE` and `$EO` is `$EOF`. Ours: a `whole` mark on those five rows. Also read: EOF (code 0DH) and EXIT
+(code 0) go to the same handler `0800239D` (jump table `08008778`), so `$EOF` in the main source file now ends
+it as `$EXIT` does: ILLEGAL MODULE TERMINATION on its line inside a routine (QP02). And a command word that is
+no command where `$THEN` should be gives its INVALID or AMBIGUOUS COMMAND on the `$IF` line (before, the
+message stood on a token of the skipped branch and was thrown away with it); which branch G compiles then is
+not read, so ours refuses that compile by name (QP10 stays out of the MANIFEST for that error of ours).
 
-- QP02: `$EO` inside the main program is `$EOF`: ERROR ILLEGAL MODULE TERMINATION on its line (F then also
-  ILLEGAL SYNTAX "JUNK" on the next line). Ours gives no message.
-- QP10: `$IF FALSE $TH`: ERROR INVALID COMMAND on that line (F also ILLEGAL SYNTAX ")" on the next). Ours: none.
-- QP17: `$ENDI` after `$IF TRUE $THEN`: INVALID COMMAND (F also ILLEGAL SYNTAX ")" on the next line). Ours: none.
-- QP18: `$ELS` after `$IF TRUE $THEN`: INVALID COMMAND (F as above). Ours: AMBIGUOUS COMMAND.
-- QP06: `$I FALSE $THEN` is taken as `$INCLUDE`: G answers NO SUCH FILE NAME on the terminal and the compile
-  never ends (no summary line; the commands typed after it are read as input); F does not come back either.
-  Ours: AMBIGUOUS COMMAND and ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND.
-- QP03 (F only): `$E` gives AMBIGUOUS COMMAND on both compilers and on ours; F also gives ILLEGAL SYNTAX ")"
-  on the next line, ours does not (on G QP03 is equal and in the MANIFEST).
+In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is compared; ours now reads `$I` as
+`$INCLUDE` too), QP17, QP18. Still open:
 
-So the `$IF` words (`$THEN`, `$ENDIF`, `$ELSE`) are not cut at all, `$EO` is `$EOF` and `$I` is `$INCLUDE`.
-The command reader is `src/fe/directives.inc`, part of `src/fe/parse.c` (K4 agent). QP02, QP06, QP10, QP17,
-QP18 are in neither MANIFEST; QP03 only in the G one.
+- PLANC-100 F gives one message more on the line after the command in QP02 (ILLEGAL SYNTAX "JUNK"), QP03,
+  QP10, QP17, QP18 (ILLEGAL SYNTAX ")"). It is the same F rule as `tests/oracle100-fe/FLEX88` to `FLEX93`
+  (A14 (b)): after a command error at the start of a line inside a routine, F gives a message on the next line.
+  Not read. None of these is in the F MANIFEST; QP06 neither (F does not come back, no summary line).
+- QP10: G's branch after a `$IF` whose `$THEN` is no command (see above).
+- G's and F's tables have rows ours lacks: BUGS.md B26.
 
-## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (OPEN, found 2026-12-12, plan C13 round 13)
+## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)
 
-Spec row D-47 of section 6. Probes `tests/oracle/pre/QP13` (20 macros, each using the one before), QP14 (100)
-and QP15 (a macro that uses itself), copies in `tests/oracle100-fe`. Both real compilers give ERROR TOO MANY
-NESTED INCLUDES, MACRO/INLINE EXPANSIONS, then the ILLEGAL DATA TYPE "+" messages (F with a WARNING EXPRESSION
-DOES NOT STORE A VALUE before them). Ours gives the same with one more message, ERROR ILLEGAL CHARACTER, right
-after TOO MANY NESTED. In MAC21 (in the MANIFEST) the real compilers do give ILLEGAL CHARACTER after it, so
-what decides it is not known. 15 deep is taken with no such message on both (QP23, in both MANIFESTs), as
-ours (`MACRO_MAX_DEPTH` 15 in `src/fe/macros.inc`). QP13-QP15 are in neither MANIFEST.
+**Fixed 2026-12-12** (`src/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
+(depth word `080073C0` >= 15: the message, then return with the error mark) is called from two places that open
+a macro's text, `0800C55B` for a macro with no parameters and `0800C5BD` for one with parameters (which first
+moves the read place back two characters, `0800C5B1`). Measured: with no parameters (QP13-QP15) the rest of the
+line of the call is gone with no other message and reading goes on behind it: 14 ILLEGAL DATA TYPE "+" from the
+" + 1" of the 14 texts around it (ours gave 13 and an ILLEGAL CHARACTER: it made the call a malformed token).
+With parameters (MAC21) the message is followed by ILLEGAL CHARACTER, as before. Ours now does each of the two
+as measured. QP13, QP14, QP15 are in the G MANIFEST. Still open: why the parameter path gives ILLEGAL CHARACTER
+(what G reads after it moved back) is not read; and PLANC-100 F gives a WARNING EXPRESSION DOES NOT STORE A VALUE
+before the "+" messages in QP13-QP15, ours does not (not read on F); they are not in the F MANIFEST.
 
-## B24 - `$CONSTANT` and `$MACRO` live on into the next COMPILE; ours compiles one file per run (OPEN, found 2026-12-12, plan C13 round 13)
+## B24 - `$CONSTANT` and `$MACRO` live on into the next COMPILE; ours compiles one file per run (OPEN, found 2026-12-12, plan C13 round 13; design note 2026-12-12)
 
 Spec rows D-46 and D-47 of section 6. Measured on PLANC-500 G with the new `ORACLE_FIRST` of
 `tools/oracle/planc500-oracle.sh` (two COMPILE commands in one start of the compiler): `$CONSTANT cc = 7` in
@@ -1103,11 +1117,34 @@ Ours has no session of several COMPILE commands: `planc` reads one source, so QP
 and QP12 NOT PREVIOUSLY DECLARED "SEVEN" and two more. Not measured on PLANC-100 F: `planc100-oracle.sh`
 starts the compiler once for each file. QP11 and QP12 are in neither MANIFEST.
 
-## B25 - ND-100 inline assembly with several unknown words: ours reports only the first line (OPEN, found 2026-12-12, plan C13 round 13)
+Design note (not built, it is a new driver command shape): the real compiler is a program with a prompt, and
+COMPILE is one of its commands (row COMPILE of the command table, B22); what one COMPILE leaves behind is seen
+by the next. To copy it, `planc` would take several sources in one run, in order, each compiled as its own
+COMPILE with its own output, and the front end would keep one command state across them: the `$CONSTANT` names
+and the macros (QP11, QP12), and whatever else G keeps, which is not read yet (`$KILL`, `$OPTION`, `$LIST`,
+`$LINE-BIAS`, `$REAL-PRECISION`, the program's own names). Before building: read in G which tables survive the end of a COMPILE (the COMPILE handler, code 1,
+`080024F9` in the jump table `08008778`), measure the same on F with a two-COMPILE start of `planc100-oracle.sh`,
+and add a test form that compiles QP11A then QP11. The owner decides whether the driver gets this shape.
 
-Spec row D-44 of section 6. Probe `tests/oracle100-fe/QP16` (source also in `tests/oracle/pre`): six lines
-`$* BFILL`, `$* MOVBF`, `$* MOVB`, `$* PAN`, `$* PANC`, `$* ACTL`. PLANC-100 F gives ERROR ILL. REFERENCE(S) on
-each of the six lines (6 to 11). Ours with `--target 100` gives it on line 6 only. QP16 is in no MANIFEST.
+## B25 - ND-100 inline assembly with several unknown words: ours reports only the first line (FIXED 2026-12-12)
+
+**Fixed 2026-12-12** (`src/fe/asm100.inc`, the word table). Probe `tests/oracle100-fe/QP16`: six lines
+`$* BFILL`, `$* MOVBF`, `$* MOVB`, `$* PAN`, `$* PANC`, `$* ACTL`; PLANC-100 F gives ERROR ILL. REFERENCE(S) on
+each. BFILL was in the table of words measured as ILL. REFERENCE(S); the other five were not, so ours refused
+them as not measured (only line 6 showed a message). The five are added to
+that table, measured alone on the line; with an operand behind them they take the operand shapes measured for
+the other words of the table. QP16 is in the F MANIFEST.
+
+## B26 - The command tables of the real compilers have rows ours lacks (OPEN, found 2026-12-12)
+
+Read 2026-12-12 while fixing B22. PLANC-500 G's table (`08007C1C`, list in B22) has XREF, NOLIST, OBLIST and "*"
+besides the commands ours knows. PLANC-100 F's table (text in `nd100/PLANC-100-F00.PROG` from byte 231F0H) also
+has DEFINE, LINK-TO, LOAD, ND100-EXTENDED, NOLIST, OBLIST, OVERLAY, PROG-FILE and XREF. A short name that fits
+one of those is read another way by ours: for example `$O` fits OBLIST and OPTION on G (and OVERLAY on F), so it
+should be AMBIGUOUS COMMAND, ours takes it as `$OPTION`; `$X` is XREF there, INVALID COMMAND here. Not measured
+with probes, and what each of those commands does is not read; adding the rows only for the name match would
+make ours take commands it cannot carry out. To do: probes for the short names, then read each command's
+handler (G jump table `08008778`) before building it, or refuse it by name.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 

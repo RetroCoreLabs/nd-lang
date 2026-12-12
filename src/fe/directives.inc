@@ -431,6 +431,40 @@ static void conditional(parser *p)
             {
                 next(p);
             }
+            else if (tk(p)->kind == PLANC_TOK_DIRECTIVE &&
+                     (tk(p)->sub == PLANC_CMD_UNKNOWN || tk(p)->sub == PLANC_CMD_AMBIGUOUS))
+            {
+                /* A command word that is no command where $THEN should be ("$IF FALSE $TH",
+                 * probe QP10): PLANC-500 G's command reader gives INVALID COMMAND (or
+                 * AMBIGUOUS COMMAND) for the word itself (08002094, 080022B5) and no other
+                 * message. Which branch G compiles after that is not read, so the compile
+                 * is refused by name. The messages stand on the $IF line before the skip
+                 * below, so drop_diagnostics does not take them. */
+                const planc_token *w = tk(p);
+                planc_diag_id id = w->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND
+                                                               : PLANC_D_AMBIGUOUS_COMMAND;
+                command_error(p, w, id, planc_message_text(id));
+                own_error_here(p, at,
+                               "a $IF whose $THEN is a command word that is no command: "
+                               "which branch PLANC-500 G compiles then is not read");
+                next(p);
+                p->failed = 0;
+                which = skip_branch(p);
+                if (which == PLANC_CMD_ELSE || which == PLANC_CMD_ELSIF || which == PLANC_CMD_ENDIF)
+                {
+                    /* skip every branch of the group: nothing of it is compiled */
+                    while (which == PLANC_CMD_ELSE || which == PLANC_CMD_ELSIF)
+                    {
+                        next(p);
+                        which = skip_branch(p);
+                    }
+                    if (which == PLANC_CMD_ENDIF)
+                    {
+                        next(p);
+                    }
+                }
+                return;
+            }
             else
             {
                 error_expects(p, "$THEN");
