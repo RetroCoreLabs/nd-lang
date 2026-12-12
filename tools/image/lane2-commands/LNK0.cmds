@@ -1,0 +1,14 @@
+# LNK0: ND LINKER-B01 on a terminal of type 0 (terminal 1 after the boot): the question, wrong answers, the end of
+# LINKER-B01:INIT. Run with LANE2_MON_LOG to see the ND-500 monitor calls while it waits. docs/measurements/linker-terminal-type-0-2026-12-12.md
+@|[:?] *$	30	GET-TERMINAL-TYPE 1
+type|NDL	300	ND LINKER-B01
+SLEEP	20	
+type|NDL	60	0
+type|NDL	60	999
+type|NDL	60	X
+NDL	60	2
+NDL	60	LIST
+@	60	EXIT
+@	30	GET-TERMINAL-TYPE 1
+type|NDL	300	ND LINKER-B01
+@	60	EXIT

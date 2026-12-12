@@ -1,0 +1,16 @@
+# ACC1: LIST-RT-ACCOUNT with entries in RTPROJ:DATA (put on SYSTEM, three records: RWRT10/PROJA, XMFIDO/PROJECTB,
+# DUMMY/PC, the layout of ND-10315B table II), as SYSTEM on terminal 1. docs/measurements/rt-accounting-2026-12-12.md
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	START-RT-ACCOUNTING RWRT10
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	START-RT-ACCOUNTING XMFIDO
+@|[:?] *$	60	START-RT-ACCOUNTING DUMMY
+@|[:?] *$	60	START-RT-ACCOUNTING TIMRT
+@|[:?] *$	60	START-RT-ACCOUNTING NOSUCH
+@|[:?] *$	60	LIST-RT-ACCOUNT
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL
+@|[:?] *$	60	START-ACCOUNTING
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	
+@|[:?] *$	60	LIST-RT-ACCOUNT

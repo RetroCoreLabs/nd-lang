@@ -1,0 +1,12 @@
+# LNK2: which LINKER-B01 command makes MON 214B GetUserName (ndmonlib BUGS M3): commands that print a full file
+# name with its user, run as the work user with LANE2_MON_LOG. docs/measurements/linker-214b-lane2-2026-12-12.md
+type|NDL	300	ND LINKER-B01
+NDL	60	2
+NDL	120	LIST-STATUS (SYSTEM)LINKER-B01:DOM
+NDL	120	OPEN-DOMAIN "LNKT"
+NDL	120	LIST-STATUS
+NDL	120	CLOSE
+NDL	120	LIST-STATUS LNKT:DOM
+NDL	120	LIST-DOMAINS
+NDL	120	LIST-SEGMENTS
+@	60	EXIT
