@@ -1,0 +1,11 @@
+wait_up 900
+mark E1 19h right after LAPB up
+hdr 19 FFFF 0001
+sleep 15
+mark E2 letter at 0000
+hdr 0E 0000 000A 
+sleep 10
+mark E3 19h again
+hdr 19 FFFF 0001
+sleep 15
+quit

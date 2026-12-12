@@ -1,0 +1,21 @@
+wait_up 900
+mark D1 letter at 0000 before any exchange
+hdr 0E 0000 000A 
+sleep 5
+mark D2 13h with Flags1 0005, not the echo 19h Flags1
+hdr 13 0005 0001
+sleep 5
+mark D3 letter at 0000 again
+hdr 0E 0000 000A 
+sleep 10
+mark D4 13h with Flags1 FFFF
+hdr 13 FFFF 0001
+sleep 5
+autoack 1
+mark D5 letter at 0000 again
+hdr 0E 0000 000A 
+sleep 10
+mark D6 19h at once after the answer
+hdr 19 FFFF 0001
+sleep 15
+quit

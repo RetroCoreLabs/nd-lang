@@ -1,0 +1,35 @@
+wait_up 900
+mark C1 19h right after LAPB up, nothing queued, no exchange yet
+hdr 19 FFFF 0001
+sleep 15
+mark C2 letter at 0000 before any exchange
+hdr 0E 0000 000A 
+sleep 5
+mark C3 19h while lane 2 echo 19h is unanswered
+hdr 19 FFFF 0001
+sleep 15
+mark C4 13h echoing the last 19h Flags1
+hdr 13 last19 0001
+sleep 5
+autoack 1
+mark C4b letter at 0000
+hdr 0E 0000 000A 
+sleep 10
+mark C5 second 19h soon after a completed exchange
+hdr 19 FFFF 0001
+sleep 15
+mark C6 letter at 0001 then 0000
+hdr 0E 0001 000A 
+sleep 10
+hdr 0E 0000 000A 
+sleep 10
+mark C7 19h 45 s later
+sleep 45
+hdr 19 FFFF 0001
+sleep 15
+mark C8 letter at 0000 and 0002
+hdr 0E 0000 000A 
+sleep 10
+hdr 0E 0002 000A 
+sleep 15
+quit

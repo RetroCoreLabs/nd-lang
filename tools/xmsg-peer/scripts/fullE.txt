@@ -1,0 +1,27 @@
+wait_up 900
+sleep 10
+autoack 1
+mark H1 letter at 0000 first, friend defined
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 5
+mark H2 13h with Flags1 0005, not the echo 19h Flags1 0000
+hdr 13 0005 0001
+sleep 5
+mark H3 letter at 0000
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 8
+mark H4 letter at 0001
+hdr 0E 0001 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 8
+mark H5 19h, then the next 19h 2 s later
+hdr 19 FFFF 0001
+sleep 2
+hdr 19 FFFF 0001
+sleep 8
+mark H6 19h with Flags1 0003
+hdr 19 0003 0001
+sleep 8
+mark H7 letter at 0000
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 10
+quit
