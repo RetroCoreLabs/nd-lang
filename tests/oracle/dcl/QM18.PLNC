@@ -1,0 +1,14 @@
+MODULE qm18
+% D-40: a TYPE of the outer module brought into a nested module by IMPORT name (RM 9637).
+TYPE goods = INTEGER
+MODULE inner
+IMPORT goods
+INTEGER ARRAY : stack(0:300)
+goods : g
+PROGRAM : main
+INISTACK stack
+5 =: g
+OUTPUT(1,'I4',g)
+ENDROUTINE
+ENDMODULE
+ENDMODULE

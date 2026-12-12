@@ -1,0 +1,11 @@
+MODULE qm02
+% D-27: a declaration after the first executable statement of a routine (RM 14483).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+INTEGER : y
+3 =: y
+OUTPUT(1,'I4',y)
+ENDROUTINE
+ENDMODULE

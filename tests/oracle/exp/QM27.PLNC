@@ -1,0 +1,10 @@
+MODULE qm27
+% D-02: curly brackets where round ones are meant (RM 5954, 4631).
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : v(1:3)
+PROGRAM : main
+INISTACK stack
+4 =: v{2}
+OUTPUT(1,'I4',v(2))
+ENDROUTINE
+ENDMODULE

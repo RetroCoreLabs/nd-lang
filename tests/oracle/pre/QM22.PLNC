@@ -1,0 +1,9 @@
+MODULE qm22
+% D-53: $MESSAGE-TO-TERMINAL inside the module, after a declaration.
+INTEGER ARRAY : stack(0:300)
+$MESSAGE-TO-TERMINAL 'HELLOXQ'
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

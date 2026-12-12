@@ -1,0 +1,16 @@
+MODULE qm29
+% D-11: SUCC gives the next enumeration value (RM 8991 says "prior").
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (red, blue, green)
+colour : c
+PROGRAM : main
+INISTACK stack
+blue =: c
+IF SUCC(c) = green THEN
+  OUTPUT(1,'I4',1)
+ENDIF
+IF SUCC(c) = red THEN
+  OUTPUT(1,'I4',2)
+ENDIF
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,9 @@
+MODULE qm17
+% D-31: $C alone, is it $CONSTANT?
+$C kk = 3
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',kk)
+ENDROUTINE
+ENDMODULE

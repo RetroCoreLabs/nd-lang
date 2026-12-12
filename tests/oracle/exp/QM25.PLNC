@@ -1,0 +1,10 @@
+MODULE qm25
+% X-34: the character literal #z (RM 4453).
+INTEGER ARRAY : stack(0:300)
+BYTE : c
+PROGRAM : main
+INISTACK stack
+#z =: c
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

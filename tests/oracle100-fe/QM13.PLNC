@@ -1,0 +1,19 @@
+MODULE qm13
+% D-22: priority of : against + and * (UG).
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+4 =: n
+IF n IN 1:2+2 THEN
+  OUTPUT(1,'I4',1)
+ELSE
+  OUTPUT(1,'I4',0)
+ENDIF
+IF n IN 2*2:9 THEN
+  OUTPUT(1,'I4',1)
+ELSE
+  OUTPUT(1,'I4',0)
+ENDIF
+ENDROUTINE
+ENDMODULE

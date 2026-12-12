@@ -1,0 +1,15 @@
+MODULE qm23
+% D-57: MONITOR_CALL 1B (INBT) on a file that is not open; is there an error return?
+INTEGER ARRAY : stack(0:300)
+INTEGER : c
+PROGRAM : main
+INISTACK stack
+ON ROUTINEERROR DO
+  OUTPUT(1,'I4',ERRCODE)
+ENDON
+-5 =: c
+MONITOR_CALL(1B, 77) =: c
+OUTPUT(1,'I4',c)
+OUTPUT(1,'I4',2)
+ENDROUTINE
+ENDMODULE

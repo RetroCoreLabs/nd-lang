@@ -1,0 +1,12 @@
+MODULE qm08
+% D-27: a compiler command between the lines of one statement (RM 10569).
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+4 =: a
+OUTPUT(1,'I4',
+$CONSTANT qq = 1
+a)
+ENDROUTINE
+ENDMODULE

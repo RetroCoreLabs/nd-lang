@@ -1,0 +1,26 @@
+MODULE qm11
+% X-54: does RECORD PACKED on a variant pack the base part (UG 10021)?
+INTEGER ARRAY : stack(0:300)
+TYPE base = RECORD
+  BOOLEAN : a1, a2, a3, a4
+ENDRECORD
+TYPE var1 = base RECORD PACKED
+  BOOLEAN : b1
+ENDRECORD
+TYPE pk = RECORD PACKED
+  BOOLEAN : a1, a2, a3, a4, b1
+ENDRECORD
+base : vb
+var1 : v
+pk : p
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+SIZE vb =: n
+OUTPUT(1,'I4',n)
+SIZE v =: n
+OUTPUT(1,'I4',n)
+SIZE p =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

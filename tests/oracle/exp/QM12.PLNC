@@ -1,0 +1,24 @@
+MODULE qm12
+% X-69: how NEW ... IN an INTEGER array uses up the array (RM 5902).
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+INTEGER POINTER : p, q
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+NEW (INTEGER) IN heap =: p
+NEW (INTEGER) IN heap =: q
+11 =: IND(p)
+22 =: IND(q)
+OUTPUT(1,'I12',heap(0))
+OUTPUT(1,'I12',heap(1))
+FOR i IN 0:99 DO
+  IF heap(i) = 11 THEN
+    OUTPUT(1,'I4',i)
+  ENDIF
+  IF heap(i) = 22 THEN
+    OUTPUT(1,'I4',i)
+  ENDIF
+ENDFOR
+ENDROUTINE
+ENDMODULE

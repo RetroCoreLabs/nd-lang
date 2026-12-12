@@ -910,6 +910,25 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   - **QL06, QL14, QL20, QL21**: front-end messages equal (none), but the host refuses
     (MONITOR_CALL with a stored result; a subarray of an array of arrays; nested modules), so not in
     the MANIFEST.
+- **C13 round 10 (probes QM01-QM31, 2026-12-12).** Equal and in the MANIFEST (PLANC-500 G): QM02-QM04,
+  QM06, QM08-QM14, QM16, QM17, QM19-QM22, QM24-QM30; in `tests/oracle100-fe` (PLANC-100 F): QM01-QM06,
+  QM08-QM11, QM13, QM15-QM17, QM20, QM21, QM25-QM27, QM30. Measured and open:
+  - **QM05** (`tests/oracle/dcl`, PLANC-500 G): a `PROGRAM : inner` inside a routine. Real: WARNING
+    ILLEGAL SYNTAX "INNER" on line 5 and MISPLACED STATEMENT "INISTACK" on line 6. Ours: ILLEGAL SYNTAX
+    "PROGRAM" on line 5 and MISPLACED STATEMENT "ENDROUTINE" on line 8. On PLANC-100 F (real: only the
+    MISPLACED STATEMENT "INISTACK") ours is equal.
+  - **QM31** (`tests/oracle/exp`, G and F the same): after `INTEGER : 1PACK` standing after a statement
+    (ILLEGAL SYNTAX ":" and ILLEGAL CHARACTER, equal), ours gives one message more, MISPLACED STATEMENT
+    "ENDMODULE" on line 14; the real compilers give none there.
+  - **QM01** (`tests/oracle/dcl`): `INTEGER : x` before the first MODULE. PLANC-100 F: MISPLACED
+    STATEMENT "MODULE" on line 2, ours the same (in the F MANIFEST). PLANC-500 G: no message and no
+    summary line (nd500x shows an MMU trap at address 0 in the compiler); ours gives the F message.
+    An ending with no summary is not copied (as QL05).
+  - **QM07**: ENDMODULE with no module open. Real (G and F): MISPLACED STATEMENT "ENDMODULE", then no
+    summary line. Ours: the same message; the ending with no summary is not copied.
+  - **QM15, QM18, QM23** (G) and **QM18, QM24, QM29** (F): front-end messages equal (none), but the
+    host refuses (ERRETURN in a nested routine; nested modules; MONITOR_CALL; a set start value on the
+    ND-100; SUCC on the ND-100), so not in the MANIFEST.
 
 ## B13 - `FOR OVERFLOW` in a routine body: three messages more than the real compilers - closed 2026-12-11
 

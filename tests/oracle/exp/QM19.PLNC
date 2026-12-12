@@ -1,0 +1,11 @@
+MODULE qm19
+% D-42: which of the names gets the ALIAS (RM 10911).
+EXPORT two, three, four
+INTEGER : two, three, four ALIAS 'QUATRO'
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+2 =: two
+OUTPUT(1,'I4',two)
+ENDROUTINE
+ENDMODULE

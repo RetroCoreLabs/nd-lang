@@ -1,0 +1,9 @@
+INTEGER : x
+MODULE qm01
+% D-27: a data declaration before the first MODULE (RM 9608, 9723).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,20 @@
+MODULE qm24
+% X-30: NOT of a set (RM 5722, 5732).
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (ash, blue, yellow, white, black)
+colour SET : bright := (ash, yellow), dark
+PROGRAM : main
+INISTACK stack
+NOT bright =: dark
+IF yellow IN dark THEN
+  OUTPUT(1,'I4',1)
+ELSE
+  OUTPUT(1,'I4',0)
+ENDIF
+IF blue IN dark THEN
+  OUTPUT(1,'I4',1)
+ELSE
+  OUTPUT(1,'I4',0)
+ENDIF
+ENDROUTINE
+ENDMODULE

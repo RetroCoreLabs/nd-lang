@@ -1,0 +1,20 @@
+MODULE qm15
+% D-75: an ERRETURN in a nested routine that has no handler; the enclosing routine has one.
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : r1
+  ROUTINE VOID,VOID : r2
+    5 ERRETURN
+    OUTPUT(1,'I4',1)
+  ENDROUTINE
+  ON ROUTINEERROR DO
+    OUTPUT(1,'I4',ERRCODE)
+  ENDON
+  r2
+  OUTPUT(1,'I4',2)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1
+OUTPUT(1,'I4',3)
+ENDROUTINE
+ENDMODULE

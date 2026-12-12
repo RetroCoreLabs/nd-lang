@@ -1,0 +1,13 @@
+MODULE qm20
+% D-47: a macro with the name of a keyword.
+$MACRO output
+7
+$ENDMACRO
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+output =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

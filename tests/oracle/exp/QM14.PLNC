@@ -1,0 +1,14 @@
+MODULE qm14
+% D-73: an INTEGER overflow in the middle of an expression with an ON OVERFLOW handler.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+ON OVERFLOW DO
+  OUTPUT(1,'I4',9)
+ENDON
+2000000000 =: a
+a * 4 + 1 =: b
+OUTPUT(1,'I4',2)
+ENDROUTINE
+ENDMODULE

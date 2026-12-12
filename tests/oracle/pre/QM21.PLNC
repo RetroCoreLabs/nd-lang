@@ -1,0 +1,13 @@
+MODULE qm21
+% D-47: a macro body of two lines, used as two statements.
+$MACRO two
+OUTPUT(1,'I4',1)
+OUTPUT(1,'I4',2)
+$ENDMACRO
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+two
+OUTPUT(1,'I4',3)
+ENDROUTINE
+ENDMODULE

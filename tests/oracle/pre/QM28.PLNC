@@ -1,0 +1,9 @@
+$SEPARATE-DATA ON
+MODULE qm28
+% D-09: $SEPARATE-DATA on PLANC-500 G (the table says all machines, the text ND-100 only).
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',1)
+ENDROUTINE
+ENDMODULE
