@@ -20,7 +20,7 @@ each gate are in `docs/PLAN.md` "Where it stands".
 | Gate | Result |
 |---|---|
 | `tools/run-gates.sh` (without `--nd100`) | 2026-12-12: 66 of 73 groups passed; 3 NOT RUN (the `.snx` groups, `WASI_SDK` not set); 3 failed: `tutorial_nd500` (T1804), `bytes_nd500` (ASP86), `moncall_nd500` (all 18 probes failed at the link step); `realnrf_nd500` was stopped after 59 minutes without an end. 67 of 67 on 2026-12-05 |
-| `tools/run-gates.sh --nd100` | 60 of 60 on 2026-11-28 (tree e0519a9c, nd500x with the Table 13 exception); A1 |
+| `tools/run-gates.sh --nd100` | 2026-12-12 (HEAD b210766c when started, other sessions' uncommitted changes in the tree; nd500x 3e86daa, nd100x e054c77; 2 h 37 min): exit 1; 71 of 75 groups passed, 3 NOT RUN (the `.snx` groups, `WASI_SDK` not set), 1 failed: `tutorial_host` T1804 prints `kind =   6` where the real program prints `kind =  93` (the host build's `external/ndmonlib` pin c811217 is older than ndmonlib 9175053, which reads the type from DEVICES.JSON). 60 of 60 on 2026-11-28 |
 | `planc_unit_tests` | 254 of 254 (2026-12-12) |
 | NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-12) |
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all 25 passed (2026-12-12) |
