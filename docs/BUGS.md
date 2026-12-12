@@ -3498,6 +3498,16 @@ same 8 warnings, and the fixed nd500x (below) now ends it there too - the old nd
 line 39 (`real-compiler-faults.md` 4.3; `DCL31.diag` measured again). Why that one run waited
 in WriteToFile is not known; it did not come back.
 
+**Corrected 2026-12-12 (sintranx PLAN.md P4): DCL31 loops on both lanes; the lanes do not differ.** Read in
+`oracle-out/DCL31` (lane 1, `planc500-oracle.sh` on nd500x, 2026-11-23): `compile.log` shows the 8 warnings and no
+summary line, and `DCL31.LIST` (954,368 bytes) holds line 10's pair `(ADI,4) DATA (#DCLC)+2264B` /
+`(FMO,4 #DCLC-2264B)` 7,626 times, the address 2264B lower each round - the same listing without end that lane 2
+writes. The run was ended by the script's timeout (`ORACLE_TIMEOUT`, 300 s by default), not by the compiler; its
+stderr has 15,253 `[MMU] TRAP: No data capability` lines for segment 0, address 6. So "lane 1 ends the compiler
+after the same 8 warnings" (above and below) was a misreading of the console. `DCL31.diag` (the 8 warnings)
+stands. Open: an ND-500 CPU fault both lanes share (lane 2 runs the nd500x CPU too), or does the real compiler
+loop on DCL31? Only another CPU or the compiler's code can tell.
+
 **State 2026-12-10 (sintranx PLAN.md P4).** The segment-0 fix (nd500x d3a66c8) and the operand-type fixes behind PKA01
 (fef4925, b9eaf72) are on nd500x main. Measured again with nd500x main and nd100x as built on 2026-12-10:
 
