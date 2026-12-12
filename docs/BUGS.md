@@ -3825,6 +3825,32 @@ after the same 8 warnings" (above and below) was a misreading of the console. `D
 stands. Open: an ND-500 CPU fault both lanes share (lane 2 runs the nd500x CPU too), or does the real compiler
 loop on DCL31? Only another CPU or the compiler's code can tell.
 
+**Read 2026-12-12 (round 8, nd500x d8ec053, its new trap trace `--trap-trace <file>`, ini `trap-trace`,
+`ND500X_TRAPTRACE`):** the loop is the compiler's own code; no CPU fault found on the path that makes it. Not
+closed: the instructions of the compile before that path were not all checked. Measured with `planc500-oracle.sh`
+on DCL31 (40 s: 17,961 protect violations, trap 36; 3,595 trap 25; 372 trap 16 from CHAIN):
+- Every protect violation goes to the compiler's own handler (08021A4BH) and back through its RETT (08021A5CH)
+  to the trapping P, which then runs on. The handler puts the data pointer into segment 1 (R 00000001H before
+  the trap, 08000000H after it, 0801329CH) - the compiler's own repair of a pointer with no segment number.
+- The loop's five reads (P 0801327EH, 0801329CH, 080132FBH, 0801337BH, 08013380H, about 3,590 times each)
+  are a walk along word +20H of what the routine takes to be declaration records. Its first record is
+  0801480AH, an 18H-byte entry of the compiler's built-in name table (in `PLANC-500-G00:DOM`'s data: `ASSERTFALS`
+  at +0AH; the next entry, 08014822H, holds `RANGEERROR`). Its word +20H is the next entry's word +08H, which
+  the compiler's `W2 PUTBI R.10B,21B` (08005268H) had set to 00015241H. That flag word is read as a pointer
+  into segment 0 (15241H, 15246H): the first protect violation; from then on the repaired pointers lead the
+  walk on without end, and the listing repeats line 10's pair.
+- 0801480AH comes from the compiler's name lookup (0800BDC3H-0800BE03H: compares the name words at +0AH with
+  the key at 08011612H), stored at 0800BF97H and passed down to the walk. DCL31 declares INTEGER1 variables
+  named after reserved words (ASSERTFALSE, RANGEERROR, ...): the lookup finds the built-in entry.
+- Checked against ND-05.009.4: the protect violation (a zero data capability for segment 0, as in the fix above
+  and as SINTRAN III gives it on lane 2), PUTBI (10.28: bit 0 of Rn into bit 17 of the word at R+8), DIV4 (11.14:
+  quotient to `<c>`, remainder to Rn; the routine's answer 0 at 0800CF20H is the remainder of 4B4H / 1), CHAIN
+  (15.7: a zero link stops the walk, sets K and is an IOV condition - the 372 trap-16 lines). All as nd500x does.
+- The write watches (`ND500X_VWATCH`, `ND500X_PWATCH`) show no other write to the words read.
+Next: read the callers between the lookup and the walk (08006BCFH-08006D26H) to see why a built-in entry is
+treated as a declaration record, then decide with the owner whether this is enough to record it in
+`real-compiler-faults.md` and close H18.
+
 **State 2026-12-10 (sintranx PLAN.md P4).** The segment-0 fix (nd500x d3a66c8) and the operand-type fixes behind PKA01
 (fef4925, b9eaf72) are on nd500x main. Measured again with nd500x main and nd100x as built on 2026-12-10:
 
