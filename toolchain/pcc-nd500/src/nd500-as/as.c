@@ -197,7 +197,12 @@ init_int_files()
     }
 }
 
-sig_abort() {
+/* A signal handler: signal() takes a void (*)(int); clang 16 and newer refuse an int () one. */
+void
+sig_abort(sig)
+int sig;
+{
+	(void)sig;
 	as_abort(1);
 }
 

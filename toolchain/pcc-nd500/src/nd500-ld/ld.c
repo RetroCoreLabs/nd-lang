@@ -422,6 +422,7 @@ int	pagesize;
 char 	get();
 int	delexit();
 char	*savestr();
+void	sig_delexit();
 void	load_map_file();	/* used in load1 before its definition; clang refuses the
 				   implicit int declaration followed by a void definition */
 
@@ -481,8 +482,8 @@ char **argv;
 # endif
 
 	if (signal(SIGINT, SIG_IGN) != SIG_IGN) {
-		signal(SIGINT, delexit);
-		signal(SIGTERM, delexit);
+		signal(SIGINT, sig_delexit);
+		signal(SIGTERM, sig_delexit);
 	}
 	/*
 	 * Get string lengths from standard headers
@@ -755,6 +756,16 @@ htoi(p)
 			error(1, "badly formed hex number");
 	}
 	return (n);
+}
+
+/* The signal handler: signal() takes a void (*)(int), and delexit is also called directly.
+ * clang 16 and newer refuse an int () function as a handler. */
+void
+sig_delexit(sig)
+	int sig;
+{
+	(void)sig;
+	delexit();
 }
 
 delexit()
@@ -1527,7 +1538,8 @@ long loc;
 	if (Zflag) {
 		fprintf(stderr, "[DEBUG] load2: string table size=%d curstr=%p\n", size, curstr);
 		fprintf(stderr, "[DEBUG] load2: mget read into curstr[4..], first 32 bytes hex:\n  ");
-		for (int i = 4; i < 36 && i < size; i++) {
+		int i;	/* declared here: the file is compiled as C89 (Makefile) */
+		for (i = 4; i < 36 && i < size; i++) {
 			fprintf(stderr, "%02x ", (unsigned char)curstr[i]);
 			if ((i-3) % 16 == 0) fprintf(stderr, "\n  ");
 		}
