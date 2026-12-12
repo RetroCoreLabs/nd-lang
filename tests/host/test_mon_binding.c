@@ -188,10 +188,12 @@ static void test_registry(void)
      * (14B 44B 105B 124B 140B 200B 227B 230B 241B 242B 267B 276B 277B 302B 303B 306B 322B 323B
      * 330B 332B, with the four new ones). Read for this host: none uses the emulator's machine,
      * each stops by name on a form it does not carry out (docs/host/ndmonlib-review.md
-     * section 1). metadata/mon_status.json of ndmonlib gives the same 24, 84, 134. */
-    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 24);
-    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 84);
-    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 134);
+     * section 1). metadata/mon_status.json of ndmonlib gave the same 24, 84, 134.
+     * ndmonlib c811217 to 87a27ef: metadata/mon_status.json of ndmonlib gives 21, 105, 116
+     * (242 calls; its README gives the same numbers, commit 93f2c81). */
+    CHECK(mon_count_by_status(MON_STATUS_VALIDATED) == 21);
+    CHECK(mon_count_by_status(MON_STATUS_IN_PROGRESS) == 105);
+    CHECK(mon_count_by_status(MON_STATUS_NOT_IMPLEMENTED) == 116);
 }
 
 /* An integer in, an integer out. */

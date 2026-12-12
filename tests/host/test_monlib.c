@@ -151,14 +151,16 @@ static void test_out_and_in(void)
     CHECK((planc_w1 & 0x7Fu) == 0x0Du);
 }
 
-/* MON16: the terminal type of device 1; ndmonlib gives 6 (DEC VT100) when none was set
- * (ndmonlib-review D13). MON17 sets it, MON16 gives what was set. */
+/* MON16: the terminal type of device 1; ndmonlib gives 0 when none was set, as SINTRAN III did
+ * (ndmonlib 9175053, BUGS M24; it gave 6, DEC VT100, before; this test has no SINTRAN root, so no
+ * DEVICES.JSON gives a start type)
+ * (ndmonlib-review D13 described the old 6). MON17 sets it, MON16 gives what was set. */
 static void test_terminal_type(void)
 {
     planc_st4(PARAM(0), 1u);
     call(planc_p_MON16, 0u);
     CHECK(planc_k == 0);
-    CHECK(planc_w1 == 6u);
+    CHECK(planc_w1 == 0u);
 
     planc_st4(PARAM(0), 1u);
     call(planc_p_MON17, 3u); /* the type is the in-value             */

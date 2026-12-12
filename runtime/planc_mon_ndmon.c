@@ -604,10 +604,14 @@ static void con_discard(void *context)
  * the input, and every read after it answers 316B as SINTRAN III does (BUGS.md P14).
  * even_parity and converts_when_typed are false, as they were before the fields were written
  * out here (a missing field is zero).
- * write_echo is con_write_echo: the echo goes to PLANC_ECHO_FILE when that is set. */
+ * write_echo is con_write_echo: the echo goes to PLANC_ECHO_FILE when that is set.
+ * wait_for_input_until stays NULL: it lets a typed ESCAPE end a 104B wait at once, and this
+ * console has no user_break (above); with NULL, 104B waits for its time only (mon_file_table.h).
+ * capitals_changed stays NULL: it is for a console that sets converts_when_typed and takes keys
+ * on another thread; this one does neither. */
 static ConsoleIO console = {con_read,    con_write,        con_available, NULL, NULL, NULL, NULL,
                             con_discard, con_peek_waiting, NULL,          NULL, NULL,
-                            false,       false,            con_write_echo};
+                            false,       false,            con_write_echo, NULL, NULL};
 
 /* ---- start and stop ------------------------------------------------------------------
  *
