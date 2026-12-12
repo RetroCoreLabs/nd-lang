@@ -301,6 +301,8 @@ typedef enum
 #define MOD_REFERENCE 4
 #define MOD_SPECIAL   8
 #define MOD_MAIN      16 /* not a word of the language: marks the PROGRAM */
+#define MOD_DOMAIN    32
+#define MOD_NATIVE    64
 
 struct fe_type
 {

@@ -170,6 +170,7 @@ typedef struct
                                         $ELSE, $ELSIF or $ENDIF met with none open is an
                                         error (directives.inc, command) */
     fe_type *out_type;          /* out-value type of the routine being parsed */
+    int routine_mods;           /* MOD_ bits of the routine being parsed, 0 outside one */
     int resume;                 /* 1: CONSTANT or TYPE gave up at a name that is taken.
                                         At the outer level of a module the real compiler
                                         reads on from the token after the name (probes
@@ -2169,6 +2170,24 @@ static fe_type *parse_routine_type(parser *p)
         {
             t->mods |= MOD_SPECIAL;
         }
+        else if (accept_word(p, "DOMAIN"))
+        {
+            /* PLANC-500 G compares the word with six texts (080088F7 to 080089F0: INLINE,
+             * STANDARD, REFERENCE, SPECIAL, DOMAIN, NATIVE) and sets one bit of the word at
+             * +30 of the routine type each: INLINE 14H, STANDARD 15H and 13H, REFERENCE 13H,
+             * SPECIAL 16H, DOMAIN 12H, NATIVE 11H. What DOMAIN and NATIVE change in the code
+             * is not read: lower.c refuses a routine with either (lay_out_signature). The
+             * INISTACK reader reads SPECIAL and NATIVE (prefix_inistack). DOMAIN is taken
+             * with no message by G and by PLANC-100 F (probe K4P128 in tests/oracle/dcl and
+             * tests/oracle100-fe); F has no word NATIVE: NOT PREVIOUSLY DECLARED "NATIVE"
+             * and the heading's cascade (K4P127, K4P129 in tests/oracle100-fe), so on F it
+             * is left to the general path. */
+            t->mods |= MOD_DOMAIN;
+        }
+        else if (p->lay->machine != 100 && accept_word(p, "NATIVE"))
+        {
+            t->mods |= MOD_NATIVE; /* probes dcl/K4P127, K4P129 (G) */
+        }
         else
         {
             break;
@@ -3416,6 +3435,16 @@ static fe_node *prefix_inistack(parser *p, fe_node *call, const planc_token *nam
                      (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_STORE)))
     {
         const planc_token *at = tk(p);
+        if (p->lay->machine != 100 && (p->routine_mods & (MOD_SPECIAL | MOD_NATIVE)))
+        {
+            /* 08007B95 would give its warning (08007C14) between EXPECTS ")" and INVALID
+             * ARRAY, with the symbol read again at 08007BD6: not measured */
+            fe_refuse(p->res, at,
+                      "INISTACK with no array in a SPECIAL or NATIVE routine (PLANC-500 G "
+                      "08007B95): not measured");
+            p->failed = 1;
+            return call;
+        }
         error_expects(p, "(");
         error_syntax(p);
         expects_text(buf, sizeof buf, ")", tok_name(at));
@@ -3433,6 +3462,31 @@ static fe_node *prefix_inistack(parser *p, fe_node *call, const planc_token *nam
     if (bracket)
     {
         expect_punct(p, ')');
+    }
+    if (!p->failed && arg && p->lay->machine != 100 &&
+        (p->routine_mods & (MOD_SPECIAL | MOD_NATIVE)))
+    {
+        /* The INISTACK reader 08007B95, after the name and its brackets: when the routine
+         * 08008E68 is SPECIAL (bit 40H of byte +31, 08007BFB) or NATIVE (bit 2, 08007C0C)
+         * it gives WARNING ILLEGAL SYNTAX "<the name>" (descriptor 08009CC4, warning path
+         * 080050C9) and goes on to the array checks (08007C2C). Probes dcl/K4P125 (SPECIAL),
+         * K4P127 (NATIVE), K4P129 (both, "(stack)": one warning); DOMAIN gives none
+         * (K4P128). PLANC-100 F gives no warning (K4P125 in tests/oracle100-fe). Measured for
+         * a plain name only. */
+        if (arg->kind != N_NAME)
+        {
+            fe_refuse(p->res, &p->t[arg->tok],
+                      "INISTACK with no plain name in a SPECIAL or NATIVE routine (PLANC-500 G "
+                      "08007B95): not measured");
+            p->failed = 1;
+            return call;
+        }
+        {
+            char wbuf[160];
+            const planc_token *at = &p->t[arg->tok];
+            planc_message_put(PLANC_D_ILLEGAL_SYNTAX, wbuf, sizeof wbuf, 100, tok_name(at), NULL);
+            diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_SYNTAX, wbuf);
+        }
     }
     if (!p->failed && arg && !inistack_array_error(p, arg) && arg->kind == N_INDEX && arg->nkids &&
         arg->kids[0] && arg->kids[0]->kind == N_NAME && class_of(arg->kids[0]->type) == C_ARR)
@@ -5723,6 +5777,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     scope *outer = p->sc;
     fe_type *saved_in = p->in_type;
     fe_type *saved_out = p->out_type;
+    int saved_mods = p->routine_mods;
     const char *saved_routine = p->res->routine;
     const char *alias = NULL;
     int32_t sym_index;
@@ -5906,6 +5961,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     }
     p->in_type = rt->in;
     p->out_type = rt->out;
+    p->routine_mods = rt->mods; /* the routine 08008E68 the INISTACK reader asks */
     push_scope(p);
     declare_formals(p, r, rt, formals, nformals);
     routine_body_and_end(p, r, rt, sym_index);
@@ -5913,6 +5969,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->sc = outer;
     p->in_type = saved_in;
     p->out_type = saved_out;
+    p->routine_mods = saved_mods;
     p->res->routine = saved_routine;
 }
 
@@ -8812,18 +8869,12 @@ static fe_node *parse_statement(parser *p)
     {
         return n;
     }
-    /* an unknown name followed by ':' is neither a label nor a declaration: the real
-     * compiler names it in ILLEGAL SYNTAX (probe DCL16). That is the rule AFTER the
-     * first statement of a routine. In the declaration part the real compiler reads
-     * "unknown : ..." as a declaration with an unknown type and says NOT PREVIOUSLY
-     * DECLARED (probe DCL24); that half is understood and not built - ours gives
-     * ILLEGAL SYNTAX in both places (BUGS.md B2; DCL24 is in tests/oracle/TEXT-OPEN). */
-    if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
-        peek1(p)->sub == PLANC_OP_COLON && !lookup(p, t->text))
-    {
-        error_syntax(p);
-        return NULL;
-    }
+    /* An unknown name (kind 01) followed by ':' is taken by the statement lists before this
+     * point: in parse state 4 the operand-start table refuses it (expression_refuses_first_word;
+     * probes DCL16, dcl/K4P130 to K4P133), in state 3 it goes to the declaration
+     * (stmt_list_statement). The test by spelling that stood here was reached by no probe
+     * of tests/oracle, tests/oracle100-fe, tests/tutorial or tests/corpus once the table
+     * decided (checked 2026-12-12). */
     return parse_expression_statement(p);
 }
 
@@ -9507,15 +9558,16 @@ static int inner_list_ends(parser *p)
 /* In parse state 4 the statement table (08009344, 0800469A at 080046A8) reads a statement that
  * starts with kind 01, 03, 0F, 10 or 12 as an expression statement (0800D33C); its first
  * operand goes through the operand-start table (0800A55C), which sends 0F (RECORD) and 12
- * (ROUTINE) to ILLEGAL SYNTAX (0800F104); the statement's catcher (0800D344) skips to the end
- * of the statement. Kind 01 goes there too but its message is not settled, so it is not
- * taken. */
+ * (ROUTINE) to ILLEGAL SYNTAX (0800F104); the expression's catcher (0800E41E) skips to a
+ * symbol of kind 18H-2FH, which starts the next statement. Kind 01 (a name not declared) has
+ * no entry in the operand-start table either: ILLEGAL SYNTAX "<name>" whatever follows ("x
+ * =: n", "x + 1 =: n", "y" alone, "x : ...", "z (1) =: n"), and "x : n + 1 =: n ENDIF" and
+ * "w ENDDO" give ILLEGAL SYNTAX "ENDIF" and "ENDDO" too (probes dcl/K4P130 to K4P133, G). */
 static int expression_refuses_first_word(parser *p)
 {
     int klass;
     int kind = shadow_kind(p, tk(p), &klass);
-    return kind != 0x01 &&
-           fe_statement_route(kind).route == FE_ROUTE_EXPR_OR_DECL &&
+    return fe_statement_route(kind).route == FE_ROUTE_EXPR_OR_DECL &&
            fe_operand_start(kind) == FE_OPERAND_ILLEGAL_SYNTAX;
 }
 
@@ -10054,18 +10106,22 @@ static fe_node *parse_statements(parser *p)
             /* The list of a construct (0800488A) asks its table for the next word after
              * every statement that returned to it (08004A24 to 08004A47, then 080048B7),
              * also on the same line: "2 =: n POINTER" and "2 =: n INISTACK stack" in an IF
-             * end the list there (probes dcl/K4P116, K4P118 on G and F). A word that a
-             * failed statement left ("INTEGER : t", the ":" after the type word, probes
-             * FB08 to FB14) is read by the real compiler's catcher, not by this table, so
-             * a step that gave a message keeps the old rule: a word after an end of
-             * statement only. */
+             * end the list there (probes dcl/K4P116, K4P118 on G and F). Behind a
+             * statement that gave a message the catchers (expression 0800E41E, statement
+             * 0800D344) have skipped to a symbol of kind 18H-2FH and put it back, and the
+             * table then reads that word: an end of statement, or a word of stops_catcher
+             * on the same line ("2 + =: n ENDRECORD" in an IF: EXPECTS "ENDIF" ILLEGAL
+             * SYNTAX "ENDRECORD", then the body's MISPLACED STATEMENT; probes dcl/K4P119
+             * to K4P121 on G). A failed step that stopped at another word (the ":" of
+             * "INTEGER : t", probes FB08 to FB14, where the type reader gave the message
+             * at the ":" itself) is not taken as the start of a statement. */
             size_t b = p->i;
             while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
             {
                 b--;
             }
             sl.at_start = (b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS) ||
-                          p->res->ndiags == nd_step;
+                          p->res->ndiags == nd_step || stops_catcher(tk(p));
         }
         first = 0;
         nd_step = p->res->ndiags;

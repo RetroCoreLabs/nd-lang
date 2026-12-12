@@ -992,6 +992,15 @@ line 11. Ours says nothing on line 8 and gives ILLEGAL SYNTAX "ND" on line 11. T
 declaration reader of `src/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
 not in either MANIFEST.
 
+## B16 - PLANC-100 F: an unknown word in a routine heading (`ROUTINE NATIVE VOID,VOID : r`): ours gives ILLEGAL SYNTAX "," where F gives IDENTIFIER ALREADY SPECIFIED/DECLARED "VOID" (OPEN, found 2026-12-12, plan K4)
+
+Probes `tests/oracle100-fe/K4P127` and `K4P129` (F has no word NATIVE; PLANC-500 G has it, the same
+probes in `tests/oracle/dcl` match). F: NOT PREVIOUSLY DECLARED "NATIVE", EXPECTS "," ILLEGAL SYNTAX
+"VOID", EXPECTS ":" ILLEGAL SYNTAX ",", IDENTIFIER ALREADY SPECIFIED/DECLARED "VOID", then MISPLACED
+STATEMENT "INISTACK" on line 5. Ours has the first three, then ILLEGAL SYNTAX "," and nothing on line 5.
+How F's routine declaration reads the name after the failed ":" is not read (it may be the same reader
+as B15). Both probes are not in the F MANIFEST.
+
 ## B17 - A list with `,` after IN: ours refuses it (OPEN, found 2026-12-12, plan C13 round 12)
 
 Probe `tests/oracle/exp/QO02` (copy in `tests/oracle100-fe`), spec row D-22 of section 5. `IF n IN 1:2, 5 THEN`,
