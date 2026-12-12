@@ -382,6 +382,12 @@ def write_child_config(nav):
 def main():
     check = "--check" in sys.argv
     include_untracked = "--include-untracked" in sys.argv
+    # Pages made from the sources: docs/tools/message-codes.md from the message table
+    # src/fe/messages.c (tools/gen_message_codes.py). With --check a page that is not what
+    # its source gives fails the check; else the page is written again first.
+    gen = [sys.executable, os.path.join(ROOT, "tools", "gen_message_codes.py")]
+    if subprocess.run(gen + (["--check"] if check else []), cwd=ROOT).returncode != 0:
+        sys.exit(1)
     universe = md_universe(git_files(include_untracked))
     problems = []
 

@@ -471,7 +471,32 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         write_position(&b, f->src_end_line, f->src_end_column);
         /* DiagnosticSeverity: 1 = Error, 2 = Warning. */
         sbuf_addf(&b, "},\"severity\":%d,\"code\":", f->severity == PLANC_SEV_ERROR ? 1 : 2);
-        json_write_cstring(&b, f->id);
+        /* The code: for a message of the front end its PLANCnnn code from the message
+         * table (src/fe/messages.c, plan C16), the same code docs/tools/message-codes.md
+         * lists; for a lint rule of ours its L... id (docs/tools/lint-rules.md). The
+         * message text is the front end's own, made from the same table: the server
+         * writes no text of its own into a diagnostic (only file:line:column in front
+         * of a finding in an included file, below). A front end id with no entry in
+         * the table (messages.every_id_has_one_entry keeps that from happening) is
+         * reported in the log and keeps its lint id. */
+        if (f->from_front_end)
+        {
+            const planc_message *e = planc_message_of(f->diag);
+            if (e != NULL)
+            {
+                json_write_cstring(&b, e->code);
+            }
+            else
+            {
+                log_error(o, SERVER_NAME ": a front end message id has no entry in the "
+                             "message table");
+                json_write_cstring(&b, f->id);
+            }
+        }
+        else
+        {
+            json_write_cstring(&b, f->id);
+        }
         sbuf_adds(&b, ",\"source\":\"planc\",\"message\":");
         if (f->in_source)
         {

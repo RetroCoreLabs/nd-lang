@@ -155,7 +155,11 @@ typedef struct
     planc_severity severity;
     char id[12];       /* see docs/tools/lint-rules.md: C..., F... or L...  */
     int from_compiler; /* 1: the text is the real compiler's own            */
-    char *file;        /* the name of the text the position is in           */
+    int from_front_end; /* 1: a message of the front end (id C... or F...);
+                           0: a lint rule of ours (id L...)                 */
+    planc_diag_id diag; /* the front end's message id when from_front_end;
+                           its PLANCnnn code: planc_message_of(diag)->code  */
+    char *file;       /* the name of the text the position is in           */
     uint32_t line;
     uint32_t column;
     uint32_t end_line;

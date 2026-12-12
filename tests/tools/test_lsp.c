@@ -370,7 +370,7 @@ static void open_with_error_then_change_that_fixes_it(void)
     CHECK(list != NULL && list->count == 1);
     if (list != NULL && list->count == 1)
     {
-        check_diagnostic(list->items[0], 5, 5, 5, 8, 1, "C011",
+        check_diagnostic(list->items[0], 5, 5, 5, 8, 1, "PLANC011",
                          "ILLEGAL OPERAND FOR STORE OPERATOR \"ZZZ\"");
     }
     json_free(v);
@@ -422,7 +422,7 @@ static void ranges_severities_and_two_documents(void)
                                "INTEGER : a, b\r\n"
                                "PROGRAM : main\r\n"
                                "INISTACK stack\r\n"
-                               "  a := 1\r\n"            /* line 5 (0-based): C007 and C002 */
+                               "  a := 1\r\n" /* line 5 (0-based): PLANC007, PLANC002 */
                                "OUTPUT(1,'A1','NO')\r\n" /* line 6: L002 */
                                "ENDROUTINE\r\n"
                                "ENDMODULE\r\n";
@@ -443,9 +443,9 @@ static void ranges_severities_and_two_documents(void)
     if (list != NULL && list->count == 3)
     {
         /* The warning lies on the expression "a". */
-        check_diagnostic(list->items[0], 5, 2, 5, 3, 2, "C007",
+        check_diagnostic(list->items[0], 5, 2, 5, 3, 2, "PLANC007",
                          "EXPRESSION DOES NOT STORE A VALUE");
-        check_diagnostic(list->items[1], 5, 4, 5, 6, 1, "C002", "ILLEGAL SYNTAX \":=\"");
+        check_diagnostic(list->items[1], 5, 4, 5, 6, 1, "PLANC002", "ILLEGAL SYNTAX \":=\"");
         check_diagnostic(list->items[2], 6, 9, 6, 13, 2, "L002",
                          "the field 'A1' is 1 wide and the string after it is 2 "
                          "characters - only the first 1 are printed");
@@ -588,7 +588,7 @@ static void include_files_are_found(void)
         CHECK(list != NULL && list->count == 2);
         if (list != NULL && list->count == 2)
         {
-            CHECK_STR(json_str(json_get(list->items[0], "code")), "F1003");
+            CHECK_STR(json_str(json_get(list->items[0], "code")), "PLANC049");
             CHECK_INT(num(json_get(json_get(list->items[0], "range"), "start"), "line"), 1);
         }
         json_free(v);
@@ -646,7 +646,7 @@ static void include_files_are_found(void)
         CHECK(list != NULL && list->count == 4);
         if (list != NULL && list->count == 4)
         {
-            check_diagnostic(list->items[0], 2, 2, 2, 17, 1, "C001", inc_message);
+            check_diagnostic(list->items[0], 2, 2, 2, 17, 1, "PLANC001", inc_message);
         }
         json_free(v);
         lsp_server_free(s);
@@ -2308,7 +2308,114 @@ static void import_differs_from_export_reaches_the_editor(void)
     lsp_server_free(s);
 }
 
+/* Plan C16: every diagnostic the server sends takes its code and its text from the front
+ * end's message table (src/fe/messages.c). A message of the front end has the PLANCnnn code
+ * of its table entry and the front end's own text, unchanged; a text of the real compiler
+ * starts with the words of the table's form; a lint rule keeps its L id. The source has
+ * errors and warnings of the real compiler (ILLEGAL CHARACTER, EXPRESSION DOES NOT STORE A
+ * VALUE, ILLEGAL SYNTAX, ILLEGAL OPERAND FOR STORE OPERATOR), one of ours with no real text
+ * (the string that never ends, PLANC046) and one lint rule (L002). The case fails when the
+ * server writes a code or a text of its own. */
+static void diagnostics_take_code_and_text_from_the_table(void)
+{
+    static const char text[] = "MODULE t\n"
+                               "INTEGER ARRAY : stack(0:200)\n"
+                               "INTEGER : a, b\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "  a := 1\n"
+                               "OUTPUT(1,'A1','NO')\n"
+                               "1 =: zzz\n"
+                               "a := 1 % 2\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n"
+                               "'never ends\n";
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
+    const json_value *list;
+    tool_files files;
+    lint_findings found;
+    size_t i;
+    int saw_real = 0;
+    int saw_ours = 0;
+    int saw_lint = 0;
+
+    if (s == NULL)
+    {
+        return;
+    }
+    open_or_change(s, 1, "file:///work/TAB.PLNC", 1, text, &out);
+    CHECK_INT(out.n, 1);
+    v = answer(&out, 0);
+    list = diagnostics_of(v, "file:///work/TAB.PLNC");
+
+    /* What the front end and the lint rules give for the same text, as the server asks. */
+    tool_files_init(&files);
+    tool_files_add_dir(&files, "/work");
+    lint_findings_init(&found);
+    CHECK(lint_analyse("/work/TAB.PLNC", text, strlen(text), &files, 0, &found));
+
+    CHECK(list != NULL && list->count == found.n);
+    if (list != NULL && list->count == found.n)
+    {
+        for (i = 0; i < found.n; i++)
+        {
+            const lint_finding *f = &found.v[i];
+            const char *code = json_str(json_get(list->items[i], "code"));
+            const char *message = json_str(json_get(list->items[i], "message"));
+
+            CHECK(code != NULL && message != NULL);
+            if (code == NULL || message == NULL)
+            {
+                continue;
+            }
+            CHECK_STR(message, f->text);
+            if (f->from_front_end)
+            {
+                const planc_message *e = planc_message_of(f->diag);
+                CHECK(e != NULL);
+                if (e == NULL)
+                {
+                    continue;
+                }
+                CHECK_STR(code, e->code);
+                if (f->from_compiler)
+                {
+                    char head[128];
+                    planc_message_head(f->diag, head, sizeof head);
+                    CHECK(head[0] != 0);
+                    CHECK(strncmp(message, head, strlen(head)) == 0);
+                    saw_real++;
+                }
+                else
+                {
+                    saw_ours++;
+                }
+            }
+            else
+            {
+                CHECK(code[0] == 'L');
+                CHECK_STR(code, f->id);
+                saw_lint++;
+            }
+        }
+    }
+    /* The source above gives all three kinds. */
+    CHECK(saw_real >= 4);
+    CHECK(saw_ours >= 1);
+    CHECK(saw_lint >= 1);
+
+    lint_findings_free(&found);
+    tool_files_free(&files);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
 const ttest_case lsp_cases[] = {
+    {"lsp.diagnostics_take_code_and_text_from_the_table",
+     diagnostics_take_code_and_text_from_the_table},
     {"lsp.import_differs_from_export_reaches_the_editor",
      import_differs_from_export_reaches_the_editor},
     {"lsp.target_from_initialize", target_from_initialize},

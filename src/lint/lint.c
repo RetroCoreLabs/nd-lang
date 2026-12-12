@@ -75,6 +75,8 @@ typedef struct
     uint32_t end_line;
     uint32_t end_column;
     uint32_t global_line;
+    int from_front_end; /* 1: diag is the front end's message id; 0: a lint rule */
+    planc_diag_id diag;
 } finding_head;
 
 /* Adds one finding. `file` and `text` are copied. */
@@ -113,6 +115,8 @@ static void add_finding(lint_findings *f, const finding_head *h, const char *id,
     x->severity = h->severity;
     snprintf(x->id, sizeof x->id, "%s", id);
     x->from_compiler = h->from_compiler;
+    x->from_front_end = h->from_front_end;
+    x->diag = h->diag;
     x->line = h->line;
     x->column = h->column;
     x->end_line = h->end_line;
@@ -162,6 +166,7 @@ static void report(const rule_input *in, const char *id, const found_at *at, con
     finding_head h;
 
     tool_end_position(in->text, in->len, at->offset, at->length, at->line, at->column, &el, &ec);
+    memset(&h, 0, sizeof h); /* from_front_end 0: a lint rule */
     h.severity = PLANC_SEV_WARNING;
     h.from_compiler = 0;
     h.line = at->line;
@@ -943,6 +948,7 @@ void lint_cross_file_exports_100(const lint_exports *exports, lint_findings *out
             }
             snprintf(msg, (size_t)len + 1, fmt, xi->name, xi->linked, xj->name, xj->file,
                      xj->line);
+            memset(&h, 0, sizeof h); /* from_front_end 0: a lint rule */
             h.severity = PLANC_SEV_WARNING;
             h.from_compiler = 0;
             h.line = xi->line;
@@ -1042,6 +1048,8 @@ static void add_compiler_findings(const rule_input *in, tool_files *files)
         h.end_line = el;
         h.end_column = ec;
         h.global_line = d->global_line;
+        h.from_front_end = 1;
+        h.diag = d->id;
         add_finding(out, &h, id, file, d->text != NULL ? d->text : "");
     }
 }

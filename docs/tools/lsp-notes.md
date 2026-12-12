@@ -55,8 +55,12 @@ All three run the whole front end on the document for every request (no result i
 between requests), with no limit on chained `ILLEGAL CHARACTER` errors.
 
 **Diagnostics.** One entry for each finding `planc --lint` would print: `range`, `severity`
-(1 error, 2 warning), `code` (the id, such as `C011` or `L002`), `source` = `planc`,
-`message`. The range starts at the diagnostic's line and column and runs for its length.
+(1 error, 2 warning), `code`, `source` = `planc`, `message`. The `code` of a message of the
+front end is its code in the message table `src/fe/messages.c` (such as `PLANC011`; the
+list: [message-codes.md](message-codes.md)); a lint rule of ours keeps its id (such as
+`L002`). `planc --lint` still prints the C... and F... ids of `lint-rules.md`. The message
+text is the front end's own, made from the same table; the server writes no text of its own (only the place in front
+for a finding in an included file, below). The range starts at the diagnostic's line and column and runs for its length.
 A finding inside an included file is shown on the `$INCLUDE` line of the open document
 through which the file came in, and its message starts with `file:line:column:`.
 

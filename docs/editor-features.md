@@ -50,6 +50,10 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   property). Nothing else.
 - PLANC diagnostics: didOpen gives 0 diagnostics; didChange with a bad line gives C002 ILLEGAL SYNTAX ")" at line 2 etc.
   run-tests.js: 40 PLANC probes, diagnostics equal planc --lint.
+  Since 2026-12-12 (plan C16) the `code` of a front end message is its PLANCnnn code from the message table
+  src/fe/messages.c (C002 above is now PLANC002; the list of codes: docs/tools/message-codes.md); a lint rule keeps its
+  L id. tools_unit_tests case lsp.diagnostics_take_code_and_text_from_the_table checks every code and text against the
+  table and the front end's own text.
   Lint rule L006 (2026-12-11, an IMPORT whose type differs from the EXPORT in the same file; docs/tools/lint-rules.md):
   reaches the editor as a warning with code L006 on the name in the IMPORT. tools_unit_tests case
   lsp.import_differs_from_export_reaches_the_editor opens the text of probe EXS06 and checks the one diagnostic.
