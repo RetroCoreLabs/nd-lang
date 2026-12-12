@@ -8729,57 +8729,63 @@ static fe_node *parse_statement(parser *p)
 {
     const planc_token *t = tk(p);
     fe_node *n;
+    int klass;
+    int kind;
+    fe_route r;
 
     if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_ASM)
     {
         return parse_asm(p);
     }
 
-    if (fe_statement_route(using_kind(p, t)).target == 0x08009D5C)
+    /* Every statement is picked by the statement table on the symbol kind of its first word
+     * (stmt.c, fe_statement_route; shadow_kind). Both tables of PLANC-500 G - the module level
+     * and routine body (08009344) and the lists inside IF, CASE, FOR, DO, ON (080094E4) - send
+     * kinds 17H, 1CH, 1FH, 20H, 25H, 26H, 27H, 28H, 56H, 57H to stubs that call the same
+     * readers (08004746/080048F6 to 080047BD/0800496D, 08004994, 080049A5, read in the listing
+     * and in the table words of nd500/planc-500-g00.dom), so this holds for both lists. */
+    kind = shadow_kind(p, t, &klass);
+    r = fe_statement_route(kind);
+    if (r.route == FE_ROUTE_TARGET)
     {
-        return parse_using(p); /* kind 56: the table sends it to 08009D5C */
-    }
-    if (fe_statement_route(using_kind(p, t)).target == 0x08009F28)
-    { /* kind 57: 08009F28 */
-        /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
-        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
-                planc_message_text(PLANC_D_USING_NESTING));
-        next(p);
-        return NULL;
-    }
-    if (t->kind == PLANC_TOK_KEYWORD)
-    {
-        /* The statement words go where the real statement table sends their symbol kind
-         * (stmt.c, fe_statement_route). Both tables of PLANC-500 G - the module level and
-         * routine body (08009344) and the lists inside IF, CASE, FOR, DO, ON (080094E4) -
-         * send kinds 17H, 1CH, 1FH, 20H, 25H, 26H, 27H, 28H to stubs that call the same
-         * readers (08004746/080048F6 to 080047BD/0800496D, read in the listing and in the
-         * table words of nd500/planc-500-g00.dom), so this holds for both lists. */
-        fe_route r = fe_statement_route(shadow_statement_word(t));
-        if (r.route == FE_ROUTE_TARGET)
+        switch (r.target)
         {
-            switch (r.target)
-            {
-            case 0x0800960E: /* IF, S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
-                return parse_if_statement(p);
-            case 0x08009752: /* CASE, S-014..S-020 */
-                return parse_case_statement(p, t);
-            case 0x08009B27: /* FOR, S-023..S-035: FOR x IN [REVERSE] list DO */
-                return parse_for_statement(p, t);
-            case 0x08009C66: /* DO, S-021 */
-                return parse_do_statement(p);
-            case 0x08009D1F: /* WHILE, S-036 */
-                return parse_while_statement(p, t);
-            case 0x0800A060: /* ON, S-043: ON cond {, cond} DO .. ENDON */
-                return parse_on_statement(p);
-            case 0x08009FCA: /* GO, S-007 */
-                return parse_go_statement(p, t);
-            case 0x0800A029: /* ASSERT, S-041 */
-                return parse_assert_statement(p);
-            default:
-                break;
-            }
+        case 0x08009D5C: /* USING, kind 56 */
+            return parse_using(p);
+        case 0x08009F28: /* ENDUSING, kind 57 */
+            /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
+            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
+                    planc_message_text(PLANC_D_USING_NESTING));
+            next(p);
+            return NULL;
+        case 0x0800960E: /* IF, S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
+            return parse_if_statement(p);
+        case 0x08009752: /* CASE, S-014..S-020 */
+            return parse_case_statement(p, t);
+        case 0x08009B27: /* FOR, S-023..S-035: FOR x IN [REVERSE] list DO */
+            return parse_for_statement(p, t);
+        case 0x08009C66: /* DO, S-021 */
+            return parse_do_statement(p);
+        case 0x08009D1F: /* WHILE, S-036 */
+            return parse_while_statement(p, t);
+        case 0x0800A060: /* ON, S-043: ON cond {, cond} DO .. ENDON */
+            return parse_on_statement(p);
+        case 0x08009FCA: /* GO, S-007 */
+            return parse_go_statement(p, t);
+        case 0x0800A029: /* ASSERT, S-041 */
+            return parse_assert_statement(p);
+        default:
+            /* 08007B95 (INISTACK, kind 11): read as a call by the expression statement
+             * below; the reader 08007B95 itself is not read. The other targets (TYPE,
+             * CONSTANT, IMPORT, EXPORT, MODULE, ENDMODULE, 0801C462) are taken by the
+             * statement lists before a statement is read. */
+            break;
         }
+    }
+    if (r.route == FE_ROUTE_EXPRESSION && kind == FE_KIND_VALUE && t->kind == PLANC_TOK_KEYWORD)
+    {
+        /* kind 04 keywords that the expression statement (080046D2 to 0800D33C) reads as
+         * values of their own: RETURN and ERRETURN with no value */
         switch ((planc_keyword)t->sub)
         {
         case PLANC_KW_RETURN: /* S-055: RETURN with no value */
@@ -8791,7 +8797,7 @@ static fe_node *parse_statement(parser *p)
              * compilers). Without an out-value nothing was measured: it goes on below. */
             if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
             {
-                fe_node *n = node(p, N_EXPR); /* no value: ends_routine gives 0 */
+                n = node(p, N_EXPR); /* no value: ends_routine gives 0 */
                 error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
                 next(p);
                 return n;
@@ -9462,8 +9468,9 @@ typedef struct
     int decl_paren; /* "TYPE NAME (" starts a declaration here */
     int is_body;    /* the statement list of a routine body */
     int is_inner;   /* a list of IF, CASE, FOR, DO, WHILE or ON: table 080094E4 */
-    int at_start;   /* the word is where a statement starts: the list's first word, or a
-                       word after an end of statement */
+    int at_start;   /* the word is where a statement starts: the list's first word, a word
+                       after an end of statement, or a word behind a statement that gave no
+                       message */
     int in_record;  /* the components of a record inside a routine: ENDRECORD returns */
 } stmt_list;
 
@@ -10026,6 +10033,7 @@ static fe_node *parse_statements(parser *p)
     sl.at_start = 1;
     sl.in_record = p->record_list_pending;
     int first = 1;
+    size_t nd_step = 0; /* the number of messages when the step before began */
     p->using_list_pending = 0;
     p->record_list_pending = 0;
 
@@ -10043,17 +10051,24 @@ static fe_node *parse_statements(parser *p)
         separators(p);
         if (!first)
         {
-            /* the word follows an end of statement: a word a failed statement left
-             * ("INTEGER : t", the ":" after the type word, probes FB08 to FB14) is read
-             * by the real compiler's catcher, not by this table */
+            /* The list of a construct (0800488A) asks its table for the next word after
+             * every statement that returned to it (08004A24 to 08004A47, then 080048B7),
+             * also on the same line: "2 =: n POINTER" and "2 =: n INISTACK stack" in an IF
+             * end the list there (probes dcl/K4P116, K4P118 on G and F). A word that a
+             * failed statement left ("INTEGER : t", the ":" after the type word, probes
+             * FB08 to FB14) is read by the real compiler's catcher, not by this table, so
+             * a step that gave a message keeps the old rule: a word after an end of
+             * statement only. */
             size_t b = p->i;
             while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
             {
                 b--;
             }
-            sl.at_start = b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS;
+            sl.at_start = (b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS) ||
+                          p->res->ndiags == nd_step;
         }
         first = 0;
+        nd_step = p->res->ndiags;
         if (p->ring_comma)
         {
             /* The "," a record value left in the symbol ring (record_value_without_paren) is

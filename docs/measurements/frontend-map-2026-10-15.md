@@ -11,8 +11,9 @@ Read only; nothing was run. The scanner is in `lexer-real-2026-10-15.md`, the er
 parse states and message routines in `recovery-2026-10-15.md`. Part 1 is the statement level,
 declarations, symbol table and messages; part 2 the expressions and type checks.
 
-Count over both parts (one main mark per row): READ 4, FITTED 64, MISSING 15, not read or not
-settled 7. The two READ rows of part 1 are `080076A9` and `0800C67E`; seven catcher pieces are
+Count over both parts (one main mark per row): READ 4, FITTED 65, MISSING 14, not read or not
+settled 7 (brought up to date 2026-12-12 for the messages built since: each row names the probes,
+all in tests/oracle/MANIFEST or tests/oracle100-fe/MANIFEST and equal). The two READ rows of part 1 are `080076A9` and `0800C67E`; seven catcher pieces are
 READ inside rows marked FITTED (`08004628`, `08004892`, `080049B5`, `080063DC`, `0800972B`,
 `0800E41E` for IF conditions, `0800D344` for refused statements).
 
@@ -109,7 +110,7 @@ Order check table at `08009680`:
 | CASE `08009752` | selector `0800E416`, INCASE (1D) parts, ELSE (1A), ENDCASE (1E); INCASE CONTAINS INVALID VALUE, REQUIRE ELSE OR ALL POSSIBLE VALUES..., SET MEMBER OVERLAP (`0800CFB4`) | `parse_statement` CASE, `check_incase` | FITTED |
 | FOR `08009B27` | control part `0800D69F` (ILLEGAL CONTROL IDENTIFIER, FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION, expects DO, body through `08009CFC`); then an EXITFOR (21) or EXITWHILE (22) part as a second list; "... ALREADY PRESENT WITHIN THE LOOP"; expects ENDFOR (23) | `parse_statement` FOR, `check_for` | FITTED; the EXITFOR/EXITWHILE messages MISSING |
 | DO `08009C66` | body `08009CFC`, optional EXITWHILE part, expects ENDDO (24) | `parse_statement` DO | FITTED |
-| WHILE `08009D1F` | WHILE NOT INSIDE LOOP, else condition `0800D54B` | `parse_statement` | FITTED; message MISSING |
+| WHILE `08009D1F` | WHILE NOT INSIDE LOOP, else condition `0800D54B` | `parse_statement` | FITTED; message built (probes dcl/K4P104, K4P105, pre/CSX27; F K4P104, K4P105) |
 | GO `08009FCA` | expects kind 4 (a label); ILLEGAL DATA TYPE if it is not one | `parse_statement` GO | FITTED |
 | ASSERT `0800A029` | condition `0800D54B` | `parse_statement` | FITTED |
 | ON `0800A060` | expects an error name (2E), list, ENDON (29) | `parse_statement` ON | FITTED |
@@ -126,12 +127,12 @@ Order check table at `08009680`:
 | `080063D4` (catcher `080063DC`) | type `08008130`, expects `:`; a class-B type goes to `08006EFA`; then names, start values (`08008C70`, `08008F46`), ARRAY BOUNDS MISSING, INITIAL VALUE ILLEGAL HERE, WRITE DECLARATION ILLEGAL IN READ ONLY RECORD, ILLEGAL PREDECLARATION. Callers `08004620`, IMPORT | `parse_decl_statement`, `parse_declaration` | FITTED; catcher READ |
 | `08008130` | type parser (TYPEOF, POINTER, RECORD, ROUTINE, ARRAY, SET, RANGE, PRECISION, PACKED, READ, WRITE); INVALID USE OF KEYWORD. Enumerations and ranges in it are not read | `parse_type`, `starts_type`, `forward_type` | FITTED |
 | `08008701` | record body: order check plus statement list up to ENDRECORD | `parse_record_body` | FITTED |
-| `08008897` | a routine type's parameter list; INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/INLINE | `parse_routine_type` | FITTED; message MISSING |
-| `08008F46`, `08008D5B`, `08008C70` | start-value lists (recursive): INCONSISTENT DIMENSIONS, INITIALIZATION VALUES OVERFLOW DECLARED SIZE, INCOMPATIBLE DATA TYPES | `parse_init`, `check_record_init` | FITTED; messages MISSING |
+| `08008897` | a routine type's parameter list; INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/INLINE | `parse_routine_type` | FITTED; message built (probe exp/QF24) |
+| `08008F46`, `08008D5B`, `08008C70` | start-value lists (recursive): INCONSISTENT DIMENSIONS, INITIALIZATION VALUES OVERFLOW DECLARED SIZE, INCOMPATIBLE DATA TYPES | `parse_init`, `check_record_init` | FITTED; messages built (INCONSISTENT DIMENSIONS dcl/QL02; OVERFLOW dcl/QD44, QF38-QF41; INCOMPATIBLE DATA TYPES dcl/FB18, FB30, FB31, FIC10, F FIB18, FIB22, FIB30, FIB31) |
 | `08006EFA` | routine: heading, `0800760E` PREDECLARATION/DECLARATION CONFLICT, body through `08004620` | `parse_routine` | FITTED |
 | `08007863` | ENDROUTINE: TEMPORARY STACK SPACE REQUIRED, ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN; takes the locals out of the table (`0800BD40`, `0800BC29`) | `parse_routine`, `ends_routine` | FITTED |
 | `08006263` | declared-name and export check | `declare_how` | FITTED |
-| `08009570` | NO MORE SPACE FOR LOCAL DATA-ELEMENTS | - | MISSING |
+| `08009570` | NO MORE SPACE FOR LOCAL DATA-ELEMENTS | `local_space_check` | FITTED (the module-level case read, plan K4; probes dcl/K4P109-K4P111) |
 | TYPE `08005F2E` | expects `=` (3B), type; DESCRIPTOR PREVIOUSLY DECLARED TO BE POINTER TYPE | `parse_typedef` | FITTED |
 | CONSTANT `0800614B` (also from `08002203`) | name (kind 1), `=`, value `0800D60D` | `parse_constant` | FITTED |
 | MODULE `08005169` | the name must be kind 1 (else `0800514A`); a new kind-4F scope entry becomes `08008E0C`; level `08008E30` + 1, above 100 TOO MANY LEVELS OF MODULE NESTING | `parse_module`, `push_scope` | FITTED |
@@ -143,7 +144,7 @@ Order check table at `08009680`:
 
 | Real routine | Does | src/fe today | Status |
 |---|---|---|---|
-| `08002203` | command routine: reads the word through `08002094`; help text at `08007ED8` and `08008170`; INVALID/AMBIGUOUS COMMAND, ILLEGAL MODULE TERMINATION, COMMAND NOT PERMITTED WITHIN MODULES, ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE. Calls `08004610`, `0800614B`, `080060F0` (KILL), `0800C1D1`. The table of command words was not read | `command`, `option_command`, `conditional` (`directives.inc`) | FITTED; three messages MISSING |
+| `08002203` | command routine: reads the word through `08002094`; help text at `08007ED8` and `08008170`; INVALID/AMBIGUOUS COMMAND, ILLEGAL MODULE TERMINATION, COMMAND NOT PERMITTED WITHIN MODULES, ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE. Calls `08004610`, `0800614B`, `080060F0` (KILL), `0800C1D1`. The table of command words was not read | `command`, `option_command`, `conditional` (`directives.inc`) | FITTED; ILLEGAL MODULE TERMINATION (pre/CMD35, EOF03, EOF04) and COMMAND NOT PERMITTED WITHIN MODULES (pre/QG16, real/RD58, RD60) built; ILLEGAL COMMAND IN MODULE-LIBRARY-MODE / DEBUG-MODE MISSING |
 | `0800C1D1` | macro definition; ILLEGAL FORMAL PARAMETER IN MACRO, ILLEGAL PARAMETER REFERENCE IN MACRO BODY | `define_macro` | FITTED |
 | `0800C42C`, `0800C585` | macro call (kind 4B), from the symbol reader and the character reader | `expand_macro`, `read_actuals` | FITTED |
 
@@ -320,7 +321,7 @@ kind 1 goes to `0800F104`, and `08008130` (called at `0800E716`) has that messag
 | 04, 33, 34, 3B, 3F | `0800F2B5` | binary operator or routine; RETURN / ERRETURN (`08011470`, `080114E8`): ILLEGAL SYNTAX as a warning (`0800F30A`); calls `0800A1BA` | `infix_routine`, `parse_expr` | FITTED |
 | 39 `=:`, 3A `:=:` | `0800F451` | store and exchange: ILLEGAL OPERAND FOR STORE OPERATOR (`0800F502`), ILLEGAL SYNTAX (`0800F621`), ILLEGAL DATA TYPE (`0800F81D`, `0800F86D`); an operator word as target: `0800F52A` + `0800FE10` | `parse_expr` store branch, `check_store` | FITTED; the operator-word target is READ (STO05, 2026-10-15) |
 | `0800FE10` | helper: the operand read above the operator's priority (`0800E416` with a higher minimum) | same | READ |
-| 35 `.` | `0800F8C4` to `0800B32E` | IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD (`0800B36B`); ... NOT A RECORD COMPONENT (`0800B341`, `0800B442`) | `parse_postfix` (first text only) | FITTED; component message MISSING |
+| 35 `.` | `0800F8C4` to `0800B32E` | IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD (`0800B36B`); ... NOT A RECORD COMPONENT (`0800B341`, `0800B442`) | `parse_postfix` | FITTED; component message built (F probe FDKQ02; no G probe) |
 | (qualifier) | `0801097A` | QUALIFIER REQUIRED FOR THIS RECORD COMPONENT (`08010A86`) | `parse.c` (about line 2125) | FITTED |
 | 40 FORCE | `0800F96A` | warning ILLEGAL DATA-ELEMENT TO BE CONVERTED (`0800F989`) | `check_force` | FITTED |
 | 41 CONVERT | `0800F9C8` | the same warning (`0800FA3F`) | `lower.c` (about line 3225) | FITTED |
