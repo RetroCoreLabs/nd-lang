@@ -185,10 +185,12 @@ typedef struct
     const planc_token
         *errtype_stmt;            /* the statement that has had ILLEGAL DATA TYPE for a data-element
                                         of the error type */
-    const planc_token *qual_wait[8]; /* components of an open record used as operands: their
-                                        QUALIFIER REQUIRED comes at the end of the statement
-                                        (qualifiers_said) */
-    int nqual_wait;
+    const planc_token *qual_first; /* the first component of an open record used as an operand
+                                      in the expression being read: its QUALIFIER REQUIRED
+                                      comes when the expression is checked (qualifiers_said) */
+    size_t qual_ndiags;            /* the number of messages when qual_first was kept */
+    const planc_token *ring_comma; /* the end of the statement behind which a record value put
+                                      a "," in the symbol ring (record_value_without_paren) */
     int in_addr;                  /* the operand of ADDR is being read */
     const planc_token *call_name; /* the standard routine whose argument list is being read */
     int list_nest;                /* statement lists open that are not a routine body */
@@ -1644,6 +1646,7 @@ static void predeclare(parser *p)
 static fe_node *parse_expr(parser *p, int min);
 static fe_type *parse_type(parser *p);
 static void type_value_operand(parser *p, const planc_token *t, fe_node *n);
+static void syntax_and_go_on(parser *p);
 static fe_node *parse_statements(parser *p);
 static void shadow_begin(parser *p, const planc_token *t, int kind, int klass);
 static int order_verdict(const parser *p, const planc_token *t);
@@ -3691,19 +3694,106 @@ static int open_record_component(const parser *p, const fe_sym *y)
     return 0;
 }
 
-/* The QUALIFIER REQUIRED FOR THIS RECORD COMPONENT messages kept for the statement that has
- * ended (parse_var_operand). */
+/*
+ * QUALIFIER REQUIRED FOR THIS RECORD COMPONENT
+ *
+ * Read in PLANC-500 G (nd500/planc-500-g00.asm) and on its instruction trace (probe
+ * dcl/K4P95): the message is not given while the operand is read. A complete expression is
+ * checked by the tree walker 080116EF: from the expression statement at 0800D512 (after the
+ * EXPRESSION DOES NOT STORE A VALUE test at 0800D45C and 0801157F), from 0800E3CC at
+ * 0800E40E, 36 call sites in all. The walker jumps on the node kind (bits 18-21 of +4,
+ * table 0800AF08) and goes to the operands (0801171B-0801172E, 080117DE). At a name node
+ * whose entry is a data-element (bits 0-6 of +4 = 4, 08011736) of class 2 (bits 30-31 of
+ * +24, 08011745) with a record at +18 (08011754) it looks through the list at 08008E00 for
+ * an element whose record matches (0800B292); when none does (080117E5) the message is
+ * raised with the entry's name (descriptor 0800AEFC at 080117EB) through 0800500A, an
+ * error: the walker returns at once (ifkret 080117FF) and 0800D344 ends the statement.
+ * So one message for each checked expression, for the first such component, and none when
+ * the expression had an error of its own before it was checked. Measured on G: K4P99
+ * ("a + b" A, "(a + b) * a" A, "b + )" none), K4P100 ("b + a" B, "1 + a =: b" A), K4P87
+ * (the IF condition and the statement behind THEN: one each); the first component in the
+ * walk is the first one read in all of them. Not read: what the list at 08008E00 holds (a
+ * component of a record that is not open is not taken here, open_record_component).
+ * 0801097A, which also gives the message (08010A86, through 080050C9), did not run for
+ * K4P95.
+ */
 static void qualifiers_said(parser *p)
 {
-    int k;
-    for (k = 0; k < p->nqual_wait; k++)
+    const planc_token *t = p->qual_first;
+    size_t k;
+    p->qual_first = NULL;
+    if (!t)
+    {
+        return;
+    }
+    /* An error given after the component was read ended the expression before the walker
+     * (K4P99 line 7, "b + )": ILLEGAL SYNTAX ")" only). One given before it is the
+     * statement's MISPLACED STATEMENT (080050C9, which does not end it; K4P95 line 5). */
+    for (k = p->qual_ndiags; k < p->res->ndiags; k++)
+    {
+        if (p->res->diags[k].severity == PLANC_SEV_ERROR)
+        {
+            return;
+        }
+    }
     {
         char buf[160];
-        planc_message_put(PLANC_D_QUALIFIER_REQUIRED, buf, sizeof buf, 100,
-                          tok_name(p->qual_wait[k]), NULL);
-        diag_at(p, p->qual_wait[k], PLANC_SEV_ERROR, PLANC_D_QUALIFIER_REQUIRED, buf);
+        planc_message_put(PLANC_D_QUALIFIER_REQUIRED, buf, sizeof buf, 100, tok_name(t), NULL);
+        diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_QUALIFIER_REQUIRED, buf);
     }
-    p->nqual_wait = 0;
+}
+
+/*
+ * A RECORD TYPE NAME THAT STARTS A STATEMENT, WITH NO "(" BEHIND IT
+ *
+ * Read in PLANC-500 G (nd500/planc-500-g00.asm) and on the instruction trace of a probe with
+ * "r1" alone as a statement in a main body. The value reader 08008D5B sends class 10 (a
+ * record) to 08008D85:
+ *   1. 0800C67E expects "(" (kind 30H): EXPECTS "(" ILLEGAL SYNTAX "<s>", s put back
+ *      (0800C732, 0800C618), no error passed up;
+ *   2. 08008D9B: 0800C62C writes the "," entry 08011484 at the WRITE end of the symbol ring
+ *      (08008FA8; reads take 08008FA4, recovery-2026-10-15.md), so it comes after s;
+ *   3. 08008E50 reads the components in order (list at +28, next at +1C). For the first one
+ *      0800C786 is called with kind 0: it reads s, which is not "," (kind 34H), puts it back
+ *      and expects kind 0 (0800C7C0): ILLEGAL SYNTAX "<s>", s put back; then 08008C70 reads
+ *      the component's value: for an INTEGER component 08008DF0, 0800D60D, the expression
+ *      0800E416, whose operand start at s gives ILLEGAL SYNTAX "<s>" through 0800500A
+ *      (0800F119). That error goes up through the expression catchers (0800E41E) and the
+ *      statement ends (0800D344).
+ * The catcher goes past s and on to a symbol of kind 18H-2FH: for s = ":" it skips the ","
+ * too ("r1 : x", K4P103 line 12, K4P86 line 13: three messages). For s = the end of the
+ * statement nothing is skipped, and the "," is the next statement's first symbol (see
+ * parse_statements, ring_comma; K4P103 lines 10, 16).
+ * Built for what was measured: s is ":" or the end of the statement, the statement is in a
+ * body, the record's first component is an INTEGER. Everything else is refused by name: the
+ * flag 20H of byte +9 that makes 08008E50 pass a component over (08008E9A) is not read.
+ */
+static void record_value_without_paren(parser *p, const fe_type *rec)
+{
+    const planc_token *s = tk(p);
+    const fe_sym *first = rec->fields;
+    int colon = s->kind == PLANC_TOK_OP && s->sub == PLANC_OP_COLON;
+    int eos = s->kind == PLANC_TOK_EOS;
+    if (p->list_nest > 0 || rec->base || !first || !first->type ||
+        first->type->kind != TY_INTEGER || !(colon || eos))
+    {
+        fe_refuse(p->res, s,
+                  "a record type name with no \"(\" behind it, here (PLANC-500 G 08008D85, "
+                  "08008E50): not measured");
+        p->failed = 1;
+        return;
+    }
+    error_expects(p, "(");  /* 0800C67E kind 30H */
+    syntax_and_go_on(p);    /* 0800C786, 0800C67E kind 0 */
+    error_syntax(p);        /* the component's value: 0800F104 through 0800500A */
+    if (colon)
+    {
+        expression_catcher_skip(p); /* past ":", the "," and on to kind 18H-2FH */
+    }
+    else
+    {
+        p->ring_comma = s;
+    }
 }
 
 static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
@@ -3715,25 +3805,23 @@ static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
     next(p);
     if (y->kind == SY_VAR && open_record_component(p, y))
     {
-        /* A component of the record being read, used as an operand in a statement of the
-         * record's list: PLANC-500 G gives QUALIFIER REQUIRED FOR THIS RECORD COMPONENT
-         * "<name>" from 0801097A (descriptor 0800A9D4 at 08010A86) through 080050C9, which,
-         * unlike 0800500A, does not end the statement: one message for each use (probe
-         * dcl/K4P87 line 9, "IF a = 1 THEN 2 =: a ENDIF": two), and after the statement's
-         * own warning (K4P95 line 5: MISPLACED STATEMENT "A", EXPRESSION DOES NOT STORE A
-         * VALUE, then the QUALIFIER). PLANC-100 F the same. So the message is kept here and
-         * given when the statement has ended (qualifiers_said). A component named in a
-         * declaration of the record ("BYTES : wa(0:7) = a1", PKR04) is no operand and is not
-         * read here. Not measured: such a use in a statement that also has an error of its
-         * own. */
-        if (p->nqual_wait < (int)(sizeof p->qual_wait / sizeof p->qual_wait[0]))
+        /* A component of the record being read, used as an operand: the first one of the
+         * expression is kept for the check of the whole expression (qualifiers_said). A
+         * component named in a declaration of the record ("BYTES : wa(0:7) = a1", PKR04) is
+         * no operand and is not read here. One still kept from before this statement began
+         * belongs to an outer expression (a condition) that no code here checks on its own:
+         * refused by name. */
+        if (p->qual_first && p->stmt && p->qual_first < p->stmt)
         {
-            p->qual_wait[p->nqual_wait++] = t;
-        }
-        else
-        {
-            fe_refuse(p->res, t, "more than 8 record components used in one statement");
+            fe_refuse(p->res, t,
+                      "a record component in a statement inside a construct whose own "
+                      "expression is not checked here (PLANC-500 G walker 080116EF): not read");
             p->failed = 1;
+        }
+        else if (!p->qual_first)
+        {
+            p->qual_first = t;
+            p->qual_ndiags = p->res->ndiags;
         }
     }
     if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
@@ -3820,6 +3908,12 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
         }
         n = node(p, N_TYPE);
         n->type = parse_type(p);
+        if (t == p->stmt && n->type && n->type->kind == TY_RECORD && !is_punct(p, '(') &&
+            !p->failed)
+        {
+            record_value_without_paren(p, n->type);
+            return n;
+        }
         type_value_operand(p, t, n); /* "day ARRAY : t" (probe FIC06) */
         if (is_punct(p, '('))
         { /* set constant: type ( members ) RM 5755 */
@@ -6326,11 +6420,11 @@ static void declare_start_value(parser *p, decl_state *s)
     }
     else if (accept_op(p, PLANC_OP_EQ))
     { /* equivalence (RM 4541; probe DCL09) */
-        int qual = p->nqual_wait;
+        const planc_token *qual = p->qual_first;
         fe_node *same = parse_expr(p, 12);
         /* a component of the open record named here gets no QUALIFIER REQUIRED (probes
          * dcl/PKR04, PKR05, PKR08-PKR11: "BYTES : wa(0:7) = a1" with no message) */
-        p->nqual_wait = qual;
+        p->qual_first = qual;
         add(p, d, same);
         s->shares = 1;
         /* layout_record (layout.inc) needs the component a component s->shares its
@@ -7830,6 +7924,21 @@ static fe_node *parse_if_statement(parser *p)
         add(p, n, c);
         check_condition(p, c);
     }
+    qualifiers_said(p); /* the condition is checked as one expression (G 0800E3CC,
+                         * walker at 0800E40E; probe dcl/K4P87 line 9) */
+    if (p->failed && tk(p)->kind == PLANC_TOK_PUNCT && !stops_catcher(tk(p)))
+    {
+        /* A condition whose expression gave an error at a sign it could not take: the error
+         * came up through the expression's catcher 0800E41E, which goes past the sign and on
+         * to a word of kind 18H-2FH, here THEN (PLANC-500 G, probes dcl/K4P101 line 8 and
+         * K4P102: "IF a = ) THEN b ENDIF" gives ILLEGAL SYNTAX ")" and then reads the list
+         * behind THEN; "IF a = ) ENDIF" ILLEGAL SYNTAX ")" then EXPECTS "THEN" at ENDIF).
+         * An error at a word (THEN itself, a name) is left as before: not measured here.
+         * K4P102 line 6, "(b]": EXPECTS ")" and no skip on G, equal here too; which errors
+         * the catcher 0800E41E passes up instead of skipping (code not 0) is not read. */
+        expression_catcher_skip(p);
+        p->failed = 0;
+    }
     condition_catches(p);
     p->failed = 0; /* the IF wants THEN after a condition in error too (T0503 line 9) */
     expect_kw(p, PLANC_KW_THEN);
@@ -7842,6 +7951,13 @@ static fe_node *parse_if_statement(parser *p)
             fe_node *c = parse_expr(p, 1); /* NULL when the condition is missing */
             add(p, n, c);
             check_condition(p, c);
+        }
+        if (p->qual_first)
+        {
+            fe_refuse(p->res, p->qual_first,
+                      "a record component in an ELSIF condition (PLANC-500 G walker 080116EF): "
+                      "not measured");
+            p->failed = 1;
         }
         condition_catches(p);
         expect_kw(p, PLANC_KW_THEN);
@@ -9682,6 +9798,34 @@ static fe_node *parse_statements(parser *p)
             sl.at_start = b > 0 && p->t[b - 1].kind == PLANC_TOK_EOS;
         }
         first = 0;
+        if (p->ring_comma)
+        {
+            /* The "," a record value left in the symbol ring (record_value_without_paren) is
+             * the next statement's first symbol: the table sends it to 08004848, ILLEGAL
+             * SYNTAX "," on the line of the statement before (the ring holds no line), and
+             * the body's catcher 08004628 skips this statement (probe dcl/K4P103 lines 10-11
+             * and 16-17: "r1 5" behind it gets nothing, ENDROUTINE stops the skip). */
+            const planc_token *at = p->ring_comma;
+            p->stmt = tk(p);
+            char buf[160];
+            p->ring_comma = NULL;
+            if (!sl.is_body)
+            {
+                fe_refuse(p->res, at,
+                          "a record value with no \"(\" in a list that is no body (PLANC-500 G "
+                          "08008D9B puts a \",\" in the symbol ring): not measured");
+                p->failed = 1;
+                break;
+            }
+            planc_message_put(PLANC_D_ILLEGAL_SYNTAX, buf, sizeof buf, 100, ",", NULL);
+            error_text_at_force(p, at, PLANC_D_ILLEGAL_SYNTAX, buf);
+            if (catcher_skip(p, 1))
+            {
+                p->escape = 1; /* as the route to 08004848 in stmt_list_statement */
+                break;
+            }
+            continue;
+        }
         p->failed = 0;
         st = stmt_list_closers(p, &sl);
         if (st == SL_BREAK)
