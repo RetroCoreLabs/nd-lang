@@ -55,14 +55,28 @@ ExternalProject_Add(tc_nd100_tools
     ND100_AS=${TC_PREFIX}/bin/nd100-as
   TEST_COMMAND "")
 
+# nd500-dis uses cJSON (#include <cjson/cJSON.h>, -lcjson). It is built here from the cJSON copy
+# in the ndmonlib submodule and handed to the Makefile through gcc's C_INCLUDE_PATH and
+# LIBRARY_PATH, so no system cJSON package is needed.
+set(TC_CJSON_SRC ${CMAKE_SOURCE_DIR}/external/ndmonlib/external/cJSON)
+set(TC_CJSON_DIR ${CMAKE_BINARY_DIR}/toolchain/cjson)
+add_library(tc_cjson STATIC ${TC_CJSON_SRC}/cJSON.c)
+set_target_properties(tc_cjson PROPERTIES OUTPUT_NAME cjson
+  ARCHIVE_OUTPUT_DIRECTORY ${TC_CJSON_DIR}/lib)
+file(MAKE_DIRECTORY ${TC_CJSON_DIR}/include/cjson)
+configure_file(${TC_CJSON_SRC}/cJSON.h ${TC_CJSON_DIR}/include/cjson/cJSON.h COPYONLY)
+set(TC_CJSON_ENV ${CMAKE_COMMAND} -E env C_INCLUDE_PATH=${TC_CJSON_DIR}/include
+  LIBRARY_PATH=${TC_CJSON_DIR}/lib)
+
 # ND-500 compiler, assembler, linker and tools.
 ExternalProject_Add(tc_pcc_nd500
+  DEPENDS tc_cjson
   DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/pcc-nd500 <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/pcc-nd500
   BUILD_IN_SOURCE 1
   CONFIGURE_COMMAND ""
-  BUILD_COMMAND make
-  INSTALL_COMMAND make install PREFIX=${TC_PREFIX}
+  BUILD_COMMAND ${TC_CJSON_ENV} make
+  INSTALL_COMMAND ${TC_CJSON_ENV} make install PREFIX=${TC_PREFIX}
   TEST_COMMAND "")
 
 add_custom_target(toolchain ALL DEPENDS tc_nd100_as tc_nd100_pcc tc_nd100_tools tc_pcc_nd500)
