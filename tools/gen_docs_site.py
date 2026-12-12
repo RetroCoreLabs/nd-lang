@@ -144,6 +144,36 @@ SECTIONS = [
         ]),
     ]),
     ("Measurements", ["docs/measurements/*.md"]),
+    # toolchain/: the host tools, each with its own history and licence (toolchain/README.md).
+    # Per tool: README, its docs, then its internal notes (tests, src, examples) under "Notes".
+    ("Toolchain", [
+        "toolchain/README.md",
+        ("nd100-as (ND-100 assembler)", [
+            ("Additions beyond the assembler manual", "toolchain/nd100-tools/docs/nd100-as-additions.md"),
+            ("Notes", ["toolchain/nd100-as/*.md"]),
+        ]),
+        ("nd100-tools (linker, dump, disassembler, libc, mkfs)", [
+            "toolchain/nd100-tools/README.md",
+            "toolchain/nd100-tools/docs/*.md",
+            "toolchain/nd100-tools/*/README.md",
+            ("Notes", ["toolchain/nd100-tools/*.md"]),
+        ]),
+        ("nd100-pcc (ND-100 C compiler)", [
+            "toolchain/nd100-pcc/README.md",
+            "toolchain/nd100-pcc/docs/README.md",
+            "toolchain/nd100-pcc/docs/pcc-nd100-backend/*.md",
+            ("Notes", ["toolchain/nd100-pcc/docs/[!o]*.md", "toolchain/nd100-pcc/arch/*.md"]),
+            ("Older notes", ["toolchain/nd100-pcc/docs/old/*.md", "toolchain/nd100-pcc/*.md"]),
+        ]),
+        ("pcc-nd500 (ND-500 compiler, assembler, linker, tools)", [
+            "toolchain/pcc-nd500/README.md",
+            "toolchain/pcc-nd500/LICENSE-NOTES.md",
+            "toolchain/pcc-nd500/docs/toolchain/*.md",
+            "toolchain/pcc-nd500/docs/*.md",
+            ("Notes", ["toolchain/pcc-nd500/src/*.md", "toolchain/pcc-nd500/tests/*.md",
+                       "toolchain/pcc-nd500/examples/*.md", "toolchain/pcc-nd500/*.md"]),
+        ]),
+    ]),
     ("Project", [
         "docs/TODO.md",
         "docs/PLAN.md",

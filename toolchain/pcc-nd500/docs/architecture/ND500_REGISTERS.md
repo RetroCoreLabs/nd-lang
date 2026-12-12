@@ -1,7 +1,7 @@
 # ND-500/ND-5000 Registers
 
 Sources: reference manual transcription
-[../reference/nd500/instructions.md](../reference/nd500/instructions.md) chapter 2 (register
+../reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository) chapter 2 (register
 block), section 6.5 (status register), section 7.4 (data in registers); opcode values
 from `src/nd500-dis/nd500_instructions.h`; compiler register use from
 `src/compiler/common/macdefs.h`, `src/compiler/common/mac2defs.h` and

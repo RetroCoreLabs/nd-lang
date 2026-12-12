@@ -1,7 +1,7 @@
 # ND-500/ND-5000 Architecture Reference
 
 Sources:
-- ND-500 Reference Manual transcription: [../reference/nd500/instructions.md](../reference/nd500/instructions.md)
+- ND-500 Reference Manual transcription: ../reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository)
   (chapter 2 registers, chapter 8 operand specifiers)
 - Assembler source in `src/nd500-as/`: `instrtab.h`, `codetab.h`, `oprndtab.h`, `optable.c`,
   `instrs.c`, `literals.h`

@@ -251,7 +251,7 @@ division (`div4`, `div2`) and address calculation (`w1 laddr b.36`).
 
 ## Where to look next
 
-- ND-500 instructions: [docs/reference/nd500/instructions.md](docs/reference/nd500/instructions.md)
+- ND-500 instructions: docs/reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository)
 - Assembler syntax: [docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md](docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md)
 - Rules for generated assembly: [docs/development/ASM-GEN-RULES.md](docs/development/ASM-GEN-RULES.md)
 - C language support: [docs/language/C_LANGUAGE_SUPPORT.md](docs/language/C_LANGUAGE_SUPPORT.md)

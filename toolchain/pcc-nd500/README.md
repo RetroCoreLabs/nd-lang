@@ -683,7 +683,7 @@ file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
 |-------|---------------|
 | **Architecture** | [docs/architecture/](docs/architecture/) |
 | **ND-500 Complete Reference** | [docs/architecture/ND500_COMPLETE_REFERENCE.md](docs/architecture/ND500_COMPLETE_REFERENCE.md) |
-| **ND-500 Official Manual** | [docs/reference/nd500/instructions.md](docs/reference/nd500/instructions.md) |
+| **ND-500 Official Manual** | docs/reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository) |
 | **a.out File Format** | [docs/reference/nd500/AOUT_FORMAT.md](docs/reference/nd500/AOUT_FORMAT.md) - Complete guide with symbol usage and emulator loading |
 | **Language Support** | [docs/language/C_LANGUAGE_SUPPORT.md](docs/language/C_LANGUAGE_SUPPORT.md) |
 

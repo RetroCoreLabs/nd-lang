@@ -8655,3 +8655,13 @@ Fixed: XMP_FAIL and XF_DIRECT are -1. `host_unit_xmp_snx` checks -1 on each fail
 public routine can reach (XMPBLET odd index, size below 4, name too long; XMPOPNM and XMPOPCN name
 too long) and that XMPROUT/XMPSEND skip XFSCM for -1 and call it for 63; 9 checks fail on the old
 code. The host copy `runtime/ndlibxmsg/xmp_planc.c` already returns -1 and is not changed.
+
+## T1 - toolchain/nd100-pcc run-level tests link objects that nothing builds (OPEN, found 2026-12-12)
+
+`tests/nd100/run_tests.sh --level=run` in a fresh build: 849 of 877 pass, 28 fail with a link
+error. 26 tests (349-369, 377, 385, 390-392) name `toolchain/nd100-pcc/lib/nd100/fcret.o` in their
+`.linklibs`; the source `lib/nd100/fcret.s` is there, but no Makefile assembles it (in the old
+nd100-pcc checkout the `.o` lay there as ignored build output). 778 and 779 name
+`tests/nd100/leaf_get_arg2.o` and `leaf_get_charptr_arg2.o`: there is no source for them in any
+commit; the old checkout held only the untracked `.o` files. Fix: build fcret.o from fcret.s in the
+test run (or the lib Makefile), and write the two leaf helpers as tracked sources.

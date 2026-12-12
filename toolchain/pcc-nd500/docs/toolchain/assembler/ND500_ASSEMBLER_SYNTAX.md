@@ -956,7 +956,7 @@ _array_data:
 ## Further Reading
 
 - **ND-500 Architecture**: [ND500_COMPLETE_REFERENCE.md](../../architecture/ND500_COMPLETE_REFERENCE.md)
-- **Instruction Set**: [instructions.md](../../reference/nd500/instructions.md)
+- **Instruction Set**: instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository)
 - **Generation rules**: [ASM-GEN-RULES.md](../../development/ASM-GEN-RULES.md)
 - **Assembler Implementation**: `src/nd500-as/parse.y` and `src/nd500-as/lex.l`
 - **Working Examples**: `examples/` directory

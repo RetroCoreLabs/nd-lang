@@ -182,6 +182,13 @@ endif()
 # The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
 
+# toolchain/: the ND-100 and ND-500 host tools (nd100-as, nd100-ld, nd100-dis, nd100-pcc, nd500-as,
+# nd500-ld, nd500-cc, ...), each built with its own Makefile. See toolchain/README.md.
+option(NDLANG_TOOLCHAIN "Build the ND-100 and ND-500 host tools in toolchain/" ON)
+if(NDLANG_TOOLCHAIN)
+  add_subdirectory(toolchain)
+endif()
+
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
 # output (tests/npl/probes, golden files from tools/oracle/run-probes-npl.sh). Shares no code
 # with the PLANC front end. See docs/npl/plan.md.

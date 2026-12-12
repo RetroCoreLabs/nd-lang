@@ -375,7 +375,9 @@ EOF
 
 	EXTRA_LIBS=""
 	if [ -f "${t}.linklibs" ]; then
-		EXTRA_LIBS="$(cat "${t}.linklibs")"
+		# .linklibs name files as toolchain/<tool>/...; TOOLCHAIN_DIR is the folder that holds
+		# nd100-pcc and its sibling tools (three levels up from here unless set).
+		EXTRA_LIBS="$(sed "s#toolchain/#${TOOLCHAIN_DIR:-$(cd ../../.. && pwd)}/#g" "${t}.linklibs")"
 	fi
 
 	$LD -o "$TMPDIR/${t}.out" $RT_OBJS "$TMPDIR/${t}.o" $EXTRA_LIBS 2>"$TMPDIR/ld_stderr"

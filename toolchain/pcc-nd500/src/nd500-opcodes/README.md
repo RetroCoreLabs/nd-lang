@@ -180,4 +180,4 @@ manual.
 ## See also
 
 - [../nd500-dis/README.md](../nd500-dis/README.md) - the disassembler that uses the `disasm` table
-- [../../docs/reference/nd500/instructions.md](../../docs/reference/nd500/instructions.md) - ND-500 instruction reference
+- ../../docs/reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository) - ND-500 instruction reference

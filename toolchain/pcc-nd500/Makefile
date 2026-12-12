@@ -10,6 +10,9 @@ TOOLPREFIX ?= nd500-
 BINDIR ?= $(shell pwd)/bin
 INSTALL_BINDIR ?= $(PREFIX)/bin
 
+# bin/ is not kept in git (it holds only build output); the sub-makes copy into it.
+$(shell mkdir -p $(BINDIR))
+
 # Export for sub-makes
 export PREFIX TOOLPREFIX
 

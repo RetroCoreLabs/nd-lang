@@ -5,7 +5,7 @@ How machine code is turned back into assembly, as `bin/nd500-dis` does it
 side (how nd500-as writes the same bytes) is in
 [ND500_COMPLETE_REFERENCE.md](ND500_COMPLETE_REFERENCE.md); the hardware definition of
 operand specifiers is chapter 8 of the reference manual transcription,
-[../reference/nd500/instructions.md](../reference/nd500/instructions.md).
+../reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository).
 
 ## Byte order
 

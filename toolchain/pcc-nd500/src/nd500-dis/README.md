@@ -202,5 +202,5 @@ Colour is on when stdout is a terminal and `TERM` contains one of `xterm`,
 - [../nd500-opcodes/README.md](../nd500-opcodes/README.md) - the tool that generates the instruction table
 - [../../docs/toolchain/tools/ND500-DUMP.md](../../docs/toolchain/tools/ND500-DUMP.md) - headers, symbols, relocations
 - [../../docs/toolchain/tools/ND500-SPLITSEG.md](../../docs/toolchain/tools/ND500-SPLITSEG.md) - produces PSEG/DSEG files
-- [../../docs/reference/nd500/instructions.md](../../docs/reference/nd500/instructions.md) - instruction reference
+- ../../docs/reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository) - instruction reference
 - [../../docs/architecture/ND500_INSTRUCTION_DECODE.md](../../docs/architecture/ND500_INSTRUCTION_DECODE.md) - instruction encoding

@@ -10,7 +10,7 @@ Development tools for the Norsk Data ND-100 minicomputer, targeting the a.out16 
 | [nd100-dump](nd100-dump/) | a.out16 object file and executable inspector |
 | [nd100-dis](nd100-dis/) | ND-100/ND-110 disassembler (a.out16, BPUN, raw binary) |
 | [nd100-libc](nd100-libc/) | Minimal C standard library for bare-metal ND-100 |
-| [nd100-mkfs](nd100-mkfs/) | ~~SMD boot block and disk image creator~~ **(deprecated, use [nd-bsd mkfs](../nd-bsd/))** |
+| [nd100-mkfs](nd100-mkfs/) | ~~SMD boot block and disk image creator~~ **(deprecated, use nd-bsd mkfs (the nd-bsd repository))** |
 
 ## Prerequisites
 

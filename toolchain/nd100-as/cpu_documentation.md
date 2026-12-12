@@ -383,7 +383,7 @@ When multiple bits are set, the assembly syntax changes as follows:
 | indirect_prelative_indexed | 6 | `,X I <disp>` | `LDA ,X I *4` | ((P) + disp) + (X) |
 | indirect_brelative_indexed | 7 | `,X I ,B <disp>` | `LDA ,X I ,B *4` | ((B) + disp) + (X) |
 
-See [Addressing Modes](addressing_modes.md) for more detailed information.
+See Addressing Modes for more detailed information.
 
 --------------------------------------------------------------------------------
 

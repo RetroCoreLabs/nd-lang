@@ -104,5 +104,5 @@ short constant fields fail has not been checked against the assembler source.
 - `src/include/nd500/a.out.h`: a.out layout and big-endian helpers
 - [docs/reference/nd500/AOUT_FORMAT.md](docs/reference/nd500/AOUT_FORMAT.md): a.out format
 - `src/nd500-as/codetab.h`, `src/nd500-as/instrtab.h`: assembler opcode tables
-- [docs/reference/nd500/instructions.md](docs/reference/nd500/instructions.md): ND-500 instruction manual
+- docs/reference/nd500/instructions.md (ND-500 Reference Manual ND-05.009; the transcription is not kept in this repository): ND-500 instruction manual
 - `src/nd500-dis/`: disassembler, useful for checking assembler output
