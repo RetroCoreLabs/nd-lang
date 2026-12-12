@@ -1,0 +1,24 @@
+MODULE assembly
+% the 1987 words and REXT WEXT AREMB AMODB with a record, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : aa, bb
+TYPE rt = RECORD
+  INTEGER : x, y
+ENDRECORD
+rt : g
+ROUTINE VOID, VOID : never
+$* W NCPLC aa,g,bb
+$* BY WHOLE aa,bb,g
+$* BY RHOLE g,aa,bb
+$* BY MHOLE aa,g,bb
+$* BY SSMOV aa,bb,g
+$* W1 REXT g
+$* W2 WEXT g
+$* W1 AREMB g,bb
+$* W2 AMODB aa,g
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,22 @@
+MODULE assembly
+% blanks inside a word, forms not measured before, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+ROUTINE VOID, VOID : never
+$* W ST Z n
+$* W IN CR n
+$* W MO VE n,m
+$* W 1 LADDR n
+$* B Y1 := n
+$* BY 1 =: n
+$* T OS =: n
+$* W 2 REXT n
+$* W 1 AREMB n,m
+$* W1 :=n
+$* W1 + n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

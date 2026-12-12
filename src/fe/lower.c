@@ -10647,6 +10647,27 @@ static void lower_record_store(lowerer *lw, const fe_node *st)
     emit(lw, IRS_EVAL, st)->e = x;
 }
 
+/* 1 when the ND-500 instruction text (lower case, asm500.inc) is a special register
+ * followed by "=:" or ":=" ("tos =: %1", "l := %1"): the 22 special registers PLANC-500 G
+ * takes there (probes ASP61, ASP62). */
+static int asm_special_store(const char *text)
+{
+    static const char *const specials[] = {
+        "l",   "hl",  "ll",  "st1", "tos", "tha",  "cad",  "ote1", "ote2", "r",     "b",
+        "ced", "ces", "cas", "ps",  "p",   "mte1", "mte2", "cte1", "cte2", "temm1", "temm2"};
+    size_t st;
+    for (st = 0; st < sizeof specials / sizeof specials[0]; st++)
+    {
+        size_t sl = strlen(specials[st]);
+        if (strncmp(text, specials[st], sl) == 0 && text[sl] == ' ' &&
+            (strncmp(text + sl + 1, ":=", 2) == 0 || strncmp(text + sl + 1, "=:", 2) == 0))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* An inline assembly line (parse_asm in parse.c; BUGS.md A1): one IRS_ASM per
  * instruction. The operand must have the register's size (a number any). */
 static void lower_asm_statement(lowerer *lw, const fe_node *n)
@@ -10734,8 +10755,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
          * da,1,fb,fc", "F4 POLY fa,1,db,aa", "F1 POLY fa,aa,fb", "F1 POLY x,1,fb,p" with a
          * local REAL x and an INTEGER parameter p, "D1 POLY y,1,y,db" with a local REAL8 y,
          * "D3 POLY aa,1,db,ia" with INTEGERs). The instruction reads the bytes there as
-         * its own type (ND-05.009.4 section 12.3). Other types (BYTES, INTEGER2, INTEGER1,
-         * BOOLEAN, an element, a record) are not measured. */
+         * its own type (ND-05.009.4 section 12.3). INTEGER2, INTEGER1, BOOLEAN: below. Other
+         * types (BYTES, an element, a record) are not measured. */
         const int is_poly = (ins->text[0] == 'f' || ins->text[0] == 'd') && ins->text[1] >= '1' &&
                             ins->text[1] <= '4' && strncmp(ins->text + 2, " poly ", 6) == 0;
         if (ins->nkids > 4)
@@ -10750,12 +10771,15 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
             const fsym *kf = ky ? find_fsym(lw, ky) : NULL;
             if (is_poly)
             {
+                /* an INTEGER2, an INTEGER1 and a BOOLEAN are taken the same way, in any place
+                 * (probe ASP107: "F1 POLY h,1,fb,fc", "F1 POLY fa,1,c,fc", "F1 POLY fa,1,fb,bo",
+                 * "D1 POLY fa,2,h,c,bo") */
                 o[j] = ky && ky->kind == SY_VAR && ky->type &&
-                               (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL)
+                               (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
+                                ky->type->kind == TY_BOOLEAN)
                            ? lower_place(lw, kid)
                            : NULL;
-                if (!o[j] || (o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) ||
-                    o[j]->is_bool || (!o[j]->real && o[j]->size != 4))
+                if (!o[j] || (o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL))
                 {
                     if (!lw->failed)
                     {
@@ -10803,6 +10827,22 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                  * "W LOOPI loc,m,t2" is W LOOPI B.24B,...). */
                 o[j] = new_local(lw, kf->offset, want);
                 o[j]->real = want_real;
+                continue;
+            }
+            if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_ARRAY &&
+                ky->type->base && ky->type->base->kind == TY_INTEGER && ky->nbounds == 1 &&
+                ky->bound_lo[0] == 0 && !kf && var_of(lw, ky) && asm_special_store(ins->text))
+            {
+                /* an INTEGER ARRAY of the module, low bound 0, alone after a special register
+                 * with "=:" or ":=": PLANC-500 G gives no message and writes the address of
+                 * element 0, as for a BYTES of the module (probe ASP102: "TOS =: a", "L =: a",
+                 * "HL =: a", "LL =: a", "ST1 =: a", "THA =: a", "TOS := a", "L := a" for
+                 * a(0:3); listing #DCLC-34B, the real object in tests/bytes/golden). Another
+                 * low bound, a local or an array of another type, and an array after other
+                 * words, are not measured. */
+                o[j] = new_expr(lw, IRX_VAR, want);
+                set_var(lw, o[j], ky);
+                o[j]->value = 0;
                 continue;
             }
             if (ky && ky->kind == SY_VAR && ky->type && ky->type->kind == TY_RECORD &&
@@ -10876,29 +10916,12 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
              * "R := q", "THA =: f"; probe ASP62: each of the 22 special registers with "=:"
              * and each of the eleven that take ":=" with ":=", each with a REAL, a REAL8, an
              * INTEGER2, an INTEGER1 and a BOOLEAN) */
+            if (asm_special_store(ins->text) && ky && ky->kind == SY_VAR && ky->type &&
+                (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
+                 ky->type->kind == TY_BOOLEAN) &&
+                (o[j]->kind == IRX_VAR || o[j]->kind == IRX_LOCAL))
             {
-                static const char *const specials[] = {
-                    "l",   "hl",  "ll", "st1",  "tos",  "tha",  "cad",  "ote1",  "ote2",  "r",    "b",
-                    "ced", "ces", "cas", "ps",  "p",    "mte1", "mte2", "cte1",  "cte2",  "temm1", "temm2"};
-                size_t st;
-                for (st = 0; st < sizeof specials / sizeof specials[0]; st++)
-                {
-                    size_t sl = strlen(specials[st]);
-                    if (strncmp(ins->text, specials[st], sl) == 0 && ins->text[sl] == ' ' &&
-                        (strncmp(ins->text + sl + 1, ":=", 2) == 0 ||
-                         strncmp(ins->text + sl + 1, "=:", 2) == 0))
-                    {
-                        break;
-                    }
-                }
-                if (st < sizeof specials / sizeof specials[0] && ky && ky->kind == SY_VAR &&
-                    ky->type &&
-                    (ky->type->kind == TY_INTEGER || ky->type->kind == TY_REAL ||
-                     ky->type->kind == TY_BOOLEAN) &&
-                    (o[j]->kind == IRX_VAR || o[j]->kind == IRX_LOCAL))
-                {
-                    continue;
-                }
+                continue;
             }
             /* An H word with an INTEGER2 data-element: PLANC-500 G gives no message and writes
              * its address (C4 and the address, as for an INTEGER) in every place (probe ASP59:
@@ -10931,6 +10954,29 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                 for (hw = 0; hw < sizeof h_words / sizeof h_words[0]; hw++)
                 {
                     if (strncmp(ins->text, h_words[hw], strlen(h_words[hw])) == 0)
+                    {
+                        small_reg = 1;
+                        break;
+                    }
+                }
+            }
+            /* These typed words with an INTEGER, INTEGER2 or INTEGER1 data-element of any
+             * size, in every place: PLANC-500 G gives no message and writes its address
+             * (probe ASP101: "BY STZ h", "BY INCR n", "BY TEST h", "BY MOVE n,h", "BY ADD2 h,n",
+             * "BY COMP2 c,h", "BY1 LADDR h", "H STZ c", "H INCR n", "H MOVE n,c", "H ADD2 c,n",
+             * "W STZ h", "W INCR c", "W MOVE h,c", "W ADD2 c,h", "W COMP2 h,n" with INTEGER2
+             * h, INTEGER1 c, INTEGER n; the real object in tests/bytes/golden). Other words
+             * and letters with other sizes are not measured. */
+            if (ky && ky->type && ky->type->kind == TY_INTEGER && !o[j]->real && !o[j]->is_bool)
+            {
+                static const char *const any_size_words[] = {
+                    "by stz ", "by incr ", "by test ", "by move ", "by add2 ", "by comp2 ",
+                    "by1 laddr ", "h stz ", "h incr ", "h move ", "h add2 ", "w stz ",
+                    "w incr ", "w move ", "w add2 ", "w comp2 "};
+                size_t aw;
+                for (aw = 0; aw < sizeof any_size_words / sizeof any_size_words[0]; aw++)
+                {
+                    if (strncmp(ins->text, any_size_words[aw], strlen(any_size_words[aw])) == 0)
                     {
                         small_reg = 1;
                         break;

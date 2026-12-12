@@ -740,7 +740,7 @@ static void t_inline_assembly_fails_the_compile(void)
                        "not compiled yet: an operand of POLY of a kind or in a place that "
                        "was not measured",
                        &front, &compiled));
-    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,F2\n" PROG_TAIL, 0,
+    CHECK(compile_says(PROG_HEAD "$* F1 POLY n,2,m,n,m,H2\n" PROG_TAIL, 0,
                        "not compiled yet: an operand of POLY of a kind or in a place that "
                        "was not measured",
                        &front, &compiled));

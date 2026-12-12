@@ -1,0 +1,25 @@
+MODULE assembly
+% the word R as an operand with no data-element R declared, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+REAL : f
+ROUTINE VOID, VOID : never
+$* W1 := R
+$* W1 =: R
+$* W1 + R
+$* W MOVE R,n
+$* W MOVE n,R
+$* W STZ R
+$* W1 LADDR R
+$* F1 := R
+$* D1 =: R
+$* TOS =: R
+$* BY SMVTR R,n,5
+$* W BLADDR R
+$* F1 := r
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,21 @@
+MODULE assembly
+% the 1987 words and REXT WEXT AREMB AMODB with an array element, in a routine that is never called
+INTEGER ARRAY : stack(0:300), a(0:3)
+INTEGER : aa, bb
+ROUTINE VOID, VOID : never
+$* W PLCCN a(1),aa,bb
+$* W NCPLC aa,a(2),bb
+$* BY WHOLE aa,bb,a(0)
+$* BY RHOLE a(1),aa,bb
+$* BY MHOLE aa,a(1),bb
+$* BY SSMOV aa,bb,a(3)
+$* W1 REXT a(1)
+$* W2 WEXT a(2)
+$* W1 AREMB a(1),bb
+$* W2 AMODB aa,a(2)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

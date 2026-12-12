@@ -1,0 +1,19 @@
+MODULE assembly
+% blanks inside a word that PLANC-500 G takes, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+ROUTINE VOID, VOID : never
+$* W 1 LADDR n
+$* BY 1 =: n
+$* W 2 REXT n
+$* W 1 AREMB n,m
+$* W1 :=n
+$* W1 + n
+$* H 2 AMODB n,m
+$* W 3 WEXT n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

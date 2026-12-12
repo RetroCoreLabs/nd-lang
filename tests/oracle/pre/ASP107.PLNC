@@ -1,0 +1,22 @@
+MODULE assembly
+% POLY forms PLANC-500 G takes, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc, fd
+INTEGER2 : h
+INTEGER1 : c
+BOOLEAN : bo
+ROUTINE VOID, VOID : never
+$* F1 POLY fa,1,fb,fc,F3,F2,7
+$* F1 POLY fa,5,fb,fc,1,2,F2,7
+$* F1 POLY fa,1,fb,fc,5,6
+$* D2 POLY fa,1,fb,fc,-3,D1,D3
+$* F1 POLY h,1,fb,fc
+$* F1 POLY fa,1,c,fc
+$* F1 POLY fa,1,fb,bo
+$* D1 POLY fa,2,h,c,bo
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

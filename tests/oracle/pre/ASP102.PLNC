@@ -1,0 +1,22 @@
+MODULE assembly
+% the special registers with an array, in a routine that is never called
+INTEGER ARRAY : stack(0:300), a(0:3)
+BYTES : t(0:7)
+INTEGER : n
+ROUTINE VOID, VOID : never
+$* TOS =: a
+$* L =: a
+$* HL =: a
+$* LL =: a
+$* ST1 =: a
+$* THA =: a
+$* TOS := a
+$* L := a
+$* TOS =: t
+$* LL := t
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

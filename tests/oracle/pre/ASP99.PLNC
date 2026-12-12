@@ -1,0 +1,28 @@
+MODULE assembly
+% a record inside a longer operand, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE rt = RECORD
+  INTEGER : x, y
+ENDRECORD
+rt : g
+ROUTINE VOID, VOID : never
+$* W1 := g+1
+$* W1 := 1+g
+$* W1 =: g+2
+$* W1 + g-1
+$* W MOVE g+1,n
+$* W STZ g+4
+$* BY SMVTR g+1,n,5
+$* W BLADDR g+1
+$* W1 := g*2
+$* W1 := (g)
+$* W1 := -g
+$* W1 := g.x
+$* W1 := g+g
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

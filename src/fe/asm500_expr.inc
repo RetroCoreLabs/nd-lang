@@ -212,10 +212,21 @@ static int a5e_name(a5_ex *x, a5_val *out)
     size_t wn = a1_word(x->s, x->e, word, sizeof word);
     fe_sym *y;
 
+    if (wn < sizeof word && (strcmp(word, "R") == 0 || strcmp(word, "B") == 0) &&
+        x->nnames == 0)
+    {
+        /* R or B as an operand that is not at the start of the text, no name before it, and
+         * the end of the operand or ")" behind it: ILLEGAL EXPRESSION, whether a data-element
+         * of that name is declared or not (ASP98: "W1 := 1+r", "W1 := (r)", "W1 := -r" with an
+         * INTEGER r, "W1 := 1+b" with no b). Anything else behind it, or a name before it, is
+         * not measured. (R or B at the start of the text: a5_expression.) */
+        const char *q = a5_skip(x->s + wn, x->e);
+        x->err = (q >= x->e || *q == ')') ? A5E_ILLEGAL_EXPRESSION : A5E_NOT_MEASURED;
+        return 1;
+    }
     if (wn >= sizeof word || a5_register_bit(word, &reg) || a5e_special_word(word))
     {
-        /* a register inside an expression ("W1+1" is BAD OPERAND); B and R are other messages
-         * (SYNTAX ERROR IN GENERAL OPERAND, ILLEGAL EXPRESSION), "W1 := R1" is taken */
+        /* a register inside an expression ("W1+1" is BAD OPERAND), "W1 := R1" is taken */
         x->err = A5E_NOT_MEASURED;
         return 1;
     }
@@ -441,14 +452,20 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
          * r in every place of the string words, BLADDR, RLADDR; ASP96: "W1 := r", "W1 =: r",
          * "W1 + r", "W MOVE r,n", "W MOVE n,r", "W STZ r", "W1 LADDR r", "F1 := r", "D1 =: r",
          * "TOS =: r", "BY SMVTR r,n,5", "W PLCCN r,n,n"; docs/real-compiler-faults.md 2.45).
-         * R with no such data-element, and R inside a longer operand, are not measured. */
+         * The same with no data-element R declared (ASP97: "R" and "r" in each of those places). */
         if (z - a == 1 && (*a == 'R' || *a == 'r'))
         {
-            const fe_sym *y = lookup(p, "R");
-            if (y && y->kind == SY_VAR)
-            {
-                return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
-            }
+            return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
+        }
+        /* R or B at the start of a longer operand, an operator glued behind it: SYNTAX ERROR
+         * IN GENERAL OPERAND, whether a data-element of that name is declared or not (ASP98:
+         * "W1 := r+1", "W1 + r+2", "W1 =: r+1", "W MOVE r+1,n", "W STZ r-1", "W1 := r*2" with
+         * an INTEGER r; "W1 := b+1", "W MOVE n,b+1" with no b). A blank or "/" behind it is not
+         * measured. R or B further in the operand: a5e_name. */
+        if (z - a > 1 && (*a == 'R' || *a == 'r' || *a == 'B' || *a == 'b') &&
+            (a[1] == '+' || a[1] == '-' || a[1] == '*'))
+        {
+            return a5_message(p, t, PLANC_D_SYNTAX_GENERAL_OPERAND);
         }
     }
     bad = a5e_expr(&x, out, 0);

@@ -1,0 +1,29 @@
+MODULE assembly
+% BY and W words with data-elements of other sizes, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h, k
+INTEGER1 : c, d
+INTEGER : n, m
+ROUTINE VOID, VOID : never
+$* BY STZ h
+$* BY INCR n
+$* BY TEST h
+$* BY MOVE n,h
+$* BY ADD2 h,n
+$* BY COMP2 c,h
+$* BY1 LADDR h
+$* H STZ c
+$* H INCR n
+$* H MOVE n,c
+$* H ADD2 c,n
+$* W STZ h
+$* W INCR c
+$* W MOVE h,c
+$* W ADD2 c,h
+$* W COMP2 h,n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE

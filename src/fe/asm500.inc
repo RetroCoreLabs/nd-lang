@@ -837,9 +837,16 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      * - a number in places 1 to 4 and 6 to 8 ("F2 POLY 3,1,fb,fc", the degree 0 1 2 6 -1
      *   40 100, "F3 POLY fa,1,5,fc", "F2 POLY fa,1,500,70000", "F3 POLY fa,1,-200,100",
      *   "F4 POLY fa,5,fb,F1,fc,fd,40,2").
-     * Not measured, refused by name: a register of another letter (but W in place 3 or 4),
-     * a register in place 6 or 7, a number in place 5, a label, more than eight operands
-     * (a5_operand_list), more than four data-elements (the IR statement holds four). */
+     * - (probes ASP105, ASP107) a register of the letter of the instruction in place 6 and 7
+     *   ("F1 POLY fa,1,fb,fc,F3,F2,7", "F1 POLY fa,5,fb,fc,1,2,F2,7", "D2 POLY
+     *   fa,1,fb,fc,-3,D1,D3"), a number in place 5 ("F1 POLY fa,1,fb,fc,5,6"): taken;
+     * - a D register in place 1 or 3 of an F POLY: WRONG REGISTER TYPE ("F1 POLY D2,1,fb,fc",
+     *   "F1 POLY fa,1,D2,fc"; probe ASP105).
+     * Not measured, refused by name: a register of another letter in the other places and
+     * instructions (but W in place 3 or 4), a label, more than eight operands
+     * (a5_operand_list; PLANC-500 G takes nine, ASP105 "F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd"),
+     * more than four data-elements (the IR statement holds four; PLANC-500 G takes five,
+     * ASP105 "F1 POLY fa,1,fb,fc,fd,fa"). */
     if (strcmp(w2, "POLY") == 0)
     {
         int names = 0;
@@ -850,15 +857,17 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
                 names++;
                 continue;
             }
-            if (op[k].kind == A5_REG && ((0x9Du >> k) & 1u) != 0 && op[k].letter == letter)
+            if (op[k].kind == A5_REG && ((0xFDu >> k) & 1u) != 0 && op[k].letter == letter)
             {
                 continue;
             }
-            if (op[k].kind == A5_REG && (k == 2 || k == 3) && op[k].letter == A5L_W)
+            if (op[k].kind == A5_REG && (((k == 2 || k == 3) && op[k].letter == A5L_W) ||
+                                         ((k == 0 || k == 2) && letter == A5L_F &&
+                                          op[k].letter == A5L_D)))
             {
                 return a5_message(c->p, c->t, PLANC_D_WRONG_REGISTER_TYPE);
             }
-            if (op[k].kind == A5_NUM && ((0xEFu >> k) & 1u) != 0)
+            if (op[k].kind == A5_NUM)
             {
                 continue;
             }

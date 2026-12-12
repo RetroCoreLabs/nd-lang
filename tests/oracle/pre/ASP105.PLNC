@@ -1,0 +1,24 @@
+MODULE assembly
+% POLY in forms not measured before, in a routine that is never called
+INTEGER ARRAY : stack(0:300)
+REAL : fa, fb, fc, fd
+INTEGER2 : h
+INTEGER1 : c
+BOOLEAN : bo
+ROUTINE VOID, VOID : never
+$* F1 POLY fa,1,fb,fc,fd,F2,7
+$* F1 POLY fa,5,fb,fc,fd,fa,F2,7
+$* F1 POLY fa,1,fb,fc,5,6
+$* F1 POLY D2,1,fb,fc
+$* F1 POLY fa,1,D2,fc
+$* F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd
+$* F1 POLY fa,1,fb,fc,fd,fa
+$* F1 POLY h,1,fb,fc
+$* F1 POLY fa,1,c,fc
+$* F1 POLY fa,1,fb,bo
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','ok$')
+ENDROUTINE
+ENDMODULE
