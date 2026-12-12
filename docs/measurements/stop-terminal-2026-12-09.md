@@ -37,6 +37,6 @@ an empty line and no refusal. The manual does not name the question `TERMINAL NU
 ## 3. Built
 
 ndmonlib 5289384 (`src/support/mon_command_line.c` run_stop_terminal; test `command_line` stop_terminal; cases in
-`test/commands/commands.json`). Not built and stopped by name ([not-implemented-stops.md](../not-implemented-stops.md)
+`test/commands/commands.json`). Not built and stopped by name ([not-implemented-stops.md](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md)
 row C7): SYSTEM stopping a terminal with a user on it, SYSTEM on its own terminal; not measured and stopped by
 name: a terminal at `ENTER`, a negative number, an empty answer to the question.
