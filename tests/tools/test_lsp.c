@@ -1884,8 +1884,9 @@ static void formatting_leaves_a_broken_source(void)
         /* ENDIF with no IF */
         "MODULE b\nINTEGER : n\nPROGRAM : main\n      1 =: n\nENDIF\nENDROUTINE\nENDMODULE\n",
         /* FOR ... DO never closed */
-        "MODULE b\nINTEGER : n\nPROGRAM : main\nFOR n IN 1:2 DO\n      1 =: n\nENDROUTINE\n"
-        "ENDMODULE\n",
+        /* one text in two lines: the brackets tell clang the join is meant */
+        ("MODULE b\nINTEGER : n\nPROGRAM : main\nFOR n IN 1:2 DO\n      1 =: n\nENDROUTINE\n"
+         "ENDMODULE\n"),
         /* a string that is not closed */
         "MODULE b\nPROGRAM : main\n      OUTPUT(1,'A','ab)\nENDROUTINE\nENDMODULE\n"};
     lsp_out out;

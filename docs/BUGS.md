@@ -8682,3 +8682,14 @@ else, the drivers do not find their passes. nd100-as, nd100-ld, nd100-dis, nd500
 the other single programs do not depend on this. Fix: each driver finds its passes from the folder
 of its own program file (Linux `/proc/self/exe`, macOS `_NSGetExecutablePath`), the build folder
 only as the fall-back for an uninstalled build.
+
+## T3 - ctest gdb_host fails when nd-lang is built with clang (OPEN, found 2026-12-13)
+
+Built with clang 15 on Linux (CC=clang-15, Release), ctest 82 of 83 pass; gdb_host fails with
+"K is not 4". planc-run compiles the PLANC program with the compiler that built nd-lang, here
+clang. runtime/planc_rt.h gives the DATA / LOCALS views their big-endian layout only for GCC
+(`scalar_storage_order` under `__GNUC__ && !__clang__`); under clang gdb shows the bytes:
+`$1 = {be = "\000\000\000\004"}`, the right value, which tests/host/gdb_host.sh does not take.
+CI does not see it: Linux builds with GCC, and the macOS runner has no gdb, so the test is not
+added there. Fix: gdb_host.sh checks the byte form when the view has no scalar_storage_order
+(or the clang build gets a view gdb reads as a number).
