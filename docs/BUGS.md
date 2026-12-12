@@ -1146,6 +1146,22 @@ as measured. QP13, QP14, QP15 are in the G MANIFEST. Still open: why the paramet
 before the "+" messages in QP13-QP15, ours does not (not read on F); they are not in the F MANIFEST.
 Checked again 2026-12-12: that warning is the only difference on F for QP13, QP14, QP15 (ours otherwise equal);
 F's macro depth check and where it gives the warning are still not read, nothing built.
+Read 2026-12-12 in `nd100/PLANC-100-F00.PROG` (nd100-dis of the byte-swapped file, first 512 bytes dropped; the
+data segment starts at word 10000H of that file), not yet enough to build:
+- F's depth check is the routine at `0B68`: it loads the depth word `1416` (pointer `0BCD`, `0B6B`), and when it is
+  15 or more (`0B6C`-`0B6E`) raises code 30H with the text at data word `170D` ("TOO MANY NESTED INCLUDES,
+  MACRO/INLINE EXPANSIONS", pointer `0BCE`) through `1599` (`0B6F`-`0B73`), the same raise the command reader uses
+  for INVALID COMMAND (B27).
+- `0B68` is called through seven pointers, from `035D`, `1037`, `129A`, `13A7`, `34F9`, `5458` and `5481`; the
+  error exits of `1037`, `129A` and `13A7` go through pointers (`100C`, `12C0`, `1355`) that all hold `0DE6`. Which
+  of the seven opens a macro with no parameters is not read.
+- The expression statement (entry `5B72`) calls the expression reader `6250` at `5BB1` with its error exit to the
+  catcher `5B76`; only on a normal return does it go on to `5BB3`-`5BE7`, which looks at the top node of the
+  expression and at `5BE2`-`5BE7` raises code 20H with A = 0 through `5C47`. That this is the WARNING EXPRESSION
+  DOES NOT STORE A VALUE is NOT checked (the text of code 20H and what `5C47` is are not read). If it is, the
+  warning in QP13-QP15 comes from an expression that ended normally, so the depth error was caught before `6250`
+  (by the statement reader that reads the first word); that is a guess to check with a trace, not a finding.
+Nothing built for F.
 
 ## B24 - `$CONSTANT` and `$MACRO` live on into the next COMPILE; ours compiles one file per run (OPEN, found 2026-12-12, plan C13 round 13; design note 2026-12-12)
 
@@ -1175,7 +1191,7 @@ them as not measured (only line 6 showed a message). The five are added to
 that table, measured alone on the line; with an operand behind them they take the operand shapes measured for
 the other words of the table. QP16 is in the F MANIFEST.
 
-## B26 - The command tables of the real compilers have rows ours lacks (FIXED 2026-12-12; XREF's file open not copied)
+## B26 - The command tables of the real compilers have rows ours lacks (FIXED 2026-12-12; XREF, CROSS-REFERENCE, LINKAGE-REFERENCE open a work file: refused by name)
 
 **Fixed 2026-12-12** (`src/fe/lexer.c` `commands`, `src/fe/planc.h`, `src/fe/directives.inc`). Read: G's table
 (`08007C1C`, data at file offset 27000H of `nd500/planc-500-g00.dom`) and F's (rows from byte 2304CH of
@@ -1190,9 +1206,22 @@ Measured (probes `tests/oracle/pre/QP27`-`QP40`, copies in `tests/oracle100-fe`)
 (QP27), `$N` NOLIST on G, AMBIGUOUS on F (QP31), `$LO`, `$OV`, `$P`, `$DEF`, `$LINK-T` INVALID COMMAND on G
 (QP32-QP36). In the G MANIFEST: QP27, QP29-QP39; in the F MANIFEST: QP27, QP29, QP30, QP31, QP37, QP38, QP39.
 Still open:
-- `$X` (QP28) and `$XREF XRF` (QP40): G and F open the named file; with no such file, or with no name (the next
-  line is read as the name), the compile ends with NO SUCH FILE NAME on the terminal and no summary in the probe.
-  Ours takes the line and goes on (as for CROSS-REFERENCE). The same on F for `$LO` (QP32) and `$P` (QP34).
+- `$X` (QP28), `$XREF XRF` (QP40), `$CROSS-REFERENCE XRF` (QP53), `$LINKAGE-REFERENCE XRF` (QP54): read 2026-12-12 in
+  G, measured on G (lane 1, nd500x with ndmonlib). Codes 4 (XREF), 8 (CROSS-REFERENCE) and 26H (LINKAGE-REFERENCE)
+  all go to `08002E6E` (jump table `08008778`, rows 4, 8, 26H). It does nothing when a work file is open already
+  (`080075FC` not 0, `08002E6E`-`08002E74`); else it reads a file name with `08001A1C` (the reader COMPILE uses for its
+  three names), with the descriptors `08008618` (buffer `08007560`, 95H bytes), `08008624` (default type `XREF`) and
+  `08008630` (prompt `WORK FILE-NAME:`); a line end before the name is passed over (`08001A2E`-`08001A32`), which is
+  why with no name the next line is the name. The open is MON 50B (`080212A1`, through `080004A2` called at
+  `08001BD3`); for LINKAGE-REFERENCE bit 9 of `0800710C` is then set (`08002F04`-`08002F0C`). Measured: with no such
+  file MON 50B answers 2EH, `08001B5D` hands the error back, the terminal shows NO SUCH FILE NAME and the COMPILE
+  ends after line 1 with 0 diagnostics (the summary comes after `*EXIT`, so the stored `.diag` is empty and the
+  probes give no verdict; not in the MANIFEST). With `XRF:XREF` put into the user folder (`ORACLE_PUT`), G maps the
+  file with MON 412B, access code 10, and ndmonlib stops there ("not measured on SINTRAN III"), so what G writes
+  into the file and how the compile goes on is not measured. Ours, 2026-12-12 (`src/fe/directives.inc`): the three
+  commands are no longer taken and passed over; they are refused by name on both targets, until the open-file
+  path is measured (it needs MON 412B with access code 10 in ndmonlib, the sintranx session's work). F's handler
+  is not read. The same on F for `$LO` (QP32) and `$P` (QP34).
 - `$OV` (QP33), `$DEF` (QP35), `$LINK-T` (QP36) on F read the next lines as their parameters; ours refuses them by
   name; F's handlers are not read.
 

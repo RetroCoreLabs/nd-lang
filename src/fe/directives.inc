@@ -1595,6 +1595,29 @@ static int command(parser *p)
         next(p);
         return 1;
     }
+    /* CROSS-REFERENCE (code 8), LINKAGE-REFERENCE (26H) and XREF (4; the lexer gives it the
+     * id of CROSS-REFERENCE) go to one handler in PLANC-500 G, 08002E6E (jump table
+     * 08008778, rows 4, 8 and 26H), which opens a work file (BUGS.md B26):
+     *   - only when none is open yet (080075FC is 0, 08002E6E-08002E74), it reads a file
+     *     name from the source with 08001A1C: default type XREF (descriptor 08008624),
+     *     prompt WORK FILE-NAME: (08008630), buffer 08007560; a line end before the name
+     *     is passed over (08001A2E-08001A32), so with no name the next line is the name;
+     *   - opens it (MON 50B at 080212A1, through 080004A2 called at 08001BD3); for
+     *     LINKAGE-REFERENCE it then sets bit 9 of 0800710C (08002F04-08002F0C).
+     * Measured on G: with no such file (QP40 XREF, QP53 CROSS-REFERENCE, QP54
+     * LINKAGE-REFERENCE; QP28 `$X` with no name) MON 50B answers 2EH, the terminal shows
+     * NO SUCH FILE NAME and the COMPILE ends after line 1 with 0 diagnostics. With a file
+     * XRF:XREF there, G maps it with MON 412B (access code 10), which ndmonlib does not
+     * carry out, so what G writes into it and how the compile goes on is not measured.
+     * Neither is copied: refused by name on both targets (F's handler is not read). */
+    case PLANC_CMD_CROSS_REFERENCE:
+    case PLANC_CMD_LINKAGE_REFERENCE:
+        fe_refuse(p->res, t,
+                  t->sub == PLANC_CMD_LINKAGE_REFERENCE
+                      ? "$LINKAGE-REFERENCE (it opens a work file; not copied)"
+                      : "$CROSS-REFERENCE or $XREF (it opens a work file; not copied)");
+        next(p);
+        return 1;
     /* $COMPILE is a command of the compiler's prompt (RM 10579). In a source file it is
      * not measured: an error of our own. */
     case PLANC_CMD_COMPILE:
@@ -1621,14 +1644,10 @@ static int command(parser *p)
 
     /* TAKEN AND IGNORED, each because it was measured or because the manual says it only
      * changes the listing:
-     *   LIST, EJECT, LINE-BIAS, CALL-HIERARCHY, CROSS-REFERENCE, LINKAGE-REFERENCE:
-     *       the listing only (RM 10852-10982). LIST and EJECT are in probes (LEX59,
-     *       CMD18, CMD19; CH09), the other four have the manual line and no probe.
-     *       XREF is CROSS-REFERENCE (the lexer gives it that id: the same handler in G,
-     *       lexer.c `commands`). Not copied: that handler (08002E6E) opens the named
-     *       file, and with no such file (probe QP40) or no name (QP28: it reads the next
-     *       line as the name) the compile ends with NO SUCH FILE NAME on the terminal
-     *       (BUGS.md B26).
+     *   LIST, EJECT, LINE-BIAS, CALL-HIERARCHY: the listing only (RM 10852-10982).
+     *       LIST and EJECT are in probes (LEX59, CMD18, CMD19; CH09), the other two have
+     *       the manual line and no probe. (CROSS-REFERENCE and LINKAGE-REFERENCE are not
+     *       here: G's handler opens a work file, see their case above.)
      *   NOLIST, OBLIST: the object is the one made without them on PLANC-500 G (probes
      *       QP29, QP30, QP38, QP39 against QP37, the NRF byte for byte).
      *   MESSAGE-TO-TERMINAL: prints its line while compiling (UG 9097).
