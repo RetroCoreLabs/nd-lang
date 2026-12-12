@@ -1220,6 +1220,20 @@ returns `b.0x58`), the same end `$ENDIF` takes (`08002E6B`). So the difference t
 handler; what makes G skip the next statement (the message writer `080035A8` or the statement reader seeing the
 message count) is not read. Nothing built. QP41-QP45 are not in the G MANIFEST, QP45 in neither.
 
+Read further (2026-12-12): the message writer does not always print. `080035A8` returns at once while
+`080070D4` (skip) is set; its inner part `080035D7` tests `08007630` (`080035DD`). `08007630` is the state of the
+reader coroutine: `08000AA2` sets it to 1 and calls the reader `08004620`; `08000AD3` switches between the parser
+and the reader (frames kept in `08007634`/`08007638`, states 1, 2, 3); the parser asks for the next word through
+`080034FA` (called at `080012C8`, `0800145D`, `080017AE`), which calls `08000AD3` (`08003559`). While the reader runs
+(`08007630` not 0) a message is NOT written: its 12 bytes go to `0800763C` and `08007648` is set to 3FH
+(`080035E5`-`080035EE`); unless `08007024` is set, an error then returns with the skip mark (`08003601`) and a
+warning is dropped (`08003606`). `08000B4F`-`08000B7B` hands `0800763C`-`08007648` back to the parser as the word
+read, kind 3FH (command words are handed back the same way with kinds 40H-44H, `08002CA2`, `08002D77`, `080027CD`).
+So INVALID COMMAND from the command reader reaches the parser as a word of kind 3FH in place of a statement word;
+the message is written later by the parser (`080007F8`-`08000803` writes `0800763C` for kinds 2EH/2FH). Not read
+yet: what the statement reader does with a kind-3FH word, which is where the next statement is passed over
+without messages. Nothing built.
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
