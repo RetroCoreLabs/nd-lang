@@ -1116,7 +1116,18 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   QP10, QP17, QP18 (ILLEGAL SYNTAX ")"). It is the same F rule as `tests/oracle100-fe/FLEX88` to `FLEX93`
   (A14 (b)): after a command error at the start of a line inside a routine, F gives a message on the next line.
   Not read. None of these is in the F MANIFEST; QP06 neither (F does not come back, no summary line).
-- QP10: G's branch after a `$IF` whose `$THEN` is no command (see above).
+- QP10 **fixed 2026-12-12** (`src/fe/directives.inc`, `conditional`, `else_command`, `command_error_line_gone`;
+  `src/fe/parse.c` `if_else_on`): read in G, the `$IF` handler `08002D8D` keeps the skip flag of the text around it
+  (`080070D4`) in `080070D8` (`08002DC5`); the test reader `0800C07C` clears `080070D4` before reading the test
+  (`0800C083`) and, when the test fails, returns at `0800C09D` without putting it back; `$ELSE` (`08002DE1`) sets
+  `080070D4` from `080070D8`. So after a failed test every branch is compiled. Measured on G and F with TRUE and FALSE
+  and an error in each branch (new probes `tests/oracle/pre/QP41`-`QP43`, copies in `tests/oracle100-fe`). On F the
+  line after the `$IF` line takes the malformed-first-word path (next_line_joins: QP10 ILLEGAL SYNTAX ")", QP41 "aa"
+  read again); measured, F's `$IF` reader not read. `$ELSIF` after such a `$IF` is not measured: refused by name.
+  QP10 in the G MANIFEST; QP10, QP41-QP44 in the F MANIFEST. On G, QP41-QP43 still differ: G gives no message for the
+  statement after the `$IF` line (B27).
+- QP02 on F still open: ILLEGAL SYNTAX "JUNK" on the line after `$EO` (ILLEGAL MODULE TERMINATION is no scanner
+  error, so next_line_joins does not explain it; F's EOF/EXIT handler not read).
 - G's and F's tables have rows ours lacks: BUGS.md B26.
 
 ## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)
@@ -1131,6 +1142,8 @@ With parameters (MAC21) the message is followed by ILLEGAL CHARACTER, as before.
 as measured. QP13, QP14, QP15 are in the G MANIFEST. Still open: why the parameter path gives ILLEGAL CHARACTER
 (what G reads after it moved back) is not read; and PLANC-100 F gives a WARNING EXPRESSION DOES NOT STORE A VALUE
 before the "+" messages in QP13-QP15, ours does not (not read on F); they are not in the F MANIFEST.
+Checked again 2026-12-12: that warning is the only difference on F for QP13, QP14, QP15 (ours otherwise equal);
+F's macro depth check and where it gives the warning are still not read, nothing built.
 
 ## B24 - `$CONSTANT` and `$MACRO` live on into the next COMPILE; ours compiles one file per run (OPEN, found 2026-12-12, plan C13 round 13; design note 2026-12-12)
 
@@ -1191,6 +1204,21 @@ should be AMBIGUOUS COMMAND, ours takes it as `$OPTION`; `$X` is XREF there, INV
 with probes, and what each of those commands does is not read; adding the rows only for the name match would
 make ours take commands it cannot carry out. To do: probes for the short names, then read each command's
 handler (G jump table `08008778`) before building it, or refuse it by name.
+
+## B27 - After a command error in a routine body, PLANC-500 G gives no message for the next statement; ours does (OPEN, found 2026-12-12)
+
+Measured (probes `tests/oracle/pre/QP41`-`QP45`, copies in `tests/oracle100-fe`):
+- `$ENDI` alone on a line in a routine body, then `aa =: aa` and `dd =: dd` (QP44): G gives INVALID COMMAND and
+  nothing for line 7, then the messages of line 8. F reads "aa" again alone (next_line_joins); ours equals F, and on G
+  gives the line-7 messages too.
+- The same after `$IF FALSE $TH` / `$IF TRUE $TH` (QP41-QP43): G nothing for line 7.
+- `OUTPUT(1,'I4',1) $ENDI` then the two lines (QP45): G and F both give nothing for line 7 and ILLEGAL SYNTAX "DD" on
+  line 8; ours gives ILLEGAL SYNTAX "AA" on line 7 and "DD" on line 8.
+Read so far: G's command reader (`08002094`) writes INVALID COMMAND at `080022B5` through `080035A8` and goes on to
+the jump table (`080022F0`-`080022FA`) with the row for no command, code 23H, handler `08003464` (clears `080070F4`,
+returns `b.0x58`), the same end `$ENDIF` takes (`08002E6B`). So the difference to a good command is not in the
+handler; what makes G skip the next statement (the message writer `080035A8` or the statement reader seeing the
+message count) is not read. Nothing built. QP41-QP45 are not in the G MANIFEST, QP45 in neither.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 

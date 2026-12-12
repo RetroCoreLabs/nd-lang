@@ -1,0 +1,10 @@
+MODULE qp44
+% B22: a command error alone on a line, then two bad statements
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$ENDI
+aa =: aa
+dd =: dd
+ENDROUTINE
+ENDMODULE

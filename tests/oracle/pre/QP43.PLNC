@@ -1,0 +1,14 @@
+MODULE qp43
+% B22: $IF FALSE $TH (cut $THEN), two lines in the branch
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$IF FALSE $TH
+aa =: aa
+dd =: dd
+$ELSE
+bb =: bb
+$ENDIF
+cc =: cc
+ENDROUTINE
+ENDMODULE

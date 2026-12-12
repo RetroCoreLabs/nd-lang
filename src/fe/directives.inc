@@ -271,6 +271,7 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
 
 static void own_error_here(parser *p, const planc_token *t, const char *text);
 static void command_error(parser *p, const planc_token *t, planc_diag_id id, const char *text);
+static void command_error_line_gone(parser *p, size_t at);
 
 /* Throws away the messages the lexer made for text that $IF skips (it was never compiled). */
 /* Why this is needed at all: the lexer runs over a whole file before the parser decides
@@ -437,32 +438,39 @@ static void conditional(parser *p)
                 /* A command word that is no command where $THEN should be ("$IF FALSE $TH",
                  * probe QP10): PLANC-500 G's command reader gives INVALID COMMAND (or
                  * AMBIGUOUS COMMAND) for the word itself (08002094, 080022B5) and no other
-                 * message. Which branch G compiles after that is not read, so the compile
-                 * is refused by name. The messages stand on the $IF line before the skip
-                 * below, so drop_diagnostics does not take them. */
+                 * message. The messages stand on the $IF line.
+                 *
+                 * Which text is compiled then, read in G: the $IF handler (08002D8D) keeps
+                 * the skip flag of the text around it (080070D4) in 080070D8 (08002DC5);
+                 * the test reader (0800C07C) clears 080070D4 before it reads the test
+                 * (0800C083) and, when the test fails, returns at 0800C09D without putting
+                 * it back. So the text after the $IF line is compiled whatever the test
+                 * says, and $ELSE (08002DE1) sets 080070D4 from 080070D8: its text is
+                 * compiled too. Measured on G and F, with TRUE and FALSE and with an error
+                 * in each branch (probes QP41, QP42, QP43): every branch gives its
+                 * messages. $ELSIF after it is not measured: refused by name (else_command).
+                 *
+                 * PLANC-100 F: the line after the $IF line takes the path of a malformed
+                 * first word (next_line_joins; QP10: ILLEGAL SYNTAX ")" on line 7, QP41:
+                 * "aa" read again alone). F's $IF reader is not read; measured only in a
+                 * routine body (command_error_line_gone).
+                 * PLANC-500 G: the statement after the $IF line gives no message at all
+                 * (QP41-QP43); why is not read, ours compiles it (BUGS.md B27). */
                 const planc_token *w = tk(p);
                 planc_diag_id id = w->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND
                                                                : PLANC_D_AMBIGUOUS_COMMAND;
+                size_t wat = p->i;
                 command_error(p, w, id, planc_message_text(id));
-                own_error_here(p, at,
-                               "a $IF whose $THEN is a command word that is no command: "
-                               "which branch PLANC-500 G compiles then is not read");
                 next(p);
                 p->failed = 0;
-                which = skip_branch(p);
-                if (which == PLANC_CMD_ELSE || which == PLANC_CMD_ELSIF || which == PLANC_CMD_ENDIF)
+                if (p->if_depth + 1 >= (int)sizeof p->if_else_on)
                 {
-                    /* skip every branch of the group: nothing of it is compiled */
-                    while (which == PLANC_CMD_ELSE || which == PLANC_CMD_ELSIF)
-                    {
-                        next(p);
-                        which = skip_branch(p);
-                    }
-                    if (which == PLANC_CMD_ENDIF)
-                    {
-                        next(p);
-                    }
+                    own_error_here(p, at, "$IF groups nested deeper than 62");
+                    return;
                 }
+                p->if_depth++;
+                p->if_else_on[p->if_depth] = 1;
+                command_error_line_gone(p, wat);
                 return;
             }
             else
@@ -511,7 +519,13 @@ static void conditional(parser *p)
         p->failed = 0;
         if (v)
         {
+            if (p->if_depth + 1 >= (int)sizeof p->if_else_on)
+            {
+                own_error_here(p, at, "$IF groups nested deeper than 62");
+                return;
+            }
             p->if_depth++; /* this branch is compiled */
+            p->if_else_on[p->if_depth] = 0;
             return;
         }
         which = skip_branch(p);
@@ -521,7 +535,13 @@ static void conditional(parser *p)
         }
         if (which == PLANC_CMD_ELSE)
         {
+            if (p->if_depth + 1 >= (int)sizeof p->if_else_on)
+            {
+                own_error_here(p, at, "$IF groups nested deeper than 62");
+                return;
+            }
             p->if_depth++; /* the $ELSE branch is compiled */
+            p->if_else_on[p->if_depth] = 0;
         }
         if (which != PLANC_CMD_UNKNOWN)
         {
@@ -1051,6 +1071,20 @@ static void else_command(parser *p, const planc_token *t)
         skip_statement(p);
         return;
     }
+    if (p->if_else_on[p->if_depth])
+    {
+        /* the group of a $IF whose test failed (conditional): G's $ELSE (08002DE1) sets the
+         * skip flag from the text around the group, so its text is compiled (QP41-QP43) */
+        if (t->sub == PLANC_CMD_ELSIF)
+        {
+            own_error_here(p, t,
+                           "$ELSIF after a $IF whose test failed (what PLANC-500 G does is "
+                           "not measured)");
+        }
+        p->if_else_on[p->if_depth] = 0;
+        next(p);
+        return;
+    }
     /* reached by running into it: the branch before it was compiled, so the rest of
      * the group is not */
     next(p);
@@ -1207,6 +1241,20 @@ static void command_error_joins(parser *p, size_t at)
     if (k > 0 && p->t[k - 1].kind != PLANC_TOK_EOS && p->t[k - 1].line == p->t[at].line)
     {
         return; /* not the first word of its line */
+    }
+    command_error_line_gone(p, at);
+}
+
+/* PLANC-100 F, the part of command_error_joins that does not ask where on its line the command
+ * stands: in a routine body, at the level of the body's list, the line end of the bad line is
+ * gone and next_line_joins reads the last word of the next statement again. Used alone for a
+ * command error where $THEN belongs: measured, not read in F (probes tests/oracle100-fe QP10,
+ * QP41-QP43). Nothing on PLANC-500 G. `at` is the place of the command token. */
+static void command_error_line_gone(parser *p, size_t at)
+{
+    if (p->lay->machine != 100 || !p->res->routine || p->list_nest != 0 || p->eos_back)
+    {
+        return;
     }
     if (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n')
     {

@@ -1,0 +1,13 @@
+MODULE qp41
+% B22: $IF FALSE $TH (cut $THEN): which branch is compiled after it
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+$IF FALSE $TH
+aa =: aa
+$ELSE
+bb =: bb
+$ENDIF
+cc =: cc
+ENDROUTINE
+ENDMODULE

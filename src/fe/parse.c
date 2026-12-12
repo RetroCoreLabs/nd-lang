@@ -169,7 +169,10 @@ typedef struct
     int if_depth;               /* $IF groups open whose text is being compiled: a
                                         $ELSE, $ELSIF or $ENDIF met with none open is an
                                         error (directives.inc, command) */
-    fe_type *out_type;          /* out-value type of the routine being parsed */
+    unsigned char if_else_on[64]; /* [if_depth]: 1 when the $ELSE of that group is compiled
+                                        too - a $IF whose test failed (directives.inc,
+                                        conditional, BUGS.md B22) */
+    fe_type *out_type;         /* out-value type of the routine being parsed */
     int routine_mods;           /* MOD_ bits of the routine being parsed, 0 outside one */
     int resume;                 /* 1: CONSTANT or TYPE gave up at a name that is taken.
                                         At the outer level of a module the real compiler
