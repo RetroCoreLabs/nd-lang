@@ -3,6 +3,8 @@
 # nd-lang tools/image/lane2-two-tadadm.sh; then the TCP line between them is cut for CUT seconds
 # (both sockets closed, A's reconnects refused) and given back. Every TCP read is logged with its time.
 # Usage: lane2-drop.sh WORKDIR [CUT_SECONDS] [AFTER_SECONDS]
+# MSG=1: a message during the cut (A types CONNECT-TO LANEB 60 s into it) and one after the line
+# came back (B types CONNECT-TO LANEA 60 s after); both consoles are kept for the whole run.
 set -u
 W="$1"; CUT="${2:-180}"; AFTER="${3:-180}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -103,7 +105,7 @@ ses expect "$W/A" "Link started" 60 || true
 sleep 10
 on B "DEFINE-REMOTE-NAME 200,LANEA,100" "Ok|error" 30
 on A "DEFINE-REMOTE-NAME 100,LANEB,200" "Ok|error" 30
-for m in B A; do on $m "LIST-SYSTEMS" "." 30; done
+for m in B A; do on $m "LIST-SYSTEMS" "XROUT system" 30; on $m "" "System" 30; on $m "" "X-C:" 60; done
 for m in B A; do on $m "EXIT" "@" 30; done
 sleep 60
 date +%s.%N > "$W/t-cut"
@@ -111,15 +113,23 @@ touch "$W/cut.flag"
 for s in $(seq 1 $((CUT / 30))); do
     sleep 30
     for m in A B; do OUT="$W/$m"; T="$W/$m.txt"; ses quiet "$OUT" 1 3; note "t+$((s*30)) s of the cut"; keep; done
+    if [ "${MSG:-0}" = 1 ] && [ $s -eq 2 ]; then
+        date +%s.%N > "$W/t-msg-cut"
+        OUT="$W/A"; T="$W/A.txt"; ses send "$OUT" "CONNECT-TO LANEB"; ses quiet "$OUT" 5 60; note "A: CONNECT-TO LANEB during the cut"; keep
+    fi
 done
-for m in B A; do on $m "XMSG-COMMAND" "." 30; on $m "LIST-SYSTEMS" "." 30; on $m "EXIT" "@" 30; done
+for m in B A; do on $m "XMSG-COMMAND" "." 30; on $m "LIST-SYSTEMS" "XROUT system" 30; on $m "" "System" 30; on $m "" "X-C:" 60; on $m "EXIT" "@" 30; done
 date +%s.%N > "$W/t-back"
 rm -f "$W/cut.flag"
 for s in $(seq 1 $((AFTER / 30))); do
     sleep 30
     for m in A B; do OUT="$W/$m"; T="$W/$m.txt"; ses quiet "$OUT" 1 3; note "t+$((s*30)) s after the line came back"; keep; done
+    if [ "${MSG:-0}" = 1 ] && [ $s -eq 2 ]; then
+        date +%s.%N > "$W/t-msg-back"
+        OUT="$W/B"; T="$W/B.txt"; ses send "$OUT" "CONNECT-TO LANEA"; ses quiet "$OUT" 5 60; note "B: CONNECT-TO LANEA after the line came back"; keep
+    fi
 done
-for m in B A; do on $m "XMSG-COMMAND" "." 30; on $m "LIST-SYSTEMS" "." 30; on $m "EXIT" "@" 30; done
+for m in B A; do on $m "XMSG-COMMAND" "." 30; on $m "LIST-SYSTEMS" "XROUT system" 30; on $m "" "System" 30; on $m "" "X-C:" 60; on $m "EXIT" "@" 30; done
 for m in A B; do OUT="$W/$m"; T="$W/$m.txt"; ses all "$OUT" >> "$W/$m.all.txt"; done
 stop_all
 wait 2>/dev/null

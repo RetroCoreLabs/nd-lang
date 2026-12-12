@@ -12,6 +12,7 @@
 #   ND100X       the nd100x binary (default ~/repos/nd100x/build/bin/nd100x)
 #   LANE2_PACK   the pack to copy (default ~/repos/nd100x/ND5000.IMG; only read)
 #   PORT_B       B's HDLC server port (default 5960); PORT_RELAY the relay's port (default 5961)
+#   FROM=B       B runs CONNECT-TO into LANEA (default: A into LANEB)
 #   CUT_A_AFTER_FD=1  the relay stops passing A>B from TADADM's first FD letter B>A on (B gets no
 #                acknowledgement of it); every dropped read is in relay.log as A>B-CUT
 #
@@ -144,18 +145,21 @@ for m in B A; do
 done
 date +%s.%N > "$W/t-tadadm-started"
 
-on A "COS-CONN-TO-E02" "C-T:" 30
+# FROM=B: B (system 200) runs CONNECT-TO into LANEA, the side whose number is the lower one
+# (sintranx BUGS S82: which name XSGNI with no parameter gives the program).
+F="${FROM:-A}"; if [ "$F" = B ]; then TO=LANEA; else F=A; TO=LANEB; fi
+on $F "COS-CONN-TO-E02" "C-T:" 30
 date +%s.%N > "$W/t-connect"
-on A "CONNECT-TO LANEB" "ESTABLISHED|ERROR|rror" 60
-ses keys "$W/A" '\033'; ses expect "$W/A" "ENTER" 30; ses quiet "$W/A" 2 20
-OUT="$W/A"; T="$W/A.txt"; keep
-ses keys "$W/A" 'SYSTEM\r\r'; ses expect "$W/A" "OK" 30; ses quiet "$W/A" 2 20; keep
-on A "WHO-IS-ON" "SYSTEM" 30
+on $F "CONNECT-TO $TO" "ESTABLISHED|ERROR|rror" 60
+ses keys "$W/$F" '\033'; ses expect "$W/$F" "ENTER" 30; ses quiet "$W/$F" 2 20
+OUT="$W/$F"; T="$W/$F.txt"; keep
+ses keys "$W/$F" 'SYSTEM\r\r'; ses expect "$W/$F" "OK" 30; ses quiet "$W/$F" 2 20; keep
+on $F "WHO-IS-ON" "SYSTEM" 30
 date +%s.%N > "$W/t-idle-start"
 sleep "$IDLE"
-on A "LOGOUT" "EXIT" 30
+on $F "LOGOUT" "EXIT" 30
 sleep 120
-OUT="$W/A"; T="$W/A.txt"; ses quiet "$W/A" 1 5; keep
+OUT="$W/$F"; T="$W/$F.txt"; ses quiet "$W/$F" 1 5; keep
 date +%s.%N > "$W/t-end"
 stop_all
 wait 2>/dev/null
