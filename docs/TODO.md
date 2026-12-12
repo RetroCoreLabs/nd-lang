@@ -109,9 +109,9 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 - [ ] E2 B2a (EOF01 into the gates), B5 (DCL06, needs the real compiler on a CPU that is not nd500x's).
 - [ ] E4 nd500-as faults C3, C5, C6, C7 (D19, pcc-nd500).
-- [ ] E5 nd500x's own instruction test file (`test/nd500-conformance.json`) and RetroCore's generator have drifted: a
-      full regeneration differs in 6 float divide-by-zero cases (generator wrong by 6.5.1) and drops 15,929 cases that
-      only nd500x's own scripts make (FConst, Ext87). Decide one source for the file and make it regenerable.
+- [ ] E5 nd500x's instruction test file: RetroCore's generator is the one source (owner 2026-12-12) and a fresh export is
+      now the whole file (RetroCore d6f87e4c8 ports the FConst/Ext87 scripts, nd500x 4b4cf49, 100,442 cases; the 6
+      divide-by-zero cases were already right). Left: retire the two Python scripts, only when the owner says so.
 - [ ] E6 `.snx` (sintranx programs, WebAssembly; `docs/snx-format.md`): build the runtime for `wasm32` with the monitor
       call door as one routine; PLANC to `.snx` once the owner has decided the import, the sections and the version.
 
