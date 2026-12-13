@@ -1,0 +1,4 @@
+# Control for UE8A/UE8B: PMOZR, then PMOZS reads and clears it, then the machine stops.
+@ *$	40	PMOZR
+@ *$	40	PMOZS
+@ *$	40	

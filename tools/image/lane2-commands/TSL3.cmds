@@ -1,0 +1,25 @@
+# TERMINAL-STATUS of other terminals with interval 0, and the termination-handling questions (lane2-commands.sh).
+@|\? *$|: *$	15	TERMINAL-STATUS 52,0
+@|\? *$|: *$	15	TERMINAL-STATUS 670,0
+@|\? *$|: *$	15	TERMINAL-STATUS 2,0
+@|\? *$|: *$	15	TERMINAL-STATUS 0,0
+@|\? *$|: *$	15	TERMINAL-STATUS 1
+@|\? *$|: *$	15	0
+@|\? *$|: *$	15	TERMINAL-STATUS 1,0,5
+@|\? *$|: *$	15	TERMINAL-STATUS ,0
+@|\? *$|: *$	15	
+ESC	10	
+@|\? *$|: *$	15	DISABLE-TERMINATION-HANDLING
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	
+ESC	10	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING BACKGROUND
+@|\? *$|: *$	15	
+ESC	10	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING ,
+@|\? *$|: *$	15	
+ESC	10	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING B,1
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING R,1
+@|\? *$|: *$	15	SET-LOCAL-MODE
+@|\? *$|: *$	15	TERMINAL-STATUS 1,0

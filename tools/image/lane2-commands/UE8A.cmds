@@ -1,0 +1,3 @@
+# 321B function 7 across a restart, step 1: PMOZR (ERROR 12 AT 6) is the last program, nothing reads the last error.
+@ *$	40	PMOZR
+@ *$	40	

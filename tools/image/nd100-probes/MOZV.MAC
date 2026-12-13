@@ -1,0 +1,142 @@
+% MOZV - 315B LAMUFunction from an ND-100 program, function 12B (create a temporary system LAMU) as
+% TELNET-SERV-B05 calls it (Para2 0, Para3 6, Para4 272B), and three neighbours. For each row: the
+% row number, N or S (normal or skip return), A, then the four cells Func Para2 Para3 Para4. Octal.
+% Rows: 1 (12,0,6,272)  2 (12,0,6,0)  3 (12,0,1,272)  4 (11,0,6,272)
+        SAA     1
+        STA     CN
+        LDX     (RW1
+        JPL I   (ROW
+        SAA     2
+        STA     CN
+        LDX     (RW2
+        JPL I   (ROW
+        SAA     3
+        STA     CN
+        LDX     (RW3
+        JPL I   (ROW
+        SAA     4
+        STA     CN
+        LDX     (RW4
+        JPL I   (ROW
+        JPL I   (NL
+        MON     0
+)FILL
+% ROW: X the four cells; the list of their addresses is made at LS1, then 315B
+ROW,    COPY    SL DA
+        STA     RRET
+        STX     RX0
+        STX     LS1
+        AAX     1
+        STX     LS1+1
+        AAX     1
+        STX     LS1+2
+        AAX     1
+        STX     LS1+3
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     (LS1
+        MON     315
+        JMP     RN
+        STA     RA
+        SAA     123
+        JMP     RS
+RN,     STA     RA
+        SAA     116
+RS,     JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDX     RX0
+        LDA     ,X
+        JPL I   (SP8
+        LDX     RX0
+        LDA     1,X
+        JPL I   (SP8
+        LDX     RX0
+        LDA     2,X
+        JPL I   (SP8
+        LDX     RX0
+        LDA     3,X
+        JPL I   (SP8
+        JMP I   RRET
+)FILL
+SP8,    STA     SV
+        COPY    SL DA
+        STA     SPR
+        JPL I   (SPC
+        LDA     SV
+        JPL I   (POCT
+        JMP I   SPR
+SV,     0
+SPR,    0
+RRET,   0
+RX0,    0
+RA,     0
+CN,     0
+LS1,    0
+        0
+        0
+        0
+)FILL
+RW1,    12
+        0
+        6
+        272
+RW2,    12
+        0
+        6
+        0
+RW3,    12
+        0
+        1
+        272
+RW4,    11
+        0
+        6
+        272
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

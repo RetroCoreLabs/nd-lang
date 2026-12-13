@@ -92,3 +92,24 @@ probe's `000002:` (nothing before it), each line ending CR LF, then the normal r
 `s85-command-lines-70b-lane2-2026-12-13.md`) comes from the output file left out: with it given, nothing waits.
 What SINTRAN asks there was still not seen.
 An output file other than the terminal was not measured from a program.
+
+## 6. Codes 8 and 9, and files the program never closed (probes MOYX, MOYY)
+
+`tools/image/nd100-probes/MOYX.MAC`, as SYSTEM, built from MOYV: TG and TH made, filled with 4880 bytes (3
+pages) and marked temporary with 233B, as in section 4. Their access word on the pack (`ndtool --stat`):
+public R, friend RWA, own RWAD.
+
+| File | MON 50B code | Answer | After |
+|---|---|---|---|
+| TG (indexed) | 8 (10B) | P+1 (error), A 102B | 4880 bytes, 3 pages |
+| TH | 9 (11B) | opened, file number 101B; MON 43B closed it (skip) | 4880 bytes, 3 pages |
+
+So code 8 was refused on a file the owner may not give that code to, and neither code emptied the file.
+Code 8 on a contiguous temporary file was not measured.
+
+`tools/image/nd100-probes/MOYY.MAC`: TI and TJ opened with code 1 and left open; the program ended with
+MON 0 and no MON 43B. Off the pack afterwards both were 0 bytes and 0 pages: the end of the program closed
+them as a close would, and an open for read emptied them (section 4, codes 1 and 3).
+
+ndmonlib already behaved so; its test `test/unit/test_temporary_file.c`
+`test_close_codes_8_9_and_end` checks the three cases.

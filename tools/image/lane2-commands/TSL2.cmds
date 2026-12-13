@@ -1,0 +1,42 @@
+# TERMINAL-STATUS, termination handling and SET-LOCAL-MODE at the @ prompt, every prompt answered (lane2-commands.sh).
+# S3CP L07: TERMINAL-STATUS 114704B, SET-LOCAL-MODE 116000B (MON 316B with A 0), ENTRM 076450B / DITRM 076452B.
+@|\? *$|: *$	15	TERMINAL-STATUS
+@|\? *$|: *$	15	1
+@|\? *$|: *$	15	0
+ESC	10	
+@|\? *$|: *$	15	TERMINAL-STATUS 1,0
+ESC	10	
+@|\? *$|: *$	15	TERMINAL-STATUS 1,5
+ESC	10	
+@|\? *$|: *$	15	TERMINAL-STATUS 9999,1
+@|\? *$|: *$	15	TERMINAL-STATUS 1,-1
+@|\? *$|: *$	15	TERMINAL-STATUS ABC,1
+@|\? *$|: *$	15	TERMINAL-STATUS 52,1
+ESC	10	
+@|\? *$|: *$	15	LIST-TERMINATION-HANDLING
+@|\? *$|: *$	15	BACKGROUND
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	LIST-TERMINATION-HANDLING BACKGROUND,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING
+@|\? *$|: *$	15	BACKGROUND
+@|\? *$|: *$	15	1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	LIST-TERMINATION-HANDLING BACKGROUND,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	DISABLE-TERMINATION-HANDLING BACKGROUND,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	LIST-TERMINATION-HANDLING BACKGROUND,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING RT,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING BACKGROUND,9999
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	ENABLE-TERMINATION-HANDLING XYZ,1
+@|\? *$|: *$	15	
+@|\? *$|: *$	15	SET-LOCAL-MODE
+@|\? *$|: *$	15	SET-LOCAL-MODE X
+@|\? *$|: *$	15	TERMINAL-STATUS 1,1
+ESC	10	
+@|\? *$|: *$	15	SET-LOCAL-MODE

@@ -1,0 +1,15 @@
+% MOZR - ND-100 probe: ends with MON 104B (SuspendProgram) count 1, unit 0: ERROR 12 ILLEGAL TIME PARAMETER.
+% The next program (MOZU, a copy of MONVB) reads 321B function 7 after this end. List as MONQW case 5.
+START,  SAA     103
+        SAT     1
+        MON     2
+        JMP     *+1
+        LDA     PLIS
+        MON     104
+        MON     0
+PLIS,   L1
+L1,     V51
+        V52
+V51,    1
+V52,    0
+)FILL

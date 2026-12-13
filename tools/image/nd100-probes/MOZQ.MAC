@@ -1,0 +1,8 @@
+% MOZQ - ND-100 probe: ends with MON 134B (ExitRTProgram) from a background program: USER BREAK AT.
+% The next program (MOZT, a copy of MONVB) reads 321B function 7 after this end.
+START,  SAA     102
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     134
+        MON     0

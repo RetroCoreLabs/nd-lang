@@ -1,0 +1,205 @@
+% MOYY - ND-100 probe: a temporary file (MON 233B) opened with MON 50B code 1 and NOT closed; the program ends.
+%   70B makes the files (CREATE-FILE) and fills them (COPY-FILE from the probe's own :MAC) before.
+%   Afterwards the pages and bytes of each are read off the pack.
+%   01 70B 'CREATE-FILE TI:DATA,0'
+%   02 70B 'CREATE-FILE TJ:DATA,0'
+%   03 MON 233 'TI:DATA'
+%   04 MON 233 'TJ:DATA'
+%   05 70B 'COPY-FILE TI:DATA,MOYY:MAC'
+%   06 70B 'COPY-FILE TJ:DATA,MOYY:MAC'
+%   07 MON 50 'TI' 'DATA' access 1, no MON 43
+%   10 MON 50 'TJ' 'DATA' access 1, no MON 43
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (C70
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (C70
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (C233
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (C233
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (C70
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (C70
+        SAA     7
+        STA I   (CN
+        SAA     1
+        STA I   (KCODE
+        LDA     (T7
+        JPL I   (C50
+        SAA     10
+        STA I   (CN
+        SAA     1
+        STA I   (KCODE
+        LDA     (T8
+        JPL I   (C50
+        JPL I   (NL
+        MON     0
+T1,     'CREATE-FILE TI:DATA,0'''
+T2,     'CREATE-FILE TJ:DATA,0'''
+T3,     'TI:DATA'''
+T4,     'TJ:DATA'''
+T5,     'COPY-FILE TI:DATA,MOYY:MAC'''
+T6,     'COPY-FILE TJ:DATA,MOYY:MAC'''
+T7,     'TI'''
+T8,     'TJ'''
+)FILL
+% C233: MON 233 with X the text, A D T 11 22 33
+C233,   STA     KB
+        COPY    SL DA
+        STA     R8
+        JPL I   (HEAD
+        LDX     KB
+        SAA     22
+        COPY    SA DD
+        SAA     11
+        SAT     33
+        MON     233
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R8
+        JPL I   (NRMR
+        JMP I   R8
+R8,     0
+KB,     0
+)FILL
+% C50: MON 50 with X the name, A the type DATA, T the access code in KCODE; on the skip
+%   return the answer is shown; no MON 43, the file stays open to the end of the program
+C50,    STA     KD
+        COPY    SL DA
+        STA     R9
+        JPL I   (HEAD
+        LDX     KD
+        LDA     (TYP
+        LDT     KCODE
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     C50C
+        JPL I   (NRMR
+        JMP I   R9
+C50C,   JMP I   R9
+R9,     0
+KD,     0
+KCODE,  0
+TYP,    'DATA'''
+)FILL
+% C70: 70B with A the text, D T X 1 2 3
+C70,    STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

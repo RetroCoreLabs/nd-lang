@@ -1,0 +1,8 @@
+% MOZP - ND-100 probe: ends with MON 342B, which SINTRAN III refuses as ILLEGAL MONITOR CALL.
+% The next program (MOZS, a copy of MONVB) reads 321B function 7 after this end.
+START,  SAA     101
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     342
+        MON     0

@@ -1,0 +1,9 @@
+# MON 111B / @UPDAT with hour 24 and minute 0 (ndmonlib BUGS M126): what the clock reads after, and over more than an hour.
+@	20	DATCL
+@	20	UPDAT 0,24,12,12,1988
+@	20	DATCL
+@	90	HOLD 1,3
+@	20	DATCL
+@	4000	HOLD 65,3
+@	20	DATCL
+@	20	

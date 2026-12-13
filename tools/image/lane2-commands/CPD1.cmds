@@ -1,0 +1,19 @@
+# COPY-FILE with (DIRECTORY:USER) names at the @ prompt (lane2-commands.sh, as SYSTEM), the form INSTALL-WP-100-L gives: (10079L-1:FL-USER)XCOM:PROG.
+@|\? *$|: *$	20	COPY-FILE "MOZK:DATA",(PACK-ONE:SYSTEM)LIBRARY-MARKS:SYMB
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE "MOZL:DATA",(SYSTEM)LIBRARY-MARKS:SYMB
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE "(PACK-ONE:SYSTEM)MOZM:DATA",MOZK:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE MOZK:DATA,(NOSUCH:SYSTEM)MOZL:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE MOZK:DATA,(PACK-ONE:NOSUCH)MOZL:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE MOZK:DATA,(PACK-ONE:LANE2)NOFILE:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE MOZK:DATA,(PACK-ONE)MOZL:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	COPY-FILE MOZK:DATA,(:SYSTEM)MOZL:DATA
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	LIST-FILES MOZ,TERMINAL
+@|\? *$|: *$	20	

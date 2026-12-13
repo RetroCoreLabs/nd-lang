@@ -1,0 +1,13 @@
+# RELEASE-DIRECTORY of the entered main directory PACK-ONE (lane2-commands.sh, as SYSTEM and as LANE2).
+@|\? *$|: *$	20	LIST-DIRECTORIES-ENTERED PACK-ONE TERMINAL
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	LIST-DIRECTORIES-ENTERED , TERMINAL
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	RELEASE-DIRECTORY PACK-ONE
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	LIST-DIRECTORIES-ENTERED , TERMINAL
+@|\? *$|: *$	20	
+@|\? *$|: *$	20	WHO-IS-ON TERMINAL
+@|\? *$|: *$	20	LIST-FILES ,,TERMINAL
+@|\? *$|: *$	20	
