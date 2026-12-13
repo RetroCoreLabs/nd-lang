@@ -2802,7 +2802,15 @@ yylook(){
 				}
 # endif
 			yyr = yyt;
-			if ( (int)yyt > (int)yycrank){
+			/* The old lex driver compared (int)yyt with (int)yycrank. On a 64-bit host that
+			 * keeps only the low 32 bits of each address, as signed numbers. When ASLR loads
+			 * the program so that yycrank (18184 bytes) spans an address whose low 32 bits are
+			 * 0x80000000, a yyt above that address reads as smaller than yycrank and the lexer
+			 * goes wrong. Measured on FL02.s: 5 SIGSEGV in 4,000,000 runs; the two crashes
+			 * logged both had the program loaded at a base whose low 32 bits are 0x7ffe1000,
+			 * which puts yycrank at 0x7ffffe20..0x80004528 (BUGS.md P8). Every yystoff in
+			 * yysvec points into yycrank, so the pointers are compared as they are. */
+			if (yyt > yycrank){
 				yyt = yyr + yych;
 				if (yyt <= yytop && yyt->verify+yysvec == yystate){
 					if(yyt->advance+yysvec == YYLERR)	/* error transitions */
@@ -2812,7 +2820,7 @@ yylook(){
 					}
 				}
 # ifdef YYOPTIM
-			else if((int)yyt < (int)yycrank) {		/* r < yycrank */
+			else if(yyt < yycrank) {		/* r < yycrank */
 				yyt = yyr = yycrank+(yycrank-yyt);
 # ifdef LEXDEBUG
 				if(debug)fprintf(yyout,"compressed state\n");

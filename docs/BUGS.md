@@ -6106,6 +6106,46 @@ the count word behind `5ENTR` grows (LBA `AFR 1010,...`, LBB `AFR 2461,...`). Th
 now takes them; the three probes are on the `must` list of `e2e_nd100`, byte for byte the real objects and
 programs. Refused by name, not measured: more than 32767 words of elements.
 
+### D52 - A call of an ON handler back in reach went through a word on the ND-100 (FIXED 2026-12-10)
+
+Found building ndchat's chat programs (ndchat 1f7d9ff, its working tree) with `planc --target 100`. The real
+PLANC-100 F compiles all of them with 0 diagnostics (CHAT 7268 lines, CHATARR 1069, CHATLIB 777, CHATUI 1183,
+KEYPROB 219; the `(PARITY ERRORS)` of D23 in the summary). Ours compiled all five; KEYPROB, CHATLIB, CHATARR
+and CHATUI were the real objects already (loaded image, `tools/oracle/nd100-diff/imgcmp.py`). CHAT differed at
+62724: the real `JPL *-177` (134201B) to the handler at 62525, ours `JPL I` through a word of a list, and the
+lists behind it one word apart. Two rules, both in `pool_first` (`src/planc/be-nd100/emit100_regs.inc`):
+- the reach of a jump back is counted in the addresses as they are when the words already known to be taken
+  away are gone (`pool_compact`, P8), as for a word of a list: in CHAT 135 words back in the first count, 128
+  after the 7 words taken away;
+- a short call of the handler still puts the handler's word on the list; a later far call uses it and it is
+  written there (before: put on the list only at the first far call).
+
+Probes `tests/oracle100/BKR0` to `BKR3` (a handler, 18 short IFs, OUTPUT, 0 to 3 one-word stores, OUTPUT:
+the second call of the handler 126, 127, 128 and 129 words back in the counted addresses). With the old back
+end all four differ from the real objects; now all four are the real objects and programs, on the `must` list of
+`e2e_nd100` (`E2E100_ONLY=BKR0:BKR1:BKR2:BKR3`: 4 of 4). Sweep of every `tests/nd100-golden` object: 1448
+the same, 0 different (10 refused, as before). With the change CHAT is the real object too.
+
+Link (real BRF-LINKER-C01 under nd100x, our objects and our `src/planc/runtime/screen-planc/VTLIB.PLNC` built by ours):
+KEYPROB, CHATUI and CHAT+CHATARR+CHATLIB load with NO undefined entries when `INTRF1B` is loaded (it holds
+BLANKSCREEN, BYTDIS, RESETSCREEN, INTDIS, FRAME, FULLBAR; without it those six are undefined - VTLIB carries
+only the VTM part). KEYPROB built that way (ours + VTLIB + INTRF1B + MON-CALL-1B-A00) and the real KEYPROB
+(real object + INTRF1B, VTMR, VTMDATA, VTMARR, MON-CALL-1B-A00) were run in one boot, terminal type 103, keys
+`abcQ`: the console text is the same byte for byte (`0=97 1=98 2=99 3=81`). CHAT and CHATUI were not run
+(XMSG on the ND-100 is not in this work). Note for whoever owns the goldens: `tests/corpus/ndinsight/CHAT.PLNC`
+and `CHATUI.PLNC` are older than ndchat's (CHATUI now includes `VTKEY:DEFS`); the gate still builds the old ones.
+Now a lasting test: ndchat's current five sources are in `tests/corpus/ndchat` with the real PLANC-100 F
+objects in `tests/nd100-golden/ndchat`, and `e2e_nd100` (list `ndchat_object`) fails when ours differ.
+
+The ND-500 (measured 2026-12-10): the real PLANC-500 G under nd500x compiles the same five sources with 0
+diagnostics (the same line counts), with ndchat's ND-500 `VTKEY:DEFS` (copied to
+`tests/corpus/ndchat/include/500`) and the other include files of `tests/corpus/ndchat/include` put in the
+user folder with parity. Ours (`planc`, then `nd500-as -L`) gives the real object for all five, byte for byte
+as `bytes_nd500` compares them, with no change to the compiler. The real objects and listings are in
+`tests/bytes/golden/ndchat` (a folder of their own: the names are those of the older `tests/corpus/ndinsight`
+copies); `bytes_nd500` builds the five from `tests/corpus/ndchat` (`-I include/500`, then `-I include`) and
+fails when one differs (checked: one constant changed in CHATLIB's text in a scratch build fails it).
+
 ### D53 - A list one word later than the real one in front of the value of a relation (CLOSED 2026-12-10)
 
 **Closed 2026-12-10.** Measured with ten probes `tests/oracle100` VJ115 to VJ124 (`n > 3 =: f`, the
@@ -6168,56 +6208,6 @@ rule (not counted at all, or counted from a later place). To close: probes with 
 `n > 3 =: f` that has a list in front of its jump, the next list's oldest word moved word by word.
 `PKQG` (PKQB without that statement) is the real object in `must`; PKQB is on the open list of
 `e2e_nd100` with this entry.
-
-## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
-
-The gate `tutorial_nd500` (card T46; `src/ndtools/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
-of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
-with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
-print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
-probe `tests/oracle/be/ND01`). The 24 that are left are refused by `planc` by name; each is a line of
-`tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
-until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
-
-### D52 - A call of an ON handler back in reach went through a word on the ND-100 (FIXED 2026-12-10)
-
-Found building ndchat's chat programs (ndchat 1f7d9ff, its working tree) with `planc --target 100`. The real
-PLANC-100 F compiles all of them with 0 diagnostics (CHAT 7268 lines, CHATARR 1069, CHATLIB 777, CHATUI 1183,
-KEYPROB 219; the `(PARITY ERRORS)` of D23 in the summary). Ours compiled all five; KEYPROB, CHATLIB, CHATARR
-and CHATUI were the real objects already (loaded image, `tools/oracle/nd100-diff/imgcmp.py`). CHAT differed at
-62724: the real `JPL *-177` (134201B) to the handler at 62525, ours `JPL I` through a word of a list, and the
-lists behind it one word apart. Two rules, both in `pool_first` (`src/planc/be-nd100/emit100_regs.inc`):
-- the reach of a jump back is counted in the addresses as they are when the words already known to be taken
-  away are gone (`pool_compact`, P8), as for a word of a list: in CHAT 135 words back in the first count, 128
-  after the 7 words taken away;
-- a short call of the handler still puts the handler's word on the list; a later far call uses it and it is
-  written there (before: put on the list only at the first far call).
-
-Probes `tests/oracle100/BKR0` to `BKR3` (a handler, 18 short IFs, OUTPUT, 0 to 3 one-word stores, OUTPUT:
-the second call of the handler 126, 127, 128 and 129 words back in the counted addresses). With the old back
-end all four differ from the real objects; now all four are the real objects and programs, on the `must` list of
-`e2e_nd100` (`E2E100_ONLY=BKR0:BKR1:BKR2:BKR3`: 4 of 4). Sweep of every `tests/nd100-golden` object: 1448
-the same, 0 different (10 refused, as before). With the change CHAT is the real object too.
-
-Link (real BRF-LINKER-C01 under nd100x, our objects and our `src/planc/runtime/screen-planc/VTLIB.PLNC` built by ours):
-KEYPROB, CHATUI and CHAT+CHATARR+CHATLIB load with NO undefined entries when `INTRF1B` is loaded (it holds
-BLANKSCREEN, BYTDIS, RESETSCREEN, INTDIS, FRAME, FULLBAR; without it those six are undefined - VTLIB carries
-only the VTM part). KEYPROB built that way (ours + VTLIB + INTRF1B + MON-CALL-1B-A00) and the real KEYPROB
-(real object + INTRF1B, VTMR, VTMDATA, VTMARR, MON-CALL-1B-A00) were run in one boot, terminal type 103, keys
-`abcQ`: the console text is the same byte for byte (`0=97 1=98 2=99 3=81`). CHAT and CHATUI were not run
-(XMSG on the ND-100 is not in this work). Note for whoever owns the goldens: `tests/corpus/ndinsight/CHAT.PLNC`
-and `CHATUI.PLNC` are older than ndchat's (CHATUI now includes `VTKEY:DEFS`); the gate still builds the old ones.
-Now a lasting test: ndchat's current five sources are in `tests/corpus/ndchat` with the real PLANC-100 F
-objects in `tests/nd100-golden/ndchat`, and `e2e_nd100` (list `ndchat_object`) fails when ours differ.
-
-The ND-500 (measured 2026-12-10): the real PLANC-500 G under nd500x compiles the same five sources with 0
-diagnostics (the same line counts), with ndchat's ND-500 `VTKEY:DEFS` (copied to
-`tests/corpus/ndchat/include/500`) and the other include files of `tests/corpus/ndchat/include` put in the
-user folder with parity. Ours (`planc`, then `nd500-as -L`) gives the real object for all five, byte for byte
-as `bytes_nd500` compares them, with no change to the compiler. The real objects and listings are in
-`tests/bytes/golden/ndchat` (a folder of their own: the names are those of the older `tests/corpus/ndinsight`
-copies); `bytes_nd500` builds the five from `tests/corpus/ndchat` (`-I include/500`, then `-I include`) and
-fails when one differs (checked: one constant changed in CHATLIB's text in a scratch build fails it).
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
@@ -7190,7 +7180,7 @@ condition that is turned off does not change what the program does). NOT in the 
 4. ENTM: that the test comes before the old TOS is saved is not stated.
 The code comments in both emulators now quote the manual and name these four as not documented.
 
-## P8 - e2e_nd500: nd500-as failed once on ASJ09 under load, and not when run again (OPEN, found 2026-11-30)
+## P8 - e2e_nd500: nd500-as failed once on ASJ09 under load, and not when run again (FIXED 2026-12-13, found 2026-11-30)
 
 In one `ctest -R "e2e_host|tutorial|e2e_nd500"` run, while other emulator runs loaded the machine
 (three nd100x oracle sessions and a SINTRAN III lane-2 run), e2e_nd500 reported
@@ -7205,6 +7195,18 @@ nd500-as binary had not changed (built 2026-11-30). Again the message was not ke
 test printed only the line above. Since 2026-12-05 `domains_nd500`, `bytes_nd500` and
 `lengths_nd500` print nd500-as's exit status and what it wrote when it fails (commits 89eb6521 and
 8f584f00), so the next failure names its cause. Still open: the cause itself.
+
+Seen a third time 2026-12-13: bytes_nd500_lengths, `FAILED FL02: ... status 139` (SIGSEGV). Cause
+found and fixed 2026-12-13: the lexer driver in `toolchain/nd500/pcc-nd500/src/nd500-as/lex.c`
+(old lines 2805 and 2815) compared `(int)yyt > (int)yycrank`, the low 32 bits of two 64-bit
+addresses as signed numbers. When ASLR loads nd500-as so that `yycrank` (18184 bytes) spans an
+address whose low 32 bits are 0x80000000, the compare is wrong and the lexer crashes. Measured on
+the FL02.s planc writes: old binary 3 SIGSEGV in 2,000,000 runs, and 2 in another 2,000,000; both
+crashes logged had the program at a base whose low 32 bits are 0x7ffe1000 (yycrank at low 32 bits
+0x7ffffe20..0x80004528). Fixed binary: 0 in 2,000,000. valgrind and ASan/UBSan on one run show
+nothing, because one run almost never gets that load address. The fix compares the pointers
+themselves (every yystoff in yysvec points into yycrank). The ASJ09 and PKR11 failures above left
+no message, so it is not proven that they were this crash.
 
 ## P9 - moncall_nd500: M66 counts the EXIT the runner typed ahead (FIXED 2026-11-30)
 
