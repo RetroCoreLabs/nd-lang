@@ -1,0 +1,11 @@
+MODULE qp87
+% B22: $EXIT with a word and a semicolon right behind it in a routine body, then more lines.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EXIT;2
+1 =: b
+junk =: junk
+ENDROUTINE
+ENDMODULE

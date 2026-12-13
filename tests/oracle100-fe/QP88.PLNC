@@ -1,0 +1,11 @@
+MODULE qp88
+% B22: $EXIT with a comment right behind it in a routine body, then a statement that stores nothing.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EXIT%c
+2
+1 =: b
+ENDROUTINE
+ENDMODULE

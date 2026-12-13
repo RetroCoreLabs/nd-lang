@@ -322,7 +322,7 @@ static const planc_token *tk(parser *p)
             }
             /* PLANC-100 F: $EOF or $EXIT of the main source file (lexer.c, main_file_end_on_f) */
             if (r->kind == PLANC_TOK_DIRECTIVE &&
-                (r->sub == PLANC_CMD_EOF || r->sub == PLANC_CMD_EXIT) && r->ivalue == 1 &&
+                (r->sub == PLANC_CMD_EOF || r->sub == PLANC_CMD_EXIT) && r->ivalue != 0 &&
                 !p->no_expand && !p->peeking)
             {
                 return end_command_on_f(p);
@@ -579,13 +579,21 @@ static void next_line_joins(parser *p, const planc_token *bad)
 static int list_catches(parser *p, int is_body)
 {
     const planc_token *bad = tk(p);
+    const planc_token *before = NULL;
     if (!is_body && p->res->opt.target_machine == 100 && bad->sub == PLANC_D_TOO_MANY_NESTED)
     {
         /* PLANC-100 F, a macro call too deep as the first word of a statement in a list
-         * inside a construct (macros.inc, expand_macro; BUGS.md B23). Measured: the call
-         * on a line of its own goes as below (tests/oracle100-fe QP75 in IF, QP76 in DO);
-         * "IF k = 0 THEN rr ENDIF" on one line gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN"
-         * and ILLEGAL SYNTAX "THEN" (QP77): the catcher of a construct's list is not read */
+         * inside a construct (macros.inc, expand_macro; BUGS.md B23). Read in
+         * PLANC-100-F00.PROG and followed with an nd100x trace of QP77: the error leaves the
+         * word reader through its error exits (no line cut) and lands in the list reader's
+         * catcher 1CEB (list reader 1CE7, called by IF at 3F9A), which calls 54AF (1CEE):
+         * the word history's cursor, data 1C41, is set to the node before it (54B2-54B4),
+         * so the next read gives again the word read before the call, and the list ends.
+         * IF then reads that word (3F9E) and its ENDIF check 54E8 (3FEE) meets it. The word
+         * before is the line end when the call stands on a line of its own (QP75 in IF,
+         * QP76 in DO: EXPECTS "ENDIF" ILLEGAL SYNTAX "END OF STATEMENT"), THEN in
+         * "IF k = 0 THEN rr ENDIF" (QP77: EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN", then the
+         * statement tail 1CD5 gives ILLEGAL SYNTAX "THEN"). Ours puts that word back. */
         size_t b = p->i;
         while (b > 0 && p->t[b - 1].kind == PLANC_TOK_COMMENT)
         {
@@ -593,14 +601,18 @@ static int list_catches(parser *p, int is_body)
         }
         if (b > 0 && !(p->t[b - 1].kind == PLANC_TOK_EOS && p->t[b - 1].sub == '\n'))
         {
-            own_error_here(p, bad,
-                           "a macro call nested too deep behind other words on its line in a "
-                           "list inside a construct (what PLANC-100 F does then is not read)");
+            before = &p->t[b - 1];
         }
     }
     next(p);
     if (!is_body)
     {
+        if (before != NULL)
+        {
+            p->eos_back_tok = *before;
+            p->eos_back = &p->eos_back_tok;
+            return 1;
+        }
         put_back_eos(p, bad);
         return 1;
     }

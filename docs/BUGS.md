@@ -1089,7 +1089,7 @@ Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a
 (QJ04, where the real compilers do give that message). The IMPORT reader is in `src/planc/fe/parse.c` (K4 agent).
 QO11 is not in either MANIFEST.
 
-## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; for PLANC-100 F 2026-12-13 except `$EXIT` alone in a module)
+## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; for PLANC-100 F 2026-12-13)
 
 **Fixed 2026-12-12 for G** (`src/planc/fe/lexer.c`, `commands` and `find_command`; `src/planc/fe/directives.inc`,
 `conditional`). Read in PLANC-500 G: the command table at `08007C1C` has 35 rows of five words (flag, code,
@@ -1146,22 +1146,37 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   measured (new probes `tests/oracle100-fe` QP55-QP64): inside a module the message comes and the next lines are
   compiled (QP55, QP56 between declarations, QP59 in a DO loop: ours equal); before MODULE (QP60, QP61) and after
   the last ENDMODULE (QP58) the compile ends with no message. A word behind `$EOF` gives nothing (QP64). Ours does
-  that on `--target 100` while a MODULE is open. Still open: `$EXIT` with nothing behind it inside a module (QP57,
-  QP62): the EXIT row has flag 1, and for a flagged row the command reader first calls `14FE` (`0DFB`-`0DFD`), not
-  read; measured, the lines after it are read as if no join happened. Ours refuses that case by name. The -1 test of
-  `1BE2` at `0E8B`-`0E90` (EXIT with -1: no message) is not measured. QP02, QP55, QP56, QP58-QP61, QP63, QP64 are in
-  the F MANIFEST; QP57, QP62 are not.
-  Read 2026-12-13, not enough to build (QP57, QP62 stay refused by name). `14FE`: A = data `1417`; when
-  1 <= A <= 3 (`1501`-`1507`) data `1C3A` is counted down by one (`1508`-`150A`), else data `134E` gets data `134F`
-  (`150C`-`150D`); then when data `1C32` or data `1C33` is not 0, data `1C3B` is counted down by one (`150E`-`1514`).
-  What those words hold is not read. Who writes `1BE2` (found by the pointer words holding 1BE2 - `02CF`, `0EEA`,
-  `2142`, `22E9` - and the stores through them): set to -1 at `02AC`-`02AD` (on the path where `029F`-`02A0` found it
-  0), cleared at `02BB` and `0F12`, counted UP by one at `20F6`-`20F8` and DOWN by one at `235F`-`2361`. So it is a
-  count. That the up and down counts are MODULE and ENDMODULE is a GUESS, NOT VALIDATED (the routines around
-  `20F8` and `2361` are not read); what the -1 at `02AD` means is not read, so the -1 test at `0E8B`-`0E90` stays unmeasured.
+  that on `--target 100` while a MODULE is open. QP02, QP55, QP56, QP58-QP61, QP63, QP64 are in the F MANIFEST.
+  **`$EXIT` with nothing behind it in a module fixed 2026-12-13** (`src/planc/fe/lexer.c`, the ivalue of the EXIT
+  token; `src/planc/fe/directives.inc` `end_command_on_f`, `command_error_raise`, `command_error_keeps_line_end`;
+  `src/planc/fe/parse.c` tk()). Followed with nd100x `--shell -t` traces (QP57, QP63, QP82, QP55, and a source of
+  two modules with a misplaced MODULE inside the second):
+  - `1BE2` is the count of open modules. The COMPILE handler clears it (`0F12`); the MODULE statement (`20C7`, called
+    from the body catcher at `1C9B`) counts it up (`20F6`-`20F8`), ENDMODULE (`21ED`, from `1C9E`) down (`235F`-`2361`);
+    traced 1, 0, 1, 2, 1, 0 for MODULE, ENDMODULE, MODULE, misplaced MODULE, ENDMODULE, ENDMODULE. The compiler's
+    command loop sets -1 (`02AC`-`02AD`) after a compile that ended with the count at 0 (`029F`-`02A0`), and the next
+    COMPILE clears it; so the -1 test at `0E8B`-`0E90` is met only by a command typed at the compiler's own prompt
+    (traced: the EXIT typed after the compile of QP57 finds -1, goes from `0E90` to `0E99`, and the compiler is left),
+    never by one in a source. `02BB` was not executed in any trace.
+  - `14FE` (called for a row with flag 1, `0DFB`-`0DFD`; F's rows with flag 1: EXIT, INCLUDE, LIBRARY-MODE, LINE-BIAS,
+    LINKAGE-REFERENCE, LIST, LOAD, MODULE-LIBRARY-MODE, MESSAGE-TO-TERMINAL, ND100-EXTENDED, OPTION, PROG-FILE,
+    REAL-PRECISION, SEPARATE-DATA; table data `1753`-`17E9`): with text from the main file (data `1417` = 0;
+    `1417` 1 to 3 is text from a macro or an include, docs/measurements/lexer-real-2026-10-15.md 6.3) it copies data
+    `134E`, the last character read (`083B`), into data `134F`, the put-back cell the character reader takes first
+    (`07E6`) (`150C`-`150D`; the earlier note here had the two words the other way round). That is the character
+    that ended the command name. After ILLEGAL MODULE TERMINATION the rest of the line is gone, but that character is
+    read again (traced: QP57 15B, CR, read again at the next word; QP82 40B, blank, then the next character read is
+    the "1" of line 8). What `1C3A`, `1C3B`, `1C32`, `1C33` hold (the other branches of `14FE`) is not read.
+  - So what stands right behind `$EXIT` decides (measured, new probes `tests/oracle100-fe` QP82-QP90): a blank (QP63,
+    QP82 blanks, QP83 a blank and a comment, QP84 a blank and ";") is skipped and the next line joins, as after
+    `$EOF`; the line end (QP57, QP62, QP90), ";" (QP85, QP89; QP87 ";2", the 2 is gone with the line) or "%" (QP86,
+    QP88) ends the statement there and the next lines are read as they are. QP62's line 8 ("junk =: junk" read as a
+    declaration) is what F gives for that line right after INISTACK with no `$EXIT` at all (measured). Ours: the line
+    end stays after the error for those three; any other character right behind the name, or the end of the file,
+    is not measured and refused by name. Measured in a routine body only. QP57, QP62, QP82-QP90 are in the F MANIFEST.
 - G's and F's tables have rows ours lacks: BUGS.md B26.
 
-## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning fixed 2026-12-13, except one construct case)
+## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; for PLANC-100 F 2026-12-13)
 
 **F part fixed 2026-12-13** (`src/planc/fe/macros.inc` `expand_macro`, `src/planc/fe/parse.c` `list_catches`). Read in
 `nd100/PLANC-100-F00.PROG` and followed with an nd100x instruction trace of QP15 in shell mode (`-t`; code
@@ -1178,9 +1193,20 @@ address = word of the file after its first 512 bytes, checked: the trace stops a
 Measured (new probes `tests/oracle100-fe` QP67-QP81): "rr x1 x2 x3" gives X3 (QP68), "rr x1 ; x2" X1 then
 X2, "rr k k k" the warning, a text line with nothing behind the name nothing more (QP73); a call inside an expression
 (QP78-QP80) gives no END OF STATEMENT (ours gave one before). Ours on F: the name becomes a malformed token and
-the line stays. QP13-QP15, QP67-QP76, QP78-QP80 are in the F MANIFEST. Still open: "IF k = 0 THEN rr ENDIF" on one
-line (QP77: F gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN" and ILLEGAL SYNTAX "THEN"; the construct list's catcher is
-not read) - refused by name. QP81 differed for another reason, not of macros: B28 (fixed 2026-12-13; QP81 is now in the
+the line stays. QP13-QP15, QP67-QP76, QP78-QP80 are in the F MANIFEST.
+**QP77 fixed 2026-12-13** (`src/planc/fe/parse.c` `list_catches`), followed with an nd100x `--shell -t` trace of QP77
+("IF k = 0 THEN rr ENDIF" on one line): the depth error (`0B68` at `5458`, under the IF statement `3F8B` (`1C83`), its
+list reader `1CE7` (`3F9A`) and the word read `514B` (`1CFB`)) lands in the list reader's catcher `1CEB`, which calls
+`54AF` (`1CEE`) and the list ends. `54AF` sets the word history's cursor, data `1C41`, to the node before
+(`54B2`-`54B4`), so the next read gives again the word read before the call. IF reads it (`54CB` at `3F9E`), and its
+ENDIF check `54E8` (`3FEE`) raises EXPECTS "ENDIF" ILLEGAL SYNTAX on it through `2025` (`5574`); the statement tail
+then raises ILLEGAL SYNTAX on the same word (`2025` at `1CD5`); the " + 1" of the 15 open texts are 15 expression
+statements (ILLEGAL DATA TYPE "+", `43B3` at `63C1`, B28), and ENDIF gives ILLEGAL SYNTAX at `1CD5`. On a line of its
+own the word before is the line end (QP75, QP76: "END OF STATEMENT"). Ours puts back the word before the call (the
+end of statement, as before, when it was a line end). Measured more (new probes `tests/oracle100-fe` QP91 ";" before
+the call: "END OF STATEMENT"; QP92 after ELSE: EXPECTS "ENDIF" ILLEGAL SYNTAX "ELSE", ILLEGAL SYNTAX "ELSE"; QP93
+"DO rr OD": EXPECTS "ENDDO" ILLEGAL SYNTAX "DO"), all equal. QP77, QP91-QP93 are in the F MANIFEST. Not read: the
+catcher's path for other errors than this one (only the depth error is built so). QP81 differed for another reason, not of macros: B28 (fixed 2026-12-13; QP81 is now in the
 F MANIFEST). G unchanged. The parameter path (MAC21) on F not measured.
 
 **Fixed 2026-12-12** (`src/planc/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
@@ -1370,9 +1396,17 @@ call the version selection `0800A1BA`, which raises ILLEGAL DATA TYPE "<operator
 Built (`src/planc/fe/parse.c` `parse_operand_op`): the operand is read at the operator's strength + 1 (the rule NOT
 and ABS already had, K4P56-K4P61), and ILLEGAL DATA TYPE comes only when that read gave no error. The same in an IF list (K4P149, K4P150), in brackets inside an expression (K4P151, K4P152) and with more words on the line (K4P153), equal on G and F. K4P134-K4P153 are in
 both MANIFESTs, QP81 in the F MANIFEST.
-Not read: the same code in PLANC-100 F (`nd100/PLANC-100-F00.PROG`). The text "ILLEGAL DATA TYPE" is data word `1C76`;
-16 code words hold that address (`2A22` to `7076`); which of them is F's version selection was not found without an
-F trace. F's answers are measured equal on all 16 probes; its code path is not checked.
+**Read in PLANC-100 F 2026-12-13** (`nd100/PLANC-100-F00.PROG`; nd100x `--shell -t` instruction traces of K4P134 and
+K4P136; code address a = file word a+100H, data word d = file word 10100H+d): F reads the operand first, as G does.
+The expression statement `5B72` calls the operator reader `6250` (`5BB1`); for an operator it calls the operand reader
+`6BBA` (`63BD`), which reaches `6250` again through `6C93` (`6CA7`) for the operand itself, and only after a normal
+return the version selection `43B3` (`63C1`). An unknown name there (K4P134) takes the kind-1 branch of `6250`'s jump
+(`6276`-`6278`) to `6718`-`671F`: code 0DH, text data `1C7F` "ILLEGAL SYNTAX", raised through `2025`; `43B3` is never
+called. In `43B3` (K4P136) the loop `44EC`-`460C` walks the operator's version list (next link at word +17 of a node,
+`4609`); at the end of the list with no version taken (`460D`-`460E`, word B-170 = 0) it raises code 10H with text
+data `1C76` "ILLEGAL DATA TYPE" (`4614`-`4617`, the pointer word `4640` is the one of the 16 that is used) through
+`2025` (`461A`). The strength F passes to the operand is not read; F's answers are measured equal to ours on all 20
+probes.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 

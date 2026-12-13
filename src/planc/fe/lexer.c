@@ -1433,8 +1433,10 @@ static int is_class3(int c)
  * pointer 0EE0), the path of an INVALID COMMAND (0E1A-0E1F); the reading goes on. Measured:
  * inside a module the message comes and the next lines are compiled (tests/oracle100-fe QP02,
  * QP55-QP57, QP59); before MODULE and after the last ENDMODULE the compile ends with no
- * message (QP58, QP60, QP61). What data 1BE2 holds is not read; the -1 test at 0E8B-0E90 (EXIT
- * with -1: no message) is not measured. */
+ * message (QP58, QP60, QP61). Data 1BE2 is the count of open modules (directives.inc,
+ * end_command_on_f, has the addresses); its -1 is set only between compiles, so the -1 test at
+ * 0E8B-0E90 never meets a source (traced: the EXIT typed at the compiler's prompt after the
+ * compile of QP57 finds -1 and goes from 0E90 to 0E99; the compiler is left). */
 static int main_file_end_on_f(const lexer *lx)
 {
     return lx->res->opt.target_machine == 100 && lx->file == 0 && !lx->expansion;
@@ -1638,7 +1640,30 @@ static void lex_directive(lexer *lx, const cchar *first)
     t.text_len = lx->st.pos - body;
     if (t.sub == PLANC_CMD_EXIT && main_file_end_on_f(lx))
     {
-        t.ivalue = 1; /* PLANC-100 F: see main_file_end_on_f */
+        /* PLANC-100 F: see main_file_end_on_f. The EXIT row has flag 1 (data 1758), and for
+         * such a row the command reader 0DDD first calls 14FE (0DFB-0DFD): with text from the
+         * main file (data 1417 = 0, 1501-1507) it puts the character that ended the command
+         * name, data 134E, back into the put-back cell data 134F (150C-150D), which the
+         * character reader 07A7 takes first (07E6). After ILLEGAL MODULE TERMINATION the rest
+         * of the line is gone, but that character is read again (nd100x traces of QP57 and
+         * QP82: 134F = 15B, CR, and 40B, blank). So ivalue says what stands right behind the
+         * name: 1 a blank (it is skipped and the next line joins: QP63, QP82-QP84), 2 the line
+         * end, ";" or "%" (the statement ends there and the next lines are read as they are:
+         * QP57, QP62, QP85-QP90), 3 anything else or the end of the file (not measured;
+         * directives.inc end_command_on_f refuses it by name). */
+        int behind = raw_at(lx, after_word);
+        if (is_blank(behind))
+        {
+            t.ivalue = 1;
+        }
+        else if ((behind >= 0 && is_eol_char(behind)) || behind == ';' || behind == '%')
+        {
+            t.ivalue = 2;
+        }
+        else
+        {
+            t.ivalue = 3;
+        }
         finish_token(lx, &t);
         return;
     }

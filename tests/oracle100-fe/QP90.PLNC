@@ -1,0 +1,11 @@
+MODULE qp90
+% B22: $EXIT alone in a routine body, then a statement that stores nothing.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EXIT
+2
+1 =: b
+ENDROUTINE
+ENDMODULE

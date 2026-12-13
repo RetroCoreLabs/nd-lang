@@ -1,0 +1,13 @@
+MODULE qp91
+% B23: PLANC-100 F, a macro call nested too deep (after a semicolon, in IF).
+$MACRO rr
+rr + 1
+$ENDMACRO
+INTEGER : k
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+IF k = 0 THEN 1 =: k; rr ENDIF
+OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE

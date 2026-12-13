@@ -1313,6 +1313,7 @@ static void command_error_line_gone(parser *p, size_t at)
  * list_catches, parse_expression_statement). Called from tk() with p->i at the command;
  * p->failed is left as it was. */
 static const planc_token *command_error_raises_id(parser *p, planc_diag_id id);
+static const planc_token *command_error_keeps_line_end(parser *p, planc_diag_id id);
 
 static const planc_token *command_error_raises(parser *p)
 {
@@ -1328,30 +1329,37 @@ static const planc_token *command_error_raises(parser *p)
  * tests/oracle100-fe QP02, QP55-QP57, QP59), so ours does it while a MODULE is open. Before
  * MODULE and after the last ENDMODULE the compile ends with no message (QP58, QP60, QP61): ours
  * goes to the end of the source and drops the messages the lexer gave for the text after it.
- * LIMIT: what data 1BE2 holds is not read; "a MODULE is open" is what the probes show, not a
- * reading of the code that sets 1BE2.
- * $EXIT with nothing behind it in a module is refused by name: the EXIT row has flag 1 (data
- * 1758; EOF's row 1753 has 0), and for a row with a flag the command reader first calls 14FE
- * (0DFB-0DFD), which is not read; measured, the lines after it then give messages the path
- * above does not give (QP57: none on line 8, ILLEGAL SYNTAX "JUNK" on line 9; QP62: the whole
- * of line 8 read as a declaration). With a word behind it (QP63) it is as $EOF. */
+ * Data 1BE2 is the count of open modules (nd100x traces, BUGS.md B22): cleared by the COMPILE
+ * handler (0F12), counted up by the MODULE statement (20F6-20F8, in 20C7 called from 1C9B),
+ * down by ENDMODULE (235F-2361, in 21ED called from 1C9E); a misplaced MODULE inside a module
+ * is counted too. The -1 (02AC-02AD) is set by the compiler's command loop after a compile
+ * that ended with the count at 0 (029F-02A0), so only a command typed at the compiler's own
+ * prompt sees it, never one inside a source.
+ * The line end after the command: the EXIT row has flag 1 (data 1758; EOF's row 1753 has 0),
+ * and for it the command reader first calls 14FE (0DFB-0DFD), which puts the character right
+ * behind the command name back to be read again (lexer.c, the ivalue of the EXIT token). A
+ * blank there is skipped and the next line joins, as after $EOF (QP63, QP82-QP84). The line
+ * end, ";" or "%" there ends the statement: the error is raised as for $EOF but the line end
+ * stays, so the catcher stops at it at once and the next lines are read as they are (QP57,
+ * QP62, QP85-QP90; measured in a routine body only). Anything else right behind the name, or
+ * the end of the file, is not measured and refused by name. */
 static const planc_token *end_command_on_f(parser *p)
 {
     const planc_token *t = &p->t[p->i];
     if (p->modules_open > 0)
     {
-        const char *s = t->sub == PLANC_CMD_EXIT && t->text ? t->text : "x";
-        while (*s == ' ' || *s == '\t')
-        {
-            s++;
-        }
-        if (*s == 0 || *s == '%')
+        if (t->sub == PLANC_CMD_EXIT && t->ivalue == 3)
         {
             own_error_here(p, t,
-                           "$EXIT with nothing behind it inside a module on the ND-100 (what "
-                           "PLANC-100 F reads after it is not read)");
+                           "$EXIT with a character behind it that is no blank, line end, \";\" "
+                           "or \"%\" inside a module on the ND-100 (what PLANC-100 F reads then "
+                           "is not measured)");
             p->i++;
             return tk(p);
+        }
+        if (t->sub == PLANC_CMD_EXIT && t->ivalue == 2)
+        {
+            return command_error_keeps_line_end(p, PLANC_D_MODULE_END);
         }
         return command_error_raises_id(p, PLANC_D_MODULE_END);
     }
@@ -1375,7 +1383,7 @@ static const planc_token *load_in_module_on_f(parser *p)
     return command_error_raises_id(p, PLANC_D_NOT_PERMITTED_IN_MODULE);
 }
 
-static const planc_token *command_error_raises_id(parser *p, planc_diag_id id)
+static const planc_token *command_error_raise(parser *p, planc_diag_id id, int keep_line_end)
 {
     const planc_token *t = &p->t[p->i];
     int failed = p->failed;
@@ -1385,12 +1393,24 @@ static const planc_token *command_error_raises_id(parser *p, planc_diag_id id)
     p->eos_back_tok.kind = PLANC_TOK_ERROR;
     p->eos_back_tok.sub = (int)id;
     p->i++; /* not next(): that asks tk() */
-    if (p->t[p->i].kind == PLANC_TOK_EOS && p->t[p->i].sub == '\n')
+    if (!keep_line_end && p->t[p->i].kind == PLANC_TOK_EOS && p->t[p->i].sub == '\n')
     {
         p->i++; /* the line end went with the command line */
     }
     p->eos_back = &p->eos_back_tok;
     return p->eos_back;
+}
+
+static const planc_token *command_error_raises_id(parser *p, planc_diag_id id)
+{
+    return command_error_raise(p, id, 0);
+}
+
+/* The same error, but the line end after the command stays: PLANC-100 F's $EXIT with the line
+ * end, ";" or "%" right behind its name (end_command_on_f). */
+static const planc_token *command_error_keeps_line_end(parser *p, planc_diag_id id)
+{
+    return command_error_raise(p, id, 1);
 }
 
 /* The malformed token command_error_raises handed to the parser, at tk(p). */
