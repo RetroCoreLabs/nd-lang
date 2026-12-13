@@ -1,0 +1,96 @@
+% EST - how long SINTRAN III takes for one MON 323B (sintranx BUGS S79). Prints S, the basic time
+% (MON 11B, AD, 50 units a second) before and after 4 x 1000 calls of MON 323B with the list of ESS,
+% then the same around 4 x 1000 calls of MON 11B (the cost of a monitor call that does little),
+% each as A D in octal, then E.
+START,  SAA     123
+        JPL     OUT
+        MON     11
+        JPL     PAD
+        SAA     -4
+        STA     OC
+OLP,    LDA     KN
+        STA     IC
+ILP,    LDA     KPAR
+        MON     323
+        JMP     *+1
+        MIN     IC
+        JMP     ILP
+        MIN     OC
+        JMP     OLP
+        MON     11
+        JPL     PAD
+        MON     11
+        JPL     PAD
+        SAA     -4
+        STA     OC
+OL2,    LDA     KN
+        STA     IC
+IL2,    MON     11
+        MIN     IC
+        JMP     IL2
+        MIN     OC
+        JMP     OL2
+        MON     11
+        JPL     PAD
+        SAA     105
+        JPL     OUT
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        MON     0
+KPAR,   PAR
+KN,     176030
+OC,     0
+IC,     0
+PAR,    P0
+        P0
+        P0
+        P0
+        P0
+        P0
+P0,     0
+)FILL
+PAD,    STD     DV
+        COPY    SL DA
+        STA     PRT2
+        SAA     40
+        JPL     OUT
+        LDA     DV
+        JPL     POCT
+        SAA     40
+        JPL     OUT
+        LDA     DV1
+        JPL     POCT
+        JMP I   PRT2
+DV,     0
+DV1,    0
+PRT2,   0
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
