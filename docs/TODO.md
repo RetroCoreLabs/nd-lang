@@ -42,7 +42,7 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] A2 Every status table (`docs/PLAN.md`, this page, `README.md`) measured and dated; stale "Next" lines fixed.
       2026-12-13: the gate rows, the NPL/MAC groups, `vscode-npl` tests and GitHub Actions are measured that day.
       Still NOT RUN (reason in each row): nd100x/nd500x ctest (needs a build there), the RetroCore ND-500 suite and
-      nd500x corpora, the VS Code suite (not headless), `snx_tutorial` (no `WASI_SDK`).
+      nd500x corpora, the VS Code suite (not headless). The `.snx` tests ran 2026-12-13 with wasi-sdk 25, all passed (`docs/PLAN.md` "Where it stands").
 - [ ] A4 README rewrite (done 2026-12-12; the owner reads it).
 
 ## B - Front end exact
