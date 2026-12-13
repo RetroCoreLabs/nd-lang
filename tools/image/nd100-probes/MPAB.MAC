@@ -1,0 +1,280 @@
+% MPAB - ND-100 probe: 200B XFDMM (T=45B, "define maximum memory", COSMOS Programmer Guide ND-60.164.3 4.3:
+% A the bytes the task may own) as FTP-SERVER-B05 reaches it. A: XFDUM T=0.  B: XFDMM A=4000B without XFPRV.
+% C: XFPRV A=-1.  D: XFDMM A=4000B.  E: XFDMM A=0.  F: XFDMM A=177777B.  G: XFDMM A=100000B.  H: XFDCT T=1.
+% Per case: the letter, " N" (P+1) or " S" (skip), then A D T X.
+START,  SAA     0
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     45
+        STA     VT
+        LDA     KQA
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     36
+        STA     VT
+        SAA     -1
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     45
+        STA     VT
+        LDA     KQA
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     45
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     45
+        STA     VT
+        LDA     KQB
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     45
+        STA     VT
+        LDA     KQC
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        SAA     1
+        STA     VT
+        SAA     0
+        STA     VA
+        SAA     0
+        STA     VX
+        SAA     0
+        STA     VD
+        JPL     DOIT
+        MON     0
+KQA,    4000
+KQB,    177777
+KQC,    100000
+% XCH: one exchange with XROUT; XL the letter, XN its length in bytes
+XCH,    COPY    SL DA
+        STA     XRET
+        SAA     7
+        STA     VT
+        LDA     XL
+        STA     VA
+        LDA     XN
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        LDA     KSND
+        STA     VT
+        SAA     0
+        STA     VA
+        LDA     XN
+        STA     VD
+        LDA     P1
+        STA     VX
+        JPL     DOIT
+        LDA     KWAK
+        STA     VT
+        LDA     P1
+        STA     VA
+        LDA     K1777
+        STA     VD
+        SAA     1
+        STA     VX
+        JPL     DOIT
+        SAA     6
+        STA     VT
+        LDA     KRBUF
+        STA     VA
+        SAA     40
+        STA     VD
+        SAA     0
+        STA     VX
+        JPL     DOIT
+        SAA     0
+        STA     WI
+WL,     LDA     KRBUF
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        JPL I   KPOCT
+        JPL I   KSPC
+        MIN     WI
+        LDA     WI
+        SUB     K20
+        JAN     WL
+        JPL I   KNL
+        JMP I   XRET
+CI,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+WI,     0
+XL,     0
+XN,     0
+XRET,   0
+KL1,    L1
+KL2,    L2
+KL3,    L3
+KL4,    L4
+KRBUF,  RBUF
+K20,    20
+K2000,  2000
+KSND,   023014
+KWAK,   040015
+K1777,  1777
+% one case: call, print
+DOIT,   COPY    SL DA
+        STA     ORET
+        MIN     CI
+        LDA     CI
+        AAA     100
+        JPL I   KOUT
+        LDA     VD
+        COPY    SA DD
+        LDT     VT
+        LDX     VX
+        LDA     VA
+        MON     200
+        JMP     NRM
+        JPL     SAVE
+        SAA     123
+        JMP     SHOW
+NRM,    JPL     SAVE
+        SAA     116
+SHOW,   STA     NS
+        JPL I   KSPC
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   ORET
+% SAVE: the registers after the call (D through A: STD would write A and D over two cells)
+SAVE,   STA     RA
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        EXIT
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+P1,     0
+ORET,   0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+% L1: XSDRN "LANEB" with no parameter 2
+L1,     000111
+        000010
+        177405
+        046101
+        047105
+        041000
+% L2: XSGIN "LANEB"
+L2,     000122
+        000010
+        177405
+        046101
+        047105
+        041000
+% L3: XSDRN "LANEB" again
+L3,     000111
+        000010
+        177405
+        046101
+        047105
+        041000
+% L4: XSGNI, parameter 1 = 4 bytes 0 (the smallest key)
+L4,     000105
+        000006
+        000404
+        000000
+        000000
+% RBUF: 32 bytes the XFREA reads into
+RBUF,   '00000000000000000000000000000000'
+)FILL
