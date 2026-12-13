@@ -47,7 +47,12 @@ while ! grep -q "Listening on port $PORT" "$WORK/run.err" 2>/dev/null; do
     sleep 0.1
 done
 
+# -iex add-auto-load-safe-path: gdb runs a script a program carries (.debug_gdb_scripts) only
+# from a folder it trusts. The program built here carries the pretty-printer of planc_rt.h,
+# which shows the DATA / LOCALS members as numbers where the compiler has no big-endian
+# struct (clang); under GCC it is not in the program and the line changes nothing.
 "$GDB" -batch -nx \
+    -iex "add-auto-load-safe-path $WORK" \
     -ex "file $WORK/T1002" \
     -ex "target remote localhost:$PORT" \
     -ex "break T1002.PLNC:14" \

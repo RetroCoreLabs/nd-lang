@@ -3083,8 +3083,9 @@ static void gen_statement(cg *g, const ir_stmt *s)
  * write as stabs). The struct is marked big-endian (PLANC_DBG_VIEW in planc_rt.h: GCC's
  * scalar_storage_order, which gcc writes as DW_AT_endianity and gdb reads), so gdb shows
  * the number the ND-500 would hold. clang has no such attribute: there planc_rt.h makes
- * planc_dbg_i32, planc_dbg_i16 and planc_dbg_u32 structs of the bytes in ND-500 order, so
- * the debugger shows the true bytes and never a number in the wrong byte order. Two pointers of these types are the view: DATA, the module's data at planc_mem +
+ * planc_dbg_i32, planc_dbg_i16 and planc_dbg_u32 structs of the bytes in ND-500 order (never
+ * a number in the wrong byte order), and on ELF the program carries a gdb pretty-printer in
+ * .debug_gdb_scripts that shows each of them as the number (planc_rt.h). Two pointers of these types are the view: DATA, the module's data at planc_mem +
  * D<m>, and LOCALS, the frame at planc_mem + B. planc_mem may move when it grows
  * (planc_place, realloc), so the two are set again at the start of every source line
  * (put_body); nothing is compiled from them, they are only read by a debugger.

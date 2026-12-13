@@ -31,9 +31,10 @@
  * debugger (src/planc/be-c/emit_c.c, "-g: the names a C debugger shows"). The ND-500 keeps its
  * numbers big-endian. GCC can mark a struct big-endian (scalar_storage_order, written as
  * DW_AT_endianity, which gdb reads), so there a member is a plain number and gdb shows the
- * value the ND-500 holds. clang has no such attribute (it rejects it: -Wunknown-attributes);
- * there a member is a struct of its bytes in ND-500 order, so the debugger shows the true
- * bytes and never a number read in the wrong byte order. */
+ * value the ND-500 holds. clang has no such attribute (it ignores it with a warning,
+ * -Wunknown-attributes, and writes no DW_AT_endianity); there a member is a struct of its
+ * bytes in ND-500 order, never a number read in the wrong byte order, and the gdb
+ * pretty-printer below shows that struct as the number. */
 #if defined(__GNUC__) && !defined(__clang__)
 #define PLANC_DBG_VIEW __attribute__((packed, scalar_storage_order("big-endian")))
 typedef int32_t planc_dbg_i32;
@@ -53,6 +54,47 @@ typedef struct
 {
     uint8_t be[4]; /* big-endian: be[0] is the high byte */
 } planc_dbg_u32;
+/* So that gdb still shows these three as numbers, every ELF program carries a gdb
+ * pretty-printer in its section .debug_gdb_scripts (gdb manual, "The .debug_gdb_scripts
+ * section"; entry kind 4 = an inlined Python script). gdb runs it when it loads the program,
+ * if the program's folder is in gdb's auto-load safe-path (gdb manual, "Security restriction
+ * for auto-loading"; e.g. -iex "add-auto-load-safe-path DIR"). The printer reads be[] high
+ * byte first and shows the number, signed for _i32 and _i16: the value the ND-500 holds, as
+ * GCC's big-endian struct shows it. The memory layout is not changed. The section is "MS"
+ * (strings, merged by the linker), so the copy in every file that includes this header
+ * becomes one. A target without ELF (clang on macOS: Mach-O) gets no printer, and there the
+ * debugger shows the bytes. */
+#if defined(__ELF__)
+__asm__(".pushsection \".debug_gdb_scripts\", \"MS\",%progbits,1\n"
+        ".byte 4\n"
+        ".ascii \"gdb.inlined-script.planc_dbg_view\\n\"\n"
+        ".ascii \"import gdb\\n\"\n"
+        ".ascii \"class PlancDbgBigEndian:\\n\"\n"
+        ".ascii \"    def __init__(self, val, signed):\\n\"\n"
+        ".ascii \"        self.val = val\\n\"\n"
+        ".ascii \"        self.signed = signed\\n\"\n"
+        ".ascii \"    def to_string(self):\\n\"\n"
+        ".ascii \"        be = self.val['be']\\n\"\n"
+        ".ascii \"        n = be.type.sizeof\\n\"\n"
+        ".ascii \"        x = 0\\n\"\n"
+        ".ascii \"        for i in range(n):\\n\"\n"
+        ".ascii \"            x = (x << 8) | int(be[i])\\n\"\n"
+        ".ascii \"        if self.signed and x >> (8 * n - 1):\\n\"\n"
+        ".ascii \"            x -= 1 << (8 * n)\\n\"\n"
+        ".ascii \"        return x\\n\"\n"
+        ".ascii \"def planc_dbg_lookup(val):\\n\"\n"
+        ".ascii \"    name = val.type.unqualified().name\\n\"\n"
+        ".ascii \"    if name in ('planc_dbg_i32', 'planc_dbg_i16'):\\n\"\n"
+        ".ascii \"        return PlancDbgBigEndian(val, True)\\n\"\n"
+        ".ascii \"    if name == 'planc_dbg_u32':\\n\"\n"
+        ".ascii \"        return PlancDbgBigEndian(val, False)\\n\"\n"
+        ".ascii \"    return None\\n\"\n"
+        ".ascii \"obj = gdb.current_objfile()\\n\"\n"
+        ".ascii \"(obj.pretty_printers if obj is not None else gdb.pretty_printers)"
+        ".append(planc_dbg_lookup)\\n\"\n"
+        ".byte 0\n"
+        ".popsection\n");
+#endif
 #endif
 
 /* ---- the address space -------------------------------------------------------------- */

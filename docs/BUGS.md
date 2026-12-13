@@ -8813,31 +8813,23 @@ the other single programs do not depend on this. Fix: each driver finds its pass
 of its own program file (Linux `/proc/self/exe`, macOS `_NSGetExecutablePath`), the build folder
 only as the fall-back for an uninstalled build.
 
-Fixed: both drivers find the folder of their own program file (Linux `/proc/self/exe`, macOS
-`_NSGetExecutablePath`, else argv[0], a bare name looked up in PATH). `nd500-cc`
-(`src/compiler/driver/cc.c`) points each pass (cc1, cc2, cpp, as, ld) at the copy in that folder
-when it is there; `ALTPASS`, the size of a pass name, was 60 bytes and is now PATH_MAX.
-`nd100-nd-bsd-pcc` (`cc/cc/cc.c`, `cc/cc/Makefile.in` passes `PCC_PREFIX` and `PCC_BINDIR`) takes
-the bin part of the layout off its folder to get the top of the install and searches libexec/,
-bin/, lib/pcc/... and include/pcc/ there first. In both the compiled-in folders stay last, for a
-driver used where the build put it. To link through the nd100 driver at all, three more things
-were needed: configure gets `--with-assembler=nd100-as --with-linker=nd100-ld`
-(`toolchain/CMakeLists.txt`; it ran `nd100-nd-bsd-as`, a name nothing installs), and
-`os/bsd/ccconfig.h` gives nd100-as `-u` and no `-v`, gives nd100-ld no `-d` (new `NO_LD_D` in
-cc.c) and the entry `start` of nd100-libc's crt0.
+## T3 - ctest gdb_host fails when nd-lang is built with clang (FIXED 2026-12-13)
 
-Evidence (fresh build, `cmake --install` into one folder, folder moved, the build's own prefix/ and
-pcc-nd500 bin/ hidden): before the fix `nd100-nd-bsd-pcc -c` stopped with "Exec of
-nd100-nd-bsd-cpp failed" and `nd500-cc -c` with "Can't find <build>/toolchain/work/pcc-nd500/bin/
-nd500-cpp". After: `nd100-nd-bsd-pcc -c`, `-S` by bare name through PATH, and a link through the
-driver (`-nostdlib`, crt objects, `-L lib/nd100 -lc`) all exit 0; nd100x `-b aout` runs the
-program and exits 42 (`return add(40, 2)`). `nd500-cc -c` and `-S` by bare name exit 0 and
-nd500-ld links the object (ZMAGIC, all symbols resolved). `nd500-cc` cannot link on its own: it
-names `/lib/crt0.o` and `-lc`, and the toolchain has no ND-500 C start file or library. Tool
-tests unchanged: pcc-nd500 `make test` 21 passed, 0 failed; nd100-pcc
-`tests/nd100/run_tests.sh --level=run` 849 of 877, the same 28 as T1.
+**Fixed 2026-12-13.** Re-run before the fix with clang 15 (Debug): gdb printed
+`$1 = {be = "\000\000\000\004"}` and `$2 = {be = "\000\000\000\b"}`, gdb_host failed "K is not 4".
+clang has no big-endian struct and writes no DW_AT_endianity, so the number has to come from gdb:
+under any compiler without scalar_storage_order, on ELF, planc_rt.h now puts a gdb Python
+pretty-printer into the program's `.debug_gdb_scripts` section (gdb's own mechanism, entry kind 4,
+an inlined script). It shows planc_dbg_i32 / planc_dbg_i16 (signed) and planc_dbg_u32 as the
+number read high byte first. The memory layout and the GCC branch are unchanged (the GCC
+program carries no such section). The section is "MS", so the copy from each file becomes one
+(measured: one copy, 785 bytes, in T1002). gdb runs a program's script only from a trusted
+folder, so gdb_host.sh adds `-iex "add-auto-load-safe-path $WORK"`; the check stays `$1 = 4`,
+`$2 = 8`. A user debugging a clang build adds the same line (or the folder to the safe-path
+in ~/.gdbinit). Not covered: clang on macOS (Mach-O, no such section) still shows the bytes.
+After the fix with clang 15: gdb printed `$1 = 4`, `$2 = 8`, gdb_host passed.
 
-## T3 - ctest gdb_host fails when nd-lang is built with clang (OPEN, found 2026-12-13)
+The entry as it was opened:
 
 Built with clang 15 on Linux (CC=clang-15, Release), ctest 82 of 83 pass; gdb_host fails with
 "K is not 4". planc-run compiles the PLANC program with the compiler that built nd-lang, here
@@ -8847,3 +8839,13 @@ clang. src/planc/runtime/planc_rt.h gives the DATA / LOCALS views their big-endi
 CI does not see it: Linux builds with GCC, and the macOS runner has no gdb, so the test is not
 added there. Fix: gdb_host.sh checks the byte form when the view has no scalar_storage_order
 (or the clang build gets a view gdb reads as a number).
+
+Checked 2026-12-13: nothing under toolchain/ takes part. The only uses of scalar_storage_order
+are src/planc/runtime/planc_rt.h (PLANC_DBG_VIEW) and the comment in src/planc/be-c/emit_c.c
+("-g: the names a C debugger shows"); toolchain/ only has the DWARF constant DW_AT_endianity in
+nd100-pcc's dwarf.h, which the host build does not use. clang accepts the attribute with
+"warning: unknown attribute 'scalar_storage_order' ignored" (tried with a one-line struct), so
+under clang the header's byte-struct branch is the one that is compiled, as the header says.
+The gdb output above under clang was not run again in this check. What fails is the test: tests/host/gdb_host.sh line 80 accepts only `$1 = 4`. The fix belongs in
+gdb_host.sh (also accept `$1 = {be = "\000\000\000\004"}` when the compiler is clang), or in
+planc_rt.h / emit_c.c if gdb is to print a number under clang too.
