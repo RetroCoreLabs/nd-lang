@@ -1487,6 +1487,18 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
         {
             insn(em, "copy sa dx");
         }
+        else if (place_var(em, s->e) != NULL && em->t_var == place_var(em, s->e))
+        {
+            /* RULE: X is made from T when T is known to hold the control variable and A
+             * does not: COPY ST DX (146167B).
+             * WHY: "WHILE n MOD d >< 0" as the last test of the body of "FOR d IN 2:n-1"
+             * is LDA I n ; SAD SHR 20 ; LDT I d ; RDIV ST ; COPY SD DA ; JAZ, and the
+             * step behind it COPY ST DX ; COPY AD1 SX DA ; STA I d (tests/oracle100 EZL,
+             * listing 535-545; RDIV leaves T as it was).
+             * LIMIT: measured with T loaded as the divisor of MOD; T known by any other
+             * rule of emit100_regs.inc goes the same way here and was not measured. */
+            insn(em, "copy st dx");
+        }
         else
         {
             place_op(em, "ldx", s->e);

@@ -33,7 +33,8 @@
  * front end does say it, the two must agree or the unit is refused (error_exit).
  *
  * WHAT IS NOT BUILT, each refused with its own message (BUGS.md nd100 D31, D32, D35):
- * a value that has to wait in a word of the stack element inside the body of a handler
+ * a value that has to wait in a word of the stack element inside the body of a handler (in
+ * the body of a FOR over a list it is built: EZM)
  * (on_wait_check); ON OVERFLOW and ON ASSERTFALSE (the front end refuses them for the
  * ND-100); RETURN and ERRETURN inside a handler (the front end refuses them; measured:
  * probe HN6); a routine inside a routine and FOR over a list of values, which are local
@@ -214,13 +215,12 @@ static void on_wait_check(emitter *em)
         refuse(em, "a value that has to wait in a word of the stack element inside a "
                    "handler (BUGS.md nd100 D32)");
     }
-    else if (em->for_list)
-    {
-        /* which word such a value takes in the body of a FOR over a list was not measured
-         * (no probe of EZ7, EZA to EZC needs one) */
-        refuse(em, "a value that has to wait in a word of the stack element inside the body "
-                   "of a FOR over a list (not measured)");
-    }
+    /* A value that waits inside the body of a FOR over a list takes the first free word as
+     * anywhere else; the body's return word was taken before it and is never given back,
+     * so the values come behind it. Real PLANC-100 F, tests/oracle100: EZM (a routine)
+     * keeps the return address in -170 and i + 3, y - 4 in -167 and -166 (EZM.CODE
+     * 475-506); EZL (main program, T0604's shape) and EZN (an inner range whose end
+     * n - i waits) give the same object as ours (e2e_nd100 must list). */
 }
 
 /* ---- the word behind a call ------------------------------------------------------------ */
@@ -455,9 +455,13 @@ static void on_entry(emitter *em, const ir_stmt *s)
  * ,B -171 ; LDT ,B -172 ; SKP DX EQL ST ; JMP top ; after:"), the code of a FOR over a range
  * with the JPL as its body; first (EZI, two constants, a value behind), two of them (EZJ,
  * an INTEGER of the module as control variable), behind a value with a local as the low
- * end (EZK, the range empty).
- * LIMIT, each refused by name: a range whose ends are not constants or 16-bit locals or
- * parameters (not measured), a set or another worked-out item, a control
+ * end (EZK, the range empty), an INTEGER of the module as the low end and a high end worked
+ * out into a word of the frame (EZO "m:n+1", EZP "2:m-1"). A value that waits inside the body
+ * takes the first free word behind the body's return word (EZM, on_wait_check).
+ * LIMIT, each refused by name: a low end other than a constant, a 16-bit local or parameter
+ * or an INTEGER of the module; a high end other than a constant, a 16-bit local or parameter,
+ * or one of those or an INTEGER of the module plus or minus a constant (not measured: an
+ * INTEGER of the module alone, a call, a product); a set or another worked-out item, a control
  * variable that is not a 16-bit local or INTEGER of the module, a FOR over a list in a
  * routine inside a routine or in a handler, a handler in its body (not measured).
  */
@@ -467,9 +471,11 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
     const ir_stmt *before = NULL;
     const ir_stmt *back1 = NULL; /* the statement in front of `before` */
     const ir_stmt *back2 = NULL; /* and the one in front of that */
+    const ir_stmt *back3 = NULL; /* and the one in front of that */
     const ir_expr *st;
     for (t = em->rt->body; t != NULL && t != call; t = t->next)
     {
+        back3 = back2;
         back2 = back1;
         back1 = before;
         before = t;
@@ -487,6 +493,26 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
          * refused (not measured). */
         const ir_stmt *start = back1 != NULL && back1->kind == IRS_JUMP_IF ? back2 : back1;
         const ir_stmt *step = call->next;
+        /* a high end that is worked out goes into a word of the frame behind the start
+         * store, in front of the first test (EZO "m:n+1": LDA I m ; STA ,B -171 ; LDA ,B
+         * -172 ; AAA 1 ; STA ,B -170; EZP "2:m-1" the same with -172) - the code of a FOR
+         * over a range; the start store is the one in front of it */
+        if (start == back2 && start != NULL && start->kind == IRS_EVAL && start->e != NULL &&
+            start->e->kind == IRX_STORE && step != NULL && step->e2 != NULL &&
+            step->e2->kind == IRX_LOCAL && start->e->b != NULL &&
+            start->e->b->kind == IRX_LOCAL && start->e->b->value == step->e2->value)
+        {
+            /* measured: a local or an INTEGER of the module plus or minus a constant (EZO
+             * n+1, EZP m-1); any other worked-out end (a call, a product) is refused */
+            const ir_expr *hi = start->e->a;
+            if (hi == NULL || hi->size != 2 || (hi->kind != IRX_ADD && hi->kind != IRX_SUB) ||
+                hi->a == NULL || hi->b == NULL || hi->b->kind != IRX_CONST ||
+                !(hi->a->kind == IRX_LOCAL || is_global(em, hi->a)))
+            {
+                return 0;
+            }
+            start = back3;
+        }
         if (step == NULL || step->kind != IRS_LOOP_UP || step->label != before->label ||
             step->e == NULL || step->e2 == NULL || step->e->size != 2 ||
             !(step->e->kind == IRX_LOCAL || is_global(em, step->e)) || step->e2->size != 2 ||
@@ -496,7 +522,9 @@ static int for_value_ok(const emitter *em, const ir_stmt *call)
         {
             return 0;
         }
-        return start->e->a->kind == IRX_CONST || start->e->a->kind == IRX_LOCAL;
+        /* the low end an INTEGER of the module: LDA I m ; STA ,B -171 (EZO 471-472) */
+        return start->e->a->kind == IRX_CONST || start->e->a->kind == IRX_LOCAL ||
+               is_global(em, start->e->a);
     }
     if (before->kind != IRS_EVAL || before->e == NULL)
     {
@@ -565,9 +593,9 @@ static void on_statement(emitter *em, const ir_stmt *s)
         if (em->on_depth || em->sub != NULL || !for_value_ok(em, s))
         {
             refuse(em, "a FOR over a list with an item that is not a constant or a 16-bit "
-                       "data-element of the frame, a range whose ends are not constants or "
-                       "16-bit locals, or a control variable that is not a 16-bit local "
-                       "(not measured)");
+                       "data-element of the frame, a range with ends of a form that was not "
+                       "measured (BUGS.md nd100 D2), or a control variable that is not a "
+                       "16-bit local (not measured)");
             return;
         }
         if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)

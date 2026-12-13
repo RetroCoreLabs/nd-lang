@@ -100,7 +100,7 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 
 | # | Todo | Done when |
 |---|---|---|
-| E10 | D2 rest, refused by name (BUGS.md nd100 D2): FOR over a list with a range whose ends are not constants or 16-bit locals or parameters, a set or another worked-out value in the list, in an inner routine, with a handler or a waiting value in its body (not measured); a 32-bit READ WRITE argument; a FOR limit or CASE selector worked out once round an inner routine; ERRETURN two levels deep | probes matching |
+| E10 | D2 rest, refused by name (BUGS.md nd100 D2): FOR over a list with a range whose ends are other than built (built 2026-12-13: low end a constant, a local or an INTEGER of the module; high end a constant, a local, or a local or INTEGER of the module plus or minus a constant - EZO, EZP; a waiting value in the body - EZL to EZN), a set or another worked-out value in the list, in an inner routine, with a handler in its body (not measured); the EXITWHILE group in front of the EXITFOR group in a FOR that is not over one range (built for one range, EZL); a 32-bit READ WRITE argument; a FOR limit or CASE selector worked out once round an inner routine; ERRETURN two levels deep | probes matching |
 | E17 | D5, D6 assembler: commit the fixed nd100-as in its repository (no push; installed in /usr/local/bin 2026-12-11). Uncommitted there: `nd100-instr.awk` line 178, `banc` 0177000 - commit 493b63d fixed only the made `instr.h`, and the next `make` wrote 0177200 back (test_instr_bop failed) | committed, 47 of 47 tests |
 
 ### Phase F - ndlink (in progress)

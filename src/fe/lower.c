@@ -8342,6 +8342,9 @@ typedef struct
     int reverse;
     int call_label;
     const fe_node *body;
+    int has_after; /* 1: fter is the label where control goes when the range is used up
+                     * (it is placed by the caller); 0: the range places its own behind the loop */
+    int after;
 } for_range_args;
 
 /* What the parts of lower_for_range share. */
@@ -8905,7 +8908,7 @@ static void lower_for_range(lowerer *lw, const for_range_args *args)
     memset(&fs, 0, sizeof fs);
     fs.a = args;
     fs.top = new_label(lw);
-    fs.after = new_label(lw);
+    fs.after = args->has_after ? args->after : new_label(lw);
     fs.lo = args->lo_e ? args->lo_e : lower_expr(lw, args->lo_n);
     fs.hi = args->hi_e ? args->hi_e : lower_expr(lw, args->hi_n);
     if (!fs.lo || !fs.hi)
@@ -8966,7 +8969,10 @@ static void lower_for_range(lowerer *lw, const for_range_args *args)
             pin_for_places(end->e2, 0);
         }
     }
-    emit_at_end(lw, IRS_LABEL, n, args->body)->label = fs.after;
+    if (!args->has_after)
+    {
+        emit_at_end(lw, IRS_LABEL, n, args->body)->label = fs.after;
+    }
 }
 
 /* Sorts the kids of a FOR into the body, the items and the EXITFOR and EXITWHILE groups.
@@ -9197,7 +9203,7 @@ static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe
     }
     lw->for_set = item;
     {
-        for_range_args ra = {n, var, NULL, NULL, NULL, NULL, 0, sub, NULL};
+        for_range_args ra = {n, var, NULL, NULL, NULL, NULL, 0, sub, NULL, 0, 0};
         ra.hi_e = new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u));
         ra.lo_e = new_const(lw, 0);
         lower_for_range(lw, &ra);
@@ -9233,14 +9239,20 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
         refuse(lw, n, "FOR ... IN REVERSE over a list");
         return 1;
     }
-    slot = frame_alloc(lw, 4, 4);
+    /* The word of the body's return address. ND-100: made at the body, behind the words the
+     * items made - PLANC-100 F has the worked-out end of a range in the list at -170 and the
+     * return word at -167 behind it (tests/oracle100 EZO; EZP -172 and -171), and the back
+     * end takes each word at its statement (emit100_on.inc, on_take), so the front end lays
+     * them out in that order too. ND-500: in front of the items, as before (not measured with
+     * a word made by an item). */
+    slot = lw->res->opt.data_layout == 100 ? 0 : frame_alloc(lw, 4, 4);
     for (i = 1; i <= nitems; i++)
     {
         const fe_node *item = n->kids[i];
         if (item->kind == N_RANGE)
         {
             for_range_args ra = {n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, sub,
-                                 NULL};
+                                 NULL, 0, 0};
             lower_for_range(lw, &ra);
         }
         else if (item->kind == N_NAME && set_type_of(item))
@@ -9262,6 +9274,10 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
         }
     }
     emit_jump(lw, past, n);
+    if (lw->res->opt.data_layout == 100)
+    {
+        slot = frame_alloc(lw, 4, 4);
+    }
     s = emit(lw, IRS_SUB_ENTRY, n);
     s->label = sub;
     s->slot = slot;
@@ -9279,8 +9295,32 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
  * loop (CP 6.5, line 31). */
 static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *body,
                             const fe_node *exitfor,
-                            const fe_node *exitwhile, int out, int end)
+                            const fe_node *exitwhile, int out, int end, int ef)
 {
+    /* RULE: the two groups are written in the order of the source. With the EXITWHILE group
+     * first (ef >= 0, for_while_first): a jump from the end of the loop to the EXITFOR group,
+     * the EXITWHILE group (where a WHILE leaves the loop), a jump to the end, the EXITFOR
+     * group; a range that is empty from the start goes to the EXITFOR group straight
+     * (lower_for_range, has_after).
+     * WHY: both real compilers do so. PLANC-500 G, tests/oracle/exp/QF11 (measured
+     * 2026-12-13): LOOPI at 47B, GO 12B to the EXITFOR group at 71B, the EXITWHILE group at
+     * 61B, GO 11B to the end at 67B. PLANC-100 F, tests/oracle100/EZL (2026-12-13): JMP * 50
+     * behind the loop (551) to the EXITFOR group at 621, the EXITWHILE group at 552, JMP * 16
+     * to the end at 620, and the test of an empty range (533) JMP * 65 to 621. The order
+     * EXITFOR first is GEN18 / BE09 (the code below). */
+    {
+        if (ef >= 0)
+        {
+            emit_at_end(lw, IRS_JUMP, n, body)->label = ef;
+            emit_at_end(lw, IRS_LABEL, n, body)->label = out;
+            lower_block(lw, exitwhile);
+            emit_at_end(lw, IRS_JUMP, n, exitwhile)->label = end;
+            emit_at_end(lw, IRS_LABEL, n, exitwhile)->label = ef;
+            lower_block(lw, exitfor);
+            emit_at_end(lw, IRS_LABEL, n, n)->label = end;
+            return;
+        }
+    }
     if (exitfor)
     {
         lower_block(lw, exitfor);
@@ -9309,6 +9349,25 @@ static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *body,
     emit_at_end(lw, IRS_LABEL, n, n)->label = end;
 }
 
+/* 1 when a FOR has both groups and its EXITWHILE group stands first in the source
+ * (for_exit_groups). */
+static int for_while_first(const fe_node *n, const fe_node *exitfor, const fe_node *exitwhile)
+{
+    uint32_t i;
+    for (i = 0; exitfor && exitwhile && i < n->nkids; i++)
+    {
+        if (n->kids[i] == exitwhile)
+        {
+            return 1;
+        }
+        if (n->kids[i] == exitfor)
+        {
+            return 0;
+        }
+    }
+    return 0;
+}
+
 /* FOR variable IN [REVERSE] item { , item } DO body [EXITFOR group] [EXITWHILE group]
  * ENDFOR (S-023..S-035; CP 6.5). */
 static void lower_for(lowerer *lw, const fe_node *n)
@@ -9321,6 +9380,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
     int saved_exit = lw->loop_exit;
     int out = new_label(lw);
     int end = new_label(lw);
+    int ef = -1; /* the EXITFOR group's label when the EXITWHILE group stands first */
     ir_expr *var;
 
     if (!for_split_items(lw, n, &body, &exitfor, &exitwhile, &nitems))
@@ -9343,6 +9403,21 @@ static void lower_for(lowerer *lw, const fe_node *n)
         return;
     }
 
+    /* the EXITWHILE group in front of the EXITFOR group: measured for one range only (QF11,
+     * EZL; for_exit_groups); for a list, an array, a linked list or a pointer it is not */
+    if (for_while_first(n, exitfor, exitwhile))
+    {
+        if (!(nitems == 1 && n->kids[1]->kind == N_RANGE &&
+              !(n->kids[1]->nkids == 2 && n->kids[1]->kids[1] &&
+                n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
+                n->kids[1]->kids[1]->sym->kind == SY_FIELD)))
+        {
+            refuse(lw, n, "the EXITWHILE group in front of the EXITFOR group in a FOR that is "
+                          "not over one range (not measured)");
+            return;
+        }
+        ef = new_label(lw);
+    }
     lw->loop_exit = out;
     if (nitems == 1 && n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2 &&
         n->kids[1]->kids[1] && n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
@@ -9356,7 +9431,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         if (item->kind == N_RANGE)
         {
             for_range_args ra = {n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
-                                 body};
+                                 body, ef >= 0, ef};
             lower_for_range(lw, &ra);
         }
         else if (n->kids[0]->type && n->kids[0]->type->kind == TY_POINTER)
@@ -9378,7 +9453,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
             hi = index_bound(lw, &fake, 1);
             if (lo && hi)
             {
-                for_range_args ra = {n, var, NULL, NULL, lo, hi, reverse, -1, body};
+                for_range_args ra = {n, var, NULL, NULL, lo, hi, reverse, -1, body, 0, 0};
                 lower_for_range(lw, &ra);
             }
         }
@@ -9392,7 +9467,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         }
     }
     lw->loop_exit = saved_exit;
-    for_exit_groups(lw, n, body, exitfor, exitwhile, out, end);
+    for_exit_groups(lw, n, body, exitfor, exitwhile, out, end, ef);
 }
 
 /* What the helpers of lower_case share. */

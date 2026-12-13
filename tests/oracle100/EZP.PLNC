@@ -1,0 +1,14 @@
+MODULE ezp
+% FOR over a list in the main program; a range from 2 to an INTEGER of the module minus 1, then a value
+INTEGER ARRAY : stack(0:300)
+INTEGER : y, m, i
+PROGRAM : main
+INISTACK stack
+0 =: y
+6 =: m
+FOR i IN 2:m-1,10 DO
+  y + i =: y
+ENDFOR
+OUTPUT(1,'I6',y)
+ENDROUTINE
+ENDMODULE

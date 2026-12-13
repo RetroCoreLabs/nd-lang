@@ -351,7 +351,13 @@ static const char *const keeps_t[] = {"sta ,b",
                                       "radd st da",
                                       "rsub st da",
                                       "copy ad1 st da",
-                                      "copy sa dx"};
+                                      "copy sa dx",
+                                      /* COPY SD DA, the remainder of RDIV into A, changes A
+                                       * alone: "WHILE n MOD d >< 0" at the end of a FOR
+                                       * body is LDT I d ; RDIV ST ; COPY SD DA ; JAZ and the
+                                       * step behind it COPY ST DX with no load of d
+                                       * (tests/oracle100 EZL, listing 537-543) */
+                                      "copy sd da"};
 /* X (regs_x below): everything this back end writes that cannot change X */
 /* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
  * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B

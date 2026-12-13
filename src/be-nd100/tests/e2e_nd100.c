@@ -850,6 +850,13 @@ static const char *const must_object[] = {
      * parameter, last; EZI two constants first, a value behind; EZJ an INTEGER of the module
      * as control variable, two ranges; EZK a local to a parameter, empty, behind a value) */
     "EZG", "EZI", "EZJ", "EZK",
+    /* a value that waits in a word of the stack element inside the body of a FOR over a list:
+     * the first free word behind the body's return word (EZL main program, a range to n-1;
+     * EZM a routine, (i + 3) - (y - 4); EZN a range to n - i and a difference) */
+    "EZL", "EZM", "EZN",
+    /* a range in the list whose low end is an INTEGER of the module and whose high end is
+     * worked out into a word of the frame (EZO m:n+1 in a routine, EZP 2:m-1 in main) */
+    "EZO", "EZP",
     /* MONITOR_CALL inside a routine inside a routine: the word behind 5MON_P is JMP I ,B d
      * through the inner routine's return address (EZ5) */
     "EZ5%MON-CALL-1B-A00",

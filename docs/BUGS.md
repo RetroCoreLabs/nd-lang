@@ -4183,8 +4183,28 @@ behind the main program is BUILT (EN1, EN7).
   body (`SKP DT GRE SA` first test, `COPY AD1 SX DA` step; `for_value_ok` in `emit100_on.inc`):
   a constant to a parameter, last (EZG, output 13); two constants first with a value behind
   (EZI, 18); two ranges with an INTEGER of the module as control variable (EZJ, 21); a local to
-  a parameter behind a value, the range empty (EZK, 4). Refused, not measured: a range whose
-  ends are not constants or 16-bit locals or parameters, a set or another worked-out item, a FOR
+  a parameter behind a value, the range empty (EZK, 4). **Built 2026-12-13 (EZL to EZP, in the
+  `e2e_nd100` must list, object and program file equal; real PLANC-100 F through
+  `tools/oracle/planc100-oracle.sh`):** a value that waits in a word of the stack element inside
+  the body takes the first free word behind the body's return word (EZM: return word -170,
+  `i + 3` and `y - 4` in -167 and -166, output 16; EZN, 14; the old refusal in `on_wait_check`
+  is gone); a range in the list from an INTEGER of the module (EZO `1,m:n+1`, output 19) and a
+  high end worked out into a word of the frame (EZO -170, EZP `2:m-1,10` -172, output 24), the
+  return word taken behind it at the body (EZO -167, EZP -171: the front end lays the word out
+  at the body for the ND-100, `for_over_list` in `src/fe/lower.c`). Found with the tutorial
+  program T0604 (EZL is its shape, output "91 can be divided by 7 / 97 is a prime"): with the
+  EXITWHILE group written in FRONT of the EXITFOR group both real compilers write the groups in
+  the order of the source - a jump behind the loop to the EXITFOR group, the EXITWHILE group, a
+  jump to the end, the EXITFOR group, and the empty-range test straight to the EXITFOR group
+  (PLANC-100 F EZL 533, 551, 620; PLANC-500 G `tests/oracle/exp/QF11` 47B-71B, measured the same
+  day); ours always put the EXITFOR group first (`for_exit_groups` in `lower.c`). Built for a
+  FOR over one range; for a list, an array, a linked list or a pointer that order is refused by
+  name (not measured). Also from EZL: `COPY SD DA` leaves T as it was and the step of a FOR
+  takes X from T when T holds the control variable (`COPY ST DX`, `loop_step`). QF11 is not in
+  `tests/bytes/MATCH`; our ND-500 code for it now has G's order (read by hand, not byte-checked).
+  Refused, not measured: a range whose
+  ends are other worked-out values (a call, a 32-bit value) or whose control variable is not a
+  16-bit local or INTEGER of the module, a set or another worked-out item, a FOR
   over a list in a routine inside a routine or with a handler in its body, a 32-bit READ WRITE argument or one that is not a
   data-element, a FOR limit or CASE selector worked out once in the routine round it, ERRETURN
   two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
