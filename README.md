@@ -41,15 +41,15 @@ What you can do with it:
 
 Release 0.1.0 is the first tagged release ([Releases](#releases)). The VS Code extension is version 0.5.0.
 
-Measured 2026-12-13 with `tools/run-gates.sh --nd100` on a Debug build of the working tree, NPL, MAC and VS Code rows 2026-12-12 (`docs/PLAN.md` "Where it stands" has every gate):
+Measured 2026-12-13 with `tools/run-gates.sh --nd100` on a Debug build of the working tree, NPL, MAC and VS Code rows 2026-12-13 by `ctest` and `node vscode-npl/tests/run-tests.js` (`docs/PLAN.md` "Where it stands" has every gate):
 
 | Part | State |
 |---|---|
-| NPL | MAC text equal to the real NPL-1896D for 1475 of 1475 test programs (2026-12-12); all 45 SINTRAN units s3vs-4 and the 23 version J units (2026-10-31, `docs/npl/handoff-2026-10-31.md`) |
-| MAC | `mac_unit` 778 passed; 622 of 622 BRF objects equal to the real MAC (2026-12-12) |
+| NPL | MAC text equal to the real NPL-1896D for 1475 of 1475 test programs (2026-12-13); all 45 SINTRAN units s3vs-4 and the 23 version J units (2026-10-31, `docs/npl/handoff-2026-10-31.md`) |
+| MAC | `mac_unit` 778 passed; 622 of 622 BRF objects equal to the real MAC (2026-12-13) |
 | PLANC | in progress: `planc_unit_tests` 254 of 254; 766 of 766 programs run on nd500x print what the real build prints; 457 of 457 run natively; 996 whole `:DOM` files equal to the real ones; 789 of 789 ND-100 probes equal; no gate failed (2026-12-13) |
 | ndlink | writes the real ND Linker's `:DOM` file, every byte: 236 + 75 probes and 846 links (2026-12-13) |
-| VS Code extension | 855 checks, 0 failed (2026-12-12) |
+| VS Code extension | 1205 checks, 0 failed (2026-12-13; the parts that need an emulator not run) |
 
 The end goal: the chat client and server from SINTRAN's XMSG examples, compiled by ours, run on the PC, the emulated
 ND-5000 and a real ND-5000 (`docs/chat/status.md`). XMSG work is on hold until the owner takes part. The order of the

@@ -23,14 +23,14 @@ Rows with another date are not part of that run. The counts of each gate are in 
 | `tools/run-gates.sh` (without `--nd100`) | not run alone on 2026-12-13; the `--nd100` run below holds every group of it |
 | `tools/run-gates.sh --nd100` | 2026-12-13 (HEAD 707ed4ded, other sessions' uncommitted changes in the tree; nd500x 9a93aeb, nd100x 7fc5ea0; 37 minutes, of it 32 minutes of tests): 73 of 76 groups passed, 0 failed, 3 NOT RUN (`snx_tutorial`, `snx_tutorial_ieee`, `snx_counts`: `WASI_SDK` does not name a wasi-sdk folder with `bin/clang`); script exit 2 because of the NOT RUN groups. A first run started 13:09 was lost when another session's cleanup emptied WSL `/tmp` at about 13:31; none of its numbers are used |
 | `planc_unit_tests` | 254 of 254 (2026-12-13) |
-| NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-12; `run-gates.sh` leaves the NPL and MAC groups out) |
+| NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-13, Debug build in a fresh folder of the working tree near 14:15 (HEAD 73e589451 or 83f25c386, not recorded), `ctest -R 'npl|mac'`; `run-gates.sh` leaves the NPL and MAC groups out) |
 | debugger tests (`planc_dap_*`, ND-100 and ND-500) | all 25 passed (2026-12-13) |
-| nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
-| `vscode-npl` `tests/run-tests.js` | 855 checks, 0 failed, Linux node, with the tools of this build (2026-12-12; the ND-500, ND-100, WebAssembly and nd100x debug parts not run: no emulator paths given). With the repository's own `build/` it gave 4 failed: that build's `libplanc.a` is built with the address sanitizer and does not link |
-| RetroCore ND-500 suite, both corpora in it | 2538 passed, 0 failed, 15 skipped (2026-11-24) |
-| the same corpora through nd500x | 42,787 cases, 0 differ (2026-11-24) |
-| VS Code suite (`tests/vscode`) | 90 of 90 (2026-11-22, before the radix work) |
-| GitHub Actions | build (Linux, Windows, macOS, WASI, VS Code extension) and docs site green on 2026-11-28; the repository is public since that day (owner) |
+| nd100x ctest / nd500x ctest | NOT RUN on 2026-12-13: ctest writes its `Testing/` logs into the emulator's build folder, and nd100x `build`, `build_release` and nd500x `build` are older than their sources (a build would be needed); not done in those repositories. Last: 107 of 107 / 61 of 61 (2026-11-24) |
+| `vscode-npl` `tests/run-tests.js` | 1205 checks, 0 failed, Linux node 20.20.2, `NPL`, `MAC`, `PLANC` set to the tools of the same fresh build (2026-12-13; the ND-500, ND-100, WebAssembly, dump and nd100x debug parts not run: no emulator paths given) |
+| RetroCore ND-500 suite, both corpora in it | NOT RUN on 2026-12-13: a C# suite in another repository, outside this measurement. Last: 2538 passed, 0 failed, 15 skipped (2026-11-24) |
+| the same corpora through nd500x | NOT RUN on 2026-12-13 (comes with the RetroCore suite). Last: 42,787 cases, 0 differ (2026-11-24) |
+| VS Code suite (`tests/vscode`) | NOT RUN on 2026-12-13: not headless, it opens a VS Code window on the Windows desktop, and WSL has no Linux VS Code. Last: 90 of 90 (2026-11-22, before the radix work) |
+| GitHub Actions | 2026-12-13 about 14:30, `gh run list -L 10`: docs site success on every push; build success for aa0172dd6 and bb04a3a25; build for 4582225b4 and 73e589451 cancelled (a newer push), fa26d1486 in progress, 83f25c386 pending. The repository is public since 2026-11-28 (owner) |
 
 What works now: errors as you type; run on the PC, the ND-500, the ND-100 and all three; the views beside the source with
 the highlighted lines; F5 debugging on the ND-100 and the ND-500 (breakpoints, steps, the call chain, Locals and Globals
@@ -40,9 +40,9 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 ## A - Trust and tidiness
 
 - [ ] A2 Every status table (`docs/PLAN.md`, this page, `README.md`) measured and dated; stale "Next" lines fixed.
-      2026-12-13: the gate rows are from the `--nd100` run. Still old: nd100x/nd500x ctest (2026-11-24), `vscode-npl`
-      tests and the NPL/MAC groups (2026-12-12), the RetroCore ND-500 suite (2026-11-24), the VS Code suite
-      (2026-11-22), GitHub Actions (2026-11-28), `snx_tutorial` (no `WASI_SDK`).
+      2026-12-13: the gate rows, the NPL/MAC groups, `vscode-npl` tests and GitHub Actions are measured that day.
+      Still NOT RUN (reason in each row): nd100x/nd500x ctest (needs a build there), the RetroCore ND-500 suite and
+      nd500x corpora, the VS Code suite (not headless), `snx_tutorial` (no `WASI_SDK`).
 - [ ] A4 README rewrite (done 2026-12-12; the owner reads it).
 
 ## B - Front end exact
