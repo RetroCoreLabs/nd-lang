@@ -30,7 +30,8 @@ where it is used, and NOT PREVIOUSLY DECLARED "<name>" at the ENDMODULE.
 Built: `declare_finish` in `src/planc/fe/parse.c`.
 
 The first probes of this round put MOD behind ":=" (the site is not there): K4P379, K4P382, K4P383 are equal
-and in both MANIFESTs. Three are measured but ours differs, so they are in no MANIFEST:
+and in both MANIFESTs. Three were measured with ours different (K4P378 and K4P381 are built in the second round below; K4P380
+is still different):
 
 | probe | source line | G and F (the same) | ours |
 |---|---|---|---|
@@ -66,8 +67,7 @@ node's entry (`0800D1BE`, descriptor `0800A3F4`); a class 0 leaf of kind 2 (a co
 
 (Selector `INTEGER RANGE (0:7) : r`.) Built: `check_incase` in `src/planc/fe/types.inc` and its caller
 `parse_case_arms`. Refused by name: a ":" end that is not known at compile time (K4P397; what the word +18
-of a data-element holds was not read). K4P398 is in no MANIFEST: ours cannot name a string type yet and
-says so. Not measured: the order of SET MEMBER OVERLAP warnings of the values before a refused one.
+of a data-element holds was not read). K4P398: ours names a text's type "*ELSTR" since the second round below; in both MANIFESTs. Not measured: the order of SET MEMBER OVERLAP warnings of the values before a refused one.
 
 ## 08010629: NEW of an array type
 
@@ -86,4 +86,84 @@ SYNTAX named by the node's entry (`08010665`-`08010675`, descriptor `0800A9BC`).
 | K4P403 | `s(1)(1:3) =: t` (BYTES) | 8/MAIN E INCONSISTENT DIMENSIONS | `0800F27E` |
 
 Built: `new_index_set_check` in `src/planc/fe/parse.c`. Refused by name: more than one index set, other
-operand kinds. K4P403 is in no MANIFEST: ours gives EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX ":".
+operand kinds. K4P403: built in the second round below; in both MANIFESTs.
+
+## Second round (2026-12-13): the five left, with new probes K4P408-K4P424
+
+Probed on PLANC-500 G (nd500x) and PLANC-100 F (nd100x shell lane); every probe below gives the same
+messages on both. Read against `nd500/planc-500-g00.asm`; not traced.
+
+### An array part behind a value that is no one-dimension array (`080105EF`)
+
+"(" behind any operand goes to `0800F20C`: the list is read by `0800E416`; one ":" node (class 1, code 2FH,
+`0800F255`-`0800F26A`) is an array part and goes to `080105EF` (called at `0800F27E`), anything else to the
+index routine `08010075`. `080105EF` counts the index sets it reads (b.30, from 1) and compares the count with
+word +28 of the operand's type (`08010714`-`08010719`); when they differ: INCONSISTENT DIMENSIONS with no name
+(descriptor `0800A9C8`, w1 = 0, `0801071D`), then the expression catcher.
+
+| probe | statement | G and F | ours |
+|---|---|---|---|
+| K4P403 | `s(1)(1:3) =: t` (BYTES element) | 8/MAIN E INCONSISTENT DIMENSIONS | equal |
+| K4P408 | `ia(1)(1:3) =: ib` (INTEGER element) | 9/MAIN E INCONSISTENT DIMENSIONS | equal |
+| K4P409 | `n(1:3) =: ib` (INTEGER) | 9/MAIN E INCONSISTENT DIMENSIONS | equal |
+| K4P410 | `m(1:2) =: ib` (INTEGER ARRAY ARRAY, two dimensions) | 9/MAIN E INCONSISTENT DIMENSIONS | equal |
+| K4P411 | `ia(1:3)(1:2) =: ib` | no message | refused in the lowering (no MANIFEST) |
+| K4P412 | `s(1:3)(1:2) =: t` | no message | refused in the lowering (no MANIFEST) |
+| K4P413 | `m(1:2,1:2) =: ib` | 9/MAIN E ILLEGAL DATA TYPE "IB" | equal |
+
+Built: `part_of_no_array` and the check at the end of `postfix_index` in `src/planc/fe/parse.c`. Refused by
+name: a part behind a value of a class other than INTEGER or BYTE, an index list behind an indexed element
+that is no array.
+
+### A text in a message: "*ELSTR"
+
+PLANC-500 G names the type of a text "*ELSTR", an entry of its own table of predeclared types (the strings
+`*ELZER`, `*ELONE`, `*ELART`, `*ELSTR` stand together in the domain file). K4P398 (`INCASE 'A'`) and the
+STP probes ('A', 'I4') give it. Built: `type_name` in `src/planc/fe/types.inc`.
+
+### An infix word with nothing on its left
+
+| probe | source line | G and F | ours |
+|---|---|---|---|
+| K4P378 | `INTEGER : a := MOD 3` | 3 E ILLEGAL DATA TYPE "MOD" | equal |
+| K4P414 | `MOD 3 =: n` | 6/MAIN E ILLEGAL DATA TYPE "MOD" | equal |
+| K4P415 | `INTEGER : a := OR 3` | 4 E ILLEGAL DATA TYPE "OR" | equal |
+| K4P416 | `INTEGER : a := SHIFT 3` | 4 E ILLEGAL DATA TYPE "SHIFT" | equal |
+| K4P417 | `INTEGER : a := MOD` | 4 E ILLEGAL SYNTAX "END OF STATEMENT" | equal |
+| K4P418 | `INTEGER : a := 1 + MOD 3` | 4 E ILLEGAL DATA TYPE "MOD" | equal |
+| K4P420 | `INTEGER : a := MOD (3)` | 4 E ILLEGAL DATA TYPE "MOD" | equal |
+
+The named message is the one of the version selection `0800A1BA` when no version fits and the entry's +9
+bit 0 is set (`0800A731`); that this is the site for these probes was not traced. Built: the standard
+routine case of `parse_symbol_operand` (a number or "(" behind the word). Not measured: a name behind it.
+
+Measured, ours still different (no MANIFEST): MOD inside the start-value list of an array.
+
+| probe | source line | G and F | ours |
+|---|---|---|---|
+| K4P380 | `INTEGER ARRAY : c(0:2) := MOD 1, 2, 3` | 3 E ILLEGAL SYNTAX "MOD"; 3 E MISPLACED STATEMENT "MOD"; 3 E ILLEGAL DATA TYPE "MOD" | other messages |
+| K4P419 | `INTEGER ARRAY : c(0:2) := 1, MOD 2, 3` | 4 E ILLEGAL SYNTAX ""; 4 E MISPLACED STATEMENT ""; 4 E ILLEGAL DATA TYPE "MOD" | other messages |
+| K4P421 | `INTEGER ARRAY : c(0:2) := MOD 1` | 4 E ILLEGAL SYNTAX "MOD"; 4 E MISPLACED STATEMENT "MOD"; 4 E ILLEGAL DATA TYPE "MOD" | other messages |
+
+The list reader `08008F46` (element by class through `08008D5B`, jump table `08009E68`) gives these three; which
+of its calls gives each, and why the word is "" in K4P419, was not read.
+
+### A start value inside a record (`08006202`)
+
+The declaration reader at ":=" (code 38H, `08006B28`) asks `08006202` whether a start value may stand here;
+while a record specification is open (`08008E44` set, `0800620A`) the answer is no: INITIAL VALUE ILLEGAL HERE
+"<name>" (descriptor `08009B20`, `08006B8E`), with the warning "- IN RECORD SPECIFICATION", and the catcher
+`080063DC` skips the rest of the statement.
+
+| probe | component line | G and F | ours |
+|---|---|---|---|
+| K4P381 | `INTEGER : a := MOD 3` | 4 E INITIAL VALUE ILLEGAL HERE "A"; 4 W - IN RECORD SPECIFICATION | equal |
+| K4P422 | `INTEGER : a := 3` | the same | equal |
+| K4P423 | `INTEGER : a := 3, b` (then `v.b` used) | the same; 10/MAIN E ILLEGAL SYNTAX "B" | equal |
+| K4P424 | `INTEGER : a := MOD 3, b` | the same two | equal |
+
+Built: in the data-element declaration of `src/planc/fe/parse.c`, before `declare_start_value`.
+
+The descriptor `08009B20` has this one reference, so a plain data-element of a routine (MS08, and K4P382
+`INTEGER : a := MOD 3` in the main program: INITIAL VALUE ILLEGAL HERE "A" alone) takes the same path: ours
+no longer reads the value there (it gave ILLEGAL DATA TYPE "MOD" too). Not measured: a name behind "," there.

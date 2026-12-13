@@ -125,7 +125,7 @@ Order check table at `08009680`:
 
 | Real routine | Does | src/fe today | Status |
 |---|---|---|---|
-| `080063D4` (catcher `080063DC`) | type `08008130`, expects `:`; a class-B type goes to `08006EFA`; then names, start values (`08008C70`, `08008F46`), ARRAY BOUNDS MISSING, INITIAL VALUE ILLEGAL HERE, WRITE DECLARATION ILLEGAL IN READ ONLY RECORD, ILLEGAL PREDECLARATION. Callers `08004620`, IMPORT | `parse_decl_statement`, `parse_declaration` | FITTED; catcher READ |
+| `080063D4` (catcher `080063DC`) | type `08008130`, expects `:`; a class-B type goes to `08006EFA`; then names, start values (`08008C70`, `08008F46`), ARRAY BOUNDS MISSING, INITIAL VALUE ILLEGAL HERE, WRITE DECLARATION ILLEGAL IN READ ONLY RECORD, ILLEGAL PREDECLARATION. Callers `08004620`, IMPORT | `parse_decl_statement`, `parse_declaration` | FITTED; catcher READ; INITIAL VALUE ILLEGAL HERE in a record READ and BUILT 2026-12-13 (`08006B28`, `08006202` with the record flag `08008E44`, `08006B8E`, then the catcher; dcl/K4P381, K4P422-K4P424) |
 | `08008130` | type parser (TYPEOF, POINTER, RECORD, ROUTINE, ARRAY, SET, RANGE, PRECISION, PACKED, READ, WRITE); INVALID USE OF KEYWORD. Enumerations and ranges in it are not read | `parse_type`, `starts_type`, `forward_type` | FITTED |
 | `08008701` | record body: order check plus statement list up to ENDRECORD | `parse_record_body` | FITTED |
 | `08008897` | a routine type's parameter list; INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/INLINE | `parse_routine_type` | FITTED; message built (probe exp/QF24) |
@@ -317,7 +317,7 @@ kind 1 goes to `0800F104`, and `08008130` (called at `0800E716`) has that messag
 
 | Kind | Routine | Does | src/fe today | Status |
 |---|---|---|---|---|
-| 30 `(` | `0800F20C` | node kind 8, E416 for the list; op 2F (`:`) to `080105EF` (INCONSISTENT DIMENSIONS `0801071D`), else `08010075` | `parse_postfix` | FITTED |
+| 30 `(` | `0800F20C` | node kind 8, E416 for the list; op 2F (`:`) to `080105EF` (INCONSISTENT DIMENSIONS `0801071D`), else `08010075` | `parse_postfix`, `postfix_index`, `part_of_no_array` | FITTED; INCONSISTENT DIMENSIONS of a part BUILT 2026-12-13: the set count against word +28 of the type (`08010714`), an INTEGER, BYTE or two-dimension operand (dcl/K4P403, K4P408-K4P410, K4P413; `docs/measurements/k4-unprobed-sites-2026-12-13.md`) |
 | index | `08010075` | MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION (`08010327`); ARRAY INDEX OUT OF RANGE (`0801055E`, `080105A5`) | `parse_postfix`, `index_range_warning` | FITTED; ARRAY INDEX OUT OF RANGE built for `0801055E` (PLANC089: $OPTION ARRAY-INDEX-CHECK ON, bit 5 of `0800710C`, and every index a constant and one outside its dimension, any number of dimensions, also fewer indexes than dimensions; the dimension tests are joined at `0801023D`-`08010257`, so no message when one index is no constant; probes dcl/K4P192-K4P194, K4P196-K4P198, K4P215-K4P219, K4P227, K4P228); which index lists reach `080105A5` instead of `0801055E` is not read (same text) |
 | index | `08011249` | MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE (`080113F1`) | `parse.c` (PLANC084) | BUILT (probes K4P161-K4P166) |
 | 04, 33, 34, 3B, 3F | `0800F2B5` | binary operator or routine; RETURN / ERRETURN (`08011470`, `080114E8`): ILLEGAL SYNTAX as a warning (`0800F30A`); calls `0800A1BA` | `infix_routine`, `parse_expr` | FITTED |

@@ -1,0 +1,12 @@
+MODULE k4p423
+INTEGER ARRAY : stack(0:300)
+TYPE r1 = RECORD
+INTEGER : a := 3, b
+INTEGER : c
+ENDRECORD
+r1 : v
+PROGRAM : main
+INISTACK stack
+v.b + 1 =: v.c
+ENDROUTINE
+ENDMODULE

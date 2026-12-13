@@ -243,6 +243,15 @@ static const char *type_name(const fe_node *n, const fe_type *t)
         }
         return v == 65536 ? "INTEGER4" : NULL;
     }
+    /* A text, one character or more: PLANC-500 G names its type "*ELSTR", an entry of the
+     * compiler's own table of predeclared types (the string "*ELSTR" in the domain file,
+     * beside *ELZER, *ELONE, *ELART). Measured: dcl/K4P398 INCASE 'A' on an integer range,
+     * ILLEGAL DATA TYPE "*ELSTR" (0800D30B; equal on PLANC-100 F), and the warning of the
+     * index list of a name that is no array (STP01-STP10: 'A', 'I4'). */
+    if (n && (n->kind == N_STRING || n->kind == N_CHAR))
+    {
+        return "*ELSTR";
+    }
     if (!t)
     {
         return NULL;

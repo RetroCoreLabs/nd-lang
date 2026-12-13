@@ -3259,6 +3259,18 @@ static fe_node *postfix_index(parser *p, fe_node *n)
             ty = ty->base;
         }
     } while (accept_punct(p, ','));
+    if (!p->failed && ix->nkids == 2 && ix->kids[1] && ix->kids[1]->kind == N_RANGE &&
+        n->type && n->type->kind == TY_ARRAY && n->type->base &&
+        n->type->base->kind == TY_ARRAY)
+    {
+        /* one ":" alone is an array part (PLANC-500 G 0800F255-0800F27E, 080105EF), and the
+         * count of its index sets, one, is compared with the dimension count of the type
+         * (08010714): "m(1:2)" with an INTEGER ARRAY ARRAY of two dimensions is INCONSISTENT
+         * DIMENSIONS with no name (dcl/K4P410, equal on PLANC-100 F); "m(1:2,1:2)" is no
+         * part there and gives no such message (K4P413). See part_of_no_array. */
+        error_text(p, &p->t[ix->kids[1]->tok], PLANC_D_INCONSISTENT_DIMENSIONS,
+                   planc_message_head_str(PLANC_D_INCONSISTENT_DIMENSIONS));
+    }
     if (!p->failed && p->index_check && n->type && n->type->kind == TY_ARRAY)
     {
         index_range_warning(p, ix); /* the whole list, as the joined test (08010233) */
@@ -3348,6 +3360,38 @@ static fe_node *postfix_field(parser *p, fe_node *n, int *stop)
     return f;
 }
 
+/* PLANC-500 G, "(" behind any operand (0800F20C): the list is read with 0800E416; when it is
+ * one ":" node (class 1, code 2FH, 0800F255-0800F26A) it is an array part and goes to
+ * 080105EF (called at 0800F27E), otherwise to the index routine 08010075. 080105EF reads the
+ * part, counts the index sets read (b.30, from 1) and compares the count with the dimension
+ * count of the operand's type (word +28 of the type, 08010714-08010719); when they differ it
+ * is INCONSISTENT DIMENSIONS with no name (descriptor 0800A9C8, w1 = 0, 0801071D), then the
+ * expression catcher. Returns 1 when list (the read list of a "(" behind an operand whose
+ * type is no array) is such a part: then the message is given, or the form is refused by
+ * name. Measured on PLANC-500 G and PLANC-100 F, the same: an element of BYTES
+ * "s(1)(1:3)" (dcl/K4P403), of an INTEGER ARRAY "ia(1)(1:3)" (K4P408), an INTEGER
+ * data-element "n(1:3)" (K4P409). Other classes of the operand are not measured. */
+static int part_of_no_array(parser *p, const planc_token *at, const fe_node *list,
+                            const fe_type *ty)
+{
+    if (p->failed || list->nkids != 1 || !list->kids[0] || list->kids[0]->kind != N_RANGE)
+    {
+        return 0;
+    }
+    if (class_of(ty) != C_INT)
+    {
+        fe_refuse(p->res, at,
+                  "an array part \"(a : b)\" behind a value that is no INTEGER or BYTE "
+                  "(PLANC-500 G 080105EF, INCONSISTENT DIMENSIONS by the dimension count of "
+                  "the type): not measured for this type");
+        p->failed = 1;
+        return 1;
+    }
+    error_text(p, at, PLANC_D_INCONSISTENT_DIMENSIONS,
+               planc_message_head_str(PLANC_D_INCONSISTENT_DIMENSIONS));
+    return 1;
+}
+
 /* What may follow a name or another operand directly: index lists and components. */
 static fe_node *parse_postfix(parser *p, fe_node *n)
 {
@@ -3382,6 +3426,22 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
         if (is_punct(p, '(') && n->type && n->type->kind == TY_ARRAY)
         {
             n = postfix_index(p, n);
+        }
+        else if (is_punct(p, '(') && n->kind == N_INDEX && n->type && !p->failed)
+        {
+            /* "(" behind an indexed element that is no array: a part is the check of
+             * part_of_no_array (dcl/K4P403, K4P408); an index list there is not measured */
+            const planc_token *at = tk(p);
+            fe_node *list = node(p, N_BLOCK);
+            parse_list(p, list, 1);
+            if (!part_of_no_array(p, at, list, n->type) && !p->failed)
+            {
+                fe_refuse(p->res, at,
+                          "an index list behind an indexed element that is no array (PLANC-500 "
+                          "G 08010075): not measured");
+                p->failed = 1;
+            }
+            return n;
         }
         else if (is_punct(p, '(') && n->type && n->type->kind == TY_ROUTINE)
         {
@@ -4664,6 +4724,10 @@ static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
                  * and then the message). */
         fe_node *scratch = node(p, N_BLOCK);
         parse_list(p, scratch, 0);
+        if (part_of_no_array(p, t, scratch, y->type))
+        {
+            return n; /* "n(1:3)": dcl/K4P409 */
+        }
         if (p->res->opt.target_machine != 100 && !p->failed)
         {
             /* PLANC-500 G only: a text among the values of that list adds the
@@ -4787,9 +4851,17 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
             next(p);
             return n;
         }
-        if (y->std && t == p->stmt && y->type->in && y->type->in->kind != TY_VOID &&
-            peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(')
+        if (y->std && y->type->in && y->type->in->kind != TY_VOID &&
+            ((peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(') ||
+             peek1(p)->kind == PLANC_TOK_INT))
         {
+            /* The same where an operand is wanted anywhere, with "(" or a number behind the
+             * word: no value stands on its left, and PLANC-500 G and PLANC-100 F give
+             * ILLEGAL DATA TYPE "<word>" (measured; which site in G gives it is not traced,
+             * k4-unprobed-sites-2026-12-13.md): a start value "a := MOD 3",
+             * "a := OR 3", "a := SHIFT 3", "a := MOD (3)", "a := 1 + MOD 3" (dcl/K4P378,
+             * K4P415, K4P416, K4P420, K4P418) and a statement "MOD 3 =: n" (K4P414). With a
+             * name behind the word it is not measured. */
             /* the other infix words (OR, XOR, AND, IN, SHIFT, MOD, BLOCKSIZE) first in a
              * statement with brackets behind them have no value on their left: ILLEGAL DATA
              * TYPE with the word (probes STL01-STL03, STL05, STL09, STL11, STL32). Without
@@ -7687,23 +7759,10 @@ static void declare_start_value(parser *p, decl_state *s)
 {
     fe_node *d = s->d;
     fe_sym *y = s->y;
-    fe_type *type = s->type;
-    const planc_token *name = s->name;
-    if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
-        type->kind != TY_ARRAY && type->kind != TY_RECORD)
-    {
-        /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
-             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
-             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
-             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
-             * or a record of a routine with a start value is not measured: it stays
-             * refused in the lowering. */
-        error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
-        p->failed = 0;
-        next(p);
-        (void)parse_init(p);
-    }
-    else if (accept_op(p, PLANC_OP_INIT))
+    /* A plain data-element of a routine or a component with a start value is INITIAL VALUE
+     * ILLEGAL HERE before this is called (probe MS08 on PLANC-500 G, "INTEGER : k := 5" in a
+     * routine; BUGS.md B8 row 45; see the caller). */
+    if (accept_op(p, PLANC_OP_INIT))
     {
         declare_init(p, s);
     }
@@ -7980,6 +8039,32 @@ static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int impor
     s.shares = 0;
     s.importing = importing;
     declare_bounds(p, &s);
+    if (is_op(p, PLANC_OP_INIT) &&
+        (p->sc->kind == SC_RECORD ||
+         (p->res->routine && type->kind != TY_ARRAY && type->kind != TY_RECORD)))
+    {
+        /* A plain data-element of a routine takes the same path (08006202 answers no
+         * there too; the descriptor 08009B20 has this one reference): INITIAL VALUE
+         * ILLEGAL HERE "<name>" and the value is not read - dcl/MS08 "INTEGER : k := 5",
+         * K4P382 "INTEGER : a := MOD 3" in the main program (one message, no ILLEGAL
+         * DATA TYPE "MOD"). An array or a record of a routine with a start value is not
+         * measured: it stays refused in the lowering. */
+        /* PLANC-500 G, the declaration reader 080063D4: at ":=" (code 38H, 08006B28) it asks
+         * 08006202 whether a start value may stand here; while a record specification is
+         * open (08008E44 set, 0800620A) the answer is no, and the name gets INITIAL VALUE
+         * ILLEGAL HERE "<name>" (descriptor 08009B20, 08006B8E) - with the warning "- IN
+         * RECORD SPECIFICATION" like every error there - and the declaration's catcher
+         * 080063DC skips the rest of the statement: the value is not read, a name behind
+         * a "," is not declared. dcl/K4P381 ("a := MOD 3"), K4P422 ("a := 3"), K4P423
+         * ("a := 3, b": "v.b" later is ILLEGAL SYNTAX "B"), K4P424; equal on PLANC-100 F. */
+        declare_finish(p, &s);
+        error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
+        while (!is_eos(p))
+        {
+            next(p); /* the catcher 080063DC: to the end of the statement */
+        }
+        return 1;
+    }
     declare_start_value(p, &s);
     declare_finish(p, &s);
     return 0;
