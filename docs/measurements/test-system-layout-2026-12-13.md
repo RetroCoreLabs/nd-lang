@@ -55,12 +55,119 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
    PLANC-1BANK-E and -2BANK-E from disc 3 replace I01, and HELLO is linked again to see if E works with the I
    compiler.
 
+6. **Stand-alone test programs (round 9, P1).** 51 :BPUN files in Phase 5 (100-ERRCOR-2339B, CHATA-1832A,
+   CACHE-2063D, ...) are hardware test programs. Started under SINTRAN they stop with ERROR 24 PRIVILEGED
+   INSTRUCTION. Lane 2 does the same for the two measured, at the same addresses. Options: (a) (recommended) count
+   them as "same as SINTRAN" once lane 2 has shown it for each one (a batch run, no sintranx work), and keep them
+   in BPUN-FILES; (b) leave them out of the test system as programs that do not run under SINTRAN; (c) make them
+   run as on a bare machine in a later sintranx virtual-machine phase.
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
 
+## Round 9: games leftovers, Phase 5 first pass, HDD/1325.img checked
+
+sintranx: `~/repos/sintranx` master 3148119 as the checkout stood (other sessions' uncommitted changes in
+`src/run`, `src/shell`, the nd100x and ndmonlib pins), built Release into `/tmp/p9build`; headless, on a copy of
+the root in `~/p9-work/root` with `link` taken out of XMSG.json, MCP port 5897 (checked free first). No sintranx
+was running on the test root (pgrep). Backup first: `root-backup-20261213-p9r9`. Each program was run as the
+user of its row on a new terminal (LOGOUT, ESCAPE, user name, blank password). Screens were read when they had been
+quiet for 2.5 s (games 4 s), never after a fixed sleep. Lane 2: SINTRAN III VSX/500 L under `flock /tmp/lane2.lock`,
+OUT-DIRs `~/p9-work/lane2-games`, `lane2-p5a`, `lane2-p5b`, as user LANE2. Evidence for each stop that may be ours:
+`~/p9-evidence/<program>/` (input files with .xat, the monitor-call log, README with build, root and user).
+
+**Games (task 1).**
+
+- The 5 "not judged" games: with a 4 s quiet wait SKATTEJAKT, XKATTEJAKT, ADVENTURE and SVHA-ADVENTURE answer
+  the move (GREEN). SPILL-32 does not: after it opens SPILL-BRUKSANV:DATA (file 101B) and SPILL-HANGMAN:DATA, it
+  calls InByte on 101B about 62000 times, each answered error 3B, and draws nothing. Lane 2 draws the game menu
+  (`1 - Othello ... 0 - SLUTT`, `Angi spill nummer:`). A fault on our side; which answer differs has not been found
+  (`~/p9-evidence/SPILL-32/`, with the lane-2 transcript).
+- ORM: sintranx makes no monitor call at all, and ESCAPE gives USER BREAK AT 5B. Lane 2 again: ERROR 24 AT 27421;
+  ILLEGAL INSTRUCTION. Both run the nd100x CPU, so the difference is in how the program is loaded or started, or in
+  what it finds in memory. That cause is a GUESS, NOT VALIDATED (`~/p9-evidence/ORM/`).
+- BREAKOUT: now prints `DO YOU NEED INSTRUCTIONS (Y/N)?` as lane 2 does, and Y prints the rules: GREEN. The
+  round-8 fragment is gone on this build.
+- CASTLE: now prints `NO TERMINATION DEFINED!` and then the menu as escape codes, as lane 2 did in round 8; no
+  stray codes. Same as lane 2 (lane 2 not run again this round).
+- BACKGAMMON: sintranx draws the board and asks `Ditt trekk ?`. Lane 2 again: `BASIC RUN ERROR AT ADDRESS 124662:
+  ZERO OR NEGATIVE MARGIN`. Before the board, sintranx's only monitor calls are GetBasicTime (11B) and CallCommand
+  (70B) `HOLD 1,1`, so the margin does not come from a monitor-call answer. The same unknown as ORM
+  (`~/p9-evidence/BACKGAMMON/`).
+
+Counts, phase 4 (26): 18 GREEN, 5 same as lane 2 (CASTLE added; the four G1), 3 RED (SPILL-32, ORM, BACKGAMMON).
+
+**HDD/1325.img (task 3).** `ndtool --fsck -v` on a copy: IMAGE VERDICT FAILED, 598 files with a page that
+another file also uses (pages cross-linked). 48 files in the root are byte-equal to their copy on 1325.img. Zero
+pages alone prove nothing, since a :PROG has empty pages. The test used was this: the file is cross-linked on
+1325.img, or it is all zero. For each such file the copy on ND archive `c3/2024/c3-recovered.img` was taken. That disc
+fsck-checks DAMAGED only for 14 orphan pages, with no failed file, and it is the disc
+`tools/image/lane2-planc100-i.sh` already names as holding the good PLANC-100-I01. 38 files were replaced, the old
+copies moved to `ARCHIVE/ROUND9-2026-12-13/<user>/`, one line each in `ARCHIVE/phase9-install.log`:
+BPUN-FILES DEBUGGER-F01, TPE-MON-100-B01; FLOPPY-USER COP-VERIFY-H00; SYSTEM CODPRO, CVS, DACBM, DEVTEST,
+E-FORTRAN-100, IDB-SIMULATOR, JEC-B00, MELD-CONF-BITMSK, PICDISP-01/03/05/06/07/08/09/11/12/22,
+PLANC-100-B-I01 (the root held the damaged copy; round 8's PLANC-100 test passed with it), PREP2B, STIN-CONFIG,
+TELEFIX-A-TRAN-C, UUU:BPUN; TCP-IP FTP-CLIEN-D01, FTP-SERVER-C07, FTPRT-D02, PO-PWRFAIL-D02, RSH-CLIEN-D01,
+TCP-SER-B0..B3-D02, TCPIP-MONITOR, TCPP-D02, TELNET-CLIEN-D01. Kept, because c3-recovered holds the same bytes:
+SYSTEM J, MON321; TCP-IP PO-STOP-D02. The other 7 files equal to 1325.img are not cross-linked and not all zero.
+They are ACCRT-F00, ACCOUN-SERV-PROG, START-OSEBERG, PICDISP-02/04, TELEFIX-A-RECE-C and WERRA-TEXT-PROC; they stay. The lists and both
+fsck reports are in `~/p9-evidence/HDD-1325/`. PLANC-100-A-I01 in the root matches neither 1325.img nor c3-recovered; where it came from
+was not looked at.
+
+**Floppies first (owner rule, this round).** 292 floppy images under the ND archive and the five in nd100x were
+listed with ndtool (read only). 107 Phase 5 programs and 193 files already in the root (NOTIS and NOTIS-DS not
+counted) have a copy on a floppy. For the Phase 5 rows the floppy is now named in the Source column. None was
+installed again from its floppy with the floppy's own install files this round: that is next round's first item.
+
+**Phase 5 (task 2), first pass.** 283 rows were installed from the archived root copies under their target users.
+These are the rows that are not LEFT OUT and are not the 7 NOTIS files that Phase 3 holds. KERMIT and MAG-TAPE were
+added to USERS.JSON. Each was then started, one command was given (HELP, when the program was waiting for input),
+then ESCAPE. Tested 234 of the 283; the pass stopped after UE-FUNC-C03:PROG (the next row in the plan's order is the first one
+left). The 49 rows after it are installed but not tested. Results, by what the screen showed: 85 start (banner or
+prompt, no stop); 51 RED with ERROR 24 ... PRIVILEGED INSTRUCTION (all of them :BPUN; P1); 40 stop on a file
+(NO SUCH FILE NAME, END OF FILE, Failed to open; P2); 31 print nothing in 2.5 s (not judged; P3); 27 stop at
+something sintranx has not built (P4-P8). Rows of this pass with a floppy copy carry "floppy:" in Source. The
+results were put into each row automatically from the screen text, and the classes were sorted by a script, so
+a few may be in the wrong class (the full-screen OE- programs print escape codes that the script did not
+decode). The raw screens are in `~/p9-evidence/phase5-round9-screens.json`.
+
+Measured on lane 2 this round:
+
+| Program | sintranx | lane 2 | Judged |
+|---|---|---|---|
+| 100-ERRCOR-2339B, CHATA-1832A (:BPUN) | ERROR 24 AT 4556 / AT 1215; PRIVILEGED INSTRUCTION | the same at the same addresses | same as lane 2 |
+| TPE-MON-100-B01:BPUN | the damaged 1325 copy: END OF FILE (tested before the replacement) | the c3-recovered copy: TPE Monitor B01 banner, `TPE>`; ESCAPE does not leave it | test again |
+| ACC-S-32-203900A | NO SUCH FILE NAME | NO SUCH FILE NAME (a file-system error at BAK01.66154B) | same as lane 2 |
+| CLEAR-DEVICE | `CLEAR-DEVICE: not in sintranx yet` | `PROTECTED COMMAND` (the name is a SINTRAN command, LANE2 is not SYSTEM) | the command is missing in ndmonlib |
+| DB-GRAFS:BPUN | prints nothing, ESCAPE gives USER BREAK AT 0B | ` - STACK OVERFLOW AT 076522B` | differs |
+| ECHOMA | stops at a call that is not built | `ESINI (SLINIT) FAILED, -STATUS -20229` | both fail; ours first at the call |
+
+## Phase 5 blockers (round 9, ranked by programs blocked)
+
+| # | Stop | Programs |
+|---|---|---|
+| P1 | :BPUN stand-alone test programs (100-ERRCOR, CHATA, BIG-RAND, CACHE, ... ) stop at ERROR 24 PRIVILEGED INSTRUCTION when started under SINTRAN. 2 measured on lane 2: the same at the same address. That the other 49 are the same: GUESS, NOT VALIDATED. They test the hardware and need a bare machine (question 6) | 51 |
+| P2 | a file the program opens is not in the root: PICDISP-01..22 (13), the ND-500 installers IN-CONV/IN-LINK/IN-NLL, the linkers (MELD, NORA, PICASSO), ACC-S-32/48 (same as lane 2), KERMIT's help and PASCAL-ERR, ER-S3WD-LOG:DATA, DRAW-PDRIVER's input. Each needs its data files from its own disc or floppy | 40 |
+| P3 | prints nothing within 2.5 s: OR-*-C00 (8), PG-*-K66 (6), OEC-EDIT, OES-NEXT, TELEFIX-A (2), STAR-TREK, GREP and more. DB-GRAFS differs from lane 2 (lane 2: STACK OVERFLOW AT 076522B). The rest is not judged | 31 |
+| P4 | MON 60B from an ND-100 program is not built (OEP-PERFO-A00 and 4 more) | 5 |
+| P5 | MON 200B XMSGFunction XFSMC is not built (read on ECHOMA's screen; ECHOPL, ECHOUD, FINGER and one more end with the same X=000004B line). On lane 2 ECHOMA fails later anyway (ESINI (SLINIT) FAILED -20229: no Ethernet) | 5 |
+| P6 | LOAD-BINARY: not done: a :BPUN that ends inside its block (CONFIGURATIO-C08 and 3 more) | 4 |
+| P7 | a SINTRAN command or mode-file line not built: CLEAR-DEVICE (lane 2 has the command), SET-LOCAL-MODE, TERM-STAT, RELEASE-DIRECTORY, DELETE-USER-FILES, the XEROX:INIT line of FONTLOAD, a TEMP-FILE line | 7 |
+| P8 | single monitor calls not built: 5B (OEB-BCKUP-A00), 167B (GRAFS), 232B, OutBufferSpace 67B on device 45B, and two whose call the shortened screen text does not name | 6 |
+
+## Phase 4 blockers (round 9, ranked by programs blocked)
+
+| # | Stop | Programs |
+|---|---|---|
+| G1 | ERROR 24 at the same address on sintranx and lane 2 (KALENDER, MACMAN-48-NO, MASTERMIND-48-NO), DIGGER-48-NO prints nothing on both. Both lanes run the nd100x CPU, so "same as lane 2" does not clear the CPU. Whether the -48- versions need a CPU with 48-bit floating point: GUESS, NOT VALIDATED | 4 |
+| G7 | the program runs differently on sintranx and on lane 2, with no monitor call in between: ORM (lane 2 ILLEGAL INSTRUCTION at 27421, sintranx loops at 5B), BACKGAMMON (lane 2 ZERO OR NEGATIVE MARGIN, sintranx draws the board). The load or the start state differs: GUESS, NOT VALIDATED. Evidence `~/p9-evidence/ORM/`, `~/p9-evidence/BACKGAMMON/` | 2 |
+| G8 | SPILL-32 loops on InByte of SPILL-BRUKSANV:DATA, each read answered error 3B; lane 2 draws the menu. Evidence `~/p9-evidence/SPILL-32/` | 1 |
+| G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR`; (SYSTEM)PASCAL-ERR:SYMB is on no disc's SYSTEM. KERMIT gives the same message after HELP (Phase 5) | 1 (+ KERMIT) |
+
+G2 (slow answers) and G5 (BREAKOUT) are closed: longer waits and this build. G3 is now G7, G4 is in G7.
 ## Round 8: run-time libraries, DDBTABLES for LINKER-B01, UE-ERMSG-EN-B, phase 4 games
 
 sintranx: `~/repos/sintranx` master 3148119 as the checkout stood (other sessions' uncommitted changes in
@@ -757,11 +864,11 @@ Test: start by name as user GAMES; works = first screen, one move. Round 8: each
 | Program | Version | Size | Source | Target user | Dependencies | Result |
 |---|---|---|---|---|---|---|
 | ADVENTURE-RAW:PROG | - | 61440 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: same as lane 2: prints ?, a CR gives AMBIGUOUS FILE NAME, back to @ |
-| ADVENTURE:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: start GREEN (colossal cave is closed ... Are you a wizard?); NO got no answer in 2.5 s (G2) |
-| BACKGAMMON:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: draws the board with stray #6 codes; lane 2: BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN: differs (G3) |
+| ADVENTURE:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | ADV-ENG | - | round 8: start GREEN (colossal cave is closed ... Are you a wizard?); NO got no answer in 2.5 s (G2); round 9: GREEN: NO gives Very well ... Would you like to do that? |
+| BACKGAMMON:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: draws the board with stray #6 codes; lane 2: BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN: differs (G3); round 9: RED: draws the board and asks Ditt trekk; lane 2 again BASIC RUN ERROR AT ADDRESS 124662: ZERO OR NEGATIVE MARGIN. The monitor calls before the board are GetBasicTime 11B and HOLD (70B) only (G3). Evidence ~/p9-evidence/BACKGAMMON/ |
 | BONDESJAKK:PROG | - | 26624 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: GREEN: Kan du reglene? N prints the rules |
-| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: RED: only 'O YOU NEED' at column 68; lane 2: DO YOU NEED INSTRUCTIONS (Y/N)? (G5) |
-| CASTLE:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: menu drawn with stray #6/Ng/Ni, CR back to @; lane 2: NO TERMINATION DEFINED!, the menu as escape codes: differs (G3) |
+| BREAKOUT:PROG | - | 20480 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: RED: only 'O YOU NEED' at column 68; lane 2: DO YOU NEED INSTRUCTIONS (Y/N)? (G5); round 9: GREEN: DO YOU NEED INSTRUCTIONS (Y/N)? as on lane 2; Y prints the rules and HIT ANY KEY TO CONTINUE |
+| CASTLE:PROG | - | 32768 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: menu drawn with stray #6/Ng/Ni, CR back to @; lane 2: NO TERMINATION DEFINED!, the menu as escape codes: differs (G3); round 9: prints NO TERMINATION DEFINED! and the menu as escape codes, as lane 2 did in round 8; the round-8 stray codes are gone (not run on lane 2 again) |
 | DIGGER-32-NO:PROG | - | 30208 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: asks the name, CR asks the next question |
 | DIGGER-48-NO:PROG | - | 30720 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: prints nothing, back to @; lane 2 the same: same as lane 2 (G1) |
 | DUNGEON:PROG | - | 186368 | root copy of 2026-12-09 (archived) | GAMES | - | round 8: GREEN: Welcome to Dungeon, OPEN MAILBOX: A leaflet |
@@ -775,13 +882,13 @@ Test: start by name as user GAMES; works = first screen, one move. Round 8: each
 | MACMAN-48-NO:PROG | - | 22528 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 162606; PRIVILEGED INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
 | MASTERMIND-32-NO:PROG | - | 46592 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: rules, CR asks who sets the code |
 | MASTERMIND-48-NO:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 3 | NO-GA | - | round 8: ERROR 24 AT 64104; ILLEGAL INSTRUCTION; lane 2 the same: same as lane 2 (G1) |
-| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | NO-GA | - | round 8: RED: prints nothing, ESCAPE USER BREAK AT 5B; lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4) |
-| SKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6,6 | GAMES | - | round 8: start GREEN (banner, ... se reglene?); N got no answer in 2.5 s (G2) |
-| SPILL-32:PROG | - | 79360 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: shows '... begynner med spillet Othello', '... du m} vente', nothing more in 2.5 s (G2) |
-| SVHA-ADVENTURE:PROG | - | 87040 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: banner text, CR got no answer in 2.5 s (G2) |
+| ORM:PROG | - | 71680 | root copy of 2026-12-09 (archived); also on disc 3,4 | NO-GA | - | round 8: RED: prints nothing, ESCAPE USER BREAK AT 5B; lane 2: ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4); round 9: RED: no monitor call at all, ESCAPE gives USER BREAK AT 5B; lane 2 again ERROR 24 AT 27421; ILLEGAL INSTRUCTION (G4). Evidence ~/p9-evidence/ORM/ |
+| SKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6,6 | GAMES | - | round 8: start GREEN (banner, ... se reglene?); N got no answer in 2.5 s (G2); round 9: GREEN: with a 4 s quiet wait N prints the start room (Du st}r ved enden av en vei ...) |
+| SPILL-32:PROG | - | 79360 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: shows '... begynner med spillet Othello', '... du m} vente', nothing more in 2.5 s (G2); round 9: RED: after the two OpenFile calls (SPILL-BRUKSANV:DATA as 101B, SPILL-HANGMAN:DATA) it calls InByte on 101B about 62000 times, each answered error 3B, and draws nothing; lane 2 draws the menu (1 - Othello ... 0 - SLUTT, Angi spill nummer:) (G7). Evidence ~/p9-evidence/SPILL-32/ |
+| SVHA-ADVENTURE:PROG | - | 87040 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: banner text, CR got no answer in 2.5 s (G2); round 9: GREEN: CR shows the second page (This ADVENTURE is based on ...) |
 | TERRANOVA-32-NO:PROG | - | 25088 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: banner, CR asks the name |
 | TRON-32-NO:PROG | - | 24064 | root copy of 2026-12-09 (archived); also on disc 4 | GAMES | - | round 8: GREEN: S gives TRON er her! Hvor mange skal spille? (2-4) |
-| XKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - | round 8: start GREEN (hulen er stengt ... Er du en trollmann?); N got no answer in 2.5 s (G2) |
+| XKATTEJAKT:PROG | - | 131584 | root copy of 2026-12-09 (archived); also on disc 6 | GAMES | - | round 8: start GREEN (hulen er stengt ... Er du en trollmann?); N got no answer in 2.5 s (G2); round 9: GREEN: N gives Javel ... Har du lyst til } gj|re det. |
 
 ## Phase 5 - everything else (293 programs)
 
@@ -789,250 +896,250 @@ Test: start by name; works = prompt or banner, no MON stop.
 
 | Program | Version | Size | Source | Target user | Dependencies | Result |
 |---|---|---|---|---|---|---|
-| TPE-MON-100-B01:BPUN | B01 | 56182 | root copy of 2026-12-09 (archived); also on disc 5 | BPUN-FILES | - |  |
-| KERMIT:PROG | - | 45568 | root copy of 2026-12-09 (archived); also on disc 3 | KERMIT | - |  |
-| MINTAN:PROG | - | 44032 | root copy of 2026-12-09 (archived); also on disc 4,4 | MAG-TAPE | - |  |
-| OE-REGIST-A00:PROG | A00 | 147456 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEA-AREAS-A00:PROG | A00 | 256000 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEB-BCKUP-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEC-EDIT-A00:PROG | A00 | 409600 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEC-MAIN-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEC-SERVER-A00:PROG | A00 | 174080 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEF-FUNCT-A00:PROG | A00 | 161792 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEP-PERFO-A00:PROG | A00 | 245760 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OES-MAIN-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OES-NEXT-A00:PROG | A00 | 397312 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| OEV-VERIF-A00:PROG | A00 | 249856 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - |  |
-| START-OSEBERG:PROG | - | 98314 | root copy of 2026-12-09 (archived); also on disc 5 | RT | - |  |
-| 100-ERRCOR-2339B:BPUN | B | 18574 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| 1158-SIMPL-2219A:BPUN | A | 758 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| 210636C00-IN-EN:PROG | - | 176404 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| 210733C00-IN:PROG | - | 173244 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ACC-CONV-203904A:PROG | A | 72192 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ACC-S-32-203900A:PROG | A | 479232 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ACC-S-48-203899B:PROG | B | 479232 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| AD-PROD-C00:PROG | C00 | 176128 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| AIM:PROG | - | 10240 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| TPE-MON-100-B01:BPUN | B01 | 56182 | root copy of 2026-12-09 (archived); also on disc 5; floppy: ND archive cv/1.img | BPUN-FILES | - | round 9: stops on a file: LOAD-BINARY TPE-MON-100-B01 / END OF FILE //  |
+| KERMIT:PROG | - | 45568 | root copy of 2026-12-09 (archived); also on disc 3; floppy: ND archive Frode/NTH-Kermit/NTH-Kermit.img | KERMIT | - | round 9: stops on a file: NTH Kermit for ND-10/100 Version 3.1e / Kermit-ND> // IN LINE 230 / AT ADDRESS 153641 |
+| MINTAN:PROG | - | 44032 | root copy of 2026-12-09 (archived); also on disc 4,4 | MAG-TAPE | - | round 9: starts: =========================================== / MAG-TAPE CONTROLLER           (1 OR 2): // MAG-TAPE SUB-UNIT       (0, 1, 2 OR 3): / USER BREAK AT   50743B |
+| OE-REGIST-A00:PROG | A00 | 147456 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: starts: Give new input on the next line (CR to exit) / Enter input: // Error in OE-regist Open file: HELP / Status returned from SINTRAN: 56B |
+| OEA-AREAS-A00:PROG | A00 | 256000 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: stops on a file: OEA-AREAS-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[2J[1;1H[5;1H[5;1H    NgN'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N' |
+| OEB-BCKUP-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: RED, stop: [STOP] MON 5B from an ND-100 program is not built / [STOP] at P=157502: A=000002 D=000045 T=000000 X=104017 B=104756 L=153005 //  |
+| OEC-EDIT-A00:PROG | A00 | 409600 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: prints nothing: OEC-EDIT-A00 //  |
+| OEC-MAIN-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: stops on a file: OEC-MAIN-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[6;5H[6;5HNgN'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N |
+| OEC-SERVER-A00:PROG | A00 | 174080 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: starts: You must be user SYSTEM when running in background / You are not authorized to do this //  |
+| OEF-FUNCT-A00:PROG | A00 | 161792 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: starts: OEF-FUNCT-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[24;1H[2K[24;1H[24;1H[24;1H[2;7m Velg den funksjonen du /nsker. Trykk SLUTT for } g} ut av programme |
+| OEP-PERFO-A00:PROG | A00 | 245760 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=031012: A=056062 D=000033 T=000337 X=056067 B=056247 L=061654 //  |
+| OES-MAIN-A00:PROG | A00 | 399360 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: stops on a file: OES-MAIN-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[3;1H[3;1H[3;1H[2;7m    SYSTEMSTATUS                  Versjon : A00 - 1987-03-01        ND211069    [ |
+| OES-NEXT-A00:PROG | A00 | 397312 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: prints nothing: OES-NEXT-A00 //  |
+| OEV-VERIF-A00:PROG | A00 | 249856 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 9: stops on a file: OEV-VERIF-A00 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1HPL31\[2J[1;1H[1;1H[1;1HKlargj/r Verifikasjon av filsystemet[1;37H[0K[1;37H[1;1H[2J[1;1H[5;1H[5;1HNgN'N'N'N'N |
+| START-OSEBERG:PROG | - | 98314 | root copy of 2026-12-09 (archived); also on disc 5 | RT | - | round 9: starts: [STOP] GetUserEntry (44B) by user RT was not measured on SINTRAN III / [STOP] at P=135303: A=004070 D=000037 T=000000 X=005537 B=004330 L=005155 //  |
+| 100-ERRCOR-2339B:BPUN | B | 18574 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY 100-ERRCOR-2339B / ERROR 24 AT   4556; PRIVILEGED INSTRUCTION //  |
+| 1158-SIMPL-2219A:BPUN | A | 758 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY 1158-SIMPL-2219A / ERROR 24 AT     27; PRIVILEGED INSTRUCTION //  |
+| 210636C00-IN-EN:PROG | - | 176404 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-en-1d.img | SYSTEM | - | round 9: starts: *               13-DEC-96     --     23:21:03               * / * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //  |
+| 210733C00-IN:PROG | - | 173244 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210733c00-xx-1d.img | SYSTEM | - | round 9: starts: *               13-DEC-96     --     23:21:11               * / * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //  |
+| ACC-CONV-203904A:PROG | A | 72192 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10315D/ND-10315D-PART3.img | SYSTEM | - | round 9: starts: ACC-CONV-203904A / WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C) // HELP / WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C) |
+| ACC-S-32-203900A:PROG | A | 479232 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10315D/ND-10315D-PART2.img | SYSTEM | - | round 9: stops on a file: ACC-S-32-203900A / NO SUCH FILE NAME //  |
+| ACC-S-48-203899B:PROG | B | 479232 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10315D/ND-10315D-PART1.img | SYSTEM | - | round 9: stops on a file: ACC-S-48-203899B / NO SUCH FILE NAME //  |
+| AD-PROD-C00:PROG | C00 | 176128 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: starts: AD-PROD-C00 / NO ROUTINEERROR HANDLER, ERRETURN=000056B //  |
+| AIM:PROG | - | 10240 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: AIM / Could not load the :PROG file - not running. Bank1 needs words 000000B to 025260B; the file ends at word 011400B, 6065 words short. SINTRAN III loads whole pages, s |
 | BA-SEG1-D04:PROG | D04 | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| BEREGNING:PROG | - | 155648 | root copy of 2026-12-09 (archived); also on disc 4,4 | SYSTEM | - |  |
-| BIG-RAND-1876C:BPUN | C | 4662 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| BIGFUNC-1824I:BPUN | I | 16174 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| BIMS-1871C:BPUN | C | 11661 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CACHE-2063D:BPUN | D | 39314 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CARDR-1642A:BPUN | A | 3560 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CAT:PROG | - | 141312 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| CHATA-1832A:BPUN | A | 2114 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CLEAR-DEVICE:PROG | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CODPRO:PROG | - | 225280 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| CONFI-INV-1672N:BPUN | N | 34100 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CONFIGURATIO-C08:BPUN | C08 | 1536 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| CONO:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CPU-TYPE:PROG | - | 133120 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| CVS:PROG | - | 28792 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| DACBM:PROG | - | 110592 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| DATABASE-GENERAT:PROG | - | 154112 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DB-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DB-SEGMENT-D:BPUN | D | 112172 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DCON:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DESCRIBE-PG-K03:PROG | K03 | 337920 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DEVTEST:PROG | - | 34304 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| DIMS-1453F:BPUN | F | 17004 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DISC-TEMA-E:BPUN | E | 48366 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DRAW-PDRIVER-B04:PROG | B04 | 188416 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| BEREGNING:PROG | - | 155648 | root copy of 2026-12-09 (archived); also on disc 4,4 | SYSTEM | - | round 9: starts: BEREGNING / Q[78lQ[30;7;80l[62;62hPL10\PL20\PL30\PL40\[2J[1;1H[1;1HPROGRAM BEREGNING[5;10HOPPGI INNSATT-NR:   /    /  [5;28H06[5;28H // [5;28H[5;28H[5;28H[5;28H[5;31H.... |
+| BIG-RAND-1876C:BPUN | C | 4662 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY BIG-RAND-1876C / ERROR 24 AT   2010; PRIVILEGED INSTRUCTION //  |
+| BIGFUNC-1824I:BPUN | I | 16174 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIGFUNC-1824I / ERROR 24 AT  17020; PRIVILEGED INSTRUCTION //  |
+| BIMS-1871C:BPUN | C | 11661 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY BIMS-1871C / ERROR 24 AT   5532; PRIVILEGED INSTRUCTION //  |
+| CACHE-2063D:BPUN | D | 39314 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY CACHE-2063D / ERROR 24 AT  15221; PRIVILEGED INSTRUCTION //  |
+| CARDR-1642A:BPUN | A | 3560 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CARDR-1642A / ERROR 24 AT   2502; PRIVILEGED INSTRUCTION //  |
+| CAT:PROG | - | 141312 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 9: starts: CAT / Usage: cat < file 1 > [ < file 2 > ]... [ < file N > ] //  |
+| CHATA-1832A:BPUN | A | 2114 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY CHATA-1832A / ERROR 24 AT   1215; PRIVILEGED INSTRUCTION //  |
+| CLEAR-DEVICE:PROG | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: CLEAR-DEVICE / CLEAR-DEVICE: not in sintranx yet //  |
+| CODPRO:PROG | - | 225280 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: Description source file / / (OTS-CRS-SOURC-1)PD-COND-TAB:SYMB / : // Description data file / / (OTS-CRS-SOURC-1)COMPO-DESC-DATA:DATA / : |
+| CONFI-INV-1672N:BPUN | N | 34100 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| CONFIGURATIO-C08:BPUN | C08 | 1536 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 9: RED, stop: LOAD-BINARY CONFIGURATIO-C08 / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
+| CONO:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   65615B |
+| CPU-TYPE:PROG | - | 133120 | root copy of 2026-12-09 (archived); floppy: ND archive S/nddisk5.img | SYSTEM | - | round 9: starts: CPU-TYPE / NOT OPEN FOR SEQUENTIAL WRITE //  |
+| CVS:PROG | - | 28792 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: CVS / - MACF - // HELP / USER BREAK AT  160066B |
+| DACBM:PROG | - | 110592 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: DACBM / INPUT ? // FORTRAN RUN-TIME ERROR 000412 AT ADDRESS 000025 / BAD CHAR. ON INPUT |
+| DATABASE-GENERAT:PROG | - | 154112 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: File system error is: / NO SUCH FILE NAME //  |
+| DB-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: LOAD-BINARY DB-GRAFS // USER BREAK AT       0B |
+| DB-SEGMENT-D:BPUN | D | 112172 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: LOAD-BINARY DB-SEGMENT-D // USER BREAK AT      14B |
+| DCON:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   63273B |
+| DESCRIBE-PG-K03:PROG | K03 | 337920 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: starts: DESCRIBE-PG-K03 / Missing text 2177D in NORTX-SEM //  |
+| DEVTEST:PROG | - | 34304 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: DEVICE 206B:           -32608 / DEVICE 207B:           -32608 //  |
+| DIMS-1453F:BPUN | F | 17004 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // > / USER BREAK AT   17230B |
+| DISC-TEMA-E:BPUN | E | 48366 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ISSUED : 1. FEBRUARY 1983 / DISC NAME: // DISC NAME: / USER BREAK AT   53556B |
+| DRAW-PDRIVER-B04:PROG | B04 | 188416 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1HPlotting program for Computer Graphics Metafiles / ND-100 version FEBRUARY 16, 1988[4;1H[2K[4;1HInput file name: //  |
 | DRAW0-B04:PROG | B04 | 233472 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | DRAW1-B04:PROG | B04 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | DRAW2-B04:PROG | B04 | 129024 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | DRAW3-B04:PROG | B04 | 129024 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DRUMS-1297A:BPUN | A | 4666 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DS1172-2282C:BPUN | C | 15118 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| DSERV-1395A:BPUN | A | 3346 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ECCTEST-2224B:BPUN | B | 14398 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ECHOMA:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ECHOPL:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ECHOUD:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ER-S3WD-LOG-D01:PROG | D01 | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ER-S3WD-MANA-D01:PROG | D01 | 26624 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ERRCOR-2112A:BPUN | A | 6882 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ES-PICT-2216A:BPUN | A | 1978 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| EXTEN-ONE-1519B:BPUN | B | 4768 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-COMPARE:DOM | - | 2136064 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-EXTRACT:PROG | - | 38912 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| FILE-HANDLER-C00:PROG | C00 | 206848 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-PATCHER:PROG | - | 60510 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-TEST-32:PROG | - | 23552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-TEST-48:PROG | - | 23552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FILE-TEST-H:PROG | H | 18432 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FIND-FILE:PROG | - | 16384 | root copy of 2026-12-09 (archived); also on disc 6 | SYSTEM | - |  |
-| FINGER:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FL-LOOPS-1996A:BPUN | A | 1172 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FLOATING-1529D:BPUN | D | 4272 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FLOTE:PROG | - | 34815 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FONTLOAD:PROG | - | 34816 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FOUR-CH-1418E:BPUN | E | 2976 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| FS:BPUN | - | 124 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - |  |
-| GRAFS:BPUN | - | 131446 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| GREMS-2231G:BPUN | G | 15274 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| GREP:PROG | - | 145920 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| HDLC-2-2370A:BPUN | A | 16494 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| HDLC-MEGALINK-B:BPUN | B | 28350 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| HPMAG-1523C:BPUN | C | 9826 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IDB-SIMULATOR:PROG | - | 204288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| IDB-XREF:PROG | - | 30208 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IN-CONV-XX-A03:PROG | A03 | 195250 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IN-HUFFMAN-D00:PROG | D00 | 145408 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IN-LINK-XX-B01:PROG | B01 | 192510 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| IN-NLL-XX-H02:PROG | H02 | 194484 | root copy of 2026-12-09 (archived) | SYSTEM | IN-NLL-XX-H02.INIT |  |
-| INDX:PROG | - | 117760 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INIT-DATA:PROG | - | 15360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INST-BASY-I05:PROG | I05 | 181422 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INST-BG-500-C02:PROG | C02 | 194560 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INST-ENCRYPT-A01:PROG | A01 | 149504 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTALL-DS-D:PROG | D | 135168 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTALL-FH-C01:PROG | C01 | 157562 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTALL-GAMES-NO:PROG | - | 16384 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTALL-TLX-B01:PROG | B01 | 189086 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTALL-UNIQ:PROG | - | 156710 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INSTRUCTION-B:BPUN | B | 46566 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INTER-T-2233A:BPUN | A | 4496 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| INVADERS:PROG | - | 109056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| J:PROG | - | 12288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| JEC-B00:PROG | B00 | 88064 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - |  |
-| K2:PROG | - | 45568 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| LIMERICKS:PROG | - | 21504 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| LINKAGE-LOAD-H02:DOM | H02 | 2316049 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| DRUMS-1297A:BPUN | A | 4666 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY DRUMS-1297A / ERROR 24 AT      2; PRIVILEGED INSTRUCTION //  |
+| DS1172-2282C:BPUN | C | 15118 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DS1172-2282C / ERROR 24 AT   3222; PRIVILEGED INSTRUCTION //  |
+| DSERV-1395A:BPUN | A | 3346 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY DSERV-1395A / ERROR 24 AT   1525; PRIVILEGED INSTRUCTION //  |
+| ECCTEST-2224B:BPUN | B | 14398 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY ECCTEST-2224B / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
+| ECHOMA:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=042130: A=000744 D=000000 T=000044 X=000004 B=001112 L=036335 //  |
+| ECHOPL:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=042417: A=000417 D=000000 T=000044 X=000004 B=000565 L=036624 //  |
+| ECHOUD:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=041433: A=000414 D=000000 T=000044 X=000004 B=000562 L=035640 //  |
+| ER-S3WD-LOG-D01:PROG | D01 | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: ERS/SINTRAN III Error Log Lister  Version D01 March 22, 1990 / Log file name    /ER-S3WD-LOG:DATA/ : // NO SUCH FILE NAME / Log file name    /ER-S3WD-LOG:DATA/ : |
+| ER-S3WD-MANA-D01:PROG | D01 | 26624 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ER-S3WD-MANA-D01 / ERS/SINTRAN III Watchdog Manager  Version D01 March 22, 1990 //  |
+| ERRCOR-2112A:BPUN | A | 6882 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ERRCOR-2112A / ERROR 24 AT   2223; PRIVILEGED INSTRUCTION //  |
+| ES-PICT-2216A:BPUN | A | 1978 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ES-PICT-2216A / ERROR 24 AT     25; PRIVILEGED INSTRUCTION //  |
+| EXTEN-ONE-1519B:BPUN | B | 4768 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY EXTEN-ONE-1519B / ERROR 24 AT    707; PRIVILEGED INSTRUCTION //  |
+| FILE-COMPARE:DOM | - | 2136064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ---   ND FILE-COMPARE, vers. ND-10603B   SEPTEMBER 10, 1985   --- / FCOM: // FCOM: / aborted |
+| FILE-EXTRACT:PROG | - | 38912 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: prints nothing: FILE-EXTRACT // USER BREAK AT   73600B |
+| FILE-HANDLER-C00:PROG | C00 | 206848 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10516c01-1d.img | SYSTEM | - | round 9: starts: ............ File Handler ND-10516C Explain(y/n),Exit(e):Save command file:Split file:Input file..:Record type input file :Record length..:Output file.:Record type output |
+| FILE-PATCHER:PROG | - | 60510 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: 'DDBTABLES-C     :VTM' FILE DOES NOT EXIST / NO ROUTINEERROR HANDLER, ERRETURN=000056B //  |
+| FILE-TEST-32:PROG | - | 23552 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: -- PATCH-FILE   TEST PROGRAM     VER.H 171182 -- / MODE TO USE (CONSISTENS/OUTPUT):? // [STOP] built here: OPERATOR on another terminal than 1 (not measured) / [STOP] at  |
+| FILE-TEST-48:PROG | - | 23552 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: -- PATCH-FILE   TEST PROGRAM     VER.H 171182 -- / MODE TO USE (CONSISTENS/OUTPUT):? // [STOP] built here: OPERATOR on another terminal than 1 (not measured) / [STOP] at  |
+| FILE-TEST-H:PROG | H | 18432 | root copy of 2026-12-09 (archived); floppy: ND archive S/nddisk5.img | SYSTEM | - | round 9: starts: PATCH-FILE TEST PROGRAM V.3.0 FOR SINTRAN III VER.H  JANUARY 17, 1984 / Mode to use (CONSISTENCY/OUTPUT) : // HELP / SYMBOL-1-LIST file : |
+| FIND-FILE:PROG | - | 16384 | root copy of 2026-12-09 (archived); also on disc 6 | SYSTEM | - | round 9: starts: FIND-FILE / Filename: // [STOP] ndfs.enter_count of user FLOPPY-USER is not there / [STOP] at P=015266: A=010014 D=000037 T=000000 X=007701 B=000250 L=007652 |
+| FINGER:PROG | - | 301056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=055060: A=000414 D=000000 T=000044 X=000004 B=000562 L=051265 //  |
+| FL-LOOPS-1996A:BPUN | A | 1172 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY FL-LOOPS-1996A / ERROR 24 AT      1; PRIVILEGED INSTRUCTION //  |
+| FLOATING-1529D:BPUN | D | 4272 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FLOATING-1529D / ERROR 24 AT   3461; PRIVILEGED INSTRUCTION //  |
+| FLOTE:PROG | - | 34815 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: FLOTE / WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK //  |
+| FONTLOAD:PROG | - | 34816 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: FONTLOAD // [STOP] (ND-OP)XEROX:INIT,1, ) is not built here / [STOP] at P=032116: A=000365 D=000435 T=000001 X=000356 B=000550 L=000057 |
+| FOUR-CH-1418E:BPUN | E | 2976 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY FOUR-CH-1418E / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
+| FS:BPUN | - | 124 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 9: stops on a file: LOAD-BINARY FS / END OF FILE //  |
+| GRAFS:BPUN | - | 131446 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 167B from an ND-100 program is not built / [STOP] at P=167221: A=167130 D=000000 T=002000 X=000005 B=000000 L=000000 //  |
+| GREMS-2231G:BPUN | G | 15274 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY GREMS-2231G / ERROR 24 AT   6546; PRIVILEGED INSTRUCTION //  |
+| GREP:PROG | - | 145920 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: GREP // Ge str{ng ? / Ge utfil ( *=Terminal ) ? |
+| HDLC-2-2370A:BPUN | A | 16494 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY HDLC-2-2370A / ERROR 24 AT  17000; PRIVILEGED INSTRUCTION //  |
+| HDLC-MEGALINK-B:BPUN | B | 28350 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| HPMAG-1523C:BPUN | C | 9826 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY HPMAG-1523C / ERROR 24 AT    430; PRIVILEGED INSTRUCTION //  |
+| IDB-SIMULATOR:PROG | - | 204288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: Program terminates !! / ---- Exit from IDB service program ---- //  |
+| IDB-XREF:PROG | - | 30208 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 100000B) is not built / [STOP] at P=007460: A=000036 D=006057 T=100002 X=100000 B=005650 L=005455 //  |
+| IN-CONV-XX-A03:PROG | A03 | 195250 | root copy of 2026-12-09 (archived); floppy: ND archive 500/CONVERT-DOMAIN/ND-disk-00037.img | SYSTEM | - | round 9: stops on a file: ^ / NO SUCH FILE NAME //  |
+| IN-HUFFMAN-D00:PROG | D00 | 145408 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: IN-HUFFMAN-D00 / Usage: HUFFMAN <PACK/UNPACK> <from-file> <to-file> (<crypto-key>) //  |
+| IN-LINK-XX-B01:PROG | B01 | 192510 | root copy of 2026-12-09 (archived); floppy: ND archive 500/nd-linker/ND-disk-00029.img | SYSTEM | - | round 9: stops on a file: ^ / NO SUCH FILE NAME //  |
+| IN-NLL-XX-H02:PROG | H02 | 194484 | root copy of 2026-12-09 (archived); floppy: ND archive 500/linkage-loader/ND-disk-00042.img | SYSTEM | IN-NLL-XX-H02.INIT | round 9: stops on a file: ^ / NO SUCH FILE NAME //  |
+| INDX:PROG | - | 117760 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   53147B |
+| INIT-DATA:PROG | - | 15360 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: INIT-DATA / FILENAVN ? // RECORDLENGDE ? / USER BREAK AT   31250B |
+| INST-BASY-I05:PROG | I05 | 181422 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/210337I05-XX/210337I05-XX-01D.img | SYSTEM | - | round 9: RED, stop: [STOP] 210337,(SYSTEM)TEMP-FILE-37D:TEMP) is not built here / [STOP] at P=076660: A=000125 D=000045 T=000000 X=076651 B=000310 L=077006 //  |
+| INST-BG-500-C02:PROG | C02 | 194560 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10793c02-en-01d.img | SYSTEM | - | round 9: prints nothing: INST-BG-500-C02 //  |
+| INST-ENCRYPT-A01:PROG | A01 | 149504 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: INST-ENCRYPT-A01 / WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK //  |
+| INSTALL-DS-D:PROG | D | 135168 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/210691D03-NO/210691D03-XX-01S.img | SYSTEM | - | round 9: RED, stop: [STOP] (line SET-LOCAL-MODE) is not built here / [STOP] at P=001223: A=000603 D=000045 T=000000 X=001214 B=000766 L=001351 //  |
+| INSTALL-FH-C01:PROG | C01 | 157562 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10516c01-1d.img | SYSTEM | - | round 9: RED, stop: [STOP] (line TERM-STAT,,,,) is not built here / [STOP] at P=064675: A=000123 D=000001 T=000000 X=064666 B=000306 L=065005 //  |
+| INSTALL-GAMES-NO:PROG | - | 16384 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: RED, stop: [STOP] (line RELEASE-DIRECTORY ND-10624A) is not built here / [STOP] at P=013112: A=000126 D=000001 T=000000 X=000033 B=000310 L=013035 //  |
+| INSTALL-TLX-B01:PROG | B01 | 189086 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: prints nothing: INSTALL-TLX-B01 //  |
+| INSTALL-UNIQ:PROG | - | 156710 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] (line DELETE-USER-FILES !22D,N) is not built here / [STOP] at P=071324: A=000125 D=000001 T=000000 X=071315 B=000310 L=071434 //  |
+| INSTRUCTION-B:BPUN | B | 46566 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY INSTRUCTION-B / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
+| INTER-T-2233A:BPUN | A | 4496 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY INTER-T-2233A / ERROR 24 AT   2002; PRIVILEGED INSTRUCTION //  |
+| INVADERS:PROG | - | 109056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: INVADERS / ;@ @ @ @ @ @ @ //  |
+| J:PROG | - | 12288 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: J / 0.000000E+00 //  |
+| JEC-B00:PROG | B00 | 88064 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: starts: == Jec ==   The value of SSI code is       :     0       0B / == Jec ================================================================== //  |
+| K2:PROG | - | 45568 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: K2 / WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK //  |
+| LIMERICKS:PROG | - | 21504 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: In the sexual game / So he might just as well have stayed home. //  |
+| LINKAGE-LOAD-H02:DOM | H02 | 2316049 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: Nll entered:               13. December   1996 Time: 23:28 / Nll: // HELP / Command: |
 | LIST-ALL-FILES:PROG | - | 14932 | root copy of 2026-12-09 (archived); also on disc 5 (CUT SHORT: 14932 bytes, ND image archive HDD/1325.img has 16384) | SYSTEM | - | LEFT OUT: cut short |
-| LOOK-AT-IDB:PROG | - | 62976 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| LP-TEST-1878D:BPUN | D | 19238 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MAIN-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MAIN-SEGMENT-D:BPUN | D | 130028 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MAKE-DUNGEON:PROG | - | 133120 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MAKEDRL-F02:PROG | F02 | 40960 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MATCH-IDB:PROG | - | 33792 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MELD-CONF-BITMSK:PROG | - | 55295 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| MELD-LINKER:PROG | - | 235008 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MEMORY-C:BPUN | C | 35872 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MEMTOF-2326A:BPUN | A | 2612 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MEMTOF:BPUN | - | 2612 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MERO:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MINI-LOAD-H00:BPUN | H00 | 1492 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MON321:PROG | - | 642 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| MOVER-1863C:BPUN | C | 3572 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MTXT:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MULTI-1820P:BPUN | P | 22908 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| MULTI-FUNCTION:PROG | - | 36864 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| LOOK-AT-IDB:PROG | - | 62976 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: C5 / Enter machine name: // Unknown name, try again / Enter machine name: |
+| LP-TEST-1878D:BPUN | D | 19238 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: Issued: 1 November 1983 / Printer file name: // Printer file name: / > |
+| MAIN-GRAFS:BPUN | - | 57718 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MAIN-GRAFS / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
+| MAIN-SEGMENT-D:BPUN | D | 130028 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ERROR 00 AT    110; ILLEGAL MONITOR CALL / 212 //  |
+| MAKE-DUNGEON:PROG | - | 133120 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: MAKE-DUNGEON / Klarte ikke } }pne TEKST-FIL:DUN //  |
+| MAKEDRL-F02:PROG | F02 | 40960 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f0b_210166f02-xx-04s.img | SYSTEM | - | round 9: prints nothing: MAKEDRL-F02 //  |
+| MATCH-IDB:PROG | - | 33792 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: C4 / Enter machine name: // Unknown name, try again / Enter machine name: |
+| MELD-CONF-BITMSK:PROG | - | 55295 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: IN LINE 53 RETURN ADDRESS 24B UNIT 10 DEVICE 12B / *** JOB ABORTED *** //  |
+| MELD-LINKER:PROG | - | 235008 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO SUCH FILE NAME / Check the       "PICASSO PICTURE-LINKER AND                        DATABASE MANAGER"for further info. //  |
+| MEMORY-C:BPUN | C | 35872 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| MEMTOF-2326A:BPUN | A | 2612 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY MEMTOF-2326A / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
+| MEMTOF:BPUN | - | 2612 | root copy of 2026-12-09 (archived); floppy: ND archive Frode/ND-10022T/ND-10022T.img | SYSTEM | - | round 9: RED: LOAD-BINARY MEMTOF / ERROR 24 AT   2001; PRIVILEGED INSTRUCTION //  |
+| MERO:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   60613B |
+| MINI-LOAD-H00:BPUN | H00 | 1492 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY MINI-LOAD-H00 / ERROR 24 AT 176553; PRIVILEGED INSTRUCTION //  |
+| MON321:PROG | - | 642 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: [STOP] terminal with a user logged in: not measured / [STOP] at P=000002: A=000007 D=000045 T=000045 X=000100 B=000411 L=001655 //  |
+| MOVER-1863C:BPUN | C | 3572 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: MAXIMAL MEMORY ADDRESS: 177777 / DO YOU KNOW THIS PROGRAM (Y OR N) ? // DO YOU KNOW THIS PROGRAM (Y OR N) ? / USER BREAK AT    2441B |
+| MTXT:PROG | - | 119808 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ***************************** / COMMAND: // COMMAND: / USER BREAK AT   57352B |
+| MULTI-1820P:BPUN | P | 22908 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| MULTI-FUNCTION:PROG | - | 36864 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: --- Program aborted!!! --- / --- Please contact your local ND-service office for support --- //  |
 | NCALC-S1-SW-D03:PROG | D03 | 405504 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | NCALC-S2-SW-D03:PROG | D03 | 407552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ND500-MONITOR:BPUN | - | 98197 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NEW-SYSTEM:PROG | - | 36864 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NEW-USER-F05:PROG | F05 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| NEW:PROG | - | 4608 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NFS-FSTAD-A00:PROG | A00 | 274432 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NFS-PLACE-FS-A00:PROG | A00 | 49152 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NFS-PLACE-PC-A00:PROG | A00 | 53248 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NFS-PLACE-PM-A00:PROG | A00 | 53248 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NMN-INSTALL:PROG | - | 45056 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NORA-FRANZ-LINK:PROG | - | 262144 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| NORA-LINKER:PROG | - | 245760 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| ONE-CHECK-1192A:BPUN | A | 4524 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-ADUTILITY-C00:PROG | C00 | 145408 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-COMMAND-C00:PROG | C00 | 139264 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-DISPLAY-C00:PROG | C00 | 143360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-EDITOR-C00:PROG | C00 | 135168 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-INVEDIT-C00:PROG | C00 | 139264 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-JULIE-C00:PROG | C00 | 143360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-MAIN-C00:PROG | C00 | 184320 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-MAIN-EN-C00:PROG | C00 | 215040 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| OR-UTILITY-C00:PROG | C00 | 135168 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| P-BACKUP-25I:PROG | - | 245248 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| P-BACKUP-SERV-I:PROG | I | 114688 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PAGING-B:BPUN | B | 25740 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PARAL-BYTE-1942C:BPUN | C | 6226 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PASCAN-2226A:BPUN | A | 11940 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PC-LINK:PROG | - | 24576 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PFAIL-12-1940B:BPUN | B | 2316 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PFAIL-1355G:BPUN | G | 3108 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-BATCH-1-K66:PROG | K66 | 399360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-BATCH-2-K66:PROG | K66 | 413696 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-BATCH-3-K66:PROG | K66 | 403456 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-EDITOR-K66:PROG | K66 | 421888 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-JULIE-K66:PROG | K66 | 415744 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-MAIN-NO-K66:PROG | K66 | 403456 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-PAGINATE-K66:PROG | K66 | 413696 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PG-UTILITY-K66:PROG | K66 | 405504 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PICASSO-COMPILER:PROG | - | 206336 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PICASSO-LINKER:PROG | - | 207360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| PICDISP-01:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-02:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-03:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-04:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-05:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-06:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-07:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-08:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-09:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-11:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-12:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PICDISP-22:PROG | - | 258048 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PREP2B:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| PROCES-PAN-1865A:BPUN | A | 4740 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| REGISTER-PG-K01:PROG | K01 | 294912 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| RGCHK-1543D:BPUN | D | 1842 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| RONNY:BPUN | - | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| RTC-12-1902B:BPUN | B | 2342 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| RTC:BPUN | - | 2342 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| S1172-2235C:BPUN | C | 23378 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| S3CFG-COPY:PROG | - | 202752 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - |  |
-| SCREEN-COPY-K:BPUN | K | 33185 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SERVER-ADM:PROG | - | 81920 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SERVICE-PICDISP:PROG | - | 136192 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SIMPLE-MAIN:PROG | - | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SMALL-RAND-2448A:BPUN | A | 16842 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SNPCAL:PROG | - | 61439 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SORT-MERGE:PROG | - | 31952 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SPILL-48:PROG | - | 79360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SSY-MAIN-A05:PROG | A05 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SSY-PSHA-A05:PROG | A05 | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SSY-SECO-A05:PROG | A05 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SSY-SERVER-A05:PROG | A05 | 239616 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| STAR-TREK:PROG | - | 131584 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| STC-RUNNER-2410B:BPUN | B | 24794 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| STC-TEST-2411E:BPUN | E | 30356 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| STIN-CONFIG:PROG | - | 38400 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - |  |
-| STOP-OSEBERG:PROG | - | 82038 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SUPER-RAND-2222C:BPUN | C | 12210 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SYNC-MODEM-A:BPUN | A | 22618 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| SYSTEM-CONFIG:PROG | - | 40448 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - |  |
-| T-32B-FLOA-1860B:BPUN | B | 3892 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TANB-MAG-1559H:BPUN | H | 8484 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TCCOM:PROG | - | 311296 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TCODR-1299A:BPUN | A | 4906 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TECOD-1451E:BPUN | E | 7198 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TELEFIX-A-RECE-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - |  |
-| TELEFIX-A-TRAN-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - |  |
-| TELEX-EN-LOC-B01:PROG | B01 | 206848 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TERMBUF-1751A:BPUN | A | 3221 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TERMINAL-ASYNC-C:BPUN | C | 29756 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TERRANOVA-48-NO:PROG | - | 23552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TEST-REAL:DOM | - | 6305716 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TESTMONO-1534A:BPUN | A | 15492 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TET2200-A:BPUN | A | 26330 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| THREE-CH-1528D:BPUN | D | 1176 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TLINE-1541B:BPUN | B | 2400 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TLX-RP0-B00:PROG | B00 | 399360 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TLX-RP1-B00:PROG | B00 | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TLX-SERVICE-B01:PROG | B01 | 192512 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TNCT-2039B:BPUN | B | 16552 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TPE-MON-100-B00:PROG | B00 | 56320 | root copy of 2026-12-09 (archived); also on disc 2,4 | SYSTEM | - |  |
-| TRAP2:DOM | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TREAL-1399B:BPUN | B | 1884 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TREPU-1269C:BPUN | C | 2598 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| ND500-MONITOR:BPUN | - | 98197 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY ND500-MONITOR / ERROR 24 AT  40003; PRIVILEGED INSTRUCTION //  |
+| NEW-SYSTEM:PROG | - | 36864 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK5.img | SYSTEM | - | round 9: RED, stop: [STOP] is not built here / [STOP] at P=027761: A=010601 D=000012 T=000000 X=027760 B=000242 L=027734 //  |
+| NEW-USER-F05:PROG | F05 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 9: starts: N E W - U S E R          (ND/CK-880114F05 (Prel. F06)) / New-User : // HELP / COMMAND : |
+| NEW:PROG | - | 4608 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: NEW / You are now entered as user SYSTEM //  |
+| NFS-FSTAD-A00:PROG | A00 | 274432 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: NFS-FSTAD-A00 // USER BREAK AT   34773B |
+| NFS-PLACE-FS-A00:PROG | A00 | 49152 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=052211: A=000417 D=000024 T=000151 X=000434 B=000612 L=004000 //  |
+| NFS-PLACE-PC-A00:PROG | A00 | 53248 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=056211: A=004417 D=000024 T=004151 X=004434 B=004612 L=010000 //  |
+| NFS-PLACE-PM-A00:PROG | A00 | 53248 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=056211: A=000417 D=000024 T=000151 X=000434 B=000612 L=004000 //  |
+| NMN-INSTALL:PROG | - | 45056 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: NMN-INSTALL / Klarte ikke } }pne DINDX:DAT //  |
+| NORA-FRANZ-LINK:PROG | - | 262144 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: Total data size     : / Number of tags      : //  |
+| NORA-LINKER:PROG | - | 245760 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO SUCH FILE NAME / Check the       "PICASSO PICTURE-LINKER AND                        DATABASE MANAGER"for further info. //  |
+| ONE-CHECK-1192A:BPUN | A | 4524 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY ONE-CHECK-1192A / ERROR 24 AT   1701; PRIVILEGED INSTRUCTION //  |
+| OR-ADUTILITY-C00:PROG | C00 | 145408 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-ADUTILITY-C00 //  |
+| OR-COMMAND-C00:PROG | C00 | 139264 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-COMMAND-C00 // USER BREAK AT      22B |
+| OR-DISPLAY-C00:PROG | C00 | 143360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-DISPLAY-C00 //  |
+| OR-EDITOR-C00:PROG | C00 | 135168 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-EDITOR-C00 //  |
+| OR-INVEDIT-C00:PROG | C00 | 139264 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210733c00-xx-1d.img | SYSTEM | - | round 9: prints nothing: OR-INVEDIT-C00 // USER BREAK AT      17B |
+| OR-JULIE-C00:PROG | C00 | 143360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-JULIE-C00 //  |
+| OR-MAIN-C00:PROG | C00 | 184320 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210733c00-xx-1d.img | SYSTEM | - | round 9: starts: OR-MAIN-C00 / NO ROUTINEERROR HANDLER, ERRETURN=000056B //  |
+| OR-MAIN-EN-C00:PROG | C00 | 215040 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-en-1d.img | SYSTEM | - | round 9: prints nothing: OR-MAIN-EN-C00 //  |
+| OR-UTILITY-C00:PROG | C00 | 135168 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210636c00-xx-2d.img | SYSTEM | - | round 9: prints nothing: OR-UTILITY-C00 //  |
+| P-BACKUP-25I:PROG | - | 245248 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: P-BACKUP-25I / NO SUCH FILE NAME //  |
+| P-BACKUP-SERV-I:PROG | I | 114688 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: *I* 1996-12-13 23:31:34 DMA-SERVER / (050103) Stopping, Prerelease : 08C JUNE 9, 1987 //  |
+| PAGING-B:BPUN | B | 25740 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| PARAL-BYTE-1942C:BPUN | C | 6226 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY PARAL-BYTE-1942C / ERROR 24 AT     13; PRIVILEGED INSTRUCTION //  |
+| PASCAN-2226A:BPUN | A | 11940 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-10115J.img | SYSTEM | - | round 9: RED: LOAD-BINARY PASCAN-2226A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
+| PC-LINK:PROG | - | 24576 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: 0  Exit PC-LINK / Enter option number: // 0  Exit PC-LINK / Enter option number: L                    Bad choice, press 1, 2, 3, 4, 5 or 0 :P                    Bad choic |
+| PFAIL-12-1940B:BPUN | B | 2316 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-12-1940B / ERROR 24 AT      4; PRIVILEGED INSTRUCTION //  |
+| PFAIL-1355G:BPUN | G | 3108 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY PFAIL-1355G / ERROR 24 AT   2131; PRIVILEGED INSTRUCTION //  |
+| PG-BATCH-1-K66:PROG | K66 | 399360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: starts: PG-BATCH-1-K66 / NO SUCH SEGMENT NAME //  |
+| PG-BATCH-2-K66:PROG | K66 | 413696 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: prints nothing: PG-BATCH-2-K66 //  |
+| PG-BATCH-3-K66:PROG | K66 | 403456 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: prints nothing: PG-BATCH-3-K66 // USER BREAK AT      45B |
+| PG-EDITOR-K66:PROG | K66 | 421888 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: prints nothing: PG-EDITOR-K66 // USER BREAK AT     315B |
+| PG-JULIE-K66:PROG | K66 | 415744 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: prints nothing: PG-JULIE-K66 //  |
+| PG-MAIN-NO-K66:PROG | K66 | 403456 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-no-02d.img | SYSTEM | - | round 9: starts: PG-MAIN-NO-K66 / NO SUCH SEGMENT NAME //  |
+| PG-PAGINATE-K66:PROG | K66 | 413696 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: prints nothing: PG-PAGINATE-K66 // USER BREAK AT      22B |
+| PG-UTILITY-K66:PROG | K66 | 405504 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: prints nothing: PG-UTILITY-K66 //  |
+| PICASSO-COMPILER:PROG | - | 206336 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ** PICASSO picture compiler V.2 ** / => // COMMAND: / USER BREAK AT  125534B |
+| PICASSO-LINKER:PROG | - | 207360 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: _________________________________________________________________ / => // COMMAND: / USER BREAK AT   26151B |
+| PICDISP-01:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141350: A=105641 D=000073 T=000002 X=014202 B=110034 L=014205 //  |
+| PICDISP-02:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-03:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-04:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: prints nothing: PICDISP-04 //  |
+| PICDISP-05:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-06:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-07:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141350: A=105641 D=000073 T=000002 X=014202 B=110034 L=014205 //  |
+| PICDISP-08:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-09:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141311: A=105641 D=000073 T=000002 X=014143 B=110016 L=014146 //  |
+| PICDISP-11:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141313: A=105641 D=000073 T=000002 X=014145 B=110016 L=014150 //  |
+| PICDISP-12:PROG | - | 262144 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=141311: A=105641 D=000073 T=000002 X=014143 B=110016 L=014146 //  |
+| PICDISP-22:PROG | - | 258048 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: stops on a file: [STOP] unit type 0 or above 4 is not measured / [STOP] at P=134123: A=106151 D=000073 T=000002 X=014444 B=110524 L=014447 //  |
+| PREP2B:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: Output file size will be 129 pages ~ 250 kbytes / Enter input file name: // Enter output file name: / USER BREAK AT   15746B |
+| PROCES-PAN-1865A:BPUN | A | 4740 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY PROCES-PAN-1865A / ERROR 24 AT   1216; PRIVILEGED INSTRUCTION //  |
+| REGISTER-PG-K01:PROG | K01 | 294912 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_210260k02-xx-01d.img | SYSTEM | - | round 9: starts: REGISTER-PG-K01 / Missing text 2177D in NORTX-SEM //  |
+| RGCHK-1543D:BPUN | D | 1842 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY RGCHK-1543D / ERROR 24 AT   1126; PRIVILEGED INSTRUCTION //  |
+| RONNY:BPUN | - | 88064 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: LOAD-BINARY RONNY / LOAD-BINARY: not done: a :BPUN that ends inside its block (LODX's END OF FILE, not measured) //  |
+| RTC-12-1902B:BPUN | B | 2342 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY RTC-12-1902B / ERROR 24 AT   1434; PRIVILEGED INSTRUCTION //  |
+| RTC:BPUN | - | 2342 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: LOAD-BINARY RTC / END OF FILE //  |
+| S1172-2235C:BPUN | C | 23378 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY S1172-2235C / ERROR 24 AT   4162; PRIVILEGED INSTRUCTION //  |
+| S3CFG-COPY:PROG | - | 202752 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | round 9: starts: S3CFG-COPY / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[6;11H          [1;1H[1;1HNgN'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N'N' SINTRAN III configuration N'N' |
+| SCREEN-COPY-K:BPUN | K | 33185 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f0b_nd-10013k-part3.img | SYSTEM | - | round 9: starts: ************************************************* / SOURCE      FILE   : // HELP                                                                               SOURCE      |
+| SERVER-ADM:PROG | - | 81920 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: [STOP] flag was not measured / [STOP] at P=000423: A=000327 D=000045 T=000200 X=000002 B=000200 L=000402 //  |
+| SERVICE-PICDISP:PROG | - | 136192 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: C4 / Enter machine name: // Unknown name, try again / Enter machine name: |
+| SIMPLE-MAIN:PROG | - | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: SIMPLE-MAIN / This is the main programNO SUCH SEGMENT NAME //  |
+| SMALL-RAND-2448A:BPUN | A | 16842 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // NO SUCH COMMAND / > |
+| SNPCAL:PROG | - | 61439 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: SNPCAL / WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK //  |
+| SORT-MERGE:PROG | - | 31952 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ---  NORD-100 SORT/MERGE SYSTEM (203079) D-VERSION --- / * // MERGE              <NO.OF FILES> <INPUT-FILE>.... <OUTPUT-FILE> / * |
+| SPILL-48:PROG | - | 79360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: stops on a file: NO SUCH FILE NAME / ***JOB ABORTED*** //  |
+| SSY-MAIN-A05:PROG | A05 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: SSY-MAIN-A05 / Q[30;7;80l[62;62hPL10\PL20\PL30\PL40\[78l[1;1H[2J[1;1H[6;1H[7m                                                                                [0m //  |
+| SSY-PSHA-A05:PROG | A05 | 397312 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: SSY-PSHA-A05 //  |
+| SSY-SECO-A05:PROG | A05 | 401408 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: SSY-SECO-A05 //  |
+| SSY-SERVER-A05:PROG | A05 | 239616 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] MON 232B from an ND-100 program is not built / [STOP] at P=132520: A=134076 D=000024 T=000337 X=134052 B=134311 L=153232 //  |
+| STAR-TREK:PROG | - | 131584 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: prints nothing: STAR-TREK //  |
+| STC-RUNNER-2410B:BPUN | B | 24794 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-RUNNER-2410B / ERROR 24 AT  27271; PRIVILEGED INSTRUCTION //  |
+| STC-TEST-2411E:BPUN | E | 30356 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY STC-TEST-2411E / ERROR 24 AT  34626; PRIVILEGED INSTRUCTION //  |
+| STIN-CONFIG:PROG | - | 38400 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 9: starts: IN LINE 177 RETURN ADDRESS 26261B UNIT 30 DEVICE 36B / *** JOB ABORTED *** //  |
+| STOP-OSEBERG:PROG | - | 82038 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: COSMOS CONNECT-TO PROGRAM  VERSION - D , JUNE 03, 1986 / SPECIFY DESIRED SCRIPT PLEASE: // COMPACT-4 / SPECIFY DESIRED SCRIPT PLEASE: |
+| SUPER-RAND-2222C:BPUN | C | 12210 | root copy of 2026-12-09 (archived); floppy: ND archive moved/T1.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY SUPER-RAND-2222C / ERROR 24 AT   3034; PRIVILEGED INSTRUCTION //  |
+| SYNC-MODEM-A:BPUN | A | 22618 | root copy of 2026-12-09 (archived); floppy: ND archive S/ND-disk-00507.img | SYSTEM | - | round 9: starts: Issued date : 11.nov. 1983 / Give modem device number    (Oct.): // Give modem device number    (Oct.): / > |
+| SYSTEM-CONFIG:PROG | - | 40448 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 9: RED, stop: [STOP] MON 60B from an ND-100 program is not built / [STOP] at P=036727: A=034553 D=000006 T=000003 X=034553 B=036053 L=027306 //  |
+| T-32B-FLOA-1860B:BPUN | B | 3892 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY T-32B-FLOA-1860B / ERROR 24 AT     23; PRIVILEGED INSTRUCTION //  |
+| TANB-MAG-1559H:BPUN | H | 8484 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED: LOAD-BINARY TANB-MAG-1559H / ERROR 24 AT   6426; PRIVILEGED INSTRUCTION //  |
+| TCCOM:PROG | - | 311296 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: RED, stop: [STOP] 000004B) is not built / [STOP] at P=075606: A=006431 D=000000 T=000044 X=000004 B=006577 L=072013 //  |
+| TCODR-1299A:BPUN | A | 4906 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TCODR-1299A / ERROR 24 AT     22; PRIVILEGED INSTRUCTION //  |
+| TECOD-1451E:BPUN | E | 7198 | root copy of 2026-12-09 (archived); floppy: ND archive moved/test-rw-testimage.img | SYSTEM | - | round 9: RED: LOAD-BINARY TECOD-1451E / ERROR 24 AT    574; PRIVILEGED INSTRUCTION //  |
+| TELEFIX-A-RECE-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: prints nothing: TELEFIX-A-RECE-C //  |
+| TELEFIX-A-TRAN-C:PROG | C | 8192 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 9: prints nothing: TELEFIX-A-TRAN-C //  |
+| TELEX-EN-LOC-B01:PROG | B01 | 206848 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: *Cannot read file: (SYSTEM)TLX:INIT (not initialized)?                * / ----------------------------------------------------------------------- //  |
+| TERMBUF-1751A:BPUN | A | 3221 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TERMBUF-1751A / ERROR 24 AT   2315; PRIVILEGED INSTRUCTION //  |
+| TERMINAL-ASYNC-C:BPUN | C | 29756 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // > / USER BREAK |
+| TERRANOVA-48-NO:PROG | - | 23552 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: starts: TT   EEEEEE RR  RR RR  RR AA  AA  __ __ __  NN  NN  OOOO    VV   AA   AA / Kan du reglene...?  (J/N) // Skriv navnet ditt, avslutt med } trykke <CR>...ElpSer f/lgende teg |
+| TEST-REAL:DOM | - | 6305716 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: TEST-REAL.DOM: "(SYSTEM)FORTRAN-LIB-K02:SEG" / FREE SEGMENT NOT FOUND //  |
+| TESTMONO-1534A:BPUN | A | 15492 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TESTMONO-1534A / ERROR 24 AT  16410; PRIVILEGED INSTRUCTION //  |
+| TET2200-A:BPUN | A | 26330 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: THE COMMAND HELP GIVES YOU A LIST OF THE COMMANDS / > // > / USER BREAK AT   30352B |
+| THREE-CH-1528D:BPUN | D | 1176 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY THREE-CH-1528D / ERROR 24 AT     21; PRIVILEGED INSTRUCTION //  |
+| TLINE-1541B:BPUN | B | 2400 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TLINE-1541B / ERROR 24 AT   1245; PRIVILEGED INSTRUCTION //  |
+| TLX-RP0-B00:PROG | B00 | 399360 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: NOTIS-RP Report Production  --  ND-100 version B02 -- 1985-06-20 / NO SUCH SEGMENT NAME //  |
+| TLX-RP1-B00:PROG | B00 | 397312 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: prints nothing: TLX-RP1-B00 //  |
+| TLX-SERVICE-B01:PROG | B01 | 192512 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_10732b01-en-01d.img | SYSTEM | - | round 9: starts: INPUT SYSTEM PARAMETERS. / TELEX LINE DEVICE NUMBER (oct.) : // -- ILLEGAL CHARACTER IN PARAMETER. / TELEX LINE DEVICE NUMBER (oct.) : |
+| TNCT-2039B:BPUN | B | 16552 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: DATE ISSUED:  1 FEBRUARY 1983 / SPECIFY FILE-NAME FOR NCT: // NO SUCH FILE NAME / SPECIFY FILE-NAME FOR NCT: |
+| TPE-MON-100-B00:PROG | B00 | 56320 | root copy of 2026-12-09 (archived); also on disc 2,4; floppy: ND archive S/Test-microprogram/211124B00-XX-01D.img | SYSTEM | - | round 9: RED, stop: [STOP] OutBufferSpace (67B) from an ND-100 program for device 45B is not built / [STOP] at P=057150: A=000045 D=000045 T=000045 X=007402 B=007514 L=030142 //  |
+| TRAP2:DOM | - | 12288 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: starts: ADD4 -2147483648 / ADD2       -32768 //  |
+| TREAL-1399B:BPUN | B | 1884 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TREAL-1399B / ERROR 24 AT   1136; PRIVILEGED INSTRUCTION //  |
+| TREPU-1269C:BPUN | C | 2598 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TREPU-1269C / ERROR 24 AT   1330; PRIVILEGED INSTRUCTION //  |
 | TRGEN:PROG | - | 174592 | root copy of 2026-12-09 (archived); also on disc 5,5 (CUT SHORT: 174592 bytes, ND image archive HDD/1325.img has 196608) | SYSTEM | - | LEFT OUT: cut short |
-| TRON-48-NO:PROG | - | 23040 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| TRON-48-NO:PROG | - | 23040 | root copy of 2026-12-09 (archived); floppy: ND archive tingo/8_nd_f17b_nd-10624a.img | SYSTEM | - | round 9: stops on a file: din prioritet, diskplass og access. / Hva /nsker du ? ( Svar H for hjelp eller S for spill ) // Failed to open PASCAL-ERR / NO SUCH FILE NAME |
 | TRUE-TRMH-OE-A00:PROG | A00 | 8192 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 8192 bytes, ND image archive 110.2/HD00_imaged.img has 135168) | SYSTEM | - | LEFT OUT: cut short |
-| TSTAD-1870B:BPUN | B | 5748 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TTEST-1206A:BPUN | A | 3038 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| TWO-CHECK-1190A:BPUN | A | 1576 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
-| UE-FUNC-C03:PROG | C03 | 264192 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
+| TSTAD-1870B:BPUN | B | 5748 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TSTAD-1870B / ERROR 24 AT   1474; PRIVILEGED INSTRUCTION //  |
+| TTEST-1206A:BPUN | A | 3038 | root copy of 2026-12-09 (archived); floppy: ND archive BPUN/ND-disk-00501.img | SYSTEM | - | round 9: RED: LOAD-BINARY TTEST-1206A / ERROR 24 AT   2143; PRIVILEGED INSTRUCTION //  |
+| TWO-CHECK-1190A:BPUN | A | 1576 | root copy of 2026-12-09 (archived); floppy: ND archive moved/DISK77.IMG | SYSTEM | - | round 9: RED: LOAD-BINARY TWO-CHECK-1190A / ERROR 24 AT    512; PRIVILEGED INSTRUCTION //  |
+| UE-FUNC-C03:PROG | C03 | 264192 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 9: stops on a file: NO FILE OPEN WITH THIS NUMBER / [2m[2m[11;1H[2K[11;1H[12;1H[12;1H  Ett fel har uppst}tt i modulen UE-funktion:[12;46H[0K[12;46H[13;1H[2K[13;1H[14;1H[2K[14;1H[15;1H[15;1H  |
 | UE-FUNC-NO-B01:PROG | B01 | 169936 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | UE-INST-C07:PROG | C07 | 157656 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
 | UE-INSTALL-C:PROG | C | 303893 | root copy of 2026-12-09 (archived) | SYSTEM | - |  |
