@@ -1,0 +1,8 @@
+# xmsg-resend-lane2-2026-12-13.md runs B and C: a probe program on lane 2 (RSNS: a non-secure
+# message to 901; RSLC: a connect letter through 901's XROUT) sends to this side. Every 19h gets a
+# 13h at once; nothing is ever ACKed. Every frame is logged for 300 s.
+wait_up 900
+auto13 1
+mark B1 13h for every 19h, no ACK; waiting for the probe's message
+sleep 300
+quit

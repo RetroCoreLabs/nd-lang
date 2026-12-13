@@ -1,0 +1,17 @@
+# xmsg-resend-lane2-2026-12-13.md run A: lane 2 sends an XROUT letter (secure) to 901 after
+# DEFINE-SYSTEM-ROUTE 901,903,100 (AFTER_LINK). This side answers lane 2's 19h with a 13h (the
+# normal exchange), then sends no ACK at all: lane 2's resends and give-up are logged. After the
+# give-up a 19h and a letter show whether the line still carries data.
+wait_up 900
+mark A1 waiting for lane 2's own 19h
+expect 19 120
+hdr 13 last19 0001
+mark A2 13h sent; no ACK from here on
+sleep 150
+mark A3 our 19h FFFF after the give-up
+hdr 19 FFFF 0001
+sleep 5
+mark A4 letter at 0000 after A3
+hdr 0E 0000 000A 21 00 82 00 00 64 00 00 03 85 00 BB 00 0A 01 52 00 06 FF 04 44 39 30 31
+sleep 8
+quit

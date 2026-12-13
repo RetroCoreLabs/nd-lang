@@ -31,6 +31,15 @@ stop_all() {
 die() { echo "lane2-innak: $*" >&2; stop_all; exit 2; }
 PORT="$(lane2_pick_port)" || die "no free port"
 cp "$PACK" "$W/M/ND5000.IMG" || die "cannot copy the pack"
+# PUT_FILES="HOSTFILE=USER/NAME:TYPE;...": files put on the private pack copy before the boot (ndtool
+# --put), e.g. a probe program built by lane2-nd100.sh, to be run by AT_AFTER.
+if [ -n "${PUT_FILES:-}" ]; then
+    readarray -d ';' -t puts < <(printf '%s' "$PUT_FILES")
+    for p in "${puts[@]}"; do
+        "${NDTOOL:-ndtool}" --put "${p%%=*}" "${p#*=}" "$W/M/ND5000.IMG" < /dev/null >> "$W/put.log" 2>&1 \
+            || die "ndtool could not put $p"
+    done
+fi
 lane2_machine_ini "$W/M"
 # TWO="LINE1;LINE2": two letters at once. Terminal 2 (telnet, lane2-term2.py) logs in as SYSTEM and
 # starts XMSG-COMMAND after the set-up; then LINE1 is typed on the console and LINE2 on terminal 2
@@ -111,9 +120,15 @@ fi
 if [ -n "${MID:-}" ]; then
     sleep "${MID_AT:-0}"; note "MID at $(date +%s.%N)"; type_lines "$MID"
 fi
+# AT_AFTER: lines typed after MID, separated by ';', each waiting up to 400 s for the @ prompt:
+# EXIT first leaves XMSG-COMMAND, then e.g. a probe program put there by PUT_FILES.
+if [ -n "${AT_AFTER:-}" ]; then
+    readarray -d ';' -t at_after < <(printf '%s' "$AT_AFTER")
+    for line in "${at_after[@]}"; do on "$line" "@" 400; note "answered at $(date +%s.%N): $line"; done
+fi
 # Let the peer play its script; it ends by itself (quit) or is stopped here.
 wait "$PEERPID"; PEERPID=""
-list_systems
+[ -z "${AT_AFTER:-}" ] && list_systems
 [ -n "${TWO:-}" ] && t2clean < "$W/M/term2.log" > "$W/term2.txt"
 ses all "$OUT" >> "$W/M.all.txt"
 stop_all

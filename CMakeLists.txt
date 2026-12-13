@@ -178,6 +178,14 @@ if(TUTORIAL_BASH)
   add_test(NAME screen_line_length
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/line-length.sh
                    ${CMAKE_CURRENT_SOURCE_DIR}/src/planc/runtime)
+  # The XMSG measuring peer (tools/xmsg-peer): two copies on one TCP line, ACKs held back and then
+  # given (tools/xmsg-peer/test.sh). Builds it with gcc from external/ndmonlib's libxmsg; POSIX only.
+  if(NOT WIN32)
+    add_test(NAME xmsg_peer
+             COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tools/xmsg-peer/test.sh
+                     ${CMAKE_CURRENT_BINARY_DIR}/xmsg_peer_test)
+    set_tests_properties(xmsg_peer PROPERTIES TIMEOUT 120)
+  endif()
 endif()
 # The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)

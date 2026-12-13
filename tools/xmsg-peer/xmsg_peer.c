@@ -13,6 +13,7 @@
  * program started (monotonic clock), in hex, plus a one-word decode of the SINTRAN header.
  *
  * Usage: xmsg_peer PORT OWN_NODE PEER_NODE < script
+ *        xmsg_peer c:PORT OWN_NODE PEER_NODE < script   (dial 127.0.0.1:PORT; used by test.sh)
  *        xmsg_peer --tad PORT OWN_NODE PEER_NODE < script   (a TAD terminal; see "TAD mode" below)
  * Build: tools/xmsg-peer/build.sh (gcc, the libxmsg sources under external/ndmonlib).
  *
@@ -555,7 +556,18 @@ int main(int argc, char **argv)
     g_own = (uint16_t)atoi(argv[2]);
     g_peer = (uint16_t)atoi(argv[3]);
     xmsg_tcp_init(&g_tcp);
-    if (xmsg_tcp_listen(&g_tcp, NULL, (uint16_t)atoi(argv[1])) != XMSG_OK)
+    /* "c:PORT" dials 127.0.0.1:PORT instead of listening, so two peers can share one line; that
+     * is how tools/xmsg-peer/test.sh checks the peer itself. No redial after the line is lost. */
+    if (strncmp(argv[1], "c:", 2) == 0)
+    {
+        if (xmsg_tcp_connect(&g_tcp, "127.0.0.1", (uint16_t)atoi(argv[1] + 2)) != XMSG_OK)
+        {
+            fprintf(stderr, "xmsg_peer: cannot connect to port %s\n", argv[1] + 2);
+            return 2;
+        }
+        printf("%8.3f TCP connected to port %s\n", now_s(), argv[1] + 2);
+    }
+    else if (xmsg_tcp_listen(&g_tcp, NULL, (uint16_t)atoi(argv[1])) != XMSG_OK)
     {
         fprintf(stderr, "xmsg_peer: cannot listen on port %s\n", argv[1]);
         return 2;
