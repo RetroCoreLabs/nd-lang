@@ -2,6 +2,17 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
+## Questions for Ronny
+
+1. **Starting a :BPUN by name at @ (S98).** On real SINTRAN III a :BPUN is started only with
+   `@LOAD-BINARY NAME` (or `@PLACE-BINARY` and `@GOTO-USER`). Typing the bare name `NAME` gives NO SUCH FILE
+   NAME, and typing `NAME:BPUN` loads the file as if it were a :PROG, which does not run it properly
+   (measured on lane 2). sintranx today also starts a :BPUN when you type `NAME` or `NAME:BPUN`, and since
+   this round it starts it exactly as LOAD-BINARY would. That came from your words of 2026-12-09, "find and
+   execute :DOM files also. in addition to prog and bpun". Your words assumed :BPUN was already found by
+   name; no one asked you directly. Should sintranx keep starting a :BPUN by name (an addition of our own),
+   or answer as real SINTRAN III does?
+
 ## What the manuals say
 
 - Standard users (SINTRAN III System Supervisor, ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149): BPUN-FILES (ND applications of type :BPUN), FLOPPY-USER, PROGRAM-FILES (applications of type :PROG), RT, SCRATCH, SYSTEM ("SINTRAN and other important system files"), UTILITY ("ordinary ND software applications and software closely integrated with SINTRAN"); on ND-500 also DOMAINS and N502-MICRO-TEST. Large products get their own user, the manual names USER-ENVIRONMENT and NOTIS.
@@ -66,11 +77,35 @@ Backup first: `root-backup-20261213-p1r5` (no sintranx was running from ~/sintra
 | 14 | not in the root (in ARCHIVE since round 3), not tested. CPU-STAT:DOM, green in round 2, is among them |
 | 47 | RED |
 
+## S98 round, 2026-12-13 (how a :BPUN is started)
+
+Measured on lane 2 and written up in `bpun-start-s98-2026-12-13.md` (same folder). Fixed: ndmonlib a6d2b59 and
+1a354b1, nd500x 5105c22, nd100x f44d469, and sintranx (the shell starts a found :BPUN through
+`mon_command_load_binary_path`). The cause: sintranx used nd100x's own :BPUN loader, which stops on the
+action word and reads the preamble another way. SINTRAN III's LOAD-BINARY never reads the action word.
+
+Retest: build `~/sb-work/sx-debug` (sintranx master plus this work), headless, on a copy of the root in
+`~/sb-work/root-s98` with `link` taken out of XMSG.json, MCP port 5895 (checked free first), as SYSTEM, each
+typed by its full name. ESCAPE was typed when the program waited for input.
+
+| Program | sintranx now | Lane 2, LOAD-BINARY | State |
+|---|---|---|---|
+| ACCOUNTS-2183A | `SINTRAN III ACCOUNTING PROGRAM`, `SUT-2183A`, `DO YOU WANT TO RESET THE ACCOUNTS FILE ? :`, ESCAPE `USER BREAK AT 23752B` | the same | GREEN |
+| DUMPFL-2327A | `-- DUMPFL V0.0 --`, `ERROR ** 000056 ... MEMTOF:BPUN`, `015120 STOP 99` | the same | same as lane 2 (needs MEMTOF:BPUN) |
+| F32-EXTR-2232B | `- NORD FILE EXTRACT UTILITY COMMAND, VER. 25 OCT 78 -`, `INPUT FILE:`, ESCAPE `USER BREAK AT 62751B` | the same | GREEN |
+| BACKUP-SYSTEM-B | `BACKUP-SYSTEM / VERSION: B.`, `BA-SY:` | the same | GREEN (installed on the discs with DUMP-REENTRANT, S99) |
+| COS-TADADM | `ERROR 24 AT 110211; PRIVILEGED INSTRUCTION` | the same | same as lane 2 |
+| TCP-SER-B0/B1/B2/B3-D02, ENCOSE0-DUMP, ENCOS-SER-B0/B1/B2/B3-B01 | `END OF FILE` | the same | same as lane 2: their preambles have no start, so LOAD-BINARY does not start them. How they are used was not measured |
+| PED-ENG-J:BPUN | not run: typed as `(BPUN-FILES)PED-ENG-J:BPUN`, but the file is in SYSTEM | `UE-ERRORS-ENG-A:ERR missing, PED terminated` (that file is not on the lane-2 pack) | NOT TESTED this round |
+| XMSG-XROUT-L03 | runs, waits; ESCAPE `USER BREAK AT 115752B` | `ERROR 24 AT 116036; PRIVILEGED INSTRUCTION` | RED: differs, cause not looked at. Started through XMSG-COMMAND on the discs, not with LOAD-BINARY |
+| COS-COSP-VSX-E02 | `[STOP] 200B XMSGFunction: function XFDMM ... is not built` | `ERROR 00 AT 10261; ILLEGAL MONITOR CALL`, `142` | RED: differs. An RT program (RT LOADER READ-BINARY in COS-COSP-VSX-E02:MODE) |
+| COS-FAU-VSX-E03 | `- STACK OVERFLOW AT 030101B` | `- STACK OVERFLOW AT 034042B` | RED: the address differs. An RT program (COS-FAU-VSX-E03:MODE) |
+
 ## Phase 1 blockers (round 5, ranked by programs blocked)
 
 | # | Stop | Programs | Which |
 |---|---|---|---|
-| B1 | sintranx cannot start a :BPUN the way SINTRAN does (S98): "a :BPUN that does not start by itself" (7), "gives no start address (empty preamble)" (9), "Could not load the :BPUN file" (2). LOAD-BINARY on lane 2 starts the ones measured | 18 | ACCOUNTS-2183A, COS-COSP-VSX-E02, DUMPFL-2327A, F32-EXTR-2232B, PED-ENG-J:BPUN, COS-FAU-VSX-E03, XMSG-XROUT-L03, TCP-SER-B0/B1/B2/B3-D02, BACKUP-SYSTEM-B, COS-TADADM, ENCOSE0-DUMP, ENCOS-SER-B0/B1/B2/B3-B01 |
+| B1 | FIXED for the start itself (S98, ndmonlib a6d2b59 + 1a354b1): a :BPUN found at @ is read and started as LOAD-BINARY does it. The 18 now give what lane 2 gives, with the differences in section "S98 round" | 18 | see section "S98 round" |
 | B2 | ERROR 24 PRIVILEGED INSTRUCTION in floppy and tape tools. Lane 2 not measured yet, so it is not known whether this is a fault. These tools drive the device directly | 6 | COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00 |
 | B3 | prints nothing, or goes back to @ with no text, and no [STOP] in the MON log. The stop is NOT named: each needs a MON-log read and a lane-2 run | 12 | LOOK-FILE-2244E:BPUN, COS-FSART-E02, FM-SIN-NO-C00, FM-SIN-EN-C01 (after the 1-BANK warning), FILE-MAN-PRI-B00, PO-PWRFAIL-D02, RSH-CLIEN-D01, TCPP-D02, XMSG-KERNEL-L03, FTP-SERVER-C07, XMSG-FIDO-L03, X25-CLEAR-C00 |
 | B4 | missing RT programs: the X.25 RT programs (X25SUPV and the test processes) and the TCP-IP RT programs are not installed (a missing install, not a sintranx stop) | 7 | X25-COMMAND, X25-DIAG (also its DTE file), X25-LTEST, X25-PTEST, X25P-DEMO-I, X25P-DEMO-L (C00), TCPIP-MONITOR |
