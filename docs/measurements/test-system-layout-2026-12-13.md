@@ -657,9 +657,9 @@ Test: start by name; works = prompt or banner, no MON stop.
 
 ## Where each program goes (round 3, 2026-12-13)
 
-Owner orders 2026-12-13: every program to the user real discs keep it under, from evidence, with segment and reentrant facts. Read from the round-2 index of every file on all 415 images in the ND image archive (name, user, image), with each image's SINTRAN version read from its own segment table by `ndtool --segments` (L 23, M 10, K 20, version not readable 9, no segment table 353: floppies, data and backup discs), and every :MODE and :BATC file on every image (taken out with `ndtool -x -p`) searched for the lines that install each program (DUMP-PROGRAM-REENTRANT, DUMP-REENTRANT, LOAD-REENTRANT-SEGMENT, RT-LOADER). Documents: every NDInsight Markdown file under Installation/ that names the file.
+Owner orders 2026-12-13: every program to the user real discs keep it under, from evidence, with segment and reentrant facts. Read by Claude for the owner from the round-2 index of every file on all 415 images in the ND image archive (name, user, image), with each image's SINTRAN version read from its own segment table by `ndtool --segments` (L 23, M 10, K 20, version not readable 9, no segment table 353: floppies, data and backup discs), and every :MODE and :BATC file on every image (taken out with `ndtool -x -p`) searched for the lines that install each program (DUMP-PROGRAM-REENTRANT, DUMP-REENTRANT, LOAD-REENTRANT-SEGMENT, RT-LOADER). Documents: every NDInsight Markdown file under Installation/ that names the file.
 
-Rule, in this order: (1) TPE-* to TPE-USER (owner 2026-12-13); (2) NOTIS programs wait for the owner (below); (3) the user on the SINTRAN L system discs (images counted; several users = the most images, the rest under Disagreements); (4) a user an NDInsight product document writes before the name, `(USER)NAME`; (5) the user on M, then K system discs; (6) a user on an image with no segment table, never FLOPPY-USER (a distribution floppy's user is where the files were copied from, not where they are installed); (7) else "user not known": the program stays in ARCHIVE. No default to SYSTEM: SYSTEM only where a disc keeps it in SYSTEM.
+Rule, in this order: (1) TPE-* to TPE-USER (owner 2026-12-13); (2) NOTIS programs wait for the owner (below); (3) the user on the SINTRAN L system discs (images counted; several users = the most images, the rest under Disagreements); (4) a user an NDInsight product document writes before the name, `(USER)NAME`; (5) the user on M, then K system discs; (5b) the user another version of the same program has on a system disc (the versions round 2 grouped, table "Moved to ARCHIVE"); (6) a user on an image with no segment table, never FLOPPY-USER (a distribution floppy's user is where the files were copied from, not where they are installed); (7) else "user not known": the program stays in ARCHIVE. No default to SYSTEM: SYSTEM only where a disc keeps it in SYSTEM.
 
 Product guides were not read one by one for a user: only `(USER)NAME` written in a guide is used. A program row without a guide user means none of the documents that name it writes it that way.
 
@@ -669,10 +669,10 @@ System Supervisor ND-30.003.7, table 5 "Standard SINTRAN user areas", manual pag
 
 | User | Programs | What the manual says (ND-30.003.7 page 149) |
 |---|---|---|
-| user not known | 132 | no evidence: kept in ARCHIVE |
-| SYSTEM | 89 | "SINTRAN and other important system files" |
+| user not known | 125 | no evidence: kept in ARCHIVE |
+| SYSTEM | 91 | "SINTRAN and other important system files" |
 | NOTIS (waits for owner) | 81 | "Some large software applications developed by ND must be placed on dedicated users. Examples: USER-ENVIRONMENT, NOTIS"; which release and language: owner to choose |
-| UTILITY | 40 | "Ordinary ND software applications and software closely integrated with SINTRAN" |
+| UTILITY | 41 | "Ordinary ND software applications and software closely integrated with SINTRAN" |
 | BPUN-FILES | 22 | "ND software applications of type :BPUN" |
 | USER-ENVIRONMENT | 19 | "Some large software applications developed by ND must be placed on dedicated users. Examples: USER-ENVIRONMENT, NOTIS" |
 | ND-OPERATIONS | 18 | not in table 5: a user the discs keep it under |
@@ -683,13 +683,13 @@ System Supervisor ND-30.003.7, table 5 "Standard SINTRAN user areas", manual pag
 | DIALOG-SYS | 11 | not in table 5: a user the discs keep it under |
 | EMULATOR | 11 | not in table 5: a user the discs keep it under |
 | OTS-PICASSO | 10 | not in table 5: a user the discs keep it under |
+| FLOPPY-USER | 8 | "Copying files to/from floppy diskettes" |
 | RELEASE-NTX | 8 | not in table 5: a user the discs keep it under |
 | X25-NETWORK | 8 | not in table 5: a user the discs keep it under |
 | GRAFS-USER | 7 | not in table 5: a user the discs keep it under |
 | CVS | 6 | not in table 5: a user the discs keep it under |
 | COSMOS-BASIC | 5 | not in table 5: a user the discs keep it under |
 | NFS | 5 | not in table 5: a user the discs keep it under |
-| FLOPPY-USER | 4 | "Copying files to/from floppy diskettes" |
 | RONNY | 4 | not in table 5: a user the discs keep it under |
 | LASSE | 3 | not in table 5: a user the discs keep it under |
 | NILS-M-NILSSEN | 3 | not in table 5: a user the discs keep it under |
@@ -882,22 +882,22 @@ Segment / install: the install lines found in the discs' mode files (up to two, 
 | FILE-MAN-EN-C00:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: ND-OPERATIONS(K), SYSTEM(L) | - | not known | P89 | - |
 | FILE-MAN-PRI-B00:PROG | 1 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
 | FLOPP-FORM-1990B:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
-| FLOPP-TO-WIN-E00:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPP-TO-WIN-E00:BPUN | 1 | FLOPPY-USER | this version on no system disc; other version FLOPP-TO-WINCH-D:BPUN (round-2 grouping) on SINTRAN L disc(s): FLOPPY-USER (FLOPP-TO-WINCH-D:BPUN) on 13 | - | not known | P89 | round 2 had SYSTEM |
 | FLOPPY-FU-1986F:BPUN | 1 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
-| FLOPPY-MON-H01:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPPY-MON-H01:BPUN | 1 | FLOPPY-USER | this version on no system disc; other version FLOPPY-MON-G01:BPUN (round-2 grouping) on SINTRAN L disc(s): BPUN (FLOPPY-MON-2010F:BPUN) on 1, BPUN-FILES (FLOPPY-MON-G01:BPUN) on 13, EMULATOR (FLOPPY-MON-2010G:BPUN) on 1, FLOPPY-USER (FLOPPY-MON-G01:BPUN) on 13, UTIL-2 (FLOPPY-MON-H00:BPUN) on 1, UTILITY (FLOPPY-MON-H00:BPUN) on 12 | - | not known | P89 | round 2 had SYSTEM |
 | FLOPPY-RAN-1988B:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
 | FM-SIN-EN-C01:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
 | FTP-CLIENT-B05:PROG | 1 | TCP-IP | no L disc holds it; SINTRAN K disc(s): TCP-IP on 3; versions seen: TCP-IP(K) | - | not known | P11 | round 2 had SYSTEM |
 | IN-COS-BAS-F03:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
 | LOOK-FILE-2244E:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
 | MCOPY-HP-1650G:BPUN | 1 | BPUN | SINTRAN L disc(s): BPUN on 1; versions seen: BPUN(L) | - | not known | P89 | round 2 had SYSTEM |
-| MCOPY-TANB-P03:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| MCOPY-TANB-P03:BPUN | 1 | FLOPPY-USER | this version on no system disc; other version MCOPY-TANB-O01:BPUN (round-2 grouping) on SINTRAN L disc(s): BPUN (MCOPY-TANB-1649I:BPUN) on 1, FLOPPY-USER (MCOPY-TANB-O01:BPUN) on 13 | - | not known | P89 | round 2 had SYSTEM |
 | PED-ENG-J:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 15; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J (SYSTEM)PED-ENG-J:PROG`; SUPERVISOR/DUMP-REENTRANT.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J PED-ENG-J` | yes: made a reentrant subsystem by that line | P73 | - |
 | PERFORM-G00:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 14; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P8 | - |
 | QED-1644L:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P50 | - |
 | S3-CONFIG-E01:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 7; versions seen: SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
 | TELNET-SERV-B05:PROG | 1 | TCP-IP | no L disc holds it; SINTRAN K disc(s): TCP-IP on 3; versions seen: TCP-IP(K) | - | not known | P7 | round 2 had SYSTEM |
-| WINCH-TO-FLO-E00:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| WINCH-TO-FLO-E00:BPUN | 1 | FLOPPY-USER | this version on no system disc; other version WINCH-TO-FLOPP-D:BPUN (round-2 grouping) on SINTRAN L disc(s): FLOPPY-USER (WINCH-TO-FLOPP-D:BPUN) on 13 | - | not known | P89 | round 2 had SYSTEM |
 | XMSG-COMMAND:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 23; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P30 | document says UTIL/UTILITY |
 | FTP-CLIEN-D01:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
 | FTP-SERVER-C07:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P86 | - |
@@ -912,7 +912,7 @@ Segment / install: the install lines found in the discs' mode files (up to two, 
 | TCPIP-MONITOR:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
 | TCPP-D02:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
 | TELNET-CLIEN-D01:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
-| BACKUP-SERV-I05:PROG | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P49 | round 2 had UTILITY |
+| BACKUP-SERV-I05:PROG | 1 | UTILITY | this version on no system disc; other version BACKUP-SERV-H01:PROG (round-2 grouping) on SINTRAN L disc(s): UTIL-2 (BACKUP-SERV-H01:PROG) on 1, UTILITY (BACKUP-SERV-H01:PROG) on 12, UTILITY (BACKUP-SERV-I02:PROG) on 4 | - | not known | P49 | - |
 | BACKUP-SYS-I05:PROG | 1 | UTILITY | product document writes (UTILITY)BACKUP-SYS-I05: Installation/Software/ND-210337/ND-210337I05/README.md | - | not known | P49 | - |
 | COS-COSP-VSE-D00:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTIL-2 on 1, UTILITY on 12; versions seen: UTIL-2(L), UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | L discs differ: UTIL-2, UTILITY |
 | ENCOS-MON-II-B01:PROG | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P6 | - |
@@ -1381,7 +1381,7 @@ Segment / install: the install lines found in the discs' mode files (up to two, 
 | UE-PMAN-MAIN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | sintranx SEGMENTS.JSON 140 UEPMMA = (SYSTEM)UE-PMAN-MAIN-C03 | not known | P89 | round 2 had SYSTEM |
 | UE-PMAN-NO-B00:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
 | UE-PSERVER-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | round 2 had SYSTEM |
-| UE-RENAME-A01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P68 | round 2 had SYSTEM |
+| UE-RENAME-A01:PROG | 5 | SYSTEM | this version on no system disc; other version UE-RENAME-A00:PROG (round-2 grouping) on SINTRAN L disc(s): SYSTEM (UE-RENAME-A00:PROG) on 13 | - | not known | P68 | - |
 | UE-RUN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P81 | round 2 had SYSTEM |
 | UE-RUN-NO-B02:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
 | UEER-RENAME-D00:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 5; versions seen: SYSTEM(K) | - | not known | P69 | - |
@@ -1393,7 +1393,7 @@ Segment / install: the install lines found in the discs' mode files (up to two, 
 | VISI-SERVER-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | - | not known | P89 | round 2 had SYSTEM |
 | WERRA-TEXT-PROC:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
 | X-TEST:PROG | 5 | N500-USER-TEST | no L disc holds it; SINTRAN K disc(s): N500-USER-TEST on 5; versions seen: N500-USER-TEST(K) | - | not known | P89 | round 2 had SYSTEM |
-| XCOM-L02:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| XCOM-L02:PROG | 5 | SYSTEM | this version on no system disc; other version XCOM:PROG (round-2 grouping) on SINTRAN L disc(s): SYSTEM (XCOM:PROG) on 2 | - | not known | P89 | - |
 | YATZY:PROG | 5 | NO-GA | SINTRAN L disc(s): NO-GA on 1; versions seen: NO-GA(L) | - | not known | P89 | round 2 had SYSTEM |
 | Z:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P27 | - |
 | NDP-COMPILER-E:PROG | 5 | USER-ENVIRONMENT | product document writes (USER-ENVIRONMENT)NDP-COMPILER-E: Installation/Software/ND-NDP/TOOLCHAIN.md; versions seen: USER-ENVIRONMENT(K) | - | not known | P84 | - |
