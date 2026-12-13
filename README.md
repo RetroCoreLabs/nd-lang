@@ -64,6 +64,27 @@ work is in `docs/TODO.md`.
 | P3 | the submodule `external/ndmonlib` | the PC runtime | `git submodule status` |
 | P4 | node | the grammar and tutorial tests, the VS Code extension; without it those tests say NOT RUN | `node --version` |
 | P5 | `nd500x`, `nd100x`, `nd500-as`, `nd100-as` and real Norsk Data files (not in this repository) | the tests that compare with the real tools, running on the ND-500 / ND-100 | `docs/setup-new-machine.md` |
+| P6 | the WASI SDK, version 25 (C to WebAssembly), with `WASI_SDK` set to its folder | the `.snx` tests (`snx_tutorial`, `snx_tutorial_ieee`, `snx_counts`) and `tools/snx/build-snx.sh`; without it those tests say NOT RUN | `$WASI_SDK/bin/clang --version` |
+
+### Installing the WASI SDK (P6) on Linux or WSL
+
+The same version GitHub's build uses (`.github/workflows/build.yml`). It goes in your home folder; no `sudo`.
+
+1. Download and unpack it:
+
+       cd ~
+       curl -sSL -o wasi-sdk-25.tgz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz
+       tar -xzf wasi-sdk-25.tgz
+       mv wasi-sdk-25.0-x86_64-linux wasi-sdk-25
+       rm wasi-sdk-25.tgz
+
+2. Tell the build where it is, now and in every new shell:
+
+       echo 'export WASI_SDK="$HOME/wasi-sdk-25"' >> ~/.bashrc
+       export WASI_SDK="$HOME/wasi-sdk-25"
+
+3. Check it: `$WASI_SDK/bin/clang --version` prints a clang version line with `wasi-sdk` in it.
+4. Run the three tests in the build folder: `ctest -R snx </dev/null`. They should now pass instead of saying NOT RUN.
 
 ## Quick start
 
