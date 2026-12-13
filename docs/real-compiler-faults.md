@@ -1437,8 +1437,14 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real (both):** in a routine body, the statement `IND(ip)` (ip INTEGER POINTER) gives
   `WARNING - EXPRESSION DOES NOT STORE A VALUE`; the statement `ADDR(q)` gives nothing, though neither
   stores a value. **PLANC-500 G** keeps a list of operation codes that count as a store at `0800D496`
-  (01, 02, 1B, 1C, 2B, 2C, 27, 1D-1F, 33, 30); IND is 29H, ADDR 19H, both outside it. Why ADDR does not
-  reach that list (`0800D478`-`0800D48F`) is not read. `SUCC(q)` and `PRED(q)` give
-  `ILLEGAL DATA TYPE "SUCC"` / `"PRED"` instead (K4P258, K4P259). **Ours:** ADDR, SUCC, PRED the same; IND
-  no warning (K4P260, in neither MANIFEST; PLAN.md row K4). The table of codes:
+  (01, 02, 1B, 1C, 2B, 2C, 27, 1D-1F, 33, 30); IND is 29H, ADDR 19H, both outside it, but neither
+  reaches the list. Read in instruction traces: before it, the entry of the result node (+6) is looked at; a
+  class other than 0BH (an operator) gives the warning at `0800D451`-`0800D467` (descriptor `0800A424`, the
+  same text), and with class 0BH a node kind other than 1 gives nothing (`0800D47A`-`0800D481`). `ADDR(q)` is a
+  node of kind 6 with the ADDR entry: nothing. IND does not make an operator node: its node (kind 7) takes the
+  entry of its operand, so `IND(ip)` has the entry of ip (class 8) and warns, while `IND(ADDR(q))` has ADDR's
+  entry and does not (K4P262), though both are the same value. `SIZE(q)` and `BIT_SIZE(q)` are constants and
+  warn (K4P263, K4P267). `SUCC(q)` and `PRED(q)` give
+  `ILLEGAL DATA TYPE "SUCC"` / `"PRED"` instead (K4P258, K4P259). **Ours:** the same on every probe (K4P257-K4P268, built in parse.c
+  `std_call_statement_value`); IND of another operand and BIT_POSITION as a statement are refused. The table of codes:
   `docs/measurements/operation-codes-planc500g-2026-12-13.md`.

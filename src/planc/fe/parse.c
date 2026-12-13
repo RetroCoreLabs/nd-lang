@@ -982,6 +982,55 @@ static int operator_word_call(const fe_node *e)
            fe_word_operator(e->sym->key) != 0;
 }
 
+/* A statement that is only a call of a standard word: what PLANC-500 G's expression
+ * statement 0800D33C sees in the node the expression reader returns (08008F44, a node of
+ * kind 4 unwrapped to its +0EH). The entry of the node is at +6. When its class (bits 28-31
+ * of entry+4) is not 0BH, the operator class, the statement gets EXPRESSION DOES NOT STORE A
+ * VALUE at 0800D451-0800D467 (descriptor 0800A424). With class 0BH only a node of kind 1
+ * (bits 24-27 of node+4, 0800D47A-0800D481) goes on to the list of operation codes at
+ * 0800D496; any other kind gives nothing. Read in instruction traces of the probes:
+ *   ADDR(q)        node kind 6, entry ADDR (class 0BH): nothing (dcl/K4P257, K4P268 ADDR(stack))
+ *   IND(ip)        node kind 7, entry ip itself (class 8): the warning (K4P260, K4P264 IND(rp))
+ *   IND(ADDR(q))   node kind 7, entry ADDR (class 0BH): nothing (K4P262)
+ *   SIZE(q)        node kind 0, a constant (entry class 4): the warning (K4P263; BIT_SIZE K4P267
+ *                  gives the same message, its node is not traced)
+ * So IND takes over the entry of its operand. PLANC-100 F gives the same on every probe.
+ * Returns 1 when the statement gets the warning, 0 when it does not (or another rule
+ * decides), -1 when the case is refused (not measured). */
+static int std_call_statement_value(parser *p, const fe_node *e)
+{
+    const char *key = e->sym->key;
+    if (strcmp(key, "SIZE") == 0 || strcmp(key, "BIT_SIZE") == 0)
+    {
+        return 1;
+    }
+    if (strcmp(key, "IND") == 0 && e->nkids == 1 && e->kids[0])
+    {
+        const fe_node *x = e->kids[0];
+        if (x->kind == N_NAME && x->sym && x->sym->kind == SY_VAR)
+        {
+            return 1; /* the entry is the data-element: class not 0BH */
+        }
+        if (x->kind == N_CALL && x->sym && x->sym->std && strcmp(x->sym->key, "ADDR") == 0)
+        {
+            return 0; /* the entry is ADDR's, class 0BH, node kind 7: nothing */
+        }
+        fe_refuse(p->res, &p->t[e->tok],
+                  "IND of an operand other than a data-element or ADDR as a statement "
+                  "(PLANC-500 G 0800D451, the entry of the operand's node decides): not measured");
+        p->failed = 1;
+        return -1;
+    }
+    if (strcmp(key, "BIT_POSITION") == 0)
+    {
+        fe_refuse(p->res, &p->t[e->tok],
+                  "BIT_POSITION as a statement (PLANC-500 G 0800D451): not measured");
+        p->failed = 1;
+        return -1;
+    }
+    return 0;
+}
+
 /* One error per statement: after the first, the rest of the statement is skipped, so
  * further complaints about it would only be noise from our own recovery.
  *
@@ -9431,6 +9480,18 @@ static fe_node *parse_expression_statement(parser *p)
         if (operator_word_call(e))
         {
             stores = 0;
+        }
+        else if (e->kind == N_CALL && e->sym && e->sym->std)
+        {
+            int v = std_call_statement_value(p, e);
+            if (v < 0)
+            {
+                return n;
+            }
+            if (v == 1)
+            {
+                stores = 0;
+            }
         }
         if (!stores)
         {

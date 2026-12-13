@@ -82,3 +82,21 @@ Total 73 sites (every site of `getbf r.0x24,$0x14,$0x6` in the listing).
 
 Statements that are only ADDR(q), SUCC(q), PRED(q), IND(ip) (codes 19, 31, 32, 29: not in the list
 at 0800D496): dcl/K4P257-K4P260. The results are in the PLAN K4 row.
+
+## Why ADDR and IND do not reach the list (instruction traces, 2026-12-13)
+
+Traced on PLANC-500 G under nd500x (`TRACEF`), the statement of each probe through `0800D402`-`0800D4E9`.
+The result node is in `08008F44` (a node of kind 4 is unwrapped to its +0EH); node kind is bits 24-27 of
+node+4, the entry is at node+6, the entry class is bits 28-31 of entry+4.
+
+| Probe | Statement | Node kind | Entry, class | Path | G and F |
+|---|---|---|---|---|---|
+| K4P257 | `ADDR(q)` | 6 | ADDR, 0BH | `0800D458` to `0800D478`, kind not 1 at `0800D481`: end | nothing |
+| K4P260 | `IND(ip)` | 7 | ip (`08016AF4`), 8 | class not 0BH: warning at `0800D45C` (`0800A424`) | WARNING |
+| K4P262 | `IND(ADDR(q))` | 7 | ADDR, 0BH | as K4P257 | nothing |
+| K4P263 | `SIZE(q)` | 0 | class 4 (a constant) | as K4P260 | WARNING |
+
+Not traced, only measured (G and F the same): K4P261 `ip` WARNING; K4P264 `IND(rp)` (a record pointer) WARNING;
+K4P265 `IND(rp).a` WARNING; K4P266 `MININDEX(stack)` EXPECTS "," ILLEGAL SYNTAX ")" and ILLEGAL SYNTAX ")";
+K4P267 `BIT_SIZE(q)` WARNING; K4P268 `ADDR(stack)` nothing. The descriptors `0800A424` and `0800A430` both
+point at the text `08009083`, so the two warning sites print the same line.
