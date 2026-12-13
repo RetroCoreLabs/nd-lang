@@ -12,6 +12,7 @@ add_library(sbrowse STATIC
   kb_yaml.c
   kb_flow.c
   kb_build.c
+  kb_system.c
   $<TARGET_OBJECTS:cjson_objects>
 )
 target_include_directories(sbrowse PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

@@ -1,0 +1,115 @@
+# ndtool --segments BIGDISK0-K-100.IMG (ndtool 0.0.9, norskdata-ndfs), SINTRAN K05 pack
+# image: BIGDISK0-K-100.IMG
+# read: 2026-12-13
+# sha1: 15228d2a56ba8566a3479134e3f9233eae46334c
+SINTRAN version K, segment table at page 461 of SYSTEM/SEGFIL0:DATA, names from SYSTEM/RTFIL:DATA
+Segment files (from DBLST / ABLPAGE / MASSNO in S3IDPIT, symbols BLST/ABLPA/MASSN):
+  0: disk page 128 (DBLST 256 blocks, 2 blocks per page), file SYSTEM/SEGFIL0:DATA [DBLST / ABLPAGE in S3IDPIT]
+  1: not defined
+  2: not defined
+  3: not defined
+  4: disk page 1 (DBLST 0 blocks, 2 blocks per page), file SYSTEM/SINTRAN:DATA [start-up rule, ABLPAGE(0) blocks (OPPSTART:751)]
+
+ seg  name      base   pages  sf  MADR   disk page  flags
+ 001  -         000000   254  0      0  128       
+ 002  S3IMAGE   000000    27  0      0  128        5OK
+ 003  S3COM     030000    52  0    477  605        5OK
+ 004  S3RTL     030000    30  0    529  657        5OK
+ 005  S3ERRS    130000     1  0    559  687        5OK
+ 006  S3FS      026000    53  0    560  688        5OK
+ 007  S3DMAC    064000    28  0    614  742        5OK
+ 010  S3RTFIL   000000    64  0    642  770        5OK
+ 011  S3ERRL    000000     8  0    706  834        5OK
+ 012  S3FSSV    026000    53  0    191  319        5OK
+ 013  S3OPCSV   026000    53  0    244  372        5OK
+ 014  S3ERRP    030000    10  0    714  842        5OK
+ 015  S3BFLY    026000     0  0      0  memory     5OK
+ 016  S3SRPIT   026000    53  0     69  197        5OK
+ 017  S3SMPIT   026000    53  0    122  250        5OK
+ 020  S3SDT5    000000    63  0    724  852        5OK
+ 021  S3NMS5    000000    63  0    787  915        5OK
+ 022  S3RFAC    026000    44  0    850  978        5OK
+ 023  S3DPIT    004000     0  0      0  memory     5OK
+ 024  S3SSGT    000000    16  0    175  303        5OK
+ 025  S3IRPIT   026000    53  0    350  478        5OK
+ 026  S3IMPIT   026000    53  0    403  531        5OK
+ 027  S3ISGT    000000    16  0    461  589        5OK
+ 030  S3SM5     040000    48  0    894  1022       5OK
+ 031  S3SSPD    150000     1  0     68  196        5OK
+ 032  S3RTACC   000000     0  0      0  memory    
+ 033  S3XMSGP   120000    24  0    942  1070      
+ 034  S3XMSGD   000000    40  0    966  1094       5OK
+ 035  S3MPIT    026000     0  0      0  memory     5OK
+ 036  S3TAD     110000    10  0   1006  1134       5OK
+ 037  S3RTD     000000    64  0   1016  1144       5OK
+ 040  S3FUDRT   150000     4  0   1080  1208       5OK
+ 041  S3IMED    026000     1  0   1084  1212       5OK
+ 042  S3ED      026000     1  0      0  128        5OK
+ 043  S3PATCH   174000     2  0   1085  1213       5OK
+ 044  S3IDPIT   004000    35  0     27  155        5OK
+ 045  S3ISYS    130000     3  0     65  193        5OK
+ 046  S3S5PIT   026000     5  0    297  425        5OK
+ 047  S3RPIT    026000     0  0      0  memory     5OK
+ 050  S3I5PIT   026000     5  0    456  584        5OK
+ 051  S35PIT    026000     0  0      0  memory     5OK
+ 052  S3SAVE    000000    27  4      0  1          5OK
+ 053  S3SDPIT   004000    35  4     27  28         5OK
+ 054  S3SSYS    130000     3  4     75  76         5OK
+ 055  S3SERRP   030000    10  4     63  64         5OK
+ 056  S3SRTC    030000    16  4     94  95         5OK
+ 057  S3SRTD    000000    11  4    110  111        5OK
+ 060  S3SERD    112000     2  4     73  74         5OK
+ 061  S3IERD    112000     2  0     63  191        5OK
+ 062  S3SSM5    040000    48  0    302  430        5OK
+ 063  S3MEMTF   172000     1  4     78  79         5OK
+ 064  S3ERD     112000     2  0      0  128        5OK
+ 065  -         000000    64  0   6712  6840       5OK
+ 066  SXMFIDO   000000    39  0   6776  6904      
+ 067  CCT       000000    48  0   6815  6943       5OK
+ 070  CFT       000000    37  0   6863  6991       5OK
+ 071  XFTRAD    000000    32  0   6900  7028      
+ 072  COSPOOL   000000    18  0   6932  7060      
+ 073  -         000000   113  0   6950  7078       5OK
+ 074  -         000000    37  0   7063  7191       5OK
+ 075  FSASG     000000    33  0   7100  7228      
+ 076  XMSGCMD   000000    43  0   7133  7261       5OK
+ 077  -         000000    10  0   7176  7304       5OK
+ 100  -         000000     9  0   7186  7314       5OK
+ 101  ENCOSE0   000000    20  0   7195  7323      
+ 102  ENCS0B0   000000    64  0   7215  7343      
+ 103  ENCS0B1   000000    64  0   7279  7407      
+ 104  ENCS0B2   000000    64  0   7343  7471      
+ 105  ENCS0B3   000000    64  0   7407  7535      
+ 106  POPWR     000000    15  0   7471  7599      
+ 107  -         144000    14  0   7486  7614       5OK
+ 110  -         000000    31  0   7500  7628       5OK
+ 111  -         000000    83  0   7531  7659       5OK
+ 112  -         000000    64  0   7614  7742       5OK
+ 113  -         000000    76  0   7678  7806       5OK
+ 114  -         000000    11  0   7777  7905       5OK
+ 115  2518      000000    10  0   7818  7946      
+ 116  -         000000    12  0   7936  8064       5OK
+ 117  2528      000000    11  0   7925  8053      
+ 120  -         000000    12  0   7948  8076       5OK
+ 121  -         000000    13  0   8135  8263       5OK
+ 122  2548      000000    13  0   8051  8179      
+ 123  2549      000000    13  0   8064  8192      
+ 124  -         000000    13  0   8148  8276       5OK
+ 125  -         000000    13  0   8161  8289       5OK
+ 126  208       000000    24  0   8827  8955      
+ 127  2608      000000    21  0   8472  8600      
+ 130  2618      000000    22  0   8599  8727      
+ 131  2619      000000    22  0   8621  8749      
+ 132  2581      000000    22  0   8643  8771      
+ 133  209       000000    24  0   8851  8979      
+ 200  -         000000    23  0   8665  8793      
+ 201  -         000000    23  0   8688  8816      
+ 202  -         000000    23  0   8711  8839      
+ 203  -         000000    23  0   8734  8862      
+ 204  -         000000    23  0   8757  8885      
+ 206  -         000000    23  0   8780  8908      
+ 207  -         000000    24  0   8803  8931      
+ 210  -         000000    24  0   8875  9003      
+ 211  -         000000    24  0   8899  9027      
+100 segments. 'base' is the logical address, 'disk page' the first page of the
+segment on this image (base of its segment file + MADR); memory = no disk copy.

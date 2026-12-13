@@ -6,6 +6,7 @@
  */
 #include "ptest.h"
 #include "kb.h"
+#include "kb_system.h"
 
 #include <stdlib.h>
 
@@ -473,6 +474,212 @@ static void test_irq_k05_pairs(void)
     kb_image_free(&in.dpit);
 }
 
+/* ---------- the system file (kb_system.c); fixtures sys-<v>-*.txt, disk-segments-<v>.txt ---------- */
+
+/* the sample values the carving session checked on 2026-12-13, per version */
+typedef struct
+{
+    const char *v;
+    long rt_records;
+    uint16_t rt_first, timrt;
+    uint16_t dev1_in, dev1100_in;
+    uint16_t comt, recover;
+    uint16_t errtab;
+    const char *fld_seg; /* fixture holding the field names and kernel variables */
+    uint16_t fld, kvar, maxp;
+} sys_sample;
+
+static const sys_sample sys_samples[] = {
+    {"k05", 298, 0060467, 0060617, 0024352, 0012675, 0045772, 0063227, 0034264, "s003", 0133126,
+     0131203, 0004427},
+    {"l07", 348, 0012071, 0012221, 0053607, 0031550, 0052077, 0070134, 0034253, "s071", 0055270,
+     0053324, 0004437},
+    {"m06", 460, 0012146, 0012276, 0060023, 0036465, 0057736, 0076050, 0034253, "s071", 0055466,
+     0053513, 0004437},
+};
+
+static int sys_load(kb_image *img, const char *v, const char *what)
+{
+    char name[64];
+    (void)snprintf(name, sizeof(name), "sys-%s-%s.txt", v, what);
+    return kb_image_load_text(img, fixture(name), name);
+}
+
+/* RT table: 22-word records from the words at 004020 and 004323; TIMRT (SYMBOL-2-LIST) is
+ * record 4 */
+static void test_sys_rt(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof(sys_samples) / sizeof(sys_samples[0]); i++)
+    {
+        const sys_sample *s = &sys_samples[i];
+        kb_image d;
+        uint16_t first = 0, end = 0;
+        CHECK_INT(sys_load(&d, s->v, "dpit"), 0);
+        CHECK_INT(kb_rt_bounds(&d, 0004020, 0004323, &first, &end), s->rt_records);
+        CHECK_INT(first, s->rt_first);
+        CHECK_INT(end, s->rt_first + s->rt_records * 22);
+        CHECK_INT(s->timrt, first + 4 * 22);
+        kb_image_free(&d);
+    }
+}
+
+/* Logical devices: table addresses at 004327 (044-S3IDPIT), tables in the resident code */
+static void test_sys_devices(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof(sys_samples) / sizeof(sys_samples[0]); i++)
+    {
+        const sys_sample *s = &sys_samples[i];
+        kb_image d, r;
+        uint16_t in = 0, out = 0, cnt = 0;
+        CHECK_INT(sys_load(&d, s->v, "dpit"), 0);
+        CHECK_INT(sys_load(&r, s->v, "res"), 0);
+        CHECK_INT(kb_device_blocks(&d, &r, 0004327, 1, &in, &out, &cnt), 1);
+        CHECK_INT(in, s->dev1_in);
+        CHECK_INT(kb_device_blocks(&d, &r, 0004327, 01100, &in, &out, &cnt), 1);
+        CHECK_INT(in, s->dev1100_in);
+        CHECK_INT(out, 0);
+        /* group 1 (devices 100-177): count is not 100, skipped */
+        CHECK_INT(kb_device_blocks(&d, &r, 0004327, 0100, &in, &out, &cnt), 0);
+        CHECK(cnt != 0100);
+        if (i == 0)
+        {
+            /* K05 groups 33 and 35 too */
+            CHECK_INT(kb_device_blocks(&d, &r, 0004327, 03300, &in, &out, &cnt), 0);
+            CHECK_INT(kb_device_blocks(&d, &r, 0004327, 03500, &in, &out, &cnt), 0);
+        }
+        kb_image_free(&d);
+        kb_image_free(&r);
+    }
+}
+
+/* Commands: 3COMT entry 0 = RECOVER, word 2 its routine */
+static void test_sys_commands(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof(sys_samples) / sizeof(sys_samples[0]); i++)
+    {
+        const sys_sample *s = &sys_samples[i];
+        kb_image c;
+        uint16_t w[4];
+        char name[64];
+        CHECK_INT(sys_load(&c, s->v, "s003"), 0);
+        CHECK_INT(kb_name_entry(&c, s->comt, w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "RECOVER") == 0);
+        CHECK_INT(w[2], s->recover);
+        CHECK_INT(kb_name_entry(&c, (uint16_t)(s->comt + 4), w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "CONTINUE") == 0);
+        kb_image_free(&c);
+    }
+}
+
+/* Error texts: 014-S3ERRP pointer table, index 46, 56, 341 */
+static void test_sys_errors(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof(sys_samples) / sizeof(sys_samples[0]); i++)
+    {
+        const sys_sample *s = &sys_samples[i];
+        kb_image e;
+        char t[128];
+        CHECK_INT(sys_load(&e, s->v, "errp"), 0);
+        CHECK_INT(kb_error_text(&e, s->errtab, 046, t, sizeof(t)), 1);
+        CHECK(strcmp(t, "NO SUCH USER NAME") == 0);
+        CHECK_INT(kb_error_text(&e, s->errtab, 056, t, sizeof(t)), 1);
+        CHECK(strcmp(t, "NO SUCH FILE NAME") == 0);
+        CHECK_INT(kb_error_text(&e, s->errtab, 0341, t, sizeof(t)), 1);
+        CHECK(strcmp(t, "AMBIGUOUS COMMAND") == 0);
+        /* an index the fixture does not hold is not read */
+        CHECK_INT(kb_error_text(&e, s->errtab, 047, t, sizeof(t)), 0);
+        kb_image_free(&e);
+    }
+}
+
+/* Field names (RESLINK 0, RTRES 1, MFUNC 6) and the kernel variable MAXP */
+static void test_sys_fields(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof(sys_samples) / sizeof(sys_samples[0]); i++)
+    {
+        const sys_sample *s = &sys_samples[i];
+        kb_image f;
+        uint16_t w[4];
+        char name[64];
+        CHECK_INT(sys_load(&f, s->v, s->fld_seg), 0);
+        CHECK_INT(kb_name_entry(&f, s->fld, w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "RESLINK") == 0);
+        CHECK_INT(w[1], 0);
+        CHECK_INT(kb_name_entry(&f, (uint16_t)(s->fld + 4), w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "RTRES") == 0);
+        CHECK_INT(w[1], 1);
+        CHECK_INT(kb_name_entry(&f, (uint16_t)(s->fld + 6 * 4), w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "MFUNC") == 0);
+        CHECK_INT(w[1], 6);
+        CHECK_INT(kb_name_entry(&f, s->kvar, w, name, sizeof(name)), 1);
+        CHECK(strcmp(name, "MAXP") == 0);
+        CHECK_INT(w[1], s->maxp);
+        kb_image_free(&f);
+    }
+}
+
+/* Segment names from the saved ndtool --segments listings; joined to a carved file only when
+ * the load address and page count agree (carved values from the .meta.json files) */
+static void test_sys_segnames(void)
+{
+    kb_disksegs l, m;
+    kb_seginfo sg[4];
+    cJSON *a;
+    const kb_diskseg *ds;
+
+    CHECK_INT(kb_disksegs_load(&l, fixture("disk-segments-l07.txt")), 0);
+    CHECK_INT(kb_disksegs_load(&m, fixture("disk-segments-m06.txt")), 0);
+    CHECK(strcmp(l.image, "SMD0-L.IMG") == 0);
+    ds = kb_disksegs_find(&l, 076);
+    CHECK(ds && strcmp(ds->name, "S3XMSGP") == 0 && ds->base == 0120000 && ds->pages == 24);
+    ds = kb_disksegs_find(&l, 077);
+    CHECK(ds && strcmp(ds->name, "S3XMSGD") == 0);
+    ds = kb_disksegs_find(&l, 0122);
+    CHECK(ds && strcmp(ds->name, "S3SEVMS") == 0);
+    ds = kb_disksegs_find(&l, 0134);
+    CHECK(ds && ds->name[0] == '\0');
+    ds = kb_disksegs_find(&l, 0136);
+    CHECK(ds && ds->name[0] == '\0');
+    ds = kb_disksegs_find(&m, 0122);
+    CHECK(ds && strcmp(ds->name, "S3SPWRS") == 0);
+    ds = kb_disksegs_find(&m, 0123);
+    CHECK(ds && strcmp(ds->name, "S3IPWRS") == 0);
+    ds = kb_disksegs_find(&m, 0134);
+    CHECK(ds && strcmp(ds->name, "XMSGCMD") == 0);
+    ds = kb_disksegs_find(&m, 0136);
+    CHECK(ds && strcmp(ds->name, "ENCOSE0") == 0);
+
+    /* M06 carved 076-S3XMK: load 102000, 31 pages = disk; 134-SNA3270: load 0, 113 pages,
+     * disk 43 pages: not joined */
+    memset(sg, 0, sizeof(sg));
+    (void)snprintf(sg[0].name, sizeof(sg[0].name), "076-S3XMK");
+    sg[0].has_load = 1;
+    sg[0].load = 0102000;
+    sg[0].words = 31 * 1024;
+    (void)snprintf(sg[1].name, sizeof(sg[1].name), "134-SNA3270");
+    sg[1].has_load = 1;
+    sg[1].load = 0;
+    sg[1].words = 113 * 1024;
+    (void)snprintf(sg[2].name, sizeof(sg[2].name), "122-S3SEVMS");
+    sg[2].has_load = 1;
+    sg[2].load = 030000;
+    sg[2].words = 52 * 1024;
+    a = kb_segment_names(sg, 3, &m);
+    CHECK(kb_segment_disk_name(a, "076-S3XMK") &&
+          strcmp(kb_segment_disk_name(a, "076-S3XMK"), "S3XMSGP") == 0);
+    CHECK(kb_segment_disk_name(a, "122-S3SEVMS") &&
+          strcmp(kb_segment_disk_name(a, "122-S3SEVMS"), "S3SPWRS") == 0);
+    CHECK(kb_segment_disk_name(a, "134-SNA3270") == NULL);
+    cJSON_Delete(a);
+    kb_disksegs_free(&l);
+    kb_disksegs_free(&m);
+}
+
 static const ptest_case cases[] = {
     {"kb_classify", test_classify},
     {"kb_rtext_l07", test_rtext_l07},
@@ -482,6 +689,12 @@ static const ptest_case cases[] = {
     {"kb_yaml", test_yaml},
     {"kb_irq_l07", test_irq_l07},
     {"kb_irq_k05_pairs", test_irq_k05_pairs},
+    {"kb_sys_rt", test_sys_rt},
+    {"kb_sys_devices", test_sys_devices},
+    {"kb_sys_commands", test_sys_commands},
+    {"kb_sys_errors", test_sys_errors},
+    {"kb_sys_fields", test_sys_fields},
+    {"kb_sys_segnames", test_sys_segnames},
     {NULL, NULL},
 };
 

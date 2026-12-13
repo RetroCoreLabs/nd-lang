@@ -1,0 +1,95 @@
+/*
+ * kb_system.h - sintran-browser: the small per-version "system" file (sintran-<v>-system.json):
+ * real-time programs, logical devices, commands, error texts, field names, kernel variables,
+ * service commands and segment names. Design and JSON shape: docs/guide/tool-sintran-browser.md,
+ * section "The system file".
+ *
+ * Every table is read from the carved images; every address that has a symbol is taken from
+ * the version's own symbol list. A fact that is not read from the bytes is null.
+ */
+#ifndef KB_SYSTEM_H
+#define KB_SYSTEM_H
+
+#include "kb.h"
+
+/* ---------- segment names read from the pack (ndtool --segments output, saved) ---------- */
+
+typedef struct
+{
+    unsigned num;  /* segment number */
+    char name[16]; /* "" when ndtool printed "-" */
+    uint16_t base; /* logical start address */
+    unsigned pages;
+    unsigned madr;
+    char disk_page[16]; /* a number, or "memory" */
+    char flags[16];
+} kb_diskseg;
+
+typedef struct
+{
+    kb_diskseg *s;
+    size_t n;
+    char image[64]; /* "# image:" line */
+    char read[32];  /* "# read:" line */
+    char sha1[48];  /* "# sha1:" line */
+} kb_disksegs;
+
+/* Read a saved `ndtool --segments` listing (tests/sintran-browser/disk-segments-<v>.txt).
+ * A segment number printed twice keeps its first line. 0 on success, -1 (message on stderr). */
+int kb_disksegs_load(kb_disksegs *d, const char *path);
+void kb_disksegs_free(kb_disksegs *d);
+const kb_diskseg *kb_disksegs_find(const kb_disksegs *d, unsigned num);
+
+/* [{number, carved_file, carved_name, carved_load, carved_pages, disk_name, disk_base,
+ * disk_pages, disk_madr, disk_page, disk_flags, agree, note}] for every carved segment and every
+ * disk segment. agree: the carved file's load address and page count equal the disk entry's base
+ * and pages; disk_name is given only then. */
+cJSON *kb_segment_names(const kb_seginfo *segs, size_t nsegs, const kb_disksegs *d);
+/* Disk name of a carved file name ("076-S3XMK" -> "S3XMSGP"), or NULL when the start address
+ * or length differ, the pack has no name, or the name has no number prefix. */
+const char *kb_segment_disk_name(const cJSON *segnames, const char *carved);
+/* Big file, second step: add "segments" (a copy of segnames) and, next to every routine's
+ * "segment", "segment_disk_name" (null when not joined). */
+void kb_segment_names_apply(cJSON *bigdoc, const cJSON *segnames);
+
+/* ---------- text in an image: bytes high first, ends at ' (047) ---------- */
+
+/* Read a text at a word address. Returns 1 and the text without the quote when the quote was
+ * found within maxch characters and every word was in the image; else 0 (buf holds what was
+ * read). Bytes outside 040..176 are written \ooo. */
+int kb_text_at(const kb_image *img, uint16_t addr, char *buf, size_t bufsz, unsigned maxch);
+
+/* ---------- the tables, one entry at a time (exported for the tests) ---------- */
+
+/* RT table: first and end record addresses from the words at fptr and eptr. Returns the
+ * record count (end - first) / 22, or -1 if a word is missing or the length is not a whole
+ * number of records. */
+long kb_rt_bounds(const kb_image *dpit, uint16_t fptr, uint16_t eptr, uint16_t *first,
+                  uint16_t *end);
+/* Logical device: input and output block of a device number (group = dev / 100, entry =
+ * dev % 100). Returns 1 when the group's table has count 100 and both words are in the image,
+ * 0 when the count is not 100 (*count set), -1 when a word is missing. */
+int kb_device_blocks(const kb_image *dpit, const kb_image *res, uint16_t devtab, unsigned dev,
+                     uint16_t *in, uint16_t *out, uint16_t *count);
+/* One error text by table index; 1 when read (see kb_text_at). */
+int kb_error_text(const kb_image *errp, uint16_t tab, unsigned index, char *buf, size_t bufsz);
+/* One 4-word entry of a name table (commands, field names, kernel variables, service
+ * commands): the words and the name text. 1 when all four words and the text are read. */
+int kb_name_entry(const kb_image *img, uint16_t at, uint16_t w[4], char *name, size_t namesz);
+
+/* ---------- the whole file ---------- */
+
+/* Images the system file needs besides kb_inputs: segment 003 (commands, K05 field names and
+ * kernel variables), 014 (error texts), 071 (L07/M06 field names, kernel variables, service
+ * commands; words == NULL on K05). */
+typedef struct
+{
+    kb_image s003, s014, s071;
+} kb_sysimages;
+
+/* The system document. bigdoc: the big file of the same version (for the links to routines and
+ * interrupts); segnames: kb_segment_names (copied in). */
+cJSON *kb_system_build(const kb_inputs *in, const kb_sysimages *si, const cJSON *bigdoc,
+                       const cJSON *segnames, const kb_disksegs *disk);
+
+#endif /* KB_SYSTEM_H */

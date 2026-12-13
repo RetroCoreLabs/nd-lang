@@ -170,3 +170,37 @@ code below the load address). `npl` is always null; it is to be filled later.
 - The page table of the level-14 code (GOTAB direct slots, MFELL, IOB14 stubs).
 - MON 333 and 344: the path from the class routine to the handler.
 - The `npl` field.
+
+## The system file
+
+```text
+sintran-browser ... -o sintran-<v>.json --disk-segments tests/sintran-browser/disk-segments-<v>.txt \
+                    --system-out sintran-<v>-system.json
+```
+
+A second, small file per version (0.5 to 0.6 MB). Source `src/sintran-browser/kb_system.c`. All numbers octal;
+`null` = not read from the bytes. Table places (found by the carving session, read again here):
+
+| List | Where | Shape | End |
+|---|---|---|---|
+| `rt_programs[]` | `044-S3IDPIT`: word 004020 = first record, 004323 = end | 26-word records; `names` = SYMBOL-2-LIST at the record address | end word |
+| `devices[]`, `device_tables[]` | 32 table addresses at 004327 (`044-S3IDPIT`); tables in the resident common code | count 100, then (input block, output block) per device; device = group * 100 + entry | a table whose count is not 100 is skipped and listed; address 0 = no table |
+| `commands[]` | `3COMT` (SYMBOL-1-LIST) in segment 003 | name address, word 1, routine, word 3 | a name word 177777 with no entry after it (one followed by an entry is an entry without a name) |
+| `error_texts[]` | `014-S3ERRP` (K05 034264, L07/M06 034253) | one text pointer per index | the first text, or a pointer word 0 |
+| `field_names[]` | K05 segment 003 at 133126, L07 071 at 055270, M06 071 at 055466 | name, signed offset, type, class | 177777 |
+| `kernel_variables[]` | K05 003 at 131203, L07 071 at 053324, M06 071 at 053513 | name, address, two words given raw | 177777 |
+| `service_commands[]` | K05 003 at 117735, L07 071 at 042006, M06 071 at 042161 | name and four raw words | name word not a text |
+| `segments[]` | carved `.meta.json` files and the saved `ndtool --segments` listing | see below | - |
+
+Texts are bytes high first, ending at `'`. Not proven, so null: RT priority and page table, command parameter
+list and class, the error code of an index. RT `fields` take their offsets from SYMBOL-1-LIST names (`STADR`
+10, `SEGM1` 11, `SEGM2` 12, `INIPR` 16, ...); `start` is the `STADR` word, and `counts` says how many starts
+are a symbol address. Links: `start_routine` and `routine_targets` = the routines of the big file that start
+there (`{start, segment}`, or null); `input_interrupts` / `output_interrupts` = the big file's `interrupts[]`
+with that block (`{level, code}`). Routines not in the big file are counted, not decoded.
+
+Segment names: `tests/sintran-browser/disk-segments-<v>.txt` is `ndtool --segments` run once on the packs
+(BIGDISK0-K-100.IMG, SMD0-L.IMG, WD0-SINTRAN-M.IMG; image, date and sha1 in the header). A disk name is joined
+to a carved file only when the carved load address and page count equal the disk base and pages (`agree`);
+otherwise `disk_name` is null and `note` says why. With these options the big file also gets `segments[]`
+and, in each routine, `segment_disk_name` (the carved file name stays the key).

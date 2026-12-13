@@ -3,12 +3,14 @@
  *
  *   sintran-browser --ndinsight <NDInsight folder> --version K05|L07|M06 -o <out.json>
  *                   [--running <running-interrupts.json>]
+ *                   [--disk-segments <disk-segments-<v>.txt> --system-out <system.json>]
  *
  * Writes the data for the SINTRAN kernel browser page (NDInsight MkDocs site): MON call
  * routes, symbols, and every routine reached from the call tables with its disassembly.
  * Page: docs/guide/tool-sintran-browser.md.
  */
 #include "kb.h"
+#include "kb_system.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -19,7 +21,10 @@ static void usage(void)
 {
     fprintf(stderr, "usage: sintran-browser --ndinsight <dir> --version K05|L07|M06 -o <out>\n"
                     "  Reads the carved SINTRAN images, symbols and MON call YAMLs of one\n"
-                    "  version from an NDInsight checkout and writes one JSON file.\n");
+                    "  version from an NDInsight checkout and writes one JSON file.\n"
+                    "  --disk-segments <file> --system-out <file>: also write the system file\n"
+                    "  (RT programs, devices, commands, error texts, ...) and add the pack's\n"
+                    "  segment names to the big file.\n");
 }
 
 static int ends_with(const char *s, const char *tail)
@@ -173,6 +178,42 @@ static int load_resident(kb_image *img, const char *resdir)
     }
 }
 
+/* Load the carved segment whose file name starts with the 3-digit number num ("003"). */
+static int load_segment_number(kb_image *img, const kb_inputs *in, const char *segdir,
+                               const char *num)
+{
+    size_t i;
+    for (i = 0; i < in->nsegs; i++)
+    {
+        if (strncmp(in->segs[i].name, num, 3) == 0 && in->segs[i].name[3] == '-')
+        {
+            return load_segment(img, segdir, in->segs[i].name);
+        }
+    }
+    fprintf(stderr, "sintran-browser: no carved segment %s in %s\n", num, segdir);
+    return -1;
+}
+
+static int write_json(const cJSON *doc, const char *out)
+{
+    char *txt = cJSON_PrintUnformatted(doc);
+    FILE *f;
+    if (!txt)
+    {
+        fprintf(stderr, "sintran-browser: out of memory writing JSON\n");
+        return -1;
+    }
+    f = fopen(out, "wb");
+    if (!f || fputs(txt, f) < 0 || fclose(f) != 0)
+    {
+        fprintf(stderr, "sintran-browser: cannot write %s\n", out);
+        free(txt);
+        return -1;
+    }
+    free(txt);
+    return 0;
+}
+
 static int yaml_cmp(const void *a, const void *b)
 {
     return strcmp(*(const char *const *)a, *(const char *const *)b);
@@ -260,12 +301,14 @@ static cJSON *load_yamls(const char *dir)
 int main(int argc, char **argv)
 {
     const char *root = NULL, *ver = NULL, *out = NULL, *running = NULL;
+    const char *diskseg = NULL, *sysout = NULL;
+    kb_sysimages si;
+    kb_disksegs disk;
+    cJSON *segnames = NULL;
     kb_inputs in;
     kb_rset rs;
     char segdir[1024], dir[1024];
     cJSON *doc, *cnt;
-    char *txt;
-    FILE *f;
     int i;
 
     for (i = 1; i < argc; i++)
@@ -282,6 +325,14 @@ int main(int argc, char **argv)
         {
             running = argv[++i];
         }
+        else if (strcmp(argv[i], "--disk-segments") == 0 && i + 1 < argc)
+        {
+            diskseg = argv[++i];
+        }
+        else if (strcmp(argv[i], "--system-out") == 0 && i + 1 < argc)
+        {
+            sysout = argv[++i];
+        }
         else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc)
         {
             out = argv[++i];
@@ -292,13 +343,15 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    if (!root || !ver || !out)
+    if (!root || !ver || !out || (!diskseg) != (!sysout))
     {
         usage();
         return 2;
     }
     memset(&in, 0, sizeof(in));
     memset(&rs, 0, sizeof(rs));
+    memset(&si, 0, sizeof(si));
+    memset(&disk, 0, sizeof(disk));
     in.v = kb_version_find(ver);
     if (!in.v)
     {
@@ -346,17 +399,37 @@ int main(int argc, char **argv)
     {
         return 1;
     }
-    doc = kb_build(&in, &rs);
-    txt = cJSON_PrintUnformatted(doc);
-    if (!txt)
+    if (sysout)
     {
-        fprintf(stderr, "sintran-browser: out of memory writing JSON\n");
-        return 1;
+        /* segment 071 holds the field names on L07 and M06 only; K05 has them in 003 */
+        if (kb_disksegs_load(&disk, diskseg) != 0 ||
+            load_segment_number(&si.s003, &in, segdir, "003") != 0 ||
+            load_segment_number(&si.s014, &in, segdir, "014") != 0 ||
+            (strcmp(in.v->ver, "K05") != 0 &&
+             load_segment_number(&si.s071, &in, segdir, "071") != 0))
+        {
+            return 1;
+        }
+        segnames = kb_segment_names(in.segs, in.nsegs, &disk);
     }
-    f = fopen(out, "wb");
-    if (!f || fputs(txt, f) < 0 || fclose(f) != 0)
+    doc = kb_build(&in, &rs);
+    if (sysout)
     {
-        fprintf(stderr, "sintran-browser: cannot write %s\n", out);
+        cJSON *sys = kb_system_build(&in, &si, doc, segnames, &disk);
+        char *c;
+        if (!sys || write_json(sys, sysout) != 0)
+        {
+            return 1;
+        }
+        c = cJSON_PrintUnformatted(cJSON_GetObjectItemCaseSensitive(sys, "counts"));
+        printf("%s %s: %s\n", ver, sysout, c ? c : "");
+        free(c);
+        cJSON_Delete(sys);
+        /* second step: the pack's segment names into the big file */
+        kb_segment_names_apply(doc, segnames);
+    }
+    if (write_json(doc, out) != 0)
+    {
         return 1;
     }
     cnt = cJSON_GetObjectItemCaseSensitive(doc, "counts");
@@ -365,8 +438,12 @@ int main(int argc, char **argv)
         printf("%s %s: %s\n", ver, out, c ? c : "");
         free(c);
     }
-    free(txt);
     cJSON_Delete(doc);
+    cJSON_Delete(segnames);
+    kb_disksegs_free(&disk);
+    kb_image_free(&si.s003);
+    kb_image_free(&si.s014);
+    kb_image_free(&si.s071);
     cJSON_Delete(in.yamls);
     cJSON_Delete(in.running);
     kb_rset_free(&rs);
