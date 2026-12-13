@@ -75,6 +75,8 @@ type_lines() {
     readarray -d ';' -t lines < <(printf '%s' "$1")
     for line in "${lines[@]}"; do
         if [ "$line" = LIST-SYSTEMS ]; then list_systems; else on "$line" "Ok|error|\?|X-C:" 120; fi
+        # the wall time of the answer, to set against the peer's log (its START line has the wall time)
+        note "answered at $(date +%s.%N): $line"
     done
 }
 if [ -n "${TWO:-}" ]; then
