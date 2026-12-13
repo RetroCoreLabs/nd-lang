@@ -1057,7 +1057,8 @@ Read 2026-12-12: F's command table has the row `LOAD <FILE-NAME>` (its text in `
 `$MESSAGE-TO-TERMINAL` on G is code 1EH, handler `080033E3` (jump table `08008778`), not read either.
 Read and measured 2026-12-12 (B26): `$LOAD` and `$LO` alone (QP32) on F read the NEXT line as the file name and end the
 compile with NO SUCH FILE NAME and `2 LINES COMPILED` after `*EXIT`; G's XREF/CROSS-REFERENCE handler does the same
-(B26). Ours now refuses `$LOAD` by name on the ND-100 (what F does with an existing file is not read). G's
+(B26). Ours refuses `$LOAD` by name on the ND-100 outside a module (what F does with an existing file is not read);
+inside a module it is built since 2026-12-13 (see the next line). G's
 MESSAGE-TO-TERMINAL handler `080033E3`: reads the rest of the line (`08001FE2`); if it is empty it prompts
 (`080039A8`, text `0800876C`) and reads again with `08007614` set; then adds CR LF (`0800342A`-`08003436`) and writes the
 text as it stands to the file in `080073CC` (`0800013B`). Ours writes nothing (still OPEN: the front end has no channel
