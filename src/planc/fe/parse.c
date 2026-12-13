@@ -114,6 +114,8 @@ typedef struct
     fe_type ty_real8; /* the type of a REAL literal after a $REAL-PRECISION of 8 or more */
     int real_double;  /* a $REAL-PRECISION of 8 or more has been read (it is never taken back:
                          probes RD68, RD72); the ND-500 only (directives.inc) */
+    int debug_mode;   /* the last $DEBUG-MODE said ON (G keeps it in 080070E0, written at
+                         08002C13 only; directives.inc) */
     fe_type ty_label;
     fe_type ty_string;
     fe_type ty_bytes;
@@ -8722,6 +8724,18 @@ static fe_node *parse_case_statement(parser *p, const planc_token *t)
     }
     sc = sel ? class_of(sel->type) : C_UNKNOWN;
     case_selector_checks(p, at, sel, sc, &limit);
+    if (p->qual_first)
+    {
+        /* The CASE handler walks its selector (08009752, the walker called at 0800983D
+         * after the selector is read at 080097C9): a component of an open record in it
+         * is QUALIFIER REQUIRED raised through 0800500A. The handler has no catcher, so
+         * the CASE is given up as for a selector error at the end of the statement
+         * (above), and the INCASE and ENDCASE lines are read by the list around it
+         * (probe dcl/K4P283 on G; PLANC-100 F repeats the messages of its last line
+         * hundreds of times, real-compiler-faults.md). */
+        qualifiers_said(p);
+        return n;
+    }
     while (tk(p)->kind == PLANC_TOK_EOS)
     {
         next(p);
@@ -8811,13 +8825,11 @@ static fe_node *parse_if_statement(parser *p)
             add(p, n, c);
             check_condition(p, c);
         }
-        if (p->qual_first)
-        {
-            fe_refuse(p->res, p->qual_first,
-                      "a record component in an ELSIF condition (PLANC-500 G walker 080116EF): "
-                      "not measured");
-            p->failed = 1;
-        }
+        /* ELSIF reads its condition with the IF's own reader 0800D54B (called at 08009627
+         * for IF and 08009691 for ELSIF), so it is walked the same way: QUALIFIER REQUIRED
+         * for the first component of an open record in it (probe dcl/K4P281, equal on G
+         * and F). */
+        qualifiers_said(p);
         condition_catches(p);
         expect_kw(p, PLANC_KW_THEN);
 
@@ -8903,11 +8915,9 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
 {
     fe_node *n;
     const planc_token *in_tok;
-    const planc_token *control;
     n = node(p, N_FOR);
     next(p);
-    control = tk(p); /* the control variable */
-    add(p, n, parse_expr(p, 12));
+    add(p, n, parse_expr(p, 12)); /* the control variable */
     in_tok = tk(p);
     if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0)
     {
@@ -8980,21 +8990,14 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
              * through 0800500A, and the head's catcher 0800D6A7 reads to the end of the
              * statement and reads the body (08009CFC), so the rest of the line, ENDFOR
              * too, is gone (instruction trace of "FOR a IN 1:3 DO b ENDFOR" in a record
-             * at module level; probe dcl/K4P106). A component met only in the ranges is
-             * not measured. */
-            if (p->qual_first != control)
-            {
-                fe_refuse(p->res, p->qual_first,
-                          "a record component that needs a qualifier in the ranges of a FOR "
-                          "(the walk of the loop test 0800E40E is not read for it, plan K4)");
-                p->qual_first = NULL;
-            }
-            else
-            {
-                qualifiers_said(p);
-                skip_statement(p);
-                p->failed = 0;
-            }
+             * at module level; probe dcl/K4P106). A component met only in a range gets
+             * the same: "FOR i IN a:3 DO" and "FOR i IN 1:b DO" give the message for the
+             * range's component, and the ENDFOR on the next line closes the loop with no
+             * message (probe dcl/K4P284, equal on G and F). The first component read is
+             * the one named, as in the other walked expressions (qualifiers_said). */
+            qualifiers_said(p);
+            skip_statement(p);
+            p->failed = 0;
         }
     }
     int left = 0; /* the FOR was left at a second group word (below) */

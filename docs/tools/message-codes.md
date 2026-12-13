@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-89 codes.
+90 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
@@ -107,3 +107,4 @@ given to another message; PLANC031 is retired.
 | PLANC088 | `EXPORTED IDENTIFIER IMPORTED IN AN OUTER MODULE "<name>"` |  | An inner module exports a name that a module around it imports. |
 | PLANC089 | `ARRAY INDEX OUT OF RANGE` |  | With $OPTION ARRAY-INDEX-CHECK ON, a constant index lies outside the bounds of its array. |
 | PLANC090 | `CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT "<name>"` |  | An inner module imports a name that the module around it has with another type, or as something that is no data-element. |
+| PLANC091 | `ILLEGAL COMMAND IN DEBUG-MODE` |  | $MODULE-LIBRARY-MODE after $DEBUG-MODE ON: PLANC-500 G does not carry the command out. |

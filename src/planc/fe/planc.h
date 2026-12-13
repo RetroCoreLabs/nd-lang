@@ -540,7 +540,10 @@ typedef enum
     /* the head of an inner module ends and one of its own IMPORT names is in the table of the
      * module around it with another kind or type (08004A4B first loop, 08005819, descriptor
      * 0800991C); probes dcl/K4P209, K4P213, K4P224, K4P225, K4P229 */
-    PLANC_D_IMPORT_CONFLICT /* "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"" */
+    PLANC_D_IMPORT_CONFLICT /* "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"" */,
+    /* $MODULE-LIBRARY-MODE after $DEBUG-MODE ON, PLANC-500 G only (08002F2E, descriptor
+     * 0800865C); probe dcl/K4P285 */
+    PLANC_D_COMMAND_IN_DEBUG_MODE /* "ILLEGAL COMMAND IN DEBUG-MODE" */
 } planc_diag_id;
 
 typedef struct

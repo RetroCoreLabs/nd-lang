@@ -378,6 +378,7 @@ Every PLANC-100 F object has an `AFL 10` group of eight zero words in front of M
 
 ### 2.8 Messages given twice (both machines)
 - PLANC-100 F: `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS` printed twice for one CASE (`BE09` line 56; `docs/be-nd100/nd100-vs-nd500.md` 2). PLANC-500 G gives no message there.
+- PLANC-100 F: in a record body at module level, `CASE 1` with one `INCASE 1` and no ELSE gives `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS` 255 times on the ENDCASE line, each with `- IN RECORD SPECIFICATION` (531 diagnostics for a 16-line probe, `tests/oracle100-fe/K4P283`). PLANC-500 G gives no message there. Not in the F MANIFEST; ours as G.
 - PLANC-500 G: `INISTACK INVOCATION MISSING` twice, on the statement and on the ENDROUTINE (`ch01/T0104`; `docs/tutorial/new-findings.md` B.3).
 **Ours:** the entries do not say.
 
@@ -1457,3 +1458,13 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **PLANC-100 F:** the same source gives no message (0 DIAGNOSTICS).
 - **Ours:** refuses `$MODULE-LIBRARY-MODE ON` by name, so neither answer is copied yet. The read is in
   `docs/measurements/k4-g-routines-2026-12-13.md`.
+
+## $MODULE-LIBRARY-MODE in debug mode: G refuses it, F takes it (K4P285, 2026-12-13)
+
+- **PLANC-500 G:** `$DEBUG-MODE ON` before the module and `$MODULE-LIBRARY-MODE ON` inside it give
+  `ERROR - ILLEGAL COMMAND IN DEBUG-MODE` on the MODULE-LIBRARY-MODE line. The MODULE-LIBRARY-MODE case of
+  the command reader (`08002F2E`) tests `080070E0` and, when it is set, jumps past the ON/OFF reader and
+  past the set of bit 7 of `0800710C`, so the command is not carried out. This is the mirror of K4P280.
+- **PLANC-100 F:** the same source gives no message (0 DIAGNOSTICS).
+- **Ours:** as G on the ND-500 (PLANC091, `directives.inc`). On the ND-100 it refuses
+  `$MODULE-LIBRARY-MODE ON` by name, as before. K4P285 is in the G MANIFEST only.

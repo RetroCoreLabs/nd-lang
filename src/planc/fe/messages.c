@@ -227,6 +227,9 @@ static const planc_message table[] = {
      "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"",
      "An inner module imports a name that the module around it has with another type, or as "
      "something that is no data-element."},
+    {PLANC_D_COMMAND_IN_DEBUG_MODE, "PLANC091", "ILLEGAL COMMAND IN DEBUG-MODE",
+     "$MODULE-LIBRARY-MODE after $DEBUG-MODE ON: PLANC-500 G does not carry the command "
+     "out."},
 };
 
 const planc_message *planc_messages(size_t *count)

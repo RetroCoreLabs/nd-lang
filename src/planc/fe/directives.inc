@@ -1655,6 +1655,20 @@ static int command(parser *p)
         next(p);
         return 1;
     case PLANC_CMD_MODULE_LIBRARY_MODE:
+        if (p->lay->machine == 500 && p->debug_mode)
+        {
+            /* PLANC-500 G, command case 17 (MODULE-LIBRARY-MODE, jump table 08008778):
+             * when 080070E0 (DEBUG-MODE ON) is not 0, 08002F2E-08002F41 give ILLEGAL
+             * COMMAND IN DEBUG-MODE (descriptor 0800865C, through 080035A8) and jump to
+             * 08002F6D, past the ON/OFF reader 08001EC2 and the set of bit 7 of
+             * 0800710C: the command is not carried out (probe dcl/K4P285, one message).
+             * PLANC-100 F gives no message (real-compiler-faults.md) and takes the
+             * command, so it is refused there as below. */
+            command_error(p, t, PLANC_D_COMMAND_IN_DEBUG_MODE,
+                          planc_message_text(PLANC_D_COMMAND_IN_DEBUG_MODE));
+            next(p);
+            return 1;
+        }
         if (!command_is_off(t))
         {
             fe_refuse(p->res, t, "$MODULE-LIBRARY-MODE ON (every routine a library module)");
@@ -1751,6 +1765,24 @@ static int command(parser *p)
      *       it is not the real compiler's bytes for such a source - a matter of the byte
      *       comparison, not of what the program does.
      *   EOF: the lexer stopped reading the file at this token (lex_directive). */
+    case PLANC_CMD_DEBUG_MODE:
+    {
+        /* G keeps what the ON/OFF reader 08001EC2 returns in 080070E0 (08002C13);
+         * $MODULE-LIBRARY-MODE tests it (above). A word that is neither ON nor OFF is
+         * not measured and changes nothing here. */
+        char word[8];
+        size_t n = command_word(t->text ? t->text : "", word, sizeof word);
+        if (n == 2 && strcmp(word, "ON") == 0)
+        {
+            p->debug_mode = 1;
+        }
+        else if (n == 3 && strcmp(word, "OFF") == 0)
+        {
+            p->debug_mode = 0;
+        }
+        next(p);
+        return 1;
+    }
     default:
         next(p);
         return 1;
