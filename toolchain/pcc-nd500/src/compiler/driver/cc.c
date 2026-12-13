@@ -74,7 +74,13 @@
 #include <sys/wait.h>	/* wait(); clang 16 refuses an undeclared function */
 #include <limits.h>	/* PATH_MAX */
 #ifdef __APPLE__
-#include <mach-o/dyld.h>	/* _NSGetExecutablePath */
+/*
+ * _NSGetExecutablePath, declared here as in <mach-o/dyld.h>: that header pulls in
+ * <mach/machine.h>, whose names clash with this compiler's own headers (macOS CI 2026-12-13:
+ * "unknown type name 'integer_t'").
+ */
+#include <stdint.h>
+extern int _NSGetExecutablePath(char *buf, uint32_t *bufsize);
 #endif
 #ifndef PATH_MAX
 #define PATH_MAX 4096
