@@ -44,105 +44,143 @@ Changes to the root in round 2 (backup `root-backup-20261213-p1r2`): DDBTABLES-D
 
 Phase 1 is NOT green: reds without a lane-2 answer remain (rows say so). Phase 2 has not started. The user each program is installed under was re-checked against every disc image in round 3: section "Where each program goes"; where it differs from the Target user column of the phase tables, that section wins.
 
+## Phase 1 state, 2026-12-13 round 5
+
+Backup first: `root-backup-20261213-p1r5` (no sintranx was running from ~/sintranx-test, pgrep).
+
+**User Environment messages.** The NOTIS programs installed in round 4 name the file by its prefix only: `UE-ERMSG-EN-C` (read in BA-SEG1-D04, DS-SEG1-D04, ID-SERVICE-B03, NOTIS-DS-SW-D04 and others under root/NOTIS). No mode file names a full version. The disc they come from, HDD/scsi-k.img, holds exactly one EN C version in SYSTEM: `UE-ERMSG-EN-C09:ERR` (311808 bytes, 1988-08-02; the others there are B06, D00, ENG-A03). The lane-2 User Environment pack has C05, the archive has C06. So C09 was put in root/SYSTEM, taken off scsi-k with `ndtool 0.0.9 -x --xat`, byte count checked against the pack. C05 and C06 stay out. Also on scsi-k and not installed: `UE-ERMSG-SW-C09:ERR`, which NOTIS-ID-SW-B06 names (`UE-ERMSG-SW-C`).
+
+**LIST-SYSTEMS.** Read from the :MODE and :BATC files of the lane-2 L pack (nd100x ND5000.IMG), HDD/BIGDISK0-L.IMG and HDD/scsi-k.img:
+- XMSG-COMMAND is a plain :PROG. It is run by name: `@XMSG-COMMAND` in (SYSTEM)XMSG-STARTEX:MODE on the L pack and BIGDISK0-L, and `@(UTILITY)XMSG-COMMAND` on scsi-k. No disc makes it a reentrant command. It is already in root/SYSTEM as on the L pack.
+- LIST-SYSTEMS at @ does NOT come from XMSG-COMMAND. It is an entry of CONNECT-TO: `@DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT` after `@DUMP-PROGRAM-REENTRANT CONNECT-TO (UTILITY)COS-CONN-TO-E:PROG CCT` in COS-HENT-E04:MODE (BIGDISK0-L under COSMOS-BASIC, scsi-k under UTILITY).
+- Typed in round 5: at @, `LIST-SYSTEMS` gives `"LIST-SYSTEMS" NO SUCH FILE NAME`. Inside XMSG-COMMAND, `LIST-SYSTEMS` answers `*- WARNING: You can now bypass system protection mechanisms -*`, `XMSG kernel table area initialised.`, `XROUT system?`, so XMSG-COMMAND takes it as another command. The text in this answer says nothing more than that.
+- Not installed, because the real way cannot run on sintranx yet: DUMP-PROGRAM-REENTRANT refuses a file under another user, and DEFINE-REENTRANT-PROGRAM is not in ndmonlib's command table (round 4 above, sintranx BUGS S99). This is blocker B6.
+
+**Retest.** All 93 rows on build-20261213-1907, headless (SDL dummy video), on a copy of the root in ~/p5-work, with `link` taken out of XMSG.json (no D100), MCP port 5897 (checked free first), as SYSTEM. Each program was typed by its full name `(USER)NAME[:TYPE]` from the folder it is in now (bare name in SYSTEM). If it waited for input, HELP was typed. The exact text is in the Result column.
+
+| Count | State |
+|---|---|
+| 21 | GREEN (COS-FILE-TRA-E02 and PED-ENG-J:PROG are new) |
+| 4 | same answer as lane 2: not a fault (ACCOUN-SERV-PROG now gives ERROR 24, as lane 2 does) |
+| 7 | start, then need the X.25 or TCP-IP RT programs, which are not installed |
+| 14 | not in the root (in ARCHIVE since round 3), not tested. CPU-STAT:DOM, green in round 2, is among them |
+| 47 | RED |
+
+## Phase 1 blockers (round 5, ranked by programs blocked)
+
+| # | Stop | Programs | Which |
+|---|---|---|---|
+| B1 | sintranx cannot start a :BPUN the way SINTRAN does (S98): "a :BPUN that does not start by itself" (7), "gives no start address (empty preamble)" (9), "Could not load the :BPUN file" (2). LOAD-BINARY on lane 2 starts the ones measured | 18 | ACCOUNTS-2183A, COS-COSP-VSX-E02, DUMPFL-2327A, F32-EXTR-2232B, PED-ENG-J:BPUN, COS-FAU-VSX-E03, XMSG-XROUT-L03, TCP-SER-B0/B1/B2/B3-D02, BACKUP-SYSTEM-B, COS-TADADM, ENCOSE0-DUMP, ENCOS-SER-B0/B1/B2/B3-B01 |
+| B2 | ERROR 24 PRIVILEGED INSTRUCTION in floppy and tape tools. Lane 2 not measured yet, so it is not known whether this is a fault. These tools drive the device directly | 6 | COP-VERIFY-H00, FLOPP-TO-WIN-E00, FLOPPY-FU-1986F, FLOPPY-MON-H01, MCOPY-HP-1650G, WINCH-TO-FLO-E00 |
+| B3 | prints nothing, or goes back to @ with no text, and no [STOP] in the MON log. The stop is NOT named: each needs a MON-log read and a lane-2 run | 12 | LOOK-FILE-2244E:BPUN, COS-FSART-E02, FM-SIN-NO-C00, FM-SIN-EN-C01 (after the 1-BANK warning), FILE-MAN-PRI-B00, PO-PWRFAIL-D02, RSH-CLIEN-D01, TCPP-D02, XMSG-KERNEL-L03, FTP-SERVER-C07, XMSG-FIDO-L03, X25-CLEAR-C00 |
+| B4 | missing RT programs: the X.25 RT programs (X25SUPV and the test processes) and the TCP-IP RT programs are not installed (a missing install, not a sintranx stop) | 7 | X25-COMMAND, X25-DIAG (also its DTE file), X25-LTEST, X25-PTEST, X25P-DEMO-I, X25P-DEMO-L (C00), TCPIP-MONITOR |
+| B5 | STACK OVERFLOW at start | 2 | FTP-CLIEN-D01 (103731B), TELNET-CLIEN-D01 (000002B) |
+| B6 | DUMP-PROGRAM-REENTRANT refuses a file under another user, and DEFINE-REENTRANT-PROGRAM is not built (S99). This blocks CONNECT-TO and LIST-SYSTEMS as @ commands | (LIST-SYSTEMS, CONNECT-TO) | the HENT mode file |
+| B7 | MON 200B function XFSND not built | 1 | COS-XFTRA-E02 |
+| B8 | MON 315B (LAMU) function 12B not built | 1 | TELNET-SERV-B05 |
+| B9 | MON 70B command PRLS not built | 1 | PO-STOP-D02 |
+| B10 | 'Errorcode: 46 Error in texts' (S97). Lane 2 asks the terminal type | 1 | FILE-MAN-NO-C00 |
+| - | one program each: USER BREAK AT 110150B (ACCRT-F00); FREE SEGMENT NOT FOUND for BM-FILERE-XX-B02:SEG (BM-FILERE-B02); DMA-SERVER Illegal execution mode (BACKUP-SERV-I05); NO SUCH FILE NAME (BACKUP-SYS-I05); ERROR 12 ILLEGAL TIME PARAMETER (FTPRT-D02) | 5 | |
+
 ## Phase 1 - SYSTEM: base SINTRAN programs and system tools (93 programs)
 
-Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main command, no MON stop.
+Test: start by name as SYSTEM; works = its prompt or banner, then its HELP/main command, no MON stop. Result column: round 5, build-20261213-1907, the exact text seen.
 
 | Program | Version | Size | Source | Target user | Dependencies | Result |
 |---|---|---|---|---|---|---|
-| ACCOUNTS-2183A:BPUN | A | 20988 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | RED (S98): sintranx 'Could not load the :BPUN file'; lane 2 (SINTRAN L, as LANE2) LOAD-BINARY runs it, banner SUT-2183A |
-| ACCRT-F00:BPUN | F00 | 8756 | root copy of 2026-12-09 (archived); also on disc 5 | BPUN-FILES | - | RED: sintranx USER BREAK AT 110150B at once; lane 2 (SINTRAN L, as LANE2) LOAD-BINARY: NO SUCH FILE NAME, then waits; not compared further |
-| DITAP-1880D:BPUN | D | 1974 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - | GREEN: DESTINATION FILE: (as on lane 2 (SINTRAN L, as LANE2)) |
-| DUMPFL-2327A:BPUN | A | 117691 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | RED (S98): sintranx 'does not start by itself'; lane 2 (SINTRAN L, as LANE2) LOAD-BINARY: banner DUMPFL V0.0 |
-| F32-EXTR-2232B:BPUN | B | 38912 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | RED (S98): sintranx 'does not start by itself'; lane 2 (SINTRAN L, as LANE2) LOAD-BINARY: banner, INPUT FILE: |
-| FIL-EXTR-2221B:BPUN | B | 38029 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | GREEN: banner, INPUT FILE: (same on lane 2 (SINTRAN L, as LANE2)) |
-| FILSYS-INV-2135H:BPUN | H | 36544 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | GREEN: banner, > prompt (same on lane 2 (SINTRAN L, as LANE2); there ESCAPE does not leave it) |
-| LOOK-FILE-2244E:BPUN | E | 83968 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | RED: prints nothing; lane 2 not measured yet (run blocked by FILSYS-INV) |
-| PED-ENG-J:BPUN | J | 131124 | root copy of 2026-12-09 (archived); also on disc 3,3,2 | BPUN-FILES | PED-ENG-J.HELP | RED (S98): 'does not start by itself'; lane 2 (SINTRAN L, as LANE2) typed PED-ENG-J:BPUN: USER BREAK only |
-| PERFORM-2412F:BPUN | F | 51200 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | GREEN start: banner, :MCRO Filename prompt; HELP taken as a file name: FORTRAN RUN-TIME ERROR 56 (no such file) - program behaviour |
-| QED-1644L:BPUN | L | 17520 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - | GREEN: run by full name, "QED 4.3" |
-| COS-CONN-TO-E02:PROG | E02 | 335872 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | COSMOS-BASIC | - | GREEN: run as (COSMOS-BASIC)COS-CONN-TO-E02, banner E02, C-T: prompt |
-| COS-COSP-F03:BPUN | F03 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| COS-COSP-VSX-E02:BPUN | E02 | 37238 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-COSP-VSX-E02.MODE | RED (S98): 'Could not load the :BPUN file'; lane 2 not measured yet |
-| COS-FA-SERV-E04:PROG | E04 | 231424 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FA-SERV-E04.MODE | prints nothing (a server); lane 2 (SINTRAN L, as LANE2) also prints nothing (USER BREAK at ESCAPE): NOT A FAULT |
-| COS-FAU-F03:BPUN | F03 | 102774 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| COS-FAU-VSE1-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| COS-FAU-VSE2-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| COS-FAU-VSX-E03:BPUN | E03 | 90486 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FAU-VSX-E03.MODE | RED (S98): 'does not start by itself'; lane 2 not measured yet |
-| COS-FILE-TRA-E02:PROG | E02 | 74752 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | RED: banner E02, F-T:, then HELP stops at [STOP] 321B UEAdministrator T other than 0/1; sent to MON lane. lane 2 (SINTRAN L, as LANE2): 'Error: No local system name defined.' (no XMSG name there) |
-| COS-FS-ADMIN-E02:PROG | E02 | 77824 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | GREEN: banner E02, FSA:, HELP answered COMMAND: |
-| COS-FSART-E02:BPUN | E02 | 66074 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FSART-E02.MODE | RED: prints nothing; lane 2 not measured yet |
-| COS-SPOO-SER-E02:PROG | E02 | 20992 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | GREEN: banner E02, C-S-S:, HELP answered |
-| COS-XFTRA-E02:PROG | E02 | 65026 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-XFTRA-E02.MODE | RED: [STOP] 200B XFSND not built; sent to XMSG lane. lane 2 (SINTRAN L, as LANE2): runs silent until ESCAPE |
-| COP-VERIFY-H00:BPUN | H00 | 22726 | root copy of 2026-12-09 (archived); also on disc 5 | FLOPPY-USER | - | ERROR 24 PRIVILEGED INSTRUCTION (floppy tool); lane 2 not measured yet |
-| FILE-MAN-NO-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | RED (S97): 'Errorcode: 46 Error in texts'; lane 2 (SINTRAN L, as LANE2): asks the terminal type |
-| FM-SIN-NO-C00:PROG | C00 | 403456 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | RED: prints nothing; lane 2 (SINTRAN L, as LANE2) ran it and the machine gave no more output (run lost): not compared |
-| ACCOUN-SERV-PROG:PROG | - | 481280 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | RED (S95): sintranx prints nothing; lane 2 (SINTRAN L, as LANE2): ERROR 24 PRIVILEGED INSTRUCTION |
-| BACKUP-H06:PROG | H06 | 239354 | root copy of 2026-12-09 (archived) | SYSTEM | - | NO SUCH FILE NAME, then waits - the same on lane 2 (SINTRAN L, as LANE2): NOT A FAULT |
-| BACKUP-SYSTEM-B:BPUN | B | 131096 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - | RED (S98): 'gives no start address'; lane 2 not measured yet |
-| BM-FILERE-B02:DOM | B02 | 1040384 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | RED: "FREE SEGMENT NOT FOUND" for BM-FILERE-XX-B02:SEG; sent to sintranx lane |
-| COS-LIB-IN-B02:PROG | B02 | 184754 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | RED: prints nothing; lane 2 (SINTRAN L, as LANE2): installation banner, then 'Log in as user SYSTEM' (not yet run as SYSTEM on lane 2) |
-| COS-TADADM:BPUN | - | 8035 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6,2,4,5 (root copy 8035 bytes differs: lane-2 copy taken) | SYSTEM | - | RED (S98): 'gives no start address'; lane 2 not measured yet |
-| CPU-STAT:DOM | - | 38912 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | GREEN: CPU 100, SINTRAN III VSX-500 version L |
-| DIR-BACKUP-D01:BPUN | D01 | 117168 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED (S98): 'does not start by itself'; lane 2 not measured yet |
-| DITAP:PROG | - | 2088 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - | GREEN: asks DESTINATION FILE: |
-| ENCOSE0-DUMP:BPUN | - | 41093 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED (S98): 'gives no start address'; lane 2 not measured yet |
-| ENNS0-LNK:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | RED (S96): sintranx prints nothing; lane 2 (SINTRAN L, as LANE2): ILLEGAL MONITOR CALL 124 |
-| FIL-EXTR-2232B:PROG | B | 38532 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: banner, INPUT FILE: |
-| FILE-MAN-EN-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | ERROR 24 AT 1404; PRIVILEGED INSTRUCTION - the same on lane 2 (SINTRAN L, as LANE2): NOT A FAULT |
-| FILE-MAN-PRI-B00:PROG | B00 | 137216 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: prints nothing; lane 2 not measured yet |
-| FLOPP-FORM-1990B:BPUN | B | 5754 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION (floppy tool); lane 2 not measured yet |
-| FLOPP-TO-WIN-E00:BPUN | E00 | 51796 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION (floppy tool); lane 2 not measured yet |
-| FLOPPY-FU-1986F:BPUN | F | 6908 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION (floppy tool); lane 2 not measured yet |
-| FLOPPY-MON-H01:BPUN | H01 | 4332 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION; lane 2 (SINTRAN L, as LANE2): bare name NO SUCH FILE NAME (a :BPUN), LOAD-BINARY not measured yet |
-| FLOPPY-RAN-1988B:BPUN | B | 9526 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION (floppy tool); lane 2 not measured yet |
-| FM-SIN-EN-C01:PROG | C01 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: prints nothing; lane 2 (SINTRAN L, as LANE2): 'NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK', then the machine gave no more output (run lost) |
-| FTP-CLIENT-B05:PROG | B05 | 372736 | root copy of 2026-12-09 (archived) | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| IN-COS-BAS-F03:PROG | F03 | 203570 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| LOOK-FILE-2244E:PROG | E | 82434 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: banner, >> prompt, HELP answered |
-| MCOPY-HP-1650G:BPUN | G | 6716 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION; lane 2 not measured yet |
-| MCOPY-TANB-P03:BPUN | P03 | 36678 | root copy of 2026-12-09 (archived) | SYSTEM | - | GREEN: banner P03, > prompt |
-| PED-ENG-J:PROG | J | 131072 | root copy of 2026-12-09 (archived); also on disc 6,4 | SYSTEM | PED-ENG-J.HELP | needs UE-ERRORS-ENG-A:ERR (added to SYSTEM); then prints nothing in 25 s - RED, sent to sintranx lane |
-| PERFORM-G00:PROG | G00 | 61440 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 61440 bytes, ND image archive 110.2/HD00_imaged.img has 270336) | SYSTEM | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| QED-1644L:PROG | L | 17468 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | GREEN: "QED 4.3", * prompt, H answered |
-| S3-CONFIG-E01:PROG | E01 | 112640 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 (root copy 112640 bytes differs: lane-2 copy taken) | SYSTEM | - | GREEN after DDBTABLES-D/E:VTM were added: configuration menu, HELP answered |
-| TELNET-SERV-B05:PROG | B05 | 356352 | root copy of 2026-12-09 (archived) | SYSTEM | - | RED: "[STOP] LAMUFunction (315B) ... function 12B", sent to MON lane |
-| WINCH-TO-FLO-E00:BPUN | E00 | 46082 | root copy of 2026-12-09 (archived) | SYSTEM | - | ERROR 24 PRIVILEGED INSTRUCTION; lane 2 not measured yet |
-| XMSG-COMMAND:PROG | - | 111103 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6 | SYSTEM | - | GREEN: banner, HELP and EXIT answered. Note: it reports itself as 210373M, Release M, although it is the copy on the lane-2 L pack |
-| FTP-CLIEN-D01:PROG | D01 | 178176 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED: STACK OVERFLOW AT 103731B; lane 2 not measured yet |
-| FTP-SERVER-C07:PROG | C07 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | back to @ with no text; lane 2 not measured yet |
-| FTPRT-D02:PROG | D02 | 276480 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | ERROR 12 ILLEGAL TIME PARAMETER; lane 2 not measured yet |
-| PO-PWRFAIL-D02:PROG | D02 | 276480 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | prints nothing; lane 2 not measured yet |
-| PO-STOP-D02:PROG | D02 | 264192 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED: [STOP] 70B command PRLS not built; sent to sintranx lane |
-| RSH-CLIEN-D01:PROG | D01 | 147456 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | prints nothing; lane 2 not measured yet |
-| TCP-SER-B0-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED (S98): 'does not start by itself' |
-| TCP-SER-B1-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED (S98): 'does not start by itself' |
-| TCP-SER-B2-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED (S98): 'gives no start address' |
-| TCP-SER-B3-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED (S98): 'gives no start address' |
-| TCPIP-MONITOR:PROG | - | 206848 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | starts (banner D00), then "Could NOT Connect to TCP": needs the TCP-IP RT programs - not installed |
-| TCPP-D02:PROG | D02 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | prints nothing; lane 2 not measured yet |
-| TELNET-CLIEN-D01:PROG | D01 | 169984 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | RED: STACK OVERFLOW AT 000002B; lane 2 not measured yet |
-| BACKUP-SERV-I05:PROG | I05 | 118574 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - | DMA-SERVER 'Illegal execution mode', stopping; lane 2 not measured yet |
-| BACKUP-SYS-I05:PROG | I05 | 245156 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - | RED: NO SUCH FILE NAME when run as (UTILITY)BACKUP-SYS-I05; sent to sintranx lane |
-| COS-COSP-VSE-D00:BPUN | D00 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | UTILITY | - | NOT INSTALLED: another version or variant of an installed program (COS F03 and VSE variants, FTP-CLIENT B05, IN-COS-BAS F03), or cut short |
-| ENCOS-MON-II-B01:PROG | B01 | 40960 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | GREEN: banner B01, HELP lists commands |
-| ENCOS-SER-B0-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | RED (S98): 'gives no start address' |
-| ENCOS-SER-B1-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | RED (S98): 'gives no start address' |
-| ENCOS-SER-B2-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | RED (S98): 'gives no start address' |
-| ENCOS-SER-B3-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | RED (S98): 'gives no start address' |
-| XMSG-FIDO-L03:PROG | L03 | 290816 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | RED: prints nothing in 25 s; sent to sintranx lane |
-| XMSG-HDLC-TEST-L:PROG | L | 13312 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | GREEN: banner 1.13, HELP answered |
-| XMSG-IN-L03:PROG | L03 | 180372 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | GREEN: asks for the X-MESSAGE user, HELP taken as a user name and refused |
-| XMSG-KERNEL-L03:BPUN | L03 | 47668 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | prints nothing; lane 2 not measured yet |
-| XMSG-XROUT-L03:BPUN | L03 | 80450 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | RED (S98): 'does not start by itself' |
-| X25-CLEAR-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | back to @ with no text; lane 2 not measured yet |
-| X25-COMMAND-C00:PROG | C00 | 53248 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | starts (banner C00), then "The RT program X25SUPV (SUPERVISOR) is not present": needs the X.25 RT programs - not installed |
-| X25-DIAG-C00:PROG | C00 | 57344 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | starts (banner), then 'ReadDTEs: 46 NO SUCH FILE NAME': needs the X.25 files |
-| X25-LTEST-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | starts (banner C00), 'No link level test processes are present': needs the X.25 RT programs |
-| X25-PRINTLOG-C00:PROG | C00 | 63488 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | GREEN: banner C00, asks for the log file |
-| X25-PTEST-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | starts (banner C00), 'No packet level test processes': needs the X.25 RT programs |
-| X25P-DEMO-I-C00:PROG | C00 | 268288 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | 'Error from Open 16993 (265/33)': needs the X.25 RT programs |
-| X25P-DEMO-L-C00:PROG | C00 | 268288 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | 'Error from Open 16993 (265/33)': needs the X.25 RT programs |
+| ACCOUNTS-2183A:BPUN | A | 20988 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: RED (S98, blocker B1): 'Could not load the :BPUN file - not running.' |
+| ACCRT-F00:BPUN | F00 | 8756 | root copy of 2026-12-09 (archived); also on disc 5 | BPUN-FILES | - | round 5: RED: 'USER BREAK AT  110150B' |
+| DITAP-1880D:BPUN | D | 1974 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - | round 5: GREEN: DESTINATION FILE:, HELP taken as a file name (NO SUCH FILE NAME) |
+| DUMPFL-2327A:BPUN | A | 117691 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: RED (S98, blocker B1): 'DUMPFL-2327A.BPUN: a :BPUN that does not start by itself (action 46114)' |
+| F32-EXTR-2232B:BPUN | B | 38912 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: RED (S98, blocker B1): 'F32-EXTR-2232B.BPUN: a :BPUN that does not start by itself (action 40100)' |
+| FIL-EXTR-2221B:BPUN | B | 38029 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: GREEN: banner VER. 25 OCT 78, INPUT FILE:, HELP taken as a file name (*** NO SUCH FILE ***) |
+| FILSYS-INV-2135H:BPUN | H | 36544 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: GREEN: banner SUT-2135H, > prompt, answers NO SUCH COMMAND |
+| LOOK-FILE-2244E:BPUN | E | 83968 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| PED-ENG-J:BPUN | J | 131124 | root copy of 2026-12-09 (archived); also on disc 3,3,2 | BPUN-FILES | PED-ENG-J.HELP | round 5: RED (S98, blocker B1): 'PED-ENG-J.BPUN: a :BPUN that does not start by itself (action 4616)' |
+| PERFORM-2412F:BPUN | F | 51200 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - | round 5: GREEN start: banner, :MCRO Filename prompt; HELP taken as a file name: FORTRAN RUN-TIME ERROR 000056, NO SUCH FILE NAME, JOB ABORTED (program behaviour) |
+| QED-1644L:BPUN | L | 17520 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - | round 5: GREEN: "QED 4.3", * prompt |
+| COS-CONN-TO-E02:PROG | E02 | 335872 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | COSMOS-BASIC | - | round 5: GREEN: banner E02, C-T:, HELP asks COMMAND: |
+| COS-COSP-F03:BPUN | F03 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| COS-COSP-VSX-E02:BPUN | E02 | 37238 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-COSP-VSX-E02.MODE | round 5: RED (S98, blocker B1): 'Could not load the :BPUN file - not running.' |
+| COS-FA-SERV-E04:PROG | E04 | 231424 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FA-SERV-E04.MODE | round 5: prints nothing (a server), as on lane 2: NOT A FAULT |
+| COS-FAU-F03:BPUN | F03 | 102774 | root copy of 2026-12-09 (archived); also on disc 5 | COSMOS-BASIC | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| COS-FAU-VSE1-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| COS-FAU-VSE2-E03:BPUN | E03 | 45430 | root copy of 2026-12-09 (archived); also on disc 6 | COSMOS-BASIC | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| COS-FAU-VSX-E03:BPUN | E03 | 90486 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FAU-VSX-E03.MODE | round 5: RED (S98, blocker B1): 'COS-FAU-VSX-E03.BPUN: a :BPUN that does not start by itself (action 30614)' |
+| COS-FILE-TRA-E02:PROG | E02 | 74752 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | round 5: GREEN (was red): banner E02, Hello SYSTEM, F-T:, HELP asks Command-name? (no 321B stop any more) |
+| COS-FS-ADMIN-E02:PROG | E02 | 77824 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | round 5: GREEN: banner E02, FSA:, HELP asks COMMAND: |
+| COS-FSART-E02:BPUN | E02 | 66074 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-FSART-E02.MODE | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| COS-SPOO-SER-E02:PROG | E02 | 20992 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | - | round 5: GREEN: banner E02, C-S-S:, HELP asks Command-name? |
+| COS-XFTRA-E02:PROG | E02 | 65026 | root copy of 2026-12-09 (archived); also on disc 3,6,6,2,4 | COSMOS-BASIC | COS-XFTRA-E02.MODE | round 5: RED: '[STOP] 200B XMSGFunction: function XFSND (T 003014B, A 050133B, D 000014B, X / [STOP] 000001B) is not built / [STOP] at P=057312: A=050133 D=000014 T=003014 X=000001 B=000222 L=057042' |
+| COP-VERIFY-H00:BPUN | H00 | 22726 | root copy of 2026-12-09 (archived); also on disc 5 | FLOPPY-USER | - | round 5: RED (blocker B2): 'ERROR 24 AT  11512; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| FILE-MAN-NO-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 5: RED: '30;7;80l62;62hL10L20L30L4078l1;1H / Errorcode:   46 / Error in texts' |
+| FM-SIN-NO-C00:PROG | C00 | 403456 | root copy of 2026-12-09 (archived); also on disc 4 | ND-OPERATIONS | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| ACCOUN-SERV-PROG:PROG | - | 481280 | root copy of 2026-12-09 (archived); also on disc 4,5 | SYSTEM | - | round 5: ERROR 24 AT 67402; PRIVILEGED INSTRUCTION (was silent), now as on lane 2 (as LANE2): NOT A FAULT |
+| BACKUP-H06:PROG | H06 | 239354 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: NO SUCH FILE NAME, then waits, as on lane 2: NOT A FAULT |
+| BACKUP-SYSTEM-B:BPUN | B | 131096 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| BM-FILERE-B02:DOM | B02 | 1040384 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | round 5: RED: 'BM-FILERE-B02.DOM: "BM-FILERE-XX-B02:SEG" / FREE SEGMENT NOT FOUND' |
+| COS-LIB-IN-B02:PROG | B02 | 184754 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| COS-TADADM:BPUN | - | 8035 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6,2,4,5 (root copy 8035 bytes differs: lane-2 copy taken) | SYSTEM | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| CPU-STAT:DOM | - | 38912 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| DIR-BACKUP-D01:BPUN | D01 | 117168 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| DITAP:PROG | - | 2088 | root copy of 2026-12-09 (archived); also on disc 3,2 | SYSTEM | - | round 5: GREEN: DESTINATION FILE: |
+| ENCOSE0-DUMP:BPUN | - | 41093 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| ENNS0-LNK:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 2 | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| FIL-EXTR-2232B:PROG | B | 38532 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 5: GREEN: banner, INPUT FILE: |
+| FILE-MAN-EN-C00:PROG | C00 | 401408 | root copy of 2026-12-09 (archived); also on disc 3 | SYSTEM | - | round 5: ERROR 24 AT 1404; PRIVILEGED INSTRUCTION, as on lane 2: NOT A FAULT |
+| FILE-MAN-PRI-B00:PROG | B00 | 137216 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| FLOPP-FORM-1990B:BPUN | B | 5754 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| FLOPP-TO-WIN-E00:BPUN | E00 | 51796 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (blocker B2): 'ERROR 24 AT  60037; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| FLOPPY-FU-1986F:BPUN | F | 6908 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (blocker B2): 'ERROR 24 AT   5073; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| FLOPPY-MON-H01:BPUN | H01 | 4332 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (blocker B2): 'ERROR 24 AT      3; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| FLOPPY-RAN-1988B:BPUN | B | 9526 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| FM-SIN-EN-C01:PROG | C01 | 131072 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED: 'WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK' |
+| FTP-CLIENT-B05:PROG | B05 | 372736 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| IN-COS-BAS-F03:PROG | F03 | 203570 | root copy of 2026-12-09 (archived); also on disc 5 | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| LOOK-FILE-2244E:PROG | E | 82434 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 5: GREEN: banner, >>, HELP asks COMMAND: |
+| MCOPY-HP-1650G:BPUN | G | 6716 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (blocker B2): 'ERROR 24 AT   5725; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| MCOPY-TANB-P03:BPUN | P03 | 36678 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: GREEN: banner P03, > prompt |
+| PED-ENG-J:PROG | J | 131072 | root copy of 2026-12-09 (archived); also on disc 6,4 | SYSTEM | PED-ENG-J.HELP | round 5: GREEN (was red): 'DDBTABLES-C :VTM' FILE DOES NOT EXIST, then banner Version J, PED:, HELP lists the commands |
+| PERFORM-G00:PROG | G00 | 61440 | root copy of 2026-12-09 (archived); also on disc 4 (CUT SHORT: 61440 bytes, ND image archive 110.2/HD00_imaged.img has 270336) | SYSTEM | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| QED-1644L:PROG | L | 17468 | root copy of 2026-12-09 (archived); also on disc 4 | SYSTEM | - | round 5: GREEN: "QED 4.3", * prompt |
+| S3-CONFIG-E01:PROG | E01 | 112640 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,6,2 (root copy 112640 bytes differs: lane-2 copy taken) | SYSTEM | - | round 5: GREEN: CONFIG: menu, HELP answered on the screen |
+| TELNET-SERV-B05:PROG | B05 | 356352 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED: '[STOP] LAMUFunction (315B) from an ND-100 program, function 12B with 0B 6B 272B, / [STOP] is not built / [STOP] at P=053273: A=000055 D=000003 T=000004 X=000061 B=000247 L=007642' |
+| WINCH-TO-FLO-E00:BPUN | E00 | 46082 | root copy of 2026-12-09 (archived) | SYSTEM | - | round 5: RED (blocker B2): 'ERROR 24 AT  54214; PRIVILEGED INSTRUCTION'; lane 2 not measured yet |
+| XMSG-COMMAND:PROG | - | 111103 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1,3,6 | SYSTEM | - | round 5: GREEN: banner (Release M), X-C:, HELP asks Commands? |
+| FTP-CLIEN-D01:PROG | D01 | 178176 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: ' - STACK OVERFLOW AT 103731B' |
+| FTP-SERVER-C07:PROG | C07 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: back to @ with no text, no MON stop in the log (blocker B3) |
+| FTPRT-D02:PROG | D02 | 276480 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: '  ERROR 12 AT  43413; ILLEGAL TIME PARAMETER' |
+| PO-PWRFAIL-D02:PROG | D02 | 276480 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| PO-STOP-D02:PROG | D02 | 264192 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: '[STOP] CallCommand (70B) from an ND-100 program: the command PRLS (line PRLS / [STOP] 2240B 1 / ) is not built here / [STOP] at P=003513: A=000166 D=002331 T=000337 X=002776 B=000412 L=153317' |
+| RSH-CLIEN-D01:PROG | D01 | 147456 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| TCP-SER-B0-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED (S98, blocker B1): 'TCP-SER-B0-D02.BPUN: a :BPUN that does not start by itself (action 47064)' |
+| TCP-SER-B1-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED (S98, blocker B1): 'TCP-SER-B1-D02.BPUN: a :BPUN that does not start by itself (action 53041)' |
+| TCP-SER-B2-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| TCP-SER-B3-D02:BPUN | D02 | 131205 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| TCPIP-MONITOR:PROG | - | 206848 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: starts, then '*.*.* / TCPIP-MONIT-100 version D00 of October 22, 1991 / ** Error Status from Slib: Error when establishing contact with PL /  Could NOT Connect to TCP / Slib:': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| TCPP-D02:PROG | D02 | 299008 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| TELNET-CLIEN-D01:PROG | D01 | 169984 | root copy of 2026-12-09 (archived); also on disc 5 | TCP-IP | - | round 5: RED: ' - STACK OVERFLOW AT 000002B' |
+| BACKUP-SERV-I05:PROG | I05 | 118574 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - | round 5: RED: '*E* 1996-12-13 20:56:01 DMA-SERVER /     (050011) Illegal execution mode / *I* 1996-12-13 20:56:01 DMA-SERVER /     (050102) Stopping, Version : C01 November 5, 1988' |
+| BACKUP-SYS-I05:PROG | I05 | 245156 | lane-2 L pack (nd100x ND5000.IMG); also on disc 1 | UTILITY | - | round 5: RED: 'NO SUCH FILE NAME' |
+| COS-COSP-VSE-D00:BPUN | D00 | 37238 | root copy of 2026-12-09 (archived); also on disc 5 | UTILITY | - | round 5: NOT IN ROOT: in ARCHIVE (round 3: user not known or another version), not tested |
+| ENCOS-MON-II-B01:PROG | B01 | 40960 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | round 5: GREEN: banner B01, ENTER COMMAND:, HELP lists commands |
+| ENCOS-SER-B0-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| ENCOS-SER-B1-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| ENCOS-SER-B2-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| ENCOS-SER-B3-B01:BPUN | B01 | 131205 | root copy of 2026-12-09 (archived); also on disc 6,2 | UTILITY | - | round 5: RED (S98, blocker B1): 'The :BPUN file gives no start address (empty preamble), not running.' |
+| XMSG-FIDO-L03:PROG | L03 | 290816 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | round 5: RED: back to @ with no text, no MON stop in the log (blocker B3) |
+| XMSG-HDLC-TEST-L:PROG | L | 13312 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | round 5: GREEN: banner 1.13, asks the HDLC unit, HELP answered |
+| XMSG-IN-L03:PROG | L03 | 180372 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | round 5: GREEN: asks for the X-MESSAGE user, HELP refused as a user name |
+| XMSG-KERNEL-L03:BPUN | L03 | 47668 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | round 5: RED: prints nothing, no MON stop in the log (blocker B3) |
+| XMSG-XROUT-L03:BPUN | L03 | 80450 | root copy of 2026-12-09 (archived); also on disc 3,6,2,4 | UTILITY | - | round 5: RED (S98, blocker B1): 'XMSG-XROUT-L03.BPUN: a :BPUN that does not start by itself (action 50344)' |
+| X25-CLEAR-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: RED: back to @ with no text, no MON stop in the log (blocker B3) |
+| X25-COMMAND-C00:PROG | C00 | 53248 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then '5 Command Program - ND 210573 - Version C00 of NOVEMBER 13, 1986 / The RT program X25SUPV (SUPERVISOR) is not present (Is the system loaded ?) / Program aborted': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| X25-DIAG-C00:PROG | C00 | 57344 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then '- X.25 DIAGNOSTIC PROGRAM.  November 1986 - / *** Sintran error return in routine ReadDTEs : 46 / NO SUCH FILE NAME / - X.25 DIAGNOSTIC  terminated -': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| X25-LTEST-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then 'ND X.25 Link Level Test System - ND 210573 - Version C00 of NOVEMBER 13, 1986 / No link level test processes are present. / Program aborted': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| X25-PRINTLOG-C00:PROG | C00 | 63488 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: GREEN: banner C00, Output on TER/<file name>:, then asks the log file |
+| X25-PTEST-C00:PROG | C00 | 133120 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then 'ND X.25 Packet Level Test System - ND 210573 - Version C00 of NOVEMBER 13, 1986 / No packet level test processes are present. / Program aborted': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| X25P-DEMO-I-C00:PROG | C00 | 268288 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then 'Error from Open. Error Number: 16993 (= 265/33) / Program aborted': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
+| X25P-DEMO-L-C00:PROG | C00 | 268288 | root copy of 2026-12-09 (archived); also on disc 4 | X25-NETWORK | - | round 5: starts, then 'Error from Open. Error Number: 16993 (= 265/33) / Program aborted': needs the X.25 / TCP-IP RT programs, not installed (blocker B4) |
 
 ## Phase 2 - compilers, assemblers, linkers (52 programs)
 
