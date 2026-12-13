@@ -91,9 +91,11 @@ From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the b
   level 10: LDX at 033610 reads 153770 from 033731). The list ends at the first code 177777; a pair with
   code 0 is skipped. The list after `ITB12` is level 10's, not level 12's. `ITE13` is empty in all three.
 - Three L07 driver addresses were read on a running L07 (the block - 1 words are empty on disk). One is added
-  only when the word before it is a `JPL I` whose pointer holds the level's ID routine (doc 36 section 3;
-  `ID10` and `ID11` are not in the symbol lists). Disk 056125 and floppy 1 047535 (066-S3IIPIT) pass;
-  terminal 1 output 056726 does not (its JPL I goes to 055720, not `ID10` 033537) and is not added. They are
+  only when the word before it is a `JPL I` that reaches the level's ID routine (doc 36 section 3; `ID10`
+  and `ID11` are not in the symbol lists): straight, or through a stub of at most 8 words that do not jump,
+  skip or change L and end in `JMP I` through a pointer to it. Disk 056125 and floppy 1 047535
+  (066-S3IIPIT) call ID11 straight; terminal 1 output 056726 calls the stub 055720 (ION, COPY, LDX ,B 0,
+  STA ,X -1, JMP I 43 reading 055767 = 033537 = `ID10`). All three are added. They are
   in `interrupts_running_machine[]`, with the source "read on a running L07 (carving session)".
 - The word at block - 1 (`044-S3IDPIT`) is where the driver goes on. It is followed as a routine only when
   it lies inside the level's own image. On disk most of these words are 0 or 1 (set at run time), and
@@ -142,11 +144,11 @@ code below the load address). `npl` is always null; it is to be filled later.
 
 | | K05 | L07 | M06 |
 |---|---|---|---|
-| routines found | 1077 | 986 | 1039 |
-| decoded | 1075 | 984 | 1037 |
-| page table known | 1052 | 963 | 1017 |
-| end found (every path ends in a return or a known exit) | 868 | 749 | 792 |
-| "not followed" notes | 227 | 251 | 263 |
+| routines found | 1077 | 1017 | 1039 |
+| decoded | 1075 | 1015 | 1037 |
+| page table known | 1052 | 994 | 1017 |
+| end found (every path ends in a return or a known exit) | 868 | 772 | 792 |
+| "not followed" notes | 227 | 260 | 263 |
 | interrupt entries (table and pair list) | 183 | 190 | 156 |
 | of these from the pair lists, levels 10 / 11 / 12 / 13 | 2 / 11 / 6 / 0 | 3 / 11 / 7 / 0 | 1 / 6 / 4 / 0 |
 | followed (block - 1 a code address on disk) | 49 | 64 | 41 |

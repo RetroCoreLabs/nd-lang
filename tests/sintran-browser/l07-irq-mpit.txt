@@ -1,4 +1,4 @@
-# L07 026-S3IMPIT (versions/L-VSX-500/segments, load 032000): ITB13 codes 1 and 150, the HDLC request table and its entries 1-2, 8 words at 071153 (clock, B-1); 056725-056726 and 057074 (terminal 1 output, read on a running L07). Cut with od.
+# L07 026-S3IMPIT (versions/L-VSX-500/segments, load 032000): ITB13 codes 1 and 150, the HDLC request table and its entries 1-2, 8 words at 071153 (clock, B-1); 056725-056726 and 057074, and the stub 055720-055724 with its pointer 055767 (terminal 1 output, read on a running L07). Cut with od.
 154075 042400
 154244 001754
 103626 105133
@@ -22,3 +22,9 @@
 056725 135147
 056726 125147
 057074 055720
+055720 150402
+055721 146145
+055722 054400
+055723 006377
+055724 125043
+055767 033537

@@ -393,14 +393,14 @@ static void test_irq_l07(void)
     CHECK_STR(entry_of_text(doc, "105133"),
               "HDLC request 0: reset the card|HDLC request 3: reset the card");
     /* driver addresses read on a running L07: disk and floppy follow a JPL I to ID11
-     * (032002) and are added; terminal 1 output follows a JPL I to 055720, not ID10, and is
-     * not */
+     * (032002); terminal 1 output follows a JPL I to the stub 055720, whose JMP I 43 reaches
+     * ID10 (033537) with L unchanged. All three are added. */
     CHECK_STR(entry_of_text(doc, "056125"), "level 11 interrupt, disk (SMD)");
     CHECK_STR(entry_of_text(doc, "047535"), "level 11 interrupt, floppy 1");
-    CHECK_STR(entry_of_text(doc, "056726"), "");
+    CHECK_STR(entry_of_text(doc, "056726"), "level 10 interrupt, terminal 1 output");
     b = cJSON_GetObjectItemCaseSensitive(doc, "interrupts_running_machine");
     CHECK_INT(cJSON_GetArraySize(b), 3);
-    CHECK(cJSON_IsFalse(
+    CHECK(cJSON_IsTrue(
         cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 0), "check_passed")));
     CHECK(cJSON_IsTrue(
         cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 1), "check_passed")));

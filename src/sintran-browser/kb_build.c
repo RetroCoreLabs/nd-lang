@@ -1011,8 +1011,9 @@ static cJSON *kb_interrupts(const kb_inputs *in, kb_rset *rs, seedlist *seeds, c
 
 /* Driver addresses read on a running machine (the block - 1 words are empty on disk). Each is
  * the word after a call to ID10 or ID11, so it is taken only when the word before it is a
- * JPL I (135000-135377, P-relative pointer) whose pointer holds that ID routine. ID10 and ID11
- * are not in the symbol lists; their addresses are from doc 36 section 3. */
+ * JPL I (135000-135377, P-relative pointer) to that ID routine, straight or through a short
+ * stub (reaches_id). ID10 and ID11 are not in the symbol lists; their addresses are from
+ * doc 36 section 3. */
 typedef struct
 {
     const char *ver;
@@ -1027,6 +1028,42 @@ static const live_entry live_entries[] = {
     {"L07", 11, 056125, 032002, "level 11 interrupt, disk (SMD)"},
     {"L07", 11, 047535, 032002, "level 11 interrupt, floppy 1"},
 };
+
+/* 1 if a JPL to target ends up in the ID routine id with L unchanged: target is id itself,
+ * or a stub of at most 8 words that go on to the next word without touching L (no jump, no
+ * skip, no register operation with L as destination) and ends in JMP I through a P-relative
+ * pointer (125000-125377) that holds id. L07 terminal 1 output: 055720 ION, COPY, LDX ,B 0,
+ * STA ,X -1, 055724 JMP I 43 reading 055767 = 033537 (ID10). */
+static int reaches_id(const kb_image *view, uint16_t target, uint16_t id)
+{
+    uint16_t a = target, w = 0, p = 0;
+    int n;
+    if (target == id)
+    {
+        return 1;
+    }
+    for (n = 0; n < 8; n++, a++)
+    {
+        if (!kb_image_word(view, a, &w))
+        {
+            return 0;
+        }
+        if ((w & 0177400) == 0125000)
+        {
+            uint16_t pa = (uint16_t)(a + (signed char)(w & 0377));
+            return kb_image_word(view, pa, &p) && p == id;
+        }
+        if (kb_classify(w) != KB_I_PLAIN)
+        {
+            return 0;
+        }
+        if (w >= 0144000 && w <= 0147377 && (w & 7) == 4)
+        {
+            return 0; /* register operation into L (destination field 4) */
+        }
+    }
+    return 0;
+}
 
 static cJSON *kb_live_entries(const kb_inputs *in, kb_rset *rs, seedlist *seeds)
 {
@@ -1058,7 +1095,7 @@ static cJSON *kb_live_entries(const kb_inputs *in, kb_rset *rs, seedlist *seeds)
             kb_image_word(view, (uint32_t)le->addr - 1u, &j) && (j & 0177400) == 0135000 &&
             (pa = (uint32_t)((le->addr - 1u + (signed char)(j & 0377)) & 0xFFFFu),
              kb_image_word(view, pa, &p)) &&
-            p == le->id)
+            reaches_id(view, p, le->id))
         {
             cJSON_AddBoolToObject(o, "check_passed", 1);
             seed_add(seeds, kb_rset_add(rs, le->addr, view, view, pt, src, NULL), le->what,
@@ -1068,8 +1105,8 @@ static cJSON *kb_live_entries(const kb_inputs *in, kb_rset *rs, seedlist *seeds)
         {
             cJSON_AddBoolToObject(o, "check_passed", 0);
             cJSON_AddStringToObject(o, "note",
-                                    "the word before is not a JPL I through a pointer to the "
-                                    "level's ID routine: not added");
+                                    "the word before is not a JPL I that reaches the "
+                                    "level's ID routine (straight or by a stub): not added");
         }
         cJSON_AddItemToArray(list, o);
     }
