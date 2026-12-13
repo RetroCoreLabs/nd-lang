@@ -1,0 +1,14 @@
+MODULE k4p162
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(0:2)
+INTEGER : i, s
+PROGRAM : main
+INISTACK stack
+2 =: i
+2 =: a(1)
+IF i IN a THEN
+  1 =: s
+ENDIF
+OUTPUT(1,'I8',s)
+ENDROUTINE
+ENDMODULE

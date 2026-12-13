@@ -1,0 +1,16 @@
+MODULE k4p158
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, s
+PROGRAM : main
+INISTACK stack
+DO
+  WHILE s < 20
+  s + 1 =: s
+EXITWHILE
+  1 =: s
+EXITWHILE
+  2 =: s
+ENDDO
+OUTPUT(1,'I8',s)
+ENDROUTINE
+ENDMODULE

@@ -202,6 +202,12 @@ static const planc_message table[] = {
     {PLANC_D_NO_LOCAL_SPACE, "PLANC081", "NO MORE SPACE FOR LOCAL DATA-ELEMENTS",
      "A value needs a work place and there is no room for local data here: at the outer "
      "level of a module, before any routine, a comparison has none (PLANC-500)."},
+    {PLANC_D_EXITFOR_PRESENT, "PLANC082", "EXITFOR ALREADY PRESENT WITHIN THE LOOP",
+     "A FOR has a second EXITFOR group; only one is allowed."},
+    {PLANC_D_EXITWHILE_PRESENT, "PLANC083", "EXITWHILE ALREADY PRESENT WITHIN THE LOOP",
+     "A FOR has a second EXITWHILE group; only one is allowed."},
+    {PLANC_D_MULTIDIM_ARRAY, "PLANC084", "MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE \"<name>\"",
+     "The right side of IN is an array of arrays; IN takes an array of one dimension."},
 };
 
 const planc_message *planc_messages(size_t *count)

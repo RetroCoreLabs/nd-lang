@@ -14,7 +14,7 @@ given to another message; PLANC031 is retired.
 - **ND-100 text** is given where PLANC-100 F prints another text.
 - **Meaning** is a plain sentence about the message.
 
-80 codes.
+83 codes.
 
 | Code | Real text | ND-100 text | Meaning |
 |---|---|---|---|
@@ -98,3 +98,6 @@ given to another message; PLANC031 is retired.
 | PLANC079 | `IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "<name>"` |  | The name behind the dot is a constant, not a component of the record (PLANC-100). |
 | PLANC080 | `INCONSISTENT DIMENSIONS "<name>"` |  | The start value of an array of arrays has a value where a list in brackets is due, above the last level of the array. |
 | PLANC081 | `NO MORE SPACE FOR LOCAL DATA-ELEMENTS` |  | A value needs a work place and there is no room for local data here: at the outer level of a module, before any routine, a comparison has none (PLANC-500). |
+| PLANC082 | `EXITFOR ALREADY PRESENT WITHIN THE LOOP` |  | A FOR has a second EXITFOR group; only one is allowed. |
+| PLANC083 | `EXITWHILE ALREADY PRESENT WITHIN THE LOOP` |  | A FOR has a second EXITWHILE group; only one is allowed. |
+| PLANC084 | `MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE "<name>"` |  | The right side of IN is an array of arrays; IN takes an array of one dimension. |

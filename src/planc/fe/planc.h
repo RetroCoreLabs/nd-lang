@@ -507,7 +507,16 @@ typedef enum
      * address 08008E48 below 14H or above 7FFFFFFH outside a record (080095D6-080095E8,
      * descriptor 08009F40, through 0800500A); at the outer level of a module before any
      * routine 08008E48 is 0. Probes dcl/K4P109-K4P111 */
-    PLANC_D_NO_LOCAL_SPACE /* "NO MORE SPACE FOR LOCAL DATA-ELEMENTS" */
+    PLANC_D_NO_LOCAL_SPACE /* "NO MORE SPACE FOR LOCAL DATA-ELEMENTS" */,
+    /* PLANC-500 G and PLANC-100 F: a second EXITFOR (or EXITWHILE) group in one FOR, the G
+     * FOR reader 08009B27 (flags b.20 and b.24 of its frame, descriptors 08009FE4 and
+     * 0800A01C, through 0800500A); probes dcl/K4P154-K4P157, K4P159, K4P160 */
+    PLANC_D_EXITFOR_PRESENT /* "EXITFOR ALREADY PRESENT WITHIN THE LOOP" */,
+    PLANC_D_EXITWHILE_PRESENT /* "EXITWHILE ALREADY PRESENT WITHIN THE LOOP" */,
+    /* PLANC-500 G and PLANC-100 F: an array of arrays as the right operand of IN, or an operand of a
+     * "," list there, from the IN routine 08011249 (class 9 with +28 not 1 at 080113D6-080113ED,
+     * descriptor 0800AE6C, through 0800500A); probes dcl/K4P161, K4P163, K4P164, K4P166 */
+    PLANC_D_MULTIDIM_ARRAY /* "MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE \"<name>\"" */
 } planc_diag_id;
 
 typedef struct

@@ -108,7 +108,7 @@ Order check table at `08009680`:
 |---|---|---|---|
 | IF `0800960E` | condition `0800D54B`, expects THEN (18), list, ELSIF (19) or ELSE (1A), expects ENDIF (1B) | `parse_statement` IF | FITTED; ENDIF `0800972B` READ |
 | CASE `08009752` | selector `0800E416`, INCASE (1D) parts, ELSE (1A), ENDCASE (1E); INCASE CONTAINS INVALID VALUE, REQUIRE ELSE OR ALL POSSIBLE VALUES..., SET MEMBER OVERLAP (`0800CFB4`) | `parse_statement` CASE, `check_incase` | FITTED |
-| FOR `08009B27` | control part `0800D69F` (ILLEGAL CONTROL IDENTIFIER, FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION, expects DO, body through `08009CFC`); then an EXITFOR (21) or EXITWHILE (22) part as a second list; "... ALREADY PRESENT WITHIN THE LOOP"; expects ENDFOR (23) | `parse_statement` FOR, `check_for` | FITTED; the EXITFOR/EXITWHILE messages MISSING |
+| FOR `08009B27` | control part `0800D69F` (ILLEGAL CONTROL IDENTIFIER, FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION, expects DO, body through `08009CFC`); then an EXITFOR (21) or EXITWHILE (22) part as a second list; "... ALREADY PRESENT WITHIN THE LOOP"; expects ENDFOR (23) | `parse_statement` FOR, `check_for` | FITTED; the EXITFOR/EXITWHILE messages BUILT (PLANC082, PLANC083; probes K4P154-K4P160) |
 | DO `08009C66` | body `08009CFC`, optional EXITWHILE part, expects ENDDO (24) | `parse_statement` DO | FITTED |
 | WHILE `08009D1F` | WHILE NOT INSIDE LOOP, else condition `0800D54B` | `parse_statement` | FITTED; message built (probes dcl/K4P104, K4P105, pre/CSX27; F K4P104, K4P105) |
 | GO `08009FCA` | expects kind 4 (a label); ILLEGAL DATA TYPE if it is not one | `parse_statement` GO | FITTED |
@@ -317,7 +317,7 @@ kind 1 goes to `0800F104`, and `08008130` (called at `0800E716`) has that messag
 |---|---|---|---|---|
 | 30 `(` | `0800F20C` | node kind 8, E416 for the list; op 2F (`:`) to `080105EF` (INCONSISTENT DIMENSIONS `0801071D`), else `08010075` | `parse_postfix` | FITTED |
 | index | `08010075` | MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION (`08010327`); ARRAY INDEX OUT OF RANGE (`0801055E`, `080105A5`) | `parse_postfix` (first message only) | FITTED; second MISSING |
-| index | `08011249` | MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE (`080113F1`) | none | MISSING |
+| index | `08011249` | MULTIDIMENSIONAL ARRAY NOT ALLOWED HERE (`080113F1`) | `parse.c` (PLANC084) | BUILT (probes K4P161-K4P166) |
 | 04, 33, 34, 3B, 3F | `0800F2B5` | binary operator or routine; RETURN / ERRETURN (`08011470`, `080114E8`): ILLEGAL SYNTAX as a warning (`0800F30A`); calls `0800A1BA` | `infix_routine`, `parse_expr` | FITTED |
 | 39 `=:`, 3A `:=:` | `0800F451` | store and exchange: ILLEGAL OPERAND FOR STORE OPERATOR (`0800F502`), ILLEGAL SYNTAX (`0800F621`), ILLEGAL DATA TYPE (`0800F81D`, `0800F86D`); an operator word as target: `0800F52A` + `0800FE10` | `parse_expr` store branch, `check_store` | FITTED; the operator-word target is READ (STO05, 2026-10-15) |
 | `0800FE10` | helper: the operand read above the operator's priority (`0800E416` with a higher minimum) | same | READ |

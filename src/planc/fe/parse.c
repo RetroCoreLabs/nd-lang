@@ -4990,6 +4990,55 @@ static void infix_type_operand(parser *p, const planc_token *t, const fe_sym *y,
     }
 }
 
+/* The right operand of IN with no brackets, once read (`e`: the operand, or the N_LIST of a ","
+ * tree). PLANC-500 G, the IN routine 08011249 (from 0800F401, code 17H, when the IN node is
+ * made): it goes into both operands of a "," node (code 2EH, 08011263-080112BE), takes a ":"
+ * node as a range (code 2FH, 080112F4), and an operand whose type is an array (class 9,
+ * 080113D6) with a dimension count +28 other than 1 gives MULTIDIMENSIONAL ARRAY NOT ALLOWED
+ * HERE "<name>" (080113EA-080113FF, descriptor 0800AE6C, through 0800500A). Ours: a name whose
+ * type is an array of arrays (INTEGER ARRAY ARRAY), the first one met left to right. The error
+ * goes to the expression's catcher (0800E41E): symbols to one of kind 18H-2FH, so an IF goes on
+ * at THEN and a statement ends at its end, nothing more said (probes dcl/K4P161, K4P163,
+ * K4P164, K4P166; an element m(1) is a one-dimension array and is taken, K4P165; PLANC-100 F
+ * the same for all six, tests/oracle100-fe). A name of an
+ * array of arrays in brackets, i IN (1, m), is not measured and not checked. */
+static void in_operand_check(parser *p, fe_node *e)
+{
+    uint32_t k;
+    fe_node *bad = NULL;
+    if (!e || p->failed)
+    {
+        return;
+    }
+    if (e->kind == N_LIST)
+    {
+        for (k = 0; k < e->nkids && !bad; k++)
+        {
+            fe_node *x = e->kids[k];
+            if (x && x->kind == N_NAME && x->type && x->type->kind == TY_ARRAY && x->type->base &&
+                x->type->base->kind == TY_ARRAY)
+            {
+                bad = x;
+            }
+        }
+    }
+    else if (e->kind == N_NAME && e->type && e->type->kind == TY_ARRAY && e->type->base &&
+             e->type->base->kind == TY_ARRAY)
+    {
+        bad = e;
+    }
+    if (!bad)
+    {
+        return;
+    }
+    error_named(p, &p->t[bad->tok], PLANC_D_MULTIDIM_ARRAY);
+    while (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF && !stops_catcher(tk(p)))
+    {
+        next(p);
+    }
+    p->failed = 1;
+}
+
 /* The one operand of an infix routine that takes a single parameter. */
 static void infix_param_operand(parser *p, const fe_sym *y, fe_node *call)
 {
@@ -5038,10 +5087,12 @@ static void infix_param_operand(parser *p, const fe_sym *y, fe_node *call)
                 add(p, list, parse_expr(p, 7));
             }
             add(p, call, list);
+            in_operand_check(p, list);
         }
         else
         {
             add(p, call, first);
+            in_operand_check(p, first);
         }
     }
     else
@@ -8575,23 +8626,78 @@ static fe_node *parse_for_statement(parser *p, const planc_token *t)
             }
         }
     }
+    int left = 0; /* the FOR was left at a second group word (below) */
     p->loops++; /* the body and the EXIT groups */
     add(p, n, parse_statements(p));
     for (;;)
     { /* either order: D-60 */
-        uint32_t which = accept_kw(p, PLANC_KW_EXITFOR)     ? NF_EXITFOR
-                         : accept_kw(p, PLANC_KW_EXITWHILE) ? NF_EXITWHILE
-                                                            : 0;
+        const planc_token *gt = tk(p);
+        uint32_t which = is_kw(p, PLANC_KW_EXITFOR)     ? NF_EXITFOR
+                         : is_kw(p, PLANC_KW_EXITWHILE) ? NF_EXITWHILE
+                                                        : 0;
         fe_node *group;
+        uint32_t k;
+        int twice = 0;
         if (!which)
         {
             break;
         }
+        for (k = 0; k < n->nkids; k++)
+        {
+            if (n->kids[k] && (n->kids[k]->flags & which))
+            {
+                twice = 1;
+            }
+        }
+        if (twice)
+        {
+            /* PLANC-500 G, the FOR reader 08009B27: a second group of the same word (flag
+             * b.20 for EXITFOR, b.24 for EXITWHILE, 08009B96 and 08009BCC) gives ALREADY
+             * PRESENT WITHIN THE LOOP through 0800500A with code 0 (08009BA7, 08009BDD) and
+             * the FOR is left at once, the group word read (0800C652). In a routine body
+             * the body's catcher skips from behind it to the end of the statement and the
+             * list goes on: the ENDFOR later is a stray closer (probes dcl/K4P154-K4P157,
+             * K4P160). In a list inside a construct the list ends at the group word and the
+             * construct's end check meets it (K4P159: EXPECTS "ENDIF" ILLEGAL SYNTAX
+             * "EXITFOR", then the body's ILLEGAL SYNTAX "EXITFOR"). Elsewhere (the outer
+             * level of a module, a record) not measured. PLANC-100 F gives the same messages
+             * for all seven probes (tests/oracle100-fe). */
+            planc_diag_id id =
+                which == NF_EXITFOR ? PLANC_D_EXITFOR_PRESENT : PLANC_D_EXITWHILE_PRESENT;
+            if (p->list_nest == 0 && (!p->out_type || p->shadow.record))
+            {
+                fe_refuse(p->res, gt,
+                          "a second EXITFOR or EXITWHILE group in a FOR outside a routine "
+                          "body or inside a record: not measured");
+                p->failed = 1;
+                left = 1;
+                break;
+            }
+            error_text(p, gt, id, planc_message_text(id));
+            if (p->list_nest == 0)
+            {
+                next(p);
+                if (catcher_skip(p, 1))
+                {
+                    fe_refuse(p->res, gt,
+                              "a malformed token behind a second EXITFOR or EXITWHILE group: "
+                              "not measured");
+                    p->failed = 1;
+                }
+            }
+            left = 1;
+            break;
+        }
+        next(p);
         group = parse_statements(p);
         group->flags |= which;
         add(p, n, group);
     }
     p->loops--;
+    if (left)
+    {
+        return n;
+    }
     if (go_lost_end(p, "ENDFOR"))
     {
         return n;
