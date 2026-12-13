@@ -1503,17 +1503,18 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## DUMP-REENTRANT
 
-**State:** not built. Mark in HELP,,,: `SYSTEM`.
+**State:** built for all five parameters typed, as SYSTEM (ndmonlib cf082ec, `run_dump_reentrant` in `mon_command_line.c`, `mon_segment_dump_binary` in `mon_segments.c`). Mark in HELP,,,: `SYSTEM`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `DUMP-REENTRANT: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DUMP-REENTRANT" subsystem-name "," start-address "," restart-address "," binary-file "," [ segment-name ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- The questions when parameters are left out: measured (`START ADDRESS (OCT): `, `RESTART ADDRESS (OCT): `, `FILE NAME:`, no segment-name question), not built; stops by name.
+- Starting a subsystem listed with start -1: not measured (where it starts); stops by name.
+- A subsystem or segment name already there, a start that is not octal or -1, a user of class 0 other than via PROTECTED COMMAND: not measured.
+- Cases in ndmonlib `test/commands/commands.json` (enabled is now true; no cases yet).
 
 **Evidence:**
+
+- Lane 2: `docs/measurements/dump-reentrant-bpun-lane2-2026-12-13.md` (runs DRB, NTS, SHB); test command_line `dump_reentrant_bpun`.
 
 - Manual ND-60.128.5 page 136, format `"@DUMP-REENTRANT" subsystem-name "," start-address "," restart-address "," binary-file "," [ segment-name ]`.
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
