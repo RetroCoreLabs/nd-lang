@@ -1180,9 +1180,8 @@ X2, "rr k k k" the warning, a text line with nothing behind the name nothing mor
 (QP78-QP80) gives no END OF STATEMENT (ours gave one before). Ours on F: the name becomes a malformed token and
 the line stays. QP13-QP15, QP67-QP76, QP78-QP80 are in the F MANIFEST. Still open: "IF k = 0 THEN rr ENDIF" on one
 line (QP77: F gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN" and ILLEGAL SYNTAX "THEN"; the construct list's catcher is
-not read) - refused by name. QP81 differs for another reason, not of macros: "+ x1" with x1 not declared, first
-word of a statement, is ILLEGAL SYNTAX "X1" on F, ILLEGAL DATA TYPE "+" in ours (no BUGS number yet); QP81 is not
-in the MANIFEST. G unchanged. The parameter path (MAC21) on F not measured.
+not read) - refused by name. QP81 differed for another reason, not of macros: B28 (fixed 2026-12-13; QP81 is now in the
+F MANIFEST). G unchanged. The parameter path (MAC21) on F not measured.
 
 **Fixed 2026-12-12** (`src/planc/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
 (depth word `080073C0` >= 15: the message, then return with the error mark) is called from two places that open
@@ -1353,6 +1352,27 @@ So INVALID COMMAND from the command reader reaches the parser as a word of kind 
 the message is written later by the parser (`080007F8`-`08000803` writes `0800763C` for kinds 2EH/2FH). Not read
 yet: what the statement reader does with a kind-3FH word, which is where the next statement is passed over
 without messages. Nothing built.
+
+## B28 - An operator with no one-operand form at the start of a statement: ours said ILLEGAL DATA TYPE before reading the operand (FIXED 2026-12-13)
+
+Found in B23's probe QP81 (`tests/oracle100-fe`): "+ x1" as a statement, x1 not declared, is ILLEGAL SYNTAX "X1" on
+PLANC-100 F; ours gave ILLEGAL DATA TYPE "+". Not of macros and not of F only: PLANC-500 G does the same.
+Measured (probes `tests/oracle/dcl` K4P134-K4P148, the same sources in `tests/oracle100-fe`; G and F give the same
+messages for every one): "+ x", "- x", "+ x =: n", "+ x + y", "-- x", "+ (x)", "* x", "* n ** x", "+ n * x", "><" x
+give ILLEGAL SYNTAX "X"; "+ n" and "+ n + x" ILLEGAL DATA TYPE "+", "** n * x" ILLEGAL DATA TYPE "**"; at the outer
+level of a module "+ x" is MISPLACED STATEMENT "+" then ILLEGAL SYNTAX "X" (K4P142).
+Read in PLANC-500 G (`nd500/planc-500-g00.asm`) and followed with nd500x traces (`TRACEF`) of K4P134 and K4P136: the
+general operand reads the operator's operand through `0800FC5B` (call `0800E89D`, error exit `0800E8A5` to the
+catcher `0800E41E`); `0800FC5B` takes the strength from bits 26-29 of the word at +24 of the operator's entry
+(`0800FC90`) and passes it through `0800FE10` to the expression reader `0800E416` (`0800FE4D`). An unknown name there
+is the operand-start table's ILLEGAL SYNTAX (raise at `0800F119`, K4P134). Only after a normal return does `0800E8B0`
+call the version selection `0800A1BA`, which raises ILLEGAL DATA TYPE "<operator>" (`0800A73F`, K4P136).
+Built (`src/planc/fe/parse.c` `parse_operand_op`): the operand is read at the operator's strength + 1 (the rule NOT
+and ABS already had, K4P56-K4P61), and ILLEGAL DATA TYPE comes only when that read gave no error. The same in an IF list (K4P149, K4P150), in brackets inside an expression (K4P151, K4P152) and with more words on the line (K4P153), equal on G and F. K4P134-K4P153 are in
+both MANIFESTs, QP81 in the F MANIFEST.
+Not read: the same code in PLANC-100 F (`nd100/PLANC-100-F00.PROG`). The text "ILLEGAL DATA TYPE" is data word `1C76`;
+16 code words hold that address (`2A22` to `7076`); which of them is F's version selection was not found without an
+F trace. F's answers are measured equal on all 16 probes; its code path is not checked.
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler - closed 2026-12-11
 

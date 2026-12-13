@@ -4272,10 +4272,29 @@ static fe_node *parse_operand_op(parser *p, const planc_token *t)
         /* an operator word of kind 4 with no one-operand form in front of an operand
          * (operand table 0800A55C sends kind 4 to the general operand 0800E63B) is ILLEGAL DATA
          * TYPE "<operator>" and ends the statement: "+" (probes UPL01, UPL03; there is no
-         * unary plus), "*", "><", "/", "**" (probes dcl/K4P27-K4P31) */
+         * unary plus), "*", "><", "/", "**" (probes dcl/K4P27-K4P31).
+         * The operand behind is read FIRST and the message comes only when it was read with
+         * no error (BUGS.md B28). Read in PLANC-500 G and followed with nd500x traces of
+         * dcl/K4P134 and K4P136: the general operand reads the operator's operand through
+         * 0800FC5B (call at 0800E89D, error exit 0800E8A5 to the catcher 0800E41E), which
+         * takes the strength from bits 26-29 of the word at +24 of the operator's entry
+         * (0800FC90) and passes it through 0800FE10 to the expression reader 0800E416
+         * (0800FE4D); only after a normal return does 0800E8B0 call the version selection
+         * 0800A1BA, which finds no one-operand form and raises ILLEGAL DATA TYPE "<operator>"
+         * (0800A73F, descriptor 0800A740). So "+ x" with x not declared is ILLEGAL SYNTAX "X"
+         * (the operand-start table, 0800F119), "+ n" ILLEGAL DATA TYPE "+". The operand takes
+         * a stronger operator and stops at one as strong or weaker: "+ n * x", "* n ** x" read
+         * x, "+ n + x", "** n * x" stop before it (probes dcl/K4P134-K4P148, equal on
+         * PLANC-100 F). */
+        fe_node *scratch;
         n = node(p, N_ERROR);
         next(p);
-        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        scratch = node(p, N_BLOCK);
+        add(p, scratch, parse_expr(p, binary_strength(t->sub) + 1));
+        if (!p->failed)
+        {
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        }
         n->type = &p->ty_err;
         return n;
     }
