@@ -1,0 +1,11 @@
+MODULE qp55
+% B22: $EO in a routine body, then a statement that stores nothing.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EO
+1 =: b
+2 =: b
+ENDROUTINE
+ENDMODULE

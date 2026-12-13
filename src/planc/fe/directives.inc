@@ -1312,11 +1312,72 @@ static void command_error_line_gone(parser *p, size_t at)
  * next by tk). The catchers that meet it are those of a malformed token (catcher_skip,
  * list_catches, parse_expression_statement). Called from tk() with p->i at the command;
  * p->failed is left as it was. */
+static const planc_token *command_error_raises_id(parser *p, planc_diag_id id);
+
 static const planc_token *command_error_raises(parser *p)
 {
     const planc_token *t = &p->t[p->i];
-    planc_diag_id id =
-        t->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND : PLANC_D_AMBIGUOUS_COMMAND;
+    return command_error_raises_id(
+        p, t->sub == PLANC_CMD_UNKNOWN ? PLANC_D_INVALID_COMMAND : PLANC_D_AMBIGUOUS_COMMAND);
+}
+
+/* PLANC-100 F: $EOF or $EXIT in the main source file, met where a word is asked for (tk).
+ * F's handler 0E6F (lexer.c, main_file_end_on_f, has the addresses) raises ILLEGAL MODULE
+ * TERMINATION through 1599 and the command reader's error exit, as an INVALID COMMAND, when its
+ * word data 1BE2 is not 0; then the reading goes on. Measured: so inside a module (probes
+ * tests/oracle100-fe QP02, QP55-QP57, QP59), so ours does it while a MODULE is open. Before
+ * MODULE and after the last ENDMODULE the compile ends with no message (QP58, QP60, QP61): ours
+ * goes to the end of the source and drops the messages the lexer gave for the text after it.
+ * LIMIT: what data 1BE2 holds is not read; "a MODULE is open" is what the probes show, not a
+ * reading of the code that sets 1BE2.
+ * $EXIT with nothing behind it in a module is refused by name: the EXIT row has flag 1 (data
+ * 1758; EOF's row 1753 has 0), and for a row with a flag the command reader first calls 14FE
+ * (0DFB-0DFD), which is not read; measured, the lines after it then give messages the path
+ * above does not give (QP57: none on line 8, ILLEGAL SYNTAX "JUNK" on line 9; QP62: the whole
+ * of line 8 read as a declaration). With a word behind it (QP63) it is as $EOF. */
+static const planc_token *end_command_on_f(parser *p)
+{
+    const planc_token *t = &p->t[p->i];
+    if (p->modules_open > 0)
+    {
+        const char *s = t->sub == PLANC_CMD_EXIT && t->text ? t->text : "x";
+        while (*s == ' ' || *s == '\t')
+        {
+            s++;
+        }
+        if (*s == 0 || *s == '%')
+        {
+            own_error_here(p, t,
+                           "$EXIT with nothing behind it inside a module on the ND-100 (what "
+                           "PLANC-100 F reads after it is not read)");
+            p->i++;
+            return tk(p);
+        }
+        return command_error_raises_id(p, PLANC_D_MODULE_END);
+    }
+    drop_diagnostics(p, 0, t->offset, UINT32_MAX);
+    while (p->t[p->i].kind != PLANC_TOK_EOF)
+    {
+        p->i++;
+    }
+    return &p->t[p->i];
+}
+
+/* PLANC-100 F: $LOAD inside a module. F's LOAD handler 1380 (row data 1799, code 5, jump table
+ * data 1AE0) first tests data word 1BE2, the word the EOF/EXIT handler tests (end_command_on_f):
+ * not 0 raises code 23H, COMMAND NOT PERMITTED WITHIN MODULES (text data 19A9), through the
+ * raiser 1599 (1380-1386), error exit pointer 1355; so the command-error path. Measured: in a
+ * routine body the next line joins (tests/oracle100-fe QP65: EXPRESSION DOES NOT STORE A VALUE
+ * on line 8), between declarations one message (QP66). $LOAD outside a module stays refused
+ * (command, PLANC_CMD_LOAD): what the handler does with the file is not read. */
+static const planc_token *load_in_module_on_f(parser *p)
+{
+    return command_error_raises_id(p, PLANC_D_NOT_PERMITTED_IN_MODULE);
+}
+
+static const planc_token *command_error_raises_id(parser *p, planc_diag_id id)
+{
+    const planc_token *t = &p->t[p->i];
     int failed = p->failed;
     command_error(p, t, id, planc_message_text(id));
     p->failed = failed;

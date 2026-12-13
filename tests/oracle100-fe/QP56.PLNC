@@ -1,0 +1,10 @@
+MODULE qp56
+% B22: $EOF at module level, between declarations.
+INTEGER ARRAY : stack(0:300)
+$EOF
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+1 =: b
+ENDROUTINE
+ENDMODULE

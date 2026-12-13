@@ -1,0 +1,11 @@
+MODULE qp63
+% B22: $EXIT with a word behind it in a routine body.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EXIT now
+1 =: b
+2 =: b
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,10 @@
+MODULE qp66
+% B19: $LOAD with a file name at module level.
+INTEGER ARRAY : stack(0:300)
+$LOAD QP66X
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+1 =: b
+ENDROUTINE
+ENDMODULE

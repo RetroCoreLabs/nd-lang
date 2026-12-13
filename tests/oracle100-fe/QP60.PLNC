@@ -1,0 +1,9 @@
+$EOF
+MODULE qp60
+% B22: $EOF on the first line, before MODULE.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+junk =: junk
+ENDROUTINE
+ENDMODULE

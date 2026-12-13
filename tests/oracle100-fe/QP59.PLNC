@@ -1,0 +1,12 @@
+MODULE qp59
+% B22: $EO in a DO loop of a routine body.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+DO WHILE b < 3
+$EO
+1 =: b
+ENDDO
+ENDROUTINE
+ENDMODULE

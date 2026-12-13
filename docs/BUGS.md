@@ -1084,7 +1084,7 @@ Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a
 (QJ04, where the real compilers do give that message). The IMPORT reader is in `src/planc/fe/parse.c` (K4 agent).
 QO11 is not in either MANIFEST.
 
-## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; the PLANC-100 F follow-on messages open)
+## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; for PLANC-100 F 2026-12-13 except `$EXIT` alone in a module)
 
 **Fixed 2026-12-12 for G** (`src/planc/fe/lexer.c`, `commands` and `find_command`; `src/planc/fe/directives.inc`,
 `conditional`). Read in PLANC-500 G: the command table at `08007C1C` has 35 rows of five words (flag, code,
@@ -1126,10 +1126,26 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   read again); measured, F's `$IF` reader not read. `$ELSIF` after such a `$IF` is not measured: refused by name.
   QP10 in the G MANIFEST; QP10, QP41-QP44 in the F MANIFEST. G gives no message for the line after the `$IF` line: fixed
   with B27, QP41-QP43 in the G MANIFEST since.
-- QP02 on F still open: ILLEGAL SYNTAX "JUNK" on the line after `$EO` (ILLEGAL MODULE TERMINATION is no scanner
-  error, so next_line_joins does not explain it; F's EOF/EXIT handler not read). Looked at 2026-12-12: the command
-  reader `0DDD` goes to the handler of a row by an indexed jump at `0E2E`-`0E30` (code of the row in `B-110`); that
-  jump was not decoded, so the EOF handler was not found. Not built.
+- QP02 on F **fixed 2026-12-13** (`src/planc/fe/lexer.c` `main_file_end_on_f`; `src/planc/fe/parse.c` tk(),
+  `modules_open`; `src/planc/fe/directives.inc` `end_command_on_f`, `command_error_raises_id`). Read in
+  `nd100/PLANC-100-F00.PROG`: the jump at `0E2B`-`0E30` is `LDX ,B -165` (the row), `LDA ,X 1` (its code),
+  `COPY A to X`, `LDX I ,X 64` (post-indexed: the pointer word at `0E63` holds 1AE0, and with X in the address the
+  word is read from the DATA segment, file word 10000H + 1AE0 + code), `JMP ,X 0`. F's command table is at data
+  `1753`-`17E9` (five words a row: flag, code, text, 0, last index; EOF code 0DH flag 0, EXIT code 0 flag 1). EOF and
+  EXIT both go to `0E6F`. There: an included file open (data `1536` not 0) ends that file; a macro text open (depth
+  word data `1416` above 0) another path; else (`0E8A`-`0E92`) data word `1BE2` not 0 raises code 1AH, ILLEGAL MODULE
+  TERMINATION (text data `19DC`), through the raiser `1599` (`0E93`-`0E97`), whose error exit goes to the command
+  reader's error exit `0DE6` (`0E98`, pointer `0EE0`) - the path of an INVALID COMMAND (`0E1A`-`0E1F`). So the
+  reading goes on and the next line joins (next_line_joins): QP02 ILLEGAL SYNTAX "JUNK". The LOAD handler (`1380`,
+  below in B19) tests the same word `1BE2` for COMMAND NOT PERMITTED WITHIN MODULES. What sets `1BE2` is not read;
+  measured (new probes `tests/oracle100-fe` QP55-QP64): inside a module the message comes and the next lines are
+  compiled (QP55, QP56 between declarations, QP59 in a DO loop: ours equal); before MODULE (QP60, QP61) and after
+  the last ENDMODULE (QP58) the compile ends with no message. A word behind `$EOF` gives nothing (QP64). Ours does
+  that on `--target 100` while a MODULE is open. Still open: `$EXIT` with nothing behind it inside a module (QP57,
+  QP62): the EXIT row has flag 1, and for a flagged row the command reader first calls `14FE` (`0DFB`-`0DFD`), not
+  read; measured, the lines after it are read as if no join happened. Ours refuses that case by name. The -1 test of
+  `1BE2` at `0E8B`-`0E90` (EXIT with -1: no message) is not measured. QP02, QP55, QP56, QP58-QP61, QP63, QP64 are in
+  the F MANIFEST; QP57, QP62 are not.
 - G's and F's tables have rows ours lacks: BUGS.md B26.
 
 ## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)

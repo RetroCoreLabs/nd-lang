@@ -156,6 +156,8 @@ typedef struct
     fe_type *open_self;         /* the entry of the TYPE whose record body is open (G: the
                                         name's entry is the record, 0800874C) */
     struct scope *open_self_scope; /* that record's component scope */
+    int modules_open;           /* MODULE statements read whose ENDMODULE is not read yet
+                                        (end_command_on_f) */
     int module_read;            /* 1: a MODULE statement has been read (08008E34 set to 1
                                         by the module handler, 08005177) */
     int rec_list;               /* 1: the module's statement list is reading the body of a
@@ -280,6 +282,8 @@ typedef struct
 static int expand_macro(parser *p); /* macros.inc */
 static void stop_included_file(parser *p); /* directives.inc */
 static const planc_token *command_error_raises(parser *p); /* directives.inc */
+static const planc_token *end_command_on_f(parser *p);     /* directives.inc */
+static const planc_token *load_in_module_on_f(parser *p);  /* directives.inc */
 
 /* The token the parser is at. A name that is a macro is replaced here by the tokens of
  * its text, so that no other part of the parser ever sees a macro call: the real compiler
@@ -315,6 +319,19 @@ static const planc_token *tk(parser *p)
                 !p->no_expand && !p->peeking)
             {
                 return command_error_raises(p);
+            }
+            /* PLANC-100 F: $EOF or $EXIT of the main source file (lexer.c, main_file_end_on_f) */
+            if (r->kind == PLANC_TOK_DIRECTIVE &&
+                (r->sub == PLANC_CMD_EOF || r->sub == PLANC_CMD_EXIT) && r->ivalue == 1 &&
+                !p->no_expand && !p->peeking)
+            {
+                return end_command_on_f(p);
+            }
+            /* PLANC-100 F: $LOAD inside a module (load_in_module_on_f) */
+            if (r->kind == PLANC_TOK_DIRECTIVE && r->sub == PLANC_CMD_LOAD && p->modules_open > 0 &&
+                !p->no_expand && !p->peeking)
+            {
+                return load_in_module_on_f(p);
             }
             return &p->t[p->i];
         }
@@ -11637,6 +11654,7 @@ static void parse_module(parser *p, fe_node *parent)
     add(p, parent, m);
     p->module_broken = 0;
     p->module_read = 1;
+    p->modules_open++;
     if (p->real_double)
     {
         m->flags |= NF_REAL_DOUBLE; /* every REAL of this module is a REAL8 (RD56 to RD73) */
@@ -11696,6 +11714,7 @@ static void parse_module(parser *p, fe_node *parent)
     {
         p->res->symrecs[sym_index].closed = 1;
     }
+    p->modules_open--;
 }
 
 static void init_type(fe_type *t, ty_kind kind)

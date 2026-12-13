@@ -1,0 +1,12 @@
+MODULE qp62
+% B22: $EXIT alone in a routine body, then two lines.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$EXIT
+junk =: junk
+1 =: b
+2 =: b
+ENDROUTINE
+ENDMODULE

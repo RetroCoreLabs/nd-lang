@@ -1,0 +1,9 @@
+$EXIT
+MODULE qp61
+% B22: $EXIT on the first line, before MODULE.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+junk =: junk
+ENDROUTINE
+ENDMODULE

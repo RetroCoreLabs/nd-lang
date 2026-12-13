@@ -1421,6 +1421,25 @@ static int is_class3(int c)
            c == '^';
 }
 
+/* PLANC-100 F: $EOF and $EXIT in the main source file (not in an included file, not in the
+ * text of a macro call) do not end the reading in the lexer; the token gets ivalue 1 and the
+ * parser decides (end_command_on_f in parse.c). Read in nd100/PLANC-100-F00.PROG: the command
+ * reader 0DDD jumps to a row's handler through a table in the data segment (0E2B-0E30: X = the
+ * row's code, X = (data 1AE0 + X), JMP ,X); EOF (code 0DH, row data 1753) and EXIT (code 0, row
+ * data 1758) both have the handler 0E6F. With no included file open (data 1536 = 0) and no
+ * macro text open (the depth word data 1416 not above 0) it tests data word 1BE2 (0E8A-0E92):
+ * not 0 gives ILLEGAL MODULE TERMINATION (code 1AH, text data 19DC) through the raiser 1599
+ * (0E93-0E97), whose error exit goes back to the command reader's error exit 0DE6 (0E98,
+ * pointer 0EE0), the path of an INVALID COMMAND (0E1A-0E1F); the reading goes on. Measured:
+ * inside a module the message comes and the next lines are compiled (tests/oracle100-fe QP02,
+ * QP55-QP57, QP59); before MODULE and after the last ENDMODULE the compile ends with no
+ * message (QP58, QP60, QP61). What data 1BE2 holds is not read; the -1 test at 0E8B-0E90 (EXIT
+ * with -1: no message) is not measured. */
+static int main_file_end_on_f(const lexer *lx)
+{
+    return lx->res->opt.target_machine == 100 && lx->file == 0 && !lx->expansion;
+}
+
 static void lex_directive(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -1478,7 +1497,18 @@ static void lex_directive(lexer *lx, const cchar *first)
              * 08008778), so in the middle of a routine it is ILLEGAL MODULE TERMINATION
              * on its line (probe QP02, "$EO"; $EXIT: CMD35). In the text of a macro call
              * it is not measured and stays as it was. */
-            if (t.sub == PLANC_CMD_EOF)
+            if (t.sub == PLANC_CMD_EOF && main_file_end_on_f(lx))
+            {
+                /* the command reader took the whole line: a word behind $EOF gives no
+                 * message (probe tests/oracle100-fe QP64, "$EOF now", as QP55) */
+                int c;
+                lx->res->tokens[lx->res->ntokens - 1].ivalue = 1;
+                while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
+                {
+                    advance(lx, 1);
+                }
+            }
+            else if (t.sub == PLANC_CMD_EOF)
             {
                 lx->stop = 1;
                 if (lx->file == 0 && !lx->expansion)
@@ -1606,6 +1636,12 @@ static void lex_directive(lexer *lx, const cchar *first)
     }
     t.text = fe_strndup(lx->res, lx->src->text + body, lx->st.pos - body);
     t.text_len = lx->st.pos - body;
+    if (t.sub == PLANC_CMD_EXIT && main_file_end_on_f(lx))
+    {
+        t.ivalue = 1; /* PLANC-100 F: see main_file_end_on_f */
+        finish_token(lx, &t);
+        return;
+    }
     finish_token(lx, &t);
     /* $EXIT "closes all files and returns to SINTRAN" (RM 10619). In the source file
      * itself the real compiler reads nothing after it: in the middle of a routine the

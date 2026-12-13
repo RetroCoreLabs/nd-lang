@@ -1,0 +1,11 @@
+MODULE qp65
+% B19: $LOAD with a file name in a routine body.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+$LOAD QP65X
+1 =: b
+2 =: b
+ENDROUTINE
+ENDMODULE
