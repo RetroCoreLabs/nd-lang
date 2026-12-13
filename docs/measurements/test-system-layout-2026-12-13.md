@@ -52,6 +52,35 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 - A file named without a user is looked for under the current user, then under user SYSTEM (SINTRAN III Reference Manual ND-60.128.5, page 441; the same rule for ND-500 domains in ND-60.136.04A). Nothing else is searched. A program kept under UTILITY, BPUN-FILES or a product user is therefore NOT found by its bare name on a real SINTRAN: it is run by its full name, e.g. `@(UTILITY)XMSG-FIDO-L03`, or made a command with DUMP-REENTRANT. sintranx does the same lookup (own user, then SYSTEM); the plan does not add a search path that SINTRAN does not have.
 - Installers copy to SYSTEM unless told otherwise ("If the files should be copied to user SYSTEM, type CR, otherwise type user name.", NDInsight Installation/Software/ND-10609/README.md). The subsystem package names BPUN-FILES as the standard user for :BPUN files (NDInsight Installation/OS/SUBSYSTEM/210400B_Subsystem_Package_II.md).
 
+## Round 22: SYSTEM-OUTPUT-1, and MODE with one parameter inside a mode file
+
+**SYSTEM-OUTPUT-1 is an ordinary file.** On the lane-2 pack (`ndtool -t -v -u SYSTEM`, read only) it is
+`(SYSTEM)SYSTEM-OUTPUT-1:SYMB`, 1053 bytes, 1 page, beside the peripheral files TERMINAL, FLOPPY-1 and
+LINE-PRINTER (0 bytes, 0 pages). ndmonlib's APPEND-BATCH already takes an existing output file; the root simply
+did not have the file. Done in `~/sintranx-test/root` (backup `~/sintranx-test/root-backup-20261213-core22`,
+owner's sintranx not running): an empty `(SYSTEM)SYSTEM-OUTPUT-1:SYMB` made, `initial-commands.txt` back to the
+pack's form `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC SYSTEM-OUTPUT-1`, `(SYSTEM)LOAD-MODE:OUT` deleted. Checked on a
+root copy (no link in XMSG.json, MCP port 5893, build-20261213-2250): "initial commands: 2 of 2 carried out as
+SYSTEM", and the batch heading and the COS-HENT job are written into SYSTEM-OUTPUT-1:SYMB.
+
+**MODE with no output file inside a mode file, measured on lane 2** (probe XFT1, run as SYSTEM). Mode file XFA:
+`@CC XFA START`, `@MODE (SYSTEM)XFI:MODE`, an empty line, `@CC XFA AFTER` (CR LF ends, as COS-HENT-E04). Mode
+file XFI: `@CC XFI FIRST`, `@CC XFI SECOND` (CR ends only, as COS-XFTRA-E02). `MODE XFA,TERMINAL` printed:
+
+    @CC XFA START
+    @MODE (SYSTEM)XFI:MODE
+    OUTPUT FILE: @CC XFI FIRST
+    NO SUCH FILE NAME
+     *** BATCH JOB ABORTED ***
+
+So real SINTRAN L reads the answer to OUTPUT FILE: from the first line of the NEW mode file, not from the empty
+line after the MODE line, and aborts the job. sintranx does exactly this already (ndmonlib mon_command_line.c,
+carve vector Q1). COS-HENT-E04 calling COS-XFTRA-E02 (first line `@ENTER RT,,,10`) therefore stops on real
+SINTRAN L in the same place: it is not a sintranx fault, and sintranx is left as it is. How 110.2 ran this pair is
+not known (its SINTRAN version was not read). The same probe's three batch jobs (XFB1 to XFB3:BATC, put with
+ndtool) gave "Batch input error / Not open for sequential read" on the error device and ran nothing; why is not
+found, so the batch-level case is not measured.
+
 ## Round 21: COSMOS laid out as disc 110.2/HD00, cold start, SEGMENTS.JSON
 
 **Which disc the root's COS-HENT-E04:MODE came from.** The root's copy (2121 bytes, under COSMOS-BASIC)
