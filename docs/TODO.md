@@ -1,6 +1,6 @@
 # TODO - the order of the work
 
-**Next:** A1 - the full gate run with the ND-100 part (`tools/run-gates.sh --nd100`).
+**Next:** B1 - K4, dispatch on the real statement table and symbol kinds (A4 waits for the owner to read the README).
 
 The owner's goal: write PLANC (and NPL, MAC, assembly) in VS Code, see beside the source what it became, run it on the
 ND-100, the ND-500 and the PC, and step it in a debugger.
@@ -14,16 +14,17 @@ sintranx repository: `src/docs/PLAN.md`. Since 2026-12-03 this repository does t
 
 ## State (each row dated)
 
-Measured 2026-12-12 on a Debug build of the working tree, with other sessions' uncommitted changes in it. The counts of
-each gate are in `docs/PLAN.md` "Where it stands".
+Measured 2026-12-13 with `tools/run-gates.sh --nd100` in a fresh build folder: Debug build (the script's
+`-DCMAKE_BUILD_TYPE=Debug`, no other flags), working tree at HEAD 707ed4ded with other sessions' uncommitted changes in it.
+Rows with another date are not part of that run. The counts of each gate are in `docs/PLAN.md` "Where it stands".
 
 | Gate | Result |
 |---|---|
-| `tools/run-gates.sh` (without `--nd100`) | 2026-12-12: 66 of 73 groups passed; 3 NOT RUN (the `.snx` groups, `WASI_SDK` not set); 3 failed: `tutorial_nd500` (T1804), `bytes_nd500` (ASP86), `moncall_nd500` (all 18 probes failed at the link step); `realnrf_nd500` was stopped after 59 minutes without an end. 67 of 67 on 2026-12-05 |
-| `tools/run-gates.sh --nd100` | 2026-12-12 (HEAD b210766c when started, other sessions' uncommitted changes in the tree; nd500x 3e86daa, nd100x e054c77; 2 h 37 min): exit 1; 71 of 75 groups passed, 3 NOT RUN (the `.snx` groups, `WASI_SDK` not set), 1 failed: `tutorial_host` T1804 prints `kind =   6` where the real program prints `kind =  93` (the host build's `external/ndmonlib` pin c811217 is older than ndmonlib 9175053, which reads the type from DEVICES.JSON). 60 of 60 on 2026-11-28 |
-| `planc_unit_tests` | 254 of 254 (2026-12-12) |
-| NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-12) |
-| debugger tests (`planc_dap_*`, ND-100 and ND-500) | all 25 passed (2026-12-12) |
+| `tools/run-gates.sh` (without `--nd100`) | not run alone on 2026-12-13; the `--nd100` run below holds every group of it |
+| `tools/run-gates.sh --nd100` | 2026-12-13 (HEAD 707ed4ded, other sessions' uncommitted changes in the tree; nd500x 9a93aeb, nd100x 7fc5ea0; 37 minutes, of it 32 minutes of tests): 73 of 76 groups passed, 0 failed, 3 NOT RUN (`snx_tutorial`, `snx_tutorial_ieee`, `snx_counts`: `WASI_SDK` does not name a wasi-sdk folder with `bin/clang`); script exit 2 because of the NOT RUN groups. A first run started 13:09 was lost when another session's cleanup emptied WSL `/tmp` at about 13:31; none of its numbers are used |
+| `planc_unit_tests` | 254 of 254 (2026-12-13) |
+| NPL and MAC ctest groups (`npl_unit`, `npl_grammar`, `mac_grammar`, `npl_tutorial`, `npl_lsp_unit`, `mac_unit`, `mac_brf`) | 7 of 7 (2026-12-12; `run-gates.sh` leaves the NPL and MAC groups out) |
+| debugger tests (`planc_dap_*`, ND-100 and ND-500) | all 25 passed (2026-12-13) |
 | nd100x ctest / nd500x ctest | 107 of 107 / 61 of 61 (2026-11-24) |
 | `vscode-npl` `tests/run-tests.js` | 855 checks, 0 failed, Linux node, with the tools of this build (2026-12-12; the ND-500, ND-100, WebAssembly and nd100x debug parts not run: no emulator paths given). With the repository's own `build/` it gave 4 failed: that build's `libplanc.a` is built with the address sanitizer and does not link |
 | RetroCore ND-500 suite, both corpora in it | 2538 passed, 0 failed, 15 skipped (2026-11-24) |
@@ -38,10 +39,10 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 
 ## A - Trust and tidiness
 
-- [ ] A1 Full gate run with the ND-100 part: `tools/run-gates.sh --nd100` (last run 2026-11-28).
 - [ ] A2 Every status table (`docs/PLAN.md`, this page, `README.md`) measured and dated; stale "Next" lines fixed.
-      Done 2026-12-12 for the numbers in the tables below and in PLAN.md "Where it stands"; rows not run that day keep
-      their old date and are re-measured with A1.
+      2026-12-13: the gate rows are from the `--nd100` run. Still old: nd100x/nd500x ctest (2026-11-24), `vscode-npl`
+      tests and the NPL/MAC groups (2026-12-12), the RetroCore ND-500 suite (2026-11-24), the VS Code suite
+      (2026-11-22), GitHub Actions (2026-11-28), `snx_tutorial` (no `WASI_SDK`).
 - [ ] A4 README rewrite (done 2026-12-12; the owner reads it).
 
 ## B - Front end exact

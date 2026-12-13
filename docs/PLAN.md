@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** the order of work is `docs/TODO.md` (phases A to F); next there is A1, the full gate run with the ND-100 part. The rows below hold the detail.
+**Next:** the order of work is `docs/TODO.md` (phases A to F); next there is B1 (row K4); A4 waits for the owner to read the README. The rows below hold the detail.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. The first plans (2026-10-11 to 2026-10-14) are in the git history; their design decisions
@@ -16,27 +16,27 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-12-12, Debug build of the working tree with the other sessions' uncommitted changes in it, rows marked `--nd100` from `tools/run-gates.sh --nd100` the same day, the others from the run without it; numbers read from each run's ctest log; rows with another date were not run that day)
+## Where it stands (measured 2026-12-13, `tools/run-gates.sh --nd100` in a fresh build folder, Debug build (the script's `-DCMAKE_BUILD_TYPE=Debug`, no other flags), working tree at HEAD 707ed4ded with other sessions' uncommitted changes in it, nd500x 9a93aeb, nd100x 7fc5ea0; 76 ctest groups, 73 passed, 0 failed, 3 NOT RUN; 32 minutes of tests; numbers read from that run's ctest log; rows with another date are not part of that run)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 254 of 254 (2026-12-12) |
-| `bytes_nd500` (ND-500 object = the real one) | 973 of 973 probes, none open, none failed; `bytes_nd500_lengths` 968 of 968 (2026-12-12, `--nd100` run) |
-| `domains_nd500` (whole `:DOM` = the real one) | 977 equal, none refused, none failed (2026-12-12, `--nd100` run) |
-| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 977 equal, none refused, none failed (2026-12-12, `--nd100` run) |
-| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 in 91 seconds (2026-12-12, `--nd100` run) |
-| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (2026-12-12) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 766 of 766 (2026-12-12) |
-| `tutorial_nd500` | 171 of 212, none failed, none open by name, 41 have no output to compare (2026-12-12, `--nd100` run) |
-| `e2e_host` and `e2e_host_g` (run natively) | 457 of 457 each (2026-12-12, `--nd100` run) |
-| `tutorial_host` (the tutorial, natively) | 167 of 212, 1 failed: T1804 prints `kind =   6` where the real program prints `kind =  93` (host `external/ndmonlib` pin c811217 is older than ndmonlib 9175053); 3 open by name (`tests/tutorial/HOST-OPEN`), 41 have no output to compare (2026-12-12, `--nd100` run) |
-| `moncall_nd500` | 18 of 18 equal; `moncall_host` and `moncall_nd100` 18 of 18 each (2026-12-12, `--nd100` run) |
-| `snx_tutorial` (the tutorial as `.snx`) | ND REAL: 150 passed, 21 open by name; IEEE REAL: 146 passed, 25 open by name (date not recorded; NOT RUN on 2026-12-12, `WASI_SDK` not set) |
-| `ndlink_oracle` | 236 + 56 probes and 846 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK (2026-12-12, `--nd100` run) |
-| `e2e_nd100` | 746 of 746 probes match the real object and program file, 486 of 486 designed, 0 open, 0 failed (2026-12-12, `--nd100` run, 22 minutes); `tutorial_nd100` 11 passed, 0 failed, 4 have no output to compare (2026-12-12). Needs an nd100x with the 32-place shift fix (nd100x `51d2e34`, BUGS.md D45). About 34 minutes more than the rest |
-| MAC assembler (`src/mac`) | `mac_unit` 778 passed; BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (2026-12-12) |
-| NPL compiler (`src/npl/compiler`) | 1475 of 1475 probes equal, `npl_unit_tests` 3051 checks (2026-12-12); 45 of 45 SINTRAN units equal to the real compiler (2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
-| Message texts word for word | G: 2246 match, 0 open; tutorial programs without an output: 40 match, 1 open; PLANC-100 F: 869 match; order check beside the parser: 2502 programs agree (2026-12-12) |
+| `planc_unit_tests` | 254 of 254 (2026-12-13, `--nd100` run) |
+| `bytes_nd500` (ND-500 object = the real one) | 992 of 992 probes, none open, none failed; `bytes_nd500_lengths` 987 of 987 (2026-12-13, `--nd100` run) |
+| `domains_nd500` (whole `:DOM` = the real one) | 996 equal, none refused, none failed (2026-12-13, `--nd100` run) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 996 equal, none refused, none failed (2026-12-13, `--nd100` run) |
+| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 in 92 seconds (2026-12-13, `--nd100` run) |
+| `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (2026-12-13, `--nd100` run) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 766 of 766 (2026-12-13, `--nd100` run) |
+| `tutorial_nd500` | 171 of 212, none failed, none open by name, 41 have no output to compare (2026-12-13, `--nd100` run) |
+| `e2e_host` and `e2e_host_g` (run natively) | 457 of 457 each (2026-12-13, `--nd100` run) |
+| `tutorial_host` (the tutorial, natively) | 168 of 212, none failed; 3 open by name (`tests/tutorial/HOST-OPEN`), 41 have no output to compare (2026-12-13, `--nd100` run) |
+| `moncall_nd500` | 18 of 18 equal; `moncall_host` and `moncall_nd100` 18 of 18 each (2026-12-13, `--nd100` run) |
+| `snx_tutorial` (the tutorial as `.snx`) | NOT RUN on 2026-12-13: `WASI_SDK` does not name a wasi-sdk folder (with `bin/clang`); `snx_tutorial_ieee` and `snx_counts` NOT RUN for the same reason. Last numbers, date not recorded: ND REAL 150 passed, 21 open by name; IEEE REAL 146 passed, 25 open by name |
+| `ndlink_oracle` | 236 + 75 probes and 846 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK (2026-12-13, `--nd100` run) |
+| `e2e_nd100` | 789 of 789 probes match the real object and program file, 529 of 529 designed, 0 open, 0 failed (2026-12-13, `--nd100` run, 19 minutes); `tutorial_nd100` 11 passed, 0 failed, 4 have no output to compare (2026-12-13, `--nd100` run). Needs an nd100x with the 32-place shift fix (nd100x `51d2e34`, BUGS.md D45) |
+| MAC assembler (`src/mac`) | `mac_unit` 778 passed; BRF output `mac -B`: `mac_brf` 622 of 622 equal to the real MAC (2026-12-12; `run-gates.sh` leaves the NPL and MAC groups out, so not part of the 2026-12-13 run) |
+| NPL compiler (`src/npl/compiler`) | 1475 of 1475 probes equal, `npl_unit_tests` 3051 checks (2026-12-12; not part of the 2026-12-13 run, as above); 45 of 45 SINTRAN units equal to the real compiler (2026-10-31; `docs/npl/handoff-2026-10-31.md`) |
+| Message texts word for word | G: 2467 match, 0 open; tutorial programs without an output: 40 match, 1 open; PLANC-100 F: 1082 match; order check beside the parser: 2724 programs agree (2026-12-13, `--nd100` run) |
 
 ## Phases and todos
 

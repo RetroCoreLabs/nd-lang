@@ -41,14 +41,14 @@ What you can do with it:
 
 Release 0.1.0 is the first tagged release ([Releases](#releases)). The VS Code extension is version 0.5.0.
 
-Measured 2026-12-12 on a Debug build (`docs/PLAN.md` "Where it stands" has every gate):
+Measured 2026-12-13 with `tools/run-gates.sh --nd100` on a Debug build of the working tree, NPL, MAC and VS Code rows 2026-12-12 (`docs/PLAN.md` "Where it stands" has every gate):
 
 | Part | State |
 |---|---|
 | NPL | MAC text equal to the real NPL-1896D for 1475 of 1475 test programs (2026-12-12); all 45 SINTRAN units s3vs-4 and the 23 version J units (2026-10-31, `docs/npl/handoff-2026-10-31.md`) |
 | MAC | `mac_unit` 778 passed; 622 of 622 BRF objects equal to the real MAC (2026-12-12) |
-| PLANC | in progress: `planc_unit_tests` 254 of 254; 766 of 766 programs run on nd500x print what the real build prints; 457 of 457 run natively; 965 whole `:DOM` files equal to the real ones; 699 of 699 ND-100 probes equal (2026-12-11). Failed on 2026-12-12: tutorial program T1804 and probe ASP86 |
-| ndlink | writes the real ND Linker's `:DOM` file, every byte: 236 + 44 probes and 846 links (2026-12-12) |
+| PLANC | in progress: `planc_unit_tests` 254 of 254; 766 of 766 programs run on nd500x print what the real build prints; 457 of 457 run natively; 996 whole `:DOM` files equal to the real ones; 789 of 789 ND-100 probes equal; no gate failed (2026-12-13) |
+| ndlink | writes the real ND Linker's `:DOM` file, every byte: 236 + 75 probes and 846 links (2026-12-13) |
 | VS Code extension | 855 checks, 0 failed (2026-12-12) |
 
 The end goal: the chat client and server from SINTRAN's XMSG examples, compiled by ours, run on the PC, the emulated
