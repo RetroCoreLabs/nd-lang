@@ -1,0 +1,174 @@
+% R21B - ND-100 probe: is MON 347B the 230B worker MGDAE (NDInsight carve mon-analysis/347B-GetEscLocalChars)?
+% Cases, MON A T: 1: 230B 0 1. 2: 347B 0 1. 3: 230B 0 44B. 4: 227B 012345B 44B (sets terminal 44B).
+% 5: 230B 0 44B. 6: 347B 0 44B. 7: 347B 0 2 (not a terminal). 8: 347B 0 100B (a file number).
+% D 27B, X 33B in every case. Printed: the case, the return (S skip, N normal) and A D T X at the
+% return. Made from R21A.MAC.
+START,  LDA     (TAB
+        STA     TP
+LOOP,   LDA     CN
+        AAA     1
+        STA     CN
+        JPL I   (HEAD
+        LDX     TP
+        LDA     2,X
+        STA     QT
+        LDA     1,X
+        STA     QA
+        LDA     ,X
+        STA     QM
+        LDA     (27
+        COPY    SA DD
+        LDT     QT
+        LDX     (33
+        LDA     QM
+        SUB     (230
+        JAZ     C230
+        LDA     QM
+        SUB     (227
+        JAZ     C227
+        LDA     QA
+        MON     347
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NXT
+        JPL I   (NRMR
+        JMP     NXT
+C230,   LDA     QA
+        MON     230
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NXT
+        JPL I   (NRMR
+        JMP     NXT
+C227,   LDA     QA
+        MON     227
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     NXT
+        JPL I   (NRMR
+NXT,    LDA     TP
+        AAA     3
+        STA     TP
+        LDA     CN
+        SUB     (10
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+TP,     0
+QA,     0
+QT,     0
+QM,     0
+)FILL
+TAB,    230
+        0
+        1
+        347
+        0
+        1
+        230
+        0
+        44
+        227
+        12345
+        44
+        230
+        0
+        44
+        347
+        0
+        44
+        347
+        0
+        2
+        347
+        0
+        100
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
