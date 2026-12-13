@@ -1313,26 +1313,31 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real (PLANC-500 G):** `PROGRAM : m2` and `ROUTINE VOID,VOID : s` inside a record inside a routine
   are each entered (`08007219`: `08008E68` = the routine, `08008E38` one deeper) before the order
   check `0800728E` refuses them; the error leaves the routine declaration `08006EFA` and nothing is
-  put back. The first ENDROUTINE then ends S inside the record's list and P (P's `08006EFA` puts
-  back its saved `08008E68` = 0 at `08007561`), so no routine name is printed from the next line on.
+  put back. The first ENDROUTINE is met by the record's list and then by P's list; each runs the routine end
+  `08007863` (the list's ENDROUTINE case `080047FA`, while `08008E38` > 0) with `08008E68` still at S, and
+  returns; P's `08006EFA` then takes the word and puts back its saved `08008E68` = 0 at `08007561`, so no
+  routine name is printed from the next line on, while `08008E38` still counts P (traced 2026-12-13,
+  `docs/measurements/k4-routine-levels-2026-12-13.md`; `080076A9`, called before it, is the INISTACK check).
   The ENDROUTINE of P two lines later runs the routine end at module level with `08008E34` = 2,
   `08008E38` = 1 and `08008E68` = 0: `080076C2` and `080078E2`-`080078EA` read through the zero
   pointer (25 traps, none printed: the compiler's own handler `08003A46`, called by the library's trap routine `08021A4B`, sets the saved R to `08000000` and the read runs again there, on the zero bytes the :DOM file has at the start of its data; traced 2026-12-13, `docs/measurements/k4-statement-codes-2026-12-13.md`), and what is found there
   gives WARNING ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN and WARNING NOT PREVIOUSLY DECLARED "M2"
   on that line, though P has no out-value. Measured 2026-12-12 under nd500x (`planc500-oracle.sh`,
   trace with `TRACEF`, frames followed by the B register); probe `tests/oracle/dcl/K4P90`. Not
-  checked on a real ND-500. **PLANC-100 F:** does not finish on the probe. **Ours:** refused by name
-  (the zero-pointer reads are not modelled).
+  checked on a real ND-500. **PLANC-100 F:** does not finish on the probe. **Ours:** the same messages (`orphan_heading`,
+  `orphan_end_run`, `routine_body_and_end` in parse.c; the warning comes from the routine end with no
+  routine, not from reads through 0, which are not modelled); on PLANC-100 F refused by name.
 - **Real, the same with only `PROGRAM : m2` in the record (2026-12-13, probe
   `tests/oracle/dcl/K4P256`):** the ENDROUTINE behind the record and a statement ends m2 only, so the
   lines after it, which stand at the outer level of the module in the source, are still read inside
   P: `INTEGER : z` gets no message (state 3), `q + 1 =: q` none, then `INTEGER : y` in state 4 gives
   ERROR ILLEGAL SYNTAX ":", `PROGRAM : main` and `INISTACK stack` MISPLACED STATEMENT, and the
-  ENDROUTINE of line 17 (it ends P) gives the two warnings of K4P90 line 11. With `ROUTINE VOID,VOID : s`
+  ENDROUTINE of line 17 (it ends P) gives WARNING ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN only: the
+  ENDROUTINE of line 10 ran the routine end with `08008E68` at M2, so M2 is not named. With `ROUTINE VOID,VOID : s`
   in the record as well and a statement behind the record (`K4P255`) the messages are those of K4P90,
   the two warnings at line 12 (the ENDROUTINE behind the statement). Measured under nd500x (`run-probes.sh`); not checked on a real ND-500. **PLANC-100
   F:** K4P256 the same messages without the WARNING ILLEGAL SYNTAX "M2" of line 7
-  (`tests/oracle100-fe/K4P256`); K4P255 does not finish, as K4P90. **Ours:** refused by name at line 7.
+  (`tests/oracle100-fe/K4P256`); K4P255 does not finish, as K4P90. **Ours:** the same messages on G and F (in both MANIFESTs).
 
 ## ENDMODULE inside a record body ends the module, and the record body goes on (K4P367, K4P368, 2026-12-13)
 

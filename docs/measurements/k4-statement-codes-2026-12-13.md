@@ -53,7 +53,7 @@ input with no message.
 
 ## K4P90 line 11: the reads through address 0
 
-The ENDROUTINE of line 11 runs the routine end with the routine pointer `08008E68` = 0. What happens on
+The ENDROUTINE of line 11 runs the routine end `08007863` (from the list at `080047FA`; `080076A9` before it is the INISTACK check of the order check, k4-routine-levels-2026-12-13.md) with the routine pointer `08008E68` = 0. What happens on
 each read through it:
 
 - The read (`080076C8 w comp2 r.24B,...` with R = 0) traps. The library's trap routine `08021A4B` calls

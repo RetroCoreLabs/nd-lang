@@ -387,6 +387,11 @@ struct fe_sym
     int unknown_type; /* SY_TYPE: made from a name that was not declared, read as the type of
                                 a declaration (unknown-name-2026-10-15.md): an operand is NOT
                                 PREVIOUSLY DECLARED */
+    int end_lost;     /* SY_ROUTINE: PLANC-500 G's routine end of it ran with no routine
+                         (08008E68 = 0, parse.c routine_body_and_end), so bit 3 of its byte
+                         +9 is never set (080133DE) and the ENDMODULE walk (080055F8,
+                         08005609) names it: NOT PREVIOUSLY DECLARED
+                         (probes dcl/K4P90, K4P255, K4P256) */
     int pending;      /* 1: declared with ?: the real declaration has not come yet.
                                 2: an array of the module whose declaration failed for
                                 want of bounds (parse_declaration in parse.c): it gets no

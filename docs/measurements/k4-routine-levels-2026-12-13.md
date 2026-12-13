@@ -1,0 +1,109 @@
+# PLANC-500 G: routine levels and statement lists after a routine refused inside a record (2026-12-13)
+
+Measured under nd500x with an instruction trace of the compile (`TRACEF`, `tools/oracle/planc500-oracle.sh`) of
+the stored probes `tests/oracle/dcl/K4P90`, `K4P255`, `K4P256`; each compile gave its stored `.diag` again. Not
+checked on a real ND-500. The trace shows registers only, so the words `08008E24` (parse state), `08008E34`
+(the order check's level), `08008E38` (routine depth) and `08008E68` (the current routine) were followed through
+every instruction that names them by address (a read shows the value in the register it loads, a store shows the
+register it stores); a value written from a frame word is filled in from the next read (marked `*` below). The source
+position is the text the byte reader had handed out (`080017DC`), which runs about one line ahead of the statement.
+
+## What the routines are
+
+- `080076A9` is **not** the routine end. It is the INISTACK check of the order check, called from the ENDROUTINE
+  case `08004E0A` and from the executable-statement case `08004EB6` (as `docs/measurements/order-check-2026-10-15.md`
+  says), and in these probes it always returns at `08007862` with no message.
+- The routine end is `08007863`. Its only caller is the statement list `08004620`, the ENDROUTINE case:
+
+      080047F2  w test  08008E38
+      080047F8  if <= go 08004808        ; depth 0: no routine end
+      080047FA  call    08007863         ; the routine end
+      08004802  call    08004628         ; (error: the catcher)
+      08004808  ret                      ; the list returns, in both cases
+
+  So every ENDROUTINE a list meets makes that list return, and runs the routine end once if `08008E38` > 0. The list
+  does not take the word: whoever called the list reads it next.
+- The routine end takes `08008E38` one down (`08007B50`) and works on the routine `08008E68` points at; it does not
+  change `08008E68`. A routine declaration (`08006EFA`) keeps the old `08008E68` in its frame when it enters the
+  routine (`08007212`, `08007219`) and puts it back at `08007561`, only when its body list returns normally.
+- A routine heading inside a record inside a routine is entered (`08007219`: `08008E68` = it, `08008E38` one up)
+  before the order check `0800728E` refuses it (MISPLACED STATEMENT "<name>", printed with its own name); the error
+  leaves the declaration, so nothing is put back.
+
+## The trace
+
+`8E68` values: `08016AF4` is P, `08016C24` is M2, `08016C88` is S. "list" is `08004620`, "rend" `08007863`.
+
+K4P90 (and K4P255, the same up to line 10):
+
+| event | source | 8E24 | 8E34 | 8E38 | 8E68 | |
+|---|---|---|---|---|---|---|
+| list from `0800755A` (P's body) | line 3 | 3 | 2 | 1 | `08016AF4` | |
+| list from `080087CE` (the record) | line 5 | 3 | 2 | 1 | `08016AF4` | |
+| PROGRAM : m2 refused, entered | line 7 | 3 | 2 | 2 | `08016C24*` | 7/M2 MISPLACED |
+| ROUTINE VOID,VOID : s refused, entered | line 8 | 3 | 2 | 3 | `08016C88*` | 8/S MISPLACED |
+| rend from `080047FA` (record's list) | line 9 | 3 | 2 | 3 -> 2 | `08016C88` (read at `080078AD`) | |
+| record's list returns `08004808` | line 9 | 3 | 2 | 2 | | EXPECTS "ENDRECOR", ILLEGAL SYNTAX "ENDROUTINE" (`0800C777` twice) |
+| rend from `080047FA` (P's list, same word) | line 9 | 3 | 2 | 2 -> 1 | `08016C88` (read at `080078AD`) | |
+| P's list returns `08004808`; P's declaration puts back 0 (`08007561`) | line 9 | 3 | 2 | 1 | 0 | |
+| module's list reads on (same `08004620`) | line 10 | 2 | 2 | 1 | 0 | MISPLACED "ENDRECORD", no routine name |
+| rend from `080047FA` | line 11 | 2 | 2 | 1 -> 0 | 0 (read at `080078AD`) | OUT-VALUE warning (`08007900`), NOT PREVIOUSLY DECLARED "M2" (`08007A64`) |
+| module's list returns, `08004616` calls it again | line 11 | 2 | 1 | 0 | 0 | |
+| PROGRAM main ... ENDROUTINE | lines 12-15 | | | 1 -> 0 | | normal |
+
+K4P255 differs only after line 10: `q + 1 =: q` (line 11) is read in state 3 -> 4 by the module's list, and the
+ENDROUTINE of line 12 is the rend with `08008E68` = 0 (the two warnings on line 12).
+
+K4P256 (only PROGRAM : m2 in the record):
+
+| event | source | 8E24 | 8E34 | 8E38 | 8E68 | |
+|---|---|---|---|---|---|---|
+| PROGRAM : m2 refused, entered | line 7 | 3 | 2 | 2 | `08016C24*` | 7/M2 MISPLACED |
+| record's list returns at ENDRECORD (`080047EF`) | line 8 | | 2 | 2 | | |
+| `q + 1 =: q` in P's list | line 9 | 3 -> 4 | 2 | 2 | | |
+| rend from `080047FA` (P's list) | line 10 | 3 | 2 | 2 -> 1 | `08016C24` (read at `080078AD`) | no message |
+| P's list returns; P's declaration puts back 0 | line 10 | 3 | 2 | 1 | 0 | |
+| the module's list reads lines 11-16 in state 3, then 4 | lines 11-16 | 3, 4 | 2 | 1 | 0 | 13 ILLEGAL SYNTAX ":", 14 MISPLACED "PROGRAM", 15 MISPLACED "INISTACK" |
+| rend from `080047FA` | line 17 | 2 | 2 | 1 -> 0 | 0 (read at `080078AD`) | OUT-VALUE warning only |
+
+## The rules read from it
+
+1. **Whether a list returns after a routine end:** always. `080047F2`-`08004808` returns from the list after every
+   ENDROUTINE; the routine end runs first when `08008E38` > 0. Which routine it ends is not tied to the list: it is
+   the one `08008E68` points at.
+2. **NOT PREVIOUSLY DECLARED "M2" in K4P90 and not in K4P256:** the walk of the routine end (`080079C8`-`08007A64`)
+   names an entry of the current level (bits 10H-12H of +4 = `08008E34`) and depth (bits 13H-16H = `08008E38`) of
+   kind 4 whose byte +9 has bit 0 set and bit 3 clear (`08007A3E`-`08007A4C`); bit 0 means "not yet defined"
+   (`routine_undeclared_names`). The writes to byte +9 were found in a second trace of K4P256 and K4P90, by every
+   `putbi r.8,...` run with R at the entry (the word at +8 holds byte +9 in bits 10H-17H: bit 10H+n is bit n of byte
+   +9, seen in the byte the walk loads):
+   - `0800BCAC` (`w1 putbi r.8,10H`, W1 = 1) when the heading is declared: bit 0 set (M2 line 7, S line 8, P line 3);
+   - `080133DE` (`w2 putbi r.8,13H`, W2 = 1), in `08013202`, called inside the routine end `08007863` through
+     `0801C9E4` (K4P256: the routine end entered at trace line 213448, the write at 217947, its return `08007B94` at
+     340025): bit 3 set on the entry R points at, which is `08008E68` (K4P256: M2 at line 10; K4P90: S, twice, at
+     line 9; never M2, never P).
+   The walk then loads byte +9 of M2: 01H in K4P90 (bit 3 clear: named), 09H in K4P256 (bit 3 set: not named). The
+   ENDMODULE walk (`080055F8`, `08005609`) loads 01H for P in both probes: no routine end ran with `08008E68` at P,
+   so P is named at the ENDMODULE. So the routine end does not clear bit 0; it sets bit 3 of the routine
+   `08008E68` points at, and the walks name an entry with bit 0 set and bit 3 clear.
+3. **PROGRAM : main among statements** (K4P256 line 14): the list runs no order check for kind 3 (`08004675`); the
+   table sends it to the expression reader, which reads it as a declaration (`08009377` -> `0800B79A`); the place of
+   the name is chosen by the class of its type (`08008D5B`, table `08009E68`), and class B gives MISPLACED
+   STATEMENT "PROGRAM" (`08008E42`, descriptor `08009E5C`). The same in a plain routine body: new probe
+   `tests/oracle/dcl/K4P369` (`q + 1 =: q`, then `PROGRAM : m2`): 6/P MISPLACED STATEMENT "PROGRAM", equal on
+   PLANC-100 F (`tests/oracle100-fe/K4P369`).
+
+## PLANC-100 F
+
+F's routine end was not traced. The F probes were run instead: K4P256 and K4P369 give G's messages without the
+WARNING ILLEGAL SYNTAX "M2" of line 7 (`tests/oracle100-fe`); K4P90 and K4P255 do not finish on F (no summary line),
+so on F the ROUTINE heading inside the record is refused by name in ours. An F trace was not made because the probes
+that F finishes are matched by G's rule, and for the two it does not finish there is no result to match.
+
+## Ours
+
+`src/planc/fe/parse.c`: `orphan_heading` enters the refused heading (only PROGRAM, and ROUTINE VOID,VOID on G, with
+the routine around at the outer level of the module), `orphan_end_run` is the routine end of such a routine at an
+ENDROUTINE a body list meets, `routine_body_and_end` reads the routine around on when its ENDROUTINE was taken that
+way and gives the two warnings at its next ENDROUTINE; the routine is named at the ENDMODULE (`end_lost`). What is
+not traced is refused by name.
