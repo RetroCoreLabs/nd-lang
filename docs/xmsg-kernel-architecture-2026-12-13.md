@@ -363,3 +363,21 @@ is NOT VERIFIED.
   - read XMSG L03's buffer allocator;
   - read how the free chains are ordered;
   - measure the 126-against-128 ports question on lane 2.
+
+## 9. Measured and read, 2026-12-13 (round 17)
+
+Evidence: `docs/measurements/xmsg-buffer-pool-lane2-2026-12-13.md`.
+
+- **126 ports:** lane 2's SINTRAN was generated with X5PRT = 126 (its `(SYSTEM)XMSG-SYMBOL-LIST:SYMB`, and
+  LIST-GENERATION-VARIABLES). XMSG keeps no ports back. ND's shipped value is 128.
+- **The pool:** 25 pages from 052000B in bank 7. ZBINI rounds the end down to a 16-word unit, and that last unit
+  (133760B) is a stop marker, not buffer space. This is the 16 words.
+- **Buffers:** a boundary-tag allocator in 16-word blocks. It is first fit from XBSTR in address order, and each
+  buffer is cut from the low end of the block it uses. Freed blocks are joined with free neighbours on both sides.
+  Lane 2's buffer addresses after start-up agree.
+- **Free chains:** start in address order (measured). Elements are taken from the head and given back at the
+  head (ZRREL), so the last one given back is the first one given out.
+- Built from this in libxmsg `src/libxmsg/kernel/`: `xmsg_pool`, `xmsg_chain`, `xmsg_gendef`, tested.
+  **Not done yet:** moving ndmonlib's `mon_xmsg.c` onto them, the message table and header structs, and serving
+  XFABR as a view.
+- Test roots: the lane-2 pack has no `(UTILITY)XMSG-SYS-DEF-L:SYMB`, so the defaults would apply there.
