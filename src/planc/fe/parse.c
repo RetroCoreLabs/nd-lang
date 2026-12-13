@@ -5858,6 +5858,24 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
         next(p);
         add(p, bin, link);
     }
+    else if (t->sub == PLANC_OP_COLON && tk(p)->kind == PLANC_TOK_IDENT &&
+             !(peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(') &&
+             lookup(p, tk(p)->text) && lookup(p, tk(p)->text)->kind == SY_COMPONENT)
+    {
+        /* the name of a record component of another record as the right operand of ":":
+         * PLANC-500 G and PLANC-100 F take it as an operand with its type, not as QUALIFIER
+         * REQUIRED (the checks below then name it): "pp : q" with q a component of the record
+         * pp points at, and a pointer to INTEGER, NOT A RECORD "Q" (dcl/K4P336, K4P337,
+         * K4P340), "ip : q" the same (K4P339), "op : q" with q a component of op's record
+         * pointing at a record with no q, NOT A RECORD COMPONENT "Q" (K4P341-K4P344), "i : q"
+         * ILLEGAL DATA TYPE ":" (K4P356). Not measured with "(" behind the name. */
+        fe_node *comp = node(p, N_NAME);
+        comp->sym = lookup(p, tk(p)->text);
+        sym_bind(p, tk(p), comp->sym, 0);
+        comp->type = comp->sym->type;
+        next(p);
+        add(p, bin, comp);
+    }
     else
     {
         add(p, bin, parse_expr(p, s + 1)); /* same strength: left to right */
@@ -5885,6 +5903,21 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
         if (range_how == RANGE_COLON)
         {
             error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        }
+        else if (range_how == RANGE_DOT_RECORD || range_how == RANGE_DOT_COMPONENT)
+        {
+            /* two pointers whose link does not fit (0800B32E, types.inc), named by the
+             * right operand: dcl/K4P317, K4P324-K4P333, K4P335-K4P337, K4P339-K4P344,
+             * K4P346, G and F alike */
+            error_named(p, &p->t[bin->kids[1]->tok],
+                        range_how == RANGE_DOT_RECORD ? PLANC_D_DOT_NOT_RECORD
+                                                      : PLANC_D_DOT_NOT_COMPONENT);
+        }
+        else if (range_how == RANGE_DOT_UNREAD)
+        {
+            fe_refuse(p->res, &p->t[bin->kids[1]->tok],
+                      "\":\" with two pointers and a right operand that is not a plain name "
+                      "(not measured on the real compiler)");
         }
         else
         {

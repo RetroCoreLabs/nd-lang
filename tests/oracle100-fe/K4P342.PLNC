@@ -1,0 +1,20 @@
+MODULE k4p342
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+INTEGER POINTER : ip
+TYPE inner = RECORD
+  INTEGER : a
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : b
+  inner POINTER : q
+ENDRECORD
+outer : o
+outer POINTER : op
+inner POINTER : iq
+inner : n
+PROGRAM : main
+INISTACK stack
+op : q =: ip
+ENDROUTINE
+ENDMODULE

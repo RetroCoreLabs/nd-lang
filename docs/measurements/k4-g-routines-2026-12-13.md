@@ -248,5 +248,83 @@ listed). What `0800B6B8` holds was not read. Nothing new is built.
   `sv_list` in parse.c, read from the domain file earlier). So that path is the start value of a record
   data-element. Nothing new is built.
 
-- **`0801C087`.** Ten callers, all from `08014305` to `080163D2`. Read only its first lines (an entry from
-  the table at `0800B6F0`, class checks, a new node through `080114DE`); what it does was not read.
+- **`0801C087`.** Read and traced in the third round below (37 callers, not ten).
+
+## ":" with two pointers, 0800B32E (read and traced 2026-12-13, third round)
+
+- The texts: descriptor `0800A204` is IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD (`0800A1D4`),
+  `0800A1C8` and `0800A210` are IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT (`0800A18C`); the
+  length word of a descriptor is the length less one (ILLEGAL DATA TYPE: 10H for 17 characters).
+- After the two pointer checks of `0800B455` (`0800AC28`-`0800AC43`), `0800AC44`-`0800AC87` call `0800B32E`
+  twice with the right operand's name (b.24) and 1: first with +18 of the left operand (the type it points
+  at), then with +18 of the right operand. Then `0800B5AB`.
+- `0800B32E` (type in b.14, name in b.18): the kind of the name (+4, `0800B33B`) must be 4, else NOT A
+  RECORD COMPONENT (`0800B341`; never hit in the probes); the class of the type (bits 1CH-1FH of +4) must
+  be 3 or 0AH (a record), else NOT A RECORD "<name>" (`0800B369`); then the loop `0800B3EE`-`0800B41F`
+  looks for a component of that name (10 characters, scopa `0800B40F`): found, `0800B454` returns; not
+  found, NOT A RECORD COMPONENT "<name>" (`0800B440`). Every error goes up at once (ifkret).
+- Traced on G (nd500x, counts of the sites in the compile trace): K4P317 and K4P330: one call, `0800B369`;
+  K4P326 and K4P329: one call, `0800B440`; K4P336: the first call passes (`0800B454`), the second gives
+  `0800B369`; K4P341: the first passes, the second gives `0800B440`.
+- Not read: what class 3 is; the branch at `0800B37D` on b.1C and `08008E00` (`0800B3A1` never hit); the
+  walk `0800B3B2`-`0800B3DB`; `0800B5AB`.
+- A record component's name standing alone on the right of ":" is an operand there with its type, not
+  QUALIFIER REQUIRED (K4P336-K4P340, K4P356); alone as a statement it is QUALIFIER REQUIRED (K4P354,
+  K4P355).
+
+| probe | line | G and F (the same) |
+|---|---|---|
+| K4P324 | `ip : ip2 =: ip` | NOT A RECORD "IP2" |
+| K4P325 | `ip2 : ip =: ip` | NOT A RECORD "IP" |
+| K4P326 | `rp : rp =: rp` | NOT A RECORD COMPONENT "RP" |
+| K4P327 | `f IN (ip:ip) =: f` | NOT A RECORD "IP" |
+| K4P328 | `rp : rp2 =: rp` | NOT A RECORD COMPONENT "RP2" |
+| K4P329 | `rp : ip =: rp` | NOT A RECORD COMPONENT "IP" |
+| K4P330 | `ip : rp =: ip` | NOT A RECORD "RP" |
+| K4P331 | `INCASE ip:ip` | G: WARNING OUT OF RANGE, NOT A RECORD "IP"; F: the same and then 256 times REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS (258 diagnostics) |
+| K4P332, K4P333 | `rp : rp =: i`, `rp : rp` | NOT A RECORD COMPONENT "RP" |
+| K4P334 | `rp:a : rp =: rp` | ILLEGAL DATA TYPE "INTEGER" |
+| K4P335 | `ip : ip` | NOT A RECORD "IP" |
+| K4P336, K4P337, K4P340 | `pp : q ...` (q: INTEGER POINTER in pp's record) | NOT A RECORD "Q" |
+| K4P338 | `pp : a =: i` | ILLEGAL DATA TYPE "INTEGER" |
+| K4P339 | `ip : q =: ip` | NOT A RECORD "Q" |
+| K4P341-K4P344 | `op : q ...` (q: pointer to a record with no q) | NOT A RECORD COMPONENT "Q" |
+| K4P345, K4P348, K4P349 | `h : nxt =: p`, `h : nxt : nxt =: p`, `h : nxt =: i` (a list of node) | ILLEGAL SYNTAX ":" |
+| K4P346 | `h : h =: p` | NOT A RECORD COMPONENT "H" |
+| K4P347, K4P350-K4P353 | `IF p IN (h:nxt) THEN 1 =: i` | no message; prints 1 for p = NIL (never set), ADDR n2, ADDR n3, NIL, h |
+| K4P354, K4P355 | `q =: ip`, `a =: i` | QUALIFIER REQUIRED FOR THIS RECORD COMPONENT |
+| K4P356 | `i : q =: i` | ILLEGAL DATA TYPE ":" |
+| K4P357 | `ip : zz =: ip` | ILLEGAL SYNTAX "ZZ" |
+
+- **Built:** `range_types_refused` / `range_dot_check` (types.inc), the messages in `binary_step` (parse.c,
+  by the right operand), and a component name as the right operand of ":". A right operand that is not a
+  plain name is refused by name (not measured). K4P324-K4P346, K4P348, K4P349, K4P354-K4P357 in both
+  MANIFESTs (K4P331 in the G one only). Not built: the IN test with a pointer range that passes the checks
+  (K4P347, K4P350-K4P353: ours refuses it in the lowering; the real compiler gives TRUE for every pointer
+  measured, real-compiler-faults.md), in no MANIFEST.
+
+## 0801C087 (read and traced 2026-12-13, third round)
+
+- 37 call sites (`grep 'call.*0x801C087'`), from `08014305` to `0801C4BA`, not ten.
+- `0801C087(n)` takes word n of the table at `0800B6F0` (`0801C08F`); 0 does nothing (`0801C099`). The
+  routine ends by clearing word n of `0800B6F0` and of `0800B720` (`0801C1EF`, `0801C1F7`). `0801C1FE`
+  clears the words 4 to 11 (loop `0801C212`-`0801C22D`) that hold the same node as word n of the first one.
+  The values of n seen at the entry (I2 after `0801C08D`) in the traces: 3 to 8 and 0CH.
+- For a node of kind 0 (bits 1CH-1FH of +4), +6 zero and bits 18H-1BH not 0CH, whose type (+0AH) is of
+  class 8 (a pointer) with byte +8 AND 2 not 0, and byte +5 of the node AND 1 not 0: a new node of kind 6
+  (`080114DE`, `0801C0F1`) is put in and b.30 set; otherwise b.30 is 0 (`0801C111`). Then `0801C1FE` and
+  `0801A533` are called for every node that passed the first tests.
+- b.30 set and n = 4: the bytes FDH 20H F4H 00H are written to b.34 (`0801C146`-`0801C15B`) and given to
+  `0801C521` with 8CH and a descriptor of b.34 with 7 in its third word (`0801C15E`-`0801C171`). In the
+  disassembly of this same file FD 20 is the prefix of BY BMOVE (`0800B341`: FD 20 C4 ... by bmove) and
+  F4 dd an operand r1.(dd) (`0800B45F`: F4 04 is r1.(0x4)), so the four bytes are the start of BY BMOVE
+  with r1.(0) as its first operand; the other operands are not in these bytes. Then `0801AF75` twice and
+  `08014501`. Not traced: no probe of the four traced reached `0801C0D6`.
+- Otherwise n = 3 gives the word FC09H; other n give (n AND 3) plus the word of the table at `0800B040`
+  (1CH, FC10H, 20H, 24H) indexed by what `0801A533` returned in W1 (`0801C1A5`-`0801C1BD`); that word and
+  the node go to `0801AF75`. Traced in BE26 (one pass, from `080163D2`): n = 4, the node's type of class 4,
+  W1 = 2, the word 20H.
+- Traced: K4P347 (27 entries), BE18 (337), BE19 (295), BE26 (343); only BE26 got past the first tests,
+  once. Not read: what `0801A533`, `0801AF75`, `0801C521` and `08014501` do, so what the table holds was not
+  read either (the n are not shown to be register numbers). Nothing is built: ours has its own back end.
+

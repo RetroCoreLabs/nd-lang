@@ -1,0 +1,22 @@
+MODULE k4p346
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+TYPE node = RECORD
+  INTEGER : val
+  node POINTER : next
+ENDRECORD
+node : n1, n2, n3
+node POINTER : p, h
+PROGRAM : main
+INISTACK stack
+ADDR n1 =: h
+ADDR n2 =: n1.next
+ADDR n3 =: n2.next
+NIL =: n3.next
+1 =: n1.val
+2 =: n2.val
+3 =: n3.val
+h : h =: p
+OUTPUT(1,'I6',p.val)
+ENDROUTINE
+ENDMODULE

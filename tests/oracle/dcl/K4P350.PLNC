@@ -1,0 +1,24 @@
+MODULE k4p350
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+TYPE node = RECORD
+  INTEGER : val
+  node POINTER : nxt
+ENDRECORD
+node : n1, n2, n3
+node POINTER : p, h
+PROGRAM : main
+INISTACK stack
+ADDR n1 =: h
+ADDR n2 =: n1.nxt
+ADDR n3 =: n2.nxt
+NIL =: n3.nxt
+1 =: n1.val
+2 =: n2.val
+3 =: n3.val
+0 =: i
+ADDR n2 =: p
+IF p IN (h:nxt) THEN 1 =: i ENDIF
+OUTPUT(1,'I6',i)
+ENDROUTINE
+ENDMODULE

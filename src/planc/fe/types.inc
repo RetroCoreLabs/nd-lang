@@ -458,8 +458,28 @@ static void check_condition(parser *p, const fe_node *e)
  *   RANGE_RIGHT  ILLEGAL DATA TYPE "<type of the right operand>": a pointer on the left and
  *                no pointer on the right (0800AC36-0800AC3D, 0800B455 again): "ip : 1"
  *                "INTEGER1" (K4P316).
- * Two pointers go on to 0800B32E and 0800B5AB (not read): "ip : ip" gives IDENTIFIER USED IN
- * DOT NOTATION IS NOT A RECORD "IP" on G and F (K4P317); not built, no check here.
+ * Two pointers, a pointer implied range "first : link" (RM 3332, 4281): 0800AC44-0800AC87
+ * calls 0800B32E twice with the name of the right operand (b.24): first with the type the left
+ * pointer points at (the left operand's +18), then with the type the right one points at
+ * (+18 of the right operand). 0800B32E (read 2026-12-13, nd500x traces of K4P317, K4P326,
+ * K4P329, K4P330, K4P336, K4P341):
+ *   RANGE_DOT_RECORD     the type is not of class 3 or 0AH (a record; what class 3 is was
+ *                        not read) (0800B355-0800B362): IDENTIFIER USED IN DOT NOTATION IS NOT
+ *                        A RECORD "<right operand>" (descriptor 0800A204, 0800B369).
+ *   RANGE_DOT_COMPONENT  the record has no component of that name (the loop 0800B3EE-
+ *                        0800B41F compares 10 characters, scopa at 0800B40F):
+ *                        IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "<right
+ *                        operand>" (descriptor 0800A210, 0800B440).
+ *   Each error goes up at once (ifkret), so the second call is made only after the first
+ *   passed. "ip : ip2" "IP2" (K4P324), "rp : rp" COMPONENT "RP" (K4P326), "rp : ip"
+ *   COMPONENT "IP" (K4P329), "ip : rp" "RP" (K4P330), "pp : q", q a pointer to INTEGER,
+ *   "Q" (K4P336, second call), "op : q", q a pointer to a record with no q, COMPONENT "Q"
+ *   (K4P341, second call). Not read: the kind test of the name at 0800B33B (COMPONENT at
+ *   0800B341, never hit in the probes), the branch at 0800B37D (b.1C and 08008E00, which
+ *   0800AC44 sets to 1; 0800B3A1 never hit) and the walk of 0800B3B2-0800B3DB (a chain at
+ *   +14 of the record, base records of a variant record?); 0800B5AB, called after two
+ *   passing checks (K4P347, K4P350-K4P353 compile), not read.
+ *   RANGE_DOT_UNREAD     a right operand that is not a plain name: not measured, refused.
  * An operand of no known class (an earlier error, a string) is not checked. All the probes
  * above give the same message on PLANC-100 F. */
 enum
@@ -467,8 +487,29 @@ enum
     RANGE_OK,
     RANGE_COLON,
     RANGE_LEFT,
-    RANGE_RIGHT
+    RANGE_RIGHT,
+    RANGE_DOT_RECORD,
+    RANGE_DOT_COMPONENT,
+    RANGE_DOT_UNREAD
 };
+/* One call of 0800B32E (above): the type a pointer points at, and the name of the link. */
+static int range_dot_check(const fe_type *ptr, const fe_sym *link)
+{
+    const fe_type *rec = ptr ? ptr->base : NULL;
+    const fe_sym *f;
+    if (!rec || rec->kind != TY_RECORD)
+    {
+        return RANGE_DOT_RECORD;
+    }
+    for (f = rec->fields; f; f = f->next)
+    {
+        if (strcmp(f->key, link->key) == 0)
+        {
+            return RANGE_OK;
+        }
+    }
+    return RANGE_DOT_COMPONENT;
+}
 static int range_types_refused(parser *p, const fe_node *bin)
 {
     const fe_node *l = bin->kids[0];
@@ -498,7 +539,18 @@ static int range_types_refused(parser *p, const fe_node *bin)
     {
         return RANGE_LEFT;
     }
-    return rc != C_PTR ? RANGE_RIGHT : RANGE_OK;
+    if (rc != C_PTR)
+    {
+        return RANGE_RIGHT;
+    }
+    if (r->kind != N_NAME || !r->sym)
+    {
+        return RANGE_DOT_UNREAD;
+    }
+    {
+        int how = range_dot_check(l->type, r->sym);
+        return how != RANGE_OK ? how : range_dot_check(r->type, r->sym);
+    }
 }
 
 static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)

@@ -1494,5 +1494,23 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 
 - **Real (PLANC-500 G and PLANC-100 F alike):** `ip : ip =: ip`, with ip an INTEGER POINTER, gives
   `ERROR - IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD "IP"`; there is no dot in the line. On G two
-  pointers pass `0800B455` and go on to `0800B32E` and `0800B5AB` (not read).
-- **Ours:** not built; the probe is in no MANIFEST.
+  pointers pass `0800B455` and go on to `0800B32E` twice, once for each side, which checks the pointer
+  implied range "first : link" (RM 3332): the record each side points at must have a component with the
+  right operand's name. Any two pointers that do not fit get the dot-notation texts, named by the right
+  operand (K4P324-K4P346; docs/measurements/k4-g-routines-2026-12-13.md, third round).
+- **Ours:** as the real compilers (`range_dot_check`, types.inc), both MANIFESTs.
+
+## A pointer implied range after IN is TRUE for every pointer (K4P347, K4P350-K4P353, 2026-12-13)
+
+- **Real (PLANC-500 G and PLANC-100 F alike, measured with the programs run):** in a list of three nodes
+  linked through `nxt`, `IF p IN (h:nxt) THEN 1 =: i ENDIF` sets i to 1 with p = ADDR n2, ADDR n3, h, NIL,
+  and p never set. No value of p was found for which it is FALSE. What the code does was not read.
+- **Ours:** refused in the lowering ("not compiled yet"); the probes are in no MANIFEST.
+
+## INCASE with a pointer range: F gives REQUIRE ELSE 256 times (K4P331, 2026-12-13)
+
+- **PLANC-500 G:** `CASE i` / `INCASE ip:ip` gives `WARNING - OUT OF RANGE` and `IDENTIFIER USED IN DOT
+  NOTATION IS NOT A RECORD "IP"`, 2 diagnostics.
+- **PLANC-100 F:** the same two, then `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS` 256 times on
+  the ENDCASE line, 258 diagnostics.
+- **Ours:** as G on both targets; K4P331 is in the G MANIFEST only.
