@@ -1437,6 +1437,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "HOLD with time unit 0 or above 4 (a run-time error, not modelled)" - lane 2 printed `ERROR 12 AT  52024; ILLEGAL TIME PARAMETER` and an error-device report ([hold-2026-12-09.md](measurements/hold-2026-12-09.md) section 1); build the run-time error and its report.
 - Stops by name: "HOLD with a negative count" and "HOLD with a count above 32767" - lane 2 waited until ESCAPE (section 2); measure how long they wait, then build it.
 - Stops by name: "HOLD with an octal count other than 1B" and "ESCAPE during HOLD in a MODE job inside another" - measure on lane 2, then build them. ESCAPE during HOLD in a batch job was not measured either.
+- Through 70B from an ND-100 program, HOLD 1 and HOLD alone ask TIME UNIT: / NO. OF UNITS: and read the answer (built, ndmonlib BUGS.md M136, probe MPAP in [round24-lane2-2026-12-13.md](measurements/round24-lane2-2026-12-13.md)). Still stopped by name: ESCAPE at the question (lane 2 printed USER BREAK AT 2176B, the address not explained), an empty answer, and an answer with a comma (HOLD 1 answered 2,3 came back at P+1, probe MPAV in [round26-lane2-2026-12-13.md](measurements/round26-lane2-2026-12-13.md); how long it waited is not measured yet).
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md` (a third parameter is not read; a count of 0 with unit 0 gives no error).
 
 **Evidence:**
@@ -1602,7 +1603,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "OPERATOR on another terminal than 1 (not measured)" - measure that form on lane 2, then build it.
 - Stops by name: "OPERATOR with an error device other than 1 (not measured)" - measure that form on lane 2, then build it.
 - Stops by name: "OPERATOR: no time of day" - measure that form on lane 2, then build it.
-- Stops by name: "MESSAGE: " - measure that form on lane 2, then build it.
+- "MESSAGE: " (OPERATOR with no text) is built through 70B from an ND-100 program: the answer printed as the message, an empty answer prints an empty message, a comma stays in the message (probes MPAP, MPAT, MPAU; [round24-lane2-2026-12-13.md](measurements/round24-lane2-2026-12-13.md), [round26-lane2-2026-12-13.md](measurements/round26-lane2-2026-12-13.md)). Still stopped by name: ESCAPE at the question (lane 2 printed USER BREAK AT 2176B, the address not explained; ndmonlib BUGS.md M136).
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 208) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
