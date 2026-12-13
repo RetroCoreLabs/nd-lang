@@ -1,0 +1,20 @@
+# DRB: DUMP-REENTRANT from a :BPUN, typed as SYSTEM: what the segment holds (ndtool --export-segment afterwards),
+# whether the terminal's memory goes into it, the optional segment name, start and restart -1, the questions.
+# Run: ND_WORK_USER=SYSTEM; LANE2_FILES the probes of nd100-probes/make-dump-reentrant-bpun.py put as
+# (SYSTEM)DRA:BPUN, (SYSTEM)DRF:BPUN, (SYSTEM)DRH:BPUN.
+# docs/measurements/dump-reentrant-bpun-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR1 0 0 (SYSTEM)DRA
+(\*|:|[?]|@) *$	30	PLACE-BINARY (SYSTEM)DRF
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR2 5 6 (SYSTEM)DRA DRS2
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR3 -1 -1 (SYSTEM)DRA
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR4 0 1 (SYSTEM)DRH
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT,DR5,0,1,(SYSTEM)DRA:BPUN
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	DR3
+ESC	20
+(\*|:|[?]|@) *$	30	DUMP-REENTRANT DRQ
+(\*|:|[?]|@) *$	30	0
+(\*|:|[?]|@) *$	30	0
+(\*|:|[?]|@) *$	60	(SYSTEM)DRA
+(\*|:|[?]|@) *$	60
+(\*|:|[?]|@) *$	30	LIST-REENTRANT

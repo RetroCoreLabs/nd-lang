@@ -154,6 +154,29 @@ judged), 5 start shown but the move got no answer in 2.5 s (not judged).
 | G5 | BREAKOUT: sintranx shows only "O YOU NEED" at column 68; lane 2 prints "  DO YOU NEED INSTRUCTIONS (Y/N)? ". MON lane, round 28: not a MON item - the program's 2B calls (sintranx MON log) give 031B, 020B 0 0, 020B 002B, two spaces, 020B 002B 0, then DO YOU NEED INSTRUCTIONS (Y/N)? and a space, every byte as the program gave it; so the program hands the D to 2B and the screen of sintranx does not show it while it handles the 020B codes (how its terminal reads 020B was not read); the lane-2 console shows them as text. Which terminal the game is written for, and what terminal type each lane gives it, was not compared | 1 |
 | G6 | MACMAN-32-NO after ESCAPE: `Failed to open PASCAL-ERR / NO SUCH FILE NAME / IN LINE 209`; it opens (SYSTEM)PASCAL-ERR:SYMB. No disc keeps one in SYSTEM (disc 4 has PASCAL-ERR-J under GAMES; only cv/BD.IMG has (SYSTEM)PASCAL-ERR-J). Not run on lane 2 | 1 (the game itself is GREEN) |
 
+## Round 23: DUMP-REENTRANT from a :BPUN, the NOTIS load files, COS-HENT on SINTRAN K
+
+**DUMP-REENTRANT** measured on lane 2 (`dump-reentrant-bpun-lane2-2026-12-13.md`, runs DRB, NTS, SHB) and built in
+ndmonlib cf082ec. The segment is the block's own pages, filled through the RT LOADER's buffer, the same buffer as
+DUMP-PROGRAM-REENTRANT. A start of -1 is kept as 177777B; starting such a subsystem stops by name. References moved:
+nd500x db5ced0, nd100x b58b507. The sintranx references wait for lane B (its test run uses those checkouts).
+
+**The 7 NOTIS load mode files** run on a root copy (build-20261213-2250). Lines that stopped or went wrong, measured on
+lane 2 (`notis-load-lines-lane2-2026-12-13.md`) and fixed in cf082ec:
+- `@@ ... @@` banner lines run nothing;
+- RT LOADER `Y <comment>` lines are ignored;
+- 17-character subsystem names are taken (TOO LONG SUBSYSTEM NAME at 18; NOTIS-CALC-SW-D03 is 17);
+- IR-UPDATE-SW-G's bank, which starts inside a page and needs two buffer pieces, is built.
+
+The steps after them (DS-LOAD and ID-LOAD: NEW-BACKGROUND-SEGMENT, READ-BINARY, READ-PROGFILE, WRITE-SEG,
+DECLARE-PROGRAM, CHANGE-RT-DESCRIPTION; ID-LOAD's CLEAR-REENTRANT, RT-LOAD and DELETE-SEGMENT short forms) are to be
+run again on a build with cf082ec.
+
+**COS-HENT on 110.2** (`cos-xftra-mode-sintran-k-2026-12-13.md`): 110.2/HD00_imaged.img runs SINTRAN III VSX/500 K.
+On a K pack (nd100x's BIGDISK0-K-100.IMG, booted as lane 2), `@MODE file` with no output file inside a mode file asks
+nothing and takes no line. So on 110.2 COS-HENT went on past COS-XFTRA, while SINTRAN L (and sintranx) abort there.
+sintranx not changed.
+
 ## Round 22: SYSTEM-OUTPUT-1, and MODE with one parameter inside a mode file
 
 **SYSTEM-OUTPUT-1 is an ordinary file.** On the lane-2 pack (`ndtool -t -v -u SYSTEM`, read only) it is

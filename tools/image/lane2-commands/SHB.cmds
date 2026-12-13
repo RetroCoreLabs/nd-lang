@@ -1,0 +1,7 @@
+# SHB: does DUMP-REENTRANT of a :BPUN go through the same buffer as DUMP-PROGRAM-REENTRANT of a :PROG? COS-CONN-TO-E02's
+# one bank leaves its first pages (code) at buffer words 0 on; DRA (block 002100B-002111B) is dumped right after.
+# Run: ND_WORK_USER=SYSTEM; LANE2_FILES (SYSTEM)COS-CONN-TO-E02:PROG and (SYSTEM)DRA:BPUN; then ndtool --export-segment DRS8.
+# docs/measurements/dump-reentrant-bpun-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT CONNECT-TO (SYSTEM)COS-CONN-TO-E02:PROG CCT
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR8 0 0 (SYSTEM)DRA DRS8
+(\*|:|[?]|@) *$	30	LIST-REENTRANT

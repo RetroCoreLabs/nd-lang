@@ -1,0 +1,6 @@
+# MDA: the banner and comment lines of the NOTIS load mode files inside a mode file, run as SYSTEM: (SYSTEM)MDA:MODE
+# holds, each line ending CR LF: @ ====, an empty line, @@@@@@@@, @@  Install NOTIS-DRAW graphic editor,
+# @@        DUMP NOTIS-BG DEFINITION PROGRAM      @@, @new system, @CC MDA END.
+# docs/measurements/notis-load-lines-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	60	MODE MDA,TERMINAL
+(\*|:|[?]|@) *$	30

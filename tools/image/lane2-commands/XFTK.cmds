@@ -1,0 +1,10 @@
+# XFTK: round 22's probe XFT1 (MODE with no output file inside a mode file) on SINTRAN III VSX/500 K, the version of
+# disc 110.2/HD00_imaged.img: a private copy of the nd100x repository's BIGDISK0-K-100.IMG as ND_BASE_IMAGE.
+# Run: ND_WORK_USER=SYSTEM; LANE2_FILES (SYSTEM)XFA:MODE (lines end CR LF: @CC XFA START, @MODE (SYSTEM)XFI:MODE,
+# an empty line, @CC XFA AFTER), (SYSTEM)XFB:MODE (CR LF: @CC XFB START, @MODE (SYSTEM)XFI:MODE, @CC XFB NEXT,
+# @CC XFB AFTER) and (SYSTEM)XFI:MODE (lines end CR: @CC XFI FIRST, @CC XFI SECOND). Files named in full: on this
+# pack the bare name was not found for SYSTEM.
+# docs/measurements/cos-xftra-mode-sintran-k-2026-12-13.md
+(\*|:|[?]|@) *$	60	MODE (SYSTEM)XFA:MODE,TERMINAL
+(\*|:|[?]|@) *$	60	MODE (SYSTEM)XFB:MODE,TERMINAL
+(\*|:|[?]|@) *$	30

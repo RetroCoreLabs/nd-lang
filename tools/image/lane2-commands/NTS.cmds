@@ -1,0 +1,30 @@
+# NTS: lines of the NOTIS load mode files that sintranx stops on, typed as SYSTEM: the @@ banner lines, the RT
+# LOADER's Y comment lines, a 17-character subsystem name, and a two-bank :PROG whose Bank 2 starts inside a page
+# and needs two pieces of the loader's buffer (ndtool --export-segment afterwards).
+# Run: ND_WORK_USER=SYSTEM; LANE2_FILES (SYSTEM)NCALC-S1-SW-D03:PROG and (SYSTEM)IR-UPDATE-SW-G03:PROG as in the
+# sintranx test root's NOTIS user.
+# docs/measurements/notis-load-lines-lane2-2026-12-13.md
+(\*|:|[?]|@) *$	30	@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+(\*|:|[?]|@) *$	30	@@  Install NOTIS-DRAW graphic editor
+(\*|:|[?]|@) *$	30	@@        DUMP NOTIS-BG DEFINITION PROGRAM                     @@
+(\*|:|[?]|@) *$	30	@ =======================================================================
+(\*|:|[?]|@) *$	30	@new system
+(\*|:|[?]|@) *$	30	RT-LOADER
+(\*|:|[?]|@) *$	20	Y  The message "Segment Name Not Defined" can be ignored
+(\*|:|[?]|@) *$	20	Y
+(\*|:|[?]|@) *$	20	Y Removing old server
+(\*|:|[?]|@) *$	20	Y The messages "No Such RT-Program Name" and
+(\*|:|[?]|@) *$	20	Y ------------------------------------------------------------------
+(\*|:|[?]|@) *$	20	YES
+(\*|:|[?]|@) *$	20	EXIT
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 (SYSTEM)NCALC-S1-SW-D03:PROG NC1SWD
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03X (SYSTEM)NCALC-S1-SW-D03:PROG NC1SWE
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT IR-UPDATE-SW-G, (SYSTEM)IR-UPDATE-SW-G,IRUPSWG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	NOTIS-CALC-SW-D03X
+ESC	20
+ESC	20
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR6 0 0 (SYSTEM)DRA DRS6
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DR7 0 0 (SYSTEM)DRC DRS7
+(\*|:|[?]|@) *$	120	DUMP-REENTRANT BSB 0 0 (SYSTEM)BACKUP-SYSTEM-B BSBS
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
