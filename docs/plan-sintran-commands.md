@@ -3828,6 +3828,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
+- From an ND-100 program's 70B (door built in ndmonlib 6cdec23, probes MOYA, MOYJ, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)): a name left out stops by name ("COPY-FILE from an ND-100 program with other than two names"); measure what SINTRAN asks at the terminal, then build it. A `(DIR:USER)` name, as INSTALL-WP-100-L gives (`(10079L-1:FL-USER)XCOM:PROG`), was not measured.
 - Stops by name: "COPY-FILE with other than two parameters" - measure that form on lane 2, then build it.
 - Stops by name: "a COPY-FILE parameter this long" - measure that form on lane 2, then build it.
 - Stops by name: "no logged-in user is set" - measure that form on lane 2, then build it.
