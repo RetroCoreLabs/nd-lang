@@ -62,5 +62,18 @@ Two XMSG-COMMAND programs (console and terminal 2) each gave DEFINE-SYSTEM-ROUTE
   neither letter again, and both programs printed "Remote system is not accessible".
 
 Built in ndmonlib: letters that give up together are all given back with XERNA; one giving up while
-another is still on an earlier copy stops by name. Runs C to F (a letter given back after a cut, the
-line back 20 s and 30 s after a letter) were still running at the time of writing.
+another is still on an earlier copy stops by name.
+
+## 6. A letter of a cut line given back (scripts r12C, r12D)
+
+One DEFINE-SYSTEM-ROUTE letter to 901, not acknowledged; the line cut 2 s after it for 5 s, then up again.
+
+- Run C (nothing acknowledged after the line came back, every 19h answered): the letter first at
+  66.570 s, then the same letter at 86.478, 106.312 and 126.244 s (19.9 s apart, counted from the first
+  send through the cut), with no 19h in front of it, and nothing more. XMSG-COMMAND printed "Remote
+  system is not accessible".
+- Run D (the peer's own 19h FFFF 5 s after LAPB was up again): lane 2 answered 13h at once, the letter
+  was never sent again, and XMSG-COMMAND printed "Remote system is not accessible".
+
+Built in ndmonlib: a letter of a cut line given back ends as a letter on a line that stayed up, in
+both cases.
