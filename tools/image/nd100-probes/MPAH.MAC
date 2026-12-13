@@ -1,6 +1,5 @@
-% MPAB - ND-100 probe: 200B XFDMM (T=45B, "define maximum memory", COSMOS Programmer Guide ND-60.164.3 4.3:
-% A the bytes the task may own) as FTP-SERVER-B05 reaches it. A: XFDUM T=0.  B: XFDMM A=4000B without XFPRV.
-% C: XFPRV A=-1.  D: XFDMM A=4000B.  E: XFDMM A=0.  F: XFDMM A=177777B.  G: XFDMM A=100000B.  H: XFDCT T=1.
+% MPAH - ND-100 probe: 200B XFDMM (T=45B, "define maximum memory", COSMOS Programmer Guide ND-60.164.3 4.3:
+% A the bytes the task may own). A: XFDUM.  B: XFDMM A=4000B without XFPRV.  C: XFDCT.
 % Per case: the letter, " N" (P+1) or " S" (skip), then A D T X.
 START,  SAA     0
         STA     VT
@@ -20,51 +19,6 @@ START,  SAA     0
         SAA     0
         STA     VD
         JPL     DOIT
-        SAA     36
-        STA     VT
-        SAA     -1
-        STA     VA
-        SAA     0
-        STA     VX
-        SAA     0
-        STA     VD
-        JPL     DOIT
-        SAA     45
-        STA     VT
-        LDA     KQA
-        STA     VA
-        SAA     0
-        STA     VX
-        SAA     0
-        STA     VD
-        JPL     DOIT
-        SAA     45
-        STA     VT
-        SAA     0
-        STA     VA
-        SAA     0
-        STA     VX
-        SAA     0
-        STA     VD
-        JPL     DOIT
-        SAA     45
-        STA     VT
-        LDA     KQB
-        STA     VA
-        SAA     0
-        STA     VX
-        SAA     0
-        STA     VD
-        JPL     DOIT
-        SAA     45
-        STA     VT
-        LDA     KQC
-        STA     VA
-        SAA     0
-        STA     VX
-        SAA     0
-        STA     VD
-        JPL     DOIT
         SAA     1
         STA     VT
         SAA     0
@@ -76,8 +30,6 @@ START,  SAA     0
         JPL     DOIT
         MON     0
 KQA,    4000
-KQB,    177777
-KQC,    100000
 % XCH: one exchange with XROUT; XL the letter, XN its length in bytes
 XCH,    COPY    SL DA
         STA     XRET
