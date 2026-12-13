@@ -1410,3 +1410,14 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   no summary line either. What the label placing (G `0800D33C`, class D at `0800D37C`) does with a READ label is not
   read. **Ours:** refuses the placing of a LABEL READ or WRITE by name (`parse_label_statement`), so K4P244 is in
   neither MANIFEST (PLAN.md row K4).
+
+## A ":" range as the left operand of a store: ILLEGAL SYNTAX ":" only after the store (K4P237, K4P246-K4P249, 2026-12-13)
+
+- **Real (both):** `n : 1 =: n` (n INTEGER), `(n : 1) =: n`, `n : 1 :=: n`, `n : 1 + 2 =: n` and `n : 1 =: n =: n`
+  each give one `ILLEGAL SYNTAX ":"` on the line, and the rest of the statement is dropped. **PLANC-500 G** holds
+  `n : 1` as an operator node; the store puts its target back and reads it as an expression of strength 12 (`0800F4D7`-`0800F4FC`: `0800C618`,
+  12 into b.0xB4, `0800E416`), and only then looks at the left operand
+  (`0800F5F8`-`0800F62F`): a node of class 1 whose operation code is 2EH (",")
+  or 2FH (":") gives ILLEGAL SYNTAX with the operator's text (descriptor `0800A704`, `0800500A`), so the message
+  names the ":" and not the store operator. `n : 1` alone is only the warning EXPRESSION DOES NOT STORE A VALUE
+  (K4P250). **Ours:** the same messages (`store_step`, parse.c); "," as the left operand is not measured.

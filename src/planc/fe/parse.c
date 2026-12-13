@@ -5726,6 +5726,20 @@ static expr_step store_step(parser *p, int min, const planc_token *t, fe_node **
         return ES_RETURN;
     }
     add(p, st, parse_expr(p, 12));
+    if (!p->failed && (*left)->kind == N_RANGE &&
+        (*left)->op == PLANC_OP_COLON)
+    {
+        /* "n : 1 =: n" and "n : 1 :=: n" (probes dcl/K4P237, K4P246-K4P249, PLANC-500 G and
+         * PLANC-100 F alike; also in brackets, "(n : 1) =: n"): the store reads its
+         * target, a data element (kind 4, class not B: 0800F49B, 0800F4A1), as an expression of
+         * strength 12 (0800F4D7-0800F4FC); then (0800F5F8-0800F62F) a left operand that is an
+         * operator node (class 1 in bits 24-27 of +4) whose operator has operation code 2EH
+         * (",") or 2FH (":") gives ILLEGAL SYNTAX "<operator>" (descriptor 0800A704, through
+         * 0800500A) and the expression's catcher (0800E41E) gives up the statement. Read in an
+         * nd500x trace of the compile of "=:"; for ":=:" only the messages are measured. Built
+         * for ":" only; "," as the left operand of a store is not measured. */
+        error_named(p, &p->t[(*left)->tok], PLANC_D_ILLEGAL_SYNTAX);
+    }
     st->type = (*left)->type;
     check_store(p, st);
     *left = st;
@@ -10597,6 +10611,20 @@ static sl_step stmt_list_statement(parser *p, stmt_list *sl, const planc_token *
     {
         /* a body whose statement the order check refused, and TYPE or CONSTANT at the start of
          * a list that is no body */
+        if (!is_body)
+        {
+            /* In the lists inside IF, CASE, FOR, DO, WHILE, ON the table 080094E4 sends TYPE
+             * (13) and CONSTANT (14) to 080049F2 and the list ends before this point
+             * (stmt_list_closers; probes dcl/K4P251-K4P254, equal on G and F). What reaches
+             * here is TYPE or CONSTANT first in another list (a record, a USING list): its
+             * table is not read, so it is refused by name (no probe of tests/ reaches it,
+             * checked 2026-12-13). */
+            fe_refuse(p->res, t,
+                      "TYPE or CONSTANT at the start of a list that is no routine body and no "
+                      "list of a construct (its statement table is not read, plan K4)");
+            skip_statement(p);
+            return SL_CONTINUE;
+        }
         if (is_kw(p, PLANC_KW_TYPE))
         {
             parse_typedef(p, block);
@@ -10721,8 +10749,9 @@ static fe_node *parse_statements(parser *p)
      *   ILLEGAL SYNTAX ":" and the cascade of the name that was never declared. Both real
      *   compilers (probes FIB02 to FIB10, FIB12 to FIB14, run on PLANC-100 F and on
      *   PLANC-500 G with the same messages); a later line in the block is the same
-     *   (FIB08, FIB09). Not measured: TYPE and CONSTANT there, so those keep the
-     *   declaration path.
+     *   (FIB08, FIB09). TYPE and CONSTANT there end the list (table 080094E4 to 080049F2):
+     *   EXPECTS "ENDIF" ILLEGAL SYNTAX "TYPE", then the body's MISPLACED STATEMENT "TYPE"
+     *   (probes dcl/K4P251-K4P254, G and F alike; stmt_list_closers).
      */
     sl.block = node(p, N_BLOCK);
     sl.main_body = p->main_pending;
@@ -11815,13 +11844,32 @@ static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
         next(p);
         return MI_NEXT;
     }
+    {
+        /* The statement table (08009344) on the kind of the first word: 01, 03, 0F, 10 and 12
+         * go to 0800469A, which puts the word back and, the parse state not being 4
+         * (080046A8), calls the declaration 080063D4 - whatever follows the word. Its type
+         * reader 08008130 takes a kind 01 (a name not declared, or a run that is no operator)
+         * as the type of an unknown declaration (unknown_type_statement below, unless a ":"
+         * or POINTER behind it makes it the declaration with the unknown type). */
+        int klass;
+        int kind = shadow_kind(p, t, &klass);
+        if (fe_statement_route(kind).route == FE_ROUTE_EXPR_OR_DECL &&
+            p->shadow.state != FE_STATE_STATEMENTS && (kind != 0x01 || starts_declaration(p)))
+        {
+            p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
+            parse_decl_statement(p, parent);
+            p->decl_left = !p->failed && colon_left(p);
+            p->decl_done = !p->failed && !p->decl_left;
+            return MI_TAIL;
+        }
+    }
     if (starts_declaration(p) || type_name_statement(p))
     {
-        p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
-        parse_decl_statement(p, parent);
-        p->decl_left = !p->failed && colon_left(p);
-        p->decl_done = !p->failed && !p->decl_left;
-        return MI_TAIL;
+        fe_refuse(p->res, t,
+                  "a declaration at the outer level of a module whose first word the statement "
+                  "table does not send to the declaration (plan K4)");
+        skip_statement(p);
+        return MI_NEXT;
     }
     if ((t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && predeclared_kind(p, t) != FE_KIND_TYPEOF) ||
         (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_UNKNOWN))
