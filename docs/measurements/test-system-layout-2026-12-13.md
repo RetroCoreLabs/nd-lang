@@ -823,6 +823,87 @@ Owner rule: NOTIS under NOTIS and NOTIS-DS as on HD00_imaged and its install gui
 
 No complete English set: the NOTIS rows (81) are marked "NOTIS (waits for owner)" and nothing of NOTIS was moved in round 3.
 
+Owner decision 2026-12-13: the complete Swedish set from HDD/scsi-k.img, one release; every other NOTIS version and language stays in ARCHIVE. Installed in round 4, below.
+
+### Round 4: CONNECT-TO at the @ prompt
+
+How a real system makes CONNECT-TO a command, read with ndfs-py (read only) from every :MODE and :BATC file on the 366 images of the ND image archive that open as NDFS (52 did not open). It is a reentrant subsystem, put in at cold start by the COSMOS load mode file:
+
+```
+@DELETE-REENTRANT CONNECT-TO
+@DUMP-PROGRAM-REENTRANT CONNECT-TO (COSMOS-BASIC)COS-CONN-TO-E:PROG CCT
+@DEFINE-REENTRANT-PROGRAM LIST-SYSTEMS 2 3 CCT
+```
+
+That is `(COSMOS-BASIC)COS-HENT-E04:MODE` ("TO BE RUN DURING COLD-START IN THE FILE HENT-MODE:MODE"), on 9 images, BIGDISK0-L.IMG and SMD0.IMG among them. The same three lines, from other users and versions, are in `(UTILITY)COS-HENT-E04:MODE` (17 images), `(COSMOS-BASIC)COS-HENT-F03:MODE` (19) and `(SYSTEM)COSMOS-HENT:MODE` (16, `(UTILITY)COS-CONN-TO-D:PROG`). No disc has a renamed copy of E02 in SYSTEM. The 12 images that have `(SYSTEM)CONNECT-TO-F03:PROG` all also have a HENT mode file that installs CONNECT-TO as a reentrant subsystem. No command alias was found.
+
+The test root has `(COSMOS-BASIC)COS-CONN-TO-E02:PROG` and `COS-HENT-E04:MODE`. Test (build-20261213-1400, headless, on a copy of the root under ~/p1r4-work, no D100 link, as SYSTEM):
+
+| Typed | Answer |
+|---|---|
+| `DUMP-PROGRAM-REENTRANT CONNECT-TO (COSMOS-BASIC)COS-CONN-TO-E:PROG CCT` (the real line) | RED: `DUMP-PROGRAM-REENTRANT: not done: the :PROG file was not found (not measured)` |
+| the same with the full name `COS-CONN-TO-E02`, with and without `:PROG` | RED: the same answer |
+| check only: the file copied to SYSTEM as `CTTEST:PROG`, then `DUMP-PROGRAM-REENTRANT CONNECT-TO CTTEST CCT`, then `CONNECT-TO` | works: `COSMOS CONNECT-TO PROGRAM VERSION - E02 , September 25, 1987`, `C-T:` prompt, HELP asks `COMMAND:` |
+
+Cause, read in ndmonlib 902071b: `mon_segment_dump_program` and `build_pages` (`src/support/mon_segments.c`) find the file through `mon_file_host_path` (`src/support/mon_file_table.c`), and that function passes `MON_ERR_NOT_DIRECTORY_ACCESS` as its "another user" error. As a result DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT refuse every file under a user other than the logged-in one, even for SYSTEM, while the check before them (`prog_there`, through `mon_file_open`) opens the same file. A real disc names `(COSMOS-BASIC)`, `(UTILITY)` or `(NOTIS)` files in these commands. DEFINE-REENTRANT-PROGRAM (the LIST-SYSTEMS line) is not in ndmonlib's command table. Both belong with sintranx BUGS S99.
+
+Nothing was changed in the root for CONNECT-TO: no copy in SYSTEM, because no real disc has E02 there. The nearest real arrangement is already in place: COS-CONN-TO-E02 and COS-HENT-E04:MODE under COSMOS-BASIC, as on BIGDISK0-L.IMG. Until then the owner can start it by its full name, `@(COSMOS-BASIC)COS-CONN-TO-E02` (green in round 2).
+
+### Round 4: what the ND-500 parts of the Norwegian set are
+
+Read from 110.2/HD00_imaged.img (users NOTIS and DOMAIN-USER), from its own load mode files, and from NDInsight.
+
+- **`:PSEG`, `:DSEG`, `:LINK` = an ND-500 domain in the old format.** These are the program segment, the data segment and the link information, with an entry in the user's `DESCRIPTION-FILE:DESC` (NDInsight Installation/Installation-Description/ND-895067-2-EN.md: "the old domain format, (with Description-file and :PSEG, :DSEG and :LINK files)"). The NOTIS DESCRIPTION-FILE on HD00 names seven domains: SCRATCH-DOMAIN, DS-DSSERVER-D03, DS-BSSERVER-D03, NOTIS-DS-NO-D03, DS-BACKUP-NO-D03, DS-SUPPORT-D03, NOTIS-CALC-NO-E. They run on the ND-500.
+- **How they are started:** `(NOTIS)DS-LOAD-NO-D03:MODE` makes them ND-500 standard domains (`@ND-500-MONITOR`, `DEFINE-STANDARD-DOMAIN NOTIS-DS,(NOTIS)NOTIS-DS-NO-D03`, the same for DS-BACKUP). It also loads `DS-DS-500-D03:PROG` and `DS-BS-500-D03:PROG` with the RT-LOADER as ND-100 RT programs DSDS and DSBS, and with the ND-100 program `(NOTIS)DS-SERVICE` it sets `SERVER-DOMAIN (NOTIS)DS-DSSERVER-D03`. So the user program and the servers run on the ND-500, and a small RT program on the ND-100 goes with each server.
+- **NOTIS-WP and NOTIS-ID for the ND-500** are under DOMAIN-USER, not under NOTIS: `WP-500-N08` and `WP-PRINT-N08` (:PSEG/:DSEG/:LINK), installed by `(DOMAIN-USER)WP-500-DUMP-N:MODE` as standard domains NOTIS-WP and WP-PRINT. `NOTIS-ID-B06N`, `ID-USSERVER-B03` and `ID-TSSERVER-B03` are domains there too. `ID-LOAD-NO-B06:MODE` loads `ID-MS-500-B:PROG` as ND-100 RT programs IDMS and IDTS and makes `(DOMAIN-USER)NOTIS-ID-B` standard domain NOTIS-ID.
+- **`NOTIS-ID-NO-B06:D500`** (50,452 bytes) is not a program. Its content is NOTIS-ID's screen and message texts (`DP-500-VERSION`, `NOTIS-ID-500 VERSJON B06M`, Norwegian prompts). The Swedish set has the same kind of file as `NOTIS-ID-SW-B06:D100`, and `ID-SETLNG-1-B03` asks for a "Binary file (:D100)". The NOTIS-ID for ND-500/5000 product information (NDInsight Installation/Installation-Description/ND-210792-2-EN.md, 4.1) only says "Delete all files on user NOTIS with extension :D500" before the install. No document found says more.
+- **`NOTIS-TF-NO-N05:LIB`** is NOTIS-TF's printer and macro library, a data file (its content: printer names such as `PHILIPS-300`, macro texts). It is not ND-500 code. The Swedish set has `NOTIS-TF-SW-N05:LIB`.
+- **WP N04 texts and help** (`WP-EKS-*-NO-N04`, `NOTIS-WP-NO-N04:HELP`) are data files read by NOTIS-WP.
+- **The Swedish set (scsi-k) has no ND-500 part.** Details: its 108 NOTIS and NOTIS-DS files have no :PSEG, :DSEG, :LINK, :DOM or :D500. Every program is an ND-100 :PROG or :BPUN, loaded by its ND-100 load mode files (DUMP-PROGRAM-REENTRANT, LOAD-REENTRANT-SEGMENT, RT-LOADER).
+
+### Round 4: NOTIS installed, the Swedish set from scsi-k
+
+Backup first: `root-backup-20261213-p1r4`. No sintranx was running from ~/sintranx-test (pgrep). What changed in the root:
+
+- All 108 files of users NOTIS (101) and NOTIS-DS (7) on HDD/scsi-k.img were taken off with `ndtool 0.0.9 -x --xat` (read only, no parity change), each one checked against its byte count on the pack, and put under root/NOTIS and root/NOTIS-DS with their own access word (`rights` = the pack's access bits, `rights.owner` = the user).
+- The other NOTIS versions' segments (numbers 90-125: WP/TF M05/M08/N09 from SYSTEM, BG C04, DRAW B04, DS D04 Norwegian, ID B06N) and their 13 reentrant names (NOTIS-WP-EN-M, NOTIS-TF-NO-M, NOTIS-TF-EN-M, WP-PRINT, NOTIS-WP, NOTIS-TF, NOTIS-BG, BG-PROD-EN-C, BG-RAST-C, NOTIS-DRAW-B, NOTIS-DS, DS-BACKUP, NOTIS-ID) were taken out of SEGMENTS.JSON. The 36 .SEG files and the old SEGMENTS.JSON are in `ARCHIVE/ROUND4-2026-12-13/`, nothing was deleted. Segments 126-143 (OEB, PG, TLX, UE, NOTIS-WP-NO-M) are not part of this decision and stay.
+
+Install steps: each load mode file run as the disc runs it, `@MODE (NOTIS)<file>:MODE,,,` as SYSTEM (build-20261213-1400, headless, on a copy of the root under ~/p1r4-work, own port, no D100 link). Every one stops in sintranx before it loads anything:
+
+| Mode file | Installs | Where sintranx stops |
+|---|---|---|
+| WP-100-DUMP-N | NOTIS-WP, NOTIS-TF, WP-PRINT + 6 segments | `@RT-LOADER Clearing WPPRINN segment`: `RT-LOADER with parameters (not measured)`, batch job aborted |
+| DS-LOAD-SW-D04 | NOTIS-DS, DS-BACKUP; RT programs DSDS, DSBS (:BPUN segments) | first line `@new system` gives `NO SUCH FILE NAME`; then in RT-LOADER `YES with text after it (not measured)`, aborted |
+| ID-LOAD-SW-B06 | NOTIS-ID, ID2B; RT programs IDMS, IDTS | RT-LOADER `YES with text after it (not measured)`, aborted |
+| IR-100-DUMP-G | NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G, IR-SPADOK-SW-G | RT-LOADER `the command DELETE-SEGMENT-NAME is not built`, aborted |
+| NCALC-DMP-SW-D03 | NOTIS-CALC-SW-D03 | the same |
+| BG-100-DUMP-C | NOTIS-BG, BG-PROD-EN-C, BG-RAST-C | the same (and its `@@ DUMP ...` comment line answers `DUMP: not in sintranx yet`) |
+| DUMP-DRAW-B-100 | NOTIS-DRAW-B | the same |
+
+Past the RT-LOADER steps the reentrant lines would still fail: every one names a `(NOTIS)` file, and DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT refuse another user's file (see CONNECT-TO above). Typed by hand, `LOAD-REENTRANT-SEGMENT (NOTIS)NCALC-S2-SW-D03:PROG NC2SWD` answered `the :PROG file was not found (not measured)`, and `DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 ...` answered `the reentrant list is full, or the name is too long` (the name has 17 characters; the real limit was not read). The RT-LOADER parts (DSDS, DSBS, IDMS, IDTS) need the RT-LOADER steps that are not built (S99). Nothing is faked: no segment was made by hand, and no reentrant name points at NOTIS now.
+
+Test of each program, one at a time, each in a fresh sintranx: `@(NOTIS)<name>`, then HELP when it waited for input, then ESCAPE.
+
+| Program | Result |
+|---|---|
+| WP-MAIN-N09, WP-PRINT-N09, NOTIS-DS-SW-D04, DS-BACKUP-SW-D04, BG-UI0-EN-C04, BG-PR0-EN-C04, DRAW0-B04 | RED: `NO SUCH SEGMENT NAME`. They are the main part of a reentrant subsystem and need their other segments, which the mode file loads (above) |
+| TF-MAIN-N09 | RED: `Failed to read Conversation Language from User Environment`, `Cannot open message file: UE-ERMSG-EN-C` |
+| DS-SERVICE-D04 | RED: `Unable to open the file UE-ERMSG-EN-C:ERR` for every language, then prints its own text tables as messages |
+| DS-SUPPORT-D04 | RED: `Error when opening the UE-ERMSG file`, `Error code (decimal): 46` |
+| ID-SERVICE-B03 | RED: banner `NOTIS-ID Service Program. Version B03 JUNE 17, 1987`, then `[STOP] WarningMessage (64B) for error code 41102B: not measured on SINTRAN III` |
+| NOTIS-ID-B06N | RED: `4202      DDBTABLES-G??` and back at @ |
+| ID-UTIL-B04N | RED: prints `H` and does not come back to @ |
+| DS-SUBSTITUTE | RED: `USER BREAK AT 24562B` after HELP |
+| IR-MAIN-SW-G03, NCALC-S1-SW-D03, BG-RAST-C04 | RED: prints nothing, back at @ (main part of a subsystem, see above) |
+| IR-SERVICE-SW-G3 | GREEN: `IR-SERVICE - Ver. G03 - 1987-11-01`, Swedish list of functions, `Funktion:` prompt |
+| IR-UPDATE-SW-G03 | GREEN: `- UPPDATERING AV TEXTDATABASEN -`, asks for the database name |
+| IR-SPADOK-SW-G03 | GREEN: asks `Textfil:`; HELP answers `Tvetydig eller icke-existerande fil` |
+| ID-SETLNG-1-B03 | GREEN: asks `Binary file (:D100):` and `:PROG file name (:PROG):` |
+| NOTIS-BG-SW-B02 | GREEN: `< NOTIS-BG VERSION B02 85-12-15 >`, `DIAGRAM FILE NAME :`; HELP gives `NO SUCH FILE NAME` (ESCAPE did not leave it) |
+| TF-LIB-COMPRESS | GREEN: its text, `Input file (default type :LIB):`; HELP gives `NO SUCH FILE NAME` |
+
+Found at the tests: TF-MAIN, DS-SERVICE, DS-SUPPORT and ID-SERVICE need the User Environment message files `UE-ERMSG-<language>-C:ERR`, which the root does not have. That belongs to the USER-ENVIRONMENT product, not to NOTIS. Not compared with lane 2 in this round.
+
 ### What sintranx cannot install the discs' way yet (gaps)
 
 Checked in ndmonlib fed03ca (`src/support/mon_command_line.c` command table) and the test root's SEGMENTS.JSON. sintranx BUGS S99 (sintranx src/docs/BUGS.md).
