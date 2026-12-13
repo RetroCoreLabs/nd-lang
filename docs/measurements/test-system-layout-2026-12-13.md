@@ -178,7 +178,7 @@ lane 2; CONVERT-DOM-A03, CC-COM-100, INSTALL-ADA-A00 print little and were not c
 | P3 | ND-500-MON-J: '[STOP] MON 60B from an ND-100 program is not built'; lane 2 starts it (ND-5000: prompt). Parked: owner decision, low priority (real ND-500 monitor :PROG support in sintranx is wanted, in the sintranx PLAN) | ND-500-MON-J |
 | P4 | NC-A06: MON 317B 'CAT-CAT5-B: no program starter in this frontend' | NC-A06 (and CAT-CAT5-B06 as its second pass) |
 | P5 | MON 205B from an ND-100 program not built (lane 2: ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS) | DEBUGGER:PROG, F32-MAC-1628C:BPUN |
-| P6 | MAC-1415C:BPUN runs what the previous program left in memory (GPM's and QED's text seen) | MAC-1415C:BPUN |
+| P6 | NOT A FAULT (S98 round): MAC-1415C:BPUN's preamble gives start 0, and SINTRAN III's LOAD-BINARY also runs whatever is at 0 (lane 2: after a probe placed at 0 it printed the probe's Z; bpun-start-s98-2026-12-13.md section 3). Use MAC-1415C:PROG | MAC-1415C:BPUN |
 | P7 | start differs from lane 2: PLANC-100-C AMBIGUOUS FILE NAME (lane 2 VERSION E banner); FMAC-1920C PRIVILEGED at 177771 (lane 2 waits); DMAC-1915E ILLEGAL at 126311 (lane 2 PRIVILEGED at 124006); ADA-INST-DD-A00 NO SUCH FILE NAME (lane 2 names the missing user ADA-COMMON) | 4 |
 | P8 | UE-ERMSG-EN-B:ERR not installed (same on lane 2) | COB-GEN-C00, PLANC-GEN-A00 |
 
@@ -390,7 +390,7 @@ Test: start by name; works = compiles/assembles/links a small known source to th
 | FMAC-1408D:BPUN | D | 28844 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: GREEN start: - MACF -, IMAGE-FILE : prompt |
 | FTN:BPUN | - | 64550 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN start: FTN-2090I banner, $ prompt, HELP lists the commands; no FORTRAN source in the nd-lang tests, so no compile |
 | GPM-2365B:BPUN | B | 3852 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN start: CR/LF TO BE IGNORED ON INPUT? (HELP taken as answers) |
-| MAC-1415C:BPUN | C | 28389 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: RED: shows the PREVIOUS program's text (GPM's question after GPM, QED 4.3 after QED): it runs what was left in memory |
+| MAC-1415C:BPUN | C | 28389 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: shows the PREVIOUS program's text (GPM's question after GPM, QED 4.3 after QED). Same as lane 2: LOAD-BINARY starts it at 0, whatever is there (S98 round, not a fault) |
 | NPL-1896D:BPUN | D | 62288 | root copy of 2026-12-09 (archived); also on disc 3,6,2 | BPUN-FILES | - || round 7: GREEN start: NORD PL NOVEMBER 1979 (HELP: 1 ERROR, ILL. STATEMENT) |
 | NRL-1935I:BPUN | I | 20790 | root copy of 2026-12-09 (archived); also on disc 3 | BPUN-FILES | - || round 7: GREEN: LDR-1935I, * prompt, HELP lists the commands |
 | PLANC-100-A:BPUN | A | 128597 | root copy of 2026-12-09 (archived) | BPUN-FILES | - || round 7: GREEN start: ND-100 PLANC COMPILER FEBRUARY 1, 1982, HELP lists the commands |
