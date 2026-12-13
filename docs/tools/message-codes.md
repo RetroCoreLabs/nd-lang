@@ -108,3 +108,4 @@ given to another message; PLANC031 is retired.
 | PLANC089 | `ARRAY INDEX OUT OF RANGE` |  | With $OPTION ARRAY-INDEX-CHECK ON, a constant index lies outside the bounds of its array. |
 | PLANC090 | `CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT "<name>"` |  | An inner module imports a name that the module around it has with another type, or as something that is no data-element. |
 | PLANC091 | `ILLEGAL COMMAND IN DEBUG-MODE` |  | $MODULE-LIBRARY-MODE after $DEBUG-MODE ON: PLANC-500 G does not carry the command out. |
+| PLANC092 | `ILLEGAL INLINE INVOCATION` |  | An INLINE routine is invoked inside the body of an INLINE routine; the body of an INLINE routine may not invoke one. |

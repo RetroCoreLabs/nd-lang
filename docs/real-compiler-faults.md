@@ -1412,7 +1412,17 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **Real (both):** `10/R2 ILLEGAL INLINE INVOCATION` on the invocation inside the expanded body (G gives it when
   the source kind word 080073C4 is 1, 08007DB2; the INLINE expansion itself pushes kind 1 at 08007E8B-08007E8F).
   After it neither compiler prints a summary line. **PLANC-500 G** stops with `ASSERT VIOLATION AT 01000016001`.
-  **Ours:** refuses every INLINE routine heading by name, so K4P222 is in neither MANIFEST (PLAN.md row K4).
+  The same for r1 invoked in its own body (K4P361 `8/R1`), from a PROGRAM (K4P362 `15/R2`) and three deep (K4P365,
+  r3 -> r4 -> r2 -> r1: `13/R4`, the line of the outermost invocation, the name of the routine being expanded).
+  With the invocation inside an IF of the body (K4P366) both give one more message before they stop: `14/R2 MISSING
+  KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON` on the ENDROUTINE of the invoking routine r3, still named R2.
+  **Ours:** the message, then the compile stops (`inline_expand` in parse.c); the K4P366 extra message is not given
+  (PLAN.md row K6).
+- **Real (both), not a fault but easy to read as one:** the body of an INLINE routine gives no message at its
+  declaration (K4P360: an undeclared name; K4P363: no ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN there). Every
+  invocation reads the body again and gives its messages again, on the line of the invocation (K4P359: NOT
+  PREVIOUSLY DECLARED "Q" on lines 7 and 9; K4P363: two invocations on one line, the two messages twice on line 7).
+  **Ours:** the same.
 
 ## A LABEL READ placed in front of a statement: no summary line on either compiler (K4P244, 2026-12-13)
 

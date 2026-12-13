@@ -230,6 +230,9 @@ static const planc_message table[] = {
     {PLANC_D_COMMAND_IN_DEBUG_MODE, "PLANC091", "ILLEGAL COMMAND IN DEBUG-MODE",
      "$MODULE-LIBRARY-MODE after $DEBUG-MODE ON: PLANC-500 G does not carry the command "
      "out."},
+    {PLANC_D_ILLEGAL_INLINE_INVOCATION, "PLANC092", "ILLEGAL INLINE INVOCATION",
+     "An INLINE routine is invoked inside the body of an INLINE routine; the body of an "
+     "INLINE routine may not invoke one."},
 };
 
 const planc_message *planc_messages(size_t *count)

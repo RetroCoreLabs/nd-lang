@@ -543,7 +543,11 @@ typedef enum
     PLANC_D_IMPORT_CONFLICT /* "CONFLICTING DATA TYPES IN CORRESPONDING IMPORT/EXPORT \"<name>\"" */,
     /* $MODULE-LIBRARY-MODE after $DEBUG-MODE ON, PLANC-500 G only (08002F2E, descriptor
      * 0800865C); probe dcl/K4P285 */
-    PLANC_D_COMMAND_IN_DEBUG_MODE /* "ILLEGAL COMMAND IN DEBUG-MODE" */
+    PLANC_D_COMMAND_IN_DEBUG_MODE /* "ILLEGAL COMMAND IN DEBUG-MODE" */,
+    /* an INLINE routine invoked while the body of an INLINE routine is read for its
+     * expansion (G 08007DB2: the source kind word 080073C4 is 1, descriptor 08009D20);
+     * probes dcl/K4P222, K4P361, K4P362, K4P365, K4P366 */
+    PLANC_D_ILLEGAL_INLINE_INVOCATION /* "ILLEGAL INLINE INVOCATION" */
 } planc_diag_id;
 
 typedef struct

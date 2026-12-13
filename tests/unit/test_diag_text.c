@@ -910,6 +910,26 @@ static void t_probes_the_real_compiler_never_finished(void)
     }
 }
 
+/* An INLINE routine invoked inside the body of an INLINE routine being expanded (parse.c,
+ * inline_expand): ILLEGAL INLINE INVOCATION on the line of the outermost invocation, and then
+ * neither real compiler finishes (G: ASSERT VIOLATION, F: no summary line). The compiler
+ * (limit 4) stops there too, so the real list is the whole of ours, on PLANC-500 G
+ * (tests/oracle/dcl) and PLANC-100 F (tests/oracle100-fe). K4P366 is not here: both real
+ * compilers give one more message first (MISSING KEYWORD on the ENDROUTINE of the invoking
+ * routine) that ours does not (PLAN.md row K4, docs/real-compiler-faults.md). */
+static void t_inline_invocation_inside_an_expansion(void)
+{
+    static const char *const names[] = {"K4P222", "K4P361", "K4P362", "K4P365"};
+    size_t i;
+    char name[64];
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+    {
+        snprintf(name, sizeof name, "dcl/%s", names[i]);
+        CHECK(compare_probe_with(name, 1, 4, 0) == 1);
+        CHECK(compare_probe_in("oracle100-fe", 100, names[i], 1, 4, 0) == 1);
+    }
+}
+
 /* The messages of `text` on the ND-500 with max_chained_illegal_characters `limit`: how many,
  * and whether one holds `needle`. */
 static size_t messages_at_limit(const char *text, int limit, const char *needle, int *found)
@@ -1613,6 +1633,7 @@ const ptest_case diag_text_cases[] = {
     {"include.without_eof_ends_the_source", t_include_without_eof_ends_the_source},
     {"diag_text.probes_the_real_compiler_never_finished",
      t_probes_the_real_compiler_never_finished},
+    {"diag_text.inline_invocation_inside_an_expansion", t_inline_invocation_inside_an_expansion},
     {"diag_text.pointer_stop_is_the_compilers_only", t_pointer_stop_is_the_compilers_only},
     {"types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later},
     {"diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100},

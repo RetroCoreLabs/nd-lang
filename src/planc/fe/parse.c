@@ -279,6 +279,11 @@ typedef struct
                                         (in a record at the outer level of the module), so the
                                         next comparison takes it again (0800B6D1, list
                                         08008F38); local_space_check */
+    int inline_depth;              /* > 0: the body of an INLINE routine is being read for its
+                                      expansion (G: source kind 1 on top, 080073C4;
+                                      inline_expand) */
+    int inline_skip;               /* 1: the body of an INLINE routine at its declaration, which
+                                      is not read there (parse_routine) */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -4051,6 +4056,153 @@ static void index_bound_check(parser *p, fe_node *call)
     }
 }
 
+/*
+ * THE EXPANSION OF AN INLINE ROUTINE (PLAN.md row K4; probes tests/oracle/dcl K4P222,
+ * K4P223, K4P358-K4P366, the same messages on PLANC-500 G and PLANC-100 F)
+ *
+ * Measured: the body of an INLINE routine gives no message at its declaration, not even
+ * NOT PREVIOUSLY DECLARED or ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN (K4P360, K4P358,
+ * K4P363). At every invocation the body is read again and its messages come then, once per
+ * invocation, on the line of the invocation, with the INLINE routine's name behind the line
+ * ("7/R1", K4P359, K4P363). Read in G: the expansion 08007D92 keeps the words of the routine
+ * being compiled (08008E84, 08008E48, 08008E68, 08008F44, 08008E7C, 08008E80, 08008E88,
+ * 08008E78, 08008F40, 08008F3C), sets the parse state 08008E34 to 3 (08007E7D), pushes a
+ * source of kind 1 (08007E8B-08007E8F, through 08001CBC) and reads the body with the
+ * statement list of a routine body (08004620, 08007FEC).
+ *
+ * An INLINE routine invoked while such a body is read (the source kind word 080073C4 is 1,
+ * 08007DB2) is ERROR ILLEGAL INLINE INVOCATION (descriptor 08009D20) on the line of the
+ * outermost invocation, named by the INLINE routine being expanded (K4P222 "10/R2",
+ * K4P365 "13/R4" for r3 -> r4 -> r2 -> r1, K4P361 "8/R1" for r1 in its own body, K4P362
+ * from a PROGRAM). After it neither real compiler finishes: G stops on ASSERT VIOLATION AT
+ * 01000016001, F prints no summary line; K4P366 (the invocation inside an IF of the body)
+ * gives one more message first, MISSING KEYWORD on the ENDROUTINE of the invoking routine,
+ * still named R2. Ours stops the compile after the message (stop_as_the_real_compiler) and
+ * does not give that last message (docs/real-compiler-faults.md).
+ *
+ * How ours does it: the body tokens of the declaration (inline_from .. inline_to, from the
+ * end of the heading to the ENDROUTINE) are copied in behind the invocation with the line of
+ * the invocation, read as a routine body in a scope of their own with the formal names, and
+ * taken out again. The state of the statement being read is put back as it was, except what
+ * a body leaves for good in the real compiler as far as measured or forced: an operator word
+ * made a name (op_overwritten, K4P359 line 8: ILLEGAL DATA TYPE "+" in the invoking routine
+ * after the first expansion), and the bookkeeping of the token array and the macro texts.
+ * Which of G's kept words matches which of ours is not read. The parsed body is not kept:
+ * lower.c refuses a call of an INLINE routine by name (lay_out_signature), so no code is made
+ * from it. Not measured: an invocation of an INLINE routine declared with ? before its body
+ * (nothing is expanded here), the end of the body when it holds a nested ROUTINE (ours takes
+ * the first ENDROUTINE), and the order of the body's messages against those of the
+ * arguments (ours: the arguments first).
+ */
+static void declare_formals(parser *p, fe_node *r, const fe_type *rt,
+                            const planc_token **formals, int nformals);
+static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32_t sym_index);
+static void replace_tokens(parser *p, size_t from, size_t to, const planc_token *ins,
+                           size_t nins);
+static int stop_as_the_real_compiler(parser *p, const planc_token *t, const char *why);
+
+static void inline_expand(parser *p, fe_sym *y, const planc_token *at)
+{
+    parser *saved;
+    planc_token *copy;
+    size_t count;
+    size_t ins;
+    size_t n_before;
+    size_t k;
+    fe_node *r;
+    const fe_type *rt = y ? y->type : NULL;
+    planc_token where;
+
+    if (!y || y->kind != SY_ROUTINE || !rt || !(rt->mods & MOD_INLINE) || !y->inline_to ||
+        p->res->quiet)
+    {
+        return;
+    }
+    where = *at;
+    if (p->inline_depth > 0)
+    {
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_INLINE_INVOCATION,
+                planc_message_text(PLANC_D_ILLEGAL_INLINE_INVOCATION));
+        stop_as_the_real_compiler(p, at,
+                                  "after ILLEGAL INLINE INVOCATION the real compilers do not "
+                                  "finish (G: ASSERT VIOLATION); the compile is left here");
+        return;
+    }
+    count = y->inline_to - y->inline_from + 1;
+    copy = malloc(count * sizeof *copy);
+    saved = malloc(sizeof *saved);
+    if (!copy || !saved)
+    {
+        fputs("libplancfe: out of memory\n", stderr);
+        abort();
+    }
+    for (k = 0; k < count; k++)
+    {
+        copy[k] = p->t[y->inline_from - 1 + k];
+        copy[k].line = where.line;
+        copy[k].global_line = where.global_line;
+    }
+    *saved = *p;
+    /* the copy goes in front of the token the parser is at; with an end of statement put
+     * back, that token is the one behind it */
+    ins = p->i;
+    n_before = p->n;
+    replace_tokens(p, ins, ins, copy, count);
+    free(copy);
+    p->eos_back = NULL;
+    p->failed = 0;
+    p->escape = 0;
+    p->inline_depth++;
+    p->res->routine = y->name;
+    p->in_type = rt->in;
+    p->out_type = rt->out;
+    p->routine_mods = rt->mods;
+    p->stmt = NULL;
+    /* G 08007E7D and 08007E84: 3 into 08008E34 (the order check's marker Q: a routine
+     * heading is allowed among statements, an ENDROUTINE leaves the state, order.c) and 3
+     * into the state 08008E24 (the declarations of a routine) */
+    p->shadow.marker = 3;
+    p->shadow.state = FE_STATE_ROUTINE;
+    /* The routine depth 08008E38 is not among the words 08007D92 changes: an INISTACK in
+     * the body of an INLINE routine invoked from the PROGRAM (depth 1) gets no message on G
+     * or F (probe dcl/K4P122), and the INISTACK case of the order check wants depth 1
+     * (order.c). routine_body_and_end counts one up, so one is taken off here. */
+    p->shadow.depth--;
+    r = node(p, N_ROUTINE);
+    push_scope(p);
+    declare_formals(p, r, rt, y->inline_formals, y->inline_nformals);
+    routine_body_and_end(p, r, rt, -1);
+    {
+        /* what stays from the expansion (see above) */
+        size_t added = p->n - n_before;
+        const planc_token *tokens;
+        size_t ntokens;
+        uint8_t ops[PLANC_OP_COUNT];
+        uint8_t *file_depth = p->file_depth;
+        size_t nfile_depth = p->nfile_depth;
+        int nmacros = p->nmacros;
+        const char *mon_names = p->mon_names;
+        size_t mon_names_len = p->mon_names_len;
+        int mon_names_state = p->mon_names_state;
+        memcpy(ops, p->op_overwritten, sizeof ops);
+        replace_tokens(p, ins, ins + added, NULL, 0);
+        tokens = p->t;
+        ntokens = p->n;
+        *p = *saved;
+        p->t = tokens;
+        p->n = ntokens;
+        p->not_macro = 0;
+        memcpy(p->op_overwritten, ops, sizeof ops);
+        p->file_depth = file_depth;
+        p->nfile_depth = nfile_depth;
+        p->nmacros = nmacros;
+        p->mon_names = mon_names;
+        p->mon_names_len = mon_names_len;
+        p->mon_names_state = mon_names_state;
+    }
+    free(saved);
+}
+
 static fe_node *parse_prefix_call(parser *p, fe_sym *y)
 {
     fe_node *call = node(p, N_CALL);
@@ -4483,7 +4635,11 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
             next(p);
             return n;
         }
-        return parse_prefix_call(p, y);
+    {
+        fe_node *call = parse_prefix_call(p, y);
+        inline_expand(p, y, t);
+        return call;
+    }
     default:
         return parse_var_operand(p, t, y);
     }
@@ -5433,6 +5589,7 @@ static expr_step infix_call_step(parser *p, int min, const planc_token *t, fe_sy
         check_user_call(p, call, t, 1);
     }
     *left = call;
+    inline_expand(p, y, t);
     return ES_CONTINUE;
 }
 
@@ -6242,7 +6399,7 @@ static void routine_body_and_end(parser *p, fe_node *r, const fe_type *rt, int32
          * the last statement nothing was measured and no warning is given (section 8
          * of the same file): ends_routine gives -1, and only 0 is asked for here. */
         const fe_node *body = r->kids[r->nkids - 1];
-        if (is_kw(p, PLANC_KW_ENDROUTINE) && body && body->kind == N_BLOCK &&
+        if (!p->inline_skip && is_kw(p, PLANC_KW_ENDROUTINE) && body && body->kind == N_BLOCK &&
             class_of(rt->out) != C_UNKNOWN && class_of(rt->out) != C_VOID &&
             (body->nkids <= body->ivalue || ends_routine(body->kids[body->nkids - 1]) == 0))
         {
@@ -6529,7 +6686,37 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->routine_mods = rt->mods; /* the routine 08008E68 the INISTACK reader asks */
     push_scope(p);
     declare_formals(p, r, rt, formals, nformals);
+    if ((rt->mods & MOD_INLINE) && p->module_read && !p->eos_back && p->inline_depth == 0)
+    {
+        /* An INLINE routine: its body is not read here; it is kept for the invocations
+         * (inline_expand, with what was measured). The body runs to the first ENDROUTINE
+         * token; the statement list then finds that ENDROUTINE at once, and the checks on
+         * the end of the body are not made (inline_skip). */
+        size_t j = p->i;
+        while (j < p->n && p->t[j].kind != PLANC_TOK_EOF &&
+               !(p->t[j].kind == PLANC_TOK_KEYWORD && p->t[j].sub == (int)PLANC_KW_ENDROUTINE))
+        {
+            j++;
+        }
+        if (j < p->n && p->t[j].kind == PLANC_TOK_KEYWORD)
+        {
+            int k;
+            y->inline_from = p->i + 1;
+            y->inline_to = j + 1;
+            y->inline_nformals = nformals;
+            y->inline_formals =
+                fe_alloc(p->res, (size_t)(nformals ? nformals : 1) * sizeof *y->inline_formals);
+            for (k = 0; k < nformals; k++)
+            {
+                y->inline_formals[k] = formals[k];
+            }
+            /* the line end in front of the ENDROUTINE is left to end the heading */
+            p->i = (j > p->i && p->t[j - 1].kind == PLANC_TOK_EOS) ? j - 1 : j;
+            p->inline_skip = 1;
+        }
+    }
     routine_body_and_end(p, r, rt, sym_index);
+    p->inline_skip = 0;
     p->sym_parent = saved_parent;
     p->sc = outer;
     p->in_type = saved_in;

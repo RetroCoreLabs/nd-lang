@@ -465,6 +465,14 @@ struct fe_sym
                                 RM 4541): the data-element or component it shares its
                                 place with; NULL: none, or the right side was no name */
     int formal;      /* SY_VAR: a formal parameter of a routine */
+    /* SY_ROUTINE INLINE with a body (parse_routine, inline_expand in parse.c): the body is
+     * not read at the declaration; the tokens from index inline_from - 1 (the end of the
+     * heading) up to and with inline_to - 1 (its ENDROUTINE) are read again at every
+     * invocation. 0: no body kept. inline_formals: the formal names of the heading. */
+    size_t inline_from;
+    size_t inline_to;
+    const planc_token **inline_formals;
+    int inline_nformals;
     /* SY_VAR, SY_FIELD that are arrays: the bounds written in the declaration - the lowest
      * and the highest index of each dimension, the first one first - when every one of them
      * is known at compile time. `nbounds` is the number of dimensions; 0: no array, more than
