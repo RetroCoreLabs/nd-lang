@@ -181,6 +181,10 @@ typedef struct
      * checked by B-3 = 165640 when read). */
     uint16_t itb[4];
     uint16_t itb_size[4];
+    /* ite[k]: the list of (code, block) pairs of level 10 + k, ended by code 177777 (symbols
+     * ITE10..ITE13; each level's code loads the address with an LDX, checked in the bytes
+     * 2026-12-13, e.g. L07 level 10: LDX at 033610 reads 153770 from 033731) */
+    uint16_t ite[4];
     uint16_t hdlc_req;
     uint16_t hdlc_out, hdlc_in;
 } kb_version;

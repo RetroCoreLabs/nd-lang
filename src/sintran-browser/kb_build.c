@@ -37,15 +37,18 @@ static const kb_version versions[] = {
      * SYMBOL-1-LIST of each version (checked 2026-12-12). */
     {"K05", "K-VSX-500", 045754, 005545, 046632, "symbol MFELL in SYMBOL-2-LIST", 005245, 005345,
      006145,
-     {0145344, 0145513, 0145535, 0146044}, {0147, 022, 0156, 0156}, 062056, 045124, 045266},
+     {0145344, 0145513, 0145535, 0146044}, {0147, 022, 0156, 0156},
+     {0145713, 0145727, 0145763, 0146035}, 062056, 045124, 045266},
     {"L07", "L-VSX-500", 071233, 005620, 072114, "doc 31 (072114, read from the L07 bytes)", 005310,
      005420, 006220,
-     {0153414, 0077637, 0153563, 0154075}, {0147, 022, 0205, 0205}, 0103626, 075306, 075450},
+     {0153414, 0077637, 0153563, 0154075}, {0147, 022, 0205, 0205},
+     {0153770, 0077661, 0154012, 0154066}, 0103626, 075306, 075450},
     {"M06", "M-VSX-500", 072047, 005604, 072730,
      "not a symbol: taken as MFELL because it is GOTAB[0] and GOTAB[3], the slots that hold "
      "MFELL in K05 and L07 (doc 34)",
      005274, 005404, 006204,
-     {0155732, 0077425, 0156101, 0156334}, {0147, 022, 0156, 0156}, 0104604, 0103054, 0103216},
+     {0155732, 0077425, 0156101, 0156334}, {0147, 022, 0156, 0156},
+     {0156257, 0077447, 0156275, 0156325}, 0104604, 0103054, 0103216},
 };
 
 const kb_version *kb_version_find(const char *ver)
@@ -879,7 +882,7 @@ static cJSON *kb_interrupts(const kb_inputs *in, kb_rset *rs, seedlist *seeds, c
         uint16_t tab = in->v->itb[k], size = in->v->itb_size[k], w, b;
         uint32_t a;
         cJSON *t = cJSON_CreateObject();
-        int ended = 0, np = 0;
+        int ended = 0;
 
         cJSON_AddNumberToObject(t, "level", level);
         add_oct(t, "table", tab);
@@ -892,40 +895,30 @@ static cJSON *kb_interrupts(const kb_inputs *in, kb_rset *rs, seedlist *seeds, c
                 irq_entry(in, rs, seeds, seen, list, level, n + 1, w, "ident table", nfollowed);
             }
         }
-        /* the pair list: accepted only when it ends in 177777 within 32 pairs and every code
-         * is 0 or above the table size */
-        for (a = (uint32_t)tab + size; np < 32; a += 2, np++)
+        /* the level's own pair list (ITE1k, not the words after the table): pairs of (code,
+         * block) up to the first code 177777; a pair with code 0 is an empty slot */
+        add_oct(t, "pair_list", in->v->ite[k]);
+        for (a = in->v->ite[k]; timg && kb_image_word(timg, a, &w); a += 2)
         {
-            if (!timg || !kb_image_word(timg, a, &w))
-            {
-                break;
-            }
             if (w == 0177777)
             {
                 ended = 1;
                 break;
             }
-            if (w != 0 && w <= size)
+            if (w != 0 && kb_image_word(timg, a + 1, &b) && b != 0)
             {
-                break;
+                irq_entry(in, rs, seeds, seen, list, level, w, b, "pair list", nfollowed);
             }
         }
         if (ended)
         {
             add_oct(t, "pair_list_end", (unsigned)a);
-            for (a = (uint32_t)tab + size; kb_image_word(timg, a, &w) && w != 0177777; a += 2)
-            {
-                if (w != 0 && kb_image_word(timg, a + 1, &b) && b != 0)
-                {
-                    irq_entry(in, rs, seeds, seen, list, level, w, b, "pair list", nfollowed);
-                }
-            }
         }
         else
         {
             cJSON_AddNullToObject(t, "pair_list_end");
             cJSON_AddStringToObject(t, "pair_list_note",
-                                    "no list of pairs ending in 177777 after the table on disk");
+                                    "the list runs out of the image before a code 177777");
         }
         cJSON_AddItemToArray(tables, t);
     }
@@ -1016,6 +1009,73 @@ static cJSON *kb_interrupts(const kb_inputs *in, kb_rset *rs, seedlist *seeds, c
     return list;
 }
 
+/* Driver addresses read on a running machine (the block - 1 words are empty on disk). Each is
+ * the word after a call to ID10 or ID11, so it is taken only when the word before it is a
+ * JPL I (135000-135377, P-relative pointer) whose pointer holds that ID routine. ID10 and ID11
+ * are not in the symbol lists; their addresses are from doc 36 section 3. */
+typedef struct
+{
+    const char *ver;
+    int level;
+    uint16_t addr;
+    uint16_t id; /* ID10 / ID11 of that level, doc 36 section 3 */
+    const char *what;
+} live_entry;
+
+static const live_entry live_entries[] = {
+    {"L07", 10, 056726, 033537, "level 10 interrupt, terminal 1 output"},
+    {"L07", 11, 056125, 032002, "level 11 interrupt, disk (SMD)"},
+    {"L07", 11, 047535, 032002, "level 11 interrupt, floppy 1"},
+};
+
+static cJSON *kb_live_entries(const kb_inputs *in, kb_rset *rs, seedlist *seeds)
+{
+    static const char src[] = "read on a running L07 (carving session)";
+    cJSON *list = cJSON_CreateArray();
+    size_t i;
+    for (i = 0; i < sizeof(live_entries) / sizeof(live_entries[0]); i++)
+    {
+        const live_entry *le = &live_entries[i];
+        int pt = irq_pt(in, le->level);
+        const kb_image *view = kb_pt_image(in, pt);
+        uint16_t j = 0, p = 0;
+        uint32_t pa;
+        cJSON *o;
+        char pb[8];
+        if (strcmp(le->ver, in->v->ver) != 0)
+        {
+            continue;
+        }
+        o = cJSON_CreateObject();
+        cJSON_AddNumberToObject(o, "level", le->level);
+        add_oct(o, "continue_at", le->addr);
+        cJSON_AddStringToObject(o, "what", le->what);
+        cJSON_AddStringToObject(o, "source", src);
+        cJSON_AddStringToObject(o, "segment", view ? view->name : "");
+        (void)snprintf(pb, sizeof(pb), "%o", (unsigned)pt);
+        cJSON_AddStringToObject(o, "page_table_number", pb);
+        if (view && in_own_image(view, le->addr) &&
+            kb_image_word(view, (uint32_t)le->addr - 1u, &j) && (j & 0177400) == 0135000 &&
+            (pa = (uint32_t)((le->addr - 1u + (signed char)(j & 0377)) & 0xFFFFu),
+             kb_image_word(view, pa, &p)) &&
+            p == le->id)
+        {
+            cJSON_AddBoolToObject(o, "check_passed", 1);
+            seed_add(seeds, kb_rset_add(rs, le->addr, view, view, pt, src, NULL), le->what,
+                     le->level);
+        }
+        else
+        {
+            cJSON_AddBoolToObject(o, "check_passed", 0);
+            cJSON_AddStringToObject(o, "note",
+                                    "the word before is not a JPL I through a pointer to the "
+                                    "level's ID routine: not added");
+        }
+        cJSON_AddItemToArray(list, o);
+    }
+    return list;
+}
+
 cJSON *kb_build(kb_inputs *in, kb_rset *rs)
 {
     cJSON *doc = cJSON_CreateObject();
@@ -1024,6 +1084,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON *routines = cJSON_CreateArray();
     cJSON *src, *notes, *cnt, *y;
     cJSON *irqs, *hdlc = NULL, *irq_tables = cJSON_CreateArray();
+    cJSON *live;
     size_t nirqf = 0;
     seedlist seeds = {0};
     cJSON **entry_of, **called_by, **called_by_t;
@@ -1271,6 +1332,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
         }
     }
     irqs = kb_interrupts(in, rs, &seeds, &hdlc, irq_tables, &nirqf);
+    live = kb_live_entries(in, rs, &seeds);
 
     kb_flow_run(rs);
 
@@ -1413,6 +1475,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON_AddItemToObject(doc, "routines", routines);
     cJSON_AddItemToObject(doc, "interrupt_tables", irq_tables);
     cJSON_AddItemToObject(doc, "interrupts", irqs);
+    cJSON_AddItemToObject(doc, "interrupts_running_machine", live);
     cJSON_AddItemToObject(doc, "hdlc", hdlc ? hdlc : cJSON_CreateNull());
     return doc;
 }

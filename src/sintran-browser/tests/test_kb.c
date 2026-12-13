@@ -348,6 +348,10 @@ static cJSON *irq_doc(kb_inputs *in, kb_rset *rs, const char *ver, const char *m
     in->v = kb_version_find(ver);
     CHECK_INT(kb_image_load_text(&in->mpit, fixture(m), "026-S3IMPIT"), 0);
     CHECK_INT(kb_image_load_text(&in->dpit, fixture(d), "044-S3IDPIT"), 0);
+    if (ver[0] == 'L')
+    {
+        CHECK_INT(kb_image_load_text(&in->ipit, fixture("l07-irq-ipit.txt"), "066-S3IIPIT"), 0);
+    }
     return kb_build(in, rs);
 }
 
@@ -388,20 +392,33 @@ static void test_irq_l07(void)
     CHECK_STR(entry_of_text(doc, "104331"), "HDLC request 6: send, XMSG entry");
     CHECK_STR(entry_of_text(doc, "105133"),
               "HDLC request 0: reset the card|HDLC request 3: reset the card");
+    /* driver addresses read on a running L07: disk and floppy follow a JPL I to ID11
+     * (032002) and are added; terminal 1 output follows a JPL I to 055720, not ID10, and is
+     * not */
+    CHECK_STR(entry_of_text(doc, "056125"), "level 11 interrupt, disk (SMD)");
+    CHECK_STR(entry_of_text(doc, "047535"), "level 11 interrupt, floppy 1");
+    CHECK_STR(entry_of_text(doc, "056726"), "");
+    b = cJSON_GetObjectItemCaseSensitive(doc, "interrupts_running_machine");
+    CHECK_INT(cJSON_GetArraySize(b), 3);
+    CHECK(cJSON_IsFalse(
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 0), "check_passed")));
+    CHECK(cJSON_IsTrue(
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(b, 1), "check_passed")));
     cJSON_Delete(doc);
     kb_rset_free(&rs);
     kb_image_free(&in.mpit);
+    kb_image_free(&in.ipit);
     kb_image_free(&in.dpit);
 }
 
-/* K05: codes 140444 and 140445 are in the list of pairs after ITB12, which ends in 177777 at
- * 145725; both blocks go on at 146740 (B-1), seeded once per level and block. */
+/* K05: codes 140444 and 140445 are in ITE10, the level 10 list of pairs at 145713 (loaded by
+ * the LDX at 027513), which ends in 177777 at 145725; both blocks go on at 146740 (B-1). */
 static void test_irq_k05_pairs(void)
 {
     kb_inputs in;
     kb_rset rs;
     cJSON *doc = irq_doc(&in, &rs, "K05", "k05-irq-mpit.txt", "k05-irq-dpit.txt");
-    cJSON *e = irq_find(doc, 12, "140445"), *t;
+    cJSON *e = irq_find(doc, 10, "140445"), *t;
 
     CHECK(e != NULL);
     if (e)
@@ -410,10 +427,11 @@ static void test_irq_k05_pairs(void)
         CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "block")->valuestring, "105220");
         CHECK_STR(cJSON_GetObjectItemCaseSensitive(e, "continue_at")->valuestring, "146740");
     }
-    t = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(doc, "interrupt_tables"), 2);
+    t = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(doc, "interrupt_tables"), 0);
+    CHECK_STR(cJSON_GetObjectItemCaseSensitive(t, "pair_list")->valuestring, "145713");
     CHECK_STR(cJSON_GetObjectItemCaseSensitive(t, "pair_list_end")->valuestring, "145725");
     CHECK_STR(entry_of_text(doc, "146740"),
-              "level 12 interrupt, block 105063 (block - 1 on disk)|level 12 interrupt, block "
+              "level 10 interrupt, block 105063 (block - 1 on disk)|level 10 interrupt, block "
               "105220 (block - 1 on disk)");
     cJSON_Delete(doc);
     kb_rset_free(&rs);

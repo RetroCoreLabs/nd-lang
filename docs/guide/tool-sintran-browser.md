@@ -85,9 +85,16 @@ From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the b
   M06 155732 / 077425 / 156101 / 156334), sizes 147 / 22 / 156 / 156 (L07 levels 12 and 13: 205).
 - Levels 10, 12, 13 and K05 level 11 run in page table 12 (`026-S3IMPIT`); level 11 on L07 and M06 runs in
   page table 15 (`066-S3IIPIT`), and its table is in that image.
-- After a table there can be a list of (code, block) pairs ending in 177777. On disk it is there for level 12
-  (all versions) and level 11 (L07, M06) only; for the other tables the next words are not such a list, and
-  `interrupt_tables[].pair_list_note` says so.
+- Codes above the table are in the level's own list of (code, block) pairs, at the symbols `ITE10`..`ITE13`
+  (K05 145713 / 145727 / 145763 / 146035, L07 153770 / 077661 / 154012 / 154066, M06 156257 / 077447 /
+  156275 / 156325). Each level's code loads that address with an LDX (checked in the bytes, for example L07
+  level 10: LDX at 033610 reads 153770 from 033731). The list ends at the first code 177777; a pair with
+  code 0 is skipped. The list after `ITB12` is level 10's, not level 12's. `ITE13` is empty in all three.
+- Three L07 driver addresses were read on a running L07 (the block - 1 words are empty on disk). One is added
+  only when the word before it is a `JPL I` whose pointer holds the level's ID routine (doc 36 section 3;
+  `ID10` and `ID11` are not in the symbol lists). Disk 056125 and floppy 1 047535 (066-S3IIPIT) pass;
+  terminal 1 output 056726 does not (its JPL I goes to 055720, not `ID10` 033537) and is not added. They are
+  in `interrupts_running_machine[]`, with the source "read on a running L07 (carving session)".
 - The word at block - 1 (`044-S3IDPIT`) is where the driver goes on. It is followed as a routine only when
   it lies inside the level's own image. On disk most of these words are 0 or 1 (set at run time), and
   codes 150-155 on levels 12 and 13 hold placeholder HDLC blocks that SINTRAN fills in at start: those are
@@ -117,7 +124,9 @@ From `SINTRAN/OS/36-DEVICE-INTERRUPTS-AND-BREAKPOINTS.md`, checked against the b
                 called_by[], called_by_targets[{start,segment}], jumps_to[], jumps_to_targets[{start,segment}],
                 notes[{at, what, target}], lines_every_word,
                 lines[{addr, word, label, kind, text, target, segment}], npl }
-  interrupt_tables[]: { level, table, size, segment, pair_list_end, pair_list_note }
+  interrupt_tables[]: { level, table, size, segment, pair_list, pair_list_end, pair_list_note }
+  interrupts_running_machine[]: { level, continue_at, what, source, segment, page_table_number,
+                  check_passed, note }
   interrupts[]: { level, code, block, block_names[], found_in (ident table | pair list), continue_at,
                   segment, note, page_table_number }
   hdlc: { request_table, requests[{request, what, address, goes_through}],
@@ -133,13 +142,14 @@ code below the load address). `npl` is always null; it is to be filled later.
 
 | | K05 | L07 | M06 |
 |---|---|---|---|
-| routines found | 1047 | 967 | 1023 |
-| decoded | 1045 | 965 | 1021 |
-| page table known | 1022 | 944 | 1001 |
-| end found (every path ends in a return or a known exit) | 846 | 741 | 784 |
-| "not followed" notes | 216 | 241 | 261 |
-| interrupt entries (table and pair list) | 166 | 183 | 152 |
-| of these followed (block - 1 a code address on disk) | 32 | 57 | 37 |
+| routines found | 1077 | 986 | 1039 |
+| decoded | 1075 | 984 | 1037 |
+| page table known | 1052 | 963 | 1017 |
+| end found (every path ends in a return or a known exit) | 868 | 749 | 792 |
+| "not followed" notes | 227 | 251 | 263 |
+| interrupt entries (table and pair list) | 183 | 190 | 156 |
+| of these from the pair lists, levels 10 / 11 / 12 / 13 | 2 / 11 / 6 / 0 | 3 / 11 / 7 / 0 | 1 / 6 / 4 / 0 |
+| followed (block - 1 a code address on disk) | 49 | 64 | 41 |
 
 ## Not built
 

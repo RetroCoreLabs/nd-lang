@@ -1,0 +1,7 @@
+# L07 066-S3IIPIT (versions/L-VSX-500/segments, load 032000): the JPL I before 056125 (disk) and 047535 (floppy 1) and its pointer words. Cut with od.
+056124 135044
+056125 050775
+056170 032002
+047534 135047
+047535 124371
+047603 032002

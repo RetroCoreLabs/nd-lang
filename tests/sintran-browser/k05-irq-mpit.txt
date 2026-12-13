@@ -1,4 +1,4 @@
-# K05 026-S3IMPIT (versions/K-VSX-500/segments, load 026000): the end of ITB12 (145713..145725, the list of pairs ending in 177777) and 4 words at 146740. Cut with od.
+# K05 026-S3IMPIT (versions/K-VSX-500/segments, load 026000): ITE10, the level 10 list of pairs (145713..145725, ends in 177777), and 4 words at 146740. Cut with od.
 145713 140444
 145714 105063
 145715 140445
