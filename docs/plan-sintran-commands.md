@@ -1451,7 +1451,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Stops by name: "TERMINAL-MODE with no answers (SINTRAN III then asks on the terminal) was not measured from a program" - measure that form on lane 2, then build it.
-- Stops by name: "TERMINAL-MODE with text after the third answer was not measured" - measure that form on lane 2, then build it.
+- Stops by name: "TERMINAL-MODE with text other than N after the third answer was not measured" - measure that form on lane 2, then build it. Spaces between the answers and a fourth answer N are built (probes MOYC, MOYI, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)); whether the fourth answer changes the mode was not measured.
 - No case in ndmonlib `test/commands/commands.json`: add lane-2 cases for its forms and refusals.
 - Compare every form, parameter, question and refusal in the manual (page 299) with lane 2; each one not yet in `commands.json` is measured with a command file under `tools/image/lane2-commands/` and added as a case.
 - Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
@@ -3096,7 +3096,8 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 - Stops by name: "CREATE-FILE without a file name, or a name that starts with a character other than A-Z, 0-9 or \"" - measure that form on lane 2, then build it.
 - Stops by name: "a file type this long" - measure that form on lane 2, then build it.
 - Stops by name: "a file type that is not A-Z" - measure that form on lane 2, then build it.
-- Stops by name: "CREATE-FILE with a name character other than A-Z or 0-9, or without the page count" - measure that form on lane 2, then build it.
+- Stops by name: "CREATE-FILE with a name character other than A-Z, 0-9 or -, or without the page count" - measure that form on lane 2, then build it.
+- Stops by name: "CREATE-FILE with spaces before a comma or at the end" - measure that form on lane 2, then build it. A space before the page count is built (XMSG-IN-L03, probe MOYD, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)).
 - Stops by name: "a page count this long" - measure that form on lane 2, then build it.
 - Stops by name: "CREATE-FILE with more than two parameters" - measure that form on lane 2, then build it.
 - Stops by name: "CREATE-FILE with an empty page count" - measure that form on lane 2, then build it.
@@ -3295,6 +3296,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 **To do:**
 
+- From an ND-100 program's 70B, `LIST-FILES MOY` and `LIST-FILES MOY,` do not come back until a key is typed, and the output before the listing does not show (probes MOYL, MOYN, [s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)). Measure what it waits for, then build the 70B door.
 - Stops by name: "LIST-FILES of a version to an output file" - measure that form on lane 2, then build it.
 - Stops by name: "a parameter text this long" - measure that form on lane 2, then build it.
 - Stops by name: "LIST-FILES with more than three parameters or a space in one" - measure that form on lane 2, then build it.
@@ -4177,6 +4179,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 **To do:**
 
 - Not carried out: the @ prompt answers `SET-TEMPORARY-FILE: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
+- Measured at the @ prompt and from 70B ([s85-command-lines-70b-lane2-2026-12-13.md](measurements/s85-command-lines-70b-lane2-2026-12-13.md)): a name not in quotes and not there gives NO SUCH FILE NAME, a new name in quotes makes the file and prints nothing. Not built: ndmonlib has no temporary mark in its file layer and MON 233B SetTemporaryFile is an empty stub. First measure what the mark does (the manual: contents deleted at the close after a read), build 233B and the mark, then this row.
 - Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@SET-TEMPORARY-FILE" file-name` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
 - Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
 - Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.

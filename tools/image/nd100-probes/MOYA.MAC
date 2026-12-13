@@ -7,10 +7,12 @@
 %   04 'CREATE-FILE XMSG-IN-L:OUTP 0'                       (again)
 %   05 'COPY-FILE "MOYB:SYMB" MOYA:MAC'
 %   06 'COPY-FILE MOYB:SYMB MOYA:MAC'                       (onto the file now there)
-%   07 'LIST-FILES MOY'
+%   07 'CC LIST-FILES MOY'                                 (LIST-FILES itself from 70B waits for a key
+%                                                          before it lists: probes MOYL, MOYN; it hung this probe)
 %   10 'SET-TEMPORARY-FILE (SYSTEM)TEMP-FILE-36D:TEMP'     (no such file)
 %   11 'SET-TEMPORARY-FILE "(SYSTEM)TEMP-FILE-36D:TEMP"'   (a new file)
-% A first order with SET-TEMPORARY-FILE first printed nothing and was stopped at 60 s (USER BREAK AT 2176B).
+% Before case 07 was changed the probe printed nothing and was stopped at 60 s (USER BREAK AT 2176B): the
+% output waiting on the terminal, the echo of the program name included, was thrown away by the ESCAPE.
 START,  SAA     1
         STA I   (CN
         LDA     (T1
@@ -56,7 +58,7 @@ T3,     'CREATE-FILE XMSG-IN-L:OUTP 0'''
 T4,     'CREATE-FILE XMSG-IN-L:OUTP 0'''
 T5,     'COPY-FILE "MOYB:SYMB" MOYA:MAC'''
 T6,     'COPY-FILE MOYB:SYMB MOYA:MAC'''
-T7,     'LIST-FILES MOY'''
+T7,     'CC LIST-FILES MOY'''
 T8,     'SET-TEMPORARY-FILE (SYSTEM)TEMP-FILE-36D:TEMP'''
 T9,     'SET-TEMPORARY-FILE "(SYSTEM)TEMP-FILE-36D:TEMP"'''
 )FILL
