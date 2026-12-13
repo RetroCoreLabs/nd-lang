@@ -10992,18 +10992,18 @@ static void program_in_routine_warning(parser *p)
  * The error goes up to the catcher of the record's list (080046C9), which drops the rest of the
  * statement, and nothing is put back: the routine stays entered with no list of its own
  * (traced on probes dcl/K4P90, K4P255, K4P256: docs/measurements/k4-routine-levels-2026-12-13.md).
- * PLANC-100 F gives the same for PROGRAM without the warning (tests/oracle100-fe/K4P256); F
- * does not finish on a ROUTINE heading there (K4P90, K4P255), so that is refused by name.
- * Returns 0 when it is refused by name. */
+ * PLANC-100 F gives the same for PROGRAM without the warning (tests/oracle100-fe/K4P256), and
+ * for a ROUTINE heading the same as G (traced on nd100x: K4P373 equal; on K4P90, K4P255,
+ * K4P370-K4P372 F stops with ASSERT VIOLATION at the second routine end of the same routine,
+ * orphan_end_run). Returns 0 when it is refused by name. */
 static int orphan_heading(parser *p, const planc_token *t)
 {
     int is_program = is_kw(p, PLANC_KW_PROGRAM);
     int has_out = 0;
-    if (p->norphans >= 8 || p->inline_skip || (p->lay->machine == 100 && !is_program) ||
-        p->shadow.depth - p->orphan_open != 1)
+    if (p->norphans >= 8 || p->inline_skip || p->shadow.depth - p->orphan_open != 1)
     {
-        /* F: does not finish (above); a routine around that is not at the outer level of the
-         * module: its declaration puts back another routine than 0 at 08007561, not traced */
+        /* a routine around that is not at the outer level of the module: its declaration
+         * puts back another routine than 0 at 08007561, not traced */
         return 0;
     }
     if (!is_program)
@@ -11075,14 +11075,32 @@ static int orphan_end_run(parser *p, int is_body, int in_record)
     {
         return 0; /* a list inside IF, CASE, ...: not measured */
     }
+    int again = p->orphans[p->orphan_ptr - 1].marked;
     p->orphans[p->orphan_ptr - 1].marked = 1;
     if (p->orphans[p->orphan_ptr - 1].has_out)
     {
         /* the routine end of a routine with an out-value and no RETURN read (08007900; the
          * list cleared 08008E88 at the start of this statement, 0800465C): K4P370, K4P372
-         * line 9, twice; K4P373 line 10; before the record's EXPECTS "ENDRECOR" */
+         * line 9, twice; K4P373 line 10; before the record's EXPECTS "ENDRECOR". The same on
+         * PLANC-100 F (its routine end 031214B gives the warning before the code at 031334B) */
         diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
                 planc_message_text(PLANC_D_RETURN_REQUIRED));
+    }
+    if (again && p->lay->machine == 100)
+    {
+        /* PLANC-100 F, the second routine end of the same routine (traced on nd100x --shell,
+         * K4P90, K4P255, K4P370-K4P372 line 9; octal word addresses of PLANC-100-F00:PROG,
+         * docs/measurements/k4-routine-levels-2026-12-13.md): the list's ENDROUTINE case
+         * (016243B: depth word > 0) calls the routine end 031214B, which calls 104363B at
+         * 031334B; down that chain 101672B reads word +14 of the current routine (left at the
+         * refused one, as G's 08008E68). The first routine end found 0 there and stored a
+         * nonzero word (101775B); the second reads word 1 of that address as an operation
+         * code, 135535B finds it above 77B (136431B) and the compiler stops: ASSERT
+         * VIOLATION AT 136747B, no summary line (docs/real-compiler-faults.md) */
+        (void)stop_as_the_real_compiler(
+            p, tk(p),
+            "PLANC-100 F stops here (ASSERT VIOLATION AT 136747B: a second routine end of a "
+            "routine refused inside a record)");
     }
     p->orphan_open--;
     (void)fe_order_check(&p->shadow, FE_KIND_ENDROUTINE, 0);

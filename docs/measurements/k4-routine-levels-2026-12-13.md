@@ -95,10 +95,62 @@ K4P256 (only PROGRAM : m2 in the record):
 
 ## PLANC-100 F
 
-F's routine end was not traced. The F probes were run instead: K4P256 and K4P369 give G's messages without the
-WARNING ILLEGAL SYNTAX "M2" of line 7 (`tests/oracle100-fe`); K4P90 and K4P255 do not finish on F (no summary line),
-so on F the ROUTINE heading inside the record is refused by name in ours. An F trace was not made because the probes
-that F finishes are matched by G's rule, and for the two it does not finish there is no result to match.
+First round: the F probes were run, not traced: K4P256 and K4P369 give G's messages without the WARNING ILLEGAL
+SYNTAX "M2" of line 7 (`tests/oracle100-fe`); K4P90 and K4P255 do not finish on F (no summary line).
+
+### Traced (third round, 2026-12-13)
+
+Run in nd100x `--shell` (the oracle's shell lane, `tools/oracle/shell100.py`: the same root, `RUN-PROGRAM
+PLANC-100-F00`, `COMPILE T1:PLNC,"T1:LIST","T1"`), with the instruction trace `-t`; nd100x at e73eebf. Not checked on
+a real ND-100. Addresses are octal word addresses of the program: code address a is word a + 100H of
+`(SYSTEM)PLANC-100-F00:PROG` (first 512 bytes dropped, words byte-swapped, `nd100-dis`); data words (marked "data")
+are in bank 2 on the alternative page table. The call stack was rebuilt from the trace: a routine head calls the
+frame stub `167075`, which makes the frame; the stub `167132` leaves it. The place of each message is the trace
+line of its first MON 2.
+
+What F prints on K4P90, K4P255, K4P370, K4P371, K4P372: exactly G's messages up to the second ILLEGAL SYNTAX
+"ENDROUTINE" of line 9 (and the second OUT-VALUE warning of line 9 on K4P370, K4P372), then a blank line and
+` - ASSERT VIOLATION AT 136747B`, and the program ends (MON 0, no summary line). The text is the compiler's own (in
+the :PROG file). The SINTRAN lane's stored `.diag` of K4P370 (no summary line) agrees.
+
+The routines (stack at the messages of K4P90):
+
+- `016066` is the statement list (called from the module `016056`, the routine body `030534`, the record `034252`);
+  its case jump `016140`-`016142` goes by the statement kind, and kind 55B (ENDROUTINE) lands on `016243`: `LDA` the
+  data word `015744`, and when it is above 0 it calls the routine end `031214` (`016246`), else `016250`. This is G's
+  `080047F2`-`080047FA`: the data word `015744` is the routine depth (2 at the second routine end of K4P90 line 9,
+  3 at the first).
+- `024637` the declaration, `027225` the routine declaration, `023463` the TYPE statement, `032772`/`034134` the
+  record; `017136` (from `030020`) gives MISPLACED STATEMENT for the routine heading in the record; `052350` (from
+  `034260`) EXPECTS "ENDRECOR", and (from `052571`, `023700`) the second ILLEGAL SYNTAX "ENDROUTINE".
+- The routine end `031214` runs twice in K4P90 before the stop, both with the current routine (data word `015757`,
+  read at `031244`) = `045410`, the entry made while S's heading was read (first seen at trace line 336852, in the
+  declaration that began at 334924 and gave 8/S MISPLACED): first from the record's list (depth 3, trace line
+  368278), then from P's list at the same word (depth 2, 416177). So F, like G, runs the routine end of the refused
+  routine S twice, and does not put the current routine back.
+- Each routine end calls `104363` at `031334`; down that chain `137017` -> `137672` -> `101672`. `101672` takes the
+  routine entry: `101676` loads its word +14. At the first routine end it is 0 (trace line 369527); `101704`-
+  `101706` take the data word `022417` (456B), and `101775` stores it into word +14 (`101777`-`102001` also set
+  bit 3 of word +3). At the second routine end word +14 is 456B (417272), so `101715`-`101716` take word 1 of
+  address 456B (466B) as an operation code and pass it to `135535` (`101722`). `135535` compares it with 46B,
+  50B-53B, and `136366`-`136433` index a byte table with it and, as it is above 77B (`136431` `SKP IF DT MGRE SA`),
+  jump to `136747`: `JPL I` to `167232`, which prints ASSERT VIOLATION AT 136747B and leaves.
+- K4P373 (only `ROUTINE VOID,INTEGER : m2` in the record), traced the same way: three routine ends, each on a
+  different routine - M2 (`045367`, line 10, word +14 was 0), the routine at address 0 (line 13, after P's
+  declaration put back 0; word +14 of address 0 read as 0 and 463B stored there), and MAIN (`045242`, line 17). No
+  routine end meets a word +14 it set itself, and F prints G's five messages and the summary line.
+
+So the cause: the routine end of a refused routine entered inside a record runs on that routine every time a list
+meets an ENDROUTINE while it is current (as on G), and the second time F's code generation reads the list it left
+behind the first time as an operation; the operation is out of range and the compiler stops on its own assert.
+What the word at the end of that list holds (here 466B, a word of the frame area) decides the stop; it was above
+77B on all five probes. A second routine end on the routine at address 0 (after the first one stored 463B there)
+was not reached on F: every probe with one stopped earlier.
+
+K4P374 (the routine around inside another routine), shell lane: 8/M2 MISPLACED and the record warning, 16/MAIN
+MISPLACED STATEMENT "INISTACK", 19 MISPLACED STATEMENT "ENDMODULE", no summary line; then F waits for more source
+(nd100x: MON 1 on the terminal with the input ended) and answers the next command with ILLEGAL MODULE TERMINATION.
+Not traced.
 
 ## Ours
 
@@ -160,8 +212,12 @@ STATEMENT for a RETURN directly before the ENDROUTINE of a body read on, and the
 warning (`lost_return`; the message is not counted by the order shadow, `expr_misplaced`). In the MANIFESTs:
 G K4P370-K4P373, K4P375-K4P377; F K4P375-K4P377.
 
-Still refused by name: a ROUTINE heading in a record on F (F does not finish on K4P370-K4P372; K4P373 F finished
-with G's messages, F's routine end not traced); other heading types, attributes and parameters; a routine around
+Built (third round, from the F trace above): the same ROUTINE headings on F; at the second routine end of the same
+refused routine ours stops as F does (`orphan_end_run`, `stop_as_the_real_compiler`): K4P90, K4P255, K4P370-K4P372 on
+F give F's messages and then nothing (`tests/oracle100-fe`, compared by hand, limit 4; not in the MANIFEST, which
+takes finished probes); K4P373 in the F MANIFEST.
+
+Still refused by name: other heading types, attributes and parameters; a routine around
 that is not at the outer level of the module (K4P374: neither compiler finished, nothing to match); RETURN in a body
 read on followed by anything but ENDROUTINE, and other last statements than RETURN for which `ends_routine` is not
 0; the refusal for an ENDROUTINE in a list that is no body in `stmt_list_closers` (not reached by K4P376).

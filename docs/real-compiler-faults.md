@@ -1550,3 +1550,17 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   (IL01 line 12). The manual says ON ROUTINEERROR does not work correctly in INLINE routines (R-050). The program
   prints the same either way when OUTPUT gives no error; an error was not tried.
 - **Ours:** the error exit of the invoking routine. Recorded: `docs/measurements/inline-code-2026-12-13.md`.
+
+## A routine refused inside a record gets its routine end twice: F stops on an assert (K4P90, K4P255, K4P370-K4P372, 2026-12-13)
+
+- **Real (PLANC-100 F):** a ROUTINE heading inside a record inside a routine is refused (MISPLACED STATEMENT) but
+  stays the current routine. When the record's list and then the routine body's list both meet the same
+  ENDROUTINE (line 9 of K4P90), both run the routine end on it. F prints G's messages up to there, then
+  ` - ASSERT VIOLATION AT 136747B` and no summary line. Traced on nd100x (octal word addresses of
+  PLANC-100-F00:PROG): the first routine end stores a word in +14 of the routine entry (`101775`), the second takes
+  word 1 of the address it finds there as an operation code (`101716`), which is above 77B, and `135535` jumps to
+  its assert at `136747` (check at `136431`). With one routine end per refused routine (K4P373) F gives G's
+  messages and finishes. **PLANC-500 G** runs the same two routine ends and goes on
+  (`docs/measurements/k4-routine-levels-2026-12-13.md`).
+- **Ours:** on the ND-100 the compiler gives F's messages and stops at the second routine end
+  (`orphan_end_run` in parse.c); the linter and the language server read on as on G.
