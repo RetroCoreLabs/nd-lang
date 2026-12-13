@@ -117,19 +117,64 @@ command is not measured here.
   ND-500 instructions, and no trace was taken. Ours makes no code for `$*` lines through this path, so
   nothing is built.
 
-## 0800A1BA, 0800AA14, 0800ACB0 (looked at 2026-12-13, not read through)
+## 0800A1BA, 0800AA14: the six ILLEGAL DATA TYPE sites (read and traced 2026-12-13)
 
-- `0800A1BA` is 760 lines long and has four callers (`0800E8B0`, `0800F3E3`, `0800F572`, `08010846`). It
-  raises ILLEGAL DATA TYPE three times through `0800500A` (descriptors `0800A0FC`, `0800A108`: the node's
-  name; `0800A114`: code 0). It calls `0800AA14` once and `0800ACB0` twice. Its first part (byte +30 of
-  the operator entry = 3FH, `0800A1C7`) walks the operand list (next at +0EH) and puts a new node made by
-  `0800B79A` (arguments 3 and 8; bit 19H of +8 set; then `0800C884`) in front of operands of class 9 or 0AH, or class 5
-  with +24 above 6.
-- `0800AA14` (221 lines, one caller `0800A355`) raises ILLEGAL DATA TYPE three times (descriptors
-  `0800A120`, `0800A12C`, `0800A138`, each with the node's name). `0800ACB0` (119 lines) raises no message
-  and calls itself.
-- All six descriptors point at the same text, ILLEGAL DATA TYPE (`08009040`, length 10H). Which operand
-  shapes reach each of the six sites was not read, and no probe was made for them.
+- `0800A1BA` is 760 lines long and has four callers (`0800E8B0`, `0800F3E3`, `0800F572`, `08010846`). Its
+  first part (byte +30 of the operator entry = 3FH, `0800A1C7`) walks the operand list (next at +0EH) and
+  puts a new node made by `0800B79A` (arguments 3 and 8; bit 19H of +8 set; then `0800C884`) in front of
+  operands of class 9 or 0AH, or class 5 with +24 above 6. At `0800A31F` it takes the operation code
+  (bits 14H-19H of +24 of the operator entry) and sends codes 17H, 2EH and 2FH to `0800AA14`
+  (`0800A342`-`0800A355`). `0800ACB0` (119 lines) raises no message and calls itself; not read further.
+- All six descriptors point at the same text, ILLEGAL DATA TYPE (`08009040`, length 10H).
+- **Which site gives which message.** Every stored G probe whose `.diag` has ILLEGAL DATA TYPE (252 of
+  them) was compiled again with an nd500x instruction trace (`TRACEF`, planc500-oracle.sh) and the six
+  addresses were counted in the trace; for TYP05 and the new probes the order of the hits was matched to
+  the order of the messages. Many probes give ILLEGAL DATA TYPE through none of the six (BE25, ADP03,
+  DCL41, GOP01, K4P108 and others): those come from other routines, not read here.
+
+| site | descriptor | when (read) | message | probes |
+|---|---|---|---|---|
+| `0800A47A` | `0800A0FC`, node name | code 11H or 14H, both operands class 0AH, `0800B100` gives 0 | the operator, `"="` | TYP05 line 49 (`v1 = v2`, records of two types) |
+| `0800A731` | `0800A108`, node name | no version of the operator fits the operands (loop `0800A3E8`-`0800A71B` leaves b.1C = 0) and bit 0 of byte +9 of the operator entry is 1 | the operator: `"<"`, `"+"`, `"OUTPUT"`, `"INPUT"` | RK01, IN03, DCL24, DCL28, K4P136, K4P143, K4P147, TYP05 lines 37-46, 50, 56 |
+| `0800A74A` | `0800A114`, code 0 | as above, bit 0 of byte +9 is 0 | ILLEGAL DATA TYPE with no name | DCL34, NMA5, SMD11, STD07, STE03 and the other STE/STP probes, LEX54, CSX22, TYP10 |
+| `0800AAE0` | `0800A120`, node name | IN (code 17H): see below | `"IN"` | STL05, TYP05 lines 59 and 62, TYP13, TYP15, K4P302-K4P305, K4P308-K4P310 |
+| `0800AB59` | `0800A12C`, node name | "," (code 2EH): see below | `","` | ADP10, K4P312 |
+| `0800ABF3` | `0800A138`, node name | ":" (code 2FH): see below | `":"` | K4P297, K4P298, K4P301, K4P306, K4P307 |
+
+- In `0800AA14` b.28 is the class (bits 1CH-1FH of +4) of the left operand's type, b.2C that of the right.
+  The class numbers 4 (integer), 7 (enumeration) and 0CH (the set a range or a list stands for) are
+  named here from the probes only; class 9 is in the same tests and was not identified.
+- **":" (code 2FH, `0800ABB2`-`0800ABF3`).** A left class 4 or 7 wants a right class 4 or 7, the same class,
+  and for two enumerations `0800AE7A` not giving `08011464` (one type); else the message. A left of another
+  class goes to `0800AC28` (not read): `x IN (1.0:2.0)` gives ILLEGAL DATA TYPE "REAL" (K4P300) through
+  none of the six sites. The range node then gets a new type of class 0CH (`0800B79A` with 3, 0CH) whose
+  member is the left operand's type (`0800AC08`-`0800AC22`). The check is made wherever ":" is read:
+  `i : red =: i` (K4P306) and `IF i IN (1:red) THEN` (K4P307) give the same message, and the error ends
+  the statement (one message; the IF goes on).
+- **"," (code 2EH, `0800AAF8`-`0800ABA5`).** For an operand of class 0CH its member's class is taken
+  (b.30, b.34). When they differ and both raw classes are 4, 7 or 9, it is taken; else the message
+  (`(1:2, red)`, K4P312; `(1, red)` is taken, TYP05 line 64). The "," node's type: the left's when the
+  left is class 0CH (`0800AB6E`), else the right's when the right is (`0800AB7B`), else a new class-0CH
+  type of the left's type (`0800AB88`). So a list stands for a set of its first member's type.
+  ADP10 (`ia(2,3,4)`, an index list) gives "," here too; by the rule above the classes of `(2,3)` and `4`
+  are the same, so how the index list is built was not read (ours already matches ADP10).
+- **IN (code 17H, `0800AA52`-`0800AAE0`).** A left of class 4 takes a right of class 4 or 9, or class 0CH
+  with a member of class 4 or 9 (`0800AA6B`-`0800AA88`). A left of class 7 takes a right of its own type
+  (`0800AA8F`) or class 0CH with a member `0800AE7A` finds of its type. Else the message: `c IN fs` with
+  fs a SET of another enumeration (K4P308), `c IN (apple, red)` (K4P309), `i IN (apple, 1)` (K4P310),
+  `c IN (apple:pear)`, `i IN (red:green)`, `c IN (1:2)`, `c IN (red, apple:pear)` (K4P302-K4P305);
+  `c IN (red:green, apple)` is taken (K4P311).
+- **Built:** `range_types_refused` (types.inc, called in `binary_step`) for ":" with integer and
+  enumeration operands and a REAL on the right; `in_list_base` and the IN branch of `check_std` for the
+  member type of a list or range and the "," check. Only integer and enumeration members are checked;
+  other classes in a list are not measured and not checked. Not built: K4P300 (REAL range, the site is
+  not read; in no MANIFEST).
+- **Index lists.** `ma(1, x)`, `ma(1, 2, 3)` and the like on a one-dimension array give only MORE
+  SUBSCRIPTS THAN IN THE ARRAY DECLARATION on G, F and ours (K4P286, K4P290-K4P295; no site hit). With a
+  BOOLEAN, a pointer or a record as the first index (K4P287-K4P289) G gives first a WARNING ILLEGAL DATA
+  TYPE "BOOLEAN" / "" / "REC" (none of the six sites; where it comes from was not read) and F gives no
+  such warning; ours gives ILLEGAL DATA TYPE "BOOLEAN" and "" for the first two (severity not compared) and nothing for the record. Not built; K4P287-K4P289
+  are in no MANIFEST.
 
 ## 0800E41E - the general expression catcher (read 2026-12-13)
 
@@ -140,5 +185,12 @@ expression), calls `08014227` (which clears `0800B6B8` only) and passes the erro
 This is what ours does already (`expression_catcher_skip`, `stops_catcher` in `parse.c`, where the kinds are
 listed). What `0800B6B8` holds was not read. Nothing new is built.
 
-"," as an operator was not read in this round: the "," entry is `08011484` (pointer to `08013C74`), written by
-the word reader at `0800C111` and by `08008D92`; how the expression reader uses it was not read.
+## "," as an operator (read 2026-12-13)
+
+- The word reader gives "," the entry `08011484` and symbol kind 34H (`0800C111`-`0800C118`), beside "("
+  (`08011494`, 30H) and ")" (`08011498`, 31H). Its operation code is 2EH; its version check is the ","
+  part of `0800AA14` above (site `0800AB59`).
+- `08008D92` is in `08008D5B` (callers `08008D41`, `08008F8F`), which reads "(" (`0800C67E` with 30H),
+  then puts the "," symbol back in front of the input (`0800C62C`: a list of put-back symbols at
+  `08008FA8`), calls `08008E50` and wants ")" (`0800C67E` with 31H). Which declaration form this is was not
+  read (the jump through `08009E68` on the class at `08008D7F` was not followed).

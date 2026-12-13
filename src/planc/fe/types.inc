@@ -438,6 +438,37 @@ static void check_condition(parser *p, const fe_node *e)
  *                   one type. Any two pointers and any two sets are taken ("ip = hp",
  *                   "ds = ns"), and NIL beside anything
  *   < > <= >=       as = and, besides, no record (RM 6561) and no BOOLEAN on either side */
+/* The operands of ":" that PLANC-500 G refuses with ILLEGAL DATA TYPE ":" (binary_step,
+ * 0800AA14 site 0800ABF3). Left integer or enumeration; right: a REAL (K4P301), the other one
+ * of integer and enumeration (K4P298), or an enumeration of another type (K4P297). Other
+ * right operands are not measured: 0 (no check). */
+static int range_types_refused(parser *p, const fe_node *bin)
+{
+    const fe_node *l = bin->kids[0];
+    const fe_node *r = bin->kids[1];
+    ty_class lc;
+    ty_class rc;
+    if (!l || !r)
+    {
+        return 0;
+    }
+    lc = class_of(l->type);
+    rc = class_of(r->type);
+    if (lc != C_INT && lc != C_ENUM)
+    {
+        return 0;
+    }
+    if (rc == C_REAL)
+    {
+        return 1;
+    }
+    if (rc != C_INT && rc != C_ENUM)
+    {
+        return 0;
+    }
+    return lc != rc || (lc == C_ENUM && !same_type(p->lay, l->type, r->type));
+}
+
 static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
 {
     const fe_node *l = bin->nkids > 0 ? bin->kids[0] : NULL;
@@ -546,6 +577,88 @@ static void check_unary(parser *p, const fe_node *un, const planc_token *op)
  *   IN           with a set on the right, the left side must be of the kind the set's
  *                members are; a list of values on the right is not checked ("c IN (red,
  *                apple)" and "i IN (1, red)" are taken) */
+/* The leftmost token of an operand (its first name or number). */
+static uint32_t leftmost_tok(const fe_node *n)
+{
+    while ((n->kind == N_RANGE || n->kind == N_BINARY) && n->nkids && n->kids[0])
+    {
+        n = n->kids[0];
+    }
+    return n->tok;
+}
+
+/* The member type of the set that a list of values or a range on the right of IN stands for,
+ * as PLANC-500 G works it out (0800AA14, operation code 2EH ","; 0800AC08 for ":"):
+ *   - a range a:b is a set (class 0CH, made by 0800B79A with 3, 0CH) of the type of a;
+ *   - "x , y" (left to right): when x is such a set its type is kept (0800AB6E), else when y
+ *     is one the type of y (0800AB7B), else a new set of the type of x (0800AB88);
+ *   - before that the classes are compared, a set by its member's class (0800AB08-0800AB34);
+ *     two classes that differ are taken when both operands are integers or enumerations
+ *     (and class 9, not read), else ILLEGAL DATA TYPE "," (0800AB39-0800AB59, site 0800AB59).
+ * So "(1, red)" stands for a set of integers, "(apple, red)" for a set of fru, "(red:green,
+ * apple)" for a set of col, and "(1:2, red)" is ILLEGAL DATA TYPE "," (probes dcl/K4P309-
+ * K4P312, TYP05 lines 63 and 64; G and F alike). Only integers, enumerations and ranges of
+ * them were measured; a list with another class in it gives no base (no check).
+ * Returns 1 when the "," message was given; the error goes to the expression's catcher. */
+static int in_list_base(parser *p, const fe_node *b, const fe_type **base)
+{
+    const fe_type *acc;
+    int acc_set;
+    uint32_t k;
+    if (b->kind == N_RANGE)
+    {
+        *base = b->nkids ? b->kids[0]->type : NULL;
+        return 0;
+    }
+    if (!b->nkids || !b->kids[0])
+    {
+        return 0;
+    }
+    acc_set = b->kids[0]->kind == N_RANGE;
+    acc = acc_set ? (b->kids[0]->nkids ? b->kids[0]->kids[0]->type : NULL) : b->kids[0]->type;
+    for (k = 1; k < b->nkids; k++)
+    {
+        const fe_node *x = b->kids[k];
+        int x_set;
+        const fe_type *xt;
+        ty_class lc;
+        ty_class rc;
+        if (!x)
+        {
+            return 0;
+        }
+        x_set = x->kind == N_RANGE;
+        xt = x_set ? (x->nkids ? x->kids[0]->type : NULL) : x->type;
+        lc = class_of(acc);
+        rc = class_of(xt);
+        if ((lc != C_INT && lc != C_ENUM) || (rc != C_INT && rc != C_ENUM))
+        {
+            *base = NULL; /* not measured */
+            return 0;
+        }
+        if (lc != rc && (acc_set || x_set))
+        {
+            uint32_t at = leftmost_tok(x);
+            const planc_token *comma = &p->t[at > 0 ? at - 1 : at];
+            error_named(p, comma, PLANC_D_ILLEGAL_DATA_TYPE);
+            while (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF &&
+                   !stops_catcher(tk(p)))
+            {
+                next(p);
+            }
+            p->failed = 1;
+            return 1;
+        }
+        if (!acc_set && x_set)
+        {
+            acc = xt;
+        }
+        acc_set = 1;
+    }
+    *base = acc;
+    return 0;
+}
+
 static void check_std(parser *p, fe_node *call, const planc_token *op)
 {
     const char *k = call->sym->key;
@@ -627,10 +740,30 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
     }
     else if (strcmp(k, "IN") == 0)
     {
-        if (b && bc == C_SET && ac != C_UNKNOWN && b->type->base &&
-            class_of(b->type->base) != C_UNKNOWN)
+        const fe_type *base = NULL;
+        if (b && bc == C_SET && b->type->base)
         {
-            bad = ac != class_of(b->type->base);
+            base = b->type->base;
+        }
+        else if (b && (b->kind == N_LIST || b->kind == N_RANGE))
+        {
+            if (in_list_base(p, b, &base))
+            {
+                return; /* ILLEGAL DATA TYPE "," given, the statement given up */
+            }
+        }
+        if (base && ac != C_UNKNOWN && class_of(base) != C_UNKNOWN &&
+            (bc == C_SET || ((ac == C_INT || ac == C_ENUM) &&
+                             (class_of(base) == C_INT || class_of(base) == C_ENUM))))
+        {
+            /* a list or range: only integers and enumerations were measured; other members
+             * are not checked */
+            /* PLANC-500 G 0800AA14 for operation code 17H (IN), site 0800AAE0: an integer on
+             * the left wants members of class integer (0800AA6B-0800AA7D); an enumeration on
+             * the left wants members of its own type (0800AA8F, 0800AA99-0800AAAF through
+             * 0800AE7A). Probes dcl/K4P302-K4P305, K4P308-K4P310 (G and F alike); TYP05
+             * lines 59 and 62. */
+            bad = ac != class_of(base) || (ac == C_ENUM && !same_type(p->lay, a->type, base));
         }
     }
     else

@@ -1468,3 +1468,25 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
 - **PLANC-100 F:** the same source gives no message (0 DIAGNOSTICS).
 - **Ours:** as G on the ND-500 (PLANC091, `directives.inc`). On the ND-100 it refuses
   `$MODULE-LIBRARY-MODE ON` by name, as before. K4P285 is in the G MANIFEST only.
+
+## A list of values after IN is a set of its first member's type (K4P309-K4P312, 2026-12-13)
+
+- **Real (PLANC-500 G and PLANC-100 F alike):** the version check of "," (`0800AA14`, operation code 2EH)
+  gives the list the type of a new set whose member is the type of the first member (`0800AB88`), or of a
+  range in it (`0800AB6E`, `0800AB7B`). So with `col : c` and `fru = ENUMERATION (apple, pear)`,
+  `c IN (apple, red)` is `ILLEGAL DATA TYPE "IN"` (K4P309) while `c IN (red, apple)` is taken (TYP05 line
+  63); `i IN (apple, 1)` is `ILLEGAL DATA TYPE "IN"` (K4P310) while `i IN (1, red)` is taken (TYP05 line
+  64). A range beside a value of the other class, `i IN (1:2, red)`, is `ILLEGAL DATA TYPE ","` (K4P312).
+  The order of the members decides whether the program compiles.
+- **Ours:** as the real compilers (`in_list_base`, types.inc), for integer and enumeration members.
+
+## An index of the wrong type: a warning on G only (K4P287-K4P289, 2026-12-13)
+
+- **PLANC-500 G:** `ma(b, 1) =: n` on a one-dimension INTEGER ARRAY with b a BOOLEAN gives `WARNING -
+  ILLEGAL DATA TYPE "BOOLEAN"` before `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`; a pointer gives
+  `WARNING - ILLEGAL DATA TYPE ""`, a record `WARNING - ILLEGAL DATA TYPE "REC"`. None of the six sites of
+  `0800A1BA`/`0800AA14` is hit (nd500x trace); where the warning comes from was not read.
+- **PLANC-100 F:** only `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`.
+- **Ours:** ILLEGAL DATA TYPE "BOOLEAN" and "" for the first two (its severity was not compared), nothing
+  for the record; not changed, the three probes
+  are in no MANIFEST.

@@ -1,0 +1,13 @@
+MODULE k4p300
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+BOOLEAN : f
+TYPE col = ENUMERATION (red, green, blue)
+TYPE fru = ENUMERATION (apple, pear)
+col : c
+REAL : x
+PROGRAM : main
+INISTACK stack
+x IN (1.0:2.0) =: f
+ENDROUTINE
+ENDMODULE

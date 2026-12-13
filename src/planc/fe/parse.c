@@ -5865,6 +5865,28 @@ static expr_step binary_step(parser *p, int min, const planc_token *t, fe_node *
         planc_message_put(PLANC_D_ILLEGAL_DATA_TYPE, buf, sizeof buf, 0, "", NULL);
         error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, buf);
     }
+    if (bin->kind == N_RANGE && bin->nkids == 2 && !p->failed && range_types_refused(p, bin))
+    {
+        /* PLANC-500 G 0800AA14 for operation code 2FH (":"), site 0800ABF3: a left operand
+         * of class integer or enumeration (0800ABB8-0800ABC0) wants a right operand of the
+         * same class (0800ABC2-0800ABCF), and two enumerations of one type (0800ABD6-
+         * 0800ABEF through 0800AE7A); else ILLEGAL DATA TYPE ":" and the error goes to the
+         * expression's catcher. Anywhere ":" is read: "c IN (red:pear)", "i IN (1:red)",
+         * "i IN (1:x)", "i : red =: i", "IF i IN (1:red) THEN" (probes dcl/K4P297, K4P298,
+         * K4P301, K4P306, K4P307; G and F alike, traced on G). A REAL on the left goes
+         * another way (0800AC28, not read; "x IN (1.0:2.0)" is ILLEGAL DATA TYPE "REAL",
+         * K4P300, not built); other classes on the right are not measured and not checked. */
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        while (tk(p)->kind != PLANC_TOK_EOS && tk(p)->kind != PLANC_TOK_EOF &&
+               !stops_catcher(tk(p)))
+        {
+            next(p);
+        }
+        p->failed = 1;
+        bin->type = (*left)->type;
+        *left = bin;
+        return ES_CONTINUE;
+    }
     if (bin->kind == N_BINARY && t->sub < PLANC_OP_COUNT && p->op_overwritten[t->sub])
     {
         error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
