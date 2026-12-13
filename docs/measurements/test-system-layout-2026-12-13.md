@@ -42,7 +42,7 @@ sintranx BUGS (sintranx 180c17b): S95 ACCOUN-SERV-PROG, S96 ENNS0-LNK, S97 FILE-
 
 Changes to the root in round 2 (backup `root-backup-20261213-p1r2`): DDBTABLES-D:VTM moved to `ARCHIVE/SYSTEM-2026-12-13-round2` (S3-CONFIG-E01 names only `DDBTABLES-E :VTM` in its own text); the 804 USERS.JSON file numbers under SYSTEM for files no longer in root/SYSTEM taken out (ndmonlib uses them for 217B and the LIST-FILES order; list kept in the same ARCHIVE folder); `ARCHIVE/README.txt` written.
 
-Phase 1 is NOT green: reds without a lane-2 answer remain (rows say so). Phase 2 has not started. The user each program is installed under is being re-checked against every disc image (owner 2026-12-13): not done in this round.
+Phase 1 is NOT green: reds without a lane-2 answer remain (rows say so). Phase 2 has not started. The user each program is installed under was re-checked against every disc image in round 3: section "Where each program goes"; where it differs from the Target user column of the phase tables, that section wins.
 
 ## Phase 1 - SYSTEM: base SINTRAN programs and system tools (93 programs)
 
@@ -654,6 +654,768 @@ Test: start by name; works = prompt or banner, no MON stop.
 | ZSB0001:PROG | - | 43008 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
 | ZST0001B:PROG | - | 40960 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
 | ZX-ALL:PROG | - | 264192 | root copy of 2026-12-09 (archived); also on disc 6 | UTILITY | - |  |
+
+## Where each program goes (round 3, 2026-12-13)
+
+Owner orders 2026-12-13: every program to the user real discs keep it under, from evidence, with segment and reentrant facts. Read from the round-2 index of every file on all 415 images in the ND image archive (name, user, image), with each image's SINTRAN version read from its own segment table by `ndtool --segments` (L 23, M 10, K 20, version not readable 9, no segment table 353: floppies, data and backup discs), and every :MODE and :BATC file on every image (taken out with `ndtool -x -p`) searched for the lines that install each program (DUMP-PROGRAM-REENTRANT, DUMP-REENTRANT, LOAD-REENTRANT-SEGMENT, RT-LOADER). Documents: every NDInsight Markdown file under Installation/ that names the file.
+
+Rule, in this order: (1) TPE-* to TPE-USER (owner 2026-12-13); (2) NOTIS programs wait for the owner (below); (3) the user on the SINTRAN L system discs (images counted; several users = the most images, the rest under Disagreements); (4) a user an NDInsight product document writes before the name, `(USER)NAME`; (5) the user on M, then K system discs; (6) a user on an image with no segment table, never FLOPPY-USER (a distribution floppy's user is where the files were copied from, not where they are installed); (7) else "user not known": the program stays in ARCHIVE. No default to SYSTEM: SYSTEM only where a disc keeps it in SYSTEM.
+
+Product guides were not read one by one for a user: only `(USER)NAME` written in a guide is used. A program row without a guide user means none of the documents that name it writes it that way.
+
+### Users
+
+System Supervisor ND-30.003.7, table 5 "Standard SINTRAN user areas", manual page 149 (NDInsight: Operations/SINTRAN/ND-30.003.007 EN SINTRAN III System Supervisor.md). Users not in table 5 are the users real discs hold the files under (some of those discs were customers' machines, so some users are personal ones).
+
+| User | Programs | What the manual says (ND-30.003.7 page 149) |
+|---|---|---|
+| user not known | 132 | no evidence: kept in ARCHIVE |
+| SYSTEM | 89 | "SINTRAN and other important system files" |
+| NOTIS (waits for owner) | 81 | "Some large software applications developed by ND must be placed on dedicated users. Examples: USER-ENVIRONMENT, NOTIS"; which release and language: owner to choose |
+| UTILITY | 40 | "Ordinary ND software applications and software closely integrated with SINTRAN" |
+| BPUN-FILES | 22 | "ND software applications of type :BPUN" |
+| USER-ENVIRONMENT | 19 | "Some large software applications developed by ND must be placed on dedicated users. Examples: USER-ENVIRONMENT, NOTIS" |
+| ND-OPERATIONS | 18 | not in table 5: a user the discs keep it under |
+| NO-GA | 17 | not in table 5: a user the discs keep it under |
+| OTS-CRS-SOURC-1 | 16 | not in table 5: a user the discs keep it under |
+| TCP-IP | 15 | not in table 5: a user the discs keep it under |
+| GAMES | 14 | not in table 5: a user the discs keep it under |
+| DIALOG-SYS | 11 | not in table 5: a user the discs keep it under |
+| EMULATOR | 11 | not in table 5: a user the discs keep it under |
+| OTS-PICASSO | 10 | not in table 5: a user the discs keep it under |
+| RELEASE-NTX | 8 | not in table 5: a user the discs keep it under |
+| X25-NETWORK | 8 | not in table 5: a user the discs keep it under |
+| GRAFS-USER | 7 | not in table 5: a user the discs keep it under |
+| CVS | 6 | not in table 5: a user the discs keep it under |
+| COSMOS-BASIC | 5 | not in table 5: a user the discs keep it under |
+| NFS | 5 | not in table 5: a user the discs keep it under |
+| FLOPPY-USER | 4 | "Copying files to/from floppy diskettes" |
+| RONNY | 4 | not in table 5: a user the discs keep it under |
+| LASSE | 3 | not in table 5: a user the discs keep it under |
+| NILS-M-NILSSEN | 3 | not in table 5: a user the discs keep it under |
+| ADV-ENG | 2 | not in table 5: a user the discs keep it under |
+| BPUN | 2 | not in table 5: a user the discs keep it under |
+| KERMIT | 2 | not in table 5: a user the discs keep it under |
+| MAINTENANCE-NTX | 2 | not in table 5: a user the discs keep it under |
+| RT | 2 | "Owner of RT-programs" |
+| TPE-USER | 2 | not in table 5; owner 2026-12-13: every TPE test program goes under TPE-USER |
+| VTM-COMPOUND | 2 | not in table 5: a user the discs keep it under |
+| ADA-COMMON | 1 | not in table 5: a user the discs keep it under |
+| BACKUP-MANAGER | 1 | not in table 5: a user the discs keep it under |
+| BRF | 1 | not in table 5: a user the discs keep it under |
+| CT3 | 1 | not in table 5: a user the discs keep it under |
+| DDBTABLES | 1 | not in table 5: a user the discs keep it under |
+| DOMAIN-USER | 1 | not in table 5: a user the discs keep it under |
+| EXTRA-SYSTEM | 1 | not in table 5: a user the discs keep it under |
+| IMAGES | 1 | not in table 5: a user the discs keep it under |
+| MAG-TAPE | 1 | not in table 5: a user the discs keep it under |
+| N500-USER-TEST | 1 | not in table 5: a user the discs keep it under |
+| NT-NETADM | 1 | not in table 5: a user the discs keep it under |
+| NT-START | 1 | not in table 5: a user the discs keep it under |
+| PROBAS | 1 | not in table 5: a user the discs keep it under |
+| SIBAS-TEST | 1 | not in table 5: a user the discs keep it under |
+
+### Products
+
+Product = the first NDInsight document under Installation/ that names the file. A document can name a file of another product (a list of what is on a disc, a toolchain note), so a row here is where to read, not proof of the product; GREP under the IBM page and ADVENTURE under FORTRAN-100 are such cases (a Software/ND-* folder README first, then Installation-Description, Communication, OS). "no document found" = no Markdown file under Installation/ (Software, Installation-Description, Communication, OS, Product-Info, Sales-Info) names it.
+
+| # | Product | Document | Programs |
+|---|---|---|---|
+| P1 | AUTOMAKE-500: files, install and state | NDInsight: Installation/Software/ND-210887/TOOLCHAIN.md | 1: AUTOMAKE-500-C00 |
+| P2 | CONVERT-DOMAIN: files, install and state | NDInsight: Installation/Software/ND-211229/TOOLCHAIN.md | 1: CONVERT-DOM-A03 |
+| P3 | COSMOS Basic - Extracted Distribution Files | NDInsight: Installation/Communication/COSMOS Basic/x/README.md | 2: COS-FAU-VSE1-E03, COS-FAU-VSE2-E03 |
+| P4 | COSMOS Basic Module — Installation & Start Guide (rev E04, SINTRAN III/VSX) | NDInsight: Installation/Communication/COSMOS Basic/COSMOS-Basic-Install-Guide.md | 6: COS-CONN-TO-E02, COS-FILE-TRA-E02, COS-FS-ADMIN-E02, COS-FSART-E02, COS-SPOO-SER-E02, COS-XFTRA-E02 |
+| P5 | COSMOS Basic — boot wiring (how it hooks into cold/warm start) | NDInsight: Installation/Communication/COSMOS Basic/COS-BOOT-WIRING.md | 3: COS-COSP-VSX-E02, COS-FA-SERV-E04, COS-FAU-VSX-E03 |
+| P6 | COSMOS Ethernet II - Extracted Distribution Files | NDInsight: Installation/Communication/Ethernet/x/README.md | 3: ENCOS-MON-II-B01, ENCOS-SER-B0-B01, ENCOS-SER-B3-B01 |
+| P7 | COSMOS TCP/IP for SINTRAN III | NDInsight: Installation/Communication/TCP/README.md | 8: TELNET-SERV-B05, FTP-CLIEN-D01, FTPRT-D02, PO-PWRFAIL-D02, RSH-CLIEN-D01, TCPIP-MONITOR, TCPP-D02, TELNET-CLIEN-D01 |
+| P8 | COSMOS X.25 Option, version C00 - extract and installer | NDInsight: Installation/Communication/X.25/COSMOS-X25-OPTION-C00/README.md | 1: PERFORM-G00 |
+| P9 | Copying files onto a SINTRAN III pack | NDInsight: Installation/Communication/TCP/COPYING-FILES-TO-SINTRAN.md | 5: TCP-SER-B0-D02, TCP-SER-B1-D02, TCP-SER-B2-D02, TCP-SER-B3-D02, FS |
+| P10 | ENCOS-SER 68000 Firmware - Stripped Binaries | NDInsight: Installation/Communication/Ethernet/x/stripped/README.md | 1: ENCOSE0-DUMP |
+| P11 | Extraction trust report | NDInsight: Installation/Communication/TCP/x/B05-gateway-and-telnet-server/TRUST.md | 1: FTP-CLIENT-B05 |
+| P12 | Extraction trust report | NDInsight: Installation/Communication/TCP/x/D02-gateway-and-clients/TRUST.md | 1: TCCOM |
+| P13 | FILE-COMPARE (ND-500, no ND article number known) | NDInsight: Installation/Software/ND-FILE-COMPARE/README.md | 1: FILE-COMPARE |
+| P14 | FORTRAN-100: files, install and state | NDInsight: Installation/Software/ND-210191/TOOLCHAIN.md | 2: E-FORTRAN-100, ADVENTURE |
+| P15 | GPM (macro processor): files, install and state | NDInsight: Installation/Software/ND-GPM/TOOLCHAIN.md | 2: GPM-2365B, GPM-2365B |
+| P16 | How SINTRAN talked to IBM machines - what is proved, and what is not | NDInsight: Installation/Communication/IBM-Mainframe/HOW-SINTRAN-TALKED-TO-IBM.md | 1: SNA-3270-SW-C032 |
+| P17 | IBM Mainframe Links (3270 terminal emulation, HASP, SNA job entry) | NDInsight: Installation/Communication/IBM-Mainframe/README.md | 1: GREP |
+| P18 | ID Software Library Diskette | NDInsight: Installation/Installation-Description/ND-210373L-EN.md | 2: XMSG-FIDO-L03, XMSG-HDLC-TEST-L |
+| P19 | LED: files, install and state | NDInsight: Installation/Software/ND-211160/TOOLCHAIN.md | 2: LED-NEW, LINKAGE-LOAD-H02 |
+| P20 | LOC-XMSG - the on-card XMSG client library | NDInsight: Installation/Communication/Ethernet/RE/PIOCOS/LOC-XMSG-CLIENT.md | 1: MULTI-FUNCTION |
+| P21 | MAC (ND-100 assembler): files, install and state | NDInsight: Installation/Software/ND-MAC/TOOLCHAIN.md | 2: FMAC-1920C, MAC-1628C |
+| P22 | ND C (NC-A06 + CAT-500): files, install and state | NDInsight: Installation/Software/ND-211149/TOOLCHAIN.md | 2: CAT-CAT5-B06, NC-A06 |
+| P23 | ND Norsk Data | NDInsight: Installation/Installation-Description/ND-895191-04-NO.md | 2: BEREGNING, CPU-TYPE |
+| P24 | ND Norsk Data | NDInsight: Installation/Installation-Description/ND-895498-1A-EN.md | 1: K2 |
+| P25 | ND-10013 — NSHS (NORD Screen Handling System) | NDInsight: Installation/Software/ND-10013/README.md | 2: BASIC, SCREEN-COPY-K |
+| P26 | ND-10023K — FORTRAN (48-bit), version K | NDInsight: Installation/Software/ND-10023/ND-10023K/README.md | 2: FTN, FTN-2090I |
+| P27 | ND-10076J — Pascal for ND-100, version J | NDInsight: Installation/Software/ND-10076/ND-10076J/README.md | 3: DITAP, J, Z |
+| P28 | ND-10079 / ND-210079 - NOTIS-WP (word processor) with NOTIS-TF (text formatter), ND-100 | NDInsight: Installation/Software/ND-10079/README.md | 1: WP-INST-100-N08 |
+| P29 | ND-10079M - NOTIS-WP for ND-100, version M (revisions M05, M07, M08) | NDInsight: Installation/Software/ND-10079/ND-10079M/README.md | 3: TF-LIB-COMPRESS, INST-WP-100-M04, NEW |
+| P30 | ND-10130 — Xmessage for SINTRAN-III/VS | NDInsight: Installation/Software/ND-10130/README.md | 1: XMSG-COMMAND |
+| P31 | ND-10176 — COBOL for ND-100/NORD-10 | NDInsight: Installation/Software/ND-10176/README.md | 1: DEBUGGER |
+| P32 | ND-10176H00 — COBOL for ND-100, version H00 (latest complete set) | NDInsight: Installation/Software/ND-10176/ND-10176H00/README.md | 1: BRF-EDITOR |
+| P33 | ND-10188 — FOCUS Level 1 Screen Handling System | NDInsight: Installation/Software/ND-10188/README.md | 1: PLANC-GEN-A00 |
+| P34 | ND-10309A — PLANC for ND-100, version A | NDInsight: Installation/Software/ND-10309/ND-10309A/README.md | 1: PLANC-100-A |
+| P35 | ND-10311A — Assembler for ND-500, version A | NDInsight: Installation/Software/ND-10311/ND-10311A/README.md | 2: ASSEMBLER-500, ASSEMBLER-500 |
+| P36 | ND-10337B — Backup-System, version B | NDInsight: Installation/Software/ND-10337/ND-10337B/README.md | 1: BACKUP-SYSTEM-B |
+| P37 | ND-10340 — SIBAS-II Data Base System for ND-500 | NDInsight: Installation/Software/ND-10340/README.md | 6: SIB2-LOOKLOG-D, SIB2-DBM-D, SIB2-DRL-D, SIB2-SCHEMAS-D, SIBAS-SERV-MH-D, SIBINTER-MH |
+| P38 | ND-10516 — FILE-HANDLER | NDInsight: Installation/Software/ND-10516/README.md | 2: FILE-HANDLER-C00, INSTALL-FH-C01 |
+| P39 | ND-10536C00 — COB-GEN, version C00 | NDInsight: Installation/Software/ND-10536/ND-10536C00/README.md | 1: COB-GEN-C00 |
+| P40 | ND-10609 — COSMOS Programmers Library | NDInsight: Installation/Software/ND-10609/README.md | 2: COS-LIB-IN-B02, BRF-LINKER-C01 |
+| P41 | ND-10732 — ND Telex | NDInsight: Installation/Software/ND-10732/README.md | 1: INSTALL-TLX-B01 |
+| P42 | ND-10745A00 — ND-Ada, version A (rev 00) | NDInsight: Installation/Software/ND-10745/ND-10745A00/README.md | 2: ADA-INST-DD-A00, INSTALL-ADA-A00 |
+| P43 | ND-10760A — C-Compiler for ND-100, version A | NDInsight: Installation/Software/ND-10760/ND-10760A/README.md | 4: CC-100-A, CC-BRF-100, CC-COM-100, CAT |
+| P44 | ND-210073 — ISAM for ND-100/ND-500 | NDInsight: Installation/Software/ND-210073/README.md | 4: ISAM-INTER-G, ISAM-SERVICE-G, ISAM-INTER-K01, ISAM-SERVICE-K02 |
+| P45 | ND-210166F02 — SIBAS II for ND-100, version F (rev 02) | NDInsight: Installation/Software/ND-210166/ND-210166F02/README.md | 11: SIB2-DBCONV-F02, SIB2-DPA-F00, SIB2-LOOKLOG-F00, SIBAS-SERV-F02, SIBINTER-F00, SIB2-DATA-F02, SIB2-DBM-100-F02, SIB2-DRL-A-F02 ... |
+| P46 | ND-210191F02 — Fortran 77 for ND-100/NORD-10, version F02 | NDInsight: Installation/Software/ND-210191/ND-210191F02/README.md | 1: FORTRAN-100-F02 |
+| P47 | ND-210260 — NORTEXT-100 Book Pagination | NDInsight: Installation/Software/ND-210260/README.md | 3: PG-EDITOR-K66, PG-MAIN-NO-K66, PG-PAGINATE-K66 |
+| P48 | ND-210336F01 — ND-100 Symbolic Debugger, version F (rev 01) | NDInsight: Installation/Software/ND-210336/ND-210336F01/README.md | 1: DEBUGGER-F01 |
+| P49 | ND-210337I05 — Backup-System, version I05 | NDInsight: Installation/Software/ND-210337/ND-210337I05/README.md | 3: BACKUP-SERV-I05, BACKUP-SYS-I05, INST-BASY-I05 |
+| P50 | ND-210400B — Subsystem Package II, version B | NDInsight: Installation/Software/ND-210400/ND-210400B/README.md | 13: DITAP-1880D, QED-1644L, QED-1644L, F32-FMAC-1920C, F32-MAC-1628C, FMAC-1408D, MAC-1415C, NPL-1896D ... |
+| P51 | ND-210455G04 — VTM terminal tables (Standard), version G (rev 04) | NDInsight: Installation/Software/ND-210455/ND-210455G04/README.md | 1: INSTALL-TABLES |
+| P52 | ND-210636 — NORTEXT-100 AD System, AD Order Entry w/Editor Extension | NDInsight: Installation/Software/ND-210636/README.md | 5: 210636C00-IN-EN, OR-ADUTILITY-C00, OR-EDITOR-C00, OR-MAIN-EN-C00, OR-UTILITY-C00 |
+| P53 | ND-210729 — UNIQUE II (SIBAS, for ND-100) | NDInsight: Installation/Software/ND-210729/README.md | 1: INSTALL-UNIQ |
+| P54 | ND-210733 — NORTEXT-100 AD System, AD Order Entry Module | NDInsight: Installation/Software/ND-210733/README.md | 3: 210733C00-IN, OR-INVEDIT-C00, OR-MAIN-C00 |
+| P55 | ND-210793 — NOTIS-BG for ND-500 (English) | NDInsight: Installation/Software/ND-210793/README.md | 9: BG-PR0-EN-C04, BG-PR1-EN-C04, BG-PR2-EN-C04, BG-PR3-EN-C04, BG-RAST-C04, BG-UI0-EN-C04, BG-UI1-EN-C04, BG-UI2-EN-C04 ... |
+| P56 | ND-211005C — UNIQUE Text System, version C (rev 04) | NDInsight: Installation/Software/ND-211005/ND-211005C/README.md | 1: TEXT-SYS-IN |
+| P57 | ND-211019B04 — NOTIS-DRAW for ND-100, version B, revision 04 | NDInsight: Installation/Software/ND-211019/ND-211019B04/README.md | 5: DRAW-PDRIVER-B04, DRAW0-B04, DRAW1-B04, DRAW2-B04, DRAW3-B04 |
+| P58 | ND-211159 — LED-FORTRAN | NDInsight: Installation/Software/ND-211159/README.md | 1: LED-FORTRAN-A01 |
+| P59 | ND-211224B01 — ND LINKER for ND-500/ND-5000, version B01 | NDInsight: Installation/Software/ND-211224/ND-211224B01/README.md | 3: LINKER-B01, IN-LINK-XX-B01, IN-NLL-XX-H02 |
+| P60 | ND-211226B02 — Backup Manager for ND-500/5000, version B (rev 02) | NDInsight: Installation/Software/ND-211226/ND-211226B02/README.md | 1: BM-FILERE-B02 |
+| P61 | NDBusEthernetII.cs — Interrupt & Timer Wiring Validation vs. Schematics | NDInsight: Installation/Communication/Ethernet/Schema/Analysis/EthII-emulator-validation.md | 1: RTC |
+| P62 | NORD SOFTWARE LIBRARY DISKETTE | NDInsight: Installation/Installation-Description/10079M05_NOTIS-WP_for_ND-100.md | 2: NOTIS-TF-EN-M05, WP-MAIN-EN-M05 |
+| P63 | NORD SOFTWARE LIBRARY DISKETTE | NDInsight: Installation/Installation-Description/ND-10324E.md | 8: FLOPP-FORM-1990B, FLOPPY-RAN-1988B, BIG-RAND-1876C, CONFI-INV-1672N, EXTEN-ONE-1519B, MOVER-1863C, MULTI-1820P, SUPER-RAND-2222C |
+| P64 | NORSK DATA A/S | NDInsight: Installation/Installation-Description/ND-10719-1-EN.md | 3: VTM-COMPOUND-A-C, VTM-COMPOUND-D-C, PC-LINK |
+| P65 | NOTIS on SINTRAN III (ND-100) - install guide built from the Software Archive floppies | NDInsight: Installation/Software/NOTIS-FAMILY-INSTALL-GUIDE.md | 4: NOTIS-CALC-B00, NOTIS-DS-NO-D04, WP-MAIN-NO-M08, INST-ENCRYPT-A01 |
+| P66 | NOTIS-BG, NOTIS-DRAW and TPE test programs: manual copy steps | NDInsight: Installation/Software/NOTIS-BG-DRAW-TPE-MANUAL-COPY-STEPS.md | 1: INST-BG-500-C02 |
+| P67 | Norsk Data A.S | NDInsight: Installation/Installation-Description/ND-211124-2-EN.md | 1: TPE-MON-100-B00 |
+| P68 | Norsk Data A.S | NDInsight: Installation/Installation-Description/ND-895045-1A-EN.md | 3: DS-SUBSTITUTE, INSTALL-DS-D, UE-RENAME-A01 |
+| P69 | Norsk Data A.S Program Description | NDInsight: Installation/Installation-Description/ND-211419-1-EN.md | 1: UEER-RENAME-D00 |
+| P70 | Norsk Data A.S Program Description | NDInsight: Installation/Installation-Description/ND-895030-1A-EN.md | 1: ND-500-MON-J |
+| P71 | Norsk Data A.S. Program Description | NDInsight: Installation/Installation-Description/ND-210731-2-EN.md | 1: PERFORM-2412F |
+| P72 | Norsk Data A/S Program Description | NDInsight: Installation/Installation-Description/ND-10174-10-EN.md | 3: COS-TADADM, F48-FMAC-1408D, MACM-1718L |
+| P73 | PED: files, install and state | NDInsight: Installation/Software/ND-10080/TOOLCHAIN.md | 2: PED-ENG-J, PED-ENG-J |
+| P74 | PICASSO: files, install and state | NDInsight: Installation/Software/ND-PICASSO/TOOLCHAIN.md | 1: PICASSO-COMPILER |
+| P75 | PLANC-100: files, install and state | NDInsight: Installation/Software/ND-10309/TOOLCHAIN.md | 3: PLANC-100-A-I01, PLANC-100-B-I01, PLANC-100-C |
+| P76 | PLANC-500: files, install and state | NDInsight: Installation/Software/ND-210310/TOOLCHAIN.md | 1: PLANC-500-G00 |
+| P77 | Plan: patch the TCP option parser in TCP-SER-D02 | NDInsight: Installation/Communication/TCP/RE/PLAN-PATCH-TCP-OPTION-PARSER.md | 2: PO-STOP-D02, FINGER |
+| P78 | Product Information | NDInsight: Installation/Installation-Description/ND-895076-2A-EN.md | 2: TPE-MON-100-B01, CLEAR-DEVICE |
+| P79 | Product Information | NDInsight: Installation/Installation-Description/ND-895080-1-EN.md | 1: INIT-DATA |
+| P80 | Product Information | NDInsight: Installation/Installation-Description/ND-895230-2H-EN.md | 1: MEMTOF |
+| P81 | Product Information | NDInsight: Installation/Installation-Description/ND-895275-1A-EN.md | 1: UE-RUN-C03 |
+| P82 | Product Information | NDInsight: Installation/Installation-Description/ND-895496-1-EN.md | 1: SYSTEM-CONFIG |
+| P83 | Product Information | NDInsight: Installation/Installation-Description/ND-895616-1-EN.md | 1: SORT-MERGE |
+| P84 | Product Information | NDInsight: Installation/Installation-Description/ND-896058-2-EN.md | 1: NDP-COMPILER-E |
+| P85 | Product Information | NDInsight: Installation/Installation-Description/ND-896058-4-EN.md | 2: KERMIT, JEC-B00 |
+| P86 | Running COSMOS TCP/IP on a RetroCore ND-100 | NDInsight: Installation/Communication/TCP/RUNNING-TCPIP-ON-RETROCORE.md | 5: FTP-SERVER-C07, ECHOPL, ER-S3WD-LOG-D01, ER-S3WD-MANA-D01, NEW-SYSTEM |
+| P87 | SNA-3270-SW-C032:PROG - reverse engineering copies | NDInsight: Installation/Communication/IBM-Mainframe/Reverse-Engineering/README.md | 5: XMSG-IN-L03, KBS-PAD-GATE-A00, XCL001FD, XDA0002, ZST0001B |
+| P88 | VTM terminal tables: what they are, why they are needed, how to install them | NDInsight: Installation/Software/VTM-TERMINAL-TABLES-INSTALL-GUIDE.md | 1: VTM-COMPOUND-G03 |
+| P89 | no document found | searched NDInsight: Installation/Software, Installation/Installation-Description, Installation/Communication, Installation/OS, Installation/Product-Info, Installation/Sales-Info | 362 |
+
+### NOTIS: which release and language (stopped for the owner)
+
+Owner rule: NOTIS under NOTIS and NOTIS-DS as on HD00_imaged and its install guide, ONE release, ONE language, English if a complete English set exists. Read from the index (every :PROG, :BPUN, :PSEG, :D100, :D500 file of the NOTIS parts on all images):
+
+| Language | What exists | Complete? |
+|---|---|---|
+| English | WP-MAIN-EN-M05 and NOTIS-TF-EN-M05 (with the language-free WP-CMD/EDITOR/PRM/UTIL-M05), NOTIS-BG BG-*-EN-C04 (ND-100) and BG-500-EN-C02:PSEG | no: no English NOTIS-DS, NOTIS-ID, NOTIS-IR or NOTIS-CALC file on any image |
+| Swedish | user NOTIS on HDD/scsi-k.img (HDD/MacDisk.img, scsi-1, test.IMG, tor-disk.img and their img-backup copies hold 108 NOTIS and NOTIS-DS files each, as scsi-k does; not compared byte for byte): WP and TF N09, NOTIS-DS-SW-D04 with DS-LOAD-SW-D04:MODE, NOTIS-ID-SW-B06 with ID-LOAD-SW-B06:MODE, IR-*-SW-G03 with IR-100-DUMP-G:MODE, NCALC-*-SW-D03 with NCALC-DMP-SW-D03:MODE, NOTIS-BG-SW-B02, DRAW B04; NOTIS-DS data files under NOTIS-DS | every part has its program files and its load mode file on one disc (ND-100); one version letter per product, not one letter for all |
+| Norwegian | user NOTIS on 110.2/HD00_imaged.img: the ND-500 parts (NOTIS-DS-NO-D03 :PSEG/:DSEG, NOTIS-ID-NO-B06:D500, NOTIS-CALC-NO-E, NOTIS-TF-NO-N05:LIB, WP N04 texts and help); the NOTIS-WP program is not under NOTIS there. ND-100 Norwegian files elsewhere: WP-MAIN-NO-M08, NOTIS-TF-NO-M08, NOTIS-DS-NO-D04, no Norwegian IR | not shown complete on one disc |
+
+No complete English set: the NOTIS rows (81) are marked "NOTIS (waits for owner)" and nothing of NOTIS was moved in round 3.
+
+### What sintranx cannot install the discs' way yet (gaps)
+
+Checked in ndmonlib fed03ca (`src/support/mon_command_line.c` command table) and the test root's SEGMENTS.JSON. sintranx BUGS S99 (sintranx src/docs/BUGS.md).
+
+| Gap | Programs |
+|---|---|
+| DUMP-REENTRANT (the form with start and restart address, `DUMP-REENTRANT BACKUP-SYSTEM-B 0 0 (SYSTEM)BACKUP-SYSTEM-B`) is only a name in ndmonlib's command list: no routine carries it out (DUMP-PROGRAM-REENTRANT and LOAD-REENTRANT-SEGMENT are built) | BACKUP-SYSTEM-B:BPUN, DEBUGGER-F01:BPUN, NOTIS-TF-SWE-K:BPUN, WP-MAIN-SWE-K:BPUN |
+| RT-LOADER: ndmonlib's loader refuses the steps not measured (`mon_rt_loader.c`, "not measured") | GRAFS:BPUN (`@RT-LOADER GRAFS` in LASSE/DUMP-GRAFS:MODE) |
+| a disc installs it with DUMP-PROGRAM-REENTRANT or LOAD-REENTRANT-SEGMENT and the test root has no segment for it | PED-ENG-J, BRF-LINKER-C01, PLANC-100-A-I01, PLANC-100-B-I01, SIB2-DBCONV-F02, SIB2-DBM-500-F04, SIB2-DPA-F00, SIB2-DRL-500-F02, SIB2-LOOKLOG-F00, SIBAS-SERV-F02, SIBINTER-F00, DS-BACKUP-SW-D04, NOTIS-DS-SW-D04, OEA-AREAS-A00, NCALC-S1-SW-D03, NCALC-S2-SW-D03, SSY-MAIN-A05, SSY-PSHA-A05, SSY-SECO-A05, OWS-MAIN-B00, OWS-UTIL-B00, ZX-ALL |
+| SEGMENTS.JSON names every one of its 54 segments' files as `(SYSTEM)...`; the discs keep those files under NOTIS, UTILITY or ND-OPERATIONS (e.g. FIRMAI from `(UTILITY)OEB-FIRE1-A00` on SMD0.IMG) | all 54 SEGMENTS.JSON entries |
+
+### One row per program
+
+Segment / install: the install lines found in the discs' mode files (up to two, with the total), and the entry in the test root's SEGMENTS.JSON. "-" = no such line on any disc: it runs as a plain :PROG/:BPUN as far as the discs show.
+
+| Program | Phase | User | Evidence | Segment / install | Reentrant | Product | Disagreements |
+|---|---|---|---|---|---|---|---|
+| ACCOUNTS-2183A:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN on 1, BPUN-FILES on 1; versions seen: BPUN(L), BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | L discs differ: BPUN, BPUN-FILES |
+| ACCRT-F00:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 13; versions seen: BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| DITAP-1880D:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN on 1, BPUN-FILES on 6; versions seen: BPUN(L), BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | L discs differ: BPUN, BPUN-FILES |
+| DUMPFL-2327A:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN on 1, BPUN-FILES on 1; versions seen: BPUN(L), BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | L discs differ: BPUN, BPUN-FILES |
+| F32-EXTR-2232B:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| FIL-EXTR-2221B:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| FILSYS-INV-2135H:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN on 1, BPUN-FILES on 1; versions seen: BPUN(L), BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | L discs differ: BPUN, BPUN-FILES |
+| LOOK-FILE-2244E:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| PED-ENG-J:BPUN | 1 | SYSTEM | SINTRAN L disc(s): BPUN on 1, BPUN-FILES on 1, SYSTEM on 3; versions seen: BPUN(L), BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J (SYSTEM)PED-ENG-J:PROG`; SUPERVISOR/DUMP-REENTRANT.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J PED-ENG-J` | yes: made a reentrant subsystem by that line | P73 | L discs differ: BPUN, BPUN-FILES, SYSTEM; round 2 had BPUN-FILES |
+| PERFORM-2412F:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P71 | - |
+| QED-1644L:BPUN | 1 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | - |
+| COS-CONN-TO-E02:PROG | 1 | COSMOS-BASIC | SINTRAN L disc(s): COSMOS-BASIC on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K) | - | not known | P4 | - |
+| COS-COSP-F03:BPUN | 1 | COSMOS-BASIC | SINTRAN L disc(s): COSMOS-BASIC on 13; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M) | - | not known | P89 | - |
+| COS-COSP-VSX-E02:BPUN | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P5 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-FA-SERV-E04:PROG | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P5 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-FAU-F03:BPUN | 1 | COSMOS-BASIC | SINTRAN L disc(s): COSMOS-BASIC on 13; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M) | - | not known | P89 | - |
+| COS-FAU-VSE1-E03:BPUN | 1 | COSMOS-BASIC | SINTRAN L disc(s): COSMOS-BASIC on 3; versions seen: COSMOS-BASIC(L) | - | not known | P3 | - |
+| COS-FAU-VSE2-E03:BPUN | 1 | COSMOS-BASIC | SINTRAN L disc(s): COSMOS-BASIC on 3; versions seen: COSMOS-BASIC(L) | - | not known | P3 | - |
+| COS-FAU-VSX-E03:BPUN | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P5 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-FILE-TRA-E02:PROG | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P4 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-FS-ADMIN-E02:PROG | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P4 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-FSART-E02:BPUN | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P4 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-SPOO-SER-E02:PROG | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P4 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COS-XFTRA-E02:PROG | 1 | UTILITY | SINTRAN L disc(s): COSMOS-BASIC on 4, UTILITY on 4; versions seen: COSMOS-BASIC(K), COSMOS-BASIC(L), COSMOS-BASIC(M), UTILITY(K), UTILITY(L) | - | not known | P4 | L discs differ: COSMOS-BASIC, UTILITY; round 2 had COSMOS-BASIC |
+| COP-VERIFY-H00:BPUN | 1 | FLOPPY-USER | SINTRAN L disc(s): FLOPPY-USER on 13; versions seen: FLOPPY-USER(K), FLOPPY-USER(L), FLOPPY-USER(M) | - | not known | P89 | - |
+| FILE-MAN-NO-C00:PROG | 1 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 5; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| FM-SIN-NO-C00:PROG | 1 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 5; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| ACCOUN-SERV-PROG:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| BACKUP-H06:PROG | 1 | UTILITY | no L disc holds it; SINTRAN K disc(s): UTILITY on 3; versions seen: UTILITY(K) | - | not known | P89 | round 2 had SYSTEM |
+| BACKUP-SYSTEM-B:BPUN | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: BPUN-FILES(M), SYSTEM(L) | SYSTEM/DUMP-1.MODE on HDD/BIGDISK0-L.IMG (SINTRAN L): `@DUMP-REENTRANT BACKUP-SYSTEM-B 0 0 (SYSTEM)BACKUP-SYSTEM-B`; SYSTEM/DUMP-REENTRANT.MODE on HDD/BIGDISK0-L.IMG (SINTRAN L): `DUMP-REENTRANT BACKUP-SYSTEM-B 0 0 (SYSTEM)BACKUP-SYSTEM-B` | yes: made a reentrant subsystem by that line | P36 | - |
+| BM-FILERE-B02:DOM | 1 | BACKUP-MANAGER | product document writes (BACKUP-MANAGER)BM-FILERE-B02: Installation/Software/ND-211226/ND-211226B02/README.md | - | not known | P60 | round 2 had SYSTEM |
+| COS-LIB-IN-B02:PROG | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P40 | round 2 had SYSTEM |
+| COS-TADADM:BPUN | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 23; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P72 | - |
+| CPU-STAT:DOM | 1 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| DIR-BACKUP-D01:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DITAP:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 3; versions seen: SYSTEM(L), SYSTEM(M) | - | not known | P27 | - |
+| ENCOSE0-DUMP:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 1; versions seen: UTILITY(L) | - | not known | P10 | round 2 had SYSTEM |
+| ENNS0-LNK:PROG | 1 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| FIL-EXTR-2232B:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| FILE-MAN-EN-C00:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: ND-OPERATIONS(K), SYSTEM(L) | - | not known | P89 | - |
+| FILE-MAN-PRI-B00:PROG | 1 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPP-FORM-1990B:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| FLOPP-TO-WIN-E00:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPPY-FU-1986F:BPUN | 1 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPPY-MON-H01:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOPPY-RAN-1988B:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| FM-SIN-EN-C01:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| FTP-CLIENT-B05:PROG | 1 | TCP-IP | no L disc holds it; SINTRAN K disc(s): TCP-IP on 3; versions seen: TCP-IP(K) | - | not known | P11 | round 2 had SYSTEM |
+| IN-COS-BAS-F03:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| LOOK-FILE-2244E:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| MCOPY-HP-1650G:BPUN | 1 | BPUN | SINTRAN L disc(s): BPUN on 1; versions seen: BPUN(L) | - | not known | P89 | round 2 had SYSTEM |
+| MCOPY-TANB-P03:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PED-ENG-J:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 15; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J (SYSTEM)PED-ENG-J:PROG`; SUPERVISOR/DUMP-REENTRANT.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PED-ENG-J PED-ENG-J` | yes: made a reentrant subsystem by that line | P73 | - |
+| PERFORM-G00:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 14; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P8 | - |
+| QED-1644L:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P50 | - |
+| S3-CONFIG-E01:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 7; versions seen: SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| TELNET-SERV-B05:PROG | 1 | TCP-IP | no L disc holds it; SINTRAN K disc(s): TCP-IP on 3; versions seen: TCP-IP(K) | - | not known | P7 | round 2 had SYSTEM |
+| WINCH-TO-FLO-E00:BPUN | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| XMSG-COMMAND:PROG | 1 | SYSTEM | SINTRAN L disc(s): SYSTEM on 23; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P30 | document says UTIL/UTILITY |
+| FTP-CLIEN-D01:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| FTP-SERVER-C07:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P86 | - |
+| FTPRT-D02:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| PO-PWRFAIL-D02:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| PO-STOP-D02:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P77 | - |
+| RSH-CLIEN-D01:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| TCP-SER-B0-D02:BPUN | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P9 | - |
+| TCP-SER-B1-D02:BPUN | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P9 | - |
+| TCP-SER-B2-D02:BPUN | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P9 | - |
+| TCP-SER-B3-D02:BPUN | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P9 | - |
+| TCPIP-MONITOR:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| TCPP-D02:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| TELNET-CLIEN-D01:PROG | 1 | TCP-IP | SINTRAN L disc(s): TCP-IP on 13; versions seen: TCP-IP(K), TCP-IP(L), TCP-IP(M) | - | not known | P7 | - |
+| BACKUP-SERV-I05:PROG | 1 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P49 | round 2 had UTILITY |
+| BACKUP-SYS-I05:PROG | 1 | UTILITY | product document writes (UTILITY)BACKUP-SYS-I05: Installation/Software/ND-210337/ND-210337I05/README.md | - | not known | P49 | - |
+| COS-COSP-VSE-D00:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTIL-2 on 1, UTILITY on 12; versions seen: UTIL-2(L), UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | L discs differ: UTIL-2, UTILITY |
+| ENCOS-MON-II-B01:PROG | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P6 | - |
+| ENCOS-SER-B0-B01:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P6 | - |
+| ENCOS-SER-B1-B01:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | - |
+| ENCOS-SER-B2-B01:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | - |
+| ENCOS-SER-B3-B01:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P6 | - |
+| XMSG-FIDO-L03:PROG | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 5; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P18 | - |
+| XMSG-HDLC-TEST-L:PROG | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 5; versions seen: RONNY(M), UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P18 | - |
+| XMSG-IN-L03:PROG | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 5; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P87 | - |
+| XMSG-KERNEL-L03:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 5; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | - |
+| XMSG-XROUT-L03:BPUN | 1 | UTILITY | SINTRAN L disc(s): UTILITY on 5; versions seen: UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | - |
+| X25-CLEAR-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25-COMMAND-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25-DIAG-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25-LTEST-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25-PRINTLOG-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25-PTEST-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25P-DEMO-I-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| X25P-DEMO-L-C00:PROG | 1 | X25-NETWORK | no L disc holds it; SINTRAN K disc(s): X25-NETWORK on 5; versions seen: X25-NETWORK(K) | - | not known | P89 | - |
+| ASSEMBLER-500:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P35 | - |
+| BRF-EDITOR-1858F:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| DEBUGGER-F01:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 13; versions seen: BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M), RONNY(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@DUMP-REENTRANT DEBUGGER-100 0 1 (BPUN-FILES)DEBUGGER-F01:BPUN` | yes: made a reentrant subsystem by that line | P48 | - |
+| DMAC-1915G:BPUN | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 23; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | round 2 had BPUN-FILES |
+| F32-FMAC-1920C:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | - |
+| F32-MAC-1628C:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | - |
+| FMAC-1408D:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P50 | - |
+| FTN:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P26 | document says SYSTEM |
+| GPM-2365B:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P15 | document says FLOPPY-USER/SYSTEM |
+| MAC-1415C:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | - |
+| NPL-1896D:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 6; versions seen: BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M), SYSTEM(M) | - | not known | P50 | - |
+| NRL-1935I:BPUN | 2 | BPUN-FILES | SINTRAN L disc(s): BPUN-FILES on 1; versions seen: BPUN-FILES(K), BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| PLANC-100-A:BPUN | 2 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P34 | round 2 had BPUN-FILES |
+| CONVERT-DOM-A03:DOM | 2 | SYSTEM | product document writes (SYSTEM)CONVERT-DOM-A03: Installation/Software/ND-211229/TOOLCHAIN.md | - | not known | P2 | round 2 had DOMAIN-USER |
+| ADA-INST-DD-A00:PROG | 2 | ADA-COMMON | product document writes (ADA-COMMON)ADA-INST-DD-A00: Installation/Software/ND-10745/TOOLCHAIN.md | - | not known | P42 | round 2 had SYSTEM |
+| ASSEMBLER-500:PROG | 2 | SYSTEM | SINTRAN L disc(s): EMULATOR on 1, SYSTEM on 1; versions seen: EMULATOR(L), SYSTEM(L) | - | not known | P35 | L discs differ: EMULATOR, SYSTEM; document says BPUN-FILES |
+| AUTOMAKE-500-C00:DOM | 2 | SYSTEM | product document writes (SYSTEM)AUTOMAKE-500-C00: Installation/Software/ND-210887/TOOLCHAIN.md | - | not known | P1 | - |
+| BASIC:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P25 | - |
+| BRF-EDITOR:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 2; versions seen: SYSTEM(L) | - | not known | P32 | - |
+| BRF-LINKER-C01:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 2; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT BRF-LINKER-C01 (SYSTEM)BRF-LINKER-C01` | yes: made a reentrant subsystem by that line | P40 | - |
+| CAT-CAT5-B06:DOM | 2 | SYSTEM | product document writes (SYSTEM)CAT-CAT5-B06: Installation/Software/ND-211149/TOOLCHAIN.md | - | not known | P22 | - |
+| CC-100-A:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P43 | - |
+| CC-BRF-100:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P43 | - |
+| CC-COM-100:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P43 | - |
+| COB-GEN-C00:PROG | 2 | SYSTEM | product document writes (SYSTEM)COB-GEN-C00: Installation/Software/ND-10536/ND-10536C00/README.md | - | not known | P39 | - |
+| CODE-COVERAGE:DOM | 2 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| DEBUGGER:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 2; versions seen: SYSTEM(L) | - | not known | P31 | - |
+| DMAC-1915E:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| E-FORTRAN-100:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P14 | - |
+| F32-FMAC-1920C:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P50 | document says BPUN-FILES |
+| F48-FMAC-1408D:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P72 | - |
+| FMAC-1408D:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 4; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P50 | - |
+| FMAC-1920C:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 19; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P21 | - |
+| FORTRAN-100-F02:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P46 | - |
+| FTN-2090I:PROG | 2 | SYSTEM | product document writes (SYSTEM)FTN-2090I: Installation/Software/ND-10023/ND-10023K/README.md; versions seen: SYSTEM(K) | - | not known | P26 | - |
+| GPM-2365B:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 13; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P15 | - |
+| INSTALL-ADA-A00:PROG | 2 | FLOPPY-USER | product document writes (FLOPPY-USER)INSTALL-ADA-A00: Installation/Software/ND-10745/TOOLCHAIN.md | - | not known | P42 | round 2 had SYSTEM |
+| LED-FORTRAN-A01:DOM | 2 | SYSTEM | product document writes (SYSTEM)LED-FORTRAN-A01: Installation/Software/ND-211160/TOOLCHAIN.md | - | not known | P58 | - |
+| LED-NEW:DOM | 2 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P19 | round 2 had SYSTEM |
+| LINKER-B01:DOM | 2 | SYSTEM | product document writes (SYSTEM)LINKER-B01: Installation/Software/ND-211224/TOOLCHAIN.md | - | not known | P59 | - |
+| MAC-1415C:PROG | 2 | BPUN-FILES | product document writes (BPUN-FILES)MAC-1415C: Installation/OS/SINTRAN-BOOT-AND-MODE-FILES-GUIDE.md; versions seen: SYSTEM(K) | - | not known | P50 | round 2 had SYSTEM |
+| MAC-1628C:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 15; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P21 | - |
+| MACM-1718L:BPUN | 2 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P72 | round 2 had SYSTEM |
+| NC-A06:DOM | 2 | SYSTEM | product document writes (SYSTEM)NC-A06: Installation/Software/ND-211149/TOOLCHAIN.md | - | not known | P22 | - |
+| ND-500-MON-J:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P70 | - |
+| NPL-1896D:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P50 | - |
+| NRL-1935L:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| PLANC-100-A-I01:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 13; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT PLANC-100-I01 (SYSTEM)PLANC-100-A-I01,XPLANC1` | yes: made a reentrant subsystem by that line | P75 | - |
+| PLANC-100-B-I01:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | SYSTEM/HENT-MODE-C3.MODE on HDD/c3-k-bd-files.img (SINTRAN K): `@LOAD-REENTRANT-SEGMENT (SYSTEM)PLANC-100-B-I01,XPLANC2` | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P75 | - |
+| PLANC-100-C:PROG | 2 | SYSTEM | SINTRAN L disc(s): SYSTEM on 3; versions seen: SYSTEM(L) | - | not known | P75 | - |
+| PLANC-500-G00:DOM | 2 | SYSTEM | product document writes (SYSTEM)PLANC-500-G00: Installation/Software/ND-210310/TOOLCHAIN.md | - | not known | P76 | - |
+| PLANC-GEN-A00:PROG | 2 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P33 | round 2 had SYSTEM |
+| ISAM-INTER-G:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P44 | round 2 had BPUN-FILES |
+| ISAM-SERVICE-G:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P44 | round 2 had BPUN-FILES |
+| NOTIS-TF-NO-L00:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| NOTIS-TF-SWE-K:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: BPUN-FILES(L), BPUN-FILES(M) | SYSTEM/WP-DUMP-K.MODE on HDD/BIGDISK0-L.IMG (SINTRAN L): `@DUMP-REENTRANT,NOTIS-TF-SWE-K,-1,-1,(BPUN-FILES)NOTIS-TF-SWE-K:BPUN` | yes: made a reentrant subsystem by that line | P89 | - |
+| SIB2-LOOKLOG-D:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had BPUN-FILES |
+| WP-EDITOR-K:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| WP-MAIN-NO-L00:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| WP-MAIN-SWE-K:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: BPUN-FILES(L), BPUN-FILES(M) | SYSTEM/WP-DUMP-K.MODE on HDD/BIGDISK0-L.IMG (SINTRAN L): `@DUMP-REENTRANT,NOTIS-WP-SWE-K,0,1,(BPUN-FILES)WP-MAIN-SWE-K:BPUN`; SYSTEM/X-COM-1.MODE on cv/BD.IMG (SINTRAN L): `@DUMP-REENTRANT,NOTIS-WP-SWE-K,0,1,(BPUN-FILES)WP-MAIN-SWE-K:BPUN` | yes: made a reentrant subsystem by that line | P89 | - |
+| WP-PRINT-K:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: BPUN-FILES(L), BPUN-FILES(M) | - | not known | P89 | - |
+| DOC-IN-S5-C05:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | - | not known | P89 | - |
+| SIB2-DBCONV-F02:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@CC @DUMP-PROGRAM-REENTRANT SIB2-DBCONV-F    (DIALOG-SYS)SIB2-DBCONV-F02` | yes: made a reentrant subsystem by that line | P45 | - |
+| SIB2-DBM-500-F04:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT SIB2-DBM-500-F   (DIALOG-SYS)SIB2-DBM-500-F04` | yes: made a reentrant subsystem by that line | P89 | - |
+| SIB2-DPA-F00:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@CC @DUMP-PROGRAM-REENTRANT SIB2-DPA-F       (DIALOG-SYS)SIB2-DPA-F00` | yes: made a reentrant subsystem by that line | P45 | - |
+| SIB2-DRL-500-F02:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT SIB2-DRL-500-F   (DIALOG-SYS)SIB2-DRL-500-F02` | yes: made a reentrant subsystem by that line | P89 | - |
+| SIB2-LOOKLOG-F00:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@CC @DUMP-PROGRAM-REENTRANT SIB2-LOOKLOG-F   (DIALOG-SYS)SIB2-LOOKLOG-F00` | yes: made a reentrant subsystem by that line | P45 | - |
+| SIBAS-SERV-F02:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT SIBAS-SERVICE-F  (DIALOG-SYS)SIBAS-SERV-F02` | yes: made a reentrant subsystem by that line | P45 | - |
+| SIBINTER-F00:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | SYSTEM/HENT-MODE.MODE on HDD/HD00_imaged.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT SIBINTER-F       (DIALOG-SYS)SIBINTER-F00` | yes: made a reentrant subsystem by that line | P45 | - |
+| UNIQ-CONV-C06:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | - | not known | P89 | - |
+| UNIQ-IN-S5-C06:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | - | not known | P89 | - |
+| XTRA-IN-S5-C06:PROG | 3 | DIALOG-SYS | no L disc holds it; SINTRAN K disc(s): DIALOG-SYS on 5; versions seen: DIALOG-SYS(K) | - | not known | P89 | - |
+| ID-MS-500-B03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: DOMAIN-USER(K) | - | not known | P89 | - |
+| DS-SUBSTITUTE:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: ND-OPERATIONS(K), NOTIS(K) | - | not known | P68 | - |
+| ID-SERVICE-B03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: DOMAIN-USER(K), ND-OPERATIONS(K), NOTIS(K) | - | not known | P89 | - |
+| DS-BS-500-D03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-DS-500-D03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| TF-LIB-COMPRESS:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K), SYSTEM(L) | - | not known | P29 | - |
+| BG-PR0-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 110 PREN0C = (SYSTEM)BG-PR0-EN-C04 | not known | P55 | - |
+| BG-PR1-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 111 PREN1C = (SYSTEM)BG-PR1-EN-C04 | not known | P55 | - |
+| BG-PR2-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 112 PREN2C = (SYSTEM)BG-PR2-EN-C04 | not known | P55 | - |
+| BG-PR3-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 113 PREN3C = (SYSTEM)BG-PR3-EN-C04 | not known | P55 | - |
+| BG-RAST-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 114 BGRASTC = (SYSTEM)BG-RAST-C04 | not known | P55 | - |
+| BG-UI0-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 107 BGEN0C = (SYSTEM)BG-UI0-EN-C04 | not known | P55 | - |
+| BG-UI1-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 108 BGEN1C = (SYSTEM)BG-UI1-EN-C04 | not known | P55 | - |
+| BG-UI2-EN-C04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 109 BGEN2C = (SYSTEM)BG-UI2-EN-C04 | not known | P55 | - |
+| DS-BACKUP-NO-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 123 BAMAIN = (SYSTEM)DS-BACKUP-NO-D04 | not known | P89 | - |
+| DS-BACKUP-SW-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/DS-LOAD-SW-D04.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT DS-BACKUP (notis)DS-BACKUP-sw-d04 BAMAIN` | yes: made a reentrant subsystem by that line | P89 | - |
+| DS-BDSEG-D04:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-BSSEG-D04:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-DDSEG-D04:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-DSSEG-D04:BPUN | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-SEG1-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/DS-LOAD-SW-D04.MODE on HDD/MacDisk.img (SINTRAN K): `@LOAD-REENTRANT-SEGMENT (notis)DS-SEG1-d04 DS1D`; sintranx SEGMENTS.JSON 119 DS1D = (SYSTEM)DS-SEG1-D04 | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | - |
+| DS-SEG2-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/DS-LOAD-SW-D04.MODE on HDD/MacDisk.img (SINTRAN K): `@LOAD-REENTRANT-SEGMENT (notis)DS-SEG2-d04 DS2D`; sintranx SEGMENTS.JSON 120 DS2D = (SYSTEM)DS-SEG2-D04 | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | - |
+| DS-SERVICE-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-SUPPORT-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| DS-XCOM-A06:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| ID-SETLNG-1-B03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| ID-TSSERVER-B03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| ID-USSERVER-B03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| ID-UTIL-B04N:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 125 ID2B = (SYSTEM)ID-UTIL-B04N | not known | P89 | - |
+| INST-TABLES-G02:PROG | 3 | DDBTABLES | SINTRAN L disc(s): DDBTABLES on 1; versions seen: DDBTABLES(L) | - | not known | P89 | round 2 had SYSTEM |
+| INST-WP-100-M04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P29 | - |
+| INSTALL-WP-100-L:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| IR-DB-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-EDIT-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-MAIN-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-SERO-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-SERVICE-B:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| IR-SERVICE-SW-G3:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-SPADOK-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-START-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| IR-UPDATE-B:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P89 | - |
+| IR-UPDATE-SW-G03:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P89 | - |
+| ISAM-INTER-K01:PROG | 3 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P44 | - |
+| ISAM-SERVICE-K02:PROG | 3 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P44 | - |
+| NOTIS-BG-SW-B02:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | - | not known | P55 | - |
+| NOTIS-CALC-B00:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(L) | - | not known | P65 | - |
+| NOTIS-DS-NO-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 121 DSD = (SYSTEM)NOTIS-DS-NO-D04 | not known | P65 | - |
+| NOTIS-DS-SW-D04:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/DS-LOAD-SW-D04.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT NOTIS-DS (notis)NOTIS-DS-sw-d04 DSD` | yes: made a reentrant subsystem by that line | P89 | - |
+| NOTIS-ID-B06N:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 124 ID1B = (SYSTEM)NOTIS-ID-B06N | not known | P89 | - |
+| NOTIS-TF-EN-M05:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 92 TFENM = (SYSTEM)NOTIS-TF-EN-M05 | not known | P62 | - |
+| NOTIS-TF-NO-M08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 91 TFNOM = (SYSTEM)NOTIS-TF-NO-M08 | not known | P89 | - |
+| NOTIS-TF-NO-MM06:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(L) | - | not known | P89 | - |
+| NOTS-SERVICE-C01:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| SIB2-DATA-F02:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| SIB2-DBM-100-F02:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| SIB2-DBM-D:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had SYSTEM |
+| SIB2-DRL-A-F02:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| SIB2-DRL-B-F02:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| SIB2-DRL-D:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had SYSTEM |
+| SIB2-PROG-F02:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| SIB2-SCHEMAS-D:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had SYSTEM |
+| SIBAS-SERV-MH-D:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had SYSTEM |
+| SIBINTER-MH:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P37 | round 2 had SYSTEM |
+| SIBTEST-MAINT:PROG | 3 | SIBAS-TEST | no L disc holds it; SINTRAN K disc(s): SIBAS-TEST on 5; versions seen: SIBAS-TEST(K) | - | not known | P89 | round 2 had SYSTEM |
+| TEXT-CONVERT:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TEXT-SYS-IN:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P56 | round 2 had SYSTEM |
+| TF-MAIN-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 106 TFMAINN = (SYSTEM)TF-MAIN-N09 | not known | P89 | - |
+| TF-UTIL-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 104 TFUTILN = (SYSTEM)TF-UTIL-N09 | not known | P89 | - |
+| UNIQ-IN-S1-C06:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| VTM-COMPOUND-A-C:PROG | 3 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P64 | - |
+| VTM-COMPOUND-D-C:PROG | 3 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P64 | - |
+| VTM-SEGMENT-E-D:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| VTM-SEGMENT-N-D:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| VTM-SEGMENT:BPUN | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| WP-CMD-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 100 WPCMDN = (SYSTEM)WP-CMD-N09 | not known | P89 | - |
+| WP-EDITOR-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 99 WPEDITN = (SYSTEM)WP-EDITOR-N09 | not known | P89 | - |
+| WP-HYPH-M08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 94 WPHYPHM = (SYSTEM)WP-HYPH-M08 | not known | P89 | - |
+| WP-INST-100-N08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | - | not known | P28 | - |
+| WP-IO-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 102 WPION = (SYSTEM)WP-IO-N09 | not known | P89 | - |
+| WP-MAIN-EN-M05:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 90 WPENM = (SYSTEM)WP-MAIN-EN-M05 | not known | P62 | - |
+| WP-MAIN-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 105 WPMAINN = (SYSTEM)WP-MAIN-N09 | not known | P89 | - |
+| WP-MAIN-NO-M08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 143 WPNOM = (SYSTEM)WP-MAIN-NO-M08 | not known | P65 | - |
+| WP-N-TO-M-N05:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(K) | - | not known | P89 | - |
+| WP-OUT-TO-S-N05:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(K) | - | not known | P89 | - |
+| WP-PRINT-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 98 WPPRINN = (SYSTEM)WP-PRINT-N09 | not known | P89 | - |
+| WP-PRM-M08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 93 WPPRMM = (SYSTEM)WP-PRM-M08 | not known | P89 | - |
+| WP-RES-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 101 WPRESN = (SYSTEM)WP-RES-N09 | not known | P89 | - |
+| WP-SPOL-N09:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 103 WPSPOLN = (SYSTEM)WP-SPOL-N09 | not known | P89 | - |
+| WP-UTIL-M08:PROG | 3 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set) | sintranx SEGMENTS.JSON 95 WPUTILM = (SYSTEM)WP-UTIL-M08 | not known | P89 | - |
+| XTRA-IN-S1-C06:PROG | 3 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| INSTALL-TABLES:PROG | 3 | VTM-COMPOUND | SINTRAN L disc(s): VTM-COMPOUND on 1; versions seen: VTM-COMPOUND(L) | - | not known | P51 | - |
+| VTM-COMPOUND-G03:PROG | 3 | VTM-COMPOUND | SINTRAN L disc(s): VTM-COMPOUND on 1; versions seen: VTM-COMPOUND(L) | - | not known | P88 | - |
+| ADVENTURE-RAW:PROG | 4 | ADV-ENG | SINTRAN L disc(s): ADV-ENG on 1; versions seen: ADV-ENG(L) | - | not known | P89 | round 2 had GAMES |
+| ADVENTURE:PROG | 4 | ADV-ENG | SINTRAN L disc(s): ADV-ENG on 1; versions seen: ADV-ENG(L) | - | not known | P14 | round 2 had GAMES |
+| BACKGAMMON:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| BONDESJAKK:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| BREAKOUT:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| CASTLE:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| DIGGER-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| DIGGER-48-NO:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| DUNGEON:PROG | 4 | GAMES | only on images with no SINTRAN segment table: GAMES on 2, NILS-M-NILSSEN on 1 | - | not known | P89 | - |
+| FIDO-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| FIDO-48-NO:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| FYR-LAUS:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| KALENDER:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| LABYRINT:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| LIST-RANKING:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| MACMAN-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| MACMAN-48-NO:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| MASTERMIND-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| MASTERMIND-48-NO:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| ORM:PROG | 4 | NO-GA | SINTRAN L disc(s): NO-GA on 2; versions seen: GAMES(K), NO-GA(L), NO-GA(M) | - | not known | P89 | round 2 had GAMES |
+| SKATTEJAKT:PROG | 4 | GAMES | SINTRAN L disc(s): ADV-ENG on 1, GAMES on 1; versions seen: ADV-ENG(L), GAMES(L) | - | not known | P89 | L discs differ: ADV-ENG, GAMES |
+| SPILL-32:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| SVHA-ADVENTURE:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| TERRANOVA-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| TRON-32-NO:PROG | 4 | GAMES | no L disc holds it; SINTRAN K disc(s): GAMES on 5; versions seen: GAMES(K) | - | not known | P89 | - |
+| XKATTEJAKT:PROG | 4 | GAMES | SINTRAN L disc(s): GAMES on 1; versions seen: GAMES(L) | - | not known | P89 | - |
+| TPE-MON-100-B01:BPUN | 5 | TPE-USER | owner 2026-12-13; versions seen: CVS(L) | - | not known | P78 | round 2 had BPUN-FILES |
+| KERMIT:PROG | 5 | KERMIT | SINTRAN L disc(s): KERMIT on 2, KERMIT8 on 1; versions seen: KERMIT(K), KERMIT(L), KERMIT(M), KERMIT8(L) | - | not known | P85 | L discs differ: KERMIT, KERMIT8 |
+| MINTAN:PROG | 5 | MAG-TAPE | no L disc holds it; SINTRAN K disc(s): MAG-TAPE on 5, N500-USER-TEST on 5; versions seen: MAG-TAPE(K), N500-USER-TEST(K) | - | not known | P89 | K discs differ: MAG-TAPE, N500-USER-TEST |
+| OE-REGIST-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEA-AREAS-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | ND-OPERATIONS/OE-LOAD-NO.MODE on HDD/HD00_imaged.img (SINTRAN K): `@dump-program-reentrant OEa-areas-A (nd-operations)OEa-areas-A00`; ND-OPERATIONS/OE-LOAD.MODE on HDD/MacDisk.img (SINTRAN K): `@dump-program-reentrant OEa-areas-A (nd-operations)OEa-areas-A00` | yes: made a reentrant subsystem by that line | P89 | - |
+| OEB-BCKUP-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEC-EDIT-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEC-MAIN-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEC-SERVER-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEF-FUNCT-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEP-PERFO-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OES-MAIN-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OES-NEXT-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| OEV-VERIF-A00:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 14; versions seen: ND-OPERATIONS(K) | - | not known | P89 | - |
+| START-OSEBERG:PROG | 5 | RT | SINTRAN L disc(s): RT on 12; versions seen: RT(K), RT(L), RT(M) | - | not known | P89 | - |
+| 100-ERRCOR-2339B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| 1158-SIMPL-2219A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| 210636C00-IN-EN:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P52 | round 2 had SYSTEM |
+| 210733C00-IN:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P54 | round 2 had SYSTEM |
+| ACC-CONV-203904A:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| ACC-S-32-203900A:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| ACC-S-48-203899B:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| AD-PROD-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| AIM:PROG | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| BA-SEG1-D04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/DS-LOAD-SW-D04.MODE on HDD/MacDisk.img (SINTRAN K): `@LOAD-REENTRANT-SEGMENT (notis)BA-SEG1-d04 BA1D`; sintranx SEGMENTS.JSON 122 BA1D = (SYSTEM)BA-SEG1-D04 | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | - |
+| BEREGNING:PROG | 5 | BRF | no L disc holds it; SINTRAN K disc(s): BRF on 5, PILOT on 5; versions seen: BRF(K), PILOT(K) | - | not known | P23 | K discs differ: BRF, PILOT; round 2 had SYSTEM |
+| BIG-RAND-1876C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| BIGFUNC-1824I:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| BIMS-1871C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| CACHE-2063D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| CARDR-1642A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| CAT:PROG | 5 | RONNY | SINTRAN L disc(s): RONNY on 1; versions seen: RONNY(L), RONNY(M) | - | not known | P43 | round 2 had SYSTEM |
+| CHATA-1832A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| CLEAR-DEVICE:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P78 | round 2 had SYSTEM |
+| CODPRO:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| CONFI-INV-1672N:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| CONFIGURATIO-C08:BPUN | 5 | RONNY | SINTRAN L disc(s): BPUN-FILES on 1, EMULATOR on 1, RONNY on 1; versions seen: BPUN-FILES(L), EMULATOR(L), RONNY(L), RONNY(M) | - | not known | P89 | L discs differ: BPUN-FILES, EMULATOR, RONNY; round 2 had SYSTEM |
+| CONO:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P89 | round 2 had SYSTEM |
+| CPU-TYPE:PROG | 5 | SYSTEM | only on images with no SINTRAN segment table: SYSTEM on 2 | - | not known | P23 | - |
+| CVS:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| DACBM:PROG | 5 | CVS | SINTRAN L disc(s): CVS on 11; versions seen: CVS(L) | - | not known | P89 | round 2 had SYSTEM |
+| DATABASE-GENERAT:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| DB-GRAFS:BPUN | 5 | LASSE | only on images with no SINTRAN segment table: LASSE on 1 | - | not known | P89 | round 2 had SYSTEM |
+| DB-SEGMENT-D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DCON:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P89 | round 2 had SYSTEM |
+| DESCRIBE-PG-K03:PROG | 5 | MAINTENANCE-NTX | only on images with no SINTRAN segment table: MAINTENANCE-NTX on 1 | - | not known | P89 | round 2 had SYSTEM |
+| DEVTEST:PROG | 5 | NT-NETADM | SINTRAN L disc(s): NT-NETADM on 11; versions seen: NT-NETADM(L) | - | not known | P89 | round 2 had SYSTEM |
+| DIMS-1453F:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DISC-TEMA-E:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DRAW-PDRIVER-B04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: SYSTEM(K) | - | not known | P57 | - |
+| DRAW0-B04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 115 NDR0B = (SYSTEM)DRAW0-B04 | not known | P57 | - |
+| DRAW1-B04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 116 NDR1B = (SYSTEM)DRAW1-B04 | not known | P57 | - |
+| DRAW2-B04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 117 NDR2B = (SYSTEM)DRAW2-B04 | not known | P57 | - |
+| DRAW3-B04:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | sintranx SEGMENTS.JSON 118 NDR3B = (SYSTEM)DRAW3-B04 | not known | P57 | - |
+| DRUMS-1297A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DS1172-2282C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| DSERV-1395A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| ECCTEST-2224B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| ECHOMA:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 1; versions seen: SYSTEM(M) | - | not known | P89 | - |
+| ECHOPL:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 1; versions seen: SYSTEM(M) | - | not known | P86 | - |
+| ECHOUD:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 1; versions seen: SYSTEM(M) | - | not known | P89 | - |
+| ER-S3WD-LOG-D01:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 5; versions seen: SYSTEM(M) | - | not known | P86 | - |
+| ER-S3WD-MANA-D01:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 5; versions seen: SYSTEM(M) | - | not known | P86 | - |
+| ERRCOR-2112A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| ES-PICT-2216A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| EXTEN-ONE-1519B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| FILE-COMPARE:DOM | 5 | SYSTEM | product document writes (SYSTEM)FILE-COMPARE: Installation/Software/ND-FILE-COMPARE/TOOLCHAIN.md | - | not known | P13 | - |
+| FILE-EXTRACT:PROG | 5 | CVS | SINTRAN L disc(s): CVS on 11, SYSTEM on 1; versions seen: CVS(L), SYSTEM(L) | - | not known | P89 | L discs differ: CVS, SYSTEM; round 2 had SYSTEM |
+| FILE-HANDLER-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P38 | round 2 had SYSTEM |
+| FILE-PATCHER:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 9; versions seen: SYSTEM(K) | - | not known | P89 | - |
+| FILE-TEST-32:PROG | 5 | SYSTEM | only on images with no SINTRAN segment table: SYSTEM on 1 | - | not known | P89 | - |
+| FILE-TEST-48:PROG | 5 | SYSTEM | only on images with no SINTRAN segment table: SYSTEM on 1 | - | not known | P89 | - |
+| FILE-TEST-H:PROG | 5 | SYSTEM | only on images with no SINTRAN segment table: SYSTEM on 2 | - | not known | P89 | - |
+| FIND-FILE:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 3; versions seen: SYSTEM(K), SYSTEM(L) | - | not known | P89 | - |
+| FINGER:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 1; versions seen: SYSTEM(M) | - | not known | P77 | - |
+| FL-LOOPS-1996A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOATING-1529D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| FLOTE:PROG | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| FONTLOAD:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 9; versions seen: SYSTEM(K) | - | not known | P89 | - |
+| FOUR-CH-1418E:BPUN | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| FS:BPUN | 5 | RONNY | SINTRAN L disc(s): BPUN-FILES on 1, RONNY on 1; versions seen: BPUN-FILES(L), RONNY(L), RONNY(M) | - | not known | P9 | L discs differ: BPUN-FILES, RONNY; round 2 had SYSTEM |
+| GRAFS:BPUN | 5 | LASSE | only on images with no SINTRAN segment table: LASSE on 1 | LASSE/DUMP-GRAFS.MODE on Frode/GRAFS Norsk versjon/GRAFS-1, Norsk versjon, 5-5-81.img (SINTRAN None): `@RT-LOADER GRAFS` | no: RT program (RT-LOADER line) | P89 | round 2 had SYSTEM |
+| GREMS-2231G:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| GREP:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 3; versions seen: SYSTEM(K) | - | not known | P17 | - |
+| HDLC-2-2370A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| HDLC-MEGALINK-B:BPUN | 5 | RONNY | no L disc holds it; SINTRAN M disc(s): RONNY on 2; versions seen: RONNY(M) | - | not known | P89 | round 2 had SYSTEM |
+| HPMAG-1523C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| IDB-SIMULATOR:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| IDB-XREF:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| IN-CONV-XX-A03:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| IN-HUFFMAN-D00:PROG | 5 | NFS | no L disc holds it; SINTRAN M disc(s): NFS on 1; versions seen: NFS(M) | - | not known | P89 | round 2 had SYSTEM |
+| IN-LINK-XX-B01:PROG | 5 | FLOPPY-USER | product document writes (FLOPPY-USER)IN-LINK-XX-B01: Installation/Software/ND-211224/TOOLCHAIN.md | - | not known | P59 | round 2 had SYSTEM |
+| IN-NLL-XX-H02:PROG | 5 | SYSTEM | product document writes (SYSTEM)IN-NLL-XX-H02: Installation/INSTALL-ND-LINKAGE-LOADER-AND-BACKUP-SYSTEM.md | - | not known | P59 | - |
+| INDX:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P89 | round 2 had SYSTEM |
+| INIT-DATA:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P79 | round 2 had SYSTEM |
+| INST-BASY-I05:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P49 | round 2 had SYSTEM |
+| INST-BG-500-C02:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P66 | round 2 had SYSTEM |
+| INST-ENCRYPT-A01:PROG | 5 | IMAGES | SINTRAN L disc(s): IMAGES on 1; versions seen: IMAGES(L) | - | not known | P65 | round 2 had SYSTEM |
+| INSTALL-DS-D:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P68 | round 2 had SYSTEM |
+| INSTALL-FH-C01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P38 | round 2 had SYSTEM |
+| INSTALL-GAMES-NO:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| INSTALL-TLX-B01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P41 | round 2 had SYSTEM |
+| INSTALL-UNIQ:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P53 | round 2 had SYSTEM |
+| INSTRUCTION-B:BPUN | 5 | EMULATOR | SINTRAN L disc(s): BPUN-FILES on 1, EMULATOR on 1; versions seen: BPUN-FILES(L), EMULATOR(L) | - | not known | P89 | L discs differ: BPUN-FILES, EMULATOR; round 2 had SYSTEM |
+| INTER-T-2233A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| INVADERS:PROG | 5 | GAMES | only on images with no SINTRAN segment table: GAMES on 1 | - | not known | P89 | round 2 had SYSTEM |
+| J:PROG | 5 | CVS | SINTRAN L disc(s): CVS on 11; versions seen: CVS(L) | - | not known | P27 | round 2 had SYSTEM |
+| JEC-B00:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P85 | - |
+| K2:PROG | 5 | KERMIT | no L disc holds it; SINTRAN K disc(s): KERMIT on 1; versions seen: KERMIT(K) | - | not known | P24 | round 2 had SYSTEM |
+| LIMERICKS:PROG | 5 | GAMES | only on images with no SINTRAN segment table: GAMES on 1, NILS-M-NILSSEN on 1 | - | not known | P89 | round 2 had SYSTEM |
+| LINKAGE-LOAD-H02:DOM | 5 | DOMAIN-USER | product document writes (DOMAIN-USER)LINKAGE-LOAD-H02: Installation/INSTALL-ND-LINKAGE-LOADER-AND-BACKUP-SYSTEM.md | - | not known | P19 | round 2 had SYSTEM |
+| LIST-ALL-FILES:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 13; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| LOOK-AT-IDB:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| LP-TEST-1878D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| MAIN-GRAFS:BPUN | 5 | LASSE | only on images with no SINTRAN segment table: LASSE on 1 | - | not known | P89 | round 2 had SYSTEM |
+| MAIN-SEGMENT-D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| MAKE-DUNGEON:PROG | 5 | NILS-M-NILSSEN | only on images with no SINTRAN segment table: NILS-M-NILSSEN on 1 | - | not known | P89 | round 2 had SYSTEM |
+| MAKEDRL-F02:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P45 | round 2 had SYSTEM |
+| MATCH-IDB:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| MELD-CONF-BITMSK:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| MELD-LINKER:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| MEMORY-C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| MEMTOF-2326A:BPUN | 5 | BPUN | SINTRAN L disc(s): BPUN on 1; versions seen: BPUN(L) | - | not known | P89 | round 2 had SYSTEM |
+| MEMTOF:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P80 | round 2 had SYSTEM |
+| MERO:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P89 | round 2 had SYSTEM |
+| MINI-LOAD-H00:BPUN | 5 | UTILITY | SINTRAN L disc(s): UTIL-2 on 1, UTILITY on 12; versions seen: UTIL-2(L), UTILITY(K), UTILITY(L), UTILITY(M) | - | not known | P89 | L discs differ: UTIL-2, UTILITY; round 2 had SYSTEM |
+| MON321:PROG | 5 | CVS | SINTRAN L disc(s): CVS on 11; versions seen: CVS(L) | - | not known | P89 | round 2 had SYSTEM |
+| MOVER-1863C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| MTXT:PROG | 5 | GRAFS-USER | only on images with no SINTRAN segment table: GRAFS-USER on 1 | - | not known | P89 | round 2 had SYSTEM |
+| MULTI-1820P:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| MULTI-FUNCTION:PROG | 5 | SYSTEM | only on images with no SINTRAN segment table: SYSTEM on 4 | - | not known | P20 | - |
+| NCALC-S1-SW-D03:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/NCALC-DMP-SW-D03.MODE on HDD/MacDisk.img (SINTRAN K): `@DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 (NOTIS)NCALC-S1-SW-D03:PROG NC1SWD` | yes: made a reentrant subsystem by that line | P89 | - |
+| NCALC-S2-SW-D03:PROG | 5 | NOTIS (waits for owner) | NOTIS: one release and one language to be chosen by the owner (no complete English set); versions seen: NOTIS(K) | NOTIS/NCALC-DMP-SW-D03.MODE on HDD/MacDisk.img (SINTRAN K): `@LOAD-REENTRANT-SEGMENT (NOTIS)NCALC-S2-SW-D03:PROG NC2SWD` | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | - |
+| ND500-MONITOR:BPUN | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 10; versions seen: SYSTEM(M) | - | not known | P89 | - |
+| NEW-SYSTEM:PROG | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P86 | round 2 had SYSTEM |
+| NEW-USER-F05:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 5; versions seen: SYSTEM(K) | - | not known | P89 | - |
+| NEW:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 13; versions seen: SYSTEM(K), SYSTEM(L) | - | not known | P29 | - |
+| NFS-FSTAD-A00:PROG | 5 | NFS | no L disc holds it; SINTRAN M disc(s): NFS on 1; versions seen: NFS(M) | - | not known | P89 | round 2 had SYSTEM |
+| NFS-PLACE-FS-A00:PROG | 5 | NFS | no L disc holds it; SINTRAN M disc(s): NFS on 1; versions seen: NFS(M) | - | not known | P89 | round 2 had SYSTEM |
+| NFS-PLACE-PC-A00:PROG | 5 | NFS | no L disc holds it; SINTRAN M disc(s): NFS on 1; versions seen: NFS(M) | - | not known | P89 | round 2 had SYSTEM |
+| NFS-PLACE-PM-A00:PROG | 5 | NFS | no L disc holds it; SINTRAN M disc(s): NFS on 1; versions seen: NFS(M) | - | not known | P89 | round 2 had SYSTEM |
+| NMN-INSTALL:PROG | 5 | NILS-M-NILSSEN | only on images with no SINTRAN segment table: NILS-M-NILSSEN on 1 | - | not known | P89 | round 2 had SYSTEM |
+| NORA-FRANZ-LINK:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| NORA-LINKER:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| ONE-CHECK-1192A:BPUN | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| OR-ADUTILITY-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P52 | round 2 had SYSTEM |
+| OR-COMMAND-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| OR-DISPLAY-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| OR-EDITOR-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P52 | round 2 had SYSTEM |
+| OR-INVEDIT-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P54 | round 2 had SYSTEM |
+| OR-JULIE-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| OR-MAIN-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P54 | round 2 had SYSTEM |
+| OR-MAIN-EN-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P52 | round 2 had SYSTEM |
+| OR-UTILITY-C00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P52 | round 2 had SYSTEM |
+| P-BACKUP-25I:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| P-BACKUP-SERV-I:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| PAGING-B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PARAL-BYTE-1942C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PASCAN-2226A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PC-LINK:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P64 | - |
+| PFAIL-12-1940B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PFAIL-1355G:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| PG-BATCH-1-K66:PROG | 5 | RELEASE-NTX | only on images with no SINTRAN segment table: RELEASE-NTX on 1 | sintranx SEGMENTS.JSON 128 PGBATC1 = (SYSTEM)PG-BATCH-1-K66 | not known | P89 | round 2 had SYSTEM |
+| PG-BATCH-2-K66:PROG | 5 | RELEASE-NTX | only on images with no SINTRAN segment table: RELEASE-NTX on 1 | sintranx SEGMENTS.JSON 129 PGBATC2 = (SYSTEM)PG-BATCH-2-K66 | not known | P89 | round 2 had SYSTEM |
+| PG-BATCH-3-K66:PROG | 5 | RELEASE-NTX | only on images with no SINTRAN segment table: RELEASE-NTX on 1 | sintranx SEGMENTS.JSON 130 PGBATC3 = (SYSTEM)PG-BATCH-3-K66 | not known | P89 | round 2 had SYSTEM |
+| PG-EDITOR-K66:PROG | 5 | RELEASE-NTX | product document writes (RELEASE-NTX)PG-EDITOR-K66: Installation/Software/ND-210260/README.md | sintranx SEGMENTS.JSON 131 PGEDITO = (SYSTEM)PG-EDITOR-K66 | not known | P47 | round 2 had SYSTEM |
+| PG-JULIE-K66:PROG | 5 | RELEASE-NTX | only on images with no SINTRAN segment table: RELEASE-NTX on 1 | sintranx SEGMENTS.JSON 133 PGJULIE = (SYSTEM)PG-JULIE-K66 | not known | P89 | round 2 had SYSTEM |
+| PG-MAIN-NO-K66:PROG | 5 | RELEASE-NTX | product document writes (RELEASE-NTX)PG-MAIN-NO-K66: Installation/Software/ND-210260/README.md | - | not known | P47 | round 2 had SYSTEM |
+| PG-PAGINATE-K66:PROG | 5 | RELEASE-NTX | product document writes (RELEASE-NTX)PG-PAGINATE-K66: Installation/Software/ND-210260/README.md | sintranx SEGMENTS.JSON 134 PGPAGIN = (SYSTEM)PG-PAGINATE-K66 | not known | P47 | round 2 had SYSTEM |
+| PG-UTILITY-K66:PROG | 5 | RELEASE-NTX | only on images with no SINTRAN segment table: RELEASE-NTX on 1 | sintranx SEGMENTS.JSON 132 PGUTILI = (SYSTEM)PG-UTILITY-K66 | not known | P89 | round 2 had SYSTEM |
+| PICASSO-COMPILER:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P74 | round 2 had SYSTEM |
+| PICASSO-LINKER:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-01:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-02:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-03:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-04:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-05:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-06:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-07:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-08:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-09:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-11:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-12:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PICDISP-22:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| PREP2B:PROG | 5 | CVS | SINTRAN L disc(s): CVS on 11; versions seen: CVS(L) | - | not known | P89 | round 2 had SYSTEM |
+| PROCES-PAN-1865A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| REGISTER-PG-K01:PROG | 5 | MAINTENANCE-NTX | only on images with no SINTRAN segment table: MAINTENANCE-NTX on 1 | - | not known | P89 | round 2 had SYSTEM |
+| RGCHK-1543D:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| RONNY:BPUN | 5 | SYSTEM | no L disc holds it; SINTRAN M disc(s): SYSTEM on 1; versions seen: SYSTEM(M) | - | not known | P50 | - |
+| RTC-12-1902B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| RTC:BPUN | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P61 | round 2 had SYSTEM |
+| S1172-2235C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| S3CFG-COPY:PROG | 5 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| SCREEN-COPY-K:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P25 | round 2 had SYSTEM |
+| SERVER-ADM:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| SERVICE-PICDISP:PROG | 5 | OTS-PICASSO | SINTRAN L disc(s): OTS-PICASSO on 11; versions seen: OTS-PICASSO(L) | - | not known | P89 | round 2 had SYSTEM |
+| SIMPLE-MAIN:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P89 | - |
+| SMALL-RAND-2448A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| SNPCAL:PROG | 5 | FLOPPY-USER | SINTRAN L disc(s): FLOPPY-USER on 1; versions seen: FLOPPY-USER(L) | - | not known | P89 | round 2 had SYSTEM |
+| SORT-MERGE:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(L) | - | not known | P83 | - |
+| SPILL-48:PROG | 5 | NO-GA | SINTRAN L disc(s): NO-GA on 1; versions seen: NO-GA(L) | - | not known | P89 | round 2 had SYSTEM |
+| SSY-MAIN-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | ND-OPERATIONS/SPRINT-LOAD.MODE on HDD/MacDisk.img (SINTRAN K): `@dump-program-reentrant SPRINT-ssy,(ND-OPERATIONS)ssy-main-A05,ssymain` | yes: made a reentrant subsystem by that line | P89 | round 2 had SYSTEM |
+| SSY-PSHA-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | ND-OPERATIONS/SPRINT-LOAD.MODE on HDD/MacDisk.img (SINTRAN K): `@load-reentrant-segment (ND-OPERATIONS)ssy-psha-A05,ssy1prm` | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | round 2 had SYSTEM |
+| SSY-SECO-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | ND-OPERATIONS/SPRINT-LOAD.MODE on HDD/MacDisk.img (SINTRAN K): `@load-reentrant-segment (ND-OPERATIONS)ssy-seco-A05:prog,ssyseco` | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | round 2 had SYSTEM |
+| SSY-SERVER-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | - | not known | P89 | round 2 had SYSTEM |
+| STAR-TREK:PROG | 5 | NILS-M-NILSSEN | only on images with no SINTRAN segment table: NILS-M-NILSSEN on 1 | - | not known | P89 | round 2 had SYSTEM |
+| STC-RUNNER-2410B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| STC-TEST-2411E:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| STIN-CONFIG:PROG | 5 | NT-START | SINTRAN L disc(s): NT-START on 11; versions seen: NT-START(L) | - | not known | P89 | round 2 had SYSTEM |
+| STOP-OSEBERG:PROG | 5 | RT | SINTRAN L disc(s): RT on 12; versions seen: RT(K), RT(L), RT(M) | - | not known | P89 | round 2 had SYSTEM |
+| SUPER-RAND-2222C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P63 | round 2 had SYSTEM |
+| SYNC-MODEM-A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| SYSTEM-CONFIG:PROG | 5 | EXTRA-SYSTEM | product document writes (EXTRA-SYSTEM)SYSTEM-CONFIG: Installation/Installation-Description/ND-895496-1-EN.md; versions seen: N500-USER-TEST(K) | - | not known | P82 | round 2 had SYSTEM |
+| T-32B-FLOA-1860B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TANB-MAG-1559H:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TCCOM:PROG | 5 | CT3 | SINTRAN L disc(s): CT3 on 11; versions seen: CT3(L) | - | not known | P12 | round 2 had SYSTEM |
+| TCODR-1299A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TECOD-1451E:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TELEFIX-A-RECE-C:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12, TELEFIX on 1; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M), TELEFIX(L) | - | not known | P89 | L discs differ: SYSTEM, TELEFIX |
+| TELEFIX-A-TRAN-C:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P89 | - |
+| TELEX-EN-LOC-B01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TERMBUF-1751A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TERMINAL-ASYNC-C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TERRANOVA-48-NO:PROG | 5 | NO-GA | SINTRAN L disc(s): NO-GA on 1; versions seen: NO-GA(L) | - | not known | P89 | round 2 had SYSTEM |
+| TEST-REAL:DOM | 5 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| TESTMONO-1534A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TET2200-A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| THREE-CH-1528D:BPUN | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| TLINE-1541B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TLX-RP0-B00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | sintranx SEGMENTS.JSON 135 TLXRP0 = (SYSTEM)TLX-RP0-B00 | not known | P89 | round 2 had SYSTEM |
+| TLX-RP1-B00:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | sintranx SEGMENTS.JSON 136 TLXRP1 = (SYSTEM)TLX-RP1-B00 | not known | P89 | round 2 had SYSTEM |
+| TLX-SERVICE-B01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TNCT-2039B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TPE-MON-100-B00:PROG | 5 | TPE-USER | owner 2026-12-13; versions seen: MICRO(L), ND5000-SEMICS(K) | - | not known | P67 | round 2 had SYSTEM |
+| TRAP2:DOM | 5 | user not known | not on any system disc, no document names its user (not in the round-2 index) | - | not known | P89 | round 2 had SYSTEM |
+| TREAL-1399B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TREPU-1269C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TRGEN:PROG | 5 | PROBAS | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11, OTS-PICASSO on 11, PROBAS on 11; versions seen: OTS-CRS-SOURC-1(L), OTS-PICASSO(L), PROBAS(L) | - | not known | P89 | L discs differ: OTS-CRS-SOURC-1, OTS-PICASSO, PROBAS; round 2 had SYSTEM |
+| TRON-48-NO:PROG | 5 | NO-GA | SINTRAN L disc(s): NO-GA on 1; versions seen: NO-GA(L) | - | not known | P89 | round 2 had SYSTEM |
+| TRUE-TRMH-OE-A00:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 1; versions seen: SYSTEM(K), SYSTEM(L) | - | not known | P89 | - |
+| TSTAD-1870B:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TTEST-1206A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| TWO-CHECK-1190A:BPUN | 5 | EMULATOR | SINTRAN L disc(s): EMULATOR on 1; versions seen: EMULATOR(L) | - | not known | P89 | round 2 had SYSTEM |
+| UE-FUNC-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | round 2 had SYSTEM |
+| UE-FUNC-NO-B01:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| UE-INST-C07:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| UE-INSTALL-C:PROG | 5 | SYSTEM | SINTRAN L disc(s): FLOPPY-USER on 1, SYSTEM on 1; versions seen: FLOPPY-USER(L), SYSTEM(L) | - | not known | P89 | L discs differ: FLOPPY-USER, SYSTEM |
+| UE-LOGIN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | round 2 had SYSTEM |
+| UE-LOGIN-NO-B00:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| UE-MCONV-NO-B00:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| UE-MEMAIN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | sintranx SEGMENTS.JSON 142 UEMEMA = (SYSTEM)UE-MEMAIN-C03 | not known | P89 | round 2 had SYSTEM |
+| UE-MEMAIN-NO-B01:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | sintranx SEGMENTS.JSON 138 UEMENO = (SYSTEM)UE-MEMAIN-NO-B01 | not known | P89 | round 2 had SYSTEM |
+| UE-MEUTIL-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | sintranx SEGMENTS.JSON 141 UEMEUT = (SYSTEM)UE-MEUTIL-C03 | not known | P89 | round 2 had SYSTEM |
+| UE-MEUTIL-NO-B01:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | sintranx SEGMENTS.JSON 137 UEMUNO = (SYSTEM)UE-MEUTIL-NO-B01 | not known | P89 | round 2 had SYSTEM |
+| UE-PMAN-EXT-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | sintranx SEGMENTS.JSON 139 UEPMEX = (SYSTEM)UE-PMAN-EXT-C03 | not known | P89 | round 2 had SYSTEM |
+| UE-PMAN-MAIN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | sintranx SEGMENTS.JSON 140 UEPMMA = (SYSTEM)UE-PMAN-MAIN-C03 | not known | P89 | round 2 had SYSTEM |
+| UE-PMAN-NO-B00:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| UE-PSERVER-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | round 2 had SYSTEM |
+| UE-RENAME-A01:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P68 | round 2 had SYSTEM |
+| UE-RUN-C03:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 9; versions seen: USER-ENVIRONMENT(K) | - | not known | P81 | round 2 had SYSTEM |
+| UE-RUN-NO-B02:PROG | 5 | USER-ENVIRONMENT | SINTRAN L disc(s): USER-ENVIRONMENT on 13; versions seen: USER-ENVIRONMENT(K), USER-ENVIRONMENT(L) | - | not known | P89 | round 2 had SYSTEM |
+| UEER-RENAME-D00:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 5; versions seen: SYSTEM(K) | - | not known | P69 | - |
+| UTBILDNING:PROG | 5 | SYSTEM | no L disc holds it; SINTRAN K disc(s): SYSTEM on 9; versions seen: SYSTEM(K) | - | not known | P89 | - |
+| UUU:BPUN | 5 | CVS | SINTRAN L disc(s): CVS on 11; versions seen: CVS(L) | - | not known | P89 | round 2 had SYSTEM |
+| VALLEY:PROG | 5 | GAMES | only on images with no SINTRAN segment table: GAMES on 1, NILS-M-NILSSEN on 1 | - | not known | P89 | round 2 had SYSTEM |
+| VERSATEST-2297A:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| VERSATEST-C:BPUN | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| VISI-SERVER-A05:PROG | 5 | ND-OPERATIONS | no L disc holds it; SINTRAN K disc(s): ND-OPERATIONS on 9; versions seen: ND-OPERATIONS(K) | - | not known | P89 | round 2 had SYSTEM |
+| WERRA-TEXT-PROC:PROG | 5 | OTS-CRS-SOURC-1 | SINTRAN L disc(s): OTS-CRS-SOURC-1 on 11; versions seen: OTS-CRS-SOURC-1(L) | - | not known | P89 | round 2 had SYSTEM |
+| X-TEST:PROG | 5 | N500-USER-TEST | no L disc holds it; SINTRAN K disc(s): N500-USER-TEST on 5; versions seen: N500-USER-TEST(K) | - | not known | P89 | round 2 had SYSTEM |
+| XCOM-L02:PROG | 5 | user not known | not on any system disc, no document names its user (only FLOPPY-USER of distribution images) | - | not known | P89 | round 2 had SYSTEM |
+| YATZY:PROG | 5 | NO-GA | SINTRAN L disc(s): NO-GA on 1; versions seen: NO-GA(L) | - | not known | P89 | round 2 had SYSTEM |
+| Z:PROG | 5 | SYSTEM | SINTRAN L disc(s): SYSTEM on 12; versions seen: SYSTEM(K), SYSTEM(L), SYSTEM(M) | - | not known | P27 | - |
+| NDP-COMPILER-E:PROG | 5 | USER-ENVIRONMENT | product document writes (USER-ENVIRONMENT)NDP-COMPILER-E: Installation/Software/ND-NDP/TOOLCHAIN.md; versions seen: USER-ENVIRONMENT(K) | - | not known | P84 | - |
+| UE-MENU-C00:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 14; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | - |
+| UE-ST-LAMU-C01:PROG | 5 | USER-ENVIRONMENT | no L disc holds it; SINTRAN K disc(s): USER-ENVIRONMENT on 14; versions seen: USER-ENVIRONMENT(K) | - | not known | P89 | - |
+| ERFAR-S:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| KBS-PAD-GATE-A00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P87 | - |
+| OEB-FIRE1-A00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | UTILITY/DUMP-FIRE-EN-A00.MODE on Frode2/Studio-54/adventure/nd100x/SMD0.IMG (SINTRAN L): `@dump-program-reentrant FILE-RESTORE-A,(UTILITY)OEB-FIRE1-A00:PROG,FIRMAI`; sintranx SEGMENTS.JSON 126 FIRMAI = (SYSTEM)OEB-FIRE1-A00 | yes: made a reentrant subsystem by that line | P89 | - |
+| OEB-FIRE2-EN-A00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | sintranx SEGMENTS.JSON 127 FIRSUB = (SYSTEM)OEB-FIRE2-EN-A00 | not known | P89 | - |
+| OWS-MAIN-B00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | UTILITY/OWS-LOAD-B00.MODE on Frode2/Studio-54/adventure/nd100x/SMD0.IMG (SINTRAN L): `@dump-program-reentrant ows-line-B00 (UTIL)ows-main-B00 linmain` | yes: made a reentrant subsystem by that line | P89 | - |
+| OWS-UTIL-B00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | UTILITY/OWS-LOAD-B00.MODE on Frode2/Studio-54/adventure/nd100x/SMD0.IMG (SINTRAN L): `@load-reentrant-segment                (UTIL)ows-util-B00 linutil` | a segment of a reentrant subsystem (LOAD-REENTRANT-SEGMENT line) | P89 | - |
+| PC-FT-B00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: SYSTEM(K), UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| REMOTE2-B02:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| SNA-3270-SW-C032:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: RONNY(M), UTILITY(K), UTILITY(L) | - | not known | P16 | - |
+| TO-B06:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| XBU0001R:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| XCL001FD:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P87 | document says SYSTEM |
+| XDA0002:BPUN | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P87 | - |
+| XIN0001U-A00:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| ZSB0001:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P89 | - |
+| ZST0001B:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | - | not known | P87 | - |
+| ZX-ALL:PROG | 5 | UTILITY | SINTRAN L disc(s): UTILITY on 4; versions seen: UTILITY(K), UTILITY(L) | SUPERVISOR/DUMP-REENTRANT.MODE on HDD/MacDisk.img (SINTRAN K): `@dump-program-reentrant zx (utility)zx-all:prog` | yes: made a reentrant subsystem by that line | P89 | - |
 
 ## Left out
 
