@@ -7654,8 +7654,9 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
  *   that is no integer, BOOLEAN or the like (scalar_of; no REAL, record, array); an actual
  *   that is an array element, a field or a call; a body that writes a formal or @, that has
  *   RETURN anywhere but as its last statement, or ERRETURN, ON, a label, GO, a routine.
- *   Ours does not copy the slot numbers of the real compilers (they are not read: G puts the
- *   slots of parameters and of locals in two separate runs), nor G's "GO 2B"; the error exit
+ *   Ours does not copy the slot numbers of the real compilers (G's frame-slot allocator is
+ *   not read; be/IL06 shows the locals of one expansion in the slots of an earlier one, those
+ *   of another in new slots), nor G's "GO 2B" with the value kept in a register; the error exit
  *   of a routine called in the body is that of the invoking routine (G gives an OUTPUT in the
  *   body of IL03 the exit of a routine, "IF -K GO ..; RETK", in the main program).
  */

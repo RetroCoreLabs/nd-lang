@@ -344,6 +344,7 @@ static const program programs[] = {
     P("be/IL03"),
     P("be/IL04"),
     P("be/IL05"),
+    P("be/IL06"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"),
     P("be/BR02"),

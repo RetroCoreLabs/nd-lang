@@ -41,8 +41,27 @@ the in-value first, then the parameters from left to right:
 | IL05 13, `3 scale(m)` in f | `W MOVE 3B,B.40B:S`, then `W3 := B.40B:S ; W3 * B.24B:S` | - |
 
 **The body's locals get new slots at every invocation**: IL04, `t` of the first expansion is G `B.40B` / F `B-167`,
-of the second G `B.44B` / F `B-166`; IL05 in f, `t` is `B.44B` and then `B.50B`. The slots seen: parameters `B.24B`, `B.30B`, `B.34B`; locals `B.40B`, `B.44B`. How G and F choose them is not
-read (no trace taken).
+of the second G `B.44B` / F `B-166`; IL05 in f, `t` is `B.44B` and then `B.50B`. The slots seen: parameters `B.24B`, `B.30B`, `B.34B`; locals `B.40B`, `B.44B`.
+
+**IL06** (added 2026-12-13): `ROUTINE INLINE VOID,INTEGER (INTEGER) : two(a)` with locals `t, u`
+(`a + 1 =: t`, `a * 3 =: u`, `t + u RETURN`), invoked three times inside the ordinary routine `f(m)` (local `z`):
+`two(5) =: z` (line 12), `two(m) =: z` (line 14), `two(z + 1) RETURN` (line 16). G and F print `21 17 73`, 0
+diagnostics. The slots in the listings (G `NAME.LIST`, F `NAME.CODE`):
+
+| line | actual a | G | F |
+|---|---|---|---|
+| 12, `two(5)` | 5 stored | a `B.40B`, t `B.50B`, u `B.54B` | a `B-167`, t `B-165`, u `B-164` |
+| 14, `two(m)` | m itself (G `B.24B`, F `B-172`) | t `B.50B`, u `B.54B` | t `B-165`, u `B-164` |
+| 16, `two(z + 1)` | z + 1 stored | a `B.44B`, t `B.54B`, u `B.60B` | a `B-166`, t `B-164`, u `B-163` |
+
+So the locals of an expansion do not always get new slots: lines 12 and 14 use the same two (IL04 used two
+different ones). In G the value of the body's RETURN stays in a register (`W2 + W1 ; W1 := W2 ; GO 2B ;
+W1 =: B.34B:S`); F keeps it in A.
+
+**The allocator is not traced.** A trace of the IL06 compile (`TRACEF`, 1.7 million lines) was taken; it shows
+registers only, and the places it led to (`0801CED3`-`0801D0C0`, with `0801CF5E` and `0801D0A7`) add instruction
+lengths (table `0800B874`) to the code position `0800B6D4`: that is the code buffer, not the frame. Which routine
+of G hands out these slots, and by what rule, is not read; nothing about it is built. F not traced.
 
 **RETURN at the end of the body** leaves the value where the call's value is wanted (G in `W1` or `W2`, F in `A`)
 and jumps to the next instruction: G `GO 2B` (IL02 lines 10 and 12, IL04 lines 11 and 13, IL05 lines 12 and 13), F `JMP * 1` (IL04). In IL05 line 13 the
@@ -61,8 +80,10 @@ slots for the locals, and the value before the last RETURN stored to a slot that
 output is that of G and F for IL01 to IL05 on the host (`e2e_host`) and on nd500x (`e2e_nd500`).
 
 Not copied, so not byte-equal: the slot numbers (ours lays the slots out one after the other in the order it meets
-them), G's `GO 2B` / F's `JMP * 1`, and the error exit of a routine called in the body (ours: that of the invoking
-routine). No `tests/bytes` entry and no `e2e_nd100` entry for that reason.
+them; G's allocator not read, above), G's `GO 2B` / F's `JMP * 1`, the value of RETURN kept in a register (ours
+stores it to a slot and reads it back), G's order of work in an OUTPUT whose value is an invocation (IL04 line 13:
+G sets up the OUTPUT parameters `R.24B`, `R.30B` before the body, ours after it), and the error exit of a routine
+called in the body (ours: that of the invoking routine). No `tests/bytes` entry and no `e2e_nd100` entry for that reason.
 
 Refused by name, not measured: an invocation that is not the first thing its statement works out (anything but the
 call alone, the left-most operand of an expression statement or of the value before RETURN, or the value of
