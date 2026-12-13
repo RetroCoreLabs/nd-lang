@@ -246,6 +246,9 @@ static const char *const must[] = {
      * its right; a ** on the right of + with an element on the left (RP31) and of * with a
      * sum on the left (RP32) */
     "RP29", "RP30", "RP31", "RP32",
+    /* OUTPUT of a ** with a literal base and as exponent an INTEGER local (RP33), n + 1
+     * (RP34), a constant (RP35) */
+    "RP33", "RP34", "RP35",
     /* a REAL ARRAY ARRAY parameter: second index a constant 4 or 5 (RQ20), value parameters
      * as indexes (RQ21), n + 1 and n - 1 as indexes (RQ22) */
     "RQ20", "RQ21", "RQ22",
@@ -356,9 +359,12 @@ static const char *const must[] = {
      * LDA (o) ; AAA 1 ; AAA 1, one AAA per record (R8N4H; ir.h rec_nested) */
     "R8N4H%%in=000012.625",
     /* INPUT into ar(2).x and ar(j).x at word 0, OUTPUT of ar(2).x and ar(1).x there (R8N4N);
-     * OUTPUT of ar(i).x at word 1 (R8N4O) */
+     * OUTPUT of ar(i).x at word 1 (R8N4O); OUTPUT of ar(j).x, j a local, at word 1 (R8N4P)
+     * and word 0 (R8N4Q) */
     "R8N4N%%in=000012.625|000013.500",
     "R8N4O%%in=000012.625",
+    "R8N4P%%in=000012.625",
+    "R8N4Q%%in=000013.500",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

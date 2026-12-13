@@ -1681,6 +1681,9 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
          * four words as pow_lit_base makes them (RP27 507-522 `2.0 ** n`: COPY SX DA ;
          * AAA 12 ; STA ,B -176 ; LDA I n ; LDX ,B -176 ; STA ,X 6 ; LDD * w ; STD ,B d ;
          * LDD * w+2 ; STD ,B d+2 ; COPY SB DA ; AAA d ; JPL I 5DXI), the rest as above.
+         * The other exponents of a literal base are put into A the same way after the move
+         * of FREES: a local LDA ,B k (RP33 475 `2.0 ** k`), n + 1 LDA I n ; AAA 1 (RP34
+         * 512-513 `2.0 ** (n + 1)`), a constant SAA k (RP35 507 `2.0 ** 3`).
          * LIMIT: a base without a call; an exponent that is a constant other than 0, a 16-bit
          * data-element of the module, a 16-bit local, or a data-element of the module plus or
          * minus a constant; any other base or exponent is refused. */
@@ -1693,7 +1696,7 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
               (b->kind == IRX_LOCAL && is_simple(em, b) && !b->addr_slot && !b->in_record) ||
               ((b->kind == IRX_ADD || b->kind == IRX_SUB) && is_global(em, b->a) &&
                b->a->size == 2 && is_const(b->b, &v))) ||
-            (lit && (!s->e2->a->has_wide || b->kind != IRX_VAR)))
+            (lit && !s->e2->a->has_wide))
         {
             refuse(em, "OUTPUT of a REAL ** with this base or exponent (not measured, BUGS.md "
                        "nd100 D45)");

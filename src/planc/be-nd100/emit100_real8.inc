@@ -323,13 +323,15 @@ static int r8_aelem_in_ok(emitter *em, const ir_expr *p)
 
 /* The pairings measured for OUTPUT: kind 1 at word 1 (R8N4A, R8N4D) and 0 (R8N4N lines 15 and
  * 16: LDA (ar) ; AAA 12, LDA (ar) ; AAA 5), kind 2 at word 0 (R8N4M) and 1 (R8N4O line 14: LDA
- * I i ; MPY (5 ; STA ,B -172 ; LDA (ar) ; ADD ,B -172 ; AAA 1). Kind 3 was not measured. */
+ * I i ; MPY (5 ; STA ,B -172 ; LDA (ar) ; ADD ,B -172 ; AAA 1), kind 3 at word 1 (R8N4P line
+ * 14: LDA ,B -172 ; MPY (5 ; STA ,B -171 ; LDA (ar) ; ADD ,B -171 ; AAA 1) and 0 (R8N4Q line 14:
+ * the same without the AAA). */
 static int r8_aelem_out_ok(emitter *em, const ir_expr *p)
 {
     int w = 0;
     int k = r8_aelem_kind(em, p, &w);
     (void)w; /* every word measured */
-    return k == 1 || k == 2;
+    return k == 1 || k == 2 || k == 3;
 }
 
 /* The address of an r8_aelem_kind component into A: the element, then AAA w (none at word

@@ -1,0 +1,16 @@
+MODULE r8n4p
+% REAL8 on the ND-100: OUTPUT of ar(j).x, x at word 1, j an INTEGER local
+INTEGER ARRAY : stack(0:300)
+TYPE pt = RECORD
+  INTEGER : k
+  REAL8 : x
+ENDRECORD
+pt ARRAY : ar(0:2)
+PROGRAM : main
+  INTEGER : j
+  INISTACK stack
+  2 =: j
+  INPUT(1,'F10.3',ar(j).x)
+  OUTPUT(1,'F10.3',ar(j).x)
+ENDROUTINE
+ENDMODULE

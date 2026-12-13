@@ -5438,6 +5438,8 @@ as a parameter on the ND-100. `**` in a relation beside anything but a data-elem
 operation with a `**` operation on the right and anything but a data-element on the left; a constant-index
 and a worked-out element of two arrays not both of the module, or of two dimensions; OUTPUT of a `**` with a
 literal base, a call in the base or another exponent; `**` of a literal inside a product with the exponent 0.
+(2026-12-13: OUTPUT of a `**` with a literal base and as exponent a local, n + 1 or a constant above 0 built,
+RP33-RP35, fold measurement section 10; the exponent 0 in OUTPUT and a call in the base stay refused.)
 
 **2026-12-11 update, five more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 7):**
 built, all on the `must` list of `e2e_nd100`, the real object and program file byte for byte:
@@ -5744,8 +5746,8 @@ are the real object, 21 open (all written differences held to exact places), `do
 words above 0, are `LDA (o) ; AAA i ; AAA x` as PLANC-100 F (R8N4H, real8 measurement section 16, equal in
 `e2e_nd100`). Still refused by name: other record-inside-record forms and the other uses of o.i.x.
 Also built: INPUT into ar(2).x and ar(j).x at word 0, OUTPUT of ar(2).x and ar(1).x at word 0 (R8N4N), OUTPUT
-of ar(i).x at word 1 (R8N4O; real8 measurement section 17). Not measured, refused: OUTPUT of ar(j).x with j
-a local.
+of ar(i).x at word 1 (R8N4O; real8 measurement section 17). OUTPUT of ar(j).x with j a local, at word 1
+(R8N4P) and word 0 (R8N4Q), built 2026-12-13 (real8 measurement section 18, equal in `e2e_nd100`).
 
 **More built 2026-12-12** (R8N4C to R8N4M; B3, real8 measurement section 15; objects and program
 files equal in `e2e_nd100`): INPUT into a REAL8 w(n) with n a value parameter, w(f(2)) (FREES moved
