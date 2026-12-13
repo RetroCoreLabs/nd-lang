@@ -175,7 +175,7 @@ lane 2; CONVERT-DOM-A03, CC-COM-100, INSTALL-ADA-A00 print little and were not c
 |---|---|---|
 | P1 | run-time libraries not installed: no BRF library at all in the test root or the archive (PLANC-1BANK-F00 is on BIGDISK0-K-100.IMG; C and FORTRAN libraries not looked for). Nothing compiled can be linked in the test root | every compiler's "run the result": PLANC-100 (3), CC-100, FTN (3), FORTRAN-100 |
 | P2 | LINKER-B01:DOM: 'Format of found DDBTABLES is not supported by this VTM.' Lane 2 not compared (a :DOM is started through the ND-500 monitor there) | LINKER-B01, so every ND-500 object (PLANC-500-G00, NC-A06, ASSEMBLER-500) |
-| P3 | ND-500-MON-J: '[STOP] MON 60B from an ND-100 program is not built'; lane 2 starts it (ND-5000: prompt) | ND-500-MON-J |
+| P3 | ND-500-MON-J: '[STOP] MON 60B from an ND-100 program is not built'; lane 2 starts it (ND-5000: prompt). Parked: owner decision, low priority (real ND-500 monitor :PROG support in sintranx is wanted, in the sintranx PLAN) | ND-500-MON-J |
 | P4 | NC-A06: MON 317B 'CAT-CAT5-B: no program starter in this frontend' | NC-A06 (and CAT-CAT5-B06 as its second pass) |
 | P5 | MON 205B from an ND-100 program not built (lane 2: ERROR 14 AT 7 OUTSIDE SEGMENT BOUNDS) | DEBUGGER:PROG, F32-MAC-1628C:BPUN |
 | P6 | MAC-1415C:BPUN runs what the previous program left in memory (GPM's and QED's text seen) | MAC-1415C:BPUN |
