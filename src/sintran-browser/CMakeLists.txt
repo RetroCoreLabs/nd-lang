@@ -1,9 +1,9 @@
 # sintran-browser: data for the SINTRAN kernel browser page (NDInsight MkDocs site).
-# Plain C99. Uses the ND-100 disassembler of the toolchain folder (toolchain/nd100-tools,
+# Plain C99. Uses the ND-100 disassembler of the toolchain folder (toolchain/nd100/nd100-tools,
 # nd100-dis/decode.c, MIT) and cJSON from the ndmonlib submodule.
 # Page: docs/guide/tool-sintran-browser.md.
 
-set(ND100_DIS_DIR ${CMAKE_SOURCE_DIR}/toolchain/nd100-tools/nd100-dis)
+set(ND100_DIS_DIR ${CMAKE_SOURCE_DIR}/toolchain/nd100/nd100-tools/nd100-dis)
 add_library(nd100dis STATIC ${ND100_DIS_DIR}/decode.c)
 target_include_directories(nd100dis PUBLIC ${ND100_DIS_DIR})
 

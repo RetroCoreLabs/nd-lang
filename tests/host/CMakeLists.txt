@@ -5,7 +5,7 @@ add_executable(host_unit_tests test_runtime.c)
 target_link_libraries(host_unit_tests PRIVATE planc)
 add_test(NAME host_unit COMMAND host_unit_tests)
 
-# Unit tests of the monitor call binding (runtime/planc_mon_ndmon.c). A program of its
+# Unit tests of the monitor call binding (src/planc/runtime/planc_mon_ndmon.c). A program of its
 # own, because it starts and stops the monitor library and leaves stopped calls with
 # longjmp; its ctest name starts with host_unit so that "-R host_unit" runs both. It
 # reads two headers of ndmonlib to count the handlers and to point the SINTRAN root at
@@ -14,11 +14,11 @@ add_executable(host_real_tests test_real.c)
 target_link_libraries(host_real_tests PRIVATE planc)
 add_test(NAME host_unit_real COMMAND host_real_tests)
 
-# REAL as IEEE (runtime/planc_real_ieee.inc): the runtime's REAL file built with the switch
+# REAL as IEEE (src/planc/runtime/planc_real_ieee.inc): the runtime's REAL file built with the switch
 # -DPLANC_REAL_IEEE, with the formatter it needs; the test has its own planc_stop.
 add_executable(host_real_ieee_tests test_real_ieee.c
-  ${CMAKE_SOURCE_DIR}/runtime/planc_real.c ${CMAKE_SOURCE_DIR}/runtime/planc_fmt.c)
-target_include_directories(host_real_ieee_tests PRIVATE ${CMAKE_SOURCE_DIR}/runtime)
+  ${CMAKE_SOURCE_DIR}/src/planc/runtime/planc_real.c ${CMAKE_SOURCE_DIR}/src/planc/runtime/planc_fmt.c)
+target_include_directories(host_real_ieee_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/planc/runtime)
 target_compile_definitions(host_real_ieee_tests PRIVATE PLANC_REAL_IEEE=1)
 add_test(NAME host_unit_real_ieee COMMAND host_real_ieee_tests)
 
@@ -39,14 +39,14 @@ target_compile_definitions(e2e_host PRIVATE
   E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_CC="${CMAKE_C_COMPILER}"
   E2E_CFLAGS="${CMAKE_C_FLAGS}"
-  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/src/planc/runtime"
   E2E_RUNTIME_LIB="$<TARGET_FILE:planc>"
   E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   E2E_HOST_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/host/probes"
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME e2e_host COMMAND e2e_host)
 
-# The same gate with planc -g: the C text with its #line lines (src/be-c/emit_c.h) must
+# The same gate with planc -g: the C text with its #line lines (src/planc/be-c/emit_c.h) must
 # build with the same warnings as errors and print the same bytes.
 add_executable(e2e_host_g e2e_host.c)
 add_dependencies(e2e_host_g planc_driver planc)
@@ -56,7 +56,7 @@ target_compile_definitions(e2e_host_g PRIVATE
   E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_CC="${CMAKE_C_COMPILER}"
   E2E_CFLAGS="${CMAKE_C_FLAGS}"
-  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/src/planc/runtime"
   E2E_RUNTIME_LIB="$<TARGET_FILE:planc>"
   E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   E2E_HOST_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/host/probes"
@@ -75,7 +75,7 @@ target_compile_definitions(tutorial_host PRIVATE
   E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_CC="${CMAKE_C_COMPILER}"
   E2E_CFLAGS="${CMAKE_C_FLAGS}"
-  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/src/planc/runtime"
   E2E_RUNTIME_LIB="$<TARGET_FILE:planc>"
   E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/tutorial"
   E2E_NAMES_DIR="${CMAKE_SOURCE_DIR}/tests/oracle/be"
@@ -84,7 +84,7 @@ target_compile_definitions(tutorial_host PRIVATE
 add_test(NAME tutorial_host COMMAND tutorial_host)
 set_tests_properties(tutorial_host PROPERTIES TIMEOUT 1800)
 
-# Unit tests of the monitor call routines MON1 ... MN120 (runtime/planc_monlib.c). Its
+# Unit tests of the monitor call routines MON1 ... MN120 (src/planc/runtime/planc_monlib.c). Its
 # ctest name starts with host_unit so that "-R host_unit" runs it with the other two.
 add_executable(host_monlib_tests test_monlib.c)
 target_link_libraries(host_monlib_tests PRIVATE planc)
@@ -93,28 +93,28 @@ target_compile_definitions(host_monlib_tests PRIVATE
   MON_TEST_ROOT="${CMAKE_CURRENT_BINARY_DIR}/monlib_test_root")
 add_test(NAME host_unit_monlib COMMAND host_monlib_tests)
 
-# Unit tests of the host handlers 36B, 66B, 214B, 267B, 307B (runtime/planc_monx.c): they
+# Unit tests of the host handlers 36B, 66B, 214B, 267B, 307B (src/planc/runtime/planc_monx.c): they
 # link the object itself, as a chat program does.
 add_executable(host_monx_tests test_monx.c $<TARGET_OBJECTS:planc_monx>)
 target_link_libraries(host_monx_tests PRIVATE planc)
 target_include_directories(host_monx_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
 add_test(NAME host_unit_monx COMMAND host_monx_tests)
 
-# Unit tests of ndlibxmsg (runtime/ndlibxmsg): the kernel, the server and client over a
+# Unit tests of ndlibxmsg (src/planc/runtime/ndlibxmsg): the kernel, the server and client over a
 # loopback socket (run in one process), and the XMP routines of the COSMOS library.
 add_executable(host_xmsg_tests test_xmsg.c)
 target_link_libraries(host_xmsg_tests PRIVATE ndlibxmsg planc)
 add_test(NAME host_unit_xmsg COMMAND host_xmsg_tests)
 
-# Unit tests of runtime/xmp_snx.c, the XMP routines of a .snx program: built here with
+# Unit tests of src/planc/runtime/xmp_snx.c, the XMP routines of a .snx program: built here with
 # planc_mon_bind_call renamed to test_mon_call, which the test defines to record each
 # monitor call and answer it from a script.
-add_executable(host_xmp_snx_tests test_xmp_snx.c ${CMAKE_SOURCE_DIR}/runtime/xmp_snx.c)
+add_executable(host_xmp_snx_tests test_xmp_snx.c ${CMAKE_SOURCE_DIR}/src/planc/runtime/xmp_snx.c)
 target_link_libraries(host_xmp_snx_tests PRIVATE planc)
 target_compile_definitions(host_xmp_snx_tests PRIVATE planc_mon_bind_call=test_mon_call)
 add_test(NAME host_unit_xmp_snx COMMAND host_xmp_snx_tests)
 
-# Unit tests of ndlibscreen (runtime/ndlibscreen): the byte strings are those the real
+# Unit tests of ndlibscreen (src/planc/runtime/ndlibscreen): the byte strings are those the real
 # VTM and PLANC-SCREEN-H sent to a VT100 on real SINTRAN.
 add_executable(host_screen_tests test_screen.c)
 target_link_libraries(host_screen_tests PRIVATE ndlibscreen planc)
@@ -125,7 +125,7 @@ add_test(NAME host_unit_screen COMMAND host_screen_tests)
 # The chat server and client of the NDInsight repository (tests/corpus/ndinsight, the same
 # bytes), compiled to C by planc and linked with libplanc, ndlibxmsg and, for the client,
 # ndlibscreen. planc_monx (host handlers for five monitor calls ndmonlib has only a stub
-# for) is linked as an object: owner question Q19, runtime/planc_monx.c.
+# for) is linked as an object: owner question Q19, src/planc/runtime/planc_monx.c.
 set(CHAT_SOURCES ${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight)
 set(CHAT_INCLUDES ${CMAKE_SOURCE_DIR}/tests/corpus/include)
 
@@ -164,7 +164,7 @@ target_compile_definitions(e2e_chat_host PRIVATE
 add_test(NAME e2e_chat_host COMMAND e2e_chat_host)
 set_tests_properties(e2e_chat_host PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 
-# Unit tests of the terminal module (runtime/planc_term.c) with a real pipe as standard
+# Unit tests of the terminal module (src/planc/runtime/planc_term.c) with a real pipe as standard
 # input. POSIX only; on Windows it says NOT RUN (77).
 add_executable(host_term_tests test_term.c)
 target_link_libraries(host_term_tests PRIVATE planc)

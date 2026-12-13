@@ -2,7 +2,7 @@
  * domains_nd500.c - is the DOMAIN FILE our whole chain makes the file the real chain makes?
  *
  *   ours   planc NAME.PLNC -> assembly text -> nd500-as -L -> a.out object(s)
- *          -> the loader of ndlink (src/ndlink) with the real libraries -> the domain file
+ *          -> the loader of ndlink (src/ndtools/ndlink) with the real libraries -> the domain file
  *   real   the domain file ND Linker B01 wrote from the object(s) PLANC-500 G made of the
  *          same source(s), with the same libraries in the same order; kept packed
  *          (tools/oracle/pack-domain.py keeps every byte that is not zero, with its place)
@@ -15,7 +15,7 @@
  * bytes_nd500 (beside this file) compares the OBJECT of our compiler with the real object;
  * ndlink_oracle compares what ndlink makes of the REAL objects with the real domain. This
  * test closes the gap between the two: our object through our linker. It is where the
- * order of the orders in an nd500-as object shows (BUGS.md N18; src/ndlink/link.c,
+ * order of the orders in an nd500-as object shows (BUGS.md N18; src/ndtools/ndlink/link.c,
  * AOUT_SYNC_PREFIX and aout_reference_name).
  *
  * WHICH DOMAINS
@@ -64,7 +64,7 @@
  *
  * DOMAINS_VIA_NRF (the second ctest, domains_nd500_via_nrf): the same comparison with one
  * more step - each object of ours is written as an NRF module (ndlink --emit-nrf,
- * src/ndlink/emitnrf.c) and the loader reads THAT. The same open list holds.
+ * src/ndtools/ndlink/emitnrf.c) and the loader reads THAT. The same open list holds.
  *
  * Exit status: 0 nothing failed and everything ran, 1 something failed, 77 not run.
  */
@@ -549,7 +549,7 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
     }
     if (via_nrf)
     {
-        /* DOMAINS_VIA_NRF: the object goes through the converter (src/ndlink/emitnrf.c) and
+        /* DOMAINS_VIA_NRF: the object goes through the converter (src/ndtools/ndlink/emitnrf.c) and
          * the loader reads the NRF module it made, as the real linker would. The domain
          * must be the real file all the same. */
         uint8_t *nrf = NULL;

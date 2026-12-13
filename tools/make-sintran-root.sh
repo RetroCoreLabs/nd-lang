@@ -13,7 +13,7 @@
 # The repository's own PLANC-500 G domain (nd500/planc-500-g00.dom) is used when no source holds
 # PLANC-500-G00.DOM.
 #
-# What the folder needs (from tools/oracle/planc500-oracle.sh, src/ndlink/tests/e2e_nd500.c and
+# What the folder needs (from tools/oracle/planc500-oracle.sh, src/ndtools/ndlink/tests/e2e_nd500.c and
 # tools/run-gates.sh, 2026-10-19):
 #   SYSTEM/PLANC-500-G00.DOM, LINKER-B01.DOM       the oracle script stops without them
 #   SYSTEM/LINKER-B01.INIT, LINKER-B01.HELP,

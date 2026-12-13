@@ -188,7 +188,7 @@ it's 100% true.
 The messages above are those of the real compiler, PLANC-500 G, run on the emulator nd500x.
 This repository has a compiler of its own, `planc`, and a tool that compiles a program and
 runs it, `planc-run`. Both are made by the build (`planc` lies in the build folder,
-`planc-run` in its `src/run`). From the top of the repository:
+`planc-run` in its `src/planc/run`). From the top of the repository:
 
 ```text
 planc tests/tutorial/ch01/T0101.PLNC -o T0101.o       compile only: prints the messages, if any
@@ -197,7 +197,7 @@ planc-run --on host tests/tutorial/ch01/T0101.PLNC    compile and run on this co
 
 The second prints `Hello, world!`. `--on host` makes a program for the computer you sit at,
 not for an ND machine; `--on 500` and `--on 100` run it on the emulators instead and need
-them set up (`src/run/planc_run.c` says what each needs).
+them set up (`src/planc/run/planc_run.c` says what each needs).
 
 Programs that use monitor calls (chapters 16, 18 and 19) need the names file of the calls,
 `MON-CALL-NAMES.DATA`. Without it `planc` stops with the real compiler's message

@@ -491,7 +491,7 @@ plain() { [ ! -f "$1" ] || { LC_ALL=C tr '\200-\377' '\000-\177' < "$1" > "$1.7"
 #    by SINTRAN ("NO SUCH FILE NAME" from the linker's LOAD; measured 2026-10-13 with 428
 #    objects in one boot - the first 256 loaded, none behind them). The files SINTRAN
 #    itself makes later (program files, listings) are not counted. More than that is
-#    refused here, by name; the caller runs several boots (src/be-nd100/tests/e2e_nd100.c
+#    refused here, by name; the caller runs several boots (src/planc/be-nd100/tests/e2e_nd100.c
 #    does).
 NPUT=0
 for un in "${U_NAMES[@]}"; do for n in $un; do NPUT=$((NPUT+1)); done; done
@@ -546,7 +546,7 @@ done
 #
 #    WHERE THE HARNESS LOOKS for a file that is not on the pack: in the directories of
 #    ORACLE_INCLUDE, by the mapping of our compiler's -I (planc_include_find in
-#    src/fe/support.c): the name in upper case, ":" written as ".", the type SYMB when
+#    src/planc/fe/support.c): the name in upper case, ":" written as ".", the type SYMB when
 #    none is written (RM 10695); with a user written DIR/USER/NAME.TYPE and then
 #    DIR/NAME.TYPE, without one DIR/NAME.TYPE and then DIR/SYSTEM/NAME.TYPE. It goes on
 #    the copy with CR LF and even parity, under the user the source writes (who must be

@@ -217,7 +217,7 @@ static parameters fetch(uint32_t pb)
  * ten at the end - is the real routine's and overflows where it does; do not write it
  * as acc * 10 + digit.
  * Because of the byte past the text, WHERE A FORMAT TEXT LIES in the data matters: see
- * module_size in src/be-c/emit_c.c for where the host's layout is not the ND-500's.
+ * module_size in src/planc/be-c/emit_c.c for where the host's layout is not the ND-500's.
  */
 static uint32_t getno_adv(const parameters *p, uint32_t *at)
 {

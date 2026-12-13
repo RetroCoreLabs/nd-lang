@@ -49,7 +49,7 @@ for src in "$REPO"/tests/moncall/nd500/M*.PLNC; do
     cp "$REPO/tools/sintran-users.json" "$w/run/USERS.JSON" || { echo "FAIL $name: no user file"; fail=1; continue; }
     # The scratch file 100B is open when a program starts under SINTRAN III (43B closed it,
     # probe MONP5 test 2; 62B and 76B answer for it, M62 and M76 case 01); ndmonlib opens it
-    # only when asked (PLANC_SCRATCH_FILE=1, runtime/planc_mon_ndmon.c planc_mon_start).
+    # only when asked (PLANC_SCRATCH_FILE=1, src/planc/runtime/planc_mon_ndmon.c planc_mon_start).
     ( cd "$w/run" && PLANC_SINTRAN_USER=LANE2 PLANC_SCRATCH_FILE=1 timeout 60 "../$name" < /dev/null > "../printed.raw" 2> "../stderr.txt" )
     rc=$?
     { tr -d '\r' < "$w/printed.raw"; printf '\n'; } > "$w/printed.txt"

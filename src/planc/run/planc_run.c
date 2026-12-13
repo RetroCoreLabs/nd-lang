@@ -12,7 +12,7 @@
  *   every probe with what the real PLANC-500 program printed on the ND-500. That gate is the
  *   evidence that the output is the ND-500's; this program adds nothing to it.
  *   With --debug PORT: step 1 with -g (the #line lines and the DATA / LOCALS views a C
- *   debugger shows, src/be-c/emit_c.c), step 2 with -g -O0, and step 3 under gdbserver on
+ *   debugger shows, src/planc/be-c/emit_c.c), step 2 with -g -O0, and step 3 under gdbserver on
  *   localhost:PORT: the program waits at its first instruction until gdb has connected
  *   ("file WORK/NAME", "target remote localhost:PORT") and continues. gdbserver says
  *   "Listening on port PORT" on stderr when it is ready. The program still uses this
@@ -28,10 +28,10 @@
  *      --input, then EXIT, as the oracle harness types them;
  *   5. what the program printed is cut out of the emulator's log (tests/common/nd500log.h) and
  *      printed here.
- *   The same five steps as the gate src/ndlink/tests/e2e_nd500.c, which compares the output
+ *   The same five steps as the gate src/ndtools/ndlink/tests/e2e_nd500.c, which compares the output
  *   of every probe with what the REAL compiler's and linker's program printed.
  *   With --debug PORT: step 1 with -g, step 3 with -m WORK/NAME.map (the source map of the
- *   domain, src/ndlink/srcmap.h), and step 4 with --dap PORT --dap-wait: nd500x starts
+ *   domain, src/ndtools/ndlink/srcmap.h), and step 4 with --dap PORT --dap-wait: nd500x starts
  *   nothing until a debug client has attached on PORT (attach with mapFile WORK/NAME.map)
  *   and sent configurationDone. The line "planc-run: attach now" comes on stderr when
  *   nd500x is started; the attach arguments are on the line before it.
@@ -53,12 +53,12 @@
  *      (docs/measurements/nd100-two-units-2026-11-23.md), "LOAD MA1" then "FREE: P 001004",
  *      and MA2's first word (GV) at 1004. So BASE is the sum of the lengths of the units in
  *      front (the words of their BRF, brf_load_image). After the load, every address is read
- *      again off the linker's load.log (brf_load_base, src/brf/loadlog.h); a run where a unit
+ *      again off the linker's load.log (brf_load_base, src/ndtools/brf/loadlog.h); a run where a unit
  *      was loaded elsewhere is refused with status 6, the map would be wrong.
  *   4. tools/oracle/planc100-oracle.sh boots SINTRAN from a copy of the pack image, puts the
  *      object on it, loads it with the REAL BRF-LINKER and the real PLANC-1BANK library, runs
  *      the program and writes what it printed to output.txt; that is printed here.
- *   The same steps as the gate src/be-nd100/tests/e2e_nd100.c, which compares the output of
+ *   The same steps as the gate src/planc/be-nd100/tests/e2e_nd100.c, which compares the output of
  *   every probe with what the real PLANC-100 compiler's program printed. The script runs in
  *   nd100x's shell mode by default (ORACLE_SHELL=1: no SINTRAN boot, the monitor calls
  *   answered by ndmonlib) and boots SINTRAN only when it falls back to the SINTRAN lane
@@ -71,11 +71,11 @@
  *   script's ORACLE_LIVE notes, see "--terminal" below).
  *
  * Where the tools come from (an option wins over the environment, the environment over the
- * default; the defaults of the build are compile definitions, src/run/CMakeLists.txt):
+ * default; the defaults of the build are compile definitions, src/planc/run/CMakeLists.txt):
  *   --planc PATH      the planc compiler          default: the one this build made
  *   host:
  *   --cc PATH         the C compiler              default: the one CMake found for this build
- *   --runtime DIR     the folder with planc_rt.h  default: runtime/ of this source tree
+ *   --runtime DIR     the folder with planc_rt.h  default: src/planc/runtime/ of this source tree
  *   --lib FILE        libplanc                    default: the one this build made
  *   --debug PORT      run under gdbserver on localhost:PORT (see --on host above)
  *   --gdbserver PATH  GDBSERVER                   default: gdbserver on the PATH
@@ -171,7 +171,7 @@
 #include "runcmd.h"
 #include "tmproot.h"
 
-/* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in ws2_32,
+/* libplanc asks a socket with select (src/planc/runtime/planc_term.c); on Windows that is in ws2_32,
  * which the program must link too (the same as tests/host/e2e_host.c). ndmonlib's mon_password.c,
  * carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
@@ -588,7 +588,7 @@ static int users_file(const run_options *o, char *out, size_t cap)
 }
 
 /* Host: the program's SINTRAN root (PLANC_SINTRAN_ROOT, else the current folder, as
- * runtime/planc_mon_ndmon.c takes it) gets the user file when it has no USERS.JSON. A
+ * src/planc/runtime/planc_mon_ndmon.c takes it) gets the user file when it has no USERS.JSON. A
  * USERS.JSON that is there is the root's own (ndmonlib writes the used pages into it) and is
  * left alone. 0, or 5 after a message. */
 static int host_users(const run_options *o)
@@ -624,7 +624,7 @@ static int host_users(const run_options *o)
 static int run_on_host(const run_options *o)
 {
     static const char *const emit_c[] = {"--emit", "c", NULL};
-    /* --debug: the #line lines and the DATA / LOCALS views of src/be-c (emit_c.c, -g) */
+    /* --debug: the #line lines and the DATA / LOCALS views of src/planc/be-c (emit_c.c, -g) */
     static const char *const emit_c_g[] = {"--emit", "c", "-g", NULL};
     char listen[64]; /* --debug: the address gdbserver listens on */
     char name[256];

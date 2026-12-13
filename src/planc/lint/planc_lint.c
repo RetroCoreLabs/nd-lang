@@ -25,7 +25,7 @@
  * Exit status: 0 no errors, 1 at least one error, 2 a file could not be read or the
  * arguments were wrong. A file that cannot be read does not stop the others.
  *
- * main() is in src/driver/planc.c (planc --lint); everything else is here so that the unit
+ * main() is in src/planc/driver/planc.c (planc --lint); everything else is here so that the unit
  * tests can call it.
  *
  * WHERE THIS IS NOT THE COMPILER, on purpose:

@@ -274,7 +274,7 @@ typedef enum
     TY_ERROR, /* something went wrong earlier; never reported twice */
     /* TY_REAL is parsed and type-checked. The ND-500 back end makes code for a 32-bit REAL
      * data-element (BUGS.md B3, first slice); a REAL literal is worked out at the lowering
-     * from its text (src/fe/realnum.c, BUGS.md B3 third slice). */
+     * from its text (src/planc/fe/realnum.c, BUGS.md B3 third slice). */
     TY_VOID,
     TY_INTEGER,
     TY_REAL,
@@ -549,7 +549,7 @@ typedef enum
 #define NF_ON_POINTERERROR 0x100u
 #define NF_ON_STACKERROR   0x200u
 #define NF_ON_OTHER        0x400u /* a word that is none of the six */
-/* The next two are kept only so that the lowering (src/fe/lower.c) can refuse the
+/* The next two are kept only so that the lowering (src/planc/fe/lower.c) can refuse the
  * construct by name: what PLANC-500 G writes into the object for either is not measured
  * (docs/measurements/backend-2026-10-11.md 1.11). */
 #define NF_ALIAS  0x800u  /* N_EXPORT: a name has an ALIAS */

@@ -34,7 +34,7 @@ char *test_read_file(const char *path, size_t *len)
 }
 
 /* The $INCLUDE look-up of the unit tests: planc_include_find of the front-end library
- * (src/fe/planc.h) with the one directory given as `user` - the same function the
+ * (src/planc/fe/planc.h) with the one directory given as `user` - the same function the
  * compiler driver, the linter and the language server use (BUGS.md A12, closed
  * 2026-10-12; this file used to have its own copy of the name mapping).
  *     (TCP-IP)SLIB:IMPT   ->  DIR/TCP-IP/SLIB.IMPT, then DIR/SLIB.IMPT

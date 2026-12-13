@@ -6,7 +6,7 @@ VERSION F`) with the probes `tests/oracle100/KG1` to `KGJ`, which
 compiler and the real BRF-LINKER built; the listing lines are copied out of the linker's
 `LIST-BRF-CODE` by `tools/oracle/gendoc100.py` from
 `tools/oracle/doc-templates/const-patterns.tpl`. It closes `BUGS.md` nd100 D22; the
-front end's part is `src/fe/fold100.inc` and `fold_constants` in `src/fe/lower.c`.
+front end's part is `src/planc/fe/fold100.inc` and `fold_constants` in `src/planc/fe/lower.c`.
 
 ## 1. A part between constants is one constant in the object
 
@@ -170,7 +170,7 @@ TRUE` are worked out; a relation as a value too (`3 > 4 =: f`). KG8, KGI.
 ## 9. What the back end does with the constant that comes out
 
 `a + 0`, `a + (3 - 3)` and `a - 0` write no add; `0 + a` is written out; `a * 1` is a
-(KG9, `binary` in `src/be-nd100/emit100.c`):
+(KG9, `binary` in `src/planc/be-nd100/emit100.c`):
 
 ```
 @@ KG9 1070 1071

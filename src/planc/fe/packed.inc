@@ -17,7 +17,7 @@
  *     (packed_bit_field -> IRX_BITFIELD), an element of a BOOLEAN ARRAY PACKED read and
  *     stored - of the module, declared in a routine, or a parameter (packed_bit_elem ->
  *     IRX_BITELEM, packed_local_bits). The code PLANC-500 G writes for each is at the
- *     back end: src/be-nd500/packed.inc.
+ *     back end: src/planc/be-nd500/packed.inc.
  *
  * WHAT IS NOT BUILT - refused here by name, BUGS.md A2
  *   - Every other use of such a place: ADDR of it and MONITOR_CALL (and, on the ND-100,
@@ -40,7 +40,7 @@
  *   Also built on the ND-500 layout: the start value of a record with components of
  *   some bits (packed_field_init, probe PKU09).
  *   - On the ND-100 (measured 2026-10-13 on PLANC-100 F, tests/oracle100 PKM1 to PKM9
- *     and PKN1 to PKN6; the code is src/be-nd100/emit100_packed.inc): built are the same
+ *     and PKN1 to PKN6; the code is src/planc/be-nd100/emit100_packed.inc): built are the same
  *     two uses of a component of some bits and of an element of a row of bits of the
  *     module or of a parameter, the row as an argument, and the start values; since
  *     2026-12-10 an element of a row in a record of the module and of a row of two
@@ -92,7 +92,7 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
      * nothing but the layout was measured): a read and a plain store of a component of
      * some bits are measured on PLANC-100 F (tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
      * docs/be-nd100/data-patterns.md section 3) and built in
-     * src/be-nd100/emit100_packed.inc. Every other use falls to the refusal below on
+     * src/planc/be-nd100/emit100_packed.inc. Every other use falls to the refusal below on
      * the ND-100 too: none of them was measured on PLANC-100 F. */
     if (fld->bit_width && !bits)
     {

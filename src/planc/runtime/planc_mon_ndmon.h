@@ -63,7 +63,7 @@ int planc_mon_outbyte(uint32_t device, uint32_t byte);
 /**
  * @brief Asks that `hook` be run at the end of every planc_mon_start, after ndmonlib's
  * table of handlers is made: an extension library uses it to register host handlers for
- * monitor calls ndmonlib has only a stub for (runtime/planc_monx.c). Not run before
+ * monitor calls ndmonlib has only a stub for (src/planc/runtime/planc_monx.c). Not run before
  * start; adding the same function twice adds it once.
  * @param hook the function to run.
  */
@@ -71,7 +71,7 @@ void planc_mon_add_start_hook(void (*hook)(void));
 
 /**
  * @brief Says that a monitor call is carried out by a host handler that the caller has
- * put into ndmonlib's table with mon_register (runtime/planc_monx.c): the checks for
+ * put into ndmonlib's table with mon_register (src/planc/runtime/planc_monx.c): the checks for
  * "only a stub", "cannot be supplied" and "not settled" are not made for it.
  * @param number the number of the monitor call.
  */

@@ -4,7 +4,7 @@
 # OUTDIR/OCHAT.DOM and prints its md5. The link line is the one of the real build for the client
 # (CHAT, CHATARR, CHATLIB with the XMSG, screen, VTM, Monitor Call and PLANC libraries), the same
 # as the real linker was given. Environment:
-#   NPC_BUILD   the build folder with planc and src/ndlink/ndlink   (default: build)
+#   NPC_BUILD   the build folder with planc and src/ndtools/ndlink/ndlink   (default: build)
 #   NPC_LIBS    the folder with XMP-500-B02.NRF INTERF.NRF COBOL-85-LIB.NRF MON-CALL-LIB-A00.NRF
 #               PLANC-LIB.NRF (the SYSTEM user of an ND-500 root; there is no default)
 # Written for the mixed run (docs/chat/status.md section 12).
@@ -23,7 +23,7 @@ for NAME in CHAT CHATARR CHATLIB; do
   echo "nd500-as $NAME: exit $?"
 done
 cd "$OUT"
-"$B/src/ndlink/ndlink" -v -o OCHAT.DOM CHAT.o CHATARR.o CHATLIB.o \
+"$B/src/ndtools/ndlink/ndlink" -v -o OCHAT.DOM CHAT.o CHATARR.o CHATLIB.o \
    -l "$L/XMP-500-B02.NRF" -l "$L/INTERF.NRF" -l "$L/COBOL-85-LIB.NRF" -l "$L/MON-CALL-LIB-A00.NRF" -l "$L/PLANC-LIB.NRF" \
    > OCHAT.link.log 2>&1 < /dev/null
 echo "ndlink exit $?"

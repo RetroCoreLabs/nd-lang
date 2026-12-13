@@ -2,7 +2,7 @@
 % 20 bytes defined by VTDBUF(b, TRUE): two moves in a row, a VTWRIT of 3 bytes, a move, a VTWRIT of 30
 % bytes (more than the buffer holds), VTWBUF; then VTEXIT. Every status goes on row 20 + k as octal
 % digits, after VTDBUF(b, FALSE) and VTWBUF. Built once with the real VTM (ND-500, the golden) and once
-% with runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+% with src/planc/runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
 MODULE scrdbf
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
     IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )

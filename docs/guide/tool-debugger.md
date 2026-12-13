@@ -12,7 +12,7 @@ tools here give it the line information:
 | a crash dump | nd100x / nd500x `--dump FILE --dap PORT` | the dump | VS Code, "open a crash dump" |
 
 **None of these sessions was run for this guide.** What follows is taken from the head comment of
-`src/run/planc_run.c` and from [vscode-npl/README.md](../../vscode-npl/README.md) ("Debugging NPL in nd100x",
+`src/planc/run/planc_run.c` and from [vscode-npl/README.md](../../vscode-npl/README.md) ("Debugging NPL in nd100x",
 "Debugging PLANC on the ND-100", "Looking at a crash dump").
 
 ## ND-100

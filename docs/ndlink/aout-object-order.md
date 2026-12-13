@@ -85,7 +85,7 @@ What our object had of that, read with `nd500-dump -s -r`:
 relocations. So no name was ever referred to before it was defined inside one object, the
 definitions came in hash order, and a reference had no kind (`REF_ANY`).
 
-## 4. What the compiler writes (the contract with `src/be-nd500/emit.c`)
+## 4. What the compiler writes (the contract with `src/planc/be-nd500/emit.c`)
 
 Three things, all names in the assembly text; `nd500-as` is not changed.
 
@@ -100,7 +100,7 @@ starts with `nddrf_` or `ndref_`, so the assembler leaves every such reference t
 linker by name. The marks are local labels; they stay in the object and the linker drops
 them, like `planc_text_end` and `planc_data_end`.
 
-## 5. What `ndlink` does with it (`src/ndlink/link.c`)
+## 5. What `ndlink` does with it (`src/ndtools/ndlink/link.c`)
 
 - `aout_reference_name`: `ndref_X` is a reference to the program symbol X, `nddrf_X` to the
   data symbol X; what is left is read like any name (`ndlib_Y` is `#Y`). A plain outside

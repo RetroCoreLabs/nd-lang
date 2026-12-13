@@ -8,12 +8,12 @@
 # (e2e_nd100) made with the real BRF-LINKER: its run folder holds OCHAT/OCHAT.PROG,
 # RCHAT/RCHAT.PROG and the same for CHATSV. Environment:
 #   ND100_IMAGE_DIR  the folder with ND-PLANC.IMG and machine.ini   (default: ~/nd-planc-image)
-#   E2E_RUN          the run folder of the gate        (default: build/src/be-nd100/e2e/run)
+#   E2E_RUN          the run folder of the gate        (default: build/src/planc/be-nd100/e2e/run)
 # Then: start100.sh RUNDIR PORT, pair100.sh RUNDIR PORT SERVER CLIENT TAG, stop.sh RUNDIR.
 set -eu
 RUN=$1
 IMGDIR=${ND100_IMAGE_DIR:-$HOME/nd-planc-image}
-GATE=${E2E_RUN:-build/src/be-nd100/e2e/run}
+GATE=${E2E_RUN:-build/src/planc/be-nd100/e2e/run}
 mkdir -p "$RUN"
 cp "$IMGDIR/ND-PLANC.IMG" "$RUN/pack.IMG"
 sed 's/ND-PLANC.IMG/pack.IMG/' "$IMGDIR/machine.ini" > "$RUN/mine.ini"

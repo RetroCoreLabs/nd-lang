@@ -67,14 +67,14 @@ way, is corrected.
 The trace of probe BE19 ends inside `#REMV` in `CALL 37'0B,0B`: **a record that is not in the
 list ends the program with monitor call 0. There is no error exit.** Checked again on
 2026-10-12 with two probes of its own (BE41: a handler around the `REMOVE` is not run; BE42:
-the same for an empty list, which differs from RM 6073); `src/ir/ir.h` and
+the same for an empty list, which differs from RM 6073); `src/planc/ir/ir.h` and
 `docs/measurements/backend-2026-10-11.md` 1.13 are corrected and hold the routine's code.
 
 A `NIL` record is not tested for: it is found at the end of the list, and the routine reads
 and clears the word at address 0 + link offset. Under nd500x that word read 0 (nd500x mapped
 segment 0 onto segment 1). Under SINTRAN III on nd100x with its ND-5000 the read is a PROTECT
 VIOLATION and the program stops (2026-10-14, BE19, BE41, BE42; real-compiler-faults.md 3.8a).
-The host stops there too since 2026-10-15 (runtime/planc_rt.h, PLANC_FIRST_DATA).
+The host stops there too since 2026-10-15 (src/planc/runtime/planc_rt.h, PLANC_FIRST_DATA).
 
 ## 5. The real library, read from its code
 

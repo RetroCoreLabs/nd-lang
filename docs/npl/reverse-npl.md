@@ -90,7 +90,7 @@ are wrong and how much of a real unit comes back. It needs nothing built.
 
 ## 5. Where it would live
 
-With the forward compiler (`src/npl/`), as `npl-rev` (or inside `plancc`'s tree as a mode):
+With the forward compiler (`src/npl/compiler/`), as `npl-rev` (or inside `plancc`'s tree as a mode):
 it shares the mnemonic table, the addressing forms and the declaration rules. Its tests are
 round trips over `tests/npl/` and over the surviving SINTRAN units. The segment carver and
 the symbol lists stay in NDInsight; the program reads them, it does not copy them.

@@ -1,7 +1,7 @@
 # Editor plan: a better syntax tree, the VS Code extension, user documentation, build and debug
 
 Status: a plan, written 2026-10-13. Nothing here is built unless it says so. The facts about what exists today were
-read from the source on that day (`src/lsp/server.c`, `src/fe/parse.c`, `vscode/`). The facts about what VS Code
+read from the source on that day (`src/planc/lsp/server.c`, `src/planc/fe/parse.c`, `vscode/`). The facts about what VS Code
 offers are from my knowledge of VS Code and the Language Server Protocol (LSP) and the Debug Adapter Protocol (DAP);
 they were not checked against the VS Code documentation in this session. The todos that carry the work are in
 `PLAN.md` phase 1 (numbers 16 to 23). The decisions the owner must make are Q17 and Q18 there.
@@ -10,10 +10,10 @@ they were not checked against the VS Code documentation in this session. The tod
 
 | Part | State |
 |---|---|
-| Lexer | `src/fe/lexer.c`. Keeps positions. Can keep comment tokens (`keep_comments`) and stop after tokens (`lexer_only`). |
-| Parser | `src/fe/parse.c`, recursive descent. Builds an AST (`fe_node`) and the symbol table in one pass. After an error it skips to the end of the statement (`skip_statement`). |
+| Lexer | `src/planc/fe/lexer.c`. Keeps positions. Can keep comment tokens (`keep_comments`) and stop after tokens (`lexer_only`). |
+| Parser | `src/planc/fe/parse.c`, recursive descent. Builds an AST (`fe_node`) and the symbol table in one pass. After an error it skips to the end of the statement (`skip_statement`). |
 | Public tree | None. `planc_root` is promised in `docs/frontend-design.md` and not built. The linter and the language server work from tokens, diagnostics and the symbol table. |
-| Language server | `src/lsp`. Answers `definition`, `documentSymbol`, `hover`, `semanticTokens/full` and open/change/close. Run once from a script, never in an editor. |
+| Language server | `src/planc/lsp`. Answers `definition`, `documentSymbol`, `hover`, `semanticTokens/full` and open/change/close. Run once from a script, never in an editor. |
 | Extension | `vscode/`. A TextMate grammar, `language-configuration.json`, the client, a `planc-0.1.0.vsix`. Never tested in an editor. |
 
 ## 2. What VS Code can do and what each feature needs

@@ -3,7 +3,7 @@
 Measured 2026-10-13 on the real PLANC-100 F with the probes `tests/oracle100/EL3` (BYTES)
 and `EL4` (word arrays); the listing lines are copied out of the linker's `LIST-BRF-CODE`
 by `tools/oracle/gendoc100.py` from `tools/oracle/doc-templates/store-patterns.tpl`.
-Built in `elem_store` (`src/be-nd100/emit100_data.inc`). It replaces the table of shapes
+Built in `elem_store` (`src/planc/be-nd100/emit100_data.inc`). It replaces the table of shapes
 in `data-patterns.md` 2.9, 2.12 and 2.13: every shape there comes out of the rule below.
 
 ## 1. The rule

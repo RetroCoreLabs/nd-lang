@@ -3,8 +3,8 @@
  * THAT REACHES SINGLE BITS - a component of some bits of a RECORD PACKED (ir.h,
  * IRX_BITFIELD) and an element of a BOOLEAN ARRAY PACKED / BITS (IRX_BITELEM).
  *
- * WHERE THE BITS LIE is the front end's business (src/fe/layout.inc: layout_record,
- * pack_width, bit_array_bytes). This file follows src/be-nd500/packed.inc function by
+ * WHERE THE BITS LIE is the front end's business (src/planc/fe/layout.inc: layout_record,
+ * pack_width, bit_array_bytes). This file follows src/planc/be-nd500/packed.inc function by
  * function: where that file writes an instruction PLANC-500 G was measured to write,
  * this file writes ONE C statement that does to the byte array what the ND-500
  * Reference Manual says the instruction does. "ND5 n" is a line of that manual
@@ -27,7 +27,7 @@
  *     from the address, in 32 bits that wrap, and the bit (index & 7) from the top of
  *     that byte - index -8 is the top bit of the byte in front (PKA01 1355B: the operand
  *     is the byte AFTER the start of pd(-8:7), and -8 reaches the start). The rounding is
- *     written there without a signed host shift (runtime/planc_rt.h, planc_bit_byte).
+ *     written there without a signed host shift (src/planc/runtime/planc_rt.h, planc_bit_byte).
  *
  * WHAT THIS FILE DOES NOT COPY: which register an instruction uses. The host program has
  * no register memory; every part result is a C temporary t[n] (emit_c.c, "HOW A VALUE IS
@@ -53,7 +53,7 @@ static uint64_t packed_mask(int width)
  *   of the frame, or `offset` bytes behind an address). Its address is worked out once
  *   and kept in a temporary; the read and the store both use it.
  * Why: the ND-500 instruction names the word once as an operand (R.0B:S, B.24B:S, W2.0B)
- *   and R or the pointer is loaded in front of it (src/be-nd500/packed.inc,
+ *   and R or the pointer is loaded in front of it (src/planc/be-nd500/packed.inc,
  *   packed_field_read: asm_place).
  * Evidence: PKR06 417B "n =: v.py": W1 := n; R := address of v; W1 PUTBF R.0B:S,34B,3B;
  *   1624B through a pointer: W3 PUTBF W2.0B,34B,3B.
@@ -153,7 +153,7 @@ static txt packed_read(cg *g, const ir_expr *e)
  *                                   the top of that byte.
  *   Returns 0 for anything else: the value is then read like any value (packed_read)
  *   and tested by the caller.
- * Why: PLANC-500 G writes that - not GETBI and a test (src/be-nd500/packed.inc,
+ * Why: PLANC-500 G writes that - not GETBI and a test (src/planc/be-nd500/packed.inc,
  *   packed_jump).
  * Evidence: PKA01 701B "IF pa(i) THEN": W2 := i; BI TEST pa(W2); IF = GO. PKR06 1033B
  *   "IF v.pz THEN" (bit 37B): BY2 := R.0B:S; BY2 AND 200B; IF = GO; 1065B "IF NOT v.pq
@@ -204,7 +204,7 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  *     component (IRX_NARROW); the real compiler loads the whole word (PKR06 417B:
  *     W1 := n) and so does this file - the same bits are stored.
  *   Evidence: PKR06 417B, 447B, 470B, 502B, 525B, 207B, 1624B, 1411B
- *     (src/be-nd500/packed.inc, packed_store, has each line).
+ *     (src/planc/be-nd500/packed.inc, packed_store, has each line).
  *   Widths: the pack word is read as 32 bits, changed, and all 4 bytes are written back;
  *     the mask is `width` low bits shifted up by `bit`, both constants, 0 to 31. A
  *     record of 3 bytes has a pack word that reaches one byte past its end: that byte is
@@ -228,7 +228,7 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  *   The ND-500 emitter also writes BI SET1 for a data-element its register memory knows
  *     holds 1 (PKA01 515B); here that is the general statement, which sets the same bit.
  *
- * Order, both kinds (src/be-nd500/packed.inc, packed_store): the value first - a plain
+ * Order, both kinds (src/planc/be-nd500/packed.inc, packed_store): the value first - a plain
  * data-element is read at the store, code is worked out now - then the pointer or the
  * index of the place, then the store.
  */

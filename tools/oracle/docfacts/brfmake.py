@@ -4,7 +4,7 @@
 #
 #   brfmake.py OUTDIR HELLO.BRF XMSG-FIDO-L03.PROG
 #
-# BRF groups (src/brf/brf.h, RL = ND-60.066.04): a control byte, then words, high byte first.
+# BRF groups (src/ndtools/brf/brf.h, RL = ND-60.066.04): a control byte, then words, high byte first.
 # The checksum of a unit is the sum, in 16 bits, of every control byte (as 8 bits) and every
 # word from BEG to END, not counting the checksum word; the stored word is chosen so that
 # sum + stored = 0 (two's complement) for the right one.

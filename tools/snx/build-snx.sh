@@ -12,7 +12,7 @@
 #             warnings the main source gives (the rule is written at planc_in below)
 #   SNX_REAL  (environment, optional) how REAL is computed: "ieee" (the default for .snx,
 #             owner 2026-12-04) - the PC's floating point, -DPLANC_REAL_IEEE - or "nd" - the
-#             ND-500's own, bit for bit as on the machine (runtime/planc_real.c)
+#             ND-500's own, bit for bit as on the machine (src/planc/runtime/planc_real.c)
 #
 # libplanc for a .snx program: every runtime source except planc_mon_ndmon.c (ndmonlib in
 # the same process; its place is taken by planc_mon_snx.c), planc_term.c (sockets) and
@@ -65,13 +65,13 @@ case "${SNX_DEBUG:-0}" in
 esac
 
 here=$(cd "$(dirname "$0")" && pwd)
-runtime=$(cd "$here/../../runtime" && pwd)
+runtime=$(cd "$here/../../src/planc/runtime" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 maps="-fdebug-compilation-dir=. -ffile-prefix-map=$runtime=runtime -ffile-prefix-map=$work/= -ffile-prefix-map=$WASI_SDK=wasi-sdk"
 
 # THE RULE FOR PLANC'S MESSAGES (owner 2026-12-11): the build decides on planc's COUNTS of errors
-# and warnings (planc --counts, the line "planc-counts errors=E warnings=W"; src/driver/planc.c),
+# and warnings (planc --counts, the line "planc-counts errors=E warnings=W"; src/planc/driver/planc.c),
 # never on the text it prints.
 #   - Every build needs 0 errors and 0 warnings. planc exits 0 after a warning (the real compilers
 #     go on after a warning too), so a build that looked only at the exit code shipped a program
@@ -144,7 +144,7 @@ for w in ${SNX_WITH:-}; do
     with_objects+=("$work/with$k.o")
 done
 
-# The PLANC-SCREEN-H routines (runtime/screen-planc/SCREEN.PLNC, copied from the real INTERF) only
+# The PLANC-SCREEN-H routines (src/planc/runtime/screen-planc/SCREEN.PLNC, copied from the real INTERF) only
 # when the program calls one of the routines it exports; built like VTLIB below, and before it, so the
 # VT routines SCREEN.PLNC calls bring VTLIB in too.
 screen_names='planc_p_(BLANKSCREEN|RESETSCREEN|BYTDIS|FRAME|FULLBAR|INTDIS)\b'
@@ -155,9 +155,9 @@ if grep -qE "$screen_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
     with_objects+=("$work/with$k.o")
 fi
 
-# The screen library (runtime/screen-planc/VTLIB.PLNC, the VTM routines in PLANC) only when the
+# The screen library (src/planc/runtime/screen-planc/VTLIB.PLNC, the VTM routines in PLANC) only when the
 # program calls one of the routines it exports, built with the .snx settings
-# (runtime/screen-planc/snx/*.DEFS, the ND-500's values) ahead of the program's own -I folders, and
+# (src/planc/runtime/screen-planc/snx/*.DEFS, the ND-500's values) ahead of the program's own -I folders, and
 # --no-main like an SNX_WITH source.
 vtlib_names='planc_p_VT(INIT|PCUR|CEOL|CBOL|CLIN|CSCR|WRIT|WBUF|CREC|DSCR|INBT)\b'
 if grep -qE "$vtlib_names" "$work/prog.c" "$work"/with*.c 2>/dev/null; then
@@ -169,7 +169,7 @@ fi
 
 sources="planc_arith planc_core planc_filelib planc_fmt planc_io planc_lib planc_monlib
          planc_monp planc_mon_snx planc_real planc_real_in planc_real_out"
-# The XMP routines (runtime/xmp_snx.c: the real XMP-500-B02's monitor calls through the door)
+# The XMP routines (src/planc/runtime/xmp_snx.c: the real XMP-500-B02's monitor calls through the door)
 # only when the program calls one, so a program without XMSG is the same module as before.
 if grep -q 'planc_p_XMP' "$work/prog.c" "$work"/with*.c 2>/dev/null; then
     sources="$sources xmp_snx"

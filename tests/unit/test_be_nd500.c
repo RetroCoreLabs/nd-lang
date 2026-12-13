@@ -9,7 +9,7 @@
  *      is not on the PATH that check says so loudly and counts as NOT RUN, not as passed.
  *
  * Running the programs and comparing what they print with the real compiler's output
- * (tests/oracle/ ... .out) is the end-to-end test, src/ndlink/tests/e2e_nd500.c.
+ * (tests/oracle/ ... .out) is the end-to-end test, src/ndtools/ndlink/tests/e2e_nd500.c.
  */
 #ifndef _WIN32
 /* strict C99 hides fork and setenv, which runcmd.h needs */
@@ -224,7 +224,7 @@ static void t_store_narrow_whole_register(void)
     }
 }
 
-/* The facts for a host program (src/ir/ir_facts.h, docs/host/register-memory-on-host.md;
+/* The facts for a host program (src/planc/ir/ir_facts.h, docs/host/register-memory-on-host.md;
  * PLAN.md A4): the read of u1 that the register serves whole (BE08) is the one FROM, its
  * register was told (a KEEP on the same register), and nothing else gets a FROM - not a
  * data-element with a sign, not a read behind a call, not a plain word. */
@@ -1359,7 +1359,7 @@ static void t_sets(void)
 
 /* A data-element of the module declared twice (the real compiler warns and compiles):
  * the name goes on meaning the FIRST one, the second gets room and its start value under
- * a label of its own (src/fe/lower.c, "declared twice"; probes tests/oracle/dcl DCL11 and
+ * a label of its own (src/planc/fe/lower.c, "declared twice"; probes tests/oracle/dcl DCL11 and
  * RD01: the use reads the word at 2270B, the 4 lies at 2300B). Until 2026-10-12 the back
  * end ENDED WITH A SIGNAL on this source: the second one was named "X.2" and the pass
  * that sizes the jumps could not read that label. With two TYPES the real compiler reads
@@ -1454,7 +1454,7 @@ static void t_pointer_stored_through_pointer(void)
 }
 
 /* The limits of the back end's own tables end the COMPILE with a message that names the
- * limit and the source line - never the process (BUGS.md C14; src/be-nd500/emit.c,
+ * limit and the source line - never the process (BUGS.md C14; src/planc/be-nd500/emit.c,
  * limit_hit). Each case sets one limit low enough for a small source to reach it
  * (nd500_emit_test_limits), expects no text and the message, and then compiles the same
  * source with the limits as they are. No probe and no corpus program reaches a limit. */
@@ -1531,7 +1531,7 @@ static void t_limits(void)
     limit_case("limit_memory", src, 0, 0, 0, 4, 0, "out of memory", "nd500 back end");
 }
 
-/* The module's own names keep every character (src/be-nd500/emit.c, link_name), so a name
+/* The module's own names keep every character (src/planc/be-nd500/emit.c, link_name), so a name
  * longer than an operand buffer ends the compile with a message - it is never cut into a
  * different name (var_name, sym_text, operand_fits). */
 static void t_long_name_is_a_limit(void)
@@ -2568,7 +2568,7 @@ static void t_text_into_part_of_bytes(void)
 }
 
 /* Start values with lists inside lists (BUGS.md T5; probe dcl/SV01, whose real object has
- * these bytes in its data area; src/fe/lower.c, init_nested): an array of arrays in the
+ * these bytes in its data area; src/planc/fe/lower.c, init_nested): an array of arrays in the
  * order of the first index, rows of BYTES from texts, a record with a text and a record
  * inside it, an array of records. */
 static void t_start_values_nested(void)

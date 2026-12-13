@@ -2,7 +2,7 @@
 # screen100-compare.sh - runs a screen-library probe of tests/screen on the ND-100 three ways and
 # compares what each sends to the console and which MON calls each makes:
 #
-#   O<NAME>  the probe and runtime/screen-planc/VTLIB.PLNC compiled by OUR compiler
+#   O<NAME>  the probe and src/planc/runtime/screen-planc/VTLIB.PLNC compiled by OUR compiler
 #            (planc --target 100, nd100-as, aout2brf), loaded by the real BRF-LINKER
 #   R<NAME>  the probe compiled by the real PLANC-100 F, linked with the real VTM library
 #            (VTMR, VTMDATA, VTMARR, VTMR again - once leaves VTPCUR undefined - as docs/BUGS.md P38)
@@ -38,7 +38,7 @@
 # does not repeat run to run (134B T=1 once showed in only one of three runs of SCROUT).
 #
 # Needs: the build folder of our compiler (SCR100_BUILD, default /tmp/cmk2: planc and
-# src/brf/aout2brf), nd100-as on the PATH, and what planc100-oracle.sh needs (nd100x, the pack image).
+# src/ndtools/brf/aout2brf), nd100-as on the PATH, and what planc100-oracle.sh needs (nd100x, the pack image).
 # Work files go into OUTDIR only; ND100_WORK is passed on (default ~/npc-nd100-oracle).
 # Exit: 0 every probe equal against R (console text, calls from CloseFile on), 1 a difference, 2 a
 # set-up fault.
@@ -49,11 +49,11 @@ OUT="$1"; shift
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 B="${SCR100_BUILD:-/tmp/cmk2}"
 TT="${SCR100_TERMTYPE:-103}"
-PLANC="$B/planc"; A2B="$B/src/brf/aout2brf"
+PLANC="$B/planc"; A2B="$B/src/ndtools/brf/aout2brf"
 [ -x "$PLANC" ] && [ -x "$A2B" ] || { echo "no planc or aout2brf in $B (SCR100_BUILD)" >&2; exit 2; }
 command -v nd100-as >/dev/null || { echo "nd100-as not on the PATH" >&2; exit 2; }
 mkdir -p "$OUT" || exit 2
-INC100="$REPO/runtime/screen-planc/100"
+INC100="$REPO/src/planc/runtime/screen-planc/100"
 # the MON-CALL-NAMES file our compiler reads for MONITOR_CALL (the real one is on the pack)
 INCMON="$REPO/tests/corpus/include"
 
@@ -91,10 +91,10 @@ for arg in "$@"; do
     src="$REPO/tests/screen/$name.PLNC"
     [ -f "$src" ] || { echo "no such probe: $src" >&2; rc=2; continue; }
     d="$OUT/$name"; rm -rf "$d"; mkdir -p "$d/w"
-    ours "$src" "$name" "$d/w" && ours "$REPO/runtime/screen-planc/VTLIB.PLNC" VTLIB "$d/w" ||
+    ours "$src" "$name" "$d/w" && ours "$REPO/src/planc/runtime/screen-planc/VTLIB.PLNC" VTLIB "$d/w" ||
         { echo "$name: our compiler or the assembler failed (see $d/w/*.log)" >&2; rc=1; continue; }
     cp "$src" "$d/w/R$name.PLNC"; cp "$src" "$d/w/F$name.PLNC"
-    cp "$REPO/runtime/screen-planc/VTLIB.PLNC" "$d/w/FVTLIB.PLNC"
+    cp "$REPO/src/planc/runtime/screen-planc/VTLIB.PLNC" "$d/w/FVTLIB.PLNC"
     # libraries after "%": planc100-oracle.sh's per-program field; the "%in=" field is passed on
     lib_o="MON-CALL-1B-A00"; lib_r="VTMR,VTMDATA,VTMARR,VTMR,MON-CALL-1B-A00"
     in=""; case "$opt" in *%in=*) in="%in=${opt##*%in=}" ;; esac

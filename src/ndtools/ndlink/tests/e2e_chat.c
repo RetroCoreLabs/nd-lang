@@ -652,7 +652,7 @@ int main(void)
     if (skipped != 0)
     {
         printf("NOT RUN counts as not tested: the libraries are real Norsk Data files and "
-               "are not in this repository. See the top of src/ndlink/tests/e2e_chat.c "
+               "are not in this repository. See the top of src/ndtools/ndlink/tests/e2e_chat.c "
                "for the variables.\n");
         return NOT_RUN;
     }

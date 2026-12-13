@@ -118,7 +118,7 @@ void tool_dir_of(const char *path, char *out, size_t cap);
  *
  * Letters are made upper case, as SINTRAN does. This is the same rule the unit tests of
  * the front end use (tests/unit/test_files.c). The compiler driver has a third copy
- * (find_include in src/driver/planc.c); the three must give the same name. What this
+ * (find_include in src/planc/driver/planc.c); the three must give the same name. What this
  * mapping does NOT do that SINTRAN does (the user's directory, then SYSTEM) is said at
  * the function in tool_files.c.
  *
@@ -149,7 +149,7 @@ planc_source *tool_include(void *user, const char *name);
  * the last character. (Bytes, not characters of some wider coding: PLANC source is
  * 7-bit with an optional parity bit, so a byte is a character. The language server
  * relies on that for its positions - the note POSITIONS at the top of
- * src/lsp/server.c.) */
+ * src/planc/lsp/server.c.) */
 typedef struct
 {
     planc_severity severity;

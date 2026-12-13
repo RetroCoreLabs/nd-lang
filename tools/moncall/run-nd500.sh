@@ -12,7 +12,7 @@
 #   SINTRAN_ROOT  its SINTRAN root (the lane-1 root, with PLANC-500-G00.DOM, LINKER-B01.DOM and
 #                 the GUEST LINKER-AUTO-PLNC.JOB that loads MON-CALL-LIB-A00)
 # When one is not set or not there it prints NOT RUN with the reason and exits 77, which ctest
-# shows as "Skipped" - not as passed (the rule of src/ndlink/tests/e2e_nd500.c).
+# shows as "Skipped" - not as passed (the rule of src/ndtools/ndlink/tests/e2e_nd500.c).
 #
 # output.txt of planc500-oracle.sh already has its carriage returns taken out and the line end
 # of the emulator shell at its end, the form of the goldens.

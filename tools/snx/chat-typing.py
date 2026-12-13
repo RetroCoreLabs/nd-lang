@@ -6,7 +6,7 @@ bytes each sends to its terminal (BUGS.md P42).
                    --type T --work DIR [--ports A,B] [--keys FILE]
 
 --ours-dom in place of --snx: the first side is the program built for the ND-500 by our tools with
-our screen library (runtime/screen-planc), run as NAME:DOM; its results are labelled `ours`.
+our screen library (src/planc/runtime/screen-planc), run as NAME:DOM; its results are labelled `ours`.
 
 Each build runs in a sintranx of its own (a copy of --root under --work, the program put into the
 SYSTEM user as NAME:SNX or NAME:DOM, any other NAME:SNX/NAME:DOM taken out of that copy so the name

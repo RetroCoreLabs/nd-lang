@@ -208,7 +208,7 @@ typedef struct
 } mac_macro;
 
 /* -------- BRF object (-B) ---------------------------------------------- */
-/* The object file of the real MAC (relocatable binary, the format of src/brf) is a stream of groups. During assembly each word
+/* The object file of the real MAC (relocatable binary, the format of src/ndtools/brf) is a stream of groups. During assembly each word
  * stored and each fixup that MAC would write as a group is kept as an event; mac_close_streams writes them (mac_brf.c).
  * How much of the relocatable output MAC produces is known from 622 pairs of MAC text and BRF made by the real MAC: see
  * tests/npl/probes/NAME.brf and docs/npl/brf-output.md. */

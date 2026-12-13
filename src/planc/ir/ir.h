@@ -1,7 +1,7 @@
 /*
  * ir.h - the intermediate form between the front end and every back end.
  *
- * Design: docs/ir.md. The front end makes an ir_unit (planc_lower, src/fe/lower.c); a back
+ * Design: docs/ir.md. The front end makes an ir_unit (planc_lower, src/planc/fe/lower.c); a back
  * end reads nothing else. No back end sees a syntax tree, and nothing here knows a target
  * beyond the sizes and offsets the front end already laid out.
  *
@@ -55,9 +55,9 @@ struct ir_var
                                    element i is bit i from the byte element 0 would lie
                                    in, the top bit of a byte first; `size` is the bytes
                                    the row takes and `count` the number of elements
-                                   (bit_array_bytes in src/fe/layout.inc). An element
+                                   (bit_array_bytes in src/planc/fe/layout.inc). An element
                                    is the place IRX_BITELEM; the ND-500 back end writes
-                                   it (src/be-nd500/packed.inc), the others refuse it by
+                                   it (src/planc/be-nd500/packed.inc), the others refuse it by
                                    name (BUGS.md A2) */
     int32_t lower;      /* arrays: the lowest index of the first dimension */
     uint32_t count;     /* arrays: number of elements; 1 otherwise */
@@ -81,7 +81,7 @@ struct ir_var
                                    name other modules and the loader see is affected; a
                                    back end for an ND machine cuts `name` to ten characters
                                    for that and writes an ALIAS in full (probe BE43; the
-                                   rule is at link_name() in src/be-nd500/emit.c) */
+                                   rule is at link_name() in src/planc/be-nd500/emit.c) */
     int is_record;       /* the data-element is a record. Only the ND-100 back end
                                    reads it: PLANC-100 F reaches every component of a
                                    record of the module through the X register (LDX * a
@@ -98,7 +98,7 @@ struct ir_var
                                    `value` of its base. Only the ND-100 back end reads it:
                                    PLANC-100 F makes that address the entry of an exported
                                    array (tests/oracle100 MD2;
-                                   src/be-nd100/emit100_mod.inc, mod_entry_shift), and
+                                   src/planc/be-nd100/emit100_mod.inc, mod_entry_shift), and
                                    `lower` knows the first dimension only. */
     int nameless;        /* a constant the source wrote without a name - a set
                                    constant in a statement, "nset (1, 2)". It has `init`
@@ -108,7 +108,7 @@ struct ir_var
                                    PLANC-500 G puts such a constant among the literals of
                                    the routine, where the code uses it (probes
                                    tests/oracle/be SC01, SC02; pool_const in
-                                   src/be-nd500/emit.c). */
+                                   src/planc/be-nd500/emit.c). */
     uint32_t after;      /* how many routines of the module (with a body, not
                                    inside another routine) stand in the source in front
                                    of the declaration that gives the data-element its
@@ -117,7 +117,7 @@ struct ir_var
                                    end reads it: PLANC-500 G has ONE data counter, so a
                                    data-element declared behind a routine lies behind
                                    the literals of that routine (probe tests/oracle/dcl
-                                   DL01; emit_unit in src/be-nd500/emit.c). */
+                                   DL01; emit_unit in src/planc/be-nd500/emit.c). */
     uint32_t align;      /* the multiple of bytes the data-element starts on (1, 2
                                    or 4; 0: not known, a nameless constant or an import).
                                    `offset` holds to it already; the ND-500 back end needs
@@ -130,7 +130,7 @@ struct ir_var
  * (docs/be-nd500/code-patterns.md 1.4).
  * Literals are never shared: each use gets its text and its descriptor again (CP 12
  * finding 9). WHERE they lie is the back ends' business and both must agree: see the
- * head of src/be-nd500/emit.c and src/be-c/emit_c.c. */
+ * head of src/planc/be-nd500/emit.c and src/planc/be-c/emit_c.c. */
 typedef struct
 {
     const char *text;
@@ -228,7 +228,7 @@ typedef enum
                        numbers without sign (probe BE15: Wn UDIV, ND5 6395-6430).
                        WHICH divide a source line gets is the front end's business: the
                        real compiler's choice was measured case by case (divide() in
-                       src/fe/lower.c; probes HST01, BE36, BE38, BE39, BE40). A back end
+                       src/planc/fe/lower.c; probes HST01, BE36, BE38, BE39, BE40). A back end
                        does what `size` and `no_sign` say and nothing else.           */
     IRX_POW,   /* a ** b (CP 4.2: IXI)                                         */
     IRX_SHIFT, /* a SHIFT b: a shift of a, left for a count > 0, right for a count
@@ -372,7 +372,7 @@ typedef enum
                        8598-8630), so W2 is cleared first. Only as a statement.        */
 
         /* PACKING BY BITS - two more places (docs/measurements/packed-2026-10-13.md; the
-     * front end makes them for the ND-500 layout only, src/fe/packed.inc). They stand at
+     * front end makes them for the ND-500 layout only, src/planc/fe/packed.inc). They stand at
      * the end of the list so that a back end that does not know them refuses them in the
      * "anything else" branch it already has. */
         ,
@@ -401,7 +401,7 @@ typedef enum
                        (0 to 15, bit 15 is the top bit of the word's first byte); `lo`
                        = the width, 1 to 15; `hi` as above; `size` 2. Measured on
                        PLANC-100 F, probes tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
-                       the instructions are in src/be-nd100/emit100_packed.inc. */
+                       the instructions are in src/planc/be-nd100/emit100_packed.inc. */
     IRX_BITELEM,  /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
                        IRX_LOCAL of size 1 - the BYTE the element with index 0 would
                        lie in - or IRX_DESC, the descriptor of such an array that is a
@@ -425,13 +425,13 @@ typedef enum
                        the widening off); element i is bit (i MOD 16), counted from the
                        TOP, of the word (i / 16) from that address; a BOOLEAN of 2
                        bytes. Measured on PLANC-100 F, probes tests/oracle100 PKM6 to
-                       PKM9; src/be-nd100/emit100_packed.inc. */
+                       PKM9; src/planc/be-nd100/emit100_packed.inc. */
     IRX_TEXTREL,  /* a relation between two BYTES (or a BYTES and a text) as a whole, ND-500
                        layout (BUGS.md T8). a and b are the two sides as array_argument gives
                        them (IRX_ADDR_ARR, IRX_ADDR_STR); value = the relation (ir_cmp: only
                        IRC_EQ, IRC_NE, IRC_LT are measured). A BOOLEAN of 4 bytes. PLANC-500 G
                        writes BY SCOPA over the two descriptors and sets a word of the frame
-                       (src/be-nd500/regs.inc, val_textrel). */
+                       (src/planc/be-nd500/regs.inc, val_textrel). */
     IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; the ND-100 does
                        not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
                        the bytes of the two sets lie, in the order the source wrote them; a
@@ -529,7 +529,7 @@ struct ir_expr
                                    layout it is set on a place of FOUR bytes too when
                                    its type is a range from 0 up: PLANC-100 F compares
                                    the high words of such a value without sign (lower.c,
-                                   scalar_of; src/be-nd100/emit100_long.inc). With the
+                                   scalar_of; src/planc/be-nd100/emit100_long.inc). With the
                                    ND-500 sizes a 4-byte value never has it */
     uint8_t is_bool;       /* a BOOLEAN: 0 or 1 */
     const void *literal;   /* IRX_CONST made from an enumeration literal ("blue"): which
@@ -550,7 +550,7 @@ struct ir_expr
                                    instruction gets an integer operand, the machine converts
                                    it, table 13), `hi` 1 says `value` is the 32-bit float word
                                    (the instruction gets the 4-byte constant). Made by
-                                   src/fe/lower.c new_real_const; BUGS.md B3 third slice. On the ND-100 layout (size 6) an
+                                   src/planc/fe/lower.c new_real_const; BUGS.md B3 third slice. On the ND-100 layout (size 6) an
                                    IRX_CONST has the three words of the REAL: word 0 in the high
                                    half of `value`, word 1 in its low half, word 2 in `hi`
                                    (lower.c new_real_const_100). An IRX_REL has it NOT (its value is a BOOLEAN):
@@ -606,10 +606,10 @@ struct ir_expr
                                    such a store may change a data-element the routine
                                    uses as a pointer, and a register that was taken to
                                    hold that pointer must be forgotten (store_note in
-                                   src/be-nd500/regs.inc; probe tests/oracle/be PL01) */
+                                   src/planc/be-nd500/regs.inc; probe tests/oracle/be PL01) */
     uint8_t shape;         /* How the source wrote it, where PLANC-500 G makes other
                                    code for the same storage. Only the ND-500 back end
-                                   reads it (src/be-nd500/regs.inc, "places that need a
+                                   reads it (src/planc/be-nd500/regs.inc, "places that need a
                                    register"); every other reader may ignore it.
                                    IRX_VAR, IRX_LOCAL, IRX_AT:
                                      1  a component of a record, "record . name". Of a
@@ -653,7 +653,7 @@ struct ir_expr
                                         was stored. The compare that ends the round is
                                         made with it (BY1 := u1; W1 + 1B; BY1 =: u1;
                                         H1 COMP 7B - probes tests/oracle/be FR02 line
-                                        24, FR05; lower_for_range in src/fe/lower.c)
+                                        24, FR05; lower_for_range in src/planc/fe/lower.c)
                                      8  (ND-500 back end only, made by the back end itself) the
                                         copy back of INPUT into a REAL8 element: the index of
                                         the element is worked out BEFORE the conversion
@@ -687,7 +687,7 @@ struct ir_expr
                                    in-value or an out-value, "ADDR record", and the record
                                    a component is taken from when that record is itself a
                                    component of a record. Set for the ND-500 layout; only
-                                   the ND-500 back end reads it (src/be-nd500/regs.inc,
+                                   the ND-500 back end reads it (src/planc/be-nd500/regs.inc,
                                    "the address of a record").
                                    IRX_ADDR: the place is a whole record: PLANC-500 G
                                      takes the address with a BYTE instruction (BY2 LADDR
@@ -709,7 +709,7 @@ struct ir_expr
                                    name; n > 0 it names it through the n-th equivalence of
                                    the module ("TYPE : name = other", RM 4541): `var` is the
                                    other one's entry, since an equivalence has no place of
-                                   its own (src/fe/lower.c lower_equivalence). Only the
+                                   its own (src/planc/fe/lower.c lower_equivalence). Only the
                                    ND-100 back end reads it: PLANC-100 F keeps one word with
                                    the address of a data-element per NAME - with "INTEGER :
                                    k = r" the object of tests/oracle100 EQR2 has the word
@@ -781,7 +781,7 @@ struct ir_expr
                                    of its own every time */
     uint8_t has_wide;    /* IRX_CONST with `real` on the ND-100 layout: `wide` holds the four
                                    words of the 55-bit form that OUTPUT of the literal puts in
-                                   the stack element (src/fe/realnum100.c nd100_real_wide). 0:
+                                   the stack element (src/planc/fe/realnum100.c nd100_real_wide). 0:
                                    not known (the literal is out of the range that was
                                    derived, or the value is worked out) */
     uint16_t wide[4];
@@ -811,7 +811,7 @@ typedef enum
     IRS_INPUT_TEXT,  /* e = the device, format, e2 = the BYTES the text is read into, as
                         for IRS_OUTPUT_TEXT (#INBY; IN01 line 14, IN02 line 10)        */
     IRS_ASM,         /* one instruction of an inline assembly line ($*, BUGS.md A1):
-                        PLANC-500 G (format 500, src/fe/asm500.inc): text = the
+                        PLANC-500 G (format 500, src/planc/fe/asm500.inc): text = the
                         instruction, "%1" to "%4" the data-elements e, e2, e3 and e4
                         (INTEGER words), "%5" on more[0] on, up to "%40" (POLY
                         only; ASP109, ASP117, ASP122), "%L" the label `label` (an IR label, else -1). Written as
@@ -868,7 +868,7 @@ typedef enum
                         on behind `chain_end`, or leaves this statement out and runs the
                         compares. Made for the ND-500 sizes, and only for the
                         selectors PLANC-500 G was measured with (lower_case in
-                        src/fe/lower.c), and for the ND-100 for a selector that is a
+                        src/planc/fe/lower.c), and for the ND-100 for a selector that is a
                         place of one word, a value worked out or a constant, of a range,
                         an enumeration or an INTEGER kind, with an ELSE group
                         (PLANC-100 F, docs/be-nd100/case-patterns.md): there the table
@@ -947,12 +947,12 @@ struct ir_stmt
  * A WORD OF THE FRAME THE FRONT END MADE BY ITSELF - one the source does not declare.
  *
  * The front end gives every such word a place in the frame like any local (frame_alloc in
- * src/fe/lower.c), and `ir_routine.frame_size` covers it: a back end that reads nothing
+ * src/planc/fe/lower.c), and `ir_routine.frame_size` covers it: a back end that reads nothing
  * here has a complete and correct frame, and the offsets in the statements are the same
  * with and without this list. The list only says WHICH words of the frame are of this
  * kind and at which statement each one comes to life.
  *
- * Who reads it: the ND-500 back end only (src/be-nd500/emit.c, "the words of the frame the
+ * Who reads it: the ND-500 back end only (src/planc/be-nd500/emit.c, "the words of the frame the
  * front end made"). PLANC-500 G has no frame of the front end: it takes such a word from
  * the same pool as the part results that wait over a call, at the statement that needs it
  * (probe tests/oracle/be FL01; the pool routine is 0800B6D1 in the real compiler). To
@@ -963,7 +963,7 @@ struct ir_stmt
 typedef enum
 {
     IRH_FOR_LIMIT = 1, /* the limit of a FOR that is worked out once (once() called
-                           from lower_for_range in src/fe/lower.c) */
+                           from lower_for_range in src/planc/fe/lower.c) */
     IRH_HANDLER,       /* the return address of an ON ... ENDON handler: the `slot` of
                            its IRS_SUB_ENTRY and IRS_SUB_RETURN */
     IRH_CASE_SELECTOR, /* the selector of a CASE that is worked out once into a word of
@@ -979,7 +979,7 @@ typedef enum
     IRH_FILL_VALUE,    /* ND-100 layout only: the value of "value =: BYTES data-element"
                            worked out once into a word of the frame, which every round of
                            the store loop reads (lower.c, the store of a single value into
-                           a whole BYTES; src/be-nd100/emit100_fill.inc) */
+                           a whole BYTES; src/planc/be-nd100/emit100_fill.inc) */
     IRH_SET_TEMP       /* ND-500 layout: a word of the frame that an IRX_SETOP uses - the
                            count of its loop (4 bytes) and the place it writes (the bytes
                            of the set, any size up to 32). Unlike the others it is NOT kept
@@ -1119,7 +1119,7 @@ struct ir_routine
                                    without a group does reach the ENDROUTINE and the
                                    real program runs on into the next routine (probe
                                    CS08, card R4; the rule is at case_never_falls_out
-                                   in src/fe/lower.c). The ND-500 back end leaves the
+                                   in src/planc/fe/lower.c). The ND-500 back end leaves the
                                    RET out; the host back end stops the program by name
                                    there (BUGS.md H17). */
     ir_hidden *hidden;      /* the words of the frame the front end made by itself

@@ -1,7 +1,7 @@
 /*
  * lengths_nd500.c - does the ND-500 back end know how long its own instructions are?
  *
- * The pass that picks the size of every jump (src/be-nd500/jumps.c) works out the length
+ * The pass that picks the size of every jump (src/planc/be-nd500/jumps.c) works out the length
  * in bytes of every instruction line the emitter writes. If one length were wrong, a
  * jump near a limit would get the wrong form - seen only as a byte that differs from the
  * real compiler's, far from the cause. This test holds the length function against the

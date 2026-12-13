@@ -1,4 +1,4 @@
-% SCRFRM - screen library gate: the PLANC-SCREEN-H routine FRAME (runtime/screen-planc/SCREEN.PLNC):
+% SCRFRM - screen library gate: the PLANC-SCREEN-H routine FRAME (src/planc/runtime/screen-planc/SCREEN.PLNC):
 % the whole screen with SPACE-FILL (as ndchat's CHATUI), a plain box, HEADING and REMARKS (given in
 % small letters), HEADING with a height below 4 (not drawn), AUTO-ERASE with SPACE-FILL, a word not in
 % the list before SPACE-FILL (the walk ends there), the smallest box (2 by 2), and the calls that send

@@ -258,7 +258,7 @@ Default SMD disk (75MB):
 ### Build
 
 ```sh
-cd toolchain/nd100-tools/nd100-mkfs
+cd toolchain/nd100/nd100-tools/nd100-mkfs
 make            # builds mkboot and boot.out
 ```
 

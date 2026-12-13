@@ -1,6 +1,6 @@
 # The instruction sequences the ND-100 back end writes, and where each was read
 
-`src/be-nd100/emit100.c` cites this file as "PT n". Every line marked **listing** is copied
+`src/planc/be-nd100/emit100.c` cites this file as "PT n". Every line marked **listing** is copied
 from a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the object the real
 PLANC-100 F wrote for `tests/oracle100/NAME.PLNC` (run `tools/oracle/run-probes100.sh` on the
 probe; the file is `oracle-out/nd100/NAME/NAME.CODE`). Addresses and words are octal; the
@@ -13,7 +13,7 @@ What the real compiler does and this back end does not is in section 10.
 
 All data-elements of the module stand first, in the order of their declarations, in the same
 area as the code (`code-patterns.md` section 1; `GEN01`, `HELLO`). The sizes are the ND-100
-row of `src/fe/layout.inc`.
+row of `src/planc/fe/layout.inc`.
 
 ## 2. Reaching a data-element: an address word
 
@@ -169,6 +169,6 @@ The sequences above are what PLANC-100 F writes when it knows nothing about its 
 It writes fewer instructions when it does, it has forms of its own for a comparison with 0,
 and it writes its address words at places of its own. All of that was measured with designed
 probes and is built for data-elements of the module: `byte-rules.md` has the tables,
-`src/be-nd100/emit100_regs.inc` the rules. N100A, N100B, N100C and N100D are byte for byte
+`src/planc/be-nd100/emit100_regs.inc` the rules. N100A, N100B, N100C and N100D are byte for byte
 the real programs with them. Open: `BUGS.md` nd100 D1 (locals, parameters and X in code
 with routines), D9, D10.

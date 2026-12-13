@@ -7,7 +7,7 @@
 # tests/oracle100-fe). A tab counts as the blanks it becomes. The ND-500 compiler (PLANC-500 G)
 # reads up to 255, so the ND-100 limit is the one the shared library must keep.
 #
-# Usage: line-length.sh <runtime-dir>     (the repository's runtime/ folder)
+# Usage: line-length.sh <runtime-dir>     (the repository's src/planc/runtime/ folder)
 # Exit 0 when every line is short enough, 1 with the file, line and length of each long one.
 
 set -u
@@ -19,7 +19,7 @@ bad=0
 while IFS= read -r -d '' f; do
     # length of the line without its end (a CR of a CR LF file is not counted), a tab as the
     # blanks the compiler makes of it: up to the first tab stop above its column, stops 8, 14,
-    # 30, 40, 50, 60, 70, 80, none past the last (src/fe/lexer.c tab_stop_after)
+    # 30, 40, 50, 60, 70, 80, none past the last (src/planc/fe/lexer.c tab_stop_after)
     out=$(awk -v lim="$limit" '
         BEGIN { n = split("8 14 30 40 50 60 70 80", stop, " ") }
         {

@@ -19,7 +19,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 | `cmake` in WSL, Debug | 67 of 67 ctest groups pass (2026-12-05, without `--nd100`) | `tools/run-gates.sh` |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, tree `3f60441`) | MinGW gcc 16.2, `-O3` |
 | NPL unit tests | 3051 checks, 0 failed (2026-12-05) | `npl_unit_tests` |
-| `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics, document symbols, definition, hover, completion, references, rename, semantic tokens (read in `src/npl_lsp/npl_lsp.c` on 2026-12-05) | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
+| `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics, document symbols, definition, hover, completion, references, rename, semantic tokens (read in `src/npl/lsp/npl_lsp.c` on 2026-12-05) | `src/npl/lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | `retrocorelabs.nd-lang` 0.5.0 (`vscode-npl/package.json`): NPL, MAC and PLANC; its test counts are in the state table of `docs/TODO.md` | `vscode-npl/tests/run-tests.js` |
 | `mac` assembler (`src/mac`) | `mac_unit` 778 passed, 0 failed (2026-12-05) | `mac_unit_tests` |
 
@@ -34,7 +34,7 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
 - Gate: `tests/npl/probes/OPEN` is empty or every line in it is a `BUGS.md` entry; `MATCH` names every equal unit (all 45 U units
   since 2026-10-31); the listing test passes.
 
-## Phase 2: table refactor of `src/npl` (owner, 2026-10-14)
+## Phase 2: table refactor of `src/npl/compiler` (owner, 2026-10-14)
 
 The eight table stages of `docs/npl/plan.md` phase 7b are in (checked 2026-10-18: `COL_*`, `MEM_MN`, `OPND_FORM`, `ERR`, `JUMP_FORM`,
 `REL_FORM`, `CONST_LOAD`, `STMT_TABLE`, the register widths and `SHIFT_MN` are tables in `npl.c`, `expr.inc` and `stmt.inc`).
@@ -73,7 +73,7 @@ What exists today, read from the tools (nothing here is assumed):
 |---|---|---|
 | `npl IN.npl OUT.mac OUT.diag OUT.map` | MAC text, messages (classic, modern, json) | `OUT.map`: one NPL line number per MAC line |
 | `mac -b FILE -e ENTRY -L LIST -o IMG` (`src/mac`) | bootable BPUN, memory image, symbol list | `-L`: one row per source line, `file:line address words statement` |
-| `plancc --target 500` + `ndlink` | `:DOM` (the real linker's link information, `src/ndlink/linkinfo.c`) | the symbol table of the domain; no line table |
+| `plancc --target 500` + `ndlink` | `:DOM` (the real linker's link information, `src/ndtools/ndlink/linkinfo.c`) | the symbol table of the domain; no line table |
 | `plancc --target 100` + `nd100-as` + `aout2brf` | a.out, then BRF for the real BRF-LINKER under SINTRAN | the a.out symbol table; no line table |
 | `nd100x --boot=bpun --image=X --debugger` | runs a bare ND-100 from a tape image | DAP on port 4711 (`src/debugger/debugger.c`): launch, attach, source and instruction breakpoints, stack, scopes, step with granularity, source, disassemble, read memory; symbols from a.out, STABS, or a map file in the `libsymbols` form `file:line -> address` (octal 6 digits or hex) |
 | `nd500x --monitor ... --dap 4711` | runs a `:DOM` under the SINTRAN shell | DAP (`src/debugger/dap_adapter.c`): the same set plus data breakpoints, set variable, symbol list, console; symbols from an a.out only (`ndlib_symbols_load`), nothing from a `:DOM` or a map file |
@@ -270,10 +270,10 @@ repository with the same extension; it stays or is archived, the owner's call.
       diagnostics over standard input and output. Two things that were needed: a 4 MB stack (the default 64 KB overflows) and a stub
       for `env.emscripten_notify_memory_growth`.
 
-      Read 2026-11-02 for the order below: a search of `src/fe`, `src/be-nd500`, `src/be-nd100`, `src/be-c`, `src/lsp`, `src/lint`, `src/ir`,
-      `src/brf`, `src/ndlink` and `src/npl_lsp` for calls that start a process, a thread or a socket found none (the one hit, in
-      `src/npl/main.c`, is a comment). Emscripten 4.0.8 is still in `~/repos/emsdk` in WSL; no WASM build of planc has been tried.
-      `planc-run` (`src/run/planc_run.c`) starts other programs (planc, gcc, nd500-as, ndlink, nd500x, nd100-as, aout2brf and the shell
+      Read 2026-11-02 for the order below: a search of `src/planc/fe`, `src/planc/be-nd500`, `src/planc/be-nd100`, `src/planc/be-c`, `src/planc/lsp`, `src/planc/lint`, `src/planc/ir`,
+      `src/ndtools/brf`, `src/ndtools/ndlink` and `src/npl/lsp` for calls that start a process, a thread or a socket found none (the one hit, in
+      `src/npl/compiler/main.c`, is a comment). Emscripten 4.0.8 is still in `~/repos/emsdk` in WSL; no WASM build of planc has been tried.
+      `planc-run` (`src/planc/run/planc_run.c`) starts other programs (planc, gcc, nd500-as, ndlink, nd500x, nd100-as, aout2brf and the shell
       script `tools/oracle/planc100-oracle.sh`), so it cannot become one WASI program: in WASM its chain must be driven by the extension,
       one tool after another, the way the `pcc` passes must be.
 

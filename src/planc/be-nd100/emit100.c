@@ -1,7 +1,7 @@
 /*
  * emit100.c - the ND-100 back end: the intermediate form to assembly text for nd100-as.
  *
- * The object goes through nd100-as, then src/brf (aout2brf) and is loaded by the real
+ * The object goes through nd100-as, then src/ndtools/brf (aout2brf) and is loaded by the real
  * BRF-LINKER with the real library PLANC-1BANK (docs/be-nd100/design.md).
  *
  * EVERY INSTRUCTION SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE. "PT n" is
@@ -27,11 +27,11 @@
  *     to say.
  * WHAT IS NOT WRITTEN AT ALL: a BPUN file. The word BPUN stood in no file of these
  * folders when this was written (the comment audit of 2026-10-12); that BPUN is wanted
- * as an output is unverified here. BRF comes from src/brf, :PROG from the real BRF-LINKER.
+ * as an output is unverified here. BRF comes from src/ndtools/brf, :PROG from the real BRF-LINKER.
  *
  * WHAT IS COVERED - everything else is refused with a message, nothing is left out
  * silently:
- *   data     module-level data-elements that have a place (src/fe/layout.inc, the ND-100
+ *   data     module-level data-elements that have a place (src/planc/fe/layout.inc, the ND-100
  *            row), with their start values; all in one area with the code, data first
  *            (PT 1: a one-bank program)
  *   code     the main program with INISTACK; stores into INTEGER data-elements of the
@@ -101,7 +101,7 @@
  *   D12 (fixed) "c / c" with c in A: the real compiler divides by 0 and ours copies it
  *       (binary_div; probes RC03, RC04).
  *   D22 (closed) a part between constants never comes here as an operation: the front
- *       end works it out as PLANC-100 F does (src/fe/fold100.inc; fold_constants in
+ *       end works it out as PLANC-100 F does (src/planc/fe/fold100.inc; fold_constants in
  *       lower.c), and what comes is the one constant. What this file does with a
  *       constant 0 beside a value ("a + 0") is in binary().
  *   D25 (fixed) a division between constants where PLANC-100 F's own routine is wrong:
@@ -3594,7 +3594,7 @@ static void settle(emitter *em, int64_t start)
 }
 
 /* -g: the symbols of the object. nd100-as keeps the number of an undefined symbol in 12 bits of
- * the relocation word (bits 15..4, src/brf/aout2brf.h), and writes the wrong symbol, without a
+ * the relocation word (bits 15..4, src/ndtools/brf/aout2brf.h), and writes the wrong symbol, without a
  * message, when that number is 4096 or more (measured on CHATSV: 4172 symbols, a REF to XMPFREA
  * came out as MEMBERL). nd100-as numbers the symbols in the order it first meets them
  * (symbol.c, aout16.c sym_remap), and every line entry and every variable stab is a symbol. So
@@ -3996,7 +3996,7 @@ static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
          * words and b6(1:3) := 'xyz' is the words 000170B 074572B (tests/oracle100 DA6,
          * listing 457 and 502-503; docs/be-nd100/data-patterns.md 2.7). The front end
          * gives the data-element that byte and puts its start value behind it
-         * (fe_bytes_pad in src/fe/layout.inc) for a lowest index above 0; the word of
+         * (fe_bytes_pad in src/planc/fe/layout.inc) for a lowest index above 0; the word of
          * index 0 is bytes_index0 in emit100_data.inc. A NEGATIVE odd lowest index (a
          * warning of PLANC-100 F: NEGATIVE BOUND ILLEGAL) has no such byte there and is
          * refused here, never written with the wrong size (BUGS.md nd100 D13). */
@@ -4339,7 +4339,7 @@ char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const cha
     if (unit->two_bank)
     {
         /* the mark aout2brf reads to write the data segment in data mode and the text in
-         * program mode (src/brf/aout2brf.h, AOUT16_N_OPT) */
+         * program mode (src/ndtools/brf/aout2brf.h, AOUT16_N_OPT) */
         out(&em, "\t.stabs \"two-bank\",0x3c,0,0,0\n");
     }
     names_at = em.len; /* -g: the .globl list of every name goes here (dbg_names) */

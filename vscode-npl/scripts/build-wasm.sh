@@ -17,6 +17,6 @@ command -v emcc >/dev/null 2>&1 || { echo "build-wasm: emcc not found; source em
 mkdir -p "$(dirname "$out")"
 cd "$root"
 emcc -O2 -std=c99 -Isrc/npl -Isrc/npl_lsp -Isrc/lsp \
-    src/npl/main.c src/npl/npl.c src/npl_lsp/npl_lsp.c src/lsp/json.c src/lsp/frame.c "$here/wasm-stub.c" \
+    src/npl/compiler/main.c src/npl/compiler/npl.c src/npl/lsp/npl_lsp.c src/planc/lsp/json.c src/planc/lsp/frame.c "$here/wasm-stub.c" \
     -sSTANDALONE_WASM=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4194304 -o "$out"
 echo "build-wasm: $out ($(wc -c < "$out") bytes)"

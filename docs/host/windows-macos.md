@@ -33,10 +33,10 @@ What was run (Debug build, no sanitizers, in a build folder of its own):
 | `e2e_chat_host`, `e2e_host` | `e2e_chat_host` says NOT RUN (77): it forks. `e2e_host` was not run on Windows |
 
 What the Windows build needed that POSIX did not (found by building, not by reading):
-`winsock2.h` before `windows.h` (`runtime/planc_term.c`, GCC warns and `-Werror` stops);
-`libplanc` links `ws2_32` (`runtime/CMakeLists.txt`) because `planc_term.c` asks a socket with
+`winsock2.h` before `windows.h` (`src/planc/runtime/planc_term.c`, GCC warns and `-Werror` stops);
+`libplanc` links `ws2_32` (`src/planc/runtime/CMakeLists.txt`) because `planc_term.c` asks a socket with
 `select`; and `xn_recv_some` must ask for the socket error before it changes the socket mode
-(`runtime/ndlibxmsg/xmsg_net.c`: 48 of 191 checks of `host_unit_xmsg` failed until then).
+(`src/planc/runtime/ndlibxmsg/xmsg_net.c`: 48 of 191 checks of `host_unit_xmsg` failed until then).
 
 ## `build.bat`, the whole tree (2026-10-12, GCC 16.2.0)
 
@@ -57,7 +57,7 @@ re-read for this note), `e2e_chat_host` and `host_unit_term` (process control an
 What is NOT written for Windows, and says so:
 
 - The terminal: a pipe is asked with `PeekNamedPipe`, a file with its position, a console with
-  `_kbhit` (`runtime/planc_term.c`); there is no raw mode for a console and no VT processing is
+  `_kbhit` (`src/planc/runtime/planc_term.c`); there is no raw mode for a console and no VT processing is
   switched on, so a real Windows console shows the escape sequences of the screen library as
   text unless it is Windows Terminal. Not tried on a console, only on pipes and files.
 - `e2e_chat_host` (process control with `fork`): no Windows form.
@@ -69,11 +69,11 @@ What is NOT written for Windows, and says so:
 **Not built and not run: there is no macOS machine here.** What is known by reading:
 
 - The code is C99 with the POSIX calls of `poll`, `termios`, `select`, `fork` (the test only).
-  `runtime/ndlibxmsg/xmsg_net.c` uses `signal(SIGPIPE, SIG_IGN)` and `fcntl`; nothing Linux
+  `src/planc/runtime/ndlibxmsg/xmsg_net.c` uses `signal(SIGPIPE, SIG_IGN)` and `fcntl`; nothing Linux
   specific was knowingly used (no `epoll`, no `MSG_NOSIGNAL`).
 - `external/ndmonlib` needs POSIX names with compiler extensions on (N6 of
-  `docs/host/ndmonlib-review.md`); `runtime/CMakeLists.txt` switches them on.
-- `__attribute__((unused))` and `__attribute__((constructor))` (`runtime/planc_monx.c`) are GCC
+  `docs/host/ndmonlib-review.md`); `src/planc/runtime/CMakeLists.txt` switches them on.
+- `__attribute__((unused))` and `__attribute__((constructor))` (`src/planc/runtime/planc_monx.c`) are GCC
   and Clang; Apple's compiler is Clang.
 - Endianness and `uint32_t` arithmetic: the runtime does not depend on the host order, and
   Apple Silicon is little endian; the big endian host of PLAN.md phase 5 todo 8 is still not

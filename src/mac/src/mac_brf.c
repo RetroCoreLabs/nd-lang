@@ -2,7 +2,7 @@
  * Copyright (c) 2026 RetroCore Labs */
 /* MAC-C - the BRF object (-B): the relocatable output of the real MAC.
  *
- * Real MAC, run as  )9ASSM NAME:MAC,,"NAME:BRF"  writes the assembled text as a BRF file (src/brf, ND-60.066.04). This file keeps
+ * Real MAC, run as  )9ASSM NAME:MAC,,"NAME:BRF"  writes the assembled text as a BRF file (src/ndtools/brf, ND-60.066.04). This file keeps
  * what the assembler stores and fixes as events while it works (emit() and the fixup code call in here) and writes them at the end.
  * The rules below are read from 622 pairs of MAC text and the BRF the real MAC made of it (tests/npl/probes/NAME.mac and
  * NAME.brf); docs/npl/brf-output.md has the measured rules and what is not known.

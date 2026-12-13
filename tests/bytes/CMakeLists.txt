@@ -21,7 +21,7 @@ add_test(NAME bytes_nd500 COMMAND bytes_nd500)
 set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)
 
 # bytes_nd500_lengths - the instruction lengths the jump pass of the ND-500 back end counts
-# (src/be-nd500/jumps.c), held against the address nd500-as gives every label of every
+# (src/planc/be-nd500/jumps.c), held against the address nd500-as gives every label of every
 # probe of the two lists above. It needs nd500-as and nd500-dump (PATH, or ND500_AS and
 # ND500_DUMP); without them it prints NOT RUN and exits with 77.
 add_executable(lengths_nd500 lengths_nd500.c)
@@ -44,7 +44,7 @@ set_tests_properties(bytes_nd500_lengths PROPERTIES SKIP_RETURN_CODE 77)
 # and exits with 77.
 add_executable(domains_nd500 domains_nd500.c)
 target_link_libraries(domains_nd500 PRIVATE ndlinklib)
-target_include_directories(domains_nd500 PRIVATE ${CMAKE_SOURCE_DIR}/src/ndlink/tests)
+target_include_directories(domains_nd500 PRIVATE ${CMAKE_SOURCE_DIR}/src/ndtools/ndlink/tests)
 add_dependencies(domains_nd500 planc_driver)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-domains" "${CMAKE_CURRENT_BINARY_DIR}/work-domains-nrf")
 target_compile_definitions(domains_nd500 PRIVATE
@@ -57,7 +57,7 @@ add_test(NAME domains_nd500 COMMAND domains_nd500)
 set_tests_properties(domains_nd500 PROPERTIES SKIP_RETURN_CODE 77)
 
 # domains_nd500_via_nrf - the same test, but every object of ours goes through the converter
-# to NRF (ndlink --emit-nrf, src/ndlink/emitnrf.c) and the loader reads the NRF module. The
+# to NRF (ndlink --emit-nrf, src/ndtools/ndlink/emitnrf.c) and the loader reads the NRF module. The
 # domain must be the real file all the same, with the same open list.
 add_test(NAME domains_nd500_via_nrf COMMAND domains_nd500)
 set_tests_properties(domains_nd500_via_nrf PROPERTIES SKIP_RETURN_CODE 77

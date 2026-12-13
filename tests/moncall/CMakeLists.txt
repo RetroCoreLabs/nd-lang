@@ -12,7 +12,7 @@ if(NOT WIN32)
   add_test(NAME moncall_host
            COMMAND bash ${CMAKE_SOURCE_DIR}/tools/moncall/run-host.sh
                    $<TARGET_FILE:planc_driver> ${CMAKE_C_COMPILER}
-                   ${CMAKE_SOURCE_DIR}/runtime $<TARGET_FILE:planc>
+                   ${CMAKE_SOURCE_DIR}/src/planc/runtime $<TARGET_FILE:planc>
                    ${CMAKE_CURRENT_BINARY_DIR}/host)
   set_tests_properties(moncall_host PROPERTIES TIMEOUT 600)
 

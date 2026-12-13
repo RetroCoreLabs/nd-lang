@@ -1,5 +1,5 @@
 # The tutorial programs that do not pass the gate tutorial_nd500 yet (card T46;
-# src/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"). One line a program: its path as in
+# src/ndtools/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"). One line a program: its path as in
 # MANIFEST, then the BUGS.md entry and the cause. A program on this list that starts to
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.

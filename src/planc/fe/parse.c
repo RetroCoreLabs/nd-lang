@@ -1577,7 +1577,7 @@ static void pop_scope(parser *p)
  *
  * A name is found by its first ten characters (make_key), so the code that asks for one
  * of these by name compares with the cut form: "MONITOR_CA" for MONITOR_CALL, here in
- * parse_prefix_call and in src/fe/lower.c.
+ * parse_prefix_call and in src/planc/fe/lower.c.
  *
  * USING and ENDUSING are not in this list although version G has them predeclared
  * (probes KW38, KW39), and neither is TYPEOF: their kinds come from the real symbol entries
@@ -2484,9 +2484,9 @@ static fe_type *parse_integer_type(parser *p)
 static fe_type *parse_real_type(parser *p)
 {
     /* REAL is read and type-checked here like any other type. Code is made for a
-     * 32-bit REAL data-element on the ND-500 only (src/fe/lower.c, real_type). A REAL
+     * 32-bit REAL data-element on the ND-500 only (src/planc/fe/lower.c, real_type). A REAL
      * literal stays the text the lexer kept (N_REAL has no value); the lowering works
-     * it out (src/fe/realnum.c, BUGS.md B3). */
+     * it out (src/planc/fe/realnum.c, BUGS.md B3). */
     fe_type *ty = copy_type(p, p->real_double ? &p->ty_real8 : &p->ty_real);
 
     if (accept_kw(p, PLANC_KW_PRECISION))
@@ -3239,7 +3239,7 @@ static int mon_names_find(const parser *p, const char *want, size_t n, uint32_t 
  * Changes the string node into a number node and returns 1, or gives the real
  * compiler's message and returns 0.
  *
- * Must stay in step with find_include in src/driver/planc.c, which turns the name asked
+ * Must stay in step with find_include in src/planc/driver/planc.c, which turns the name asked
  * for here into the file MON-CALL-NAMES.DATA in a directory given with -I; a copy of ND's
  * file lies in tests/corpus/include and beside the probes. Without the file every name
  * form is THE MON-CALL-NAMES FILE WAS NOT FOUND, as in the real compiler (probe BE29 as
@@ -3250,7 +3250,7 @@ static int mon_names_find(const parser *p, const char *want, size_t n, uint32_t 
  * is a name: a BYTES data-element there is taken as a parameter by the real compiler, with no
  * number at all (probe BE30 line 11), and the lowering refuses it. What the call itself
  * becomes - a call of the library routine #MON_P, not a pass-through to the monitor - is
- * in src/fe/lower.c and docs/measurements/backend-2026-10-11.md 1.19. */
+ * in src/planc/fe/lower.c and docs/measurements/backend-2026-10-11.md 1.19. */
 static int monitor_call_name(parser *p, fe_node *name)
 {
     const planc_token *t = &p->t[name->tok];

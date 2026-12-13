@@ -66,7 +66,7 @@ uint8_t *ntest_read_file(const char *path, size_t *len)
 uint8_t *ntest_read_data(const char *name, size_t *len)
 {
     char path[1024];
-    /* NDLINK_TEST_DATA_DIR comes from the build (src/ndlink/CMakeLists.txt). */
+    /* NDLINK_TEST_DATA_DIR comes from the build (src/ndtools/ndlink/CMakeLists.txt). */
     snprintf(path, sizeof path, "%s/%s", NDLINK_TEST_DATA_DIR, name);
     return ntest_read_file(path, len);
 }

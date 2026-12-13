@@ -13,10 +13,10 @@ for section 6, MinGW GCC 16.2.0 from w64devkit on Windows). The compiler is the 
 - **Gate:** `e2e_chat_host` (ctest), 11 checks, 0 failed, 10 seconds. It starts `ndxmsgd`, the
   server and the client, feeds the client the script, and compares the stream.
 - **What had to be written:** the XMSG library `ndlibxmsg` (`docs/host/ndlibxmsg.md`), the monitor
-  call routines `MON1` ... `MN120` (`runtime/planc_monlib.c`), the screen library `ndlibscreen`
-  (VTM and PLANC-SCREEN-H, `runtime/ndlibscreen`), a terminal module that can ask "is a byte
-  there?" (`runtime/planc_term.c`), and host handlers for five monitor calls ndmonlib has only
-  a stub for (`runtime/planc_monx.c`, owner question Q19).
+  call routines `MON1` ... `MN120` (`src/planc/runtime/planc_monlib.c`), the screen library `ndlibscreen`
+  (VTM and PLANC-SCREEN-H, `src/planc/runtime/ndlibscreen`), a terminal module that can ask "is a byte
+  there?" (`src/planc/runtime/planc_term.c`), and host handlers for five monitor calls ndmonlib has only
+  a stub for (`src/planc/runtime/planc_monx.c`, owner question Q19).
 
 ## 1. What stopped them (the first link, before any of this existed)
 
@@ -48,17 +48,17 @@ four of them and hands one over in a form `#MON_P` does not give:
 
 | What | Where | Test | Checks |
 |---|---|---|---|
-| Monitor call routines `MON1 MON2 MON3 MON4 MON11 MON16 MON17 MON43 MON50 MON66 MON71 MON72 MN104 MN113 MN117 MN120` | `runtime/planc_monlib.c` | `host_unit_monlib` | 37 |
-| The terminal: byte queue, "how many bytes are there", sleep that a key or a bell ends, raw mode on a tty | `runtime/planc_term.c` | `host_unit_term` (POSIX) | 25 |
-| Host handlers 36B 66B 214B 267B 307B | `runtime/planc_monx.c` | `host_unit_monx` | 32 |
-| XMSG: kernel, process `ndxmsgd`, client, XMP routines | `runtime/ndlibxmsg/` | `host_unit_xmsg` | 191 |
-| Screen: VT100 model, VTM, PLANC-SCREEN-H | `runtime/ndlibscreen/` | `host_unit_screen` | 76 |
+| Monitor call routines `MON1 MON2 MON3 MON4 MON11 MON16 MON17 MON43 MON50 MON66 MON71 MON72 MN104 MN113 MN117 MN120` | `src/planc/runtime/planc_monlib.c` | `host_unit_monlib` | 37 |
+| The terminal: byte queue, "how many bytes are there", sleep that a key or a bell ends, raw mode on a tty | `src/planc/runtime/planc_term.c` | `host_unit_term` (POSIX) | 25 |
+| Host handlers 36B 66B 214B 267B 307B | `src/planc/runtime/planc_monx.c` | `host_unit_monx` | 32 |
+| XMSG: kernel, process `ndxmsgd`, client, XMP routines | `src/planc/runtime/ndlibxmsg/` | `host_unit_xmsg` | 191 |
+| Screen: VT100 model, VTM, PLANC-SCREEN-H | `src/planc/runtime/ndlibscreen/` | `host_unit_screen` | 76 |
 | The pair | `tests/host/e2e_chat_host.c`, `chat_host_server`, `chat_host_client` | `e2e_chat_host` | 11 |
 
 `host_unit` (160) and `host_unit_mon` (72) are as before. The back end got one line: a routine
 that nothing calls is declared `static __attribute__((unused))`, because the chat client has two
 (`POLLKEY`, `TYPEDIS`) and the generated C is compiled with `-Wall -Wextra -Wpedantic -Werror`
-(`src/be-c/emit_c.c`). The test for that is that the client builds in `e2e_chat_host`.
+(`src/planc/be-c/emit_c.c`). The test for that is that the client builds in `e2e_chat_host`.
 
 ## 3. How a run is done
 

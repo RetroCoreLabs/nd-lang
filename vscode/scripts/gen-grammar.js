@@ -1,6 +1,6 @@
 // gen-grammar.js - writes the word rules of the PLANC colouring grammar (syntaxes/planc.tmLanguage.json, the rules
 // repository.keyword, repository["word-operator"] and repository.operator) from what the compiler itself knows: the
-// output of `planc --grammar` (src/fe/grammar.c, planc_grammar_json). The rest of the grammar (comments, $ commands,
+// output of `planc --grammar` (src/planc/fe/grammar.c, planc_grammar_json). The rest of the grammar (comments, $ commands,
 // $* assembly lines, strings, characters, numbers) is the shape of a line and stays written by hand in the same file.
 //
 // Why: the colouring must call a word what the compiler calls a word (D6, docs/plan-npl-mac-editor.md; the same for
@@ -13,7 +13,7 @@
 // GRAMMAR.json is the output of `planc --grammar`. ctest runs the --planc --check form (test planc_grammar).
 //
 // The words: case does not count (caseSensitive false), and a word is whole (\b at both ends) - PLANC has no rule that
-// a name is its first few letters for the reserved words (only ten characters of a user's name count, src/fe/lexer.c).
+// a name is its first few letters for the reserved words (only ten characters of a user's name count, src/planc/fe/lexer.c).
 
 'use strict';
 const fs = require('fs');

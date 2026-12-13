@@ -155,7 +155,7 @@ Things this settles or opens:
   need the comma: it needs the words and the codes.
 - **A program's name that is a MAC word** (measured 2026-10-17, probes MW01..MW21, units J01 J21
   J22): a name whose five-character form is one of the 207 entries of the MAC word table
-  (5005..5410, `src/npl/macwords.inc`) is held as a comma and its first four characters, so it stays
+  (5005..5410, `src/npl/compiler/macwords.inc`) is held as a comma and its first four characters, so it stays
   five characters: `IOF` is `,IOF`, `MCDEF` and `MCDEFX` are `,MCDE`, `PRINT` is `,PRIN`. This holds
   in declarations, operands, labels, `GO FAR`, `)KILL`, the SUBR name of an error line
   (`4 IN ,MCDE`) and the element of a message (`-,MCDE-`). A name of four characters that is not in
@@ -554,7 +554,7 @@ do put it in that state. The lookup that turns the element into the kinds of the
 `STMT_DISPATCH_TABLE` (5A39, the handler of each code 1D..3A) and `STMT_CODE_RANGES` (5A57: 2A..39 executable, 24..29
 BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carry plate and end-of-line comments in Ghidra.
 
-**Where our lexer (src/npl/npl.c `lex_source`) differs from this**, measured with the probes Y659..Y670:
+**Where our lexer (src/npl/compiler/npl.c `lex_source`) differs from this**, measured with the probes Y659..Y670:
 
 | What | Real | Ours | State |
 |---|---|---|---|
@@ -669,7 +669,7 @@ to the handler. The start is state 0, operator `+`, value 0.
 - Not copied: the first-element test for a float constant (codes 3C 3D at 6518) and the call to 6679, which runs only when
   B-0x23 is set and records the name (not verified what reads that list).
 
-Our copy is `dexpr` in src/npl/npl.c.
+Our copy is `dexpr` in src/npl/compiler/npl.c.
 
 ## 6. What is NOT found yet
 

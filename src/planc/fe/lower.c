@@ -1,5 +1,5 @@
 /*
- * lower.c - turns the checked syntax tree into the intermediate form of src/ir/ir.h.
+ * lower.c - turns the checked syntax tree into the intermediate form of src/planc/ir/ir.h.
  *
  * Only the compiler driver calls this; the linter and the language server stop before it.
  *
@@ -186,7 +186,7 @@ typedef struct
     size_t nexports;
     int bits_ok; /* 1 only while the place being lowered is read as a value
                                    or is the target of a plain store: the two uses of a
-                                   place packed by bits that are built (src/fe/packed.inc,
+                                   place packed by bits that are built (src/planc/fe/packed.inc,
                                    packed_take_bits) */
     struct
     {                      /* a data-element of the module that was declared a second
@@ -552,7 +552,7 @@ typedef struct
 } scalar;
 
 /* The integer types, BYTE, BOOLEAN and enumerations. Sizes as measured (CP 1.1; the same
- * table as src/fe/layout.inc, which lays out the module-level data):
+ * table as src/planc/fe/layout.inc, which lays out the module-level data):
  *   INTEGER, INTEGER4, BOOLEAN, enumeration   4 bytes
  *   INTEGER2                                  2
  *   INTEGER1, BYTE                            1
@@ -562,7 +562,7 @@ typedef struct
  * REAL and REAL8 are not here ON PURPOSE: a path that treats a 4-byte value as an integer
  * must not take a REAL, so it is refused as "this kind of data-element". The few places
  * that are built for a 32-bit REAL ask real_type() below. A REAL literal is worked out
- * by src/fe/realnum.c in the real compiler's own steps (BUGS.md B3, third slice). Do not
+ * by src/planc/fe/realnum.c in the real compiler's own steps (BUGS.md B3, third slice). Do not
  * route one through a host double: the ND real formats are not the host's. */
 static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
 {
@@ -590,7 +590,7 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
              * F compares the HIGH words of such a value without sign - "r4 > q4" with two
              * INTEGER RANGE (0:100000) is SKP DL MGRE SA where two INTEGER4 give SKP DL GRE
              * SA (tests/oracle100 LT, listing 1047; LB 624) - and only the mark can tell
-             * the ND-100 back end (src/be-nd100/emit100_long.inc, long_cond_jump). Every
+             * the ND-100 back end (src/planc/be-nd100/emit100_long.inc, long_cond_jump). Every
              * rule in this file that reads the mark asks "size < 4" beside it, so nothing
              * else changes; for the ND-500 sizes the mark is as it was. */
             s->nonneg = t->lo >= 0 && (k != LK_RANGE32 || lw->res->opt.data_layout == 100);
@@ -735,7 +735,7 @@ static ir_expr *new_real(lowerer *lw, ir_expr_kind kind)
  *   turns into a float (manual ND-05.009.4, table 13). `hi` 1: `value` is the float word and
  *   the instruction gets the 4-byte constant. The choice is taken on the word AFTER the
  *   literal was cut to 32 bits, so 1.0000001 is the integer 1.
- * Evidence: RL14 to RL18, RL24 (the real operand forms); the word is made by src/fe/realnum.c.
+ * Evidence: RL14 to RL18, RL24 (the real operand forms); the word is made by src/planc/fe/realnum.c.
  */
 static ir_expr *new_real_const(lowerer *lw, uint32_t word)
 {
@@ -779,7 +779,7 @@ static ir_expr *new_real8_const(lowerer *lw, const nd_double *d);
 /*
  * A REAL LITERAL IN CODE ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md section 2)
  *
- * Rule: IRX_CONST with `real` set and size 6. The three words are those of src/fe/realnum100.c
+ * Rule: IRX_CONST with `real` set and size 6. The three words are those of src/planc/fe/realnum100.c
  *   (the same words as a start value): `value` holds word 0 in its high half and word 1 in its
  *   low half, `hi` holds word 2. The back end puts them in the list of address words (three
  *   words, LDF * d and FAD * d, no I).
@@ -1135,7 +1135,7 @@ static int elem_scalar_or_real(const lowerer *lw, const fe_type *t, scalar *s)
 /* A set type: how many bytes it takes and how many members it can have. A set is a row
  * of bits, one per value of its member type from 0 on, in whole words (CP 1.2: 4 bytes
  * for 4 or 7 members, 8 bytes for 41; probe BE22: 16 bytes for 100) - the same rule as
- * src/fe/layout.inc. Returns 0 for a set this compiler does not handle: a member type
+ * src/planc/fe/layout.inc. Returns 0 for a set this compiler does not handle: a member type
  * that is not an enumeration or an INTEGER RANGE that starts at 0 or 1.
  * This comment first said that a range from 10 on "made the real compiler warn OUT OF
  * RANGE, not followed up". It was followed up (docs/measurements/types-2026-10-12.md
@@ -2372,7 +2372,7 @@ static int const_size(int32_t v)
  *   - PLANC-500 G never reports an overflow or a divide by zero in such a part (KF02 to
  *     KF08: 0 DIAGNOSTICS); nor does this.
  *   - "x + 0" with the constant 0 on the right writes no add in PLANC-500 G; that is the
- *     back end's business (src/be-nd500/regs.inc, val_binary), not done here.
+ *     back end's business (src/planc/be-nd500/regs.inc, val_binary), not done here.
  */
 #include "fold100.inc" /* / MOD ** SHIFT between constants as PLANC-100 F does them */
 
@@ -3183,7 +3183,7 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
      * Rule: "p = q", "p < q", "p >< q" with p and q BYTES data-elements or texts are one
      *   node (ir.h, IRX_TEXTREL) the ND-500 back end writes with BY SCOPA.
      * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0809 and probe
-     *   tests/oracle/be TR01 (the code is at val_textrel in src/be-nd500/regs.inc).
+     *   tests/oracle/be TR01 (the code is at val_textrel in src/planc/be-nd500/regs.inc).
      * Limit: the ND-500 layout; =, ><, < (the three measured); a BYTES of the module or
      *   of a routine, or a text. Every other relation of two arrays stops by name.
      */
@@ -4636,7 +4636,7 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     ir_expr *e;
     recloc loc;
 
-    int bits = packed_take_bits(lw); /* src/fe/packed.inc */
+    int bits = packed_take_bits(lw); /* src/planc/fe/packed.inc */
 
     if (packed_component_refused(lw, n, fld, bits))
     {
@@ -4752,7 +4752,7 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     }
     if (fld->bit_width)
     {
-        e = packed_bit_field(lw, fld, e, s.size); /* src/fe/packed.inc */
+        e = packed_bit_field(lw, fld, e, s.size); /* src/planc/fe/packed.inc */
     }
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
@@ -5000,7 +5000,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this kind of array as a parameter");
         return NULL;
     }
-    if (packed_is_bit_array(y->type)) /* src/fe/packed.inc */
+    if (packed_is_bit_array(y->type)) /* src/planc/fe/packed.inc */
     {
         return packed_bit_array_argument(lw, n, e);
     }
@@ -7133,7 +7133,7 @@ static ir_expr *lower_name_value(lowerer *lw, const fe_node *n)
 static ir_expr *lower_index_value(lowerer *lw, const fe_node *n)
 {
     ir_expr *e;
-    lw->bits_ok = 1; /* a value read: src/fe/packed.inc */
+    lw->bits_ok = 1; /* a value read: src/planc/fe/packed.inc */
     e = lower_place(lw, n);
     lw->bits_ok = 0;
     if (e && e->kind == IRX_ELEM && e->size < fe_layout(lw->res->opt.data_layout)->unit)
@@ -7242,7 +7242,7 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     /* ++ place, -- place (CP 4.2) */
     e = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_INCR : IRX_DECR, 4);
     /* a component of some bits as the place of ++ and --: built for the ND-500 layout
-     * (src/be-nd500/packed.inc, packed_incr; probe PKU01); the ND-100 refuses it */
+     * (src/planc/be-nd500/packed.inc, packed_incr; probe PKU01); the ND-100 refuses it */
     lw->bits_ok = lw->res->opt.data_layout != 100;
     e->b = lower_place(lw, n->kids[0]);
     lw->bits_ok = 0;
@@ -7505,7 +7505,7 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         return NULL;
     }
     value = lower_expr(lw, n->kids[0]);
-    /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/fe/packed.inc */
+    /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/planc/fe/packed.inc */
     lw->bits_ok = n->kind == N_STORE || lw->res->opt.data_layout != 100;
     place = lower_place(lw, target);
     lw->bits_ok = 0;
@@ -7743,7 +7743,7 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         return lower_index_value(lw, n);
     case N_FIELD:
     case N_INVALUE:
-        lw->bits_ok = 1; /* a value read: src/fe/packed.inc */
+        lw->bits_ok = 1; /* a value read: src/planc/fe/packed.inc */
         e = lower_place(lw, n);
         lw->bits_ok = 0;
         return e;
@@ -7984,7 +7984,7 @@ static ir_stmt *input_field_component(lowerer *lw, const fe_node *call, int link
  *   BYTES were not measured and are refused.
  * ND-100 (PLANC-100 F, tests/oracle100 NIN1 to NIN4, object and program equal in e2e_nd100):
  *   a whole 16-bit INTEGER (5INI4) and a whole BYTES (5INBY), of the module and of the frame;
- *   the code is src/be-nd100/emit100_input.inc. Everything else is refused (BUGS.md nd100 D46).
+ *   the code is src/planc/be-nd100/emit100_input.inc. Everything else is refused (BUGS.md nd100 D46).
  */
 static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
 {
@@ -8045,7 +8045,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         /* an INTEGER component of a record of the module: R := B.10B; W2 := R.44B;
          * R := address of the record; W2 =: R.4B (probe tests/oracle/be IN05 line 16 on
          * PLANC-500 G; the copy back of a WRITE parameter writes it the same way, TX02:
-         * copy_back_slot in src/be-nd500/regs.inc). Other records - in the frame, behind
+         * copy_back_slot in src/planc/be-nd500/regs.inc). Other records - in the frame, behind
          * a pointer, in an element - are not measured. */
         return input_field_component(lw, call, linked, val);
     }
@@ -9015,7 +9015,7 @@ static ir_expr *for_control_var(lowerer *lw, const fe_node *n)
     ir_expr *var;
     if (n->kids[0]->kind == N_FIELD)
     {
-        lw->bits_ok = 1; /* src/fe/packed.inc */
+        lw->bits_ok = 1; /* src/planc/fe/packed.inc */
         var = lower_place(lw, n->kids[0]);
         lw->bits_ok = 0;
         if (var && var->kind != IRX_BITFIELD)
@@ -10282,7 +10282,7 @@ static void lower_local(lowerer *lw, const fe_node *d)
         return; /* LABEL : name - nothing to lay out */
     }
     if (packed_is_bit_array(y->type))
-    { /* src/fe/packed.inc */
+    { /* src/planc/fe/packed.inc */
         packed_local_bits(lw, d);
         return;
     }
@@ -13091,7 +13091,7 @@ static void init_record_image(lowerer *lw, const fe_sym *y, const ir_var *v, con
         }
         /* f->bit_width: a component of some bits of a packed record has no
                      * bytes of its own: its bits are set in the bytes of its pack word
-                     * (src/fe/packed.inc, packed_field_init) */
+                     * (src/planc/fe/packed.inc, packed_field_init) */
         if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) || !known ||
             (f->bit_width && !packed_field_init(lw, image, v->size, f, val)))
         {
@@ -13231,7 +13231,7 @@ static int fill_real_init(lowerer *lw, const fe_node *init, int cls, uint8_t *im
 /*
  * THE START VALUE OF A REAL ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md)
  *
- * Rule: the image is the three words of src/fe/realnum100.c: the literal's first 17 digits,
+ * Rule: the image is the three words of src/planc/fe/realnum100.c: the literal's first 17 digits,
  *   the exact value cut to a 32-bit mantissa. A minus in front sets the sign bit of word 0.
  * Evidence: 169 start values in the object of the real PLANC-100 F (RJ01, RJ02, RK03, RK04).
  * Limit: a literal near the ends of the range is refused (the real compiler's object is wrong
@@ -13333,7 +13333,7 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
         }
     }
     else if (packed_is_bit_array(y->type))
-    { /* src/fe/packed.inc */
+    { /* src/planc/fe/packed.inc */
         if (!packed_bits_init(init, image, v->size, v->count, v->lower,
                               fe_layout(lw->res->opt.data_layout)->unit))
         {
@@ -13640,7 +13640,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
         {
             refuse(lw, d,
                    "a packed data-element whose layout is not measured for this "
-                   "machine (the limits are named in src/fe/layout.inc): "
+                   "machine (the limits are named in src/planc/fe/layout.inc): "
                    "BUGS.md A2");
         }
         if (d->kind == N_DECL && d->sym && d->sym->kind == SY_VAR && d->sym->same_as &&
@@ -13752,7 +13752,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
  * defined nor declared .globl in the file and has + or - beside it ends the assembler with
  * a segmentation fault (BUGS.md C3; docs/measurements/backend-2026-10-11.md section 4).
  * The emitter declares every imported name with .globl for that reason (emit_unit in
- * src/be-nd500/emit.c). Which other capital names the assembler treats in a way of its
+ * src/planc/be-nd500/emit.c). Which other capital names the assembler treats in a way of its
  * own is not known. */
 static void check_link_name(lowerer *lw, const fe_node *at, const char *name)
 {

@@ -79,7 +79,7 @@ static void check_layout(const char *probe, const want *w, size_t nw)
 }
 
 /* Facts of the real compiler these numbers pin, each of which looks wrong and is right
- * (CP 1.1; the table at the head of src/fe/layout.inc must stay in step with this test):
+ * (CP 1.1; the table at the head of src/planc/fe/layout.inc must stay in step with this test):
  *   - REAL8 (R2) is 8 bytes but starts on a multiple of FOUR, not eight: 2334B;
  *   - INTEGER1, BYTE and a one-byte range lie on any byte (C1 2321B, C2 2322B);
  *   - an INTEGER RANGE takes the smallest of 1, 2, 4 bytes that holds it (G1 to G8).
@@ -124,7 +124,7 @@ static void t_composite_types(void) /* GEN02 */
     check_layout("gen/GEN02", w, sizeof w / sizeof w[0]);
 }
 
-/* PACKING BY BITS (layout_record, pack_width and bit_array_bytes in src/fe/layout.inc;
+/* PACKING BY BITS (layout_record, pack_width and bit_array_bytes in src/planc/fe/layout.inc;
  * docs/measurements/packed-2026-10-13.md). The places and sizes are the ones in the data
  * lines of the real PLANC-500 G listings of the probes (REP records).
  * The bit number and width of a single component and the place of a single element are
@@ -386,7 +386,7 @@ static void t_packed_signed_ranges_nd100(void)
  *   pe(5:20), 4 bytes, 5, 16 and 20 set      4 0 136 0
  *   pg(17:40), 4 bytes, 17, 32 and 40 set    64 0 128 128 */
 /* ND-500: where a component of a RECORD PACKED declared "= another component" lies (card
- * R8; src/fe/layout.inc, rule 6). Measured on PLANC-500 G with tests/oracle/dcl PKR05 and
+ * R8; src/planc/fe/layout.inc, rule 6). Measured on PLANC-500 G with tests/oracle/dcl PKR05 and
  * PKR08 to PKR11: 8 or 16 bits END on the last byte of the component they name - so 16
  * bits over the first byte of a record start one byte in FRONT of the record (the offset
  * is -1, the 32-bit number 37777777777B of the real object) - and 32 bits over a byte are
@@ -464,7 +464,7 @@ static void t_packed_elements_nd100(void)
     check_components("oracle100", "PKM9", 100, NULL, 0, e, sizeof e / sizeof e[0]);
 }
 
-/* ND-100, BYTES whose lowest index is odd (fe_bytes_pad in src/fe/layout.inc): one unused
+/* ND-100, BYTES whose lowest index is odd (fe_bytes_pad in src/planc/fe/layout.inc): one unused
  * byte in front, so the data-element takes the words from the one with its lowest index
  * to the one with its highest. The places are the listing addresses of the real PLANC-100
  * F object of tests/oracle100/DA10 (docs/be-nd100/place-patterns.md section 1: m1 at 456,

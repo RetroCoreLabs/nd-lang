@@ -1,8 +1,8 @@
 # NPL compiler: messages, codes and editor support
 
-The compiler (`src/npl`) has one central place that makes every message: the table `ERR[]` and the functions `report()`,
-`console_toolong()`, `console_eof()` and `console_end()` in `src/npl/npl.c`. A message is raised by its enum (`E_...`), never
-by its text. Each message becomes a record (`npl_diag` in `src/npl/npl.h`) and the console text is written from the record.
+The compiler (`src/npl/compiler`) has one central place that makes every message: the table `ERR[]` and the functions `report()`,
+`console_toolong()`, `console_eof()` and `console_end()` in `src/npl/compiler/npl.c`. A message is raised by its enum (`E_...`), never
+by its text. Each message becomes a record (`npl_diag` in `src/npl/compiler/npl.h`) and the console text is written from the record.
 
 ## Three forms of the console text
 
@@ -65,14 +65,14 @@ than is known. Improving them does not touch the classic form or the tests.
 ## Editor support (VS Code)
 
 NPL is its own language and has nothing to do with PLANC: it has its own language server and its own extension, and shares
-nothing with the PLANC ones (`src/lsp/server.c`, `vscode/`). The only things used from `src/lsp` are two libraries with no
+nothing with the PLANC ones (`src/planc/lsp/server.c`, `vscode/`). The only things used from `src/planc/lsp` are two libraries with no
 language in them: the JSON reader and writer (`json.h`) and the frame reader (`frame.h`, the Content-Length framing of the
 protocol, moved out of `lsp.h` for this).
 
 | Part | Where | What |
 |---|---|---|
-| compiler library | `src/npl` | makes the records (`npl_diag`); the only source of diagnostics |
-| language server (`npl --lsp`) | `src/npl_lsp` | one message in, messages out (`npl_lsp_handle`); on every open and change it compiles the whole text and sends `textDocument/publishDiagnostics` from the records. Whole-document sync. Tests: `tests/npl/test_lsp.c` |
+| compiler library | `src/npl/compiler` | makes the records (`npl_diag`); the only source of diagnostics |
+| language server (`npl --lsp`) | `src/npl/lsp` | one message in, messages out (`npl_lsp_handle`); on every open and change it compiles the whole text and sends `textDocument/publishDiagnostics` from the records. Whole-document sync. Tests: `tests/npl/test_lsp.c` |
 | extension | `vscode-npl` | language `npl` (`.npl`, `.NPL`, `.SYMB`), a TextMate grammar, and the start of `npl --lsp`; setting `npl.serverPath` |
 
 A record becomes a diagnostic like this: the range is `line`/`col` to `end_line`/`end_col` (1-based in the record, 0-based in
@@ -89,6 +89,6 @@ A task that needs no server also works: `npl --messages=modern FILE.npl` with a 
 
 ## Adding a message
 
-Add the enum and the table entry in `src/npl/npl.c` (the next free code), raise it with `error_at(c, E_NEW, element, token)`,
+Add the enum and the table entry in `src/npl/compiler/npl.c` (the next free code), raise it with `error_at(c, E_NEW, element, token)`,
 and add a probe whose golden `.diag` comes from the real compiler. `test_error_table` in `tests/npl/test_npl.c` checks that
 the codes run in order and have both texts.

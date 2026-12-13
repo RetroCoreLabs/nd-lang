@@ -3,7 +3,7 @@
 Every rule below was measured on the real compiler (NPL-1896D, banner `NORD PL NOVEMBER 1979`)
 under the ND-100 oracle lane with `tools/oracle/run-probes-npl.sh`. The probe is named at each
 rule: `tests/npl/probes/NAME.npl` is the source, `NAME.mac` the text the real compiler wrote,
-`NAME.diag` the console text. `src/npl` must give the same bytes; `npl_unit_tests` checks it.
+`NAME.diag` the console text. `src/npl/compiler` must give the same bytes; `npl_unit_tests` checks it.
 
 ## 1. The frame
 
@@ -182,7 +182,7 @@ in unit results only and still wait for a probe of their own.
   the `+n` after a label, the compiler's labels (`,0007` then `,0010`). (U01, U03, P13)
 - Generated labels restart at `,0001` in every SUBR. (U03)
 - A declared name that is also a MAC word is written with a comma (`,IOF=*;0`, `,KILL`, `,LINE`). The
-  207 words are the compiler's table (`src/npl/macwords.inc`, made by `tools/npl/gen-macwords.py`).
+  207 words are the compiler's table (`src/npl/compiler/macwords.inc`, made by `tools/npl/gen-macwords.py`).
   Only names of up to four characters are known to get the comma. (U01, U02)
 - An inline `*` line loses its `%` comment and its trailing blanks. (U02)
 - `INTEGER V(n)` and `INTEGER ARRAY V(n)` both write `V=*` and `*n/` (n times the words of the type,
@@ -221,7 +221,7 @@ in unit results only and still wait for a probe of their own.
   The real compiler does not hang: it prints `END OF FILE` and waits for a command. When `@EOF` is typed
   it says `END OF COMPILATION` and `n ERRORS DETECTED`, but its text file holds only the whole 512 byte
   blocks that were written out (size plus the number of lines, CR LF counted, is a multiple of 512 in all
-  11 units that end this way), no frame. `src/npl` reproduces this ending, console text included as the
+  11 units that end this way), no frame. `src/npl/compiler` reproduces this ending, console text included as the
   oracle script produces it (`@EOF;` typed).
 - A source line of 128 characters or more (CR and LF not counted) gives `***** TOO LONG INPUT LINE` in the
   place of an error line (an empty line after it, the empty line before it when it is the first message);
@@ -271,7 +271,7 @@ in unit results only and still wait for a probe of their own.
   earlier rule "one empty line for each name never defined" was wrong beyond one name (Y31..Y38).
 - `SYMBOL W10=WND10*2+174000` with a name that has no value: `ERROR IN DATA EXPR   -WND10-` (three blanks in front of
   the element here), U44. A quoted `"WNDBF*2000"` with a name that has no value gives the same message (U43, no probe
-  yet; not done in `src/npl`).
+  yet; not done in `src/npl/compiler`).
 - More rules, each with a probe: `MIN AR(X)` is `COPY DX` and `MIN ,X I (AR` (Y73); a data expression that
   multiplies a name with no value is `ERROR IN DATA EXPR   -NAME-`, in a quoted operand (`"NOTDEF*2"`, Y74), in a
   pointer start value (Y75) and in `SYMBOL` (U44); with `+` the name stays an address (`LDA (NOTDE+2`, Y76) and a

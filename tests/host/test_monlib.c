@@ -1,5 +1,5 @@
 /*
- * test_monlib.c - unit tests of runtime/planc_monlib.c: the monitor call routines MON1,
+ * test_monlib.c - unit tests of src/planc/runtime/planc_monlib.c: the monitor call routines MON1,
  * MON2, MON3, MON11, MON16, MON43, MON50, MN113, MN120 (the ones with a working handler
  * in ndmonlib) and the refusal of the ones it has only a stub for (MON66, MON71, MN104).
  *

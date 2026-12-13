@@ -2,7 +2,7 @@
 
 `npl` compiles NPL (NORD PL) to MAC assembly text, the same bytes as the real NPL-1896D writes (1475 of 1475 test
 programs on 2026-12-12, README "Status"). It writes text, not an object; [mac](tool-mac.md) assembles the text.
-Source of the options: the head comment of `src/npl/main.c`.
+Source of the options: the head comment of `src/npl/compiler/main.c`.
 
 ```text
 npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl [OUT.mac [OUT.diag [OUT.map]]]

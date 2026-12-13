@@ -13,7 +13,7 @@ Run 2026-12-12 on all three versions: a few seconds each, 7.5 to 9.5 MB of JSON 
 
 Source: `src/sintran-browser/`. Target `sintran-browser`; unit tests `sintran_browser_tests` (ctest
 `sintran_browser_unit`) on fixtures in `tests/sintran-browser/`, cut with `od` from the real carved images.
-Disassembly: `nd100_disasm` from `toolchain/nd100-tools/nd100-dis/decode.c` (MIT), ND-100 mode, built as the
+Disassembly: `nd100_disasm` from `toolchain/nd100/nd100-tools/nd100-dis/decode.c` (MIT), ND-100 mode, built as the
 library `nd100dis`.
 
 ## What it reads (paths inside the NDInsight checkout)

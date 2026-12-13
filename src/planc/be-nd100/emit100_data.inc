@@ -591,7 +591,7 @@ static int base_word_eq(emitter *em, const ir_var *var, int64_t off, int equiv)
  * address word is LR 457, the first of them; "b3(3:3)" is the word 466 reached through
  * LR 465 (tests/oracle100 DA6, listing 457-466; DA10 has the same with two dimensions).
  * The front end gives such a data-element the extra byte (fe_bytes_pad in
- * src/fe/layout.inc).
+ * src/planc/fe/layout.inc).
  * LIMIT: BYTES of the module with a lowest index above 0; the callers refuse a positive
  * odd distance (a negative odd lowest index, which is a warning of PLANC-100 F).
  */

@@ -1,7 +1,7 @@
 # planc-check - PLANC checks that run in seconds
 
 Moved here from NDInsight (`SINTRAN/XMSG/tools/`, as of NDInsight commit 2b08aa08) on 2026-12-10,
-when NDInsight stopped holding code and scripts. nd-lang's own linter (`src/lint`) may take these
+when NDInsight stopped holding code and scripts. nd-lang's own linter (`src/planc/lint`) may take these
 checks over later; until then they are moved as they were.
 
 | File | What it does |

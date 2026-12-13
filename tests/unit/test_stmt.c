@@ -1,5 +1,5 @@
 /*
- * The statement table (src/fe/stmt.c, nd500/planc-500-g00.asm 08009344): the target of every
+ * The statement table (src/planc/fe/stmt.c, nd500/planc-500-g00.asm 08009344): the target of every
  * kind 00-57 as docs/measurements/frontend-map-2026-10-15.md part 1 section 1 lists them. The
  * kinds the table sends to ILLEGAL SYNTAX are checked as a group, because the map names them
  * only as "every other kind".

@@ -52,7 +52,7 @@
  *   - g ** n as the whole value stored: 5RCVD, 5DXI, 5DCVR (RP01, RP05; real_pow)
  *   - + - * / with a ** on one side or both, as the whole value stored, made in the four-word
  *     form: 5RCVD, 5DXI, 5DADD / 5DSUB / 5DMUL / 5DDIV, 5DCVR (RP06, RP08 to RP11; real_wide_op)
- *   - arithmetic on two REAL literals is folded by the front end (src/fe/realnum100.c
+ *   - arithmetic on two REAL literals is folded by the front end (src/planc/fe/realnum100.c
  *     nd100_real_fold; RM07, RK02, RM60) and reaches this file as a literal
  *
  * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): the index forms of a

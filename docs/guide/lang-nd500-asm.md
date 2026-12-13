@@ -68,7 +68,7 @@ the `@` prompt runs it.
 ## Things to know
 
 - **Always give `-L`.** Without it `nd500-as` drops every symbol that starts with a capital L, a global one too
-  (BUGS.md C6; the comment in `src/run/planc_run.c` step 2). `nd500-as` prints no usage text of its own.
+  (BUGS.md C6; the comment in `src/planc/run/planc_run.c` step 2). `nd500-as` prints no usage text of its own.
 - `nd500-as` rounds text and data to an even length (BUGS.md C5), and has crashed now and then on programs that
   assemble at other times (BUGS.md C21).
 - An `nd500-as` object counts as PLANC to `ndlink` unless `--language` says otherwise.

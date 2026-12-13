@@ -13,7 +13,7 @@
  *
  * Not reentrant: the state of the back end is static.
  *
- * @param unit  the first unit from the front end (src/ir/ir.h); not changed.
+ * @param unit  the first unit from the front end (src/planc/ir/ir.h); not changed.
  * @param len   if not NULL, gets the length of the text without the closing NUL.
  * @return the text, which the caller frees with free(); NULL when a limit of the back end
  *         was hit or memory ran out (one message went to stderr, and
@@ -36,7 +36,7 @@ char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug);
 
 /**
  * @brief The same as nd500_emit_g() with `debug` 1, and the stabs a debugger needs to name
- *        what it shows (src/ndlink writes them into the source map of the domain, ndlink -m):
+ *        what it shows (src/ndtools/ndlink writes them into the source map of the domain, ndlink -m):
  *
  *          .stabs "SOURCE",0144,0,0,0          N_SO (100): the source file, at the top
  *          .stabs "NAME",044,0,0,LABEL          N_FUN (36): a routine, at its entry
@@ -57,7 +57,7 @@ char *nd500_emit_src(const ir_unit *unit, size_t *len, const char *source);
 
 /**
  * @brief The same as nd500_emit(), and the facts of the register memory are added to
- *        `facts` while the text is written (src/ir/ir_facts.h): for `planc --emit c`,
+ *        `facts` while the text is written (src/planc/ir/ir_facts.h): for `planc --emit c`,
  *        which throws the text away.
  *
  * @param unit   the first unit from the front end; not changed.

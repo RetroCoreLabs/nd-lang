@@ -6,7 +6,7 @@
  * for byte with what the real compiler wrote on the ND-100 oracle lane (tests/npl/probes,
  * *.mac golden files made by tools/oracle/run-probes-npl.sh). See docs/npl/plan.md.
  *
- * The compiler shares no code with src/fe (the PLANC front end).
+ * The compiler shares no code with src/planc/fe (the PLANC front end).
  */
 #ifndef NPL_H
 #define NPL_H

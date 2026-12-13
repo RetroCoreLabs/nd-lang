@@ -2,7 +2,7 @@
 
 `planc-run` does every step from source to running program, on the PC, the ND-500 or the ND-100, and prints what
 the program printed. The VS Code commands "run on PC / ND-500 / ND-100" call it. Source of everything below: the head
-comment of `src/run/planc_run.c`.
+comment of `src/planc/run/planc_run.c`.
 
 ```text
 planc-run [--on host|500|100] [-I DIR]... [--work DIR] [--planc PATH] FILE.PLNC
@@ -63,7 +63,7 @@ a run was measured earlier with a SINTRAN boot per run. Several source files mak
 | `-I DIR` | all | | given to planc |
 | `--work DIR` | all | | `planc-run` in `TMPDIR`/`TEMP`/`TMP`, else `/tmp`. Files are kept after the run |
 | `--planc PATH` | all | | the planc of this build |
-| `--cc PATH`, `--runtime DIR`, `--lib FILE` | host | | the C compiler CMake found, `runtime/`, the `libplanc` of this build |
+| `--cc PATH`, `--runtime DIR`, `--lib FILE` | host | | the C compiler CMake found, `src/planc/runtime/`, the `libplanc` of this build |
 | `--debug PORT` | host | | runs under gdbserver on PORT ([debugger](tool-debugger.md)) |
 | `--gdbserver PATH` | host | `GDBSERVER` | gdbserver |
 | `--users FILE` | host, 500 | `PLANC_RUN_USERS` | `sintran-users.json` beside the runtime, else `tools/sintran-users.json` |

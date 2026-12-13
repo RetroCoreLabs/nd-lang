@@ -162,7 +162,7 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e)
  * a call - rec_addr_eval does those).
  * The front end widens a pointer to four bytes wherever it is used as an address; the
  * word of a record parameter or of a record in-value it calls a 4-byte IRX_LOCAL. On the
- * ND-100 both are one word (the address column of the table in src/fe/layout.inc; DR3
+ * ND-100 both are one word (the address column of the table in src/planc/fe/layout.inc; DR3
  * 526-530: v at B -172, the record r at B -171).
  */
 static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *d)

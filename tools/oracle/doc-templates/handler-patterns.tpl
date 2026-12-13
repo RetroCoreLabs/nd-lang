@@ -5,7 +5,7 @@ by `tools/oracle/probes100/genp10.py`, `genp11.py` and `genp12.py`; the listing 
 copied out of the linker's `LIST-BRF-CODE` by `tools/oracle/gendoc100.py` from
 `tools/oracle/doc-templates/handler-patterns.tpl` (run `tools/oracle/run-probes100.sh` on
 the probes first; MC1 and MC2 with `ORACLE_LIBS=MON-CALL-1B-A00`). Built in
-`src/be-nd100/emit100_on.inc` (handlers, the word behind a call, the words of the stack
+`src/planc/be-nd100/emit100_on.inc` (handlers, the word behind a call, the words of the stack
 element), `emit100_mon.inc` (MONITOR_CALL), `emit100_bits.inc` (AND, OR, XOR),
 `emit100_fill.inc` (a value into a whole BYTES), `emit100_part.inc` (a part of an array as
 an argument) and `emit_data` of `emit100.c` (data-elements between the routines). What is
@@ -63,7 +63,7 @@ ENDROUTINE
 The text alone decides. Behind an ENDON its handler is in force to the end of the routine,
 also behind the ENDIF of an IF the ON stands in; inside the body of a handler the one that
 was in force in front of its ON: none in the first handler, the earlier one in a later
-handler. That is PLANC-500 G's rule too (`src/fe/lower.c`, `N_ON`).
+handler. That is PLANC-500 G's rule too (`src/planc/fe/lower.c`, `N_ON`).
 
 `first`: a call inside the first handler is followed by `JPL I (5ERET` (514-515):
 

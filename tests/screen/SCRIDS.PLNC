@@ -3,7 +3,7 @@
 % a; VTDSCR(10, 10, -1, -1) (the cursor falls outside: FFh, VTINFO gives 0), VTINFO into a2; then,
 % after VTDSCR(1, 1, -1, -1), each element of both on row k + 2 as octal digits (a at column 1, a2 at
 % column 20; the two statuses on row 1). Built once with the real VTM (ND-500, the golden) and once
-% with runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
+% with src/planc/runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.
 MODULE scrids
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )
     IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER) : VTPCUR )

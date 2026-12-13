@@ -157,9 +157,9 @@ file for the name. A program cannot ask for another version at run time.
   and 999 are equal byte for byte; those of the TDV types 90, 93, 100, 103, 106, 110 and 113 differ (the
   D records are shorter: type 103 has 1736 bytes in D, 2098 in E). With the E files of the sintranx root
   hidden, probe SCROUT (every output routine) built with the real VTM and built with
-  `runtime/screen-planc/VTLIB.PLNC` both tried `DDBTABLES-E`, opened `DDBTABLES-D`, and sent the same 50
+  `src/planc/runtime/screen-planc/VTLIB.PLNC` both tried `DDBTABLES-E`, opened `DDBTABLES-D`, and sent the same 50
   writes on type 103 and on type 6. The library opens E then D on the ND-500 and D only on the ND-100
-  (`runtime/screen-planc/500/VTFILE.DEFS`, `100/VTFILE.DEFS`). What the shorter TDV records in D leave
+  (`src/planc/runtime/screen-planc/500/VTFILE.DEFS`, `100/VTFILE.DEFS`). What the shorter TDV records in D leave
   out has not been read.
 - **SINTRAN's own code:** the carved SINTRAN segments (K, L and M VSX-500, NDInsight
   `tools/sintran-segment-carver/versions/`) hold no table file name, except segment 134 SNA3270 of
@@ -474,12 +474,12 @@ record 103 two things are already placed by the measured run:
   `ESC [7;3H`, `ESC [2J` `ESC [1;1H`, VTCBOL `ESC [1;1H` `ESC [1K` `ESC [1;1H`, and each VTCEOL at 1;1
   `ESC [2K` `ESC [1;1H`. So VTCEOL with the cursor in column 1 sends VTCLIN's clear (at column 10 it
   sends its own, probe VTPRB; columns 2-9 not measured); VTCBOL re-sends the move even in column 1;
-  VTCLIN and VTCSCR never send a move before the clear. `runtime/screen-planc/VTLIB.PLNC` sends the
+  VTCLIN and VTCSCR never send a move before the clear. `src/planc/runtime/screen-planc/VTLIB.PLNC` sends the
   same bytes in the same writes for this probe and for VTPRP (VTINIT, VTPCUR) on both types;
 - **VTWRIT moves VTM's cursor on (probe VTPRV, 2026-12-07, types 6 and 103):** VTPCUR(5,10), VTWRIT
   'XY' (n 2), VTCEOL, VTWRIT 'Q' (n 1), VTCBOL. The real VTM sent `XY`, then VTCEOL's move to
   `5;12`, then `Q`, then VTCBOL's move to `5;13`. So after VTWRIT the cursor VTM keeps is n
-  columns on. `runtime/screen-planc/VTLIB.PLNC` equals the real VTM on probes VTPRP, VTPRV, VTPRW
+  columns on. `src/planc/runtime/screen-planc/VTLIB.PLNC` equals the real VTM on probes VTPRP, VTPRV, VTPRW
   and VTPRX on both types;
 - **The same sweep over bytes 0x4B7-0x4D5 (2026-12-06):** one byte changed the output. Byte 0x4BD
   (`A8`, the low byte of the word `00 A8` at 0x4BC, in the run of words `00 A5` .. `00 AA`,
@@ -670,7 +670,7 @@ and later keys were normal; on type 103 FUNK then `a` gave 341 and FUNK then CR 
 This also settles the control-key bound on type 6: a plain byte 31 is looked up (it gives nothing),
 so the rule is "code <= byte 0x13".
 
-**VTINBT in `runtime/screen-planc/VTLIB.PLNC` gives the same codes and statuses as the real VTM** for
+**VTINBT in `src/planc/runtime/screen-planc/VTLIB.PLNC` gives the same codes and statuses as the real VTM** for
 these keys typed into probe VTPRK (printed bytes compared from the MON 2B log): type 6 `ESC [A`,
 `ESC [17~`, `ESC [1~`, `ESC [6~`, `ESC [35~`, `ESC O P`, `ESC O l`, `ESC O y`, `ESC O Q`, `ESC O R`,
 Control-H, Control-_, DEL, CR, `a`-`d`; type 103 `ESC [00_`, `ESC [42_`, `ESC [43_`, `ESC [50_`,
@@ -881,7 +881,7 @@ VTDEVNO is the device ExecutionInfo (143B) gives (unit 68, word 1232B): 1 on the
 - else OutUpTo8Bytes (22B), 8 bytes per call. A 0 byte ends the group early (22B stops at a 0 byte)
   and is then sent alone by OutByte.
 Measured: on the console the real VTMR made only 22B calls for SCROUT (65 calls, type 103). Ours now
-does the same (`OUT162=2` in `runtime/screen-planc/100/VTFILE.DEFS`): the same 65 calls in the same
+does the same (`OUT162=2` in `src/planc/runtime/screen-planc/100/VTFILE.DEFS`): the same 65 calls in the same
 order, every one with the same bytes up to its 0 byte (the bytes after a 0 are left-over memory and are
 not sent). Our writes are at most 256 bytes on device 1, so the OutString case never comes up. The
 unknown-type run (type 7, answer 103) gives the same: the question as six 22B calls, each digit echoed
@@ -1008,7 +1008,7 @@ back (compared equal) after each. When in VTWRIT steps 13 and 14 are sent (the f
 was not read and not measured. Steps 13/14 look like the frame of an attribute sequence (`ESC [` .. `m`):
 GUESS, NOT VALIDATED.
 
-`runtime/screen-planc/VTLIB.PLNC` has no VTFUNC, VTEXIT, VTAINF or VTLAMPS (and none of the ND-500 probes
+`src/planc/runtime/screen-planc/VTLIB.PLNC` has no VTFUNC, VTEXIT, VTAINF or VTLAMPS (and none of the ND-500 probes
 calls them). They are not built.
 
 **Part 2 is the input side's value list (read and measured, 2026-12-09).** VTBREAD (unit 42) is the only
@@ -1408,7 +1408,7 @@ VTLIB.PLNC copy this; the gate compares SCRFLG and SCRVPT (BUGS P37).
 
 This is why no probe saw part 3: SCROUT and SCRKEY send only 7-bit printable text, and VTSPBK (unit 48,
 function VTOTTCM + 10B = part 3 word 14, type 103 `0C BC`, the place of code 8) is not in them.
-VTWRIT in `runtime/screen-planc/VTLIB.PLNC` now follows the code above for every byte whose word has a
+VTWRIT in `src/planc/runtime/screen-planc/VTLIB.PLNC` now follows the code above for every byte whose word has a
 first byte 00, 04 or 80-FF; `screen_gate` compares it with the real VTM's output (SCRCHR).
 
 **What the D file leaves out (point 3, counted 2026-12-09).** In every TDV record part 3 has exactly
@@ -1462,7 +1462,7 @@ type 103, `EC 06` on type 6; the library copies it.)
   BIGDISK0-K-100 pack of the nd100x repository. It is the vendor file VTM-R-D:BRF.
 - The file name the library opens is in it as text: `DDBTABLES-D     :VTM` at byte 0x609A, next to
   the message " FILE DOES NO[T ...]". So the opening code is in this library, near the end.
-- The library has 78 units. nd-lang's `brfdump` (src/brf) lists them with their byte positions.
+- The library has 78 units. nd-lang's `brfdump` (src/ndtools/brf) lists them with their byte positions.
   Byte 0x609A lies in **unit 68** (bytes 0x5095-0x60D6). That unit defines VTINIT (at word 710B)
   and the echo/break records (VTIECHN .. VT4BRKN, words 0-200B). Its references, by word position:
   - **347B-354B:** VTDDBSE, **MON50**, VTXDDB, VTTERMI. MON 50 is OPEN; this is the open of the
@@ -1621,8 +1621,8 @@ type 103, `EC 06` on type 6; the library copies it.)
 
 ## The .snx build (measured 2026-12-08)
 
-The library builds as a .snx module with the ND-500 settings (`-I runtime/screen-planc/500`; `SNX_WITH=
-runtime/screen-planc/VTLIB.PLNC tools/snx/build-snx.sh ...`). It follows the ND-500 because the .snx format
+The library builds as a .snx module with the ND-500 settings (`-I src/planc/runtime/screen-planc/500`; `SNX_WITH=
+src/planc/runtime/screen-planc/VTLIB.PLNC tools/snx/build-snx.sh ...`). It follows the ND-500 because the .snx format
 follows it (owner decision), and the owner's answer for the key form was to do as the library does: the
 ND-500 library gives the key in the top byte. Run as `:SNX` programs in sintranx (type 103): SCROUT's
 output and SCRKEY's output and input, cut from the MON log by `tests/screen/golden-from-log.py`, equal the
@@ -1630,7 +1630,7 @@ real ND-500 VTM's goldens byte for byte. The repository's own stand-in host serv
 and 2B (BUGS W1), so this is not in a gate.
 
 Since 2026-12-09 `tools/snx/build-snx.sh` adds VTLIB by itself when a program calls one of its routines,
-built with `runtime/screen-planc/snx/*.DEFS` (the ND-500 values). The PLANC-SCREEN-H routines are still
+built with `src/planc/runtime/screen-planc/snx/*.DEFS` (the ND-500 values). The PLANC-SCREEN-H routines are still
 missing for .snx (BUGS P41).
 
 ## PLANC-SCREEN-H on the ND-500: what the code calls (read 2026-12-09)
@@ -2063,7 +2063,7 @@ head byte n with bit 7 clear (type 6: `01 1B`) starts a list of strings matched 
 | 103 | ESC `[` `A` | 33, `[`, `A` |
 | 103 | ESC `[` `1` `Z` `_` | 214 (the code of ESC [52_) |
 
-Copied into `runtime/screen-planc/VTLIB.PLNC` (escPlace and VTINBT, ND-500 only; the ND-100 VTBREAD is
+Copied into `src/planc/runtime/screen-planc/VTLIB.PLNC` (escPlace and VTINBT, ND-500 only; the ND-100 VTBREAD is
 not read for this).
 
 The VTM's echo of such a later byte (14746B-15073B, same link): written through VTOPSTRING when the byte's

@@ -4,7 +4,7 @@
 %   1  VTCBOL            2  VTCLIN
 %   3  'C' 'D' in a second VTWRIT call, then 'E' in a third (column 60 its status)
 %   4  VTCSCR(1, 1, -1, -1), the statuses on row 6
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrsq2
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

@@ -11,11 +11,11 @@ name: build
 #             folders beside bin/ (toolchain/CMakeLists.txt; not built on Windows)
 #   runtime/  planc_rt.h and libplanc.a - what planc-run (and a C compiler) needs to build
 #             a PLANC program for the PC; libplanc.a holds the objects of ndmonlib too
-#             (runtime/CMakeLists.txt)
+#             (src/planc/runtime/CMakeLists.txt)
 #   README.md, LICENSE
 #
-# planc-run has the folders of the machine that built it as its defaults (src/run/CMakeLists.txt).
-# From a release it is run with --planc, --runtime, --lib and --cc given (src/run/planc_run.c).
+# planc-run has the folders of the machine that built it as its defaults (src/planc/run/CMakeLists.txt).
+# From a release it is run with --planc, --runtime, --lib and --cc given (src/planc/run/planc_run.c).
 
 on:
   push:
@@ -84,10 +84,10 @@ jobs:
           set -euo pipefail
           STAGE="dist/nd-lang-linux-x64"
           mkdir -p "$STAGE/bin" "$STAGE/runtime"
-          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+          for p in planc npl src/mac/mac src/ndtools/ndlink/ndlink src/planc/run/planc-run src/ndtools/brf/aout2brf src/ndtools/brf/brfdump; do
             cp "build/$p" "$STAGE/bin/"
           done
-          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp src/planc/runtime/planc_rt.h build/src/planc/runtime/libplanc.a "$STAGE/runtime/"
           # The ND toolchain (toolchain/CMakeLists.txt): nd100-as, nd100-ld, nd100-dis, nd500-as,
           # nd500-ld, the C compilers and their helper programs, with the folders they install.
           cp -a build/toolchain/prefix/. "$STAGE/"
@@ -196,10 +196,10 @@ jobs:
           set -euo pipefail
           STAGE="dist/nd-lang-windows-x64"
           mkdir -p "$STAGE/bin" "$STAGE/runtime"
-          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+          for p in planc npl src/mac/mac src/ndtools/ndlink/ndlink src/planc/run/planc-run src/ndtools/brf/aout2brf src/ndtools/brf/brfdump; do
             cp "build/$p.exe" "$STAGE/bin/"
           done
-          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp src/planc/runtime/planc_rt.h build/src/planc/runtime/libplanc.a "$STAGE/runtime/"
           cp README.md LICENSE "$STAGE/"
           ls -lR "$STAGE"
 
@@ -284,10 +284,10 @@ jobs:
           set -euo pipefail
           STAGE="dist/nd-lang-macos-arm64"
           mkdir -p "$STAGE/bin" "$STAGE/runtime"
-          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+          for p in planc npl src/mac/mac src/ndtools/ndlink/ndlink src/planc/run/planc-run src/ndtools/brf/aout2brf src/ndtools/brf/brfdump; do
             cp "build/$p" "$STAGE/bin/"
           done
-          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp src/planc/runtime/planc_rt.h build/src/planc/runtime/libplanc.a "$STAGE/runtime/"
           # The ND toolchain (toolchain/CMakeLists.txt): nd100-as, nd100-ld, nd100-dis, nd500-as,
           # nd500-ld, the C compilers and their helper programs, with the folders they install.
           cp -a build/toolchain/prefix/. "$STAGE/"

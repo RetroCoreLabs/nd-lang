@@ -5,15 +5,15 @@ by side, lined up by instruction (displacements relative to P left out of the ma
 Written in the ND-100 rounds to find, in a big program (the 25 968 words of the chat client),
 the few places where our object differs from the one PLANC-100 F made: it prints the blocks
 that differ (insert, delete, replace) with our assembly text beside them and the real word
-where our text has none. The gate's comparison is brf_same_image in src/brf. Set BRFDUMP to the
-`brfdump` binary of the build folder (default: build/src/brf/brfdump). See also imgcmp.py."""
+where our text has none. The gate's comparison is brf_same_image in src/ndtools/brf. Set BRFDUMP to the
+`brfdump` binary of the build folder (default: build/src/ndtools/brf/brfdump). See also imgcmp.py."""
 import difflib
 import os
 import re
 import subprocess
 import sys
 
-DUMP = os.environ.get('BRFDUMP', 'build/src/brf/brfdump')
+DUMP = os.environ.get('BRFDUMP', 'build/src/ndtools/brf/brfdump')
 
 
 def image(path):

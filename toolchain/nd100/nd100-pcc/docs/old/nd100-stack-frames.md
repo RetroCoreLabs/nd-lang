@@ -108,9 +108,9 @@ accessed via single-instruction `,b N`.  For larger frames, far-zone
 locals use indirect B-relative (see
 [nd100-large-frames.md](nd100-large-frames.md) for details).
 
-Source: `toolchain/nd100-pcc/arch/nd100/local2.c` prologue(),
-`toolchain/nd100-pcc/arch/nd100/macdefs.h` AUTOINIT,
-Nova model in `toolchain/nd100-pcc/arch/nova/README`
+Source: `toolchain/nd100/nd100-pcc/arch/nd100/local2.c` prologue(),
+`toolchain/nd100/nd100-pcc/arch/nd100/macdefs.h` AUTOINIT,
+Nova model in `toolchain/nd100/nd100-pcc/arch/nova/README`
 
 ### Why Not ENTR/LEAVE?
 
@@ -201,7 +201,7 @@ instruction of the function body (L+1 past the .word).
 ## 4. Stack Frame Layout
 
 Here is the complete layout, using `_putstr` from
-`toolchain/nd100-pcc/tests/nd100/hello.expected` as the example.
+`toolchain/nd100/nd100-pcc/tests/nd100/hello.expected` as the example.
 putstr has frame size `.word 03` (3 local words) and takes a `char *`
 argument (2 words: T=word base at B+2, X=byte offset at B+3).
 
@@ -247,7 +247,7 @@ block-beta
 
 ### How the Sizes are Calculated
 
-From the compiler source (`toolchain/nd100-pcc/arch/nd100/local2.c`
+From the compiler source (`toolchain/nd100/nd100-pcc/arch/nd100/local2.c`
 line 56):
 
 ```c
@@ -270,7 +270,7 @@ printf("    .word 0%o\n", p2maxautooff + maxargsz);
 
 ### Offset Convention
 
-From `toolchain/nd100-pcc/arch/nd100/macdefs.h`:
+From `toolchain/nd100/nd100-pcc/arch/nd100/macdefs.h`:
 ```c
 #define AUTOINIT    96      /* 6 words reserved: NNN, pad, 3 scratch, _ovno */
 #define ARGINIT     32      /* args start at offset 32 bits = 2 words from B */
@@ -322,7 +322,7 @@ Before calling another function, arguments are placed in the
 The position is calculated as `stkcallpos + arg_offset` where
 `stkcallpos = -(p2maxautooff + maxargsz)`.
 
-From `toolchain/nd100-pcc/arch/nd100/local2.c` lines 387-398
+From `toolchain/nd100/nd100-pcc/arch/nd100/local2.c` lines 387-398
 (zzzcode cases 'B' and 'C'):
 
 ```asm
@@ -656,7 +656,7 @@ function calls, just like A, D, T, and X.
 
 ## 9. Register Pair Save via L -- Hardware Verification
 
-In section 8.3 of `toolchain/nd100-pcc/docs/nd100-challenges-explained.md`,
+In section 8.3 of `toolchain/nd100/nd100-pcc/docs/nd100-challenges-explained.md`,
 the idea of using L as a "register pair save slot" for fast T,X swaps
 was proposed. Here is the hardware analysis.
 
@@ -774,7 +774,7 @@ The "fast T,X swap via L" idea is **partially valid but limited**:
 
 Since L is provably free during the function body (section 8), make
 it allocatable as a 5th CLASSA register by changing RSTATUS in
-`toolchain/nd100-pcc/arch/nd100/macdefs.h` from:
+`toolchain/nd100/nd100-pcc/arch/nd100/macdefs.h` from:
 
 ```c
     SAREG|TEMPREG, SAREG|TEMPREG, SAREG|TEMPREG, SAREG|TEMPREG, \
@@ -965,7 +965,7 @@ _func:
 
 ### All Three hello.c Functions Annotated
 
-Source: `toolchain/nd100-pcc/tests/nd100/hello.expected`
+Source: `toolchain/nd100/nd100-pcc/tests/nd100/hello.expected`
 
 ```asm
 ; ============================================================

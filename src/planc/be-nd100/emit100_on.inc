@@ -23,7 +23,7 @@
  * handler left in A (HN1 prints 7 for it).
  *
  * WHICH HANDLER IS IN FORCE WHERE is decided by the front end, by the text alone
- * (src/fe/lower.c, N_ON): behind an ENDON its handler, to the end of the routine - also
+ * (src/planc/fe/lower.c, N_ON): behind an ENDON its handler, to the end of the routine - also
  * behind the ENDIF of an IF the ON stands in (HN2 "inif", 641-645: JPL to the handler of
  * the IF group) - and inside the body of a handler the one that was in force in front of
  * its ON: none in the first handler (HN2 514-515: JPL I (5ERET), the earlier one in a

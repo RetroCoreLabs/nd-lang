@@ -69,7 +69,7 @@
 
 #if defined(mach_nd100)
 /*
- * nd100-as (toolchain/nd100-as) takes only -o and -u: -u makes a symbol that is not defined
+ * nd100-as (toolchain/nd100/nd100-as) takes only -o and -u: -u makes a symbol that is not defined
  * in the file an external, which every call to another file needs; it has no -v.
  * nd100-ld has no -d, and nd100-libc's crt0.s starts at "start".
  */

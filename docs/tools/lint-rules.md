@@ -15,9 +15,9 @@ file:line:column: error|warning: text [id]
 
 | id | what it is |
 |---|---|
-| `C<nnn>` | a message with the text of the real compiler, printed exactly as the front end library gives it (`planc_diag.from_compiler` = 1). `nnn` is the `planc_diag_id` in `src/fe/planc.h` |
+| `C<nnn>` | a message with the text of the real compiler, printed exactly as the front end library gives it (`planc_diag.from_compiler` = 1). `nnn` is the `planc_diag_id` in `src/planc/fe/planc.h` |
 | `F<nnnn>` | a message of the front end that the real compiler does not have (`planc_diag_id` from 1000 up) |
-| `L<nnn>` | a lint rule of `src/lint/lint.c`, listed in section 1. Always a warning |
+| `L<nnn>` | a lint rule of `src/planc/lint/lint.c`, listed in section 1. Always a warning |
 
 Lines and columns are 1-based and count bytes. `--format json` prints one array for all
 files; each entry has `file`, `line`, `column`, `endLine`, `endColumn` (the position just
@@ -30,7 +30,7 @@ directory in the order given. The name after `$INCLUDE` becomes a host file name
 directory first, then `DIR/FILE` in every one; without one, `DIR/FILE` in every directory,
 then `DIR/SYSTEM/FILE`. So `(TCP-IP)slib:impt` is `TCP-IP/SLIB.IMPT`, else `SLIB.IMPT`,
 and `screen` is `SCREEN.SYMB`, else `SYSTEM/SCREEN.SYMB` (`planc_include_find` in
-`src/fe/support.c`, the rules in `src/fe/planc.h`).
+`src/planc/fe/support.c`, the rules in `src/planc/fe/planc.h`).
 
 Exit status: 0 no errors, 1 at least one error, 2 a file could not be read or the
 arguments were wrong.
@@ -55,8 +55,8 @@ when it is linted on its own.
 (REAL against INTEGER), `EXS07` (an array against an INTEGER), `EXS14` (INTEGER2 against INTEGER),
 `EXS15` (a routine with two parameters against one), on PLANC-500 G and PLANC-100 F with their
 loaders. No compiler or loader says anything. The two types are compared as a key made by the front
-end (`planc_symbol_type_key`, `src/fe/symkey.c`, header `src/fe/planc_symkey.h`): INTEGER and REAL
-by their size on the target from the measured table in `src/fe/layout.inc`, so `EXS14` is reported
+end (`planc_symbol_type_key`, `src/planc/fe/symkey.c`, header `src/planc/fe/planc_symkey.h`): INTEGER and REAL
+by their size on the target from the measured table in `src/planc/fe/layout.inc`, so `EXS14` is reported
 for 500 (four bytes against two; G printed 0) and not for 100 (one word each; F printed 5, the right
 value); INTEGER1 is a key of its own; BOOLEAN, BYTE; an array by its number of dimensions and its
 element; a routine by its in-type, out-type and parameter types. NOT compared (silence, never a

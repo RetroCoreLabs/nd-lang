@@ -1,6 +1,6 @@
 # Header fields of the chat domains that do not agree with the real linker's yet.
 #
-# The test ndlink_chat (src/ndlink/tests/e2e_chat.c) compares the first 4096 bytes of each
+# The test ndlink_chat (src/ndtools/ndlink/tests/e2e_chat.c) compares the first 4096 bytes of each
 # domain ndlink writes with NAME.real-header, the same bytes of the domain PLANC-500 G and
 # ND Linker B01 made from the same sources and libraries (docs/chat/status.md). A field
 # named here may differ. A field named here that has come to agree fails the test: take its

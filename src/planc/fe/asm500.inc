@@ -755,7 +755,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
      * FOR loop, an opcode, the two operands and a jump counted from the first byte of the
      * instruction (probe tests/oracle/pre ASL01 on PLANC-500 G: "W LOOPI n,m,top" is BF,
      * the operands, -6B; "W LOOPD" is FD 25, ..., -7B). The jump pass sizes it as the
-     * loops it makes itself (src/be-nd500/jumps.c). LOOP of every letter with three
+     * loops it makes itself (src/planc/be-nd500/jumps.c). LOOP of every letter with three
      * data-elements and a label: W (ASP01), H BY F D (ASP27: two bytes of opcode each, as
      * W). Other operands are not measured. */
     int is_loop = strcmp(w2, "LOOPI") == 0 || strcmp(w2, "LOOPD") == 0;
@@ -992,7 +992,7 @@ static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, con
         }
     }
     /* a number outside -128 to 127 in a place the word writes to gets its size in the back
-     * end (src/be-nd500/regs.inc asm_size_written_constants, probes ASP57, ASP59, ASP65) */
+     * end (src/planc/be-nd500/regs.inc asm_size_written_constants, probes ASP57, ASP59, ASP65) */
     a5_word_text(buf, sizeof buf, first, w2, op, nops);
     add(c->p, c->line, a5_node(c->p, buf, op, nops));
     return 0;

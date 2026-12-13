@@ -3,7 +3,7 @@
  *
  * WHAT A REAL8 IS ON THE ND-100 (measured, probe tests/oracle100 R8N01, the real object read
  * from the BRF-LINKER's code list): four words in memory, in the 55-bit form that 5RCVD makes
- * for OUTPUT of a REAL (src/fe/realnum100.h nd100_real_wide: word 0 the sign, the exponent
+ * for OUTPUT of a REAL (src/planc/fe/realnum100.h nd100_real_wide: word 0 the sign, the exponent
  * biased by 256 in bits 14 to 6 and the first mantissa bits, words 1 to 3 the rest). A
  * data-element of the module is four words ("AFL 4"). There are no REAL8 registers: every
  * operation is a call of the library, which is given ADDRESSES and gives back the ADDRESS of
@@ -453,7 +453,7 @@ static int r8_call_ok(const ir_expr *e)
            e->callee->out_real == IR_REAL_D && r8_call_parts_ok(e);
 }
 
-/* A REAL8 literal with its four words (src/fe/lower.c coerce_real_const). */
+/* A REAL8 literal with its four words (src/planc/fe/lower.c coerce_real_const). */
 static int r8_is_lit(const ir_expr *e)
 {
     return e != NULL && e->kind == IRX_CONST && e->real == IR_REAL_D && e->hi == 2 && e->has_wide;

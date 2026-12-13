@@ -1,7 +1,7 @@
 # The host back end and its runtime library
 
-`planc --emit c` turns the intermediate form (`src/ir/ir.h`) into one C99 file
-(`src/be-c/emit_c.c`). That file is linked with `libplanc` (`runtime/`). The program must print
+`planc --emit c` turns the intermediate form (`src/planc/ir/ir.h`) into one C99 file
+(`src/planc/be-c/emit_c.c`). That file is linked with `libplanc` (`src/planc/runtime/`). The program must print
 what the same source prints when the real PLANC-500 G compiler and the ND Linker build it for
 the ND-500. The gate is the ctest target `e2e_host` (`tests/host/e2e_host.c`).
 
@@ -15,10 +15,10 @@ Measured facts this design rests on are in `docs/host/measurements.md` ("HM n").
 - The data of a module is one stretch of that array (`planc_place`), on a multiple of four.
   Inside it every data-element lies at the offset the front end gave it (`ir_var.offset`). After
   the data-elements come the string literals, each as: the text, zeros up to a multiple of four,
-  and 12 bytes for its descriptor - the layout `src/be-nd500/emit.c` writes. (The byte after a
+  and 12 bytes for its descriptor - the layout `src/planc/be-nd500/emit.c` writes. (The byte after a
   format text matters: the real number reader looks one byte past the text, HM 5.)
 - A data-element is read and written only with `planc_ld1/2/4` and `planc_st1/2/4`
-  (`runtime/planc_rt.h`), which put the most significant byte first. No data-element is a C
+  (`src/planc/runtime/planc_rt.h`), which put the most significant byte first. No data-element is a C
   variable. So equivalence, `FORCE`, records, BYTES over other data and monitor call parameters
   see the bytes the ND-500 has.
 - The first 256 addresses hold no data, so `NIL` (0) is the address of nothing declared. A read
@@ -77,12 +77,12 @@ program writes on. The host does the same inside the address space.
 ## 4. Arithmetic
 
 `+ - *`, negate and invert are done on `uint32_t` and cut to the size of the operation.
-Divide, MOD, `**`, SHIFT and ABS are runtime routines (`runtime/planc_arith.c`) that give the
+Divide, MOD, `**`, SHIFT and ABS are runtime routines (`src/planc/runtime/planc_arith.c`) that give the
 ND-500 result in every case, also where C has none (HM 1). Compares pick the sign with
 `planc_s1/2/4` or `planc_z1/2/4`.
 
 The order in which operands are worked out and the moment storage is read are those of
-`src/be-nd500/emit.c`, function by function.
+`src/planc/be-nd500/emit.c`, function by function.
 
 ## 5. The library
 
@@ -92,11 +92,11 @@ machine code (HM 5), not the manual's wording.
 
 | C routine | ND entry | |
 |---|---|---|
-| `planc_uti4`, `planc_utby`, `planc_utbo` | `#UTI4`, `#UTBY`, `#UTBO` | `runtime/planc_io.c` |
-| `planc_demand`, `planc_new`, `planc_dispose` | `#DEMAND`, `#NEW`, `#DISPOSE` | `runtime/planc_lib.c` |
+| `planc_uti4`, `planc_utby`, `planc_utbo` | `#UTI4`, `#UTBY`, `#UTBO` | `src/planc/runtime/planc_io.c` |
+| `planc_demand`, `planc_new`, `planc_dispose` | `#DEMAND`, `#NEW`, `#DISPOSE` | `src/planc/runtime/planc_lib.c` |
 | `planc_appd`, `planc_remv` | `#APPD`, `#REMV` | |
 | `planc_fata` | `#FATA` | prints `(HOST)` in place of the address (BUGS.md H2) |
-| `planc_mon_p` | `#MON_P` | `runtime/planc_mon_ndmon.c`: the real routine, then ndmonlib (section 5a) |
+| `planc_mon_p` | `#MON_P` | `src/planc/runtime/planc_mon_ndmon.c`: the real routine, then ndmonlib (section 5a) |
 | `planc_leave` | `CALL 37'0B,0B` | monitor call 0, made in ndmonlib |
 
 The library routines keep no frame on the PLANC stack (the real ones do), except `#MON_P`,
@@ -104,7 +104,7 @@ whose frame holds what the monitor is handed addresses of.
 
 ## 5a. Monitor calls
 
-`MONITOR_CALL` is two layers on the ND-500 and two layers here (`runtime/planc_mon_ndmon.c`):
+`MONITOR_CALL` is two layers on the ND-500 and two layers here (`src/planc/runtime/planc_mon_ndmon.c`):
 
 1. **`#MON_P`**, the library routine the compiler calls. It belongs to ND's Monitor Call
    Package, not to the monitor. It is written out as it was read from its machine code: a table
@@ -168,7 +168,7 @@ the program switched that off with monitor call 71B. Input was tried with the ch
 ## 5b. The monitor call routines MONn
 
 A program that declares `IMPORT (ROUTINE VOID,BYTE (INTEGER) : MON1)` calls a routine of the
-Monitor Call Package, not `MONITOR_CALL`. `runtime/planc_monlib.c` has 16 of them (the ones in
+Monitor Call Package, not `MONITOR_CALL`. `src/planc/runtime/planc_monlib.c` has 16 of them (the ones in
 ND-60.117.5 appendix E that the chat and VTM use). Each builds the operands #MON_P would get and
 calls `planc_mon_call`, so a MONn call goes through the same two layers and a stub in ndmonlib
 stops the program with a message that names it. The real routines' machine code was NOT read
@@ -177,7 +177,7 @@ order of the monitor call's parameters from ndmonlib's handlers (BUGS.md H6).
 
 ## 5c. The terminal, input side
 
-`runtime/planc_term.c` is the one reader of standard input. It keeps a queue of bytes, answers
+`src/planc/runtime/planc_term.c` is the one reader of standard input. It keeps a queue of bytes, answers
 "how many bytes are there" without waiting (what 66B InBufferSpace needs), sleeps for a time that a
 key or a message ends early (what 267B TimeOut needs), and puts a tty into raw mode (no echo, no
 line editing; the signal keys stay). The sleep watches one descriptor, the connection to the
@@ -185,14 +185,14 @@ message system (`docs/host/ndlibxmsg.md`). Tried with pipes and files; a tty onl
 
 ## 5d. Host handlers (optional)
 
-`runtime/planc_monx.c`, an object that is linked only into programs that want it, registers host
+`src/planc/runtime/planc_monx.c`, an object that is linked only into programs that want it, registers host
 handlers for 36B, 66B, 214B, 267B and 307B (ndmonlib has stubs, and for 214B a form `#MON_P` does not
 give). Owner question Q19. `docs/host/ndmonlib-review.md` N10 and N11 have what each does.
 
 ## 5e. XMSG and the screen
 
-`runtime/ndlibxmsg` (`docs/host/ndlibxmsg.md`) is the XMSG library for native programs and
-`runtime/ndlibscreen` the VTM and PLANC-SCREEN-H routines of the chat client, for a VT100
+`src/planc/runtime/ndlibxmsg` (`docs/host/ndlibxmsg.md`) is the XMSG library for native programs and
+`src/planc/runtime/ndlibscreen` the VTM and PLANC-SCREEN-H routines of the chat client, for a VT100
 (terminal type 6). `docs/host/chat-on-host.md` says how the chat runs on them and what was
 compared with the real runs.
 

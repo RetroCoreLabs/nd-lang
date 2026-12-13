@@ -2,7 +2,7 @@
 # One case a line: REAL | OURS. Inside a side, ';' ends an instruction. '@' is a label that is
 # placed in the case (L<n> on the real side, a local label on the nd500-as side).
 # Frame names V20, V24 ... V60 sit at frame places 20, 24 ... 60 (decimal), so B.V24 is b.24.
-# The OURS side is written as src/be-nd500 writes it (see the .s output of the corpus).
+# The OURS side is written as src/planc/be-nd500 writes it (see the .s output of the corpus).
 # --- register loads, stores and arithmetic, operand in the frame
 W1 := B.V24 | w1 := b.24
 W2 := B.V28 | w2 := b.28

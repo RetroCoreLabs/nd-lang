@@ -4023,9 +4023,9 @@ instruction in the real listing, are `docs/measurements/packed-2026-10-13.md`; t
 the summary a back end needs. Probes: `tests/oracle/be/PKR06`, `PKR07`, `PKA01` to `PKA03`,
 `PKU01` to `PKU11`, `tests/oracle/dcl/PKR01` to `PKR05`, `PKW01` to `PKW03`.
 
-**State (2026-10-13):** the layout is built (`src/fe/layout.inc`), and so is the code of 15.2
-and 15.3: `src/be-nd500/packed.inc` (hooked into the register memory, `regs.inc`), with the
-same steps for the native program in `src/be-c/packed.inc`. Seven probes are the real
+**State (2026-10-13):** the layout is built (`src/planc/fe/layout.inc`), and so is the code of 15.2
+and 15.3: `src/planc/be-nd500/packed.inc` (hooked into the register memory, `regs.inc`), with the
+same steps for the native program in `src/planc/be-c/packed.inc`. Seven probes are the real
 object byte for byte (`PKR01`, `PKR03`, `PKR07`, `PKA03`, `PKW03`, `PKU06`, `PKU09`), three
 more run with the real output (`PKR06`, `PKA02`, `PKU07`). What is still refused by name, and
 the two places where ours follows the manual and not PLANC-500 G, are 15.4; the list with
@@ -4066,7 +4066,7 @@ bit instruction names the W register of the same number. `nd500-as` knows `getbi
 
 A range with a negative lowest value gets the digits of the size of that value, or one bit
 more than the digits of its highest value when that has more digits ((-1:3) 3 bits,
-(-100:128) 9): `pack_width` in `src/fe/layout.inc`, probe `PKW03`. An enumeration component is
+(-100:128) 9): `pack_width` in `src/planc/fe/layout.inc`, probe `PKW03`. An enumeration component is
 handled like a range from 0 (`W1 := 2B; W1 PUTBF R.0B:S,12B,3B`, probe `PKU07`). A start value
 of a record sets the bits in the data area (probe `PKU09`).
 

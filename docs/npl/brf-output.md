@@ -1,7 +1,7 @@
 # The BRF output of `mac` (`mac -B FILE`)
 
 Real MAC, run on the oracle lane as `)9ASSM NAME:MAC,,"NAME:BRF"`, writes the assembled MAC text as a BRF file (the format of
-`src/brf`, ND-60.066.04). `mac -B FILE` writes the same bytes. The rules below were read from **622 pairs** of MAC text and BRF
+`src/ndtools/brf`, ND-60.066.04). `mac -B FILE` writes the same bytes. The rules below were read from **622 pairs** of MAC text and BRF
 (`tests/npl/probes/NAME.mac` and `NAME.brf`; the objects come from `tools/npl/object-check.sh`, one boot of the oracle per set). All 622
 are byte-equal: ctest `mac_brf` (`src/mac/tests/test_brf.c`) and `tools/npl/brf-check.sh MAC` run the comparison with no oracle.
 

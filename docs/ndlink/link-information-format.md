@@ -3,7 +3,7 @@
 Written 2026-10-12. Everything here was read out of real domain files, out of the code of
 `LINKER-B01:DOM` (disassembled, and followed in instruction traces of real links under the
 nd500x emulator), or out of the ND Linker manual. Each statement says which. `ndlink` writes
-the area by the method described here (`src/ndlink/linkinfo.c`); the comments there cite the
+the area by the method described here (`src/ndtools/ndlink/linkinfo.c`); the comments there cite the
 sections of this page as "LI n".
 
 How sources are named:
@@ -282,8 +282,8 @@ make one domain per run, so the memory is fresh.
 
 Hand-made NRF files, loaded by the real linker under nd500x in a private copy of the SINTRAN
 root: `LINKER-B01`, `OPEN-DOMAIN "X"`, `LOAD X`, `CLOSE YES,NO`, `EXIT`. The bytes of each
-file and of the area the real linker wrote are in `src/ndlink/tests/linkinfo_real.inc`
-(copied by a script), and `src/ndlink/tests/test_linkinfo.c` has one case for each.
+file and of the area the real linker wrote are in `src/ndtools/ndlink/tests/linkinfo_real.inc`
+(copied by a script), and `src/ndtools/ndlink/tests/test_linkinfo.c` has one case for each.
 
 | Name | Groups (one thing varied) | Result |
 |---|---|---|

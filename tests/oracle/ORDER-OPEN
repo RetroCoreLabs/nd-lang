@@ -1,4 +1,4 @@
-# The programs where the real statement order check (src/fe/order.c, run beside the parser: opt.order_shadow,
+# The programs where the real statement order check (src/planc/fe/order.c, run beside the parser: opt.order_shadow,
 # planc --order-shadow) and the parser disagree about MISPLACED STATEMENT. One line each: its path as in
 # MANIFEST, then the cause. A program on this list that starts to agree fails the test
 # (diag_text.order_check_agrees_with_the_parser) until its line is taken out; one that disagrees and is

@@ -10,7 +10,7 @@
 # Why the WASI SDK and not Emscripten: a stand-alone Emscripten module opens only standard input, output and error
 # (system/lib/standalone/standalone.c in Emscripten 4.0.8: __syscall_openat returns -EPERM for every other path), so planc and
 # mac, which read and write files, cannot run there. wasi-libc opens files through the folders the host hands the program.
-# setjmp/longjmp (the ND-500 back end, src/be-nd500/emit.c) needs -mllvm -wasm-enable-sjlj and -lsetjmp (WebAssembly
+# setjmp/longjmp (the ND-500 back end, src/planc/be-nd500/emit.c) needs -mllvm -wasm-enable-sjlj and -lsetjmp (WebAssembly
 # exception handling; node 20 runs it).
 #
 # What is compared: the native programs are checked against the real compilers by the other gates; this check proves the

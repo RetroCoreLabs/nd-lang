@@ -1,8 +1,8 @@
 /*
- * emit_c.h - the host back end: the intermediate form (src/ir/ir.h) to C text.
+ * emit_c.h - the host back end: the intermediate form (src/planc/ir/ir.h) to C text.
  *
  * The C text is one translation unit in plain C99. It includes "planc_rt.h" and is
- * linked with the runtime library libplanc (runtime/). Design: docs/host/design.md.
+ * linked with the runtime library libplanc (src/planc/runtime/). Design: docs/host/design.md.
  */
 #ifndef PLANC_BE_C_EMIT_C_H
 #define PLANC_BE_C_EMIT_C_H
@@ -19,7 +19,7 @@
  * is refused too when the memory runs out.
  * The unit must have been lowered with the ND-500's sizes and offsets: the runtime has
  * the ND-500's frame layout built in. The driver refuses "--emit c" with "--target 100"
- * for that reason (src/driver/planc.c); this function does not test it itself.
+ * for that reason (src/planc/driver/planc.c); this function does not test it itself.
  *
  * @param unit  the unit, and the modules behind it
  * @param len   out: the length of the text
@@ -33,7 +33,7 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why);
  * @brief c_emit with the facts of the ND-500 back end's register memory.
  *
  * Where the real compiler serves a read from a register that holds another value than the
- * data-element, the C program does too (src/ir/ir_facts.h;
+ * data-element, the C program does too (src/planc/ir/ir_facts.h;
  * docs/host/register-memory-on-host.md). The driver runs nd500_emit_facts over the same
  * unit first.
  *
@@ -54,7 +54,7 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
  * lines would give its second line to the source line N + 1. After the body of each
  * routine stands `#line K "C FILE"`, K the number of the line after it in the C text:
  * the exit of the routine and the lines up to the next body are the C file's own lines
- * again. The line of a statement is the one lowering gave it (src/fe/lower.c), as for
+ * again. The line of a statement is the one lowering gave it (src/planc/fe/lower.c), as for
  * the line entries of the ND-500 text. With source_name or c_name NULL: as c_emit_facts,
  * the same bytes.
  *

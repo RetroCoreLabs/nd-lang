@@ -1,5 +1,5 @@
 /*
- * test_macros.c - $MACRO, $ENDMACRO and macro calls (src/fe/macros.inc).
+ * test_macros.c - $MACRO, $ENDMACRO and macro calls (src/planc/fe/macros.inc).
  *
  * Each case names the probe program (tests/oracle/pre/MACnn.PLNC) the rule was measured
  * with on the real PLANC-500 G; the results are written down in
@@ -105,7 +105,7 @@ static const char *messages(const parsed *r)
 }
 
 /* Every main program in the sources of this file has its INISTACK: without it each
- * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/planc/fe/parse.c; probes
  * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
  * a ';', so that the line numbers the cases expect did not move. */
 #define HEAD "MODULE m\nINTEGER : a,b ; INTEGER ARRAY : stk(0:9)\n"
@@ -328,7 +328,7 @@ static void t_no_joining_after_the_call(void)
  * real compiler since (tutorial program ch15/T1510, docs/tutorial/new-findings.md B.12):
  * "name" inside a string is not replaced, and the macro compiles. Our front end still
  * refuses it, and this case still checks that it does. When copy_body() in
- * src/fe/macros.inc is taught the measured rule, the first half of this case has to
+ * src/planc/fe/macros.inc is taught the measured rule, the first half of this case has to
  * change with it. */
 /* BUGS.md A7 (closed 2026-10-12): a double quote in a string or in a comment of a macro
  * body is plain text - nothing is replaced, no message (probes MAC27-MAC30, which the

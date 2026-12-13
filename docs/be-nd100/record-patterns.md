@@ -1,6 +1,6 @@
 # Records and pointers on the ND-100: what PLANC-100 F writes
 
-`src/be-nd100/emit100_rec.inc` cites this file as "RP n". Every listing line is copied
+`src/planc/be-nd100/emit100_rec.inc` cites this file as "RP n". Every listing line is copied
 from a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the object the real
 PLANC-100 F wrote for `tests/oracle100/NAME.PLNC` (run `tools/oracle/run-probes100.sh` on
 the probe; the file is `NAME/NAME.CODE` in the output directory). Addresses and words are
@@ -31,7 +31,7 @@ as they do alone. DR1:
 A record with `INTEGER`, `BYTES (0:4)`, `INTEGER ARRAY (1:3)`, `INTEGER` is 8 words (1 + 3
 + 3 + 1; DR4, the area of 10B words at 474). A pointer is one word: the address of a
 word. NIL is 0 (1.4). The front end takes all of this from the ND-100 row of the table in
-`src/fe/layout.inc`. `RECORD PACKED` was not measured (`BUGS.md` A2).
+`src/planc/fe/layout.inc`. `RECORD PACKED` was not measured (`BUGS.md` A2).
 
 ### 1.2 A component of a record of the module: through X - built
 

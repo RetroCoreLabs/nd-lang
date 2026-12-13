@@ -322,7 +322,7 @@ static uint64_t cb_instruction_count(void *cpu)
  * a carriage return - the mirror of what output does. Measured 2026-10-14 under nd500x
  * (probe tests/oracle/be/IN04, monitor call 1B six times after the harness typed the
  * line 21): 62B 61B 15B, then the next line - a carriage return at the line end and no
- * line feed before or after it. INPUT reads through here (#INBYT, runtime/planc_io.c).
+ * line feed before or after it. INPUT reads through here (#INBYT, src/planc/runtime/planc_io.c).
  * Also to know: ndmonlib takes the byte 33B (escape) from the console as the break key
  * and ends the program unless monitor call 71B switched that off (review section 3,
  * last row). And every logical device from 0 to 77B is this one console in ndmonlib
@@ -772,7 +772,7 @@ void planc_mon_stop(void)
  */
 
 /* Calls a HOST HANDLER serves (planc_mon_host_served): a linked-in extension library put
- * its own handler into ndmonlib's table (runtime/planc_monx.c). For these the three
+ * its own handler into ndmonlib's table (src/planc/runtime/planc_monx.c). For these the three
  * checks below (a stub in ndmonlib, "cannot be supplied", "not settled") do not apply:
  * they were made about ndmonlib's handler, and it is not the one that runs. */
 enum

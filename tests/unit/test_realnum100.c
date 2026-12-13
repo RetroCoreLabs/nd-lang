@@ -1,5 +1,5 @@
 /*
- * test_realnum100.c - the REAL literal of PLANC-100 F (src/fe/realnum100.c) against the words the
+ * test_realnum100.c - the REAL literal of PLANC-100 F (src/planc/fe/realnum100.c) against the words the
  * real compiler wrote. Every row of realnum100_table.inc is a measurement: the DATA words of a
  * REAL start value in the object the real PLANC-100 F made for tests/oracle100 RJ01, RJ02, RK03
  * and RK04 (docs/measurements/real-nd100-2026-10-19.md). None is worked out by the code under

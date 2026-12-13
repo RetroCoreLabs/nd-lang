@@ -9,7 +9,7 @@
 %   12    'A' 'B' 377B 'C' with mode 4 (377B is past the legal output range in table edit lgA)
 %   13    235B 236B 377B 'C' with mode 4 (type 103: answers 1, 0, then 377B)
 %   14    'A' 1 'B' 37B with mode 0
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrmod
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

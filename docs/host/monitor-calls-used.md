@@ -2,10 +2,10 @@
 
 Counted on 2026-10-14 in `tests/corpus` and `tests/tutorial` (the `.PLNC` and `.SYMB` files): a
 `MONITOR_CALL` by name or number, and a call of a MON routine of the Monitor Call Package (`MON1`,
-`MON66`, ... - the routine of call n is `MONn`, runtime/planc_monlib.c). Names and numbers from
+`MON66`, ... - the routine of call n is `MONn`, src/planc/runtime/planc_monlib.c). Names and numbers from
 `tests/oracle/be/MON-CALL-NAMES.DATA`; the ndmonlib status from its own table
 (`external/ndmonlib/src/core/mon_registry.c`, the status word of each entry). "Host handler": a
-handler of `runtime/planc_monx.c`, linked only by programs that ask for it (PLAN.md Q19, on hold with
+handler of `src/planc/runtime/planc_monx.c`, linked only by programs that ask for it (PLAN.md Q19, on hold with
 XMSG). Most used first.
 
 | call | name | uses | ndmonlib | host handler |

@@ -1,7 +1,7 @@
 /*
- * test_be_c.c - the host back end (src/be-c): the #line lines of planc -g --emit c.
+ * test_be_c.c - the host back end (src/planc/be-c): the #line lines of planc -g --emit c.
  *
- * The rule tested (src/be-c/emit_c.h, c_emit_lines): a `#line N "SOURCE"` in front of every
+ * The rule tested (src/planc/be-c/emit_c.h, c_emit_lines): a `#line N "SOURCE"` in front of every
  * C line of the code of source line N; after each routine body, and after the INISTACK line,
  * a `#line K "C FILE"` with K the number of the line after it; without the file names the
  * text is the -g text with the #line lines taken out, byte for byte.

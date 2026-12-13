@@ -4,7 +4,7 @@ This document describes how to add new unit tests to the ND100 PCC compiler test
 
 ## Overview
 
-The test suite in `toolchain/nd100-pcc/tests/nd100/` validates compiler output by:
+The test suite in `toolchain/nd100/nd100-pcc/tests/nd100/` validates compiler output by:
 1. Compiling C source code through the full pipeline (ccom → cc2 → assembler → linker → emulator)
 2. Comparing generated assembly output against expected output
 3. Optionally assembling, linking, and running tests on the emulator
@@ -17,7 +17,7 @@ As of 2026-03-07, there are **137 passing tests** with 0 failures.
 ## Test Directory Structure
 
 ```
-toolchain/nd100-pcc/tests/nd100/
+toolchain/nd100/nd100-pcc/tests/nd100/
 ├── run_tests.sh              # Main test runner script
 ├── build_menu_test.sh        # Special builder for menu_test
 ├── <name>.c                  # C source (required)
@@ -102,7 +102,7 @@ The assembly code that ccom+cc2 should generate. Generated automatically, NOT wr
 
 **How to generate:**
 ```bash
-cd toolchain/nd100-pcc/tests/nd100
+cd toolchain/nd100/nd100-pcc/tests/nd100
 
 # For simple tests (no preprocessing):
 ../../cc/ccom/nd100-nd-bsd-ccom -xuchar mytest.c | \
@@ -176,7 +176,7 @@ The test runner automatically:
 **Example:**
 ```bash
 touch tests/nd100/mytest.preprocess
-echo "-I toolchain/nd100-tools/nd100-libc/include" > tests/nd100/mytest.preprocess
+echo "-I toolchain/nd100/nd100-tools/nd100-libc/include" > tests/nd100/mytest.preprocess
 ```
 
 #### `<name>.linklibs` - Linker Libraries
@@ -189,7 +189,7 @@ Extra linker flags for run-level tests (linking with external libraries).
 **Format:**
 Linker flags on one line, e.g.:
 ```
--L toolchain/nd100-tools/nd100-libc/lib -lc
+-L toolchain/nd100/nd100-tools/nd100-libc/lib -lc
 ```
 
 **Important:**
@@ -314,7 +314,7 @@ main()
 
 ### 3. Generate Expected Assembly
 
-From `toolchain/nd100-pcc/tests/nd100/`:
+From `toolchain/nd100/nd100-pcc/tests/nd100/`:
 
 ```bash
 # For tests without #include or /* */ comments:
@@ -338,7 +338,7 @@ echo "42" > mytest.rc
 
 **Uses libc?**
 ```bash
-echo "-L toolchain/nd100-tools/nd100-libc/lib -lc" > mytest.linklibs
+echo "-L toolchain/nd100/nd100-tools/nd100-libc/lib -lc" > mytest.linklibs
 touch mytest.preprocess
 ```
 
@@ -349,7 +349,7 @@ printf "1\n2\n3\n0\n" > mytest.input
 
 ### 5. Test at All Levels
 
-From `toolchain/nd100-pcc/tests/nd100/`:
+From `toolchain/nd100/nd100-pcc/tests/nd100/`:
 
 ```bash
 # Compile level (compare assembly output):
@@ -515,7 +515,7 @@ main()
 2. Add `#include <stdio.h>` or similar to `.c` file
 3. Add `.linklibs` file with libc path:
    ```bash
-   echo "-L toolchain/nd100-tools/nd100-libc/lib -lc" > mytest.linklibs
+   echo "-L toolchain/nd100/nd100-tools/nd100-libc/lib -lc" > mytest.linklibs
    ```
 4. Generate .expected with preprocessing:
    ```bash
@@ -570,7 +570,7 @@ Dash shell's `echo` interprets backslash escapes, corrupting assembly output.
 
 ### Run All Tests
 ```bash
-cd toolchain/nd100-pcc/tests/nd100
+cd toolchain/nd100/nd100-pcc/tests/nd100
 ./run_tests.sh --level=run
 ```
 
@@ -617,15 +617,15 @@ cd toolchain/nd100-pcc/tests/nd100
 ## File Locations Reference
 
 ```
-Compiler:              toolchain/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom
-Peephole optimizer:    toolchain/nd100-pcc/cc/ccom/nd100-nd-bsd-cc2
-C Preprocessor:        toolchain/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp
+Compiler:              toolchain/nd100/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom
+Peephole optimizer:    toolchain/nd100/nd100-pcc/cc/ccom/nd100-nd-bsd-cc2
+C Preprocessor:        toolchain/nd100/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp
 Assembler:             ~/repos/ragge/norsk_data/nd100-as/as
-Linker:                toolchain/nd100-tools/nd100-ld/nd100-ld
+Linker:                toolchain/nd100/nd100-tools/nd100-ld/nd100-ld
 Emulator:              ~/repos/nd100x/build/bin/nd100x
-Stdlib headers:        toolchain/nd100-tools/nd100-libc/include
-Stdlib library:        toolchain/nd100-tools/nd100-libc/lib/libc.a
-Test directory:        toolchain/nd100-pcc/tests/nd100/
+Stdlib headers:        toolchain/nd100/nd100-tools/nd100-libc/include
+Stdlib library:        toolchain/nd100/nd100-tools/nd100-libc/lib/libc.a
+Test directory:        toolchain/nd100/nd100-pcc/tests/nd100/
 ```
 
 ---
@@ -633,5 +633,5 @@ Test directory:        toolchain/nd100-pcc/tests/nd100/
 ## See Also
 
 - the old project notes - Full project overview
-- `toolchain/nd100-pcc/tests/nd100/run_tests.sh` - Test runner source
-- `toolchain/nd100-pcc/docs/nd100-assembler-fixes.md` - Bug fixes and learnings
+- `toolchain/nd100/nd100-pcc/tests/nd100/run_tests.sh` - Test runner source
+- `toolchain/nd100/nd100-pcc/docs/nd100-assembler-fixes.md` - Bug fixes and learnings

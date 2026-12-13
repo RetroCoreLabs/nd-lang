@@ -4,7 +4,7 @@
 % octal digits at columns 40, 50, 60 and 70 of screen row k. The cases (k: viewport; row, col):
 %   1: 2,1-24,80; 23,78     2: 2,1-25,80; 24,78     3: 1,2-24,80; 24,77     4: 1,1-24,79; 24,77
 %   5: 1,2-25,80; 25,77     6: 3,5-10,40; 8,34      7: 1,1-23,80; 23,78
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrvpt
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

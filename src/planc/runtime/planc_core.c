@@ -16,7 +16,7 @@ uint8_t *planc_mem;
 uint32_t planc_mem_top;
 uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
 /* inline assembly ($*): W1..W4 in planc_aw[1..4], the result of the last COMP2 or TEST in
- * planc_ac (1 above, 0 equal, all ones below); src/be-c/emit_c.c gen_asm */
+ * planc_ac (1 above, 0 equal, all ones below); src/planc/be-c/emit_c.c gen_asm */
 uint32_t planc_aw[5];
 uint32_t planc_ac;
 uint64_t planc_d1;
@@ -138,7 +138,7 @@ void planc_start(void)
 }
 
 /* Room for the data of one module, zero-filled, on a multiple of four (a module of the
- * real linker's domain starts on a whole word too; src/be-nd500/emit.c does the same).
+ * real linker's domain starts on a whole word too; src/planc/be-nd500/emit.c does the same).
  * The array may move when it grows (realloc): that is why a PLANC address is an offset
  * and never a host pointer, and why planc_at is called again at every use.
  * The limit 7FFFFFFFH on the end of the data is this runtime's own; no document says
@@ -233,7 +233,7 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
  * SIGN, until two differ or both end; the shorter string goes on as pad bytes. -1 when
  * source-1 has the smaller byte (K=1 S=1), 1 when the greater (K=1 S=0), 0 for an exact
  * match (Z=1). PLANC-500 G compares two BYTES as a whole with it, the pad 0 (BUGS.md T8,
- * tutorial ch08/T0809; src/be-nd500/regs.inc val_textrel). */
+ * tutorial ch08/T0809; src/planc/be-nd500/regs.inc val_textrel). */
 int planc_scopa(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen, uint32_t pad)
 {
     uint32_t i;

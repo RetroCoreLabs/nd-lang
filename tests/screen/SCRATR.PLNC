@@ -8,7 +8,7 @@
 %   3  'A' 220B 0 'C'
 %   4  'A' 'B' 220B (220B as the last byte of the call)
 %   5  220B 377B
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scratr
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

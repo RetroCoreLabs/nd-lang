@@ -1,6 +1,6 @@
 # ndlibxmsg - XMSG for native PLANC programs
 
-Written 2026-10-12. Directory `runtime/ndlibxmsg`. Tests: `host_unit_xmsg` (195 checks, the
+Written 2026-10-12. Directory `src/planc/runtime/ndlibxmsg`. Tests: `host_unit_xmsg` (195 checks, the
 kernel, the server and client over a real loopback socket, and the XMP routines as compiled PLANC
 code calls them) and `e2e_chat_host` (the chat server and client through it).
 

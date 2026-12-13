@@ -1,5 +1,5 @@
 /*
- * test_lsp.c - the language server (src/lsp/server.c).
+ * test_lsp.c - the language server (src/planc/lsp/server.c).
  *
  * The server is a function from one message to the messages it sends back, so every
  * case here hands it strings and reads the answers with the JSON reader. No process
@@ -13,7 +13,7 @@
  *     are checked here against the same memory. The server has never run inside an
  *     editor;
  *   - that the server reports every malformed token where the compiler driver gives
- *     up after four (decided 2026-10-12; lint_analyse in src/lint/lint.c). No case
+ *     up after four (decided 2026-10-12; lint_analyse in src/planc/lint/lint.c). No case
  *     opens a document with five ILLEGAL CHARACTER errors in a row;
  *   - completion behind a record and "." when there are blanks around the "." or the
  *     operand in front is no name (a call, IND(p)): member_target in server.c gives an
@@ -666,7 +666,7 @@ typedef struct
 } want_token;
 
 /* Token types, in the order of the legend.
- * MUST STAY IN STEP WITH the enum ST_... and legend_json in src/lsp/server.c. This
+ * MUST STAY IN STEP WITH the enum ST_... and legend_json in src/planc/lsp/server.c. This
  * copy is here on purpose: a test that used the server's own enum would still pass
  * after two names were swapped there. initialize_says_what_the_server_can_do checks
  * the names of the legend. */
@@ -683,7 +683,7 @@ enum
 
 /* Asks for the tokens of the document, undoes the relative coding and compares every
  * token with the list (ended by a line of -1).
- * The coding is undone the way semantic_tokens in src/lsp/server.c does it, and both
+ * The coding is undone the way semantic_tokens in src/planc/lsp/server.c does it, and both
  * were written from memory of the specification's text. So this proves that the two
  * agree, not that either is what an editor expects. */
 static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
@@ -2310,7 +2310,7 @@ static void import_differs_from_export_reaches_the_editor(void)
 }
 
 /* Plan C16: every diagnostic the server sends takes its code and its text from the front
- * end's message table (src/fe/messages.c). A message of the front end has the PLANCnnn code
+ * end's message table (src/planc/fe/messages.c). A message of the front end has the PLANCnnn code
  * of its table entry and the front end's own text, unchanged; a text of the real compiler
  * starts with the words of the table's form; a lint rule keeps its L id. The source has
  * errors and warnings of the real compiler (ILLEGAL CHARACTER, EXPRESSION DOES NOT STORE A

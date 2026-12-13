@@ -1,5 +1,5 @@
 // gen-grammar.js - writes the word rules of the NPL colouring grammar (syntaxes/npl.tmLanguage.json, the part
-// repository.words) from what the compiler itself knows: the output of `npl --grammar` (src/npl, npl_grammar_json).
+// repository.words) from what the compiler itself knows: the output of `npl --grammar` (src/npl/compiler, npl_grammar_json).
 // The rest of the grammar (comments, @ commands, * MAC lines, @MAC blocks, labels, numbers, strings) is the shape of a
 // line and stays written by hand in the same file.
 //

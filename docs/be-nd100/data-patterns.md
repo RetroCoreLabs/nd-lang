@@ -1,6 +1,6 @@
 # BOOLEAN, arrays and BYTES on the ND-100: what PLANC-100 F writes
 
-`src/be-nd100/emit100_data.inc` cites this file as "DP n". Every listing line is copied from
+`src/planc/be-nd100/emit100_data.inc` cites this file as "DP n". Every listing line is copied from
 a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the object the real PLANC-100 F
 wrote for `tests/oracle100/NAME.PLNC` (run `tools/oracle/run-probes100.sh` on the probe; the
 file is `NAME/NAME.CODE` in the output directory). Addresses and words are octal; listing
@@ -32,8 +32,8 @@ passed like an INTEGER word.
 ```
 
 The ND-500 keeps a BOOLEAN in four bytes (`docs/be-nd500/code-patterns.md` 5). The front
-end takes the size from the BOOL column of the table in `src/fe/layout.inc`
-(`bool_size` in `src/fe/lower.c`).
+end takes the size from the BOOL column of the table in `src/planc/fe/layout.inc`
+(`bool_size` in `src/planc/fe/lower.c`).
 
 ### 1.2 A relation as a value: the jump of the condition, then 1 or 0 - built
 
@@ -265,7 +265,7 @@ the first in the high byte. LBYT gives a word from 0 to 255.
 **The value of a BYTES element is a word.** `s(i) + 200 =: x` with `s(i)` = 99 gives 299
 (DA7 1521-1525: `LDX I i ; LDT * ; LBYT ; ADD * ; STA I x`). PLANC-500 G adds in one byte
 there and gives 43. The front end widens the element where it is read
-(`lower_expr`, N_INDEX, in `src/fe/lower.c`). A relation with a BYTES element is "without
+(`lower_expr`, N_INDEX, in `src/planc/fe/lower.c`). A relation with a BYTES element is "without
 sign" (DA7 1673-1677: `LDX I i ; LDT * ; LBYT ; SAT 141 ; SKP DT MLST SA`).
 
 ### 2.3 The index into X - built
@@ -337,7 +337,7 @@ routine's address words as for OUTPUT. A WRITE array parameter is passed the sam
 nothing is copied back (DA3 `put`).
 
 On the ND-500 a descriptor is three words of four bytes; on the ND-100 three words of two
-(`frame_desc` in the table of `src/fe/layout.inc`).
+(`frame_desc` in the table of `src/planc/fe/layout.inc`).
 
 Not measured, refused: a part of an array `name(lo:hi)` as an argument; a lowest index
 that does not fit `SAA`.
@@ -387,8 +387,8 @@ So a local array is ONE word among the locals, filled on entry with the address 
 0, and its elements lie behind the words for waiting values - which is why the two `AAA`
 are filled in by `AFR` groups after the routine is compiled. In this probe the array
 declared second lies first. An element is reached like an element of an array parameter.
-Built in round ten: one frame word per array (`lower_local_array_100` in `src/fe/lower.c`),
-the entry code and the elements behind the waiting words (`src/be-nd100/emit100_arrays.inc`);
+Built in round ten: one frame word per array (`lower_local_array_100` in `src/planc/fe/lower.c`),
+the entry code and the elements behind the waiting words (`src/planc/be-nd100/emit100_arrays.inc`);
 what decides which array comes first is section 2.15.
 
 **Round nine, two more probes (LA1, LA2; real object and program file in
@@ -492,7 +492,7 @@ OUTPUT is `SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ; STF ,X 12` (603-607).
 Built since 2026-10-13 for a lowest index above 0, with one and with two dimensions
 (`place-patterns.md` section 1; probes DA6 and DA10 on the gate's `must` list): the
 front end gives the data-element the unused byte (`fe_bytes_pad` in
-`src/fe/layout.inc`), the back end takes the word index 0 lies in (`bytes_index0`).
+`src/planc/fe/layout.inc`), the back end takes the word index 0 lies in (`bytes_index0`).
 BYTES with a NEGATIVE odd lowest index is refused by the back end (`emit_data`), never
 written with the wrong size.
 
@@ -645,7 +645,7 @@ Two more things stand in those lines. `ib(n) + k =: k` with k in A is `ADD ,X I`
 the element is added to A, k is not loaded again. And `n + 1 =: n` with n in X and not in
 A is `COPY AD1 SX DA` (576): A := X + 1, the instruction the end of a FOR has.
 
-The rule and its limits are at the top of `src/be-nd100/emit100_idx.inc`: the memory is
+The rule and its limits are at the top of `src/planc/be-nd100/emit100_idx.inc`: the memory is
 answered by reading every line written since the load (the way `emit100_rec.inc` asks
 for a record's address), so anything this back end does not know makes X unknown. A
 store into an ARRAY ELEMENT does not give it up, as measured; with an index outside the
@@ -788,7 +788,7 @@ sides the two indexes are worked out and saved in the order written, value first
 625      7057 STA ,X I * 57
 ```
 
-Built 2026-10-13 (`elem_store` in `src/be-nd100/emit100_data.inc`): these orders, the
+Built 2026-10-13 (`elem_store` in `src/planc/be-nd100/emit100_data.inc`): these orders, the
 ones of 2.9 and 2.12 and every other pairing of value and index follow from one rule -
 each part is described first, and what stands in A or X is saved when something else
 needs the register. The rule, with the probes EL3 and EL4, is `store-patterns.md`.
@@ -801,7 +801,7 @@ Nothing of this section: DA9 matches since 2.10 was built.
 
 Measured 2026-10-13 on PLANC-100 F with the probes `tests/oracle100/PKL1` (the layout), `PKM1`
 to `PKM9`, `PKN1` to `PKN7`, `PKO1` to `PKO3` and `PKP1`. The code is
-`src/be-nd100/emit100_packed.inc`, cited there as "DP 3.n". Every listing line below was
+`src/planc/be-nd100/emit100_packed.inc`, cited there as "DP 3.n". Every listing line below was
 copied out of the `NAME.CODE` files by a script (the template names a probe and the first
 instructions of a block; nothing was typed). Nothing here was taken from the ND-500: that
 machine has instructions for a bit field and for one bit of a row; the ND-100 has neither.
@@ -826,7 +826,7 @@ byte). `lc` of PKO1: c1, c2 as before, c3 (word 1, 15 to 4), BOOLEAN c4 (3), RAN
   byte by byte with lowest indexes that are no multiple of 16 (PKM9): `pd(8:15)`, 2 bytes,
   with 8 and 15 set prints 0 129; `pe(5:20)`, 4 bytes, with 5, 16 and 20 set prints 4 0 136
   0; `pg(17:40)`, 4 bytes, with 17, 32 and 40 set prints 64 0 128 128. So `fe_bit_element`
-  in `src/fe/layout.inc` holds as it stood. A negative bound of such an array is
+  in `src/planc/fe/layout.inc` holds as it stood. A negative bound of such an array is
   `*** WARNING - NEGATIVE BOUND ILLEGAL`.
 - Start values (PKN1, PKN2, PKN7): `ps(0:7) := (TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE,
   TRUE)` is the word 130400B; `pj(3:12)` with ten values is 014510B - its first value is bit
@@ -1337,7 +1337,7 @@ the word of index 0:
 for (1:4), 4 for (0:3), 4 for (2:5), 2 for (3:3), and an element is `SBYT` / `LBYT`. `LBYT`
 gives 0 to 255, so -2 stored into an element reads back as 254 and `pe(4) < 0` does not hold
 - the manual gives INTEGER1 -128 to 127. Ours copies the real compiler on the ND-100 (owner
-2026-12-04; `fe_int1_packed_bytes` in `src/fe/layout.inc`, the element read in `lower.c`
+2026-12-04; `fe_int1_packed_bytes` in `src/planc/fe/layout.inc`, the element read in `lower.c`
 without its sign); `BYTES : xe(0:5) = pe` lies over the array's whole words, xe(0) the unused
 byte in front of pe(1). The ND-500 (PLANC-500 G, `tests/oracle/be/PKI02`) and the host read
 the element with its sign, as the manual says. PKN3 is in the `must` list of `e2e_nd100`.
@@ -1361,7 +1361,7 @@ the element with its sign, as the manual says. PKN3 is in the `must` list of `e2
 measured on PLANC-100 F, and all six (PKR1 to PKR6) and PKP1 are the real object and program
 file (`e2e_nd100`, list `must`).
 
-**A row of bits declared in a routine** (PKR6; `packed_local_bits` in `src/fe/packed.inc`).
+**A row of bits declared in a routine** (PKR6; `packed_local_bits` in `src/planc/fe/packed.inc`).
 One word among the locals, filled on entry with the address of the word index 0 lies in,
 the words of the row behind the waiting values - as any array declared in a routine (2.6);
 the elements are then reached with `LDX ,B d` like those of a parameter. Built for a lowest
@@ -1476,14 +1476,14 @@ built only for the plain relations of 3.7. A row in a record with a negative low
 ## 4. Records, pointers, arrays of other elements, two dimensions
 
 These have a document of their own, written the same way: `docs/be-nd100/record-patterns.md`
-(probes DR1 to DR7, DM1, DF1; the code is `src/be-nd100/emit100_rec.inc`). What is said in
+(probes DR1 to DR7, DM1, DF1; the code is `src/planc/be-nd100/emit100_rec.inc`). What is said in
 2.6 and 2.7 above about arrays inside a routine and BYTES with an odd lowest index still
 stands: measured, not built (`BUGS.md` nd100 D13).
 
 ## 5. Layout measured in round thirteen: sets, pointers to arrays, REAL arrays (probes LY1 to LY5)
 
 Method: a marker word with a start value in front of and behind the data-element under test;
-the words between them in the real object are its size. `src/fe/layout.inc` has the numbers;
+the words between them in the real object are its size. `src/planc/fe/layout.inc` has the numbers;
 all five probes are the real object (`e2e_nd100`, list `must`) and only DECLARE the
 data-elements, so these are sizes, not code.
 

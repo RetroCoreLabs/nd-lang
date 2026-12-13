@@ -3,8 +3,8 @@
 Measured on PLANC-100 F (round ten, 2026-10-12). Every listing line below is a line of the
 linker's `LIST-BRF-CODE` of the probe named (`tests/oracle100/CSA` to `CSF`); the real object
 and program file of each probe are in `tests/nd100-golden` and the probes are on the `must`
-list of `e2e_nd100`. Code: `src/be-nd100/emit100_case.inc`; the front end makes the table
-statement in `lower_case` (`src/fe/lower.c`).
+list of `e2e_nd100`. Code: `src/planc/be-nd100/emit100_case.inc`; the front end makes the table
+statement in `lower_case` (`src/planc/fe/lower.c`).
 
 ## 1. What PLANC-100 F writes
 

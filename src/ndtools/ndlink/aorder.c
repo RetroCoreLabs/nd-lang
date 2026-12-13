@@ -35,7 +35,7 @@ static int aorder_fail(struct aout_order_list *ld, const char *fmt, ...)
  *
  * The run-time library of PLANC names its routines "#UTI4", "#UTBY" and so on. nd500-as
  * reads '#' as the start of a comment, so our compiler writes "ndlib_UTI4" instead
- * (src/be-nd500/emit.c, "NAMES IN THE ASSEMBLY TEXT"). Here "ndlib_" is turned back into
+ * (src/planc/be-nd500/emit.c, "NAMES IN THE ASSEMBLY TEXT"). Here "ndlib_" is turned back into
  * "#". Every other name is used as it is.
  *
  * Returns the length, or -1 if the name does not fit a symbolic field (255 bytes,
@@ -83,7 +83,7 @@ int aout_link_name(const char *name, uint8_t out[256])
  *   real domain says 23), and every module loaded after such an object lay one byte
  *   higher than after the real compiler's module. The header sizes of the object cannot
  *   tell a rounded length from a true even one, so the compiler says where its code and
- *   data end (src/be-nd500/emit.c, nd500_emit) with two labels that are not global: they
+ *   data end (src/planc/be-nd500/emit.c, nd500_emit) with two labels that are not global: they
  *   stay inside the object and two objects never clash.
  * Evidence: docs/ndlink/measurements.md section 12 (the sizes are rounded); the domain of
  *   tests/oracle/gen/GEN04 against the real one; tests/bytes compares the lengths of both
@@ -687,7 +687,7 @@ static int extras_pair_marks(struct extras_marks *m)
  *   of it are a value the real compiler writes as zeros and patches at the end of the
  *   routine with FMO + ADI (the frame size of INIT, ENTM and ENTS). Only ndl_emit_nrf reads
  *   them; the loader of ndlink goes on to read the object as it is.
- * Evidence: docs/measurements/emit-nrf-2026-10-20.md; src/be-nd500/emit.c, "THE STORAGE AND
+ * Evidence: docs/measurements/emit-nrf-2026-10-20.md; src/planc/be-nd500/emit.c, "THE STORAGE AND
  *   LATE MARKS", is the writer.
  * Limit: a start without an end (or the other way round), a run that is empty or outside the
  *   data, and a late value outside the text stop the conversion.

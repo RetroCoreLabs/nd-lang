@@ -7,7 +7,7 @@
 
 #include <inttypes.h>
 
-/* The stab types planc -g writes (src/be-nd500/emit.h nd500_emit_src, emit.c debug_line). The
+/* The stab types planc -g writes (src/planc/be-nd500/emit.h nd500_emit_src, emit.c debug_line). The
  * numbers are those of the stabs format (stab.def of the GNU tools): N_FUN 0x24, N_STSYM 0x26,
  * N_SLINE 0x44, N_SO 0x64, N_LSYM 0x80. nd500-as keeps the type byte as written and puts the
  * desc of .stabd (the line) in the desc field (measured on an object of N100A, 2026-11-22). */

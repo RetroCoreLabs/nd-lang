@@ -19,7 +19,7 @@ set(TC_SRC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # ND-100 assembler. Its Makefile builds in one step and installs into PREFIX/bin.
 ExternalProject_Add(tc_nd100_as
-  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100-as <SOURCE_DIR>
+  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100/nd100-as <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/nd100-as
   BUILD_IN_SOURCE 1
   CONFIGURE_COMMAND ""
@@ -29,7 +29,7 @@ ExternalProject_Add(tc_nd100_as
 
 # ND-100 C compiler (PCC). configure for the ND-100 target, installed into the prefix.
 ExternalProject_Add(tc_nd100_pcc
-  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100-pcc <SOURCE_DIR>
+  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100/nd100-pcc <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/nd100-pcc
   BUILD_IN_SOURCE 1
   # --with-assembler/--with-linker: the driver otherwise runs nd100-nd-bsd-as and nd100-nd-bsd-ld,
@@ -44,7 +44,7 @@ ExternalProject_Add(tc_nd100_pcc
 # compiler built above, so this one comes after them.
 ExternalProject_Add(tc_nd100_tools
   DEPENDS tc_nd100_as tc_nd100_pcc
-  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100-tools <SOURCE_DIR>
+  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd100/nd100-tools <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/nd100-tools
   BUILD_IN_SOURCE 1
   CONFIGURE_COMMAND ""
@@ -74,7 +74,7 @@ set(TC_CJSON_ENV ${CMAKE_COMMAND} -E env C_INCLUDE_PATH=${TC_CJSON_DIR}/include
 # ND-500 compiler, assembler, linker and tools.
 ExternalProject_Add(tc_pcc_nd500
   DEPENDS tc_cjson
-  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/pcc-nd500 <SOURCE_DIR>
+  DOWNLOAD_COMMAND ${CMAKE_COMMAND} -E copy_directory ${TC_SRC}/nd500/pcc-nd500 <SOURCE_DIR>
   SOURCE_DIR ${TC_WORK}/pcc-nd500
   BUILD_IN_SOURCE 1
   CONFIGURE_COMMAND ""

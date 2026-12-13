@@ -10,7 +10,7 @@
  *          source line in a message.
  *   ours   planc NAME.PLNC -> assembly text -> nd500-as -> an a.out object
  *
- * Both objects are loaded, each alone, by the loader of ndlink (src/ndlink/link.c): the
+ * Both objects are loaded, each alone, by the loader of ndlink (src/ndtools/ndlink/link.c): the
  * same code that links them into a domain. That gives for each side the program bytes and
  * the data bytes of the file's modules as they would lie in a domain that starts with
  * this file (program from byte 4 of segment 1, data from byte 4 of segment 1, LM 10962).
@@ -49,14 +49,14 @@
  *
  *   Length. The two areas must have the same length, to the byte. nd500-as rounds the
  *   text and the data of an object up to an even number of bytes; our object says where
- *   each really ends and the loader takes that length (src/ndlink/link.c,
+ *   each really ends and the loader takes that length (src/ndtools/ndlink/link.c,
  *   AOUT_TEXT_END_SYMBOL), so no byte is allowed for here.
  *
  * WHY THIS IS ALSO THE COMPARISON OF THE FINAL DOMAIN FILE
  *
  *   A domain is header + program segment + data segment + link information. ndlink fed
  *   with the REAL compiler's object writes the real domain file byte for byte, the link
- *   information too: the test ndlink_oracle (src/ndlink/tests/test_oracle.c) links every
+ *   information too: the test ndlink_oracle (src/ndtools/ndlink/tests/test_oracle.c) links every
  *   real object of tests/bytes/golden that has a real domain and compares the WHOLE file
  *   with the real one, kept packed in tests/ndlink/whole (205 probes). The loader used
  *   here is that same code. So with the same library files after it:

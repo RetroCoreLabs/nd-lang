@@ -376,7 +376,7 @@ static int immediate_length(span c, char cls)
 
     /* the float word of a REAL literal, "$0xHHHHHHHH" (eight hex digits, above 65535): a
      * constant of four bytes, 5 with the mode byte, in a W or F operand (BUGS.md B3,
-     * src/be-nd500/regs.inc src_text) */
+     * src/planc/be-nd500/regs.inc src_text) */
     if ((c.n == 10 || (c.n == 12 && c.p[10] == ':' && c.p[11] == 'w')) && c.p[0] == '0' &&
         c.p[1] == 'x')
     {
@@ -414,7 +414,7 @@ static int immediate_length(span c, char cls)
          * special register a longer constant takes three bytes to 16 bits and five beyond,
          * as a W operand ("ced =: $1000" three, "ote2 =: $-40000" five: probe ASP37);
          * after the W, H, BY, F and D registers and W STZ and W MOVE the front end writes
-         * the size into the text, ":h" or ":w" (probe ASP57, src/fe/asm500.inc
+         * the size into the text, ":h" or ":w" (probe ASP57, src/planc/fe/asm500.inc
          * a5_written_number), and the sized constant above gives its length. */
         if (k == c.n && cls == 'D' && v >= -32 && v <= 31)
         {
@@ -1268,7 +1268,7 @@ static int scan(const char *text, size_t len, items *out, report *r)
         {
             fail(r, line, n,
                  "nd500 back end, jump sizes: the length of this line is not known "
-                 "(src/be-nd500/jumps.c has the forms that were assembled)");
+                 "(src/planc/be-nd500/jumps.c has the forms that were assembled)");
             return -1;
         }
     }
@@ -1676,7 +1676,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
                  * ADI when the label is defined; the object holds only the final distance.
                  * The label is no byte. Evidence: probes JMP01, JMP03, JMP05, GEN27, CS03,
                  * CS04 (docs/measurements/emit-nrf-2026-10-20.md). The name is a contract
-                 * with src/ndlink/aorder.c (aout_read_extras). */
+                 * with src/ndtools/ndlink/aorder.c (aout_read_extras). */
                 out[used++] = '\n';
                 used += (size_t)sprintf(out + used, "planc_jmp%u_t:", jump_marks++);
             }

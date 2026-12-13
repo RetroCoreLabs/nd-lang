@@ -438,7 +438,7 @@ Notes to the table:
 
 ## 7. The test
 
-`ndlink_chat` (`src/ndlink/tests/e2e_chat.c`, data in `tests/ndlink/chat`), run by ctest.
+`ndlink_chat` (`src/ndtools/ndlink/tests/e2e_chat.c`, data in `tests/ndlink/chat`), run by ctest.
 For the client and for the server:
 
 - **A, the linker alone:** `ndlink` with the real compiler's objects and the real libraries
@@ -539,9 +539,9 @@ look further, not to repair something known.
 8. **Done 2026-10-12:** the same XMSG as a library for native programs, `ndlibxmsg`
    (`docs/host/ndlibxmsg.md`).
 9. **Done 2026-10-12:** the screen, written again on a VT100 model from the bytes of the real
-   run (`runtime/ndlibscreen`).
+   run (`src/planc/runtime/ndlibscreen`).
 10. **Partly done:** the monitor calls the chat uses on the host (66B, 267B, 307B, 36B, 214B) have
-    host handlers (`runtime/planc_monx.c`, Q19); the other six of `BUGS.md` H1 are still refused.
+    host handlers (`src/planc/runtime/planc_monx.c`, Q19); the other six of `BUGS.md` H1 are still refused.
 
 **For the same bytes as the real chain (the requirement, not needed to run):**
 

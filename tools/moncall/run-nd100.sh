@@ -11,7 +11,7 @@
 # repository (environment):
 #   ND100X  the nd100x program, built with ndmonlib (its external/ndmonlib checked out)
 # When it is not set or not there it prints NOT RUN with the reason and exits 77, which ctest
-# shows as "Skipped" - not as passed (the rule of src/ndlink/tests/e2e_nd500.c).
+# shows as "Skipped" - not as passed (the rule of src/ndtools/ndlink/tests/e2e_nd500.c).
 #
 # What the program printed: the console text nd100x writes after its line "Starting at ... -
 # handing control to the ND-100..." and the blank line after it, up to the shell's next prompt,

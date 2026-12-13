@@ -12,7 +12,7 @@ add_library(ndlibxmsg STATIC
   xmp_planc.c
 )
 target_include_directories(ndlibxmsg PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-  ${CMAKE_SOURCE_DIR}/runtime)
+  ${CMAKE_SOURCE_DIR}/src/planc/runtime)
 if(WIN32)
   target_link_libraries(ndlibxmsg PUBLIC ws2_32)
 endif()

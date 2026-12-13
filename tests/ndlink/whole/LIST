@@ -5,7 +5,7 @@
 # made from it - packed by tools/oracle/pack-domain.py, which keeps every byte that is not
 # zero with its place (about 2 KB in place of 6 MB; 408 KB for all 205).
 #
-# The oracle part of the ndlink unit tests (src/ndlink/tests/test_oracle.c) links each
+# The oracle part of the ndlink unit tests (src/ndtools/ndlink/tests/test_oracle.c) links each
 # object with ndlink against the libraries named here, in that order, and compares the
 # whole file: every byte and the length.
 #

@@ -1,7 +1,7 @@
 % SCRCHR - screen library gate: every byte 0-377B written through VTWRIT, one byte per call. Each
 % byte is written after a '|' of its own, so the output of every byte stands between two marks.
 % 16 bytes per line, each line starting with VTPCUR(line, 1). No byte is left out.
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes sent to the terminal must be equal (tests/screen/gate.sh).
 MODULE scrchr
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

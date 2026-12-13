@@ -9,7 +9,7 @@
  * runtime has no code of its own for any call. These five handlers are a departure from
  * that decision, made so that the chat can run on the host while ndmonlib's owner has
  * not got to them: PLAN.md phase 5, owner question Q19. Taking them away, when
- * ndmonlib has the calls, is deleting this file and its line in runtime/CMakeLists.txt.
+ * ndmonlib has the calls, is deleting this file and its line in src/planc/runtime/CMakeLists.txt.
  *
  * Every handler follows the MANUAL (SINTRAN III Monitor Calls, ND-860228.2), not a guess,
  * and says where it follows it. What each takes from #MON_P is read from #MON_P's own
@@ -270,20 +270,20 @@ static void put(uint32_t number, const char *octal, const char *name, const char
 static void register_host_handlers(void)
 {
     put(CALL_NOWAIT_SWITCH, "36B", "NOWT", "NoWaitSwitch",
-        "Switches No Wait on and off (host handler, runtime/planc_monx.c).",
+        "Switches No Wait on and off (host handler, src/planc/runtime/planc_monx.c).",
         "[I] DeviceNumber [I] IOFlag [I] NoWaitFlag", set_no_wait, 3);
     put(CALL_IN_BUFFER_SPACE, "66B", "ISIZE", "InBufferSpace",
-        "Number of bytes in the input buffer (host handler, runtime/planc_monx.c).",
+        "Number of bytes in the input buffer (host handler, src/planc/runtime/planc_monx.c).",
         "[I] DeviceNumber [O] NoOfBytes", in_buffer_space, 2);
     put(CALL_GET_USER_NAME, "214B", "GUSNA", "GetUserName",
         "Name of the current user, written where the string descriptor points (host "
-        "handler, runtime/planc_monx.c).",
+        "handler, src/planc/runtime/planc_monx.c).",
         "[O] UserName (descriptor) [I] DirectoryIndex", get_user_name, 2);
     put(CALL_TIMEOUT, "267B", "TMOUT", "TimeOut",
-        "Suspends the program for a time (host handler, runtime/planc_monx.c).",
+        "Suspends the program for a time (host handler, src/planc/runtime/planc_monx.c).",
         "[I] TimeUnits [I] UnitType [O] RestartCause", time_out, 3);
     put(CALL_TERMINAL_NOWAIT, "307B", "TNOWAI", "TerminalNoWait",
-        "Switches No Wait on and off for a terminal (host handler, runtime/planc_monx.c).",
+        "Switches No Wait on and off for a terminal (host handler, src/planc/runtime/planc_monx.c).",
         "[I] DeviceNumber [I] IOFlag [I] NoWaitFlag", set_no_wait, 3);
 }
 

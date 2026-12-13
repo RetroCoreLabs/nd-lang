@@ -1,8 +1,8 @@
 /*
- * test_be_nd100.c - the ND-100 back end (src/be-nd100), pieces of its text.
+ * test_be_nd100.c - the ND-100 back end (src/planc/be-nd100), pieces of its text.
  *
  * The whole way - our object and program file against the real PLANC-100 F's, and what the
- * program prints - is src/be-nd100/tests/e2e_nd100.c. Here: the text the back end writes
+ * program prints - is src/planc/be-nd100/tests/e2e_nd100.c. Here: the text the back end writes
  * for a probe, checked line by line against the real compiler's code for that probe (the
  * listing named at each case), and the forms it must refuse by name.
  */

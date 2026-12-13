@@ -181,7 +181,7 @@ of that file. Open points are in `BUGS.md` under "ndlink".
 
 ## 10. The method as built (2026-10-12)
 
-Sections 2 to 6 above are the first design. This section says what `src/ndlink` does today,
+Sections 2 to 6 above are the first design. This section says what `src/ndtools/ndlink` does today,
 read from the code; the reasons against the other methods are in `docs/algorithms.md`
 section 10.
 
@@ -285,7 +285,7 @@ in `LINKER-B01:DOM` and measured with the real linker (the comment at the place 
 
 **The tests cannot lose a case.** Every real domain file kept in `tests/ndlink/whole`,
 `order`, `sintran` and `chat` must be named by a live line of the list of its folder
-(`src/ndlink/tests/test_lists.c`) and be judged, or named with a reason, by the test of
+(`src/ndtools/ndlink/tests/test_lists.c`) and be judged, or named with a reason, by the test of
 our whole chain (`tests/bytes/domains_nd500.c`); a line commented out names nothing, and
 the tests then fail for the file by name.
 

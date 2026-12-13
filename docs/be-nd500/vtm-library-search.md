@@ -34,7 +34,7 @@ named where they are used.
 
 `CHAT.PLNC`, `CHATARR.PLNC` and `CHATLIB.PLNC` (copies from `SINTRAN/XMSG/SINTRAN-CHAT` in
 the NDInsight repository) were compiled with `build/planc -I tests/corpus/include`,
-assembled with `nd500-as`, and linked with `build/src/ndlink/ndlink -v` against
+assembled with `nd500-as`, and linked with `build/src/ndtools/ndlink/ndlink -v` against
 `XMP-500-B02.NRF`, `MON-CALL-LIB-A00.NRF` and `PLANC-LIB.NRF`. The linker answered:
 
 ```
@@ -42,7 +42,7 @@ ndlink: 36 undefined references; the first is 'VTDSCR' at 12735B P01
 ```
 
 `ndlink` has no option that lists every undefined name (its usage text shows `-v`,
-`--language`, `-l`, `-o` only), and it stops at the first one. `src/ndlink/link.c` shows
+`--language`, `-l`, `-o` only), and it stops at the first one. `src/ndtools/ndlink/link.c` shows
 that the number is a count of open fixups, that is of **references**. So the names were
 worked out another way (scratch: `missing.sh`, `relcount.py`):
 
@@ -283,7 +283,7 @@ expects, beyond the two product lines in section 3.4.
 
 ## 5. Proof: the link
 
-All with `build/src/ndlink/ndlink`. "Step-1 libraries" are `XMP-500-B02.NRF`,
+All with `build/src/ndtools/ndlink/ndlink`. "Step-1 libraries" are `XMP-500-B02.NRF`,
 `MON-CALL-LIB-A00.NRF` and `PLANC-LIB.NRF`. The two added libraries were put after
 `XMP-500-B02.NRF` and before the other two. No program was run.
 

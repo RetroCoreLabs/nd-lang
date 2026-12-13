@@ -39,7 +39,7 @@ Two more things stand in those lines. `ib(n) + k =: k` with k in A is `ADD ,X I`
 the element is added to A, k is not loaded again. And `n + 1 =: n` with n in X and not in
 A is `COPY AD1 SX DA` (576): A := X + 1, the instruction the end of a FOR has.
 
-The rule and its limits are at the top of `src/be-nd100/emit100_idx.inc`: the memory is
+The rule and its limits are at the top of `src/planc/be-nd100/emit100_idx.inc`: the memory is
 answered by reading every line written since the load (the way `emit100_rec.inc` asks
 for a record's address), so anything this back end does not know makes X unknown. A
 store into an ARRAY ELEMENT does not give it up, as measured; with an index outside the
@@ -107,7 +107,7 @@ sides the two indexes are worked out and saved in the order written, value first
 @@ EL2 614 625
 ```
 
-Built 2026-10-13 (`elem_store` in `src/be-nd100/emit100_data.inc`): these orders, the
+Built 2026-10-13 (`elem_store` in `src/planc/be-nd100/emit100_data.inc`): these orders, the
 ones of 2.9 and 2.12 and every other pairing of value and index follow from one rule -
 each part is described first, and what stands in A or X is saved when something else
 needs the register. The rule, with the probes EL3 and EL4, is `store-patterns.md`.

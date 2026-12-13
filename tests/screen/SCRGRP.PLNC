@@ -10,7 +10,7 @@
 %   6  221B 1 'H' 221B                  group 1, then 221B as the last byte of the call
 %   7  2 240B 'I'                       is the 2 a group (221B kept from case 6) or a control code?
 %   8  221B 3 240B 250B 221B 1          group 3, then back to group 1
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrgrp
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

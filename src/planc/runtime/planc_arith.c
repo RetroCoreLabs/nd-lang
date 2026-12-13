@@ -17,7 +17,7 @@
  * WHAT THIS FILE DOES NOT DECIDE: which of these routines a source line gets. Divide
  * with or without sign, arithmetic or logical shift, and the size are chosen by the
  * front end from the TYPES of the operands, by tables measured on the real compiler
- * (`divide` and `shift` in src/fe/lower.c; docs/measurements/backend-2026-10-11.md 1.23,
+ * (`divide` and `shift` in src/planc/fe/lower.c; docs/measurements/backend-2026-10-11.md 1.23,
  * 1.24). A routine here only does what one instruction does.
  *
  * EMULATOR ONLY, all in one place (docs/host/measurements.md 1): x MOD 0 = 0, the

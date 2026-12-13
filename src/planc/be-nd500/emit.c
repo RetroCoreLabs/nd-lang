@@ -1,5 +1,5 @@
 /*
- * emit.c - ND-500 back end: the intermediate form (src/ir/ir.h) to assembly text for the
+ * emit.c - ND-500 back end: the intermediate form (src/planc/ir/ir.h) to assembly text for the
  * existing nd500-as assembler.
  *
  * Every instruction form used here was read from what the real PLANC-500 G compiler
@@ -56,7 +56,7 @@
  *   of four, then its descriptors in the order the code uses them. pool_text() and
  *   pool_desc() collect the two kinds while a statement is written, pool_flush() puts
  *   them behind what is there; the whole lot follows the data-elements of the module.
- *   MUST STAY IN STEP WITH the host back end, src/be-c/emit_c.c (where it places the
+ *   MUST STAY IN STEP WITH the host back end, src/planc/be-c/emit_c.c (where it places the
  *   literals in planc_mem): a native program must have the same bytes at the same
  *   offsets, because the real library reads ONE BYTE PAST a format text when it reads
  *   the width (#GETNO, docs/host/measurements.md section 5) - what lies after the text
@@ -94,7 +94,7 @@
  * n-th such routine are written from TEMP_VIRTUAL + (n + 1) * TEMP_REGION up. */
 #define TEMP_REGION 0x00400000
 
-/* Where the facts for a host program go (nd500_emit_facts; src/ir/ir_facts.h), or NULL.
+/* Where the facts for a host program go (nd500_emit_facts; src/planc/ir/ir_facts.h), or NULL.
  * Defined again in front of regs.inc, which writes most of them. */
 static ir_facts *fact_sink;
 
@@ -704,7 +704,7 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
  *   "W PLCCN x,y,p" FF FD 46 47 45, "W PLCCN W1,W2,W3" FF FD D0 D1 D2, "W PLCCN 5,aa,bb"
  *   FF FD 05 C4 .., "BY WHOLE aa,-3,bb" .. 3D .., "W NCPLC 100,.." CD 64, 500 CE 01 F4,
  *   70000 CF 00 01 11 70, -200 CE FF 38). Which register letter each place takes is
- *   decided in the front end (src/fe/asm500.inc a5_1987_register).
+ *   decided in the front end (src/planc/fe/asm500.inc a5_1987_register).
  * The register words REXT WEXT (W) and AREMB AMODB (W H BY), "W1 REXT n", "H2 AREMB a,b":
  *   nd500-as knows REXT and WEXT but the jump pass has no length for them; it does not
  *   know AREMB and AMODB. Two opcode bytes, the second one plus the register number less
@@ -781,7 +781,7 @@ static int raw_number(rawbuf *r, const char *s)
     return 1;
 }
 
-/* The most operands of one line raw_long_written_line writes (POLY, src/fe/asm500.inc
+/* The most operands of one line raw_long_written_line writes (POLY, src/planc/fe/asm500.inc
  * A5_MAX_POLY_OPS; forty measured, probe ASP122) */
 #define RAW_MAX_OPS 40
 
@@ -1261,7 +1261,7 @@ static const char *link_name(const char *name, const char *alias, char *buf, siz
  * external name at 10 characters (BLANKSCREE for BlankScreen), here the name is written
  * as long as the source has it". That is done since: link_name() cuts an imported or
  * exported name to ten characters, here, in routine_name() and in the .globl lines of
- * emit_unit and emit_data (probe BE43). is_exported() in src/fe/lower.c compares by 10
+ * emit_unit and emit_data (probe BE43). is_exported() in src/planc/fe/lower.c compares by 10
  * as well. What is still open about names in the finished domain is the link
  * information, which ndlink does not write (BUGS.md N14). */
 static void pool_const(emitter *em, const ir_var *v);
@@ -1278,12 +1278,12 @@ static void pool_const(emitter *em, const ir_var *v);
  *   call of a routine declared with "?" too. nd500-as fills in a reference to a name the
  *   object defines itself, so the linker never saw it; the real linker's table (the link
  *   information of the domain) has a bit and an order that follow from those references.
- *   src/ndlink takes a symbol with one of the two prefixes for a reference to the name
+ *   src/ndtools/ndlink takes a symbol with one of the two prefixes for a reference to the name
  *   behind it.
  * Evidence: docs/ndlink/link-information-format.md; the linker worker's probes LK01 to
  *   LK03 (measured there, not by the author of this file).
  * Limit: the names "nddrf_", "ndref_" and "planc_sync" (the order marks in emit_unit) are
- *   a contract with src/ndlink: a change on one side needs the other. The bytes of the
+ *   a contract with src/ndtools/ndlink: a change on one side needs the other. The bytes of the
  *   code and the data are the same as with the plain name.
  */
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
@@ -2587,7 +2587,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
  *   in octal like every number of its .stabd lines
  *   (docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md section 3). nd500-as
  *   puts no byte into the text for it, and the jump sizes count none (jumps.c,
- *   scan_directive). The line of a statement is the one lowering gave it (src/fe/lower.c;
+ *   scan_directive). The line of a statement is the one lowering gave it (src/planc/fe/lower.c;
  *   the labels and jumps at a closing word have the line of that word, end_line).
  */
 static void debug_line(emitter *em, const ir_stmt *s)
@@ -2688,7 +2688,7 @@ static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
  * Why: a data-element that was predeclared ("INTEGER : later?") is listed where it was
  *   first named and has its place where it was declared in full - PLANC-500 G gives it
  *   room at the full declaration, and so does the front end (place() in
- *   src/fe/layout.inc). This loop went through the list and took each offset as lying
+ *   src/planc/fe/layout.inc). This loop went through the list and took each offset as lying
  *   behind the one before: "later?", "user := 1", "later := 7" came out as a gap, 7, 1
  *   where the real object has 1, 7. A set constant of a statement lies among the
  *   literals of its routine (pool_const below).
@@ -2709,7 +2709,7 @@ static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
  *   a.out object holds the same bytes for ".space 4" and ".byte 0,0,0,0" and for the
  *   frame size written at once, so "ndlink --emit-nrf" cannot tell them without a mark.
  * Evidence: docs/measurements/emit-nrf-2026-10-20.md; the names are a contract with
- *   src/ndlink/aorder.c (aout_read_extras).
+ *   src/ndtools/ndlink/aorder.c (aout_read_extras).
  */
 static void emit_space(emitter *em, uint64_t n)
 {
@@ -2837,7 +2837,7 @@ static void emit_data(emitter *em, uint32_t after)
          * real compiler patches the frame size of a routine (FMO, ADI) when the literals
          * of the routine are written and before the data-elements that follow it (DL01);
          * the object holds the data in this order but not where the routine ended. The
-         * name is a contract with src/ndlink/aorder.c. */
+         * name is a contract with src/ndtools/ndlink/aorder.c. */
         out(em, "planc_rd%u_d:\n", em->sync); /* the number of the pair that follows */
     }
     else
@@ -2850,7 +2850,7 @@ static void emit_data(emitter *em, uint32_t after)
              * data of module N starts on, and planc_modN_t in front of its code (N from 1;
              * module 0 starts at 0). Why: the real compiler writes every module as its own
              * BEG .. END with the addresses counted from the start of the module. The
-             * object is one stream; the name is a contract with src/ndlink/aorder.c. */
+             * object is one stream; the name is a contract with src/ndtools/ndlink/aorder.c. */
             out(em, "planc_mod%d_d:\n", em->module);
         }
     }
@@ -2915,7 +2915,7 @@ static void emit_global_decls(emitter *em, const ir_unit *unit)
 /* One module: its data, then its routines. */
 /*
  * nd500_emit_src: the type text of a stab (emit.h) when the front end gave none - what the
- * size says: "byte", "word" or "N bytes", the words of src/fe/lower.c dbg_type_put.
+ * size says: "byte", "word" or "N bytes", the words of src/planc/fe/lower.c dbg_type_put.
  */
 static void dbg_size_type(uint32_t size, char *buf, size_t cap)
 {
@@ -3028,10 +3028,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      *   data-elements declared behind it.
      * Why: PLANC-500 G writes data and code as ONE stream, so the real linker meets
      *   references and definitions in that order; the assembler's object has two areas
-     *   and symbols in hash order. With the marks src/ndlink puts the stream together
+     *   and symbols in hash order. With the marks src/ndtools/ndlink puts the stream together
      *   again. They are labels only: no byte of code or data.
      * Evidence / limit: as at var_name - docs/ndlink/link-information-format.md, probes
-     *   LK01 to LK03; the name planc_sync is a contract with src/ndlink.
+     *   LK01 to LK03; the name planc_sync is a contract with src/ndtools/ndlink.
      */
     out(em, "planc_sync%u_d:\n", em->sync); /* N18: the data up to here ... */
     /* nd500-as pads the code and the data of an object to an even length; the real
@@ -3040,7 +3040,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * comment audit of 2026-10-12 wrote this down as an open difference. It is met
      * since, and not in the text written here: the object ends with the labels
      * planc_text_end and planc_data_end (nd500_emit below) and ndlink loads the true
-     * length (aout_true_length in src/ndlink/link.c). The assembler's rounding itself
+     * length (aout_true_length in src/ndtools/ndlink/link.c). The assembler's rounding itself
      * stays, BUGS.md C5. */
     out(em, "        .text\n");
     if (em->module)
@@ -3214,7 +3214,7 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
              * is declared inside another. Why: PLANC-500 G ends every routine, nested or
              * not, with a switch to the data and back (DMO, PMO); the a.out object has no
              * trace of where the nested routines end. Evidence: probes GEN07 and BE15.
-             * The name is a contract with src/ndlink/aorder.c. */
+             * The name is a contract with src/ndtools/ndlink/aorder.c. */
             pre_len += (size_t)sprintf(em->pre + pre_len, "planc_rt%u_t:\n", em->nested_ends++);
         }
         /* the body: everything but the pieces of the first level, which end in the
@@ -3344,7 +3344,7 @@ static void routine_text(emitter *em, const ir_routine *rt)
         leave(em, "ret"); /* ENDROUTINE (CP 2.2) */
     }
     /* (rt->end_unreached: the routine ends with a CASE no way leads out of - ir.h,
-         * and case_never_falls_out in src/fe/lower.c; probe BE09 line 32) */
+         * and case_never_falls_out in src/planc/fe/lower.c; probe BE09 line 32) */
     /*
          * NO SECOND RET AFTER A CLOSING RETURN
          *
@@ -3462,7 +3462,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
      *   planc_text_end and planc_data_end (not global).
      * Why: nd500-as rounds both parts up to an even length with a zero byte; the real
      *   compiler's module has its true length. ndlink reads the two labels and loads the
-     *   true length (src/ndlink/link.c, AOUT_TEXT_END_SYMBOL - the whole story is there).
+     *   true length (src/ndtools/ndlink/link.c, AOUT_TEXT_END_SYMBOL - the whole story is there).
      * Evidence: GEN04 - program size 24 in our domain, 23 in the real one, before this.
      * Limit: they must stay the last thing in each part; nothing may be written after
      *   them. BUGS.md C5 (the assembler's rounding itself is not ours to change).

@@ -14,9 +14,9 @@ The real chain: PLANC-100 writes BRF; the BRF-LINKER loads it with `PLANC-1BANK-
 `:PROG` file; SINTRAN runs it. Ours:
 
 ```
-NAME.PLNC --planc --target 100--> NAME.s          src/be-nd100, ND-100 layout in src/fe
+NAME.PLNC --planc --target 100--> NAME.s          src/planc/be-nd100, ND-100 layout in src/planc/fe
 NAME.s    --nd100-as -u----------> NAME.o          the existing assembler, as it is
-NAME.o    --aout2brf-------------> NAME.BRF        src/brf, new, in this repository
+NAME.o    --aout2brf-------------> NAME.BRF        src/ndtools/brf, new, in this repository
 NAME.BRF  --the REAL BRF-LINKER C01 with the REAL PLANC-1BANK-F00, under SINTRAN III in
             nd100x---------------> NAME:PROG       tools/oracle/planc100-oracle.sh NAME.BRF
 @NAME                              the program runs
@@ -44,7 +44,7 @@ Read from the assembler's source (`aout16.c`, `nd100-defs.h`, `nd100.c`, `aslex.
 nd100-as repository) and checked on objects (`nd100-dump -a`): a 16-bit a.out, magic 407,
 low byte first; text and data words; one relocation word for every text and data word; a
 symbol table (name, type, value) and a string table. The layout is written out in
-`src/brf/aout2brf.h`.
+`src/ndtools/brf/aout2brf.h`.
 
 The test that settled it: the HELLO program typed in by hand in nd100-as syntax, with the
 instruction words of the real object, assembled to 344 words that are the real program's
@@ -107,25 +107,25 @@ real compiler has; `aout2brf` refuses an object with a data or bss segment.
   `aout2brf` refuses it. PLANC-100's code has none.
 - The groups the compiler only writes because it works in one pass (AFR to fill in a word
   later, AFL for room): not needed. The assembler knows the finished word, and the loaded
-  program is the same - that is what the image comparison of `src/brf/brf.h`
+  program is the same - that is what the image comparison of `src/ndtools/brf/brf.h`
   (`brf_load_image`) checks.
 - Library units (LIBR), COMMON, two-bank groups: not looked at.
 
 ## 5. The converter, `aout2brf`
 
-`src/brf/aout2brf.c`; rules and reasons in `aout2brf.h`. One object gives one unit:
+`src/ndtools/brf/aout2brf.c`; rules and reasons in `aout2brf.h`. One object gives one unit:
 BEG, LONGF; text words without relocation as LNF groups; a word with a text relocation as
 `LR word + 1` (section 2: the linker counts from 1, the assembler from 0); a word that refers
 to an external as REF (the word must be 0); a global name in the text as ENTR, or MAIN if
 the stab names it; END with the checksum; EOF. Everything else is refused with a message.
-Unit tests (`src/brf/tests/test_brf.c`, ctest `brf_unit`): the names, every group of the
+Unit tests (`src/ndtools/brf/tests/test_brf.c`, ctest `brf_unit`): the names, every group of the
 real HELLO object, reading and writing real files back to the same bytes (HELLO, BE02,
 N100A, and a library unit with 4-byte names), a damaged file, the converter's groups for a
 small object, and each refusal.
 
 ## 6. The proof (2026-10-12)
 
-`e2e_nd100` (`src/be-nd100/tests/e2e_nd100.c`, ctest), with `ND100X` and `ND100_IMAGE` set;
+`e2e_nd100` (`src/planc/be-nd100/tests/e2e_nd100.c`, ctest), with `ND100X` and `ND100_IMAGE` set;
 one boot of SINTRAN, 148 seconds for 16 loaded probes (the run after the register memory
 and the list rule of `byte-rules.md` were built):
 
@@ -163,10 +163,10 @@ no name in it).
 
 ## 7. What the back end covers
 
-Top of `src/be-nd100/emit100.c`. In short: the main program with INISTACK, module-level
+Top of `src/planc/be-nd100/emit100.c`. In short: the main program with INISTACK, module-level
 data with the ND-100 sizes, stores into 16-bit data-elements, `+ - * /` and unary minus, IF
 and DO / WHILE with the six relations, GO, OUTPUT of 16-bit integers, integer constants and
-text; and, since the second round (`src/be-nd100/emit100_routines.inc`, catalogue in
+text; and, since the second round (`src/planc/be-nd100/emit100_routines.inc`, catalogue in
 `routine-patterns.md`): routines with one-word parameters (value, WRITE, READ WRITE),
 in-value, out-value, RETURN, ERRETURN, one-word locals, calls anywhere in an expression,
 FOR over a range, and relations and divisions without sign. Everything else is refused
@@ -174,12 +174,12 @@ with a message that says what (`planc: the ND-100 back end does not compile this
 ...`).
 
 The layout switch: `planc_options.data_layout` picks a row of the table in
-`src/fe/layout.inc`; `planc --target 100` sets it. The ND-500 row gives what the code gave
+`src/planc/fe/layout.inc`; `planc --target 100` sets it. The ND-500 row gives what the code gave
 before (unit suite 132 of 132 before and after).
 
 ## 7a. How the emitter lays a routine out (2026-10-12)
 
-Read from `src/be-nd100/emit100.c`. Why this method and not another is in
+Read from `src/planc/be-nd100/emit100.c`. Why this method and not another is in
 `docs/algorithms.md` sections 7.5 and 7.9.
 
 An ND-100 instruction is one word and reaches 128 words back and 127 forward. A data-element,
@@ -252,7 +252,7 @@ of `nd100-nd-bsd-ccom -g` for a small C file): `.stabs "FILE",100,0,0,Lgso` with
 `.file "FILE"` at the top, and in front of the first line of every statement
 `.stabn 68,0,LINE,Lgn` with its label `Lgn:`. The line is `ir_stmt.line`, the line the real
 compiler numbers. Nothing else in the text changes: the entry is written when the lines are
-printed, and the lines are not touched (src/be-nd100/emit100.c, `item.dbgline`, `print_routine`).
+printed, and the lines are not touched (src/planc/be-nd100/emit100.c, `item.dbgline`, `print_routine`).
 
 What was measured (2026-10-20):
 
@@ -261,19 +261,19 @@ What was measured (2026-10-20):
   tried).
 - `aout2brf` stopped at the source-file stab (type 64H) and at the line stab (the line is in
   the high byte of the type word: line 5 is 544H). It now passes over the stabs 64H, 84H and
-  44H by their low byte (src/brf/aout2brf.c). The BRF file of the `-g` text is the BRF file of
+  44H by their low byte (src/ndtools/brf/aout2brf.c). The BRF file of the `-g` text is the BRF file of
   the plain text, byte for byte: `e2e_nd100` builds every probe both ways and compares
   (`g_object_same`).
 - `-g` with `--target 500` writes `.stabd 0104,0,N` (N in octal) in front of each new source
   line, the form pcc-nd500 writes; with `--emit c` it writes `#line N "file"` in front of every
-  C line (src/be-nd500/emit.c, src/be-c/emit_c.c).
+  C line (src/planc/be-nd500/emit.c, src/planc/be-c/emit_c.c).
 
 The map of a program under SINTRAN: `aout2brf -S NAME.srcmap [-b BASE]` writes the rows nd100-ld -m
 writes (`FILE:LINE -> ADDRESS`, `FUNC:NAME -> ADDRESS`; the line is the stab's name when it is a
 number, else the high byte of its type, as in nd100-ld/src/map.c) from the stabs of the object, at
 the unit's offsets plus BASE (`aout2brf_srcmap`). The BRF-LINKER loads the first unit at 0 and the
 next at the `FREE: P` start it printed after the LOAD before (measured for one unit and the library
-behind it, docs/measurements/nd100-debug-path-2026-11-21.md; src/brf/loadlog.h reads it).
+behind it, docs/measurements/nd100-debug-path-2026-11-21.md; src/ndtools/brf/loadlog.h reads it).
 `planc-run --on 100` writes the map at 0 and checks the load log after the load; `--debug PORT`
 starts nd100x with its debugger, which then stops the program on its source lines
 (ctest `planc_dap_100`).
@@ -283,7 +283,7 @@ starts nd100x with its debugger, which then stops the program on its source line
 - The four first probes (N100A..D) are the real compiler's bytes since the register memory
   and the list rule were built (`byte-rules.md`); the corners of the list rule that no
   probe reached are `BUGS.md` nd100 D9.
-- The frame of a routine is laid out per machine now (`src/fe/lower.c`, "THE FRAME PER
+- The frame of a routine is laid out per machine now (`src/planc/fe/lower.c`, "THE FRAME PER
   MACHINE"); of routines only one-word values are measured and built (D2).
 - The eight zero words in front of the main program: written because the real compiler
   writes them; their use is not known (D3).

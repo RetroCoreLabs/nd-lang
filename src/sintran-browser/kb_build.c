@@ -1288,7 +1288,7 @@ cJSON *kb_build(kb_inputs *in, kb_rset *rs)
     cJSON_AddStringToObject(src, "level_and_page_table",
                             "SINTRAN/OS/35-MON-CALL-LEVEL-AND-PAGE-TABLE.md; tables read here");
     cJSON_AddStringToObject(src, "disassembler",
-                            "nd-lang toolchain/nd100-tools nd100-dis/decode.c, "
+                            "nd-lang toolchain/nd100/nd100-tools nd100-dis/decode.c, "
                             "ND-100 mode");
     notes = cJSON_AddArrayToObject(doc, "notes");
     cJSON_AddItemToArray(

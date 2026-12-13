@@ -8,7 +8,7 @@ written by `tools/oracle/probes100/genp8.py`; an `OUTPUT` stands behind every me
 line, so each starts with nothing known in A, T and X. The listing lines are copied out
 of the linker's `LIST-BRF-CODE` by `tools/oracle/gendoc100.py` from
 `tools/oracle/doc-templates/pair-patterns.tpl`. Built in
-`src/be-nd100/emit100_pair.inc`, which cites this file as "PP n".
+`src/planc/be-nd100/emit100_pair.inc`, which cites this file as "PP n".
 
 In the probes `sa`, `sb` are `BYTES (0:29)`, `ia`, `ib` are `INTEGER ARRAY (0:19)` and
 `i`, `j`, `k`, `x`, `r` are INTEGERs of the module.
@@ -965,7 +965,7 @@ object of ELA differs for good.
 ## 9. A second word for an address on a list (EL6)
 
 Found on the way, and built in `pool_first` / `pool_aim` of
-`src/be-nd100/emit100_regs.inc` (`byte-rules.md` 2). The word with the address of `r`
+`src/planc/be-nd100/emit100_regs.inc` (`byte-rules.md` 2). The word with the address of `r`
 stands first in the list at 1637:
 
 ```

@@ -6,7 +6,7 @@
 # For each probe (a path under tests/oracle without the type, as in tests/bytes/MATCH):
 #
 #   planc NAME.PLNC -> assembly text -> nd500-as -L -> NAME.o
-#   ndlink --emit-nrf NAME.o -> NAME.NRF                      (src/ndlink/emitnrf.c)
+#   ndlink --emit-nrf NAME.o -> NAME.NRF                      (src/ndtools/ndlink/emitnrf.c)
 #   the real ND Linker B01 under nd500x LOADs NAME.NRF and CLOSEs   (tools/oracle/link-nrf.sh)
 #   pack-domain.py packs that domain file, and the result is compared byte for byte with
 #   tests/ndlink/whole/NAME.packed, the domain the real linker made from the real compiler's

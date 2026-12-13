@@ -9,7 +9,7 @@
 %   5  VTPCUR(5, 10), 'A' 220B 'B' (mode 4); then VTCREC(5, 30, 5, 32)
 %   6  VTPCUR(24, 78), 'A' 'A' 'A' 'A' (mode 4): the last line of type 6
 %   7  VTPCUR(25, 78), 'A' 'A' 'A' 'A' (mode 4): the last line of type 103
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scredg
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

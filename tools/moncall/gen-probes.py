@@ -83,7 +83,7 @@ GenError = ndgen.GenError
 def parse_value(text, where):
     # a text: 'ABC', '' inside for one apostrophe (the PLANC form, kept as written for PLANC;
     # the MAC side is made in gen_nd100). No % and no & inside: PLANC reads them as a comment
-    # and a continuation even in a string (src/fe/lexer.c, lex_string).
+    # and a continuation even in a string (src/planc/fe/lexer.c, lex_string).
     if text.startswith("'"):
         inner = text[1:-1]
         need(len(text) >= 2 and text.endswith("'") and "'" not in inner.replace("''", ""), where,
@@ -195,7 +195,7 @@ def gen_nd500(octal, where, data, cases):
     # in the argument after the call's own ones. #MON_P (MON-CALL-LIB-A00) passes the monitor
     # only the call's own arguments; when bit 3 of the call's byte in its table at data 73CH
     # is set it stores W1 into the next argument on the normal return, and on an error return
-    # (K set) it stores nothing (MP 0B9A-0BB5, written out in runtime/planc_mon_ndmon.c,
+    # (K set) it stores nothing (MP 0B9A-0BB5, written out in src/planc/runtime/planc_mon_ndmon.c,
     # monp_inner). So the probe passes one more INTEGER, set to the case value before the
     # call, and prints it as an output parameter.
     for j, r in enumerate(blk.get("result") or []):

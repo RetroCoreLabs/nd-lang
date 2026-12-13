@@ -32,7 +32,7 @@ Found in: `115_itoa.expected`, `117_strmanip.expected`, `388_fgrep_colormap.expe
 
 ### Implementation
 
-**File**: `toolchain/nd100-pcc/cc2/cc2.nd100.c`
+**File**: `toolchain/nd100/nd100-pcc/cc2/cc2.nd100.c`
 
 #### Step 1.1: Extend parse_stld() to recognize std/ldd (~15 lines)
 - Currently lines 747-748 and 755-756 return 0 for std/ldd
@@ -70,7 +70,7 @@ with `rclr da` (clear register A directly).
 
 ### Implementation
 
-**File**: `toolchain/nd100-pcc/cc2/cc2.nd100.c`
+**File**: `toolchain/nd100/nd100-pcc/cc2/cc2.nd100.c`
 
 #### Step 2.1: Add stz forwarding to optload() (~20 lines)
 - Currently optload() skips stz at line 828 because "stz has no source register"
@@ -105,7 +105,7 @@ Found in: `117_strmanip.expected` lines 127-130
 
 ### Implementation
 
-**File**: `toolchain/nd100-pcc/cc2/cc2.nd100.c`
+**File**: `toolchain/nd100/nd100-pcc/cc2/cc2.nd100.c`
 
 #### Step 3.1: Add parse_copy() helper (~20 lines)
 - Parse `copy sR dS` format
@@ -151,7 +151,7 @@ written to between store and load.
 
 ### Implementation
 
-**File**: `toolchain/nd100-pcc/cc2/cc2.nd100.c`
+**File**: `toolchain/nd100/nd100-pcc/cc2/cc2.nd100.c`
 
 #### Step 4.1: Add register state tracking structure (~30 lines)
 ```c
@@ -331,5 +331,5 @@ established by 1-3 but is significantly more complex.
 To execute this plan, use:
 
 ```
-Implement the plan in toolchain/nd100-pcc/pcc-optimize-plan.md
+Implement the plan in toolchain/nd100/nd100-pcc/pcc-optimize-plan.md
 ```

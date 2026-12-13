@@ -1,5 +1,5 @@
 /*
- * test_realnum.c - the ND-500 double and the literal routine (src/fe/realnum.c) against what
+ * test_realnum.c - the ND-500 double and the literal routine (src/planc/fe/realnum.c) against what
  * the real PLANC-500 G wrote and what nd500x (with the Table 13 fix of 2026-10-19) computed.
  *
  * Every row of the tables is a measurement, none is worked out by the code under test:

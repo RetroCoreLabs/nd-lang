@@ -1,4 +1,4 @@
-% SCRBYT - screen library gate: the PLANC-SCREEN-H routine BYTDIS (runtime/screen-planc/SCREEN.PLNC):
+% SCRBYT - screen library gate: the PLANC-SCREEN-H routine BYTDIS (src/planc/runtime/screen-planc/SCREEN.PLNC):
 % plain text, a length longer and shorter than the text, an all-blank text (#MERK, blanks and with
 % PROMPT dots), line and column out of range (kept from before), a text past the screen's end (nothing
 % sent), the attributes INVERSE-VIDEO (given in small letters), BLINK, UNDERLINE, LOW-INTENSITY, NORMAL,

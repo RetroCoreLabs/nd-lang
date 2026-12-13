@@ -51,7 +51,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
 - PLANC diagnostics: didOpen gives 0 diagnostics; didChange with a bad line gives C002 ILLEGAL SYNTAX ")" at line 2 etc.
   run-tests.js: 40 PLANC probes, diagnostics equal planc --lint.
   Since 2026-12-12 (plan C16) the `code` of a front end message is its PLANCnnn code from the message table
-  src/fe/messages.c (C002 above is now PLANC002; the list of codes: docs/tools/message-codes.md); a lint rule keeps its
+  src/planc/fe/messages.c (C002 above is now PLANC002; the list of codes: docs/tools/message-codes.md); a lint rule keeps its
   L id. tools_unit_tests case lsp.diagnostics_take_code_and_text_from_the_table checks every code and text against the
   table and the front end's own text.
   Lint rule L006 (2026-12-11, an IMPORT whose type differs from the EXPORT in the same file; docs/tools/lint-rules.md):
@@ -62,12 +62,12 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   Definition of the same -> line 3 col 13 and line 5 col 26, both right. Only module-level names were tried, not
   locals in a routine.
 - PLANC semantic tokens: data starts MODULE=keyword, lines=variable, INTEGER/ARRAY=keyword - right.
-- PLANC signature help (2026-11-29, src/lsp/server.c do_signature_help): in the brackets of a call of a routine declared in
+- PLANC signature help (2026-11-29, src/planc/lsp/server.c do_signature_help): in the brackets of a call of a routine declared in
   the source, its declaration and the argument the place is in. run-tests.js on the real probe tests/oracle/be/BE01.PLNC:
   r3(1,g,|3) is argument 2 of r3; sub( inside OUTPUT( is sub; in the string of OUTPUT nothing (a standard routine);
   sub(sub(9,|1), ..) the inner call, sub(sub(9,1), |sub(5,2)) the outer; fact( inside sub(; r0 with no brackets nothing:
   pass. The parameters are one label, without the range of each.
-- PLANC completion (2026-11-29, src/lsp/server.c do_completion, visible_at): the reserved words and every name declared in
+- PLANC completion (2026-11-29, src/planc/lsp/server.c do_completion, visible_at): the reserved words and every name declared in
   front of the place whose module, routine or program holds it; components of a record are not offered. run-tests.js on
   the real probe tests/oracle/be/BE15.PLNC: on line 25 (in ADD in NEST) k, m, acc, grid, add, the module's names and the
   reserved words, and not la, lb (SLOT's), v (P's), twice (declared later), main; in MAIN no names of NEST: pass.
@@ -81,7 +81,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   inside `USING v1, v2` f g h once each, after ENDUSING none, inside `USING v2` alone f h and no g, behind `v1.` f g;
   T0904 inside `USING store(1)` partname partno instock, after the block none: pass. Not handled: blanks around the
   ".", an operand in front that is no name (a call, `IND(p)`): an empty list.
-- PLANC formatting (2026-12-11, src/lsp/server.c do_formatting): sets the blanks at the start of each line to the
+- PLANC formatting (2026-12-11, src/planc/lsp/server.c do_formatting): sets the blanks at the start of each line to the
   nesting depth, two blanks a step, and takes blanks off line ends; nothing else changes. Rules copied from the
   tutorial programs and the RM's chapter 7 examples: routine body one step in, module body not; IF, CASE, RECORD,
   DO, USING open a block; ELSE, ELSIF, INCASE, EXITFOR, EXITWHILE and the END words one step out. Left as they are:
@@ -92,11 +92,11 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   tests/tools/test_lsp.c: formatting_indents_by_blocks, formatting_leaves_a_broken_source, and
   formatting_keeps_the_meaning_of_every_tutorial_program (same tokens on the same lines and same messages for all
   227, and a second formatting changes nothing). A wider check by hand on 5 363 .PLNC files under tests/ and
-  runtime/ (compiled with `planc --emit c` before and after): 4 313 changed by formatting, all 5 363 give the same C
+  src/planc/runtime/ (compiled with `planc --emit c` before and after): 4 313 changed by formatting, all 5 363 give the same C
   and the same messages. The first run of that check found one real change - a tab inside a string turns into
   blanks up to a tab stop counted from the line start (probe LEX86) - so lines with a tab are now left. Not in run-tests.js (no extension check
   for formatting); never tried inside VS Code.
-- PLANC find references and rename (2026-11-29, src/lsp/server.c write_uses: every name of the open document the
+- PLANC find references and rename (2026-11-29, src/planc/lsp/server.c write_uses: every name of the open document the
   front end binds to the declaration, the same question hover asks): tests/tools/test_lsp.c references_find_every_use
   and rename_writes_every_use (a variable, a routine named in EXPORT, a record component after the point, a standard
   routine gives none; a bad new name and a place with no declared name are refused); run-tests.js on the real probe
@@ -107,7 +107,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   probe diagnostics (code and line) with the compiler: pass.
 - NPL outline: S with V (INTEGER) and TAB (INTEGER ARRAY). Hover on V -> "**V** - INTEGER" + declaration. Definition of
   V and TAB -> lines 2 and 3, right. Completion: 60 items incl. V, TAB, S; second text 62 items incl. LOCV, L1, FIVE, SQ.
-- NPL semantic tokens (2026-11-29, src/npl_lsp/npl_lsp.c do_semantic_tokens): the tokens of the compiler's own lexer
+- NPL semantic tokens (2026-11-29, src/npl/lsp/npl_lsp.c do_semantic_tokens): the tokens of the compiler's own lexer
   (npl_tokens_json, the classes the colouring grammar is tested against). run-tests.js on tests/data/npl/LINES.npl: SUBR a
   keyword, S a name, INTEGER a type, in "A:=V" A a register (property) and V a name, and every token where npl --tokens
   has it: pass.
@@ -132,7 +132,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   saved .map and .o (rows, a row that goes on, every byte once, owners, nd500-as still writes the same files): pass. No
   colouring, hover or other feature on it. There is no ND-100 listing: the map of nd100-as -am names the wrong lines
   (docs/TODO.md B3).
-- NPL find references and rename (2026-11-29, src/npl_lsp/npl_lsp.c do_references, do_rename): every name token of the
+- NPL find references and rename (2026-11-29, src/npl/lsp/npl_lsp.c do_references, do_rename): every name token of the
   compiler's own lexer (npl_tokens_json) whose five letters refer, on its line, to the same record definition finds. run-tests.js
   on tests/data/npl/LINES.npl: V at 1:8 5:5 7:6, TAB at 2:14 10:5 (lines and characters from 0), the SUBR local LOCV of a
   second text; rename of V to COUNT edits those three; TAB (a name entered), INTEG (a word), 9X and A (a register) are

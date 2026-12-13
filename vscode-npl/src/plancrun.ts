@@ -1,4 +1,4 @@
-// The command lines of PLANC: run on PC and PLANC: run on ND-500 (planc-run, src/run/planc_run.c of this repository). No VS Code
+// The command lines of PLANC: run on PC and PLANC: run on ND-500 (planc-run, src/planc/run/planc_run.c of this repository). No VS Code
 // in here, so the headless tests (tests/run-tests.js) check the same functions the extension calls.
 //
 // What the package holds for run on PC (scripts/package.js): bin/<platform>/planc-run and planc, and runtime/planc_rt.h and
@@ -114,7 +114,7 @@ export function runOn100Command(file: string, includePaths: string[], tools: Nd1
     for (const line of tools.inputs) args.push('--input', line);
     // no fixed lines: the program reads what is typed in the terminal of the run, as it runs (planc-run --terminal)
     if (tools.terminal === true && tools.inputs.length === 0) args.push('--terminal');
-    // the SINTRAN of the run before is used again when it is still up (src/run/planc_run.c, --keep-machine); not for debugging
+    // the SINTRAN of the run before is used again when it is still up (src/planc/run/planc_run.c, --keep-machine); not for debugging
     if (tools.keepMachine === true) args.push('--keep-machine');
     // the folder with the path rules of the machine the source path belongs to (Windows when windows is true), not those of
     // the machine this code runs on
@@ -218,7 +218,7 @@ export function runnable(file: string): string {
 // ---- debugging on the ND-100 -----------------------------------------------------------------------------------------------
 //
 // planc-run --on 100 --debug PORT --work WORK starts nd100x with its debugger on PORT; the CPU waits at address 0 until the
-// client attaches and continues, then SINTRAN boots and the program is loaded and started (src/run/planc_run.c). planc-run
+// client attaches and continues, then SINTRAN boots and the program is loaded and started (src/planc/run/planc_run.c). planc-run
 // writes the source map WORK/NAME.srcmap before the boot (aout2brf -S); the attach request names it, the source, and
 // programFromFirstStop: the breakpoints follow the program (level and page table) of the first breakpoint that stops
 // (nd100x src/cpu/cpu_bkpt.c).
@@ -259,8 +259,8 @@ export function plancAttachArguments(file: string, work: string, windows: boolea
 // ---- debugging on the ND-500 -----------------------------------------------------------------------------------------------
 //
 // planc-run --on 500 --debug PORT --work WORK builds the program with -g, links it with ndlink -m WORK/NAME.map (the source
-// map, src/ndlink/srcmap.h) and starts nd500x with --dap PORT --dap-wait: nothing runs until the client has attached and sent
-// configurationDone. It says "planc-run: attach now" on its standard error before nd500x starts (src/run/planc_run.c).
+// map, src/ndtools/ndlink/srcmap.h) and starts nd500x with --dap PORT --dap-wait: nothing runs until the client has attached and sent
+// configurationDone. It says "planc-run: attach now" on its standard error before nd500x starts (src/planc/run/planc_run.c).
 
 // The command line of a debug run on the ND-500: the one of run on ND-500, with --debug and --work in front of the folders.
 export function debugOn500Command(file: string, includePaths: string[], tools: Nd500Tools, windows: boolean, port: number, work: string): RunCommand {
@@ -354,8 +354,8 @@ export function changePaths(message: unknown, change: (p: string) => string): un
 // ---- debugging on the PC ----------------------------------------------------------------------------------------------------
 //
 // planc-run --on host --debug PORT --work WORK builds the program with planc -g (the #line lines, and the views DATA and
-// LOCALS of the module's data and a routine's named locals, src/be-c/emit_c.c) and cc -g -O0, and starts it under gdbserver on
-// localhost:PORT; gdbserver says "Listening on port PORT" on its standard error when it is ready (src/run/planc_run.c). VS
+// LOCALS of the module's data and a routine's named locals, src/planc/be-c/emit_c.c) and cc -g -O0, and starts it under gdbserver on
+// localhost:PORT; gdbserver says "Listening on port PORT" on its standard error when it is ready (src/planc/run/planc_run.c). VS
 // Code's own C debugger (the cppdbg type of the extension ms-vscode.cpptools) then starts gdb, which connects there. Why
 // cppdbg and not the debug protocol inside gdb (gdb -i dap): that needs gdb 14 or later built with Python, and neither gdb
 // that was measured has it - gdb 12.1 of Ubuntu 22.04 says "Interpreter `dap' unrecognized", gdb 17.2 of w64devkit says
@@ -387,7 +387,7 @@ export function debugOnHostCommand(file: string, includePaths: string[], tools: 
 }
 
 // The program planc-run builds: WORK/NAME, NAME the file name of the source without its extension (base_name in
-// src/run/planc_run.c), with .exe on Windows.
+// src/planc/run/planc_run.c), with .exe on Windows.
 export function hostProgram(file: string, work: string, windows: boolean): string {
     const name = path.basename(file.replace(/\\/g, '/')).replace(/\.[^.]*$/, '');
     return windows ? path.win32.join(work, name + '.exe') : path.posix.join(work, name);

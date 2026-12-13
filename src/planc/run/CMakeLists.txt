@@ -1,4 +1,4 @@
-# planc-run: compile one PLANC program and run it (src/run/planc_run.c, docs/TODO.md phase 2).
+# planc-run: compile one PLANC program and run it (src/planc/run/planc_run.c, docs/TODO.md phase 2).
 # Its default tools are the ones this build makes and finds; each can be given on its
 # command line instead. No path is written into the source.
 add_executable(planc_run planc_run.c)
@@ -8,7 +8,7 @@ add_dependencies(planc_run planc_driver planc ndlink aout2brf)
 target_compile_definitions(planc_run PRIVATE
   PLANC_RUN_PLANC="$<TARGET_FILE:planc_driver>"
   PLANC_RUN_CC="${CMAKE_C_COMPILER}"
-  PLANC_RUN_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  PLANC_RUN_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/src/planc/runtime"
   PLANC_RUN_RUNTIME_LIB="$<TARGET_FILE:planc>"
   PLANC_RUN_NDLINK="$<TARGET_FILE:ndlink>"
   PLANC_RUN_AOUT2BRF="$<TARGET_FILE:aout2brf>"

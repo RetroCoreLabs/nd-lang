@@ -1,6 +1,6 @@
 # A text or BYTES moved into BYTES on the ND-100: the library routine 5MOVE
 
-`src/be-nd100/emit100_move.inc` cites this file as "MV n". Every listing line is copied
+`src/planc/be-nd100/emit100_move.inc` cites this file as "MV n". Every listing line is copied
 by a script from a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the object
 the real PLANC-100 F wrote for `tests/oracle100/NAME.PLNC`. Addresses and words are
 octal; listing addresses are one higher than load addresses. Measured 2026-10-12 on the

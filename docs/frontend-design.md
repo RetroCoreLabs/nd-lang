@@ -48,7 +48,7 @@ AST with error nodes, so the editor can colour and navigate it.
 
 ## 3. Lexer
 
-**Built** - `src/fe/lexer.c`, tests `tests/unit/test_lexer.c` and `test_lexer_oracle.c`. The
+**Built** - `src/planc/fe/lexer.c`, tests `tests/unit/test_lexer.c` and `test_lexer_oracle.c`. The
 rules below were each measured on PLANC-500 G; the table with the evidence is
 `docs/measurements/lexer-2026-10-11.md`. The scanned manual is wrong or silent on several of
 them, so that file wins where the two differ.
@@ -178,7 +178,7 @@ planc_ir*       planc_lower(planc_result*, const planc_target_facts*);/* compile
 void            planc_free(planc_result*);
 ```
 
-The tree as built (`src/fe/planc.h`, "the syntax tree"): `planc_root` gives the FILE node
+The tree as built (`src/planc/fe/planc.h`, "the syntax tree"): `planc_root` gives the FILE node
 (NULL with `lexer_only`); `planc_node_get_kind`, `planc_node_kind_name`, `planc_node_token` (an
 index into `planc_tokens`), `planc_node_op`, `planc_node_kid_count` and `planc_node_kid` read a
 node; `planc_walk` calls a function for every node, a node before its children, with its depth,

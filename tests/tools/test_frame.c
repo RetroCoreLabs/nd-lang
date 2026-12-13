@@ -1,5 +1,5 @@
 /*
- * test_frame.c - cutting the input of the language server into messages (src/lsp/frame.c).
+ * test_frame.c - cutting the input of the language server into messages (src/planc/lsp/frame.c).
  *
  * The frames below are written by hand from the same memory of the base protocol the
  * reader was written from (docs/tools/lsp-notes.md section 3, the list at the end):

@@ -1,5 +1,5 @@
 /*
- * test_mon_binding.c - unit tests of runtime/planc_mon_ndmon.c: the routine #MON_P and
+ * test_mon_binding.c - unit tests of src/planc/runtime/planc_mon_ndmon.c: the routine #MON_P and
  * the binding of the host runtime to ndmonlib.
  *
  * Where a value is expected it is one of these:
@@ -491,7 +491,7 @@ static void test_counts_waiting(void)
 /* Calls that cannot be carried out stop the program and say which call it was.
  * Tested: a stub (102B; 267B was the stub here until ndmonlib built it, cdef7f0), a call a native program cannot give what it needs (30B), a
  * number above the table of #MON_P (515B), and the four calls of BUGS.md H1 that
- * runtime/planc_mon_ndmon.c not_settled refuses (122B, 214B). (Input that has
+ * src/planc/runtime/planc_mon_ndmon.c not_settled refuses (122B, 214B). (Input that has
  * ended is no refusal any more: test_end_of_input.) */
 /* Settled with ndmonlib e9d8feb and e6c1877 (its BUGS.md M2, M8;
  * docs/measurements/moncalls-m8-2026-11-30.md):
@@ -873,7 +873,7 @@ static void test_callcommand_m10(void)
     CHECK(file_there(path));
     call_70b("CREATE-FILE M41A:DATA,0'");
     CHECK(planc_k == 0);
-    CHECK(strcmp(seen, "\nFILE ALREADY EXISTS\n") == 0); /* CR LF goes out as LF (runtime/planc_io.c) */
+    CHECK(strcmp(seen, "\nFILE ALREADY EXISTS\n") == 0); /* CR LF goes out as LF (src/planc/runtime/planc_io.c) */
     remove(path);
     MUST_STOP(call_70b("DELETE-FILE M41A:DATA'"));
     CHECK(strstr(stopped, "70B") != NULL);

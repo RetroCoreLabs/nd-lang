@@ -1620,7 +1620,7 @@ done:
 /* ---- The editor mode of the npl program: npl --lsp --------------------------------------------------------------
  *
  * Reads frames from standard input and writes frames to standard output until the editor says "exit" or the input
- * ends. The frame reader is frame.h (src/lsp), shared with the PLANC server; everything else is npl_lsp_handle above.
+ * ends. The frame reader is frame.h (src/planc/lsp), shared with the PLANC server; everything else is npl_lsp_handle above.
  *
  * RULE: no printf to standard output anywhere in the server or in what it calls (the compiler library included). One
  * stray line there breaks the frame count and the editor loses the connection. Messages for a person go to standard

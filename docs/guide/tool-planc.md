@@ -2,7 +2,7 @@
 
 `planc` reads one PLANC source and writes assembly text for the ND-500 (`nd500-as`), the ND-100 (`nd100-as`), or C for
 the PC. It never writes an object file: the assembler does that. Source of the options: the head comment of
-`src/driver/planc.c`.
+`src/planc/driver/planc.c`.
 
 ```text
 planc [-I DIR]... [--target 100|500] [--emit c|nd500 [--no-main]] [--max-illegal-characters N]
@@ -33,13 +33,13 @@ planc --counts hello.PLNC -o hello.s            # prints: planc-counts errors=0 
 |---|---|
 | `-o OUT` | the file to write. Required. Not left behind when the compile fails |
 | `--target 100\|500` | the machine; default 500. Also what `$TARGET-MACHINE` gives in the source. 100 uses the ND-100's sizes (INTEGER is 16 bits) |
-| `--emit c` | C text for the PC (`src/be-c`). Refused with `--target 100`: the PC back end has the ND-500 sizes. `--emit nd500` is the default and may be written out |
+| `--emit c` | C text for the PC (`src/planc/be-c`). Refused with `--target 100`: the PC back end has the ND-500 sizes. `--emit nd500` is the default and may be written out |
 | `--no-main` | with `--emit c`: the PROGRAM of this unit gets no `main()`; for a unit linked after the program's first one |
 | `-g` | line information: `.stabd` lines for nd500-as, `.stabn`/`.stabs` for nd100-as, `#line` for C. Needed by the debuggers |
 | `-I DIR` | a folder for `$INCLUDE`; may be repeated, tried in order. `DIR` may be a plain folder or a SINTRAN root with one folder per user. `(TCP-IP)SLIB:IMPT` is looked for as `DIR/TCP-IP/SLIB.IMPT`, then `DIR/SLIB.IMPT`; a name with no type gets `.SYMB`. A `MONITOR_CALL` by name reads `DIR/SYSTEM/MON-CALL-NAMES.DATA` or `DIR/MON-CALL-NAMES.DATA` |
 | `--max-illegal-characters N` | 0: print every message. Anything else (and the default): go quiet in a routine body after the fourth ILLEGAL CHARACTER in a row, as PLANC-500 G does (`docs/measurements/recovery-2026-10-15.md`). N is not a count |
 | `--counts` | after the compile, one line on standard output: `planc-counts errors=E warnings=W`. E is 0 exactly when the exit status is 0. For build scripts: decide on these numbers, not on message text |
-| `--order-shadow` | internal: runs a second check of the declaration order beside the parser (`src/driver/planc.c`). Not for users |
+| `--order-shadow` | internal: runs a second check of the declaration order beside the parser (`src/planc/driver/planc.c`). Not for users |
 
 ## Messages and exit status
 
@@ -63,6 +63,6 @@ not be read or written. `planc --lint` gives the same messages with a column and
 - **A construct that is not built is refused by name**, never compiled to something else. The list of what is open is
   [PLAN.md](../PLAN.md) and [BUGS.md](../BUGS.md).
 - **`--emit c` runs the ND-500 back end first** and refuses the program when that back end refuses it: the PC program
-  prints what the real ND-500 program prints, faults included (`src/driver/planc.c`, `docs/host/register-memory-on-host.md`).
+  prints what the real ND-500 program prints, faults included (`src/planc/driver/planc.c`, `docs/host/register-memory-on-host.md`).
 - **One file per run.** The real compilers keep `$CONSTANT` and `$MACRO` from one COMPILE to the next; ours does not
   (BUGS.md B24).

@@ -215,7 +215,7 @@ const cases = {
         ],
     },
     // DA3D: the same CUBE(0:1,0:2,1:3), filled by the program itself with cube(i,j,k) in three loops and 777 =: cube(1,2,3)
-    // (an index of three dimensions, dims_index in src/fe/lower.c); stopped on `777 =: cube(1,2,3)` (line 18, run once:
+    // (an index of three dimensions, dims_index in src/planc/fe/lower.c); stopped on `777 =: cube(1,2,3)` (line 18, run once:
     // a stop inside the FOR of line 19 would come again 18 times), so cube(1,2,3) is still 123. Every other value against
     // the real PLANC-500 G print (DA3D.out), which reads them back through FLAT in memory order
     DA3D: {

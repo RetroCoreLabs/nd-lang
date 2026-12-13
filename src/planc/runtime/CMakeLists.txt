@@ -64,7 +64,7 @@ if(WIN32)
   target_link_libraries(planc PUBLIC bcrypt)
 endif()
 
-# The host handlers for monitor calls ndmonlib has only a stub for (runtime/planc_monx.c).
+# The host handlers for monitor calls ndmonlib has only a stub for (src/planc/runtime/planc_monx.c).
 # An OBJECT library, not part of libplanc: a program has them only when this object is on
 # its link line (the chat programs and the unit test). Owner question Q19, PLAN.md.
 add_library(planc_monx OBJECT planc_monx.c)

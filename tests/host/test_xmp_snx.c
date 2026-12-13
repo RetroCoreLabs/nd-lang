@@ -1,14 +1,14 @@
 /*
- * test_xmp_snx.c - unit tests of runtime/xmp_snx.c, the XMP routines of a .snx program.
+ * test_xmp_snx.c - unit tests of src/planc/runtime/xmp_snx.c, the XMP routines of a .snx program.
  *
- * runtime/xmp_snx.c is built into this test with planc_mon_bind_call renamed to
+ * src/planc/runtime/xmp_snx.c is built into this test with planc_mon_bind_call renamed to
  * test_mon_call (tests/host/CMakeLists.txt), so every monitor call a routine makes comes
  * here: the test records the call (number, operand addresses, the function word) and
  * answers it from a script, as the monitor would.
  *
  * Expected calls and letters come from the real XMP-500-B02's code, disassembled from
  * ndchat's CHATSV.DOM linked with the real library (XMPFP2M at 6DB1H, XMPFM2P at 6DDCH, XMPINFC at 6A2FH, XMPOPCN at 6730H,
- * XMPBAIN at 6F13H; nd500-dis): see the comments at each routine in runtime/xmp_snx.c.
+ * XMPBAIN at 6F13H; nd500-dis): see the comments at each routine in src/planc/runtime/xmp_snx.c.
  */
 #include "planc_rt.h"
 

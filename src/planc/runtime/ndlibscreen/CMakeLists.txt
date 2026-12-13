@@ -8,5 +8,5 @@ add_library(ndlibscreen STATIC
   screen_planc.c
 )
 target_include_directories(ndlibscreen PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-  ${CMAKE_SOURCE_DIR}/runtime)
+  ${CMAKE_SOURCE_DIR}/src/planc/runtime)
 target_include_directories(ndlibscreen PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)

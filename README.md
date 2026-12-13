@@ -12,12 +12,12 @@ PC: NPL, MAC and PLANC.
 
 | Program | What it does | Source |
 |---|---|---|
-| **npl** | Compiles NPL (NORD PL), the language SINTRAN III is written in, to MAC assembly text. `npl --lsp` is its language server | `src/npl`, `src/npl_lsp` |
+| **npl** | Compiles NPL (NORD PL), the language SINTRAN III is written in, to MAC assembly text. `npl --lsp` is its language server | `src/npl/compiler`, `src/npl/lsp` |
 | **mac** | The ND-100 MAC assembler; `mac -B` writes BRF object files | `src/mac` |
-| **planc** | Compiles PLANC, ND's high-level systems language, for the ND-500, the ND-100 or the PC (`--target 100\|500`, `--emit c`). `--lint` and `--lsp` give its messages to an editor | `src/driver`, `src/fe`, `src/be-*`, `src/lint`, `src/lsp` |
-| **ndlink** | Links ND-500 objects (NRF and `nd500-as` objects) with the real ND libraries into `:DOM` domain files; ND-100 BRF objects and `:PROG` files are not built (`docs/how-it-builds.md` section 4) | `src/ndlink` |
-| **planc-run** | Compiles and runs one PLANC program on the PC, the ND-500 or the ND-100 (`--on host\|500\|100`) | `src/run` |
-| **aout2brf**, **brfdump** | Turn an `nd100-as` object into BRF; print a BRF file | `src/brf` |
+| **planc** | Compiles PLANC, ND's high-level systems language, for the ND-500, the ND-100 or the PC (`--target 100\|500`, `--emit c`). `--lint` and `--lsp` give its messages to an editor | `src/planc/driver`, `src/planc/fe`, `src/planc/be-*`, `src/planc/lint`, `src/planc/lsp` |
+| **ndlink** | Links ND-500 objects (NRF and `nd500-as` objects) with the real ND libraries into `:DOM` domain files; ND-100 BRF objects and `:PROG` files are not built (`docs/how-it-builds.md` section 4) | `src/ndtools/ndlink` |
+| **planc-run** | Compiles and runs one PLANC program on the PC, the ND-500 or the ND-100 (`--on host\|500\|100`) | `src/planc/run` |
+| **aout2brf**, **brfdump** | Turn an `nd100-as` object into BRF; print a BRF file | `src/ndtools/brf` |
 | **ND Languages** (VS Code) | Write NPL, MAC and PLANC in VS Code: errors as you type, run on the PC, the ND-500 or the ND-100, debug | [README](vscode-npl/README.md) |
 
 The real ND compilers ran only on ND machines. Here they run inside the emulators `nd100x` and `nd500x` (sibling
@@ -32,8 +32,8 @@ What you can do with it:
 - Compile a PLANC program for the ND-500 or the ND-100, link it with the real ND libraries into a SINTRAN program file,
   and run it under the emulators.
 - Run a PLANC program natively on Linux, Windows or macOS: PLANC to C, built with the runtime library `libplanc`
-  (`runtime/`), which gives the SINTRAN monitor calls on the host through `ndmonlib` (submodule `external/ndmonlib`).
-  `runtime/ndlibscreen` gives the ND screen routines on a VT100 terminal.
+  (`src/planc/runtime/`), which gives the SINTRAN monitor calls on the host through `ndmonlib` (submodule `external/ndmonlib`).
+  `src/planc/runtime/ndlibscreen` gives the ND screen routines on a VT100 terminal.
 - Learn PLANC (`docs/tutorial/`, 21 chapters) or NPL (`docs/tutorial-npl/`, 17 chapters); every example is a test
   program checked against the real tools.
 
@@ -73,7 +73,7 @@ cd nd-lang
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j8
 build/planc_unit_tests
-build/src/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
+build/src/planc/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
 ```
 
 ## Building
@@ -97,21 +97,21 @@ What a new machine needs: `docs/setup-new-machine.md`.
 ## Repository layout
 
 ```
-src/fe/        PLANC front end (library plancfe), shared by compiler, linter and language server
-src/ir/        PLANC intermediate form: data structures, printer, parser
-src/be-c/      PLANC back end: IR -> C for the PC
-src/be-nd500/  PLANC back end: IR -> ND-500 assembly text for nd500-as
-src/be-nd100/  PLANC back end: IR -> ND-100 assembly text for nd100-as
-src/driver/    the planc command
-src/lint/      PLANC linter
-src/lsp/       PLANC language server (planc --lsp)
-src/run/       planc-run
-src/ndlink/    the linker
-src/brf/       BRF object tools
-src/npl/       the NPL compiler
-src/npl_lsp/   the NPL language server (npl --lsp)
-src/mac/       the MAC assembler (source and history from the TSS repository)
-runtime/       libplanc for the PC, ndlibscreen (screen routines), ndlibxmsg (on hold)
+src/planc/fe/         PLANC front end (library plancfe), shared by compiler, linter and language server
+src/planc/ir/         PLANC intermediate form: data structures, printer, parser
+src/planc/be-c/       PLANC back end: IR -> C for the PC
+src/planc/be-nd500/   PLANC back end: IR -> ND-500 assembly text for nd500-as
+src/planc/be-nd100/   PLANC back end: IR -> ND-100 assembly text for nd100-as
+src/planc/driver/     the planc command
+src/planc/lint/       PLANC linter
+src/planc/lsp/        PLANC language server (planc --lsp)
+src/planc/run/        planc-run
+src/planc/runtime/    libplanc for the PC, ndlibscreen (screen routines), ndlibxmsg (on hold)
+src/ndtools/ndlink/   the linker
+src/ndtools/brf/      BRF object tools
+src/npl/compiler/     the NPL compiler
+src/npl/lsp/          the NPL language server (npl --lsp)
+src/mac/              the MAC assembler (source and history from the TSS repository)
 nd500/, nd100/ the real PLANC-500 G and PLANC-100 F programs, used as the reference
 tools/         oracle scripts, the test runner, NPL and disk-image tools
 tests/         unit tests, test programs with the real tools' expected output, tutorial programs

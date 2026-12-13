@@ -44,7 +44,7 @@
  *     compiler driver gives up after four as the real PLANC-500 G does. Decided by the
  *     owner 2026-10-12; evidence in docs/measurements/lexer-2026-10-11.md.
  *   - The front end is reached through planc.h only, and the diagnostics through
- *     lint_analyse (src/lint/lint.c), so that the editor shows exactly the lines
+ *     lint_analyse (src/planc/lint/lint.c), so that the editor shows exactly the lines
  *     planc --lint prints.
  *   - Nothing is kept between requests: every hover, definition and outline request
  *     runs the whole front end on the document again (analyse_document). Simple, and
@@ -411,7 +411,7 @@ static void write_position(sbuf *b, uint32_t line, uint32_t column)
  * RULE: the list is what planc --lint would print for the file, finding for finding -
  * the same function makes it (lint_analyse), with the target of initialize and with
  * no limit on chained ILLEGAL CHARACTER errors (the decision is at lint_analyse in
- * src/lint/lint.c). Do not build a second analysis here.
+ * src/planc/lint/lint.c). Do not build a second analysis here.
  *
  * LIMITS:
  *   - a finding inside an included file is shown on the $INCLUDE line of THIS
@@ -472,7 +472,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
         /* DiagnosticSeverity: 1 = Error, 2 = Warning. */
         sbuf_addf(&b, "},\"severity\":%d,\"code\":", f->severity == PLANC_SEV_ERROR ? 1 : 2);
         /* The code: for a message of the front end its PLANCnnn code from the message
-         * table (src/fe/messages.c, plan C16), the same code docs/tools/message-codes.md
+         * table (src/planc/fe/messages.c, plan C16), the same code docs/tools/message-codes.md
          * lists; for a lint rule of ours its L... id (docs/tools/lint-rules.md). The
          * message text is the front end's own, made from the same table: the server
          * writes no text of its own into a diagnostic (only file:line:column in front
@@ -1800,7 +1800,7 @@ static int same_name_n(const char *name, const char *text, size_t len)
     return name[len] == 0;
 }
 
-/* A character that goes on with a name: a letter, a digit or '_' (src/fe/lexer.c). */
+/* A character that goes on with a name: a letter, a digit or '_' (src/planc/fe/lexer.c). */
 static int name_char(int c)
 {
     return isalnum((unsigned char)c) || c == '_';

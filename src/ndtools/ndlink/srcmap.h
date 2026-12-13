@@ -14,8 +14,8 @@
  *     GLOBAL:NAME:TYPE -> 0xADDRESS    an N_STSYM stab: a data-element of the module
  *
  * FILE is the name of the last N_SO stab in front of the line entry (planc -g writes one at the
- * top of the object, src/be-nd500/emit.h nd500_emit_src). The forms FUNC, LOCAL and GLOBAL are
- * those of the ND-100 source map (src/brf/aout2brf.c aout2brf_srcmap), with the ND-500 address.
+ * top of the object, src/planc/be-nd500/emit.h nd500_emit_src). The forms FUNC, LOCAL and GLOBAL are
+ * those of the ND-100 source map (src/ndtools/brf/aout2brf.c aout2brf_srcmap), with the ND-500 address.
  */
 #ifndef NDLINK_SRCMAP_H
 #define NDLINK_SRCMAP_H

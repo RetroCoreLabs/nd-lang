@@ -1,5 +1,5 @@
 /*
- * planc_rt.h - what C code made by the host back end (src/be-c/emit_c.c) needs from the
+ * planc_rt.h - what C code made by the host back end (src/planc/be-c/emit_c.c) needs from the
  * runtime library libplanc. Plain C99, nothing beyond the C library.
  *
  * Design: docs/host/design.md. Measured facts: docs/host/measurements.md ("HM n").
@@ -28,7 +28,7 @@
 #include <stdint.h>
 
 /* -g: the types of the named views DATA and LOCALS that the C back end writes for a
- * debugger (src/be-c/emit_c.c, "-g: the names a C debugger shows"). The ND-500 keeps its
+ * debugger (src/planc/be-c/emit_c.c, "-g: the names a C debugger shows"). The ND-500 keeps its
  * numbers big-endian. GCC can mark a struct big-endian (scalar_storage_order, written as
  * DW_AT_endianity, which gdb reads), so there a member is a plain number and gdb shows the
  * value the ND-500 holds. clang has no such attribute (it rejects it: -Wunknown-attributes);
@@ -72,7 +72,7 @@ extern uint32_t planc_mem_top;
  * routines; TOS is the top of the stack in use; K is the flag an error exit sets. */
 extern uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
 /** @brief Inline assembly: copies of W1..W4 (index 1 to 4) and the result of the last COMP2 or
- * TEST (src/be-c/emit_c.c gen_asm). */
+ * TEST (src/planc/be-c/emit_c.c gen_asm). */
 extern uint32_t planc_aw[5];
 extern uint32_t planc_ac;
 /* D1: the in-value and the out-value of a routine whose value is a REAL8 (the 64-bit word
@@ -633,7 +633,7 @@ uint64_t planc_d_from_f(uint32_t f);
 uint32_t planc_d_to_f(uint64_t d);
 
 /* ---- REAL as the PC's IEEE floating point: the compile-time switch -DPLANC_REAL_IEEE ------
- * (runtime/planc_real_ieee.inc; owner 2026-12-04, docs/snx-format.md). Without it a REAL is
+ * (src/planc/runtime/planc_real_ieee.inc; owner 2026-12-04, docs/snx-format.md). Without it a REAL is
  * the ND-500's float word as above; with it a REAL is an IEEE single and a REAL8 an IEEE
  * double, and the planc_f_* and planc_d_* forms above are the host's float operations.
  * planc_f_k / planc_d_k turn a constant the compiler wrote as ND bits into the REAL of the

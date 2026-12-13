@@ -48,7 +48,7 @@ aout2brf hello.100.o -o HELLO.BRF -S HELLO.srcmap
 brfdump HELLO.BRF
 ```
 
-`-u` is what `planc-run` passes (`src/run/planc_run.c`); `nd100-as`'s own usage text shows only `-o`. Loading and
+`-u` is what `planc-run` passes (`src/planc/run/planc_run.c`); `nd100-as`'s own usage text shows only `-o`. Loading and
 running the BRF needs SINTRAN, the BRF-LINKER and PLANC-1BANK from a pack image: `planc-run --on 100` does it through
 `tools/oracle/planc100-oracle.sh` ([planc-run](tool-planc-run.md), [oracle](tool-oracle.md)). `ndlink` does not take
 BRF objects.

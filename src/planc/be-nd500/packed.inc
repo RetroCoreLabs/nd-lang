@@ -3,7 +3,7 @@
  * SINGLE BITS - a component of some bits of a RECORD PACKED (ir.h, IRX_BITFIELD) and an
  * element of a BOOLEAN ARRAY PACKED / BITS (IRX_BITELEM).
  *
- * WHERE THE BITS LIE is the front end's business (src/fe/layout.inc: layout_record,
+ * WHERE THE BITS LIE is the front end's business (src/planc/fe/layout.inc: layout_record,
  * pack_width, bit_array_bytes). This file writes the instructions PLANC-500 G writes to
  * read and store them, as they were measured: docs/measurements/packed-2026-10-13.md
  * sections 6 and 7, probes tests/oracle/be PKR06 (records) and PKA01 (rows of bits).

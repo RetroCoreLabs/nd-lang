@@ -1,6 +1,6 @@
 /*
  * test_jumps_nd500.c - the pass that picks the size of every jump of the ND-500 back end
- * (src/be-nd500/jumps.c).
+ * (src/planc/be-nd500/jumps.c).
  *
  * Each case builds the instructions PLANC-500 G wrote for one routine of the probes
  * tests/oracle/be/JMP01 to JMP05 and expects the jump form the real listing shows

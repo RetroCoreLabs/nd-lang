@@ -7,7 +7,7 @@ the link information, the program segment and the data segment lie megabytes apa
 with where each one lies, and the length of the whole file. Nothing is left out: a test
 that reads the packed file knows every byte of the real file - the bytes of the stretches,
 and zero everywhere else - so it can compare a WHOLE domain file with it
-(src/ndlink/tests/packed.h).
+(src/ndtools/ndlink/tests/packed.h).
 
 The packed file, every number four bytes, most significant byte first:
 

@@ -31,9 +31,9 @@ byte of its first word), `m3`, `c2(1:3, 1:4)`, `m4`, `c3(0:1, 1:3)`, `m5`, `b7(3
 @@ DA10 456 511
 ```
 
-Built in the front end (`fe_bytes_pad` in `src/fe/layout.inc`: the size of a
+Built in the front end (`fe_bytes_pad` in `src/planc/fe/layout.inc`: the size of a
 data-element of the module and where its start value begins, for the ND-100 only) and
-in `bytes_index0` of `src/be-nd100/emit100_data.inc` (the word for index 0). The
+in `bytes_index0` of `src/planc/be-nd100/emit100_data.inc` (the word for index 0). The
 descriptor of such BYTES as an argument or in `OUTPUT` has its real bounds: `SAA 4 ;
 COPY SA DD ; SAA 1 ; LDT * ; STF` for `b1(1:4)`.
 
@@ -63,7 +63,7 @@ ARRAY : nfour(-1:2)` and `BYTES ARRAY : bfive(0:1, 1:3)`:
 
 The chat server CHATSV has the same in its real object: `memberMagic(1:16)` at 23 with
 `ENTR` at 21, `memberName(1:16, 1:16)` at 66 with `ENTR` at 56 (`mod_entry_shift` in
-`src/be-nd100/emit100_mod.inc`). Still refused: an exported array of RECORDS with index 0
+`src/planc/be-nd100/emit100_mod.inc`). Still refused: an exported array of RECORDS with index 0
 away from its first element (not measured).
 
 ## 3. A store into an element: the value's index in X, the place's index worked out (ELB)

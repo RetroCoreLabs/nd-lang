@@ -1,7 +1,7 @@
 /*
  * frame.h - cutting the input of a language server into messages: the base protocol of the
  * Language Server Protocol (Content-Length framing). Nothing here is specific to a language: the
- * PLANC server (lsp.h) and the NPL server (src/npl_lsp) both read their input through it.
+ * PLANC server (lsp.h) and the NPL server (src/npl/lsp) both read their input through it.
  */
 #ifndef LSP_FRAME_H
 #define LSP_FRAME_H

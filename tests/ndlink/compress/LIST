@@ -23,8 +23,8 @@
 #   PKR01C  link part 1, program 2, data 2 pages  "compressed into 7 pages"
 # docs/ndlink/measurements.md section 15 decodes them.
 #
-# src/ndlink/tests/test_dom.c runs dom_compress on NAME.packed and asks for NAMEC.DOM, every
-# byte. src/ndlink/tests/test_oracle.c links the object with ndlink, compresses it and asks
+# src/ndtools/ndlink/tests/test_dom.c runs dom_compress on NAME.packed and asks for NAMEC.DOM, every
+# byte. src/ndtools/ndlink/tests/test_oracle.c links the object with ndlink, compresses it and asks
 # for NAMEC.DOM, every byte but the four of the LINKLOCK (a random number on SINTRAN III,
 # 0 from ndlink; the same exception as tests/ndlink/sintran).
 TRAP2 planc

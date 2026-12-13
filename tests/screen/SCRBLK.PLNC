@@ -1,5 +1,5 @@
 % SCRBLK - screen library gate: the PLANC-SCREEN-H routines BLANKSCREEN and RESETSCREEN
-% (runtime/screen-planc/SCREEN.PLNC). BLANKSCREEN, RESETSCREEN, then both again (RESETSCREEN clears
+% (src/planc/runtime/screen-planc/SCREEN.PLNC). BLANKSCREEN, RESETSCREEN, then both again (RESETSCREEN clears
 % the set-up flag, so the second BLANKSCREEN sets the terminal up again). Built once with the real
 % library (INTERF:NRF and COBOL-85-LIB:NRF on the ND-500, the golden) and once with SCREEN.PLNC and
 % VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal.

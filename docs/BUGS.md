@@ -16,7 +16,7 @@ in parse state 3 or 4; a bad token met while a catcher skips sends the error one
 and past the module's the compile is left (the "silence after four"). Two new probes checked
 the reading where it predicted something not measured before: LEX71 (four bad declarations at
 module level: no silence, the next line is read) and LEX72 (a bad token in a THEN part:
-EXPECTS "ENDIF" ... "END OF STATEMENT", the lone ENDIF refused). Built in `src/fe/parse.c`
+EXPECTS "ENDIF" ... "END OF STATEMENT", the lone ENDIF refused). Built in `src/planc/fe/parse.c`
 (`catcher_skip`, `list_catches`, `module_catches`, `condition_catches`, `leave_compile`,
 `put_back_eos`); the count of four is gone (`planc_options.max_chained_illegal_characters` is
 now a switch). LEX04, LEX05, LEX16, LEX25, LEX26, LEX31, LEX39, LEX47, LEX60, LEX61, LEX67,
@@ -62,9 +62,9 @@ the heading line; a type or "(" before the colon is taken as the name - PROGRAM 
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
-**Re-checked 2026-10-19: CLOSED for every probe named in this entry.** MAC01, TYN09, IMP08, INI07, STO05, MPG01 to MPG05, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, DCL20, DCL26, DCL27, LEX40 and LR03 are all in `tests/oracle/MANIFEST` and match word for word; `tests/oracle/TEXT-OPEN` holds LEX77 only (K2-1). The "27 open" above is history. **CSX leftover closed 2026-10-19** (`docs/measurements/csx-constant-name-2026-10-19.md`): CSX01, CSX04, CSX05, CSX07 to CSX10 and the new CSX11 to CSX18, CSX20, CSX21 are in the MANIFEST and match. It was not the failed-command mechanism: before the module a refused statement is read as an expression (warning, then the next statement on the same line). **"7 WORD" before the module, built 2026-12-11 (plan C2; read in `nd500/planc-500-g00.asm` and followed in nd500x traces of the real compile):** CSX22 to CSX28 are in the MANIFEST and match. A statement the order check refuses before the module still runs: the module list's catcher (`08004628`) sees parse state 1 or 2 and jumps back behind the order check (`0800463A`, `0800465A` to `08004692`), and the statement's own handler is called (`08004694`). So: FOR (`08009B27`) reads its head, the head's catcher (`0800D6A7`) skips to the end of the statement and reads the body (`08009CFC`), the body list ends at the MODULE of the next line (case `080049F2` of the list `0800488A`) and the FOR wants ENDFOR: EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE"; the module is then read as usual (`08005169` runs) - the "module never opens" written here before was wrong. CASE (`08009752`) has no catcher: ILLEGAL SYNTAX for the missing selector and the CASE is given up (CSX26). WHILE (`08009D1F`) with no loop open: WHILE NOT INSIDE LOOP, new message `PLANC_D_WHILE_NOT_IN_LOOP`, PLANC076 (CSX27). RETURN and OUTPUT are routine words read after the value `7` (`0800F2B5`): RETURN takes the versions of the routine being compiled (`08008E7C`), there is none, the version check gives ILLEGAL DATA TYPE with no name (`0800A74A`; CSX22); OUTPUT's parameter list reader (`0800FC5B`) expects "(" and then reads an operand (CSX28). Ours: `misplaced_construct`, `misplaced_value`, `routine_name_after_value`, `parse_case_statement`, `stmt_list_closers` in `src/fe/parse.c`. Not measured: other statement words refused there, OUTPUT with something other than the end of the statement behind it, a CASE selector that fails before the end of the statement inside a routine.
+**Re-checked 2026-10-19: CLOSED for every probe named in this entry.** MAC01, TYN09, IMP08, INI07, STO05, MPG01 to MPG05, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, DCL20, DCL26, DCL27, LEX40 and LR03 are all in `tests/oracle/MANIFEST` and match word for word; `tests/oracle/TEXT-OPEN` holds LEX77 only (K2-1). The "27 open" above is history. **CSX leftover closed 2026-10-19** (`docs/measurements/csx-constant-name-2026-10-19.md`): CSX01, CSX04, CSX05, CSX07 to CSX10 and the new CSX11 to CSX18, CSX20, CSX21 are in the MANIFEST and match. It was not the failed-command mechanism: before the module a refused statement is read as an expression (warning, then the next statement on the same line). **"7 WORD" before the module, built 2026-12-11 (plan C2; read in `nd500/planc-500-g00.asm` and followed in nd500x traces of the real compile):** CSX22 to CSX28 are in the MANIFEST and match. A statement the order check refuses before the module still runs: the module list's catcher (`08004628`) sees parse state 1 or 2 and jumps back behind the order check (`0800463A`, `0800465A` to `08004692`), and the statement's own handler is called (`08004694`). So: FOR (`08009B27`) reads its head, the head's catcher (`0800D6A7`) skips to the end of the statement and reads the body (`08009CFC`), the body list ends at the MODULE of the next line (case `080049F2` of the list `0800488A`) and the FOR wants ENDFOR: EXPECTS "ENDFOR" ILLEGAL SYNTAX "MODULE"; the module is then read as usual (`08005169` runs) - the "module never opens" written here before was wrong. CASE (`08009752`) has no catcher: ILLEGAL SYNTAX for the missing selector and the CASE is given up (CSX26). WHILE (`08009D1F`) with no loop open: WHILE NOT INSIDE LOOP, new message `PLANC_D_WHILE_NOT_IN_LOOP`, PLANC076 (CSX27). RETURN and OUTPUT are routine words read after the value `7` (`0800F2B5`): RETURN takes the versions of the routine being compiled (`08008E7C`), there is none, the version check gives ILLEGAL DATA TYPE with no name (`0800A74A`; CSX22); OUTPUT's parameter list reader (`0800FC5B`) expects "(" and then reads an operand (CSX28). Ours: `misplaced_construct`, `misplaced_value`, `routine_name_after_value`, `parse_case_statement`, `stmt_list_closers` in `src/planc/fe/parse.c`. Not measured: other statement words refused there, OUTPUT with something other than the end of the statement behind it, a CASE selector that fails before the end of the statement inside a routine.
 
-**Closed 2026-12-11: CSX29** (`7 ROUTINE` then `MODULE m`, 8 messages; in the MANIFEST and matching). ROUTINE starts a declaration (`080063D4`); the type reader `08008130` meets a word that is no type, gives ILLEGAL SYNTAX "<word>", keeps the word (not put back) and returns the error type with no error (its catcher `08008138`) - so the in-type eats the line end, the "," is EXPECTS "," ILLEGAL SYNTAX "MODULE" on line 2, the out-type eats MODULE, the ":" is EXPECTS ":" ILLEGAL SYNTAX "M"; the routine heading (`08006EFA`) takes `M` as the routine's name and enters it (`08007220`); with no MODULE read yet (`08008E34` zero, `080072CF`) the routine is MISPLACED STATEMENT "M" (`080072E8`), the declaration's catcher skips to the end of the statement, and the rest is read in parse state 3 inside `M`: ENDMODULE is MISPLACED STATEMENT "ENDMODULE", the end of the file gives nothing. Built in `src/fe/parse.c`: `routine_heading_type` (the in-type and out-type of a routine heading eat a line end or a keyword that is no type, after ILLEGAL SYNTAX, and the heading reads on; other tokens there are not measured) and, in `parse_routine`, MISPLACED STATEMENT "<name>" after the routine is entered when no MODULE has been read (`module_read`), then the rest of the statement is skipped and read as the routine body. Not measured: PLANC-100 F for the same source (the PLANC-500 G rule is used on both). The 28 probes this entry once counted are all closed (see above). `CSX06`, `CMD27` and `CSX19` never finished on the real compiler (no summary line); not in the MANIFEST.
+**Closed 2026-12-11: CSX29** (`7 ROUTINE` then `MODULE m`, 8 messages; in the MANIFEST and matching). ROUTINE starts a declaration (`080063D4`); the type reader `08008130` meets a word that is no type, gives ILLEGAL SYNTAX "<word>", keeps the word (not put back) and returns the error type with no error (its catcher `08008138`) - so the in-type eats the line end, the "," is EXPECTS "," ILLEGAL SYNTAX "MODULE" on line 2, the out-type eats MODULE, the ":" is EXPECTS ":" ILLEGAL SYNTAX "M"; the routine heading (`08006EFA`) takes `M` as the routine's name and enters it (`08007220`); with no MODULE read yet (`08008E34` zero, `080072CF`) the routine is MISPLACED STATEMENT "M" (`080072E8`), the declaration's catcher skips to the end of the statement, and the rest is read in parse state 3 inside `M`: ENDMODULE is MISPLACED STATEMENT "ENDMODULE", the end of the file gives nothing. Built in `src/planc/fe/parse.c`: `routine_heading_type` (the in-type and out-type of a routine heading eat a line end or a keyword that is no type, after ILLEGAL SYNTAX, and the heading reads on; other tokens there are not measured) and, in `parse_routine`, MISPLACED STATEMENT "<name>" after the routine is entered when no MODULE has been read (`module_read`), then the rest of the statement is skipped and read as the routine body. Not measured: PLANC-100 F for the same source (the PLANC-500 G rule is used on both). The 28 probes this entry once counted are all closed (see above). `CSX06`, `CMD27` and `CSX19` never finished on the real compiler (no summary line); not in the MANIFEST.
 
 **Seen in:** message comparison for probes DCL20, DCL26, DCL27,
 LEX40, MAC01, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
@@ -180,19 +180,19 @@ IND(B.24B)(W1),D1; D1 =: d`, `b(1) =: r` is `W2 := 1B; D FCONR IND(B.40B)(W2),F2
 `W3 ... D3` and `W2 ... F1`. The registers (W1/D1, W2/F2, W3/D3, W2/F1 in RD90 lines 21 to 24) are the
 usual stamp rule of GIREG with D1-D4 the same entries as F1-F4 and a CALL saving every register; the one
 thing that was missing in ours: the floating out-value of a CALL stamps F1 (D1) as an integer one stamps W1,
-so the conversion goes to the next register (RD90 line 29, RD93, RD94; `src/be-nd500/regs.inc`, call_finish). A REAL and a REAL8 in a `RECORD PACKED` lie at offsets 4 and 8 behind an INTEGER, as in a record that is
+so the conversion goes to the next register (RD90 line 29, RD93, RD94; `src/planc/be-nd500/regs.inc`, call_finish). A REAL and a REAL8 in a `RECORD PACKED` lie at offsets 4 and 8 behind an INTEGER, as in a record that is
 not packed (RD91: `F DCONV R.4B:S,d`, `D FCONR R.10B:S,r`); RD92 places them behind a BOOLEAN and a range: a REAL is a
 whole pack word from the next byte (R.1B), a REAL8 is placed as an array (R.6B, the next component a new
-word); built in `src/fe/layout.inc` pack_width, ND-500 only (the ND-100 is refused by name, not measured).
+word); built in `src/planc/fe/layout.inc` pack_width, ND-500 only (the ND-100 is refused by name, not measured).
 **A store used as the value of the other type, built 2026-11-29 (probe `real/RD95`, in `tests/bytes/MATCH`,
 `e2e_nd500` and `e2e_host`, byte for byte the real object and the same output):** the store is made first in the
 register of its own type, then that register is converted, as for an operation: `r =: s =: d` is `F1 := r; F1 =:
 s; F DCONV F1,D2; D2 =: d`, `show8(r =: s)` the same with `D2 =: R.24B:S`, `d =: e =: r` is `D1 := d; D1 =: e;
-D FCONR D1,F2; F2 =: r`; the same as the value of RETURN (`src/fe/lower.c`, real_store_operation). **REAL8 on the
+D FCONR D1,F2; F2 =: r`; the same as the value of RETURN (`src/planc/fe/lower.c`, real_store_operation). **REAL8 on the
 host back end, built 2026-11-29:** a REAL8 parameter in its 8-byte slot, a REAL8 in-value and out-value in D1
-(`planc_d1` of `runtime/planc_core.c`); `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`,
+(`planc_d1` of `src/planc/runtime/planc_core.c`); `R8A02`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`,
 `RD88`, `RD90` to `RD95` print on the host what the real ND-500 program prints (`e2e_host`). **Built the same day
-on the host** (`src/be-c/emit_c.c`, `gen_call_copy_back`; both in `e2e_host`): `R8A03`, a REAL8 array element as a
+on the host** (`src/planc/be-c/emit_c.c`, `gen_call_copy_back`; both in `e2e_host`): `R8A03`, a REAL8 array element as a
 WRITE argument - the real code works the index out AFTER the call (`CALL ...; W2 := 2B; R := B.10B:S; D MOVE
 R.24B:S,m(W2)`, real line 31), and so does ours; an element of another size as a WRITE argument stays refused (not
 measured, RA03). `RD87`, a REAL for a REAL8 WRITE or READ WRITE parameter and the other way: one conversion on each
@@ -202,14 +202,14 @@ way, `F DCONV r,D1; D1 =: R.24B:S` before the call and `D FCONR R.24B:S,r` or `F
 the real objects in `tests/nd100-golden`, ours byte for byte the same; in the `must` list of `e2e_nd100`;
 `docs/measurements/real8-nd100-2026-11-29.md`):** a REAL8 is four words in memory in the 55-bit form of 5RCVD
 (1.5 is `040140 0 0 0`), with no registers: every operation is a call of the library with addresses, and the
-library gives back the address of its own four words in A. Built (`src/be-nd100/emit100_real8.inc`): a REAL
+library gives back the address of its own four words in A. Built (`src/planc/be-nd100/emit100_real8.inc`): a REAL
 literal stored into a REAL8, a copy, `+ - * /` (5DADD 5DSUB 5DMUL 5DDIV) with either operand worked out first,
 all six relations (5DCMP), `n CONVERT REAL8` (5ICVD), `r CONVERT REAL8` (5RCVD), `d CONVERT REAL` (5DCVR),
 `d CONVERT INTEGER` into a 16-bit data-element (5DCVI), OUTPUT, locals, elements of a REAL8 ARRAY of the module
 (lowest index 0), a component of a record of the module, start values, `-d` and `ABS d` of a data-element,
 `d ** k` (5DXI). Third slice, 2026-11-29 (R8N06, RD90, RD95 in `must`; measurement section 6): parameters,
 in-value and out-value, each the ADDRESS of the four words in ONE word (the slot of the in-value and out-value
-one word too, `src/fe/lower.c` `is_ref8`), a REAL8 call as a value, a value worked out as an argument (kept in
+one word too, `src/planc/fe/lower.c` `is_ref8`), a REAL8 call as a value, a value worked out as an argument (kept in
 four words of the frame), RETURN of a value or a literal, REAL ARRAY and REAL8 ARRAY parameters with a constant
 index, a literal into `w(k)`, a REAL beside a REAL8 from a call, an element of an array parameter and a store
 used as a value. **Still refused by name on the ND-100** (`this form of REAL8 on the ND-100 (not measured,
@@ -267,9 +267,9 @@ a REAL, 8 or more a REAL8, `RD50`, `RD52`). `:=:` into a REAL8 is `ILLEGAL DATA 
 target (`R8X06` to `R8X09`, `RD61`, now also our message). **The 8-byte constant:** `nd500-as`
 writes it only from decimal text through the host double (`d move $3.14159,y` gives low word `B8`,
 the real compiler `B9`), so an instruction with such a constant is written as `.byte` lines with a
-`.long` for each symbol (`raw_d8_line` in `src/be-nd500/emit.c`, the way `raw_jump` writes a far
+`.long` for each symbol (`raw_d8_line` in `src/planc/be-nd500/emit.c`, the way `raw_jump` writes a far
 jump); the opcodes and the operand bytes are those of `nd500-as` for the same instruction,
-the constant is `CC` and the eight bytes of the real compiler's own double (`src/fe/realnum.c`,
+the constant is `CC` and the eight bytes of the real compiler's own double (`src/planc/fe/realnum.c`,
 as for the REAL literal). Other forms of operand than the ones listed there stop the compile
 by name. **Still refused by name:**
 - (`$REAL-PRECISION n` is built since the fifth slice, 2026-10-19: `RD53` to `RD60`, `RD65` to
@@ -300,7 +300,7 @@ a :=: b` loads `a` into F1 because F1 is the register that holds `b` (the last s
 naming `b`): the left value goes into the register that holds the place it is swapped with, when
 there is one of the same file. The INTEGER twin does the same (RX10: `a =: b; a :=: b` is
 `W1 := a; W SWAP b,W1`, where the stamp rule alone gave W2): it was not a REAL fault, the
-stamp rule did not know this case (`swap_hint`, `src/be-nd500/regs.inc`). The 0.000 that RX06
+stamp rule did not know this case (`swap_hint`, `src/planc/be-nd500/regs.inc`). The 0.000 that RX06
 printed under nd500x in 2026-10 is gone on the nd500x of 2026-11-28 (5.000 twice, the same object;
 see the C3 paragraph above).
 
@@ -315,12 +315,12 @@ FCONV; F BYCONV, HCONV, WCONV) and `CONVERT REAL` of a constant that is not nega
 constant is converted when the program runs, as BY FCONV 3B, for 0 as W FCONV, 1 to 255 as
 BY, 256 to 65535 as H, more as W; `-3 CONVERT REAL` is the negation of `3 CONVERT REAL`,
 RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
-(`src/be-nd500/regs.inc`). A safety net after each routine (`real_misplaced` in
-`src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Built 2026-10-19
+(`src/planc/be-nd500/regs.inc`). A safety net after each routine (`real_misplaced` in
+`src/planc/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Built 2026-10-19
 (third slice, REAL literals and start values; probes `RL14`, `RL16` to `RL18`, `RL20`, `RL22`,
 `RL24`, `RL25`, `RL29`, all in `tests/bytes/MATCH` byte for byte and in the real domain list;
 `RL20`, `RL22` also in `e2e_nd500`):** a 32-bit REAL literal in code is the top 32 bits of the
-double the real compiler's text routine makes (`src/fe/realnum.c`: 55-bit doubles, the
+double the real compiler's text routine makes (`src/planc/fe/realnum.c`: 55-bit doubles, the
 rounding of ND-05.009.4 7.2.7 at every `D` step, at most 17 digits read); a whole number from
 -32767 to 32767 is an integer operand (`F MOVE 7B`, `F STZ` for zero), anything else the 4-byte
 float word (`F MOVE +10030000000B`); the minus of a literal flips the sign of the word; `s + 1.0
@@ -378,7 +378,7 @@ conversion routine of PLANC-500 G and work it through by hand for `1.5` and `2.5
 **Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
 `dset (tue) =: gs`. PLANC-500 G compiles the program with no message. Our front end gave
 `EXPECTS ":" ILLEGAL SYNTAX "("`: it took "type name, then `(`" at the start of EVERY
-statement list for a declaration (`starts_local_declaration` in `src/fe/parse.c`). The real
+statement list for a declaration (`starts_local_declaration` in `src/planc/fe/parse.c`). The real
 compiler does that only for the first statement of a routine and of the main program (probes
 DCL33, DCL57). **Fixed for the ND-500 2026-10-12** (probe `tests/oracle/dcl/FB01`).
 
@@ -403,7 +403,7 @@ element type must be INTEGER, INTEGER1/2/4 or BYTE, else ILLEGAL DATA TYPE "<ele
 then meets `:` as a binary operator (an unknown name after it: ILLEGAL SYNTAX "T"; a number or a data-element:
 ILLEGAL DATA TYPE "", the version check of `:` wants a pointer), a name (warning, then the name starts the next
 statement) or the end of the statement (warning). For a pointer it wants a data-element: ILLEGAL SYNTAX "<word>"
-and INCOMPATIBLE DATA TYPES "<word>" (a new message, PLANC075). Ours: `type_value_operand` in `src/fe/parse.c`.
+and INCOMPATIBLE DATA TYPES "<word>" (a new message, PLANC075). Ours: `type_value_operand` in `src/planc/fe/parse.c`.
 In the MANIFEST and matching: `tests/oracle100-fe` FIB13, FIB15 to FIB21, FIB26 to FIB31 (PLANC-100 F);
 `tests/oracle/dcl` FB13, FB15 to FB21, FB26 to FB31 (the same sources run on PLANC-500 G, the same messages)
 and the new probes FIC01 to FIC10 (element types, right operands, `,` after POINTER).
@@ -427,7 +427,7 @@ DATA TYPE` with no name). Read in PLANC-100-F00 and measured with breakpoints un
 (`docs/measurements/type-word-value-2026-12-11.md` section 3b): the pointer value reader `3D68` calls the class
 check `4C24` with the type word of T's entry (`2EE1`, word 9), which is 0; `4C24` reads the class at address 1
 (0, no trap on the ND-100), it is not class 1, and ILLEGAL DATA TYPE is raised named by the entry at address 0,
-which has no name. Ours: `type_value_operand` in `src/fe/parse.c`. FIB23 is in the MANIFEST of
+which has no name. Ours: `type_value_operand` in `src/planc/fe/parse.c`. FIB23 is in the MANIFEST of
 `tests/oracle100-fe` and matches word for word.
 Not measured: a string or `(` after `INTEGER ARRAY`, NIL or ADDR after `INTEGER POINTER`, other type words before
 ARRAY (BYTES, a set, a record, a RANGE type), and `TYPE` and `CONSTANT` at the start of an inner block (ours
@@ -435,7 +435,7 @@ keeps them as declarations).
 
 ## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing (FIXED 2026-10-14)
 
-**Fixed 2026-10-14** (`src/fe/parse.c`): a declaration whose type is the name of a set type that got
+**Fixed 2026-10-14** (`src/planc/fe/parse.c`): a declaration whose type is the name of a set type that got
 OUT OF RANGE gets the warning once for its line, whatever the number of names, and a start value in it
 none of its own (new probe `tests/oracle/dcl/SR01`: two names, one warning; DCL37 line 4); a CASE whose
 selector is `+` on a range is warned about as a plain INTEGER (CS05 line 32; only `+` is measured).
@@ -459,7 +459,7 @@ The two probes are in `tests/oracle/TEXT-OPEN` under this number.
 ndmonlib), probe `tests/oracle/pre/DT01`: `JANUARY 2, 2026`, `SEPTEMBER 30, 2026`, `DECEMBER 31, 1999` - the
 month in capitals, the day with no leading zero, a comma, the year in four digits; the BYTES is as long as the
 text (DT01 prints `JANUARY 2, 2026/14`). The lexer makes `$DATE` a string token (`date_text` in
-`src/fe/lexer.c`); the day comes from `SOURCE_DATE_EPOCH` when it is set (UTC), else from this machine's clock.
+`src/planc/fe/lexer.c`); the day comes from `SOURCE_DATE_EPOCH` when it is set (UTC), else from this machine's clock.
 The byte tests compile every probe with `SOURCE_DATE_EPOCH=1767355200` (2026-01-02, the day DT01's real object
 was made on: `PROBE_DATE` in `tests/bytes/*.c`); the tutorial MANIFEST gives `ch15/T1509` `date=1791806400`
 (2026-10-12, the day of its real output) and the program passes `tutorial_nd500`. DT01 is in the byte test, not
@@ -475,7 +475,7 @@ PLANC-500 G takes `$DATE` (it is not in the compiler's HELP list; probe `ch15/T1
 year, `OCTOBER 12, 2026`; the manual prints `month dd, 19yy`. Ours hands `$DATE` to the expression
 parser, which has no case for it, and the compile ends with `ILLEGAL SYNTAX "DATE"` - measured on a
 one-line module with `BYTES : b(0:9) := $DATE` (2026-10-12). That is the text of a real error for a
-source the real compiler accepts (`src/fe/directives.inc`, `command`, the comment at
+source the real compiler accepts (`src/planc/fe/directives.inc`, `command`, the comment at
 `PLANC_CMD_DATE`). **To do:** build it, and a way to fix the date (option or environment), because the
 date goes into the object and two compiles on two days cannot be the same bytes (the requirement of
 `PLAN.md`). Until then the message should say `not compiled yet: $DATE`.
@@ -490,7 +490,7 @@ declared, alone on a line, is read as the type of a declaration: `NOT PREVIOUSLY
 ":" ILLEGAL SYNTAX "END OF STATEMENT"` and the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF
 STATEMENT"` (RB02 has the same three at the start of a module; a declared name gets `MISPLACED
 STATEMENT` and `EXPRESSION DOES NOT STORE A VALUE`, RB03). Ours gives the same messages at the same
-lines (`src/fe/parse.c`); the three probes are in `tests/oracle/MANIFEST`. The entry as it was opened:
+lines (`src/planc/fe/parse.c`); the three probes are in `tests/oracle/MANIFEST`. The entry as it was opened:
 
 PLANC-500 G answers `ILLEGAL SYNTAX "ROUTINE"` to a routine declared behind a statement
 (`docs/be-nd500/byte-differences.md` 16.1, a throw-away probe of round ten; the skill file says the
@@ -580,11 +580,11 @@ program of `ch19/T1901F`) and `FO2` are byte for byte the real object and progra
 (`docs/measurements/file-routines-2026-10-20.md`, section ND-100). (Until the host part below, the host back end said `not compiled yet: the file
 standard routines on the host back end (BUGS.md B10)`.)
 
-**Host part, built 2026-10-20** (`runtime/planc_filelib.c`; `docs/measurements/file-routines-host-2026-10-20.md`).
+**Host part, built 2026-10-20** (`src/planc/runtime/planc_filelib.c`; `docs/measurements/file-routines-host-2026-10-20.md`).
 `planc_p_OPFI`, `planc_p_CLFI`, `planc_p_FILO`, `planc_p_BLACK`, `planc_p_UTFI` and `planc_p_INFI` take the steps
 of the real routines (read with `nd500-dis` from the linked domains of FI01, FI03, FI04, FI05) and make the
 monitor calls 50B, 43B, 62B, 76B, 120B and 117B straight into ndmonlib (`planc_mon_direct`); the refusal in
-`src/driver/planc.c` is removed. Nine programs, `tests/oracle/filelib/H01` to `H09`, print the same text on nd500x
+`src/planc/driver/planc.c` is removed. Nine programs, `tests/oracle/filelib/H01` to `H09`, print the same text on nd500x
 and on the host and are in `e2e_host` (`H08`, `H09` in `e2e_nd500` too; part 4 says why not the others); the tutorial programs `ch19/T1901` to `T1904` pass natively.
 `T1907` passes on the host and on nd500x (part 2: 43B of a number never opened returns normally since ndmonlib 67a0037). `T1905` passes on both since ndmonlib
 049fd15 (part 2). The formatted `OUTPUT(f,'A',...)` and
@@ -675,13 +675,13 @@ Closed 2026-12-11 (messages now equal word for word, the probes are in the MANIF
 addresses are in the comment of the function named): QD35 and QD41 (`routine_undeclared_names`,
 `late_undeclared_names`), QR02 (`module_item_tail`), QF31 (`conditional` in `directives.inc`),
 QF15 (`parse_on_statement`), QD44 (`declare_init`, new message INITIALIZATION VALUES OVERFLOW DECLARED
-SIZE in `src/fe/messages.c`), QF07 (`parse_operand`), QF24 (`parse_routine_type`, new message
+SIZE in `src/planc/fe/messages.c`), QF07 (`parse_operand`), QF24 (`parse_routine_type`, new message
 INVALID TYPE FOR IN-VALUE/OUT-VALUE/PARAMETER/, PLANC078), QE15 (`parse_expression_statement`), QF30
-(`constant_command`, `after_put_back`), QF26 (`lex_directive` in `src/fe/lexer.c`, `command`). None of
+(`constant_command`, `after_put_back`), QF26 (`lex_directive` in `src/planc/fe/lexer.c`, `command`). None of
 them is in `tests/oracle100-fe`.
 
 Closed later on 2026-12-11, the same way: QD40 with QD70-QD74 (`declare_how`, the type rule in
-`predeclared_same_type` in `src/fe/types.inc`); the count of a ragged start value, QF38-QF41
+`predeclared_same_type` in `src/planc/fe/types.inc`); the count of a ragged start value, QF38-QF41
 (`declare_init`); QF44, QF30 with `cc=2` (`after_put_back`, read in an instruction trace); STI16,
 INISTACK with a name never declared gives the four messages of STI03 (`prefix_inistack`).
 Measured and left open:
@@ -765,7 +765,7 @@ Measured and left open:
   (4 bytes at address 0). What the real program wrote instead was not looked at. Messages are
   equal; QK12 is in both MANIFESTs.
 - **QK16** (routines D-34, `tests/oracle/exp`): `ROUTINE INTEGER,INTEGER : +!`. Messages equal (in
-  the MANIFEST); the ND-500 back end has no length for the label "+!:" (`src/be-nd500/jumps.c`),
+  the MANIFEST); the ND-500 back end has no length for the label "+!:" (`src/planc/be-nd500/jumps.c`),
   so the program is not compiled. Real prints 6 10.
 - **QK20 on PLANC-100 F** (routines D-04, `tests/oracle100-fe`): line 9, `5 && =: n` inside the main
   program. Real F: ILLEGAL CHARACTER only. Ours (target 100): EXPRESSION DOES NOT STORE A VALUE for
@@ -856,7 +856,7 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
 - **QE59** (neighbour of QE02, closed 2026-12-11): `300 =: v; v =: by =: iv` with `BYTE : by`.
   PLANC-500 G hands on the uncut register: W1 := v; BY1 =: by; W1 =: iv prints 300 for iv (the
   register fault of BE08). The ND-500 back end copies it (bytes equal, `eval_widen` in
-  `src/be-nd500/regs.inc`); the host follows the manual (RM 6146) and prints 44, so QE59 is not in
+  `src/planc/be-nd500/regs.inc`); the host follows the manual (RM 6146) and prints 44, so QE59 is not in
   `tests/host/e2e_host.c`. A difference kept on purpose, as for BE08 (decided 2026-10-12).
   QD47, QE02, QD69 and QE58 now print the real output on the host and match the real bytes on the
   ND-500 (`tests/bytes/MATCH`).
@@ -868,7 +868,7 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
   `USING v1` with `5 =: f`. Messages match (WARNING IDENTIFIER ALREADY SPECIFIED/DECLARED "F"); linked
   anyway, real prints 5 and 5, ours on the host 1 and 5. Why the real local f is 5 is not read.
 - **QF04** (X-17): record component MOD. **Built 2026-12-11** for a record that is not packed, ND-500,
-  ND-100 and host (layout_record in `src/fe/layout.inc`, the rule and evidence in its comment): the
+  ND-100 and host (layout_record in `src/planc/fe/layout.inc`, the rule and evidence in its comment): the
   component starts on the next multiple of n bytes from the record start, in place of its own
   alignment (also when n is smaller); on the ND-100 then the next word; MOD 0 is no MOD; the record
   size is not rounded up to n; the whole expression is read (`MOD 2+2` is 4). Probes
@@ -894,7 +894,7 @@ Program output (ours built on the host with `planc --emit c` and the runtime, ag
     INCONSISTENT DIMENSIONS "<name>" (`08008FF6`) ends the statement; a list that does not end with
     ")" gets EXPECTS ")" (`0800C786`) and the declaration ends there, the word left starting the
     next statement; "(1,2)" where an INTEGER is due is UNABLE TO EVALUATE EXPRESSION AT
-    COMPILE-TIME (`0800D64B`). Built in `start_value_shape` (src/fe/parse.c) with the addresses;
+    COMPILE-TIME (`0800D64B`). Built in `start_value_shape` (src/planc/fe/parse.c) with the addresses;
     `misplaced_value` now lets a list of numbers go on past the second "," (trace of QL16).
     Still refused by name: those shapes with element types other than INTEGER, a string in place
     of an inner list, or more items than a bound has room for. QD37 (a record) gives the same five
@@ -939,7 +939,7 @@ EXITFOR, EXITWHILE and ENDFOR are taken as usual, so the ENDFOR on line 6 closes
 message. Read in `nd500/planc-500-g00.asm` and seen in an nd500x trace of the PLANC-500 G compile of
 FT04 (`0800E416`, `0800500A`, `0800D6A7`, `0800D6B1`, `08009CFC`, then `08009C1B` takes the ENDFOR).
 PLANC-100 F prints the same one message; its FOR routine was not read in its code. Ours:
-`parse_for_statement` in `src/fe/parse.c` (an error in the head skips to the end of the statement
+`parse_for_statement` in `src/planc/fe/parse.c` (an error in the head skips to the end of the statement
 and reads the body, with no EXPECTS "DO"). FT04 is in `tests/oracle/exp` and `tests/oracle100-fe`, in
 both MANIFESTs, and matches.
 
@@ -983,7 +983,7 @@ probes and the 36 FS[WXYZ] probes are equal.
 
 ## B15 - A data declaration with `=` after a record type name: ours gives one message on a later line (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `type_name_statement`): at the outer level of a module a declared TYPE name that starts a statement (symbol kind 03) goes to the declaration reader whatever word follows it, as the statement list of PLANC-500 G does (put back at `0800469A`; the parse state is not 4 at `080046A8`, so `080063D4` reads a declaration). Ours sent it there only when the end of the statement or a type word followed, so `address = nd` was read as nothing. Now: EXPECTS ":" ILLEGAL SYNTAX "=", the "=" taken as the declared name (the warning), and ND starts the next statement, the same 8 messages as G and F. QN03 is in both MANIFESTs. Not measured: the same inside a routine (state 3 already goes by kind) and in parse state 4. The entry as it was opened:
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `type_name_statement`): at the outer level of a module a declared TYPE name that starts a statement (symbol kind 03) goes to the declaration reader whatever word follows it, as the statement list of PLANC-500 G does (put back at `0800469A`; the parse state is not 4 at `080046A8`, so `080063D4` reads a declaration). Ours sent it there only when the end of the statement or a type word followed, so `address = nd` was read as nothing. Now: EXPECTS ":" ILLEGAL SYNTAX "=", the "=" taken as the declared name (the warning), and ND starts the next statement, the same 8 messages as G and F. QN03 is in both MANIFESTs. Not measured: the same inside a routine (state 3 already goes by kind) and in parse state 4. The entry as it was opened:
 
 
 Probe `tests/oracle/dcl/QN03` (copy in `tests/oracle100-fe`), spec row X-08: `address = nd := (20, 10)`
@@ -992,12 +992,12 @@ the declaration line 8 (EXPECTS ":" ILLEGAL SYNTAX "=", IDENTIFIER ALREADY SPECI
 NOT PREVIOUSLY DECLARED "ND", EXPECTS ":" ILLEGAL SYNTAX ":=", IDENTIFIER ALREADY SPECIFIED/DECLARED ":=",
 MISPLACED STATEMENT "(", WARNING EXPRESSION DOES NOT STORE A VALUE) and NOT PREVIOUSLY DECLARED "ND" on
 line 11. Ours says nothing on line 8 and gives ILLEGAL SYNTAX "ND" on line 11. The fix is in the
-declaration reader of `src/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
+declaration reader of `src/planc/fe/parse.c`, which another agent edits (K4), so it is not built here. QN03 is
 not in either MANIFEST.
 
 ## B16 - PLANC-100 F: an unknown word in a routine heading (`ROUTINE NATIVE VOID,VOID : r`): ours gives ILLEGAL SYNTAX "," where F gives IDENTIFIER ALREADY SPECIFIED/DECLARED "VOID" (FIXED 2026-12-12, plan K4)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `parse_declaration` and `parse_routine`; target 100 only). Read in
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `parse_declaration` and `parse_routine`; target 100 only). Read in
 `nd100/PLANC-100-F00.PROG` with nd100-dis (code addresses): the declaration reader `299F` reads the type (`35FA` at
 `29B9`), then asks for ":" through `54E8` (kind 33H, `29BC`-`29BE`). On another word `54E8` gives EXPECTS ":" (`2025`
 at `5574`), puts the word back (`54AF` at `5548`) and returns NORMALLY (`EE5A` at `554A`); for a routine type
@@ -1021,25 +1021,25 @@ PLANC-100-F00.PROG, or the nd100x shell lane with a breakpoint on the message ca
 
 ## B17 - A list with `,` after IN: ours refuses it (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `infix_param_operand`): in PLANC-500 G "," is an operator of strength 6 (its entry `08013C74`, kind 34, word +24 = 1AE00000: strength 6 in bits 26-29, operation code 2EH), below ":" (7) and "+" (8) and above IN (5). So the right operand of IN, read above strength 5, takes `1:2, 5` as one "," tree, and the IN routine (code 17H: `0800F401` -> `080111E7`) walks it: `08011249` goes into both operands of a node whose code is 2EH (`08011263`-`080112BE`). Ours now reads the operands behind each "," above strength 6 into the list IN takes; the C output of QO02 tests 1..2 or 5, 1 or 5, 9 or 4..6. QO02 is in both MANIFESTs. Not built: a "," tree anywhere else (INSERT, APPEND, REMOVE, a statement); its readers there are not read. The entry as it was opened:
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `infix_param_operand`): in PLANC-500 G "," is an operator of strength 6 (its entry `08013C74`, kind 34, word +24 = 1AE00000: strength 6 in bits 26-29, operation code 2EH), below ":" (7) and "+" (8) and above IN (5). So the right operand of IN, read above strength 5, takes `1:2, 5` as one "," tree, and the IN routine (code 17H: `0800F401` -> `080111E7`) walks it: `08011249` goes into both operands of a node whose code is 2EH (`08011263`-`080112BE`). Ours now reads the operands behind each "," above strength 6 into the list IN takes; the C output of QO02 tests 1..2 or 5, 1 or 5, 9 or 4..6. QO02 is in both MANIFESTs. Not built: a "," tree anywhere else (INSERT, APPEND, REMOVE, a statement); its readers there are not read. The entry as it was opened:
 
 
 Probe `tests/oracle/exp/QO02` (copy in `tests/oracle100-fe`), spec row D-22 of section 5. `IF n IN 1:2, 5 THEN`,
 `IF n IN 1, 3+2 THEN` and `IF n IN 9, 4:6 THEN` are taken by PLANC-500 G and PLANC-100 F with no message and
 all three are TRUE for n = 5 (prints 1 1 1). Ours gives EXPECTS "THEN" ILLEGAL SYNTAX ",", EXPECTS "ENDIF"
 ILLEGAL SYNTAX "," and ILLEGAL SYNTAX "," on each of the three lines, on both targets. The fix is in the
-expression reader of `src/fe/parse.c`, which another agent edits (K4). QO02 is not in either MANIFEST.
+expression reader of `src/planc/fe/parse.c`, which another agent edits (K4). QO02 is not in either MANIFEST.
 
 ## B18 - PRIORITY on a routine heading: on the ND-500 ours leaves out the first message (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `parse_routine`): the end-of-heading check was built for PLANC-100 F only. PLANC-500 G has it too: the routine reader `08006EFA` enters the routine (`08008E68` set at `08007219`, so the message carries its name), then asks for kind 2FH through `0800C67E` (`08007553`), which gives ILLEGAL SYNTAX "<word>" and returns normally, and the body list (`08004620`, called at `0800755A`) reads the word. QO03 is in the G MANIFEST (it was in the F one); every other G probe still matches. The entry as it was opened:
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `parse_routine`): the end-of-heading check was built for PLANC-100 F only. PLANC-500 G has it too: the routine reader `08006EFA` enters the routine (`08008E68` set at `08007219`, so the message carries its name), then asks for kind 2FH through `0800C67E` (`08007553`), which gives ILLEGAL SYNTAX "<word>" and returns normally, and the body list (`08004620`, called at `0800755A`) reads the word. QO03 is in the G MANIFEST (it was in the F one); every other G probe still matches. The entry as it was opened:
 
 
 Probe `tests/oracle/exp/QO03` (copy in `tests/oracle100-fe`), spec row D-42 of section 5.
 `ROUTINE INTEGER,INTEGER : dblp PRIORITY +`: both real compilers give the same six messages, the first
 ERROR ILLEGAL SYNTAX "PRIORITY" on line 8. Ours with `--target 100` gives all six (QO03 is in the F MANIFEST);
 with `--target 500` the first one is missing and the other five are equal. The heading reader is in
-`src/fe/parse.c` (K4 agent). QO03 is not in the G MANIFEST.
+`src/planc/fe/parse.c` (K4 agent). QO03 is not in the G MANIFEST.
 
 ## B19 - PLANC-100 F commands: `$LOAD` and `$MESSAGE-TO-TERMINAL` (OPEN, found 2026-12-12, plan C13 round 12)
 
@@ -1049,7 +1049,7 @@ PLANC-100 F answers NO SUCH FILE NAME on the terminal and ends with `2 LINES COM
 INVALID COMMAND. run-probes100.sh wrote an empty QO07.diag, because the summary comes after the terminal
 text; QO07 is not in the F MANIFEST. Probe `tests/oracle100-fe/QO14`: F writes `'HELLOXQ'` on the terminal
 during the compile; ours writes nothing (terminal text is not compared by the tests; QO14 is in the F
-MANIFEST for its messages). The command reader is in `src/fe/directives.inc`, part of `src/fe/parse.c`. Still open 2026-12-12: F's command
+MANIFEST for its messages). The command reader is in `src/planc/fe/directives.inc`, part of `src/planc/fe/parse.c`. Still open 2026-12-12: F's command
 table and what `$LOAD` does with a file name (and with none) are not read, so nothing is built; QO07 also needs a
 golden file with the summary line, which run-probes100.sh does not write when terminal text comes first.
 Read 2026-12-12: F's command table has the row `LOAD <FILE-NAME>` (its text in `nd100/PLANC-100-F00.PROG` at byte
@@ -1065,28 +1065,28 @@ for compile-time terminal text; this needs a driver decision). F's MESSAGE-TO-TE
 
 ## B20 - `OPEN(...) =: n`: ours takes it, both real compilers say ILLEGAL DATA TYPE "OPEN" (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `predeclare` and the store check): the out-type of a standard routine is read from its predeclared entry in PLANC-500 G: the word at +14H points at the routine type, +18H is the out-type and +28H the in-type (VOID is the entry `08013BE0`). Every version of OPEN (`08013910` -> `08012A94`), CLOSE (`08013940`), DISPOSE (`08013A60`) and BLOCKSIZE (`08013970`, in-type INTEGER) has out-type VOID; BIT and FILESIZE have one version each way, OUTPUT, INPUT and MONITOR_CALL give INTEGER, PRED and SUCC ENUMERATION. Ours gives those four the out-type VOID, and a standard routine with no out-value as the source of a store is ILLEGAL DATA TYPE "<word>" (this replaces the test by the words DISPOSE and CLOSE; probes STL24, STL28 still match). QO08 is in both MANIFESTs. The entry as it was opened:
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `predeclare` and the store check): the out-type of a standard routine is read from its predeclared entry in PLANC-500 G: the word at +14H points at the routine type, +18H is the out-type and +28H the in-type (VOID is the entry `08013BE0`). Every version of OPEN (`08013910` -> `08012A94`), CLOSE (`08013940`), DISPOSE (`08013A60`) and BLOCKSIZE (`08013970`, in-type INTEGER) has out-type VOID; BIT and FILESIZE have one version each way, OUTPUT, INPUT and MONITOR_CALL give INTEGER, PRED and SUCC ENUMERATION. Ours gives those four the out-type VOID, and a standard routine with no out-value as the source of a store is ILLEGAL DATA TYPE "<word>" (this replaces the test by the words DISPOSE and CLOSE; probes STL24, STL28 still match). QO08 is in both MANIFESTs. The entry as it was opened:
 
 
 Probe `tests/oracle/exp/QO08` (copy in `tests/oracle100-fe`), spec row D-11 of section 6. OPEN gives no value:
 PLANC-500 G and PLANC-100 F give ERROR ILLEGAL DATA TYPE "OPEN" on line 8. Ours gives no message (on
 `--target 100` only the back end's refusal of 32-bit arithmetic). The type of OPEN is in the standard routine
-table of `src/fe/parse.c` (`{"OPEN", 0, -1, 11, 0}`, K4 agent). QO08 is not in either MANIFEST.
+table of `src/planc/fe/parse.c` (`{"OPEN", 0, -1, 11, 0}`, K4 agent). QO08 is not in either MANIFEST.
 
 ## B21 - IMPORT of a CONSTANT of the outer module: ours says NOT PREVIOUSLY DECLARED (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/parse.c`, `import_name_known`): read in the IMPORT reader of PLANC-500 G (`08005B13`): the symbol reader (`0800BF1A` at `08005BB1`) looks in the table of this module only; a name found there that is no TYPE (kind not 1, `08005BF0`-`08005BF2`) goes to `08005CE9`, NOT PREVIOUSLY DECLARED with its name (QJ04); a name not in this module is looked up in the module around it (`0800BD99` at `08005C0A`): a CONSTANT (kind 2) or TYPE (kind 3) is taken (`08005C20`-`08005C26`), nothing found gives the message with no name (`08005CD3`, QH15). Ours gave the message for every CONSTANT found anywhere. A name of another kind found outside (`08005C28` also takes kind 4BH, not mapped to ours) is refused by name. QO11 is in both MANIFESTs (the front end is quiet; the lowering still refuses nested modules). The entry as it was opened:
+**Fixed 2026-12-12** (`src/planc/fe/parse.c`, `import_name_known`): read in the IMPORT reader of PLANC-500 G (`08005B13`): the symbol reader (`0800BF1A` at `08005BB1`) looks in the table of this module only; a name found there that is no TYPE (kind not 1, `08005BF0`-`08005BF2`) goes to `08005CE9`, NOT PREVIOUSLY DECLARED with its name (QJ04); a name not in this module is looked up in the module around it (`0800BD99` at `08005C0A`): a CONSTANT (kind 2) or TYPE (kind 3) is taken (`08005C20`-`08005C26`), nothing found gives the message with no name (`08005CD3`, QH15). Ours gave the message for every CONSTANT found anywhere. A name of another kind found outside (`08005C28` also takes kind 4BH, not mapped to ours) is refused by name. QO11 is in both MANIFESTs (the front end is quiet; the lowering still refuses nested modules). The entry as it was opened:
 
 
 Probe `tests/oracle/dcl/QO11` (copy in `tests/oracle100-fe`), spec row D-40 of section 6. `CONSTANT k = 4` in
 the outer module, `IMPORT k` in a nested module: both real compilers take it and the program prints 4.
 Ours gives ERROR NOT PREVIOUSLY DECLARED "K" on line 5 on both targets, as for a CONSTANT of the same module
-(QJ04, where the real compilers do give that message). The IMPORT reader is in `src/fe/parse.c` (K4 agent).
+(QJ04, where the real compilers do give that message). The IMPORT reader is in `src/planc/fe/parse.c` (K4 agent).
 QO11 is not in either MANIFEST.
 
 ## B22 - Cut command names: `$EO`, `$TH`, `$ENDI`, `$ELS` and `$I` are read another way than by the real compilers (FIXED for PLANC-500 G 2026-12-12; the PLANC-100 F follow-on messages open)
 
-**Fixed 2026-12-12 for G** (`src/fe/lexer.c`, `commands` and `find_command`; `src/fe/directives.inc`,
+**Fixed 2026-12-12 for G** (`src/planc/fe/lexer.c`, `commands` and `find_command`; `src/planc/fe/directives.inc`,
 `conditional`). Read in PLANC-500 G: the command table at `08007C1C` has 35 rows of five words (flag, code,
 address of the text, 0, last index of the text; HELP, CALL-HIERARCHY, COMPILE, CONSTANT, CROSS-REFERENCE,
 DEBUG-MODE, EJECT, EOF, EXIT, IF, THEN, ELSIF, ELSE, ENDIF, INCLUDE, KILL, LIBRARY-MODE, LINE-BIAS,
@@ -1105,7 +1105,7 @@ not read, so ours refuses that compile by name (QP10 stays out of the MANIFEST f
 In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is compared; ours now reads `$I` as
 `$INCLUDE` too), QP17, QP18. Still open:
 
-- **F part fixed 2026-12-12** (`src/fe/directives.inc`, `command_error_joins`) for INVALID and AMBIGUOUS COMMAND:
+- **F part fixed 2026-12-12** (`src/planc/fe/directives.inc`, `command_error_joins`) for INVALID and AMBIGUOUS COMMAND:
   read in F, the command reader `0DDD` raises both through `1599` (codes 0FH at `0E1A`-`0E1F`, 11H at
   `0E24`-`0E29`), the raiser ILLEGAL CHARACTER uses too (`14EF`), which ends with the error exit, code 0
   (`15A7`-`15A8`). So a command error at the start of a line in a routine body takes the path of a malformed
@@ -1116,8 +1116,8 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
   QP10, QP17, QP18 (ILLEGAL SYNTAX ")"). It is the same F rule as `tests/oracle100-fe/FLEX88` to `FLEX93`
   (A14 (b)): after a command error at the start of a line inside a routine, F gives a message on the next line.
   Not read. None of these is in the F MANIFEST; QP06 neither (F does not come back, no summary line).
-- QP10 **fixed 2026-12-12** (`src/fe/directives.inc`, `conditional`, `else_command`, `command_error_line_gone`;
-  `src/fe/parse.c` `if_else_on`): read in G, the `$IF` handler `08002D8D` keeps the skip flag of the text around it
+- QP10 **fixed 2026-12-12** (`src/planc/fe/directives.inc`, `conditional`, `else_command`, `command_error_line_gone`;
+  `src/planc/fe/parse.c` `if_else_on`): read in G, the `$IF` handler `08002D8D` keeps the skip flag of the text around it
   (`080070D4`) in `080070D8` (`08002DC5`); the test reader `0800C07C` clears `080070D4` before reading the test
   (`0800C083`) and, when the test fails, returns at `0800C09D` without putting it back; `$ELSE` (`08002DE1`) sets
   `080070D4` from `080070D8`. So after a failed test every branch is compiled. Measured on G and F with TRUE and FALSE
@@ -1134,7 +1134,7 @@ In the G MANIFEST now: QP02, QP06 (G never ends it, so only "no verdict" is comp
 
 ## B23 - Macro calls nested deeper than 15: ours gives ILLEGAL CHARACTER after TOO MANY NESTED (FIXED for PLANC-500 G 2026-12-12; F's warning open)
 
-**Fixed 2026-12-12** (`src/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
+**Fixed 2026-12-12** (`src/planc/fe/macros.inc`, `expand_macro`). Read in PLANC-500 G: the depth check `08001CBC`
 (depth word `080073C0` >= 15: the message, then return with the error mark) is called from two places that open
 a macro's text, `0800C55B` for a macro with no parameters and `0800C5BD` for one with parameters (which first
 moves the read place back two characters, `0800C5B1`). Measured: with no parameters (QP13-QP15) the rest of the
@@ -1184,7 +1184,7 @@ and add a test form that compiles QP11A then QP11. The owner decides whether the
 
 ## B25 - ND-100 inline assembly with several unknown words: ours reports only the first line (FIXED 2026-12-12)
 
-**Fixed 2026-12-12** (`src/fe/asm100.inc`, the word table). Probe `tests/oracle100-fe/QP16`: six lines
+**Fixed 2026-12-12** (`src/planc/fe/asm100.inc`, the word table). Probe `tests/oracle100-fe/QP16`: six lines
 `$* BFILL`, `$* MOVBF`, `$* MOVB`, `$* PAN`, `$* PANC`, `$* ACTL`; PLANC-100 F gives ERROR ILL. REFERENCE(S) on
 each. BFILL was in the table of words measured as ILL. REFERENCE(S); the other five were not, so ours refused
 them as not measured (only line 6 showed a message). The five are added to
@@ -1193,7 +1193,7 @@ the other words of the table. QP16 is in the F MANIFEST.
 
 ## B26 - The command tables of the real compilers have rows ours lacks (FIXED 2026-12-12; XREF, CROSS-REFERENCE, LINKAGE-REFERENCE open a work file: refused by name)
 
-**Fixed 2026-12-12** (`src/fe/lexer.c` `commands`, `src/fe/planc.h`, `src/fe/directives.inc`). Read: G's table
+**Fixed 2026-12-12** (`src/planc/fe/lexer.c` `commands`, `src/planc/fe/planc.h`, `src/planc/fe/directives.inc`). Read: G's table
 (`08007C1C`, data at file offset 27000H of `nd500/planc-500-g00.dom`) and F's (rows from byte 2304CH of
 `nd100/PLANC-100-F00.PROG`, five words each) give the same codes to the same names: XREF 4, NOLIST 0FH, OBLIST 1FH,
 LOAD 5, PROG-FILE 7, DEFINE 24H, OVERLAY 27H, LINK-TO 28H, "*" 1BH. F has no CPU-EXTENSION row. In G's jump table
@@ -1218,7 +1218,7 @@ Still open:
   ends after line 1 with 0 diagnostics (the summary comes after `*EXIT`, so the stored `.diag` is empty and the
   probes give no verdict; not in the MANIFEST). With `XRF:XREF` put into the user folder (`ORACLE_PUT`), G maps the
   file with MON 412B, access code 10, and ndmonlib stops there ("not measured on SINTRAN III"), so what G writes
-  into the file and how the compile goes on is not measured. Ours, 2026-12-12 (`src/fe/directives.inc`): the three
+  into the file and how the compile goes on is not measured. Ours, 2026-12-12 (`src/planc/fe/directives.inc`): the three
   commands are no longer taken and passed over; they are refused by name on both targets, until the open-file
   path is measured (it needs MON 412B with access code 10 in ndmonlib, the sintranx session's work). F's handler
   is not read. The same on F for `$LO` (QP32) and `$P` (QP34).
@@ -1238,7 +1238,7 @@ handler (G jump table `08008778`) before building it, or refuse it by name.
 
 ## B27 - After a command error in a routine body, PLANC-500 G gives no message for the next statement; ours does (FIXED for PLANC-500 G and PLANC-100 F 2026-12-12)
 
-**Fixed 2026-12-12 for G** (`src/fe/parse.c` `tk`, `peek1`; `src/fe/directives.inc` `command_error_raises`,
+**Fixed 2026-12-12 for G** (`src/planc/fe/parse.c` `tk`, `peek1`; `src/planc/fe/directives.inc` `command_error_raises`,
 `conditional`). Followed in nd500x traces of QP44 and QP45 (`TRACEF` of `tools/oracle/planc500-oracle.sh`) and read
 in `nd500/planc-500-g00.asm`: the message was written at once (`08007630` was 0, nothing held). After an error message
 `080035A8` returns with the error mark and code 0 (`080035D4`-`080035D6`); the command reader's catcher `0800220B`
@@ -1254,7 +1254,7 @@ message, goes past the command and its line end and hands the parser a malformed
 the catchers of a malformed token do the rest. `$IF FALSE $TH` takes the same way (QP41-QP43). In the G MANIFEST:
 QP41-QP49. PLANC-100 F: QP46-QP49 measured and equal to ours (F MANIFEST).
 
-**Fixed 2026-12-12 for F** (`src/fe/parse.c` `tk`, `parse_expression_statement`). QP45 on F was not a command
+**Fixed 2026-12-12 for F** (`src/planc/fe/parse.c` `tk`, `parse_expression_statement`). QP45 on F was not a command
 matter: new probes `tests/oracle100-fe/QP50` (`1 =: a %%`), QP51 (`OUTPUT(1,'I4',1) %%`) and QP52 (`1 =: a $ENDI`),
 each followed by `aa =: aa` and `dd =: dd`, give on the real F the same as QP45: the message, nothing for the next
 line, ILLEGAL SYNTAX "DD" on the line after it. So every scanner error behind an expression statement takes the next
@@ -1313,11 +1313,11 @@ writes a line end for every `$` and goes on, so ILLEGAL SYNTAX "+$" comes out as
 line `"` (seen in the compile log and in the listing file; the `.diag` capture keeps the first
 line). Measured again with `LEX136` to `LEX140` (`+$+`, `+$X`, `+$` at the line end, `+$$$`, `<$`).
 
-Built in `src/fe/lexer.c`: `is_run_char` takes `$`, and the macro body mode of the real compiler
+Built in `src/planc/fe/lexer.c`: `is_run_char` takes `$`, and the macro body mode of the real compiler
 (flag `08008F6C`, set at `0800C302`, cleared at `0800321D`): between `$MACRO` and `$ENDMACRO` a `"`
 at the start of a token is a token of its own (`08000E4D`), so `"p1""p2"&` and a next line
 `$ENDMACRO` do not join into one run (unit test `macro.text_is_joined`, probe MAC20).
-`src/fe/macros.inc`: in a body `$` keeps a run open and starts none. `tests/unit/test_diag_text.c`
+`src/planc/fe/macros.inc`: in a body `$` keeps a run open and starts none. `tests/unit/test_diag_text.c`
 compares our text up to its first `$`, as the real writer prints its first line. `LEX77` is out of
 `tests/oracle/TEXT-OPEN` (now empty); `LEX136` to `LEX140` are in the MANIFEST; all match.
 
@@ -1351,7 +1351,7 @@ and A11 were not touched.
 
 ### A1 - The inline assembler is built for the measured forms only (ND-500 2026-10-14, ND-100 2026-10-18)
 
-**Built 2026-10-18 for the ND-100** (`src/fe/asm100.inc`, `src/be-nd100/emit100_asm.inc`; the
+**Built 2026-10-18 for the ND-100** (`src/planc/fe/asm100.inc`, `src/planc/be-nd100/emit100_asm.inc`; the
 measurements, every rule and its probes: `docs/measurements/inline-asm100-2026-10-18.md`). A `$*` line of
 MAC instructions is taken for: the 23 memory reference words (STZ STA STT STX STD LDD STF LDF MIN LDA LDT
 LDX ADD SUB AND ORA FAD FSB FMU FDV MPY JMP JPL) with `I`, `,X`, `,B`, `*`, a name or an octal number; the
@@ -1393,7 +1393,7 @@ measured", or the back end's own text), nothing dropped:
   are not in that folder's MANIFEST for this reason;
 - the host (the ND-500 paragraph below).
 
-**Built 2026-10-14 and 2026-10-19** for PLANC-500 G's measured forms (`src/fe/asm500.inc`; every rule and
+**Built 2026-10-14 and 2026-10-19** for PLANC-500 G's measured forms (`src/planc/fe/asm500.inc`; every rule and
 probe: `docs/measurements/inline-asm500-2026-10-19.md`): `Wn`, `Hn`, `BYn` with `:=`, `=:`, `+`, `-`, `*`, `/`,
 `AND`, `OR`, `XOR` and a data-element, a decimal or `B` octal number (also `-n`, two numbers with `+` or `*`)
 or a word register; `W` with `STZ INCR TEST MOVE ADD2 COMP2 SHA`; `GO label` and `IF cond GO label` (cond `=
@@ -1404,8 +1404,8 @@ what the registers held (`IRS_ASM` format 500, `regs.inc`) - the real compiler a
 the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`). 43 probes are the real objects and domains (`bytes_nd500`,
 `domains_nd500`, `e2e_nd500`); the tutorial program `ch16/T1605` passes.
 
-**Built 2026-10-21 for the ND-500, second round** (`src/fe/asm500_words.inc`, `asm500_expr.inc`,
-`src/be-nd500/jumps_forms.inc`; every rule and probe: `docs/measurements/inline-asm500-2026-10-21.md`): the message
+**Built 2026-10-21 for the ND-500, second round** (`src/planc/fe/asm500_words.inc`, `asm500_expr.inc`,
+`src/planc/be-nd500/jumps_forms.inc`; every rule and probe: `docs/measurements/inline-asm500-2026-10-21.md`): the message
 `OPERATION   NOT RECOGNIZED` for a first word that is in none of the real assembler's tables, a type letter followed
 by a word it does not take, a register number outside 1 to 4, a register followed by a word it does not take, and the
 special registers with a wrong operator (ASM4, ASM14, ASM21, ASM49 to ASM51, ASM57, ASM60, `ASN01` to `ASN23`,
@@ -1428,7 +1428,7 @@ measured", or the text of the back end):
   `docs/measurements/inline-asm500-2026-10-21.md` 5f: an element in any place is SYNTAX ERROR IN GENERAL
   OPERAND, ASP87; a record alone - of the module, a local, a parameter - is taken with no message and
   its address or frame place written, in these words and in `W1 := g`, `W MOVE`, `W STZ`, `W1 LADDR`,
-  `F1 := g`, `D1 =: g`, `TOS =: g`, `W PLCCN`, ASP88, ASP91, ASP92, equal byte for byte, `src/fe/lower.c`
+  `F1 := g`, `D1 =: g`, `TOS =: g`, `W PLCCN`, ASP88, ASP91, ASP92, equal byte for byte, `src/planc/fe/lower.c`
   lower_asm_statement; NOT in MATCH: the real link did not run, see ASP86 below.) (Built 2026-12-12: a number of
   any size in any place of these words, one byte from -32 to 31, CD and one byte to 127, CE and two
   bytes to 16 bits, CF and four beyond, probes `tests/oracle/pre/ASP83` (written place) and `ASP84`
@@ -1437,7 +1437,7 @@ measured", or the text of the back end):
   there, `BY SMVTR n,n,500` ... `BY SCOPT n,n,500,n`, 70000, -200, `W H BY F D BLADDR` and `RLADDR` with
   500, 70000, -40000, probe `tests/oracle/pre/ASP71`, in MATCH: three bytes, five beyond 16 bits, as for
   the other words. nd500-as refuses a constant in that place (`Operand 3 - invalid type`, `Operand 1 -
-  invalid type`), so the back end writes the whole instruction as bytes, `src/be-nd500/emit.c`
+  invalid type`), so the back end writes the whole instruction as bytes, `src/planc/be-nd500/emit.c`
   raw_long_written_line; the opcodes are the ones nd500-as writes for the word, `F BLADDR` = `W BLADDR`
   FD 63, `F RLADDR` = `W RLADDR` BE, the same in the real object.) (Built 2026-12-11: `CLEBI SETBI`
   with W H BY, `BY TSET`, every conversion `BYCONV HCONV WCONV FCONV DCONV BYCONR HCONR WCONR FCONR` with
@@ -1453,7 +1453,7 @@ measured", or the text of the back end):
   `W LOOPD`, ASL01 and ASL02, 2026-11-28; built 2026-11-29: `W LOOP n,k,m,lab` with count, step and limit,
   ASP01, and `LOOPI` and `LOOPD` of H, BY, F and D on data-elements of that type, INTEGER2, INTEGER1, REAL,
   REAL8, ASP02 to ASP05; all in MATCH and `e2e_nd500`, the real object and the same output; the opcodes
-  from nd500-as, `src/be-nd500/jumps.c` loop_forms. `LOOP` of H, BY, F and D built 2026-12-04,
+  from nd500-as, `src/planc/be-nd500/jumps.c` loop_forms. `LOOP` of H, BY, F and D built 2026-12-04,
   ASP27 (two bytes of opcode each, as W). The long jump back of an F or D loop and of `LOOP` built 2026-12-04, ASP28 (F LOOPI, D LOOPD, W LOOP, F LOOP over 24 statements). Built 2026-12-04/05: `W LOOPI` and `W LOOPD` with a
   number as the limit or a W register as the counter, ASP38; a BYTES alone as counter or limit, ASP42; a data-element
   of another size or type in a loop of any letter (INTEGER, REAL, REAL8, INTEGER2, INTEGER1, BOOLEAN), ASP43 to
@@ -1463,7 +1463,7 @@ measured", or the text of the back end):
   2026-12-11, probes ASP72 and ASP73 in MATCH: any number as the counter and the limit of LOOPI and LOOPD,
   every letter; as the count of LOOP for W and H; as the step of LOOP for W H BY F; as the limit of LOOP,
   every letter - one byte from -32 to 31, two to -128 and 127, three to 16 bits, five beyond, whatever the
-  letter (`src/fe/asm500.inc`, the loop part). Built 2026-12-12, probe ASP86: its real object
+  letter (`src/planc/fe/asm500.inc`, the loop part). Built 2026-12-12, probe ASP86: its real object
   `tests/bytes/golden/ASP86.NRF` was equal to ours byte for byte (bytes_nd500 with ASP86 in MATCH), but
   the real link did not run - ND Linker B01 stopped before its banner for every probe that day, ASP71
   too. Later on 2026-12-12 the linker linked again (first seen with ASP108): ASP86, ASP88, ASP91 to ASP94
@@ -1472,7 +1472,7 @@ measured", or the text of the back end):
   answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); the operators on F and D registers beyond
   what was measured (built 2026-11-30: `F1 := q`, `F1 + s`, `F1 =: t`, `F2 * q`, `F2 - q`, `F2 / s`,
   `F3 := F2`, `F3 + F2` on REAL, and the same with D on REAL8, probes ASP12 and ASP13, the real object, in
-  MATCH and `e2e_nd500`, `src/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; a data-element of another type (INTEGER, INTEGER2, INTEGER1, BOOLEAN, REAL after D, REAL8 after F) with each of the six operators, its address, built 2026-12-10, ASP58, ASP59, ASP68; a data-element named `R` alone as the operand is
+  MATCH and `e2e_nd500`, `src/planc/fe/asm500.inc` a5_float_form; a number with `:= + - * /` built 2026-12-04, ASP18 and ASP19 (one byte for -32 to 31, two for 40 and 100), a register of the same letter with `* - / =:` built 2026-12-04, ASP20, a number from -32 to 31 after `=:` built 2026-12-04, ASP21, a register of another letter after any operator gives WRONG REGISTER TYPE as the real compiler does, ASP22 and ASP23, any number after `=:` built 2026-12-04, ASP24 (two bytes for 40 and -100), AND OR XOR on F and D is OPERATION NOT RECOGNIZED as on the real compiler, ASP25; a data-element of another type (INTEGER, INTEGER2, INTEGER1, BOOLEAN, REAL after D, REAL8 after F) with each of the six operators, its address, built 2026-12-10, ASP58, ASP59, ASP68; a data-element named `R` alone as the operand is
   `SYNTAX ERROR IN GENERAL OPERAND` whatever its type and the word (the real compiler reads it as the
   register R), built 2026-12-12, ASP06, ASP07, ASP89, ASP90, ASP95, ASP96, all in tests/oracle/MANIFEST,
   `real-compiler-faults.md` 2.45; built 2026-12-12: `R` alone with no data-element R is the same message,
@@ -1595,8 +1595,8 @@ measured", or the text of the back end):
   and the operands (`W STZ zz,m`);
 - a `$*` at the very end of the source with nothing behind it (not measured);
 - the host, part of it: since 2026-11-29 the host carries out the instructions the ND-500 back end writes
-  for a `$*` line on copies of W1 to W4 (`gen_asm` in `src/be-c/emit_c.c`, `planc_aw` and `planc_ac` in
-  `runtime/planc_core.c`; owner Q12, PLAN A18): `Wn` with `:=`, `=:`, `+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`,
+  for a `$*` line on copies of W1 to W4 (`gen_asm` in `src/planc/be-c/emit_c.c`, `planc_aw` and `planc_ac` in
+  `src/planc/runtime/planc_core.c`; owner Q12, PLAN A18): `Wn` with `:=`, `=:`, `+`, `-`, `*`, `/`, `MOD`, `AND`, `OR`,
   `XOR`; `W STZ`, `W INCR`, `W MOVE`, `W ADD2`, `W SHA`, `W COMP2`, `W TEST`, `IF > GO`, `GO`, with the same
   runtime routines the compiled PLANC code uses. 75 probes of `tests/oracle/pre` (ASM1, ASM3, the ASE and
   ASC rows, ...) and the tutorial programs `ch16/T1605`, `ch20/T2001` to `T2005` and `T2015` print the
@@ -1615,7 +1615,7 @@ compilers do, and the compile fails with `not compiled yet: an inline assembly l
 Outside a routine it is the real `MISPLACED STATEMENT ""`. The other commands of the old
 entry are settled one by one - refused where they change the object, taken where the object
 was measured to stay the same (`docs/measurements/commands-2026-10-12.md`; `command` in
-`src/fe/directives.inc`; unit cases `commands.*`).
+`src/planc/fe/directives.inc`; unit cases `commands.*`).
 
 **Still open:** the assembler itself. The real compilers translate the line (probes ASM1,
 ASM3, CH11). What building it needs for each back end is the last section of the
@@ -1632,8 +1632,8 @@ reaches a bit is built for the ND-500 and, since this round, for the native prog
 host back end). Measurements with every probe line: `docs/measurements/packed-2026-10-13.md`
 (sections 6, 7, 9, 10, 11).
 
-**Built, ND-500** (`src/be-nd500/packed.inc`, the places `IRX_BITFIELD` and `IRX_BITELEM` of
-`src/ir/ir.h`, `src/fe/packed.inc`):
+**Built, ND-500** (`src/planc/be-nd500/packed.inc`, the places `IRX_BITFIELD` and `IRX_BITELEM` of
+`src/planc/ir/ir.h`, `src/planc/fe/packed.inc`):
 - a component of some bits read as a value and as the target of a plain store, of a record of
   the module, in a routine, behind a pointer and in a record parameter: `Wn GETBF / PUTBF
   word,bit,width`, one bit `GETBI / PUTBI`, the two `W SHA` behind the read of a type that can
@@ -1664,12 +1664,12 @@ an unused byte in front over a row (PKQA `wh(1:2)`), BYTES over a packed record,
 - a REAL (a whole pack word from the next byte) and a REAL8 (placed as an array) in a packed record
   (probes `real/RD91`, `RD92`, 2026-11-29; BUGS.md B3). Not on the ND-100: refused, not measured.
 
-**Built, the native program** (`src/be-c/packed.inc`, included by `emit_c.c`): the same two
+**Built, the native program** (`src/planc/be-c/packed.inc`, included by `emit_c.c`): the same two
 places, each as the same step on the byte array - the pack word read and written as four
 bytes, the bit number counted from the bottom of the word, the width, the two shifts by the
 runtime's `planc_sha`, the byte and mask of a BOOLEAN component as a condition, an element by
 the runtime's `planc_bit` / `planc_bit_put`. Those two took a negative index for an address
-far outside the storage until now (`pd(-8)` of probe `PKA03`); `runtime/planc_rt.h`,
+far outside the storage until now (`pd(-8)` of probe `PKA03`); `src/planc/runtime/planc_rt.h`,
 `planc_bit_byte`, has the rule.
 
 **Proof.** Byte for byte the real compiler's object (`tests/bytes/MATCH`):
@@ -1679,7 +1679,7 @@ the bit code: `PKA02` (C13); `PKR06` (C10) and `PKU07` (C8) became the real obje
 lists of `e2e_nd500` and of `e2e_host`. Unit cases for the word, bit number and width of
 single components and the byte and bit of single elements, both machines:
 `tests/unit/test_layout.c` (`planc_component_get` and `planc_bit_element_get` in
-`src/fe/planc.h` are there for them).
+`src/planc/fe/planc.h` are there for them).
 
 **Closed by card R2 (2026-10-13), copied from PLANC-500 G against the manual (`PKU01`, the real
 object now):** the value of `++` or `--` on a component of some bits WITHOUT a sign,
@@ -1765,7 +1765,7 @@ not the manual's.
 ### A18 - An equivalence in a packed record: PLANC-500 G's place is not the manual's - COPIED by card R8 (2026-10-13)
 
 **Card R8, 2026-10-13: ours now puts such a component where PLANC-500 G puts it** (owner's rule "copy the
-real compiler"; `layout_record` in `src/fe/layout.inc`; `docs/be-nd500/byte-differences.md` 33). Measured
+real compiler"; `layout_record` in `src/planc/fe/layout.inc`; `docs/be-nd500/byte-differences.md` 33). Measured
 with four new probes (`tests/oracle/dcl/PKR08` to `PKR11`): in a `RECORD PACKED`, 8 or 16 bits declared
 `= g` END on the last byte of `g` (so 16 bits over the first byte of a record start one byte in front of
 the record, and 8 or 16 bits over an INTEGER4 are its low end); 32 bits over a byte component are the
@@ -1786,7 +1786,7 @@ prints 258 and 772 (`tests/oracle100/PKL1`). The manual says the two share their
 **Built 2026-10-13: ours follows the manual - a written difference from PLANC-500 G.** On the
 ND-500 layout a component of 8, 16 or 32 bits (with a type of just that size) declared `=`
 a component that starts on a byte is plain bytes from that byte on (`layout_record` in
-`src/fe/layout.inc`, the comment at rule 6): `w1` is bytes 0-1, `w2` bytes 2-3. Our program
+`src/planc/fe/layout.inc`, the comment at rule 6): `w1` is bytes 0-1, `w2` bytes 2-3. Our program
 prints 258 and 772, on the ND-500 and natively; the size of the record is the measured one.
 `PKR05` is on `tests/bytes/OPEN` (its object cannot be the real one) and in no
 run-and-compare list (the real output is not the manual's). `in_w1` and `in_w2` of ND's
@@ -1795,7 +1795,7 @@ of them gets other bytes from ours.
 
 **Still refused by name:** an equivalence of some bits (`INTEGER RANGE (0:7) : x = b1`), or
 one over a component that does not start on a byte - the manual does not say which bits are
-meant and PLANC-500 G was not measured (`packed_component_refused` in `src/fe/packed.inc`).
+meant and PLANC-500 G was not measured (`packed_component_refused` in `src/planc/fe/packed.inc`).
 
 ### A19 - A range with a negative bound in a packed record: PLANC-500 G often gives it too few bits
 
@@ -1829,7 +1829,7 @@ compiler for any range.)
   word, so the record can be longer and is NOT the layout real code and files have.
 
 **Today:** ours gives such a record no size and refuses every data-element of it by name
-(`pack_width` in `src/fe/layout.inc` returns -1; unit case
+(`pack_width` in `src/planc/fe/layout.inc` returns -1; unit case
 `layout.packed_by_bits_is_refused`). No width of our own is built and no warning is given.
 `pack_width` works the width out as (bits of the larger of L and H) and refuses when those
 bits cannot hold the range: that refuses every range the real compiler gets wrong. The
@@ -1851,7 +1851,7 @@ the values -128 to 127, so the real code is not the manual's.
 
 **Built 2026-12-11** by the owner's decision of 2026-12-04 (the real compiler's width and read
 on the ND targets, the manual's on the host and .snx). ND-100: laid out and reached as BYTES,
-an element read without its sign (`fe_int1_packed_bytes` in `src/fe/layout.inc`; PKN3 in the
+an element read without its sign (`fe_int1_packed_bytes` in `src/planc/fe/layout.inc`; PKN3 in the
 `must` list of `e2e_nd100`), `BYTES : xe(0:5) = pe` over its whole words. ND-500: PLANC-500 G
 reads the element WITH its sign - `tests/oracle/be/PKI02` (PKN3 with xe(0:3)) prints -2, -1
 and 99; ours is that object byte for byte (tests/bytes/MATCH). The host takes the ND-500
@@ -1861,7 +1861,7 @@ on the ND-100 (size measured in PKL1, code not measured; refused by name).
 ### A21 - Packing by bits on the ND-100: built for the measured uses, the rest refused
 
 Built 2026-10-13 from measurements on PLANC-100 F (`docs/be-nd100/data-patterns.md` section
-3; `src/be-nd100/emit100_packed.inc`; the ND-100 branches of `src/fe/packed.inc`): a
+3; `src/planc/be-nd100/emit100_packed.inc`; the ND-100 branches of `src/planc/fe/packed.inc`): a
 component of some bits of a `RECORD PACKED` read, stored into and, a BOOLEAN one, as a
 condition - in a record of the module, behind a pointer, in a record parameter and in a
 record declared in a routine; an element of a `BOOLEAN ARRAY PACKED` of the module or of a
@@ -1871,7 +1871,7 @@ PKM8, PKN2, PKN5, PKN6, PKN7, PKO1, PKO2, PKO3).
 
 Built 2026-12-11, the forms PKP1 mixed, one probe each, measured on PLANC-100 F (data-patterns
 3.9; `e2e_nd100` list `must`, PKP1 too): a row of bits declared in a routine, lowest index 0
-(PKR6; `packed_local_bits` in `src/fe/packed.inc`); a component of 8 bits on a byte of a
+(PKR6; `packed_local_bits` in `src/planc/fe/packed.inc`); a component of 8 bits on a byte of a
 record declared in a routine stored into, three words (PKR1; `pk_field_store`); a bit as an
 operand of AND / OR as a value - a bit and a BOOLEAN data-element, a data-element and a
 component of a record of the module, two elements (PKR2, PKR3; `pk_andor`); `pa(i) =: pa(i
@@ -1953,7 +1953,7 @@ are still refused there by the lowering (the front end takes them; `set_word` is
 Built 2026-10-18 for what was measured (`docs/measurements/predeclared-names-redeclared-2026-10-18.md`,
 probes STD, STE, STF, STG, STH; PLANC-500 G and PLANC-100 F agree): 13 standard words keep their
 meaning after `INTEGER : w` (the name is not entered), 19 others become the program's variable;
-the store-target check names 13 words. In `declare_how` and the store check of `src/fe/parse.c`;
+the store-target check names 13 words. In `declare_how` and the store check of `src/planc/fe/parse.c`;
 T1508 matches.
 **2026-10-19** (`docs/measurements/set-from-one-2026-10-19.md`, probes STI, STJ, STK, STL, STM, STN,
 STP; G and F agree except the `*ELSTR` warning): INISTACK declared keeps its meaning too (14 words);
@@ -1982,7 +1982,7 @@ written behind a value is read as a call that needs "(" and the list is refused:
 "<token>" first, then the operand behind is read (a number, a name, `-3`, `ABS 3`: INVALID PARAMETER
 LIST "MOD"; `=:` and the end of the statement: ILLEGAL SYNTAX with the token). A plain variable there
 (`2 w 3`, SMD06) gives two NO STORE warnings, as ours did. Built in `infix_word_declared` and
-`infix_word_variable_step` (`src/fe/parse.c`, called from `parse_expr`); STD06 and 21 SMD probes in the
+`infix_word_variable_step` (`src/planc/fe/parse.c`, called from `parse_expr`); STD06 and 21 SMD probes in the
 MANIFEST and equal. Left out, measured, not built: `2 mod * 3` (SMD24: real ILLEGAL DATA TYPE "*", ours
 ILLEGAL SYNTAX "*"; what an operand-reader gives for "*" is one probe); MOD declared as a ROUTINE
 (SMD10-SMD12: real refuses the declaration with ERROR IDENTIFIER ALREADY SPECIFIED/DECLARED "MOD" and
@@ -1994,7 +1994,7 @@ result is not verified.
 
 ### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter (FIXED 2026-10-14)
 
-`src/be-c/emit_c.c`, `module_size`, `text_span`, `emit_placing`. The real number reader
+`src/planc/be-c/emit_c.c`, `module_size`, `text_span`, `emit_placing`. The real number reader
 looks at the byte after a format text, so a format followed by a text that starts with a
 digit can print differently on the host. Whether any gate probe has that shape is not
 checked.
@@ -2009,7 +2009,7 @@ or a length; no digit).
 
 ### A10 - Host: `OUTPUT` to a device other than 1 stops the program (FIXED 2026-10-14)
 
-`runtime/planc_io.c`, `planc_outbt`. The real library makes monitor call 2B with that
+`src/planc/runtime/planc_io.c`, `planc_outbt`. The real library makes monitor call 2B with that
 device. `docs/host/design.md` 6 stated the stop as a rule with no measurement behind it.
 **Fixed:** `planc_outbt` makes monitor call 2B through ndmonlib for every device but 1
 (`planc_mon_outbyte`), as the real `#OUTBYT` does; ndmonlib's console takes devices 0 to 77B.
@@ -2019,7 +2019,7 @@ routines return with K set behind the byte (the C routines do not return per byt
 
 ### A11 - ndlink: a domain with undefined references is written as the real linker writes it; what is left
 
-**Done (2026-10-12).** `src/ndlink/link.c` (`ndl_close`, `refer_to`), `dom.c`, `main.c`.
+**Done (2026-10-12).** `src/ndtools/ndlink/link.c` (`ndl_close`, `refer_to`), `dom.c`, `main.c`.
 `ndlink` writes the domain: one link information entry per waiting place, the number of
 the reference at the place, bit 16 of the attributes in the program part when a reference
 to a program symbol waits and in the data part when one to a data symbol waits; it prints
@@ -2053,12 +2053,12 @@ measurements: `docs/ndlink/measurements.md` section 13.
   from 1C3AE). The last pass is the one for kind `07H` - a reference to a DATA symbol from a
   place in the DATA area - so those entries keep the mark in the file. No probe before had
   such an entry. `ndlink` now runs the same passes at close (`lit_list` in
-  `src/ndlink/linkinfo.c`, `ndl_close`), and its printed list is the list those passes
+  `src/ndtools/ndlink/linkinfo.c`, `ndl_close`), and its printed list is the list those passes
   give: four groups, a place in the data area as `11744B D01`.
 - **The bit map behind bit 16** is read to the end: B01 1D5AD sets, for every undefined
   entry, bit 2 x segment (+1 for a reference to a data symbol), the segment taken from the
   address of the waiting place; B01 8888 copies the bits into the attributes. That is the
-  rule `src/ndlink/dom.c` had from the seven measurements.
+  rule `src/ndtools/ndlink/dom.c` had from the seven measurements.
 - A reference from an nd500-as object that does not say its kind counts as one to a
   program symbol (N18).
 
@@ -2157,13 +2157,13 @@ only a matter of bytes: for `INTEGER2 : h1` the line `h1 + 200 * 200 =: w` is a 
 in the real program and prints -25535 (`tests/oracle/exp/KC01.out`), and a four-byte add in
 ours, which gives 40001 (read from the widths `unify` gives; KC01 has not been run through
 our tool chain, it is not in the run list of `e2e_nd500`). On the ND-100 the line does not
-compile at all (A16). **To fix, one thing for both targets:** in `src/fe/lower.c`, an
+compile at all (A16). **To fix, one thing for both targets:** in `src/planc/fe/lower.c`, an
 operator whose two operands are constants becomes the constant `eval`
-(`src/fe/directives.inc`) gives for it; what `eval` calls "not known" (a divide by zero,
+(`src/planc/fe/directives.inc`) gives for it; what `eval` calls "not known" (a divide by zero,
 `**` with a negative exponent) is not measured between constants and must be refused, not
 worked out at run time. C11 is the same matter seen from the bytes.
 
-**Done for the ND-500 sizes, 2026-10-12** (`fold_constants` in `src/fe/lower.c`, with every
+**Done for the ND-500 sizes, 2026-10-12** (`fold_constants` in `src/planc/fe/lower.c`, with every
 measured result in its comment block; probes `tests/oracle/be/KF01` to `KF09`): PLANC-500 G
 works out every operator between constants, `CONSTANT` names too, and gives no message for
 anything - `7 / 0` is 2147483647, `-7 / 0` is -2147483648, `7 MOD 0` is 0, `2 ** -1` is 0,
@@ -2172,7 +2172,7 @@ because it is lowered with the ND-500 sizes and its gate compares with what the 
 program printed. **Done for the ND-100, 2026-10-13** (nd100 D22, closed): PLANC-100 F was
 measured for every operator (`docs/be-nd100/const-patterns.md`); `/`, MOD, `**` and SHIFT
 give other values there than on the ND-500 and are worked out per machine
-(`src/fe/fold100.inc`).
+(`src/planc/fe/fold100.inc`).
 
 ### A22 - `$INCLUDE`: what is measured and what is left (2026-10-20)
 
@@ -2290,7 +2290,7 @@ because of a written difference now states the exact places in its line of
 The assembler adds a zero byte to an odd text or data part (`pass2.c`, `mk_header`). The real
 compiler's module has its true length, so our domain said one byte more of program (GEN04: 24
 for 23) and every later module lay one byte off. **Done here:** our object says where both parts
-end (`planc_text_end`, `planc_data_end`) and `ndlink` loads that length (`src/ndlink/link.c`,
+end (`planc_text_end`, `planc_data_end`) and `ndlink` loads that length (`src/ndtools/ndlink/link.c`,
 `aout_true_length`). **Open:** the assembler itself; an object without the two labels is loaded
 rounded.
 
@@ -2308,7 +2308,7 @@ about the same letter.
 the real compiler's own method - two windows of 127 bytes over the code as it is made, read in
 its code at `0801C521`-`0801D0C0` and measured with the probes `be/JMP01` to `JMP05`: forward
 short up to a distance of 126, backward down to -127, each jump decided while the jumps after it
-are still long. It is a pass of its own over the finished text, `src/be-nd500/jumps.c`; the
+are still long. It is a pass of its own over the finished text, `src/planc/be-nd500/jumps.c`; the
 method, the addresses and the table are in `docs/be-nd500/byte-differences.md` section 8. The
 test `bytes_nd500_lengths` holds the instruction lengths the pass counts against the address
 `nd500-as` gives every label of every probe.
@@ -2342,7 +2342,7 @@ All five `JMP` probes match now. No probe has its first difference in a jump any
 The real compiler remembers what W1..W4 and R hold and what constant a data-element was given,
 leaves loads out, and gives out registers "least lately used first" (`GIREG`, `0801BFD5` in
 `nd500/planc-500-g00.asm`; tables at `0800B6F0`, `0800B720`, `0800B750`, counter `0800B6E0`).
-**Built in round two** (`src/be-nd500/regs.inc`; what was read, measured and built:
+**Built in round two** (`src/planc/be-nd500/regs.inc`; what was read, measured and built:
 `docs/be-nd500/byte-differences.md` section 6) for stores into data-elements, arithmetic,
 relations, calls of ordinary routines, `OUTPUT`, `RETURN`, labels and jumps. **Built in round
 three** (section 9 there): array elements, record components through R and through pointers,
@@ -2496,12 +2496,12 @@ copy cannot leave a stale register there.
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
 Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
-frame (`push_temp` in `src/be-nd500/emit.c`); the real compiler keeps them in registers and
+frame (`push_temp` in `src/planc/be-nd500/emit.c`); the real compiler keeps them in registers and
 converts straight into the parameter slot (`H WCONV t1,R.44B`, DCL04 line 8). The `INIT`/`ENTS`
 operand is 4 to 8 bytes more and the instructions differ. **Done in round two for what the
 register memory writes** (C8): a part result stays in its register and goes into the frame only
-when the register is taken or a call comes (`savrg` in `src/be-nd500/regs.inc`). **Open:** the
-forms the old code still writes (`push_temp` in `src/be-nd500/emit.c`); a call inside the
+when the register is taken or a call comes (`savrg` in `src/planc/be-nd500/regs.inc`). **Open:** the
+forms the old code still writes (`push_temp` in `src/planc/be-nd500/emit.c`); a call inside the
 value of an `OUTPUT`, where the real compiler fills the first parameters, moves FREES up
 (`W ADD2 B.10B,44B`), calls and moves it back (BE01, DCL30, BE28); and GEN03, where the real
 `INIT` asks for 8 bytes more than ours with no instruction that uses them (cause not found).
@@ -2512,13 +2512,13 @@ free word, else a new one behind everything used so far. A part result takes one
 statement; the limit of a FOR that is worked out, the return address of a handler
 (`L =: B.x`) and the number of a MONITOR_CALL take one from the same pool, and the first
 two never give it back. Ours gives FOR limits and handler return addresses words of their
-own in front of every temporary (they are made by `frame_alloc` in `src/fe/lower.c`), so
+own in front of every temporary (they are made by `frame_alloc` in `src/planc/fe/lower.c`), so
 words lie in another order and the stack demand is 4 to 12 bytes bigger: 16 of the 28
 places left in the chat client, 8 of the 33 in the chat server. To build it the front end
 must say which words of the frame it made by itself and at which statement, and the
 ND-500 back end must place them. Built in round five: the three words in which the
 descriptor of a part of an array is built are a temporary of their own kind (`desc_take`
-in `src/be-nd500/regs.inc`; probe `be/AP03`). First difference in 8 probes (BE01, BE28,
+in `src/planc/be-nd500/regs.inc`; probe `be/AP03`). First difference in 8 probes (BE01, BE28,
 DCL30, GEN03, USE01, BE22, FL01, CHATSV).
 
 **Round six: the words of the frame are built** (`docs/be-nd500/byte-differences.md`
@@ -2526,7 +2526,7 @@ section 12.1). The routine that hands out every temporary was read in the real c
 (`0800B6D1`: the first free one of the same SIZE in the order they were made, else a new
 one at the frame counter the locals use; `GENSTAT` frees them all; the parser takes some
 out of the list for good). The front end now says which words of the frame it made by
-itself (`ir_hidden` in `src/ir/ir.h`; the ND-100 and the host back end read none of it and
+itself (`ir_hidden` in `src/planc/ir/ir.h`; the ND-100 and the host back end read none of it and
 their text is unchanged for every probe), and the ND-500 back end places them at their
 statement: the limit of a FOR, the selector of a CASE, the return address of a handler
 (lowest free, kept), the return address of a FOR over a list (a new word, kept). Probes
@@ -2612,7 +2612,7 @@ SFILL (BE14, BE27, BE33, GEN35 - whose descriptor matches now); everything else 
 above. First difference in 18 probes.
 
 **Round seven (2026-10-12):** done - the fill of a BYTES, "value =: bytes"
-(`docs/be-nd500/byte-differences.md` 13.2; `val_fill` in `src/be-nd500/regs.inc`; probes
+(`docs/be-nd500/byte-differences.md` 13.2; `val_fill` in `src/planc/be-nd500/regs.inc`; probes
 `be/TS01`, `TS03`, `BE33`, which match, and the chat server, which is the real object
 now): the value into a temporary of its own size that is never used again, eight bytes
 kept for a string descriptor whether it is used or not, `W2 CLR`, `BYn SFILL`, and W1 to
@@ -2628,7 +2628,7 @@ index that is not 0, `IF < GO`; probes TM01, GEN03, GEN35); the text of OUTPUT t
 whole BYTES with another lowest index; SHIFT (a narrower count converted first, a count of
 one byte in the instruction; SH01, BE37, BE38, BE39, HST05); `x + 0` (the left operand is
 loaded; NW02) and the constant 0 beside a value of one or two bytes, which makes the
-operation a word (`src/fe/lower.c`, `binary`; NW03 - ND-500 and host; **not built for the
+operation a word (`src/planc/fe/lower.c`, `binary`; NW03 - ND-500 and host; **not built for the
 ND-100 layout: PLANC-100 F was not asked**); an add or subtract in place with a component
 as its operand (IP02; BE18's loop); the address of an element of an array parameter (CO01;
 the corpus program CHATLIB). **Open:** a component of an element of an array of records
@@ -2648,9 +2648,9 @@ forms are built from the mechanism, each read in PLANC-500 G** - the base of a c
 - a component of an element of an array of records, and of a record inside a record (of
   the module, a local, behind a pointer, a record parameter): R := the address with
   `BY RLADDR`, one per level, and R keeps nothing (probes `be/RC01`, `RC02`, `RC03`;
-  `is_rladdr` and `asm_place` in `src/be-nd500/regs.inc`; the front end says a record
+  `is_rladdr` and `asm_place` in `src/planc/be-nd500/regs.inc`; the front end says a record
   inside a record as "the component of the record at ADDR(outer.inner)", `record_through`
-  in `src/fe/lower.c`, ND-500 layout only);
+  in `src/planc/fe/lower.c`, ND-500 layout only);
 - an array inside ANY record goes through `Wm LADDR component; Wm =: B.t` and
   `IND(B.t)(Wn)` - a local record, a record parameter, a pointer, an element of an array
   of records, and with index 0 in front of the record (`W1 LADDR R.37777777774B`); the
@@ -2681,7 +2681,7 @@ Nothing else of this entry was touched: the six probes above are open as they we
 
 ### C11 - No arithmetic on constants at compile time
 
-**Done in round three for the ND-500 sizes** (`fold_constants` in `src/fe/lower.c`; measured
+**Done in round three for the ND-500 sizes** (`fold_constants` in `src/planc/fe/lower.c`; measured
 with the probes `be/KF01` to `KF09`, which all match byte for byte and are in the
 run-and-compare list): every operator between constants, `CONSTANT` names, wrapping, divide
 and MOD by zero, `**` with a negative exponent, SHIFT counts outside -31..31, relations (an IF
@@ -2691,7 +2691,7 @@ operand that is a character constant, an enumeration value or `SIZE(...)` is not
 stays an operation; nothing is done for the ND-100 (A16).
 
 **Round ten** (2026-10-12): done - two constant indexes of a two-dimensional array are one
-constant (`src/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
+constant (`src/planc/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
 One constant index beside one that is none is not measured and stays an operation.
 
 **Round D14** (2026-10-18): closed. Measured with `be/MX01` to `be/MX03` (module array, frame array, 2-byte and
@@ -2709,7 +2709,7 @@ held to exact places that has its own entry: `CS08`, `FR04`, `FL04` (C9), `FR06`
 The history below is kept.
 
 **Done in round three:** the start value of a FOR is stored first and a constant one keeps its
-own size (`BY WCONV 2B,i`; probes FR01, FR02 - the order was wrong in `src/fe/layout.inc`, so
+own size (`BY WCONV 2B,i`; probes FR01, FR02 - the order was wrong in `src/planc/fe/layout.inc`, so
 a limit that reads the control variable gave another loop); the bounds `MININDEX:MAXINDEX`
 and the pointer of a USING go through a register; no `GO` behind the loop instruction.
 **Open:** CASE as a jump table in the data area, `W1 := c; JUMPG table(W1)`, where ours
@@ -2740,7 +2740,7 @@ there (`PLAN.md` Q21).
 EARLIER handler in force** (BE13 line 66: `IF -K GO; CALL first handler`; RM 7549). Until
 then ours had no handler in force inside any handler body, so a call that failed there
 left the routine where the real program runs the first handler and goes on: ours was
-wrong against the manual, not only against the bytes (`src/fe/lower.c`, `N_ON`; ND-500
+wrong against the manual, not only against the bytes (`src/planc/fe/lower.c`, `N_ON`; ND-500
 and host - **for the ND-100 layout it is as before, not measured on PLANC-100 F**). Done
 too: the end of a handler forgets nothing by itself, so the registers its body used are
 given out last behind it (BE16). **Open:** a routine inside a routine before the entry of
@@ -2753,10 +2753,10 @@ FOR without `LOOPI` (FR01, FR02, BE21); BE20. First difference in 9 probes.
 routine declared inside a routine** lies in front of the entry of the routine around it,
 is written by the register memory, is called with its parameters stored straight into
 their words of the frame, and has a pool of temporaries of its own right behind its
-locals (`src/be-nd500/emit.c`: `nested_statement`, `frame_plan`, `emit_unit`;
+locals (`src/planc/be-nd500/emit.c`: `nested_statement`, `frame_plan`, `emit_unit`;
 `regs.inc`, `val_call`; GEN07, BE15 and the new NR01, NR02 match). Done - **FOR that ends
 with an add and a compare** for a control variable of an enumeration, one that is never
-negative, and a limit that is a data-element of another size (`src/fe/lower.c`,
+negative, and a limit that is a data-element of another size (`src/planc/fe/lower.c`,
 `lower_for_range`; FR01, FR02 and the new FR05 match; BE21's loop matches and the probe
 is open for its set operators). **Copied from the real compiler against the manual by card R3
 (2026-10-13; probe `be/FR04`, the real object now):** FOR over an enumeration IN REVERSE ends a
@@ -2776,7 +2776,7 @@ the data-elements in ours (BE22 line 77). (b) The order of literals and descript
 routines with handlers, text in the frame and array pointers (BE14, BE12, CHATSV from byte
 11 900). (c) `INTEGER : later?` followed later by `INTEGER : later := 7`: the real compiler lays
 it out at the full declaration, our front end at the predeclaration (DCL10 line 5; that is the
-layout in `src/fe`, not the emitter). Not touched in round three. First difference in 11
+layout in `src/planc/fe`, not the emitter). Not touched in round three. First difference in 11
 probes (BE12, BE14, BE17, BE21, BE22, BE27, DCL10, DCL38, USE01, CHATSV, CHAT; their lines in
 `tests/bytes/OPEN` say which of the three it is, read from the first difference only). Seen
 on the way: two uses of the same literal on ONE source line share one descriptor in the real
@@ -2809,7 +2809,7 @@ pass that sizes the jumps could not read `w move d_X.2,r.36`. **Two causes, both
 - what a twice-declared name means was built by likeness and was wrong. Measured (probes
   `dcl/DCL11`, `dcl/RD01`): PLANC-500 G warns, gives the second declaration room and its
   start value, and the NAME GOES ON MEANING THE FIRST data-element. Built so in
-  `lower_data` (`src/fe/lower.c`, "declared twice"); DCL11 now has the real bytes and is in
+  `lower_data` (`src/planc/fe/lower.c`, "declared twice"); DCL11 now has the real bytes and is in
   `tests/bytes/MATCH`; `tests/unit/test_be_nd500.c` (`declared_twice`) holds both cases.
 
 **Refused by name, a fault of the real compiler that is not copied:** a second declaration
@@ -2820,7 +2820,7 @@ output to compare). Also refused: an exported name declared twice (not measured 
 the loader sees), a start value that is no single number, more than sixteen such names.
 **Not measured:** PLANC-100 - for the ND-100 the lowering is as it was (two places, the
 name means the later one, the label `X.2`).
-**Still ending the process** in `src/be-nd500` when a limit of the back end itself is hit
+**Still ending the process** in `src/planc/be-nd500` when a limit of the back end itself is hit
 (none is reached by any probe or corpus program): more than 256 words of temporaries in
 one routine, no free register, more than 64 indexed operands in one statement, more than
 64 CASE statements inside each other, out of memory. They print a message and `abort()`;
@@ -2828,9 +2828,9 @@ turning them into a refused compile needs a way out of the middle of the emitter
 **Done in round five:** all five end the COMPILE now - one message that names the limit
 and the source line (`nd500 back end: more than 64 CASE statements inside each other
 (source line 13)`), no text, a non-zero exit of `planc`. `nd500_emit` sets a way back
-with `setjmp` and `limit_hit` (`src/be-nd500/emit.c`) goes there; the unit case
+with `setjmp` and `limit_hit` (`src/planc/be-nd500/emit.c`) goes there; the unit case
 `be_nd500.limits` reaches each of the five with the limits set low
-(`nd500_emit_test_limits`). **Left:** `src/be-nd500/packed.inc` has one `abort()` of its
+(`nd500_emit_test_limits`). **Left:** `src/planc/be-nd500/packed.inc` has one `abort()` of its
 own (its owner's file, not changed); and the text of a routine's head that was being
 held while its body was written is not given back when a limit is hit there.
 
@@ -2844,7 +2844,7 @@ a limit that is the NAME of a plain variable (global or local, any size, also in
 bound of a REVERSE range) is read again at every round; a constant, an operation, a function result, a record
 component and an array element (constant or variable index) are worked out once. FR06 prints **1 1 1 4** (manual
 **3 5 4 4**); FR10 prints **1 3 3 3 8 3 3 3 3 1 3 1 3 5 1**.
-**Ours now does the same** (`for_limit_is_plain_variable` in `src/fe/lower.c`; ND-500 and host back ends): FR06 and FR10
+**Ours now does the same** (`for_limit_is_plain_variable` in `src/planc/fe/lower.c`; ND-500 and host back ends): FR06 and FR10
 are the real object byte for byte (`bytes_nd500` MATCH), have a packed real domain, and print the real numbers
 (`e2e_nd500`). The difference with the manual is written in `docs/be-nd500/byte-differences.md` section 25. The old
 `for_keeps` guess (copy the limit when the body might change it) is gone.
@@ -2891,7 +2891,7 @@ when the text names it with a suffix, or always. Owner of that repository to dec
 
 Found by the analysis of Q2 (`docs/be-nd500/byte-differences.md` section 25). Probe `be/FR10` loop 7: both real compilers copy the
 limit `r.c` once and run 3 rounds; ours read the component at every round and ran 1. Cause: `once()` in
-`src/fe/lower.c` keeps any data-element of the right size as it is, so a component (an `IRX_VAR` with a record offset)
+`src/planc/fe/lower.c` keeps any data-element of the right size as it is, so a component (an `IRX_VAR` with a record offset)
 went into the loop instruction. Fixed: only the NAME of a plain variable is kept; every other data-element limit is
 copied with `once_copy`. FR10 is MATCH and in `e2e_nd500`.
 
@@ -2900,7 +2900,7 @@ copied with `once_copy`. FR10 is MATCH and in `e2e_nd500`.
 **Closed.** Three more probes (`tests/oracle/be/RM07E`, `RM07F`, `RM07G`) measured the shapes this entry
 listed: `--`, a data-element of a routine, INTEGER2 and INTEGER1, a range (0:255), a parameter, the value
 as an operand, as a parameter and in a compare, twice in a row, and a data-element a register holds. Built
-in `val_incr_plain` (`src/be-nd500/regs.inc`): a data-element of the module goes through R (`R := its
+in `val_incr_plain` (`src/planc/be-nd500/regs.inc`): a data-element of the module goes through R (`R := its
 address`, or `W RLADDR g` when a register holds it), one of a routine through its word of the frame or
 the register that holds it. `RM07D` to `RM07G` are the real object and the real domain file and are in
 `e2e_nd500`; unit case `be_nd500.incr_value_plain`; `docs/be-nd500/byte-differences.md` 34. The host back
@@ -2915,7 +2915,7 @@ Not measured: `--`, a data-element of a routine, other sizes, what R and the reg
 afterwards, a use other than a store. `RM07D` is in `tests/oracle/MANIFEST` (its messages are compared)
 and its real listing and object are kept; it is in no byte or run list, because the byte test fails a
 probe ours does not compile and this entry is the place that names it. To do: one
-card - probe those forms, then build it in `eval` (`src/be-nd500/regs.inc`, case `IRX_INCR`).
+card - probe those forms, then build it in `eval` (`src/planc/be-nd500/regs.inc`, case `IRX_INCR`).
 
 ### C20 - The value behind two pointers as a parameter: the real compiler stores R into a frame word (CLOSED 2026-10-13, the same day)
 
@@ -2923,7 +2923,7 @@ card - probe those forms, then build it in `eval` (`src/be-nd500/regs.inc`, case
 word of the frame when it holds a pointer that was itself read through R by `IND(IND(pp))` and R is then
 loaded for the parameter block in the same statement; not behind one pointer, not when the value goes
 into a data-element first, not for a chain of record components (`BE18`). Built as a mark in the register
-memory (`r_part`, `load_frees` in `src/be-nd500/regs.inc`). `PL04` and `PL05` are the real object and the
+memory (`r_part`, `load_frees` in `src/planc/be-nd500/regs.inc`). `PL04` and `PL05` are the real object and the
 real domain file and are in `e2e_nd500`; unit case `be_nd500.r_part_result_saved`;
 `docs/be-nd500/byte-differences.md` 35. Not measured, no mark: `IND` of a component that is a pointer, and
 a component behind `IND(pp)`. The text below is the entry as it was opened.
@@ -3000,15 +3000,15 @@ Measured the same day, each with its real object and listing in `tests/bytes/gol
   `CLRK; JUMPG B.34B`, while the call passes `CALL inner,1B,B.50B`; UG 10031 says it does not run right.
   Written in `docs/real-compiler-faults.md`. Ours copies it on the ND-500, fault and all (see below).
 
-**Ours, built** (ND-500 only; `lay_out_reference_signature` in `src/fe/lower.c`, `val_std_call` in
-`src/be-nd500/regs.inc`): INTEGER parameters read or WRITE / READ WRITE, a one-dimension INTEGER ARRAY of the module
+**Ours, built** (ND-500 only; `lay_out_reference_signature` in `src/planc/fe/lower.c`, `val_std_call` in
+`src/planc/be-nd500/regs.inc`): INTEGER parameters read or WRITE / READ WRITE, a one-dimension INTEGER ARRAY of the module
 or of the frame with a lowest index other than 0, an INTEGER in-value beside an INTEGER out-value (a constant or a
 data-element of the module as the in-value), an INTEGER out-value, ERRETURN, and a call inside the value of an OUTPUT with a
 data-element, a constant or a plain expression as argument. A REFERENCE routine inside a routine without an in-value
 (AQ07): made as any routine inside a routine (`lower_routine_inside`), its parameters laid out as for REFERENCE in
 the frame around it, and called as a REFERENCE routine to its ENTD (`std_call_plain`, `val_std_call`) - the real
 compiler's faulty code, so the program prints an empty line as the real one does. AQ02 to AQ08 equal byte for byte
-in `tests/bytes/MATCH`. The host back end (`src/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
+in `tests/bytes/MATCH`. The host back end (`src/planc/be-c/emit_c.c`) writes the same calls with the IF K RET, and refuses
 an array argument and a REFERENCE routine inside a routine (the manual is the rule there: it does not run right, UG 10031).
 PLANC-100 F with the AQ07 source: see `docs/real-compiler-faults.md`; ours refuses REFERENCE on the ND-100.
 
@@ -3034,14 +3034,14 @@ deeper: the code is written the same way, no probe. (c) A routine at depth 2 wit
 
 ## ndlink - what the linker does not do
 
-`ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets
+`ndlink` (`src/ndtools/ndlink/`) stops with a message that carries the number below whenever it meets
 one of these; it never guesses. Evidence and the measurements behind each entry:
 `docs/ndlink/measurements.md`. "LM nnnn" is a line of the ND Linker manual ND-860289-2.
 
 ### N14 - The link information area: written as the real linker writes it; what is left
 
 **Done (2026-10-12).** `ndlink` keeps the symbol table the way ND Linker B01 keeps it in its
-memory and writes the area out of it by B01's method (`src/ndlink/linkinfo.c`; the format,
+memory and writes the area out of it by B01's method (`src/ndtools/ndlink/linkinfo.c`; the format,
 the routines read in `LINKER-B01:DOM` and the measurements:
 `docs/ndlink/link-information-format.md`). Fed the real compiler's objects and the real
 libraries, the WHOLE domain file is the real linker's, every byte and the same length: 205
@@ -3085,8 +3085,8 @@ references from its link information. No test is red for N14 any more.
 is the real linker's: the compiler says the kind of every use of an exported or imported
 name (`ndref_NAME`, `nddrf_NAME`) and how its text and data were interleaved
 (`planc_syncN_t`, `planc_syncN_d`), and `ndl_load_aout` carries out definitions and
-references in the order the real object has them (`src/ndlink/link.c`, `AOUT_SYNC_PREFIX`
-and `aout_reference_name`; `src/be-nd500/emit.c`, the lines marked N18). The facts, the
+references in the order the real object has them (`src/ndtools/ndlink/link.c`, `AOUT_SYNC_PREFIX`
+and `aout_reference_name`; `src/planc/be-nd500/emit.c`, the lines marked N18). The facts, the
 real objects decoded in order and the contract: `docs/ndlink/aout-object-order.md`. The
 test: `domains_nd500` (`tests/bytes/domains_nd500.c`) compares the WHOLE domain file from
 our whole chain with the real one for every probe of `tests/bytes/MATCH` and for the links
@@ -3129,7 +3129,7 @@ of its data segment: NL for LDI and ADI, NL or 4 for REF, DRF and LRF, 4 for APA
 "end"; END does, and so does a read behind the last byte of the file - and then the cell
 still holds the control byte of the module's LAST group, so that group is counted twice.
 `FREE_P` ends with `LDI NL=4` in data mode: 4 more. `ndlink` does the same
-(`src/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE"); a program that needs `FREE_P`
+(`src/ndtools/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE"); a program that needs `FREE_P`
 links. Measured with the real library and with six libraries written by hand (last group
 END, LDN, LDI, REF, APA, LDI in data mode), whole files compared: `tests/ndlink/order`
 N8, NVEND, NVLDN, NVLDI2, NVREF, NVAPA, NVLDI3.
@@ -3158,7 +3158,7 @@ measured with three libraries written by hand, with `SPECIAL-LOAD ... LIBRARY` a
 measurement ("not loaded") could not be repeated; its file was not kept. Read at the same
 place and built: another pass over the vector is made when a module was loaded in the
 pass AND any name of the whole table is still undefined (not only names of the vector),
-and the end of the vector is the number -1 alone. `src/ndlink/link.c`, `load_by_vector`.
+and the end of the vector is the number -1 alone. `src/ndtools/ndlink/link.c`, `load_by_vector`.
 
 ### N19 - REF, DRF and LRF with a numeric field of 1 to 3 bytes: ND Linker B01 does not do what the manual says (CLOSED 2026-12-11, PLAN.md F6)
 
@@ -3168,7 +3168,7 @@ Measured with eleven hand-made links (`tests/ndlink/order` N4B, N19A to N19OF, i
 address moves by four; with the symbol defined, the first NL bytes get the top NL bytes of
 (value << 8 * (4 - NL)) + N, N sign-extended; with the symbol not defined, the top NL bytes of N,
 and the definition adds the value to all four bytes; the other bytes are not touched; no message.
-Built in `src/ndlink/link.c` ("A SHORT NUMERIC FIELD"); unit test
+Built in `src/ndtools/ndlink/link.c` ("A SHORT NUMERIC FIELD"); unit test
 `measured_short_numeric_fields`; `ndlink_oracle` gives the real file for all eleven.
 **Still refused by name:** a MIS ADD/SUB/MUL/DIV in front of such a reference (N1N, `apply_mis_op`).
 **Not measured:** NL 5 to 7 (`ndlink` does what the manual says).
@@ -3217,7 +3217,7 @@ object calls `#DEMAND` (NEW), so the real linker took it out of the first librar
 -l PLANC-LIB` on the same real object gives the real file with 0 differing bytes.
 
 **Fixed:** `tests/ndlink/order/LIST` knows the word `mon+planc` (the same word `tests/ndlink/whole/LIST` has), the line is
-`OC02 mon+planc OC02`, and `order_links` in `src/ndlink/tests/test_oracle.c` loads `NDLINK_MON_LIB` in front of the library for
+`OC02 mon+planc OC02`, and `order_links` in `src/ndtools/ndlink/tests/test_oracle.c` loads `NDLINK_MON_LIB` in front of the library for
 it; without the variable the line is reported NOT RUN (ctest "Skipped"), never passed. Every probe of round fourteen that
 calls `#DEMAND` (`OD01` to `OD06`) has that word too.
 
@@ -3312,7 +3312,7 @@ section 14, with the hand-made files (`tests/ndlink/order/make-f-cases.py`) and 
 The NRF that `ndlink --emit-nrf` writes from an object of our compiler is the real compiler's
 file byte for byte in 203 of 203 probes (`emitnrf_bytes_nd500`, `tools/oracle/emitnrf-bytes-check.sh`;
 `docs/measurements/emit-nrf-2026-10-20.md` section 4). The a.out object cannot say several things, so
-the back end writes local labels into the assembly text (no byte of code or data) and `src/ndlink/aorder.c`
+the back end writes local labels into the assembly text (no byte of code or data) and `src/ndtools/ndlink/aorder.c`
 reads them: `planc_stoN_d` / `planc_enoN_d` (declared storage, `REP`), `planc_lateN_bB_t` (the frame size
 of `INIT`, `ENTM`, `ENTS`), `planc_jmpN_t` (the two-byte distance of a jump), `planc_rtN_t` (the end of a
 nested routine), `planc_rdN_d` (where the data-elements declared behind a routine start), `planc_modN_t` /
@@ -3341,12 +3341,12 @@ The gate is the ctest target `e2e_host`. Every program that is red is named here
 
 ### H1 - Monitor calls the host refuses where ndmonlib's answer is not SINTRAN III's (seven until 2026-11-30, none now: 66B and 313B taken off with ndmonlib 430df6d, 122B with e6c1877, 214B with 5f1b694)
 
-**2026-12-05:** the refused list `not_settled` in `runtime/planc_mon_ndmon.c` is empty; its head comment
+**2026-12-05:** the refused list `not_settled` in `src/planc/runtime/planc_mon_ndmon.c` is empty; its head comment
 names the ndmonlib commit and the test for each call taken off (214B: the three-argument form only; other
 forms and a second call in one program stop by name inside ndmonlib).
 
 Probe BE29 (calls 0, 2B, 11B, 32B) passes since monitor calls go through `#MON_P` as read from
-ND's library and ndmonlib (`runtime/planc_mon_ndmon.c`). For seven calls that ndmonlib has a
+ND's library and ndmonlib (`src/planc/runtime/planc_mon_ndmon.c`). For seven calls that ndmonlib has a
 handler for, the handler reads its parameters another way than `#MON_P` hands them over, so the
 result would be wrong: 22B OutUpTo8Bytes, 24B Out8Bytes, 122B ReserveResource, 162B OutString,
 214B GetUserName, 313B InBufferState, 327B FileSystemFunction (function 3). The host runtime
@@ -3356,7 +3356,7 @@ which one can only be settled on real SINTRAN. The cases are in
 
 **214B, 2026-10-12:** the chat client calls it, and the real client on real SINTRAN printed the
 right user name (`docs/chat/status.md` 5.5), which tells that the real monitor writes the name
-where the string descriptor points. A program that links `runtime/planc_monx.o` (the chat) gets
+where the string descriptor points. A program that links `src/planc/runtime/planc_monx.o` (the chat) gets
 a host handler that does that (Q19). Without that object 214B is still refused. The other six
 stay refused; the chat does not use them.
 
@@ -3380,7 +3380,7 @@ descriptor; 162B gives status 0 in W1; 122B gives 0 or -1 in W1 and, with WaitFl
 return; 313B's two-argument form is (device, NoUntilBreak) with NoInBuffer in W1; 327B function 3
 writes the full name `(PACK-ONE:USER)NAME:TYPE;1` and an apostrophe through the descriptor. ndmonlib
 commit 51a3e6e answers so (not pushed). **Still open here:** the submodule pointer is not moved, so
-`runtime/planc_mon_ndmon.c` still refuses all seven calls (`not_settled`); taking six of them off
+`src/planc/runtime/planc_mon_ndmon.c` still refuses all seven calls (`not_settled`); taking six of them off
 that list waits for the owner to move the pointer. 214B stays refused: the five-parameter form took
 the error return for every index pair tried (ndmonlib `docs/BUGS.md` M3). Differences left in
 ndmonlib: the 313B break count (M1) and no device list for 122B (M2).
@@ -3471,7 +3471,7 @@ again with `tests/tutorial/run.sh` (no `[ENTF]` text now). Still the line stays 
 
 ### H6 - The monitor call routines MON1 ... MN120 are written from the manual, not read from the real code
 
-`runtime/planc_monlib.c`: the signatures are those of ND-60.117.5 appendix E, the monitor call's
+`src/planc/runtime/planc_monlib.c`: the signatures are those of ND-60.117.5 appendix E, the monitor call's
 parameters in the order ndmonlib's handlers read them. The code of the real routines
 (`MON-CALL-LIB-A00:NRF`) is not on this machine in a form that can be read, so it is NOT known whether
 the real `MON1` goes through `#MON_P` or makes the call itself, nor what it leaves in registers
@@ -3504,7 +3504,7 @@ entry closed one rule at a time.
 
 ### H10 - `build.bat` (release) stopped on GCC 16: `-Werror=clobbered` in `nd500_emit` - FIXED 2026-10-12
 
-Cause: `nd500_emit` (`src/be-nd500/emit.c`) read its arguments `unit` and `len` after the
+Cause: `nd500_emit` (`src/planc/be-nd500/emit.c`) read its arguments `unit` and `len` after the
 `longjmp` return, and GCC 16 `-O2` may keep them in registers over `setjmp`. Fix: the two
 arguments are copied to static variables before `setjmp` and only the copies are read after it.
 Behind it, the release build showed the real `-Wformat-truncation` stops of PLAN.md phase 5
@@ -3537,7 +3537,7 @@ words in bytes, BUGS.md T7); `ch16/T1603` failed because the test did not give t
 MON-CALL-NAMES file. The rest, each named in `tests/tutorial/HOST-OPEN`, open here unless another
 entry has it:
 
-- FIXED 2026-10-14 (PLAN.md A19, A21; `text_span` and `gen_output` in `src/be-c/emit_c.c`, as
+- FIXED 2026-10-14 (PLAN.md A19, A21; `text_span` and `gen_output` in `src/planc/be-c/emit_c.c`, as
   the ND-500 back end's `text_side_build` and `comp_array`): T0805, T0902, T0904, T0907 pass
   natively; TM01 to TM03 are in `e2e_host`. A20, the same day: two BYTES compared as a whole
   (`planc_scopa`, BY SCOPA of ND-05.009.4 14.12: unsigned, pad 0); T0809 and TR01 pass.
@@ -3588,10 +3588,10 @@ array. The real PLANC-500 G prints `0.000`, the host `*******`. Cause, read in t
 descriptor at 2350B (address word `08 0004E8`, then 0, then 3, the length less one); `v(5)` at
 2354B reads the descriptor's last two words, 0 and 3, a double with exponent 0, printed as zero.
 The host lays only the characters of the texts behind the data (`string_layout` in
-`src/be-c/emit_c.c`, BUGS.md A9: "the descriptors ... not copied"), so at the same place it has
+`src/planc/be-c/emit_c.c`, BUGS.md A9: "the descriptors ... not copied"), so at the same place it has
 the next `F8.3`. To build: lay the host's module data as the ND-500 back end does (texts, padding,
 then every descriptor and pooled constant of the statement in the order the code uses them,
-`src/be-nd500/emit.c` pool_flush), with the host's own addresses in the address words. Not
+`src/planc/be-nd500/emit.c` pool_flush), with the host's own addresses in the address words. Not
 guessed with zeros. INPUT into a REAL8 and OUTPUT behind `$REAL-PRECISION` are built
 (item 1); R8X03, R8X05, RD56, RD57, RD67 to RD69, RD72, RD73 are in `e2e_host`.
 
@@ -3599,22 +3599,22 @@ guessed with zeros. INPUT into a REAL8 and OUTPUT behind `$REAL-PRECISION` are b
 `uint32_t`; `+ - * /`, negation, `ABS`, the six relations, `++` and `--`, `i CONVERT REAL`,
 `r CONVERT INTEGER`, REAL constants (the float word, or a whole number the machine converts),
 parameters, in-values, out-values, array elements and `OUTPUT` of a REAL in `F`, `E` and `D`
-(`planc_utre`). The arithmetic is `runtime/planc_real.c`: the ND-500's own format and the rounding of
+(`planc_utre`). The arithmetic is `src/planc/runtime/planc_real.c`: the ND-500's own format and the rounding of
 ND-05.009.4 7.2.7, exact result and one rounding, no host float anywhere. `#UTRE` is
-`runtime/planc_real_out.c`, ported step for step from the library's machine code (domain of probe
+`src/planc/runtime/planc_real_out.c`, ported step for step from the library's machine code (domain of probe
 RL12). Tests: `host_unit_real` (the arithmetic against a second implementation of the manual written
 with another representation, against 1400 rows measured on nd500x, and `#UTRE` against the
 printed lines of the real runs); `e2e_host` has `real/RL12`, `RP01` to `RP05`, `RA01`, `RA02`,
 `RX02`, `RL20`, `RL22` and the new `RO01` to `RO04` (about 3000 lines of `#UTRE` output for 160
 values in 28 formats, and REAL arithmetic in loops, overflow, underflow and division by zero);
 `tutorial_host` passes `ch17/T1701`, `T1702` (REAL8, item 1), `T1703`, `T1705`, `T1706`, `T1707`. INPUT of a REAL: `#INRE` in
-`runtime/planc_real_in.c` (item 3).
+`src/planc/runtime/planc_real_in.c` (item 3).
 
 **Open, each refused or stopped by name (none prints a guessed value):**
 
 1. **REAL8 and `REAL PRECISION`: what the host does not build yet.** Built 2026-11-21: a REAL8 is
    the 64-bit word of the ND-500 double in a `uint64_t` (`dt[n]` in the C text, `planc_ld8` /
-   `planc_st8`, high word first), with `planc_d_*` of `runtime/planc_real.c` for `+ - * /`, `NEG`,
+   `planc_st8`, high word first), with `planc_d_*` of `src/planc/runtime/planc_real.c` for `+ - * /`, `NEG`,
    `ABS`, the relations, `INCR`, `DECR`, `W/H/BY DCONV`, `D WCONV`, `F DCONV` and `D FCONR`, and
    `OUTPUT` through `D FCONR d,F1` (real-compiler-faults 1.37). Tests: `host_unit_real`
    (`test_double_forms`), `e2e_host` (`R8A01`, `R8L01` to `R8L04`, `R8L07` to `R8L13`, `R8X02`,
@@ -3628,7 +3628,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    `RD56`, `RD57`, `RD67` to `RD69`, `RD72`, `RD73`, `RD59` (its `1.5 ** 2` is an exact power, item 2); `RD66` see the top of
    H21); under
    -DPLANC_REAL_IEEE that OUTPUT stops the program by name. Still refused by name by
-   `src/be-c/emit_c.c`: a REAL8
+   `src/planc/be-c/emit_c.c`: a REAL8
    read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
    pass `tutorial_host` since the nd500x fix of item 5 (2026-11-23).
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
@@ -3651,7 +3651,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    the convert of item 5; the last, unused square is not formed). The multiply rounding question
    stays open for nd500x as for the host. `T1704` prints `3 ** 2: 9.000` as before.
    **Built on the host 2026-11-29 for the cases the manual settles** (`planc_f_axi` in
-   `runtime/planc_real.c`, unit `host_unit_real` `test_power`): n = 0 gives one, r = 0 with n above 0
+   `src/planc/runtime/planc_real.c`, unit `host_unit_real` `test_power`): n = 0 gives one, r = 0 with n above 0
    gives zero, and an exact power gives that power: the significand of r without its low zero bits,
    raised to |n|, fits the 23 bits of the single (for n below 0, r is a power of two). Then every
    partial product of any order is exact, nothing is rounded, and no algorithm can give another
@@ -3660,7 +3660,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    rounding (RX01's `3 ** -2`, so RX01 stays out of `e2e_host`), r = 0 with n below 0 (IOV, not
    carried on the host), a square out of range.
    **Built on the host 2026-12-11 for `**` on a REAL8, the same cases** (`planc_d_axi`, the same
-   code as `planc_f_axi` in `runtime/planc_real.c` with the 55 significant bits of the double):
+   code as `planc_f_axi` in `src/planc/runtime/planc_real.c` with the 55 significant bits of the double):
    ND-05.009.4 12.1 gives `Fn AXI` and `Dn AXI` one text, so n = 0 gives one, r = 0 with n above 0
    zero, and an exact power that power; every other case stops the program by name at run time.
    Under -DPLANC_REAL_IEEE (the PC float, owner 2026-12-04) `planc_d_axi` squares in the PC's
@@ -3692,7 +3692,7 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    say this instead of citing the control store as proof. `D FCONR` (item 5) is fully covered by
    15.3 (the result is rounded) and the 7.2.7 rule.
 3. **INPUT of a REAL: what is left** (`#INRE`, ported 2026-11-21 to
-   `runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
+   `src/planc/runtime/planc_real_in.c` from the domain of probe RX03, U 0542 and 07A6 to 09AB with the inner
    routines 0587 to 07A2 and 094A, and 0E12, 0E73, 0F3A, 0F55; tested by `host_unit_real` and by
    `e2e_host` `RX03`, `RX05`, `RX20` to `RX23` (`RX04` is refused as `RA03`), `tutorial_host` `ch17/T1705`).
    **Built 2026-12-11: a number typed without a point is the whole number.** On the ND-500 the
@@ -3774,7 +3774,7 @@ table(R1)` to 0800004C, the ENTS of `g`) shows that ENTS, reached by a jump and 
 (data 0), and the program ends after printing `1`. That is the emulator's behaviour; what a real ND-500
 does at an ENTS that no CALL prepared was not measured (it needs the microcode of ENTS or a real
 machine). So the host does not copy it: the C back end writes `planc_stop` with a message at that place
-(`src/be-c/emit_c.c`, `end_unreached`), and a host program that gets there stops by name with status 3.
+(`src/planc/be-c/emit_c.c`, `end_unreached`), and a host program that gets there stops by name with status 3.
 `CS08` is not in `e2e_host` for that reason (its real `.out` is what nd500x printed before the trap).
 Open: the real machine's behaviour (PLAN.md B, the second lane).
 
@@ -3827,7 +3827,7 @@ probes stop where SINTRAN III stops them and print the same; their `.out` files 
 measured again. The oracle harness and `e2e_nd500` keep nd500x's own messages (`[MMU] TRAP`,
 `[STOP]`) out of the program's output; the summary says `run: trapped`. The host stops on a
 read or write below `PLANC_FIRST_DATA` with PROTECT VIOLATION, exit status 4
-(`runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open then:
+(`src/planc/runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open then:
 why PKA01's pointer has no segment number (explained below), and the compiler's trap on DCL06.
 
 PKA01 (2026-10-15), **explained and fixed: an nd500x CPU fault, so it was on both lanes.** The
@@ -4020,7 +4020,7 @@ Output to a logical device other than the own terminal and the error device is n
 ended (a pipe, a file) gives InByte's error return with Standard Error Code 3, end of file - what
 SINTRAN III does at the end of a file. Measured with probe EOF01 under SINTRAN III on nd100x with
 its ND-5000; the host now prints the same (`docs/measurements/end-of-input-2026-10-14.md`;
-`runtime/planc_mon_ndmon.c` `con_available`/`con_read`; test `host_unit_mon`,
+`src/planc/runtime/planc_mon_ndmon.c` `con_available`/`con_read`; test `host_unit_mon`,
 `test_end_of_input`). Until then the host ended the program by name.
 
 **IN01 and IN02 settled 2026-10-15.** Their first lane-1 outputs (`0` and `41`) came from
@@ -4066,7 +4066,7 @@ reach `drawStatus` and `drawInput` with no key typed is the branch `lastDrainCou
 a second drain pass saw a message. That the join answer comes as two XMSG messages that the
 client sometimes reads in one poll and sometimes in two is an inference from this, not a
 measurement: no trace of the messages was taken. The client polls every 1/50 s
-(`sleepShort`, 267B in `runtime/planc_monx.c`); when the server's second message is later
+(`sleepShort`, 267B in `src/planc/runtime/planc_monx.c`); when the server's second message is later
 than one poll, the extra pass appears. The real machine has the same race; its four captured
 runs happened to read both messages in one poll.
 
@@ -4086,7 +4086,7 @@ client read the answer one pass later and drew the screen a second time. The rea
 most host runs, read both messages in one pass and draw once. Failing rate before the fix:
 1 of 5, 1 of 25, 6 of 50 alone, and 7 of 40 under 24 CPU burners.
 
-The fix is in the daemon and its kernel (`runtime/ndlibxmsg/xmsg_kernel.c`, `xmsg_server.c`),
+The fix is in the daemon and its kernel (`src/planc/runtime/ndlibxmsg/xmsg_kernel.c`, `xmsg_server.c`),
 and it uses no delay and no retry. A message to a NAMED port of another program is a request to
 a service; the kernel keeps who is owed what (`xmk_owed_by`). A message is settled when the
 service has taken it and comes back to any receive, when the service waits in a blocking
@@ -4110,7 +4110,7 @@ first.
 
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 
-The gate is the ctest target `e2e_nd100` (`src/be-nd100/tests/e2e_nd100.c`): it has a list of
+The gate is the ctest target `e2e_nd100` (`src/planc/be-nd100/tests/e2e_nd100.c`): it has a list of
 probes whose object and program file must be the real PLANC-100 F's byte for byte, and an
 open list. Every probe on the open list is named here. Design and evidence:
 `docs/be-nd100/design.md`, `emitter-patterns.md`, `brf-decoded.md`.
@@ -4121,7 +4121,7 @@ open list. Every probe on the open list is named here. Design and evidence:
 real compiler's object and program file byte for byte and stand on the `must` list of
 `e2e_nd100`. Each cause was measured with designed probes (RL.., RX.., RZ01, RC.., PR..,
 PE.., PT10: `docs/be-nd100/byte-rules.md` 1.9 to 1.13, 2.7) and built into the one register
-memory of `src/be-nd100/emit100_regs.inc`. The causes, and the probes each one held open:
+memory of `src/planc/be-nd100/emit100_regs.inc`. The causes, and the probes each one held open:
 
 | cause | probes | rule |
 |---|---|---|
@@ -4138,11 +4138,11 @@ value is already in the register, or takes the operand from the register that ho
 
 ### D2 - Routines on the ND-100: what is built, what is measured and not built
 
-**Done (2026-10-12):** the frame is a matter of the machine (`src/fe/lower.c`, "THE FRAME
-PER MACHINE"; the frame columns of the table in `src/fe/layout.inc`), and the ND-100 back
+**Done (2026-10-12):** the frame is a matter of the machine (`src/planc/fe/lower.c`, "THE FRAME
+PER MACHINE"; the frame columns of the table in `src/planc/fe/layout.inc`), and the ND-100 back
 end compiles routines with `5ENTR` / `5LEAV`, one-word value, WRITE and READ WRITE
 parameters, the in-value, the out-value, RETURN, ERRETURN, one-word locals and calls
-anywhere in an expression (`src/be-nd100/emit100_routines.inc`; every sequence with its
+anywhere in an expression (`src/planc/be-nd100/emit100_routines.inc`; every sequence with its
 listing lines in `docs/be-nd100/routine-patterns.md`). N100G is the real object word for
 word; nine more probes with routines run right and are open under D1.
 
@@ -4191,7 +4191,7 @@ behind the main program is BUILT (EN1, EN7).
   is gone); a range in the list from an INTEGER of the module (EZO `1,m:n+1`, output 19) and a
   high end worked out into a word of the frame (EZO -170, EZP `2:m-1,10` -172, output 24), the
   return word taken behind it at the body (EZO -167, EZP -171: the front end lays the word out
-  at the body for the ND-100, `for_over_list` in `src/fe/lower.c`). Found with the tutorial
+  at the body for the ND-100, `for_over_list` in `src/planc/fe/lower.c`). Found with the tutorial
   program T0604 (EZL is its shape, output "91 can be divided by 7 / 97 is a prime"): with the
   EXITWHILE group written in FRONT of the EXITFOR group both real compilers write the groups in
   the order of the source - a jump behind the loop to the EXITFOR group, the EXITWHILE group, a
@@ -4210,7 +4210,7 @@ behind the main program is BUILT (EN1, EN7).
   two levels deep. Taken, not measured: an array declared behind the inner routine. **Built
   2026-11-29 (NR4, in `e2e_nd100`, object and program file equal):** a routine inside a routine
   inside a routine, the innermost code first, each a local subroutine of the outermost frame
-  (`emit_sub` in `src/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):
+  (`emit_sub` in `src/planc/be-nd100/emit100_routines.inc`). **Round fourteen (2026-10-19, E10):
   BUILT, the real object, probes NR1 to NR3 and NR5 to NR9:** an array or BYTES parameter, an
   INTEGER4 parameter and out-value, the outer routine called from the inner one
   (`docs/measurements/pointer-calls-nd100-2026-10-19.md` section 2); that call had been
@@ -4270,8 +4270,8 @@ Earlier (round thirteen) the library unit was read from a dump of `brfdump` with
 ### D4 - Type rules that depend on a size, for the ND-100 (measured in round twelve)
 
 With `--target 100` the front end takes the ND-100 sizes for "the same type" between two
-integer types and for the FORCE warning (`same_type` in `src/fe/types.inc`, `force_size` in
-`src/fe/parse.c`): INTEGER and INTEGER2 are then the same size. **Measured on PLANC-100 F
+integer types and for the FORCE warning (`same_type` in `src/planc/fe/types.inc`, `force_size` in
+`src/planc/fe/parse.c`): INTEGER and INTEGER2 are then the same size. **Measured on PLANC-100 F
 (probes TY00 to TY13, `tests/oracle100`, `genp13.py`): 14 lines - assignments between INTEGER,
 INTEGER1, INTEGER2 and INTEGER4 in both directions, INTEGER, INTEGER1 and INTEGER4 variables as an
 INTEGER WRITE parameter, INTEGER and INTEGER1 as an INTEGER2 WRITE parameter, `i + h`, `b + b` -
@@ -4309,7 +4309,7 @@ tell the second what the registers hold (it did that with the jump's note; the N
 `IRS_LABEL` case in `regs.inc` now does it). The C back end for the host writes `goto` for every
 IRS_JUMP and had no mark: it writes one `goto` less in each case, which changes nothing the
 program does (the host gate `e2e_host` was NOT run after this change). What is left, in the ND-500 file and not touched by the ND-100 worker: the
-`if (s->slot == 1)` branch of `IRS_JUMP` in `src/be-nd500/regs.inc` can never be taken now.
+`if (s->slot == 1)` branch of `IRS_JUMP` in `src/planc/be-nd500/regs.inc` can never be taken now.
 
 ### D8 - The both-sides-wait form of `-` and `/` was the other way round (fixed)
 
@@ -4318,7 +4318,7 @@ compiler works out the LEFT side first, keeps it in one frame word, works out th
 side into a second, then loads the left and subtracts or divides (N100E 1404-1413,
 1431-1442). Ours worked out the right side first and used one word. The program printed
 the same; the object could never have matched. `both_wait` in
-`src/be-nd100/emit100_routines.inc`.
+`src/planc/be-nd100/emit100_routines.inc`.
 
 ### D9 - The list rule of the ND-100 back end: corners (closed 2026-10-19)
 
@@ -4346,13 +4346,13 @@ where to go on).
 with or without v known to be in A, for a data-element of the module and for a word of the
 frame (probes RG09, RC01; `docs/be-nd100/byte-rules.md` 1.3). The operand that T holds is
 taken from T in the same way (`RADD ST DA`, `RSUB ST DA`, `COPY AD1 ST DA`; RC02, 1.10).
-Built in `binary` and `reg_operand` (`src/be-nd100/emit100.c`). RG09 is on `must_object`.
+Built in `binary` and `reg_operand` (`src/planc/be-nd100/emit100.c`). RG09 is on `must_object`.
 
 ### D11 - An instruction takes an older address word than the one its list wrote (closed)
 
 **Closed 2026-10-13.** The real compiler decides what goes on a list with the addresses
 of its first count and aims its instructions with the addresses that are written. Two
-rules, both in `src/be-nd100/emit100_regs.inc`: an instruction that put a new word on
+rules, both in `src/planc/be-nd100/emit100_regs.inc`: an instruction that put a new word on
 the list takes the OLD word after all when that is at most 127 words back in the written
 addresses (`pool_aim`), and in the first count a word of a call that was left out of a
 list still takes its place, so the way to an older word is that much longer there
@@ -4375,12 +4375,12 @@ word went on the list; with the short forms it is in reach, and the instruction 
 at it afterwards. One probe is not a rule, so nothing was built
 (`docs/be-nd100/data-patterns.md` 1.9). How to close it: probes that put a data-element's
 address word 128 to 135 words back with one to eight short jumps between, then the rule
-in `pool_first` / `pool_last` of `src/be-nd100/emit100_regs.inc`.
+in `pool_first` / `pool_last` of `src/planc/be-nd100/emit100_regs.inc`.
 
 ### D12 - `c / c` with c in A: PLANC-100 F divides by 0 (FIXED 2026-11-29: ours copies it)
 
 **Fixed 2026-11-29** under the rule "copy the real compiler": `binary_div` in
-`src/be-nd100/emit100.c` takes the divisor from A (`COPY SA DT`) behind `SAD SHR 20` when A
+`src/planc/be-nd100/emit100.c` takes the divisor from A (`COPY SA DT`) behind `SAD SHR 20` when A
 was known to hold it before the widening. Probe RC04 (new) shows the rule is not only behind a
 store: with c loaded just before, `c / c` prints 0 and `c MOD c` 300; after `7 =: b ; b =: c`
 `c MOD c` prints 7. RC03 and RC04 are now in the lists of `e2e_nd100` that must match, objects
@@ -4399,7 +4399,7 @@ compiler's memory changes a result (`docs/be-nd100/byte-rules.md` 1.10).
 
 ### D13 - Arrays on the ND-100: what is measured and not built
 
-Built and in the gate (2026-10-12; `src/be-nd100/emit100_data.inc`,
+Built and in the gate (2026-10-12; `src/planc/be-nd100/emit100_data.inc`,
 `docs/be-nd100/data-patterns.md` section 2): elements of INTEGER arrays and of BYTES of
 the module, with every measured form of index; array and BYTES parameters with their
 three-word descriptors; texts as BYTES arguments; MININDEX and MAXINDEX of a parameter.
@@ -4410,8 +4410,8 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   ten).** One frame word per array, the elements behind every word the routine takes, the
   entry code `COPY SB DA ; AAA n ; STA ,B word` with the arrays in the order of the real
   compiler's name table (a hash of the first and third character of the name; probes LV1 to
-  LVV, `docs/be-nd100/data-patterns.md` 2.15). `src/fe/lower.c` (`lower_local_array_100`,
-  `F_PTR`), `src/ir/ir.h` (`ir_local_array`), `src/be-nd100/emit100_arrays.inc`.
+  LVV, `docs/be-nd100/data-patterns.md` 2.15). `src/planc/fe/lower.c` (`lower_local_array_100`,
+  `F_PTR`), `src/planc/ir/ir.h` (`ir_local_array`), `src/planc/be-nd100/emit100_arrays.inc`.
   **Arrays of 32-bit elements: built 2026-10-19** (E7; probes LX1, LX2, LX6 to LX9, LXA, the
   real object; `docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`), also two
   dimensions, also at the module level. Still
@@ -4423,7 +4423,7 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   the `must` list; `docs/be-nd100/place-patterns.md` section 1). PLANC-100 F leaves an
   unused byte in front: `b1(1:4)` is three words and `b6(1:3) := 'xyz'` is 000170B
   074572B. The front end gives the data-element that byte and starts its start value
-  behind it (`fe_bytes_pad` in `src/fe/layout.inc`, used by `place` and by `lower_data`
+  behind it (`fe_bytes_pad` in `src/planc/fe/layout.inc`, used by `place` and by `lower_data`
   in `lower.c`; the ND-100 layout only - the ND-500 text and the host C text of all 1738
   outputs of probes, corpus and chat sources are the same with and without it), the
   back end takes the word index 0 lies in (`bytes_index0` in `emit100_data.inc`).
@@ -4472,7 +4472,7 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
 ### D14 - X as an index is not remembered from one use to the next (closed)
 
 **Closed 2026-10-12.** X is remembered as "holds the data-element i" from its load to
-anything that may change X or i (`src/be-nd100/emit100_idx.inc`; `index_to_x` in
+anything that may change X or i (`src/planc/be-nd100/emit100_idx.inc`; `index_to_x` in
 `emit100_data.inc` and the end of a FOR, `loop_step`, ask it). DA9 is the real compiler's
 object and program file and stands on the `must` list with the new probes EL1 (the end of
 a FOR, a store into the index, a call, an IF) and EM2. What gives the memory up was
@@ -4494,7 +4494,7 @@ hold beside FREES.
 
 ### D15 - Records and pointers on the ND-100: what is measured and not built
 
-Built and in the gate (2026-10-12; `src/be-nd100/emit100_rec.inc`,
+Built and in the gate (2026-10-12; `src/planc/be-nd100/emit100_rec.inc`,
 `docs/be-nd100/record-patterns.md`): components of a record of the module, behind a
 pointer and behind a record parameter, with X remembered; ADDR, IND, NIL; record
 parameters, in-values and out-values; a record that is a local; a record stored into a
@@ -4546,7 +4546,7 @@ DF1 are the real compiler's object and program file.
   compiler works the right index out first and saves it, then loads the left operand and
   takes T back with `RADD ST DX` - measured, not built).
 - **A text moved into BYTES**: built 2026-10-12 for a text or BYTES of the module into
-  BYTES of the module (`src/be-nd100/emit100_move.inc`, `docs/be-nd100/move-patterns.md`,
+  BYTES of the module (`src/planc/be-nd100/emit100_move.inc`, `docs/be-nd100/move-patterns.md`,
   probe TM1 on the `must` list): the library routine `5MOVE` with the two descriptors
   and the pair (1, 1) in A and D. The pair: A is the number of bytes in one element (2
   for an INTEGER array, probe TM3), D was 1 in every case measured and its meaning is
@@ -4573,8 +4573,8 @@ a program is one `LDX` longer than the real one and prints the same.
 `IND(rp).cb` is `(IND(rp)).cb` in PLANC-100 F and in PLANC-500 G alike; `IND(r).pc` with `r`
 a record (not a pointer) is the error `ILLEGAL DATA TYPE "ONE"` in both - it is NOT
 `IND(r.pc)` (probes IP1, DP2, DP3; DP2 and DP3 run on both compilers and print the same
-text). `IND r.pc` without brackets stays `IND(r.pc)`. Fixed in `src/fe/parse.c` (the operand
-of IND is read alone when a bracket follows it) and `src/fe/types.inc` (a record type is
+text). `IND r.pc` without brackets stays `IND(r.pc)`. Fixed in `src/planc/fe/parse.c` (the operand
+of IND is read alone when a bracket follows it) and `src/planc/fe/types.inc` (a record type is
 named in the message: `ty->name` for a named record). `tests/oracle/dcl/IND01` to `IND03`
 are on the manifest of the message texts, 518 probes match word for word. The unit suite is
 162 of 162, `bytes_nd500` and `e2e_host` are unchanged. The ND-100 back end builds
@@ -4601,7 +4601,7 @@ store (`rec_side`), an imported array of records, an imported BYTES inside a rec
 F (probe BE34 of `tests/oracle100-fe`, its `.diag`; measured a second time 2026-10-12, and on
 the corpus program SPLITB itself on 2026-10-19: the same message on its line 26). So PLANC-100 F
 and PLANC-500 G agree and SPLITB is in error for both. The front end gives the message for
-every target now (`src/fe/parse.c`), BE34 is in `tests/oracle100-fe/MANIFEST`, and
+every target now (`src/planc/fe/parse.c`), BE34 is in `tests/oracle100-fe/MANIFEST`, and
 `tests/unit/test_corpus.c` expects exactly that one message on line 26 for the ND-100.
 
 ### D19 - A text or BYTES moved into a BYTES parameter (built 2026-10-19; two forms left)
@@ -4624,7 +4624,7 @@ or target.
 
 ### D20 - 32-bit values (INTEGER4) on the ND-100: built; what is left is refused
 
-**Built 2026-10-13** in `src/be-nd100/emit100_long.inc` (rules and evidence at each
+**Built 2026-10-13** in `src/planc/be-nd100/emit100_long.inc` (rules and evidence at each
 function; the catalogue with listing lines is `docs/be-nd100/long-patterns.md`): load,
 store, constants, `+`, `-`, the minus, the six relations (as a condition and as a value),
 `*`, `/` and MOD through the library routines `5IMU`, `5IDV`, `5IMOD` with the registers
@@ -4647,7 +4647,7 @@ lists of address words stand and are on `must_object`.
 - the 16-bit division and MOD: the dividend alone decides between `SWAP CLD SA DD` and
   `SAD SHR 20`, and MOD of values that are never negative is built (LU);
 - a FOR limit `MAXINDEX(arr,1)` is kept in a word of its own (LK; the front end's mark,
-  `src/fe/lower.c`);
+  `src/planc/fe/lower.c`);
 - `a4 / 0` is 3 because the real library routine has no test for a divisor of 0
   (`long-patterns.md` 13) - ours calls the same routine and prints the same.
 
@@ -4685,7 +4685,7 @@ lists of address words stand and are on `must_object`.
 - division and MOD the front end marks "without sign" in 32 bits;
 - **A 32-bit FOR variable is built since 2026-10-18** (`docs/measurements/for32-write-bytes-2026-10-18.md`;
   probes XF01 to XF23 the real object; `long_loop_step`, `long_incr` in `emit100_long.inc`,
-  `lower_for_range` in `src/fe/lower.c`): a constant or a 32-bit data-element as limit,
+  `lower_for_range` in `src/planc/fe/lower.c`): a constant or a 32-bit data-element as limit,
   REVERSE, a local, the start value widened; a plain 16-bit data-element as limit counting
   up (add in place, then compare); a 16-bit variable with a 32-bit data-element as limit.
   **Closed 2026-10-19** (XF20, XG01 to XG14, all the real object): a 16-bit limit that is
@@ -4718,7 +4718,7 @@ loaded). The differences, in the order they were found, each a rule block in the
   right and c from 2 to 16384 is `SHA n`; `a * 1` is a and nothing more; 32768, negative
   constants, 3 and 0 are `MPY`; a constant on the left is `MPY I`; a division by a
   power of two is never a shift (probes SH1, SH2 on the `must` list; `binary` in
-  `src/be-nd100/emit100.c`). Not measured: whether `SHA` and `MPY` give the same word
+  `src/planc/be-nd100/emit100.c`). Not measured: whether `SHA` and `MPY` give the same word
   where the product does not fit 16 bits - ours writes what the real compiler writes,
   and the two probes print what the real programs print;
 - **`value + BYTES element`**: the value goes into its word of the stack element only in
@@ -4734,8 +4734,8 @@ KGJ (made by `tools/oracle/genkg100.py`; every value in
 `docs/be-nd100/const-patterns.md`): it works every part between constants out when it
 compiles, in 32 bits, and gives no message for anything. `+ - *`, the word operators,
 the minus, ABS and the relations give what PLANC-500 G gives; four operators do not and
-are worked out per machine in `src/fe/fold100.inc` (`fold_constants` in
-`src/fe/lower.c` calls it for the ND-100 layout): a division is what the compiler's own
+are worked out per machine in `src/planc/fe/fold100.inc` (`fold_constants` in
+`src/planc/fe/lower.c` calls it for the ND-100 layout): a division is what the compiler's own
 copy of the library routine `5IDV` gives (`7 / 0` is 1, `2147483647 / 0` is 65535), MOD
 is `a - (a / b) * b` (`7 MOD 0` is 7), the exponent of `**` is 16 bits, the count of
 SHIFT 6 bits. Seventeen of the probes are the real object and stand on `must_object` of
@@ -4745,7 +4745,7 @@ program and chat source are the same with and without the change (1694 outputs
 compared on one snapshot). The chat sources CHATKT and CHATTST no longer stop here.
 What the entry said while it was open:
 
-`fold_constants` in `src/fe/lower.c` works `65 + (299 MOD 26)`, `8 + 300` and `2**14`
+`fold_constants` in `src/planc/fe/lower.c` works `65 + (299 MOD 26)`, `8 + 300` and `2**14`
 out when it compiles - for the ND-500 sizes only, where PLANC-500 G was measured. With
 `--target 100` the operands stay constants of four bytes with an operator between them,
 and the ND-100 back end then refuses: `a parameter that is not one word` (the chat
@@ -4792,7 +4792,7 @@ and stands on the gate's list** (`object_only` of `e2e_nd100`; the real object i
 load: CHAT, CHATARR, CHATLIB and the libraries of `CHATCC:MODE`). The two causes left:
 - a relation or an operator with an array element as an operand: both operands are
   DESCRIBED first and what stands in A or X is saved only when something else needs the
-  register (`src/be-nd100/emit100_pair.inc`; `docs/be-nd100/pair-patterns.md`; probes
+  register (`src/planc/be-nd100/emit100_pair.inc`; `docs/be-nd100/pair-patterns.md`; probes
   EL5 to EL9 on the `must` list, made by `tools/oracle/probes100/genp8.py`);
 - which of two written address words an instruction takes (D11, closed).
 What the entry said while it was open:
@@ -4814,7 +4814,7 @@ as loaded images: ours 5720 words, the real one 5724. It is on no list of the ga
   built) where ours works the index out again.
 **Both closed 2026-10-13; 5722 words now against the real 5724.** The highest index of
 an array argument has one word of a list per ARRAY, not per use and not per number
-(probes PW1, PW2 on `must_object`; `bound_word` in `src/be-nd100/emit100.c`). The store
+(probes PW1, PW2 on `must_object`; `bound_word` in `src/planc/be-nd100/emit100.c`). The store
 with a saved index is the rule of `elem_store` (D13; probes EL3, EL4).
 - **The next difference, at listing address 1732, measured and not built:** a relation
   between two BYTES elements, `IF inBuf(textAt + i - 1) >< myName(i - 1)`. The real
@@ -4830,7 +4830,7 @@ CHATARR is on no list of the gate until it matches.
 
 ### D25 - A division between constants where PLANC-100 F is wrong (FIXED 2026-11-29: ours runs its routine)
 
-**Fixed 2026-11-29** under the rule "copy the real compiler". `fold100_div` in `src/fe/fold100.inc`
+**Fixed 2026-11-29** under the rule "copy the real compiler". `fold100_div` in `src/planc/fe/fold100.inc`
 runs the real `5IDV` (file words 3607B to 3770B of `tests/nd100-golden/LH.PROG`) instruction by
 instruction with 16-bit words: the RDIV way, its three-step redo on an overflow, and the
 shift-and-subtract loop, which a divisor of 0 takes too (the old `fold100_div_zero` is that loop).
@@ -4856,7 +4856,7 @@ size that routine does not give the quotient: `(-2147483647 - 1) / 65536` is -1,
 `/ 32768` -1, `/ (-32768)` -65536, `/ 65535` -1, `/ (-65536)` 1, and `(-2147483647 - 1)
 MOD 65536` is -2147418112 (KGJ, measured). The manual gives a division its quotient (RM
 6288), so ours gives -32768, -65536, 65536, -32768, 32768 and 0 (`fold100_div` in
-`src/fe/fold100.inc`) and the object can never match. **A divisor of -2147483648** makes
+`src/planc/fe/fold100.inc`) and the object can never match. **A divisor of -2147483648** makes
 the real compiler never finish (probe KGF, on no list: the loop at 3331B of `5IDV`
 does not end); ours gives the quotient, 0 or 1. The same routine runs in every compiled
 program, where ours calls it like the real compiler does: there the results are the
@@ -4883,7 +4883,7 @@ the list that must match.
 ### D26 - A division by a BYTES element whose dividend "can be had again": PLANC-100 F divides another number (FIXED 2026-11-29: ours copies it)
 
 **Fixed 2026-11-29** under the rule "copy the real compiler": `pair_arith` in
-`src/be-nd100/emit100_pair.inc` loads the dividend again behind the `LBYT`, and a constant
+`src/planc/be-nd100/emit100_pair.inc` loads the dividend again behind the `LBYT`, and a constant
 dividend is widened with `SAD SHR 20` (ELA 716-717, `binary` in `emit100.c`). ELA is the real
 object word for word and prints what the real program prints; it is in the list of `e2e_nd100`
 that must match. `real-compiler-faults.md` 1.19. The entry as it was:
@@ -4904,11 +4904,11 @@ COPY SA DT ; LDA ,B t`), the code PLANC-100 F itself writes when the dividend is
 that was just worked out (`(x + 1) / sb(i)`, probe EL8). It is the family of D12: the
 real compiler takes "A holds the operand" for true behind an instruction that changed A.
 `docs/be-nd100/pair-patterns.md` section 8; `pair_arith` in
-`src/be-nd100/emit100_pair.inc`.
+`src/planc/be-nd100/emit100_pair.inc`.
 
 ### D27 - ON ROUTINEERROR handlers on the ND-100 (closed)
 
-**Closed 2026-10-13: built in `src/be-nd100/emit100_on.inc`**, every sequence with its
+**Closed 2026-10-13: built in `src/planc/be-nd100/emit100_on.inc`**, every sequence with its
 listing lines in `docs/be-nd100/handler-patterns.md` section 1. Probes HN1, HN2, HN3,
 HN4, HN5 and HN8 (`tests/oracle100`, made by `tools/oracle/probes100/genp10.py` and
 `genp11.py`) are the real PLANC-100 F object and program file and stand on the `must`
@@ -4934,7 +4934,7 @@ and the `JMP I` behind them: probe HN6, `handler-patterns.md` 1.7).
 
 ### D28 - MONITOR_CALL on the ND-100 (closed; what is refused)
 
-**Closed 2026-10-13: built in `src/be-nd100/emit100_mon.inc`**
+**Closed 2026-10-13: built in `src/planc/be-nd100/emit100_mon.inc`**
 (`docs/be-nd100/handler-patterns.md` section 2). Probes MC1 and MC2 are the real PLANC-100
 F object and program file and stand on the `must` list of `e2e_nd100`, loaded with the
 Monitor Call Package in front of the runtime (`"MC1%MON-CALL-1B-A00"`: a program with
@@ -4956,7 +4956,7 @@ array, a record, an imported data-element, a part of an array, a call inside an 
 the ND-100 layout too.** Probe `tests/oracle100/HN2`: the call inside the first handler
 of `first` is followed by `JPL I (5ERET` (listing 514-515), the call inside the second
 handler of `second` by `JPL` to the first handler (563-564), and the program prints
-20212 - both handlers ran. The branch for the ND-100 layout in `src/fe/lower.c` (`N_ON`)
+20212 - both handlers ran. The branch for the ND-100 layout in `src/planc/fe/lower.c` (`N_ON`)
 is gone. What the entry said while it was open:
 
 **State:** switched OFF for the ND-100 layout; for the ND-500 and the host it is built.
@@ -4965,7 +4965,7 @@ in force, so a call that leaves through its error exit there runs the first hand
 the routine goes on. Measured on PLANC-500 G in round eight of the ND-500 back end
 (probe `tests/oracle/be/BE13` line 66: `CALL p; IF -K GO; CALL first handler`) and it is
 what the manual says (RM 7549: a condition is caught only by code after the ON - ENDON
-group, and of several handlers the nearest one before the place where it happens runs). **Where:** `src/fe/lower.c`, `N_ON` - the
+group, and of several handlers the nearest one before the place where it happens runs). **Where:** `src/planc/fe/lower.c`, `N_ON` - the
 branch is taken for `data_layout != 100` only, so for the ND-100 no handler is in force
 inside any handler body, as before round eight. **To be measured on PLANC-100 F:** a
 routine with two handlers and a call that fails inside the second one (`BE13` is the
@@ -4981,7 +4981,7 @@ results - `h1 + 0 + h2` with two INTEGER2 of 30000 is 60000 there, not -5536.
 **On the ND-100 (probe `tests/oracle100/NW30`, the lines of NW03 plus `h1 + 0 + h2`, `h1 + h2` and
 `0 + h1 + h2` with 30000 into an INTEGER4): PLANC-100 F prints -5536 three times.** Every simple value
 is a word (INTEGER2 is 16 bits like INTEGER), so there is nothing to widen; the rule stays OFF for
-`data_layout == 100` (`src/fe/lower.c`, `binary`), and our object for the whole of NW30 (the
+`data_layout == 100` (`src/planc/fe/lower.c`, `binary`), and our object for the whole of NW30 (the
 zero routine, the named constants) is the real object (`e2e_nd100`, `must`). Not measured on either
 compiler: AND, XOR, `/` and MOD with 0.
 
@@ -5021,7 +5021,7 @@ is a sum or another call inside an argument that is not the first.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 
-**Measured, not built; refused** (`on_wait_check` in `src/be-nd100/emit100_on.inc`: `a
+**Measured, not built; refused** (`on_wait_check` in `src/planc/be-nd100/emit100_on.inc`: `a
 value that has to wait in a word of the stack element inside a handler`). Probe
 `tests/oracle100/HN7`, routine `share`, on no list of the gate. The body of a handler
 takes the same words for waiting values as the statements round it: the handler's `(g +
@@ -5036,7 +5036,7 @@ written difference like D12, with the exact places stated.
 
 ### D33 - AND, OR, XOR between 16-bit values: built; what is refused
 
-**Built 2026-10-13** in `src/be-nd100/emit100_bits.inc` (`handler-patterns.md` section
+**Built 2026-10-13** in `src/planc/be-nd100/emit100_bits.inc` (`handler-patterns.md` section
 3; probes WO1 and WO2 on the `must` list): the operand of AND and ORA in memory, a
 constant always through a word of a list, XOR through T and `REXO ST DA`.
 **Built 2026-10-18** (`docs/measurements/and-or-xor-2026-10-18.md`; WO3 and XO01 to XO72,
@@ -5059,9 +5059,9 @@ or in a condition is built (`pair_t_wait`; `real-compiler-faults.md` 2.16). **St
 
 ### D34 - A value stored into a whole BYTES on the ND-100: built for one shape
 
-**Built 2026-10-13** (`src/be-nd100/emit100_fill.inc`; the front end works a value that
+**Built 2026-10-13** (`src/planc/be-nd100/emit100_fill.inc`; the front end works a value that
 is more than a constant or a data-element out into a word of its own for the ND-100
-layout, `IRH_FILL_VALUE` in `src/ir/ir.h`; `handler-patterns.md` section 4; probes FI1 to
+layout, `IRH_FILL_VALUE` in `src/planc/ir/ir.h`; `handler-patterns.md` section 4; probes FI1 to
 FI4 on the `must` list). PLANC-100 F writes a loop in line over the indexes.
 **Built 2026-10-18** (`docs/measurements/for32-write-bytes-2026-10-18.md`; XB01 to XB24, all
 the real object): a lowest index other than 0 (the counter starts with `SAA lo`), a
@@ -5088,7 +5088,7 @@ takes the first free pair or a new pair behind all (`on_take`, built; the case w
 single word in front of a free pair was not measured). **Not measured, refused or
 guessed:** a hidden pair for anything but that store (a 32-bit FOR limit that is worked
 out is refused by the front end); a word of the frame the front end makes and puts on no
-list (`frame_alloc` without `note_hidden` in `src/fe/lower.c`) behind a listed one has no
+list (`frame_alloc` without `note_hidden` in `src/planc/fe/lower.c`) behind a listed one has no
 place: its first use is refused.
 
 ### D36 - Which word of 5LEAV an early RETURN takes when two are in reach (closed, round nine)
@@ -5150,7 +5150,7 @@ address; `must` list of `e2e_nd100`, loaded and not started). What was found:
   LBYT`; probe CE1). Only a call that is the whole left operand, only `><` and `=`
   measured.
 - **`MAXINDEX(buf,1) - 3` of an array of the module is a constant** for PLANC-100 F, as for
-  PLANC-500 G (probe FM1; `fold_measured` in `src/fe/lower.c` no longer leaves the ND-100
+  PLANC-500 G (probe FM1; `fold_measured` in `src/planc/fe/lower.c` no longer leaves the ND-100
   out).
 - **The two labels of a relation as a value are joined like the label of an IF**: what X
   holds on both ways is known behind them (`checkB('...', a = b, TRUE)`: no second `LDX ,B
@@ -5495,7 +5495,7 @@ a literal that is 0 or above; a fold beyond the exponent range; a division by a 
 **2026-12-10 update (`docs/measurements/real-nd100-fold-2026-10-21.md` sections 3 to 5):** built, all on the
 `must` list of `e2e_nd100`, the real object and program file byte for byte:
 - ARITHMETIC ON TWO REAL LITERALS (RM07, RK02, RM60, RM61): folded in the four-word form and cut to three words
-  where stored (`src/fe/realnum100.c` `nd100_real_fold`, `nd100_real_cut`; `lower.c` `real_binary`). The `*`
+  where stored (`src/planc/fe/realnum100.c` `nd100_real_fold`, `nd100_real_cut`; `lower.c` `real_binary`). The `*`
   rounding is derived from 732 measured products (section 5; all in `tests/unit/realnum100_mul_table.inc`, unit
   test `realnum100: the fold of a product ...`): only bits 109 to 48 of the exact product count, rounded to
   nearest with a tie to even at the bit above the last mantissa bit, then normalised with that bit kept when the
@@ -5516,14 +5516,14 @@ product with a power of ten rounds, a division above 10^23 and 17-digit numbers 
 `*` rounding of the fold of two literals (RM41, RM51 to RM53 hold the numbers; `+ - /` are derived but not built because every
 gate probe with a fold also has a `*`), `**` inside an expression, `++`/`--`, INPUT of a REAL.
 
-**Built 2026-10-19** (`src/be-nd100/emit100_real.inc`, `docs/measurements/real-nd100-2026-10-19.md`;
+**Built 2026-10-19** (`src/planc/be-nd100/emit100_real.inc`, `docs/measurements/real-nd100-2026-10-19.md`;
 probes `RF01` to `RF0D`, `RH01`, `RH05`, `RH06`, `RK05`, all on the `must` list of `e2e_nd100`: the
 real object and program file, word for word): the 48-bit REAL of PLANC-100 F (three words, T-A-D, the
 instructions LDF STF FAD FSB FMU FDV); a REAL data-element of the module and a REAL local of a routine
 or of the main program; `+ - * /`, the minus, `ABS`; `=:` and `a =: b =: c`; the six relations in values
 and conditions (also under `AND` and `OR`); `CONVERT` from and to a plain 16-bit INTEGER; `OUTPUT` of a
 REAL in any format; the start value of a REAL data-element (`REAL : r := 1.5`, `-2.5`, the literal as
-the real compiler works it out: `src/fe/realnum100.c`, 169 rows of the real object in
+the real compiler works it out: `src/planc/fe/realnum100.c`, 169 rows of the real object in
 `tests/unit/test_realnum100.c`).
 
 **Built 2026-10-19, second slice, group 1:** a REAL LITERAL in code (`RK01`, `RM01` to `RM05`,
@@ -5739,7 +5739,7 @@ are the real object, 21 open (all written differences held to exact places), `do
 
 ### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
 
-**2026-12-12, later: o.i.x built.** The IR now carries the nesting (`rec_nested`, `rec_inner`, `src/ir/ir.h`,
+**2026-12-12, later: o.i.x built.** The IR now carries the nesting (`rec_nested`, `rec_inner`, `src/planc/ir/ir.h`,
 `docs/ir.md` section 4); INPUT into and OUTPUT of a REAL8 o.i.x of a record of the module, two levels, both
 words above 0, are `LDA (o) ; AAA i ; AAA x` as PLANC-100 F (R8N4H, real8 measurement section 16, equal in
 `e2e_nd100`). Still refused by name: other record-inside-record forms and the other uses of o.i.x.
@@ -5791,7 +5791,7 @@ output equal): into a REAL of the module, through a REAL8 in the stack element a
 REAL the next INPUT waits for a new line (NINB; `real-compiler-faults.md` 3.19), and the oracle
 script typed one line only. `planc100-oracle.sh` now takes `|` in `%in=` as the end of a line.
 
-Built (`src/be-nd100/emit100_input.inc`), the object and program file equal the real PLANC-100 F's and the output is the same
+Built (`src/planc/be-nd100/emit100_input.inc`), the object and program file equal the real PLANC-100 F's and the output is the same
 (`e2e_nd100`, probes `tests/oracle100` NIN1 to NIN4; each is run with its own typed text, the field `%in=TEXT` of
 `tools/oracle/planc100-oracle.sh`):
 - INPUT of a number into a whole 16-bit INTEGER of the module or of the frame: the head of OUTPUT, `JPL I (5INI4`, the
@@ -5812,7 +5812,7 @@ PLANC-100 F and PLANC-500 G both give `ILLEGAL DATA TYPE "OUTPUT"` and `ILLEGAL 
 line of `OUTPUT(f,1,w)` and `INPUT(f,1,w)` when `w` is an INTEGER ARRAY (`tests/oracle100/FO5`, made with
 `run-probes100.sh`; `tests/oracle/file/FI12`, the same program, made with `run-probes.sh`). Ours gave no
 message: on the ND-100 the lowering refused the form by name, on the ND-500 ours compiled it. Fixed in the
-front end (`src/fe/parse.c`, after the check of INPUT into a value parameter), for both machines. FO5 is
+front end (`src/planc/fe/parse.c`, after the check of INPUT into a value parameter), for both machines. FO5 is
 compared word for word in `tests/unit/test_diag_text.c`, FI12 through `tests/oracle/MANIFEST`. An array of
 another element type (REAL, INTEGER4, a record) was not measured; on the ND-100 the lowering still refuses it
 by name.
@@ -5850,9 +5850,9 @@ INPUT section):
 `tests/bytes/MATCH` `be/RAR1` to `be/RAR4`, the same output on the host, `e2e_host`; ND-100 objects equal to the real
 PLANC-100 F object, `tests/nd100-golden`, in the list of `e2e_nd100`):
 - **LRA3 / be RAR1** an array of records with two dimensions in a routine, constant indexes. Cause: `record_elem_where`
-  in `src/fe/lower.c` took one dimension only. Fix: the index of two dimensions as for an array of words
+  in `src/planc/fe/lower.c` took one dimension only. Fix: the index of two dimensions as for an array of words
   (`dims_index`). The ND-500 has `W2 := 110B; BY RLADDR B.-4B(W2)`, a negative B displacement of five bytes that the
-  length table of `src/be-nd500/jumps.c` did not know (nd500-as: `b.-4(r2)` is DD and four bytes); the ND-100 has
+  length table of `src/planc/be-nd500/jumps.c` did not know (nd500-as: `b.-4(r2)` is DD and four bytes); the ND-100 has
   `LDX ,B -170 ; AAX 22 ; STA ,X 1`.
 - **LRA4 / be RAR2** an array of records as a parameter, constant indexes. Cause: the heading took a descriptor only for
   an array of scalars, and `is_rladdr` of the ND-500 back end knew no descriptor as the base. Fix: the descriptor of
@@ -5860,7 +5860,7 @@ PLANC-100 F object, `tests/nd100-golden`, in the list of `e2e_nd100`):
   `W2 := 20B; BY RLADDR IND(B.24B)(W2)`.
 - **LRA5 / be RAR3** two dimensions with worked-out indexes, in a routine and of the module. ND-100: the index in 16
   bits, `LDA ,B i ; MPY (word) ; ADD ,B j ; SHA 1` (`record_index2_100`); the sum of two such components, and a sum
-  plus one (`rec_velem_pair`, `src/be-nd100/emit100_rec.inc`).
+  plus one (`rec_velem_pair`, `src/planc/be-nd100/emit100_rec.inc`).
 - **LRA6 / be RAR4** an array of records as a parameter with worked-out indexes: `a(i).cb + a(i - 1).ca` is both
   indexes into words of the stack element first, then the two loads.
 - **LRA7** the length of a row of an array of records with two dimensions is ONE word of the list per array, shared by
@@ -5877,8 +5877,8 @@ PLANC-100 F compiles `tests/oracle100/TB1` (`$SEPARATE-DATA ON`), the BRF-LINKER
 `PLANC-2BANK-F00` and it prints the same as its one-bank twin `TB2` (`   7   8  14`). The real object writes
 the data in data mode and the code in program mode, each with its own address count
 (`docs/measurements/two-bank-nd100-2026-11-29.md`). Ours refuses the command by name in the front end
-(`src/fe/directives.inc`); TB1 is in `tests/nd100-golden`, so the golden sweep lists it as REFUSED until it is
-built. To close: the program and data mode groups in our BRF path (back end, `aout2brf`, `src/brf`), the load
+(`src/planc/fe/directives.inc`); TB1 is in `tests/nd100-golden`, so the golden sweep lists it as REFUSED until it is
+built. To close: the program and data mode groups in our BRF path (back end, `aout2brf`, `src/ndtools/brf`), the load
 with `PLANC-2BANK-F00` in `e2e_nd100`, then TB1 the real object word for word. TB2 is SAME already.
 
 **Fixed 2026-11-29.** The front end marks the unit (`ir_unit.two_bank`); the ND-100 back end writes the
@@ -5910,7 +5910,7 @@ not measured: the same inside a routine inside a routine.
 
 ### D51 - Arrays declared in a routine with more than 255 words of elements were refused on the ND-100 (FIXED 2026-12-09)
 
-`runtime/screen-planc/VTLIB.PLNC` line 218 (`BYTES : piece(0:2047)` in `dbSend`) was refused with `arrays declared
+`src/planc/runtime/screen-planc/VTLIB.PLNC` line 218 (`BYTES : piece(0:2047)` in `dbSend`) was refused with `arrays declared
 inside a routine that take more than 255 words`; PLANC-100 F compiles it. The limit was never measured. Probes
 `tests/oracle100/LBA` (INTEGER arrays of 255 and 256 words), `LBB` (BYTES of 1024 words beside an INTEGER array of
 300, in a routine that calls itself) and `LBC` (BYTES of 255 and 256 words): the real compiler writes the same entry
@@ -5926,7 +5926,7 @@ jump behind `SAA 1` 115 to 124 words past the call of 5INIT, the oldest word of 
 one boot): at 115 to 121 no list stands in front of that jump, at 122, 123 and 124 the list stands in
 front of it (`SAA 1 ; JMP (over the list) ; the list ; JMP (end) ; SAA 0`), and never in front of
 `SAA 1`. The rule built: in front of that jump the limit is 122, two words less than 124, as for a skip
-and its jump (`item.ahead = 2`, `bool_value` in `src/be-nd100/emit100_data.inc`). PKQ1's jump stands at
+and its jump (`item.ahead = 2`, `bool_value` in `src/planc/be-nd100/emit100_data.inc`). PKQ1's jump stands at
 120 in the final addresses; the limits count in the addresses of the first pass, before the two
 shortenings, and with the rule PKQ1 is the real object (its first-pass count was not printed). VJ122 and VJ123 were not the real objects before the change
 (failing first); PKQ1 and VJ115 to VJ124 are in `must` of `e2e_nd100`. Not measured: a relation of
@@ -5946,7 +5946,7 @@ The real code of `n > 3 =: v.i2(n + 1)` (PKQ1.CODE 1051-1075): `LDA I n ; SAT 3 
 that ends the TRUE arm of the relation, at 120 words past the oldest word (the call of 5INIT at 666); there
 was no list in front of the `SAA 1` at 119. Ours writes `SAA 1 ; JMP (end) ; JMP (over the list) ; the
 list ; SAA 0`: it puts the list in front of the label of the FALSE arm at 121 (`pool_first_limit`,
-`src/be-nd100/emit100_regs.inc`, POOL_LIMIT 124). One probe gives only that the limit in front of that
+`src/planc/be-nd100/emit100_regs.inc`, POOL_LIMIT 124). One probe gives only that the limit in front of that
 `JMP` is 120 or less, not the rule. To close: probes with that `JMP` 117 to 123 words past the oldest
 word, as QA118 to QC119 did for the skips of a relation between 32-bit values. PKQ1 is on the open list
 of `e2e_nd100` with this entry.
@@ -5960,7 +5960,7 @@ until the end of the program - a word for that jump would have given a list with
 (`JMP * 1`) 124 words on, which ours wrote (1065). VK2 to VK5: `n =: w` behind 0 to 3 of those stores;
 the jump of the next list stands 124 words past `STA I w` each time (676/1072, 700/1074, 702/1076,
 704/1100). Rule: the jump behind `SAA 1` of a relation as a value puts no word on the list (built:
-`item.near` in `bool_value`, `src/be-nd100/emit100_data.inc`, as for the jumps inside a relation of
+`item.near` in `bool_value`, `src/planc/be-nd100/emit100_data.inc`, as for the jumps inside a relation of
 32-bit values). The jump of an IF whose target came keeps its word (P4, PF01). VK1 to VK5 and PKQB
 failed first and are now the real objects, all in `must` of `e2e_nd100`. Not measured: a list between
 that jump and `SAA 0`.
@@ -5975,7 +5975,7 @@ relation; all addresses octal). The real list stands at 1312 in front of a `BLDA
 that `LDT` (1117), the oldest word written in it. Ours writes it in front of the `JAZ` of the next IF,
 because the short `JMP * 2` behind the first list (real 1102, its target `SAA 0` one word on) is the
 first entry of our next list and counts as its oldest (`pool_oldest`, `pool_first_limit`,
-`src/be-nd100/emit100_regs.inc`). So in the real compiler that jump does not hold the next list back,
+`src/planc/be-nd100/emit100_regs.inc`). So in the real compiler that jump does not hold the next list back,
 while the jump of an IF whose target came does (PF01, P4 of `pool_write`). One probe does not give the
 rule (not counted at all, or counted from a later place). To close: probes with a long program behind
 `n > 3 =: f` that has a list in front of its jump, the next list's oldest word moved word by word.
@@ -5984,7 +5984,7 @@ rule (not counted at all, or counted from a later place). To close: probes with 
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
-The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
+The gate `tutorial_nd500` (card T46; `src/ndtools/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
 of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
 with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
 print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
@@ -5999,7 +5999,7 @@ PLANC-100 F compiles all of them with 0 diagnostics (CHAT 7268 lines, CHATARR 10
 KEYPROB 219; the `(PARITY ERRORS)` of D23 in the summary). Ours compiled all five; KEYPROB, CHATLIB, CHATARR
 and CHATUI were the real objects already (loaded image, `tools/oracle/nd100-diff/imgcmp.py`). CHAT differed at
 62724: the real `JPL *-177` (134201B) to the handler at 62525, ours `JPL I` through a word of a list, and the
-lists behind it one word apart. Two rules, both in `pool_first` (`src/be-nd100/emit100_regs.inc`):
+lists behind it one word apart. Two rules, both in `pool_first` (`src/planc/be-nd100/emit100_regs.inc`):
 - the reach of a jump back is counted in the addresses as they are when the words already known to be taken
   away are gone (`pool_compact`, P8), as for a word of a list: in CHAT 135 words back in the first count, 128
   after the 7 words taken away;
@@ -6012,7 +6012,7 @@ end all four differ from the real objects; now all four are the real objects and
 `e2e_nd100` (`E2E100_ONLY=BKR0:BKR1:BKR2:BKR3`: 4 of 4). Sweep of every `tests/nd100-golden` object: 1448
 the same, 0 different (10 refused, as before). With the change CHAT is the real object too.
 
-Link (real BRF-LINKER-C01 under nd100x, our objects and our `runtime/screen-planc/VTLIB.PLNC` built by ours):
+Link (real BRF-LINKER-C01 under nd100x, our objects and our `src/planc/runtime/screen-planc/VTLIB.PLNC` built by ours):
 KEYPROB, CHATUI and CHAT+CHATARR+CHATLIB load with NO undefined entries when `INTRF1B` is loaded (it holds
 BLANKSCREEN, BYTDIS, RESETSCREEN, INTDIS, FRAME, FULLBAR; without it those six are undefined - VTLIB carries
 only the VTM part). KEYPROB built that way (ours + VTLIB + INTRF1B + MON-CALL-1B-A00) and the real KEYPROB
@@ -6034,7 +6034,7 @@ fails when one differs (checked: one constant changed in CHATLIB's text in a scr
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
-The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
+The gate `tutorial_nd500` (card T46; `src/ndtools/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
 of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
 with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
 print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
@@ -6051,7 +6051,7 @@ either is W1 behind the call. The tutorial programs `ch04/T0405`, `ch04/T0407` a
 `docs/be-nd500/byte-differences.md` 42; unit case `be_nd500.input_and_io_value`.
 
 **INPUT on the host built 2026-10-14:** `#INI4` and `#INBY` were read from the real library's code in
-the domain of `IN01` and written out in `runtime/planc_io.c` (each step with its address); `#INBYT`
+the domain of `IN01` and written out in `src/planc/runtime/planc_io.c` (each step with its address); `#INBYT`
 makes monitor call 1B through ndmonlib. Probe `IN04` measured what a program reads under nd500x when
 the harness types a line: the bytes of the line and a carriage return, no line feed. `e2e_host` runs
 SU02, IN01 and IN02 with the oracle's standard input (the `input=` line, then `EXIT`); the tutorial
@@ -6117,7 +6117,7 @@ now gets as far as this statement. Not measured on the real compiler yet.
 
 ### T5 - Start values of four kinds (BUILT 2026-10-13)
 
-**Built 2026-10-13** in the front end (`init_nested` in `src/fe/lower.c`, the ND-500 layout): the image is
+**Built 2026-10-13** in the front end (`init_nested` in `src/planc/fe/lower.c`, the ND-500 layout): the image is
 filled type by type - an array element by element in the order of the first index, a record component by
 component, a row of BYTES from a text. Probe `tests/oracle/dcl/SV01` has all four kinds and is the real
 object, data area included; the tutorial programs `ch08/T0802`, `ch09/T0902` and `ch09/T0909` pass
@@ -6170,7 +6170,7 @@ IF = GO; SETK; W LOOPI; IF -K GO; W SET1`) and in an IF. The real compiler clear
 that loop (a label only the LOOPI reaches), so behind it R := B.10B comes again: built in
 `setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. **Built 2026-10-18** (PLAN.md D5): records behind a pointer of
 the module, record parameters and elements of arrays of records, as either side (probes `be/RK02` to `RK08`,
-equal to PLANC-500 G; `src/fe/lower.c` `record_operand`, `src/be-nd500/regs.inc` `setrel_code`). `<` `>` `<=`
+equal to PLANC-500 G; `src/planc/fe/lower.c` `record_operand`, `src/planc/be-nd500/regs.inc` `setrel_code`). `<` `>` `<=`
 `>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours.
 **Built 2026-10-21** (PLAN.md D5, `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in
 the frame (`RK09`, `RK15`), a record inside a record of the module, the frame or behind a pointer, also at
@@ -6179,12 +6179,12 @@ element with a data-element index beside `><` (`RK12`); all equal to PLANC-500 G
 a record inside an ELEMENT of an array of records on the left, a record of the module on the right
 (`rb(2).q = a`, `rb(k).q >< a`; probe `RK19`, in `MATCH` and both e2e gates): the address is taken
 again at the head of the loop in fixed registers (`W3 := off; BY RLADDR rb(W3); BY2 LADDR R.4B;
-W2 =: B.tmp`), the count in W4, the right side in BY2 (`src/be-nd500/regs.inc`, `addr_side_elem`;
+W2 =: B.tmp`), the count in W4, the right side in BY2 (`src/planc/be-nd500/regs.inc`, `addr_side_elem`;
 faults 2.41). **Built 2026-11-28 (C3):** such a side on the RIGHT with a record of the module on
 the left (`a = rb(2).q`, `a >< rb(k).q`; probe `be/RK20`, prints `TF`, in MATCH, `e2e_nd500` and
 `e2e_host`): `W2 := count; BY1 := a(W2); W2 := off; BY RLADDR rb(W2); BY4 LADDR R.4B; W4 =: B.tmp;
 W3 := count; BY3 := IND(B.tmp)(W3); BY1 COMP BY3`, with a data-element index saved as for RK19
-(`src/be-nd500/regs.inc`, `setrel_loop`). **Built 2026-11-30 (C3):** `be/RK21` (such a side on both sides,
+(`src/planc/be-nd500/regs.inc`, `setrel_loop`). **Built 2026-11-30 (C3):** `be/RK21` (such a side on both sides,
 prints `TF`: the right address in W4 and BY3, `W3 =: B.tmp`, the count in W2, `BY2 := IND(B.tmp)(W2)`)
 and `be/RK22` (beside a record inside a record of the module, prints `FT`: with the element on the left
 `R := w; BY3 LADDR R.4B; W3 =: B.tmp; BY2 := IND(B.tmp)(W4)`; with it on the right, after the left
@@ -6196,12 +6196,12 @@ with a NUMBER index on the right; beside any other side; with `< <= > >=` (`ILLE
 `RK01`).
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
-the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`
-in `src/be-nd500/regs.inc` exactly as measured below. Probe `tests/oracle/be/TR01` is the real object and
+the new node `IRX_TEXTREL` (`src/planc/ir/ir.h`), made by `relation` in `src/planc/fe/lower.c`, written by `val_textrel`
+in `src/planc/be-nd500/regs.inc` exactly as measured below. Probe `tests/oracle/be/TR01` is the real object and
 domain and is in `e2e_nd500`; the tutorial program `ch08/T0809` passes. Unit case `be_nd500.bytes_relation`.
 Still stopping by name: two BYTES in a CONDITION, `<=` `>` `>=`, other sides; the host back end refuses
 the node by name. **Built 2026-10-14 as well: two records compared with `=`** (records of the module or of
-the frame): the set relation's byte loop over the size of the record (`relation` in `src/fe/lower.c` makes
+the frame): the set relation's byte loop over the size of the record (`relation` in `src/planc/fe/lower.c` makes
 an `IRX_SETREL`). Probe `tests/oracle/be/RQ01` (records of 16 and 6 bytes, equal and not, of a routine) is
 the real object and domain and is in `e2e_nd500`; `ch09/T0901` passes. Unit case `be_nd500.record_relation`.
 `><` and other places of records stop by name (not measured).
@@ -6253,7 +6253,7 @@ expression".
 `ch14/T1402` was refused for is that its `origin` is IMPORTED from another module of the same source: the
 front end did not take an imported record as a record at a known place. The real code is the same
 instruction with the outside name as its operand (`BY BMOVE ORIGIN,W2.0B,10B`, a DRF group). Fixed in
-`record_base` (`src/fe/lower.c`). Probe `tests/oracle/be/RI01` (two modules in one source: an imported
+`record_base` (`src/planc/fe/lower.c`). Probe `tests/oracle/be/RI01` (two modules in one source: an imported
 record into an array element, into a record of the module, and a record into it) is the real object and
 domain; `T1402` passes. Unit case `be_nd500.imported_record_store`.
 
@@ -6263,13 +6263,13 @@ domain; `T1402` passes. Unit case `be_nd500.imported_record_store`.
 
 **Fixed 2026-10-13.** The label of a routine of the module never leaves the object, so only its spelling
 in our assembler text matters: a character that is no letter, digit or underscore is written `_xHH`
-(`+++` is `p__x2B_x2B_x2B`; `own_routine_name` in `src/be-nd500/emit.c`). Probe `tests/oracle/be/OP01` (two
+(`+++` is `p__x2B_x2B_x2B`; `own_routine_name` in `src/planc/be-nd500/emit.c`). Probe `tests/oracle/be/OP01` (two
 such routines, alone and in a chain) is the real object and domain and is in `e2e_nd500`; the tutorial
 program `ch10/T1012` passes. Unit case `be_nd500.operator_named_routine`. Not measured: an EXPORTED routine
 named by an operator (what name the real object gives it).
 
 `ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)` and `1 +++ 2 +++ 3 =: n` (`ch10/T1012`): the back end writes
-the label `p_+++:` and `src/be-nd500/jumps.c` stops with "the length of this line is not known". The name
+the label `p_+++:` and `src/planc/be-nd500/jumps.c` stops with "the length of this line is not known". The name
 needs a form the assembler and the jump pass take; what the real object calls the routine was not looked up.
 
 ### T16 - `++` on a pointer added 1 byte, and FOR with a pointer over an array gave it index values: WRONG CODE, found by the tutorial gate, FIXED 2026-10-13
@@ -6340,7 +6340,7 @@ this entry; `real-compiler-faults.md` 4.11.
 **Fixed 2026-10-13.** The refused parameter was `, "square(a + 1)"`: a parameter in double quotes with a
 blank in front of the opening quote. The real compiler takes it (the tutorial program `ch15/T1504` prints
 64; probe `tests/oracle/pre/MAC31` has one and several blanks, the first and the second parameter, and a
-quoted parameter that holds a comma: 21 56 14). `read_actuals` in `src/fe/macros.inc` now skips blanks in
+quoted parameter that holds a comma: 21 56 14). `read_actuals` in `src/planc/fe/macros.inc` now skips blanks in
 front of an opening quote. `MAC31` is the real object and domain and is in `e2e_nd500`; `T1504` passes; unit
 case `be_nd500.macro_quoted_parameter_after_blank`. Still refused, not measured: a double quote in the
 MIDDLE of a parameter (`a"b"`), and text between the closing quote and the `,` or `)`.
@@ -6355,7 +6355,7 @@ the measurement is the tutorial program itself.
 `tests/oracle/MANIFEST`, so `diag_text` holds them): (1) a parenthesised start value of a record with fewer values
 than components is `ILLEGAL SYNTAX ")"` twice, with more it is `EXPECTS ")" ILLEGAL SYNTAX ","`, `IDENTIFIER
 ALREADY SPECIFIED/DECLARED ""`, `ILLEGAL SYNTAX ")"` - also inside an array of records; an array may have fewer
-values (probes `dcl/RS01` to `RS05`; `check_record_init` in `src/fe/parse.c`). (2) An ARRAY at the outer level
+values (probes `dcl/RS01` to `RS05`; `check_record_init` in `src/planc/fe/parse.c`). (2) An ARRAY at the outer level
 named by a keyword or a standard routine and given a start value gets, after the warning, `MISPLACED STATEMENT ""`
 (INTEGER ARRAY) or `MISPLACED STATEMENT "BYTES"` (BYTES); without a start value, or a plain INTEGER, only the
 warning (probes `dcl/SN01` to `SN09`; `parse_declaration`).
@@ -6369,7 +6369,7 @@ their own readers). An array type has class 9 (nd500x traces of SN01 and SN08), 
 New probes on PLANC-500 G: `dcl/SN10` (REAL ARRAY), `SN11` (BOOLEAN ARRAY), `SN12` (named ELSE), `SN13` (BYTES with
 bounds), `SN14` and `SN15` (TYPE names VEC and TXT: the message names them), `SN16` (a record: only the warning);
 SN01, SN08, SN10, SN12, SN14 on PLANC-100 F the same (`tests/oracle100-fe`). `predeclared_array_value` in
-`src/fe/parse.c`. Still refused by name: other element types, BYTES ARRAY (G gives ILLEGAL SYNTAX ":=" for any
+`src/planc/fe/parse.c`. Still refused by name: other element types, BYTES ARRAY (G gives ILLEGAL SYNTAX ":=" for any
 name there), TYPE names of other arrays, and all of it in a routine (G gives INITIAL VALUE ILLEGAL HERE "INPUT";
 ours refuses start values in routines). An INTEGER ARRAY ARRAY named INPUT gives the same two messages on G but
 the compile ends with no summary line; not a probe. `ch09/T0908`, `ch12/T1211`, `ch12/T1212` now get the real
@@ -6456,8 +6456,8 @@ number of an element whose index is worked out, were not measured.
 
 ### PD6 - A relation between sets of which one side is worked out first: the words of the operands (FIXED 2026-11-28, found 2026-10-18 by PLAN.md D12)
 
-**Fixed 2026-11-28:** `set_relation` (`src/fe/lower.c`) keeps a worked-out side as a value; `setrel_setup` and
-`setrel_worked_store` (`src/be-nd500/regs.inc`) work it into a held register first, clear the flag, take the count,
+**Fixed 2026-11-28:** `set_relation` (`src/planc/fe/lower.c`) keeps a worked-out side as a value; `setrel_setup` and
+`setrel_worked_store` (`src/planc/be-nd500/regs.inc`) work it into a held register first, clear the flag, take the count,
 store the held registers into new words of the pool in the order of the register numbers (NH02 settles the open
 question below: it follows the registers, not the sides), then clear the count. Behind the loop the registers come
 back in the order W1, W2, W3 (it was W2, W1, W3). Measured: `docs/measurements/set-relation-worked-side-2026-11-28.md`;
@@ -6483,7 +6483,7 @@ is the real object.
 
 PLANC-100 F compiles them with no message and the BRF loader says `Redefinition. First applies  ABCDEFG....455`
 (`docs/measurements/export-names-2026-10-19.md`, probes `oracle100-fe/EXS01`, `EXS02`, `EXS04`, `EXS10` to `EXS12`).
-Ours stops in `mod_check_names` (`src/be-nd100/emit100_mod.inc`) with a message that names the cause. Not built:
+Ours stops in `mod_check_names` (`src/planc/be-nd100/emit100_mod.inc`) with a message that names the cause. Not built:
 the object (not decoded for these probes; not verified whether both entry groups are written) and the
 register-memory rule that two imported names must not be one place (a store into one would leave an old value
 "known" for the other). Also not run: more than one module in one source file stays refused by our ND-100 back end,
@@ -6514,7 +6514,7 @@ Dead, not copied:
 
 | Script | Why |
 |---|---|
-| `chat-cmp.sh` | header compare of the chat domains; the test `ndlink_chat` (`src/ndlink/tests/e2e_chat.c`) does it field by field |
+| `chat-cmp.sh` | header compare of the chat domains; the test `ndlink_chat` (`src/ndtools/ndlink/tests/e2e_chat.c`) does it field by field |
 | `chat-gates.sh` | gates in a private build folder that is gone; `tools/run-gates.sh` does it |
 | `chat-ours.sh` | our chain for client and server; `tools/oracle/chat100-run/build-ours500.sh` and `ndlink_chat` do it; its build folder is gone |
 | `chat-realcc.sh` | real PLANC-500 G compile; reads a source folder that is gone; `tools/oracle/planc500-oracle.sh` does it |
@@ -6531,7 +6531,7 @@ Open: the owner deletes `~/npc-chat/scripts`.
 
 ## S1 - The front end ends the process on out of memory (opened 2026-10-19)
 
-`src/fe/support.c`, `must()` calls `abort()` when an allocation fails. Library code must return an
+`src/planc/fe/support.c`, `must()` calls `abort()` when an allocation fails. Library code must return an
 error (house rule 7.4). It has 16 call sites, all in `support.c`: the source buffer
 (`planc_source_from_buffer`), the arena block, the growth of tokens, diagnostics, `diag_file`,
 `diag_lex`, files and kept, the diagnostic sort key and the `planc_result` calloc. The arena and the
@@ -6541,12 +6541,12 @@ partial version was made. The back ends no longer call `exit` or `abort`.
 
 ## S2 - ndlink: nine public functions have more than 6 parameters (house rule 7.1, opened 2026-10-21)
 
-Each is declared in a header and called from the unit tests, `tests/bytes` and `src/be-nd500`,
+Each is declared in a header and called from the unit tests, `tests/bytes` and `src/planc/be-nd500`,
 so fewer parameters means a new public signature (a struct of arguments) and a change in every
 caller. That is a design choice, so none was changed:
 `aout_true_length` (9, aorder.h), `ndl_emit_nrf` (8, emitnrf.h), `lit_reference_op` (8),
 `lit_reference` (7), `lit_define` (7) (all linkinfo.h), `ndl_symbol_at`, `ndl_undefined_at`,
-`ndl_listed_at` (7 each, link.h). Every function in `src/ndlink/*.c` is now 100 lines or shorter,
+`ndl_listed_at` (7 each, link.h). Every function in `src/ndtools/ndlink/*.c` is now 100 lines or shorter,
 except `exec_group` (one switch over the NRF control code, marked as a size exemption).
 
 ## S3 - be-nd500: one public function has more than 6 parameters (house rule 7.1, opened 2026-10-21)
@@ -6554,19 +6554,19 @@ except `exec_group` (one switch over the NRF control code, marked as a size exem
 `nd500_text_labels` (7 parameters, jumps.h) is called from `tests/unit/test_jumps_nd500.c` and
 `tests/bytes/lengths_nd500.c`, so fewer parameters means a new public signature (a struct of
 arguments) and a change in every caller. That is a design choice, so it was not changed. Every
-other function in `src/be-nd500/*.c` and `*.inc` is 100 lines or shorter and takes at most 6
+other function in `src/planc/be-nd500/*.c` and `*.inc` is 100 lines or shorter and takes at most 6
 parameters.
 
 ## S4 - front end: two functions over 100 lines and one public function with 7 parameters (house rule 7.1, opened 2026-10-21)
 
-`src/fe/directives.inc`, `command()` (260 lines, most of them the probe comments of each case) and
-`src/fe/stmt.c`, `fe_statement_route()` (118 lines) are each one switch with a few lines per case
+`src/planc/fe/directives.inc`, `command()` (260 lines, most of them the probe comments of each case) and
+`src/planc/fe/stmt.c`, `fe_statement_route()` (118 lines) are each one switch with a few lines per case
 (the compiler command, the statement kind) and are marked `size exemption: opcode table`.
-`planc_include_find` in `src/fe/support.c` takes 7 parameters (written name, directories, count,
+`planc_include_find` in `src/planc/fe/support.c` takes 7 parameters (written name, directories, count,
 read function, context, found path, capacity). It is declared in `planc.h` and called from the
 compiler driver, the linter, the language server and the tests, so fewer parameters means a new
 public signature (a struct of arguments) and a change in every caller. That is a design choice,
-so it was not changed. `src/fe/lower.c` was done in a later pass: its eight functions over 100
+so it was not changed. `src/planc/fe/lower.c` was done in a later pass: its eight functions over 100
 lines were split into helpers and `init_nested` (8 parameters) now takes a small `init_shape`
 struct; none is left over the limits there.
 
@@ -6630,12 +6630,12 @@ Left, with the reason:
 - `planc_real_out` (7 parameters, `planc_rt.h`) and `tool_end_position` (8, `lint.h`) are public
   and have callers in several directories and the tests; fewer parameters means a new public
   signature and a change in every caller.
-- Static, 7 or 8 parameters, not changed: `make_room` (`src/brf/brf.c`), `position_params`
-  (`src/lsp/server.c`), `put` (`runtime/planc_monx.c`).
-- `runtime/ndlibxmsg/*` (not touched: no XMSG work without the owner): `handle` in
+- Static, 7 or 8 parameters, not changed: `make_room` (`src/ndtools/brf/brf.c`), `position_params`
+  (`src/planc/lsp/server.c`), `put` (`src/planc/runtime/planc_monx.c`).
+- `src/planc/runtime/ndlibxmsg/*` (not touched: no XMSG work without the owner): `handle` in
   `xmsg_server.c` (138 lines, one switch over the request code), `xcl_open` (8 parameters),
   `xmk_open_port` (9), `enqueue` (8), `xmk_send` (7).
-- `runtime/ndlibscreen/vt100.c`, `vt_read_key` (120 lines, the escape-sequence reader).
+- `src/planc/runtime/ndlibscreen/vt100.c`, `vt_read_key` (120 lines, the escape-sequence reader).
 
 ## P1 - npl --tokens puts a `#` name at the end of a line on the next line (FIXED 2026-11-23)
 
@@ -6645,7 +6645,7 @@ list for the editor was wrong. Seen by `vscode-npl/tests/run-tests.js` (the gram
 from the compiler").
 
 The cause: d03dd0a7 made the scanner set the line of a `#` constant that reads past the line end to the next line
-(`k->line = line + 1` in the `#` branch of the scanner in `src/npl/npl.c`), because the real compiler names that next line
+(`k->line = line + 1` in the `#` branch of the scanner in `src/npl/compiler/npl.c`), because the real compiler names that next line
 in an error at the constant (measured Y702, Y711). The token had one line field for both uses, and `npl_tokens_json` printed
 that field, so the editor got the line of the error message, not the line the text is on.
 
@@ -6660,8 +6660,8 @@ columns 3 to 5, and nothing at line 3 column 3 (2 checks failed before the fix, 
 What: a full build in `build/win` (w64devkit gcc, `-Werror`) stops in three test programs. The compiler, npl, mac, planc-run,
 ndlink, aout2brf and the runtime all build; only these tests fail:
 
-- `src/be-nd100/tests/e2e_nd100.c` (test `e2e_nd100`): calls `setenv`, which the Windows C library does not have.
-- `src/ndlink/tests/e2e_nd500.c` (tests `e2e_nd500` and `tutorial_nd500`): its private SINTRAN root uses `tmproot_make`,
+- `src/planc/be-nd100/tests/e2e_nd100.c` (test `e2e_nd100`): calls `setenv`, which the Windows C library does not have.
+- `src/ndtools/ndlink/tests/e2e_nd500.c` (tests `e2e_nd500` and `tutorial_nd500`): its private SINTRAN root uses `tmproot_make`,
   `tmproot_remove`, `symlink` and the two-argument `mkdir` outside a Linux-only block, while `tmproot.h` and `unistd.h` are
   included only inside `#ifndef _WIN32`.
 
@@ -6694,7 +6694,7 @@ end of an ON handler, a FOR over a list and a routine inside a routine.
 **The fix.** The parser keeps, for every statement list, the token it stopped at (`fe_node.end_tok`, the
 closing word: ELSIF, ELSE, ENDIF, ENDFOR, ENDDO, INCASE, ENDCASE, ENDON, ENDROUTINE, ...). Lowering makes
 the statements at a closing word with that word's line (`end_line` and `emit_at_end` in
-`src/fe/lower.c`). INISTACK keeps its line in `ir_routine.stack_line`; with -g the ND-100 back end puts
+`src/planc/fe/lower.c`). INISTACK keeps its line in `ir_routine.stack_line`; with -g the ND-100 back end puts
 that line in front of SAX 0 of the main program and in front of 5INIT of a routine with a stack of its
 own, the ND-500 back end in front of INIT / ENTM. The step and test of a FOR loop stay at the FOR line.
 Without -g no text changes: every one of the 2809 corpus sources that compile for the ND-500 and 2258 for
@@ -6746,7 +6746,7 @@ The fix, in three parts:
 
 - `aout2brf -S` writes after each source line a `CODE:ADDRESS -> W1 W2 ...` line: up to four words of
   the program's code from that address on, those the linker loads as they are (`code_row`,
-  src/brf/aout2brf.c; test `test_srcmap`).
+  src/ndtools/brf/aout2brf.c; test `test_srcmap`).
 - nd100x's libsymbols reads the CODE lines (`symbols_find_code`), and its plain line reader now skips
   GLOBAL and CODE lines (a GLOBAL line had been read as a source file named GLOBAL).
 - nd100x gives each source-line breakpoint those words (`bkpt_manager_expect_code`) and counts a hit
@@ -6809,9 +6809,9 @@ the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 t
 
 - A routine inside a routine (ENTD, PLANC-500 G: docs/be-nd500/code-patterns.md 2.4) is a frame
   of the stack trace. The ND-500 back end now writes its name (`.stabs` N_FUN at its ENTD label,
-  src/be-nd500/emit.c `nested_enter`) and the front end its parameters, its own locals and the
+  src/planc/be-nd500/emit.c `nested_enter`) and the front end its parameters, its own locals and the
   names of the routine around it declared before it, all at B + offset of that routine's frame
-  (src/fe/lower.c `dbg_param_names`, `lowerer.dbg_owner`). nd500x finds its caller in the slot
+  (src/planc/fe/lower.c `dbg_param_names`, `lowerer.dbg_owner`). nd500x finds its caller in the slot
   that the `L =: B.x` after the ENTD names, in the same frame (src/debugger/dap_adapter.c
   `map_nested_return`). Gate `planc_dap_views_BE15_500` (24 checks): ADD called by NEST, then
   twice by TWICE, the chains ADD-NEST-MAIN and ADD-TWICE-NEST-MAIN with the line of each, K, M
@@ -6863,7 +6863,7 @@ the decimal text: nd500x `test_float_exact` (10 texts), nd100x `test_float` (9 t
 Still missing (A6 in docs/TODO.md):
 
 1. **Built 2026-11-29:** our compiler indexes an array of three dimensions (`MAX_DIMS` 3 in
-   `src/fe/lower.c`; `dims_index` already summed any number of dimensions, the last index
+   `src/planc/fe/lower.c`; `dims_index` already summed any number of dimensions, the last index
    fastest) and compiles an equivalence of the module (`lower_equivalence`: "= other" takes
    no place, its uses are the bytes of the other one, read with its own type and bounds,
    `module_dims`). Before, no equivalence of the module was compiled at all: DCL09 `e1 = i2`
@@ -6887,7 +6887,7 @@ Still missing (A6 in docs/TODO.md):
 3. Probed on the real PLANC-100 F 2026-11-23 (tests/oracle100 DBP1, DBP2, DBK1; all three
    compiled with 0 diagnostics and ran; the layouts are in docs/debug-types.md "What has no
    text yet"). **Built:** a BOOLEAN ARRAY PACKED parameter on the ND-100, text `desc bit`
-   (src/fe/lower.c `dbg_param_names`; nd100x opens it bit by bit), gate
+   (src/planc/fe/lower.c `dbg_param_names`; nd100x opens it bit by bit), gate
    `planc_dap_views_DBK1_100` (102 checks). **Still open:**
    - a pointer to an array or to BYTES: the three words are measured on both machines, but
      our ND-100 back end refuses `ADDR ia =: ap` (DBP1 line 24, "arithmetic on 32-bit
@@ -6911,16 +6911,16 @@ Still missing (A6 in docs/TODO.md):
      MAXINDEX" of the second dimension, lines 12 and 14).
 4. **Built 2026-11-29 (found the same day):** on the ND-100 the object of an equivalence
    was not the real one. Fix: the front end marks each use made through an equivalence
-   (`set_var` in src/fe/lower.c, ir.h `ir_expr.equiv`, docs/ir.md section 0) and the ND-100
+   (`set_var` in src/planc/fe/lower.c, ir.h `ir_expr.equiv`, docs/ir.md section 0) and the ND-100
    back end gives each name its own address word (`content_of_name`, `address_of_x`,
-   `base_word_eq` in src/be-nd100; the REAL8 copy and address helpers take the place, not
+   `base_word_eq` in src/planc/be-nd100; the REAL8 copy and address helpers take the place, not
    the entry). cmp.sh EQR1, EQR2, EQR3, DA3D: SAME against the real objects made by
    planc100-oracle.sh (now tests/nd100-golden), and all four are in e2e_nd100. The text
    below is what was found: PLANC-100 F keeps one word with the address of a data-element per NAME: with
    `INTEGER : k = r` the real object of tests/oracle100 EQR2 has the word "LR 456" twice (one
    for `k`, one for `r`, the second placed where `r` is first used), and EQR1, EQR3 the same
    for `rl2` and `d`. Our ND-100 back end keys that word by the data-element it lies on
-   (`address_of` in src/be-nd100/emit100.c, `content_of` on the text "Lv<n>"), and the use of
+   (`address_of` in src/planc/be-nd100/emit100.c, `content_of` on the text "Lv<n>"), and the use of
    an equivalence is an IRX_VAR of the other one's entry, so both names share one word: our
    objects are one word short (tools/oracle/nd100-diff/cmp.sh EQR1, EQR2, EQR3: DIFFERENT,
    753 words against 754, 600 against 601, 632 against 633). The output is the real one.
@@ -7178,7 +7178,7 @@ measured again; and whether `e2e_host` should stop typing `EXIT` after the input
 So closing the input is SINTRAN's hang-up. Both runners now do that the same way:
 `tools/oracle/planc500-oracle.sh` step 4 types the program name and `ORACLE_INPUT` and closes the
 input (no `EXIT`; nd500x ends its shell at the end of its input, after the program), and
-`tests/host/e2e_host.c` writes only the `input=` line, and `src/ndlink/tests/e2e_nd500.c` (gates
+`tests/host/e2e_host.c` writes only the `input=` line, and `src/ndtools/ndlink/tests/e2e_nd500.c` (gates
 `e2e_nd500`, `tutorial_nd500`) types the domain name and the `input=` line, no `EXIT`. With
 `EXIT` still typed, `e2e_nd500` gave `EXIT0` and `EXIT` for IN01 and IN02; without it 757 of 757. `tools/oracle/run-probes.sh` on IN01 and
 IN02 with nd500x 3bb682b (ndmonlib 097c039): both rc=0, `.out` `0` and an empty line, the same
@@ -7233,7 +7233,7 @@ measurable on lane 2 until nd100x's terminal can hang up.
 **Fixed 2026-12-01** in ndmonlib (b2575a0, M40: a lost line gives 316B on every read; ConsoleIO
 `line_gone`, NULL = the line is gone when `read_char` gives the end of the input). nd-lang's
 `external/ndmonlib` moved from 097c039 to 07abb2f (which holds it, plus M41 and the typed echo);
-nd500x 914bc63 is on the same ndmonlib. `runtime/planc_mon_ndmon.c` fills the two new ConsoleIO
+nd500x 914bc63 is on the same ndmonlib. `src/planc/runtime/planc_mon_ndmon.c` fills the two new ConsoleIO
 fields (`is_typed`, `line_gone`) with NULL: a missing initializer broke the build with
 `-Werror=missing-field-initializers`. IN01 and IN02 made again with `tools/oracle/run-probes.sh`
 under nd500x 914bc63: the same `.out` as before (`0` and an empty line), so what PLANC-LIB's
@@ -7632,7 +7632,7 @@ NCPLC/WHOLE/RHOLE/TOSSP in the manual's own forms, which the compiler never writ
 
 ## P34 - ND-500: an imported `MON74` (SetStartByte) receives the value last left in W1, not the INTEGER4 argument the call stores (OPEN, 2026-12-07)
 
-Measured 2026-12-07 in sintranx (MON 74B log) with `runtime/screen-planc/VTLIB.PLNC`, which declared
+Measured 2026-12-07 in sintranx (MON 74B log) with `src/planc/runtime/screen-planc/VTLIB.PLNC`, which declared
 `IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER4) : MON74 )` and linked PLANC-LIB. Our ND-500 code puts
 the two arguments at `r.20` and `r.24` and calls `ndref_MON74,$0`. The start byte the monitor received
 was each time the value in W1 at the call, not the one stored at `r.24`:
@@ -7654,7 +7654,7 @@ call path, and this entry stays open.
 The real ND-500 VTINBT reads with InputString (MON 503B): at most 1 byte, break and echo strategy 5,
 tables -1 0 0 3 (its MON log, 2026-12-07); the real ND-100 VTINBT calls SetBreak (4B) and SetEcho (3B) with
 strategy 5 before In8AndFlag (310B) (its MON log, 2026-12-08). The library now does the same on each machine
-(`ECHO34` in `runtime/screen-planc/<target>/VTFILE.DEFS`); the ND-500 503B goes through MONITOR_CALL with an
+(`ECHO34` in `src/planc/runtime/screen-planc/<target>/VTFILE.DEFS`); the ND-500 503B goes through MONITOR_CALL with an
 INTEGER ARRAY element as the buffer (one operand) and takes the byte count, since #MON_P takes the error exit
 after a normal read (`real-compiler-faults.md` 3.20). Measured: the ND-500 build in sintranx gives output and
 input bytes equal to the golden (SCRKEY, type 103, the MON-log cut of `tests/screen/golden-from-log.py`); the
@@ -7682,7 +7682,7 @@ while a read found nothing waiting (5ECHO on, `tin_read_found_empty`); a break t
 (`tin_step_in`). Bytes that arrive while it is off are read later without any echo. So on sintranx
 whether a key is echoed depends on WHEN it arrives against the program's reads, not on the call
 arguments - which fits equal MON logs with different screens. On the PC the host console sets no
-`is_typed` (`runtime/planc_mon_ndmon.c`), so ndmonlib runs the step when a read TAKES the byte (the
+`is_typed` (`src/planc/runtime/planc_mon_ndmon.c`), so ndmonlib runs the step when a read TAKES the byte (the
 script form): every printable key byte is echoed, which is exactly the extra text in `screen_gate`
 (`[A`, `a`, `OQ`, `OR`, `[17` before the codes on type 6; ESC and control keys not). The golden files
 come from keys typed into sintranx, where most were not echoed. So the PC gate compares an echo that
@@ -7703,7 +7703,7 @@ no longer the bytes of the escape keys. Also found: the golden files are cut fro
 compares the whole terminal stream, echo included.
 2026-12-09: ndmonlib 91382ed gives ConsoleIO an optional `write_echo` that gets the terminal driver's
 echo (and the BEL for a dropped byte); the program's own output stays on `write_char`. The PC runtime
-sets it (`con_write_echo` in `runtime/planc_mon_ndmon.c`): with `PLANC_ECHO_FILE` set, the echo goes to
+sets it (`con_write_echo` in `src/planc/runtime/planc_mon_ndmon.c`): with `PLANC_ECHO_FILE` set, the echo goes to
 that file. `screen_gate` now compares the program's own output only, as the golden files hold, and
 SCROUT and SCRKEY are equal on types 103 and 6. The echo files of that run: `az` on type 103, `a` on
 type 6. Still open: (1) the echo is not compared with anything, since there is no echo reference yet;
@@ -7743,7 +7743,7 @@ On the ND-100 (nd100x, SINTRAN K, the console) `MONITOR_CALL('OutputString', 1, 
 ERRETURN 177776B (-2), also with the device ExecutionInfo (MON 143B) returns (1 on the console). The real
 ND-100 VTM (`VTMR:BRF`) refers to no OutputString; its VTWBUF unit refers to MN162 (OutString) and MON2.
 Fixed: the ND-100 build sends with `MONITOR_CALL('OutString', 1, buf, n, status)` (`OUT162=1` in
-`runtime/screen-planc/100/VTFILE.DEFS`). Without the fourth parameter (ReturnStatus, as in the manual's
+`src/planc/runtime/screen-planc/100/VTFILE.DEFS`). Without the fourth parameter (ReturnStatus, as in the manual's
 form) the call wrote over the library's data and the cursor column came out wrong. Two more ND-100 faults
 were found on the way: OpenFile access 3 makes every InByte end in ERRETURN 124B (the ND-100 build opens
 with access 1), and on the 16-bit INTEGER a table word with its top bit set is negative, so every high byte
@@ -7821,7 +7821,7 @@ typed into both, the bytes passed to MON 504B/2B compared key by key.
   it fills the next frame (R := B.10; R.24 to R.114) and calls 31323B, the COBOL-85-LIB module VTSTOI,
   whose only work is `CALL` MON 511B with 16 operands (31331B), as VTINST (31244B) is MON 503B with 14 and
   VTOUTS (31301B) MON 504B with 3. PLANC's MONITOR_CALL goes through #MON_P, and #MON_P's table of ways
-  (MON-CALL-LIB-A00, runtime/planc_monp.c monp_way) has way 7 for 511B: no call, error 76B. No 511 line in
+  (MON-CALL-LIB-A00, src/planc/runtime/planc_monp.c monp_way) has way 7 for 511B: no call, error 76B. No 511 line in
   MON-CALL-NAMES.DATA either. So the same call needs a VTSTOI of our own (on the PC a runtime routine that
   hands the 16 words to MON 511B; ndmonlib has 511B DVIO with 16), which is new runtime code: not built.
   (read routine 6727B-7174B; with the buffer off it calls VTWBUF and reads with MON 503B). chat-typing.py
@@ -7856,7 +7856,7 @@ sintranx, ndchat, wasi-sdk and the real ND-500 libraries, none of which the scre
 ## P41 - Screen library for .snx: the PLANC-SCREEN-H routines and three VTM routines they call do not exist (OPEN, 2026-12-09)
 
 ndchat's CHAT, CHATUI and KEYPROB do not link as .snx modules. Since 2026-12-09 `tools/snx/build-snx.sh`
-adds `runtime/screen-planc/VTLIB.PLNC` (with `runtime/screen-planc/snx/*.DEFS`, the ND-500 values) when a
+adds `src/planc/runtime/screen-planc/VTLIB.PLNC` (with `src/planc/runtime/screen-planc/snx/*.DEFS`, the ND-500 values) when a
 program calls one of its routines, so every VTM name the three programs call is defined. What wasm-ld still
 refuses by name (measured, the three builds of 2026-12-09):
 
@@ -7865,7 +7865,7 @@ refuses by name (measured, the three builds of 2026-12-09):
 - CHAT (with CHATARR, CHATLIB): `BYTDIS` `FRAME` `FULLBAR` `INTDIS`
 
 These are PLANC-SCREEN-H (`SCREEN:SYMB`; the ND-500 code is `INTERF.NRF`, the ND-100 code `INTRF1B:BRF`).
-`runtime/ndlibscreen/screen_planc.c` has them in C for a VT100 only, written from console bytes, not from
+`src/planc/runtime/ndlibscreen/screen_planc.c` has them in C for a VT100 only, written from console bytes, not from
 the library's code and not from the terminal tables, so it is not used for .snx.
 
 Read in the real code (KEYPROB's ND-500 objects linked by ndlink with `INTERF.NRF`, `COBOL-85-LIB.NRF`,
@@ -7902,7 +7902,7 @@ write: `VTCREC(1, 1, 77B, 77B)`, an area past the screen, clears the whole scree
 area past the screen with 7, so BLANKSCREEN cannot be written yet: VTCLAREA's rule for such an area has
 to be read first (COBOL-85-LIB module VTCLAREA). RESETSCREEN sends VTEXIT's entry. Not read yet: the size
 of INTERF's own buffer (its descriptor at INTERF data 13134B in the KEYPROB link), and the six
-PLANC-SCREEN-H routines are still not written (`runtime/screen-planc/SCREEN.PLNC` does not exist).
+PLANC-SCREEN-H routines are still not written (`src/planc/runtime/screen-planc/SCREEN.PLNC` does not exist).
 `#GETTERMINA` calls VTINFO with two arguments (an array 0:16B and the count 17B), not four as the
 analysis first said.
 
@@ -7917,10 +7917,10 @@ LOW-INTENSITY, NORMAL, PROMPT, SPACE-FILL, UNDERLINE); BYTDIS's steps 1-8 and 10
 2531B-3213B), what COBOL-85-LIB's entry 32174B (inside VTWRIT's module) does with the arguments
 `#XCHAR`, `#BELL`, `#WTEXT` and `#MERK` give it, the two 80-byte texts at 13104B/13120B, the error return
 (1547B), and FRAME, FULLBAR, INTDIS (not in KEYPROB's link; CHATUI's link is next). So
-`runtime/screen-planc/SCREEN.PLNC` is still not written: no routine is copied until its whole code is read.
+`src/planc/runtime/screen-planc/SCREEN.PLNC` is still not written: no routine is copied until its whole code is read.
 
 Third round (2026-12-09; docs/screen-library-analysis.md, "#GETTERMINA, RESETSCREEN, BLANKSCREEN read in
-full" and "BYTDIS step 9, as far as read"): `runtime/screen-planc/SCREEN.PLNC` now holds RESETSCREEN,
+full" and "BYTDIS step 9, as far as read"): `src/planc/runtime/screen-planc/SCREEN.PLNC` now holds RESETSCREEN,
 BLANKSCREEN and `#GETTERMINA`, every instruction read (code addresses in the comments); on the ND-100
 (INTRF1B not read) both give ERRETURN 9. A VTLIB status not 0 is taken as the real routine's error
 return (K set, status in W1), which is how the real VT routines give an error; whether every non-zero
@@ -7939,7 +7939,7 @@ FRAME, FULLBAR, INTDIS are not read (CHATUI's link loads them: FRAME 7476B, FULL
 
 Fourth round (2026-12-09; docs/screen-library-analysis.md, "BYTDIS read to the end"): BYTDIS and its inner
 routines `#GETDISATTR`, `#FANCY`, `#WTEXT`, `#MERK`, `#XCHAR`, `#BELL` read to the end and written in
-`runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments). The entry 32174B they call is VTWRIT
+`src/planc/runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments). The entry 32174B they call is VTWRIT
 (checked by linking a VTWRIT probe). Two earlier readings were wrong and are corrected in the analysis:
 14160B is BYTDIS's copy of the text from index 0, not a copy of the screen; a word of the attribute text
 not in the list ends the walk. `tools/snx/build-snx.sh` adds SCREEN.PLNC for BYTDIS too. Probe
@@ -7962,7 +7962,7 @@ CHATUI and CHAT still do not build for .snx.
 
 Fifth round (2026-12-09; docs/screen-library-analysis.md, "FRAME and FULLBAR read in full"): BLANKSCREEN
 now calls VTCREC(1, 1, -1, -1) (its `$77` is the short constant 3Fh, -1). FRAME and FULLBAR read to the end
-in CHATUI's link and written in `runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments);
+in CHATUI's link and written in `src/planc/runtime/screen-planc/SCREEN.PLNC` (code addresses in the comments);
 `tools/snx/build-snx.sh` adds SCREEN.PLNC for them too. New probes in the gate, goldens cut by
 golden-from-log.py from runs with the real INTERF and COBOL-85-LIB in sintranx (types 103, 6):
 `SCRBL1` (BLANKSCREEN once; fails on the old code, which passed 77B), `SCRFUL` (FULLBAR) and `SCRFRM`
@@ -7972,7 +7972,7 @@ BLANKSCREEN meets VTLIB's VTINIT called again (the SCRRST matter). Still not rea
 and the INTERF routine it calls, `#SINTASC` (21040B), so CHAT and CHATUI still need INTDIS for .snx.
 
 Sixth round (2026-12-09; docs/screen-library-analysis.md, "INTDIS and #SINTASC read in full"): INTDIS
-and `#SINTASC` read to the end in CHATUI's link and written in `runtime/screen-planc/SCREEN.PLNC` (code
+and `#SINTASC` read to the end in CHATUI's link and written in `src/planc/runtime/screen-planc/SCREEN.PLNC` (code
 addresses in the comments); `tools/snx/build-snx.sh` adds SCREEN.PLNC for INTDIS too. Probe
 `tests/screen/SCRINT.PLNC` in the gate, goldens cut by golden-from-log.py from its run with the real
 INTERF and COBOL-85-LIB in sintranx (types 103, 6); it could not build before (INTDIS undefined), and
@@ -8096,16 +8096,16 @@ the bytes our library passes to the monitor calls (for example from the PC run's
 Done for SCROUT and SCRCHR (2026-12-09): ndmonlib's log cannot serve (mon_504B_OutputString.c logs
 only the first 32 bytes of a buffer, and the probes pass up to 53 and more), so the PC runtime writes the
 bytes it passes to monitor calls 2B and 504B to the file named by `PLANC_MON_OUT_FILE`
-(`runtime/planc_mon_ndmon.c`, read from the program's memory before ndmonlib runs the call), and the
+(`src/planc/runtime/planc_mon_ndmon.c`, read from the program's memory before ndmonlib runs the call), and the
 gate compares that file with the golden as it is. Proof: a scratch change in VTLIB.PLNC that set bit 7
 on a plain byte (`putByte(c + 200B)`, reverted) failed SCROUT and SCRCHR on both types; the old
 comparison could not see it. Still open for SCRKEY (and its p2, p2z runs): its OUTPUT text goes out
-through `planc_outbt` (`runtime/planc_io.c`) with no monitor call on the PC, so it is not in that file,
+through `planc_outbt` (`src/planc/runtime/planc_io.c`) with no monitor call on the PC, so it is not in that file,
 while the real library sends it with monitor call 2B; SCRKEY keeps the terminal-stream comparison with
 the bit-7 and 0-byte steps. Closes when planc_outbt's device-1 path also writes the byte to that file
 (a change in planc_io.c).
 Done for SCRKEY too (2026-12-09): planc_outbt calls `planc_outbt_note` with every byte an OUTPUT routine
-sends to device 1, before the 0 drop and the CR rule (`runtime/planc_rt.h`, `planc_io.c`); the PC runtime
+sends to device 1, before the 0 drop and the CR rule (`src/planc/runtime/planc_rt.h`, `planc_io.c`); the PC runtime
 records it in the same file, and skips the bytes that come through con_write (ndmonlib's terminal: a
 monitor call already recorded, or the echo). SCRKEY's file then equals golden/SCRKEY.TYPE.out byte for
 byte on types 103 and 6, carriage returns included, and the gate compares every probe this way, with no
@@ -8113,7 +8113,7 @@ change to either side; the terminal-stream comparison and its two steps are gone
 
 ## P39 - Screen library: VTINBT made a key word `00 xx` into 159 and (xx+1)/2; the real VTM reads part 2 (FIXED, 2026-12-09)
 
-Fixed: `VTINBT` in `runtime/screen-planc/VTLIB.PLNC` now does what the real VTBREAD does (read in
+Fixed: `VTINBT` in `src/planc/runtime/screen-planc/VTLIB.PLNC` now does what the real VTBREAD does (read in
 `VTMR:BRF` unit 42 and unit 76 VTINTER; docs/screen-library-analysis.md, the part 2 section): a key word
 `00 b` takes value b of part 2, record word 6 + part 2 + b - 1; its first byte is a count, the codes follow;
 the first code comes back at once, the others one per later call. A code from 40B-175B is also sent to
@@ -8209,7 +8209,7 @@ Still OPEN:
   `--console-lf=lf`; planc100-oracle.sh writes it into oracle.ini when `ND100_CONSOLE_LF=lf` (default
   unchanged, cr). Run: type 7, VTINIT and its status, the bytes written one at a time to the keyboard
   fifo (ORACLE_LIVE), ND100X_GUEST_MON_TRACE=1; real = VTMR, VTMDATA, VTMARR, VTMR (loaded twice: once
-  gives VTPCUR undefined), MON-CALL-1B-A00; ours = VTLIB.PLNC with runtime/screen-planc/100. Input trace
+  gives VTPCUR undefined), MON-CALL-1B-A00; ours = VTLIB.PLNC with src/planc/runtime/screen-planc/100. Input trace
   on every run: `K 000000 012`, `Q 000300 012`, `C 000300 012`. Inputs `103<LF>` and `10<DEL>03<LF>`:
   console text equal byte for byte ("Terminal type? 103" or "Terminal type? 10^03", then the type-103
   start-up string, `ST 0`); device-1 calls equal: InByte gives 261B 060B 063B (and 377B for DEL, echoed
@@ -8223,7 +8223,7 @@ Still OPEN:
   (FIXED 2026-12-09) The line is wrapped; PLANC-100 F reads 149 characters and refuses 150, a tab
   counted as its blanks (docs/measurements/planc100-f-line-limit-2026-12-09.md); the real compiler then
   gives VTLIB.PLNC 0 diagnostics. ctest screen_line_length (tests/screen/line-length.sh) fails on a
-  line of 150 or more in runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
+  line of 150 or more in src/planc/runtime/screen-planc. Our lexer counted a tab as one for the ND-100 and now
   counts its blanks (probes LLT144, LLU145, LLV139 in tests/oracle100-fe). (FIXED 2026-12-09) From
   151 places on the real F reads the rest from place 152 as a line of its own, the next line number,
   counted; ours does the same now (lexer.c line_too_long; 14 probes LLA..LLF in the MANIFEST). (FIXED
@@ -8276,7 +8276,7 @@ Still OPEN:
 ## P37 - Screen library: VTWRIT sends control codes and bytes above 177B unchanged; the real VTM translates them (MOSTLY FIXED, 2026-12-09)
 
 Fixed for every byte whose part 3 word has a first byte 00, 04 or 80-FF. `VTWRIT` in
-`runtime/screen-planc/VTLIB.PLNC` now does what the real VTWRIT does (read in `VTMR:BRF` unit 47, words
+`src/planc/runtime/screen-planc/VTLIB.PLNC` now does what the real VTWRIT does (read in `VTMR:BRF` unit 47, words
 1416B-1636B, and unit 76 VTINTER; measured for every byte 0-377B on the real ND-500 VTM in sintranx,
 types 103 and 6, probe `tests/screen/SCRCHR.PLNC`):
 
@@ -8609,7 +8609,7 @@ prints `3 IN S ERROR, ILL. OPERATION  -Q-`. With a longer unknown name both agre
 (all of them, or only some) was not measured.
 
 Measured 2026-12-12: the three sources through `tools/oracle/npl-oracle.sh --batch` (nd100x, SINTRAN from a copy of
-BIGDISK0-K-100.IMG, the real NPL on the pack), and through `npl` of this tree. Cause in `src/npl` not looked for yet.
+BIGDISK0-K-100.IMG, the real NPL on the pack), and through `npl` of this tree. Cause in `src/npl/compiler` not looked for yet.
 Next: a probe set with every one-letter name (and the register names) on the right of `:=`, then the fix and the probes
 into `tests/npl`.
 
@@ -8628,8 +8628,8 @@ ndmonlib itself.
 
 When the runtime stops a program (a PROTECT VIOLATION, an address outside the storage, a monitor call it
 refuses), the native program writes the message on standard error and ends with status 3 or 4
-(`runtime/planc_core.c`). A .snx program has one door and no standard error, so `planc_stop` writes the
-message to device 1 through monitor call 2B and ends with monitor call 0 (`runtime/planc_mon_snx.c`
+(`src/planc/runtime/planc_core.c`). A .snx program has one door and no standard error, so `planc_stop` writes the
+message to device 1 through monitor call 2B and ends with monitor call 0 (`src/planc/runtime/planc_mon_snx.c`
 `planc_mon_snx_end`, which does not pass the status on). The tutorial program `ch12/T1208` (REMOVE
 of a record not in the list) therefore prints one line more than the real program's output, where the
 emulator's message went to the emulator's own log. Which channel the message and the status take is
@@ -8639,7 +8639,7 @@ part of the door still open in `docs/snx-format.md` ("Not decided yet"); the pro
 ## W3 - IEEE REAL: no real output to compare with, and an infinity cannot be printed (OPEN, 2026-12-04)
 
 REAL is a compile-time choice (owner, 2026-12-04, docs/snx-format.md): the ND-500's own arithmetic, bit
-for bit, or the PC's IEEE arithmetic (`-DPLANC_REAL_IEEE`, `runtime/planc_real_ieee.inc`; the default of
+for bit, or the PC's IEEE arithmetic (`-DPLANC_REAL_IEEE`, `src/planc/runtime/planc_real_ieee.inc`; the default of
 a .snx program, `tools/snx/build-snx.sh`). With IEEE REAL a program that prints REAL numbers prints other
 last digits than the real compiler's program, by design, and nothing exists to check those digits
 against: the gate `snx_tutorial_ieee` names the four tutorial programs in `tests/snx/SNX-OPEN-IEEE`
@@ -8650,24 +8650,24 @@ number (6.5.1). OUTPUT runs the ND routine read from the real #UTRE on the ND do
 a NaN has no ND double, so the program stops by name (T1706). What OUTPUT should print for them under
 IEEE REAL is not decided.
 
-## W4 - .snx programs: CHATSV, CHATKT and CHATVT do not link, XMP routines missing from runtime/xmp_snx.c (FIXED, 2026-12-11)
+## W4 - .snx programs: CHATSV, CHATKT and CHATVT do not link, XMP routines missing from src/planc/runtime/xmp_snx.c (FIXED, 2026-12-11)
 
 ndchat's `src/build/build-all.sh` with NDLANG set (ndchat 3bf5856 plus the SF15 rename, 2026-12-11):
 planc compiles every program with no message, and three .snx links fail in wasm-ld because
-`runtime/xmp_snx.c` does not have the routine: CHATSV `undefined symbol: planc_p_XMPOPCN`, CHATKT and
+`src/planc/runtime/xmp_snx.c` does not have the routine: CHATSV `undefined symbol: planc_p_XMPOPCN`, CHATKT and
 CHATVT `undefined symbol: planc_p_XMPFP2M`. The file has XMPFOPN, XMPFCLS, XMPFGET, XMPFREL, XMPFREA,
 XMPFWRI, XMPFSND, XMPFSCM, XMPFRCV, XMPFMST, XMPROUT, XMPSEND, XMPBLET and XMPOPNM. CHAT, CHATMON,
 CHATTST, CHATUI and KEYPROB link. Closes when XMPOPCN and XMPFP2M are built from the real XMP-500-B02's
 monitor calls, as the other routines in that file are.
 
 Fixed: XMPOPCN, XMPFP2M, XMPFM2P and XMPINFC (the last two were the next missing symbols of CHATSV)
-and the helper XMPBAIN built in `runtime/xmp_snx.c` step by step from the real XMP-500-B02's code,
+and the helper XMPBAIN built in `src/planc/runtime/xmp_snx.c` step by step from the real XMP-500-B02's code,
 disassembled with nd500-dis from ndchat's CHATSV.DOM linked with the real library (XMPOPCN 6730H,
 XMPINFC 6A2FH, XMPFP2M 6DB1H, XMPFM2P 6DDCH, XMPBAIN 6F13H). Unit test `host_unit_xmp_snx`
 (tests/host/test_xmp_snx.c) checks each monitor call made, its operands, the letters and the answers.
 ndchat `build-all.sh` with NDLANG set: all 34 lines OK, every .snx links.
 
-## W5 - .snx programs: runtime/xmp_snx.c used 63 where the real XMP-500-B02 uses -1 (FIXED, 2026-12-11)
+## W5 - .snx programs: src/planc/runtime/xmp_snx.c used 63 where the real XMP-500-B02 uses -1 (FIXED, 2026-12-11)
 
 The real XMP-500-B02 loads the short constant 3FH in two places: as the result of a failed letter
 step (`W1 := 3FH:S` in XMPBINI at 6EBFH and 6EC7H, the type routine at 6EFAH, XMPBAIN at 6F26H,
@@ -8675,19 +8675,19 @@ step (`W1 := 3FH:S` in XMPBINI at 6EBFH and 6EC7H, the type routine at 6EFAH, XM
 XMPSEND skip XFSCM (`W COMP2 B.18H,3FH:S` at 6B43H and 6B7EH; XMPOPCN passes it with
 `W MOVE 3FH:S` at 68F1H and 69B7H). Addresses from nd500-dis -a of ndchat's CHATSV.DOM linked with
 the real library. A :S constant is six bits, sign extended to a word (ND-05.009.4 Table 13, "SX");
-nd500x does the same (`nd500_sign_extend_6bit`). So 3FH is -1. `runtime/xmp_snx.c` returned 63
+nd500x does the same (`nd500_sign_extend_6bit`). So 3FH is -1. `src/planc/runtime/xmp_snx.c` returned 63
 from XMPBINI, the type routine and XMPBAST (so from XMPBLET, XMPOPNM, XMPOPCN and XMPINFC too),
 and XMPROUT/XMPSEND skipped XFSCM for 63 and called it for -1. XMPBAIN already returned -1.
 
 Fixed: XMP_FAIL and XF_DIRECT are -1. `host_unit_xmp_snx` checks -1 on each failure path that a
 public routine can reach (XMPBLET odd index, size below 4, name too long; XMPOPNM and XMPOPCN name
 too long) and that XMPROUT/XMPSEND skip XFSCM for -1 and call it for 63; 9 checks fail on the old
-code. The host copy `runtime/ndlibxmsg/xmp_planc.c` already returns -1 and is not changed.
+code. The host copy `src/planc/runtime/ndlibxmsg/xmp_planc.c` already returns -1 and is not changed.
 
-## T1 - toolchain/nd100-pcc run-level tests link objects that nothing builds (OPEN, found 2026-12-12)
+## T1 - toolchain/nd100/nd100-pcc run-level tests link objects that nothing builds (OPEN, found 2026-12-12)
 
 `tests/nd100/run_tests.sh --level=run` in a fresh build: 849 of 877 pass, 28 fail with a link
-error. 26 tests (349-369, 377, 385, 390-392) name `toolchain/nd100-pcc/lib/nd100/fcret.o` in their
+error. 26 tests (349-369, 377, 385, 390-392) name `toolchain/nd100/nd100-pcc/lib/nd100/fcret.o` in their
 `.linklibs`; the source `lib/nd100/fcret.s` is there, but no Makefile assembles it (in the old
 nd100-pcc checkout the `.o` lay there as ignored build output). 778 and 779 name
 `tests/nd100/leaf_get_arg2.o` and `leaf_get_charptr_arg2.o`: there is no source for them in any
@@ -8736,7 +8736,7 @@ tests unchanged: pcc-nd500 `make test` 21 passed, 0 failed; nd100-pcc
 
 Built with clang 15 on Linux (CC=clang-15, Release), ctest 82 of 83 pass; gdb_host fails with
 "K is not 4". planc-run compiles the PLANC program with the compiler that built nd-lang, here
-clang. runtime/planc_rt.h gives the DATA / LOCALS views their big-endian layout only for GCC
+clang. src/planc/runtime/planc_rt.h gives the DATA / LOCALS views their big-endian layout only for GCC
 (`scalar_storage_order` under `__GNUC__ && !__clang__`); under clang gdb shows the bytes:
 `$1 = {be = "\000\000\000\004"}`, the right value, which tests/host/gdb_host.sh does not take.
 CI does not see it: Linux builds with GCC, and the macOS runner has no gdb, so the test is not

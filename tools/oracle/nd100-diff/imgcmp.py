@@ -3,9 +3,9 @@
 N words that differ (default 6), the lengths and the entries.
 
 Written for the ND-100 rounds nine to eleven to find the places where our object differs from the
-one PLANC-100 F made (the gate's own comparison is brf_same_image in src/brf; this is the
+one PLANC-100 F made (the gate's own comparison is brf_same_image in src/ndtools/brf; this is the
 readable version of it). It reads the units through `brfdump` of the build folder: set BRFDUMP
-to that binary (default: build/src/brf/brfdump under the current folder). A word of a unit is
+to that binary (default: build/src/ndtools/brf/brfdump under the current folder). A word of a unit is
 (kind, value): P plain, R relocatable, X a reference to a name. Companions: lst.py (the two
 objects side by side by instruction), side.py and img2bin.py (a unit as a flat file and a
 disassembly), cmp.sh and sweep.sh (compile with ours and compare, one name or all of
@@ -14,12 +14,12 @@ import os
 import subprocess
 import sys
 
-DUMP = os.environ.get('BRFDUMP', 'build/src/brf/brfdump')
+DUMP = os.environ.get('BRFDUMP', 'build/src/ndtools/brf/brfdump')
 
 
 def image(path):
     # A two-bank unit (PMO, DMO groups) has a program area and a data area, each counted from
-    # 0; words go to the area of the mode in force (src/brf/brf.h). The image is the program
+    # 0; words go to the area of the mode in force (src/ndtools/brf/brf.h). The image is the program
     # area, then the marker word ('|', 'data area') and the data area, so one comparison
     # covers both. LRP is the kind 'RP' (program base), LRD 'RD' (data base).
     txt = subprocess.run([DUMP, path], capture_output=True, text=True).stdout

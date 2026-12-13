@@ -16,7 +16,7 @@ text size big-endian at byte 4).
 
 The words the linker fills in: both sides are also compared as NRF. The real assembler's NRF and
 `ndlink --emit-nrf` of each nd500-as object are printed with `ndlink --dump-nrf` (NDLINK, default
-`ndlink` on PATH; give the one in the build, <build>/src/ndlink/ndlink); each case is cut out of the program area and written
+`ndlink` on PATH; give the one in the build, <build>/src/ndtools/ndlink/ndlink); each case is cut out of the program area and written
 as its bytes with every filled-in word shown as [D place] (a data address), [P @+n] (a program
 address n bytes into the case), [P NAME] (a '>' label), or [REF NAME] / [DRF NAME] (an outside
 name). A case is EQUAL when the two are the same; otherwise NRF DIFFER, with both.

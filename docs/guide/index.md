@@ -23,11 +23,11 @@ The programs land here (paths inside the build folder):
 | Program | Path | Guide |
 |---|---|---|
 | `planc` | `build/planc` | [planc](tool-planc.md) (also `--lint`, `--lsp`: [lint and language servers](tool-lint-lsp.md)) |
-| `planc-run` | `build/src/run/planc-run` | [planc-run](tool-planc-run.md) |
+| `planc-run` | `build/src/planc/run/planc-run` | [planc-run](tool-planc-run.md) |
 | `npl` | `build/npl` | [npl](tool-npl.md) |
 | `mac` | `build/src/mac/mac` | [mac](tool-mac.md) |
-| `ndlink` | `build/src/ndlink/ndlink` | [ndlink](tool-ndlink.md) |
-| `aout2brf`, `brfdump` | `build/src/brf/` | [aout2brf and brfdump](tool-brf.md) |
+| `ndlink` | `build/src/ndtools/ndlink/ndlink` | [ndlink](tool-ndlink.md) |
+| `aout2brf`, `brfdump` | `build/src/ndtools/brf/` | [aout2brf and brfdump](tool-brf.md) |
 | `sintran-browser` | `build/src/sintran-browser/sintran-browser` | [sintran-browser](tool-sintran-browser.md) |
 
 A build on the Windows drive from WSL is slow: on 2026-12-12 the configure step alone took several minutes. Build on
@@ -52,7 +52,7 @@ The same with `make`, on Ubuntu, macOS and Windows (the `make` of w64devkit or M
 ## 3. Your first program, three ways
 
 ```bash
-build/src/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
+build/src/planc/run/planc-run --on host tests/tutorial/ch01/T0101.PLNC
 # Hello, world!
 ```
 
@@ -61,10 +61,10 @@ ND-500 and ND-100 need the tools of section 2, given by environment variables:
 ```bash
 export ND500X=~/repos/nd500x/build/bin/nd500x SINTRAN_ROOT=~/npc-oracle-root
 export NDLINK_PLANC_LIB=$SINTRAN_ROOT/SYSTEM/PLANC-LIB.NRF
-build/src/run/planc-run --on 500 tests/tutorial/ch01/T0101.PLNC
+build/src/planc/run/planc-run --on 500 tests/tutorial/ch01/T0101.PLNC
 
 export ND100X=~/repos/nd100x/build/bin/nd100x ND100_IMAGE=~/repos/nd100x/BIGDISK0-K-100.IMG
-build/src/run/planc-run --on 100 tests/tutorial/ch01/T0101.PLNC
+build/src/planc/run/planc-run --on 100 tests/tutorial/ch01/T0101.PLNC
 ```
 
 Both printed `Hello, world!`. The ND-100 run took 5 seconds (it runs in nd100x's shell mode, no SINTRAN boot; see

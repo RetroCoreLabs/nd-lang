@@ -5,7 +5,7 @@
 %   1;78 4 2   3;78 4 4   5;78 4 0   7;78 4 3   9;78 4 5   11;70 30 2   14;70 30 4
 %   19;10 3 0  20;10 3 2  21;78 4 401B (low byte 1)
 %   24;78 4 2  25;78 4 2  24;78 4 4  25;78 4 4  (the last line of type 6 and of type 103)
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrflg
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

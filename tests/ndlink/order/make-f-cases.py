@@ -8,7 +8,7 @@
 # Every file is an NRF module (or several) written byte by byte: grp() makes one group,
 # control byte = (control number << 3) | NL, then NL numeric bytes, then for the groups
 # that have a symbolic field (DEF, REF, LRF, DDF, DRF, LIB, RMV, SLA, FMO) a length byte
-# and the name. The control numbers are those of src/ndlink/nrf.h, in decimal here.
+# and the name. The control numbers are those of src/ndtools/ndlink/nrf.h, in decimal here.
 #
 # The names of the objects used as partners: RAA (LDI A1, REF AA), R1E (the same with the
 # name 1EH,"QQ"), RZZ (REF ZZ), DAA (LDI EE, DEF AA, LDI 66; AA = 08000005H), DAD and DAZ

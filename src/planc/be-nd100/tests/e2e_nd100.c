@@ -5,7 +5,7 @@
  *   1. planc --target 100, nd100-as, aout2brf: our object, O<NAME>.BRF
  *   2. BRF LEVEL: our object against the object the real PLANC-100 F wrote for the same
  *      source (tests/nd100-golden/NAME.BRF). The two are compared by what they stand for
- *      (brf_load_image, src/brf/brf.h): every word of the unit with its kind - loaded as
+ *      (brf_load_image, src/ndtools/brf/brf.h): every word of the unit with its kind - loaded as
  *      it is, relative to the unit, or the address of a named symbol - and every entry
  *      with its address. That is exact: the loader makes each word of the program from
  *      the word's value and kind and from nothing else, so two objects with the same
@@ -206,7 +206,7 @@ static const char *const must[] = {
      * in code (RM01 to RM05, RM08, RH04), parameters, in-values and out-values with the value
      * saved over the copy back (RH02, RN01 to RN04), `**` (RP01, RP05), a REAL ARRAY of the
      * module (RH03, RQ01, RQ02); OUTPUT of a REAL literal, the four words made by the compiler
-     * itself (RM06, RK01; src/fe/realnum100.c nd100_real_wide); arithmetic on two REAL literals,
+     * itself (RM06, RK01; src/planc/fe/realnum100.c nd100_real_wide); arithmetic on two REAL literals,
      * folded in the four-word form and cut to three words (RM07, RK02; nd100_real_fold; the *
      * rule: RM60; a fold beside a variable: RM61); INPUT of a REAL of the module (RP03,
      * input_real); REAL8 and REAL PRECISION (RP04, the 5D.. routines of emit100_real8.inc); a
@@ -395,7 +395,7 @@ static const char *const must[] = {
     "PKQ4", "PKQ5",
     /* a row in a record with lowest index 1, 5, 12 (PKQG) and 16 (PKQF: index 0 in the
      * word in front of the row), at the start of the record (PKQC), in an imported record
-     * (PKQ8 with PKQ9) - src/fe/lower.c packed_field_bit_elem, layout.inc
+     * (PKQ8 with PKQ9) - src/planc/fe/lower.c packed_field_bit_elem, layout.inc
      * layout_packed_field, emit100_packed.inc pk_elem_of; BYTES "= other" over a row with
      * lowest index 2, 5, 16, as long as the row or shorter (PKQE; lower_equivalence) */
     "PKQG", "PKQF", "PKQC", "PKQ8+PKQ9", "PKQE",
@@ -420,7 +420,7 @@ static const char *const must[] = {
     "PKQR", "PKQS",
     /* an INTEGER1 ARRAY PACKED laid out and reached as BYTES, an element read without its
      * sign, BYTES "= other" over its whole words (PKN3; BUGS.md A20, fe_int1_packed_bytes in
-     * src/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit
+     * src/planc/fe/layout.inc); ranges (-1:2) and (-100:128) in a packed record, the sign bit
      * added (PKN8; BUGS.md A19, pack_width_integer) */
     "PKN3", "PKN8",
     /* BUGS.md A21, one probe per form PKP1 mixes: an 8-bit component on a byte of a record
@@ -433,7 +433,7 @@ static const char *const must[] = {
      * relation stored into an element with a constant or a worked-out index (PKR5) */
     "PKR4", "PKR5",
     /* a row of bits declared in a routine, as any array there (PKR6; packed_local_bits
-     * in src/fe/packed.inc); PKP1, all these forms in one program */
+     * in src/planc/fe/packed.inc); PKP1, all these forms in one program */
     "PKR6", "PKP1",
     /* the list in front of the jump behind SAA 1 of a relation as a value ("n > 3 =: f"),
      * that jump 115 to 124 words past the oldest word of the list (BUGS.md nd100 D53;
@@ -457,14 +457,14 @@ static const char *const must[] = {
      * emit100_regs.inc; BUGS.md nd100 D11, closed) */
     "EL5", "EL6", "EL7", "EL8", "EL9", "DB3",
     /* BYTES whose lowest index is odd has an unused byte in front, with one and with two
-     * dimensions (DA6, DA10; fe_bytes_pad in src/fe/layout.inc, bytes_index0 in
+     * dimensions (DA6, DA10; fe_bytes_pad in src/planc/fe/layout.inc, bytes_index0 in
      * emit100_data.inc; BUGS.md nd100 D13). The entry of an exported array of INTEGER4
      * and of such BYTES (MX1 + MX2; mod_entry_shift in emit100_mod.inc). A store into an
      * element with the value's index in X and the place's index worked out (ELB). A
      * parameter or local that X holds is loaded with COPY SX DA (ELC) */
     "DA6", "DA10", "MX1+MX2", "ELB", "ELC",
     /* round ten: arrays and BYTES declared in a routine or in the main program (D13;
-     * emit100_arrays.inc, lower_local_array_100 in src/fe/lower.c;
+     * emit100_arrays.inc, lower_local_array_100 in src/planc/fe/lower.c;
      * docs/be-nd100/data-patterns.md 2.6 and 2.15). LA2: BYTES of the main program as
      * arguments. LV1, LV2: INTEGER arrays and BYTES, in a routine and in the main program,
      * with the entry code and the count word; LV3: two dimensions, a lowest index that is
@@ -647,7 +647,7 @@ static const char *const must[] = {
      * body stores a pair or a word through X beside the control variable, and T behind the end
      * of a loop (D38 edge (d)) */
     "EQ01", "EQ02", "EQ03", "EQ04", "EQ05", "EQ06", "EQ07", "EQ08", "EQ09", "EQ10", "EQ11", "EQ12",
-    /* equivalences of the module (src/fe/lower.c lower_equivalence): one number over another
+    /* equivalences of the module (src/planc/fe/lower.c lower_equivalence): one number over another
      * of another type or size, read and written with the equivalence's own type, also past
      * its end (EQR1 to EQR3), an array of three dimensions read through an array of one
      * (DA3D). PLANC-100 F keeps one address word per NAME, so each equivalence has its own
@@ -657,7 +657,7 @@ static const char *const must[] = {
      * gone (BKR0 to BKR2), through a word put on the list at the first call (BKR3); BUGS.md
      * D52, the chat client of ndchat 1f7d9ff */
     "BKR0", "BKR1", "BKR2", "BKR3",
-    /* "name MOD n" in a record (layout_record in src/fe/layout.inc; BUGS.md B12, QF04):
+    /* "name MOD n" in a record (layout_record in src/planc/fe/layout.inc; BUGS.md B12, QF04):
      * the sizes of records with MOD (RMD1, RMD2, RMD4) and values stored into and read
      * from components with MOD (RMD3); a record that ends with BYTES of an odd length ends
      * on a whole word (RMD6) */
@@ -702,7 +702,7 @@ static const char *const must_object[] = {
      * a BYTE and an INTEGER1 are a whole word here, so nothing is cut (QE02 300 300) */
     "QD47", "QD69", "QE02", "QE58", "QE59",
     /* round six. Arithmetic between constants is worked out by the compiler, in 32 bits
-     * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
+     * (BUGS.md nd100 D22; src/planc/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
      * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
      * (KG2, KG3, KGA), ** (KG4, KG5, KGE), SHIFT (KG6, KG7, KGB, KGC), the word operators,
      * the minus, ABS, CONSTANT names, a condition between constants (KG8, KGI), a part
@@ -751,7 +751,7 @@ static const char *const must_object[] = {
     "NA1", "NA2", "NA3", "NA4", "NA5", "NA6", "NA7", "NA8", "NA9", "NAA", "NAB", "NAC", "NAD",
     "NAE", "NAG", "NAM", "NAN", "NAO", "NAP", "NP1", "NP3", "NP8", "NI1", "NI2", "NI3", "NI4",
     "DP2", "DP3", "DP4", "DP5", "DP6", "DP7", "DP8",
-    /* the layout row of src/fe/layout.inc: the size of sets (LY1, LY5), pointers to arrays
+    /* the layout row of src/planc/fe/layout.inc: the size of sets (LY1, LY5), pointers to arrays
      * (LY2), REAL arrays and record components (LY3, LY4), a record ARRAY PACKED (LY4); the
      * programs only declare them, and a marker word in front and behind each puts the size
      * into the object */
@@ -889,7 +889,7 @@ static const char *const must_object[] = {
  * BUGS.md entry in open_cause; with E2E100_LOAD_ALL our program must print NAME.manual.
  * None at the moment: RC03 (D12), ELA (D26) and KGJ (D25) were until 2026-11-29; ours now
  * copies the real compiler there (for KGJ it runs the real compiler's 5IDV word by word
- * between constants, src/fe/fold100.inc, fold100_div) and all three are on the lists
+ * between constants, src/planc/fe/fold100.inc, fold100_div) and all three are on the lists
  * above. The NULL ends the list. */
 static const char *const open_object[] = {NULL};
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module

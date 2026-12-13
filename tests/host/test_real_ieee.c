@@ -1,5 +1,5 @@
 /*
- * test_real_ieee.c - unit tests of REAL as IEEE (runtime/planc_real_ieee.inc): the runtime's
+ * test_real_ieee.c - unit tests of REAL as IEEE (src/planc/runtime/planc_real_ieee.inc): the runtime's
  * planc_real.c built with -DPLANC_REAL_IEEE, on its own (tests/host/CMakeLists.txt, test
  * host_unit_real_ieee). The ND-exact forms are tested by test_real.c in the default build.
  *

@@ -193,7 +193,7 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
 /* Size and alignment of a set type (see type_size_of). Returns 0 if the size is not known. */
 static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size, uint32_t *align)
 {
-    /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
+    /* Must stay in step with set_shape() in src/planc/fe/lower.c: the same rule, whole
      * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
      * 16 for 100). A range that starts at 1 has the size of one that starts at 0: a
      * set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8 (probes tests/oracle/dcl/SET02 and

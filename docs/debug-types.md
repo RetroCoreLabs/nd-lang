@@ -2,9 +2,9 @@
 
 `planc -g --target 100` writes, for every data-element of a module and every named local of a
 routine, a text that says what the value is and how it lies in memory. The front end makes it
-from its own layout (`dbg_type_of` in `src/fe/lower.c`: `fe_sym.offset` and `size`, the
+from its own layout (`dbg_type_of` in `src/planc/fe/lower.c`: `fe_sym.offset` and `size`, the
 element table of the layout, `fe_bytes_pad`), the ND-100 back end writes it into the stab
-(`0x26` for a data-element, `0x80` for a local, `src/be-nd100/emit100.c`), and `aout2brf -S`
+(`0x26` for a data-element, `0x80` for a local, `src/planc/be-nd100/emit100.c`), and `aout2brf -S`
 copies it unchanged into the `GLOBAL` and `LOCAL` lines of the source map. nd100x reads memory
 by it (`add_typed_variable` in its `src/debugger/debugger.c`): arrays and records open in the
 Locals and Globals views to their elements and components.
@@ -20,7 +20,7 @@ Locals and Globals views to their elements and components.
 | `TYPE(LO:HI)+1` | the same, with the first element in the second byte of the first word: BYTES with an odd lowest index (`fe_bytes_pad`) |
 | `TYPE(LO2:HI2)(LO1:HI1)` | an array of two dimensions, `m(LO1:HI1,LO2:HI2)`: the last group is the FIRST dimension, its element a row; rows lie one behind the other, the last index counting fastest (`data-patterns.md` 2.15, `record-patterns.md` 2.2). With `+1` behind it: BYTES whose lowest index, counted as `LO1 * (HI2 - LO2 + 1) + LO2`, is odd (`fe_bytes_pad`) |
 | `TYPE(LO3:HI3)(LO2:HI2)(LO1:HI1)` | an array of three dimensions, `c(LO1:HI1,LO2:HI2,LO3:HI3)`, read the same way: the last group the first dimension, its element the array of the two groups before it; the last index counts fastest (probe DA3D, PLANC-500 G and PLANC-100 F). No text for more than three dimensions, nor for BYTES of three on the ND-100 |
-| `bit(LO:HI)+F` | BOOLEAN ARRAY PACKED: element i is bit `F + (i - LO)` counted from the TOP bit of the array's first byte (bit 0 the top bit of byte 0, bit 8 the top bit of byte 1); F is the bit of LO (`fe_bit_element` in `src/fe/layout.inc`, measured with PKL1, PKM9) |
+| `bit(LO:HI)+F` | BOOLEAN ARRAY PACKED: element i is bit `F + (i - LO)` counted from the TOP bit of the array's first byte (bit 0 the top bit of byte 0, bit 8 the top bit of byte 1); F is the bit of LO (`fe_bit_element` in `src/planc/fe/layout.inc`, measured with PKL1, PKM9) |
 | `at TYPE` | a pointer: one word, the WORD address of a TYPE; NIL is 0 (`record-patterns.md` 1.1, 1.4). It opens to one child, `IND`, the value it points at |
 | `at ^K` | a pointer to the record it is a component of (K = 1), or to the record K - 1 records further out: `node POINTER : next` inside `node` is `at ^1`, so a record that points at itself has a text of its own size |
 | `desc TYPE` | a parameter that is an array or BYTES: three words, the WORD address index 0 would have, the lowest and the highest index (`docs/be-nd100/data-patterns.md` 2.4) |
@@ -68,9 +68,9 @@ themselves are always there: the variable's memory reference is its address.
 
 A component of a record lies OFF bytes from the record's start. For BYTES with an odd lowest index
 inside a record, OFF is the byte of the lowest index (the unused byte lies in front of it,
-`layout_record` in `src/fe/layout.inc`, probe DRD10), so a component has no `+1`. A variant (a
+`layout_record` in `src/planc/fe/layout.inc`, probe DRD10), so a component has no `+1`. A variant (a
 record with a base record) is written like any record: the components of its base come first, at
-the offsets the layout gave them (`record_make_fields` in `src/fe/parse.c`; probes DBV1, DBV2: the
+the offsets the layout gave them (`record_make_fields` in `src/planc/fe/parse.c`; probes DBV1, DBV2: the
 real PLANC-100 F program printed the values the debugger shows, and `SIZE(bus)` 6).
 
 `ptr` and `desc` of an array of two dimensions hold the address for index (0,0); a row of such an
@@ -146,7 +146,7 @@ and the monitor) are used for the numbers the emulators print on their console:
 | nd100x shell (`--monitor`): `SHOW-REGISTERS`, "Starting at", "Loaded. Action= ... P set to" | octal (`177773B`; was `0o177773`) | `--radix=octal\|decimal\|hex`, shell command `RADIX [OCTAL\|DECIMAL\|HEX]` (`RA`) | nd100x `tests/test_shell.c` `test_radix` |
 | nd500x monitor: `regs`, the echo of `set`, the dumps `m`, `mp`, `m!` (address and bytes), `status` | octal (`1000437234B`, bytes `110 105`; was `0x08023E9C`, `48 45`) | `--radix octal\|decimal\|hex`, `set radix ...` | nd500x `test/test_monitor_radix.c` |
 
-Nothing parses these lines (searched 2026-11-23 in nd-lang `tools/`, `tests/`, `src/run`,
+Nothing parses these lines (searched 2026-11-23 in nd-lang `tools/`, `tests/`, `src/planc/run`,
 `vscode-npl`, and in the tests and tools of nd100x and nd500x), so the default became octal. Kept
 as they were, because something reads them or because they are not changed yet:
 
@@ -186,7 +186,7 @@ line at all; nothing is guessed:
   index, the length of a row, the lowest and highest second index; byte `i * row + j` counted
   from the address word - the same six as on the ND-500, probe RW03), but our ND-100 compiler
   refuses that routine heading ("not compiled yet: a routine with this kind of heading",
-  `lay_out_signature` in `src/fe/lower.c`), so there is no program to show it in.
+  `lay_out_signature` in `src/planc/fe/lower.c`), so there is no program to show it in.
 
 A component of a RECORD PACKED is shown without its sign: `bits` is the bits as they are.
 

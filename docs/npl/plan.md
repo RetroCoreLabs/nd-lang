@@ -1,7 +1,7 @@
 # NPL compiler - plan
 
-**Next:** the todos are in `docs/plan-npl-mac-editor.md`; phase 1 there (this compiler) is done since 2026-10-31. This file keeps the reference material: language, oracle, output, test material, architecture, errors, the phase descriptions, risks and the owner questions. State on 2026-10-31 (`docs/npl/handoff-2026-10-31.md`): 1475 probes equal, `OPEN` empty, 0 different; all 45 SINTRAN units s3vs-4 equal (U38 joined 2026-10-31) and the 23 version J units with a real text; phase 5 (object check) done with 622 of 622 BRF equal, the table stages of phase 7b in. The messages and codes for the editor are in `docs/npl/diagnostics.md`; the server `src/npl_lsp` gives diagnostics only and the extension `vscode-npl` exists but does not carry the server yet (plan phases 3 and 4). Phase 8 (BRF output) is now planned in `src/mac` of this repository (plan phases 5 and 7).
-The compiler is in `src/npl` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on
+**Next:** the todos are in `docs/plan-npl-mac-editor.md`; phase 1 there (this compiler) is done since 2026-10-31. This file keeps the reference material: language, oracle, output, test material, architecture, errors, the phase descriptions, risks and the owner questions. State on 2026-10-31 (`docs/npl/handoff-2026-10-31.md`): 1475 probes equal, `OPEN` empty, 0 different; all 45 SINTRAN units s3vs-4 equal (U38 joined 2026-10-31) and the 23 version J units with a real text; phase 5 (object check) done with 622 of 622 BRF equal, the table stages of phase 7b in. The messages and codes for the editor are in `docs/npl/diagnostics.md`; the server `src/npl/lsp` gives diagnostics only and the extension `vscode-npl` exists but does not carry the server yet (plan phases 3 and 4). Phase 8 (BRF output) is now planned in `src/mac` of this repository (plan phases 5 and 7).
+The compiler is in `src/npl/compiler` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on
 the recommended answers to Q-NPL1 (this repository) and Q-NPL2 (text equality first). The owner
 may reverse either; nothing else depends on them yet.
 
@@ -25,7 +25,7 @@ oracle boots, so the oracle lane of this repository runs it today with no instal
 on 2026-10-12 on a private copy of that pack. The recommended goal order is (a) our MAC text
 equals the real compiler's MAC text, then (b) the object equals, which follows from (a) when
 both texts go through the real MAC on the oracle lane. The compiler should be its own front end
-and emitter in this repository (`src/npl/`), sharing the oracle harness, the nd100x lane, the
+and emitter in this repository (`src/npl/compiler/`), sharing the oracle harness, the nd100x lane, the
 BRF tools and the test layout, and nothing of the PLANC front end or intermediate form.
 
 ## 1. Language
@@ -206,10 +206,10 @@ listing and messages (the `label+n ERROR, ...` form).
 
 Reused from this repository: the ND-100 oracle script and probe runner as templates, the nd100x
 lane and pack, `brfdump`, the `nd100-diff` scripts, the test and build layout, the working
-method (`docs/measurements`, `BUGS.md`, `OPEN` lists). Not reused: `src/fe`, `src/ir`,
-`src/be-nd100`, `src/be-nd500` (file names in `architecture.md` section 8).
+method (`docs/measurements`, `BUGS.md`, `OPEN` lists). Not reused: `src/planc/fe`, `src/planc/ir`,
+`src/planc/be-nd100`, `src/planc/be-nd500` (file names in `architecture.md` section 8).
 
-**The PLANC intermediate form: cost and gain.** `src/ir/ir.h` describes values, statements and
+**The PLANC intermediate form: cost and gain.** `src/planc/ir/ir.h` describes values, statements and
 routines for a language where the compiler chooses registers; the ND-100 back end then keeps a
 register memory to leave loads out. NPL has neither: the programmer wrote the register, every
 load is written, and a statement is already the instruction list. Putting NPL through the IR
@@ -288,7 +288,7 @@ is not implemented.
    (`SYMBOLS/`, `BOUT-6.SYMB`), which are not worked out. The per-unit method above stays the working one.
    Gate: a list `tests/npl/sintran/MATCH` of units whose text and console are equal, that only grows.
 7. **MODULE / IMPORT / EXPORT, @XREF, listing file.** After the binary or probes give the syntax.
-7b. **Table refactor of `src/npl` (owner, 2026-10-14).** In, each stage gated by all probes and every unit in
+7b. **Table refactor of `src/npl/compiler` (owner, 2026-10-14).** In, each stage gated by all probes and every unit in
    `tests/npl/sintran/MATCH` byte-equal: the columns of the line image (`COL_*`), the memory mnemonics (`MEM_MN`),
    the operand forms of a variable (`OPND_FORM`), the error messages (`ERR`, `error()`), the jump forms
    (`JUMP_FORM`), the relations (`REL_FORM`), the constant loads (`CONST_LOAD`), the statement words (`STMT_TABLE`),
@@ -316,12 +316,12 @@ Risks:
 
 Owner questions. Recommended option first, with the cost of each.
 
-- **Q-NPL1 - Where does the compiler live?** (a) **This repository, `src/npl/`, own lexer,
+- **Q-NPL1 - Where does the compiler live?** (a) **This repository, `src/npl/compiler/`, own lexer,
   parser and emitter, sharing the oracle harness, the nd100x lane, `brfdump`, the test and
   build layout and the working method.** Cost: one more target in `CMakeLists.txt`, a `P` letter
   in `BUGS.md`, the risk of two workers in `tools/oracle` at once. (b) A separate repository.
   Cost: a copy of the oracle script that drifts, a second CMake and test layout, no shared
-  `BUGS.md`; gain: nothing the folder boundary does not give. (c) Inside `src/fe` as a second
+  `BUGS.md`; gain: nothing the folder boundary does not give. (c) Inside `src/planc/fe` as a second
   language of the PLANC front end. Cost: every PLANC rule table and lexer path grows a branch;
   the PLANC gates risk regressions; no gain, since nothing is shared (section 5).
 - **Q-NPL2 - Text first or object first?** (a) **Text equality first; object equality as the

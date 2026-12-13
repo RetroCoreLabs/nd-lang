@@ -11,10 +11,10 @@ with the manual citation, before any back end implements it. Citations are to
 Reference Manual.md` (UG), `ND-20034-1-EN ND-Specific Programming & Advanced PLANC.md` (AP),
 `ND-05.009.4 EN ND-500 Reference Manual.md` (CPU) and `docs/measurements/`.
 
-## 0. What `src/ir/ir.h` holds today (2026-10-11)
+## 0. What `src/planc/ir/ir.h` holds today (2026-10-11)
 
 The sections below are the design. This section lists what is built; where the two differ,
-`src/ir/ir.h` is what the front end makes and the ND-500 back end reads, and its comments carry
+`src/planc/ir/ir.h` is what the front end makes and the ND-500 back end reads, and its comments carry
 the citations. Not built yet: REAL, sets, array pointers, the textual form of section 9.
 
 - **Unit:** one `ir_unit` per module; the modules of one source file are chained through `next`.
@@ -150,8 +150,8 @@ routine
   inistack?      the routine (or PROGRAM) performs INISTACK on a named global array (RM 9681-9691)
 ```
 
-**Words of the frame the front end makes by itself** (`ir_hidden` in `src/ir/ir.h`, the list
-`hidden` of a routine; written by `note_hidden` in `src/fe/lower.c`). The front end gives
+**Words of the frame the front end makes by itself** (`ir_hidden` in `src/planc/ir/ir.h`, the list
+`hidden` of a routine; written by `note_hidden` in `src/planc/fe/lower.c`). The front end gives
 room in the frame to some things the source does not declare: the limit of a FOR that is
 worked out, the selector of a CASE that is worked out, the return address of an
 ON ... ENDON handler and of the body of a FOR over a list of values. Each has a place like
@@ -164,17 +164,17 @@ the word to bring it to its alignment). The ND-500 back end reads it, because PL
 has no such frame: it takes these words from the same pool as the part results that wait
 over a call, at the statement that needs them, each in its true size at the frame counter
 (`docs/be-nd500/byte-differences.md` sections 12.1 and 13.1; `frame_plan`, `hidden_take`
-and `temp_new` in `src/be-nd500/emit.c`). NOT in the list today: the words the set
+and `temp_new` in `src/planc/be-nd500/emit.c`). NOT in the list today: the words the set
 operators, NEW of an array and a routine inside a routine make - those stay where the
 front end put them on every target.
 
 **Records, for the ND-500 layout** (round nine of the ND-500 back end; the comments at
-`ir_expr.shape` and `ir_expr.rec_addr` in `src/ir/ir.h` are the contract;
+`ir_expr.shape` and `ir_expr.rec_addr` in `src/planc/ir/ir.h` are the contract;
 `docs/be-nd500/byte-differences.md` section 15 has what PLANC-500 G does). Three things
 the front end says for `data_layout` 500 (the ND-500 and the host) and not for 100:
 - **a record inside a record**, "outer . inner . x", is "the component x of the record at
   ADDR(outer . inner)": `IRX_AT` whose address is `IRX_ADDR` of the inner record's place,
-  one such step per level (`record_through` in `src/fe/lower.c`). The storage is the one
+  one such step per level (`record_through` in `src/planc/fe/lower.c`). The storage is the one
   the added-up offsets name; a back end needs nothing new for it (`IRX_AT` over
   `IRX_ADDR` of a place was always allowed). PLANC-500 G reaches it that way: R := the
   address with `BY RLADDR`, then `R.offset`;
@@ -195,12 +195,12 @@ takes `value` reads the right storage. Two fields add what PLANC-100 F needs: `r
 and `rec_inner`, the byte offset of the record i in o. PLANC-100 F adds the word of each record
 on its own: a REAL8 o.i.x with i at word 1 and x at word 1 of i is `LDA (o) ; AAA 1 ; AAA 1`,
 not `AAA 2` (tests/oracle100 R8N4H lines 16 and 17, INPUT and OUTPUT). The front end sets
-them for `data_layout` 100 only (`field_place` in `src/fe/lower.c`; measured: two levels, a
+them for `data_layout` 100 only (`field_place` in `src/planc/fe/lower.c`; measured: two levels, a
 record of the module, both words above 0, a REAL8 component - the rest is refused by name);
-only the ND-100 back end reads them (`r8_is_comp2` in `src/be-nd100/emit100_real8.inc`). The
+only the ND-100 back end reads them (`r8_is_comp2` in `src/planc/be-nd100/emit100_real8.inc`). The
 ND-500 and C back ends ignore them and their output does not change.
 
-**FOR, for the ND-500 layout** (round ten; `lower_for_range` in `src/fe/lower.c` has the
+**FOR, for the ND-500 layout** (round ten; `lower_for_range` in `src/planc/fe/lower.c` has the
 rule and the probes, `docs/be-nd500/byte-differences.md` section 16.2). `IRS_LOOP_UP` /
 `IRS_LOOP_DOWN` are made only for a control variable with sign whose limit is a
 constant, a data-element of its own size or a word that was worked out. For a variable
@@ -271,7 +271,7 @@ blocks, so the IR has no loop node. The iteration order over a SET is ascending 
 `$TARGET-MACHINE` value they were guarded by. A back end for another target rejects the unit if
 it meets an `asm` not for it. A PLANC-500 G line (format 500) names its data-elements `%1` to `%9` in
 the text: `%1` to `%4` are `e`, `e2`, `e3`, `e4`, `%5` on are `more[0]` on (`nmore` of
-them, up to `%40`; `src/ir/ir.h`, `IR_ASM_MORE`). Only POLY has more than four: two to forty operands,
+them, up to `%40`; `src/planc/ir/ir.h`, `IR_ASM_MORE`). Only POLY has more than four: two to forty operands,
 every one may be a data-element, are taken by the real compiler (probes `tests/oracle/pre/ASP109`,
 `ASP117`, `ASP122`).
 
@@ -362,7 +362,7 @@ The sections above were written before the real compiler's output was catalogued
 differ from what was measured, the measurement holds and the code follows it:
 
 - **Set size** (section 3): not `(members+7)/8` bytes. PLANC-500 G uses whole 4-byte words, one
-  bit per member, on a multiple of 4 (`docs/be-nd500/code-patterns.md` 1.2; `src/fe/layout.inc`).
+  bit per member, on a multiple of 4 (`docs/be-nd500/code-patterns.md` 1.2; `src/planc/fe/layout.inc`).
 - **Array pointer** (section 2): 12 bytes in all for a one-dimension array or BYTES - address for
   index 0, low bound, high bound (code-patterns 1.5).
 - **ERRETURN** (sections 6 and 8): the failing routine does not store into the caller's ERRCODE.
@@ -393,15 +393,15 @@ Measured on PLANC-500 G on 2026-12-11 (PLAN.md C12; these were open items of sec
   in the value slot behind the parameters (AQ03); WRITE parameters are the address of the
   data-element (AQ06); ERRETURN is `RETK` as anywhere (AQ04); a REFERENCE routine inside a routine
   is compiled into a program that does not work (AQ07). In the IR a REFERENCE routine has
-  `standard` and `reference` set, and an array argument is `IRA_DESC` (`src/ir/ir.h`). Ours matches
+  `standard` and `reference` set, and an array argument is `IRA_DESC` (`src/planc/ir/ir.h`). Ours matches
   AQ02 to AQ06 and AQ08 byte for byte; the forms not measured are refused by name.
 - **Order of `FOR x IN set`** (probe `tests/oracle/be/FS01`, prints `2 5 6 1 33 40 2 5 6`; FS02):
   the members are visited from the lowest to the highest - the control variable runs from 0 to the
   last literal of an enumeration, or to the last bit of the set's words for a set of numbers, and
   the body runs for each member that is in the set. `IN REVERSE` over a set gets the warning NOT
   IMPLEMENTED and runs forward (FS02; docs/real-compiler-faults.md). Ours does the same
-  (`for_set_members` in `src/fe/lower.c`, BUGS.md T9).
+  (`for_set_members` in `src/planc/fe/lower.c`, BUGS.md T9).
 - **Shape of the form** (sections 1 and 5): statements hold expression TREES; values are not
-  flattened into temporaries. `src/ir/ir.h` is the definition; this document describes intent.
-- **Not every construct is in the form yet.** `src/ir/ir.h` lists what is covered; the front end
+  flattened into temporaries. `src/planc/ir/ir.h` is the definition; this document describes intent.
+- **Not every construct is in the form yet.** `src/planc/ir/ir.h` lists what is covered; the front end
   refuses the rest with a diagnostic.

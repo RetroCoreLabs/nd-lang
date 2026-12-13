@@ -12,7 +12,7 @@
  * THE STACK ELEMENT (the frame). B points 200B words past its start; word w of the
  * element is "B - 200B + w". Words 0..5 are LINK, PREVB, FREES, EOS, SYS, ERRCODE (RM
  * 12199-12208). From word 6 on: the parameters, one word for the in-value and/or the
- * out-value, the locals - that order is laid out by the front end (src/fe/lower.c, "THE
+ * out-value, the locals - that order is laid out by the front end (src/planc/fe/lower.c, "THE
  * FRAME PER MACHINE"), which gives byte offsets from the start of the element - and then
  * the words this back end takes for values that wait (temp_get in emit100.c).
  *

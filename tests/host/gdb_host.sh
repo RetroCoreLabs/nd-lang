@@ -4,7 +4,7 @@
 #   gdb_host.sh PLANC_RUN GDB WORK PORT
 #
 # planc-run --on host --debug PORT builds tests/tutorial/ch10/T1002.PLNC with planc -g
-# (the #line lines and the DATA / LOCALS views of src/be-c/emit_c.c) and cc -g -O0, and
+# (the #line lines and the DATA / LOCALS views of src/planc/be-c/emit_c.c) and cc -g -O0, and
 # starts it under gdbserver on localhost:PORT. gdb in batch mode connects, puts a
 # breakpoint on PLANC line 14 (the body of ROUTINE plus: "@ + k RETURN"), and when it stops
 # shows the call chain and two values:

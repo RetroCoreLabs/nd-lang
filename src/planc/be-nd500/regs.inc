@@ -237,7 +237,7 @@ struct regmem
     int diff[E_COUNT]; /* W1..W4 that name a data-element: the register may
                                        hold another value than the data-element does (the
                                        mark of BE08). Only for the facts of a host compile
-                                       (fact_read below; src/ir/ir_facts.h) - it changes
+                                       (fact_read below; src/planc/ir/ir_facts.h) - it changes
                                        no instruction */
     int kept[E_COUNT]; /* the C back end was told what the register holds now
                                        (a KEEP fact): fact_keep */
@@ -383,7 +383,7 @@ static void forget(struct regmem *rm, int i)
 }
 
 /*
- * THE FACTS FOR A HOST PROGRAM (src/ir/ir_facts.h; docs/host/register-memory-on-host.md)
+ * THE FACTS FOR A HOST PROGRAM (src/planc/ir/ir_facts.h; docs/host/register-memory-on-host.md)
  *
  * When `planc --emit c` runs this back end first (nd500_emit_facts), fact_sink is set and
  * the register memory says where its code gives another value than the plain meaning of
@@ -3133,7 +3133,7 @@ static void store_finish(emitter *em, const ir_expr *e, value *res, store_state 
          *   made with it.
          * Why: PLANC-500 G compares the register (BY1 := u1; W1 + 1B; BY1 =: u1;
          *   H1 COMP 7B), and that is what makes a loop up to the highest value of the
-         *   type end: lower_for_range in src/fe/lower.c has the rule and the probes
+         *   type end: lower_for_range in src/planc/fe/lower.c has the rule and the probes
          *   (tests/oracle/be FR02 line 24, FR05).
          * Limit: the register is a part result here and holds nothing after the
          *   compare. PLANC-500 G's own memory says it holds the variable; what it then
@@ -4469,7 +4469,7 @@ typedef struct
 } setrel_state;
 
 /* A side of a set relation that is not a place: a set of one word worked out by AND, OR,
- * XOR or NOT (src/fe/lower.c, set_relation). */
+ * XOR or NOT (src/planc/fe/lower.c, set_relation). */
 static int set_side_worked(const ir_expr *p)
 {
     return p->kind != IRX_VAR && p->kind != IRX_LOCAL && p->kind != IRX_AT && p->kind != IRX_ELEM &&
@@ -5285,7 +5285,7 @@ static void eval_const(emitter *em, const ir_expr *e, value *res)
     }
     if (e->real)
     {
-        /* a REAL literal (ir.h, IRX_CONST with `real`; src/fe/lower.c, new_real_const) */
+        /* a REAL literal (ir.h, IRX_CONST with `real`; src/planc/fe/lower.c, new_real_const) */
         if (e->real == IR_REAL_D && e->hi)
         {
             /* the 8-byte constant of a REAL8: high word in `value`, low word in `lo` */
@@ -5468,7 +5468,7 @@ static void eval_add(emitter *em, const ir_expr *e, value *res)
      *   store and the conversion only).
      * Limit: leaving an add of 0 out cannot change what a program computes. An add
      *   of 0 to a value of one or two bytes does not come here: the front end
-     *   makes it a word add (src/fe/lower.c, binary; probe NW03).
+     *   makes it a word add (src/planc/fe/lower.c, binary; probe NW03).
      */
     if (e->b->kind == IRX_CONST && e->b->value == 0)
     {
@@ -5696,7 +5696,7 @@ static int eval_widen(emitter *em, const ir_expr *e, value *res)
     if (a.size == size)
     {
         /* to the same size: CONVERT of an enumeration value, a load into a register
-         * (src/fe/lower.c; tests/oracle/be CV01: W1 := d; W1 =: n) */
+         * (src/planc/fe/lower.c; tests/oracle/be CV01: W1 := d; W1 =: n) */
         r = load_value(em, &a, 0);
         take(em, res, r, size);
         return 1;
@@ -6764,7 +6764,7 @@ static int comp_array_laddr(emitter *em, const ir_expr *x, int place_first)
 }
 
 /* Is this ONE ROW OF AN ARRAY OF BYTES, "town(i)" (ir.h, IRX_SUB_ARR whose `a` is the byte
- * element in front of the row; src/fe/lower.c, bytes_row_argument; BUGS.md T15)? */
+ * element in front of the row; src/planc/fe/lower.c, bytes_row_argument; BUGS.md T15)? */
 static int row_array(const ir_expr *x)
 {
     return x->kind == IRX_SUB_ARR && x->a->kind == IRX_ELEM;
@@ -8756,7 +8756,7 @@ static void val_jump_bool(emitter *em, const ir_expr *e, const char *target, lab
  *   (RM09 line 12: W COMP2 c,W2). The right one is loaded first when the two
  *   cannot both stand as storage (08018CBF, the test routine 0801C234).
  * Limit: a narrow compare with 0 keeps COMP2 - the front end widens the left
- *   operand of a relation with 0 for the ND-500 (src/fe/lower.c, relation), so a
+ *   operand of a relation with 0 for the ND-500 (src/planc/fe/lower.c, relation), so a
  *   narrow one only comes from a FOR head, which is not measured. Which pairs
  *   "cannot both stand as storage" in a compare is taken from the store rule
  *   (can_move: two elements, two operands with a base, IND, an element through a
@@ -10519,7 +10519,7 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
     /*
      * ONE INSTRUCTION OF AN INLINE ASSEMBLY LINE ($*, BUGS.md A1)
      *
-     * Rule: written as it stands (s->text, src/fe/asm500.inc): a data-element as an
+     * Rule: written as it stands (s->text, src/planc/fe/asm500.inc): a data-element as an
      *   operand as any is (d_N for one of the module, B.offset for a parameter or a
      *   local), a number as a constant ($n), a label as L<n>. What the registers held
      *   is forgotten behind it: the line changes registers behind the compiler's back.
@@ -10529,7 +10529,7 @@ static int val_asm_stmt(emitter *em, const ir_stmt *s)
      *   module data-elements, prints 21; the tutorial program T1605) and ASM3 (a
      *   parameter and a local: W1 := B.24B:S); ASM6 to ASM64 for the other forms
      *   (docs/measurements/inline-asm500-2026-10-19.md). All are the real object.
-     * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
+     * Limit: the forms parse_asm takes (src/planc/fe/parse.c); a place that is no
      *   data-element of a word stops here by name.
      */
     char line[2048]; /* a POLY of forty data-elements (ir.h IR_ASM_MORE) */
@@ -10838,7 +10838,7 @@ static int val_jump_stmt(emitter *em, const ir_stmt *s)
          * Why: PLANC-500 G writes none (CP 6.1, probe GEN15 lines 6-8 for the IF;
          *   probes JMP04 line 24 and GEN27 line 95 for the FOR: W LOOPI, then RET).
          *   Ours wrote "go" to the next instruction (BUGS.md D7).
-         * Limit: only a jump the front end marks slot = 1 (src/ir/ir.h, IRS_JUMP):
+         * Limit: only a jump the front end marks slot = 1 (src/planc/ir/ir.h, IRS_JUMP):
          *   nothing but labels lies between it and its label, so leaving it out
          *   changes nothing the program does. The label is still told what the
          *   registers hold here, as code that falls into it.

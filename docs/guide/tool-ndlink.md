@@ -3,7 +3,7 @@
 `ndlink` links ND-500 objects (NRF files and `nd500-as` objects) with the real ND libraries into a SINTRAN `:DOM`
 domain file, the file the real ND Linker B01 writes. It does not write ND-100 `:PROG` files and has no ND-100 BRF
 reader (`docs/how-it-builds.md` section 4); ND-100 programs are loaded by the real BRF-LINKER
-([ND-100 assembly](lang-nd100-asm.md)). Source of the options: the head comment of `src/ndlink/main.c` and its
+([ND-100 assembly](lang-nd100-asm.md)). Source of the options: the head comment of `src/ndtools/ndlink/main.c` and its
 `usage()`. Design: [ndlink-design.md](../ndlink-design.md).
 
 ```text

@@ -145,7 +145,7 @@ Sections:
 - **Why wrong:** the manual gives 1.
 - **More (2026-11-29, probe `oracle100/RC04`):** it is not only after a store. `c / c` with c loaded just before is `LDA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST` and prints 0; `c MOD c` the same with `COPY SD DA` and prints 300 (the dividend's low word); after `7 =: b ; b =: c` `c MOD c` prints 7. The memory of the compiler is not given up by `SAD SHR 20` when it chooses where the divisor comes from.
 - **Probes:** `oracle100/RC03`, `RC04`. **Recorded:** `BUGS.md` D12; `docs/be-nd100/nd100-vs-nd500.md` 3a.
-- **Ours:** copies it since 2026-11-29 (`binary_div` in `src/be-nd100/emit100.c`): the same code and the same output.
+- **Ours:** copies it since 2026-11-29 (`binary_div` in `src/planc/be-nd100/emit100.c`): the same code and the same output.
 
 ### 1.19 A division by a BYTES element divides another number (ND-100)
 - **Real:** `70 =: x ; x / sb(i)` with `sb(i)` 67 prints 3. Behind the `LBYT` the compiler loads `x` into A again, although `SAD SHR 20` had made A the high word of the dividend: it divides `x * 65536 + x`. `100 / sb(i)` prints 33; `x MOD sb(i - 1)` prints 70 for 70 MOD 66.
@@ -159,7 +159,7 @@ Sections:
 - **Why wrong:** RM 6288: the quotient (-32768, -65536, 65536, -32768, 32768, 0).
 - **Probes:** `oracle100/KGJ`. **Recorded:** `BUGS.md` D25; `docs/be-nd100/const-patterns.md`.
 - **More (2026-11-29):** the routine's code was read from `tests/nd100-golden/LH.PROG` (the file is byte-swapped; `5IDV` lies at file word 3607B, the linked address plus 400B, to 3770B). It has two ways: a divisor from -32768 to 32767 goes to the machine's `RDIV ST` (3630-3637) and, when that overflows, to a three-step division (3640-3702); any other divisor to the shift-and-subtract loop (3703-3770). So `/ (-32768)` goes the first way, not the second: the old note "a divisor of 32768 or more in size" names the values, not the way.
-- **Ours:** copies it since 2026-11-29: between constants the front end runs the routine's two ways word by word with 16-bit words (`src/fe/fold100.inc`, `fold100_div`), so KGJ is the real object and prints the real values; at run time ours calls `5IDV` like the real compiler. Two things the routine needs that the manual does not give: what `RDIV` leaves in A and D on an overflow (ND-06.014 3-46 leaves them blank; ours keeps the low 16 bits of the quotient and the remainder, the one choice that gives the measured -2147483648 / 1 and / -1, KGA and KGD), and a divisor of -2147483648, where the real compiler never finishes (KGF) and ours gives the quotient.
+- **Ours:** copies it since 2026-11-29: between constants the front end runs the routine's two ways word by word with 16-bit words (`src/planc/fe/fold100.inc`, `fold100_div`), so KGJ is the real object and prints the real values; at run time ours calls `5IDV` like the real compiler. Two things the routine needs that the manual does not give: what `RDIV` leaves in A and D on an overflow (ND-06.014 3-46 leaves them blank; ours keeps the low 16 bits of the quotient and the remainder, the one choice that gives the measured -2147483648 / 1 and / -1, KGA and KGD), and a divisor of -2147483648, where the real compiler never finishes (KGF) and ours gives the quotient.
 
 ### 1.21 The value of a call through a routine pointer is lost (ND-100)
 - **Real:** `IND(fp)(21) =: g` with `fp` a routine that doubles prints 21; `IND(fp)(21) + 1 =: g` 22; `IND(fp)(h) =: g` with h = 4 prints 4. Code: `SAA 26 ; STA I g ; ... ; JPL ,X 0`: the statement is worked out with the ARGUMENT in place of the call, and the call comes after it with its value thrown away. As an argument of another pointer call it is right (`NP6` prints 10).
@@ -214,19 +214,19 @@ Sections:
 - **Real:** `$* W1 := n; W1 =: 5` compiles with 0 diagnostics and the object has `W1 =: 5B` (`ASM53`: the listing has the instruction and the constant 5B as its operand). The program runs and prints the unchanged `m`. A store needs a place; a number is none.
 - **Why wrong:** the assembler checks nothing about the destination of `=:`; the manual says the ND-500 assembler is the model, and a constant is not a place to store into.
 - **Probes:** `tests/oracle/pre/ASM53`. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm500-2026-10-19.md`.
-- **Ours:** copies it since 2026-12-03 (`src/fe/asm500.inc`, the length in `src/be-nd500/jumps.c`): the same object and the same output (ASM53, ASP11).
+- **Ours:** copies it since 2026-12-03 (`src/planc/fe/asm500.inc`, the length in `src/planc/be-nd500/jumps.c`): the same object and the same output (ASM53, ASP11).
 
 ### 1.30 `n CONVERT REAL` of a constant from 128 up is a negative number (ND-500)
 - **Real:** the constant is converted by the program, not by the compiler, and it is written in the smallest unsigned size: 0 as a word, 1 to 255 as a byte, 256 to 65535 as a halfword, more as a word (`BY FCONV 200B,F1`; `RL11`). The instruction reads the byte or the halfword with a sign, so `128 CONVERT REAL` is -128.0, `200 CONVERT REAL` -56.0, `255 CONVERT REAL` -1.0, `32768 CONVERT REAL` -32768.0 and `65535 CONVERT REAL` -1.0 (the program of `RL13` prints them under nd500x). 0 to 127, 256 to 32767 and 65536 and up are right. `-200 CONVERT REAL` is the negation of that, 56.0.
 - **Why wrong:** the manual converts the number; a constant that fits in a byte or a halfword when written without sign is read with a sign.
 - **Probes:** `tests/oracle/real/RL11` (the code), `RL13` (the printed values; `RL13` has no `.out` in `e2e_nd500`, the output is wrong). **Recorded:** `BUGS.md` B3.
-- **Ours:** copies it (`eval_real_convert` in `src/be-nd500/regs.inc`); the object is the real one.
+- **Ours:** copies it (`eval_real_convert` in `src/planc/be-nd500/regs.inc`); the object is the real one.
 
 ### 1.31 A REAL literal reads 17 digits and drops the rest without changing the size (ND-500)
 - **Real:** only the first 17 digits count, integer and fraction digits together, leading zeros included. `12345678901234567890.0` is 12345678901234567 (1.2345677E16, a thousand times too small); `0.000000000000000012345` (21 digits) is zero; `0.00000000000000012345` is 1.0E-16; `00000000000000001.5` is 1 and `000000000000000001.5` is zero (`RL18`, `RL24`).
 - **Why wrong:** the manual gives a literal its value (RM 2.7.2); no limit of digits is stated in the lines read for this entry.
 - **Probes:** `tests/oracle/real/RL18`, `RL24`. **Recorded:** `docs/measurements/real-literals-2026-10-19.md` section 3.
-- **Ours:** copies it (`nd_double_from_text`, `src/fe/realnum.c`).
+- **Ours:** copies it (`nd_double_from_text`, `src/planc/fe/realnum.c`).
 
 ### 1.32 A REAL literal in code is cut to 32 bits; the same literal as a start value is rounded (ND-500)
 - **Real:** `3.14159 =: r` stores 0x40A487E7 (the top 32 bits of the double); `REAL : r := 3.14159` has the data word 0x40A487E8. `65536.7` is ...054B in code (fraction 44.8 cut to 44) (`RL14`, `RL15`, `RL18`, `RL20`, `RL25`, `RL27`).
@@ -242,12 +242,12 @@ Sections:
 ### 1.34 #UTRE (OUTPUT of a REAL) reads eight bytes where the program stored four (PLANC-LIB-F00, ND-500)
 - **Real:** the program stores the REAL with `F1 =: R.44B:S` (four bytes), and the library routine moves eight (`D MOVE B.44B,R.44B`, U 0666). The REAL is the high word of a double; the low word is the word behind it in the frame, whatever the stack held. It only changes the digits behind the 16th (`F22.18`, `E22.14`).
 - **Why wrong:** the value printed is not the REAL stored, but the REAL with a word of the stack under it.
-- **Ours:** `planc_utre` reads the host memory behind the value in the same place (`runtime/planc_io.c`). The probes `RO01` to `RO04` (28 formats, about 3000 printed lines, all equal to nd500x) include `F22.18` and `F22.15`, which show the digits that the word behind changes; so the host frame holds the same word there. Not shown for every program: where the word behind comes from in a frame that was used differently (BUGS.md H21).
+- **Ours:** `planc_utre` reads the host memory behind the value in the same place (`src/planc/runtime/planc_io.c`). The probes `RO01` to `RO04` (28 formats, about 3000 printed lines, all equal to nd500x) include `F22.18` and `F22.15`, which show the digits that the word behind changes; so the host frame holds the same word there. Not shown for every program: where the word behind comes from in a frame that was used differently (BUGS.md H21).
 
 ### 1.35 #UTRE is not exact: the digits come from D arithmetic and a table (PLANC-LIB-F00, ND-500)
 - **Real:** the value is moved into 0.1 to 1.0 by one D multiply or divide with a power of ten from a table, 0.5 * 10**-n is added, and the digits are cut from the 64-bit fraction. One table entry is not the nearest double: 10**24 (data 075C) is one bit off; the other 76 entries and the constants 0.1, 0.5, log10(2) are the nearest (checked against exact fractions). A REAL that is exactly 1.0 prints as `1.000000000000000003` with `F22.18` (T1704: the product 1/3 * 3 is 1.0 after the rounding of the float multiply, and the printed digits are those of the D arithmetic that scaled it).
 - **Why wrong:** the printed digits are not those of the stored value; the manual (RM chapter 9) promises no digits behind the accuracy of the type.
-- **Ours:** `runtime/planc_real_out.c` runs the same steps with the same constants (copied byte for byte from the library's data) on the ND-500's own D arithmetic (`runtime/planc_real.c`), so the digits agree (T1704 and the 3000 lines of RO01 to RO04).
+- **Ours:** `src/planc/runtime/planc_real_out.c` runs the same steps with the same constants (copied byte for byte from the library's data) on the ND-500's own D arithmetic (`src/planc/runtime/planc_real.c`), so the digits agree (T1704 and the 3000 lines of RO01 to RO04).
 
 ### 1.36 #UTRE with a value above 5.8E76 prints the star field and returns 0 (PLANC-LIB-F00, ND-500)
 - **Real:** the star field is written (a blank and width - 1 stars), but the count the routine leaves in W1 is the count of characters written before it, which is 0 (U 0A34 loads the counter that the star field did not touch). `OUTPUT(...) =: n` gives 0, where #UTI4 gives minus the star field.
@@ -258,17 +258,17 @@ Sections:
 - **Real:** `OUTPUT(1,'D14.4',d)`, `'F22.18'` and the other formats on a REAL8 write `D FCONR d,F1` (D FCONR with rounding, ND-05.009.4 15.3) and then call `#UTRE` with the REAL, the same call as for a REAL (`RD01` lines 13 to 15, `R8L12`, `R8A01`). Only 24 bits of the 55-bit significand reach the library. T1704 prints `1/3` as REAL8 and as REAL the same, `0.333333313465118408` (`F22.18`): about seven correct digits, none of the 16 a 55-bit significand could give (until 2026-11-23 nd500x rounded the `D FCONR` one bit wrong and the REAL8 line printed `0.333333373069763183`, BUGS.md H21 item 5). `REAL8 *3` prints `1.000000000000000003`, the same as REAL (the printed digits are those of `#UTRE`, entry 1.35).
 - **Why wrong:** the type is named REAL8 for its 64 bits (the manual text on OUTPUT of a REAL8 was not re-read for this entry: not verified); a program that prints a REAL8 gets the digits of a REAL.
 - **Probes:** `tests/oracle/real/RD01`, `R8L12`, `R8L13`, `R8A01`; tutorial `T1704`, `T1702`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.
-- **Ours:** copies it (`IRX_DTOF` around the value of OUTPUT, `src/fe/lower.c`).
+- **Ours:** copies it (`IRX_DTOF` around the value of OUTPUT, `src/planc/fe/lower.c`).
 
 ### 1.38 A REAL8 start value, a literal or a CONVERT of a constant: the integer operand is used for a whole number, the REAL8 constant is the full double (ND-500)
 - **Real:** `d := 3.14159` is the two words of the double the literal routine made, high word then low word, not rounded (`RL21`, `RL27`); in code `0.1` is `D MOVE 7731463146B'14631463146B,d` (the listing's octal for the high and the low word; `RD64`). The same text beside a REAL (`r =: 0.1`) is cut to 32 bits (entry 1.32). A literal beside a REAL8 in arithmetic (`d + 0.1`) is the 8-byte constant; a NAMED constant (`CONSTANT pi = 3.14159`) beside a REAL8 is not: it is the REAL word, converted by the program (`F DCONV +10051103747B,D1; D1 * d`, `RD71`), and stored into a REAL8 (`pi =: d`) it is the full double (`RD70`). So `d * 3.14159` and `d * pi` give different bits.
 - **Why wrong:** a named constant stands for its literal; the two spellings of the same number do not give the same value.
 - **Probes:** `tests/oracle/real/RL15`, `RL19`, `RL21`, `RL27`, `RD64`, `RD70`, `RD71`. **Recorded:** `docs/measurements/real8-2026-10-19.md` sections 3 and 4.
-- **Ours:** copies both (`new_real8_const`, `to_real8` and `coerce_real_const` in `src/fe/lower.c`).
+- **Ours:** copies both (`new_real8_const`, `to_real8` and `coerce_real_const` in `src/planc/fe/lower.c`).
 ### 1.39 A REAL literal at the ends of the range is wrong (PLANC-100 F, ND-100)
 - **Real:** the literal is worked out from its first 17 digits and a net decimal exponent (the exponent minus the fraction digits among them). A net exponent below -76 gives ALL ZERO words (`1.0E-76`, `9.9E-76` and `7.0E-76` are 0.0; `1.0E-75` is right). A value from 2^255 up (`7.0E76`, `9.9E76`) gets T = 0 and the top mantissa bit cleared (`9.9E76` is `000000 055340 001651`, the right words are `040400 155340 001651`); `1.0E76` and `5.0E76` ... `9.9E75` are right. `EXPONENT IS TOO LARGE` comes at `E77` and above and at `E-77` and below, also for `0.0E99` (probes `RJ03`, `RJ04`, `RK04`, `docs/measurements/real-nd100-2026-10-19.md`).
 - **Why wrong:** the literal does not have the value written.
-- **Ours:** refuses a literal there by name (`src/fe/realnum100.c`, BUGS.md nd100 D45), it does not copy the wrong words.
+- **Ours:** refuses a literal there by name (`src/planc/fe/realnum100.c`, BUGS.md nd100 D45), it does not copy the wrong words.
 
 ### 1.46 `++` and `--` on a REAL do not add or take 1 (PLANC-100 F, ND-100)
 - **Real:** `++ g` is `LDF I g ; FAD * k ; STF I g` and `-- g` the same with `FSB`, where the operand at `k` is read as three words but the list holds the two words `1 1` and then whatever word comes next (an address word, a literal). With g = 5.0, `++ g` followed by `g CONVERT INTEGER` gives 5, and two `-- g` give 5 again (`RP02`, `RP07`). The value changes by a number near zero, not by 1.
@@ -285,31 +285,31 @@ Sections:
 - **Real:** `show8(pi)` (a REAL8 parameter, `CONSTANT pi = 3.14159`) is `F DCONV $40A487E7,D1; D1 =: R.14` (the word the REAL literal is cut to, converted when the program runs), `show8(-pi)` is `D MOVE <the double of -3.14159>,R.14`, and so are `show8(-neg)` with `neg = -1.5` (the double of 1.5) and `-pi RETURN`; `show8(neg)` and `pi RETURN` are the converted word. A literal (`show8(3.14159)`) is always the double (`RD84`). So the same number reaches the routine with 24 bits or with 53 depending on a sign.
 - **Why wrong:** a minus should not change the precision of a constant.
 - **Probes:** `tests/oracle/real/RD84`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.
-- **Ours:** copies it (`literal_double` with `allow_name` 2, `coerce_real_const` in `src/fe/lower.c`).
+- **Ours:** copies it (`literal_double` with `allow_name` 2, `coerce_real_const` in `src/planc/fe/lower.c`).
 
 ### 1.42 A REAL8 constant is the integer operand when its first 32 bits are a whole number, so the low digits are lost (ND-500)
 - **Real:** `1.0000000001 =: d` (REAL8) is `D MOVE $1,d`, `3.00000001` is `$3`, `32767.0000001` is `$7FFF`, `100.000000000001` is `$100`; `2.9999999999` (its cut word is below 3) and `0.9999999999` keep the 8-byte constant (`RL34`). The test is made on the 32-bit word the double is cut to, as for a REAL (`1.0000001` is the integer 1). The same rule shows in the fold: `3.3 / 1.1 =: d` is `$3` (the quotient is 3 plus one unit of the last place), `4.35 * 100.0` is `$435`, `1.15 * 100.0` is `$115`, `1.0 + 1.0E-16` is `$1` (`RL33`).
 - **Why wrong:** a REAL8 literal or the sum of two keeps 54 bits in a double; here a program that adds `1.0E-16` to 1.0 at compile time gets exactly 1.
 - **Probes:** `tests/oracle/real/RL33`, `RL34`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 4.1.
-- **Ours:** copies it (`nd_double_whole` in `src/fe/realnum.c` decides on the cut word).
+- **Ours:** copies it (`nd_double_whole` in `src/planc/fe/realnum.c` decides on the cut word).
 
 ### 1.43 Arithmetic between REAL literals is folded by the compiler, also a division by zero and an overflow, without a message (ND-500)
 - **Real:** `0.1 + 0.2`, `(1.5 + 2.5) * 2.0`, `-(1.5 + 1.5)`, `ABS(1.5 - 3.0)`, `pi * 2.0` (`pi` a named constant) are one constant (`F MOVE word`, the integer operand when whole); `1.0 / 0.0` is the largest value `0x7FFFFFFF`, `-1.0 / 0.0` is `0xFFFFFFFF`, `0.0 / 0.0` and `0.0 * 5.0` are `F STZ`, `1.0E60 * 1.0E60` is the largest value, `1.0E-60 * 1.0E-60` is `F STZ` but `-1.0E-60 * 1.0E-60` is the word `0x80000000` (a zero with the sign bit); no message for any of them (`RL30`, `RL32`). A relation between two literals is not folded: `IF 1.5 < 2.5` is `F COMP2 const,const` with both constants (`RL28`, `RL31`). Beside a REAL8 the folded value stays a double (`d + (0.1 + 0.2)` is `D1 + <double>`, `RL31`).
 - **Why wrong:** no message for a division by zero in a constant; the sign bit on a zero is not a number of the format (7.2.6 says an exponent of 0 is exactly zero).
 - **Probes:** `tests/oracle/real/RL28`, `RL30` to `RL33`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 4.1.
-- **Ours:** copies it (`fold_real` in `src/fe/lower.c`, the signed operations of `src/fe/realnum.c`); the negative underflow beside a REAL8 is refused by name (not measured).
+- **Ours:** copies it (`fold_real` in `src/planc/fe/lower.c`, the signed operations of `src/planc/fe/realnum.c`); the negative underflow beside a REAL8 is refused by name (not measured).
 
 ### 1.44 A STANDARD routine gets the ADDRESS of a REAL for a REAL8 parameter, with no conversion (ND-500)
 - **Real:** `st8(a)` with `a` a REAL (4 bytes) and the parameter a REAL8 is `CALL st8,$1,a` (the address of `a`); the routine reads 8 bytes from there. `sw8(a, e)`, `st4(d)` (a REAL8 for a REAL parameter) and the out-value of `sf8(a)` are the same: no `F DCONV` / `D FCONR` as for an ordinary routine (`RS30`). An operation is stored into a temporary of its OWN class and the address of that is passed. A literal is typed by the parameter (`st8(2.0)` is a REAL8 constant in the temporary).
 - **Why wrong:** the routine sees the 4 bytes of `a` and 4 bytes of the next data-element as one REAL8; the same call to an ordinary routine converts.
 - **Probes:** `tests/oracle/real/RS30`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.2.
-- **Ours:** copies it (`lower_standard_arg` in `src/fe/lower.c`).
+- **Ours:** copies it (`lower_standard_arg` in `src/planc/fe/lower.c`).
 
 ### 1.45 `$REAL-PRECISION 8` or more makes EVERY REAL a REAL8, a later `$REAL-PRECISION 7` does not take it back, and OUTPUT then passes the 8 bytes (ND-500)
 - **Real:** a directive of 8 or more in front of a module makes a plain REAL, `REAL PRECISION (6)`, a REAL literal and a named REAL constant all REAL8: the code is `D MOVE`, `D1 + ...`, the literal is the 8-byte constant (`RD56`, `RD57`, `RD59`, `RD66`). `OUTPUT` of any floating value, a declared REAL8 too, then writes the 8 bytes into `R.44B` (`D MOVE x,R.44B`, or `D1 =: R.44B`) and calls the same `#UTRE`, where without the directive a REAL8 is first converted with `D FCONR` (1.37); `INPUT` copies the 8 bytes back (`D MOVE R.44B,x`, `RD74`). The directive is not taken back: `15` then `7` in front of one module (`RD72`) or between two (`RD68`, `RD73`) leaves D code; `7` alone is the same object as none (`RD54`, `RD65`). Inside a module it is `COMMAND NOT PERMITTED WITHIN MODULES` (`RD58`, `RD60`).
 - **Why wrong:** the manual (RM 11039) describes the directive as the number of digits of a REAL, 7 for 32 bits; that a smaller number could not lower it again was not stated (not verified in the manual text). What the library routine reads of the 8 bytes was not verified; the printed text of `RD56` and `RD57` is the text of the value.
 - **Probes:** `tests/oracle/real/RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 6.
-- **Ours:** copies it (`NF_REAL_DOUBLE` on the module, `real_double` in `src/fe/lower.c`; `wide_real` on the OUTPUT and INPUT statements); the message for the directive inside a module is not built, the compile is refused by name.
+- **Ours:** copies it (`NF_REAL_DOUBLE` on the module, `real_double` in `src/planc/fe/lower.c`; `wide_real` on the OUTPUT and INPUT statements); the message for the directive inside a module is not built, the compile is refused by name.
 
 ### 1.47 The `$*` assembler checks the width of no data-element: `H STZ n` with a word `n` is taken, and `W STZ 5` stores into a number (ND-500)
 - **Real:** every typed word takes every letter its table row allows, and the operand is not looked at for its width: `H STZ n`, `BY STZ n`, `F STZ n`, `D STZ n` with `n` an INTEGER word compile with no message and the object has the instruction with the address of `n` and the width of the letter (probes `ASW13`). A number in a place that is written to compiles too (`W STZ 5`, `W1 =: 5` ASM53, `W MOVE n,5`): the object has the constant where the place should be. A register of another width than the letter is `WRONG REGISTER TYPE` (built for an F or D register with a W, F or D register of another letter after every operator, and `W1 := F2`: probes ASP22, ASP23). `F1 =: 5` and `D1 =: 6` compile like `W1 =: 5` (ASP21), and a number outside -32 to 31 there takes two bytes (`F1 =: 40`, `D1 =: -100`, ASP24). `W1 := W1 + 1` is BAD OPERAND but `W1 := 1 + W1` is ILLEGAL EXPRESSION (measured in a battery, not kept as probes).
@@ -542,7 +542,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
   STA ,X 0`, probe `DRU1`), and so does such a word as the right operand of `+` (`... LDA ,B t1 ; LDT I j ; LDT ,B t2 ; ...
   ; ADD ,X 0`, probe `DRU7`). A BYTES LOAD has no extra load: `ar(i).bs(j) =: x` is `... STA ,B t ; LDX I j ; LDT * ; LDX ,B t
   ; RADD SX DT ; AAT 1 ; LDX I j ; LBYT` (`DRU1`), the same two `LDX I j` as the store. **Ours:** copies all of them
-  (`reca_velem_load`, `reca_velem_store`, `reca_velem_binop`, `reca_velem_set` in `src/be-nd100/emit100_rec.inc`); `DRQ1`,
+  (`reca_velem_load`, `reca_velem_store`, `reca_velem_binop`, `reca_velem_set` in `src/planc/be-nd100/emit100_rec.inc`); `DRQ1`,
   `DRU1` and `DRU7` are the real objects byte for byte.
 - **Real:** such a word beside a value that has to be worked out keeps the product of the index in a word of the stack element
   even where it could stay in a register, and the order depends on the side: on the right the value waits first and A is loaded
@@ -555,7 +555,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 
 ### 2.30 `REAL PRECISION (n)`: 7 or less is a REAL, 8 or more a REAL8, and 0 or a negative number gives no message (ND-500)
 - **Real:** the data-element after `REAL PRECISION (n)` has 4 bytes for n = 1, 5, 6, 7, 0 and -3, and 8 bytes for n = 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 40 and 100; no message for any of them (`RD50`, `RD51`). A constant expression is taken: a named constant and `3+4` (`RD52`); a variable is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME` and a cascade of messages, a real number `ILLEGAL DATA TYPE` (`RD51`). The same threshold holds for an array, a parameter and a local (`RD52`). The directive `$REAL-PRECISION 15` makes a plain `REAL` 8 bytes (`RD53`: the three data-elements lie at 2264B, 2274B, 2300B).
-- **Ours:** `REAL PRECISION (n)` with a constant n is built (`src/fe/parse.c`); a variable n and `$REAL-PRECISION` stay refused by name (BUGS.md B3).
+- **Ours:** `REAL PRECISION (n)` with a constant n is built (`src/planc/fe/parse.c`); a variable n and `$REAL-PRECISION` stay refused by name (BUGS.md B3).
 
 ### 2.31 A REAL literal is compared with 0.0 by its first word alone, and arithmetic on two literals is worked out wide (ND-100)
 - **Real:** `g < 0.0`, `g <= 0.0`, `g > 0.0`, `g >= 0.0`, `g = 0.0`, `g >< 0.0` load only word 0 of `g` (`LDA I g`, the sign and exponent word) and use the skips and jumps of `a < 0` on an INTEGER (`JAP`, `SKP GRE SA`, `SKP LST SA`, `JAN`, `JAF`, `JAZ`); `0.0 < g` and any other literal go the general way `LDF ; FSB ; SKP DT ...` (`RM03`, `RM08`). `2.0 * 3.0`, `1.5 + 1.5`, `0.1 * 3.0`, `1.0 / 3.0` are worked out at compile time and written as one literal: in a form wider than 32 bits and then cut (not rounded) to 32 bits - `1.0 / 3.0` is `037777 125252 125252`, `0.1 * 3.0` is the cut of the exact 0.3 and `1.0 / 3.0 * 3.0` is exactly 1.0 (`RM07`, `RK02`). A literal in `OUTPUT` is turned into the four words of the output form by the compiler itself and 5RCVD is not called (`RM06`, `RK01`).
@@ -569,7 +569,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** in the NRF file the compiler writes a reference to a label that is not defined yet as the base of the part (`ADA` or `APA` with the position negated, so the field is zero) and goes back when the label is defined: `PMO`, `FMO -n`, `ADI target` (`DCL02`, `DCL04`). The same is done for the frame size of `INIT`, `ENTM` and `ENTS` (written as zero, patched with `ADI` when the routine and its literals are written, before the data-elements declared behind it, `DL01`) and for the two-byte distance of a forward jump (written as `0001`, patched with a two-byte `ADI` of target - field, `JMP03`). Several references to one label are patched newest first (`GEN18`). Every patch starts with `PMO`, also in program mode; when the patches are done the mode the stream was in is set again. Every routine ends with `DMO` and `PMO` also when it is nested (nothing is written in the data, `GEN07`, `BE15`). Declared storage (`INTEGER : a`, a stack array) is `REP n` with `LDI 0`, n up to 127 with a one-byte number and from 128 with four bytes; the gap `.align` leaves is plain zero bytes (`KW01`). Each `MODULE` is its own `BEG` .. `END` with the addresses counted from the start of the module (`GEN09`).
 - **Why it matters:** nothing for the program; the domain does not depend on it. It is the reason an NRF made from the a.out object needs marks from the compiler to be the real file.
 - **Recorded:** `docs/measurements/emit-nrf-2026-10-20.md` section 4; `BUGS.md` N21.
-- **Ours:** copied by `ndlink --emit-nrf` with the marks of `src/be-nd500/emit.c` and `src/be-nd500/jumps.c`: 203 of 203 probes are the real file, byte for byte (`emitnrf_bytes_nd500`).
+- **Ours:** copied by `ndlink --emit-nrf` with the marks of `src/planc/be-nd500/emit.c` and `src/planc/be-nd500/jumps.c`: 203 of 203 probes are the real file, byte for byte (`emitnrf_bytes_nd500`).
 
 ### 2.34 PLANC-100 F keeps the pair of the left operand of a 32-bit `*`, `/`, `MOD` to the end of the statement (ND-100)
 - **Real:** `i * 70000 =: q(i)`: the widened `i` waits in -157, is loaded for the call of `5IMU`, and the pair stays taken: the product goes to -155 and the doubled index to -153. A pair that held a sum of `+`/`-` or an index word is given back at its load (`QS30`, `QS15`). 22 probes.
@@ -593,75 +593,75 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Odd inside it:** `k + (0 - 1)` (a range plus the constant -1) is compared by magnitude, as if it could not be negative, while `k - 1` is signed (CZ5, CY1). `k - 0` writes no subtraction (CZ1). A constant selector from 128 to 255 gets no warning, 0 to 127 and everything outside 0 to 255 do (CU1 to CUF); a constant outside 0 to 255 is a `JMP` to the ELSE group followed by the dead code of a jump that is never reached (CV4, CV5, CU7 to CU9).
 - **Why strange:** a CASE on an INTEGER is the plainest use of the statement and the manual allows it; the compiler warns about the ordinary case and the table is 256 words for a CASE of three groups.
 - **Probes:** `oracle100/CW6`, `CW7`, `CX1` to `CX9`, `CY1` to `CYT`, `CZ1` to `CZM`, `CU1` to `CUF`, `CV1` to `CV8`, `ES3`. **Recorded:** `docs/measurements/case-integer-nd100-2026-10-21.md`; `docs/be-nd100/case-patterns.md` sections 5 and 6; `BUGS.md` D41.
-- **Ours:** copied (`src/be-nd100/emit100_case.inc`, `src/fe/lower.c` `case_int_kind`), the warning too (`src/fe/parse.c` `case_worked_out_100`). `k - 0` is refused by name.
+- **Ours:** copied (`src/planc/be-nd100/emit100_case.inc`, `src/planc/fe/lower.c` `case_int_kind`), the warning too (`src/planc/fe/parse.c` `case_worked_out_100`). `k - 0` is refused by name.
 
 ### 2.38 A worked-out side of a set relation is stored in the order of the register numbers (ND-500)
 - **Real:** PLANC-500 G works a side that is not a place (`(odds OR evens) = odds`) into a register first, the left side before the right, holds it, clears the flag, takes the count word, and then stores each held register into a new word of the pool of temporaries in the order of the REGISTER NUMBERS, not of the sides: with the left side in W4 and the right in W1 the right side gets the lower word (`W1 =: B.64B; W4 =: B.70B`), with the left in W1 and the right in W2 the left side does (`W1 =: B.74B; W2 =: B.100B`). Only then is the count cleared. The sides are always read through those words, never from the registers.
 - **Why strange:** the value is in a register already and is stored only to be read back byte by byte; which side lies lower in the frame depends on which register the allocator happened to give.
 - **Probes:** `be/NH06` lines 12 to 14, `be/NH02` line 13, `be/NH01`, `be/NH04`. **Recorded:** `docs/measurements/set-relation-worked-side-2026-11-28.md`; `BUGS.md` PD6.
-- **Ours:** copied (`src/be-nd500/regs.inc`, `setrel_worked_store`).
+- **Ours:** copied (`src/planc/be-nd500/regs.inc`, `setrel_worked_store`).
 
 ### 2.39 NOT in front of a relation between sets is not folded into the jump (ND-500)
 - **Real:** `IF NOT d = e THEN` with two sets: PLANC-500 G works the relation out as a value into a flag word (the whole compare loop with `W SET1 flag`), then `W4 := flag; BI4 INV; W TEST W4; IF = GO`. A NOT in front of any other relation turns the jump round and writes no flag.
 - **Why strange:** the loop could jump straight to the ELSE place, as it does without the NOT; the flag word, the load, the invert and the test are extra code.
 - **Probes:** `dcl/SQ25` line 9; inside AND and OR the same, on either side, with `=` and `><` (`dcl/SQ28` lines 10 to 13, measured 2026-11-28). **Recorded:** `BUGS.md` A3.
-- **Ours:** copied (`src/be-nd500/regs.inc`, `val_jump`, case `IRX_BNOT`).
+- **Ours:** copied (`src/planc/be-nd500/regs.inc`, `val_jump`, case `IRX_BNOT`).
 
 ### 2.40 `$REAL-PRECISION` inside a module is an error, and a STANDARD routine takes no in-value (ND-500)
 - **Real:** PLANC-500 G answers `$REAL-PRECISION n` inside a module, in its data part or inside a routine, with `COMMAND NOT PERMITTED WITHIN MODULES` and goes on; only between modules is the line taken. A STANDARD routine with any in-type but VOID (`ROUTINE STANDARD REAL,REAL : si4`, also INTEGER and REAL8) is `ILLEGAL DATA TYPE "<in-type>"` on the heading; the calls of that routine get no message.
 - **Why strange:** the manual (RM 11039-11049) does not say where the command may stand, and says nothing against an in-value on a STANDARD routine, which a plain routine has.
 - **Probes:** `real/RD58` lines 6, 8, 22, `real/RD60` line 11, `real/RS32` lines 6, 9, 12, `real/RS34` line 5. **Recorded:** `docs/measurements/real8-2026-10-19.md`; `BUGS.md` B3.
-- **Ours:** copied (`src/fe/directives.inc`, `in_module`; `src/fe/parse.c`, `parse_routine_type`). What a parameter list behind such a heading does is fault 2.42.
+- **Ours:** copied (`src/planc/fe/directives.inc`, `in_module`; `src/planc/fe/parse.c`, `parse_routine_type`). What a parameter list behind such a heading does is fault 2.42.
 
 ### 2.41 The address of a record inside an element is taken again for every byte of a compare (ND-500)
 - **Real:** `rb(2).q = a` and `rb(k).q >< a` (a record inside an element of an array of records, compared with a record of the module): PLANC-500 G puts `W3 := offset; BY RLADDR rb(W3); BY2 LADDR R.4B; W2 =: B.tmp` INSIDE the byte loop, before the load of the count, so the address of the element and of the inner record is worked out again for each byte. The count is then in W4 and the right side's byte in BY2; a data-element index is worked out once before the loop and kept in a word of the frame.
 - **Why strange:** the address does not change in the loop; working it out once in front of it would do.
 - **Probes:** `be/RK19` lines 19 and 20; the same inside the loop with the side on the RIGHT (`be/RK20`, copied) and on both sides or beside a record inside a record of the module (`be/RK21` lines 18 and 19, `be/RK22` lines 19 and 20, copied 2026-11-30): there BOTH addresses are worked out again for every byte and stored, one after the other, into the SAME word of the frame (`W2 =: B.tmp` for the left side, `W3 =: B.tmp` for the right), so the word is written twice per byte. **Recorded:** `BUGS.md` T8.
-- **Ours:** copied (`src/be-nd500/regs.inc`, `addr_side_elem`, `setrel_loop`).
+- **Ours:** copied (`src/planc/be-nd500/regs.inc`, `addr_side_elem`, `setrel_loop`).
 
 ### 2.42 A STANDARD routine with an in-value loses its parameters (ND-500)
 - **Real:** after `ILLEGAL DATA TYPE "<in-type>"` on `ROUTINE STANDARD INTEGER,VOID (INTEGER) : sj(x)` (fault 2.40), PLANC-500 G reads the list of parameter types with no message but declares the routine with NO parameters. The list of names behind the routine's name is then `ILLEGAL SYNTAX "("` and `ILLEGAL SYNTAX "<first name>"` (with two names only the first is named) and the rest of the line is dropped; the names are not declared, so a use of one in the body is `ILLEGAL SYNTAX "<name>"`; a call with arguments is `ILLEGAL DATA TYPE "<routine>"`, one message for the statement. Without a list of names (`... (INTEGER) : sj`, called as `b sj`) there is no message beyond the first.
 - **Why strange:** the parameter list is read and thrown away; one wrong in-type turns into messages on the names, the body and every call.
 - **Probes:** `real/RS34` lines 8 and 14, `real/RS35` (no names), `real/RS36` lines 6 and 11 (two names), `real/RS37` lines 5 and 6 (a name used in the body), measured 2026-11-28. **Recorded:** `BUGS.md` B3.
-- **Ours:** copied (`src/fe/parse.c`: `parse_routine_type` sets `params_dropped`, `routine_formal_names` gives the two messages, `infix_call_step` the message at the call).
+- **Ours:** copied (`src/planc/fe/parse.c`: `parse_routine_type` sets `params_dropped`, `routine_formal_names` gives the two messages, `infix_call_step` the message at the call).
 
 ### 2.43 `REAL PRECISION` with a value that is not constant leaves its `)` to be a name (ND-500)
 - **Real:** `REAL PRECISION (m) : qv` (m an INTEGER variable) is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME`, and `REAL PRECISION (1.5) : qr` is `ILLEGAL DATA TYPE ""`. In both the `)` is not read: the declaration then says `EXPECTS ":" ILLEGAL SYNTAX ")"`, takes `)` as the name with the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED ")"`, gives `ILLEGAL SYNTAX ":"` for the colon, and reads the name behind it as a new statement: `NOT PREVIOUSLY DECLARED "QV"`, then `EXPECTS ":" ILLEGAL SYNTAX "END OF STATEMENT"` and the warning for `"END OF STATEMENT"`. Seven messages for each line.
 - **Why strange:** one bad value in a bracket becomes seven messages, two of them about a `)` and an end of line taken as names; the data-element is never declared.
 - **Probes:** `real/RD51` lines 10 and 11 (measured 2026-10-19, in `tests/oracle/MANIFEST` since 2026-11-28). Other kinds of value (a call, an expression with a variable) and the same inside a routine are not measured. **Recorded:** `BUGS.md` B3.
-- **Ours:** copied (`src/fe/parse.c`: `parse_real_type` gives the message and leaves the `)`, sets `resume`; `module_item_other` drops the `:`). A value of another kind is still refused by name.
+- **Ours:** copied (`src/planc/fe/parse.c`: `parse_real_type` gives the message and leaves the `)`, sets `resume`; `module_item_other` drops the `:`). A value of another kind is still refused by name.
 
 ### 2.44 A `%` comment on a `$*` line ends only at the end of the line (ND-500)
 - **Real:** on a `$*` line a `%` starts a comment that runs to the end of the line. A second `%` does not end it (`W1 =: m %store it% W ADD2 n,m` is only `W1 =: m`), and a `;` behind it is in the comment too (`W1 := n % a comment ; W1 =: m` is only `W1 := n`). A line that is only a comment is nothing.
 - **Why strange:** in PLANC text a comment ends at the next `%`; here it does not. The ND-100 compiler does the same on its `$*` lines (IO22).
 - **Probes:** `pre/ASC01`, `pre/ASC02` (2026-11-29, in `tests/bytes/MATCH`). A `%` behind a string is not measured.
-- **Ours:** copied (`src/fe/asm500.inc`, parse_asm500). A string before the `%` is still refused by name.
+- **Ours:** copied (`src/planc/fe/asm500.inc`, parse_asm500). A string before the `%` is still refused by name.
 
 ### 2.45 A data-element named `R` is the register R in a `$*` operand (ND-500)
 - **Real:** with `REAL : r, s, t`, the lines `$* F1 := r`, `$* F2 * r` and `$* F2 - r` are each `SYNTAX ERROR IN GENERAL OPERAND`; the lines with `s` and `t` compile. The same program with the data-element called `q` compiles with no message and prints `3.750 0.833 1.667`. The same with D registers and REAL8 (ASP07).
 - **Why strange:** a declared PLANC name is hidden by the name of a register; the message does not say which name.
 - **Probes:** `pre/ASP06`, `pre/ASP07`, `pre/ASP12` (2026-11-29); `pre/ASP89` (a REAL `r` after F1 with each of `:= + - * / =:`, and `F3 := R`) and `pre/ASP90` (the same with D and REAL8), 2026-12-12: every line with `r` or `R` is the message, the lines with `s` compile. `pre/ASP95` and `pre/ASP96` (2026-12-12): a RECORD named `r` gives the same message in every place of `BY SMVTR`, `BY SCOPT`, `BY SSPAN`, `W BLADDR`, `W RLADDR` and in `W1 := r`, `W1 =: r`, `W1 + r`, `W MOVE r,n`, `W MOVE n,r`, `W STZ r`, `W1 LADDR r`, `F1 := r`, `D1 =: r`, `TOS =: r`, `BY SMVTR r,n,5`, `W PLCCN r,n,n`; the same probes with the record named `g` (`pre/ASP88`, `pre/ASP91`) compile with no message and write the record's address. So the type does not matter, only the name. Other register names (`L`, `TOS`) as data-element names are not measured (`B` alone after a W register: ASP31). **Recorded:** `BUGS.md` A1.
 - **More (2026-12-12):** `R` alone with NO data-element `R` declared gives the same message (`pre/ASP97`), so the name is read as the register before the symbol table is asked. `R` or `B` at the start of a longer operand (`r+1`, `r*2`, `b+1`) is SYNTAX ERROR IN GENERAL OPERAND; further in (`1+r`, `(r)`, `-r`, `1+b`) it is ILLEGAL EXPRESSION - declared or not (`pre/ASP98`).
-- **Ours:** copied (`src/fe/asm500_expr.inc`, a5_expression and a5e_name): `R` alone is SYNTAX ERROR IN GENERAL OPERAND in every word, declared or not; `R` or `B` at the start with `+ - *` glued behind the same; `R` or `B` further in, with no name before it and the end or `)` behind it, ILLEGAL EXPRESSION. Other places of R and B in an operand are refused by name.
+- **Ours:** copied (`src/planc/fe/asm500_expr.inc`, a5_expression and a5e_name): `R` alone is SYNTAX ERROR IN GENERAL OPERAND in every word, declared or not; `R` or `B` at the start with `+ - *` glued behind the same; `R` or `B` further in, with no name before it and the end or `)` behind it, ILLEGAL EXPRESSION. Other places of R and B in an operand are refused by name.
 
 ### 2.46 A two-bank program has nine zero words in front of the main program and a 1 in the 5INIT block (ND-100)
 - **Real:** with `$SEPARATE-DATA ON` the data-elements and the texts (strings, OUTPUT formats) are written in data mode and the code in program mode, each area counted from its own first word. In front of the main program stand NINE zero words (`AFL 11`), where every one-bank object has eight (`AFL 10`); and the word behind the length of the stack in the block behind `JPL I (5INIT` is 1, where it is 0 in a one-bank object (`455, 1, 0` against `455, 0, 0`). The instructions are otherwise the same.
 - **Why strange:** the manual (RM 10984-10996) says only that code and data go into separate areas; neither the ninth word nor the 1 is written down, and what uses them is not known (`BUGS.md` nd100 D3 for the eight words).
 - **Probes:** `oracle100/TB1`, `TB3` to `TB6` (two-bank, loaded with `PLANC-2BANK-F00`) against `TB2` and `TB7` (their one-bank twins), 2026-11-29. A two-bank program loads with `PLANC-2BANK-F00` in front of `PLANC-1BANK-F00`: the one-bank library then takes nothing and the program file is the same. **Recorded:** `BUGS.md` nd100 D49, `docs/measurements/two-bank-nd100-2026-11-29.md`.
-- **Ours:** copied (`emit_data_part`, `print_texts`, `emit_unit` in `src/be-nd100`; `aout2brf` writes DMO/PMO, LRD/LRP).
+- **Ours:** copied (`emit_data_part`, `print_texts`, `emit_unit` in `src/planc/be-nd100`; `aout2brf` writes DMO/PMO, LRD/LRP).
 
 ### 2.47 An INTEGER4 passed to an INTEGER value parameter loses its high word without a message (ND-100)
 - **Real:** `p(q)` with `INTEGER4 : q` and `ROUTINE VOID,VOID (INTEGER) : p(v)` compiles with 0 diagnostics; the value is made in A,D as any 32-bit value and the LOW word is passed: `COPY SD DA ; LDX ,B -176 ; STA ,X 6`. With q = 70000 the routine gets 4464 (70000 - 65536). When A,D already hold q (behind `STD I q`) nothing is loaded; else `LDD I q` or `LDD ,B d` first.
 - **Why strange:** a narrowing with no range check and no message; a reader of `p(q)` cannot see that the value is cut.
 - **Probes:** `oracle100/I4P1` to `I4P6` (behind a store of a constant, loaded from memory, behind a product, `q + 1`, a local, two calls in a row) and `BE05` line 100, 2026-11-29. **Recorded:** `BUGS.md` nd100 D50.
-- **Ours:** copied (`call_check_arg`, `call_args` in `src/be-nd100/emit100_routines.inc`).
+- **Ours:** copied (`call_check_arg`, `call_args` in `src/planc/be-nd100/emit100_routines.inc`).
 
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
 and checked by the probes `HSF01` and `HSF02`. The list is `docs/host/measurements.md` section 5,
 "Where the real library differs from the manual"; the code with each point is
-`runtime/planc_io.c` (marked DIFFERS FROM THE MANUAL). **Ours:** the host runtime follows the
+`src/planc/runtime/planc_io.c` (marked DIFFERS FROM THE MANUAL). **Ours:** the host runtime follows the
 real library in all of 3.1 to 3.7 - "a change that makes a routine here agree with the manual
 breaks the gate".
 
@@ -756,7 +756,7 @@ octal number) and 7777B are `ILL. INSTRUCTION/EXPRESSION`. The same family as 3.
 without B is DECIMAL (`W1 := 20` is `24B`, `ASM9`; `ASM63`, `ASM27`), with B octal. Two numbers with `+` or `*` are
 worked out (`5+1` and `2*3` are `6B`, `ASM43`, `ASM44`), but a data-element with a number added or taken away
 (`W1 := n+1`, `n-1`) is `OPERATION   UPON WRONG DATA TYPE` (`ASM8`, `ASM42`) - the same expression that the ND-100
-inline assembler takes as `n` alone (1.27). **Ours:** copies all of it (`src/fe/asm500.inc`).
+inline assembler takes as `n` alone (1.27). **Ours:** copies all of it (`src/planc/fe/asm500.inc`).
 
 ### 3.15 In the parameters of a call a "," goes on the operand of NOT, AND, OR and XOR (both compilers)
 `r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) gets `*** ERROR - INVALID PARAMETER LIST "R4"` (probes `XX6`, `XX61`). It is
@@ -767,7 +767,7 @@ DATA TYPE "R1"` (XN35), `OUTPUT(1,'I7',NOT i, j)` says `ILLEGAL DATA TYPE "OUTPU
 `ILLEGAL DATA TYPE ","` (the list holds a BOOLEAN and an integer; XN33). The comma ends the operand of `=` and the other relations,
 of IN, of the arithmetic operators and of `NOT` when it is the LAST parameter (`r2(i, NOT j)`, XN14), in brackets (`r2((NOT i), j)`,
 XN20) and in an index list (`ia(NOT 1, 1)`, XN36, which gives no message). PLANC-500 G gives the same messages (XN03, XN07, XN13,
-XN15, XN18 measured on both). **Ours:** copies it (`comma_list` in `src/fe/parse.c`, `swallowed_list` in `src/fe/types.inc`); XN36 differs
+XN15, XN18 measured on both). **Ours:** copies it (`comma_list` in `src/planc/fe/parse.c`, `swallowed_list` in `src/planc/fe/types.inc`); XN36 differs
 (ours: MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION).
 
 ### 3.16 A SHIFT count counts only its low six bits (ND-100)
@@ -781,7 +781,7 @@ i = 5), `i SHIFT 33` the field 41B (prints 0), `i SHIFT 64` is `SHA 0` (5), `i S
 the constant 2 is a 16-bit base and the result is widened after. The exponent is one word whatever its size
 (`COPY SD DA` for a 32-bit exponent: probes `XM2`, `XMD`). PLANC-500 G widens both operands first (`BE05`). What a
 product that does not fit the size of the left side gives was not measured. **Ours:** copies the code
-(`src/fe/lower.c`, `binary`).
+(`src/planc/fe/lower.c`, `binary`).
 
 ### 3.18 A declaration inside an inner block is not one: the line is a statement (both compilers)
 PLANC-100 F and PLANC-500 G read `INTEGER : t`, `INTEGER ARRAY : t(0:3)` and `INTEGER : t := 5` as the first
@@ -794,7 +794,7 @@ operand and then a value of its type by the start-value reader (`docs/measuremen
 summary line (`FB22`, `FB23`); PLANC-100 F goes on (`FIB22`, `FIB23`). Only a set constant (`dset (tue) =: gs`) may stand first in such a list; at the start of a routine body
 the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/inner-block-2026-10-18.md`.
 **Ours:** copies the first message and the cascade of a plain type word, and since 2026-12-11 the ARRAY and
-POINTER messages (`type_value_operand` in `src/fe/parse.c`); FB22/FB23, `INTEGER ARRAY , t` and `INTEGER ARRAY ) t`
+POINTER messages (`type_value_operand` in `src/planc/fe/parse.c`); FB22/FB23, `INTEGER ARRAY , t` and `INTEGER ARRAY ) t`
 are open (`BUGS.md` B4).
 
 ### 3.19 INPUT of a REAL leaves nothing of its line for the next INPUT, and reads the old value first (ND-100, PLANC-100 F with PLANC-1BANK)
@@ -805,7 +805,7 @@ are open (`BUGS.md` B4).
   12.500 and 34. The same made `NIN5` (two REALs on one line) look as if it never ended. The manual does not say
   that a REAL ends the line. The compiler also loads the old value of the REAL and makes a REAL8 of it (`LDF I g ;
   JPL I (5RCVD`) before 5INRE writes over the four words (`NIN5` 512-535).
-- **Ours:** writes the same code (`input_real` in `src/be-nd100/emit100_input.inc`); what is typed is the library's
+- **Ours:** writes the same code (`input_real` in `src/planc/be-nd100/emit100_input.inc`); what is typed is the library's
   business. The oracle script takes `|` in `%in=` as the end of a line so that such programs can be run.
 
 ### 3.20 MONITOR_CALL(503B, ...) gives the error return after a normal read, and a BYTES buffer shifts its parameters (ND-500, MON-CALL-LIB-A00)
@@ -818,7 +818,7 @@ are open (`BUGS.md` B4).
 - **Why odd:** the manual's 503B has one buffer parameter and no error after a normal read.
 - **Probes:** `G503T`, `G503U`, `G503V`, `G503W` (the BYTES form), `G503X` (the buffer as `ib(0)` of an INTEGER ARRAY:
   one operand). `docs/measurements/moncall-503b-432b-327b-2026-12-01.md` section 1.
-- **Ours:** `runtime/planc_mon_ndmon.c` `call_raw` does the same (it reads the same frame word).
+- **Ours:** `src/planc/runtime/planc_mon_ndmon.c` `call_raw` does the same (it reads the same frame word).
 
 ### 3.21 A line of 151 characters or more is cut at 151, and the rest is read as a new line (PLANC-100 F)
 - **Real:** PLANC-100 F reads 149 characters of a line (a tab counted as its blanks). A line of 150 is LINE IS TOO
@@ -830,7 +830,7 @@ are open (`BUGS.md` B4).
   every later message no longer match the file. PLANC-500 G simply refuses a line of 256 or more.
 - **Probes:** `tests/oracle100-fe` LLA151 .. LLF170 (14 in the MANIFEST; LLA300, LLB255 beside them).
   `docs/measurements/planc100-f-line-limit-2026-12-09.md`.
-- **Ours:** copied (`src/fe/lexer.c` `line_too_long`, `--target 100`). Not copied yet: a name of more than ten
+- **Ours:** copied (`src/planc/fe/lexer.c` `line_too_long`, `--target 100`). Not copied yet: a name of more than ten
   characters shown in ten in the message that follows (BUGS.md P38).
 
 ## 4. The real compiler stops, traps or never finishes
@@ -954,7 +954,7 @@ nd500x traps it (`No data capability! domain=1 segment=0 vaddr=0x00000004`) and 
 (PROTECT VIOLATION, BUGS.md H18); this probe was not run there. PLANC-100 F goes on: `INCOMPATIBLE DATA TYPES "END
 OF STATEMENT"` (FIB22) and `ILLEGAL DATA TYPE` with no name (FIB23). Probes tests/oracle/dcl FB22, FB23;
 `docs/measurements/type-word-value-2026-12-11.md` section 3. **Ours:** copied on the ND-500 by the compiler only
-(`type_value_operand`, `stop_as_the_real_compiler` in `src/fe/parse.c`): the first message, one message of ours
+(`type_value_operand`, `stop_as_the_real_compiler` in `src/planc/fe/parse.c`): the first message, one message of ours
 that says the real compiler stops here, and nothing more. The linter and the language server do not stop; they
 read on after the first message, as for the quiet leave after malformed tokens (owner decision 2026-10-12;
 unit test `diag_text.pointer_stop_is_the_compilers_only`). On the ND-100 FIB22 and FIB23 are copied. PLANC-100 F has the same fault for FIB23 but goes on: its class check
@@ -1010,7 +1010,7 @@ The compiler is not at fault here: PLANC-500 G writes the same object for both p
 - `ch19/T1907`: `CLOSE(77)`. **SINTRAN III:** no error, the program goes on. **nd500x:** the `ON ROUTINEERROR` handler runs with code 90. Ours: as nd500x until ndmonlib 67a0037 (nd500x eedc750), since then no error, as SINTRAN III. Not measured: what the monitor manual says.
 
 ### 6.3 What the PLANC-LIB file routines do that nobody wrote down (read from the code, 2026-10-20)
-Read with `nd500-dis` from the real domain; ours copies each (`runtime/planc_filelib.c`, probes `tests/oracle/filelib/H01` to `H09` equal on nd500x and the host; `docs/measurements/file-routines-host-2026-10-20.md`).
+Read with `nd500-dis` from the real domain; ours copies each (`src/planc/runtime/planc_filelib.c`, probes `tests/oracle/filelib/H01` to `H09` equal on nd500x and the host; `docs/measurements/file-routines-host-2026-10-20.md`).
 - **A file name or type stops at the first character outside a set.** The copy loop of `#OPFI` takes a character only if it is in a 128-bit set (letters, digits, `:`, `;`, and `"` `(` `)` `+` `-` `.`) and ends the name at the first one that is not. `'H06DATA_X'` opens `H06DATA`; `' H06DATA'` (a blank first) is an empty name (error 47). The manual says nothing of it. A lower case letter is upper-cased (`AND 60H = 60H`, then minus 20H).
 - **A name is cut at 149 characters and a type at 4; an empty type is `SYMB`.** `'DATAXYZ'` is `DATA`.
 - **Blanks in the access text are skipped, the first two other characters count.** `'R  X'` is `RX` (code 3), not `R`. After the table lookup fails, `READ` and `WRITE` are compared with the whole text, so `'READ'` is code 11 and the monitor of nd500x answers 68. (An earlier note listed `R  X` as code 1; it is 3.)
@@ -1039,7 +1039,7 @@ These come up in the same entries but the entries do not call them faults:
 - Both compilers: `$` followed by a character that is no letter, digit or operator character drops that character together with the `$` (`1 =: a $) 2 =: b` stores both), but `$1` and `$+` are a command word and give INVALID COMMAND for the rest of the line (`LEX96`, `LEX97`, `LEX115` to `LEX124`).
 - PLANC-500 G (K2, 2026-12-11): `$` goes on with a run of operator characters, so `+$`, `+$+`, `<$` are one token each and give ILLEGAL SYNTAX "+$" and so on (scanner `08000F6E`; probes `LEX77`, `LEX136` to `LEX140`). The manual does not say `$` can be part of an operator token.
 - PLANC-500 G (K2, 2026-12-11): the text writer of the messages (`080039A8`) writes a line end for every `$` in a text and goes on on the next line. So ILLEGAL SYNTAX "+$" is printed as `ILLEGAL SYNTAX "+` and the closing `"` on a line of its own; `+$+` as `"+` and `+"`. The same in the listing file. The `.diag` files of the probes keep only the first line; `tests/unit/test_diag_text.c` compares ours up to its first `$`. Ours keeps the whole text in one message.
-- PLANC-500 G (K2, 2026-12-11): `1 =: assertfalsex` gives ILLEGAL OPERAND FOR STORE OPERATOR "ASSERTFALS" and then ILLEGAL SYNTAX "ASSERTFALS" - two messages for one word. ASSERTFALSE has symbol kind 2EH (also OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR); the store refuses it (`0800F500`), the expression's catcher (`0800E41E`) stops at it at once because kinds 18H-2FH end its skip, so the word is read again as the start of the next statement. PLANC-100 F gives the same two messages (`FLEX101`). Ours copies it (`store_target_refused` in `src/fe/parse.c`).
+- PLANC-500 G (K2, 2026-12-11): `1 =: assertfalsex` gives ILLEGAL OPERAND FOR STORE OPERATOR "ASSERTFALS" and then ILLEGAL SYNTAX "ASSERTFALS" - two messages for one word. ASSERTFALSE has symbol kind 2EH (also OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR); the store refuses it (`0800F500`), the expression's catcher (`0800E41E`) stops at it at once because kinds 18H-2FH end its skip, so the word is read again as the start of the next statement. PLANC-100 F gives the same two messages (`FLEX101`). Ours copies it (`store_target_refused` in `src/planc/fe/parse.c`).
 
 ## INISTACK and standard words used wrong (C9, 2026-10-21)
 
@@ -1077,7 +1077,7 @@ These come up in the same entries but the entries do not call them faults:
   `EQR1` (`rl2`), `EQR3` (`d`, also for the OUTPUT of `d`) and `DA3D` (`flat = cube`). Each word lies where its name is
   first used. Ours since 2026-11-29 the same (`ir_expr.equiv`, `content_of_name`; `docs/BUGS.md` P5 item 4): the four
   objects are equal to the real ones and are in e2e_nd100.
-- **Ours:** the same output on the PC, the ND-500 and the ND-100 (`lower_equivalence`, `src/fe/lower.c`).
+- **Ours:** the same output on the PC, the ND-500 and the ND-100 (`lower_equivalence`, `src/planc/fe/lower.c`).
 
 ### INPUT on the ND-100: three forms measured 2026-11-29 (not faults, the shapes)
 - **Real:** `INPUT(1,'I4',ia(i))` is the head of OUTPUT, `JPL I (5INI4 ; JPL I (5ERET ; STA ,B t ; LDX ,B -176 ; LDD ,X 12 ; COPY SD DA ; LDX I i ; STA ,X I ia` (NIN6). Into an INTEGER4: `LDD ,X 12 ; STD I q`, no `COPY SD DA` (NIN7). Into a REAL8: the address of the REAL8 at X+12 and `5INRE`, and NOTHING stored behind the call - no word for the count of characters, which `5INI4` always gets (NIN8).
@@ -1089,7 +1089,7 @@ These come up in the same entries but the entries do not call them faults:
   -176 ; LDD ,X 12 ; COPY SD DA ; LDX ,B t2 ; STA ,X I ia` (`NING`). With a constant or a plain data-element as the index the
   index is loaded only at the store (`NIN6`). Into a component of a record of the module the number is stored through X:
   `COPY SD DA ; LDX * r ; STA ,X 1` (`NINF`). **Ours:** the same objects and output (`input_int`,
-  `src/be-nd100/emit100_input.inc`).
+  `src/planc/be-nd100/emit100_input.inc`).
 
 ## The 1987 instruction words in `$*` (ND-500, ASP50 and ASP51, 2026-12-05)
 
@@ -1247,12 +1247,12 @@ Plan C13, seventh round.
 ## An index list behind ADDR or a pointer (PLANC-100 F, K5, 2026-12-11)
 
 - **Real (PLANC-100 F):** ADDR takes the name alone, and an index list behind it is an index of the pointer ADDR gives. Any `(` behind a pointer (`ADDR ia(2)`, `ADDR n(2)` with n an INTEGER, `ip(2)`, `(ADDR ia)(2)`) reads the first index and then gives ERROR MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION, though the operand is no array; the rest of the statement is not read (`ADDR ia(2,3,4)` and `ADDR ia(2)(3)` give that one message), the next statement is. A fault in the first index is given instead (`ADDR ia(zz)`: ILLEGAL SYNTAX "ZZ"); `ADDR ia()` is ILLEGAL SYNTAX ")". PLANC-500 G answers the same sources with ILLEGAL SYNTAX ")" and other messages (`docs/measurements/planc100-f-vs-g-2026-10-18.md`). Probes FADP01 to FADP13, FDCL50, FADQ01 to FADQ11 of `tests/oracle100-fe`.
-- **Ours:** copied for the ND-100 target (`parse_postfix` and `prefix_one_param` in `src/fe/parse.c`).
+- **Ours:** copied for the ND-100 target (`parse_postfix` and `prefix_one_param` in `src/planc/fe/parse.c`).
 - **Real (PLANC-100 F):** behind `IND(ip)` (ip an INTEGER POINTER) an index list is read as a list and then the statement gets ERROR ILLEGAL DATA TYPE with no name, as `3 =: n(2)` does: `IND(ip)(2) =: n`, `n2 + IND(ip)(2) =: n` and `IND(ip)(2).x =: n` give that one message, `IND(ip) (2` gives EXPECTS ")" first, `IND(ip)(zz)` and `IND(ip)(2,zz)` give ILLEGAL SYNTAX "ZZ" alone; a statement behind `;` is read on (FADQ12 to FADQ18). **Ours:** copied for the ND-100 target (`prefix_one_param`); PLANC-500 G not measured.
 - **Real (PLANC-100 F and PLANC-500 G):** a record component with the name of a CONSTANT gets the warning IDENTIFIER ALREADY SPECIFIED/DECLARED, and then the name is still the constant: `k1 =: n` has no message, `6 =: v.k1` is IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD COMPONENT "K1" (F probes FDKQ01, FDKQ02; G: DCL58 line 17 has no message). A component named like a data-element or a routine takes the name over (QUALIFIER REQUIRED, DCL58 lines 16 and 18). On F the component named like the CONSTANT takes no word in the record: a record of `a1`, `k1`, `c1` is 2 words with `c1` at word 1, the same record with `k2` is 3 words with `c1` at word 2 (the BRF of FDKQ05 and FDKQ06). **Ours:** copied for the ND-100 target (`declare_find_old`, `declare_how`, `postfix_field`; message PLANC079); on PLANC-500 G the layout is not measured (G never finishes DCL58) and G is left as it was.
-- **Real (PLANC-100 F, PLANC-500 G the same for DCL05):** a run of operator characters that is no operator (`[`, `]`; `{` is folded to `[`) where a statement starts at the outer level of a module is read like a name that is not declared: NOT PREVIOUSLY DECLARED "[", then the type of an unknown declaration. A `:` behind it is taken; otherwise EXPECTS ":" and the word there is the first declared name. The declared names are a LIST: each `,` takes one more word, a name that is not declared or another such run silently, any other word with the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "<word>" (a number is named ""). The list ends at any other word, which starts the next statement on the same line. An array start value that begins with such a run or with a name that is not declared (`INTEGER ARRAY : ia(1:3) := [1,2,3]`, `:= qz`) gives ILLEGAL SYNTAX "<word>" and leaves the word, which then starts the next statement: that is the nine messages of DCL05 / FDCL05. A plain INTEGER with `:= [7]` gives the one message. Probes FDCL05, FDCL06, FDLV01 to FDLV22 of `tests/oracle100-fe`. Read in F's code (word addresses of bank 1, traced with `nd100x -t`): the word reader 514B looks a run of operator characters up in the operator table (5182 calls 50AA); with no entry it takes the symbol record of an unknown name (2EE1) and kind 01 (5186-518D), so `[`, `]` and `qz` are the same to the parser. The array start value reader 3C10 takes a list only behind `(` (3C3E-3C41); any other word is put back (54AF) and 54E8 asks for a string (3C66-3C68); it is none, so ILLEGAL SYNTAX "<word>" (5573-5574, raiser 2025) and the word is put back once more (554A): so on F a number, a declared name, a keyword, `-`, `#A` and `1.5` give the message too (`:= 7` FDLV19, `:= stack` FDLV20, `:= INTEGER` FDLV21); a string start value does not reach 3C3E. The declared-name loop: after a name the next word is read (2DB5); a `,` (2DB7) reads one more and goes round for it (2DBA-2DC9, back to 29D8); another word is put back (2DC4) and ends the list. A `,` at the end of a line skips the line end (2DBC-2DBE): the first word of the next line is the next name (FDLV22). **Ours:** copied (`declare_init`, `unknown_type_statement`, `misplaced_value` in `src/fe/parse.c`); the wider start value rule and the `,` at a line end for the ND-100 target only (PLANC-500 G was measured for `[`, `]` and an unknown name only; a `;` behind the `,` not measured). Not copied: a line `[1 2]` alone at the outer level ends F with ` - ASSERT VIOLATION AT 136747B` after three messages (a fault, as KW16; not in the MANIFEST).
+- **Real (PLANC-100 F, PLANC-500 G the same for DCL05):** a run of operator characters that is no operator (`[`, `]`; `{` is folded to `[`) where a statement starts at the outer level of a module is read like a name that is not declared: NOT PREVIOUSLY DECLARED "[", then the type of an unknown declaration. A `:` behind it is taken; otherwise EXPECTS ":" and the word there is the first declared name. The declared names are a LIST: each `,` takes one more word, a name that is not declared or another such run silently, any other word with the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "<word>" (a number is named ""). The list ends at any other word, which starts the next statement on the same line. An array start value that begins with such a run or with a name that is not declared (`INTEGER ARRAY : ia(1:3) := [1,2,3]`, `:= qz`) gives ILLEGAL SYNTAX "<word>" and leaves the word, which then starts the next statement: that is the nine messages of DCL05 / FDCL05. A plain INTEGER with `:= [7]` gives the one message. Probes FDCL05, FDCL06, FDLV01 to FDLV22 of `tests/oracle100-fe`. Read in F's code (word addresses of bank 1, traced with `nd100x -t`): the word reader 514B looks a run of operator characters up in the operator table (5182 calls 50AA); with no entry it takes the symbol record of an unknown name (2EE1) and kind 01 (5186-518D), so `[`, `]` and `qz` are the same to the parser. The array start value reader 3C10 takes a list only behind `(` (3C3E-3C41); any other word is put back (54AF) and 54E8 asks for a string (3C66-3C68); it is none, so ILLEGAL SYNTAX "<word>" (5573-5574, raiser 2025) and the word is put back once more (554A): so on F a number, a declared name, a keyword, `-`, `#A` and `1.5` give the message too (`:= 7` FDLV19, `:= stack` FDLV20, `:= INTEGER` FDLV21); a string start value does not reach 3C3E. The declared-name loop: after a name the next word is read (2DB5); a `,` (2DB7) reads one more and goes round for it (2DBA-2DC9, back to 29D8); another word is put back (2DC4) and ends the list. A `,` at the end of a line skips the line end (2DBC-2DBE): the first word of the next line is the next name (FDLV22). **Ours:** copied (`declare_init`, `unknown_type_statement`, `misplaced_value` in `src/planc/fe/parse.c`); the wider start value rule and the `,` at a line end for the ND-100 target only (PLANC-500 G was measured for `[`, `]` and an unknown name only; a `;` behind the `,` not measured). Not copied: a line `[1 2]` alone at the outer level ends F with ` - ASSERT VIOLATION AT 136747B` after three messages (a fault, as KW16; not in the MANIFEST).
 - **Real (PLANC-100 F):** DCL31 (40 keywords declared as data-elements) ends after the fourth warning with ` - ASSERT VIOLATION AT 136747B` and no summary line, as KW16 does (section 4); probe FDCL31. **Ours:** not copied, as for KW16 (section 4): ours gives the same four warnings first and then goes on to the end; FDCL31 is not in the MANIFEST of `tests/oracle100-fe` because that test compares finished probes only.
-- **Real (PLANC-100 F):** a message inside an IMPORT makes the next routine of that IMPORT a routine with a body. Read in `nd100/PLANC-100-F00.PROG` (word addresses of bank 1) and traced with `nd100x -t`: IMPORT (2555) sets the parse state (data cell 1BE3) to 4 at 2558-2559; the message raiser (2025) puts it back to 1 when it is 4 or 5 (202F-2038), for every message; the routine declaration (2E95) takes the declaration path only in state 4 (2F7E-2F81), otherwise it reads the heading of a definition (state 2 at 3047-3048), and the lines after it are that routine's body. So FTYN09 (`IMPORT (ROUTINE VOID, xraddr (BYTES) : xraddrof)`) gives NOT PREVIOUSLY DECLARED "XRADDR" and then what `ROUTINE VOID, VOID (BYTES) : xraddrof)` gives at the outer level: EXPECTS "(" ILLEGAL SYNTAX ")" (305B-305E), IDENTIFIER ALREADY SPECIFIED/DECLARED "XRADDROF" (the parameter loop finds no new name, 3064-3069, raiser 20B6), MISPLACED STATEMENT "INISTACK" in the program declared inside it, MISPLACED STATEMENT "ENDMODULE" inside the routine. Then F reads on past the end of the source and never finishes (the shell lane stops it waiting for input; after `EXIT` it says ILLEGAL MODULE TERMINATION). Also measured: the end of a heading asks for the end of the statement (3147-315A, ILLEGAL SYNTAX "<word>", the word left) and the body's statement list says ILLEGAL SYNTAX "<word>" once more (1CB1-1CD5); `PROGRAM : main` among the declarations of a routine is a routine declared inside it with no message (299F takes PROGRAM as a type of class B). Probes FTYN09, FTYN21 to FTYN26 (IMPORT forms), FRHD01 to FRHD07 (the heading forms at the outer level) of `tests/oracle100-fe`. **Ours:** the messages copied for the ND-100 target (`import_reads_definition`, `parse_routine`, `stmt_list_statement` in `src/fe/parse.c`; checked in `t_texts_match_planc100` without the summary line); the never-ending read is not copied: ours ends at the end of the source. PLANC-500 G gives one more warning on TYN09 (ILLEGAL SYNTAX "MAIN" on line 5); its code was not read and G is left as it was.
+- **Real (PLANC-100 F):** a message inside an IMPORT makes the next routine of that IMPORT a routine with a body. Read in `nd100/PLANC-100-F00.PROG` (word addresses of bank 1) and traced with `nd100x -t`: IMPORT (2555) sets the parse state (data cell 1BE3) to 4 at 2558-2559; the message raiser (2025) puts it back to 1 when it is 4 or 5 (202F-2038), for every message; the routine declaration (2E95) takes the declaration path only in state 4 (2F7E-2F81), otherwise it reads the heading of a definition (state 2 at 3047-3048), and the lines after it are that routine's body. So FTYN09 (`IMPORT (ROUTINE VOID, xraddr (BYTES) : xraddrof)`) gives NOT PREVIOUSLY DECLARED "XRADDR" and then what `ROUTINE VOID, VOID (BYTES) : xraddrof)` gives at the outer level: EXPECTS "(" ILLEGAL SYNTAX ")" (305B-305E), IDENTIFIER ALREADY SPECIFIED/DECLARED "XRADDROF" (the parameter loop finds no new name, 3064-3069, raiser 20B6), MISPLACED STATEMENT "INISTACK" in the program declared inside it, MISPLACED STATEMENT "ENDMODULE" inside the routine. Then F reads on past the end of the source and never finishes (the shell lane stops it waiting for input; after `EXIT` it says ILLEGAL MODULE TERMINATION). Also measured: the end of a heading asks for the end of the statement (3147-315A, ILLEGAL SYNTAX "<word>", the word left) and the body's statement list says ILLEGAL SYNTAX "<word>" once more (1CB1-1CD5); `PROGRAM : main` among the declarations of a routine is a routine declared inside it with no message (299F takes PROGRAM as a type of class B). Probes FTYN09, FTYN21 to FTYN26 (IMPORT forms), FRHD01 to FRHD07 (the heading forms at the outer level) of `tests/oracle100-fe`. **Ours:** the messages copied for the ND-100 target (`import_reads_definition`, `parse_routine`, `stmt_list_statement` in `src/planc/fe/parse.c`; checked in `t_texts_match_planc100` without the summary line); the never-ending read is not copied: ours ends at the end of the source. PLANC-500 G gives one more warning on TYN09 (ILLEGAL SYNTAX "MAIN" on line 5); its code was not read and G is left as it was.
 - **Where ASSERT VIOLATION AT 136747B sits (PLANC-100 F):** 136747B is BDE7, a `JPL I` to EE9A, the routine that prints ` - ASSERT VIOLATION` (its text lies at byte EE8E*2 of bank 1). BDE7 is reached from BD1B and BD1D: a routine that packs a record into a byte buffer (`SBYT` into the buffer at B-155) checks its record code (B-156) against 0..77B and jumps to BDE7 when it is outside, otherwise it goes on through the table at BD1E-BD20. BDE7 is also the table entry of record code 0 (BD1E-BD20). Measured with `nd100x -t` (record code in B-156 at BD18): the line `[1 2]` alone brings 4081h and FDCL31 4ED4h, both above 77B (BD19-BD1B); KW16 brings 0 and gets there through the table (BD1C-BD20). Where 4081h and 4ED4h come from was not read.
 
 ## Doubtful spec rows, round 9 (QL probes, 2026-12-11)
@@ -1263,12 +1263,12 @@ Plan C13, seventh round.
 
 ## POLY in inline assembly: the listing loses step, and no check of the degree (ASP80 to ASP82, 2026-12-11)
 
-- **Real (PLANC-500 G):** `Fn POLY x,m,cm,...,c0` (ND-05.009.4 section 12.3: the degree m must be a positive constant below 256, and m+1 coefficients follow) is taken with no message whatever m is and however many operands follow: `F1 POLY fa,fb` (a data-element as the degree, no coefficient), `F3 POLY fa,2,fb` (degree 2, one coefficient), `F4 POLY fa,0,fb,fc,fd` (degree 0, three coefficients), `F3 POLY fa,-1,fb`, nine operands, and ten to forty operands (`F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd,fa`, `D1 POLY da,9,...` with twelve, `F1 POLY a,a,...` with 13, 16, 20, 25, 30 and 40; probes ASP117, ASP122, 2026-12-12 - more than forty was not tried). The object holds the opcode and exactly the operands written (`tests/bytes/golden/ASP80.NRF`, `ASP82.NRF`). What the ND-500 does with such a line at run time was not run. **Ours:** the same bytes (`src/be-nd500/emit.c` raw_long_written_line), no message, as the real one.
+- **Real (PLANC-500 G):** `Fn POLY x,m,cm,...,c0` (ND-05.009.4 section 12.3: the degree m must be a positive constant below 256, and m+1 coefficients follow) is taken with no message whatever m is and however many operands follow: `F1 POLY fa,fb` (a data-element as the degree, no coefficient), `F3 POLY fa,2,fb` (degree 2, one coefficient), `F4 POLY fa,0,fb,fc,fd` (degree 0, three coefficients), `F3 POLY fa,-1,fb`, nine operands, and ten to forty operands (`F1 POLY fa,1,fb,fc,fd,fa,fb,fc,fd,fa`, `D1 POLY da,9,...` with twelve, `F1 POLY a,a,...` with 13, 16, 20, 25, 30 and 40; probes ASP117, ASP122, 2026-12-12 - more than forty was not tried). The object holds the opcode and exactly the operands written (`tests/bytes/golden/ASP80.NRF`, `ASP82.NRF`). What the ND-500 does with such a line at run time was not run. **Ours:** the same bytes (`src/planc/be-nd500/emit.c` raw_long_written_line), no message, as the real one.
 - **Real (PLANC-500 G):** its own listing (`NAME.LIST`) prints a POLY line with a data-element or a negative number as the degree with UNREASONABLE NO. OF OPERANDS behind it, and from there decodes the bytes that follow as other instructions (ASP80 lines 14 and 15, ASP82 lines 22 and 24 and those behind them; ASP82 line 12 has degree 6 and six coefficients, and the listing takes the first bytes of line 13 as the seventh, printing line 13 as `W1.` and `D1 LIND` with no message: `IF = GO`, `W4.`, `INIT` where the next POLY stands). The object itself is right. So the bytes of POLY are read from the NRF, never from the listing. **Ours:** not copied (ours writes no listing).
 
 ## BYTES "= other" longer than the row or record it lies on (PLANC-100 F, D8, 2026-12-11)
 
-- **Real (PLANC-100 F):** `BYTES : w(0:n) = other` over a row of bits or a packed record shorter than the BYTES is taken with no message. The BYTES takes no place of its own; its bytes past the end of `other` are the bytes of the data-elements declared after it, read and written with the plain BYTES code (`SAX n ; LDT * ; LBYT` / `SBYT`). Probes in `tests/oracle100`: PKQW (`wa(0:5)` over `pa(0:15)`: wa(2) to wa(5) are the INTEGERs k and m behind the row, `7 =: wa(2)` changes k), PKQX (`ww(0:11)` over an 8-byte record: ww(8), ww(9) are k), PKQY (`wm(0:5)` over the row of two dimensions `pm(0:2,0:9)`, 4 bytes: wm(4), wm(5) are j), PKQZ (`wb(0:4)` over `pb(1:16)`: wb(4) is the first byte of the next row; `wc(0:2)` over `pc(0:9)`: wc(2) is the top byte of k). So a store through such a BYTES silently changes other data-elements. PLANC-500 G reads past the row too (PKU11 prints 73 54 there), its code for it not measured. **Ours:** copied for the ND-100 target (`lower_equivalence` in `src/fe/lower.c`); on the ND-500 refused by name.
+- **Real (PLANC-100 F):** `BYTES : w(0:n) = other` over a row of bits or a packed record shorter than the BYTES is taken with no message. The BYTES takes no place of its own; its bytes past the end of `other` are the bytes of the data-elements declared after it, read and written with the plain BYTES code (`SAX n ; LDT * ; LBYT` / `SBYT`). Probes in `tests/oracle100`: PKQW (`wa(0:5)` over `pa(0:15)`: wa(2) to wa(5) are the INTEGERs k and m behind the row, `7 =: wa(2)` changes k), PKQX (`ww(0:11)` over an 8-byte record: ww(8), ww(9) are k), PKQY (`wm(0:5)` over the row of two dimensions `pm(0:2,0:9)`, 4 bytes: wm(4), wm(5) are j), PKQZ (`wb(0:4)` over `pb(1:16)`: wb(4) is the first byte of the next row; `wc(0:2)` over `pc(0:9)`: wc(2) is the top byte of k). So a store through such a BYTES silently changes other data-elements. PLANC-500 G reads past the row too (PKU11 prints 73 54 there), its code for it not measured. **Ours:** copied for the ND-100 target (`lower_equivalence` in `src/planc/fe/lower.c`); on the ND-500 refused by name.
 
 ## TYPEOF that finds no data element, where an operand is wanted: MISPLACED STATEMENT with no word (K4P86, K4P96, 2026-12-12)
 
@@ -1362,7 +1362,7 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   a1(1:4), `L =: a2` with a2(-2:3)) or in POLY (`F1 POLY fa,1,ra,fc`) is taken with no message and the
   address written is the one element 0 would have, also when 0 is not an index of the array (for
   a1(1:4) the word before the array). The manual (RM App. A) says nothing of a whole array as an
-  operand. **Ours:** the same address (`src/fe/lower.c` lower_asm_statement), the object byte for byte
+  operand. **Ours:** the same address (`src/planc/fe/lower.c` lower_asm_statement), the object byte for byte
   (`tests/bytes/golden/ASP112.NRF`, `ASP115.NRF`).
 
 ## Inline assembly: no type check of a data-element, and F/D LIND and CIND that the assembler refuses (ASP123 to ASP127, 2026-12-12)
@@ -1373,7 +1373,7 @@ message has no word. Seen in an nd500x trace of the compile. PLANC-100 F prints 
   instruction then reads the bytes there as its own type. `Fn LIND`, `Dn LIND`, `Fn CIND`, `Dn CIND` are
   compiled (FF D0, D4, D8, DC + n - 1) though nd500-as and the listing do not know them as such: the
   listing prints them as other words (ASP127). **Ours:** the same address and the same bytes
-  (`src/fe/lower.c` lower_asm_statement, `src/be-nd500/emit.c` raw_long_written_line), the objects byte for
+  (`src/planc/fe/lower.c` lower_asm_statement, `src/planc/be-nd500/emit.c` raw_long_written_line), the objects byte for
   byte.
 
 ## Doubtful spec rows, round 13 (QP probes, 2026-12-12)

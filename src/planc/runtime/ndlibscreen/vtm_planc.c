@@ -4,7 +4,7 @@
  *
  * All five are `ROUTINE VOID, INTEGER (...)` in the client (CHAT.PLNC 148 to 176): the
  * out-value is a status, 0 when it went well (VTM-API-REFERENCE.md: "Status came back 0
- * on every one of about forty calls"). The frame is read as in runtime/ndlibxmsg/xmp_planc.c:
+ * on every one of about forty calls"). The frame is read as in src/planc/runtime/ndlibxmsg/xmp_planc.c:
  * parameters at R + 20, four bytes each.
  */
 #include "ndlibscreen.h"

@@ -1024,7 +1024,7 @@ static void lex_char(lexer *lx, const cchar *first)
  *
  * '$' is kept as it stands, also '$$' (probe LEX18: the object holds 61 24 62 24 24 63 for
  * 'a$b$$c'). Turning '$' into a line end and '$$' into one '$' is the work of the OUTPUT
- * routine at run time (#UTBY; runtime/planc_io.c for the host); doing it here would break
+ * routine at run time (#UTBY; src/planc/runtime/planc_io.c for the host); doing it here would break
  * every string that is not printed.
  *
  * A string that is not closed: the real compiler prints nothing, swallows the rest of the

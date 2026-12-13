@@ -1,10 +1,10 @@
 # PLANC message codes
 
-<!-- Made by tools/gen_message_codes.py from src/fe/messages.c. Do not edit by hand:
+<!-- Made by tools/gen_message_codes.py from src/planc/fe/messages.c. Do not edit by hand:
      change the table and run the script again. -->
 
 Every message of the PLANC front end has a fixed code. The compiler, the linter and the
-language server take the text of a message from one table, `src/fe/messages.c`, and the
+language server take the text of a message from one table, `src/planc/fe/messages.c`, and the
 language server sends the code in the `code` field of each diagnostic. A code is never
 given to another message; PLANC031 is retired.
 

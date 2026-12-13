@@ -66,7 +66,7 @@ async function startServer(): Promise<void> {
             { scheme: 'file', language: 'planc' },
             { scheme: 'untitled', language: 'planc' }
         ],
-        // The server reads the include directories from this field of "initialize", once (src/lsp/server.c).
+        // The server reads the include directories from this field of "initialize", once (src/planc/lsp/server.c).
         // and the target (planc.target, 100 or 500), which sets what $TARGET-MACHINE gives.
         initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget() }
     };
@@ -175,7 +175,7 @@ function nd100Line(file: string, title: string, terminal: boolean): RunCommand |
 
 // One run in a terminal of its own: what the program prints shows there, and what is typed there goes to the process (the task's
 // terminal hands the keys to its standard input): on the PC the program reads it; on the ND-500 and the ND-100 planc-run --terminal
-// passes it to the emulator while the program runs (src/run/planc_run.c), unless planc.nd500.input / planc.nd100.input give fixed lines.
+// passes it to the emulator while the program runs (src/planc/run/planc_run.c), unless planc.nd500.input / planc.nd100.input give fixed lines.
 async function runInTerminal(kind: string, label: string, file: string, line: RunCommand): Promise<void> {
     const task = new vscode.Task({ type: 'planc', command: kind, file }, vscode.TaskScope.Workspace,
         label + ': ' + path.basename(file), 'planc', new vscode.ProcessExecution(line.command, line.args));
@@ -313,7 +313,7 @@ class PlancDebugSession implements vscode.DebugAdapter {
 const ATTACH_WAIT_SECONDS = 900;
 
 // Waits until the text planc-run wrote to its standard error has a line that matches `ready`: "planc100-oracle: attach now"
-// on the ND-100 (tools/oracle/planc100-oracle.sh), "planc-run: attach now" on the ND-500 (src/run/planc_run.c); false when it
+// on the ND-100 (tools/oracle/planc100-oracle.sh), "planc-run: attach now" on the ND-500 (src/planc/run/planc_run.c); false when it
 // does not come in `seconds` or planc-run ended.
 async function attachNow(said: () => string, ready: RegExp, seconds: number, gone: () => boolean): Promise<boolean> {
     const end = Date.now() + seconds * 1000;
@@ -627,7 +627,7 @@ async function runOnAll(): Promise<void> {
 // When planc refuses the text, the view shows its messages instead.
 // The ND-100 and ND-500 views are made with -g: their line marks (.stabn on the ND-100, .stabd on the ND-500) stay in the text
 // and give the highlight between the PLANC file and
-// the view (asmlink.ts). The C view is made with -g too: its #line lines (src/be-c/emit_c.h) give its highlight. They name
+// the view (asmlink.ts). The C view is made with -g too: its #line lines (src/planc/be-c/emit_c.h) give its highlight. They name
 // the temporary copy of the PLANC file and of the C file, as planc was run on them.
 
 interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }

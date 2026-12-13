@@ -8,7 +8,7 @@ planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
 
 Runs the PLANC front end on each file and prints every message, then its own lint rules (L001 ...). The full rule
 list and the fate of the old `planc-lint.py` rules: [tools/lint-rules.md](../tools/lint-rules.md). Source:
-`src/lint/planc_lint.c`.
+`src/planc/lint/planc_lint.c`.
 
 Run 2026-12-12 on a file whose line 5 is `  x =: y` (both names undeclared):
 
@@ -33,7 +33,7 @@ $ planc --lint --format json bad.PLNC
 
 Exit status: 0 no errors, 1 at least one error, 2 a file could not be read or the arguments were wrong.
 
-Where the linter differs from `planc` on purpose (`src/lint/planc_lint.c`): it never goes quiet after the fourth
+Where the linter differs from `planc` on purpose (`src/planc/lint/planc_lint.c`): it never goes quiet after the fourth
 ILLEGAL CHARACTER; a missing `$INCLUDE` file is one error (F1003) and the rest is still checked; `--target` changes
 only what `$TARGET-MACHINE` gives and which messages depend on it, the sizes stay the ND-500's. To get the compiler's
 behaviour, run `planc`.

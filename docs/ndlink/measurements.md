@@ -2,7 +2,7 @@
 
 Written 2026-10-11, with the first working `ndlink`. Everything here was read out of real
 files or printed by the real ND Linker B01 running in the nd500x emulator. Where a thing was
-not measured, it says so. The comments in `src/ndlink/` cite the sections of this page.
+not measured, it says so. The comments in `src/ndtools/ndlink/` cite the sections of this page.
 
 Sources named below:
 
@@ -41,7 +41,7 @@ How to do the comparison again, from the top of the repository on the WSL side, 
 program (the two `awk` ranges are the link information area and its size field):
 
 ```
-build/src/ndlink/ndlink -o ~/X.DOM oracle-out/TRAP2/TRAP2.NRF -l ~/ND500USERS/SYSTEM/PLANC-LIB.NRF
+build/src/ndtools/ndlink/ndlink -o ~/X.DOM oracle-out/TRAP2/TRAP2.NRF -l ~/ND500USERS/SYSTEM/PLANC-LIB.NRF
 cmp -l ~/X.DOM oracle-out/TRAP2/TRAP2.DOM | awk '!($1>2105344 && $1<=4202496) && !($1>=213 && $1<=216)' | wc -l
 cp --sparse=always ~/X.DOM ~/ND500USERS/GUEST/NDLRUN.DOM
 printf 'NDLRUN\nEXIT\n' | timeout 60 ~/repos/nd500x/build/bin/nd500x --monitor --user GUEST --sintran-root ~/ND500USERS
@@ -60,7 +60,7 @@ is how the programs of our own compiler get linked: section 12.
 
 ### Choices made, for the owner to confirm or change
 
-- **Own NRF reader, not `libnrf`.** `src/ndlink/nrf.c` is 110 lines and has no path to
+- **Own NRF reader, not `libnrf`.** `src/ndtools/ndlink/nrf.c` is 110 lines and has no path to
   another repository in the build. `libnrf`'s group iterator would have done the same job; its
   `nrf_reconstruct` could not be used because it does not carry out the orders.
 - **Step 1 of the design order was not done as written.** The design starts with an a.out
@@ -385,7 +385,7 @@ Checked with six libraries written by hand - a vector and one module `LIB ZZ, DE
 `DMO, LDI 41 42 43`, the last five running to the end of the file - loaded behind `BEG, LDI
 A1, REF ZZ, END`: program 14B, 14B, 16B, 22B, 22B, and 12B with data 12B. `ndlink` writes
 the same six files and the one with the real library (`tests/ndlink/order`: NVEND, NVLDN,
-NVLDI2, NVREF, NVAPA, NVLDI3, N8; `src/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE").
+NVLDI2, NVREF, NVAPA, NVLDI3, N8; `src/ndtools/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE").
 The two small files of the first measurement had no vector: there the end of the file is
 met by the loop that reads the file itself, not by the handler of a vector entry
 (`BUGS.md` N8, what is left).
@@ -472,7 +472,7 @@ NRF module. Sources: `src/include/nd500/a.out.h`, `src/nd500-as/pass2.c` and
 - The string table starts with its own size, which counts those four bytes.
 
 One hand-written file was assembled to see every kind at once (the object's bytes, with
-each part named, are in `src/ndlink/tests/test_aout.c`):
+each part named, are in `src/ndtools/ndlink/tests/test_aout.c`):
 
 ```
         .data
@@ -522,7 +522,7 @@ dump: `dc08 0000 04cf ...`).
 Three things an NRF module says and an nd500-as object does not:
 
 - **The main start address.** The global text symbol `planc_start` is taken as the MSA
-  (`src/be-nd500/emit.c`). It is not entered in the symbol table.
+  (`src/planc/be-nd500/emit.c`). It is not entered in the symbol table.
 - **Names with `#`.** nd500-as takes `#` as the start of a comment, so the emitter writes
   `ndlib_UTI4` for the library routine `#UTI4`. `ndlink` turns a leading `ndlib_` into `#`,
   for undefined and for defined global symbols.
@@ -536,7 +536,7 @@ Not done, and stopped with a message: bss, common symbols, global absolute symbo
 
 ### Does it work
 
-The end-to-end test (`e2e_nd500`, `src/ndlink/tests/e2e_nd500.c`) compiles, assembles, links
+The end-to-end test (`e2e_nd500`, `src/ndtools/ndlink/tests/e2e_nd500.c`) compiles, assembles, links
 and runs 36 probe programs and compares what each prints with the `.out` file from the real
 tool chain. On 2026-10-11: 34 print the same. Two do not, and neither is the linker's doing:
 
@@ -824,17 +824,17 @@ whatever it is (nd500x gives 3) is **inferred, not measured**.
 Whether bytes above SZ in the sparse file would be copied up to the page end was not seen:
 none of the three has any.
 
-**What `ndlink` does with it** (`src/ndlink/dom.h`, "THE COMPRESSED LAYOUT"; `dom_compress`).
+**What `ndlink` does with it** (`src/ndtools/ndlink/dom.h`, "THE COMPRESSED LAYOUT"; `dom_compress`).
 The default stays the sparse file CLOSE writes. `ndlink --compress` builds that file in memory
 and puts it through `dom_compress`, which does the steps above. It refuses what was not
 measured: debug information that is not empty, a used segment part of size 0, an ELINK that
 points outside the list.
 
 **Checked.**
-- `src/ndlink/tests/test_dom.c`: `dom_compress` on each NAME.packed gives NAMEC.DOM, every
+- `src/ndtools/ndlink/tests/test_dom.c`: `dom_compress` on each NAME.packed gives NAMEC.DOM, every
   byte and the length, the LINKLOCK included (the same file before and after); and the rules
   on a domain made in the test.
-- `src/ndlink/tests/test_oracle.c` (`compress_links`): the object linked by `ndlink` against
+- `src/ndtools/ndlink/tests/test_oracle.c` (`compress_links`): the object linked by `ndlink` against
   the real libraries, then compressed, gives NAMEC.DOM but for the four bytes of the LINKLOCK
   (random on SINTRAN III, 0 from `ndlink`; the same exception as the links of `tests/ndlink/sintran`). The
   test asks that the real one is not 0 and ours is.
@@ -912,7 +912,7 @@ as segment 1 (the first entry begins `08 20 20 14`, the older files `18 20 20 14
 of the file (the LINKLOCK) was 01, 02 or 03 - not 0 - in runs of the same link. The
 domains named in `tests/ndlink/order/NEWER-ND500X` are linked by `ndlink_oracle` with its
 default segments 0 and 1 and their LINKLOCK is left out of the comparison, as for the
-domains made on real SINTRAN (`src/ndlink/tests/test_oracle.c`). Why the LINKLOCK is no longer
+domains made on real SINTRAN (`src/ndtools/ndlink/tests/test_oracle.c`). Why the LINKLOCK is no longer
 0 under nd500x was not looked into.
 
 ## 17. The NDInsight file-format documents checked against real files and real tools (2026-10-12)

@@ -6,10 +6,10 @@ arguments.
 
 | file | holds |
 |---|---|
-| `src/lsp/json.c` | the JSON reader and writer and the growing text buffer |
-| `src/lsp/frame.c` | cutting the input into frames |
-| `src/lsp/server.c` | the server: `lsp_handle` takes the text of one message and gives the texts of the answers |
-| `src/lsp/main.c` | the loop around standard input and output |
+| `src/planc/lsp/json.c` | the JSON reader and writer and the growing text buffer |
+| `src/planc/lsp/frame.c` | cutting the input into frames |
+| `src/planc/lsp/server.c` | the server: `lsp_handle` takes the text of one message and gives the texts of the answers |
+| `src/planc/lsp/main.c` | the loop around standard input and output |
 | `tests/tools/test_json.c`, `test_frame.c`, `test_lsp.c` | the unit tests; they call the functions with strings and start no process |
 
 ## 1. What is in
@@ -56,7 +56,7 @@ between requests), with no limit on chained `ILLEGAL CHARACTER` errors.
 
 **Diagnostics.** One entry for each finding `planc --lint` would print: `range`, `severity`
 (1 error, 2 warning), `code`, `source` = `planc`, `message`. The `code` of a message of the
-front end is its code in the message table `src/fe/messages.c` (such as `PLANC011`; the
+front end is its code in the message table `src/planc/fe/messages.c` (such as `PLANC011`; the
 list: [message-codes.md](message-codes.md)); a lint rule of ours keeps its id (such as
 `L002`). `planc --lint` still prints the C... and F... ids of `lint-rules.md`. The message
 text is the front end's own, made from the same table; the server writes no text of its own (only the place in front

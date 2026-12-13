@@ -3,7 +3,7 @@
  *
  * The server is a function from one message to zero or more messages: lsp_handle takes
  * the JSON text of one message from the editor and gives back the JSON texts the server
- * sends because of it. The program is `planc --lsp` (src/driver/planc.c calls
+ * sends because of it. The program is `planc --lsp` (src/planc/driver/planc.c calls
  * planc_lsp_serve, serve.c): it reads frames from standard input and writes frames to
  * standard output. The unit tests call lsp_handle with strings and never start a process.
  *
@@ -14,7 +14,7 @@
  *   - the server analyses with the front end's defaults (target ND-500) and with no
  *     limit on chained ILLEGAL CHARACTER errors, on purpose: an editor shows every
  *     malformed token, the compiler driver gives up after four as the real compiler
- *     does (decided 2026-10-12; src/lint/lint.c, lint_analyse);
+ *     does (decided 2026-10-12; src/planc/lint/lint.c, lint_analyse);
  *   - not in: find all references, rename, completion, incremental changes. Why:
  *     the top of server.c.
  */
@@ -100,7 +100,7 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out);
 int lsp_wants_exit(const lsp_server *s, int *status);
 
 /**
- * @brief The editor mode of the planc program (planc --lsp, src/driver/planc.c).
+ * @brief The editor mode of the planc program (planc --lsp, src/planc/driver/planc.c).
  *
  * Serves standard input and output until "exit" or the end of the input (serve.c).
  *

@@ -8,12 +8,12 @@
  *     the parser).
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
- *                                                 (planc_lsp_serve, src/lsp/serve.c)
+ *                                                 (planc_lsp_serve, src/planc/lsp/serve.c)
  *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
  *                                                 the linter (planc_lint_run,
- *                                                 src/lint/planc_lint.c)
+ *                                                 src/planc/lint/planc_lint.c)
  *     planc --grammar                             the words of the language as JSON
- *                                                 (planc_grammar_json, src/fe/grammar.c);
+ *                                                 (planc_grammar_json, src/planc/fe/grammar.c);
  *                                                 the editor's colouring grammar is
  *                                                 generated from it
  *
@@ -35,11 +35,11 @@
  *                         SCREEN              ->  ... SCREEN.SYMB (the default type is
  *                                                 SYMB, RM 10695)
  *                     with the letters in upper case, as SINTRAN has them (the rule is
- *                     planc_include_find in src/fe/planc.h).
+ *                     planc_include_find in src/planc/fe/planc.h).
  *     -g              source line entries in the ND-100 and ND-500 text and in the C text.
  *                     C (--emit c): `#line N "SOURCE"` in front of every C line of the
  *                     code of source line N, and after each routine body a #line back to
- *                     the C file itself (src/be-c/emit_c.h, c_emit_lines).
+ *                     the C file itself (src/planc/be-c/emit_c.h, c_emit_lines).
  *                     ND-500: `.stabd 0104,0,N` (N in octal) in front of the code of each
  *                     source line, the form nd500-cc -g -S writes. ND-100: in front of
  *                     every statement a `.stabn 68` entry and the `.stabs` / `.file` of the
@@ -49,8 +49,8 @@
  *     --target N      the machine the code is made for: 100 or 500. Without it: 500.
  *                     It is also what $TARGET-MACHINE gives in the source (RM 11180).
  *                     500: ND-500 assembly text for nd500-as.
- *                     100: data is laid out with the sizes of the ND-100 (src/fe/layout.inc)
- *                     and the text is ND-100 assembly for nd100-as (src/be-nd100); it goes
+ *                     100: data is laid out with the sizes of the ND-100 (src/planc/fe/layout.inc)
+ *                     and the text is ND-100 assembly for nd100-as (src/planc/be-nd100); it goes
  *                     on through nd100-as and aout2brf to the BRF-LINKER
  *                     (docs/be-nd100/design.md). "--emit c" with it is refused: the host
  *                     back end has the ND-500 sizes.
@@ -161,7 +161,7 @@ typedef struct
     int n;
 } include_dirs;
 
-/* The $INCLUDE look-up of the compiler: planc_include_find (src/fe/planc.h) over the
+/* The $INCLUDE look-up of the compiler: planc_include_find (src/planc/fe/planc.h) over the
  * directories given with -I. The mapping from a SINTRAN name to a host file and the order
  * of the places is written there, once, for the compiler, the linter, the language server
  * and the tests (BUGS.md A12, closed 2026-10-12; until then this file had its own copy,
@@ -294,7 +294,7 @@ static int parse_args(int argc, char **argv, cli_args *c)
             /* the value is "100" or "500": checked in the test above */
             c->opt.target_machine = (strcmp(argv[a], "100") == 0) ? 100 : 500;
             /* Two options on purpose: target_machine is what $TARGET-MACHINE gives in
-             * the source, data_layout picks the sizes and offsets (src/fe/layout.inc).
+             * the source, data_layout picks the sizes and offsets (src/planc/fe/layout.inc).
              * The driver always sets both to the same machine; nothing learnt on the
              * ND-500 holds for the ND-100 (docs/be-nd100/nd100-vs-nd500.md). */
             c->opt.data_layout = c->opt.target_machine; /* the sizes of that machine too */
@@ -331,12 +331,12 @@ static int parse_args(int argc, char **argv, cli_args *c)
         else if (strcmp(argv[a], "--no-main") == 0)
         {
             /* --emit c only: the unit is loaded after the program's first one, and its
-             * PROGRAM gets no main() (src/be-c/emit_c.h, c_emit_set_no_main) */
+             * PROGRAM gets no main() (src/planc/be-c/emit_c.h, c_emit_set_no_main) */
             c_emit_set_no_main(1);
         }
         else if (strcmp(argv[a], "--emit") == 0)
         {
-            /* --emit c: C text for the host (src/be-c); --emit nd500: the default */
+            /* --emit c: C text for the host (src/planc/be-c); --emit nd500: the default */
             if (++a >= argc || (strcmp(argv[a], "c") != 0 && strcmp(argv[a], "nd500") != 0))
             {
                 usage();
@@ -375,7 +375,7 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
     /* REAL8 on the host: the C emitter builds the D arithmetic, the conversions and the
-     * OUTPUT through D FCONR, and refuses by name what it does not build (src/be-c/emit_c.c,
+     * OUTPUT through D FCONR, and refuses by name what it does not build (src/planc/be-c/emit_c.c,
      * BUGS.md H21) */
     if (c->emit_c && c->opt.data_layout == 100)
     {
@@ -390,7 +390,7 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
          *
          * The ND-500 back end runs first over the same unit; its text is thrown away and
          * its register memory leaves facts where the real compiler's code gives another
-         * value than the plain meaning (src/ir/ir_facts.h; docs/host/register-memory-on-
+         * value than the plain meaning (src/planc/ir/ir_facts.h; docs/host/register-memory-on-
          * host.md). When it refuses the program the host refuses it too: without the
          * ND-500 code nobody knows what the real program prints.
          */
@@ -564,7 +564,7 @@ int main(int argc, char **argv)
     free(assembly);
     planc_free(res);
     planc_source_free(src);
-    /* an error diagnostic always stops the compile in planc_lower (src/fe/lower.c), so
+    /* an error diagnostic always stops the compile in planc_lower (src/planc/fe/lower.c), so
      * errors is 0 here; 1 only when the output file could not be written */
     print_counts(&c, errors + (size_t)(status != 0), warnings);
     return status;

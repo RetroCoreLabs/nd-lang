@@ -3,7 +3,7 @@
 Measured 2026-10-12. The files: the objects PLANC-100 F wrote for the probes in
 `tests/oracle100` (kept in `tests/nd100-golden/NAME.BRF`) and the runtime library
 `(SYSTEM)PLANC-1BANK-F00:BRF` of the oracle's pack. Every decode below was printed by
-`brfdump` (`src/brf/main_brfdump.c`), which reads a file to its last byte and prints every
+`brfdump` (`src/ndtools/brf/main_brfdump.c`), which reads a file to its last byte and prints every
 group; the format rules are those of "ND Relocating Loader", ND-60.066.04, chapter 2
 (`RL nnnn` = a line of that manual). Where a real file and the manual differ, it says so.
 
@@ -190,4 +190,4 @@ digests (`BRF-FILE-FORMAT.md`, `BRF-GHIDRA-LOADER-HANDOFF.md`) say `LR` stores `
 - The two zero words after the stack length in the words behind `JPL I 5INIT`.
 - What the loader does with the group 30.
 - The groups no file here holds: the fix-ups 4, 5, 7, SFL, SRL, the COMMON groups, the
-  two-bank groups, DIC. `src/brf` knows how long they are (from the manual) and nothing more.
+  two-bank groups, DIC. `src/ndtools/brf` knows how long they are (from the manual) and nothing more.

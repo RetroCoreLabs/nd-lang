@@ -654,7 +654,7 @@ int main(int argc, char **argv)
             ndl_destroy(l);
             return 1;
         }
-        fprintf(map, "; source map of %s, written by ndlink -m (src/ndlink/srcmap.h)\n",
+        fprintf(map, "; source map of %s, written by ndlink -m (src/ndtools/ndlink/srcmap.h)\n",
                 opt.out_path);
     }
     if (load_files(l, argc, argv, opt.language, map) != 0)

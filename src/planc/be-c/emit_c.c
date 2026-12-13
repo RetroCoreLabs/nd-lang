@@ -1,5 +1,5 @@
 /*
- * emit_c.c - the host back end: the intermediate form (src/ir/ir.h) to plain C99.
+ * emit_c.c - the host back end: the intermediate form (src/planc/ir/ir.h) to plain C99.
  *
  * Design: docs/host/design.md. The short form:
  *
@@ -16,7 +16,7 @@
  *     planc_w1 (in-value, out-value, error value), planc_k (the flag K: set by an error
  *     exit, tested after a call), planc_tos. Everything else of an expression lives in C
  *     temporaries t[n] of the function.
- *   - This file follows src/be-nd500/emit.c step by step: the same order of working out
+ *   - This file follows src/planc/be-nd500/emit.c step by step: the same order of working out
  *     operands, the same moment at which storage is read, the same size of every
  *     operation. Where emit.c writes an instruction, this file writes the C statement
  *     that does what the ND-500 Reference Manual says the instruction does. "ND5 n" is a
@@ -40,10 +40,10 @@
  *   - No trap is enabled in a PLANC program linked the usual way, so nothing here may
  *     stop on overflow, on a divide by zero or on a shift count that is too big: the
  *     runtime routine gives the value the machine leaves
- *     (docs/measurements/nd500-traps-2026-10-11.md; runtime/planc_arith.c).
+ *     (docs/measurements/nd500-traps-2026-10-11.md; src/planc/runtime/planc_arith.c).
  *   - This file chooses nothing about sign or size. Which divide a `/` gets, whether a
  *     SHIFT is logical and in which size an operator works were measured on the real
- *     compiler and are decided in src/fe/lower.c (`divide`, `shift`, `const_size`;
+ *     compiler and are decided in src/planc/fe/lower.c (`divide`, `shift`, `const_size`;
  *     docs/measurements/backend-2026-10-11.md 1.2, 1.4, 1.23, 1.24). They arrive here as
  *     ir_expr.size and ir_expr.no_sign and are only carried out. Some of them differ from
  *     the manual (40000 / 200 is 65409 for a (0:65535) and a (0:255) operand); that is
@@ -53,7 +53,7 @@
  *
  * WHAT IS NOT COVERED
  *   - REAL is carried by the float word of the ND-500 in a uint32_t, and every operation on
- *     it is a call of the runtime's own float arithmetic (runtime/planc_real.c); a host
+ *     it is a call of the runtime's own float arithmetic (src/planc/runtime/planc_real.c); a host
  *     float is never used (BUGS.md B3, B4). A REAL8 (and REAL PRECISION of 7 or more) is
  *     the 64-bit double of the ND-500 in a uint64_t (dt[n], planc_ld8/planc_st8), with the
  *     D routines of the same file (planc_d_*): + - * /, NEG, ABS, the relations, INCR,
@@ -65,9 +65,9 @@
  *     $REAL-PRECISION) and OUTPUT of the eight bytes behind $REAL-PRECISION are built.
  *     Refused by name: a REAL8 read
  *     served from a register; INPUT of a REAL typed without a point stops the program
- *     (runtime/planc_real_in.c, BUGS.md H21).
+ *     (src/planc/runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
- *     this file gets would be the ND-100's (src/driver/planc.c).
+ *     this file gets would be the ND-100's (src/planc/driver/planc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
  */
 #include "emit_c.h"
@@ -115,7 +115,7 @@ typedef struct
     int max_ftemps;
     int ftemp_floor;
     const char *why; /* the first construct that was refused, or NULL */
-    /* The facts of the ND-500 back end's register memory (src/ir/ir_facts.h,
+    /* The facts of the ND-500 back end's register memory (src/planc/ir/ir_facts.h,
      * docs/host/register-memory-on-host.md), or NULL when the program needs none: no
      * read of the program is served from a register that may hold another value than its
      * data-element. With facts every function has the copies rg[4..7] of W1..W4. */
@@ -147,7 +147,7 @@ typedef struct
  * 44 into u1, and the read of u1 is W1 - the ND-500 back end says so with a FROM fact,
  * and says with KEEP facts what went into each register. The C program keeps a copy of
  * W1..W4, rg[4] to rg[7], assigned where a KEEP stands, and a FROM read takes the copy.
- * The rules live in src/be-nd500/regs.inc only. */
+ * The rules live in src/planc/be-nd500/regs.inc only. */
 static const ir_fact *fact_of(cg *g, const void *e, int kind)
 {
     return g->facts ? ir_facts_find(g->facts, e, kind) : NULL;
@@ -235,7 +235,7 @@ static txt mk(const char *fmt, ...)
 /* A PLANC name as part of a C name: letters, digits and '_' stay, anything else is '_'.
  * LIMIT: two names that differ only in such a character become the same C name, and a
  * name longer than the buffer is cut. Neither is tested for. Which characters a name
- * can hold by the time it gets here is the front end's business (src/fe/parse.c: only
+ * can hold by the time it gets here is the front end's business (src/planc/fe/parse.c: only
  * the first ten characters of a PLANC name count, RM 3801, probe LEX06). */
 static const char *cname(const char *name, char *buf, size_t cap)
 {
@@ -335,7 +335,7 @@ static txt temp_of(cg *g, const ir_expr *e)
 }
 
 /* The runtime routine of a floating operation on `e`: planc_f_<op> for a REAL (F),
- * planc_d_<op> for a REAL8 (D; runtime/planc_real.c). */
+ * planc_d_<op> for a REAL8 (D; src/planc/runtime/planc_real.c). */
 static const char *real_op(const ir_expr *e, const char *op)
 {
     /* string literals: the name is used after gen() of the operands has run */
@@ -422,7 +422,7 @@ static void fact_keep_c(cg *g, const ir_expr *e, const char *value)
  * the real one by these words. `ftemp_floor` is moved up at the entry and the end of a
  * local subroutine (IRS_SUB_ENTRY, IRS_SUB_END in gen_statement): words given out
  * before that point are not given out again after it. Why that is needed is written in
- * no document; src/be-nd500/emit.c is named as the model for these words in the
+ * no document; src/planc/be-nd500/emit.c is named as the model for these words in the
  * comment on the struct above. */
 static int push_ftemp(cg *g)
 {
@@ -503,7 +503,7 @@ static txt const_text(const ir_expr *e)
     if (e->real)
     {
         /* the float word as ND bits; planc_f_k makes it the REAL of the runtime's build (the
-         * same word, or an IEEE single under -DPLANC_REAL_IEEE: runtime/planc_rt.h) */
+         * same word, or an IEEE single under -DPLANC_REAL_IEEE: src/planc/runtime/planc_rt.h) */
         return mk("planc_f_k(0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
     }
     return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
@@ -1041,7 +1041,7 @@ static txt gen_shift(cg *g, const ir_expr *e)
      * own size and the helper looks at its low byte.
      * `size` is that of the wider operand, the COUNT included, and `no_sign` is set
      * only for a value that is never negative and is shifted in its own size - both
-     * by `shift` in src/fe/lower.c, as measured (probes HST02, HST04, HST05, BE37,
+     * by `shift` in src/planc/fe/lower.c, as measured (probes HST02, HST04, HST05, BE37,
      * BE38, BE39; docs/measurements/backend-2026-10-11.md 1.24). Believed first:
      * the size is that of the value alone; `h1 SHIFT n` with an INTEGER count
      * showed a word is shifted (3 SHIFT 14 = 49152).
@@ -1069,7 +1069,7 @@ static txt gen_textrel(cg *g, const ir_expr *e)
     /* two BYTES (or a BYTES and a text) compared as a whole (ir.h; BUGS.md T8): the two
      * sides as for a text move, then BY SCOPA left,right,0B (planc_scopa) and the
      * relation from its flags - = for =, >< for ><, the smaller byte for < - as
-     * src/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
+     * src/planc/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
     txt sa;
     txt sl;
     txt da;
@@ -1115,7 +1115,7 @@ static txt gen_list_op(cg *g, const ir_expr *e)
          * handler runs. An earlier text said REMOVE "leaves through the error exit";
          * the code of #REMV and the traces of probes BE19, BE41 and BE42 showed
          * otherwise (docs/measurements/backend-2026-10-11.md 1.13, corrected
-         * 2026-10-12; runtime/planc_lib.c planc_remv). It differs from RM 6073. */
+         * 2026-10-12; src/planc/runtime/planc_lib.c planc_remv). It differs from RM 6073. */
         out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
         out(g, "    planc_w3 = 0x%" PRIx64 "u;\n    planc_k = 0;\n", (uint64_t)(uint32_t)e->value);
         out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
@@ -1364,7 +1364,7 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     case IRX_MOD:
         /* Xn DIV4 a,b,c, or for values without sign BYn := a; BYn := b; Wn UDIV.
          * WHICH of the two a line gets is not decided here: `no_sign` and `size` are set
-         * by `divide` in src/fe/lower.c from the TYPES of the operands, by the table the
+         * by `divide` in src/planc/fe/lower.c from the TYPES of the operands, by the table the
          * real compiler was measured to follow (probes HST01, BE36, BE38, BE39, BE40;
          * docs/measurements/backend-2026-10-11.md 1.23).
          * What was believed first, and was wrong: "UDIV only for one-byte ranges". Two
@@ -1372,7 +1372,7 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
          * (0:65535) is a word divide WITH sign (40000 / 0 is 2147483647). What decides is
          * the type of the divisor (docs/host/measurements.md section 1, last part; the
          * entries H3 and H4 of BUGS.md, closed).
-         * planc_udiv gives a whole word, not cut to `size` (runtime/planc_arith.c). */
+         * planc_udiv gives a whole word, not cut to `size` (src/planc/runtime/planc_arith.c). */
         two_operands(g, e, &a, &b);
         r = new_temp(g);
         out(g, "    %s = planc_%s%s(%d, %s, %s);\n", r.s, e->no_sign ? "u" : "",
@@ -1385,7 +1385,7 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
              * multiplies; powers by repeated multiplication and by squaring differ in the
              * last bit. planc_f_axi gives the value where the manual settles it (n = 0,
              * r = 0, an exact power) and stops the program by name for every other case
-             * (runtime/planc_real.c, BUGS.md H21 item 2). Dn AXI on a REAL8 base is the same
+             * (src/planc/runtime/planc_real.c, BUGS.md H21 item 2). Dn AXI on a REAL8 base is the same
              * through planc_d_axi (12.1 gives F AXI and D AXI one rule). */
             if ((e->size != 4 && e->size != 8) || e->b == NULL || e->b->real)
             {
@@ -1443,12 +1443,12 @@ static txt gen_node_rel(cg *g, const ir_expr *e, int *done)
     case IRX_TEXTREL:
         return gen_textrel(g, e);
     case IRX_SETREL:
-        /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
+        /* a relation between two sets: a loop over the bytes (src/planc/runtime/planc_rt.h) */
         r = new_temp(g);
         if (setrel_side_worked(e->a) || setrel_side_worked(e->b))
         {
             /* a set of one word worked out by AND, OR, XOR or NOT is a value, not a place
-             * (src/fe/lower.c, set_relation): the two words are compared as bits. With
+             * (src/planc/fe/lower.c, set_relation): the two words are compared as bits. With
              * x = the left word and y = the right: = and >< compare them; a <= b is "no bit
              * of x outside y"; a < b also needs x >< y; >= and > the same the other way. */
             txt sa = gen_node(g, e->a);
@@ -2101,7 +2101,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
  * A monitor call is NOT handed to the monitor as it stands. PLANC-500 G compiles it to
  * a call of #MON_P, a routine of ND's Monitor Call Package that reshapes the operands
  * per call number (docs/measurements/backend-2026-10-11.md 1.19; the routine itself is
- * runtime/planc_mon_ndmon.c). So this function must hand over exactly what the real
+ * src/planc/runtime/planc_mon_ndmon.c). So this function must hand over exactly what the real
  * CALL instruction does:
  *   - the number as an ADDRESS: a constant goes into a word of the frame first
  *     (`W MOVE 2B,B.40B:S`), an INTEGER data-element is passed as it is;
@@ -2111,7 +2111,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
  *   - what stands after any call (IF K RET) after it, although every operand is passed
  *     as for a STANDARD routine, which has none.
  * Refused, because not measured (1.19): a number that is neither a constant nor an
- * INTEGER data-element. lower_monitor_call in src/fe/lower.c refuses the same, and
+ * INTEGER data-element. lower_monitor_call in src/planc/fe/lower.c refuses the same, and
  * also a BYTES data-element as the first parameter (the real compiler takes it as a
  * parameter and passes no number at all, probe BE30 line 11) and a parameter that is
  * worked out in less than a word. */
@@ -2224,7 +2224,7 @@ static txt gen_call_standard(cg *g, const ir_expr *e, txt in_value)
 
 /* A WRITE or READ WRITE argument that is a REAL of the other floating type than the
  * parameter: the slot is 8 bytes for a REAL8, 4 for a REAL (probe real/RD87; the same test
- * as arg_mixed of src/be-nd500/regs.inc). */
+ * as arg_mixed of src/planc/be-nd500/regs.inc). */
 static int arg_mixed(const ir_arg *a)
 {
     return (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) && a->e && a->e->real &&
@@ -2719,7 +2719,7 @@ static void gen_sub_return_stmt(cg *g, const ir_stmt *s)
  * INLINE ASSEMBLY ON THE HOST ($*, format 500; PLAN.md A18, owner Q12: the host carries out
  * the instructions the ND-500 back end writes, so the program prints what the real one does)
  *
- * Each IRS_ASM is one ND-500 instruction as text (src/fe/asm500.inc; "%1" to "%4" the
+ * Each IRS_ASM is one ND-500 instruction as text (src/planc/fe/asm500.inc; "%1" to "%4" the
  * data-elements e to e4, INTEGER words; "%L" the label). The host keeps W1 to W4 in
  * planc_aw[1..4] and the result of the last COMP2 or TEST in planc_ac, and carries out:
  *   wN := x    wN =: %k    wN + x   wN - x   wN * x   wN / x   wN mod x
@@ -3042,7 +3042,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         gen_sub_entry_stmt(g, s);
         return;
     case IRS_CASE:
-        /* the CASE said a second way, as one jump through a table (src/ir/ir.h): the
+        /* the CASE said a second way, as one jump through a table (src/planc/ir/ir.h): the
          * native program runs the compares and jumps that follow it, which pick the same
          * group. Nothing is written for it. */
         return;
@@ -3687,7 +3687,7 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
  *     12 bytes for its descriptor". This code writes NO descriptor into the data: the
  *     text and its padding only. A descriptor is built where it is used
  *     (gen_descriptor, store_descriptor).
- *   - src/be-nd500/emit.c does not lay literals out this way either. Its header ("where
+ *   - src/planc/be-nd500/emit.c does not lay literals out this way either. Its header ("where
  *     string literals and descriptors lie", CP 1.4, probe GEN03) says the real compiler
  *     puts, statement by statement, the characters of all literals of the statement in
  *     ONE run with no alignment between them, then zeros up to a multiple of four, then
@@ -3709,7 +3709,7 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
  * WHERE THE LITERALS LIE (BUGS.md A9, fixed 2026-10-14)
  *
  * The real compiler puts the characters of all literals of a statement in one run, with
- * no gap, then zeros up to a multiple of four (src/be-nd500/emit.c, pool_text; CP 1.4).
+ * no gap, then zeros up to a multiple of four (src/planc/be-nd500/emit.c, pool_text; CP 1.4).
  * The ND-500 back end says which literal follows which in a run (RUN facts, ir_facts.h),
  * and the literals are laid out here the same way: a run from the first literal no other
  * one is followed by, each next one right behind it, the run padded to four. What the
@@ -3852,7 +3852,7 @@ static void emit_placing(cg *g, const ir_unit *u)
             {
                 /* the REALs of the start value are the ND-500's float bits (ir.h,
                  * ir_var.real_at); a build with IEEE REAL turns each into its IEEE number
-                 * (runtime/planc_real_ieee.inc) */
+                 * (src/planc/runtime/planc_real_ieee.inc) */
                 uint32_t r;
                 out(g, "#if defined(PLANC_REAL_IEEE)\n");
                 for (r = 0; r < v->nreal_at; r++)

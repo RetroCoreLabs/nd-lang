@@ -4,9 +4,9 @@ This page shows, at a high level, how a PLANC program is compiled and linked on 
 the three targets of the new compiler, and the two real Norsk Data tool chains that the new
 one is checked against. Details are in the documents named under each picture.
 
-Checked against the code on 2026-10-18: `src/driver/planc.c`, `CMakeLists.txt` and the
-`CMakeLists.txt` of each folder, `src/ndlink/main.c`, `src/brf/`, the header of
-`src/be-nd100/emit100.c`, `tools/run-gates.sh` and `tools/oracle/planc*-oracle.sh`. No build
+Checked against the code on 2026-10-18: `src/planc/driver/planc.c`, `CMakeLists.txt` and the
+`CMakeLists.txt` of each folder, `src/ndtools/ndlink/main.c`, `src/ndtools/brf/`, the header of
+`src/planc/be-nd100/emit100.c`, `tools/run-gates.sh` and `tools/oracle/planc*-oracle.sh`. No build
 and no test was run for this page. Where a box needs a file or a tool that is not in the
 repository, the text says so; where it was not looked up it says "not verified".
 
@@ -25,27 +25,27 @@ Colours in every picture:
 flowchart LR
     SRC["PLANC source<br/>.PLNC + $INCLUDE files"]:::file
 
-    subgraph FE["Front end - one library, plancfe (src/fe)"]
+    subgraph FE["Front end - one library, plancfe (src/planc/fe)"]
         direction TB
         LEX["reader + lexer"]:::ours
         PAR["parser + binder<br/>$INCLUDE, $IF, $MACRO<br/>types, layout per target"]:::ours
         LEX --> PAR
     end
 
-    IR["intermediate form<br/>src/ir/ir.h"]:::ours
+    IR["intermediate form<br/>src/planc/ir/ir.h"]:::ours
     SRC --> LEX
     PAR --> LOW["lowering (planc_lower)<br/>refuses what it cannot compile"]:::ours --> IR
 
-    IR --> B500["ND-500 back end<br/>src/be-nd500"]:::ours
-    IR --> B100["ND-100 back end<br/>src/be-nd100"]:::ours
-    IR --> BC["host back end (C)<br/>src/be-c"]:::ours
+    IR --> B500["ND-500 back end<br/>src/planc/be-nd500"]:::ours
+    IR --> B100["ND-100 back end<br/>src/planc/be-nd100"]:::ours
+    IR --> BC["host back end (C)<br/>src/planc/be-c"]:::ours
 
     B500 --> T500["assembly text for nd500-as"]:::file
     B100 --> T100["assembly text for nd100-as"]:::file
     BC --> TC["C text"]:::file
 
-    PAR --> LINT["planc --lint<br/>src/lint"]:::ours
-    PAR --> LSP["planc --lsp + VS Code<br/>src/lsp"]:::ours
+    PAR --> LINT["planc --lint<br/>src/planc/lint"]:::ours
+    PAR --> LSP["planc --lsp + VS Code<br/>src/planc/lsp"]:::ours
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
@@ -54,7 +54,7 @@ flowchart LR
 One front end serves the compiler, the linter and the language server. The linter and the
 language server stop after the checks (neither calls `planc_lower` or a back end); only the
 compiler lowers to the intermediate form. The compiler writes one TEXT file and stops there:
-it does not run the assembler or the linker (`src/driver/planc.c`, header). The steps after
+it does not run the assembler or the linker (`src/planc/driver/planc.c`, header). The steps after
 the text file are in sections 2 to 4.
 
 The driver:
@@ -72,12 +72,12 @@ planc --grammar
   has the ND-500 sizes.
 - For `--emit c` the driver runs the ND-500 back end first on the same unit, throws its text
   away and hands the facts about its register memory to the C emitter; when the ND-500 back
-  end refuses the program, the host path refuses it too (`planc.c`, `src/ir/ir_facts.h`).
+  end refuses the program, the host path refuses it too (`planc.c`, `src/planc/ir/ir_facts.h`).
 - `--order-shadow` is also accepted by the driver; the source calls it internal and it is
   not in the usage text.
 
 The repository also holds two programs that are not PLANC and are not drawn here: `npl` (the
-NPL compiler, `src/npl`) and `mac` (the MAC assembler, `src/mac`). The NPL compiler shares no
+NPL compiler, `src/npl/compiler`) and `mac` (the MAC assembler, `src/mac`). The NPL compiler shares no
 code with the PLANC front end (`CMakeLists.txt`).
 
 Read more: `docs/frontend-design.md`, `docs/ir.md`. Which method each box uses, what the
@@ -129,15 +129,15 @@ flowchart LR
   places in `tests/bytes/DOMAINS`, and the test holds every other byte of the file.
 - The link information carries two segment numbers of the linker's own address space.
   `ndlink` writes the SINTRAN III values by default (0 and 1, per the header of
-  `src/ndlink/main.c`); the real linker had 2 and 3 under the nd500x emulator before
+  `src/ndtools/ndlink/main.c`); the real linker had 2 and 3 under the nd500x emulator before
   nd500x 57f6143 and has 0 and 1 since; the domains kept from before are compared with
   `--table-segment 2 --file-segment 3` (`BUGS.md` N14).
 - The converter from the a.out object to NRF (`ndlink --emit-nrf -o X.NRF X.o`,
-  `src/ndlink/emitnrf.c`) lets the REAL ND Linker B01 link our objects: it makes the real
+  `src/ndtools/ndlink/emitnrf.c`) lets the REAL ND Linker B01 link our objects: it makes the real
   domain from the NRF of all 203 probes tried (`tools/oracle/link-nrf.sh`,
   `tools/oracle/realnrf-check.sh`, `docs/measurements/emit-nrf-2026-10-20.md`). The NRF is
   the real compiler's file byte for byte in all 203 probes tried, with the marks that
-  `src/be-nd500/emit.c` and `jumps.c` write into the assembly text
+  `src/planc/be-nd500/emit.c` and `jumps.c` write into the assembly text
   (`tools/oracle/emitnrf-bytes-check.sh`, `BUGS.md` N21). `ndlink` stays the linker of
   this path.
 - `nd500-as`, `nd500x` and the real libraries are not in this repository. Without them the
@@ -153,7 +153,7 @@ flowchart LR
     SRC["PROG.PLNC"]:::file --> CC["planc --emit c"]:::ours
     CC --> C["PROG.c"]:::file
     C --> HCC["host C compiler<br/>GCC, MinGW GCC on Windows"]:::tool
-    RT["libplanc (runtime/)<br/>one static library"]:::ours --> HCC
+    RT["libplanc (src/planc/runtime/)<br/>one static library"]:::ours --> HCC
     NDM["ndmonlib<br/>external/ndmonlib, built into libplanc"]:::tool --> RT
     HCC --> EXE["a native program"]:::file
     EXE --> OS["the host"]:::run
@@ -169,13 +169,13 @@ flowchart LR
   layout on every host.
 - `libplanc` does what the PLANC library does on the real machine (OUTPUT, NEW, lists ...).
   The objects of `ndmonlib` (a git submodule) are built INTO `libplanc`, so the C compiler is
-  given one library (`runtime/CMakeLists.txt`).
+  given one library (`src/planc/runtime/CMakeLists.txt`).
 - A `MONITOR_CALL` goes through `libplanc` to `ndmonlib`, the same library the emulators use.
-- Beside `libplanc` in `runtime/`: `planc_monx.c` (host handlers for monitor calls that
+- Beside `libplanc` in `src/planc/runtime/`: `planc_monx.c` (host handlers for monitor calls that
   `ndmonlib` only stubs; a program has them only when this object is on its link line),
   `ndlibxmsg` and `ndlibscreen`.
 - Run by the test `e2e_host`, with the C compiler CMake found. Whether it builds and runs on
-  Windows (MinGW; `runtime/CMakeLists.txt` links `ws2_32` there) or on macOS was not verified
+  Windows (MinGW; `src/planc/runtime/CMakeLists.txt` links `ws2_32` there) or on macOS was not verified
   for this page.
 
 Read more: `docs/host/design.md`, `docs/host/ndmonlib-review.md`.
@@ -188,7 +188,7 @@ flowchart LR
     CC --> ASM["PROG.s<br/>assembly text"]:::file
     ASM --> AS["nd100-as<br/>(nd100-as repository)"]:::tool
     AS --> OBJ["PROG.o<br/>a.out object, 16-bit"]:::file
-    OBJ --> CONV["aout2brf<br/>src/brf"]:::ours
+    OBJ --> CONV["aout2brf<br/>src/ndtools/brf"]:::ours
     CONV --> BRF["PROG.BRF"]:::file
     BRF --> LNK["BRF-LINKER<br/>real ND loader, under nd100x"]:::nd
     LIB["PLANC-1BANK.BRF<br/>real runtime library"]:::nd --> LNK
@@ -202,11 +202,11 @@ flowchart LR
     classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
 ```
 
-- The back end (`src/be-nd100`) is built and covers a part of the language. The list of what
-  is covered and what is refused by name is at the top of `src/be-nd100/emit100.c`. Whatever
+- The back end (`src/planc/be-nd100`) is built and covers a part of the language. The list of what
+  is covered and what is refused by name is at the top of `src/planc/be-nd100/emit100.c`. Whatever
   it cannot do makes `planc` print "the ND-100 back end does not compile this yet: REASON"
   and leave no output file.
-- `aout2brf OBJECT.o -o NAME.BRF` (`src/brf`) is the step between `nd100-as` (which writes
+- `aout2brf OBJECT.o -o NAME.BRF` (`src/ndtools/brf`) is the step between `nd100-as` (which writes
   its own 16-bit a.out object) and the real BRF-LINKER, which loads only BRF. `brfdump`
   prints a BRF file.
 - There is no ND-100 linker in this repository. The link is done by the REAL BRF-LINKER and
@@ -291,7 +291,7 @@ flowchart LR
 | whole domain file | `domains_nd500` | the `:DOM` our chain writes equals the one the real chain wrote |
 | the linker | `ndlink_unit`, `ndlink_oracle`, `ndlink_chat` | ndlink writes the real domain file from the real compiler's objects |
 | ND-100: object, program file, output | `e2e_nd100` | our BRF equals the real compiler's by what it stands for, the `:PROG` equals the real one over the program, and the output is the same |
-| the BRF reader and converter | `brf_unit` | `src/brf` reads real objects and library bytes right |
+| the BRF reader and converter | `brf_unit` | `src/ndtools/brf` reads real objects and library bytes right |
 | the editor tools | `tools_unit`, `planc_grammar` | linter and language server; the colouring grammar equals `planc --grammar` |
 | MAC text assembled on the host | `mac_unit` (`src/mac`, the assembler that came from the TSS repository) | the host MAC assembler does what the 1978 MAC did on the TSS sources |
 
@@ -320,7 +320,7 @@ A build script decides on planc's counts, never on the text of its messages (own
 W is the number of warning diagnostics, E the number of error diagnostics; when the compile
 fails without an error diagnostic (a back end refuses the unit, the source cannot be read, the
 output file cannot be written) E is 1. E is 0 exactly when planc exits 0. planc writes nothing
-else on standard output; the messages go to standard error as before (`src/driver/planc.c`).
+else on standard output; the messages go to standard error as before (`src/planc/driver/planc.c`).
 
 The rule for every build (`tools/snx/build-snx.sh`, `planc_in`):
 
@@ -354,12 +354,12 @@ Taken when the project started; kept here because the code is built on them.
 |---|---|---|
 | Language of the compiler | C | the same |
 | What decides what is right | the PLANC manuals; the real compilers only as oracles | replaced on 2026-10-13 by "copy the real compiler": ours does what the real compiler does, proved by a probe, and the difference with the manual is written down (`docs/real-compiler-faults.md`) |
-| How much of the real compiler to read | `PLANC-LIB.NRF` in full, the code generator of PLANC-500 G where needed, PLANC-100 as a second sample; not the whole front end | the ND-500 back end was read from the real compiler (`src/be-nd500/regs.inc`); since 2026-10-15 the front end is being moved onto the real compiler's routines too (`docs/PLAN.md` phase K) |
-| Front end | one C library used by the compiler, the linter and the language server | the same (`src/fe`, library `plancfe`) |
+| How much of the real compiler to read | `PLANC-LIB.NRF` in full, the code generator of PLANC-500 G where needed, PLANC-100 as a second sample; not the whole front end | the ND-500 back end was read from the real compiler (`src/planc/be-nd500/regs.inc`); since 2026-10-15 the front end is being moved onto the real compiler's routines too (`docs/PLAN.md` phase K) |
+| Front end | one C library used by the compiler, the linter and the language server | the same (`src/planc/fe`, library `plancfe`) |
 | Intermediate form | the contract between front end and back ends: two-exit calls, checked arithmetic as an option, array descriptors, the PLANC stack, layout facts per target | the same (`docs/ir.md`; section 6 is how PLANC errors are modelled) |
 | Back ends, in order | ND-500 assembly text, then C for the host, then ND-100 assembly text; LLVM IR text for the host later; MC68000 kept possible in the intermediate form, not built (no PLANC-MC compiler on disk to compare with) | the three are built; LLVM and MC68000 are not |
 | Objects for the ND machines | assembly text through `nd500-as` / `nd100-as`, never binary written by the compiler | the same |
 | Linker | a new `ndlink` in this repository; first `:DOM` for the ND-500, compared byte for byte with the real ND Linker B01; later BRF in and `:PROG` out | `:DOM` is built; the ND-100 BRF reader and a `:PROG` writer are not (`docs/PLAN.md` F7); the real BRF-LINKER makes the `:PROG` |
 | NRF writer | inside `ndlink`, so the real ND Linker can link our objects as a second oracle | built: `ndlink --emit-nrf` (gates `emitnrf_bytes_nd500`, `realnrf_nd500`) |
-| Monitor calls | one implementation for every target: ndmonlib (submodule under `external/`), reached from native programs through `runtime/planc_mon_ndmon.c`; all PLANC data of a native program lies in one byte array in ND-500 order, so the handlers do not depend on the host's byte order or word size; a call is right when real SINTRAN (lane 2) gives the same answer | the same (`docs/host/ndmonlib-review.md`) |
+| Monitor calls | one implementation for every target: ndmonlib (submodule under `external/`), reached from native programs through `src/planc/runtime/planc_mon_ndmon.c`; all PLANC data of a native program lies in one byte array in ND-500 order, so the handlers do not depend on the host's byte order or word size; a call is right when real SINTRAN (lane 2) gives the same answer | the same (`docs/host/ndmonlib-review.md`) |
 | Windows tool chain | MinGW GCC (w64devkit) with CMake and Ninja, as nd500x | the same (`build.bat`) |

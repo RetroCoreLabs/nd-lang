@@ -1,5 +1,5 @@
 // gen-planc-grammar.js - writes the colouring grammar of PLANC (syntaxes/planc.tmLanguage.json) from the table of keywords of the compiler
-// (src/fe/lexer.c: kw_names and op_names), so the words in the editor are the words the compiler knows.
+// (src/planc/fe/lexer.c: kw_names and op_names), so the words in the editor are the words the compiler knows.
 //
 // Use:   node scripts/gen-planc-grammar.js [--check]     --check exits 1 if the file differs
 //
@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const lexer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'fe', 'lexer.c'), 'utf8');
+const lexer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'planc', 'fe', 'lexer.c'), 'utf8');
 
 function table(name) {
     const start = lexer.indexOf(name);
@@ -27,7 +27,7 @@ const grammar = {
     $schema: 'https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json',
     name: 'PLANC',
     scopeName: 'source.planc',
-    comment: 'Written by scripts/gen-planc-grammar.js from the keyword table of src/fe/lexer.c; do not edit the word list by hand.',
+    comment: 'Written by scripts/gen-planc-grammar.js from the keyword table of src/planc/fe/lexer.c; do not edit the word list by hand.',
     patterns: [{ include: '#comment' }, { include: '#words' }, { include: '#number' }],
     repository: {
         comment: { name: 'comment.line.percentage.planc', match: '%.*$' },

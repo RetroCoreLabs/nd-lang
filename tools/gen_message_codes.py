@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Writes docs/tools/message-codes.md: every code of the PLANC front end's message table.
 
-The table is src/fe/messages.c (plan C16): one entry per message with its fixed code
+The table is src/planc/fe/messages.c (plan C16): one entry per message with its fixed code
 (PLANC001 ...), the form of the real compiler's text (<...> for a word the message puts in)
 and a plain sentence. The page is made from that file only, so it cannot say something
 the table does not. The language server sends the same code in a diagnostic's "code"
-field (src/lsp/server.c, publish_diagnostics).
+field (src/planc/lsp/server.c, publish_diagnostics).
 
 Usage (from the repository root):
   python3 tools/gen_message_codes.py           write the page
@@ -18,7 +18,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = "src/fe/messages.c"
+SOURCE = "src/planc/fe/messages.c"
 PAGE = "docs/tools/message-codes.md"
 
 # A C string literal: "..." with backslash escapes.
@@ -124,11 +124,11 @@ def make_page():
     lines = [
         "# PLANC message codes",
         "",
-        "<!-- Made by tools/gen_message_codes.py from src/fe/messages.c. Do not edit by hand:",
+        "<!-- Made by tools/gen_message_codes.py from src/planc/fe/messages.c. Do not edit by hand:",
         "     change the table and run the script again. -->",
         "",
         "Every message of the PLANC front end has a fixed code. The compiler, the linter and the",
-        "language server take the text of a message from one table, `src/fe/messages.c`, and the",
+        "language server take the text of a message from one table, `src/planc/fe/messages.c`, and the",
         "language server sends the code in the `code` field of each diagnostic. A code is never",
         "given to another message; PLANC031 is retired.",
         "",

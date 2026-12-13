@@ -100,5 +100,5 @@ if "%TARGET%"=="test" (
 echo.
 echo Build complete: %OUTDIR%\
 echo   The compiler:        %OUTDIR%\planc.exe  (planc --lsp: editor mode; planc --lint: linter)
-echo   The host runtime:    %OUTDIR%\runtime\libplanc.a
+echo   The host runtime:    %OUTDIR%\src\planc\runtime\libplanc.a
 endlocal

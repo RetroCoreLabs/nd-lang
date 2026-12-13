@@ -55,7 +55,7 @@ All four are the same program, `tests/oracle/traps/TRAP2.PLNC`. It prints three 
 | Name | What it is | sha256, first 12 digits |
 |---|---|---|
 | `LIA:DOM` | the real linker's domain: `oracle-out/TRAP2/TRAP2.DOM`, left by `tools/oracle/planc500-oracle.sh` (PLANC-500 G, ND Linker B01, under `nd500x`). Link information of D7H bytes. | `7060720af6c5` |
-| `LIB:DOM` | ours: `build/src/ndlink/ndlink -o LIB.DOM oracle-out/TRAP2/TRAP2.NRF -l ~/ND500USERS/SYSTEM/PLANC-LIB.NRF`. Size field 0, area all zero. | `9b9c72793d4c` |
+| `LIB:DOM` | ours: `build/src/ndtools/ndlink/ndlink -o LIB.DOM oracle-out/TRAP2/TRAP2.NRF -l ~/ND500USERS/SYSTEM/PLANC-LIB.NRF`. Size field 0, area all zero. | `9b9c72793d4c` |
 | `LIC:DOM` | `LIA` with only the size field (D4H-D7H) set to 0. The area keeps its bytes. | `e4a90f36cac3` |
 | `LID:DOM` | `LIA` with the area (202000H-2020EEH) set to zero. The size field keeps D7H. | `865cd6980a2a` |
 

@@ -594,15 +594,15 @@ function runOnPcChecks() {
     const run = require('../out/plancrun.js');
     const exe = process.platform === 'win32' ? '.exe' : '';
     const build = path.dirname(planc);
-    const runProgram = path.join(build, 'src', 'run', 'planc-run' + exe);
-    const lib = path.join(build, 'runtime', 'libplanc.a');
+    const runProgram = path.join(build, 'src', 'planc', 'run', 'planc-run' + exe);
+    const lib = path.join(build, 'src', 'planc', 'runtime', 'libplanc.a');
     if (!fs.existsSync(runProgram) || !fs.existsSync(lib)) {
         console.log('(no planc-run or libplanc.a beside ' + planc + '; PLANC: run on PC was not tested)');
         return;
     }
     const pkg = fs.mkdtempSync(path.join(require('os').tmpdir(), 'planc-pkg-'));
     fs.mkdirSync(path.join(pkg, 'runtime'));
-    fs.copyFileSync(path.join(root, 'runtime', 'planc_rt.h'), path.join(pkg, 'runtime', 'planc_rt.h'));
+    fs.copyFileSync(path.join(root, 'src', 'planc', 'runtime', 'planc_rt.h'), path.join(pkg, 'runtime', 'planc_rt.h'));
     fs.copyFileSync(lib, path.join(pkg, 'runtime', 'libplanc.a'));
     check(run.bundledRuntime(pkg) === path.join(pkg, 'runtime'), 'the runtime folder of a package is found');
     check(run.bundledRuntime(path.join(pkg, 'runtime')) === undefined, 'a folder without runtime/ has no runtime');
@@ -629,7 +629,7 @@ function runOnPcChecks() {
 // The run needs nd500-as and nd500x, which are built for Linux. On Windows the planc-run of a build inside WSL is started
 // through wsl.exe; the test runs it when PLANC_RUN_WSL names it (a Linux path), with WSL_ND500X, WSL_SINTRAN_ROOT and WSL_NDLINK_PLANC_LIB
 // (Linux paths too) given on its command line. On Linux it runs when ND500X, SINTRAN_ROOT and NDLINK_PLANC_LIB are set. What it
-// prints must be NAME.out exactly, as in the gate src/ndlink/tests/e2e_nd500.c.
+// prints must be NAME.out exactly, as in the gate src/ndtools/ndlink/tests/e2e_nd500.c.
 function runOn500Checks() {
     const run = require('../out/plancrun.js');
     // the example paths are put together from pieces, so that no drive path or mount path stands in this file
@@ -652,7 +652,7 @@ function runOn500Checks() {
     check(f5.args.join(' ') === '--on 500 --input 42 -I /p /p/T.PLNC', 'ND-500, fixed lines win over the terminal: ' + f5.args.join(' '));
 
     const windows = process.platform === 'win32';
-    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');
+    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'planc', 'run', 'planc-run');
     // on Windows the Linux paths come from WSL_ND500X, WSL_ND100X ...: the plain names (ND100X) are the Windows programs other
     // checks of this file use (the NPL debug test)
     const env = (n) => process.env[(windows ? 'WSL_' : '') + n] || '';
@@ -681,7 +681,7 @@ function runOn500Checks() {
 // ---- 9. PLANC: run on ND-100: the command line, and a real run where the tools are given -------------------------------------
 // As for the ND-500: on Windows through wsl.exe with PLANC_RUN_WSL; WSL_ND100X and WSL_ND100_IMAGE name the emulator and the pack image
 // (Linux paths). One SINTRAN boot per run (about 20 to 30 seconds, measured 2026-11-02). What it prints must be NAME.out of
-// tests/oracle100 exactly, as in the gate src/be-nd100/tests/e2e_nd100.c.
+// tests/oracle100 exactly, as in the gate src/planc/be-nd100/tests/e2e_nd100.c.
 function runOn100Checks() {
     const run = require('../out/plancrun.js');
     const drive = (l) => l + ':';
@@ -722,7 +722,7 @@ function runOn100Checks() {
     }
     const aw = run.plancAttachArguments(drive('E') + '\\p\\N100A.PLNC', '/tmp/w', true);
     check(aw.mapFile === '/tmp/w/N100A.srcmap' && aw.sourceFile === mnt('e') + '/p/N100A.PLNC', 'attach, Windows: ' + JSON.stringify(aw));
-    // debugging on the ND-500: the same places for --debug and --work; the map is WORK/NAME.map (src/run/planc_run.c map_path)
+    // debugging on the ND-500: the same places for --debug and --work; the map is WORK/NAME.map (src/planc/run/planc_run.c map_path)
     const d5 = run.debugOn500Command('/p/BE01.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, false, 4512, '/tmp/w');
     check(d5.args.join(' ') === '--on 500 --debug 4512 --work /tmp/w -I /p /p/BE01.PLNC', 'ND-500 debug, Linux: ' + d5.args.join(' '));
     const d5w = run.debugOn500Command(drive('E') + '\\p\\BE01.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, true, 4512, '/tmp/w');
@@ -738,7 +738,7 @@ function runOn100Checks() {
     check(tl.gdb === 'gdb' && tl.gdbserver === 'gdbserver', 'PC debug tools, Linux PATH: ' + JSON.stringify(tl));
     const tp = run.hostDebugTools('/usr/bin/gcc', '/opt/gdb', ' ', false);
     check(tp.gdb === '/opt/gdb' && tp.gdbserver === '/usr/bin/gdbserver', 'PC debug tools, settings: ' + JSON.stringify(tp));
-    // the command line: --debug, --work and --gdbserver in front of the folders (src/run/planc_run.c reads them on host)
+    // the command line: --debug, --work and --gdbserver in front of the folders (src/planc/run/planc_run.c reads them on host)
     const dh = run.debugOnHostCommand('/p/T1002.PLNC', [], { run: '/b/planc-run', planc: '/b/planc', cc: 'gcc' }, 'gdbserver', 4613, '/tmp/pc');
     check(dh.command === '/b/planc-run' && dh.args.join(' ') === '--on host --planc /b/planc --cc gcc --debug 4613 --work /tmp/pc --gdbserver gdbserver -I /p /p/T1002.PLNC', 'PC debug line: ' + dh.args.join(' '));
     check(run.hostProgram('/p/T1002.PLNC', '/tmp/pc', false) === '/tmp/pc/T1002' &&
@@ -759,7 +759,7 @@ function runOn100Checks() {
         moved.arguments.sourceFile === drive('E') + '\\p\\A.PLNC' && moved.arguments.mapFile === '/tmp/w/A.srcmap' && moved.seq === 3, 'changePaths: ' + JSON.stringify(moved));
 
     const windows = process.platform === 'win32';
-    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');
+    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'planc', 'run', 'planc-run');
     // on Windows the Linux paths come from WSL_ND500X, WSL_ND100X ...: the plain names (ND100X) are the Windows programs other
     // checks of this file use (the NPL debug test)
     const env = (n) => process.env[(windows ? 'WSL_' : '') + n] || '';

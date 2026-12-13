@@ -1,6 +1,6 @@
 // asmcheck.ts - errors while typing in the two assembly languages: the text is assembled by nd100-as or nd500-as (the settings
 // ndlang.c.nd100.assembler and ndlang.c.nd500.assembler, on Windows inside WSL) in a temporary folder, and what the assembler
-// says becomes problems. The flags are the ones planc-run gives (src/run/planc_run.c): nd100-as -u (a name not defined in the file
+// says becomes problems. The flags are the ones planc-run gives (src/planc/run/planc_run.c): nd100-as -u (a name not defined in the file
 // is an outside name for the linker), nd500-as -L.
 //
 // The messages, as the assemblers write them (measured 2026-11-29 on the builds in WSL):

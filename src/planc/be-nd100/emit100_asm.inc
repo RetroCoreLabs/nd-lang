@@ -4,7 +4,7 @@
  *
  * RULE: the instruction is written as the real compiler writes it; what the compiler knew
  * about A, T, X, the STZ memory and the pair A,D is forgotten behind it.
- *   - format 100: the finished word (src/fe/asm100.inc made it) is written as ".word".
+ *   - format 100: the finished word (src/planc/fe/asm100.inc made it) is written as ".word".
  *   - format 101: a memory reference with a PLANC name. A data-element of the module is
  *     reached through the word of the list that holds its address, the same word the
  *     ordinary statements use ("lda i"; with ",X" written "lda ,x i"); a local or a
@@ -22,7 +22,7 @@
  *   (the front end gives only INTEGER data-elements).
  */
 
-/* The mnemonic of a memory reference opcode (the table of src/fe/asm100.inc). */
+/* The mnemonic of a memory reference opcode (the table of src/planc/fe/asm100.inc). */
 static const char *asm_mnemonic(int base)
 {
     switch (base)

@@ -19,7 +19,7 @@ in the file's own program or data area, or a symbol outside the file by name and
 because NRF and the assembler's object format write such a field in different ways. The start
 address and the names the file defines for other files are compared too. The rules, and why they
 are exact, stand at the head of `tests/bytes/bytes_nd500.c`; the loader tells the test where the
-fields are (`ndl_watch_fields` in `src/ndlink/link.h`).
+fields are (`ndl_watch_fields` in `src/ndtools/ndlink/link.h`).
 
 A probe matches completely or it is open. `tests/bytes/MATCH` holds the probes that must match,
 `tests/bytes/OPEN` the others, each with the cause of its first difference as a `BUGS.md` number.
@@ -57,7 +57,7 @@ order it was built:
 | Step | Where | Probes matching after it |
 |---|---|---|
 | start of round two | | 32 of 132 |
-| the register memory (section 6), with the jump sizes (section 8) already in | `src/be-nd500/regs.inc`, `jumps.c` | 48, and `RM01`-`RM06` as they were added: 54 of 144 |
+| the register memory (section 6), with the jump sizes (section 8) already in | `src/planc/be-nd500/regs.inc`, `jumps.c` | 48, and `RM01`-`RM06` as they were added: 54 of 144 |
 | no `GO` to the label that follows directly (end of IF without ELSE, behind the loop instruction of FOR; `BUGS.md` D7) | `regs.inc`, `val_statement` | 63 |
 | `a > 0` and `a < 0` on a word are `W TEST a` too (`GEN14` line 14, `JMP05` line 53) | `regs.inc`, `val_jump` | 66 |
 
@@ -70,7 +70,7 @@ In the order it was built:
 |---|---|---|
 | start of round three | | 66 of 144 |
 | no `R := B.10B` before a call with only WRITE parameters; a relation as a value is a word of the frame used as storage; `:=:` in the register `GIREG` gives; a constant that does not fit is cut when it is compiled | `regs.inc` | 74 |
-| arithmetic between constants is worked out when the program is compiled (9.6) | `src/fe/lower.c`, `fold_constants` | 83, and `KF01`-`KF09` as they were added: 92 of 153 |
+| arithmetic between constants is worked out when the program is compiled (9.6) | `src/planc/fe/lower.c`, `fold_constants` | 83, and `KF01`-`KF09` as they were added: 92 of 153 |
 | array elements, record components through R and through pointers, `IND`, the store rule of `GSTOR` and `0801C234`, compares, FOR start values and their order, the pointer of a USING (9.2 to 9.5) | `regs.inc`; `lower.c` and `ir.h` (`ir_expr.shape`) | 104 |
 | new probes `PT02`, `RM08`-`RM10`; a compared part result gives its register back with its stamp | `regs.inc`, `compared` | 108 of 160 |
 | the divide without sign in the registers `GIREG` gives; a failed ASSERT's call; a constant for a STANDARD routine with one MOVE; an address as in-value straight into W1; narrow constants of operations | `regs.inc`, `emit.c` | 110 |
@@ -406,7 +406,7 @@ passes `a` with `W STZ` (`LEX38`).
 
 ### What is built (round two)
 
-The mechanism is in `src/be-nd500/regs.inc` (part of `emit.c`), with a comment block at each
+The mechanism is in `src/planc/be-nd500/regs.inc` (part of `emit.c`), with a comment block at each
 rule that names the address it was read at and the probe that shows it:
 
 | Real compiler | Ours | What it does |
@@ -527,7 +527,7 @@ were there before these probes; it gives the real form for every one of them.
 
 ### How it is built
 
-`src/be-nd500/jumps.c`, a pass over the finished assembly text, called once at the end of
+`src/planc/be-nd500/jumps.c`, a pass over the finished assembly text, called once at the end of
 `nd500_emit` (`emit.c`). It works out the length in bytes of every instruction line - opcode
 length and the data type of each operand from tables in which every row was assembled with
 `nd500-as`, operand lengths from the way the operand is written - and then runs the two windows
@@ -565,7 +565,7 @@ gave it.
 
 Read 2026-10-12 in `nd500/planc-500-g00.asm`, then measured with the probes `be/PT01`, `PT02`,
 `RM08`-`RM10`, `FR01`, `FR02`, `KF01`-`KF09` (listings in `tests/bytes/golden`). Everything
-below is built in `src/be-nd500/regs.inc` unless it says otherwise; the comment block at each
+below is built in `src/planc/be-nd500/regs.inc` unless it says otherwise; the comment block at each
 rule there names the same addresses and probes.
 
 ### 9.1 Corrections to section 6
@@ -636,7 +636,7 @@ R := B.10B; W1 =: R.44B` for a component as a parameter (`DCL13` 10); no MOVE in
 - right operand the constant 0, in a word: `W TEST left` for ALL six relations
   (`08018C2E`-`08018C7E`; `RM09` 14-16); a narrow left operand is widened first - `BY WCONV
   b1,W2; W TEST W2`, for a value that is never negative `BY2 := u1; W TEST W2` (`RM09` 17-20;
-  done in `src/fe/lower.c`, `relation`);
+  done in `src/planc/fe/lower.c`, `relation`);
 - else the left operand is in a register: `Xn COMP right` (`08018C87`; `RM09` 10) - also for a
   data-element a register holds, so `X COMP2 Wn,operand` is never written;
 - else `X COMP2 left,right`, the right one as its register if a register holds it (`RM09` 12).
@@ -649,7 +649,7 @@ R := B.10B; W1 =: R.44B` for a component as a parameter (`DCL13` 10); no MOVE in
 Built by the parser from stores and relations (9.1). Measured (`FR01`, `FR02`, `GEN18`, `GEN35`):
 
 - the start value is stored FIRST, then the limit is worked out (`FR01` 21, at 331B to 356B).
-  `src/fe/layout.inc` had this the other way round for the ND-500, from a reading of the
+  `src/planc/fe/layout.inc` had this the other way round for the ND-500, from a reading of the
   listing's text order; with a limit that reads the control variable the program computed
   something else. Corrected (`for_start_first`).
 - a constant start value keeps the size it has by itself: `BY WCONV 2B,i`; `BY1 := 310B;
@@ -662,7 +662,7 @@ Built by the parser from stores and relations (9.1). Measured (`FR01`, `FR02`, `
 - a control variable of a range type (`INTEGER RANGE (0:255)`) gets no `LOOPI`: `BY1 := u1;
   W1 + 1B; BY1 =: u1; H1 COMP 7B` and a jump back (`FR02`). NOT built.
 
-### 9.6 Arithmetic between constants (`src/fe/lower.c`, `fold_constants`)
+### 9.6 Arithmetic between constants (`src/planc/fe/lower.c`, `fold_constants`)
 
 PLANC-500 G works out every operator whose operands are all constants, at compile time, in 32
 bits: the table with every measured result is the comment block at `fold_constants`; the probes
@@ -998,7 +998,7 @@ return address of a handler words of their own in front of all temporaries (the 
 end's frame), so the words lie in another order and the stack demand is 4 to 12 bytes
 bigger. To build it the back end must place those words itself, in the order the
 statements come: the front end has to say which words of the frame it made by itself
-(`frame_alloc` in `src/fe/lower.c` has twelve callers, `src/fe/packed.inc` one) and at which statement. This is
+(`frame_alloc` in `src/planc/fe/lower.c` has twelve callers, `src/planc/fe/packed.inc` one) and at which statement. This is
 the cause of 16 of the 28 places left in the chat client and 8 of the 33 in the server.
 
 ### 11.6 The chat programs after round five
@@ -1106,7 +1106,7 @@ Measured (`FL01` of round five, `FL02`, `FL03`):
 
 How it is built. The front end keeps laying out its frame as before, and now also writes
 down which words of it it made by itself, of which kind, and the first statement that uses
-each (`ir_hidden` in `src/ir/ir.h`, `note_hidden` in `src/fe/lower.c`). Nothing else in the
+each (`ir_hidden` in `src/planc/ir/ir.h`, `note_hidden` in `src/planc/fe/lower.c`). Nothing else in the
 intermediate form changed. Proof on one snapshot of the tree, built twice - as it is, and
 with `note_hidden` made empty: of the 218 probes of `tests/oracle100` 190 give the same
 ND-100 text and 28 are refused with the same message; of 580 sources (every probe of
@@ -1457,8 +1457,8 @@ C10). Those two are open as a whole, as before.
 
 ### 13.8 The proof for the other targets
 
-The change in `src/fe/lower.c` (two fields of the lowering, one line in `frame_alloc`,
-one in `note_hidden`) and `src/ir/ir.h` (`ir_hidden.before`) was tried on ONE snapshot of
+The change in `src/planc/fe/lower.c` (two fields of the lowering, one line in `frame_alloc`,
+one in `note_hidden`) and `src/planc/ir/ir.h` (`ir_hidden.before`) was tried on ONE snapshot of
 the tree, built twice - as it is, and with those lines taken out: the ND-100 text
 (`--target 100`) and the host C text (`--emit c`) of every probe of `tests/oracle100`,
 `tests/oracle`, `tests/host/probes` and the corpus were compared file by file: 825
@@ -1485,11 +1485,11 @@ programs that PLANC-500 G compiles are in the test (14.5).
 | the text move in the register memory; the text of OUTPUT that is a whole BYTES with another lowest index (14.1) | `regs.inc`, `val_text_move`, `val_output` | 163 of 214 with the new `TM01` (`GEN03`, `GEN35`; the four new probes wait for the next steps) |
 | SHIFT (14.2) | `regs.inc`, `eval` | 164 and the new `SH01` (`BE37`, `BE38`, `BE39`, `HST05`) |
 | add and subtract in place with a component as the operand (14.3) | `regs.inc`, `in_place_form` | `IP02` |
-| `x + 0`: the left operand is loaded; the constant 0 beside a narrow value makes a word operation (14.3) | `regs.inc`, `eval`, `val_binary`; `src/fe/lower.c`, `binary` | 172 (`NW02`, `NW03`) |
+| `x + 0`: the left operand is loaded; the constant 0 beside a narrow value makes a word operation (14.3) | `regs.inc`, `eval`, `val_binary`; `src/planc/fe/lower.c`, `binary` | 172 (`NW02`, `NW03`) |
 | the end of a handler forgets nothing by itself (14.4) | `emit.c`, `gen_statement` | 173 (`BE16`) |
-| inside a later handler the earlier handler is in force (14.4) | `src/fe/lower.c`, `N_ON` | 174 (`BE13`) |
+| inside a later handler the earlier handler is in force (14.4) | `src/planc/fe/lower.c`, `N_ON` | 174 (`BE13`) |
 | eleven corpus programs come into the test | `tests/bytes` | 180 of 225: five match at once, six do not |
-| a register stored into an element or a component; MININDEX / MAXINDEX beside constants; the address of an element of an array parameter; a relation with calls as a parameter (14.5) | `regs.inc`; `src/fe/lower.c`, `fold_measured` | 185 of 227 (`CHATLIB`, `KEYPROB`, `CHATTST`, the new `CO01`, `RM16`); `CHATMON`, `CHATUI`, `TESTUI` are down to one written difference each |
+| a register stored into an element or a component; MININDEX / MAXINDEX beside constants; the address of an element of an array parameter; a relation with calls as a parameter (14.5) | `regs.inc`; `src/planc/fe/lower.c`, `fold_measured` | 185 of 227 (`CHATLIB`, `KEYPROB`, `CHATTST`, the new `CO01`, `RM16`); `CHATMON`, `CHATUI`, `TESTUI` are down to one written difference each |
 
 ### 14.0 The open probes, sorted again by today's first difference
 
@@ -1642,7 +1642,7 @@ the real object and fixed: the handler in force inside a later handler (14.4).
 
 ### 14.7 The proof for the other targets
 
-The three changes in `src/fe/lower.c` (`binary`: the constant 0; `fold_measured`:
+The three changes in `src/planc/fe/lower.c` (`binary`: the constant 0; `fold_measured`:
 MININDEX / MAXINDEX; `N_ON`: the handler in force inside a handler) are each switched
 off for the ND-100 layout. Tried on ONE snapshot of the tree, built twice - as it is, and
 with the three changes taken out: 844 sources (every probe of `tests/oracle`,
@@ -1695,7 +1695,7 @@ nine's seven tasks only the first was done; section 15.6 says what was not.
 | Step | Where | Probes matching after it |
 |---|---|---|
 | start of round nine | | 185 of 227 |
-| a component through `BY RLADDR`; an array inside any record through `LADDR` and a word of the frame; a record into a record; an address loaded where it is needed | `regs.inc` (`is_rladdr`, `asm_place`, `val_copy`, `addr_load`), `jumps.c`; `src/fe/lower.c` (`record_through`), `src/ir/ir.h` | 190 of 230 with the new `RC01`, `RC02`, `RC03` (`AL01`, `USE01`) |
+| a component through `BY RLADDR`; an array inside any record through `LADDR` and a word of the frame; a record into a record; an address loaded where it is needed | `regs.inc` (`is_rladdr`, `asm_place`, `val_copy`, `addr_load`), `jumps.c`; `src/planc/fe/lower.c` (`record_through`), `src/planc/ir/ir.h` | 190 of 230 with the new `RC01`, `RC02`, `RC03` (`AL01`, `USE01`) |
 | a store through a record pointer leaves a plain local alone; a register stored into a component of a local record forgets it; a record address held as a pointer gets a register of its own; an address as in-value waits for its turn; the address of a record inside a record behind a pointer | `regs.inc`, `lower.c` | 193 (`BE26`, `BE27`, `BE35`) |
 
 ### 15.1 The base of a component - routine `080145D8`, read in full
@@ -1791,7 +1791,7 @@ stored too (`W2 := B.24B; R := B.10B; W2 =: R.24B`, `RC02` 47), into a register 
 also when a register holds the pointer (`W3 := W2`, `BE26` 56).
 
 To say these the intermediate form has two new marks, read by the ND-500 back end only
-(`src/ir/ir.h`): `ir_expr.rec_addr` (the value is the address of a record the source
+(`src/planc/ir/ir.h`): `ir_expr.rec_addr` (the value is the address of a record the source
 named as a record) and `shape` 3 on `IRX_AT` (an element of an array inside a record
 behind an address, said a second way in `c`); and for the ND-500 layout a record inside a
 record is lowered as "the component of the record at ADDR(outer.inner)".
@@ -1852,9 +1852,9 @@ in `GEN22`; the probe is open under C8 and its exact places are not stated yet.
 
 ### 15.8 The proof for the other targets
 
-The changes in `src/fe/lower.c` (`record_where`, `record_through`, `record_block`,
+The changes in `src/planc/fe/lower.c` (`record_where`, `record_through`, `record_block`,
 `record_address`, `field_place`, `field_elem_place`, the constant index) are each taken
-for the ND-500 layout only (`data_layout != 100`); `src/ir/ir.h` got one field
+for the ND-500 layout only (`data_layout != 100`); `src/planc/ir/ir.h` got one field
 (`rec_addr`) and words in the comment of `shape`. Tried on ONE snapshot of the tree,
 built twice - as it is, and with every one of those places switched off: 852 sources
 (every probe of `tests/oracle`, `tests/oracle100`, `tests/host/probes`,
@@ -1885,11 +1885,11 @@ says what was not.
 | Step | Where | Probes matching after it |
 |---|---|---|
 | start of round ten | | 193 of 230 |
-| two constant indexes of a two-dimensional array are one constant | `src/fe/lower.c`, `element` | (`BE10` waits for the next step) |
+| two constant indexes of a two-dimensional array are one constant | `src/planc/fe/lower.c`, `element` | (`BE10` waits for the next step) |
 | `:=:` on a place that needs a register | `regs.inc`, `eval` `IRX_CHANGE` | 194 (`BE10`) |
 | a routine declared inside a routine: its code in front of the entry of the routine around it, written by the register memory; its calls; no second `CLRK; JUMPG` behind a closing RETURN | `emit.c` (`nested_statement`, `emit_unit`), `regs.inc` (`val_call`) | 196 (`GEN07`, `BE15`), and the new `NR02` |
 | such a routine has a pool of temporaries of its own, right behind its locals | `emit.c` (`frame_plan`, `frame_rewrite_text`) | 198 of 232 (`NR01`) |
-| FOR that ends with an add and a compare; the start value from a narrower data-element with sign | `src/fe/lower.c` (`lower_for_range`, `for_keeps`), `src/ir/ir.h` (shape 4 on `IRX_STORE`), `regs.inc` (`val_store`) | 201 of 235 (`FR01`, `FR02`, the new `FR05`); `BE21` has only set operators left; `FR04` and `FR06` are written |
+| FOR that ends with an add and a compare; the start value from a narrower data-element with sign | `src/planc/fe/lower.c` (`lower_for_range`, `for_keeps`), `src/planc/ir/ir.h` (shape 4 on `IRX_STORE`), `regs.inc` (`val_store`) | 201 of 235 (`FR01`, `FR02`, the new `FR05`); `BE21` has only set operators left; `FR04` and `FR06` are written |
 
 ### 16.1 A routine declared inside a routine (`GEN07`, `BE15`, `NR01`, `NR02`; the routines of PLANC-500 G that write it were NOT read)
 
@@ -1962,7 +1962,7 @@ manual the limit must be copied wherever the compiler cannot show that the loop 
 alone - and with a call in the body it cannot. Doing that takes the real bytes away from
 most loops of real programs (the chat server among them). It was NOT changed. The forms
 added in this round read the limit at every round only when the statements of the loop
-plainly cannot change it (`for_keeps` in `src/fe/lower.c`), so they never add a place
+plainly cannot change it (`for_keeps` in `src/planc/fe/lower.c`), so they never add a place
 where ours leaves the manual.
 
 ### 16.4 Smaller rules
@@ -1976,8 +1976,8 @@ where ours leaves the manual.
 
 ### 16.5 The proof for the other targets
 
-Two places of `src/fe/lower.c` changed (the two constant indexes; `lower_for_range` with
-`for_keeps`), both for the ND-500 layout only; `src/ir/ir.h` got words in the comment of
+Two places of `src/planc/fe/lower.c` changed (the two constant indexes; `lower_for_range` with
+`for_keeps`), both for the ND-500 layout only; `src/planc/ir/ir.h` got words in the comment of
 `shape`. Tried on ONE snapshot of the tree, built twice - as it is, and with those two
 places switched off: 878 sources (every probe of `tests/oracle`, `tests/oracle100`,
 `tests/host/probes`, `tests/ndlink/order` and the corpus). The ND-100 text
@@ -2400,7 +2400,7 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
   name. `PKU10`, `PKU11`, `PKA01`, a component in `MONITOR_CALL`: unchanged (not built / not measured).
 - `OE03` with an array parameter in front of a call-valued parameter (three words): measured and built later (card T7,
   probe `OE04`, 21.2).
-- The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
+- The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/planc/be-nd100`); `brf_unit` was run. The front end changes
   are guarded by `data_layout != 100`.
 
 ### 21.6 `:=:` on a component WITH a sign (card T4, round twenty; probe `PKU12`)
@@ -2417,7 +2417,7 @@ The real code is the code of 21.3 item 2 with the two shifts of a signed read be
   (the old content has the size of the component's type, so it is widened with `WCONV` before it is stored in `m`).
 - the 11 bit component: the same with `W SHA W4,25B` and `W SHA W4,-25B` (shift by 32 - width), `H WCONV`.
 
-Built: `packed_change` (`src/be-nd500/packed.inc`) reads through `packed_field_emit`, the routine of every signed read,
+Built: `packed_change` (`src/planc/be-nd500/packed.inc`) reads through `packed_field_emit`, the routine of every signed read,
 instead of writing the `GETBF` itself. `PKU12` is the real object byte for byte, its real whole domain is
 `tests/ndlink/order/PKU12.packed` (a live line in `LIST`), and it is in `e2e_nd500` (prints the real numbers). NOT a
 written difference. Still refused by name: `:=:` on a one-bit component, in a local record, behind a pointer, in an element
@@ -2451,9 +2451,9 @@ This section is a hand-over. Only what was checked is written as fact.
 
 ### 22.1 Checked
 
-- A "local subroutine" in the intermediate form (`src/ir/ir.h`) is one of three things: a handler (`ON ... ENDON`), the
+- A "local subroutine" in the intermediate form (`src/planc/ir/ir.h`) is one of three things: a handler (`ON ... ENDON`), the
   body of a FOR over a list, and a routine declared inside a routine. The entry, the returns and the end of all three go
-  through `val_sub` in `src/be-nd500/regs.inc` (cases `IRS_SUB_ENTRY`, `IRS_SUB_RETURN`, `IRS_SUB_END`).
+  through `val_sub` in `src/planc/be-nd500/regs.inc` (cases `IRS_SUB_ENTRY`, `IRS_SUB_RETURN`, `IRS_SUB_END`).
 - Probes that already have the real object for a routine inside a routine: `gen/GEN07`, `be/BE15`, `be/NR01`, `be/NR02`
   (see 16.1). For a handler and a FOR over a list: `be/FL01`, `FL02`, `FL03`, `BE16`, `HST02`.
 - The oracle script is `tools/oracle/planc500-oracle.sh`; it has no trace switch. The compile is run by the function
@@ -2623,12 +2623,12 @@ The layout rule:
 1. ORDER. Every routine declared inside the routine being written is a piece of code in front of the `ENTS`. The pieces
    stand in the order their `ENDROUTINE` is read: the innermost first, then the routine around it, then the next one
    at the first level, then the `ENTS`. A piece holds nothing of the pieces inside it. (Ours: `nest_from`, `nest_to`
-   and `nest_top` in `src/be-nd500/emit.c`, one piece per routine at any depth, put together in `emit_unit`.)
+   and `nest_top` in `src/planc/be-nd500/emit.c`, one piece per routine at any depth, put together in `emit_unit`.)
 2. ENTRY AND RETURN. Each level has its own entry and return, exactly the rule of 22.5: `ENTD; L =: B.slot`, then
    `CLRK; JUMPG B.slot` at a RETURN, with its own slot (LR04: `deep` 60B, `mid` 40B).
 3. A CALL inside a routine that is declared inside a routine leaves through the slot of THAT routine: `mid` calls
    `deep` as `CALL; IF -K GO 4B; JUMPG B.40B`, the call form of depth 1. Ours kept the slot of the routine around it
-   only until the first inner routine ended and then set it to 0 (`lower_routine`, `src/fe/lower.c`); it is restored now.
+   only until the first inner routine ended and then set it to 0 (`lower_routine`, `src/planc/fe/lower.c`); it is restored now.
 4. THE FRAME. One frame holds all the locals, in the order of the text (LR08: `y` 54B, `d1` slot 60B, `b` 64B,
    its value word 70B, `z` 74B, `d2` slot 100B, `c` 104B, value word 110B). The temporaries of a routine lie behind
    its own words, and what the front end placed behind them moves up. LR08: `d2` holds one temporary at 114B, `mid`
@@ -2699,7 +2699,7 @@ Owner rule 2026-10-13: ours does what the real compiler does, and the difference
 The limit of a FOR range that is the NAME of a plain variable (global or local, any size, also in a range of a list and as
 the lower bound of a REVERSE range) is read again at every round. A limit that is a constant, an operation, a function
 result, a record component or an array element (constant or variable index) is worked out once, before the first round.
-In `src/fe/lower.c`: `for_limit_is_plain_variable`, used in `lower_for_range`; a limit that is not a plain variable but a
+In `src/planc/fe/lower.c`: `for_limit_is_plain_variable`, used in `lower_for_range`; a limit that is not a plain variable but a
 data-element (a record component) is copied with `once_copy`.
 
 ### 25.2 Evidence (probes `tests/oracle/be/FR06` and `FR10`, run on the real PLANC-500 G; FR10 also on PLANC-100 F)
@@ -2783,7 +2783,7 @@ the chain) is not marked.
 **Ours (before).** `zext` said the register was not clean, so a read of `u1` wrote
 `W1 AND 255` (or a reload) and printed 44.
 
-**Ours (now).** `val_store` in `src/be-nd500/regs.inc`: after the register store into a leaf
+**Ours (now).** `val_store` in `src/planc/be-nd500/regs.inc`: after the register store into a leaf
 data-element that is never negative and narrower than a word, with the value of the store not
 used, `zext` of the register is the size of the data-element, which is the mark. The
 objects of all 19 probes are the real objects (`bytes_nd500`), the programs print what the
@@ -2803,7 +2803,7 @@ domain each, and in `e2e_nd500`. Unit case `be_nd500.store_narrow_whole_register
 ND-500 back end runs first and its register memory leaves facts - KEEP where a value goes into a
 register, FROM where a read is served from a register marked this way - and the C back end
 keeps copies of W1 to W4 and reads the copy (`docs/host/register-memory-on-host.md`,
-`src/ir/ir_facts.h`). The 19 probes are in `e2e_host`; unit case `be_nd500.facts_for_the_host`.
+`src/planc/ir/ir_facts.h`). The 19 probes are in `e2e_host`; unit case `be_nd500.facts_for_the_host`.
 
 ## 27. Card R2: the value of a store into a component of some bits, and of `++` on one, is the uncut register (PKU08, PKU01 copied)
 
@@ -2828,9 +2828,9 @@ nothing stands between the `PUTBF` and the next use, so a value that does not fi
 four bits: -3 fits, so the probe does not show a difference there. `++` and `--` on a component
 with a sign keep their two shifts (they were the real object before).
 
-**Ours (before).** `packed_store` and `packed_incr` in `src/be-nd500/packed.inc` cut the register
+**Ours (before).** `packed_store` and `packed_incr` in `src/planc/be-nd500/packed.inc` cut the register
 behind the `PUTBF` (`Wn AND mask`, or the two `W SHA` for a plain store into a component with a
-sign) and the program printed 5 and 4. The host back end (`src/be-c/packed.inc`, `emit_c.c`) did
+sign) and the program printed 5 and 4. The host back end (`src/planc/be-c/packed.inc`, `emit_c.c`) did
 the same in C.
 
 **Ours (now).** No cut in either back end. `PKU08` and `PKU01` are the real object byte for byte
@@ -2864,7 +2864,7 @@ Down to the first value the variable goes to -1 behind it, which without sign is
 number, so the compare never fails: the third loop only ends through its WHILE (12 where the
 manual gives 8). Without the WHILE the real program never ends.
 
-**Ours (before).** `lower_for_range` in `src/fe/lower.c` compared WITH sign when the limit was
+**Ours (before).** `lower_for_range` in `src/planc/fe/lower.c` compared WITH sign when the limit was
 the first value or no constant (`IF >= GO`, two opcode bytes at program 210B and 274B) and
 printed 3 5 8.
 
@@ -2915,7 +2915,7 @@ the object has no RET (program 110B is the ENTS of the next routine). `f(0)` run
 code of the next routine. The real program prints 1 and stops; the manual's reading gives
 1 0 11 12 13 14 11 12 13 14.
 
-**Ours (before).** `case_never_falls_out` in `src/fe/lower.c` asked for an ELSE group, so the
+**Ours (before).** `case_never_falls_out` in `src/planc/fe/lower.c` asked for an ELSE group, so the
 RET was written (one byte at program 110B, and the address of the CASE table that points
 there) and the program printed the ten numbers.
 
@@ -2972,7 +2972,7 @@ and keep it in the two entries. The stale entry shows only in a plain copy of th
 (`d =: e`, and from there on `e` is the data-element last stored with that value); an operand
 of an operation and a compare read memory.
 
-**Ours (before).** `write_note` in `src/be-nd500/regs.inc` forgot the data-element in every
+**Ours (before).** `write_note` in `src/planc/be-nd500/regs.inc` forgot the data-element in every
 entry, so `d =: e` was `W1 := d; W1 =: e` (six bytes more at program 71B of `RM07`), and the
 program printed 20.
 
@@ -3027,7 +3027,7 @@ memory and is right. The WRITE parameter row is a copy-in copy-out parameter: `7
 store into a word of the frame and the copy back happens at the return, so 4 is also the new
 content there.
 
-**Ours (before).** `store_note` in `src/be-nd500/regs.inc` forgot, at a store through a pointer,
+**Ours (before).** `store_note` in `src/planc/be-nd500/regs.inc` forgot, at a store through a pointer,
 every data-element an entry named - with four exceptions (the data-elements the routine uses
 as pointers, R's memory of where the next frame lies, whole data-elements at a record pointer,
 words of the frame). Each exception had been added for a probe where the real compiler kept
@@ -3097,7 +3097,7 @@ middle of such a statement it overwrites the waiting value.
 | `FL05` `two` | handler `f(m) + f(m + 2) + f(m + 4) =: t`; behind it `f(m + 10) + f(m + 20) + bad(7) =: s` and `f(m + 30) + f(m + 40) =: u` | every part result is `B.44B` | 28, 18, 78 | |
 | `FL05` `seq` | two handlers one after the other, a statement behind each | first: `L =: B.40B`, part results `B.44B`; second handler `L =: B.44B`, its part result and the statement's `B.50B` | 31, 10, 12 | |
 
-**Ours (before).** A mark (`handler_high` in `src/be-nd500/emit.c`) kept the words a handler
+**Ours (before).** A mark (`handler_high` in `src/planc/be-nd500/emit.c`) kept the words a handler
 took away from the code behind it: one word more in the frame (ENTS 54B), `B.50B` for the
 statement's part result, and 24 printed for `FL04`.
 
@@ -3152,7 +3152,7 @@ equivalence starts where the other one starts (`PKR05`, `q3`).
 **Ours (before).** The same start for both (the manual's reading), a written difference: three
 places in `PKR05`, 258 and 772 printed.
 
-**Ours (now).** `layout_record` in `src/fe/layout.inc` places such a component by the rule above
+**Ours (now).** `layout_record` in `src/planc/fe/layout.inc` places such a component by the rule above
 on the ND-500 layout. `PKR05`, `PKR08`, `PKR09`, `PKR10`, `PKR11` are the real object byte for
 byte and the real domain file, and are in `e2e_nd500` and `e2e_host`: the place is decided in
 the front end, so the host program reads the same bytes.
@@ -3195,7 +3195,7 @@ or taken in the register that holds it - changed, and stored back. The register 
 R is not remembered, the data-element is read from memory afterwards, and its entries "last
 stored with 0 / 1" stay (section 30).
 
-**Ours.** `val_incr_plain` in `src/be-nd500/regs.inc`.
+**Ours.** `val_incr_plain` in `src/planc/be-nd500/regs.inc`.
 
 ## 35. R is stored into a frame word when it holds a part result and the parameter block is loaded (BUGS.md C20; PL04, PL05)
 
@@ -3221,7 +3221,7 @@ nothing is stored; in the next statement nothing is stored either.
 
 **Ours.** A mark `r_part` in the register memory, set in `asm_place`, used in `load_frees`,
 cleared by every other load of R and at the start of each statement
-(`src/be-nd500/regs.inc`).
+(`src/planc/be-nd500/regs.inc`).
 
 **Not proven.** Another load of R (a second pointer chain) while R holds such a part result
 in the same statement: nothing is stored by ours there, not measured.
@@ -3273,9 +3273,9 @@ registers is another one than in the move: `W1 := 40B; BY RLADDR ra(W1); W1 LADD
 index first, and the same register again for the address.
 
 **Ours.** The front end makes the same node for such a BYTES as for a BYTES data-element, with
-the component's place of index 0 (`field_array_argument` in `src/fe/lower.c`); the ND-500 back
+the component's place of index 0 (`field_array_argument` in `src/planc/fe/lower.c`); the ND-500 back
 end builds the descriptor from it (`comp_array`, `comp_array_laddr`, `text_side_build`,
-`array_param` in `src/be-nd500/regs.inc`). `TM02` is the real object and the real domain file
+`array_param` in `src/planc/be-nd500/regs.inc`). `TM02` is the real object and the real domain file
 and is in `e2e_nd500`; the tutorial programs `T0904` and `T0907` pass `tutorial_nd500`; unit
 case `be_nd500.text_into_bytes_component`.
 
@@ -3315,7 +3315,7 @@ The real program prints 3 4 66 111 1986 17 310 2 3 77 (`k(1,3)`, `k(2,1)`, `town
 `town(3,6)`, the record's components, `pt(1).right`, `pt(2).left`, and a plain data-element
 behind them all).
 
-**Ours.** `init_nested` in `src/fe/lower.c` fills the image type by type: an array element by
+**Ours.** `init_nested` in `src/planc/fe/lower.c` fills the image type by type: an array element by
 element (the element size is the size of the array divided by the number of its elements), a
 record component by component, a row of BYTES from a text, anything else one constant in the
 size of its place. It is used where the two older fillers gave up. The image is made in the
@@ -3343,8 +3343,8 @@ a list IN REVERSE keeps the order of its items and only counts each range down.
 `3 FORCE colour` (a constant) gets the warning `ILLEGAL DATA-ELEMENT TO BE CONVERTED` from the
 real compiler and is not in the probe.
 
-**Ours.** All three are made in the front end (`src/fe/lower.c`: `lower_standard` for SUCC,
-PRED and FORCE; the list branch of the FOR; the mark `not_in_place` of `src/ir/ir.h` keeps
+**Ours.** All three are made in the front end (`src/planc/fe/lower.c`: `lower_standard` for SUCC,
+PRED and FORCE; the list branch of the FOR; the mark `not_in_place` of `src/planc/ir/ir.h` keeps
 SUCC out of `in_place_form` in the ND-500 back end). `SU01` is the real object and domain and
 is in `e2e_nd500` and `e2e_host`; the tutorial programs `T0708`, `T0711`, `T0603` pass; unit
 case `be_nd500.succ_force_reverse_list`.
@@ -3368,8 +3368,8 @@ ours compiled into WRONG code, and only the gate `tutorial_nd500` showed it.
 The real programs print 8 7 8 (`AD01`), 30 10 7 3 20 (`AD02`) and 11 51 24 6 15 (`AD03`).
 
 **Ours.** The address of a one-word component: `addr_known` and `addr_load` in
-`src/be-nd500/regs.inc`. The pointer step and the pointer FOR are made in the front end
-(`src/fe/lower.c`, at the lowering of `++` and of FOR over an array), so the host program is
+`src/planc/be-nd500/regs.inc`. The pointer step and the pointer FOR are made in the front end
+(`src/planc/fe/lower.c`, at the lowering of `++` and of FOR over an array), so the host program is
 right too. The address of an element of a word array of a routine with a constant index, which
 the pointer FOR needs, is taken by `addr_elem_is_plain`. All three probes are the real object
 and domain and are in `e2e_nd500` and `e2e_host`; `T1206` passes; unit case
@@ -3399,7 +3399,7 @@ address is that of the first element, so the lowest index is added in BYTES. The
 prints 1 4 5 7 3 7 7 9 3 5.
 
 **Ours.** The front end makes the same node as for BYTES when both arrays have elements of the
-same size, 2 or 4 bytes (`src/fe/lower.c`); the ND-500 back end writes `H` / `W` for the size
+same size, 2 or 4 bytes (`src/planc/fe/lower.c`); the ND-500 back end writes `H` / `W` for the size
 of an element and multiplies the lowest index (`text_side_build`, `val_text_move`,
 `val_fill_wide`, and `text_descriptor` in `emit.c`). `WM01` is the real object and domain and
 is in `e2e_nd500`; the tutorial program `T0806` passes; unit case `be_nd500.whole_array_store`.
@@ -3438,11 +3438,11 @@ value is what the library routine leaves in W1: the characters written or read (
 **Ours.** The front end makes `IRS_INPUT_INT` and `IRS_INPUT_TEXT`, and for the value an
 expression `IRX_IO_VALUE` that holds the statement; it takes the value only as the first thing
 its statement works out, with data-elements and numbers as the other operands
-(`lower_standard`, `io_first` in `src/fe/lower.c`). The ND-500 back end writes INPUT in
+(`lower_standard`, `io_first` in `src/planc/fe/lower.c`). The ND-500 back end writes INPUT in
 `val_output` and the copy back with `copy_back_slot` (`regs.inc`); the value is W1. SU02, IN01
 and IN02 are the real objects and domains and are in `e2e_nd500`; the tutorial programs T0405,
 T0407 and T0811 pass; unit case `be_nd500.input_and_io_value`. The host runs SU02, and since
-2026-10-14 INPUT too: `#INI4` and `#INBY` were read from the real library (`runtime/planc_io.c`),
+2026-10-14 INPUT too: `#INI4` and `#INBY` were read from the real library (`src/planc/runtime/planc_io.c`),
 T0407 and T0811 pass in `tutorial_host` (IN01 and IN02 not: BUGS.md H16).
 
 **Not measured, refused by name.** INPUT into a parameter (the real compiler refuses an INTEGER
@@ -3466,8 +3466,8 @@ Measured on PLANC-500 G with `BYTES ARRAY : town(1:3,1:6)` of the module and `w(
 in front of its lowest one. BR01 prints `Oslo  BergenTromsoBergenTromsoNarvikTromso`.
 
 **Ours.** The front end makes the row an `IRX_SUB_ARR` whose `a` is that byte element (`bytes_row_argument` in
-`src/fe/lower.c`); the ND-500 back end writes it in `row_desc_build`, `array_param` and `row_side_finish`
-(`regs.inc`); the host takes the address of the element (`src/be-c/emit_c.c`). Unit case `be_nd500.bytes_row`.
+`src/planc/fe/lower.c`); the ND-500 back end writes it in `row_desc_build`, `array_param` and `row_side_finish`
+(`regs.inc`); the host takes the address of the element (`src/planc/be-c/emit_c.c`). Unit case `be_nd500.bytes_row`.
 Not measured, refused by name: a row as a routine's parameter, a row on both sides of one move, a row of an
 array parameter, the ND-100.
 
@@ -3485,7 +3485,7 @@ The loop is the one FOR has over a range from 0, with the form the control varia
 compare without sign for an enumeration, LOOPI for an INTEGER); the body is the local subroutine of a FOR over a
 list. FS01 prints `2 5 6 1 33 40 2 5 6`.
 
-**Ours.** `lower_for` and `lower_for_range` in `src/fe/lower.c` (the member test in front of the call, `for_set`);
+**Ours.** `lower_for` and `lower_for_range` in `src/planc/fe/lower.c` (the member test in front of the call, `for_set`);
 CONVERT of an enumeration is an `IRX_WIDEN` to the same size, which the ND-500 back end writes as a load
 (`regs.inc`). Unit case `be_nd500.for_over_set`. Not measured, refused by name: IN REVERSE, a set of more than
 eight bytes, the ND-100.

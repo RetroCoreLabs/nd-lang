@@ -1,5 +1,5 @@
 /*
- * test_term.c - unit tests of runtime/planc_term.c with a real pipe as standard input: the
+ * test_term.c - unit tests of src/planc/runtime/planc_term.c with a real pipe as standard input: the
  * queue ("how many bytes are there" without waiting), reading, the end of the input, and the
  * sleep that a key or a watched descriptor ends. POSIX only; on Windows it says NOT RUN and
  * ends with 77 (the Windows branch has no unit test, docs/host/windows-macos.md).

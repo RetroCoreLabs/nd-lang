@@ -723,7 +723,7 @@ static void rule_export_names_100(const rule_input *in)
  * in another module, that is named in an EXPORT and has the same name (upper case, first
  * ten characters, RM 3801) - the first, because both loaders keep the first of two
  * exports of one name (probe EXS05). Both types are turned into a key
- * (planc_symbol_type_key, src/fe/symkey.c) with the sizes of the target; when both have
+ * (planc_symbol_type_key, src/planc/fe/symkey.c) with the sizes of the target; when both have
  * a key and the keys differ, the IMPORT gets, at its name:
  *
  *     "<name>" is imported as "<import text>" but exported as "<export text>" at line
@@ -733,7 +733,7 @@ static void rule_export_names_100(const rule_input *in)
  * EXS07, EXS14, EXS15 of tests/oracle/dcl and tests/oracle100-fe): neither PLANC-500 G
  * and its linker nor PLANC-100 F and BRF-LINKER C01 says anything about an IMPORT of a
  * different type, array or parameter list. The sizes come from the measured table in
- * src/fe/layout.inc, so INTEGER2 against INTEGER is reported for the ND-500 (four bytes
+ * src/planc/fe/layout.inc, so INTEGER2 against INTEGER is reported for the ND-500 (four bytes
  * against two; G printed 0) and not for the ND-100 (one word each; F printed 5).
  *
  * LIMIT: types with no key are not compared (INTEGER RANGE, records, sets, enumerations,
@@ -1138,7 +1138,7 @@ static void add_compiler_findings(const rule_input *in, tool_files *files)
         }
         /* The id (docs/tools/lint-rules.md, the table at the top): C and three digits
          * for a message with the real compiler's text, F and four digits for one the
-         * real compiler does not have (planc_diag_id from 1000 up in src/fe/planc.h).
+         * real compiler does not have (planc_diag_id from 1000 up in src/planc/fe/planc.h).
          * The text of a C message is passed on untouched: it is compared word for word
          * with the real compiler's (tests/tools/test_lint.c, compare_probe), so nothing
          * may be added to it or cut from it here. The "% 10000" only keeps the number
@@ -1272,7 +1272,7 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
      * in a row with no good statement between them (probes LEX48, LEX65, LEX66:
      * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
      * CHARACTER"). That looks like a fault of the real compiler. The compiler driver
-     * copies it (src/driver/planc.c sets 4) so that its messages are the real ones; a
+     * copies it (src/planc/driver/planc.c sets 4) so that its messages are the real ones; a
      * tool that helps somebody fix a file must not go quiet.
      * LIMIT: so for a source with such a chain planc --lint prints more than planc and
      * more than the real compiler; the C ids are the same, the list is longer. No case
@@ -1280,7 +1280,7 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
      * diag_text.chain_no_limit_reports_every_illegal_character and its two
      * neighbours in tests/unit/test_diag_text.c.
      * This function is also what the language server runs for its diagnostics
-     * (publish_diagnostics in src/lsp/server.c), so the rule holds there through here. */
+     * (publish_diagnostics in src/planc/lsp/server.c), so the rule holds there through here. */
     memset(&opt, 0, sizeof opt);
     opt.keep_comments = 1; /* rule L001 reads the comments */
     /* 0 is "the front end's default", which is 500. The target changes what the front
@@ -1288,7 +1288,7 @@ int lint_analyse_exports(const char *name, const char *text, size_t len, tool_fi
      * error ARRAY BOUNDS MISSING for the ND-500 and no error for 100 (probe BE34,
      * docs/measurements/backend-2026-10-11.md 1.21). data_layout is left 0 on
      * purpose: the tools keep the ND-500 sizes whatever the target (the note at
-     * planc_options.data_layout in src/fe/planc.h). */
+     * planc_options.data_layout in src/planc/fe/planc.h). */
     opt.target_machine = target;
     opt.include = tool_include;
     opt.include_user = files;

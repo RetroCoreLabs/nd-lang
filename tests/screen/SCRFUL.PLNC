@@ -1,4 +1,4 @@
-% SCRFUL - screen library gate: the PLANC-SCREEN-H routine FULLBAR (runtime/screen-planc/SCREEN.PLNC):
+% SCRFUL - screen library gate: the PLANC-SCREEN-H routine FULLBAR (src/planc/runtime/screen-planc/SCREEN.PLNC):
 % a bar of whole lines (height 8: two lines of 244B), whole lines and a part (height 7: one line, then
 % 243B), a part only (height 1: 241B), and the calls that send nothing (line 0, a width past the
 % last column, a height above four times the line, a height 0). Built once with the real library

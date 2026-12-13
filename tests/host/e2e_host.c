@@ -10,7 +10,7 @@
  *      what the same source printed when the REAL PLANC-500 compiler and the REAL ND
  *      Linker built it and it ran on the ND-500 (tools/oracle/planc500-oracle.sh).
  *
- * The list is the one of src/ndlink/tests/e2e_nd500.c - the programs that run on the
+ * The list is the one of src/ndtools/ndlink/tests/e2e_nd500.c - the programs that run on the
  * ND-500 path - and the probes of the host path itself (tests/host/probes), which ask
  * the real machine about arithmetic and OUTPUT formats.
  *
@@ -22,7 +22,7 @@
  *   is added at its end. Nothing else is changed.
  *   (docs/host/measurements.md 6.) WHAT THIS HIDES: a carriage return our program
  *   prints too many or too few is not seen, and the byte 0 never reaches the file at
- *   all - the runtime's terminal does not write it (runtime/planc_io.c planc_outbt;
+ *   all - the runtime's terminal does not write it (src/planc/runtime/planc_io.c planc_outbt;
  *   emulator only). The line feed added here is the emulator shell's, not the
  *   program's: do not "fix" a failing probe by making the runtime print it.
  *
@@ -34,7 +34,7 @@
  *   monitor (docs/host/ndmonlib-review.md section 10).
  *
  * e2e_host_g (E2E_PLANC_G): the same programs and the same .out files with planc -g, the C
- *   text with its #line lines (src/be-c/emit_c.h, c_emit_lines), built with the C
+ *   text with its #line lines (src/planc/be-c/emit_c.h, c_emit_lines), built with the C
  *   compiler's -g: the lines must change nothing of what the program prints.
  *
  * HOW LONG IT TAKES: about 8 minutes on a build tree on a Windows disk seen from WSL,
@@ -64,7 +64,7 @@
 #include "tmproot.h"
 
 /* The exit status of a program the runtime stopped with PROTECT VIOLATION
- * (PLANC_EXIT_PROTECT in runtime/planc_rt.h; this test does not include the runtime). */
+ * (PLANC_EXIT_PROTECT in src/planc/runtime/planc_rt.h; this test does not include the runtime). */
 #define PLANC_EXIT_PROTECT 4
 
 typedef struct
@@ -95,7 +95,7 @@ static const char *fail_word = "FAILED ";
  * (docs/host/register-memory-on-host.md). RM07, PT01, PL01, FL04 and CS08 follow with
  * PLAN.md todos A5 to A9. The decision of 2026-10-12 that kept the host on 44 is replaced.
  *
- * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
+ * MUST STAY IN STEP with the list in src/ndtools/ndlink/tests/e2e_nd500.c: a probe added there
  * belongs here too, or this comment must say why not. Not in either list: a probe with
  * a diagnostic (the harness makes no .out for it) and the probes that print a REAL
  * through `**` on a REAL (BUGS.md H21). Here and not there: the probes of INPUT of a REAL
@@ -179,7 +179,7 @@ static const program programs[] = {
     P("be/BE28"),
     {"be/BE29", 1, 0, NULL, NULL, NULL},
     /* the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT:
-     * runtime/planc_filelib.c). The .out files are nd500x's (first run). H01 to H07 delete
+     * src/planc/runtime/planc_filelib.c). The .out files are nd500x's (first run). H01 to H07 delete
      * their own file first, by the name GUEST/NAME: ndmonlib's DeleteFile resolves a name
      * against the current directory, so only here (root ".", user GUEST) does it find the
      * file, and these seven are NOT in e2e_nd500 (BUGS.md B10 part 4). The file number is
@@ -305,7 +305,7 @@ static const program programs[] = {
     P("be/BE40"),
     P("be/BE41"),
     P("be/BE42"),
-    /* packing by bits (src/be-c/packed.inc): components of some bits of a RECORD PACKED
+    /* packing by bits (src/planc/be-c/packed.inc): components of some bits of a RECORD PACKED
      * and elements of a BOOLEAN ARRAY PACKED - the six the ND-500 test runs */
     P("dcl/PKR01"),
     P("dcl/PKR03"),
@@ -331,7 +331,7 @@ static const program programs[] = {
     P("be/SU01"),
     /* the value of OUTPUT and INPUT (BUGS.md T1): the number of characters the host
      * runtime's #UTI4 and #UTBY give back; INPUT through #INI4 and #INBY, read from the
-     * real library (runtime/planc_io.c). be/IN01 and be/IN02 read with no line typed for
+     * real library (src/planc/runtime/planc_io.c). be/IN01 and be/IN02 read with no line typed for
      * them: the runner closes the input, and the read gets the end of the input, on the
      * host and under nd500x alike (BUGS.md H16, P12, PLAN.md Q22) */
     P("be/SU02"),
@@ -425,8 +425,8 @@ static const program programs[] = {
     P("be/PKV31"),
     P("be/PKV32"),
     /* 32-bit REAL on the host (BUGS.md B3, B4): the ND-500's own float arithmetic of
-     * runtime/planc_real.c and the output routine #UTRE of runtime/planc_real_out.c print
-     * what the real program printed. The same programs as src/ndlink/tests/e2e_nd500.c. */
+     * src/planc/runtime/planc_real.c and the output routine #UTRE of src/planc/runtime/planc_real_out.c print
+     * what the real program printed. The same programs as src/ndtools/ndlink/tests/e2e_nd500.c. */
     P("real/RL12"),
     P("real/RP01"),
     P("real/RP02"),
@@ -438,7 +438,7 @@ static const program programs[] = {
     /* not here: RA03 (a WRITE argument that is an array element: refused for every type,
      * docs/host/design.md 8) and RX01 (`**` on a REAL, BUGS.md H21) */
     P("real/RX02"),
-    /* inline assembly ($*) carried out on the host on copies of W1..W4 (src/be-c/emit_c.c
+    /* inline assembly ($*) carried out on the host on copies of W1..W4 (src/planc/be-c/emit_c.c
      * gen_asm, PLAN.md A18): every probe of tests/oracle/pre with a real output whose
      * instructions the host builds; the rest is refused by name (BUGS.md A1) */
     P("pre/ASB01"), P("pre/ASB07"), P("pre/ASC01"), P("pre/ASC02"), P("pre/ASE01"), P("pre/ASE02"),
@@ -460,7 +460,7 @@ static const program programs[] = {
     P("real/RO02"),
     P("real/RO03"),
     P("real/RO04"),
-    /* REAL8 on the host (BUGS.md H21): the D arithmetic of runtime/planc_real.c in the
+    /* REAL8 on the host (BUGS.md H21): the D arithmetic of src/planc/runtime/planc_real.c in the
      * 64-bit word, W DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR (the
      * probes of docs/measurements/real8-2026-10-19.md 1), a REAL8 parameter in its 8-byte
      * slot and a REAL8 in-value and out-value in D1 (planc_d1), a REAL8 element as a WRITE
@@ -515,7 +515,7 @@ static const program programs[] = {
     P("real/RD93"),
     P("real/RD94"),
     P("real/RD95"),
-    /* INPUT of a REAL: #INRE of runtime/planc_real_in.c (BUGS.md H21). The line typed is the
+    /* INPUT of a REAL: #INRE of src/planc/runtime/planc_real_in.c (BUGS.md H21). The line typed is the
      * one the probe was run with in the real chain (ORACLE_INPUT). RX21 and RX22: the routine
      * leaves with K set (no number, and a character after the number). */
     {"real/RX03", 0, 0, NULL, NULL, "12.5"},
@@ -597,7 +597,7 @@ static const program programs[] = {
     P("be/RAR2"),
     P("be/RAR3"),
     P("be/RAR4"),
-    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/fe/layout.inc):
+    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/planc/fe/layout.inc):
      * the host has the ND-500's sizes and places, which is what the manual says (RM 5257,
      * "a multiple of the resulting value"); MOD 0 (MD04) the manual does not cover, the
      * host gives the PLANC-500 G answer */
@@ -617,8 +617,8 @@ static const program programs[] = {
     H("HST05"),
     {NULL, 0, 0, NULL, NULL, NULL}};
 
-/* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
- * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). ndmonlib's
+/* libplanc asks a socket with select (src/planc/runtime/planc_term.c); on Windows that is in
+ * ws2_32, which the program must link too (src/planc/runtime/CMakeLists.txt does it for the library). ndmonlib's
  * mon_password.c, carried in libplanc, calls BCryptGenRandom, which is in bcrypt. */
 #ifdef _WIN32
 #define SYSLIBS "-lws2_32"
@@ -961,7 +961,7 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
     }
     got = read_file(printed, got_len);
     /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
-     * runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
+     * src/planc/runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
      * to there is compared (BE19, BE41, BE42, ND01; BUGS.md H18, PLAN.md B5). Any other
      * status that is not 0 is a failure. */
 #ifdef _WIN32
@@ -1055,7 +1055,7 @@ static int one_program(const program *prog)
  * THE TUTORIAL MODE (PLAN.md phase 8 todo 1 (b)): the four steps for every program of the
  * tutorial (tests/tutorial/MANIFEST) that has a NAME.out - what the real PLANC-500 G's
  * program printed on the ND-500 - run natively. The same rules as tutorial_nd500
- * (src/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"), with the list of the programs that
+ * (src/ndtools/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"), with the list of the programs that
  * do not pass yet in tests/tutorial/HOST-OPEN: a named program that fails is "open", one
  * that passes fails the test until its line is taken out, a line must cite a BUGS.md entry
  * and name a program of the MANIFEST, and a program that fails without a line fails the

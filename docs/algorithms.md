@@ -43,22 +43,22 @@ Contents: [1 overview](#1-overview) - [2 the chain](#2-the-chain-with-the-method
 
 | Module | Method | Main data structure | Passes | Where it was documented before this page |
 |---|---|---|---|---|
-| scanner `src/fe/lexer.c` | hand-written, two layers: a character reader, then a tokeniser that picks a routine by the first character | one growing array of `planc_token` | one pass over each source text, before the parser starts | rules: `docs/frontend-design.md` 3, `docs/measurements/lexer-2026-10-11.md`; method: only the file header |
-| macros, `$INCLUDE`, `$IF` `src/fe/macros.inc`, `directives.inc` | done by the parser on the token list: text is built, scanned again, and the new tokens are put in place of the old | the same token array, spliced | on demand, when the parser reaches the token | file headers of `macros.inc`, `directives.inc`, `parse.c` |
-| parser `src/fe/parse.c` | hand-written recursive descent; expressions by precedence climbing | cursor into the token array | one pass, one token of lookahead, backs up in one place | `docs/frontend-design.md` 4 (plan), `parse.c` header (as built) |
+| scanner `src/planc/fe/lexer.c` | hand-written, two layers: a character reader, then a tokeniser that picks a routine by the first character | one growing array of `planc_token` | one pass over each source text, before the parser starts | rules: `docs/frontend-design.md` 3, `docs/measurements/lexer-2026-10-11.md`; method: only the file header |
+| macros, `$INCLUDE`, `$IF` `src/planc/fe/macros.inc`, `directives.inc` | done by the parser on the token list: text is built, scanned again, and the new tokens are put in place of the old | the same token array, spliced | on demand, when the parser reaches the token | file headers of `macros.inc`, `directives.inc`, `parse.c` |
+| parser `src/planc/fe/parse.c` | hand-written recursive descent; expressions by precedence climbing | cursor into the token array | one pass, one token of lookahead, backs up in one place | `docs/frontend-design.md` 4 (plan), `parse.c` header (as built) |
 | tree | an abstract syntax tree of `fe_node`, built for the whole file | `fe_node` with an array of kids | built once; walked once by the lowering | not documented (the design page promises more than is built, see 5) |
 | analyser (names, types, constants, layout) | woven into the parser: no pass of its own | scopes as a chain of linked lists of `fe_sym`; types as `fe_type` graphs | none of its own | `types.inc` header, `docs/measurements/types-2026-10-12.md`; structure: not documented |
-| lowering `src/fe/lower.c` | one walk over the tree, top down, per module and routine | `ir_unit` / `ir_routine` / `ir_stmt` list / `ir_expr` trees | one | `docs/ir.md` section 0 and 11 |
-| intermediate form `src/ir/ir.h` | statement list with labels and jumps; expressions stay trees | see above | - | `src/ir/ir.h`, `docs/ir.md` |
-| ND-500 emitter `src/be-nd500/emit.c` | walk of each expression tree with hand-written cases; one working register; no optimiser | text buffers | one per routine body, then the entry line is put in front | file header, `docs/be-nd500/code-patterns.md` |
-| ND-100 emitter `src/be-nd100/emit100.c` | the same kind of walk into a list of lines, then a layout loop that places address words and picks jump forms | `item`, `content`, `entry` arrays | walk once; layout repeated until nothing changes | file header, `docs/be-nd100/design.md` 7 and (new) 7a |
-| C emitter `src/be-c/emit_c.c` | the same walk; each ND-500 instruction becomes the C statement that does the same | text buffer | one | `docs/host/design.md` |
-| runtime `runtime/` | the real library's routines written out in C from their machine code; one byte array as memory; a flag for the error exit | `planc_mem` | - | `docs/host/design.md`, `docs/host/measurements.md` |
-| linker `src/ndlink/` | an interpreter of the NRF loader orders that places bytes as it reads; library modules taken in passes | two segment byte arrays, a symbol array, a list of open references | one over an object; one or more over a library | `docs/ndlink-design.md` (plan and, new, section 10), `docs/ndlink/measurements.md` |
-| BRF converter `src/brf/` | one pass over the words of an a.out object, word by word into BRF groups | byte buffer | one | `src/brf/aout2brf.h`, `docs/be-nd100/design.md` 5 |
-| linter `src/lint/` | the front end, then rules that scan the token array | `lint_finding` array | front end once, each rule once | `docs/tools/lint-rules.md` |
-| language server `src/lsp/` | whole-document sync; the whole front end runs again for every change and for every hover, definition and outline request | open documents in an array; a JSON value tree per message | - | `docs/tools/lsp-notes.md` |
-| driver `src/driver/planc.c` | runs front end, lowering and one emitter in a row; stops at the text file | - | - | file header |
+| lowering `src/planc/fe/lower.c` | one walk over the tree, top down, per module and routine | `ir_unit` / `ir_routine` / `ir_stmt` list / `ir_expr` trees | one | `docs/ir.md` section 0 and 11 |
+| intermediate form `src/planc/ir/ir.h` | statement list with labels and jumps; expressions stay trees | see above | - | `src/planc/ir/ir.h`, `docs/ir.md` |
+| ND-500 emitter `src/planc/be-nd500/emit.c` | walk of each expression tree with hand-written cases; one working register; no optimiser | text buffers | one per routine body, then the entry line is put in front | file header, `docs/be-nd500/code-patterns.md` |
+| ND-100 emitter `src/planc/be-nd100/emit100.c` | the same kind of walk into a list of lines, then a layout loop that places address words and picks jump forms | `item`, `content`, `entry` arrays | walk once; layout repeated until nothing changes | file header, `docs/be-nd100/design.md` 7 and (new) 7a |
+| C emitter `src/planc/be-c/emit_c.c` | the same walk; each ND-500 instruction becomes the C statement that does the same | text buffer | one | `docs/host/design.md` |
+| runtime `src/planc/runtime/` | the real library's routines written out in C from their machine code; one byte array as memory; a flag for the error exit | `planc_mem` | - | `docs/host/design.md`, `docs/host/measurements.md` |
+| linker `src/ndtools/ndlink/` | an interpreter of the NRF loader orders that places bytes as it reads; library modules taken in passes | two segment byte arrays, a symbol array, a list of open references | one over an object; one or more over a library | `docs/ndlink-design.md` (plan and, new, section 10), `docs/ndlink/measurements.md` |
+| BRF converter `src/ndtools/brf/` | one pass over the words of an a.out object, word by word into BRF groups | byte buffer | one | `src/ndtools/brf/aout2brf.h`, `docs/be-nd100/design.md` 5 |
+| linter `src/planc/lint/` | the front end, then rules that scan the token array | `lint_finding` array | front end once, each rule once | `docs/tools/lint-rules.md` |
+| language server `src/planc/lsp/` | whole-document sync; the whole front end runs again for every change and for every hover, definition and outline request | open documents in an array; a JSON value tree per message | - | `docs/tools/lsp-notes.md` |
+| driver `src/planc/driver/planc.c` | runs front end, lowering and one emitter in a row; stops at the text file | - | - | file header |
 | test method | every rule is measured on the real compilers first, then compared: messages, output, bytes | probe files with golden files beside them | - | the skill file, `docs/how-it-builds.md` 6 |
 
 ## 2. The chain, with the method in each box
@@ -67,7 +67,7 @@ Contents: [1 overview](#1-overview) - [2 the chain](#2-the-chain-with-the-method
 flowchart TB
     SRC["PLANC source"]:::file
 
-    subgraph FE["front end library - src/fe"]
+    subgraph FE["front end library - src/planc/fe"]
         direction TB
         RD["character reader<br/>line ends, comments, continuation"]:::ours
         TOK["tokeniser<br/>hand-written, dispatch on the first character"]:::ours
@@ -98,7 +98,7 @@ section 8 below.
 
 ## 3. The scanner
 
-File: `src/fe/lexer.c`. Entry: `fe_lex` for a file, `fe_lex_expansion` for the text of a macro
+File: `src/planc/fe/lexer.c`. Entry: `fe_lex` for a file, `fe_lex_expansion` for the text of a macro
 call. "Scanner" and "lexer" mean the same thing: the part that cuts text into tokens (words,
 numbers, operators).
 
@@ -252,7 +252,7 @@ that lies inside a string.
   and skips `$IF` text while it reads; ours scans first and repairs afterwards (limit 2
   above). A scanner that the parser calls for one token at a time would remove that repair
   work. See [15](#15-worth-changing).
-- **The two layers.** (a) RECORDED in the header of `src/fe/lexer.c`: "Two layers, as in the
+- **The two layers.** (a) RECORDED in the header of `src/planc/fe/lexer.c`: "Two layers, as in the
   real compiler (the string and comment measurements only make sense with this split)".
 
 ### 3.5 Worth changing
@@ -261,7 +261,7 @@ Scanning on demand, one token per call, in place of the whole file first (see 15
 
 ## 4. The parser
 
-Files: `src/fe/parse.c` and the three files it includes, `directives.inc`, `macros.inc`,
+Files: `src/planc/fe/parse.c` and the three files it includes, `directives.inc`, `macros.inc`,
 `types.inc`, `layout.inc`. Entry: `fe_parse`.
 
 ### 4.1 Method
@@ -395,7 +395,7 @@ source with very many macro calls costs the number of calls times the tokens aft
 - **A full syntax tree first, then separate passes for names and types.** (a) RECORDED twice,
   with two different answers. `PLAN.md` ("Decisions taken", row "Front end") says "lexer,
   error-tolerant parser with exact positions, AST, semantic pass, IR". The header of
-  `src/fe/parse.c` says "They cannot be two passes: a name written after a value is a routine
+  `src/planc/fe/parse.c` says "They cannot be two passes: a name written after a value is a routine
   call with that value as in-value, or the next statement, depending on what the name was
   declared as (RM 7953)", and `docs/frontend-design.md` 4: "Hence the parser and binder are
   one pass, as in the real compiler." The code follows the second.
@@ -420,7 +420,7 @@ parse tree; not "no tree"; not a mix. Every statement and every expression gets 
 nothing is lowered while parsing. The code that walks the tree afterwards runs only in the
 compiler.
 
-The node (`src/fe/fe_internal.h`, `struct fe_node`):
+The node (`src/planc/fe/fe_internal.h`, `struct fe_node`):
 
 | field | holds |
 |---|---|
@@ -561,7 +561,7 @@ plan; this section is what was built.
   symbol lists. A parse tree is needed for a formatter, for folding and for rename; none is
   built or asked for in `PLAN.md`.
 - **An AST with visitor passes** (one pass for names, one for types, one for constants). The
-  same answer as in 4.4: (a) RECORDED, `src/fe/parse.c` header - names must be bound while
+  same answer as in 4.4: (a) RECORDED, `src/planc/fe/parse.c` header - names must be bound while
   parsing. Assessment: type checks could still be a later pass over the finished tree;
   they are done while parsing because the real compiler's messages come in the order it
   reads, and a later pass would have to sort its messages back into that order.
@@ -730,7 +730,7 @@ items 3 and 4).
 
 ### 7.1 Lowering
 
-File: `src/fe/lower.c`, entry `planc_lower`. "Lowering" means turning the tree into a simpler
+File: `src/planc/fe/lower.c`, entry `planc_lower`. "Lowering" means turning the tree into a simpler
 form that is closer to the machine.
 
 **Method.** One walk over the tree, top down. `planc_lower` refuses a program that has any
@@ -776,7 +776,7 @@ A construct it cannot do is **refused** by name (`refuse`, "not compiled yet: ..
 
 ### 7.2 The intermediate form
 
-File: `src/ir/ir.h`. In plain words: **a list of statements per routine, where each statement
+File: `src/planc/ir/ir.h`. In plain words: **a list of statements per routine, where each statement
 holds expression trees.** It is not three-address code (values are not put into numbered
 temporaries), not a stack code, not SSA, and it has no basic blocks: a routine is one linked
 list of `ir_stmt` with labels and jumps in it.
@@ -923,7 +923,7 @@ line (`go L0` / `L1:` / `L0:`) are written as the lowering made them: nothing ti
 
 ### 7.4 The ND-500 emitter
 
-File: `src/be-nd500/emit.c`, entry `nd500_emit`.
+File: `src/planc/be-nd500/emit.c`, entry `nd500_emit`.
 
 **How an instruction is chosen.** By a hand-written walk of the expression tree: `gen` is one
 `switch` on the kind of node, and each case writes the instruction text that the real
@@ -975,7 +975,7 @@ long jump form at the same distances as the real compiler was not established fo
 
 ### 7.5 The ND-100 emitter
 
-File: `src/be-nd100/emit100.c`, entry `nd100_emit`. The detail of the layout loop is in
+File: `src/planc/be-nd100/emit100.c`, entry `nd100_emit`. The detail of the layout loop is in
 `docs/be-nd100/design.md`, section 7a.
 
 Instruction choice is the same kind of hand-written walk (`eval`, `binary`, `cond_jump`,
@@ -1013,7 +1013,7 @@ WHILE, GO and OUTPUT" on 2026-10-12.)
 
 ### 7.6 The C emitter
 
-File: `src/be-c/emit_c.c`, entry `c_emit`. Design: `docs/host/design.md`.
+File: `src/planc/be-c/emit_c.c`, entry `c_emit`. Design: `docs/host/design.md`.
 
 **Method.** It follows `emit.c` step by step: the same walk, the same order of operands, the
 same moment at which storage is read. Where the ND-500 emitter writes an instruction, this
@@ -1024,7 +1024,7 @@ one writes the C statement that does what the manual says the instruction does.
   significant byte first. A register is a C temporary `t[n]` of type `uint32_t`; a result is
   cut to its size with `planc_z1/2/4` and compared with its sign through `planc_s1/2/4`.
   `+ - *` are done on unsigned numbers so they wrap; divide, MOD, `**`, shift and ABS are
-  calls of `runtime/planc_arith.c`, which give the ND-500's result also where C has none.
+  calls of `src/planc/runtime/planc_arith.c`, which give the ND-500's result also where C has none.
 - **The two exits.** The error flag K is a global of the runtime, `planc_k`. `RETURN` is
   `planc_k = 0; return;`, `ERRETURN` puts the value in `planc_w1` and is
   `planc_k = 1; return;`, and after every call stands `if (planc_k) return;`.
@@ -1044,8 +1044,8 @@ leave out a load when the value is still there (`docs/be-nd500/code-patterns.md`
 ND-100 `docs/be-nd100/emitter-patterns.md` 10). It decides the bytes of most programs.
 
 **On 2026-10-12 neither ND emitter had it; on 2026-10-18 both have.** The ND-500 emitter has
-it in `src/be-nd500/regs.inc` (tables W1..W4, a stamp, the real compiler's rule for picking
-a register, per its header), the ND-100 emitter in `src/be-nd100/emit100_regs.inc` (A, T, X
+it in `src/planc/be-nd500/regs.inc` (tables W1..W4, a stamp, the real compiler's rule for picking
+a register, per its header), the ND-100 emitter in `src/planc/be-nd100/emit100_regs.inc` (A, T, X
 and the STZ memory; `BUGS.md` nd100 D1 is marked closed in the header of `emit100.c`). The
 example in 7.3 was made on 2026-10-12 and shows code without it: it is **not** what the
 emitters write today (not rechecked 2026-10-18). The rest of this section is the measured
@@ -1076,7 +1076,7 @@ Said plainly, for all three emitters and the lowering:
 
 - **An SSA form with an optimiser.** (a) RECORDED for the shape: `docs/ir.md` 1, "The IR is
   a tree of basic blocks inside routines, not SSA ... An SSA form can be derived later for an
-  LLVM back end", and the header of `src/ir/ir.h`: "Expressions stay trees ... because the
+  LLVM back end", and the header of `src/planc/ir/ir.h`: "Expressions stay trees ... because the
   first target, the ND-500, is a memory-to-memory machine". (b) FOLLOWS for the optimiser:
   byte identity. An optimiser changes the code by its own rules; the code must be what
   PLANC-500 G and PLANC-100 F write, construct by construct.
@@ -1124,7 +1124,7 @@ The switches, all of them:
 - `planc_options.data_layout` - which row of `layout.inc` is used (`fe_layout`);
 - `planc_options.max_chained_illegal_characters` - not a target switch: compiler against
   tools;
-- in `src/driver/planc.c`: `--target 100|500` sets both of the first two and picks the
+- in `src/planc/driver/planc.c`: `--target 100|500` sets both of the first two and picks the
   emitter; `--emit c` picks the C emitter and is refused together with `--target 100`.
 
 ### 8.1 Stage by stage
@@ -1327,7 +1327,7 @@ way:
 
 ## 9. The host runtime library
 
-Files: `runtime/`. Design and evidence: `docs/host/design.md`, `docs/host/measurements.md`.
+Files: `src/planc/runtime/`. Design and evidence: `docs/host/design.md`, `docs/host/measurements.md`.
 
 **Method.**
 
@@ -1377,7 +1377,7 @@ alone are listed in its header.
 
 ## 10. The linker, ndlink
 
-Files: `src/ndlink/`. The method as built is written out, with a flow chart of the library
+Files: `src/ndtools/ndlink/`. The method as built is written out, with a flow chart of the library
 passes, in `docs/ndlink-design.md` section 10; the measured facts are in
 `docs/ndlink/measurements.md`. In short:
 
@@ -1446,8 +1446,8 @@ ND-100.
 
 ## 11. The a.out to BRF converter
 
-Files: `src/brf/` (`aout2brf.c:aout2brf`; `brf.c` reads and writes BRF groups). Rules and
-reasons: `src/brf/aout2brf.h`, `docs/be-nd100/design.md` 4 and 5.
+Files: `src/ndtools/brf/` (`aout2brf.c:aout2brf`; `brf.c` reads and writes BRF groups). Rules and
+reasons: `src/ndtools/brf/aout2brf.h`, `docs/be-nd100/design.md` 4 and 5.
 
 **Method.** One pass over the text words of one object, with the object's relocation word
 for each: a word without relocation goes out as it is; a word that holds a text address
@@ -1469,7 +1469,7 @@ segment, an outside name plus a number, a symbol type it does not know - is refu
 
 ## 12. The linter
 
-Files: `src/lint/`. What it reports: `docs/tools/lint-rules.md`.
+Files: `src/planc/lint/`. What it reports: `docs/tools/lint-rules.md`.
 
 **What it is.** The same front end (`lint.c:lint_analyse`) with two switches set the other
 way from the compiler: comments are kept, and there is no limit on chained
@@ -1500,7 +1500,7 @@ lines.
 
 ## 13. The language server
 
-Files: `src/lsp/`. What it answers: `docs/tools/lsp-notes.md`.
+Files: `src/planc/lsp/`. What it answers: `docs/tools/lsp-notes.md`.
 
 **Method.**
 
@@ -1540,7 +1540,7 @@ both times.
 **Alternatives and why not.**
 
 - **Incremental sync and incremental parsing.** (a) RECORDED, as a reason in the code: the
-  header of `src/lsp/server.c` - "Nothing is kept between requests ... Simple, and never out
+  header of `src/planc/lsp/server.c` - "Nothing is kept between requests ... Simple, and never out
   of date; the cost for the two big chat sources (7 000 and 8 400 lines) was not measured."
   Assessment: parsing only a changed part is hard here in any case, because one changed
   `$MACRO` or `$IF` line changes the tokens of everything after it.
@@ -1557,7 +1557,7 @@ both times.
 
 ## 14. Driver, build and the test method
 
-**Driver** (`src/driver/planc.c`): reads one source, runs `planc_analyse` with the include
+**Driver** (`src/planc/driver/planc.c`): reads one source, runs `planc_analyse` with the include
 look-up `find_include`, prints the messages, runs `planc_lower`, then one of `nd500_emit`,
 `nd100_emit`, `c_emit`, and writes one text file. It does **not** run the assembler or the
 linker; the tests and the user do that. If anything is refused no output file is left.
@@ -1671,39 +1671,39 @@ was written down; it was not rerun here. A line count is the number of lines in 
 
 | Part | Folder | Lines | Files |
 |---|---|---|---|
-| front end | `src/fe` | 25 512 | 20 |
-| intermediate form | `src/ir` | 1 151 | 2 |
-| ND-500 emitter | `src/be-nd500` | 13 133 | 6 |
-| ND-100 emitter | `src/be-nd100` | 14 626 | 20 |
-| C emitter | `src/be-c` | 2 878 | 3 |
+| front end | `src/planc/fe` | 25 512 | 20 |
+| intermediate form | `src/planc/ir` | 1 151 | 2 |
+| ND-500 emitter | `src/planc/be-nd500` | 13 133 | 6 |
+| ND-100 emitter | `src/planc/be-nd100` | 14 626 | 20 |
+| C emitter | `src/planc/be-c` | 2 878 | 3 |
 | runtime (with `ndlibxmsg`, `ndlibscreen`) | `runtime` | 9 076 | 30 |
-| linker | `src/ndlink` | 6 258 | 11 |
-| BRF converter and reader | `src/brf` | 1 724 | 6 |
-| linter | `src/lint` | 1 541 | 4 |
-| language server | `src/lsp` | 3 172 | 7 |
-| driver | `src/driver` | 459 | 1 |
+| linker | `src/ndtools/ndlink` | 6 258 | 11 |
+| BRF converter and reader | `src/ndtools/brf` | 1 724 | 6 |
+| linter | `src/planc/lint` | 1 541 | 4 |
+| language server | `src/planc/lsp` | 3 172 | 7 |
+| driver | `src/planc/driver` | 459 | 1 |
 
-`src/lsp/server.c` alone is 1 634 lines. `src/mac`, `src/npl` and `src/npl_lsp` are not part
+`src/planc/lsp/server.c` alone is 1 634 lines. `src/mac`, `src/npl/compiler` and `src/npl/lsp` are not part
 of this page and are not counted.
 
 **Counts inside the code** (read from the named file)
 
 | Number | Value | Where it was counted |
 |---|---|---|
-| keywords the scanner knows | 65 | the entries of `kw_names` in `src/fe/lexer.c` (11 rows of 6, less the empty first entry); the comment above the table says 65 too |
-| `node_kind` values | 45 | the `N_` names from `N_ERROR` to `N_LIST` in `src/fe/fe_internal.h` |
-| strengths in the operator table | 13 (1 to 12 and 14) | the table at the top of `src/fe/parse.c` |
-| deepest macro call | 15 | `MACRO_MAX_DEPTH` in `src/fe/macros.inc` |
+| keywords the scanner knows | 65 | the entries of `kw_names` in `src/planc/fe/lexer.c` (11 rows of 6, less the empty first entry); the comment above the table says 65 too |
+| `node_kind` values | 45 | the `N_` names from `N_ERROR` to `N_LIST` in `src/planc/fe/fe_internal.h` |
+| strengths in the operator table | 13 (1 to 12 and 14) | the table at the top of `src/planc/fe/parse.c` |
+| deepest macro call | 15 | `MACRO_MAX_DEPTH` in `src/planc/fe/macros.inc` |
 | memory block of the front end | 64 KiB | `support.c:fe_alloc` (65536) |
-| `ir_stmt` kinds | 21 | the `IRS_` names from `IRS_EVAL` to `IRS_CASE` in `src/ir/ir.h` |
-| text of one C-emitter expression | under 128 characters | `char s[128]` in `src/be-c/emit_c.c` |
-| ND-100 reach of a short jump | -128 to 127 words | `REACH` in `src/be-nd100/emit100.c` |
-| frame head on the ND-500 | 20 bytes | the comment near the top of `src/fe/lower.c` (not re-derived) |
-| JSON nesting | 100 | `JSON_MAX_DEPTH` in `src/lsp/json.h` |
+| `ir_stmt` kinds | 21 | the `IRS_` names from `IRS_EVAL` to `IRS_CASE` in `src/planc/ir/ir.h` |
+| text of one C-emitter expression | under 128 characters | `char s[128]` in `src/planc/be-c/emit_c.c` |
+| ND-100 reach of a short jump | -128 to 127 words | `REACH` in `src/planc/be-nd100/emit100.c` |
+| frame head on the ND-500 | 20 bytes | the comment near the top of `src/planc/fe/lower.c` (not re-derived) |
+| JSON nesting | 100 | `JSON_MAX_DEPTH` in `src/planc/lsp/json.h` |
 | symbol chains used by `ndlink` | 128 of the linker's 384 | `linkinfo.c`, comments "WHICH CHAIN A NAME IS IN" and "Limit" |
 | bytes moved per link-information entry | 274 | `linkinfo.c`, "WRITING THE AREA AT CLOSE" |
-| free lists of the runtime heap | 16 | `size & 15` in `runtime/planc_lib.c` |
-| places where the runtime follows the library, not the manual | 12 | the header of `runtime/planc_io.c` |
+| free lists of the runtime heap | 16 | `size & 15` in `src/planc/runtime/planc_lib.c` |
+| places where the runtime follows the library, not the manual | 12 | the header of `src/planc/runtime/planc_io.c` |
 
 **Size of the test data**
 
@@ -1715,7 +1715,7 @@ of this page and are not counted.
 | lines in `tests/bytes/MATCH`, `OPEN`, `DOMAINS` | 350, 11, 72 | line count of each file (a line may be a comment) |
 | files in `tests/nd100-golden` | 1 143 | file count |
 | files in `tests/ndlink/whole` | 206 | file count: 205 packed domains and one LIST file, by extension |
-| chat sources | `CHAT.PLNC` 6 401 lines, `CHATSV.PLNC` 7 778 lines | line count in `tests/corpus/ndinsight`; the header of `src/lsp/server.c` still says 7 000 and 8 400 (section 13 quotes it) |
+| chat sources | `CHAT.PLNC` 6 401 lines, `CHATSV.PLNC` 7 778 lines | line count in `tests/corpus/ndinsight`; the header of `src/planc/lsp/server.c` still says 7 000 and 8 400 (section 13 quotes it) |
 | `add_test` calls | 31 | grep over all `CMakeLists.txt`: `unit`, `e2e_*`, `bytes_*`, `domains_nd500`, `ndlink_*`, `host_unit*`, `brf_unit`, `tools_unit`, the grammar and tutorial tests, `mac_*`, `npl_*` |
 
 **Recorded, not rerun**

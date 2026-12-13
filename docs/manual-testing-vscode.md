@@ -53,7 +53,7 @@ button turns a picked `\\wsl.localhost\<distro>\...` file into its Linux path.
 
 | Setting | What to put there | Empty means |
 |---|---|---|
-| `planc.wsl.runProgram` | Windows only: the `planc-run` of a WSL build, for example `~/<build folder>/src/run/planc-run` | the ND-500 and ND-100 commands do not work on Windows |
+| `planc.wsl.runProgram` | Windows only: the `planc-run` of a WSL build, for example `~/<build folder>/src/planc/run/planc-run` | the ND-500 and ND-100 commands do not work on Windows |
 | `planc.nd500.nd500x` | the nd500x program, for example `~/repos/nd500x/build/bin/nd500x` | the variable `ND500X` |
 | `planc.nd500.sintranRoot` | the SINTRAN root folder nd500x runs in (it has a `SYSTEM` folder) | `SINTRAN_ROOT` |
 | `planc.nd500.plancLib` | the real `PLANC-LIB.NRF`, normally in the root's `SYSTEM` folder | `NDLINK_PLANC_LIB` |
@@ -228,7 +228,7 @@ See:
 
 What the names are: the C code keeps all PLANC data in one block of memory in the ND-500's byte order and reaches it by
 number, so `-g` adds two views a debugger can read: `DATA`, the data-elements of the module, and `LOCALS`, the named
-locals and parameters of the routine (`src/be-c/emit_c.c`, "-g: the names a C debugger shows"). Limits: an array shows
+locals and parameters of the routine (`src/planc/be-c/emit_c.c`, "-g: the names a C debugger shows"). Limits: an array shows
 from C element `[0]`, which is the PLANC element of the lowest index; a REAL, a record or a set shows as raw bytes; the
 in-value `@` and the frame head (the first 20 bytes) have no name (`pad0`). The other C variables (`B`, `R`, `t`, `rg`)
 are the compiler's own. The program reads nothing: its input is closed.

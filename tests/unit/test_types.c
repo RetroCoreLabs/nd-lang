@@ -1,6 +1,6 @@
 /*
  * test_types.c - the name and type checks of the front end (declare_how in
- * src/fe/parse.c, src/fe/types.inc).
+ * src/planc/fe/parse.c, src/planc/fe/types.inc).
  *
  * Each case names the probe program the rule was measured with on the real PLANC-500 G
  * (tests/oracle/dcl/DCL32-DCL67, tests/oracle/exp/TYP01-TYP19);
@@ -45,7 +45,7 @@ static const char *messages_of(const char *text)
 }
 
 /* Every main program in the sources of this file has its INISTACK: without it each
- * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/planc/fe/parse.c; probes
  * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
  * a ';', so that the line numbers the cases expect did not move. */
 /* Lines 1 to 12 declare; the statements under test start at line 14. */

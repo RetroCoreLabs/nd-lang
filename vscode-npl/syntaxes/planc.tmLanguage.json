@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "PLANC",
   "scopeName": "source.planc",
-  "comment": "Written by scripts/gen-planc-grammar.js from the keyword table of src/fe/lexer.c; do not edit the word list by hand.",
+  "comment": "Written by scripts/gen-planc-grammar.js from the keyword table of src/planc/fe/lexer.c; do not edit the word list by hand.",
   "patterns": [
     {
       "include": "#comment"

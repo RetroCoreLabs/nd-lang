@@ -1,5 +1,5 @@
 % SCROUT - screen library gate: every output routine of the library, in one run. Built once with
-% the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC (PC); the bytes
+% the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC (PC); the bytes
 % sent to the terminal must be equal (tests/screen/gate.sh).
 MODULE scrout
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

@@ -527,7 +527,7 @@ typedef struct
                                       prints "<line>/<ROUTINE>" in front of its messages  */
 } planc_diag;
 
-/* ---- the table of messages (plan C16, src/fe/messages.c) --------------------------- */
+/* ---- the table of messages (plan C16, src/planc/fe/messages.c) --------------------------- */
 
 typedef struct
 {
@@ -642,7 +642,7 @@ typedef struct
      * count: the name is older than the reading of the real compiler. The compiler driver
      * sets it; a linter or an editor leaves it 0. With lexer_only it does nothing. */
     int max_chained_illegal_characters;
-    /* Internal, for plan K3: run the real compiler's statement order check (src/fe/order.c)
+    /* Internal, for plan K3: run the real compiler's statement order check (src/planc/fe/order.c)
      * beside the parser at every module-level and routine-body statement and report each place
      * where it and the parser disagree about "MISPLACED STATEMENT" as a message of ours
      * (PLANC_D_ORDER_SHADOW). It changes nothing else. planc --order-shadow sets it. */
@@ -869,7 +869,7 @@ int planc_data_get(const planc_result *res, size_t index, planc_data_info *out);
  *               else: it is `bit_width` bits of the PACK WORD that starts at `offset`
  *               (4 bytes on the ND-500, 2 on the ND-100); `bit_first` is the number of
  *               its LOWEST bit counted from the bottom bit of that word - the numbers
- *               the ND-500 instructions GETBF and PUTBF take (src/fe/layout.inc,
+ *               the ND-500 instructions GETBF and PUTBF take (src/planc/fe/layout.inc,
  *               layout_record).
  *
  * planc_bit_element_get: `data` is a BOOLEAN ARRAY PACKED (BITS) of the outer level.
@@ -1085,7 +1085,7 @@ const char *planc_command_name(size_t index, int *not_on);
      * @brief Gives the words of the language as JSON.
      *
      * Made from the tables the front end itself uses: the reserved words, the operators
-     * (punctuation and words) and the compiler commands (src/fe/grammar.c). The output of
+     * (punctuation and words) and the compiler commands (src/planc/fe/grammar.c). The output of
      * "planc --grammar"; the colouring grammar of the editor is generated from it
      * (vscode/scripts/gen-grammar.js).
      *

@@ -1,6 +1,6 @@
 /*
- * test_lint.c - the linter: the command (src/lint/planc_lint.c), the findings and the
- * lint rules (src/lint/lint.c), and finding $INCLUDE files (src/lint/tool_files.c).
+ * test_lint.c - the linter: the command (src/planc/lint/planc_lint.c), the findings and the
+ * lint rules (src/planc/lint/lint.c), and finding $INCLUDE files (src/planc/lint/tool_files.c).
  *
  * The first cases run the command over probe programs of tests/oracle/lex and compare
  * what it prints with the .diag file beside each probe, which holds what the real
@@ -12,7 +12,7 @@
  *
  * NOT TESTED HERE: that the linter reports every malformed token where the compiler
  * driver gives up after four (the decision of 2026-10-12, at lint_analyse in
- * src/lint/lint.c). The front end's side of it is diag_text.chain_* in
+ * src/planc/lint/lint.c). The front end's side of it is diag_text.chain_* in
  * tests/unit/test_diag_text.c; no case below runs planc --lint over LEX48, LEX65 or
  * LEX66 and counts more messages than their .diag holds. Those three probes must
  * NOT be added to probes_print_what_the_real_compiler_says: there the linter is
@@ -907,7 +907,7 @@ static void rule_l002_l003_field_width(void)
 }
 
 /* A field text has no upper length of its own: 'AL' and 135 zeros and a 3 is still a field of 3.
- * The message holds the whole field text and its end (src/lint/lint.c, report_format;
+ * The message holds the whole field text and its end (src/planc/lint/lint.c, report_format;
  * a fixed 200-byte message buffer cut it; 'AL', 135 zeros and 3 make a message of over 230
  * characters). The text of a string is at most 140 characters and a line at most 255, as in
  * the real compiler's scanner (probes LEX87, LEX88). */
@@ -951,7 +951,7 @@ static void rule_l002_long_field_text(void)
 
 /* A program with an OUTPUT of its own gets neither rule: its strings are not formats.
  * OUTPUT is a name a program may declare; the rule behind the silence is
- * output_is_standard in src/lint/lint.c.
+ * output_is_standard in src/planc/lint/lint.c.
  * NOT KNOWN: this case expects NO finding at all for "ROUTINE ... : output(d,f,t)".
  * The real compiler gives the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "OUTPUT"
  * when OUTPUT is declared as a data-element (probe LEX58,

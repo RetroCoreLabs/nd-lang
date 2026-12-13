@@ -5,12 +5,12 @@
  *
  * The server is a function from one message to zero or more messages: npl_lsp_handle takes the JSON text of one
  * message from the editor and gives back the JSON texts the server sends because of it. The program is `npl --lsp`
- * (src/npl/main.c calls npl_lsp_serve): it reads frames from standard input and writes frames to standard output. The unit tests
+ * (src/npl/compiler/main.c calls npl_lsp_serve): it reads frames from standard input and writes frames to standard output. The unit tests
  * (tests/npl/test_lsp.c) call npl_lsp_handle with strings and start no process.
  *
- * NPL is its own language: this server shares nothing with the PLANC server (src/lsp). It uses the same two small
+ * NPL is its own language: this server shares nothing with the PLANC server (src/planc/lsp). It uses the same two small
  * language-free libraries, the JSON reader/writer (json.h) and the frame reader (frame.h), and the NPL compiler
- * (src/npl) for everything it knows about NPL: the diagnostics are exactly the records of the compiler
+ * (src/npl/compiler) for everything it knows about NPL: the diagnostics are exactly the records of the compiler
  * (npl_diag, docs/npl/diagnostics.md), never a second analysis.
  *
  * What is in: initialize / shutdown / exit, textDocument/didOpen, didChange (whole document), didClose, and

@@ -258,7 +258,7 @@ static int count_messages(const char *name, int limit)
  * Going quiet after four looks like a fault of PLANC-500 G, not a rule of the language.
  * The owner decided on 2026-10-12 that the compiler copies it by default and the tools do
  * not (PLAN.md, "Decided by Ronny", item 2; docs/measurements/lexer-2026-10-11.md, last
- * section). 4 here is what src/driver/planc.c sets
+ * section). 4 here is what src/planc/driver/planc.c sets
  * (PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS); the two must stay the same number. The three
  * cut probes have no summary line, so they are compared with need_summary = 0. */
 static void t_chain_limit_as_the_real_compiler(void)
@@ -301,7 +301,7 @@ static void t_chain_limit_is_a_switch(void)
     CHECK(compare_probe_with("lex/LEX71", 1, 4, 1) == 1);
 }
 
-/* The real order check (src/fe/order.c, plan K3) run beside the parser: how many places a source
+/* The real order check (src/planc/fe/order.c, plan K3) run beside the parser: how many places a source
  * has where it and the parser disagree about MISPLACED STATEMENT (opt.order_shadow; messages of
  * ours, PLANC_D_ORDER_SHADOW). -1: the files are not there. */
 static int order_disagreements(const char *root, const char *name)
@@ -711,7 +711,7 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(compile_says(PROG_HEAD "$* W1 MOD 7\n" PROG_TAIL, 0, "OPERATION   NOT RECOGNIZED",
                        &front, &compiled));
     CHECK(front == 1);
-    /* PLANC-500 G (src/fe/asm500.inc; tests/oracle/pre ASM6 to ASM64): the measured forms
+    /* PLANC-500 G (src/planc/fe/asm500.inc; tests/oracle/pre ASM6 to ASM64): the measured forms
      * compile, the three messages are the real ones */
     CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 * 3; W SHA W1,2; W1 =: m\n" PROG_TAIL, 0,
                         "not compiled yet", &front, &compiled));
@@ -755,7 +755,7 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(compile_says(PROG_HEAD "$* F1 POLY n\n" PROG_TAIL, 0, "MISSING OPERAND(S)", &front,
                        &compiled));
     CHECK(front == 1);
-    /* PLANC-100 F (src/fe/asm100.inc; tests/oracle100 IA.. to JB..): the measured forms
+    /* PLANC-100 F (src/planc/fe/asm100.inc; tests/oracle100 IA.. to JB..): the measured forms
      * compile, a form that was not measured fails the compile by name, a mistake is the
      * real message on the line */
     CHECK(!compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100, "not compiled yet",
@@ -809,7 +809,7 @@ static void t_inline_assembly_fails_the_compile(void)
 
 /* The commands that change what the real compiler makes fail the compile; the ones
  * measured to change nothing, or only debug information, do not. One line per command;
- * the probe behind each is at its case in src/fe/directives.inc, command. */
+ * the probe behind each is at its case in src/planc/fe/directives.inc, command. */
 static void t_commands_that_change_code_fail_the_compile(void)
 {
     static const struct
@@ -1190,7 +1190,7 @@ static void t_include_names(void)
 }
 
 /* BUGS.md A2: what the real compiler packs by BITS is laid out as measured (layout_record
- * and bit_array_bytes in src/fe/layout.inc) and the code that reaches a bit is not built:
+ * and bit_array_bytes in src/planc/fe/layout.inc) and the code that reaches a bit is not built:
  * a statement that uses a component of some bits, or an element of a row of bits, is
  * refused by name, and one that only uses the components the real compiler reaches as
  * plain bytes compiles. Until 2026-10-12 all of it was compiled with a wrong size (four
@@ -1210,7 +1210,7 @@ static void t_packed_by_bits_is_refused(void)
          "  5 =: v.b1\n  v.b1 =: m\n", 1},
         {"INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1},
         /* bits: a read and a plain store are built for the ND-500 since 2026-10-13
-         * (src/be-nd500/packed.inc; probes PKR06, PKR07, PKA02, PKA03) */
+         * (src/planc/be-nd500/packed.inc; probes PKR06, PKR07, PKA02, PKA03) */
         {"TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
          "  TRUE =: v.b2\n", 1},
         /* the INTEGER1 in front of the BOOLEAN is a plain byte (probe T0903: BY2 =:
@@ -1326,7 +1326,7 @@ static void t_packed_nd100_int1_and_signed_ranges(void)
     }
 }
 
-/* The table of messages (src/fe/messages.c, plan C16): one entry for each id, unique codes
+/* The table of messages (src/planc/fe/messages.c, plan C16): one entry for each id, unique codes
  * PLANC001 ..., and every message the front end gives on the probes has an entry. */
 static void t_message_table(void)
 {
@@ -1477,7 +1477,7 @@ static int form_of(const char *table_src, const char *name, size_t name_len, cha
 }
 
 /* Plan C16: the table is the only place a text of the real compiler is written. Reads every
- * .c and .inc of src/fe and fails on
+ * .c and .inc of src/planc/fe and fails on
  *   - a message call that gives a text in quotes right behind its PLANC_D_ id (diag_at,
  *     error_text, command_error, ...), or behind "id, 1, <token>," of fe_diag;
  *   - planc_message_text(PLANC_D_x) for a form that has a <...> in it (the <...> would be
@@ -1495,7 +1495,7 @@ static void t_only_the_table_writes_texts(void)
     DIR *d;
     struct dirent *e;
 
-    snprintf(dir, sizeof dir, "%s/../src/fe", PLANC_TEST_DATA_DIR);
+    snprintf(dir, sizeof dir, "%s/../src/planc/fe", PLANC_TEST_DATA_DIR);
     snprintf(path, sizeof path, "%s/messages.c", dir);
     table_src = test_read_file(path, &len);
     CHECK(table_src != NULL);

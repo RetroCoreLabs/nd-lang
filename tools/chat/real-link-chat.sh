@@ -5,7 +5,7 @@
 #   tools/chat/real-link-chat.sh client|server OUT.DOM        (WSL side)
 #
 # This is how tests/ndlink/chat/CHAT.real-header and CHATSV.real-header (the reference of the
-# test ndlink_chat, src/ndlink/tests/e2e_chat.c) were made: the first 4096 bytes of OUT.DOM.
+# test ndlink_chat, src/ndtools/ndlink/tests/e2e_chat.c) were made: the first 4096 bytes of OUT.DOM.
 #   client: LOAD CHAT, CHATARR, CHATLIB; SPECIAL-LOAD XMP-500-B02, INTERF, COBOL-85-LIB,
 #           MON-CALL-LIB-A00, PLANC-LIB (each LIBRARY)
 #   server: LOAD CHATSV, CHATLIB; SPECIAL-LOAD XMP-500-B02, MON-CALL-LIB-A00, PLANC-LIB

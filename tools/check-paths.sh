@@ -9,7 +9,7 @@
 # Looks at: files from `git ls-files`, except external/ (a submodule of somebody else).
 # Patterns: X:\ or X:/ followed by a name (a drive), /mnt/<letter>, /home/<name>,
 #           /Users/, and a folder named C:Users... (a Windows path with its slashes lost).
-# Known and allowed: the example "c:/Source" in src/lsp/server.c (it shows how a file
+# Known and allowed: the example "c:/Source" in src/planc/lsp/server.c (it shows how a file
 #           URI turns into a path; it is not a real location).
 # The pattern skips "%s:\n" style text of C format strings: a letter in front of the
 # colon must not follow a word character, a backslash or a percent sign.

@@ -1,6 +1,6 @@
 /*
  * planc_symkey.h - the type of a declaration as a short key, for comparing two
- * declarations of one name (lint rule L006, src/lint/lint.c). Read-only: it looks at the
+ * declarations of one name (lint rule L006, src/planc/lint/lint.c). Read-only: it looks at the
  * result of planc_analyse() and changes nothing.
  *
  * Kept out of planc.h on purpose: one function, used by the linter only.
@@ -16,7 +16,7 @@
  * @brief Writes the type of a declaration as a key: two declarations whose keys are
  *        equal have the same type, as far as the key goes.
  *
- * What the key holds (src/fe/symkey.c):
+ * What the key holds (src/planc/fe/symkey.c):
  *   - INTEGER, INTEGER1, INTEGER2, INTEGER4: "I" and the size in bytes on `machine`
  *     (the "simple" row of the table in layout.inc, or "element" inside an array), so
  *     INTEGER and INTEGER2 are one key on the ND-100 and two on the ND-500;

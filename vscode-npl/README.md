@@ -529,7 +529,7 @@ node scripts/gen-grammar.js --npl path/to/npl --check    the ctest npl_grammar: 
 
 The rest (comments, `@` commands, `*` MAC lines, `@MAC` blocks, labels, numbers, strings) is the shape of a line and is
 kept by hand, written only from `docs/npl/language.md`, `docs/npl/text-format.md` and the function `lex_source` in
-`src/npl/npl.c`. Scopes: `comment.line.percentage` (`%` to end of line), `meta.preprocessor` (`@` commands, with the
+`src/npl/compiler/npl.c`. Scopes: `comment.line.percentage` (`%` to end of line), `meta.preprocessor` (`@` commands, with the
 rest of the line as `string.unquoted.argument`; an `@MAC` block runs to a line holding only `@`), the MAC text of `*`
 lines and `@MAC` blocks (its own scopes: `keyword.other.mnemonic.mac`, `meta.preprocessor.mac` for `)` commands,
 `comment.line.percentage.mac`, `constant.numeric.mac`, `variable.other.mac`, `string.quoted.*.mac`),

@@ -14,7 +14,7 @@ you changed them. Run it on the lines or functions you rewrite: ~/.local/bin/cla
 Hard rules for this job:
 - Behaviour must not change. Every output (diagnostics text, assembler text, bytes, exit codes) stays the same.
   The tests are the guard; run them (below) before every commit and read the numbers.
-- Touch only your directory. Never edit src/npl, src/npl_lsp, src/mac, vscode-npl, tests/npl, tools/npl,
+- Touch only your directory. Never edit src/npl/compiler, src/npl/lsp, src/mac, vscode-npl, tests/npl, tools/npl,
   docs/npl, external/ or generated *_protos.h files.
 - Do not rename public functions, types or macros that other directories use unless you also fix every user in
   YOUR directory only; if a rename needs edits elsewhere, do not do it - list it in your report instead.

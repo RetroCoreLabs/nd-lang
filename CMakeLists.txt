@@ -23,26 +23,26 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 
 # The front end: one library for the compiler driver, the linter and the language server.
 add_library(plancfe STATIC
-  src/fe/lexer.c
-  src/fe/parse.c
-  src/fe/lower.c
-  src/fe/support.c
-  src/fe/symkey.c
-  src/fe/grammar.c
-  src/fe/messages.c
-  src/fe/order.c
-  src/fe/stmt.c
-  src/fe/realnum.c
-  src/fe/realnum100.c
+  src/planc/fe/lexer.c
+  src/planc/fe/parse.c
+  src/planc/fe/lower.c
+  src/planc/fe/support.c
+  src/planc/fe/symkey.c
+  src/planc/fe/grammar.c
+  src/planc/fe/messages.c
+  src/planc/fe/order.c
+  src/planc/fe/stmt.c
+  src/planc/fe/realnum.c
+  src/planc/fe/realnum100.c
 )
-target_include_directories(plancfe PUBLIC src/fe)
+target_include_directories(plancfe PUBLIC src/planc/fe)
 
 # The ND-500 back end: intermediate form to assembly text for nd500-as.
 add_library(plancbe500 STATIC
-  src/be-nd500/emit.c
-  src/be-nd500/jumps.c
+  src/planc/be-nd500/emit.c
+  src/planc/be-nd500/jumps.c
 )
-target_include_directories(plancbe500 PUBLIC src/be-nd500 src/ir)
+target_include_directories(plancbe500 PUBLIC src/planc/be-nd500 src/planc/ir)
 
 # Unit tests. One program, run by ctest.
 enable_testing()
@@ -78,10 +78,10 @@ target_compile_definitions(planc_unit_tests PRIVATE
   PLANC_TEST_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME unit COMMAND planc_unit_tests)
 # The one PLANC program: planc compiles, planc --lsp is the editor mode (the language
-# server, src/lsp), planc --lint the linter (src/lint). The target is planc_driver
-# because "planc" is the target of the runtime library (runtime/, libplanc); the file
+# server, src/planc/lsp), planc --lint the linter (src/planc/lint). The target is planc_driver
+# because "planc" is the target of the runtime library (src/planc/runtime/, libplanc); the file
 # is planc.
-add_executable(planc_driver src/driver/planc.c)
+add_executable(planc_driver src/planc/driver/planc.c)
 set_target_properties(planc_driver PROPERTIES OUTPUT_NAME planc)
 target_link_libraries(planc_driver PRIVATE plancfe plancbe500 planclsp)
 
@@ -98,18 +98,18 @@ if(NODE_EXECUTABLE)
 else()
     message(STATUS "node not found: the test planc_grammar is NOT RUN")
 endif()
-add_subdirectory(src/ndlink)
-add_subdirectory(src/lint)
-add_subdirectory(src/lsp)
-add_subdirectory(src/npl_lsp)
-add_subdirectory(src/be-c)
-add_subdirectory(runtime)
+add_subdirectory(src/ndtools/ndlink)
+add_subdirectory(src/planc/lint)
+add_subdirectory(src/planc/lsp)
+add_subdirectory(src/npl/lsp)
+add_subdirectory(src/planc/be-c)
+add_subdirectory(src/planc/runtime)
 add_subdirectory(tests/host)
 add_subdirectory(tests/moncall)
-add_subdirectory(src/run)
-add_subdirectory(src/brf)
+add_subdirectory(src/planc/run)
+add_subdirectory(src/ndtools/brf)
 add_subdirectory(tests/bytes)
-add_subdirectory(src/be-nd100)
+add_subdirectory(src/planc/be-nd100)
 # The shell lane of the ND-100 oracle (tools/oracle/shell100.py): when a run falls back to SINTRAN,
 # the line of shell-fallback.tsv, and how the console text is cut. Needs python3 only; without it
 # the test is not made, and says so.
@@ -127,7 +127,7 @@ endif()
 # On Windows, the bash.exe in System32 is the WSL launcher: it runs the script inside WSL, where a
 # Windows path such as E:/... names nothing ("No such file or directory"). Only a bash that runs
 # on Windows itself (Git Bash, MSYS2, as in the CI) can run the gate; the same rule as
-# src/ndlink/CMakeLists.txt (NDLINK_BASH).
+# src/ndtools/ndlink/CMakeLists.txt (NDLINK_BASH).
 find_program(TUTORIAL_BASH bash)
 if(WIN32 AND TUTORIAL_BASH MATCHES "[Ss]ystem32")
   message(STATUS "bash is the WSL launcher (${TUTORIAL_BASH}): tutorial_nd100 is NOT RUN")
@@ -140,7 +140,7 @@ if(TUTORIAL_BASH)
                    $<TARGET_FILE:planc_driver> $<TARGET_FILE:aout2brf>
                    ${CMAKE_CURRENT_BINARY_DIR}/tutorial_nd100)
   set_tests_properties(tutorial_nd100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800
-                       RESOURCE_LOCK nd100_emulator)  # one nd100x user at a time: src/run/CMakeLists.txt
+                       RESOURCE_LOCK nd100_emulator)  # one nd100x user at a time: src/planc/run/CMakeLists.txt
   # The tutorial programs as .snx modules (docs/snx-format.md), with the ND-500's REAL so the
   # output can be compared with the real compiler's: PLANC -> C -> wasm32 with wasi-sdk, run under the stand-in host tools/snx/run-snx.cjs (tests/snx/gate.sh). Needs
   # WASI_SDK set to the wasi-sdk folder and node; without them NOT RUN (exit 77, "Skipped").
@@ -164,12 +164,12 @@ if(TUTORIAL_BASH)
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/snx/counts-test.sh snx
                    $<TARGET_FILE:planc_driver> ${CMAKE_CURRENT_BINARY_DIR}/snx_counts)
   set_tests_properties(snx_counts PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
-  # The screen library in PLANC (runtime/screen-planc/VTLIB.PLNC), built for the PC, against the
+  # The screen library in PLANC (src/planc/runtime/screen-planc/VTLIB.PLNC), built for the PC, against the
   # bytes the REAL VTM sent on the ND-500 for the same probes (tests/screen/gate.sh, golden/).
   # Needs VTM_TABLE naming the Norsk Data file DDBTABLES-E:VTM; without it NOT RUN (exit 77).
   add_test(NAME screen_gate
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/gate.sh
-                   $<TARGET_FILE:planc_driver> ${CMAKE_C_COMPILER} ${CMAKE_CURRENT_SOURCE_DIR}/runtime
+                   $<TARGET_FILE:planc_driver> ${CMAKE_C_COMPILER} ${CMAKE_CURRENT_SOURCE_DIR}/src/planc/runtime
                    $<TARGET_FILE:planc> ${CMAKE_CURRENT_SOURCE_DIR}/tests/oracle/be
                    ${CMAKE_CURRENT_BINARY_DIR}/screen_gate)
   set_tests_properties(screen_gate PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
@@ -177,7 +177,7 @@ if(TUTORIAL_BASH)
   # 150 characters; tests/screen/line-length.sh). Needs nothing outside the repository.
   add_test(NAME screen_line_length
            COMMAND ${TUTORIAL_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/tests/screen/line-length.sh
-                   ${CMAKE_CURRENT_SOURCE_DIR}/runtime)
+                   ${CMAKE_CURRENT_SOURCE_DIR}/src/planc/runtime)
 endif()
 # The MAC assembler (source from the TSS repository, docs/plan-npl-mac-editor.md phases 5 and 6): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
@@ -214,10 +214,10 @@ add_subdirectory(src/sintran-browser)
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
 # output (tests/npl/probes, golden files from tools/oracle/run-probes-npl.sh). Shares no code
 # with the PLANC front end. See docs/npl/plan.md.
-add_library(nplcore STATIC src/npl/npl.c)
-target_include_directories(nplcore PUBLIC src/npl)
-# The one NPL program: compiler on the command line, and with --lsp the language server (npllsp, src/npl_lsp).
-add_executable(npl src/npl/main.c)
+add_library(nplcore STATIC src/npl/compiler/npl.c)
+target_include_directories(nplcore PUBLIC src/npl/compiler)
+# The one NPL program: compiler on the command line, and with --lsp the language server (npllsp, src/npl/lsp).
+add_executable(npl src/npl/compiler/main.c)
 target_link_libraries(npl PRIVATE nplcore npllsp)
 add_executable(npl_unit_tests tests/npl/test_npl.c)
 target_link_libraries(npl_unit_tests PRIVATE nplcore)
@@ -243,9 +243,9 @@ endif()
 
 # `cmake --install <build> --prefix <folder>` (and `make install PREFIX=<folder>`): the same
 # programs and runtime files a release archive holds (.github/workflows/build.yml, Stage).
-# planc-run has the folders of the machine that built it as its defaults (src/run/CMakeLists.txt);
+# planc-run has the folders of the machine that built it as its defaults (src/planc/run/CMakeLists.txt);
 # an installed copy is run with --planc, --runtime, --lib and --cc given.
 install(TARGETS planc_driver npl mac ndlink planc_run aout2brf brfdump sintran-browser
         RUNTIME DESTINATION bin)
 install(TARGETS planc ARCHIVE DESTINATION lib)
-install(FILES runtime/planc_rt.h DESTINATION include)
+install(FILES src/planc/runtime/planc_rt.h DESTINATION include)

@@ -321,7 +321,7 @@ static const program programs[] = {
     P("be/BE41"),
     P("be/BE42"),
     /* names longer than ten characters and an ALIAS, exported by one module and imported
-     * by the next (the loader names are cut to ten; src/be-nd500/emit.c, link_name) */
+     * by the next (the loader names are cut to ten; src/planc/be-nd500/emit.c, link_name) */
     P("be/BE43"),
     /* card Q1B: no W AND 377B for a narrow out-value, a CASE selector or a narrow in-value in W1
      * (owner rule 2026-10-13: copy the real compiler). The .out files are what the REAL programs
@@ -334,7 +334,7 @@ static const program programs[] = {
     P("be/MK05"),
     P("be/MK06"),
     /* a jump just under and just over every limit of the one-byte form: forward,
-     * backward, one inside another, LOOPI and LOOPD, over calls (src/be-nd500/jumps.c) */
+     * backward, one inside another, LOOPI and LOOPD, over calls (src/planc/be-nd500/jumps.c) */
     P("be/JMP01"),
     P("be/JMP02"),
     P("be/JMP03"),
@@ -342,7 +342,7 @@ static const program programs[] = {
     P("be/JMP05"),
     /* the register memory: what a register holds after stores, what a store, an IF, a
      * loop and a call make it forget, which register a new value gets
-     * (src/be-nd500/regs.inc). be/RM07 is in the list since card R5: "0 =: d; ++ d;
+     * (src/planc/be-nd500/regs.inc). be/RM07 is in the list since card R5: "0 =: d; ++ d;
      * d =: e" - the real program stores 0 into e and prints 19 where the manual gives 20,
      * and ours copies the real compiler (BUGS.md C8; RM07A to RM07C are the other forms
      * of the same rule, docs/be-nd500/byte-differences.md 30). */
@@ -364,7 +364,7 @@ static const program programs[] = {
     P("be/RM07G"),
     /* arithmetic between constants is worked out when the program is compiled: every
      * operator, CONSTANT names, wrapping, divide and MOD by zero, ** with a negative
-     * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
+     * exponent, SHIFT counts outside -31..31 (src/planc/fe/lower.c, fold_constants) */
     P("be/KF01"),
     P("be/KF02"),
     P("be/KF03"),
@@ -376,7 +376,7 @@ static const program programs[] = {
     P("be/KF09"),
     /* places that need a register (array elements, record components through R and
      * through pointers), compares, what a call forgets, FOR with every kind of start
-     * value and limit (src/be-nd500/regs.inc). be/PT01 is in the list since card R6:
+     * value and limit (src/planc/be-nd500/regs.inc). be/PT01 is in the list since card R6:
      * "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real program stores the old
      * content of a register into d and prints 4 and 4 where the new content is 7 and 9,
      * and ours copies the real compiler: a store through a pointer forgets nothing
@@ -930,7 +930,7 @@ static const program programs[] = {
     P("dcl/DL01"),
     /* subtract, multiply and divide into the data-element itself (SUB2, MUL2, DIV2) */
     P("be/IP01"),
-    /* packing by bits (src/be-nd500/packed.inc): components of some bits of packed
+    /* packing by bits (src/planc/be-nd500/packed.inc): components of some bits of packed
      * records (GETBF, PUTBF, GETBI, PUTBI) and elements of rows of bits (the BI
      * instructions) - of the module, in a routine, through a pointer, as a parameter */
     P("dcl/PKR01"),
@@ -962,7 +962,7 @@ static const program programs[] = {
     P("dcl/PKR09"),
     P("dcl/PKR10"),
     P("dcl/PKR11"),
-    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/fe/layout.inc) */
+    /* "name MOD n" in a record (BUGS.md B12, QF04; layout_record in src/planc/fe/layout.inc) */
     P("dcl/QF04"),
     P("dcl/MD01"),
     P("dcl/MD02"),
@@ -1028,7 +1028,7 @@ static const program programs[] = {
     /* round eight: the text move in the register memory (TM01; regs.inc, val_text_move),
      * SHIFT with a count that is narrower, held or an element (SH01; regs.inc, eval), an
      * add or subtract in place with a component as its operand (IP02; in_place_form),
-     * the constant 0 beside a narrow value (NW03; src/fe/lower.c, binary) */
+     * the constant 0 beside a narrow value (NW03; src/planc/fe/lower.c, binary) */
     P("be/TM01"),
     P("be/SH01"),
     P("be/IP02"),
@@ -1066,7 +1066,7 @@ static const program programs[] = {
     P("be/LR09"),
     /* round ten: FOR that ends with an add and a compare - a control variable that is
      * never negative, of an enumeration, a limit of another size (FR05; lower_for_range
-     * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) is run here since card R3: the real
+     * in src/planc/fe/lower.c). FR04 (an enumeration IN REVERSE) is run here since card R3: the real
      * program prints 3 5 12 where the manual gives 3 5 8, and ours copies the real compiler
      * (the compare without sign; BUGS.md C12, docs/be-nd500/byte-differences.md 28). FR06 and
      * FR10 (a FOR whose body changes its limit: a plain variable is read at every round,

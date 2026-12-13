@@ -1,5 +1,5 @@
 /*
- * test_monx.c - unit tests of runtime/planc_monx.c: the host handlers for monitor calls
+ * test_monx.c - unit tests of src/planc/runtime/planc_monx.c: the host handlers for monitor calls
  * 36B NoWaitSwitch, 66B InBufferSpace, 214B GetUserName, 267B TimeOut and 307B
  * TerminalNoWait. They are tested THROUGH #MON_P (planc_mon_call), the way a PLANC
  * program reaches them with MONITOR_CALL, so that what #MON_P hands over (how many
@@ -94,7 +94,7 @@ static void test_in_buffer_space(void)
     CHECK(planc_ld4(CELL(1)) == 3u);
     /* One byte taken by the program with 1B InByte: two are left. The byte must be taken
      * through the monitor call, not by moving the test's typing cursor: 66B has already
-     * taken the three bytes into the host's read-ahead buffer (runtime/planc_mon_ndmon.c),
+     * taken the three bytes into the host's read-ahead buffer (src/planc/runtime/planc_mon_ndmon.c),
      * as SINTRAN III holds them in its terminal buffer. SINTRAN III counted 3, then 0
      * after three 1B calls (probe MC27, docs/measurements/moncalls-lane2-break-2026-11-30.md
      * section 3b). */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""gen-macwords.py - write src/npl/macwords.inc: the MAC words the real NPL compiler knows.
+"""gen-macwords.py - write src/npl/compiler/macwords.inc: the MAC words the real NPL compiler knows.
 
-  python -I tools/npl/gen-macwords.py NPL-1896D.BPUN src/npl/macwords.inc
+  python -I tools/npl/gen-macwords.py NPL-1896D.BPUN src/npl/compiler/macwords.inc
 
 The real compiler (NPL-1896D, found at word 0x5005 to 0x5410 of the loaded image: 207 entries of
 five words, flags 0xB000) keeps a table of the words MAC itself defines: instruction names (LDA

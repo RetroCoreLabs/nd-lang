@@ -42,7 +42,7 @@
  * LIMIT: what was measured - a whole 16-bit INTEGER and a whole BYTES of the module or of
  * the frame, the element and the INTEGER4 above, the value only straight into a data-element
  * of the module. The front end
- * refuses the rest on the ND-100 (src/fe/lower.c, lower_input; BUGS.md nd100 D46); what
+ * refuses the rest on the ND-100 (src/planc/fe/lower.c, lower_input; BUGS.md nd100 D46); what
  * reaches this file in another shape is refused here.
  */
 

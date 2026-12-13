@@ -6,12 +6,12 @@ add_library(plancjson STATIC json.c)
 target_include_directories(plancjson PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # The frame reader (Content-Length framing of the Language Server Protocol): no language in it. The NPL
-# server (src/npl_lsp) links it too.
+# server (src/npl/lsp) links it too.
 add_library(lspframe STATIC frame.c)
 target_include_directories(lspframe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # The server as a library: the unit tests call it, and the planc program
-# (src/driver/planc.c) runs it as "planc --lsp" through planc_lsp_serve (serve.c).
+# (src/planc/driver/planc.c) runs it as "planc --lsp" through planc_lsp_serve (serve.c).
 add_library(planclsp STATIC
   server.c
   serve.c

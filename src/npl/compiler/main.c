@@ -7,7 +7,7 @@
  *   npl --list-errors
  *   npl --help           the usage text on standard output, exit 0
  *   npl --grammar       the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
- *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
+ *   npl --lsp            the editor mode: the language server on standard input and output (src/npl/lsp)
  * Writes the MAC text to OUT.mac (or standard output) and the console text to OUT.diag (or
  * standard error). Files are written in binary mode, so the text is the same on every host.
  *

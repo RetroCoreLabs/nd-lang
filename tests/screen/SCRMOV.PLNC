@@ -8,7 +8,7 @@
 % three numbers in octal at columns 3, 20 and 30 of line 9 + case. Run on types 103 and 6, and on type
 % 103 with the first bytes of the three function words edited (tests/screen/gate.sh, cases mov, mv2)
 % so their answers are 9, 5, 42h and 52h, 8, 28h.
-% Built once with the real VTM (ND-500, the golden) and once with runtime/screen-planc/VTLIB.PLNC
+% Built once with the real VTM (ND-500, the golden) and once with src/planc/runtime/screen-planc/VTLIB.PLNC
 % (PC); the bytes passed to the output monitor calls must be equal (tests/screen/gate.sh).
 MODULE scrmov
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

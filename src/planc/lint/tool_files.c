@@ -214,7 +214,7 @@ void tool_dir_of(const char *path, char *out, size_t cap)
 int tool_include_file_name(const char *written, char *out, size_t cap)
 {
     /* The file part of the name only ("(TCP-IP)SLIB:IMPT" -> "SLIB.IMPT"), by the one
-     * mapping of the front-end library, planc_include_split (src/fe/planc.h). The user
+     * mapping of the front-end library, planc_include_split (src/planc/fe/planc.h). The user
      * part is NOT thrown away by the look-up: tool_include below tries DIR/USER/FILE
      * before DIR/FILE (planc_include_find). BUGS.md A12, closed 2026-10-12: this
      * function used to be one of three copies of the mapping, and the three differed. */
@@ -240,7 +240,7 @@ static char *read_and_keep(void *ctx, const char *path, size_t *len)
 /* The order of the directories is the caller's: planc --lint puts the directory of the
  * source first and then each -I in the order given (planc_lint_run), the language
  * server the directory of the open file and then includePaths (publish_diagnostics
- * and analyse_document in src/lsp/server.c). Inside each directory the places are
+ * and analyse_document in src/planc/lsp/server.c). Inside each directory the places are
  * those of planc_include_find: with "(USER)" the file DIR/USER/FILE in every directory
  * before DIR/FILE in any; without it DIR/FILE, then DIR/SYSTEM/FILE. The source is named
  * by the host path it was found under.
@@ -266,12 +266,12 @@ planc_source *tool_include(void *user, const char *name)
 }
 
 /* MUST STAY IN STEP WITH the reader of the front end (take_eol and raw_at in
- * src/fe/lexer.c): a line ends
+ * src/planc/fe/lexer.c): a line ends
  * with CR LF, LF or CR alone, bit 7 of every byte is a parity bit and is dropped, and
  * a column is one byte. If the front end ever counts lines another way, the end
  * positions of every finding go wrong here and nowhere else. The language server has
  * the same walk three more times (semantic_tokens, position_offset and
- * write_offset_position in src/lsp/server.c).
+ * write_offset_position in src/planc/lsp/server.c).
  * LIMIT: because a lone CR and a mix of CR LF and LF are simply line ends here and in
  * the front end, the old linter's rules 50 and 52 (a stray carriage return, mixed line
  * ends) have no place to be reported from: docs/tools/lint-rules.md section 2. A file

@@ -2,7 +2,7 @@
 
 Measured 2026-10-12 and 2026-10-13 on probes of `tests/oracle100` (their real objects and
 program files are in `tests/nd100-golden`): LA to LE (round four), LF to LU, the QA to QG
-and the QP probes (round five). Built in `src/be-nd100/emit100_long.inc`; all of them are
+and the QP probes (round five). Built in `src/planc/be-nd100/emit100_long.inc`; all of them are
 on the lists of the gate `e2e_nd100` and are the real compiler's object, and LA to LU
 the real program file too. Every listing line here is copied by
 `tools/oracle/gendoc100.py` from a `NAME.CODE` file, the real BRF-LINKER's

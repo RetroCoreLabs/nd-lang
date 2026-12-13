@@ -6,7 +6,7 @@ of a linked ND-500 domain, with the library module it lies in.
 
 LINKLOG is what "ndlink -v ... > LINKLOG 2>&1" printed while it made DOMAIN (its lines
 "NAME: a.out object loaded at program NB" and "LIB.NRF: module at XH loaded at program NB,
-data NB: NAME is ..."; src/ndlink/link.c). The program segment is found from the domain
+data NB: NAME is ..."; src/ndtools/ndlink/link.c). The program segment is found from the domain
 header (base and size at byte 0x28C).
 
 Two ways, compared with each other:

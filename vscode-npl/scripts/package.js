@@ -4,7 +4,7 @@
 //
 // --target     the VS Code platform of the package (default: this machine, <process.platform>-<process.arch>). The program for
 //              another platform cannot be built here: give it with --npl, built on that platform.
-// --npl        an npl program that is already built; without it the program is built from src/npl of this repository with
+// --npl        an npl program that is already built; without it the program is built from src/npl/compiler of this repository with
 //              CMake in Release mode (build/npl-release), with --generator if the default generator is not the one to use
 //              (for example "MinGW Makefiles" or "Ninja").
 // --mac        the mac assembler that is already built (the commands of the extension use it); built with npl when not given.
@@ -66,12 +66,12 @@ if (program === undefined) {
         process.exit(1);
     }
     if (runProgram === undefined) {
-        for (const c of [path.join(build, 'src', 'run', runExe), path.join(build, 'src', 'run', 'Release', runExe)]) {
+        for (const c of [path.join(build, 'src', 'planc', 'run', runExe), path.join(build, 'src', 'planc', 'run', 'Release', runExe)]) {
             if (fs.existsSync(c)) runProgram = c;
         }
     }
     if (runtimeLib === undefined) {
-        for (const c of [path.join(build, 'runtime', 'libplanc.a'), path.join(build, 'runtime', 'Release', 'libplanc.a')]) {
+        for (const c of [path.join(build, 'src', 'planc', 'runtime', 'libplanc.a'), path.join(build, 'src', 'planc', 'runtime', 'Release', 'libplanc.a')]) {
             if (fs.existsSync(c)) runtimeLib = c;
         }
     }
@@ -132,7 +132,7 @@ if (runProgram !== undefined && fs.existsSync(runProgram) && runtimeLib !== unde
     fs.copyFileSync(runProgram, path.join(bin, target, runExe));
     if (!target.startsWith('win32')) fs.chmodSync(path.join(bin, target, runExe), 0o755);
     fs.mkdirSync(runtimeDir, { recursive: true });
-    fs.copyFileSync(path.join(root, 'runtime', 'planc_rt.h'), path.join(runtimeDir, 'planc_rt.h'));
+    fs.copyFileSync(path.join(root, 'src', 'planc', 'runtime', 'planc_rt.h'), path.join(runtimeDir, 'planc_rt.h'));
     fs.copyFileSync(runtimeLib, path.join(runtimeDir, 'libplanc.a'));
     // the user file planc-run gives a SINTRAN root that has none (page quotas, ndmonlib BUGS.md M23)
     fs.copyFileSync(path.join(root, 'tools', 'sintran-users.json'), path.join(runtimeDir, 'sintran-users.json'));

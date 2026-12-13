@@ -1,5 +1,5 @@
 /*
- * The statement order check (src/fe/order.c, nd500/planc-500-g00.asm 08004C5A). One row per
+ * The statement order check (src/planc/fe/order.c, nd500/planc-500-g00.asm 08004C5A). One row per
  * transition of docs/measurements/order-check-2026-10-15.md section 4; the probe sequences of
  * section 5 at the end.
  */

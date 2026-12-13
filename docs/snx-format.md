@@ -22,7 +22,7 @@ nd-lang builds for it. The format belongs to sintranx; this page follows its dec
 
 - **The argument block of the door is the ND-500 CALL block** a PLANC program already builds: the count, then
   the addresses of the arguments, as offsets into the program's memory, in ND-500 byte order (a PLANC program
-  compiled to C keeps its data in that order, `runtime/planc_rt.h`). sintranx serves it with ndmonlib's
+  compiled to C keeps its data in that order, `src/planc/runtime/planc_rt.h`). sintranx serves it with ndmonlib's
   ND-500 parameter path, through a reader over the program's memory plus a base offset. If this blocks
   another language or costs real time, a new block format is added behind a facade. In libplanc the door
   stays ONE routine.
@@ -63,9 +63,9 @@ node (`tools/snx/run-snx.cjs`), a stand-in that serves monitor calls 0B and 2B o
 
 One format for every language: a front end that reaches the IR (`docs/ir.md`) gets `.snx` for free.
 
-1. **PLANC to `.snx`:** the C back end (`src/be-c`) and the runtime (`runtime/`, libplanc), compiled for
+1. **PLANC to `.snx`:** the C back end (`src/planc/be-c`) and the runtime (`src/planc/runtime/`, libplanc), compiled for
    `wasm32` (the WASI build of CI shows the tree builds for WebAssembly). Today libplanc binds a monitor call
-   to ndmonlib in the same process (`runtime/planc_mon_ndmon.c`, through `runtime/planc_mon_bind.h`). For `.snx` the binding is
+   to ndmonlib in the same process (`src/planc/runtime/planc_mon_ndmon.c`, through `src/planc/runtime/planc_mon_bind.h`). For `.snx` the binding is
    a second implementation of that one routine that builds the argument block and calls the sintranx door;
    nothing else in the runtime knows which one is used.
 2. **NPL and MAC:** their output is ND-100 code, not IR; a path to `.snx` for them is not planned yet.
@@ -78,7 +78,7 @@ on them (building the runtime for `wasm32` with the call door as one routine).
 
 ### Built so far (2026-12-04)
 
-- `runtime/planc_mon_snx.c` is the second binding: it writes the call record and the ND-500 CALL block
+- `src/planc/runtime/planc_mon_snx.c` is the second binding: it writes the call record and the ND-500 CALL block
   into PLANC memory, calls `snx.mon_call(base, record)`, and takes K and W1 back from the record. The door
   lives only in `snx_door()`. The program ends with monitor call 0 through the door.
 - `SNX_DEBUG=1 tools/snx/build-snx.sh ...` builds a module to step in a debugger: `planc -g` (the PLANC line
@@ -87,7 +87,7 @@ on them (building the runtime for `wasm32` with the call door as one routine).
   started in the source's folder finds the source. The default build (-O2, no `-g`) is unchanged.
 - `tools/snx/add-snx-sections.py`, run by `build-snx.sh`, writes `snx.version` (1) and `snx.name` (the
   program, `PLANC`, `nd-lang planc <git describe>`) right after the module header.
-- The runtime formats its messages with its own `planc_format` (`runtime/planc_fmt.c`), not `snprintf`:
+- The runtime formats its messages with its own `planc_format` (`src/planc/runtime/planc_fmt.c`), not `snprintf`:
   wasi-libc's `vfprintf` pulls in its stderr stream and with it the WASI calls fd_write, fd_seek and
   fd_close. A module built today imports only the door and exports its memory and `_start`.
 - `tools/snx/build-snx.sh` builds a program (planc --emit c, wasi-sdk clang, `-DPLANC_SNX`, `--no-entry`). It needs
@@ -98,8 +98,8 @@ on them (building the runtime for `wasm32` with the call door as one routine).
   program, 21 open in `tests/snx/SNX-OPEN` (BUGS.md W1 the stand-in's limits, W2 where the runtime's stop
   message goes). Step 4 proper - the run in sintranx itself - waits for snxwasm.
 - The REAL switch: `-DPLANC_REAL_IEEE` makes a REAL an IEEE single and a REAL8 an IEEE double, computed
-  by the host (`runtime/planc_real_ieee.inc`); without it REAL is the ND-500's own, bit for bit
-  (`runtime/planc_real.c`). The compiler still writes REAL constants and start values as ND bits; the
+  by the host (`src/planc/runtime/planc_real_ieee.inc`); without it REAL is the ND-500's own, bit for bit
+  (`src/planc/runtime/planc_real.c`). The compiler still writes REAL constants and start values as ND bits; the
   program turns them into IEEE numbers once (`planc_f_k`, `planc_d_k`, and the IR's `real_at` list for
   start values). OUTPUT and INPUT keep the routines read from the real #UTRE and #INRE, on the ND double:
   IEEE to ND is exact, ND to IEEE is rounded once to nearest even. The host build stays ND; a `.snx` is

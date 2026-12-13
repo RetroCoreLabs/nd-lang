@@ -19,8 +19,8 @@ compiler, which has no optimizer either (its whole output vocabulary is the 70-w
 table found in the binary, `language.md` section 9). An optional later pass that changes the
 text would have to stand behind a flag that is off in every test.
 
-The compiler is written in C99 like the rest of this repository, in `src/npl/`, and shares no
-code with `src/fe` (the PLANC front end): the lexical rules, the statement model and the symbol
+The compiler is written in C99 like the rest of this repository, in `src/npl/compiler/`, and shares no
+code with `src/planc/fe` (the PLANC front end): the lexical rules, the statement model and the symbol
 rules are different in every detail that matters (5-character names, octal mode, the zero
 register, `"..."` and `.` chains, statements as operator chains on one register). What it shares
 is below, section 8.
@@ -134,7 +134,7 @@ the emitter tracks inside ONE statement is:
 - the pending X loaded by a chain or an index (so that `A.NEXT.D3` is `COPY SA DX; LDX NEXT,X;
   LDT D3,X`).
 
-Across statements nothing is remembered. (This is the big difference from `src/be-nd100`,
+Across statements nothing is remembered. (This is the big difference from `src/planc/be-nd100`,
 whose register memory decides whether a load is written at all; here every load is written.)
 
 ## 5. Emitter (MAC text)
@@ -202,7 +202,7 @@ count `n ERRORS DETECTED` at the end, exit status 1 when n is not 0.
 |---|---|
 | `tools/oracle/planc100-oracle.sh` | copied to `tools/oracle/npl-oracle.sh` and changed: the stages are NPL (`@DEV`) and MAC (`)9ASSM`), the files `:NPL`, `:MAC`, `:BRF`; the boot, log in, fifo driving, prompt waiting, PID handling and `ndtool` put/get stay as they are |
 | `tools/oracle/run-probes100.sh` | the same twin: `run-probes-npl.sh` writes `NAME.mac`, `NAME.diag`, `NAME.brf` beside each probe |
-| `src/brf/main_brfdump.c` | prints both BRF files group by group for the object comparison (phase 5) |
+| `src/ndtools/brf/main_brfdump.c` | prints both BRF files group by group for the object comparison (phase 5) |
 | `tools/oracle/nd100-diff/lst.py` | lays two objects side by side; usable as it is on two BRFs |
 | `tests/unit/test_main.c` and the ctest layout, `CMakeLists.txt` | the new targets are added the same way |
 | `docs/measurements/`, `BUGS.md` numbering (a new letter, `P`), `tests/.../OPEN` lists | the same working method |
@@ -210,10 +210,10 @@ count `n ERRORS DETECTED` at the end, exit status 1 when n is not 0.
 
 | Not reused | Why |
 |---|---|
-| `src/fe/lexer.c`, `parse.c`, `types.inc`, `layout.inc`, `lower.c` | PLANC lexical and type rules; nothing of NPL fits (section 0) |
-| `src/ir/ir.h` | an IR of values and statements; an NPL statement is an instruction list already |
-| `src/be-nd100/*` | writes nd100-as text from the IR with a register memory that decides what NOT to write; NPL writes everything the programmer wrote |
-| `src/brf/aout2brf.c` | only needed if nd100-as is ever used for NPL output (owner question Q-NPL3 in `plan.md`) |
+| `src/planc/fe/lexer.c`, `parse.c`, `types.inc`, `layout.inc`, `lower.c` | PLANC lexical and type rules; nothing of NPL fits (section 0) |
+| `src/planc/ir/ir.h` | an IR of values and statements; an NPL statement is an instruction list already |
+| `src/planc/be-nd100/*` | writes nd100-as text from the IR with a register memory that decides what NOT to write; NPL writes everything the programmer wrote |
+| `src/ndtools/brf/aout2brf.c` | only needed if nd100-as is ever used for NPL output (owner question Q-NPL3 in `plan.md`) |
 
 ## 8b. What the real compiler's structure says for the design (read from the binary)
 
@@ -232,7 +232,7 @@ count `n ERRORS DETECTED` at the end, exit status 1 when n is not 0.
   same classes so that the error messages fall out of the same decisions.
 - **Tables as data.** The reserved words with their codes, the registers with their widths,
   the mnemonic strings and the class names are tables in the real compiler. Keep them as C
-  tables in one file (`src/npl/tables.c`), because the reverse program of `reverse-npl.md`
+  tables in one file (`src/npl/compiler/tables.c`), because the reverse program of `reverse-npl.md`
   reads the same tables backwards.
 
 ## 9. Sizes to expect
@@ -240,5 +240,5 @@ count `n ERRORS DETECTED` at the end, exit status 1 when n is not 0.
 The real compiler is 31 144 words of ND-100 code and data including its text buffers (the
 BPUN); the manual says 6.5K words plus the symbol table. Ours: a lexer of about 400 lines, a
 parser of 800, the symbol table 300, the emitter 900, the driver 150, the tests as much again -
-about the size of `src/brf` plus `src/be-nd100/emit100_data.inc`. The work is not the code; it
+about the size of `src/ndtools/brf` plus `src/planc/be-nd100/emit100_data.inc`. The work is not the code; it
 is the probes that settle what text the real compiler writes for each form.

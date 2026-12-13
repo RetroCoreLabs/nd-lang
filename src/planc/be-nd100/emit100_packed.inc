@@ -16,9 +16,9 @@
  * the one-bit instructions BSET, BSTA, BLDA and BSKP on A and T, and for an element of a
  * row of bits builds the instruction for the bit in T and runs it with EXR.
  *
- * WHERE THE BITS LIE is the front end's business (src/fe/layout.inc: layout_record,
+ * WHERE THE BITS LIE is the front end's business (src/planc/fe/layout.inc: layout_record,
  * bit_array_bytes): the pack word is ONE word, filled from its top bit (bit 15) down.
- * The two places come from src/fe/packed.inc (src/ir/ir.h says what their fields mean
+ * The two places come from src/planc/fe/packed.inc (src/planc/ir/ir.h says what their fields mean
  * for the ND-100):
  *   IRX_BITFIELD   a = the pack word (a one-word component as emit100_rec.inc knows
  *                  it, or a word of the stack element), value = the lowest bit of the
@@ -689,7 +689,7 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
     }
     if (base->shape == 1)
     {
-        /* a row inside a record of the module (src/fe/lower.c, packed_field_bit_elem):
+        /* a row inside a record of the module (src/planc/fe/lower.c, packed_field_bit_elem):
          * the word with the address of the record, then AAX (pk_address) - PLANC-100 F,
          * tests/oracle100 PKQ1 "v.i2(3)": LDX * (the word LR v, the same word for every
          * use) ; AAX 1. At the start of the record no AAX (PKQ7); an imported record

@@ -1,5 +1,5 @@
 /*
- * test_json.c - the JSON reader and writer and the text buffer (src/lsp/json.c).
+ * test_json.c - the JSON reader and writer and the text buffer (src/planc/lsp/json.c).
  */
 #include "ttest.h"
 #include "json.h"

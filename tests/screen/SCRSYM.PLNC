@@ -4,7 +4,7 @@
 %   5 VTCREC(1, 1, -1, -1)
 % then the five statuses (VTSSYM, VTCREC, VTCREC, VTSSYM, VTCREC) as octal digits at columns 3, 11,
 % ... 35 of line 10. Built once with the real VTM (ND-500, the golden) and once with
-% runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal
+% src/planc/runtime/screen-planc/VTLIB.PLNC (PC); the bytes passed to the output monitor calls must be equal
 % (tests/screen/gate.sh).
 MODULE scrsym
     IMPORT ( ROUTINE VOID, INTEGER : VTINIT )

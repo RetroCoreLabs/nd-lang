@@ -3,7 +3,7 @@
  *
  * nd500x --monitor is given the name of the domain and then EXIT on its standard input; its
  * standard output holds the shell's lines around what the program printed. Used by the gate
- * src/ndlink/tests/e2e_nd500.c and by planc-run --on 500 (src/run/planc_run.c), so that both
+ * src/ndtools/ndlink/tests/e2e_nd500.c and by planc-run --on 500 (src/planc/run/planc_run.c), so that both
  * cut the text the same way, the way the oracle harness does.
  *
  * Every program finds this file through the include directory tests/common.

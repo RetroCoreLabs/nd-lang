@@ -1,4 +1,4 @@
-% SCRINT - screen library gate: the PLANC-SCREEN-H routine INTDIS (runtime/screen-planc/SCREEN.PLNC)
+% SCRINT - screen library gate: the PLANC-SCREEN-H routine INTDIS (src/planc/runtime/screen-planc/SCREEN.PLNC)
 % and INTERF's number-to-text routine #SINTASC under it: a number in a wider field (right-justified),
 % a field just wide enough, a number too wide (stars), negative numbers (the sign fits, the sign does
 % not fit), 0 plain, 0 with PROMPT (dots) and with BLANK-WHEN-ZERO (blanks), an attribute

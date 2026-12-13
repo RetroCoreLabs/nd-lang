@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # gate.sh PLANC CC RUNTIME_INCLUDE LIBPLANC NAMES_DIR WORK - the screen library's gate.
 #
-# runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
-# with the ND-500's key form (runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
+# src/planc/runtime/screen-planc/VTLIB.PLNC, built for the PC (planc --emit c, the C compiler, libplanc)
+# with the ND-500's key form (src/planc/runtime/screen-planc/500/VTKEY.DEFS), as the golden files are the ND-500's,
 # runs the probes SCROUT (every output routine), SCRKEY (eight keys read with VTINBT) and SCRCHR
 # (every byte 0-377B written with VTWRIT), SCRMUL (several bytes in one VTWRIT call), SCRGRP (the
 # output character group chosen with 221B), SCRLGO (the legal output range, status printed) and
@@ -34,7 +34,7 @@
 # The golden file holds the bytes the program PASSED to the output monitor calls (golden-from-log.py).
 # Every probe is compared like with like (BUGS.md P40): the PC run writes the bytes it passes to monitor
 # calls 2B and 504B, and the bytes its OUTPUT routines send to device 1 (the real library sends those
-# with monitor call 2B), to a file (PLANC_MON_OUT_FILE, runtime/planc_mon_ndmon.c), and that file must
+# with monitor call 2B), to a file (PLANC_MON_OUT_FILE, src/planc/runtime/planc_mon_ndmon.c), and that file must
 # equal the golden as it is - bit 7, 0 bytes and carriage returns included, nothing changed on either
 # side. The terminal stream is not compared: ndmonlib's host terminal takes bit 7 off and drops a 0
 # byte, so it cannot show what the library sent.
@@ -57,11 +57,11 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) syslibs="-lws2_32 -lbcrypt" ;; # bcrypt: ndmonlib's mon_password.c in libplanc
     *) syslibs="-lm -lpthread" ;;
 esac
-if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \
+if ! "$planc" --emit c -I "$names" -I "$src/src/planc/runtime/screen-planc/500" "$src/src/planc/runtime/screen-planc/VTLIB.PLNC" -o "$work/vtlib.c" \
         > "$work/vtlib.log" 2>&1; then
     echo "FAIL VTLIB: planc refused it"; cat "$work/vtlib.log"; exit 1
 fi
-# runtime/screen-planc/SCREEN.PLNC, the PLANC-SCREEN-H routines (BUGS.md P41), linked with every probe.
+# src/planc/runtime/screen-planc/SCREEN.PLNC, the PLANC-SCREEN-H routines (BUGS.md P41), linked with every probe.
 # SCRRS1 (RESETSCREEN once; goldens cut on 2026-12-09 the same way, from SCRRS1 linked with the real
 # INTERF:NRF and COBOL-85-LIB:NRF). SCRRST (RESETSCREEN twice; goldens cut the same way; VTINIT
 # called a second time, BUGS.md P37 eleventh round) and SCRBY0 (BYTDIS at column 1: VTPCUR with
@@ -69,7 +69,7 @@ fi
 # waits for the same (BUGS.md P41). SCRBL1 (BLANKSCREEN once), SCRFUL (FULLBAR) and SCRFRM (FRAME):
 # goldens cut on 2026-12-09 the same way, from each probe linked with the real INTERF:NRF and
 # COBOL-85-LIB:NRF. SCRINT (INTDIS): goldens cut the same way on 2026-12-09.
-if ! "$planc" --emit c -I "$names" -I "$src/runtime/screen-planc/500" "$src/runtime/screen-planc/SCREEN.PLNC" -o "$work/screen.c"         > "$work/screen.log" 2>&1; then
+if ! "$planc" --emit c -I "$names" -I "$src/src/planc/runtime/screen-planc/500" "$src/src/planc/runtime/screen-planc/SCREEN.PLNC" -o "$work/screen.c"         > "$work/screen.log" 2>&1; then
     echo "FAIL SCREEN: planc refused it"; cat "$work/screen.log"; exit 1
 fi
 fail=0

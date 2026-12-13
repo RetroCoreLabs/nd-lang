@@ -1,6 +1,6 @@
 /*
- * test_real.c - unit tests of the ND-500 floating point in libplanc (runtime/planc_real.c)
- * and of the output routine #UTRE (runtime/planc_real_out.c).
+ * test_real.c - unit tests of the ND-500 floating point in libplanc (src/planc/runtime/planc_real.c)
+ * and of the output routine #UTRE (src/planc/runtime/planc_real_out.c).
  *
  * WHERE THE EXPECTED VALUES COME FROM (nothing is worked out by the code under test)
  *   1. The manual ND-05.009.4: the format (7.2.5, 7.2.6) and the rounding rule (7.2.7,
@@ -15,7 +15,7 @@
  *      in the table and the place is named (BUGS.md H21).
  *   3. The real PLANC-LIB-F00 routine #UTRE: the OUTPUT texts of tests/oracle/real RL12,
  *      tests/tutorial/ch17 and tests/host/probes HSR01 are what the real program printed.
- *   4. The real routine #INRE (runtime/planc_real_in.c): what the real programs RX20, RX21
+ *   4. The real routine #INRE (src/planc/runtime/planc_real_in.c): what the real programs RX20, RX21
  *      and RX22 printed for the lines typed (W1 and the value through #UTRE).
  */
 #include "planc_rt.h"
@@ -958,7 +958,7 @@ static void test_power_double(void)
     CHECK(planc_d_axi(two, 120) == planc_d_mul(planc_d_axi(two, 60), planc_d_axi(two, 60)));
 }
 
-/* The edges between the ND-500 float and IEEE (runtime/planc_real_ieee.inc), built in both
+/* The edges between the ND-500 float and IEEE (src/planc/runtime/planc_real_ieee.inc), built in both
  * choices of the REAL switch. */
 static void test_ieee_edges(void)
 {

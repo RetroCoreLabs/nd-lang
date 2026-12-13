@@ -17,7 +17,7 @@
 //     starts at ".data".
 // The mark lines themselves are kept in the view and belong to the range they start.
 //
-// The C text for the PC (planc -g --emit c, src/be-c/emit_c.h) has a "#line N "FILE"" in front of every C line of the code
+// The C text for the PC (planc -g --emit c, src/planc/be-c/emit_c.h) has a "#line N "FILE"" in front of every C line of the code
 // of source line N, and after each routine body a "#line K "C FILE"" back to the C file itself, K the number of the line
 // after it (C99 6.10.4). Such a line back is told by its number alone: it names the line after itself. It is a mark of no
 // source line, so the lines from it to the next mark belong to none. The ranges of one source line that follow each other

@@ -1,6 +1,6 @@
 # The rules behind PLANC-100 F's bytes: register memory and the lists of address words
 
-Written 2026-10-12. `src/be-nd100/emit100_regs.inc` cites this file as "BR n".
+Written 2026-10-12. `src/planc/be-nd100/emit100_regs.inc` cites this file as "BR n".
 
 Every row below is a line of a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the
 object the real PLANC-100 F wrote for `tests/oracle100/NAME.PLNC` (run
@@ -425,7 +425,7 @@ Built in `pool_group`, `pool_first` (P7) and `pool_last` (`emit100_regs.inc`).
 Byte for byte the real compiler's object and program file: HELLO, N100A..N100I, N100K, BE01
 to BE04, GEN05 (and the BOOLEAN probes of `data-patterns.md`); every designed probe of this
 file at object level and, loaded with `E2E100_LOAD_ALL`, at program-file level. Open: RC03
-(1.10: the real compiler's result is wrong). The test is `src/be-nd100/tests/e2e_nd100.c`.
+(1.10: the real compiler's result is wrong). The test is `src/planc/be-nd100/tests/e2e_nd100.c`.
 
 ## 4. What was read in the real compilers
 

@@ -1,5 +1,5 @@
 /*
- * test_planc_run.c - the test of planc-run (src/run/planc_run.c).
+ * test_planc_run.c - the test of planc-run (src/planc/run/planc_run.c).
  *
  * 1. planc-run on probes of tests/oracle whose NAME.out holds what the REAL PLANC-500
  *    compiler's program printed on the ND-500: what planc-run prints must be that text,
@@ -15,7 +15,7 @@
  *
  * With the argument 500 (ctest planc_run_500): planc-run --on 500 on probes with a real
  * output, run under nd500x with the gate's setup (ND500X, SINTRAN_ROOT, NDLINK_PLANC_LIB, and
- * nd500-as on the PATH or ND500_AS, as for src/ndlink/tests/e2e_nd500.c). What it prints must be
+ * nd500-as on the PATH or ND500_AS, as for src/ndtools/ndlink/tests/e2e_nd500.c). What it prints must be
  * NAME.out exactly: the gate compares the text cut out of the log with it as it is. Without that
  * setup it prints NOT RUN and exits with 77, which ctest shows as Skipped, as e2e_nd500 does:
  * nothing was tested then.

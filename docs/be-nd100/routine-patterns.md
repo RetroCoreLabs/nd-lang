@@ -1,6 +1,6 @@
 # Routines, parameters, locals and calls on the ND-100: what PLANC-100 F writes
 
-`src/be-nd100/emit100_routines.inc` and the frame comment in `src/fe/lower.c` cite this
+`src/planc/be-nd100/emit100_routines.inc` and the frame comment in `src/planc/fe/lower.c` cite this
 file. Every listing line is copied from a `NAME.CODE` file: the real BRF-LINKER's
 `LIST-BRF-CODE` of the object the real PLANC-100 F wrote for `tests/oracle100/NAME.PLNC`
 (`tools/oracle/run-probes100.sh` on the probe; the file is
@@ -392,7 +392,7 @@ The words copied are `param_bytes / 2`. The array must be an INTEGER ARRAY of th
 starts at 0 (the same as for the main program); an array declared in the routine is the
 error `INVALID ARRAY FOR INISTACK INVOCATION "OWN"` in PLANC-100 F and PLANC-500 G alike
 (probe EN2 and `tests/oracle/dcl/INI10`), which ours gives now (`check_inistack` in
-`src/fe/parse.c`).
+`src/planc/fe/parse.c`).
 
 ## 13. STANDARD routines (probes NS1 to NSZ): built
 

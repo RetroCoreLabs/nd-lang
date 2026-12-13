@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""npl-decomp.py - a small prototype: MAC text as our NPL compiler (src/npl) writes it -> NPL text.
+r"""npl-decomp.py - a small prototype: MAC text as our NPL compiler (src/npl/compiler) writes it -> NPL text.
 
   python3 -I tools/npl-decomp/npl-decomp.py IN.mac [SYMS] > OUT.npl
   python3 -I tools/npl-decomp/npl-decomp.py --safe IN.mac [SYMS] > OUT.npl

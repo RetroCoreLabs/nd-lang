@@ -13,7 +13,7 @@ THIS ROUND, only these rules:
   a value that is printed with %ld/%lu keeps its printf format working: change both together (use PRId64/PRIu64
   from <inttypes.h> or a cast to a wider fixed type in the printf call). A struct field that is public API read from
   other directories: change it and fix every reader in YOUR directories; if a reader is in a directory you do not own
-  (src/npl*, src/mac, vscode-npl, external/), leave the field and list it. On Windows long is 32 bits and on Linux 64:
+  (src/npl/compiler*, src/mac, vscode-npl, external/), leave the field and list it. On Windows long is 32 bits and on Linux 64:
   where a value can exceed 32 bits (file offsets, 64-bit sums) use int64_t/uint64_t; where 32 bits is the real width
   use int32_t/uint32_t; indexes and sizes use size_t or ptrdiff_t. State the choice in the commit message per file.
   Do not change `long` inside comments or string literals, and do not rename anything.
@@ -34,6 +34,6 @@ Your worktree may start behind master; first run: git merge --ff-only master  (m
 
 Extra rules for round 2 (all agents run at the same time on disjoint directories):
 - Touch only the directories named for you. A struct field or function in a header that other directories read or call: do NOT change its type (list it in your report instead); change only things whose every user is inside your directories.
-- Do not touch src/npl, src/npl_lsp, src/mac, vscode-npl, tests/npl, tools/npl, docs/npl, external/.
+- Do not touch src/npl/compiler, src/npl/lsp, src/mac, vscode-npl, tests/npl, tools/npl, docs/npl, external/.
 - Stop rule: one pass per rule, then report under 30 lines. No second round, no splitting of long functions.
 - No AI name and no co-author trailer in commits. Never push. Leave nothing staged. Delete your WSL copies when done.

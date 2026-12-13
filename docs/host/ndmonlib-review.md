@@ -4,7 +4,7 @@ ndmonlib (`external/ndmonlib`, a submodule; the revision read is `f77cdbd3`, the
 sibling emulator nd500x carries) stands in for the SINTRAN III monitor. This is plan step 1 of
 `PLAN.md`, "Monitor calls - one implementation for every target": every handler read once for
 what it needs from the host or from the ND-500 emulator, and what a native program can give it.
-The binding that came out of it is `runtime/planc_mon_ndmon.c`.
+The binding that came out of it is `src/planc/runtime/planc_mon_ndmon.c`.
 
 "MC" is the manual SINTRAN III Monitor Calls (ND-860228.2, `Developer/MON/Monitor Calls.md` of
 the NDInsight repository). "ND5 n" is a line of the ND-500 Reference Manual ND-05.009.4. The
@@ -137,7 +137,7 @@ left out: `mon_init` also calls `mon_file_table_init` itself and opens the scrat
 
 ### 2.3 What a native program does: `planc_mon_start` and `planc_mon_stop`
 
-One place, `runtime/planc_mon_ndmon.c`, in this order (the nd500x step it mirrors in brackets):
+One place, `src/planc/runtime/planc_mon_ndmon.c`, in this order (the nd500x step it mirrors in brackets):
 
 | Step | Call | Why here |
 |---|---|---|
@@ -158,7 +158,7 @@ Not needed by a native program: `mon_file_table_init` on its own (inside `mon_in
 `planc_mon_stop`: `mon_close_all_scratch_files`, `mon_file_table_close_all_for_exit(NULL)`,
 `mon_file_table_set_console(NULL)`, `mon_shutdown`.
 
-`planc_start` reaches `planc_mon_start` through `planc_clock_start` (`runtime/planc_lib.c`), the
+`planc_start` reaches `planc_mon_start` through `planc_clock_start` (`src/planc/runtime/planc_lib.c`), the
 call it already made for the old clock; `planc_core.c` was not changed. A monitor call before
 the start or after the stop ends the program with a message (tested). A second start while
 running does nothing (tested): doing `mon_init` again would drop the open files. A start after
@@ -441,7 +441,7 @@ The domain of probe BE29 as the real ND Linker made it (with `MON-CALL-LIB-A00` 
 `PLANC-LIB`) was run under nd500x with an instruction trace (3459 instructions), and the
 program segment from 3C1H to BD9H was disassembled with `nd500-dis`. The two tables were dumped
 from the data segment of the same domain (57CH and 73CH, 333 bytes each) and are in
-`runtime/planc_mon_ndmon.c` byte for byte. Every instruction of the routine was read; the trace
+`src/planc/runtime/planc_mon_ndmon.c` byte for byte. Every instruction of the routine was read; the trace
 shows four calls (0, 2B, 11B, 32B) going through it.
 
 ### 5.2 What it does
@@ -485,7 +485,7 @@ parameters (217B). Both calls are stubs in ndmonlib today.
 ### 5.3 Calls 0, 2B and 11B: the removed code, ndmonlib, and the manual
 
 The host runtime had code of its own for these three. It is gone
-(`runtime/planc_lib.c`). What changed, and which side is right:
+(`src/planc/runtime/planc_lib.c`). What changed, and which side is right:
 
 | Call | Removed code | Through `#MON_P` and ndmonlib | Who is right |
 |---|---|---|---|
@@ -691,7 +691,7 @@ Nothing in `external/ndmonlib` was changed. These are for its owner.
   answers of every call above can be measured there.
 - **N10, what the host runtime does about it, 2026-10-12.** The chat client and server run on
   the host (`docs/host/chat-on-host.md`). For the calls of N10 that ndmonlib has only a stub for,
-  the host runtime has HOST HANDLERS of its own in `runtime/planc_monx.c`, put into ndmonlib's
+  the host runtime has HOST HANDLERS of its own in `src/planc/runtime/planc_monx.c`, put into ndmonlib's
   table with `mon_register_ex` and linked only into programs that ask for them. That departs from
   the decision "ndmonlib is the one implementation" (owner question Q19). When ndmonlib has these
   calls the file is deleted. What each handler does, from the manual SINTRAN III Monitor Calls
@@ -745,6 +745,6 @@ all (N6); what `-Wpedantic` alone would say was not looked at.
   terminal, a pipe or a real PLANC program.
 - Windows (w64devkit, GCC 16.2.0): `libplanc.a`, the runtime's unit tests (160 checks) and the
   binding's (72 checks) were built and run and pass. No probe was built there: the compiler
-  itself does not build with that GCC (`src/be-nd500/emit.c` 1356, 1357, `-Wformat-truncation`
+  itself does not build with that GCC (`src/planc/be-nd500/emit.c` 1356, 1357, `-Wformat-truncation`
   as an error), which is not part of this work.
 - macOS, ARM, a big-endian host, a 32-bit host: not built, not run.

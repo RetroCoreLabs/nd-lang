@@ -1,6 +1,6 @@
 # What the tools need from the front end
 
-The linter and the language server use the front end through `src/fe/planc.h` only. That
+The linter and the language server use the front end through `src/planc/fe/planc.h` only. That
 header hands out tokens, diagnostics, the data layout and - since 2026-10-12 - symbols:
 what a name is, where it was declared, what it is bound to at a place in the text.
 

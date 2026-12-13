@@ -1,5 +1,5 @@
 /*
- * test_using.c - USING ... ENDUSING in the front end (parse_using in src/fe/parse.c).
+ * test_using.c - USING ... ENDUSING in the front end (parse_using in src/planc/fe/parse.c).
  *
  * Each case names the probe program (tests/oracle/exp/USEnn.PLNC) the rule was measured
  * with on the real PLANC-500 G; docs/measurements/macros-using-2026-10-12.md section 2
@@ -43,7 +43,7 @@ static const char *messages_of(const char *text)
 }
 
 /* Every main program in the sources of this file has its INISTACK: without it each
- * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/planc/fe/parse.c; probes
  * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
  * a ';', so that the line numbers the cases expect did not move. */
 #define HEAD                                                                                       \

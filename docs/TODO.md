@@ -95,11 +95,11 @@ Work runs in lanes split by the files they touch, so two agents never edit the s
 
 | Lane | Files |
 |---|---|
-| parser | `src/fe/parse.c`, `src/fe/stmt.c` |
+| parser | `src/planc/fe/parse.c`, `src/planc/fe/stmt.c` |
 | language rules | `docs/spec/`, the probes in `tests/oracle*` |
-| ND-100 back end | `src/fe/lower.c`, `src/be-nd100/`; one user of the ND-100 emulator at a time |
-| ND-500 back end | `src/be-nd500/emit.c`, `src/fe/asm500*.inc` |
-| host | `runtime/` |
+| ND-100 back end | `src/planc/fe/lower.c`, `src/planc/be-nd100/`; one user of the ND-100 emulator at a time |
+| ND-500 back end | `src/planc/be-nd500/emit.c`, `src/planc/fe/asm500*.inc` |
+| host | `src/planc/runtime/` |
 | docs | `docs/` |
 
 ## Not placed in A-F yet (old TODO items, kept for the owner to place)
@@ -140,6 +140,6 @@ These were in this page before 2026-12-12 and are not covered by an item above. 
   incremented; both emulators follow 10.19); math functions rounded once by 7.2.7 and that rule for INTR, WCONR, BYCONR,
   HCONR; the points the manual leaves open (C/O after a float divide by zero, ENTT as a CALL target, SCHPAR with an
   illegal mode, HCONV overflow, SCOPA/SCOPT outside a string, POLY overflow at a middle step).
-- Last of all, DO NOT START without the owner: a grammar table for the NPL parser. Counted 2026-10-31 in `src/npl`:
+- Last of all, DO NOT START without the owner: a grammar table for the NPL parser. Counted 2026-10-31 in `src/npl/compiler`:
   `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else if` branches; every branch must give
   byte-equal output again (1475 probes, 45 units). Count again before starting, and ask the owner.

@@ -1,7 +1,7 @@
 # The links of LIST whose real domain was written by ND Linker B01 under an nd500x that
 # gives the linker's table segment 0 and the domain file segment 1 (the SINTRAN III
 # numbers, ndlink's default) and a LINKLOCK that is not 0. One domain name per line.
-# src/ndlink/tests/test_oracle.c, "LINKS OF tests/ndlink/order MADE BY TODAY'S nd500x":
+# src/ndtools/ndlink/tests/test_oracle.c, "LINKS OF tests/ndlink/order MADE BY TODAY'S nd500x":
 # these links keep ndlink's default segments and their LINKLOCK is not compared; every
 # other line of LIST is compared whole with segments 2 and 3.
 #

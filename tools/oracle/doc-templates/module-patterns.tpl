@@ -1,6 +1,6 @@
 # Modules on the ND-100: what PLANC-100 F writes for EXPORT and IMPORT
 
-`src/be-nd100/emit100_mod.inc` cites this file as "MP n". Every listing line is copied
+`src/planc/be-nd100/emit100_mod.inc` cites this file as "MP n". Every listing line is copied
 by a script from a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the object
 the real PLANC-100 F wrote for `tests/oracle100/NAME.PLNC`. Addresses and words are
 octal; listing addresses are one higher than load addresses; a line whose second number
@@ -222,8 +222,8 @@ The unit is its data-elements and its routines and nothing more: no eight zero w
 Every name has one underscore in front, which `aout2brf` takes off: no PLANC name can
 then be read as a register or an instruction by the assembler. The stab A4H is new (the
 assembler cannot give a name a value that is no label: `NAME = label - 10` is a syntax
-error); its rule is at `AOUT16_N_ENTRY` in `src/brf/aout2brf.h`. The image loader of the
-tests follows SRL as far as PLANC-100 F uses it (`brf_load_image` in `src/brf/brf.c`).
+error); its rule is at `AOUT16_N_ENTRY` in `src/ndtools/brf/aout2brf.h`. The image loader of the
+tests follows SRL as far as PLANC-100 F uses it (`brf_load_image` in `src/ndtools/brf/brf.c`).
 
 ## 7. Refused, each with a message that names it
 

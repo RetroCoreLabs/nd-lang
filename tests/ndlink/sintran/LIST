@@ -27,10 +27,10 @@
 #     zero and are another number for every link: 0636H, 0635H, 0804H, 09C4H;
 #   - nothing else differs.
 #
-# src/ndlink/tests/test_oracle.c links each object with ndlink set to the segments 0 and 1
+# src/ndtools/ndlink/tests/test_oracle.c links each object with ndlink set to the segments 0 and 1
 # and compares the whole file; the four bytes of the LINKLOCK are the one thing it does
 # not ask to be equal, and it says so. Every NAME.packed here must have a live line
-# (src/ndlink/tests/test_lists.c).
+# (src/ndtools/ndlink/tests/test_lists.c).
 GEN19 planc
 TRAP2 planc
 BE18 mon+planc
