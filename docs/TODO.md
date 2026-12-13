@@ -85,6 +85,9 @@ selectable (setting `ndlang.debug.radix`, a command, the DAP request `setRadix`,
 - [ ] F6 Machine code back to PLANC, for programs the real PLANC compilers made (owner 2026-12-12: the very last item,
   after everything else). Builds on the NPL work started 2026-12-12 (`docs/measurements/npl-decompile-feasibility-2026-12-12.md`,
   `docs/measurements/npl-to-mac-patterns-2026-12-12.md`) and on the measured code shapes of PLANC-500 G and PLANC-100 F.
+- [ ] F7 The toolchain in `toolchain/` (nd100-as, nd100-tools, nd100-pcc, pcc-nd500) on Windows and as WebAssembly that runs in a
+  browser (owner 2026-12-13: later; for now it builds and works on Linux/WSL and macOS). Today CMake names each tool it does
+  not build on Windows (they need a Unix shell, make and fork/wait).
 
 ## How it scales out
 
